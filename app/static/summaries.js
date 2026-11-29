@@ -1,4 +1,4 @@
-// Case summaries of an interview guide (interview/summaries.html, app/interview_summaries.py): every cell saves by
+// Case summaries of an interview guide (interview/summaries.html, app/interview/summaries.py): every cell saves by
 // itself a moment after typing; a cell that did not get through is sent again.
 (function () {
   var box = document.querySelector("[data-summaries]");
@@ -49,7 +49,7 @@
   });
   window.addEventListener("pagehide", function () { flushes.forEach(function (f) { f(); }); });
 
-  // who wrote a cell last, and "Rückgängig" of one's own last step in it (app/interview_summaries.py, undo_cell)
+  // who wrote a cell last, and "Rückgängig" of one's own last step in it (app/interview/summaries.py, undo_cell)
   function shown(area, d) {
     var cell = area.closest("td");
     if (!cell || !d) return;

@@ -1,4 +1,4 @@
-"""AI assistant of an interview guide (app/interview_ai.py): SPSS steps (Helfferich), completing a Leitfrage, checking the guide,
+"""AI assistant of an interview guide (app/interview/ai.py): SPSS steps (Helfferich), completing a Leitfrage, checking the guide,
 Kurzfragebogen and Postskript, category definitions. The text model is replaced by fixed answers."""
 import json
 import re

@@ -262,7 +262,7 @@ def test_w113_date_results_and_hours_in_english(app):
 # Word file), the participants' preview, the axis of the AI statistics (already per language)
 GERMAN_DATES_KEPT = {
     "app/admin.py", "app/boards/render.py", "app/conjoint_hb.py", "app/cva_hb.py", "app/maxdiff_hb.py", "app/paired_hb.py", "app/segments.py", "app/comments.py",
-    "app/interview_docx.py", "app/interview_versions.py", "app/methods.py", "app/prereg.py",
+    "app/interview/docx.py", "app/interview/versions.py", "app/methods.py", "app/prereg.py",
     "app/questionnaire_docx.py", "app/slack_actions.py", "app/coscine.py", "app/ai_stats.py",
 }
 

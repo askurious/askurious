@@ -5,7 +5,7 @@ kodieren", all as recommended, Ralf 2026-10-27), for MAXQDA, ATLAS.ti, NVivo and
   top level; definition, delimitation and anchor example as the description), each interview with a transcript as a
   text document with its coded passages (PlainTextSelection with a Coding of its category, positions in characters of
   the transcript as stored), the interviews as cases with the case variables of the guide's own export
-  (app/interview_qdpx.py), and each coder as a user, so that a QDA program shows who coded what. Passages that can no
+  (app/interview/qdpx.py), and each coder as a user, so that a QDA program shows who coded what. Passages that can no
   longer be placed (app/transcript_coding_view.py) are left out; merged categories count for the one they went into.
 - The category system (.qdc): the same tree, nothing about interviews or people.
 - The category system as an Excel table (.xlsx, app/xlsx.py), the codebook after Mayring: sheet "Kategoriensystem"
@@ -164,7 +164,7 @@ def _memos(project, who=None):
 
 
 def build_qdpx(project, survey, who=None):
-    from app import interview_qdpx
+    from app.interview import qdpx as interview_qdpx
     from app.models import CodingMemo, utcnow
     from app.transcript_coding import resolver
 
@@ -298,7 +298,7 @@ def _rows(survey, project=None, who=None):
         from app.transcript_coding import interviews
 
         return [r for r in interviews(project, who) if has_transcript(r)]
-    from app import interview_data
+    from app.interview import data as interview_data
 
     return [r for r in interview_data.interviews(survey, source="real") if has_transcript(r)]
 
@@ -410,7 +410,7 @@ def build_xlsx(project, survey, who=None):
 
 def _case_rows(project, survey, mains, number, who=None, name=None):
     """[[interview, number, main category, text, by, when]] of the case summaries of this analysis."""
-    from app.interview_summaries import _when
+    from app.interview.summaries import _when
     from app.transcript_coding_cases import meta_of
 
     name = name or _Names(project, who)

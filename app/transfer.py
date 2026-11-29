@@ -35,7 +35,8 @@ import shutil
 
 from flask import current_app
 
-from app import interview_gate, item_condition, item_texts
+from app import item_condition, item_texts
+from app.interview import gate as interview_gate
 from app.extensions import db
 from app.items.base import TEXT_MAX, too_long_text
 from app.lang import de_en
@@ -48,7 +49,7 @@ from app.models import Asset, Block, Item, Quota, QuotaCell, Survey, SurveyMembe
 # wording such as "Fortsetzen" goes as well, unless a part of it was changed: _without_standard, U43 of the UI audit
 # 2026-10-12).
 # version 6: diary studies (app/diary.py): "sampling" and the parts "entry" and "m<n>" of their blocks.
-# version 4: interview guides (app/interview.py): "interview" and the part of a block (settings "part").
+# version 4: interview guides (app/interview/base.py): "interview" and the part of a block (settings "part").
 # version 3: an end may hold several triggers ("cases", flow.cases).
 # version 2: quota calculations end nobody; an end "Quote voll" names its quotas (app/quotas.py). A file of
 # version 1 may hold a "Quotenprüfung"; it is brought to the new form when read (quotas.upgrade)
@@ -279,8 +280,8 @@ def dump(survey, with_files=True, raw=None, public=False, media=False):
         "files": {} if raw is not None else files,
         # a live vote: its settings and quiz (app/live/); runs, answers and what the screen shows stay behind
         "live": live_out(survey),
-        # an interview guide: its settings (app/interview.py); None for every other survey
-        "interview": __import__("app.interview", fromlist=["guide_state"]).guide_state(survey) if survey.interview is not None else None,
+        # an interview guide: its settings (app/interview/base.py); None for every other survey
+        "interview": __import__("app.interview.base", fromlist=["guide_state"]).guide_state(survey) if survey.interview is not None else None,
         # a diary study: its schedule without persons (app/diary.py); None for every other survey
         "sampling": __import__("app.diary", fromlist=["copied_state"]).copied_state(survey) if survey.sampling is not None else None,
     }
@@ -794,10 +795,10 @@ def _questionnaire(data, new, files, notes, user):
                       randomize_items=raw.get("randomize_items") is True,
                       settings={**{k: True for k in ("demographics", "tempo_hint") if settings.get(k) is True},
                                 **pagetime.clean(settings),
-                                # the part of a block of an interview guide (app/interview.py) or a diary study (app/diary.py)
+                                # the part of a block of an interview guide (app/interview/base.py) or a diary study (app/diary.py)
                                 **({"part": settings["part"]} if settings.get("part") in ("guide", "short", "post", "entry", "exit")
                                    or re.fullmatch(r"m\d{1,3}", str(settings.get("part", ""))) else {}),
-                                # the filter of a Themenblock (app/interview_gate.py), ids of the file until remapped below
+                                # the filter of a Themenblock (app/interview/gate.py), ids of the file until remapped below
                                 **({"gate": gate} if settings.get("part") == "guide"
                                    and (gate := interview_gate.valid(settings.get("gate"))) else {})})
         for row in _dicts(raw.get("items")):
@@ -1472,7 +1473,7 @@ def _consent(new, row, user):
     from app.items.consent import ensure_consent_block
 
     if (new.live is not None or new.interview is not None) and new.consent_item is None:
-        # a live vote (app/live/) and an interview guide (app/interview.py) have none on purpose
+        # a live vote (app/live/) and an interview guide (app/interview/base.py) have none on purpose
         return False
     if ensure_consent_block(new, user):
         return True
@@ -1707,7 +1708,7 @@ def create(data, user, title="", fetch=None, budget=None):
         if isinstance(data.get("live"), dict):
             new.live = {}  # a live vote from the start: no consent is added (_consent); its state follows below
         elif isinstance(data.get("interview"), dict):  # an interview guide: the same, its settings checked one by one
-            from app import interview
+            from app.interview import base as interview
 
             new.interview = interview.guide_state(Survey(interview=data["interview"]))
         elif isinstance(data.get("sampling"), dict):  # a diary study (app/diary.py)

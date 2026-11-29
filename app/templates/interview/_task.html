@@ -1,4 +1,4 @@
-{# A task in the interview view (app/interview_tasks.py, concept konzept-interview-formate A): `item`, a ranking, card
+{# A task in the interview view (app/interview/tasks.py, concept konzept-interview-formate A): `item`, a ranking, card
    sort, Likert or image choice, rendered as for participants (participant/_item.html). The interviewer enters the
    result, or "Zum Zeigen" shows only [data-iv-show-area] full screen to hand the device over: the guide, notes, clock
    and this head stay hidden (interview.js, .iv-showing); "Zurück", held down, ends it. A stored interview saves the
@@ -11,7 +11,7 @@
             title="{{ de_en('Nur die Aufgabe im Vollbild zeigen, ohne Leitfaden und Notizen, um das Gerät hinüberzureichen; zurück mit „Zurück“, kurz gedrückt halten', 'Show only the task full screen, without guide and notes, to hand the device over; back with “Back”, held down briefly') }}">{{ de_en("Zum Zeigen", "Show") }}</button>
   </div>
   {% if screen and row %}
-  {# the interviewee's own screen (app/interview_screen.py): release this task there, see its result
+  {# the interviewee's own screen (app/interview/screen.py): release this task there, see its result
      come in, change it (E8, then marked); shown once a screen is connected or a result came from one
      (interview-screen-view.js). While the task is out there or its result came from there, the form below is hidden:
      a change goes through a freshly drawn form (screen_edit.html) #}

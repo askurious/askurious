@@ -3,7 +3,7 @@
 {% from "_icons.html" import icon %}
 {% from "_sources.html" import grouped %}
 {% from "_learn.html" import why %}
-{# The transcript of an interview (app/interview_transcribe.py): Whisper's draft to check and correct; saves by itself. #}
+{# The transcript of an interview (app/interview/transcribe.py): Whisper's draft to check and correct; saves by itself. #}
 {% block title %}{{ de_en("Transkript {label}", "Transcript {label}", label=row.interview.label) }} · {{ survey.title }}{% endblock %}
 {% block container_class %}tabpage tabpage-single{% endblock %}
 {% block content %}

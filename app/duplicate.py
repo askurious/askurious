@@ -208,7 +208,7 @@ def _ids(source, new, pairs, notes=None):
         if config != twin.config:
             twin.config = config
     # the filter of a Themenblock of an interview guide names a Leitfrage or a Kurzfragebogen question by id
-    from app import interview_gate
+    from app.interview import gate as interview_gate
 
     for old, twin in zip(source.blocks, new.blocks):
         settings = interview_gate.remap_block(twin.settings, items.get)
@@ -506,8 +506,8 @@ def create(source, user, title, with_people=True, link=False):
                                    "The contact address of the privacy page was not copied; it belongs to the admins of the "
                                    "original. Without an address of your own under “Settings” the page names the email address of "
                                    "your account, if there is one."))
-        if source.interview is not None:  # an interview guide stays one, with its settings (app/interview.py)
-            from app import interview
+        if source.interview is not None:  # an interview guide stays one, with its settings (app/interview/base.py)
+            from app.interview import base as interview
 
             new.interview = interview.guide_state(source)  # its versions stay with the original
         if source.sampling is not None:  # a diary study stays one, with its schedule; its persons stay behind (app/diary.py)

@@ -578,7 +578,7 @@ def step(survey_id, key):
         extra = {"who": (study_plan.plan_of(survey).get("sample") or {}),
                  "recruitment": study_plan.interview_recruitment() if kind == "interview" else study_plan.recruitment()}
         if kind == "interview":
-            from app import interview
+            from app.interview import base as interview
 
             extra.update(lead_targets=interview.targets(), lead_modes=interview.modes(),
                          who_target=(survey.interview or {}).get("target") or "",
@@ -603,7 +603,7 @@ def _interview_names(kind):
     """The names of interview modes and target groups for the overview of an interview guide."""
     if kind != "interview":
         return {}
-    from app import interview
+    from app.interview import base as interview
 
     return {"interview_modes": interview.modes(), "interview_targets": interview.targets()}
 
@@ -627,7 +627,7 @@ def _save(survey, key, form, lang):
 
         study_plan.apply_who(survey, form)
         if kind_of(survey) == "interview":
-            from app import interview
+            from app.interview import base as interview
 
             st = dict(survey.interview or {})
             if "target" in form:

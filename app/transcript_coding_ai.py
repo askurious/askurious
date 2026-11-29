@@ -3,7 +3,7 @@ phase 2, Ralf 2026-10-27).
 
 An analysis allows them only once the team switched "KI-Vorschläge erlauben" on (CodingProject.ai_allowed, off by
 default); the switch says that the transcript then goes to an AI service, and the interview consent template names it
-(app/interview_docx.py). The texts go only over the own AI access of the person who asks (app/ai_access.py), never over
+(app/interview/docx.py). The texts go only over the own AI access of the person who asks (app/ai_access.py), never over
 the platform's key, as for the answers of participants (Ralf 2026-10-21): without one the page says where to set it up.
 Generative AI switched off ("KI-Nutzung") means no button.
 
@@ -252,7 +252,7 @@ def suggest(project, who, row, index):
 
 
 def _store_suggestions(row, change):
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     def work():
         db.session.refresh(row)

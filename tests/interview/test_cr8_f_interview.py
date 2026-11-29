@@ -104,7 +104,7 @@ def test_f14_the_server_names_the_refused_value(app, client):
     code, sid = make(app, client)
     rid = start(app, client, code)
     with app.app_context():
-        from app import interview
+        from app.interview import base as interview
 
         age = next(i for i in interview.shown_form(db.session.get(Survey, sid), "short").items if i.type == "text_input")
     assert not client.post(f"/guide/{code}/interviews/{rid}/form", data={f"i{age.id}": "57"}).json["errors"]
@@ -143,7 +143,7 @@ def test_f15_a_409_without_a_part_is_final_and_named(app, client):
     assert r.status_code == 409 and r.json == {"ok": False, "error": "gap"} and "part" not in r.json
     r = send(2, 1)
     assert r.status_code == 409 and r.json["error"] == "gap"
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     with app.app_context():
         row = db.session.get(Response, rid)
@@ -210,7 +210,7 @@ def test_i4_an_ai_error_in_check_keeps_the_questions(app, client, monkeypatch):
 
 
 def test_i11_no_restart_while_the_earlier_whisper_request_lives(app, client, monkeypatch):
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
     from tests.interview.test_interview_robust import _whisper
 
     code, sid, rid, calls = _whisper(app, client, monkeypatch)

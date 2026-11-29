@@ -107,7 +107,7 @@ def test_a_form_without_the_new_fields_keeps_them(app, client, survey):
 
 
 def test_interview_template_takes_contact_and_officer(app, client, survey):
-    from app.interview_docx import _contact
+    from app.interview.docx import _contact
 
     client.post("/surveys/1/consent-facts", data={**FACTS, "dpo": "dsb@uni.de"})
     with app.app_context():

@@ -372,7 +372,7 @@ def test_k7_ai_off_stops_save_and_check(app, other, monkeypatch):
 
 
 def test_k7_ai_off_stops_whisper(app, client, monkeypatch):
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
     from tests.interview.test_interview import make
     from tests.interview.test_interview_data import start
 

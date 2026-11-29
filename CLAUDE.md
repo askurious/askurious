@@ -122,6 +122,12 @@ and loads the parts in their order: a part imports only from parts above it. A n
 area and into `__init__.py`. Tests replace the clock as `app.models.utcnow` and the survey codes as
 `app.models.base.new_code` (architecture review 2026-11-29, E3).
 
+`app/interview/` is a package of the parts of interview guides and interviews (`base` with the guide and the shared
+helpers, `audio`, `data`, `transcribe`, `tasks`, `screen` and others); each part keeps its own blueprint and its
+endpoint names. Other code imports a part under its former name (`from app.interview import base as interview`,
+`from app.interview import audio as interview_audio`), and a test replaces a helper in the part that calls it
+(architecture review 2026-11-29, E4).
+
 `tests/platform/test_layers.py` keeps two rules by a ratchet (`tests/layers_rest.json`; architecture review 2026-11-29,
 E2), reading every import, also those inside functions. The computing core (list "core": estimations, designs,
 statistics, file formats) imports neither Flask nor SQLAlchemy, neither `app.models` nor `app.extensions`; a module

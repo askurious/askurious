@@ -10,7 +10,9 @@ from werkzeug.serving import make_server
 
 from werkzeug.formparser import parse_form_data
 
-from app import interview_audio, interview_transcribe, whisper_jobs
+from app import whisper_jobs
+from app.interview import audio as interview_audio
+from app.interview import transcribe as interview_transcribe
 from app.extensions import db
 from app.models import Response
 from tests.interview.test_interview import make

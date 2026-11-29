@@ -8,7 +8,8 @@ from app.models import Construct, Item, Response, Survey, utcnow
 
 
 def test_interview_csvs_have_the_formula_protection(app, client, monkeypatch):
-    from app import interview, interview_results
+    from app.interview import base as interview
+    from app.interview import results as interview_results
     from tests.interview.test_interview import make
     from tests.interview.test_interview_data import start, switch_on
 

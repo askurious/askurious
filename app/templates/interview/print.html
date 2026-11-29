@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="{{ html_lang(survey.default_language) }}" dir="{{ html_dir(survey.default_language) }}" data-theme="light">
-{# The guide to print or save as PDF (app/interview.py, print): the same content as the Word guide (interview_docx,
+{# The guide to print or save as PDF (app/interview/base.py, print): the same content as the Word guide (interview_docx,
    "leitfaden"), drawn by the browser; "Drucken / als PDF speichern" opens its print dialog (participant.js,
    data-print). No PDF library is needed on the server. The guide's questions in the survey's language; the frame in
-   the language of the person printing (as the Word guide, app/interview_docx.py). #}
+   the language of the person printing (as the Word guide, app/interview/docx.py). #}
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">

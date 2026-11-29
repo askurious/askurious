@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="{{ ui_language() }}"{% for k, v in display_attributes(current_user).items() %} {{ k }}="{{ v }}"{% endfor %}>
-{# The recording page for a second device (app/interview_remote.py, recorder.js): only the recording bar of one
+{# The recording page for a second device (app/interview/remote.py, recorder.js): only the recording bar of one
    interview, no guide; the interview view on the tablet sees its state. The researcher's page language (app/lang.py). #}
 <head>
   <meta charset="utf-8">

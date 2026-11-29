@@ -43,7 +43,7 @@
   "app.image_rights",
   "app.image_styles",
   "app.intervals",
-  "app.interview_tasks",
+  "app.interview.tasks",
   "app.item_condition",
   "app.item_paste",
   "app.item_source",
@@ -156,7 +156,7 @@
    "app.invite_links"
   ],
   "app.agent_tools": [
-   "app.interview",
+   "app.interview.base",
    "app.media",
    "app.wizard"
   ],
@@ -208,7 +208,7 @@
    "app.coding"
   ],
   "app.ddi": [
-   "app.interview",
+   "app.interview.base",
    "app.study_plan",
    "app.waves"
   ],
@@ -238,7 +238,7 @@
   "app.duplicate": [
    "app.designs",
    "app.diary",
-   "app.interview",
+   "app.interview.base",
    "app.media",
    "app.paper"
   ],
@@ -254,7 +254,7 @@
   "app.erasure": [
    "app.coding",
    "app.diary",
-   "app.interview_search",
+   "app.interview.search",
    "app.paper",
    "app.transcript_coding_view"
   ],
@@ -279,29 +279,29 @@
    "app.participate"
   ],
   "app.housekeeping": [
-   "app.interview_transcribe"
+   "app.interview.transcribe"
   ],
   "app.hypotheses": [
    "app.study_plan"
   ],
-  "app.interview_docx": [
-   "app.interview",
-   "app.interview_offline",
-   "app.interview_screen"
+  "app.interview.docx": [
+   "app.interview.base",
+   "app.interview.offline",
+   "app.interview.screen"
   ],
-  "app.interview_gate": [
-   "app.interview"
+  "app.interview.gate": [
+   "app.interview.base"
   ],
-  "app.interview_qdpx": [
-   "app.interview",
-   "app.interview_data",
-   "app.interview_results"
+  "app.interview.qdpx": [
+   "app.interview.base",
+   "app.interview.data",
+   "app.interview.results"
   ],
-  "app.interview_tasks": [
-   "app.interview"
+  "app.interview.tasks": [
+   "app.interview.base"
   ],
-  "app.interview_versions": [
-   "app.interview"
+  "app.interview.versions": [
+   "app.interview.base"
   ],
   "app.items.ai_chat": [
    "app.ai_chat"
@@ -315,10 +315,10 @@
    "app.participate"
   ],
   "app.items.guide_question": [
-   "app.interview"
+   "app.interview.base"
   ],
   "app.items.voice": [
-   "app.interview_audio"
+   "app.interview.audio"
   ],
   "app.jobs": [
    "app.compute"
@@ -333,9 +333,9 @@
    "app.data_access",
    "app.diary",
    "app.feedback",
-   "app.interview_audio",
-   "app.interview_data",
-   "app.interview_search",
+   "app.interview.audio",
+   "app.interview.data",
+   "app.interview.search",
    "app.invite_links",
    "app.invites",
    "app.joinlinks",
@@ -417,7 +417,7 @@
   ],
   "app.participant_cleanup": [
    "app.coding",
-   "app.interview_offline",
+   "app.interview.offline",
    "app.transcript_coding_view"
   ],
   "app.passwords": [
@@ -437,7 +437,7 @@
    "app.terms"
   ],
   "app.qdc": [
-   "app.interview"
+   "app.interview.base"
   ],
   "app.questionnaire_docx": [
    "app.media"
@@ -463,8 +463,8 @@
    "app.ai_chat",
    "app.coding",
    "app.diary",
-   "app.interview_audio",
-   "app.interview_search",
+   "app.interview.audio",
+   "app.interview.search",
    "app.paper",
    "app.survey_invites",
    "app.transcript_coding_view"
@@ -511,14 +511,14 @@
    "app.transcript_coding_view"
   ],
   "app.transcript_export": [
-   "app.interview",
-   "app.interview_data",
-   "app.interview_results"
+   "app.interview.base",
+   "app.interview.data",
+   "app.interview.results"
   ],
   "app.transfer": [
    "app.auth",
    "app.diary",
-   "app.interview",
+   "app.interview.base",
    "app.media",
    "app.paper",
    "app.study_plan"

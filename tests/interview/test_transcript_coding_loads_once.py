@@ -2,7 +2,7 @@
 (transcript_coding._real_interviews), and coding a passage checks its one interview (transcript_coding.sees) instead
 of loading all of them with their transcripts (performance audit 2026-11-11: the overview asked nine times, each click
 on "Stelle kodieren" carried the whole project out of the database)."""
-from app import interview_data
+from app.interview import data as interview_data
 from tests.interview.test_transcript_coding_review import _code, _setup, _sub
 
 

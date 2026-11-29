@@ -388,7 +388,7 @@ def purge(survey):
     paper.forget_survey_scans(survey)  # scans of paper sheets hold answers
     paper.forget_purged(survey)  # the sheets no longer name participations that are gone (audit 2026-10-21, B1)
     keep_floor_before_bulk_delete(Response, Response.survey_id == survey.id)  # SQLite gives no id twice (B1)
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     interview_audio.cancel_jobs_where(Response.survey_id == survey.id)  # transcriptions under way end with the commit
     rows = db.session.execute(db.delete(Response.__table__).where(Response.__table__.c.survey_id == survey.id)).rowcount
@@ -453,14 +453,15 @@ def _clean_files(uid, blank_ids):
         from app.items import voice
 
         voice.remove_survey(uid)  # the voice messages are answers
-        # recordings of interviews (app/interview_audio.py; guides have no such period yet, but a folder is answers)
+        # recordings of interviews (app/interview/audio.py; guides have no such period yet, but a folder is answers)
         import shutil
 
         shutil.rmtree(os.path.join(os.path.dirname(current_app.config["UPLOAD_FOLDER"]), "interview-audio", uid), ignore_errors=True)
     results_store.forget_files(uid)  # the kept results, weighted ones and group comparisons (audit L-1)
     base = current_app.config["UPLOAD_FOLDER"]
     hb = os.path.join(base, "hb", uid)
-    from app import interview_search, jobs
+    from app import jobs
+    from app.interview import search as interview_search
 
     if not blank_ids:
         interview_search.forget(uid)  # the word counts of the interviews kept in memory (code review 2026-10-08, R5)

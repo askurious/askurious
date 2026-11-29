@@ -88,7 +88,7 @@
     return navigator.storage.estimate().then(function (e) { return !!(e && e.quota && e.quota - (e.usage || 0) < 50 * 1024 * 1024); })
       .catch(function () { return false; });
   }
-  // Several waiting pieces in one request (offline J, app/interview_audio.upload_batch): after a long time without a
+  // Several waiting pieces in one request (offline J, app/interview/audio.upload_batch): after a long time without a
   // connection the queue catches up with a minute of recording per request. front(queue) gives the pieces at the front
   // that belong together (one recording, seq without a gap, at most 12 and 1.5 MB), or null when fewer than two;
   // sendBatch(url, csrf, list, meta) posts them, meta(piece) names part, seq, rec and start or age of each.

@@ -185,7 +185,7 @@ def no_python_docx(monkeypatch):
 def test_d2_read_as_python_docx_did(app, no_python_docx):
     """Paragraphs, breaks, tabs, links, text boxes left out; a table with a head, a cell spanning two columns, a
     cell merged with the one above and a table inside a cell (left out, as python-docx did)."""
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     def r(*inner):
         return "<w:r>" + "".join(inner) + "</w:r>"
@@ -218,7 +218,7 @@ def test_d2_a_dense_file_is_refused_or_cut_without_python_docx(app, monkeypatch,
     """The repro of the audit (dateien/d_docx_dense.py): 1.9 to 3.3 MB of empty paragraphs or tiny cells took 1 GB of
     memory and up to 90 s. Now word/document.xml is read as a stream: past DOCX_MAX_ELEMENTS elements it is
     refused, past MAX_TEXT characters reading stops, past DOCX_MAX_DOCUMENT bytes it is refused from the header."""
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     with app.app_context():
         monkeypatch.setattr(interview_transcribe, "DOCX_MAX_ELEMENTS", 5000)
@@ -238,7 +238,7 @@ def test_d2_a_dense_file_is_refused_or_cut_without_python_docx(app, monkeypatch,
 
 
 def test_d2_entities_are_not_expanded(app, no_python_docx):
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     xml = ('<?xml version="1.0"?><!DOCTYPE d [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">]>'
            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'

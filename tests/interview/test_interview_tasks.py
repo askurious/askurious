@@ -1,4 +1,4 @@
-"""Tasks in an interview guide (app/interview_tasks.py; concept konzept-interview-formate, stage 1 = A + D, Ralf
+"""Tasks in an interview guide (app/interview/tasks.py; concept konzept-interview-formate, stage 1 = A + D, Ralf
 2026-10-20: E1-E8 as recommended): a ranking, card sort, Likert or image choice under a Leitfrage of a Themenblock,
 entered in the interview view or shown full screen ("Zum Zeigen"), and the same types in the Kurzfragebogen; the
 results in the case overview, the transcript export, the .qdpx project and the category system."""
@@ -39,7 +39,7 @@ def ranking_task(app, client):
 
 
 def test_task_added_to_a_topic_block_belongs_to_its_leitfrage(app, client):
-    from app import interview
+    from app.interview import base as interview
 
     code, sid, q, tid = ranking_task(app, client)
     with app.app_context():
@@ -87,7 +87,7 @@ def test_entering_a_ranking_in_the_interview_view(app, client):
     client.post(f"/guide/{code}/interviews/{rid}/form", data={"part": "task", "task": str(tid), "t": "2000",
                                                               f"i{tid}": ["1", "2", "3"], f"i{tid}_touched": "1"})
     with app.app_context():
-        from app import interview_tasks
+        from app.interview import tasks as interview_tasks
 
         row = db.session.get(Response, rid)
         assert row.answers[str(tid)] == ["1", "2", "3"]
@@ -153,7 +153,7 @@ def _answered(app, client):
 
 
 def test_case_overview_has_the_columns_of_the_task_type(app, client):
-    from app import interview_results
+    from app.interview import results as interview_results
 
     code, sid, tid, rid = _answered(app, client)
     with app.app_context():
@@ -205,7 +205,8 @@ def test_transcript_line_at_the_time_mark_and_switched_off(app, client):
 
 
 def test_qdpx_case_variable_line_and_code(app, client):
-    from app import interview_qdpx, qdc
+    from app import qdc
+    from app.interview import qdpx as interview_qdpx
 
     code, sid, tid, rid = _with_transcript(app, client)
     with app.app_context():
@@ -223,7 +224,7 @@ def test_qdpx_case_variable_line_and_code(app, client):
 
 
 def test_short_questionnaire_accepts_the_task_types(app, client):
-    from app import interview
+    from app.interview import base as interview
 
     code, sid = make(app, client)
     short = block_of(app, sid, "short")

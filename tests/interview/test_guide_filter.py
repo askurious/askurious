@@ -1,4 +1,4 @@
-"""Filters "Nur stellen, wenn …" on Leitfragen and Themenblöcke of an interview guide (app/interview_gate.py, concept
+"""Filters "Nur stellen, wenn …" on Leitfragen and Themenblöcke of an interview guide (app/interview/gate.py, concept
 konzept-filter-leitfragen, E1-E7 as recommended, Ralf 2026-11-03): stored on the Leitfrage (config "gate") and the
 Themenblock (settings "gate"), only on an earlier Leitfrage's concrete question or the Kurzfragebogen before the
 conversation; the named question gets the switch; "nicht gestellt" by the filter is stored with "by": "filter";
@@ -29,7 +29,7 @@ def edit(client, sid, item, **data):
 
 def later_block(app, client, code, sid):
     """The id of a Themenblock after the one guide_with_questions fills (added when the template has none)."""
-    from app import interview
+    from app.interview import base as interview
 
     with app.app_context():
         blocks = interview.guide_blocks(db.session.get(Survey, sid))
@@ -89,7 +89,7 @@ def test_block_filter_and_kurzfragebogen_only_before(app, client):
     client.post(f"/guide/{code}/control", data={"action": "block_gate", "block": bid, "gate": f"g:{a}:k1:yes"})
     with app.app_context():
         assert "gate" not in (db.session.get(Block, bid).settings or {})
-        from app import interview_gate
+        from app.interview import gate as interview_gate
         from app.items.guide_question import short_choices
 
         survey = db.session.get(Survey, sid)
@@ -132,7 +132,7 @@ def test_filter_state_saved_with_by_and_shown_in_results(app, client):
     r = client.post(f"/guide/{code}/interviews/{rid}/save", data=json.dumps(payload), content_type="application/json")
     assert r.status_code == 200
     with app.app_context():
-        from app import interview_data
+        from app.interview import data as interview_data
 
         row = db.session.get(Response, rid)
         assert row.answers[str(c)]["by"] == "filter" and "by" not in row.answers[str(b)]
@@ -168,7 +168,7 @@ def test_copy_file_and_documents_keep_the_filters(app, client):
     _read_in(client, data, title="Aus der Datei")
     client.post(f"/surveys/{sid}/duplicate", data={"title": "Zweite Welle", "with_people": "1"})
     with app.app_context():
-        from app import interview
+        from app.interview import base as interview
 
         lead_code = db.session.get(Item, a).code
         gated_code = db.session.get(Item, c).code
@@ -199,7 +199,7 @@ def test_deleted_concrete_question_warns(app, client):
 
 
 def test_import_rule_refuses_a_broken_filter():
-    from app import interview_gate
+    from app.interview import gate as interview_gate
     from app.items.base import Unfit
 
     assert interview_gate.clean({"of": 3, "probe": "k1", "fits": True}) == {"of": 3, "probe": "k1", "fits": True}
@@ -237,7 +237,7 @@ def test_interview_gate_imports_first():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2]
-    for module in ("app.interview_gate", "app.transfer"):
+    for module in ("app.interview.gate", "app.transfer"):
         done = run([sys.executable, "-c", f"import {module}; from app.items import get; "
                     "assert callable(get('guide_question').import_rules['gate'])"], timeout=120, cwd=root)
         assert done.returncode == 0, done.stderr.decode(errors="replace")
@@ -251,7 +251,7 @@ def test_print_and_word_carry_the_numbers_hints_name(app, client):
     fill(client, sid, a)
     edit(client, sid, c, gate=f"g:{a}:k1:no")
     with app.app_context():
-        from app import interview_gate
+        from app.interview import gate as interview_gate
 
         leads = interview_gate.numbers(db.session.get(Survey, sid))
     n, last = leads[a], max(leads.values())

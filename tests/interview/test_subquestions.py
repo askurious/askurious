@@ -1,4 +1,4 @@
-"""Unterfragen in interview guides (app/interview.py, outline; concept unterfragen, Ralf 2026-10-18: A, F, E1-E6 as
+"""Unterfragen in interview guides (app/interview/base.py, outline; concept unterfragen, Ralf 2026-10-18: A, F, E1-E6 as
 recommended): a Leitfrage indented under the one above, with "Wann stellen?", shown indented in the guide, on its
 Leitfrage's page of the interview view, in print, Word, the category system and the results."""
 import xml.etree.ElementTree as ET
@@ -13,7 +13,7 @@ def guide_with_questions(app, client, n=3):
     """A guide whose first Themenblock after "Einstieg" holds `n` Leitfragen. (code, survey id, block id, [item ids])"""
     code, sid = make(app, client)
     with app.app_context():
-        from app import interview
+        from app.interview import base as interview
 
         block = interview.guide_blocks(db.session.get(Survey, sid))[1]
         bid = block.id
@@ -30,7 +30,7 @@ def act(client, code, action, item):
 
 def shape(app, bid):
     """[(item id, id of its Leitfrage or None)] of a block."""
-    from app import interview
+    from app.interview import base as interview
     from app.models import Block
 
     with app.app_context():
@@ -50,7 +50,7 @@ def test_indent_and_outdent(app, client):
     act(client, code, "indent", c)
     assert shape(app, bid) == [(a, None), (b, a), (c, a)]
     with app.app_context():
-        from app import interview
+        from app.interview import base as interview
         from app.models import Block
 
         item = db.session.get(Item, b)
@@ -130,7 +130,7 @@ def test_drag_and_drop(app, client):
     other = block_of(app, sid, "guide")                              # "Einstieg": an info and a Leitfrage
     place(a, 0, other)                                               # into another block, at the top
     with app.app_context():
-        from app import interview
+        from app.interview import base as interview
         from app.models import Block
 
         moved = [(i.id, m.id if m else None) for i, m in interview.outline(db.session.get(Block, other))]
@@ -169,7 +169,7 @@ def test_drop_onto_a_leitfrage(app, client):
     assert onto(a, a).status_code == 400
     other = block_of(app, sid, "guide")                              # "Einstieg": its Leitfrage
     with app.app_context():
-        from app import interview
+        from app.interview import base as interview
         from app.models import Block
 
         first = next(i.id for i, m in interview.outline(db.session.get(Block, other)) if i.type == "guide_question")
@@ -191,7 +191,7 @@ def test_interview_view_shows_sub_questions_on_their_leitfrage(app, client):
     act(client, code, "indent", b)
     client.post(f"/surveys/{sid}/editor/items/{b}", data={"question": "Wie war das mit den Kindern?", "when": "falls zutreffend"})
     with app.app_context():
-        from app import interview
+        from app.interview import base as interview
 
         steps = interview.steps(db.session.get(Survey, sid))
         assert b not in [s["item"].id for s in steps if s["item"]]   # no page of its own (E1)
@@ -217,7 +217,7 @@ def test_documents_category_system_and_results(app, client):
     main = next(e for e in root.iter(f"{{{ns['q']}}}Code") if e.get("name") == "Erzählen Sie vom Alltag.")
     assert "Wie war das mit den Kindern?" in [e.get("name") for e in main.findall("q:Code", ns)]   # a code under it (E5)
     with app.app_context():
-        from app import interview_results
+        from app.interview import results as interview_results
 
         rows = [r for g in interview_results.coverage(db.session.get(Survey, sid), []) for r in g["rows"]]
         assert [r["sub"] for r in rows if r["item"].id in (a, b)] == [False, True]                 # E6
@@ -240,7 +240,7 @@ def test_ai_sees_and_suggests_sub_questions(app, client, monkeypatch):
     page = client.post(f"/guide/{code}/ai/guide-question/{b}?embed=1").data.decode()   # an Unterfrage gets none of its own
     assert "Do not suggest sub-questions" in calls[-1]["prompt"] and 'name="take_subs"' not in page
     with app.app_context():
-        from app import interview_ai
+        from app.interview import ai as interview_ai
 
         assert f"sub-question of [{db.session.get(Item, a).code}]" in interview_ai.guide_lines(db.session.get(Survey, sid))
 

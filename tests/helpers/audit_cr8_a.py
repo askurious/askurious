@@ -50,7 +50,7 @@ def _vignette_survey(app, client):
 
 
 def _interview(app, client):
-    from app import interview
+    from app.interview import base as interview
     from tests.interview.test_interview import make
     from tests.interview.test_interview_data import start
 

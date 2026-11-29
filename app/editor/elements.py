@@ -59,7 +59,7 @@ def add_item(survey_id, block_id):
         abort(400)
     if construct is None and getattr(items.get(kind_key), "experimental", None):
         experimental.require(items.get(kind_key).experimental)  # an element type of an experimental feature
-    from app import interview
+    from app.interview import base as interview
 
     if not interview.may_add(survey, block, construct and "construct" or kind_key):  # what a guide's part offers
         abort(400)
@@ -142,7 +142,7 @@ def add_item(survey_id, block_id):
             live.as_wall(survey, item.id)
             db.session.commit()
         return redirect(url_for("live.manage", code=survey.code, item=item.id, neu=1))
-    if survey.interview is not None:  # an interview guide: the same (app/interview.py)
+    if survey.interview is not None:  # an interview guide: the same (app/interview/base.py)
         return redirect(url_for("interview.guide", code=survey.code, item=item.id, neu=1))
     return redirect(url_for("editor.edit_item", survey_id=survey.id, item_id=item.id, lang=lang))
 

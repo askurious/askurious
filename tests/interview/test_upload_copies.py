@@ -2,7 +2,8 @@
 showed, and every transcription failed on the broken first copy): the upload goes on where it broke off or is
 refused as a duplicate, a broken-off copy is left out of the transcription, and a part that fails no longer stops
 the others."""
-from app import interview_audio, interview_transcribe
+from app.interview import audio as interview_audio
+from app.interview import transcribe as interview_transcribe
 from tests.interview.test_interview_online_upload import M4A, _audio
 from tests.interview.test_interview_robust import _R, _tr, _whisper
 from tests.interview.test_interview import make

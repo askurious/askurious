@@ -118,7 +118,7 @@ WEBM = b"\x1a\x45\xdf\xa3"  # the first bytes of a WebM recording (app/items/voi
 
 
 def _audio(app, code, rid):
-    from app import interview_audio
+    from app.interview import audio as interview_audio
     from app.extensions import db
     from app.models import Response, Survey
 

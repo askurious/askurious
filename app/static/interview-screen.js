@@ -1,4 +1,4 @@
-// The interviewee's own screen (app/interview_screen.py, templates/interview/screen.html). Without a bound device the
+// The interviewee's own screen (app/interview/screen.py, templates/interview/screen.html). Without a bound device the
 // key after "#" goes once in the body of a POST and leaves the address bar, so that it reaches no server log. Bound:
 // the page asks every few seconds what it shows ("wait", "task-<id>-<rev>", "ended") and loads anew when that changes;
 // the task's answer is sent without leaving the page and may be sent again while the task stays released.

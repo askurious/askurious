@@ -336,7 +336,7 @@ class Config:
     DEV_TRUST_BRIDGE = _bool("DEV_TRUST_BRIDGE", False)
 
     # ORCID sign-in (Public API client from https://orcid.org/developer-tools)
-    # the institute's own Whisper server for transcribing interviews (experimental, app/interview_transcribe.py):
+    # the institute's own Whisper server for transcribing interviews (experimental, app/interview/transcribe.py):
     # base address, optional token (Bearer), model name, path of the OpenAI-compatible interface, seconds to wait
     WHISPER_URL = os.environ.get("WHISPER_URL", "").strip()
     WHISPER_TOKEN = os.environ.get("WHISPER_TOKEN", "").strip()

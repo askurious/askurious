@@ -212,7 +212,7 @@ class Survey(db.Model):
     # a live vote (app/live/) instead of a questionnaire: {"current": item id or None, "open": answers taken,
     # "show": results on the screen}; None for every other survey
     live: Mapped[dict | None] = mapped_column(JSON)
-    # an interview guide (app/interview.py) instead of a questionnaire: {"template", "target", "mode", "order",
+    # an interview guide (app/interview/base.py) instead of a questionnaire: {"template", "target", "mode", "order",
     # "short", "post"}; None for every other survey. Askurious collects no answers for it (concept
     # interviewleitfaden-konzept.md): no participant link, no consent, nothing stored from the interview view
     interview: Mapped[dict | None] = mapped_column(JSON)
@@ -784,7 +784,7 @@ class Response(db.Model):
     received_at: Mapped[datetime | None]
     due_at: Mapped[datetime | None]
     uuid: Mapped[str | None] = mapped_column(String(36))
-    # an interview of an interview guide (app/interview_data.py, experimental "Interviews erheben"): {"label", "by",
+    # an interview of an interview guide (app/interview/data.py, experimental "Interviews erheben"): {"label", "by",
     # "by_name", "date", "mode", "consent": {"form", "audio"}, "elapsed", "blocks": {block id: seconds},
     # "marks": [{"t", "item", "text"}]}; None for every participation of a questionnaire or a live vote
     interview: Mapped[dict | None] = mapped_column(JSON)

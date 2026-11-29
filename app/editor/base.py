@@ -363,7 +363,7 @@ def _embed():
 
 
 def _back(survey, lang, anchor=""):
-    if survey.interview is not None:  # an interview guide: its own page (app/interview.py), the element opened again
+    if survey.interview is not None:  # an interview guide: its own page (app/interview/base.py), the element opened again
         item = anchor[len("#item-"):] if anchor.startswith("#item-") else ""
         return redirect(url_for("interview.guide", code=survey.code, item=int(item) if item.isdigit() else None) + anchor)
     if survey.live is not None:  # a live vote: its questions are managed on its own page (app/live/)
@@ -518,7 +518,7 @@ def palette_types(survey, user):
     counts = palette_counts(user)
     kinds = []
     for t in items.all_types():
-        if getattr(t, "interview_only", False):  # the Leitfrage: interview guides only (app/interview.py)
+        if getattr(t, "interview_only", False):  # the Leitfrage: interview guides only (app/interview/base.py)
             continue
         if getattr(t, "experimental", None) and not experimental.enabled(t.experimental):  # app/experimental.py
             continue

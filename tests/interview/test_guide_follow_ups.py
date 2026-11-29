@@ -105,7 +105,7 @@ def test_saving_trifft_zu_and_case_overview(app, client):
                "notes": {}, "marks": [], "elapsed": 0, "blocks": {}}
     assert client.post(f"/guide/{code}/interviews/{rid}/save", data=json.dumps(payload), content_type="application/json").status_code == 200
     with app.app_context():
-        from app import interview_data
+        from app.interview import data as interview_data
         from app.models import Response
 
         row = db.session.get(Response, rid)
@@ -129,7 +129,7 @@ def test_print_word_and_ai_show_follow_ups(app, client):
     text = docx_text(client.get(f"/guide/{code}/export/leitfaden.docx").data)
     assert "↳ An welchem Punkt der Arbeit stehst du gerade?" in text and "falls zutreffend" in text
     with app.app_context():
-        from app import interview_ai
+        from app.interview import ai as interview_ai
 
         lines = interview_ai.guide_lines(db.session.get(Survey, sid))
         assert "probe:k2: follow-up to probe:k1: An welchem Punkt" in lines and "(falls zutreffend)" in lines

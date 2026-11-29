@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
-{# The end of a stored interview (app/interview_data.py, finish): the deletion code to hand over. #}
+{# The end of a stored interview (app/interview/data.py, finish): the deletion code to hand over. #}
 {% block title %}{{ de_en("Interview {label} beendet", "Interview {label} ended", label=row.interview.label) }} · {{ survey.title }}{% endblock %}
 {% block content %}
 <section class="panel interview-finished">

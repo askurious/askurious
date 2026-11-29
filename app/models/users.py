@@ -220,7 +220,7 @@ class InterviewerAccess(db.Model):
     `show_learning` ("Lernhilfen zeigen", on by default, Ralf 2026-10-29): its sessions see the learning aids
     (app/learning.py, on) as a researcher with the switch on. `may_see` (Ralf 2026-11-05): "own" (its own interviews
     only), "all" (also every other interview of the guide, only to read: app/interviewer.py, read) or "results" (also
-    the guide's results page, app/interview_results.py; never the export, the settings or the guide)."""
+    the guide's results page, app/interview/results.py; never the export, the settings or the guide)."""
 
     __tablename__ = "interviewer_access"
     CODE_NONE, CODE_OWN, CODE_ALL = "none", "own", "all"

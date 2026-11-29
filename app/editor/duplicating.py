@@ -21,7 +21,7 @@ def _run(survey, item):
     Unterfragen and tasks, as they move together (interview.units)."""
     if survey.interview is None:
         return [item]
-    from app import interview
+    from app.interview import base as interview
 
     return next((u for u in interview.units(item.block) if u[0] is item), [item])
 
@@ -103,7 +103,7 @@ def duplicate_block(survey_id, block_id):
         _refuse_consent(survey)
         return _back(survey, lang)
     if survey.interview is not None:
-        from app import interview
+        from app.interview import base as interview
 
         if interview.part(source) != "guide":  # the Kurzfragebogen and the Postskript exist once
             abort(400)

@@ -492,7 +492,7 @@ def delete(user, by, choices=None, admin=None, heirs=None):
     for survey in db.session.scalars(db.select(Survey).filter(Survey.coscine.is_not(None))):
         coscine.stop_auto(survey, uid)
 
-    # interviews of an interview guide (app/interview_data.py) keep who held them as a name, not as an account
+    # interviews of an interview guide (app/interview/data.py) keep who held them as a name, not as an account
     # only the interviews this person held, not every interview of the platform (code review 2026-10-15, H10)
     for row in db.session.scalars(db.select(Response).filter(Response.interview.is_not(None),
                                                              Response.interview["by"].as_integer() == uid)):

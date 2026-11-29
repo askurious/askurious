@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
-{# A recording made elsewhere added to an interview (app/interview_audio.py, upload_page; audio-upload.js cuts each
+{# A recording made elsewhere added to an interview (app/interview/audio.py, upload_page; audio-upload.js cuts each
    file into pieces). Concept konzept-online-interviews-2026-10-15.md: only sound (3a), every voice of its own file
    may get its speaker (2a, optional), the tick that everybody who speaks consented (4a). #}
 {% block title %}{{ de_en("Aufnahme hochladen", "Upload recording") }} · {{ row.interview.label }} · {{ survey.title }}{% endblock %}

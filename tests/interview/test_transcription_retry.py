@@ -2,7 +2,8 @@
 restart) tries the part again by itself, without an error in the list and without text twice (Ralf 2026-10-30)."""
 import requests
 
-from app import interview_transcribe, whisper_jobs
+from app import whisper_jobs
+from app.interview import transcribe as interview_transcribe
 from tests.interview.test_interview_robust import _R, _tr, _whisper
 
 

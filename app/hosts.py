@@ -46,7 +46,7 @@ BLUEPRINT_SIDES = {
     # without sign-in (E3): survey, live vote on the phone, pretest and phone link, public dashboards, quota links
     "participate": PARTICIPANT, "live_public": PARTICIPANT, "preview_share": PARTICIPANT,
     "board_share": PARTICIPANT, "quota_share": PARTICIPANT,
-    # the interviewee's own screen for the tasks of an interview (app/interview_screen.py): the device's pages; the
+    # the interviewee's own screen for the tasks of an interview (app/interview/screen.py): the device's pages; the
     # interview view's side of it is "interview_screen" below
     "interview_screen_public": PARTICIPANT,
     # the weather demo of an external section (app/demo_webapp.py): participants come to it from a survey

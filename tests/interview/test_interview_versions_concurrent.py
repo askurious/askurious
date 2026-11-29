@@ -12,7 +12,7 @@ from tests.interview.test_interview import make
 def test_two_versions_at_once_keep_both_entries(app, client):
     """F3: request A has read the survey, request B records version 1 and commits, then A records its version. Before,
     A wrote its list read before B's commit: only [2] was left and fassung-1.zip was an orphan."""
-    from app import interview_versions
+    from app.interview import versions as interview_versions
 
     code, sid = make(app, client)
     with app.test_request_context():

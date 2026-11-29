@@ -1,7 +1,7 @@
 // Saved audio pieces read in again (offline L, Ralf 2026-10-22): the file "Tonstücke sichern" wrote in the interview
 // view or on the phone (audiostore.js save) holds the pieces that did not reach the server, each with its part, seq,
 // recording and start (or age); here they are sent one by one as the page that recorded them would have sent them
-// (app/interview_audio.upload). A piece already there is skipped by the server; a part taken by another recording
+// (app/interview/audio.upload). A piece already there is skipped by the server; a part taken by another recording
 // moves to the next free one, as on the recording page.
 (function () {
   "use strict";

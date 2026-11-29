@@ -63,7 +63,8 @@ def test_bodies_that_are_no_object_or_too_deep_answer_400(app, client):
 def test_form_fields_with_deep_json_do_not_break_the_pages(app, client, survey):
     from werkzeug.datastructures import MultiDict
 
-    from app import conditions, interview_ai, study_plan
+    from app import conditions, study_plan
+    from app.interview import ai as interview_ai
 
     assert conditions.from_form(MultiDict({"item": "", "raw": DEEP}), "", {}) is None  # no RecursionError
     with app.test_request_context():

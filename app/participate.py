@@ -186,7 +186,7 @@ def _survey(uid):
         abort(404)
     if blocked and not any(key(survey) in session for key in (_session_key, _pending_key, _declined_key, _pid_key)):
         abort(make_response(_error_page("codes", 429)))
-    if survey.interview is not None:  # an interview guide has no participant link (app/interview.py)
+    if survey.interview is not None:  # an interview guide has no participant link (app/interview/base.py)
         abort(404)
     if survey.start_at is not None and survey.start_at <= utcnow() and survey.status != Survey.RUNNING:
         survey = _start_if_due(survey)
@@ -1066,12 +1066,12 @@ def erase(uid):
             target = erasure.by_code(survey, request.form.get("code"))
             from app import paper
 
-            from app import interview_offline
+            from app.interview import offline as interview_offline
 
             if target is None and paper.erase_unscanned(request.form.get("code"), survey) is not None:
                 done = True  # a paper sheet not taken over yet: marked deleted (app/paper.py)
             elif target is None and interview_offline.erase_pending(request.form.get("code"), survey) is not None:
-                done = True  # an interview still on the device of a field pack: never synced (app/interview_offline.py)
+                done = True  # an interview still on the device of a field pack: never synced (app/interview/offline.py)
             elif target is None:
                 error = tr(lang, "Zu diesem Code gibt es keine Teilnahme an dieser Befragung. Bitte prüfen Sie die Eingabe.",
                            "There is no participation in this survey for this code. Please check what you entered.")

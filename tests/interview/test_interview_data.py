@@ -1,4 +1,4 @@
-"""Interviews of an interview guide ("Interviews erheben", app/interview_data.py): consent step, saving
+"""Interviews of an interview guide ("Interviews erheben", app/interview/data.py): consent step, saving
 from the interview view, forms, end with deletion code, deletion on request, retention, account deletion."""
 import json
 import re
@@ -76,7 +76,7 @@ def test_saving_from_the_interview_view(app, client):
 
 
 def test_forms_end_and_deletion_code(app, client):
-    from app import interview
+    from app.interview import base as interview
 
     code, sid = make(app, client)
     switch_on(app)
@@ -105,7 +105,7 @@ def test_forms_end_and_deletion_code(app, client):
 
 
 def test_delete_and_retention(app, client):
-    from app import interview_data
+    from app.interview import data as interview_data
 
     code, sid = make(app, client)
     switch_on(app)
@@ -172,7 +172,7 @@ def test_evaluation_and_exports(app, client):
 def test_recording(app, client):
     import os
 
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     code, sid = make(app, client)
     switch_on(app)
@@ -218,7 +218,8 @@ def test_recording(app, client):
 def test_transcription_by_the_own_whisper_server(app, client, monkeypatch):
     import os
 
-    from app import interview_audio, interview_transcribe
+    from app.interview import audio as interview_audio
+    from app.interview import transcribe as interview_transcribe
 
     code, sid = make(app, client)
     switch_on(app)
@@ -317,7 +318,7 @@ def test_project_for_qda_programs(app, client):
     import zipfile
     from xml.etree import ElementTree as ET
 
-    from app import interview
+    from app.interview import base as interview
 
     code, sid = make(app, client)
     switch_on(app)
@@ -369,7 +370,7 @@ def test_search_over_transcripts(app, client):
 
 
 def test_case_summaries(app, client):
-    from app import interview
+    from app.interview import base as interview
 
     code, sid = make(app, client)
     switch_on(app)
@@ -395,7 +396,7 @@ def test_case_summaries(app, client):
 
 
 def test_second_device_records(app, client):
-    from app import interview_remote
+    from app.interview import remote as interview_remote
 
     code, sid = make(app, client)
     switch_on(app)

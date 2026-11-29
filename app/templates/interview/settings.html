@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import autosave_bar, csrf, edit_guard_fields with context %}
 {% from "_icons.html" import icon %}
-{# Einstellungen of an interview guide (app/interview.py, concept interviewleitfaden-konzept.md 4.2): two groups,
+{# Einstellungen of an interview guide (app/interview/base.py, concept interviewleitfaden-konzept.md 4.2): two groups,
    each saving by itself, and the members. Everything is picked or ticked; text only for title and research question. #}
 {% block title %}{{ de_en("Einstellungen", "Settings") }} · {{ survey.title }}{% endblock %}
 {% block container_class %}tabpage tabpage-single{% endblock %}

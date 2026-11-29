@@ -2,8 +2,8 @@
 (concept interviewleitfaden-konzept.md 6.1, decision I9).
 
 Themenblöcke become main categories, their Leitfragen categories below them, the content aspects of a Leitfrage
-subcategories, and a task of the guide a code "Aufgabe: …" under its Leitfrage, to mark the talk about it (app/
-interview_tasks.py, E6): the deductive start of a content-structuring qualitative content analysis (Kuckartz & Rädiker, 2022).
+subcategories, and a task of the guide a code "Aufgabe: …" under its Leitfrage, to mark the talk about it (
+app/interview/tasks.py, E6): the deductive start of a content-structuring qualitative content analysis (Kuckartz & Rädiker, 2022).
 The description of a Leitfrage holds its narrative prompt and, where there is one, the definition and the
 delimitation proposed by the AI assistant and kept by the researchers (item.config["category"]).
 
@@ -58,7 +58,7 @@ def leitfrage_description(item, lang):
 
 def codes(survey, codebook, ns=NS):
     """The tree of categories under the element `codebook` (CodeBook of a codebook file or of a project file)."""
-    from app import interview
+    from app.interview import base as interview
 
     lang = survey.default_language
     codes = ET.SubElement(codebook, f"{{{ns}}}Codes")
@@ -69,7 +69,7 @@ def codes(survey, codebook, ns=NS):
         owned = interview.task_owner(block)
         for item, leitfrage in interview.outline(block):
             if item.type in interview.TASK_ITEM_TYPES:
-                from app import interview_tasks
+                from app.interview import tasks as interview_tasks
 
                 _code(made.get(owned[item.id].id, main) if item.id in owned else main, survey, ("task", item.id),
                       _name("Aufgabe: " + interview_tasks.name(item, lang), item.code), colour,

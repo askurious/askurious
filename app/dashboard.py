@@ -102,7 +102,7 @@ def index():
     with_examples_section = not show_archived and not show_hidden and group is None
     if with_examples_section:
         query = query.filter(Survey.id.not_in(access.showcase_query(current_user)))
-    # live votes (app/live/) and interview guides (app/interview.py) stand in the same list (live
+    # live votes (app/live/) and interview guides (app/interview/base.py) stand in the same list (live
     # concept 6.1). Two filters that combine (UI audit 2026-10-04, R29, R96): the kind (art=fragebogen,
     # leitfaden, live; live=1 and interview=1 of older links still work) and the group
     has_live = bool(db.session.scalar(db.select(Survey.id).filter(Survey.id.in_(mine), json_given(Survey.live)).limit(1)))

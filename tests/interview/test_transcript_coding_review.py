@@ -123,7 +123,7 @@ def test_fits_and_rename(app, client):
 def test_notices_read_the_interviews_once(app, client, monkeypatch):
     """Many renames by others: the notices read the interviews once, not once per change (Ralf 2026-11-20, the page of
     an analysis opened slowly), and still count the own passages of each renamed category."""
-    from app import interview_data
+    from app.interview import data as interview_data
 
     code, pid, rid, base, main, bea = _setup(app, client)
     cats = [_sub(client, base, main, f"Kategorie {k}") for k in range(3)]

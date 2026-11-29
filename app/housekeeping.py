@@ -14,8 +14,8 @@ def main():
         started = time.monotonic()
         try:
             with app.app_context():
-                from app import (export_tables, interview_transcribe, participant_cleanup, security_log, storage_usage,
-                                 whisper_jobs)
+                from app import export_tables, participant_cleanup, security_log, storage_usage, whisper_jobs
+                from app.interview import transcribe as interview_transcribe
 
                 # each on its own: one that fails does not keep the others from running (code review 2026-10-15,
                 # E1); close_due_surveys isolates its own steps, and puts the round off only while the database is busy

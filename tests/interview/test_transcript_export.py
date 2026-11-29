@@ -15,7 +15,7 @@ TEXT = ("I: Wie geht es Ihnen heute, nach allem, was in den letzten Wochen passi
 
 
 def _setup(app, client, checked=True):
-    from app import interview
+    from app.interview import base as interview
 
     code, sid = make(app, client)
     rid = start(app, client, code, label="KFZ_42")

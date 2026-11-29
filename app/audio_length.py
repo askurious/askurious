@@ -3,7 +3,7 @@
 The interview list shows the interview clock as "Dauer". A recording made elsewhere and uploaded afterwards
 ("Telefon oder Diktiergerät") never ran that clock, so the list said "0 Min." next to a player showing 23:28
 (R-08, Ralf 2026-11-05); then the list shows the recording's length instead. The app image has no ffmpeg, so each
-container the upload takes (app/interview_audio.MIMES) is read here: WebM (app/webm_duration.py, or the Duration it
+container the upload takes (app/interview/audio.MIMES) is read here: WebM (app/webm_duration.py, or the Duration it
 names), MP4/M4A (mvhd), Ogg (last granule position), WAV (data size / byte rate) and MP3 (Xing/Info or VBRI frame
 count, else the bit rate of the first frame). Unknown or unreadable files give None.
 """

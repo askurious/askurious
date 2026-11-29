@@ -97,7 +97,7 @@ def test_the_import_hands_one_budget_to_all_surveys(app, client, survey, monkeyp
 
 
 def test_a_docx_bomb_is_refused_before_it_is_parsed(app, monkeypatch):
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     import docx
 
@@ -115,7 +115,7 @@ def test_a_docx_bomb_is_refused_before_it_is_parsed(app, monkeypatch):
 def test_an_ordinary_docx_is_read(app):
     from docx import Document
 
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     doc = Document()
     doc.add_paragraph("I: Wie geht es Ihnen?")

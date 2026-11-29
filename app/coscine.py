@@ -919,7 +919,8 @@ def turtle(profile, values, title_suffix=""):
 
 def choices(survey):
     """[(key, label, note, ticked)] of what can go into Coscine for this survey."""
-    from app import export, interview_versions, prereg
+    from app import export, prereg
+    from app.interview import versions as interview_versions
     from app.lang import current
     from app.timeutil import fmt_local
 
@@ -966,7 +967,8 @@ def requires_public_image_rights(resource):
 
 def files(survey, ticked, require_public_image_rights=True):
     """[(name, bytes, label)] of the ticked parts, plus checksums.sha256 over all of them (app/packages.py)."""
-    from app import asset_rights, interview_versions, prereg, zenodo
+    from app import asset_rights, prereg, zenodo
+    from app.interview import versions as interview_versions
 
     out = []
     if survey.interview is None and "paket" in ticked:
@@ -984,7 +986,7 @@ def files(survey, ticked, require_public_image_rights=True):
                 else interview_versions.path(survey, name) if kind == "fassung" and survey.interview is not None else None)
         if path:
             if require_public_image_rights and kind == "fassung":
-                from app import interview
+                from app.interview import base as interview
 
                 version = next((v for v in interview.state(survey)["versions"] if v.get("name") == name), {})
                 try:

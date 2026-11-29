@@ -223,7 +223,7 @@ def install(app):
 
     app.register_blueprint(live.bp)
     app.register_blueprint(live.public_bp)
-    from app import interview
+    from app.interview import base as interview
 
     app.register_blueprint(interview.bp)
     from app import diary, diary_api
@@ -234,38 +234,38 @@ def install(app):
 
     app.register_blueprint(ai_chat.bp)  # the model access of a survey with the element "KI-Chat"
     ai_chat.keep_with_responses()
-    from app import interview_ai
+    from app.interview import ai as interview_ai
 
     app.register_blueprint(interview_ai.bp)
     from app import diary_ai
 
     app.register_blueprint(diary_ai.bp)  # the AI assistant of a diary survey (design, moment questions, check)
-    from app import interview_data
+    from app.interview import data as interview_data
 
     app.register_blueprint(interview_data.bp)
-    from app import interview_results
+    from app.interview import results as interview_results
 
     app.register_blueprint(interview_results.bp)
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     app.register_blueprint(interview_audio.bp)
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     app.register_blueprint(interview_transcribe.bp)
-    from app import interview_search
+    from app.interview import search as interview_search
 
     app.register_blueprint(interview_search.bp)
-    from app import interview_summaries
+    from app.interview import summaries as interview_summaries
 
     app.register_blueprint(interview_summaries.bp)
-    from app import interview_remote
+    from app.interview import remote as interview_remote
 
     app.register_blueprint(interview_remote.bp)
-    from app import interview_screen  # the interviewee's own screen for tasks, experimental
+    from app.interview import screen as interview_screen  # the interviewee's own screen for tasks, experimental
 
     app.register_blueprint(interview_screen.bp)
     app.register_blueprint(interview_screen.public_bp)
-    from app import interview_offline  # interviews without a network
+    from app.interview import offline as interview_offline  # interviews without a network
 
     app.register_blueprint(interview_offline.bp)
     from app import interviewer

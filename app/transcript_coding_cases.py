@@ -1,7 +1,7 @@
 """Interviews kodieren, phase 4 (2): comparing cases from the codings (app/transcript_coding.py; concept "Interviews
 kodieren", phase 4, item 2, Ralf 2026-10-27).
 
-The case summaries of a guide (app/interview_summaries.py, a thematic matrix after Kuckartz & Rädiker, 2022) take an
+The case summaries of a guide (app/interview/summaries.py, a thematic matrix after Kuckartz & Rädiker, 2022) take an
 analysis as their columns on request: the main categories of that analysis instead of the Themenblöcke. Each cell shows
 the passages coded with the main category or one of its subcategories in that interview (with the time mark nearest
 after the passage and a way into the coding view) as the ground for the summary; "aus Stellen vorbefüllen" writes a
@@ -272,7 +272,7 @@ SUMMARY_INSTRUCTIONS = (
 
 
 def register(bp, survey_of):
-    """The routes of this module on the blueprint of app/interview_summaries.py."""
+    """The routes of this module on the blueprint of app/interview/summaries.py."""
 
     from flask_login import login_required
 
@@ -286,7 +286,7 @@ def register(bp, survey_of):
 
             abort(404)
         from app.export import safe_text
-        from app.interview_summaries import rows as interview_rows
+        from app.interview.summaries import rows as interview_rows
 
         rows = interview_rows(survey)
         pairs, counts = types(project, rows)
@@ -301,7 +301,8 @@ def register(bp, survey_of):
     @bp.route("/<code>/interviews/<int:rid>/summary/suggest", methods=["POST"])
     @login_required
     def suggest_summary(code, rid):
-        from app import ai, ai_privacy, interview_data, transcript_coding_ai
+        from app import ai, ai_privacy, transcript_coding_ai
+        from app.interview import data as interview_data
         from app.models import CodingCategory
 
         survey = survey_of(code)

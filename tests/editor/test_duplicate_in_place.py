@@ -101,7 +101,7 @@ def test_not_in_the_field(app, client, survey):
 
 def test_guide_question_with_its_sub_questions(app, client):
     """E9: in an interview guide a Leitfrage comes with its Unterfragen; a Themenblock with all of them."""
-    from app import interview
+    from app.interview import base as interview
     from tests.interview.test_interview import make
 
     code, sid = make(app, client)

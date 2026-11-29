@@ -3,7 +3,8 @@ transcription's thread ends with its worker while WhisperX computes on. Such a b
 RESUME_TRIES, and the list says "wird fortgesetzt" and keeps asking instead of "beendet oder unterbrochen"."""
 from datetime import timedelta
 
-from app import interview_transcribe, whisper_jobs
+from app import whisper_jobs
+from app.interview import transcribe as interview_transcribe
 from app.extensions import db
 from app.models import Response, utcnow
 from tests.interview.test_interview import make

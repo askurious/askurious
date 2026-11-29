@@ -1,4 +1,4 @@
-"""Leitfrage: the element of an interview guide (app/interview.py, concept interviewleitfaden-konzept.md 3.3).
+"""Leitfrage: the element of an interview guide (app/interview/base.py, concept interviewleitfaden-konzept.md 3.3).
 
 Four parts after the guide scheme of Helfferich (2011): the narrative prompt, read out word for word (stored as the
 "question", so lists and documents show it like any question text), the content aspects to tick when they come up
@@ -7,7 +7,7 @@ aspects that did not come up by themselves. A hint for the interviewer, the tick
 interview, Gläser & Laudel 2010) and a planned duration complete it.
 
 A Leitfrage can be indented as an "Unterfrage" (`sub`, concept unterfragen-konzept, Ralf 2026-10-18): a follow-up that
-belongs to the nearest Leitfrage above it that is not indented (app/interview.py, outline). It may say when to ask it
+belongs to the nearest Leitfrage above it that is not indented (app/interview/base.py, outline). It may say when to ask it
 ("when": "falls zutreffend"), has no duration of its own (it counts towards its Leitfrage) and is never a Kernfrage.
 
 Nachfragen and conditions of the concrete questions (concept bedingungen-leitfaden, A-D, Ralf 2026-10-19): a row of
@@ -21,7 +21,7 @@ bedingung-konkrete-frage, Ralf 2026-10-22: {"probe": its row id, "fits": true | 
 Unterfrage may carry D or E (`case`), E naming a concrete question of its Leitfrage. A concrete question that a
 condition names gets the switch "trifft zu" too (`switched`); only concrete questions, not Nachfragen, can be named,
 counted K1, K2, … as in the export. A Leitfrage (not an Unterfrage) may carry a filter "Nur stellen, wenn …"
-(`gate`, app/interview_gate.py, concept konzept-filter-leitfragen, Ralf 2026-11-03): in the order "Der Reihe nach" its
+(`gate`, app/interview/gate.py, concept konzept-filter-leitfragen, Ralf 2026-11-03): in the order "Der Reihe nach" its
 page is left out when the filter does not hold; the concrete question a filter names gets the switch too. Within a
 page nothing is hidden: a row
 whose condition does not hold is only paled, the interviewer decides (E2). No answer of the interview decides
@@ -38,7 +38,7 @@ only in interview guides; the editor offers it nowhere else.
 from app.items import register
 from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
 from app.items.base import ItemType, Unfit, form_ids, new_id, plain, r_dict, r_flag, r_id, r_list, r_maybe, r_text
-from app import interview_gate
+from app.interview import gate as interview_gate
 from app.lang import Both, de_en
 
 LISTS = (("aspects", "aspect", "Inhaltliche Aspekte (Check)"), ("keep", "keep", "Aufrechterhaltungsfragen"),
@@ -144,7 +144,8 @@ def short_choices(survey, lang=None):
     """[(item, [(code, label)])] of the Kurzfragebogen's questions with answers to pick (single and multiple choice,
     Bundesland): what a condition of a concrete question or an Unterfrage can name (D). The Postskript is written
     after the interview and offers nothing."""
-    from app import flow, interview
+    from app import flow
+    from app.interview import base as interview
 
     block = interview.form_block(survey, "short") if survey is not None else None
     if block is None:
@@ -194,15 +195,15 @@ class GuideQuestion(ItemType):
     )
     collects_answer = False
     has_answer_mode = False
-    interview_only = True  # offered in interview guides only (app/interview.py), see editor.add_item
+    interview_only = True  # offered in interview guides only (app/interview/base.py), see editor.add_item
     minute_choices = MINUTES  # the select "Geplante Dauer" (editor.html, interview/ai_develop.html)
     when_suggestions = WHEN_SUGGESTIONS  # the field "Wann stellen?" of an Unterfrage (editor.html)
-    panel_template = "items/guide_question/panel.html"  # "Leitfrage mit KI ergänzen" (app/interview_ai.py)
+    panel_template = "items/guide_question/panel.html"  # "Leitfrage mit KI ergänzen" (app/interview/ai.py)
     result_kind = None
     import_rules = {"aspects": r_list(MAX_ROWS, r_id), "keep": r_list(MAX_ROWS, r_id), "probe": r_list(MAX_ROWS, r_id),
                     "core": r_flag, "minutes": _r_minutes, "sub": r_flag,
                     "probe_sub": r_list(MAX_ROWS, r_id), "probe_if": _probe_conds, "case": _sub_case,
-                    "gate": _gate,  # "Nur stellen, wenn …" of a Leitfrage (app/interview_gate.py)
+                    "gate": _gate,  # "Nur stellen, wenn …" of a Leitfrage (app/interview/gate.py)
                     # the definitions for the category system (.qdc) taken over from the AI assistant (interview_ai, A5)
                     "category": r_dict(definition=r_maybe(r_text(1000)), delimit=r_maybe(r_text(1000)),
                                        aspects=r_maybe(_aspect_texts))}
@@ -360,8 +361,8 @@ class GuideQuestion(ItemType):
         return [(rid, n, text) for n, (rid, text) in enumerate(rows, start=1)]
 
     def lead(self, item):
-        """The Leitfrage an Unterfrage belongs to (app/interview.py, outline), else None."""
-        from app import interview
+        """The Leitfrage an Unterfrage belongs to (app/interview/base.py, outline), else None."""
+        from app.interview import base as interview
 
         if not self.is_sub(item) or item.block is None:
             return None
@@ -490,7 +491,7 @@ class GuideQuestion(ItemType):
     def switched(self, item):
         """The row ids of the concrete questions of this Leitfrage that a condition names (E): of its own concrete
         questions or of its Unterfragen. With those that have Nachfragen they show "trifft zu" (B)."""
-        from app import interview
+        from app.interview import base as interview
 
         named = [c for c in ((item.config or {}).get("probe_if") or {}).values()]
         if not self.is_sub(item) and item.block is not None:
@@ -552,7 +553,7 @@ class GuideQuestion(ItemType):
         return case or None
 
     def gate_choices(self, item, lang=None):
-        """What the choice "Nur stellen, wenn …" of a Leitfrage offers (app/interview_gate.py): the concrete questions of
+        """What the choice "Nur stellen, wenn …" of a Leitfrage offers (app/interview/gate.py): the concrete questions of
         the Leitfragen before it, the Kurzfragebogen when it comes before the conversation."""
         if self.is_sub(item) or item.block is None:
             return []

@@ -346,7 +346,7 @@ def test_an_interviewer_session_deletes_no_recording(links, client):
     also held an interviewer's session got its own row from row_for and deleted the recording of a real interview."""
     from tests.conftest import allow
 
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     app = links
     code, sid = make(app, client)

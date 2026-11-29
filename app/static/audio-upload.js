@@ -1,5 +1,5 @@
 // A recording made elsewhere (Zoom, Teams, Webex, BBB, a voice recorder) added to an interview
-// (templates/interview/audio_upload.html, app/interview_audio.py upload_page): each file is cut into pieces and sent
+// (templates/interview/audio_upload.html, app/interview/audio.py upload_page): each file is cut into pieces and sent
 // like the pieces of a recording in the interview view, one part per file. Only sound: a file with a picture is
 // refused here and again on the server (concept konzept-online-interviews-2026-10-15.md, 3a).
 (function () {

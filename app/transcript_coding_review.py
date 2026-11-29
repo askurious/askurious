@@ -213,7 +213,7 @@ def may_propose_merge(project, source, target, who):
 
 def own_codings(project, key, cat_ids):
     """[(interview, coding)] of the actor `key` whose category as made is one of `cat_ids` (all interviews; None: any)."""
-    from app import interview_data
+    from app.interview import data as interview_data
     from app.models import Survey
 
     survey = db.session.get(Survey, project.survey_id)
@@ -223,7 +223,7 @@ def own_codings(project, key, cat_ids):
 
 def affected(project, cat_ids, but=None):
     """{actor key: [name, number of passages]} whose own passages carry one of `cat_ids` as made."""
-    from app import interview_data
+    from app.interview import data as interview_data
     from app.models import Survey
 
     survey = db.session.get(Survey, project.survey_id)
@@ -583,7 +583,7 @@ def check_progress(project, who):
 
 def plan_labels(project, survey, entry):
     """(interview labels or None for all, block names or None for all) of a row of the plan."""
-    from app import interview_data
+    from app.interview import data as interview_data
 
     labels = None
     if entry.get("interviews") is not None:
@@ -599,7 +599,7 @@ def plan_labels(project, survey, entry):
 def plan_rows(project, survey):
     """The plan as the team sees it: [{"key", "name", "interviews", "blocks", "labels", "block_names", "done",
     "total"}], by name. The state counts over all interviews of the row (the team sees all)."""
-    from app import interview_data
+    from app.interview import data as interview_data
 
     rows = list(interview_data.interviews(survey, source="real"))
     out = []
@@ -620,7 +620,7 @@ def set_check_mode(project, mode):
 def set_plan_row(project, survey, key, rids, block_ids):
     """Put the row of `key` into the plan: `rids` and `block_ids` the ticked ones, None for all (also those added
     later). Unknown interviews and blocks are left out. Returns False if nothing is left to check."""
-    from app import interview_data
+    from app.interview import data as interview_data
     from app.transcript_coding_double import assignable
 
     db.session.refresh(project, with_for_update=True)  # one writer of the plan at a time
@@ -675,7 +675,7 @@ def record_check(project, who, row, coding_id, cat_id):
     entry = {"coding": coding_id, "project": project.id, "cat": cat.id, "by": who.key, "by_name": who.name[:200],
              "at": utcnow().isoformat(timespec="seconds")}
 
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     def work():
         db.session.refresh(row)
@@ -811,8 +811,8 @@ def map_groupers(survey):
     """What the diagram can be coloured by (Ralf 2026-11-20, E2): the single choice questions and the federal state of
     the Kurzfragebogen and the Postskript, the interview form and who interviewed. [{"key", "label", "part",
     "order": answers in their order, "of": function interview -> answer text}]."""
-    from app import interview
-    from app.interview_results import answer_text
+    from app.interview import base as interview
+    from app.interview.results import answer_text
     from app.items.base import plain
     from app.lang import english
 
@@ -1326,7 +1326,7 @@ def _guide_diagram(doc, project, who, survey):
 
 
 def guide_docx(project, survey, who):
-    from app.interview_docx import _document, _head, _note
+    from app.interview.docx import _document, _head, _note
     from app.lang import english
 
     ui = "en" if english() else "de"
@@ -1537,7 +1537,7 @@ def cases(code, pid):
     """The thematic case summaries of this analysis for whoever works in it (app/transcript_coding_cases.py): the
     interviews the reader sees with a transcript, the main categories as columns."""
     from app import transcript_coding_cases as tcc
-    from app.interview_summaries import author_line, summaries
+    from app.interview.summaries import author_line, summaries
 
     survey, project, who = _in(code, pid)
     rows = [r for r in interviews(project, who) if has_transcript(r)]
@@ -1824,7 +1824,7 @@ def _block_id(raw):
 @signed_in_or_coder
 def check_plan_save(code, pid):
     """A row of the plan: who checks which interviews and blocks; "copy" takes over those of another row."""
-    from app import interview_data
+    from app.interview import data as interview_data
 
     survey, project, _who = _in(code, pid, team_only=True)
     key = request.form.get("who", "")

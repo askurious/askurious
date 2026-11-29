@@ -26,7 +26,7 @@ def _rows(sid, rid):
 
 
 def _file(app, sid, rid, part=1):
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     with app.app_context():
         survey, row = _rows(sid, rid)
@@ -46,7 +46,8 @@ def _send(client, code, rid, part, seq, data, rec="tab", extra="&start=0"):
 def test_piece_of_a_refused_commit_is_not_doubled(app, client):
     """L-2 / I-1: the phone's report commits between loading and committing a piece; the piece is refused, the
     browser sends it again, and the file holds it once."""
-    from app import interview_audio, interview_remote
+    from app.interview import audio as interview_audio
+    from app.interview import remote as interview_remote
 
     code, sid = make(app, client)
     rid = start(app, client, code)
@@ -112,7 +113,7 @@ def test_failed_commit_and_resend_keep_the_file_whole(app, client, monkeypatch):
 
 def test_two_devices_starting_at_once_write_files_of_their_own(app, client):
     """I-2: both first pieces arrive at the same moment; each recording has its own file, the refused one moves on."""
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     code, sid = make(app, client)
     rid = start(app, client, code)
@@ -136,7 +137,7 @@ def test_two_devices_starting_at_once_write_files_of_their_own(app, client):
 
 def test_phone_part_begins_when_its_recording_began(app, client, monkeypatch):
     """I-6: the phone sends how long ago its recording began; a first piece that got through late does not move it."""
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     code, sid = make(app, client)
     rid = start(app, client, code)
@@ -152,7 +153,7 @@ def test_full_disk_refuses_the_piece_and_writes_nothing(app, client, monkeypatch
     """I-22: below the reserve the server answers 507; the browser keeps the piece and sends it later."""
     from collections import namedtuple
 
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     code, sid = make(app, client)
     rid = start(app, client, code)
@@ -169,7 +170,7 @@ def test_full_disk_refuses_the_piece_and_writes_nothing(app, client, monkeypatch
 def test_only_checked_parts_go_after_a_week(app, client):
     """I-3: "Transkript geprüft" notes the parts it holds; a part recorded after "Fortsetzen" stays, the checked part
     goes a week after the tick, and a tick taken back in time keeps everything."""
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     code, sid = make(app, client)
     rid = start(app, client, code)
@@ -203,7 +204,8 @@ def test_only_checked_parts_go_after_a_week(app, client):
 
 def test_unfinished_interview_counts_from_its_last_activity(app, client):
     """L-3: an interview never ended goes by both periods, counted from its last activity; the list marks it."""
-    from app import interview_audio, interview_data
+    from app.interview import audio as interview_audio
+    from app.interview import data as interview_data
 
     code, sid = make(app, client)
     rid = start(app, client, code)
@@ -230,7 +232,7 @@ def test_unfinished_interview_counts_from_its_last_activity(app, client):
 def test_folders_by_pid_old_folders_move_and_left_ones_are_swept(app, client, monkeypatch):
     """L-4: the folder is named after the pid, so a recycled row id never finds the voice of a deleted interview; a
     folder from before (named after the id) moves at the first access; the sweep removes what no interview holds."""
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     code, sid = make(app, client)
     rid = start(app, client, code)
@@ -258,7 +260,8 @@ def test_folders_by_pid_old_folders_move_and_left_ones_are_swept(app, client, mo
 
 def test_retention_purge_takes_interview_recordings(app, client):
     """The rule of the project: every store of answers in retention._clean_files."""
-    from app import interview_audio, retention
+    from app import retention
+    from app.interview import audio as interview_audio
 
     code, sid = make(app, client)
     rid = start(app, client, code)
@@ -339,7 +342,7 @@ class _R:
 
 def _whisper(app, client, monkeypatch, answer=None, parts=1):
     """An interview with recorded parts and a fake Whisper: answer(file name, data) gives the response."""
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     code, sid = make(app, client)
     rid = start(app, client, code)
@@ -397,7 +400,7 @@ def test_a_write_during_transcription_keeps_a_corrected_text(app, client, monkey
 def test_broken_off_transcription_may_start_again_and_be_cancelled(app, client, monkeypatch):
     """I-7: "running" counts only with a fresh sign of life; a run without one (a restart) may start again;
     "Abbrechen" ends the waiting."""
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     code, sid, rid, calls = _whisper(app, client, monkeypatch)
     with app.app_context():
@@ -424,7 +427,7 @@ def test_broken_off_transcription_may_start_again_and_be_cancelled(app, client, 
 
 def test_sign_of_life_while_waiting_and_cancel_drops_the_result(app, client, monkeypatch):
     """I-7: while Whisper works the run leaves a sign of life; a run cancelled meanwhile drops what Whisper sends."""
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     monkeypatch.setattr(interview_transcribe, "BEAT", 0.05)
     seen = {}
@@ -460,7 +463,7 @@ def test_job_cancelled_by_abbrechen_is_no_failure_in_the_log(app, client, monkey
     """"Abbrechen" while Whisper works: the service then answers with an error (its job was cancelled). The run ends
     quietly, keeps the state "Abgebrochen." and logs no failure (log check after the deploy 2026-10-29); a failure of
     the current run is still logged."""
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     def answer(name, data):
         with app.app_context():
@@ -491,7 +494,7 @@ def test_job_cancelled_by_abbrechen_is_no_failure_in_the_log(app, client, monkey
 def test_parts_are_kept_one_by_one_and_only_missing_ones_sent_again(app, client, monkeypatch):
     """I-21: part 1 done, part 2 fails: part 1 stays, the next run sends part 2 only; a part whose file is gone is
     noted in the draft."""
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     fail = {"on": True}
 
@@ -541,7 +544,7 @@ def test_prompt_model_and_duration(app, client, monkeypatch):
 def test_version_with_a_file_left_behind(app, client, monkeypatch):
     """L-7: a version whose commit failed leaves its file; the next "Fassung festhalten" takes the next number, and the
     file left goes back into the list an hour later (audit 2026-10-21, F3: before, it was removed)."""
-    from app import interview_versions
+    from app.interview import versions as interview_versions
 
     code, sid = make(app, client)
 
@@ -570,7 +573,7 @@ def test_version_with_a_file_left_behind(app, client, monkeypatch):
 
 def test_subtitles_start_a_paragraph_per_speaker(app):
     """I-8: each turn its own paragraph and time mark; a WebVTT voice becomes the speaker mark."""
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     srt = ("1\n00:00:01,000 --> 00:00:03,000\nI: Wie kam es dazu?\n\n"
            "2\n00:00:03,500 --> 00:00:09,000\nB: Das war so, meine Mutter wurde krank.\n\n"
@@ -589,7 +592,7 @@ def test_text_files_in_any_encoding_and_word_tables(app):
     rows of a table in a Word file as "Sprecher: Text #Zeit#"."""
     from docx import Document
 
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     text = "I: Grüß Gott. #00:00:05-0#\n\nB: Ähm, ja."
     for data in (text.encode("utf-16"), text.encode("utf-16-le"), text.encode("utf-16-be"), text.encode("utf-32"),

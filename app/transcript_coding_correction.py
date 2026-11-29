@@ -1,6 +1,6 @@
 """Interviews kodieren: coded passages when their transcript is corrected (Ralf 2026-10-30).
 
-1. Saving a changed transcript (app/interview_transcribe.py, edit) first looks which coded passages of all analyses
+1. Saving a changed transcript (app/interview/transcribe.py, edit) first looks which coded passages of all analyses
    of the guide could no longer be placed in the new text (`lost_after`). While the page saves by itself, it then asks
    ("N kodierte Stellen lassen sich danach nicht mehr zuordnen", "Trotzdem speichern" / "Abbrechen",
    app/autosave.py ask); a form sent without script saves as before and says so afterwards. Quotes and names are

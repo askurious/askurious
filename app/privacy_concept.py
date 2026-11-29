@@ -1538,7 +1538,7 @@ def measures():
                    "key after “#” (not in logs); one device only, bound to its session and a random device identifier; "
                    "30 minutes unopened, at most 6 hours connected, ends with the interview, on disconnecting and with a "
                    "new link; the device reads only the task released now and sends only its answer; failed attempts and "
-                   "answers per sender limited; changes by the interviewers marked"), "app/interview_screen.py"),
+                   "answers per sender limited; changes by the interviewers marked"), "app/interview/screen.py"),
             (de_en("Zugangsdaten zu Diensten, Tokens und das TOTP-Geheimnis verschlüsselt gespeichert; Lese-Tokens nur "
                    "als Hash. Die Schlüssel, die die Teilnahmeseite braucht (Webservices, externe Abschnitte, Panel-Links), "
                    "liegen unter einem eigenen Schlüssel; die Teilnahme-Container bekommen den Schlüssel der Rechenaufträge nicht",
@@ -2219,7 +2219,7 @@ def dpia_coding(statement=""):
                    "Own AI access: connection only to the checked public address, no proxy, the whole call at most 90 "
                    "seconds, an answer at most 2 MB; “Use generative AI” off stops every call, also saving, checking "
                    "and the transcription"), "R1",
-             "app/ai_access.py (GuardedTransport), app/interview_transcribe.py"),
+             "app/ai_access.py (GuardedTransport), app/interview/transcribe.py"),
             (de_en("Löschen einer Teilnahme löscht die Vorschläge daran", "Deleting a participation deletes its "
                    "suggestions"), "R7", "app/models/surveys.py (Response.coding)"),
         ],

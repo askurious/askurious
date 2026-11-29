@@ -1,5 +1,5 @@
 """AI assistant of a diary survey (Ralf 2026-10-27, after the assistants of the interview guide and the live poll,
-app/interview_ai.py and app/live_ai.py). As they do, it suggests with a short reason, and nothing changes until the
+app/interview/ai.py and app/live_ai.py). As they do, it suggests with a short reason, and nothing changes until the
 researchers tick, edit if they like, and take over; taking over is one step of the history (Rückgängig). The daily
 limits of the AI calls apply (ai.generate_text). Each step can be skipped; the researchers decide.
 
