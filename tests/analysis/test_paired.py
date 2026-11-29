@@ -271,8 +271,15 @@ def test_results_page_and_sources(app, client, survey):
     with app.app_context():
         from app import results
 
+        from app.paired_design import generate
+
         s = db.session.get(Survey, 1)
-        pairs = db.session.get(Item, 2).config["design"]["versions"][0]
+        # A design of its own with a fixed seed: the page draws one anew each time (app/items/paired.py), and which
+        # answers below become ties follows the order of its pairs. About one drawn design in 150 gave the first
+        # option so many ties against the second that the second came out on top, and the test failed by chance.
+        item = db.session.get(Item, 2)
+        pairs = generate(6, 15, 1, seed=1)[0]
+        item.config = {**item.config, "design": {**item.config["design"], "versions": [pairs]}}
         rng = random.Random(4)
         for _ in range(12):
             answer = {"v": 0, **{f"t{t}": (1 if a < b else -1) if rng.random() < 0.8 else 0 for t, (a, b) in enumerate(pairs)}}

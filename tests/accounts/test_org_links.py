@@ -296,3 +296,18 @@ def test_a_first_sign_in_from_the_list_stops_at_the_limit(closed, client, monkey
     _orcid(guest, monkeypatch, NEW)
     with app.app_context():
         assert db.session.scalar(db.select(User).filter_by(orcid=NEW, pending=False)) is None
+
+
+def test_a_revoked_founding_link_is_closed_in_the_same_moment(closed, client, monkeypatch):
+    """As for registration links (tests/accounts/test_signup_links.py): a clock that stands still between revoking
+    and the next look must not leave the link open."""
+    token = _make(client)
+    with closed.app_context():
+        moment = org_links.utcnow()
+        monkeypatch.setattr(org_links, "utcnow", lambda: moment)
+        link = db.session.scalar(db.select(OrgFoundLink))
+        assert org_links.is_open(link)
+        org_links.revoke(link.id)
+        db.session.commit()
+        assert not org_links.is_open(db.session.scalar(db.select(OrgFoundLink)))
+        assert org_links.open_links() == [] and org_links.valid(token) is None

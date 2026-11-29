@@ -177,7 +177,9 @@ def take_shown():
 def revoke(link_id):
     link = db.session.get(SignUpLink, link_id)
     if link is not None:
-        link.expires_at = min(link.expires_at, utcnow())  # stays listed as ended, with who came by it
+        # stays listed as ended, with who came by it; a moment before now, so that it is closed at once: is_open
+        # counts a link whose end is this very moment as open, and a clock can stand still for some milliseconds
+        link.expires_at = min(link.expires_at, utcnow() - timedelta(microseconds=1))
     return link
 
 
