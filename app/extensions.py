@@ -14,8 +14,25 @@ NAMING = {"ix": "ix_%(column_0_label)s", "uq": "%(table_name)s_%(column_0_N_name
           "ck": "%(table_name)s_%(constraint_name)s_check"}
 
 
+def _models_as_one_module(cls, **kwargs):
+    """A model of app/models/<part>.py counts as a class of app.models, as when they were one file. SQLAlchemy writes
+    the rows of one flush mapper by mapper, and where no relationship says which comes first it goes by
+    "<module>.<class>": a User before its UserLogin only because both names begin with "app.models."
+    (tests/platform/test_models_package.py; architecture review 2026-11-29, E3)."""
+    if cls.__module__.startswith("app.models."):
+        cls.__module__ = "app.models"
+    # Flask-SQLAlchemy builds db.Model from the body of Base, so a plain super() would name the wrong class: go on
+    # from the class that carries this hook
+    owner = next(c for c in cls.__mro__ if c.__dict__.get("__init_subclass__") is _MODELS_HOOK)
+    super(owner, cls).__init_subclass__(**kwargs)
+
+
+_MODELS_HOOK = classmethod(_models_as_one_module)
+
+
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING)
+    __init_subclass__ = _MODELS_HOOK
 
 
 db = SQLAlchemy(model_class=Base)

@@ -358,10 +358,10 @@ def _clock_at(monkeypatch, local_time, tz="Europe/Berlin"):
     zone = ZoneInfo(tz)
     local = datetime.combine(datetime.now(zone).date(), time.fromisoformat(local_time), zone)
     fixed = local.astimezone(timezone.utc).replace(tzinfo=None)
-    patched = 0
+    patched, home = 0, models.utcnow.__module__  # app.models.base, where the clock is defined
     for name, module in list(sys.modules.items()):
         clock = getattr(module, "utcnow", None)
-        if (name == "app" or name.startswith("app.")) and getattr(clock, "__qualname__", "") == "utcnow"                 and getattr(clock, "__module__", "") == models.__name__:
+        if (name == "app" or name.startswith("app.")) and getattr(clock, "__qualname__", "") == "utcnow"                 and getattr(clock, "__module__", "") == home:
             monkeypatch.setattr(module, "utcnow", lambda: fixed)
             patched += 1
     assert patched and diary.utcnow() == fixed
