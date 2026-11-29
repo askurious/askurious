@@ -203,7 +203,11 @@ def test_results_page_and_methods(app, client, survey):
         m = cv["model"]
         assert m["persons"] == 9 and m["t_df"] == 8
         miete = m["attributes"][0]
-        assert miete["levels"][0]["beta"] == pytest.approx(1.5, abs=0.4) and miete["levels"][0]["lo"] < 1.5
+        # the design is drawn anew in every run (make_design: secrets.randbits): over 300 designs the estimate stayed
+        # within 1.27 to 1.74, while the 95 % interval left out the true 1.5 in 4 of them, as such an interval may
+        # (a red deploy run on 2026-11-29: lower bound 1.508). So the interval is checked around its estimate
+        first = miete["levels"][0]
+        assert first["beta"] == pytest.approx(1.5, abs=0.4) and first["lo"] < first["beta"] < first["hi"]
         assert miete["importance"] > m["attributes"][2]["importance"] and len(m["charts"]) == 3
     html = client.get("/surveys/1/results/analysis/2").data.decode()
     assert "Wichtigkeit und Teilnutzen" in html and "R² je Person" in html and "Green, P. E., &amp; Srinivasan" in html
