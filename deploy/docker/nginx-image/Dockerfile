@@ -2,7 +2,7 @@
 # BETRIEB.md "Images anheben") plus openssl, which nginx/self-signed.sh needs for a name that has no certificate yet.
 # Built into the image, not installed at run time (audit 2026-10-10, B7): the container stays as built and starts
 # without the network. maintenance.sh rebuilds it each week on the newest base image (build --pull).
-FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS assets
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS assets
 WORKDIR /build
 COPY deploy/docker/requirements-static.lock ./requirements-static.lock
 RUN pip install --require-hashes --no-deps -r requirements-static.lock

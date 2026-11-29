@@ -2,7 +2,7 @@
 # chooses by environment and command). Exact versions and hashes from requirements.lock (psycopg included),
 # and for gunicorn and its packaging from requirements-docker.lock (code audit 2026-10-08, B11).
 # the base pinned by digest (audit 2026-10-18, CFG-05): raised with tools/image_digests.py --update and a PR
-FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 # numpy's and scipy's OpenBLAS otherwise starts one thread per core of the server (24) in every gunicorn process, and
