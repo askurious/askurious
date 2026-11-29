@@ -18,17 +18,17 @@ APP = pathlib.Path(__file__).resolve().parents[2] / "app"
 # every before_request hook of the app, with why the inner request of editor_call may go without it
 REVIEWED = {
     # global ones, run by the outer MCP request (/mcp) that the tool call comes in with
-    "app.create_app.<locals>._development_key_stays_local": "outer request",
-    "app.create_app.<locals>._redirect_old_hosts": "outer request",
+    "app.factory.checks.install.<locals>._development_key_stays_local": "outer request",
+    "app.factory.routing.install.<locals>._redirect_old_hosts": "outer request",
     "app.url_names.redirect_german": "outer request; editor_call builds its address with url_for",
     "app.hosts.guard": "outer request; the editor's views are on the researchers' side like /mcp",
     "flask_wtf.csrf.CSRFProtect.init_app.<locals>.csrf_protect": "the token is the proof (Bearer); no browser",
-    "app.create_app.<locals>._researcher_csrf_age": "only after a passed CSRF check (g.csrf_valid), which editor_call "
+    "app.factory.database.install.<locals>._researcher_csrf_age": "only after a passed CSRF check (g.csrf_valid), which editor_call "
                                                      "does not run: the token is the proof (Bearer); no browser",
-    "app.create_app.<locals>._auto_close": "outer request",
+    "app.factory.responses.install.<locals>._auto_close": "outer request",
     "app.terms.gate": "outer request (mcp checks the terms of the token's account)",
     # depend on the endpoint: checked below for every view of EDITOR_CALL_ENDPOINTS
-    "app.create_app.<locals>._small_forms_for_participants": "participants' blueprints only",
+    "app.factory.routing.install.<locals>._small_forms_for_participants": "participants' blueprints only",
     "app.live.control._redirect_pages": "pages of a live vote, GET only",
     "app.interview._guard": "run by editor_call itself (interview.guard)",
     "app.ai_access._ai_off_page": "AI pages only (AI_PAGES)",
@@ -38,7 +38,7 @@ REVIEWED = {
     "app.org_admin._org_admins_only": "blueprint org",
     "app.participate._remember_session": "blueprint participate",
 }
-ENDPOINT_HOOKS = {"app.create_app.<locals>._small_forms_for_participants", "app.live.control._redirect_pages",
+ENDPOINT_HOOKS = {"app.factory.routing.install.<locals>._small_forms_for_participants", "app.live.control._redirect_pages",
                   "app.ai_access._ai_off_page", "app.account_setup.gate"}
 
 
