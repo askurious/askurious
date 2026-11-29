@@ -46,7 +46,7 @@ def test_full_runtime_app_starts_without_creating_index(app, tmp_path, monkeypat
     from app import linked
 
     with app.app_context():
-        address = str(db.engine.url)
+        address = db.engine.url.render_as_string(hide_password=False)  # str() hides the password
     config = _config(tmp_path, address)
     config.DATABASE_SCHEMA_MODE = "check"
     monkeypatch.setattr(linked, "ensure_index", lambda: pytest.fail("runtime created index"))

@@ -42,6 +42,9 @@ def test_overview_shows_own_database_only_with_deletion_dates(tmp_path):
 
 def test_page_lists_the_backups_without_download_or_delete(app, client, tmp_path, monkeypatch):
     monkeypatch.setitem(app.config, "CONTAINER_STATS", _list(tmp_path, ok=False))
+    # on PostgreSQL the page shows the dumps of its own database: the test's database stands for "askurious" here
+    real = backups.overview
+    monkeypatch.setattr(backups, "overview", lambda stats, database, **kw: real(stats, database and "askurious", **kw))
     page = client.get("/admin/database").get_data(as_text=True)
     assert 'id="sicherungen"' in page and "askurious-20261018-063000.dump" in page
     assert "polltergeist-20261018-063000.dump" not in page                      # the test database is no brand

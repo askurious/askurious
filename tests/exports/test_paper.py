@@ -299,7 +299,7 @@ def test_participant_erasure_takes_the_scans(app, client, survey):
     with app.app_context():
         survey_row = db.session.get(Survey, 1)
         response = db.session.scalar(db.select(Response))
-        erasure.erase(survey_row, [response], "participant")
+        erasure.erase(survey_row, [response], "self")  # a way of erasure.WAYS: the column holds ten characters
         sheet = db.session.get(PaperSheet, s["id"])
         assert sheet.state == "erased" and sheet.destroy
         assert db.session.scalar(db.select(db.func.count(PaperPage.id))) == 0

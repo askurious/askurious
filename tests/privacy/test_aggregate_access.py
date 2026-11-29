@@ -129,6 +129,7 @@ def test_migration_preserves_existing_share_urls(app, client, survey):
         db.session.commit()
         migrations._run(command.downgrade, "0055")
         assert db.session.execute(db.text("SELECT token FROM board_share")).scalar() == "existing-link-token"
+        db.session.rollback()  # ends the read just begun: on PostgreSQL the migration waits for it otherwise
         migrations._run(command.upgrade)
         db.session.expire_all()
         assert find(BoardShare, "existing-link-token").token == "existing-link-token"

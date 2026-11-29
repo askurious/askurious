@@ -178,7 +178,7 @@ def test_a_left_over_allowed_orcids_is_named_once_at_the_start(app, tmp_path, mo
     from tests.conftest import _config
 
     with app.app_context():
-        address = str(db.engine.url)
+        address = db.engine.url.render_as_string(hide_password=False)  # str() hides the password
         before = db.session.scalar(db.select(db.func.count()).select_from(SignInOrcid))
     monkeypatch.setenv("ALLOWED_ORCIDS", f"*,{OTHER}")
     caplog.set_level("WARNING")

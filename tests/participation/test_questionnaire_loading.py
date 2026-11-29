@@ -64,7 +64,7 @@ def test_core_sql_with_loaded_objects_never_caches_the_old_structure(app, client
         db.session.commit()
         block = study.blocks[0]
         first = runtime._signature(study)
-        db.session.execute(text("UPDATE block SET randomize_items=1 WHERE id=:bid"), {"bid": block.id})
+        db.session.execute(text("UPDATE block SET randomize_items=true WHERE id=:bid"), {"bid": block.id})
         # No commit/expire: the relationship is still loaded with the old value.
         changed = runtime._signature(study)
         assert changed != first
