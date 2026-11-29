@@ -11,7 +11,13 @@ import requests
 from app import bounded
 
 LIMIT = 0.5
-TOLERANCE = 1.5  # generous for a loaded machine; before the fix the slow servers below held the call for ~10 s
+# The slow servers below hold a call without the limit for SLOW seconds; with it the call ends after LIMIT, and the
+# test allows TOLERANCE on top. On a machine that runs two suites at once the cut-off took 2.4, 2.9 and 6.3 s
+# (red deploy runs of 2026-11-20, 2026-11-24 and 2026-11-29 at the former 2.0 s), so the bound is half of SLOW: far
+# from what a loaded machine needs and far from a call that was not cut off. A test that passes ends its server at
+# once (stop), so the longer SLOW costs no time.
+SLOW = 30.0
+TOLERANCE = SLOW / 2 - LIMIT
 
 
 @pytest.fixture(autouse=True)
@@ -37,7 +43,7 @@ def server():
                 for _ in range(connections):
                     conn, _ = listener.accept()
                     with conn:
-                        conn.settimeout(10)
+                        conn.settimeout(SLOW + 10)
                         try:
                             handler(conn, stop)
                         except OSError:
@@ -59,9 +65,9 @@ def server():
 
 
 def _trickle(conn, stop, head):
-    """Sends head, then a byte every 50 ms for about ten seconds: each read is quick, the whole never ends in time."""
+    """Sends head, then a byte every 50 ms for SLOW seconds: each read is quick, the whole never ends in time."""
     conn.sendall(head)
-    for _ in range(200):
+    for _ in range(int(SLOW / 0.05)):
         if stop.wait(0.05):
             return
         conn.sendall(b"a")
