@@ -129,6 +129,17 @@ on the list does not leave it. And a module without routes does not import a mod
 logic needs lives in a module without routes. The imports that break this today stand under "upward" and only become
 fewer: after moving a helper, `python tests/platform/test_layers.py --update`; never add an entry by hand.
 
+`tests/platform/test_transactions.py` keeps where a transaction ends, by the same kind of ratchet
+(`tests/commits_rest.json`; architecture review 2026-11-29, E6): `db.session.commit()` stands in a function with a
+route or, marked `# commit: job` on its line, in the entry point of a background job, a data step or a thread of its
+own; a helper changes the session (`add`, `flush`) and leaves the commit to its caller. The commits in helpers today
+are counted per module and only become fewer: after moving one, `python tests/platform/test_transactions.py
+--update`; never raise a count by hand.
+
+`tests/platform/test_instance_overlay.py` holds the template names an installation replaces
+(`instance_overlay/README.md`): each stays a template of the code that is included by exactly that name, and a new
+`_operator*` template is named in the README (architecture review 2026-11-29, E12).
+
 ## Where tests go
 
 The tests live in one folder per area: `tests/accounts`, `analysis`, `dashboards`, `diary`, `editor`, `exports`,

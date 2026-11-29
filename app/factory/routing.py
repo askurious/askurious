@@ -8,8 +8,10 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from config import Config
 
 
-# the participants' side of a StaleDataError (participate._sent_twice: the page sent twice is dropped without a word):
-# the participant pages, the live phones, the device of an interview, the diary app, shared previews, the preview
+# The pages of participants: the participant pages, the live phones, the device of an interview, the diary app and
+# shared previews. The one list for three things: a StaleDataError there is dropped without a word
+# (failures, participate._sent_twice: the page sent twice), their answers are never stored by a browser or proxy
+# (responses, Cache-Control: no-store), and the feedback picture is not offered there (below).
 PARTICIPANT_BLUEPRINTS = ("participate", "live_public", "interview_screen_public", "diary_api", "preview_share")
 
 
