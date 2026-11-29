@@ -1,0 +1,548 @@
+{
+ "core": [
+  "app.aca_analysis",
+  "app.aca_design",
+  "app.acbc_analysis",
+  "app.acbc_design",
+  "app.acbc_logit",
+  "app.ai_privacy",
+  "app.ainstein_designs",
+  "app.answer_lock",
+  "app.apa",
+  "app.audio_length",
+  "app.backups",
+  "app.bibliography",
+  "app.boards",
+  "app.boards.public_wording",
+  "app.bounded",
+  "app.carry",
+  "app.cbc_analysis",
+  "app.cdif",
+  "app.choice_predict",
+  "app.compare",
+  "app.conjoint_design",
+  "app.containers",
+  "app.cva_analysis",
+  "app.cva_design",
+  "app.data_flow_docx",
+  "app.ddi_codebook",
+  "app.diary_model",
+  "app.diary_scales",
+  "app.display",
+  "app.doe",
+  "app.dummy_plan",
+  "app.duration",
+  "app.editor",
+  "app.efa",
+  "app.emails",
+  "app.feature_list",
+  "app.feedback_lock",
+  "app.group_tests",
+  "app.hb",
+  "app.hb_chains",
+  "app.holdouts",
+  "app.hypotheses",
+  "app.image_rights",
+  "app.image_styles",
+  "app.intervals",
+  "app.interview_tasks",
+  "app.item_condition",
+  "app.item_paste",
+  "app.item_source",
+  "app.item_texts",
+  "app.items",
+  "app.items.aca",
+  "app.items.acbc",
+  "app.items.association",
+  "app.items.attributes",
+  "app.items.calc",
+  "app.items.card_sort",
+  "app.items.cloze",
+  "app.items.constant_sum",
+  "app.items.date_time",
+  "app.items.discounting",
+  "app.items.drill_down",
+  "app.items.highlight",
+  "app.items.iat",
+  "app.items.image",
+  "app.items.image_mark",
+  "app.items.maxdiff",
+  "app.items.page_break",
+  "app.items.paired",
+  "app.items.personal_code",
+  "app.items.position2d",
+  "app.items.psm",
+  "app.items.q_sort",
+  "app.items.ranking",
+  "app.items.rating",
+  "app.items.sample_map",
+  "app.items.semantic",
+  "app.items.side_by_side",
+  "app.items.slider",
+  "app.items.text",
+  "app.key_strength",
+  "app.latent_class",
+  "app.lc_regression",
+  "app.live",
+  "app.log_mask",
+  "app.loop_plan",
+  "app.manuscript_tables",
+  "app.maxdiff_analysis",
+  "app.maxdiff_design",
+  "app.methods_text",
+  "app.min_age",
+  "app.mixed",
+  "app.omega_job",
+  "app.omv",
+  "app.pagetime",
+  "app.paired_analysis",
+  "app.paired_design",
+  "app.panel_docx",
+  "app.panel_job",
+  "app.panel_power",
+  "app.panel_tables",
+  "app.paper_digits",
+  "app.paper_scan",
+  "app.paradata",
+  "app.pdf_fonts",
+  "app.person_statistics",
+  "app.piping",
+  "app.plan_model",
+  "app.power",
+  "app.power_choice",
+  "app.privacy_concept_docx",
+  "app.prompt_review",
+  "app.psm_analysis",
+  "app.qdc",
+  "app.rds",
+  "app.results_tables",
+  "app.rows",
+  "app.sample_model",
+  "app.sav",
+  "app.scale_default",
+  "app.scales",
+  "app.seal_verify",
+  "app.sem",
+  "app.sem_docx",
+  "app.sem_fit_job",
+  "app.sem_job",
+  "app.sem_means",
+  "app.sem_ordinal",
+  "app.sem_power_job",
+  "app.sem_table",
+  "app.sem_twolevel",
+  "app.simulator",
+  "app.standard_vars",
+  "app.study_conditions",
+  "app.study_material",
+  "app.surveys",
+  "app.svg_png",
+  "app.svg_safe",
+  "app.table_notes",
+  "app.text_review",
+  "app.timeutil",
+  "app.transcript_coding_overlap",
+  "app.transcript_export",
+  "app.ui_i18n",
+  "app.variable_names",
+  "app.variants",
+  "app.vignette_positions",
+  "app.vignettes",
+  "app.webm_duration",
+  "app.xlsx",
+  "app.zip_limits"
+ ],
+ "upward": {
+  "app.account_jobs": [
+   "app.accounts"
+  ],
+  "app.account_types": [
+   "app.accounts",
+   "app.invite_links"
+  ],
+  "app.agent_tools": [
+   "app.interview",
+   "app.media",
+   "app.wizard"
+  ],
+  "app.ai": [
+   "app.ai_access"
+  ],
+  "app.ai_fetch": [
+   "app.ai_access"
+  ],
+  "app.ai_fields": [
+   "app.ai_access"
+  ],
+  "app.ainstein_designs": [
+   "app.element_types"
+  ],
+  "app.asset_rights": [
+   "app.media"
+  ],
+  "app.boards.base": [
+   "app.coding"
+  ],
+  "app.boards.compute": [
+   "app.coding"
+  ],
+  "app.boards.tiles": [
+   "app.coding"
+  ],
+  "app.browser_receipts": [
+   "app.participate"
+  ],
+  "app.cdif": [
+   "app.study_plan"
+  ],
+  "app.census": [
+   "app.wizard"
+  ],
+  "app.comment_shots": [
+   "app.media"
+  ],
+  "app.compare": [
+   "app.samplesize"
+  ],
+  "app.convert_webp": [
+   "app.media"
+  ],
+  "app.data_flow_docx": [
+   "app.ai_access",
+   "app.ai_chat",
+   "app.coding"
+  ],
+  "app.ddi": [
+   "app.interview",
+   "app.study_plan",
+   "app.waves"
+  ],
+  "app.ddi_codebook": [
+   "app.study_plan"
+  ],
+  "app.design": [
+   "app.diary",
+   "app.study_plan",
+   "app.translations"
+  ],
+  "app.diary_access": [
+   "app.diary"
+  ],
+  "app.diary_model": [
+   "app.study_plan"
+  ],
+  "app.diary_scales": [
+   "app.diary"
+  ],
+  "app.dummy": [
+   "app.diary"
+  ],
+  "app.dummy_plan": [
+   "app.study_plan"
+  ],
+  "app.duplicate": [
+   "app.designs",
+   "app.diary",
+   "app.interview",
+   "app.media",
+   "app.paper"
+  ],
+  "app.duration": [
+   "app.diary"
+  ],
+  "app.edit_guard": [
+   "app.agent_access"
+  ],
+  "app.email_confirmation": [
+   "app.accounts"
+  ],
+  "app.erasure": [
+   "app.coding",
+   "app.diary",
+   "app.interview_search",
+   "app.paper",
+   "app.transcript_coding_view"
+  ],
+  "app.errors": [
+   "app.participate"
+  ],
+  "app.estimate": [
+   "app.compute"
+  ],
+  "app.experimental": [
+   "app.groups"
+  ],
+  "app.export": [
+   "app.coding",
+   "app.diary"
+  ],
+  "app.handbook_md": [
+   "app.handbook",
+   "app.media"
+  ],
+  "app.hosts": [
+   "app.participate"
+  ],
+  "app.housekeeping": [
+   "app.interview_transcribe"
+  ],
+  "app.hypotheses": [
+   "app.study_plan"
+  ],
+  "app.interview_docx": [
+   "app.interview",
+   "app.interview_offline",
+   "app.interview_screen"
+  ],
+  "app.interview_gate": [
+   "app.interview"
+  ],
+  "app.interview_qdpx": [
+   "app.interview",
+   "app.interview_data",
+   "app.interview_results"
+  ],
+  "app.interview_tasks": [
+   "app.interview"
+  ],
+  "app.interview_versions": [
+   "app.interview"
+  ],
+  "app.items.ai_chat": [
+   "app.ai_chat"
+  ],
+  "app.items.consent": [
+   "app.ai_access",
+   "app.ai_chat",
+   "app.coding",
+   "app.diary",
+   "app.paper",
+   "app.participate"
+  ],
+  "app.items.guide_question": [
+   "app.interview"
+  ],
+  "app.items.voice": [
+   "app.interview_audio"
+  ],
+  "app.jobs": [
+   "app.compute"
+  ],
+  "app.key_rotation": [
+   "app.monitoring_feed"
+  ],
+  "app.lifecycle": [
+   "app.agent_access",
+   "app.ai_chat",
+   "app.coscine",
+   "app.data_access",
+   "app.diary",
+   "app.feedback",
+   "app.interview_audio",
+   "app.interview_data",
+   "app.interview_search",
+   "app.invite_links",
+   "app.invites",
+   "app.joinlinks",
+   "app.media",
+   "app.org_links",
+   "app.paper",
+   "app.signup_links",
+   "app.survey_invites",
+   "app.transcript_coding"
+  ],
+  "app.linked": [
+   "app.groups",
+   "app.twofactor"
+  ],
+  "app.links": [
+   "app.twofactor"
+  ],
+  "app.live.base": [
+   "app.participate"
+  ],
+  "app.live.devices": [
+   "app.live.audience"
+  ],
+  "app.mailqueue": [
+   "app.survey_invites"
+  ],
+  "app.media_thumbnails": [
+   "app.media"
+  ],
+  "app.methods": [
+   "app.coding",
+   "app.diary",
+   "app.learning",
+   "app.study_plan"
+  ],
+  "app.methods_text": [
+   "app.coding",
+   "app.study_plan",
+   "app.waves"
+  ],
+  "app.notify": [
+   "app.auth"
+  ],
+  "app.offline_answers": [
+   "app.diary",
+   "app.diary_api"
+  ],
+  "app.open_invitations": [
+   "app.org_links",
+   "app.signup_links"
+  ],
+  "app.org_delete": [
+   "app.accounts",
+   "app.groups"
+  ],
+  "app.org_designs": [
+   "app.designs"
+  ],
+  "app.org_invites": [
+   "app.signup_links"
+  ],
+  "app.orgs": [
+   "app.accounts",
+   "app.auth",
+   "app.groups",
+   "app.surveys.design",
+   "app.twofactor"
+  ],
+  "app.packages": [
+   "app.ai_chat",
+   "app.study_plan"
+  ],
+  "app.panel_models": [
+   "app.study_plan",
+   "app.waves"
+  ],
+  "app.paper_worker": [
+   "app.paper"
+  ],
+  "app.participant_cleanup": [
+   "app.coding",
+   "app.interview_offline",
+   "app.transcript_coding_view"
+  ],
+  "app.passwords": [
+   "app.twofactor"
+  ],
+  "app.people_keys": [
+   "app.auth"
+  ],
+  "app.plan_model": [
+   "app.study_plan"
+  ],
+  "app.power_pilot": [
+   "app.study_plan"
+  ],
+  "app.privacy_concept": [
+   "app.coding_ai",
+   "app.terms"
+  ],
+  "app.qdc": [
+   "app.interview"
+  ],
+  "app.questionnaire_docx": [
+   "app.media"
+  ],
+  "app.report_jobs": [
+   "app.media"
+  ],
+  "app.resize_uploads": [
+   "app.media"
+  ],
+  "app.results": [
+   "app.coding",
+   "app.diary"
+  ],
+  "app.results_pdf": [
+   "app.surveys.analysis",
+   "app.surveys.results"
+  ],
+  "app.results_store": [
+   "app.coding"
+  ],
+  "app.retention": [
+   "app.ai_chat",
+   "app.coding",
+   "app.diary",
+   "app.interview_audio",
+   "app.interview_search",
+   "app.paper",
+   "app.survey_invites",
+   "app.transcript_coding_view"
+  ],
+  "app.runtime": [
+   "app.diary",
+   "app.survey_invites"
+  ],
+  "app.sample_model": [
+   "app.study_plan"
+  ],
+  "app.sem_model": [
+   "app.study_plan"
+  ],
+  "app.sem_versions": [
+   "app.study_plan"
+  ],
+  "app.settings_page": [
+   "app.study_plan"
+  ],
+  "app.storage_room": [
+   "app.media"
+  ],
+  "app.storage_usage": [
+   "app.media"
+  ],
+  "app.study_material": [
+   "app.media"
+  ],
+  "app.surveys.base": [
+   "app.study_plan",
+   "app.surveys.settings"
+  ],
+  "app.theme_edit": [
+   "app.media"
+  ],
+  "app.transcript_coding_correction": [
+   "app.transcript_coding",
+   "app.transcript_coding_double",
+   "app.transcript_coding_view"
+  ],
+  "app.transcript_coding_overlap": [
+   "app.transcript_coding",
+   "app.transcript_coding_view"
+  ],
+  "app.transcript_export": [
+   "app.interview",
+   "app.interview_data",
+   "app.interview_results"
+  ],
+  "app.transfer": [
+   "app.auth",
+   "app.diary",
+   "app.interview",
+   "app.media",
+   "app.paper",
+   "app.study_plan"
+  ],
+  "app.trash": [
+   "app.media"
+  ],
+  "app.undo": [
+   "app.interviewer",
+   "app.media",
+   "app.study_plan"
+  ],
+  "app.vignettes": [
+   "app.study_plan"
+  ],
+  "app.zenodo": [
+   "app.coding",
+   "app.media",
+   "app.study_plan"
+  ]
+ }
+}
