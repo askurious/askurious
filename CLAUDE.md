@@ -185,6 +185,11 @@ Several assistant threads run on one machine with 24 logical CPUs, and about 4 o
   mark for its git tree; `deploy-docker.sh` does not run the same state again (`tools/green_run.py`,
   `FULL_TESTS=1` runs it anyway). So run the last `--full` before "ready" on the committed, clean branch; the
   merge commit of a branch that was up to date with main has the same tree.
+- A deploy that brings a migration the server does not have yet runs the suite once more against PostgreSQL
+  (`tools/pg_suite.py`: a container of the server's database image that lives for the run, with Docker, on Windows in
+  WSL; architecture review 2026-11-29, E10). A deploy without a new migration does not, and a state that ran green
+  there is not run again (marks beside those of the plain run). A test that holds only on SQLite therefore stops such
+  a deploy: write it for both, or let it say which database it means (`db.engine.dialect.name`).
 - A `--full` run of everything on Windows splits itself: the deploy tests (bash) and about half of the other test
   files run in WSL meanwhile, on a copy of the files in /tmp, with as many workers as on Windows
   (tests/helpers/wsl_deploy.py, venv `~/askurious-test-venv` with Python 3.12 from `~/.local/python3.12`). The

@@ -37,6 +37,9 @@
 # DOCKER_HOST_SSH names the target, an SSH alias of ~/.ssh/config or user@host (required; the private repository of the
 # installation sets it in its wrapper, instance_overlay/README.md), PYTHON the Python for tests and the vulnerability check, TEST_WORKERS the
 # number of test workers (default 4).
+# A deploy whose code brings a migration the server lacks runs the tests once more against PostgreSQL in a container
+# of the server's database image (tools/pg_suite.py; Docker on this machine, on Windows in WSL; PG_SUITE_IMAGE names
+# another image).
 # A deploy whose code brings migrations dumps the database first (restart.sh, backup.sh before-deploy); a failed
 # container start says so in Slack (alarm.sh).
 set -euo pipefail
@@ -276,6 +279,16 @@ echo "==> Uploading $COMMIT to $TARGET:~/$DIR"
 current=$("${SSH[@]}" "$COMPOSE exec -T db psql -U askurious -d askurious -Atc 'SELECT version_num FROM alembic_version'" 2>/dev/null || true)
 current=$(echo "$current" | tr -d '[:space:]')
 bash "$HERE/deploy/docker/restart.sh" --check-migrations "$current"
+# A deploy that brings a migration the server does not have yet runs the tests once more against PostgreSQL, in a
+# container of the server's database image that lives for this run (tools/pg_suite.py; needs Docker here, on Windows
+# in WSL). A deploy without a new migration does not, and neither does a state that already ran green there.
+if [[ "${SKIP_TESTS:-}" != "1" ]] && "$PY" "$HERE/tools/pg_suite.py" --needed "$current"; then
+  echo "==> Running tests against PostgreSQL"
+  db_image=$("${SSH[@]}" "$COMPOSE ps -q db | head -n 1 | xargs -r docker inspect -f '{{.Config.Image}}'" 2>/dev/null || true)
+  db_image=$(echo "$db_image" | tr -d '[:space:]')
+  PG_SUITE_IMAGE="${PG_SUITE_IMAGE:-$db_image}" "$PY" "$HERE/tools/pg_suite.py" -n "${TEST_WORKERS:-4}" \
+    || { echo "Tests against PostgreSQL failed, not deploying."; exit 1; }
+fi
 
 # the archive goes up whole and checked (SHA-256); the live folder is only swapped for a complete one
 ARCHIVE="$(mktemp)"
