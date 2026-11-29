@@ -115,6 +115,13 @@ use), `templating` (filters and further names), `responses` (headers, content se
 `startup` (migrations and data steps). A new blueprint goes into `pages`, a new filter into `templating`. The order
 counts: Flask runs `before_request` functions in the order they were registered (architecture review 2026-11-29, E1).
 
+`app/models/` is a package with one module per area (`users`, `signin`, `organisations`, `surveys`, `questionnaire`,
+`constructs`, `platform` and others); `base.py` has the clock and the codes, `events.py` the listeners that keep rows
+in step. Other code imports from the package (`from app.models import Survey`), and `__init__.py` names every model
+and loads the parts in their order: a part imports only from parts above it. A new model goes into the part of its
+area and into `__init__.py`. Tests replace the clock as `app.models.utcnow` and the survey codes as
+`app.models.base.new_code` (architecture review 2026-11-29, E3).
+
 `tests/platform/test_layers.py` keeps two rules by a ratchet (`tests/layers_rest.json`; architecture review 2026-11-29,
 E2), reading every import, also those inside functions. The computing core (list "core": estimations, designs,
 statistics, file formats) imports neither Flask nor SQLAlchemy, neither `app.models` nor `app.extensions`; a module

@@ -102,10 +102,12 @@ def _plain(name, known):
 
 def free(found):
     """The modules that touch neither the web nor the database themselves."""
-    return {name for name, (inside, outside, _routes) in found.items()
-            if not (name + ".").startswith("app.factory.")  # the steps of create_app are no computing code
-            and not any(o == p or o.startswith(p + ".") for o in outside for p in OUTSIDE)
-            and not inside & set(INSIDE)}
+    alone = {name for name, (inside, outside, _routes) in found.items()
+             if not (name + ".").startswith("app.factory.")  # the steps of create_app are no computing code
+             and not any(o == p or o.startswith(p + ".") for o in outside for p in OUTSIDE)
+             and not inside & set(INSIDE)}
+    # a package counts with all of its modules: the __init__.py of app/models imports only its own parts
+    return {name for name in alone if all(other in alone for other in found if other.startswith(name + "."))}
 
 
 def upward_now(found, known):
@@ -175,6 +177,9 @@ def test_the_rules_see_what_they_should(tmp_path):
     found = {"a": (set(), {"numpy"}, False), "b": ({"a"}, set(), False), "c": ({"d"}, set(), False),
              "d": (set(), {"flask.globals"}, False), "e": ({"app.models"}, set(), False)}
     assert free(found) == {"a", "b", "c"}
+    found.update({"p": (set(), set(), False), "p.x": (set(), {"sqlalchemy.orm"}, False), "q": (set(), set(), False),
+                  "q.x": (set(), set(), False)})
+    assert free(found) == {"a", "b", "c", "q", "q.x"}
 
 
 def update():
