@@ -171,3 +171,19 @@ def test_a_link_can_be_without_a_limit_and_without_an_end(app, client):
         signup_links.revoke(db.session.scalar(db.select(SignUpLink)).id)
         db.session.commit()
         assert not signup_links.is_open(db.session.scalar(db.select(SignUpLink)))
+
+
+def test_a_revoked_link_is_closed_in_the_same_moment(app, client, monkeypatch):
+    """A clock can stand still for some milliseconds (Windows): revoking and the next look fall on the same moment,
+    and the link has to be closed then too. Seen as a test that failed now and then under load, 2026-11-29."""
+    allow(app)
+    token = _make(client, _org(app), max_uses="0", days="0")
+    with app.app_context():
+        moment = utcnow()
+        monkeypatch.setattr(signup_links, "utcnow", lambda: moment)
+        link = db.session.scalar(db.select(SignUpLink))
+        assert signup_links.is_open(link)
+        signup_links.revoke(link.id)
+        db.session.commit()
+        assert not signup_links.is_open(db.session.scalar(db.select(SignUpLink)))
+        assert signup_links.valid(token) is None

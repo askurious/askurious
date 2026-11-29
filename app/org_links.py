@@ -111,7 +111,8 @@ def take_shown():
 def revoke(link_id):
     link = db.session.get(OrgFoundLink, link_id)
     if link is not None and link.used_at is None:
-        link.expires_at = min(link.expires_at, utcnow())  # stays listed as ended
+        # stays listed as ended; a moment before now, so that it is closed at once (signup_links.revoke)
+        link.expires_at = min(link.expires_at, utcnow() - timedelta(microseconds=1))
         return link
     return None
 
