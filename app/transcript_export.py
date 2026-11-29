@@ -12,7 +12,7 @@ checking on the transcript page give (paragraphs per speaker, punctuation, time 
 them. GAT 2 (Selting et al., 2009) is not claimed: even its minimal transcript wants one line per intonation phrase,
 measured pauses and overlaps, which an automatic draft does not hold. Time marks are left out unless asked for (the
 template has none). The results of the tasks of the guide stand as a line of their own at their time, in square
-brackets, italic and without a speaker, "[Aufgabe „Wichtigkeit“: 1 Preis, 2 Qualität, 3 Marke]" (app/interview_tasks.py,
+brackets, italic and without a speaker, "[Aufgabe „Wichtigkeit“: 1 Preis, 2 Qualität, 3 Marke]" (app/interview/tasks.py,
 E5); the head names these insertions; they can be left out like the time marks (`tasks`).
 
 The head fills itself from the interview (identifier, date, length = the last time mark, who created it, when it was
@@ -51,7 +51,7 @@ RULES = ("Transkriptionsregeln: einfache Transkription nach Dresing & Pehl (2018
 DRAFT = ("Entwurf, nicht geprüft", "draft, not checked")
 MARK = re.compile(r"\s*#\d{1,2}:\d{2}:\d{2}-\d#")
 SPEAKER = re.compile(r"^\s*([A-ZÄÖÜ][\w\-]{0,15}):\s*")
-PICKS = ("head_job", "head_age", "head_gender")  # the guide's settings (app/interview.py): codes of Kurzfragebogen questions
+PICKS = ("head_job", "head_age", "head_gender")  # the guide's settings (app/interview/base.py): codes of Kurzfragebogen questions
 
 # the template's page: A4, margins in cm, header and footer 1.25 cm from the edge, Word's default tab stop
 MARGINS = {"top": 2.5, "bottom": 2.0, "left": 2.5, "right": 2.5}
@@ -63,7 +63,7 @@ BODY_SIZE, HEAD_SIZE, PAGE_SIZE = 11, 12, 10
 
 def lang_of(survey, ui=None):
     """The document's language: the survey's if German or English, else the downloader's (as the consent form)."""
-    from app.interview_docx import _paper_ui
+    from app.interview.docx import _paper_ui
     from app.items.base import reader
 
     return "en" if _paper_ui(survey, reader(ui)) == "en" else "de"
@@ -93,8 +93,9 @@ def length(text):
 
 def interviewee(survey, row, lang):
     """Occupation, age and gender from the Kurzfragebogen questions picked in the settings, joined by commas."""
-    from app import interview, interview_data
-    from app.interview_results import answer_text
+    from app.interview import base as interview
+    from app.interview import data as interview_data
+    from app.interview.results import answer_text
 
     st = interview.state(survey)
     items = {i.code: i for i in interview_data.form_items(survey, "short")}
@@ -140,7 +141,7 @@ def kept_head(form):
 
 
 def page_title(survey, kuerzel, draft, lang):
-    from app import interview
+    from app.interview import base as interview
 
     prefix = interview.state(survey).get("head_title") or plain(survey.title_in(survey.default_language))
     text = "_".join(x for x in ("_".join(prefix.split()), kuerzel) if x)
@@ -166,8 +167,8 @@ def turns(text, marks=False):
 
 def body(survey, row, lang, marks=False, tasks=True):
     """[(speaker or "", words, interviewer?, inserted?)]: the turns, and with `tasks` the line of each task at its
-    time (app/interview_tasks.py), inserted = True, shown in italics without a speaker."""
-    from app import interview_tasks
+    time (app/interview/tasks.py), inserted = True, shown in italics without a speaker."""
+    from app.interview import tasks as interview_tasks
 
     text = ((row.interview or {}).get("transcript") or {}).get("text")
     extra = interview_tasks.inserts(survey, row, lang, marks) if tasks else []
@@ -190,7 +191,7 @@ def _parts(survey, row, lang, marks, tasks=True):
     turns_ = body(survey, row, lang, marks, tasks)
     rules = [(_t(lang, *RULES), None)]
     if any(t[3] for t in turns_):  # the head names the insertions (Dresing & Pehl, E5)
-        from app.interview_tasks import HEAD_NOTE
+        from app.interview.tasks import HEAD_NOTE
 
         rules.append((_t(lang, *HEAD_NOTE), None))
     return ([(label, value) for _, label, value, _ in values] + rules, turns_,

@@ -25,7 +25,7 @@ def test_m8_personal_code_ligature_is_no_letter():
 
 
 def test_s22_deleting_an_interview_recording_needs_admin(app, client):
-    from app import interview_audio
+    from app.interview import audio as interview_audio
     from tests.interview.test_interview import make
     from tests.interview.test_interview_data import start
 
@@ -81,7 +81,7 @@ def test_scripts_send_one_request_at_a_time():
 
 
 def test_i10_word_counts_kept_and_transcripts_read_once(app, client, monkeypatch):
-    from app import interview_search
+    from app.interview import search as interview_search
     from tests.interview.test_interview import make
     from tests.interview.test_interview_data import start
 
@@ -159,7 +159,7 @@ def test_i5_nan_and_infinity_are_refused(app, client):
 
 
 def test_i5_finite_numbers_only():
-    from app import interview_data
+    from app.interview import data as interview_data
 
     assert interview_data._finite(3) and interview_data._finite(2.5)
     assert not interview_data._finite(float("inf")) and not interview_data._finite(float("nan"))

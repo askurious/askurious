@@ -1,4 +1,4 @@
-// The interviewee's own screen, the interview view's part (app/interview_screen.py; templates/interview/conduct.html,
+// The interviewee's own screen, the interview view's part (app/interview/screen.py; templates/interview/conduct.html,
 // _task.html, screen_edit.html). "Teilnehmerbildschirm verbinden" makes a link with its QR code (shown once); the view
 // then asks every few seconds whether a device opened it, which task is released and which results there are. Each
 // task card gets "Auf dem Teilnehmerbildschirm zeigen" / "Zurücknehmen"; a result from the screen stands in the card

@@ -517,12 +517,12 @@ def allow_coding_link_try(count=True):
 
 def allow_screen_try(count=True):
     """Whether this sender may present another link of a participant screen that leads nowhere
-    (app/interview_screen.py): as the interviewer links, TOKEN_TRY_LIMIT within TOKEN_TRY_WINDOW. In the database."""
+    (app/interview/screen.py): as the interviewer links, TOKEN_TRY_LIMIT within TOKEN_TRY_WINDOW. In the database."""
     return _shared_sender_limit("screen_try", "TOKEN_TRY_LIMIT", "TOKEN_TRY_WINDOW", count)
 
 
 def allow_screen_answer():
-    """Count an answer sent from a participant screen (app/interview_screen.py) for this sender; False once it sent
+    """Count an answer sent from a participant screen (app/interview/screen.py) for this sender; False once it sent
     LIVE_VOTE_LIMIT within LIVE_WINDOW, like the votes of a live session. In the database (rate_count)."""
     return _counted_sender_limit("screen_answer", current_app.config["LIVE_VOTE_LIMIT"], current_app.config["LIVE_WINDOW"])
 

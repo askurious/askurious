@@ -11,7 +11,8 @@ from zipfile import ZipFile
 import pytest
 from PIL import Image
 
-from app import asset_rights, interview_versions, media, zenodo, zenodo_auth
+from app import asset_rights, media, zenodo, zenodo_auth
+from app.interview import versions as interview_versions
 from app.extensions import db
 from app.models import Asset, Item, Survey, User
 from tests.exports.test_zenodo import FakeZenodo
@@ -200,7 +201,7 @@ def test_material_licence_cannot_override_restricted_instrument_wording(app, cli
 
 
 def test_foreign_survey_file_cannot_import_a_local_material_grant(app, client):
-    from app import interview
+    from app.interview import base as interview
     from tests.exports.test_transfer import _upload
 
     code, sid = make(app, client)

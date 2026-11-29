@@ -18,7 +18,7 @@
   /* linked elements (app/linked.py): a petrol blue, apart from the blue of buttons and the green of constructs */
   --linked: #0b6e86;
   --linked-soft: rgba(11, 110, 134, 0.11);
-  /* interview guides (app/interview.py): a rust red, apart from the ochre of diary studies (the brown before was too
+  /* interview guides (app/interview/base.py): a rust red, apart from the ochre of diary studies (the brown before was too
      close to it, Ralf 2026-10-12), the blue of questionnaires, the raspberry of live votes and the petrol of linked elements */
   --interview: #a8401c;
   --interview-soft: rgba(168, 64, 28, 0.10);
@@ -4020,7 +4020,7 @@ ol.plain li.live-ai-item:nth-child(even) { background: var(--surface-2); }
 .busy-note[hidden] { display: none; }
 .busy-note progress { width: 120px; height: 8px; accent-color: var(--accent); }
 
-/* Interview guides (app/interview.py, concept interviewleitfaden-konzept.md) */
+/* Interview guides (app/interview/base.py, concept interviewleitfaden-konzept.md) */
 .badge-interview { background: var(--interview-soft); color: var(--interview); font-weight: 600; }
 /* a diary study (app/diary.py): ochre */
 .badge-diary { background: var(--diary-soft); color: var(--diary); font-weight: 600; }
@@ -4184,7 +4184,7 @@ label.check.iv-tick > input { margin-top: 0.15em; }
   .iv-step { break-after: page; }
 }
 
-/* Unterfragen of an interview guide (app/interview.py, outline): indented under their Leitfrage in the guide's list,
+/* Unterfragen of an interview guide (app/interview/base.py, outline): indented under their Leitfrage in the guide's list,
    on its page of the interview view and in the printed guide (concept unterfragen, Ralf 2026-10-18) */
 .live-item.guide-sub { padding-left: 30px; background: var(--surface-2); border-top-color: transparent; }
 .guide-sub-mark { flex: none; width: 16px; text-align: center; color: var(--muted); font-weight: 600; }
@@ -4226,7 +4226,7 @@ label.check.iv-tick > input { margin-top: 0.15em; }
 .iv-k { flex: none; min-width: 1.8em; font-weight: 600; color: var(--interview); font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .iv-tree { --tree-x: 14px; } .iv-tree-thin { --tree-x: 12px; margin-left: 6px; } }
 
-/* tasks of an interview guide (app/interview_tasks.py, concept konzept-interview-formate A): indented under their
+/* tasks of an interview guide (app/interview/tasks.py, concept konzept-interview-formate A): indented under their
    Leitfrage in the guide's list, a card beneath the Unterfragen in the interview view. "Zum Zeigen": only the task's
    own area stays visible, full screen, the rest of the view (guide, notes, clock, the card's head) is hidden and out
    of reach of screen readers and the tab key (visibility), until "Zurück" is held down (interview.js) */
@@ -4247,7 +4247,7 @@ label.check.iv-tick > input { margin-top: 0.15em; }
 .iv-task.is-holding .iv-show-back::after { width: 100%; transition: width 0.8s linear; }
 @media (prefers-reduced-motion: reduce) { .iv-task.is-holding .iv-show-back::after { transition: none; } }
 @media (max-width: 760px) { .iv-task { margin-left: 12px; } .iv-task.is-shown { padding: 16px; } }
-/* the interviewee's own screen (app/interview_screen.py, interview-screen-view.js): its state, the result as it came in,
+/* the interviewee's own screen (app/interview/screen.py, interview-screen-view.js): its state, the result as it came in,
    and the frame in which a result is changed (E8) */
 .iv-task-screen { margin: 0 0 10px; padding: 8px 10px; border-radius: 6px; background: var(--surface-2); }
 .iv-task-screen-state:empty { display: none; }
@@ -4286,7 +4286,7 @@ label.check.iv-tick > input { margin-top: 0.15em; }
 .iv-fit span { padding: 2px 10px; font-size: 0.85rem; }
 /* paled, never hidden: the row itself, not the line saying why */
 .iv-probe.is-off > :not(.iv-cond), .iv-sub.is-off > :not(.iv-cond) { opacity: 0.45; }
-/* filters "Nur stellen, wenn …" (app/interview_gate.py): the line over a filtered page, a page left out freely
+/* filters "Nur stellen, wenn …" (app/interview/gate.py): the line over a filtered page, a page left out freely
    (only paled), the note after "Weiter" left pages out, and the refusal while a switch a later filter names is open */
 .iv-gate-line { margin-top: 4px; }
 .guide-block-gate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; }
@@ -4343,7 +4343,7 @@ body.guide-print { background: #fff; color: #1c1c1a; margin: 0; }
 .confirm-type { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 14px; font-size: 0.85rem; }
 .confirm-type[hidden] { display: none; }
 .confirm-type input { width: 100%; box-sizing: border-box; }
-/* the AI assistant of an interview guide (app/interview_ai.py) */
+/* the AI assistant of an interview guide (app/interview/ai.py) */
 .guide-ai { flex-wrap: wrap; align-items: center; }
 .guide-ai-icon { color: var(--ai); }
 /* Comfortable touch targets, including editors embedded in iframes. Wrap tools instead of overlapping them. */
@@ -4387,7 +4387,7 @@ body.guide-print { background: #fff; color: #1c1c1a; margin: 0; }
 .loop-source-item strong { display: block; }
 .loop-source-item .hint { display: block; margin-top: 2px; }
 
-/* stored interviews (experimental "Interviews erheben", app/interview_data.py) */
+/* stored interviews (experimental "Interviews erheben", app/interview/data.py) */
 .iv-label { font-size: 1.05rem; }
 .iv-saved.is-ok { color: var(--ok); }
 .iv-saved.is-busy { color: var(--muted); }
@@ -4420,7 +4420,7 @@ body.guide-print { background: #fff; color: #1c1c1a; margin: 0; }
 .notes-entry { padding: 6px 0 6px 14px; }
 .notes-general-text { white-space: pre-line; overflow-wrap: anywhere; }
 
-/* the recording of an interview (app/interview_audio.py, interview.js) */
+/* the recording of an interview (app/interview/audio.py, interview.js) */
 .iv-rec { display: inline-flex; align-items: center; gap: 6px; }
 .iv-rec-btn { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
 .iv-rec.is-recording .iv-rec-btn { animation: live-pulse 1.6s ease-in-out infinite; }
@@ -4467,7 +4467,7 @@ body.guide-print { background: #fff; color: #1c1c1a; margin: 0; }
   color: inherit; font-size: 0.85rem; cursor: pointer; }
 .tp-rate[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 
-/* transcripts (app/interview_transcribe.py) */
+/* transcripts (app/interview/transcribe.py) */
 .iv-transcript { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
 /* a running transcription: state, then bar, parts and "Abbrechen" on one row, then the estimate (Ralf, 2026-10-18: the
    status column grew too tall) */

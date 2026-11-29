@@ -369,12 +369,12 @@ def _state(dep, target):
             "files": [f.get("filename") for f in dep.get("files", [])]}
 
 
-# --- a version of an interview guide (app/interview_versions.py, concept interviewleitfaden-konzept.md 6.3) ------
+# --- a version of an interview guide (app/interview/versions.py, concept interviewleitfaden-konzept.md 6.3) ------
 
 
 def guide_metadata(survey, version):
     """The record of a frozen version of an interview guide: the guide is the material, there are no data."""
-    from app import interview_versions
+    from app.interview import versions as interview_versions
 
     grant = interview_versions.material_license(version)
     meta = metadata(survey, material_licence=grant["id"])
@@ -406,7 +406,7 @@ def guide_metadata(survey, version):
 
 def upload_guide(survey, client, version, path):
     """Create (or refresh) the draft deposit of one version: its metadata and its ZIP as it was frozen."""
-    from app import interview_versions
+    from app.interview import versions as interview_versions
 
     meta = guide_metadata(survey, version)  # same preflight as data uploads; no implicit licence for guides
     interview_versions.verify_material_license(version, path)

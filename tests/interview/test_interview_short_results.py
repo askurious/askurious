@@ -8,7 +8,7 @@ from tests.interview.test_interview_data import start
 
 
 def _form(app, sid):
-    from app import interview
+    from app.interview import base as interview
 
     with app.app_context():
         short = interview.shown_form(db.session.get(Survey, sid), "short")

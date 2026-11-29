@@ -28,7 +28,7 @@ def test_short_durations_saved_and_summed(app, client):
         with app.app_context():
             assert db.session.get(Item, q).config["minutes"] == kept
     with app.app_context():
-        from app import interview
+        from app.interview import base as interview
 
         survey = db.session.get(Survey, sid)
         block = next(b for p, b in interview.ordered_blocks(survey) if p == "guide")

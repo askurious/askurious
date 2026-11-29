@@ -3,7 +3,7 @@
 loops, the study plan and the checksums.
 
 The survey file as ZIP (app/survey_files.py), the pre-registration (app/prereg.py), the versions of an interview guide
-(app/interview_versions.py), the snapshot before a questionnaire is changed again (app/snapshots.py) and the data
+(app/interview/versions.py), the snapshot before a questionnaire is changed again (app/snapshots.py) and the data
 package for Zenodo and Coscine (app/zenodo.py, app/coscine.py) pick from these parts, so one content has one name
 and one build everywhere.
 

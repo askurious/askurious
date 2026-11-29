@@ -317,7 +317,7 @@ def editor_call(endpoint, survey, form=None, method="POST", query=None, **view_a
                 abort(404)
             # the pages an interview guide has not are closed here too (interview.guard: before_request does not run
             # in this inner request; code review 2026-10-15, H2)
-            from app import interview
+            from app.interview import base as interview
 
             closed = interview.guard()
             if closed is not None:

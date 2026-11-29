@@ -1,4 +1,4 @@
-// The recording page for a second device (interview/recorder.html, app/interview_remote.py): records like the
+// The recording page for a second device (interview/recorder.html, app/interview/remote.py): records like the
 // interview view (a piece every five seconds, sent in order, a piece that did not get through sent again, kept in the
 // browser's storage until the server has it, audiostore.js), reports its state every few seconds and stops when the
 // interview view on the other device ends the interview. A pause ends the part, "Fortsetzen" begins a new one (I-11);

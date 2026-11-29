@@ -8,7 +8,7 @@ from tests.interview.test_interview_data import start
 
 
 def _short_items(app, sid):
-    from app import interview
+    from app.interview import base as interview
 
     with app.app_context():
         survey = db.session.get(Survey, sid)

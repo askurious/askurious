@@ -1,4 +1,4 @@
-"""The interviewee's own screen for the tasks of an interview (app/interview_screen.py; concept
+"""The interviewee's own screen for the tasks of an interview (app/interview/screen.py; concept
 konzept-interview-formate.html, option B, stage 2, Ralf 2026-10-20: experimental, E8 changes marked): the link per
 interview, one device, only the released task, the answer back into the interview, the marks in the case overview,
 and the refusals (feature off, wrong key, other interview, second device, expiry, revoking, rate limit)."""
@@ -133,7 +133,7 @@ def test_device_sees_only_the_released_task_and_its_answer_lands(app, client):
 
 
 def test_interviewer_change_is_marked(app, client):
-    from app import interview_results
+    from app.interview import results as interview_results
 
     code, sid, tid, rid = _setup(app, client)
     phone, _ = _device(app, code, _connect(client, code, rid))
@@ -199,7 +199,7 @@ def test_wrong_key_other_interview_expiry_and_revoking(app, client):
     with app.app_context():
         assert "screen" not in db.session.get(Response, rid).interview
     # an unopened link holds OPEN_MINUTES, a connection HOURS
-    from app import interview_screen
+    from app.interview import screen as interview_screen
 
     key = _connect(client, code, rid)
     with app.app_context():
@@ -285,7 +285,7 @@ def test_short_questionnaire_on_the_screen(app, client):
     (E2); the Postskript never goes there (E3)."""
     import re as re_
 
-    from app import interview
+    from app.interview import base as interview
 
     code, sid, tid, rid = _setup(app, client)
     with app.app_context():

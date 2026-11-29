@@ -3,7 +3,8 @@ single participation reaches: transcriptions still under way for interview recor
 voice messages and comment screenshots go with the commit, and reports being written in the background stop."""
 import os
 
-from app import interview_audio, lifecycle, report_jobs, retention, whisper_jobs
+from app import lifecycle, report_jobs, retention, whisper_jobs
+from app.interview import audio as interview_audio
 from app.extensions import db
 from app.models import Response, Survey
 

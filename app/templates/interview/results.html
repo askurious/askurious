@@ -4,7 +4,7 @@
 {% from "_sources.html" import grouped %}
 {# the Kurzfragebogen as on the results page of a questionnaire (surveys/_result_item.html) #}
 {% from "surveys/_results_macros.html" import fn, cat, modes, apart, partial_note, sb, negative, pooled, omega, ci_note, item_table, efa_part, hist, stacks, rank_chart, typed with context %}
-{# Evaluation of the stored interviews ("Interviews erheben", app/interview_results.py): case overview,
+{# Evaluation of the stored interviews ("Interviews erheben", app/interview/results.py): case overview,
    coverage, duration, notes per Leitfrage, exports. #}
 {% block title %}{{ de_en("Ergebnisse", "Results") }} · {{ survey.title }}{% endblock %}
 {% block container_class %}tabpage tabpage-single{% endblock %}

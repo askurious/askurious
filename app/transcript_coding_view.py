@@ -20,7 +20,7 @@ The anchor example of a category is one of its coded passages (CodingCategory.an
 "quote"}), chosen by whoever may change the category. It goes when its interview or its coding goes (`forget`).
 
 Where a passage stands (`spot`): "<interview>, Pos. <paragraph>", as MAXQDA names a place, plus the time of the
-paragraph when it carries a Dresing & Pehl mark #hh:mm:ss-0# (app/interview_results.stamp), e.g. "B03, Pos. 12,
+paragraph when it carries a Dresing & Pehl mark #hh:mm:ss-0# (app/interview/results.stamp), e.g. "B03, Pos. 12,
 00:14:32". Paragraphs are separated by an empty line, as the transcription writes them; a transcript without any empty
 line counts each line as a paragraph. The coding view shows the numbers in the margin, the Excel export of the
 category system, the coding guide and the REFI-QDA description of the anchor name the place this way."""
@@ -270,7 +270,7 @@ def _row(project, who, rid):
 
 def _store(row, change):
     """change(list of codings) -> new list, stored with a retry when the interview was saved meanwhile."""
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     if has_request_context():
         g.pop("tc_placed", None)  # what placed() kept for this request is outdated now
@@ -499,7 +499,7 @@ def placed_marks(row, project, who):
 
 
 def _store_marks(row, change):
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     def work():
         db.session.refresh(row)

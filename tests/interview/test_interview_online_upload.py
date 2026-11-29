@@ -101,7 +101,7 @@ def test_one_tick_for_the_consent_of_everyone_who_speaks(app, client):
 def test_one_voice_parts_are_labelled_and_interleaved_by_time(app, client, monkeypatch):
     """2a: Zoom's file per person gets its speaker; their paragraphs stand in the order they were said. A part with
     several voices keeps its own block."""
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     code, sid = make(app, client)
     rid = start(app, client, code)

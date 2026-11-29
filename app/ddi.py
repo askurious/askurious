@@ -204,7 +204,7 @@ def modes(survey):
     from app import export
 
     if getattr(survey, "interview", None) is not None:  # the guide's interview mode (app/interview.MODES)
-        from app import interview
+        from app.interview import base as interview
 
         return [INTERVIEW_MODES.get(interview.state(survey).get("mode"), "Interview")]
     out = ["SelfAdministeredQuestionnaire.CAWI"]
@@ -254,7 +254,7 @@ def population_text(survey):
     population = ((_plan(survey).get("sample") or {}).get("population") or "").strip()
     target = (getattr(survey, "interview", None) or {}).get("target") if getattr(survey, "interview", None) else ""
     if target:
-        from app import interview
+        from app.interview import base as interview
 
         name = interview.TARGETS.get(target, "")
         return f"{name}: {population}" if name and population else name or population

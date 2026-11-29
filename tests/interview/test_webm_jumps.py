@@ -5,7 +5,8 @@ app/webm_duration.py closes such jumps when the file is served and before it is 
 reported as an error."""
 import struct
 
-from app import audio_length, interview_transcribe, webm_duration
+from app import audio_length, webm_duration
+from app.interview import transcribe as interview_transcribe
 from tests.interview.test_interview_audio_duration import UNKNOWN, el, recorder_webm, write
 from tests.interview.test_interview_robust import _R, _send, _tr, _whisper
 

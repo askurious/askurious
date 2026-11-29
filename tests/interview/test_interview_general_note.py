@@ -14,7 +14,7 @@ def _save(client, code, rid, payload):
 
 
 def test_general_note_saved_kept_and_shown(app, client):
-    from app import interview_results
+    from app.interview import results as interview_results
 
     code, sid = make(app, client)
     rid = start(app, client, code)

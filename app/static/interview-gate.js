@@ -1,4 +1,4 @@
-// Filters "Nur stellen, wenn …" of a Leitfrage or a Themenblock in the interview view (app/interview_gate.py,
+// Filters "Nur stellen, wenn …" of a Leitfrage or a Themenblock in the interview view (app/interview/gate.py,
 // concept konzept-filter-leitfragen, E1-E7 as recommended, Ralf 2026-11-03). Only the rules, without the page:
 // interview.js hands over its pages and reads the answers through the functions it passes; tests/interview_gate_cases.js
 // runs the same rules in node.

@@ -5,7 +5,7 @@ from tests.interview.test_interview import blocks, make
 
 
 def _guide_ids(app, sid):
-    from app import interview
+    from app.interview import base as interview
 
     with app.app_context():
         return [b.id for b in interview.guide_blocks(db.session.get(Survey, sid))]
@@ -13,7 +13,7 @@ def _guide_ids(app, sid):
 
 def test_ai_block_deleted_whole(app, client):
     code, sid = make(app, client)
-    from app import interview_ai
+    from app.interview import ai as interview_ai
 
     with app.app_context():
         survey = db.session.get(Survey, sid)

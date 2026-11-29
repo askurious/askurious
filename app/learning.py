@@ -401,27 +401,27 @@ REASONS = {
         "Eine kleine Aufgabe bringt Menschen ins Erzählen, wo eine Frage allein wenig Antwort findet: Sie sortieren oder "
         "ordnen erst und begründen dann. Fragen Sie deshalb nach dem Ergebnis nach, etwa „Warum steht das ganz oben?“. "
         "Das Ergebnis ist Gesprächsanlass, kein Messwert; die Begründung steht im Transkript.",
-        (("app.interview_tasks", "BARTON"), ("app.items.card_sort", "RUGG"))),
-    # the interviewee's own screen for tasks (app/interview_screen.py, Ralf 2026-10-20; regular since 2026-10-22)
+        (("app.interview.tasks", "BARTON"), ("app.items.card_sort", "RUGG"))),
+    # the interviewee's own screen for tasks (app/interview/screen.py, Ralf 2026-10-20; regular since 2026-10-22)
     "interview_screen": (
         "Warum der Teilnehmerbildschirm?",
         "Im Videogespräch kann die Person eine Aufgabe sonst nicht selbst legen; Sie müssten eintragen, was sie sagt. "
         "Auf ihrem eigenen Gerät ordnet sie selbst, und Sie sehen das Ergebnis sofort als Gesprächsanlass. Geben Sie den "
         "Link nur ihr, und fragen Sie danach nach, etwa „Warum steht das ganz oben?“. Korrigiert sie sich mündlich, "
         "ändern Sie das Ergebnis; die Fallübersicht vermerkt es dann als von Ihnen geändert.",
-        (("app.interview_tasks", "BARTON"),)),
+        (("app.interview.tasks", "BARTON"),)),
     # transcript export (Ralf 2026-10-18)
     "transcript_export": (
         "Warum Zeilennummern und Platzhalter?",
         "Mit Zeilennummern belegen Sie Zitate nachprüfbar, etwa „I03, Z. 12–15“. Ersetzen Sie vor dem Export Namen, Orte "
         "und Arbeitgeber durch Platzhalter, denn die Datei verlässt die Plattform.",
-        (("app.interview_results", "DRESING_PEHL"),)),
+        (("app.interview.results", "DRESING_PEHL"),)),
     # concept "Lernhilfen: fünfte Runde", H4
     "transcript_check": (
         "Warum das Transkript gegenlesen?",
         "Die automatische Verschriftung irrt vor allem bei Namen, Fachwörtern, Dialekt und wenn zwei zugleich sprechen. "
         "Lesen Sie das Transkript vor der Auswertung einmal mit der Aufnahme gegen, Stellen, die Sie zitieren, immer.",
-        (("app.interview_results", "DRESING_PEHL"),)),
+        (("app.interview.results", "DRESING_PEHL"),)),
     "diary_trigger": (
         "Feste Zeiten, zufällig oder bei einem Ereignis?",
         "Feste Zeiten zeigen Verläufe über den Tag und lassen sich gut einplanen. Zufällige Abfragen treffen den "
@@ -638,7 +638,7 @@ REASONS = {
         "Die Absatznummer („Pos. 12“) hängt nicht von Fensterbreite oder Schrift ab, und QDA-Programme wie MAXQDA "
         "zählen ebenso; so findet jede Person ein Zitat im Transkript wieder. Der Transkript-Export des Leitfadens hat "
         "dagegen Zeilennummern, weil er eine feste Datei mit festem Zeilenumbruch ist.",
-        (("app.transcript_coding_review", "KUCKARTZ"), ("app.interview_results", "DRESING_PEHL"))),
+        (("app.transcript_coding_review", "KUCKARTZ"), ("app.interview.results", "DRESING_PEHL"))),
     "search_hits": (
         "Warum Treffer einzeln prüfen?",
         "Eine Suche nach Wörtern findet Wörter, nicht Bedeutungen: Sie übersieht Umschreibungen und trifft Verneinungen "

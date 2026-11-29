@@ -102,7 +102,7 @@ def test_long_transcripts_in_sections(app, client, own):
 
 
 def test_consent_template_names_it(app, client):
-    from app import interview_docx
+    from app.interview import docx as interview_docx
     from app.models import Survey
 
     code, pid, rid, base, main, bea = _setup(app, client)

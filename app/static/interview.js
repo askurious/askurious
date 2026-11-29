@@ -1,4 +1,4 @@
-// The interview view of an interview guide (interview/conduct.html, app/interview.py). Nothing goes to the server:
+// The interview view of an interview guide (interview/conduct.html, app/interview/base.py). Nothing goes to the server:
 // the page shown, the ticks, the state of each Leitfrage and the clock live in sessionStorage, so an accidental
 // reload keeps them and closing the tab forgets them (concept interviewleitfaden-konzept.md 4.3, decision I19).
 // A stored interview sends every change; what has not reached the server yet also waits in localStorage (see below).
@@ -8,7 +8,7 @@
   function de_en(de, en) { return (document.body.getAttribute("data-ui-lang") || document.documentElement.lang) === "en" ? en : de; }
   var root = document.querySelector("[data-interview]");
   if (!root) return;
-  // Offline mode (the field kit, interview-offline.js, app/interview_offline.py): the view waits until the kit is
+  // Offline mode (the field kit, interview-offline.js, app/interview/offline.py): the view waits until the kit is
   // unlocked and an interview chosen; then its state lives (encrypted) with the kit, not in the tab or on a server.
   var OM = root.hasAttribute("data-offline");
   if (OM) { if (window.AskuriousOffline) AskuriousOffline.ready.then(main); return; }
@@ -49,10 +49,10 @@
   // fits: "trifft zu" of a concrete question with Nachfragen ("<item>:<row>" -> "yes" | "no"); cases: the case features
   // of a trial interview (Kurzfragebogen question id -> [codes]); a stored interview keeps them in its Kurzfragebogen
   // forms: answers of the Kurzfragebogen and Postskript that did not reach the server yet (form action -> [[name, value]])
-  // by: the states a filter set ("filter", app/interview_gate.py, E5), taken back when the filter holds again
+  // by: the states a filter set ("filter", app/interview/gate.py, E5), taken back when the filter holds again
   function fresh() { return { cur: 0, ticks: {}, states: {}, by: {}, fits: {}, cases: {}, elapsed: 0, since: null, blocks: {}, notes: {}, note: "", marks: [], forms: {} }; }
   var st = fresh();
-  // A stored interview ("Interviews erheben", app/interview_data.py): the server's state is the start,
+  // A stored interview ("Interviews erheben", app/interview/data.py): the server's state is the start,
   // unless this tab still holds changes that did not reach it ("dirty"); every change is sent, a failed send again.
   // Offline (Ralf 2026-10-22): what has not reached the server yet is also kept in localStorage, so a closed tab, a
   // crashed browser or an empty battery loses no note; the copy goes away as soon as the server has everything.
@@ -308,7 +308,7 @@
     if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); prev.click(); }
   });
 
-  // --- filters "Nur stellen, wenn …" of a Leitfrage or a Themenblock (app/interview_gate.py, the rules in
+  // --- filters "Nur stellen, wenn …" of a Leitfrage or a Themenblock (app/interview/gate.py, the rules in
   // interview-gate.js): "Der Reihe nach" leaves out the pages whose filter does not hold, their Leitfragen and
   // Unterfragen are "nicht gestellt" by the filter (E5) and come back when it holds again; freely they are only paled.
   var linear = root.getAttribute("data-order") === "linear";
@@ -721,7 +721,7 @@
     var on = formChecks.filter(function (f) { return steps[n] && steps[n].contains(f.form); });
     return Promise.all(on.map(function (f) { return f.check(); })).then(function (all) { return [].concat.apply([], all); });
   }
-  // "Zum Zeigen" (interview/_task.html, app/interview_tasks.py): the task alone, full screen, without guide, notes
+  // "Zum Zeigen" (interview/_task.html, app/interview/tasks.py): the task alone, full screen, without guide, notes
   // and clock, to hand the device over. "Zurück" ends it only when held down for a moment (HOLD_MS), so that a tap
   // by the person holding the device does not bring back the interviewer's notes; Esc leaves the browser's full
   // screen, not the show mode.
@@ -836,7 +836,7 @@
     }, stopped ? 800 : 0);
   }
 
-  // --- the recording (app/interview_audio.py): MediaRecorder, a piece every five seconds, sent in order; a piece that
+  // --- the recording (app/interview/audio.py): MediaRecorder, a piece every five seconds, sent in order; a piece that
   // did not get through is sent again, so a short loss of the connection costs nothing. The pieces wait in the
   // browser's storage until the server has them (audiostore.js), so a reload or a tab the system ends loses none.
   // A pause ends the part, "Fortsetzen" begins a new one with its own start on the interview clock (I-11); an
@@ -1117,7 +1117,7 @@
     recBox.querySelector("[data-iv-rec-toggle]").disabled = true;
   }
 
-  // --- a second device records (app/interview_remote.py): its state every few seconds; the clock starts with its
+  // --- a second device records (app/interview/remote.py): its state every few seconds; the clock starts with its
   // recording if it has not run yet, and "Interview beenden" asks it to stop (again until it confirms) and waits
   // for its last piece; a recording device that sends nothing for 15 seconds or reports a problem is shown
   var remoteBox = root.querySelector("[data-iv-remote]"), remoteState = root.querySelector("[data-iv-remote-state]");

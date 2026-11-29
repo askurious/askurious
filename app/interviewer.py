@@ -171,7 +171,7 @@ def state(access, now=None):
 
 def interview_count(survey):
     """{access id: number of interviews} of the guide."""
-    from app import interview_data
+    from app.interview import data as interview_data
 
     out = {}
     for row in interview_data.interviews(survey):
@@ -351,7 +351,7 @@ def row_for(code, rid, need="editor", right=None):
     ("record", "transcribe") only when the access allows it; else 404, so that numbers tell nothing. What only admins
     of the guide may do (need="admin", deleting recordings) no interviewer may: a session as interviewer next to an
     account without that role deleted the recordings of real interviews (audit 2026-10-22, B-02)."""
-    from app import interview_data
+    from app.interview import data as interview_data
 
     survey = guide(code)
     if current_user.is_authenticated and survey.can(current_user, need):
@@ -375,7 +375,7 @@ def list_url(survey, rid=None):
     if actor(survey) is not None:
         return url_for("interviewer.home", code=survey.code)
     if rid:
-        from app.interview_data import back_url
+        from app.interview.data import back_url
 
         return back_url(survey, rid)
     return url_for("interview_data.index", code=survey.code)
@@ -390,7 +390,7 @@ def _helpers():
 
 
 def _manage(code):
-    from app import interview_data
+    from app.interview import data as interview_data
 
     return interview_data._survey(code, need="editor")  # decision G: "Bearbeiten" and "Admin"
 
@@ -744,7 +744,7 @@ def _again(survey):
 
 def own_interviews(survey, access):
     """All interviews of the access, the ones handed over (transcript checked) included, which show without content."""
-    from app import interview_data
+    from app.interview import data as interview_data
 
     return [r for r in interview_data.interviews(survey) if (r.interview or {}).get("access") == access.id]
 
@@ -752,7 +752,7 @@ def own_interviews(survey, access):
 def other_interviews(survey, access):
     """The interviews a link with "alle Interviews" reads but does not open: those of other people and of the
     researchers, and its own ones handed over (transcript checked); none for "eigene Interviews"."""
-    from app import interview_data
+    from app.interview import data as interview_data
 
     if not sees_all(access):
         return []
@@ -768,10 +768,10 @@ def readable(survey, access, rid):
 
 
 def next_label(survey, access):
-    from app import interview_data
+    from app.interview import data as interview_data
 
     prefix = short(access.name)
-    from app import interview_offline
+    from app.interview import offline as interview_offline
 
     taken = {(r.interview or {}).get("label") for r in interview_data.interviews(survey)} | interview_offline.reserved_labels(survey)
     n = 1
@@ -782,7 +782,11 @@ def next_label(survey, access):
 
 @bp.route("/i/<code>/interviews")
 def home(code):
-    from app import interview, interview_audio, interview_data, interview_offline, interview_transcribe
+    from app.interview import base as interview
+    from app.interview import audio as interview_audio
+    from app.interview import data as interview_data
+    from app.interview import offline as interview_offline
+    from app.interview import transcribe as interview_transcribe
 
     survey, access = _mine(code)
     if access is None:
@@ -815,7 +819,8 @@ def whisper_on(access):
 @bp.route("/i/<code>/interviews/new", methods=["POST"])
 def new(code):
     """A new interview after the consent step, as the researchers start one (interview_data.new), held by this access."""
-    from app import interview, interview_data
+    from app.interview import base as interview
+    from app.interview import data as interview_data
 
     survey, access = _mine(code)
     if access is None:
@@ -828,7 +833,7 @@ def new(code):
                     "No interview begins without consent: please tick “Consent of everyone who speaks given”."), "error")
         return back
     label = " ".join(request.form.get("label", "").split())[:20] or next_label(survey, access)
-    from app import interview_offline
+    from app.interview import offline as interview_offline
 
     if label in {(r.interview or {}).get("label") for r in interview_data.interviews(survey)} | interview_offline.reserved_labels(survey):
         flash(de_en("Die Kennung „{label}“ ist schon vergeben.", "The identifier “{label}” is already taken.", label=label), "error")
@@ -870,7 +875,7 @@ def read(code, rid):
     """One interview to read only (Sichtrecht "alle Interviews", Ralf 2026-11-05): meta data, per Leitfrage stand,
     aspects, notes and time marks, the forms, the transcript. A page of text without a form: nothing of it is saved,
     and the routes that change an interview stay closed (row_for gives only the own ones)."""
-    from app import interview_results
+    from app.interview import results as interview_results
 
     survey, access = _mine(code)
     if access is None:

@@ -2,7 +2,7 @@
 first bytes, not by what the browser declares (DA-6), and an uploaded transcript loses control characters like the
 values of forms (DA-8)."""
 from app.extensions import db
-from app.interview_transcribe import read_upload
+from app.interview.transcribe import read_upload
 from app.models import Response
 from tests.interview.test_interview import make
 from tests.interview.test_interview_data import start

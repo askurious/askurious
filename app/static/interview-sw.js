@@ -1,6 +1,6 @@
 // The interview view without a connection (offline G, Ralf 2026-10-22): this service worker lets the page of a stored
 // interview (/guide/<code>/conversation?interview=<id>, scope of exactly that path, interview.js registers it) open
-// again without a network: a reload, a closed tab, a browser that ended. Served by app/interview.py (interview_sw),
+// again without a network: a reload, a closed tab, a browser that ended. Served by app/interview/base.py (interview_sw),
 // so that its scope may lie under /guide/.
 // - The page: from the network first; when it does not answer within a few seconds, the copy kept here, marked with
 //   data-offline-copy so that interview.js takes the state this device kept (localStorage) over the page's own.
@@ -8,7 +8,7 @@
 // - Nothing else is touched: saves, recording pieces and every other page go to the network as before.
 // Privacy: the copy holds the notes of that interview; it goes when the interview ends (message "drop" from
 // interview.js), and every copy older than 12 hours goes the next time this worker runs. The field kit of the offline
-// mode (/guide/<code>/offline, app/interview_offline.py) holds only the guide; its copy lasts 7 days.
+// mode (/guide/<code>/offline, app/interview/offline.py) holds only the guide; its copy lasts 7 days.
 "use strict";
 var PAGES = "askurious-iv-pages-1", FILES = "askurious-iv-files-1", MAX_AGE = 12 * 3600 * 1000, WAIT = 6000;
 

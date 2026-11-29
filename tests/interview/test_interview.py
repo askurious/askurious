@@ -1,4 +1,4 @@
-"""Interview guides (app/interview.py, concept interviewleitfaden-konzept.md): the third kind of survey. A guide of
+"""Interview guides (app/interview/base.py, concept interviewleitfaden-konzept.md): the third kind of survey. A guide of
 Leitfragen with Kurzfragebogen and Postskript, an interview view that stores nothing, Word documents; no data."""
 import io
 import json
@@ -22,7 +22,7 @@ def make(app, client, title="Pflegende Angehörige", template="witzel", order="f
 
 def blocks(app, sid):
     """[(part, title, [item types])] in the order of the guide."""
-    from app import interview
+    from app.interview import base as interview
 
     with app.app_context():
         survey = db.session.get(Survey, sid)
@@ -30,7 +30,7 @@ def blocks(app, sid):
 
 
 def first(app, sid, kind="guide_question", part="guide"):
-    from app import interview
+    from app.interview import base as interview
 
     with app.app_context():
         survey = db.session.get(Survey, sid)
@@ -38,7 +38,7 @@ def first(app, sid, kind="guide_question", part="guide"):
 
 
 def block_of(app, sid, part):
-    from app import interview
+    from app.interview import base as interview
 
     with app.app_context():
         return next(b.id for p, b in interview.ordered_blocks(db.session.get(Survey, sid)) if p == part)
@@ -78,7 +78,7 @@ def test_only_the_types_of_each_part(app, client, survey):
     r = client.post(f"/surveys/{sid}/editor/blocks/{guide}/items", data={"type": "guide_question"})
     assert "/guide/" in r.headers["Location"] and "neu=1" in r.headers["Location"]       # opens beside the list
     assert client.post(f"/surveys/{sid}/editor/blocks/{short}/items", data={"type": "guide_question"}).status_code == 400
-    # a Likert scale is a task there since 2026-10-20 (app/interview_tasks.py), a slider still is not
+    # a Likert scale is a task there since 2026-10-20 (app/interview/tasks.py), a slider still is not
     assert client.post(f"/surveys/{sid}/editor/blocks/{guide}/items", data={"type": "slider"}).status_code == 400
     assert client.post(f"/surveys/{sid}/editor/blocks/{short}/items", data={"type": "single_choice"}).status_code == 302
     # a questionnaire neither offers nor takes the Leitfrage
@@ -156,7 +156,7 @@ def test_themenbloecke(app, client):
 def test_themenblock_dragged(app, client):
     """Dragging a Themenblock by its handle (app.js) goes to interview.control, action "place": it went to
     editor.place_block, which a guide may not open, and every drop ended in 404 (Ralf, 2026-10-20)."""
-    from app import interview
+    from app.interview import base as interview
 
     code, sid = make(app, client)
     page = client.get(f"/guide/{code}").data.decode()

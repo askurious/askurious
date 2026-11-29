@@ -1,4 +1,4 @@
-from app import interview_transcribe
+from app.interview import transcribe as interview_transcribe
 from app.extensions import db
 from app.models import Response, Survey
 from tests.interview.test_interview import make

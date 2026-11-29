@@ -135,7 +135,7 @@ def used_bytes(survey_uid):
 def closed(survey_uid, size=0):
     """Why a recording of `size` bytes cannot be stored now, or None: the survey holds VOICE_MAX_MB already, or the
     disk would keep less than it must (as interview_audio._room). Then the page offers the text field only."""
-    from app.interview_audio import MIN_FREE
+    from app.interview.audio import MIN_FREE
 
     cap = int(current_app.config["VOICE_MAX_MB"]) * 1024 * 1024
     if used_bytes(survey_uid) + max(size, 1) > cap:  # at least one byte must still fit

@@ -16,15 +16,15 @@ shows it to its whole team from then on (`experimental("key", survey)`, `in_use`
 block like anyone else (UI audit 2026-10-04, R21, G5), and switching a
 feature off never takes it from a survey that uses it; only new use needs the feature. (Vignettes started here and
 are a regular part of the loop since then: app/vignettes.py; so is "Interviews erheben" of the interview guide since
-2026-10-05: app/interview_data.py; the IAT with its IAT-Ergebnis and delay discounting since 2026-10-10; the paper questionnaire since 2026-10-11:
+2026-10-05: app/interview/data.py; the IAT with its IAT-Ergebnis and delay discounting since 2026-10-10; the paper questionnaire since 2026-10-11:
 app/paper.py; topic map, topic profile and scale profile since 2026-10-11: app/items/topic_feedback.py, scale_profile.py;
 structural equation models with the drawing of the model since 2026-10-11: app/sem_model.py, app/plan_model.py; the
 voice message, video / audio with a playback log, the sound of the video conference in the interview view and "Schneller
-blättern, auch bei schwachem Netz" since 2026-10-16: app/items/voice.py, app/items/stimulus.py, app/interview.py,
+blättern, auch bei schwachem Netz" since 2026-10-16: app/items/voice.py, app/items/stimulus.py, app/interview/base.py,
 app/blockload.py; live feedback on a talk (the template "Fragen & Feedback zum Vortrag", slides from a PDF, the
 slides on the phones) since 2026-10-17: app/live/; Coscine since 2026-10-20: app/coscine.py; the participant screen
-in the interview since 2026-10-22: app/interview_screen.py; the diary study with its AI assistant and interviews without a
-network since 2026-10-27: app/diary.py, app/diary_ai.py, app/interview_offline.py; Interviews kodieren since
+in the interview since 2026-10-22: app/interview/screen.py; the diary study with its AI assistant and interviews without a
+network since 2026-10-27: app/diary.py, app/diary_ai.py, app/interview/offline.py; Interviews kodieren since
 2026-11-18: app/transcript_coding.py; the AI help at the fields of a question ("Formulieren", "Vorschlagen") since
 2026-11-27: app/ai_fields.py.)
 

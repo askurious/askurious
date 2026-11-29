@@ -44,7 +44,7 @@
 </div>
 {% endif %}
 {% if not is_sub %}
-{# the filter of a Leitfrage (app/interview_gate.py): "Der Reihe nach" leaves its page out when it does not hold; only
+{# the filter of a Leitfrage (app/interview/gate.py): "Der Reihe nach" leaves its page out when it does not hold; only
    concrete questions of earlier Leitfragen (and the Kurzfragebogen before the conversation) can be named #}
 {% set gates = kind.gate_choices(item, lang) %}{% set gate = kind.gate_value(item) %}
 {% if gates or gate %}

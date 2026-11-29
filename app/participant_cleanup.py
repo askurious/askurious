@@ -36,7 +36,7 @@ def queue(kind, survey_id, payload):
 
 def offline_erased(survey_id):
     """The participation ids of field pack places whose deletion is noted but not carried out yet: the sync of the
-    device refuses them already (app/interview_offline.py)."""
+    device refuses them already (app/interview/offline.py)."""
     from app.models import ParticipantCleanup
 
     rows = db.session.scalars(db.select(ParticipantCleanup.payload).where(
@@ -61,7 +61,7 @@ def _run(row):
         ids = [i for i in payload.get("interviews") or [] if isinstance(i, int)]
         transcript_coding_view.forget_now([SimpleNamespace(id=i, survey_id=survey.id) for i in ids])
     elif row.kind == OFFLINE:
-        from app import interview_offline
+        from app.interview import offline as interview_offline
 
         interview_offline.mark_erased(survey, str(payload.get("pid") or ""))
 

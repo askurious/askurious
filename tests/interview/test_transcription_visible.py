@@ -24,7 +24,7 @@ def test_parts_done_before_an_error_can_be_read(app, client, monkeypatch):
     assert "Transkript prüfen" in row and "unvollständig" in row and "Weiter transkribieren" in row
     calls.clear()
     _whisper_ok = {"segments": [{"start": 0.0, "end": 3.0, "text": " Aus zwei."}]}
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     monkeypatch.setattr(interview_transcribe.requests, "post",
                         lambda url, **kw: calls.append(kw["files"]["file"][0]) or _R(_whisper_ok))
@@ -35,7 +35,7 @@ def test_parts_done_before_an_error_can_be_read(app, client, monkeypatch):
 
 
 def test_a_corrected_text_stays_when_a_later_part_fails(app, client, monkeypatch):
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     code, sid, rid, calls = _whisper(app, client, monkeypatch, lambda name, data: _R({}, status=500))
     with app.app_context():
@@ -48,7 +48,7 @@ def test_a_corrected_text_stays_when_a_later_part_fails(app, client, monkeypatch
 
 
 def test_housekeeping_takes_up_a_broken_off_transcription(app, client, monkeypatch):
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     code, sid, rid, calls = _whisper(app, client, monkeypatch)
     old = (utcnow() - timedelta(minutes=10)).isoformat(timespec="seconds")
@@ -69,7 +69,7 @@ def test_housekeeping_takes_up_a_broken_off_transcription(app, client, monkeypat
 
 
 def test_housekeeping_gives_up_after_three_tries(app, client, monkeypatch):
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
 
     code, sid, rid, calls = _whisper(app, client, monkeypatch)
     old = (utcnow() - timedelta(minutes=10)).isoformat(timespec="seconds")

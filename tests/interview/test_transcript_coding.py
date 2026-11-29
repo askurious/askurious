@@ -69,7 +69,8 @@ def test_open_without_the_former_switch(app, client):
 
 
 def test_analysis_from_the_guide_with_the_keys_of_the_codebook(app, client):
-    from app import interview, qdc
+    from app import qdc
+    from app.interview import base as interview
 
     code, sid = _guide(app, client)
     pid = _new(client, code)

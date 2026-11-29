@@ -1780,7 +1780,7 @@ body:has(.p-comments-toggle) main.p-container { padding-bottom: 72px; }
   body.participant *, body.participant ::before, body.participant ::after { transition-duration: 0s !important; transition-delay: 0s !important; }
 }
 
-/* the interviewee's own screen in an interview (app/interview_screen.py, templates/interview/screen.html) */
+/* the interviewee's own screen in an interview (app/interview/screen.py, templates/interview/screen.html) */
 .ivs-title { font-size: 1.2rem; margin: 0 0 16px; }
 .ivs-wait { font-size: 1.15rem; text-align: center; padding: 40px 0 12px; color: var(--muted); }
 .ivs-note { margin-top: 32px; }

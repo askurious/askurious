@@ -204,7 +204,7 @@ def consensus(row, project, diffs):
 
 
 def decide(row, project, who, diff_id, choice, comment=""):
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     if choice not in CHOICES:
         abort(400)

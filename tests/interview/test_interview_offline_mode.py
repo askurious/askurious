@@ -1,4 +1,4 @@
-"""Interviews without a network (app/interview_offline.py; concept "Konzept Offline-Modus für Interviews", Ralf
+"""Interviews without a network (app/interview/offline.py; concept "Konzept Offline-Modus für Interviews", Ralf
 2026-10-22, E1-E8 as recommended): the feature and the guide's switch, the field pack with reserved places and their
 deletion codes, the field kit page, the sync of a whole interview (once, found again by its pid), the deletion code
 used before the sync, withdrawing and expiry, and the texts that name it."""
@@ -108,7 +108,7 @@ def test_the_deletion_code_works_before_the_sync(app, client):
     code, sid = _on(app, client)
     pack = _pack(client, code, n=2)
     slot = pack["slots"][0]
-    from app import interview_offline
+    from app.interview import offline as interview_offline
 
     with app.app_context():
         assert interview_offline.erase_pending(slot["code"]) is not None
@@ -123,7 +123,8 @@ def test_the_deletion_code_works_before_the_sync(app, client):
 def test_the_code_of_a_place_holds_when_the_servers_key_changes(app, client):
     """The hash of the code is noted with the place when it is reserved, and goes to the interview with the sync: the
     code handed over on the device deletes before and after the sync, also when SECRET_KEY changed meanwhile."""
-    from app import erasure, interview_offline
+    from app import erasure
+    from app.interview import offline as interview_offline
 
     code, sid = _on(app, client)
     pack = _pack(client, code, n=2)
@@ -149,7 +150,7 @@ def test_the_code_of_a_place_holds_when_the_servers_key_changes(app, client):
 
 
 def test_withdrawn_and_expired_packs(app, client):
-    from app import interview_offline
+    from app.interview import offline as interview_offline
 
     code, sid = _on(app, client)
     pack = _pack(client, code, n=2)
@@ -183,7 +184,8 @@ def test_texts_name_the_offline_mode(app, client):
 def test_on_the_participants_side_the_deletion_is_noted_and_holds_at_once(app, client):
     """The participants' own database role does not write the guide's field packs (app/participant_grants.py): the
     code notes the place for the housekeeping, and the sync refuses it from that moment."""
-    from app import interview_offline, participant_cleanup
+    from app import participant_cleanup
+    from app.interview import offline as interview_offline
     from app.models import ParticipantCleanup
 
     code, sid = _on(app, client)

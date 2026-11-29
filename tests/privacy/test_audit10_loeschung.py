@@ -143,7 +143,7 @@ def test_n1_exact_to_1km_rounds_stored_and_exported(app, client, survey):
 # --- E-1: Whisper's draft after a correction: visible, taken over or discarded, gone with the recording -----------
 
 def _draft_interview(app, client, monkeypatch):
-    from app import interview_transcribe
+    from app.interview import transcribe as interview_transcribe
     from tests.interview.test_interview import make
     from tests.interview.test_interview_data import start
 
@@ -198,7 +198,7 @@ def test_e1_draft_discarded(app, client, monkeypatch):
 
 
 def test_e1_draft_goes_with_the_period_of_the_recording(app, client, monkeypatch):
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     code, rid = _draft_interview(app, client, monkeypatch)
     with app.app_context():

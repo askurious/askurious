@@ -7,7 +7,7 @@
 <div class="summary-by muted small"><span data-summary-by>{{ author_line(r, key) }}</span>
   <button type="button" class="button button-small button-secondary" data-summary-revert hidden>{{ de_en("Rückgängig", "Undo") }}</button></div>
 {%- endmacro %}
-{# Case summaries ("Interviews erheben", app/interview_summaries.py): interviews × Themenblöcke, each cell
+{# Case summaries ("Interviews erheben", app/interview/summaries.py): interviews × Themenblöcke, each cell
    saves by itself (summaries.js). #}
 {% block title %}{{ de_en("Fallzusammenfassungen", "Case summaries") }} · {{ survey.title }}{% endblock %}
 {% block container_class %}tabpage tabpage-single{% endblock %}

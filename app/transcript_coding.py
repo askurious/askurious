@@ -187,7 +187,7 @@ def project_of(survey, pid):
 
 def _team_survey(code):
     """The guide for a page only the team opens: "Bearbeiten"."""
-    from app import interview_data
+    from app.interview import data as interview_data
 
     return interview_data._survey(code, need="editor")
 
@@ -309,7 +309,8 @@ def from_guide(survey, project, block_ids, who):
     """Themenblöcke as main categories, their Leitfragen as subcategories (the narrative prompt, the definition and
     delimitation the AI assistant proposed and the researchers kept, and the content aspects as the definition), with
     the GUIDs of the guide's codebook (app/qdc.py). Unterfragen and tasks stay out: they belong to their Leitfrage."""
-    from app import interview, qdc
+    from app import qdc
+    from app.interview import base as interview
     from app.items.base import plain
 
     lang = survey.default_language
@@ -443,7 +444,7 @@ def _real_interviews(survey):
     times per page (performance audit 2026-11-11). Not kept for a POST, which may add or change interviews."""
     from flask import g, has_request_context, request
 
-    from app import interview_data
+    from app.interview import data as interview_data
 
     if not has_request_context() or request.method != "GET":
         return list(interview_data.interviews(survey, source="real"))
@@ -715,7 +716,7 @@ def resolver(project):
 def uses(project, cat_id):
     """How many coded passages count for the category (Response.interview["codings"]), merged ones included."""
     survey = db.session.get(Survey, project.survey_id)
-    from app import interview_data
+    from app.interview import data as interview_data
 
     resolve = resolver(project)
     return sum(1 for r in interview_data.interviews(survey) for c in ((r.interview or {}).get("codings") or [])
@@ -1334,14 +1335,14 @@ def index(code):
     counts = {p.id: (len([c for c in live(p) if c.kind == CodingCategory.MAIN]), len([c for c in live(p) if c.kind == CodingCategory.SUB]),
                      len(members(p)))
               for p in rows}
-    from app import interview
+    from app.interview import base as interview
 
     return render_template("transcript_coding/index.html", survey=survey, projects=rows, counts=counts,
                            blocks=interview.guide_blocks(survey), n_interviews=len(interviews_all(survey)))
 
 
 def interviews_all(survey):
-    from app import interview_data
+    from app.interview import data as interview_data
 
     return interview_data.interviews(survey, source="real")
 

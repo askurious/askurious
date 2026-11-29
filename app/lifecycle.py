@@ -548,7 +548,8 @@ def delete(survey, force=False, seal_reason=None, hide_title=False):
     for item in (i for b in survey.blocks for i in b.items if i.kind and i.kind.long_export):
         maxdiff_hb._paths(item)
     folders = survey_folders(survey.uid)
-    from app import contact, interview_search
+    from app import contact
+    from app.interview import search as interview_search
 
     interview_search.forget(survey.uid)  # the word counts of its interviews kept in memory (code review 2026-10-08, R5)
     contact.lock(survey.id)  # after a running bundle of the separated section's entries (contact.bundle)
@@ -582,7 +583,7 @@ def delete(survey, force=False, seal_reason=None, hide_title=False):
     for obj in [o for o in db.session.identity_map.values() if isinstance(o, Response) and o.survey_id == survey.id]:
         db.session.expunge(obj)
     keep_floor_before_bulk_delete(Response, Response.survey_id == survey.id)  # SQLite gives no id twice (audit 2026-10-21, B1)
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     interview_audio.cancel_jobs_where(Response.survey_id == survey.id)  # transcriptions under way end with the commit
     db.session.execute(db.delete(Response.__table__).where(Response.__table__.c.survey_id == survey.id))
@@ -606,7 +607,7 @@ def delete(survey, force=False, seal_reason=None, hide_title=False):
 
 def survey_folders(uid):
     """Every folder of a survey's files: images, saved states (they hold all answers), HB results (utilities per
-    participation id), recordings of interviews (app/interview_audio.py), scanned paper sheets (app/paper.py), voice
+    participation id), recordings of interviews (app/interview/audio.py), scanned paper sheets (app/paper.py), voice
     messages of participants (app/items/voice.py) and screenshots of testers' comments (app/comment_shots.py)."""
     import os
 
@@ -798,7 +799,8 @@ def _rare_sweeps(now):
     if _last_rare is not None and time.monotonic() - _last_rare < _RARE_INTERVAL:
         return
     _last_rare = time.monotonic()
-    from app import browser_receipts, interview_data
+    from app import browser_receipts
+    from app.interview import data as interview_data
 
     _step("browser_receipts.sweep", browser_receipts.sweep, now)
     from app import hosts
@@ -849,7 +851,7 @@ def _rare_sweeps(now):
 
     # DFN timestamps of seal chains and pre-registrations, chains against their data
     _step("seal.sweep_in_background", seal.sweep_in_background)
-    from app import interview_audio
+    from app.interview import audio as interview_audio
 
     _step("interview_audio.run", interview_audio.run, now)  # their recordings past the period for recordings
     from app import comment_shots

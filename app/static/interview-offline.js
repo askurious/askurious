@@ -1,4 +1,4 @@
-// The field kit of the offline mode (interview/_field_kit.html, app/interview_offline.py; concept "Konzept
+// The field kit of the offline mode (interview/_field_kit.html, app/interview/offline.py; concept "Konzept
 // Offline-Modus für Interviews", Ralf 2026-10-22, E1-E8 as recommended). It runs before interview.js and hands it the
 // interview to conduct (AskuriousOffline.ready); interview.js then keeps its state here instead of in the tab.
 // - Unlock: a PIN of this device (E3 a). PBKDF2 (600,000 rounds, SHA-256) makes an AES-GCM key from it that lives in
@@ -7,7 +7,7 @@
 // - Prepare (with a network): the server reserves places (pid, identifier, deletion code) for this device.
 // - Without a network: a free place becomes an interview after the consent step; "Interview beenden" shows its
 //   deletion code; then the next one.
-// - Sync (with a network, by itself or "Alles abgleichen"): each interview as a whole (app/interview_offline.sync),
+// - Sync (with a network, by itself or "Alles abgleichen"): each interview as a whole (app/interview/offline.sync),
 //   its recording piece by piece, its end; then the device deletes its copy.
 // - interview.js runs once per page, so the next interview starts from a fresh page: the key of this tab is kept in
 //   IndexedDB for the tab (sessionStorage names it) and dropped by "Sperren", a closed tab or after 12 hours.

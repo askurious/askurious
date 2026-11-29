@@ -215,12 +215,12 @@ def erase():
             survey, target = erasure.anywhere(request.form.get("code"))
             from app import paper
 
-            from app import interview_offline
+            from app.interview import offline as interview_offline
 
             if target is None and paper.erase_unscanned(request.form.get("code")) is not None:
                 done = True  # a paper sheet not taken over yet: marked deleted (app/paper.py)
             elif target is None and interview_offline.erase_pending(request.form.get("code")) is not None:
-                done = True  # an interview still on the device of a field pack: never synced (app/interview_offline.py)
+                done = True  # an interview still on the device of a field pack: never synced (app/interview/offline.py)
             elif target is None:
                 error = tr(lang, "Zu diesem Code gibt es keine Teilnahme. Bitte prüfen Sie die Eingabe.",
                            "There is no participation for this code. Please check what you entered.")

@@ -447,7 +447,7 @@ SECTION_NAMES = ByLanguage({"meta": "Einstellungen", "image_style": "Bildstil", 
 # (required_role) is also what taking back or redoing a change of that section needs (undo.need)
 SECTION_ENDPOINTS = {"meta": "surveys.update_meta", "image_style": "surveys.update_image_style", "theme": "surveys.update_theme",
                      "panel": "surveys.update_panel", "end_texts": "surveys.update_end_texts",
-                     "interview": "interview.settings",  # the settings of an interview guide (app/interview.py)
+                     "interview": "interview.settings",  # the settings of an interview guide (app/interview/base.py)
                      "diary": "diary.schedule"}  # the tab "Zeitplan" of a diary study (app/diary.py)
 
 

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="{{ html_lang(survey.default_language) }}"{% for k, v in display_attributes(current_user).items() %} {{ k }}="{{ v }}"{% endfor %}>
-{# The result of one task to change in the interview view (app/interview_screen.py, edit_view; E8), in a frame of the
+{# The result of one task to change in the interview view (app/interview/screen.py, edit_view; E8), in a frame of the
    task's card: drawn fresh with the stored result, saved like the task's form in the view (interview_data.save_form,
    part "task"); a change of a result from the participant screen is then marked "vom Interviewenden geändert".
    interview-screen-view.js saves a moment after a change and tells the interview view. #}

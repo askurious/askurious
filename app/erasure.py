@@ -375,7 +375,7 @@ def _forget_in_files(survey, pids, results=True):
     report_jobs.forget(survey)  # exports may contain unfinished or excluded responses as well
     if results:
         results_store.forget_files(survey.uid)
-    from app import interview_search
+    from app.interview import search as interview_search
 
     interview_search.forget(survey.uid)  # the word counts of the interviews kept in memory (code review 2026-10-08, R5)
     base = os.path.join(current_app.config["UPLOAD_FOLDER"], "hb", survey.uid)  # see maxdiff_hb.folder, results_store

@@ -2,7 +2,7 @@
 
 MediaRecorder (Chrome, Edge, Firefox) writes a live stream: the Segment has an unknown size and its Info names no
 Duration, because the length is not known while recording. A player then shows "0:00 / 0:00" (or no end at all)
-until it has played the whole file, and cannot jump. Interview recordings come in such pieces (app/interview_audio.py),
+until it has played the whole file, and cannot jump. Interview recordings come in such pieces (app/interview/audio.py),
 so their parts were shown with 0:00 although they hold sound (Ralf, 2026-10-23).
 
 head_plan() reads the file once (the timestamps of its blocks, not their sound) and returns a new head with a Duration

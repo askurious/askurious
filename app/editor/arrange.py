@@ -100,7 +100,7 @@ def place_item(survey_id, item_id):
         target = _get_block(survey, request.form.get("block_id", type=int))
         side = request.form.get("new_block")
         side = side if side in ("before", "after") else None
-        from app import interview
+        from app.interview import base as interview
 
         if item is survey.consent_item or (side is None and _is_consent_block(target)):
             _refuse_consent(survey)

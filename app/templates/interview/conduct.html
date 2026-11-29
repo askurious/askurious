@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="{{ html_lang(survey.default_language) }}" data-iv-page{% for k, v in display_attributes(current_user).items() %} {{ k }}="{{ v }}"{% endfor %}>
-{# The interview view (app/interview.py, concept interviewleitfaden-konzept.md 4.3): the guide for a tablet or laptop
+{# The interview view (app/interview/base.py, concept interviewleitfaden-konzept.md 4.3): the guide for a tablet or laptop
    during the interview. Nothing goes to the server: ticks, states and the clock stay in this browser tab
    (interview.js, sessionStorage). Order "free": the list on the left jumps; "linear": Weiter and Zurück, the list
    shows the progress, a jump only through "Zu Themenblock …".
@@ -87,7 +87,7 @@
   <script src="{{ url_for('static', filename='mic.js') }}" defer></script>
   <script src="{{ url_for('static', filename='audiostore.js') }}" defer></script>
   {% if offline %}<script src="{{ url_for('static', filename='interview-offline.js') }}" defer></script>{% endif %}
-  <script src="{{ url_for('static', filename='interview-gate.js') }}" defer></script>{# the rules of the filters (app/interview_gate.py) #}
+  <script src="{{ url_for('static', filename='interview-gate.js') }}" defer></script>{# the rules of the filters (app/interview/gate.py) #}
   <script src="{{ url_for('static', filename='interview.js') }}" defer></script>
 </head>
 {% from "_icons.html" import icon %}
@@ -113,7 +113,7 @@
     {% if row %}<strong class="iv-label">{{ row.interview.label }}</strong>{% if row.source == "test" %} <span class="badge">{{ de_en("Probeinterview", "Trial interview") }}</span>{% endif %}
     <span class="small iv-saved" data-iv-saved role="status">{{ de_en("gespeichert", "saved") }}</span>
     {% if ((row.interview or {}).consent or {}).audio %}
-    {# the recording (app/interview_audio.py): only with the consent to it; sent in pieces while it runs #}
+    {# the recording (app/interview/audio.py): only with the consent to it; sent in pieces while it runs #}
     <span class="iv-rec" data-iv-rec {% if not offline %}data-audio-url="{{ url_for('interview_audio.upload', code=survey.code, rid=row.id) }}"{% endif %}
           data-audio-part="{{ next_part(row) }}" data-audio-store="iv-{{ row.pid or row.id }}" data-interview-id="{{ row.id }}"
           {% if not offline %}data-netcheck="{{ url_for('interview_audio.netcheck', code=survey.code, rid=row.id) }}"{% endif %}>
@@ -131,7 +131,7 @@
       {% endif %}
     </span>
     {% if current_user.is_authenticated or learning.on() %}{{ why("conference") }}{% endif %}
-    {# a second device records (app/interview_remote.py): the smartphone opens this link, the view shows its state;
+    {# a second device records (app/interview/remote.py): the smartphone opens this link, the view shows its state;
        not offline (E8 b: the phone finds the tablet only through the server) #}
     {% if not offline %}
     <details class="iv-remote" data-iv-remote data-state-url="{{ url_for('interview_remote.state', code=survey.code, rid=row.id) }}"
@@ -147,7 +147,7 @@
     <span class="small iv-remote-state" data-iv-remote-state role="status" hidden></span>
     {% endif %}
     {% if screen %}
-    {# the interviewee's own screen for the tasks (app/interview_screen.py): a link and QR code per
+    {# the interviewee's own screen for the tasks (app/interview/screen.py): a link and QR code per
        interview, shown once; the device shows only the task released below (interview-screen-view.js) #}
     <details class="iv-remote iv-screen" data-ivs-view data-poll="2" data-csrf="{{ csrf_token() }}"
              data-connect="{{ url_for('interview_screen.connect_view', code=survey.code, rid=row.id) }}"
@@ -223,13 +223,13 @@
     </nav>
 
     <main class="iv-stage">
-      {# after "Weiter" left pages out (filter, app/interview_gate.py): how many and why, until the next page #}
+      {# after "Weiter" left pages out (filter, app/interview/gate.py): how many and why, until the next page #}
       <p class="iv-skipnote" data-iv-skipnote role="status" hidden></p>
       {# e.g. "Interview beenden" refused while a required question of the Kurzfragebogen is open (interview_data.finish) #}
       {% with messages = get_flashed_messages(category_filter=["error"]) %}{% for msg in messages %}<div class="flash flash-error" role="alert"><span class="flash-text">{{ msg }}</span></div>{% endfor %}{% endwith %}
       {% for step in steps %}
       {% set item = step.item %}
-      {# gates: the filters "Nur stellen, wenn …" of its Themenblock and its Leitfrage (app/interview_gate.py): in the
+      {# gates: the filters "Nur stellen, wenn …" of its Themenblock and its Leitfrage (app/interview/gate.py): in the
          order "Der Reihe nach" Weiter and Zurück leave the page out while one does not hold; freely it is only paled #}
       <section class="iv-step" data-iv-step="{{ step.n }}" {% if step.block %}data-iv-block-of="{{ step.block.id }}"{% endif %}
                {% if step.gates %}data-iv-gates="{{ step.gates|tojson|forceescape }}"{% endif %}
@@ -271,7 +271,7 @@
           </div>
           {% endfor %}
           {% if step.subs %}</div>{% endif %}
-          {# the tasks of this Leitfrage beneath its Unterfragen (app/interview_tasks.py) #}
+          {# the tasks of this Leitfrage beneath its Unterfragen (app/interview/tasks.py) #}
           {% for task in step.tasks %}{% with item=task %}{% include "interview/_task.html" %}{% endwith %}{% endfor %}
           {% elif item.type in task_item_types %}
           {% include "interview/_task.html" %}
@@ -284,7 +284,7 @@
           {% if row %}
           {% set on_screen = screen and step.part == "short" %}
           {% if on_screen %}
-          {# the Kurzfragebogen on the interviewee's own screen (app/interview_screen.py, Ralf 2026-10-22, A): all its
+          {# the Kurzfragebogen on the interviewee's own screen (app/interview/screen.py, Ralf 2026-10-22, A): all its
              questions at once; while it is out there or its answers came from there, the form below is hidden and a
              change goes through a freshly drawn form (E2, marked) #}
           <div data-iv-task="short">
@@ -302,7 +302,7 @@
           </div>
           <div data-iv-show-area>
           {% endif %}
-          {# filled in and stored with the interview (app/interview_data.py, save_forms) #}
+          {# filled in and stored with the interview (app/interview/data.py, save_forms) #}
           <form class="iv-form" data-iv-form action="{{ url_for('interview_data.save_form', code=survey.code, rid=row.id) }}" novalidate>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             {# each form sends its own fields only: the other form's answers stay (save_forms) #}

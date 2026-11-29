@@ -1,5 +1,5 @@
 {% extends "participant/base.html" %}
-{# The interviewee's own screen (app/interview_screen.py): only the task the interviewer released, nothing else of the
+{# The interviewee's own screen (app/interview/screen.py): only the task the interviewer released, nothing else of the
    guide. `key`: "open" (no device bound yet: the key after "#" goes once in the body of a POST, interview-screen.js),
    "wait", "task-<id>-<rev>" or "ended"; interview-screen.js asks every `poll` seconds and loads the page anew when
    the key changes. #}

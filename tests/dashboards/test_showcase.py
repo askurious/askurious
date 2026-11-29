@@ -171,7 +171,7 @@ def test_group_members_stay_hidden_from_example_viewers(app, client, survey):
 
 def test_an_interview_guide_becomes_an_example(app, client):
     """The switch on the settings of an interview guide was refused with 404: the guide lets only listed survey
-    actions through (app/interview.py, OPEN_SURVEY_PAGES; Ralf 2026-10-12)."""
+    actions through (app/interview/base.py, OPEN_SURVEY_PAGES; Ralf 2026-10-12)."""
     from tests.interview.test_interview import make
 
     code, sid = make(app, client)
