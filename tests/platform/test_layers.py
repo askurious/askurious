@@ -18,8 +18,8 @@ top: they are how the code avoids import cycles today, and a rule that looked on
 
   takes its entry out. Never add an entry by hand.
 
-Left out: app/__init__.py (create_app registers every blueprint) and the __init__.py of a package (it re-exports the
-names of its modules). An import of a package itself (`from app.surveys import get_survey`) counts as the package,
+Left out: app/__init__.py and its steps in app/factory/ (create_app registers every blueprint) and the __init__.py
+of a package (it re-exports the names of its modules). An import of a package itself (`from app.surveys import get_survey`) counts as the package,
 not as the module the name comes from.
 """
 import ast
@@ -96,15 +96,18 @@ def graph():
 
 
 def _plain(name, known):
-    """Not create_app's module and not the __init__.py of a package."""
-    return name != "app" and not known[name].endswith("__init__.py")
+    """Not create_app's module or one of its steps, and not the __init__.py of a package."""
+    return name != "app" and not name.startswith("app.factory.") and not known[name].endswith("__init__.py")
 
 
 def free(found):
     """The modules that touch neither the web nor the database themselves."""
-    return {name for name, (inside, outside, _routes) in found.items()
-            if not any(o == p or o.startswith(p + ".") for o in outside for p in OUTSIDE)
-            and not inside & set(INSIDE)}
+    alone = {name for name, (inside, outside, _routes) in found.items()
+             if not (name + ".").startswith("app.factory.")  # the steps of create_app are no computing code
+             and not any(o == p or o.startswith(p + ".") for o in outside for p in OUTSIDE)
+             and not inside & set(INSIDE)}
+    # a package counts with all of its modules: the __init__.py of app/models imports only its own parts
+    return {name for name in alone if all(other in alone for other in found if other.startswith(name + "."))}
 
 
 def upward_now(found, known):
@@ -174,6 +177,9 @@ def test_the_rules_see_what_they_should(tmp_path):
     found = {"a": (set(), {"numpy"}, False), "b": ({"a"}, set(), False), "c": ({"d"}, set(), False),
              "d": (set(), {"flask.globals"}, False), "e": ({"app.models"}, set(), False)}
     assert free(found) == {"a", "b", "c"}
+    found.update({"p": (set(), set(), False), "p.x": (set(), {"sqlalchemy.orm"}, False), "q": (set(), set(), False),
+                  "q.x": (set(), set(), False)})
+    assert free(found) == {"a", "b", "c", "q", "q.x"}
 
 
 def update():

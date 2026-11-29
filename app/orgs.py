@@ -37,7 +37,7 @@ def role_label(role):
 
 def ensure_seed():
     """The organisation "main", named like the platform, and the place of guests, once (at the start of the server,
-    app/__init__.py)."""
+    app/factory/startup.py)."""
     if db.session.scalar(db.select(Organisation.id).filter_by(key=MAIN)) is None:
         from app import brand
 

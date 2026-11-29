@@ -188,7 +188,7 @@ def tick_labels(values, signed=False, most=3, lang="de"):
 # the researchers' and admins' pages write numbers and dates in their page language (concept "Mehrsprachige
 # Oberfläche", E11): English 1,234.5 and 12%, German 1.234,5 and 12 % as before. Participant pages (the survey's
 # language, passed on explicitly), exports and stored values keep their own formats: the Jinja helpers in
-# app/__init__.py are the only ones that read the page language, the functions here stay German unless told.
+# app/factory/templating.py are the only ones that read the page language, the functions here stay German unless told.
 SURVEY_BLUEPRINTS = ("participate", "preview_share", "live_public", "board_share")
 
 

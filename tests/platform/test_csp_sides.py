@@ -41,7 +41,7 @@ def test_researcher_pages_load_images_and_send_forms_only_where_needed(app, clie
         forms = _directive(page, "form-action").split(" ")
         assert forms[:2] == ["form-action", "'self'"] and "https:" not in forms
         assert "https://orcid.org" in forms and "https://ask.example.org" in forms  # sign-in, a test run
-        assert _directive(page, "style-src") == "style-src 'self' 'unsafe-inline'"  # inline styles: see app/__init__.py
+        assert _directive(page, "style-src") == "style-src 'self' 'unsafe-inline'"  # inline styles: see app/factory/responses.py
         assert "https://zenodo.org" not in forms  # no Zenodo application on this server: not needed
 
 

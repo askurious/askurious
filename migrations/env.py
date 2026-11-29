@@ -1,4 +1,4 @@
-"""Alembic environment of Askurious: the models of app/models.py are the target. Used at start-up (app/migrations.py
+"""Alembic environment of Askurious: the models of app/models/ are the target. Used at start-up (app/migrations.py
 hands over a connection) and by "flask db ..." during development (Flask-Migrate, the app's engine).
 
 render_as_batch: SQLite changes a table by copying it (batch mode); PostgreSQL alters it in place. The objects that

@@ -1376,7 +1376,7 @@ def measures():
         (de_en("Vertraulichkeit", "Confidentiality"), [
             (de_en("Verschlüsselte Übertragung, HSTS; Cookies Secure, HttpOnly, Präfix __Host-, SameSite=Lax",
                    "Encrypted transfer, HSTS; cookies Secure, HttpOnly, prefix __Host-, SameSite=Lax"),
-             "config.py, app/__init__.py"),
+             "config.py, app/factory/responses.py"),
             (de_en("Im Browser nur technisch notwendige Cookies und Speicher (§ 25 Abs. 2 Nr. 2 TDDDG, daher kein "
                    "Cookie-Banner): Sitzung (mit CSRF-Schutz und Sprache), „Angemeldet bleiben“ (30 Tage, nur auf Wunsch), "
                    "bekannter Browser nach Passwortanmeldung (90 Tage), Fortschritt einer Ergebnisberechnung (höchstens fünf "
@@ -1580,7 +1580,7 @@ def measures():
                    "all pages only from here and the map tile servers (researchers also from the status page), "
                    "researchers' forms only to this site, ORCID and the participants' address, no caching of signed-in "
                    "pages and participation; images under /media cached only by the browser (private, one day), never "
-                   "in shared caches"), "app/__init__.py, app/media.py"),
+                   "in shared caches"), "app/factory/responses.py, app/media.py"),
             (de_en("Tokens in Linkpfaden (Dashboards, Einladungen, Vorschau-, Passwort- und Tagebuchlinks) und der "
                    "Cron-Schlüssel in der Adresse im Fehlerprotokoll der App unkenntlich, Zeilenumbrüche und "
                    "Steuerzeichen dort maskiert (keine gefälschten Protokollzeilen); Rechenknecht nur über https oder im "
@@ -1611,7 +1611,7 @@ def measures():
                    "werden.",
                    "When a person of a diary survey is deleted, their invitation code is detached from them in the same "
                    "step (its release ends too); a later person can never be connected through that code."),
-             "app/models.py, app/diary.py"),
+             "app/models/events.py, app/diary.py"),
             (de_en("Frei gewählte Webservice- und KI-Ziele dürfen die eigenen Netze des Betreibers (PROTECTED_NETS, "
                    "instance_overlay/protected_nets.txt) nicht erreichen. Prüfung aller DNS-Adressen einschließlich "
                    "IPv4 in IPv6; Verbindung nur zur geprüften Adresse. Zusätzliche Netze können gesperrt werden; "
@@ -1704,7 +1704,7 @@ def measures():
             (de_en("Schutz vor seitenübergreifenden Anfragen (CSRF) für jedes Formular; das Token angemeldeter Forschender "
                    "gilt 12 Stunden (CSRF_HOURS) und wird bei jeder Anmeldung neu vergeben",
                    "Protection against cross-site requests (CSRF) for every form; the token of signed-in researchers is "
-                   "valid for 12 hours (CSRF_HOURS) and renewed with every sign-in"), "app/extensions.py, app/__init__.py"),
+                   "valid for 12 hours (CSRF_HOURS) and renewed with every sign-in"), "app/extensions.py, app/factory/database.py"),
             (de_en("Siegelkette der Teilnahmen mit Zeitstempel des DFN (öffentlich nur Hashwerte, Fallzahlen und "
                    "Löschwege; nach Löschung durch die Plattform oder mit dem Konto ohne Titel der Befragung); "
                    "Präregistrierung als ZIP mit SHA-256",
@@ -1716,7 +1716,7 @@ def measures():
                    "Signed return links (external section) and signed messages to the compute node (HMAC)"),
              "app/external.py, app/compute.py"),
             (de_en("Bearbeitungsspuren und Rückgängig je Änderung", "Editing traces and undo per change"),
-             "app/models.py (EditMark, EditStep)"),
+             "app/models/platform.py (EditMark, EditStep)"),
         ]),
         (de_en("Verfügbarkeit und Belastbarkeit", "Availability and resilience"), [
             (de_en("Datenbank und Dateien werden im Linux-Docker-Betrieb in einem gemeinsamen Sicherungsfenster geschützt; Antworttransaktionen und Dateioperationen beim Abschluss warten während dieses Fensters, eine Anfrage höchstens einige Sekunden (STORAGE_GATE_WAIT), danach bittet die Seite, sie erneut zu senden; nichts davon wird halb gespeichert. Die Sperre endet vor einer externen Übertragung.",
@@ -1804,7 +1804,7 @@ def measures():
                    "the people responsible). Site admins and server "
                    "operation see all organisations"), "app/orgs.py, app/access.py, app/surveys/people.py"),
             (de_en("Kontaktabschnitt ohne Verbindung zur Teilnahme, ohne Zeitstempel", "Contact section without a link "
-                   "to the participation, without a timestamp"), "app/models.py (ContactEntry)"),
+                   "to the participation, without a timestamp"), "app/models/questionnaire.py (ContactEntry)"),
             (de_en("Ersatzkennungen in der gemeinsamen Auswertung mit eigenem Schlüssel", "Substitute identifiers in the "
                    "pooled analysis with a key of its own"), "app/constructs.py (POOL_KEY)"),
             (de_en("Getrennte Adressen und Container für Teilnehmende und Forschende (wenn eingerichtet)",
@@ -2221,7 +2221,7 @@ def dpia_coding(statement=""):
                    "and the transcription"), "R1",
              "app/ai_access.py (GuardedTransport), app/interview_transcribe.py"),
             (de_en("Löschen einer Teilnahme löscht die Vorschläge daran", "Deleting a participation deletes its "
-                   "suggestions"), "R7", "app/models.py (Response.coding)"),
+                   "suggestions"), "R7", "app/models/surveys.py (Response.coding)"),
         ],
         "proposed": [
             de_en("Anbieter in der EU (z. B. KI:connect.nrw) als Standardweg für Antworttexte; OpenAI nur, wenn Forschende "

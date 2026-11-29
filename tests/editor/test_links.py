@@ -18,7 +18,7 @@ def _code(app, sid=1):
 def test_code_is_short_and_unambiguous(app, client, monkeypatch):
     codes = [models.random_code() for _ in range(300)]
     assert all(len(c) == 6 and not (set(c) & CONFUSABLE) and not c.isdigit() for c in codes)
-    monkeypatch.setattr(models, "new_code", models.random_code)                     # real codes, not the test ones
+    monkeypatch.setattr(models.base, "new_code", models.random_code)                     # real codes, not the test ones
     client.post("/surveys/new", data={"title": "Test", "languages": ["de"], "default_language": "de"})
     code = _code(app)
     assert re.fullmatch(r"[a-z2-9]{6}", code)

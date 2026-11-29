@@ -167,7 +167,7 @@ def _key_column():
 
 
 def ensure_index():
-    """At start-up (app/__init__.py): the index on the construct key of questions (idempotent)."""
+    """At start-up (app/factory/startup.py): the index on the construct key of questions (idempotent)."""
     expression = KEY_SQL.get(db.engine.dialect.name)
     if not expression:
         return
