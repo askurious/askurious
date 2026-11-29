@@ -108,6 +108,13 @@ circle). Other code imports from the package (`from app.surveys import get_surve
 those names. A test that replaces a helper with `monkeypatch` replaces it in the module that calls it
 (`monkeypatch.setattr(boards.compute, "build", ...)`). Architecture concept 2026-10-12, D.
 
+`tests/platform/test_layers.py` keeps two rules by a ratchet (`tests/layers_rest.json`; architecture review 2026-11-29,
+E2), reading every import, also those inside functions. The computing core (list "core": estimations, designs,
+statistics, file formats) imports neither Flask nor SQLAlchemy, neither `app.models` nor `app.extensions`; a module
+on the list does not leave it. And a module without routes does not import a module with routes: a helper that
+logic needs lives in a module without routes. The imports that break this today stand under "upward" and only become
+fewer: after moving a helper, `python tests/platform/test_layers.py --update`; never add an entry by hand.
+
 ## Where tests go
 
 The tests live in one folder per area: `tests/accounts`, `analysis`, `dashboards`, `diary`, `editor`, `exports`,
