@@ -120,13 +120,14 @@ def test_a_deploy_with_a_new_migration_runs_against_the_servers_image_first(worl
     _write(str(world.bin / "docker"), FAKE_DOCKER.replace(
         'case "$*" in', 'case "$*" in\n  "compose ps -q db") echo dbid ;;\n'
         '  "inspect -f {{.Config.Image}} dbid") echo postgres:17.12@sha256:abc ;;', 1), 0o755)
-    out = world.run(SKIP_TESTS="", FAKE_DB_VERSION="0130", FAKE_PG_RED="1")
+    # (a run of these tests through pg_suite.py has the variable set: the deploy would take it before the server's)
+    out = world.run(SKIP_TESTS="", FAKE_DB_VERSION="0130", FAKE_PG_RED="1", PG_SUITE_IMAGE="")
     assert out.returncode != 0 and "Tests against PostgreSQL failed, not deploying." in out.stdout
     assert world.text("askurious", "app", "deployed_at.txt") == "before\n" and not world.path("askurious.new").exists()
     lines = [line for line in calls.read_text(encoding="utf-8").splitlines() if "pg_suite.py" in line]
     assert lines[0].endswith("pg_suite.py --needed 0130")
     assert lines[1].startswith("postgres:17.12@sha256:abc ") and lines[1].endswith("pg_suite.py -n 4")
-    out = world.run(SKIP_TESTS="", FAKE_DB_VERSION="0130")              # green: the deploy goes on
+    out = world.run(SKIP_TESTS="", FAKE_DB_VERSION="0130", PG_SUITE_IMAGE="")  # green: the deploy goes on
     assert out.returncode == 0, out.stdout + out.stderr
     assert world.text("askurious", "app", "deployed_at.txt") != "before\n"
 
