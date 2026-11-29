@@ -303,7 +303,10 @@ def test_p5_construct_uses_by_the_index(app, client):
             if key:
                 like.setdefault(key, []).append((i.id, i.block.survey.id))
     assert {k: [(i.id, s.id) for i, s in v] for k, v in found.items()} == like and "kut" in found
-    assert len(statements) == 1 and "LIKE" not in statements[0].upper() and "json_extract" in statements[0]
+    # one statement that reads the key from the JSON (json_extract on SQLite, ->> on PostgreSQL) instead of LIKE over
+    # the text; as a word of its own, since a column name may contain these letters
+    assert len(statements) == 1 and " LIKE " not in statements[0].upper()
+    assert "json_extract" in statements[0] or "->>" in statements[0]
 
 
 # --- P9 ------------------------------------------------------------------------------------------------------------

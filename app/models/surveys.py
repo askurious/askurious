@@ -887,11 +887,13 @@ class Response(db.Model):
 def live_extra_in_params(dialect=None):
     """In SQL: params says it is a further word of a live vote (what the column live_extra mirrors): the JSON value
     true, nothing else. Compared, not cast: a value that is no boolean (a URL parameter of that name) stopped the cast
-    on PostgreSQL (audit 2026-10-21, B14). SQLite gives JSON true as 1, so it asks for the JSON type instead."""
+    on PostgreSQL (audit 2026-10-21, B14). SQLite gives JSON true as 1, so it asks for the JSON type instead.
+    PostgreSQL compares the JSON value as it is written: taken as a string (->>) the text "true" of a URL parameter
+    reads like the boolean, as JSON it is "true" with its quotes (seen with the suite on PostgreSQL, 2026-11-29)."""
     dialect = dialect or db.session.get_bind().dialect.name
     if dialect == "sqlite":
         return db.func.coalesce(db.func.json_type(Response.params, "$.live_extra") == "true", False)
-    return db.func.coalesce(Response.params["live_extra"].as_string() == "true", False)
+    return db.func.coalesce(db.cast(Response.params["live_extra"], db.Text) == "true", False)
 
 
 def mark_live_extra():

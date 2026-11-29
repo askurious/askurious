@@ -33,6 +33,14 @@ def _stranger(app):
         return other.id, stranger.id
 
 
+def _floor():
+    """The floor under the ids of participations. Kept on SQLite only (app/models/events.py): on PostgreSQL the
+    sequence never goes back, and there is no row."""
+    row = db.session.get(IdFloor, "response")
+    assert (row is None) == (db.engine.dialect.name == "postgresql")
+    return row.highest if row is not None else None
+
+
 def _erase(client, sheet_id):
     with client.session_transaction() as sess:
         sess["signed_in_at"] = time.time()
@@ -48,7 +56,7 @@ def test_purge_leaves_no_number_on_the_sheet_and_no_id_is_given_again(app, clien
         db.session.commit()
         sheet = db.session.get(PaperSheet, sheet_id)
         assert sheet.response_id is None and sheet.state == "done"  # a sheet scanned again is still refused
-        assert db.session.get(IdFloor, "response").highest >= old_id
+        assert _floor() is None or _floor() >= old_id
     other_id, stranger_id = _stranger(app)
     assert stranger_id > old_id
     _erase(client, sheet_id)
@@ -85,7 +93,7 @@ def test_bulk_deletes_keep_the_floor_of_participations(app, survey):
         highest = max(r.id for r in rows)
         lifecycle.delete(db.session.get(Survey, doomed.id), force=True)
         db.session.commit()
-        assert db.session.get(IdFloor, "response").highest == highest
+        assert _floor() in (None, highest)
         new = Response(survey_id=1, source="real", status=Response.ACTIVE, answers={})
         db.session.add(new)
         db.session.commit()

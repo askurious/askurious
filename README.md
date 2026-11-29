@@ -163,7 +163,7 @@ On Windows a `--full` run of everything hands the deploy tests (bash) and about 
 A file named on the command line, `-k` or `-m` run what they pick.
 Parallel runs on one machine queue for two places (`TEST_SLOTS`, default 2, 0 switches it off).
 `--testmon` (pytest-testmon) runs only the tests whose Python code changed since they last ran; templates and scripts it does not see.
-Run the whole suite against PostgreSQL with `TEST_DATABASE_URL=postgresql://user:password@host:port/postgres` (a user that may create databases); with `TEST_PG_SERVER` only the tests of moving into PostgreSQL use it.
+Run the whole suite against PostgreSQL with `TEST_DATABASE_URL=postgresql://user:password@host:port/postgres` (a superuser of a server that serves only the tests: they create and drop databases and roles and end connections); with `TEST_PG_SERVER` only the tests of moving into PostgreSQL use it.
 
 **Schema changes** are Alembic migrations (`migrations/versions/`, app/migrations.py): change the model, run `flask db migrate -m "what changed"`, read and fix the new file (SQLite needs batch mode, which the files use), run `flask db upgrade` and the tests; the migration comes in the same pull request as the model.
 Every migration says whether it may roll (`ROLLING`, see CLAUDE.md).

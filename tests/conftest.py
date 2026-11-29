@@ -29,7 +29,7 @@ sys.dont_write_bytecode = False
 from config import Config, database_url, engine_options  # noqa: E402
 
 # The whole suite against PostgreSQL: TEST_DATABASE_URL=postgresql://user:password@host:port/postgres (a server
-# where this user may create databases). Each worker builds a template database once; every test gets a fresh
+# for the tests only, this user its superuser: they create and drop databases and roles and end connections). Each worker builds a template database once; every test gets a fresh
 # copy of it (CREATE DATABASE ... TEMPLATE), as the SQLite tests get a copy of the template file.
 PG_URL = database_url(os.environ.get("TEST_DATABASE_URL"))
 # A PostgreSQL server for the tests of moving into it (tests/platform/test_database_admin.py) while the rest runs on SQLite

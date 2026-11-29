@@ -612,6 +612,7 @@ def test_k1_migration_drops_shares_of_groups_that_are_gone(app):
         db.session.add(project)
         db.session.commit()
         pid = project.id
+        db.session.rollback()  # ends the read just begun: on PostgreSQL the migration waits for it otherwise
         migrations._run(command.downgrade, "0018")
         migrations._run(command.upgrade)
         db.session.expire_all()
@@ -971,6 +972,7 @@ def test_the_migration_cleans_drafts_only(app, client, survey):
         running.status = Survey.RUNNING
         db.session.commit()
         kept_id = item.id
+        db.session.rollback()  # ends the read just begun: on PostgreSQL the migration waits for it otherwise
         migrations._run(command.downgrade, "0016")
         migrations._run(command.upgrade)
         db.session.expire_all()

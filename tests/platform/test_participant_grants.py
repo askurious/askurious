@@ -119,7 +119,13 @@ def test_participation_stays_within_the_list(app, client, survey):
         participate(app, uid, "1", "a@example.org", "Hallo")
     finally:
         seen = participant_sql.stop()
-    assert {("response", "INSERT"), ("response", "UPDATE"), ("contact_entry", "INSERT")} <= set(seen)
+    # the entry of the separated section: written at once on SQLite; on PostgreSQL the finished session waits and
+    # the housekeeping writes the entries (contact.store), so the participants' side only updates its session
+    from app.extensions import db
+
+    with app.app_context():
+        entry = ("split_session", "UPDATE") if db.engine.dialect.name == "postgresql" else ("contact_entry", "INSERT")
+    assert {("response", "INSERT"), ("response", "UPDATE"), entry} <= set(seen)
     assert participant_sql.violations(seen) == {}
 
 
@@ -131,7 +137,7 @@ def test_participant_start_leaves_the_data_upkeep_to_the_researchers(app, tmp_pa
     from tests.conftest import _config
 
     with app.app_context():
-        address = str(db.engine.url)
+        address = db.engine.url.render_as_string(hide_password=False)  # str() hides the password
     for module, name in ((quotas, "upgrade_drafts"), (account_types, "ensure_seed"),
                          (orgs, "ensure_seed")):
         monkeypatch.setattr(module, name, lambda *a, **k: pytest.fail("data upkeep on the participants' side"))
