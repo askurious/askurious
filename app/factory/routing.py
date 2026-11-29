@@ -1,0 +1,112 @@
+"""What a request meets before any page: old addresses, the side of the address (app/hosts.py), the proxies in
+front, the converters of the addresses and the size of forms anyone may send.
+
+One step of create_app (app/__init__.py), which calls the steps in their order."""
+from flask import g, request
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+from config import Config
+
+
+# the participants' side of a StaleDataError (participate._sent_twice: the page sent twice is dropped without a word):
+# the participant pages, the live phones, the device of an interview, the diary app, shared previews, the preview
+PARTICIPANT_BLUEPRINTS = ("participate", "live_public", "interview_screen_public", "diary_api", "preview_share")
+
+
+def _feedback_capture():
+    """Called where base.html puts the feedback dialog (for signed-in researchers): "Seite aufnehmen" may take a
+    picture of this tab (Permissions-Policy display-capture=(self), app/feedback_shots.py, E1); never on a page of
+    participants. Not on the pages of interviews either: there the page may share a screen only for the sound of a
+    video conference with consent to the recording (interview.conduct_page, tests/interview/test_interview_conference_audio.py);
+    feedback_shot.js then offers "Bild wählen" only."""
+    blueprint = request.blueprint or ""
+    if blueprint not in PARTICIPANT_BLUEPRINTS and not blueprint.startswith("interview"):
+        g.display_capture = True
+    return ""
+
+
+def install(app):
+    @app.before_request
+    def _redirect_old_hosts():
+        """Old addresses (REDIRECT_HOSTS) move permanently to PUBLIC_BASE_URL, keeping path and query."""
+        from flask import redirect, request
+
+        if app.config["REDIRECT_HOSTS"] and request.host.split(":")[0].lower() in app.config["REDIRECT_HOSTS"]:
+            target = app.config["PUBLIC_BASE_URL"] + request.full_path.rstrip("?")
+            return redirect(target, code=308 if request.method not in ("GET", "HEAD") else 301)
+
+    from app.url_names import redirect_german
+
+    app.before_request(redirect_german)  # German addresses of before -> English, before the side's guard
+    from app import hosts
+
+    if app.config["SIDE"] not in ("", hosts.PARTICIPANT, hosts.RESEARCHER):
+        raise RuntimeError(f"SIDE is {app.config['SIDE']!r}; allowed: participant, researcher, or leave it out")
+    if app.config["SIDE"] == hosts.PARTICIPANT and not app.config.get("PARTICIPANT_BASE_URL"):
+        # its public pages move to PUBLIC_BASE_URL: without an own address that may be this very process (H5)
+        raise RuntimeError("SIDE=participant needs PARTICIPANT_BASE_URL (the participants' own address)")
+    for name in ("PARTICIPANT_HANDOVER_UNTIL", "PARTICIPANT_OLD_COOKIE_UNTIL"):
+        try:
+            hosts.day_setting(app.config.get(name))
+        except ValueError:  # else every old participation link on the main address would answer 500 (H5)
+            raise RuntimeError(f"{name} is {app.config.get(name)!r}; allowed: a day as YYYY-MM-DD, or empty") from None
+    from app import compute
+
+    if app.config.get("COMPUTE_URL") and not compute.url_ok(app.config["COMPUTE_URL"]):
+        # plain http to an outside host: the estimations stay on this server (audit 2026-10-13, IN-6)
+        app.logger.warning("COMPUTE_URL ignored: plain http only inside the own network; use https")
+    for url_key, credit_key in (("MAP_TILE_URL", "MAP_TILE_ATTRIBUTION"), ("MAP_TILE_URL_DARK", "MAP_TILE_ATTRIBUTION_DARK")):
+        # another tile service needs its own credit for its map style; the OSM line alone does not give it
+        # (copyright audit 2026-10-16, U34)
+        url = app.config.get(url_key) or ""
+        credit = app.config.get(credit_key) or app.config.get("MAP_TILE_ATTRIBUTION") or ""  # dark falls back
+        if url and "openstreetmap.org" not in url and (not credit or credit == Config.MAP_TILE_ATTRIBUTION):
+            app.logger.warning("%s is not OpenStreetMap's: set %s to the credit its provider asks for",
+                               url_key, credit_key)
+    # each side answers its own paths (own address for participants, app/hosts.py); before the CSRF check below
+    app.before_request(hosts.guard)
+    app.jinja_env.globals["url_for"] = hosts.url_for
+    app.jinja_env.globals["participant_base"] = hosts.participant_base
+    from app import notify
+
+    app.jinja_env.globals["feedback_capture"] = _feedback_capture
+    app.jinja_env.globals["slack_full"] = notify.full  # what goes to Slack, for the privacy texts (app/notify.py)
+
+    # PROXY_COUNT is the number of proxies in front of the app (Plesk with nginx in front: 1; no proxy: no line),
+    # checked on Administration -> IP-Region. ProxyFix takes the client address and the scheme from the entries
+    # those proxies appended. X-Forwarded-Host is not taken (x_host=0): every absolute address is built from
+    # PUBLIC_BASE_URL, and the host name only serves the local checks above (is_local_request) and the redirect of
+    # REDIRECT_HOSTS, which read the Host header as nginx passes it on (the name the browser asked for). Trusting
+    # the forwarded name let "X-Forwarded-Host: localhost" pass for a local request (audit 2026-10-03, S4/H12).
+    if app.config["PROXY_COUNT"]:
+        n = app.config["PROXY_COUNT"]
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=n, x_proto=n, x_host=0)
+
+    from app.ids import IdConverter
+
+    app.url_map.converters["int"] = IdConverter  # a number too large for the database: 404, not 500 (C2)
+    from app.links import SurveyIdConverter
+
+    app.url_map.converters["sid"] = SurveyIdConverter  # /surveys/<code>/...
+    from app.url_names import StepConverter
+
+    app.url_map.converters["step"] = StepConverter  # /surveys/<code>/setup/<step>: English in the address
+    @app.before_request
+    def _small_forms_for_participants():
+        """Pages anyone can send to without signing in take small forms only. Registered before the CSRF check,
+        which is the first to read the form."""
+        if request.blueprint in ("participate", "preview_share", "live_public", "diary_api") and app.config.get("PARTICIPANT_FORM_BYTES"):
+            request.max_content_length = app.config["PARTICIPANT_FORM_BYTES"]
+            if request.mimetype == "multipart/form-data" and request.blueprint == "participate":
+                from app.items import voice
+
+                # a page that carries voice messages: room for all of them (T-9)
+                request.max_content_length += voice.records((request.view_args or {}).get("uid"))
+        elif request.endpoint == "wizard.import_file":  # a survey file holds its images (app/transfer.py)
+            request.max_content_length = app.config["IMPORT_MAX_BYTES"]
+        elif request.endpoint == "paper.upload":  # scanned paper questionnaires (app/paper.py)
+            from app import paper
+
+            request.max_content_length = paper.UPLOAD_BYTES
+        elif request.endpoint == "compute.result":  # a signed estimate from the Rechenknecht (app/compute.py)
+            request.max_content_length = 64 * 1024 * 1024

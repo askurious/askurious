@@ -1376,7 +1376,7 @@ def measures():
         (de_en("Vertraulichkeit", "Confidentiality"), [
             (de_en("Verschlüsselte Übertragung, HSTS; Cookies Secure, HttpOnly, Präfix __Host-, SameSite=Lax",
                    "Encrypted transfer, HSTS; cookies Secure, HttpOnly, prefix __Host-, SameSite=Lax"),
-             "config.py, app/__init__.py"),
+             "config.py, app/factory/responses.py"),
             (de_en("Im Browser nur technisch notwendige Cookies und Speicher (§ 25 Abs. 2 Nr. 2 TDDDG, daher kein "
                    "Cookie-Banner): Sitzung (mit CSRF-Schutz und Sprache), „Angemeldet bleiben“ (30 Tage, nur auf Wunsch), "
                    "bekannter Browser nach Passwortanmeldung (90 Tage), Fortschritt einer Ergebnisberechnung (höchstens fünf "
@@ -1580,7 +1580,7 @@ def measures():
                    "all pages only from here and the map tile servers (researchers also from the status page), "
                    "researchers' forms only to this site, ORCID and the participants' address, no caching of signed-in "
                    "pages and participation; images under /media cached only by the browser (private, one day), never "
-                   "in shared caches"), "app/__init__.py, app/media.py"),
+                   "in shared caches"), "app/factory/responses.py, app/media.py"),
             (de_en("Tokens in Linkpfaden (Dashboards, Einladungen, Vorschau-, Passwort- und Tagebuchlinks) und der "
                    "Cron-Schlüssel in der Adresse im Fehlerprotokoll der App unkenntlich, Zeilenumbrüche und "
                    "Steuerzeichen dort maskiert (keine gefälschten Protokollzeilen); Rechenknecht nur über https oder im "
@@ -1704,7 +1704,7 @@ def measures():
             (de_en("Schutz vor seitenübergreifenden Anfragen (CSRF) für jedes Formular; das Token angemeldeter Forschender "
                    "gilt 12 Stunden (CSRF_HOURS) und wird bei jeder Anmeldung neu vergeben",
                    "Protection against cross-site requests (CSRF) for every form; the token of signed-in researchers is "
-                   "valid for 12 hours (CSRF_HOURS) and renewed with every sign-in"), "app/extensions.py, app/__init__.py"),
+                   "valid for 12 hours (CSRF_HOURS) and renewed with every sign-in"), "app/extensions.py, app/factory/database.py"),
             (de_en("Siegelkette der Teilnahmen mit Zeitstempel des DFN (öffentlich nur Hashwerte, Fallzahlen und "
                    "Löschwege; nach Löschung durch die Plattform oder mit dem Konto ohne Titel der Befragung); "
                    "Präregistrierung als ZIP mit SHA-256",

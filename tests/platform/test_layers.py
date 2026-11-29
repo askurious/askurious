@@ -18,8 +18,8 @@ top: they are how the code avoids import cycles today, and a rule that looked on
 
   takes its entry out. Never add an entry by hand.
 
-Left out: app/__init__.py (create_app registers every blueprint) and the __init__.py of a package (it re-exports the
-names of its modules). An import of a package itself (`from app.surveys import get_survey`) counts as the package,
+Left out: app/__init__.py and its steps in app/factory/ (create_app registers every blueprint) and the __init__.py
+of a package (it re-exports the names of its modules). An import of a package itself (`from app.surveys import get_survey`) counts as the package,
 not as the module the name comes from.
 """
 import ast
@@ -96,14 +96,15 @@ def graph():
 
 
 def _plain(name, known):
-    """Not create_app's module and not the __init__.py of a package."""
-    return name != "app" and not known[name].endswith("__init__.py")
+    """Not create_app's module or one of its steps, and not the __init__.py of a package."""
+    return name != "app" and not name.startswith("app.factory.") and not known[name].endswith("__init__.py")
 
 
 def free(found):
     """The modules that touch neither the web nor the database themselves."""
     return {name for name, (inside, outside, _routes) in found.items()
-            if not any(o == p or o.startswith(p + ".") for o in outside for p in OUTSIDE)
+            if not (name + ".").startswith("app.factory.")  # the steps of create_app are no computing code
+            and not any(o == p or o.startswith(p + ".") for o in outside for p in OUTSIDE)
             and not inside & set(INSIDE)}
 
 

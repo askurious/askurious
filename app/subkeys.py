@@ -42,7 +42,7 @@ LEGACY = {
     "app/quality.py": "the code word against AI agents of before the change: recognised in answers, never shown",
     "app/live/devices.py": "device ids of live votes already handed out to browsers (prefix live-device|)",
     "app/org_admin.py": "join links of organisations already handed out (itsdangerous with its own salt)",
-    "app/__init__.py": "checks for the development key",
+    "app/factory/checks.py": "checks for the development key",
     "app/subkeys.py": "derives the keys of this module",
 }
 

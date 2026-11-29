@@ -175,7 +175,7 @@ class Config:
     # limit above (the participant pages have their own, smaller one)
     MAX_FORM_MEMORY_SIZE = MAX_CONTENT_LENGTH
     # A page of a questionnaire is far smaller than an upload: the largest answer (drawn lines on an image) stays
-    # under 1 MB. Applies to the participant pages and the preview over the phone link (app/__init__.py).
+    # under 1 MB. Applies to the participant pages and the preview over the phone link (app/factory/routing.py).
     PARTICIPANT_FORM_BYTES = int(os.environ.get("PARTICIPANT_FORM_BYTES", str(2 * 1024 * 1024)))
     # A survey read in from a file (app/transfer.py) brings its images along as text: this page alone takes more
     # than an upload of one image. A reverse proxy in front has its own limit (nginx: client_max_body_size).
@@ -312,7 +312,7 @@ class Config:
     # Participants may pause and come back within a week (signed cookie with the response id only)
     PERMANENT_SESSION_LIFETIME = timedelta(days=7)
     # Forms of participants stay valid as long as the session (no expiry while someone thinks about a page, a pause of
-    # days included); the signed-in researchers' forms for CSRF_HOURS (app/__init__.py, _researcher_csrf_age), and
+    # days included); the signed-in researchers' forms for CSRF_HOURS (app/factory/database.py, _researcher_csrf_age), and
     # their open pages fetch a fresh token in time (app.js, /auth/csrf-token; audit 2026-10-18, INJ-4)
     WTF_CSRF_TIME_LIMIT = None
     CSRF_HOURS = float(os.environ.get("CSRF_HOURS", "12") or 12)
