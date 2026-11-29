@@ -99,14 +99,25 @@ def test_parallel_self_entries_share_the_daily_cap_and_uuid(app, client, monkeyp
         replies = list(pool.map(attempt, range(4)))
     if mode == "online":  # an open report is continued, not begun anew (Abgleich 2026-10-15, T07-N-1): one row
         assert [r.status_code for r in replies] == [200, 200, 200, 200]
-    else:
+    elif mode == "offline":
         assert sorted(r.status_code for r in replies) == [200, 409, 409, 409]
+    else:
+        # the limit counts the reports sent off: of the two sent from the phone exactly one is stored, in whichever
+        # order the four arrive; a report only opened before it does not use the limit up and is answered with its
+        # address (Abgleich 2026-10-15, T07-N-1), one opened after it is refused
+        assert sorted(replies[i].status_code for i in (1, 3)) == [200, 409]
+        assert all(replies[i].status_code in (200, 409) for i in (0, 2))
     assert all(r.json["error"] == "daily_limit" for r in replies if r.status_code == 409)
-    winner = next(i for i, r in enumerate(replies) if r.status_code == 200)
+    winner = next(i for i, r in enumerate(replies) if r.status_code == 200 and (mode != "mixed" or i % 2))
     replay = app.test_client().post(API + endpoint(winner), json=body(winner), headers=_bearer(secret))
     assert replay.status_code == 200  # each retry issues a fresh one-time token for the same row
     with app.app_context():
-        assert db.session.scalar(db.select(db.func.count(Response.id)).where(Response.part == "m1")) == 1
+        sent = db.select(db.func.count(Response.id)).where(Response.part == "m1")
+        if mode == "mixed":  # one sent off, and at most the one that was open before it
+            assert db.session.scalar(sent.where(Response.status != Response.ACTIVE)) == 1
+            assert db.session.scalar(sent) <= 2
+        else:
+            assert db.session.scalar(sent) == 1
 
 
 def test_study_says_how_many_self_reports_today(app, client):
