@@ -142,7 +142,7 @@ def _record(_conn, _cursor, statement, _parameters, context, _executemany):
     if where is None:
         return
     if getattr(context, "execution_options", {}).get("sqlite_only"):
-        return  # sent on SQLite only (the floor of deleted ids, app/models.py), never under the participants' role
+        return  # sent on SQLite only (the floor of deleted ids, app/models/events.py), never under the participants' role
     for pair in pairs(statement, getattr(context, "compiled", None)):
         with _lock:
             state["seen"].setdefault(pair, set()).add(where)

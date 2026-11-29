@@ -326,7 +326,7 @@ def test_new_survey_code_avoids_labels(app, client, survey, monkeypatch):
     from app.models import SurveyLabel, User
 
     codes = iter(["energy", "fresh1"])
-    monkeypatch.setattr(models, "new_code", lambda: next(codes))
+    monkeypatch.setattr(models.base, "new_code", lambda: next(codes))
     with app.app_context():
         db.session.add(SurveyLabel(label="energy", survey_id=1))
         owner = db.session.scalars(db.select(User)).first()

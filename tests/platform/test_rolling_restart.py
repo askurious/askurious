@@ -711,8 +711,12 @@ def test_the_mapping_check_finds_what_0085_dropped_while_0084_mapped_it():
     assert _still_mapped(dropped, _mapped(sources)) == dropped
     import app.models as now
 
-    with open(now.__file__, encoding="utf-8") as f:
-        assert _still_mapped(dropped, _mapped([f.read()])) == []  # today's models map none of them
+    folder, today = os.path.dirname(now.__file__), []
+    for name in sorted(os.listdir(folder)):  # the package app/models: every part of it
+        if name.endswith(".py"):
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                today.append(f.read())
+    assert _still_mapped(dropped, _mapped(today)) == []  # today's models map none of them
 
 
 def test_the_mapping_check_skips_without_the_whole_history(monkeypatch):

@@ -245,7 +245,7 @@ def app(tmp_path, monkeypatch, _db_template):
         shutil.copyfile(_db_template, tmp_path / "test.db")
     # sequential survey codes ("1", "2", ...) so tests can write /surveys/1/...; tests/editor/test_links.py covers real codes
     counter = itertools.count(1)
-    monkeypatch.setattr(models, "new_code", lambda: str(next(counter)))
+    monkeypatch.setattr(models.base, "new_code", lambda: str(next(counter)))
     with monkeypatch.context() as m:
         # the copy of the template has every column and every seed construct: checking it again in every test cost
         # about 50 ms (a third of create_app). The template ran both; tests/platform/test_schema.py and the seed tests call them.

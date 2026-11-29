@@ -346,7 +346,7 @@ def anonymise(survey):
     ids = _with_identifiers(survey)
     for start in range(0, len(ids), 500):
         db.session.execute(db.update(table).where(table.c.id.in_(ids[start:start + 500])).values(params=null()))
-    # the hashes of the identifiers go with them (past the session, so not by the mapper events of app/models.py)
+    # the hashes of the identifiers go with them (past the session, so not by the mapper events of app/models/events.py)
     db.session.execute(db.delete(OnceValue).where(OnceValue.survey_id == survey.id))
     entries = _drop_entries(survey) + _addresses(survey)
     from app import survey_invites

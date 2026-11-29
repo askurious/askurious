@@ -97,7 +97,7 @@ def test_team_step_returns_to_wizard_with_real_codes(app, client, monkeypatch):
     from app.extensions import db
     from app.models import Survey
 
-    monkeypatch.setattr(models, "new_code", models.random_code)          # like on the server: /surveys/<code>/...
+    monkeypatch.setattr(models.base, "new_code", models.random_code)          # like on the server: /surveys/<code>/...
     client.post("/surveys/new", data={"title": "T"})
     with app.app_context():
         code = db.session.get(Survey, 1).code

@@ -7,7 +7,7 @@ belong to a run and a slide (E3): a new run starts clean. "Folien mit Notizen (P
 a run with its notes as a PDF (E8). Strokes are vectors with the pen's pressure per point (E2); the laser dot is shown
 on the screen for a moment and never exported.
 
-The rows are the presenter's own content, no data of participants (live_ink, app/models.py); they go with the run
+The rows are the presenter's own content, no data of participants (live_ink, app/models/fieldwork.py); they go with the run
 (scores._forget_feedback, control._merge_run) and with the survey (lifecycle.delete).
 """
 import io
