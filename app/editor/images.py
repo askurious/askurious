@@ -120,7 +120,7 @@ def item_images_upload(survey_id, item_id):
             return jsonify(error=str(e)), 400
         flash(str(e), "error")
         return back
-    _replace_static_asset(survey, item, Asset(key=key, filename=name, source="upload", status=Asset.APPROVED))
+    media.replace_item_asset(survey, item, Asset(key=key, filename=name, source="upload", status=Asset.APPROVED))
     db.session.commit()
     if ajax:
         return jsonify(ok=True)
@@ -170,7 +170,7 @@ def item_media_upload(survey_id, item_id):
     except ValueError:
         seconds = 0.0
     seconds = round(seconds, 2) if 0 < seconds <= stimulus.MAX_SECONDS else 0.0
-    _replace_static_asset(survey, item, Asset(key=key, filename=name, source="upload", status=Asset.APPROVED))
+    media.replace_item_asset(survey, item, Asset(key=key, filename=name, source="upload", status=Asset.APPROVED))
     files = dict((item.config or {}).get("files") or {})
     files[key] = {"kind": kind, "mime": mime, "bytes": size, "seconds": seconds,
                   "name": " ".join((piece.filename or "").split())[:200]}
@@ -288,11 +288,3 @@ def item_images_scene(survey_id, item_id):
         flash(de_en("Grundprompt gespeichert; neu erzeugte Bilder verwenden ihn.", "Base prompt saved; newly generated images use it."),
               "success")
     return redirect(url_for("editor.item_images", survey_id=survey.id, item_id=item.id, lang=_lang(survey), weg=_weg()))
-
-
-def _replace_static_asset(survey, item, asset):
-    media.delete_after_rollback(survey, asset.filename)
-    for old in [a for a in item.assets if a.key == asset.key]:
-        media.delete_after_commit(survey, old.filename)
-        item.assets.remove(old)
-    item.assets.append(asset)

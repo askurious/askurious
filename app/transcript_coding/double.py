@@ -19,16 +19,13 @@ kappa κ = (p_o − p_e) / (1 − p_e) with p_e from the marginal shares (Cohen,
 passage level the share of passages of both coders that find a match. A figure is shown only with two coders and at
 least MIN_PASSAGES passages in that category; κ not where p_e = 1 (nobody or everybody coded every word). The procedure of
 coding by two people and discussing the differences follows Kuckartz & Rädiker (2022)."""
-import csv
-import io
 import re
 
-from flask import abort, flash, redirect, render_template, request, send_file, url_for
 
 from app.extensions import db
 from app.lang import de_en
-from app.models import CodingMember, Response, utcnow
-from app.transcript_coding.base import _in, bp, interviews, live, members, resolver, signed_in_or_coder
+from app.models import CodingMember, utcnow
+from app.transcript_coding.base import live, members
 
 COHEN = ("Cohen, J. (1960). A coefficient of agreement for nominal scales. Educational and Psychological Measurement, "
          "20(1), 37–46. https://doi.org/10.1177/001316446002000104")
@@ -122,19 +119,6 @@ def assign(project, survey, rid, keys):
     project.updated_at = utcnow()
 
 
-def report_done(project, who, rid, done=True):
-    # two coders who report at the same moment: the second reads the marks of the first (row lock until commit)
-    db.session.refresh(project, with_for_update=True)
-    entry = assignment(project, rid)
-    if entry is None or who.key not in entry["coders"]:
-        abort(404)
-    marks = set(entry.get("done") or [])
-    (marks.add if done else marks.discard)(who.key)
-    double = _double(project)
-    double[str(rid)] = {**entry, "done": sorted(marks)}
-    project.settings = {**(project.settings or {}), "double": double}
-
-
 # --- comparing two coders -------------------------------------------------------------------------------------------
 
 
@@ -202,24 +186,6 @@ def consensus(row, project, diffs):
         if choice in ("b", "both") and d["b"]:
             out.append(d["b"])
     return out
-
-
-def decide(row, project, who, diff_id, choice, comment=""):
-    from app.interview import audio as interview_audio
-
-    if choice not in CHOICES:
-        abort(400)
-    entry = {"project": project.id, "diff": diff_id, "choice": choice, "comment": " ".join(str(comment or "").split())[:1000],
-             "by": who.key, "by_name": who.name[:200], "at": utcnow().isoformat(timespec="seconds")}
-
-    def work():
-        db.session.refresh(row)
-        meta = dict(row.interview or {})
-        meta["consensus"] = [d for d in (meta.get("consensus") or []) if not (isinstance(d, dict) and d.get("project") == project.id
-                                                                            and d.get("diff") == diff_id)] + [entry]
-        row.interview = meta
-
-    interview_audio.retried(work)
 
 
 # --- agreement ------------------------------------------------------------------------------------------------------
@@ -319,120 +285,5 @@ def reading(kappa):
     return de_en("fast vollkommen", "almost perfect")
 
 
-# --- the pages ------------------------------------------------------------------------------------------------------
-
-
-def _threshold():
-    try:
-        value = float(request.args.get("min", OVERLAP * 100)) / 100
-    except (TypeError, ValueError):
-        value = OVERLAP
-    return min(1.0, max(0.1, value))
-
-
-@bp.route("/<code>/interviews/coding/<int:pid>/i/<int:rid>/double", methods=["POST"])
-@signed_in_or_coder
-def assign_coders(code, pid, rid):
-    survey, project, who = _in(code, pid, team_only=True)
-    row = db.session.get(Response, rid)
-    if row is None or row.survey_id != survey.id:
-        abort(404)
-    assign(project, survey, rid, request.form.getlist("coder"))
-    db.session.commit()
-    flash(de_en("Doppelkodierung gespeichert.", "Double coding saved."), "success")
-    return redirect(url_for("transcript_coding.project", code=survey.code, pid=project.id) + "#interviews")
-
-
-@bp.route("/<code>/interviews/coding/<int:pid>/i/<int:rid>/done", methods=["POST"])
-@signed_in_or_coder
-def coding_done(code, pid, rid):
-    survey, project, who = _in(code, pid)
-    report_done(project, who, rid, done=request.form.get("undo") != "1")
-    db.session.commit()
-    flash(de_en("Gemeldet: Kodierung abgeschlossen.", "Reported: coding finished.") if request.form.get("undo") != "1"
-          else de_en("Wieder offen.", "Open again."), "success")
-    return redirect(url_for("transcript_coding.page", code=survey.code, pid=project.id, rid=rid))
-
-
-def _comparable(survey, project, who, rid):
-    from app.transcript_coding.view import _row
-
-    row = _row(project, who, rid)
-    entry = assignment(project, rid)
-    if entry is None or not (who.team or who.reads or who.key in entry["coders"]) or not (who.team or finished(entry)):
-        abort(404)
-    return row, entry
-
-
-@bp.route("/<code>/interviews/coding/<int:pid>/i/<int:rid>/compare")
-@signed_in_or_coder
-def compare(code, pid, rid):
-    survey, project, who = _in(code, pid)
-    row, entry = _comparable(survey, project, who, rid)
-    keys = entry["coders"]
-    a_key = request.args.get("a") if request.args.get("a") in keys else keys[0]
-    b_key = request.args.get("b") if request.args.get("b") in keys and request.args.get("b") != a_key else next(k for k in keys if k != a_key)
-    threshold = _threshold()
-    a_items, b_items = coder_codings(row, project, a_key), coder_codings(row, project, b_key)
-    diffs = differences(a_items, b_items, threshold)
-    names = {c.id: c.name for c in live(project)}
-    text = ((row.interview or {}).get("transcript") or {}).get("text") or ""
-    figures = {}
-    for cid in names:
-        t = word_table(text, a_items, b_items, cid)
-        p_o, kappa = table_kappa(*t)
-        figures[cid] = {"p_o": p_o, "kappa": kappa, "passages": passage_agreement(a_items, b_items, cid, threshold)}
-    return render_template("transcript_coding/compare.html", survey=survey, project=project, who=who, row=row, entry=entry,
-                           a_key=a_key, b_key=b_key, diffs=diffs, decisions=decisions(row, project), names=names,
-                           figures=figures, finished=finished(entry), threshold=round(threshold * 100),
-                           consensus=consensus(row, project, diffs), reading=reading, min_passages=MIN_PASSAGES,
-                           sources=[(de_en("Übereinstimmung", "Agreement"), [COHEN, LANDIS_KOCH, KUCKARTZ])])
-
-
-@bp.route("/<code>/interviews/coding/<int:pid>/i/<int:rid>/compare", methods=["POST"])
-@signed_in_or_coder
-def compare_decide(code, pid, rid):
-    survey, project, who = _in(code, pid)
-    row, entry = _comparable(survey, project, who, rid)
-    decide(row, project, who, request.form.get("diff", "")[:40], request.form.get("choice"), request.form.get("comment", ""))
-    return redirect(url_for("transcript_coding.compare", code=survey.code, pid=project.id, rid=rid,
-                            a=request.form.get("a"), b=request.form.get("b")) + "#d-" + request.form.get("anchor", ""))
-
-
-@bp.route("/<code>/interviews/coding/<int:pid>/agreement")
-@signed_in_or_coder
-def agreement_page(code, pid):
-    survey, project, who = _in(code, pid, coder=request.args.get("format") == "csv")  # a reader: the page, no file
-    rows = [r for r in interviews(project, who)]
-    threshold = _threshold()
-    figures = agreement(project, rows, threshold)
-    from app.transcript_coding.base import in_order, numbers, tree
-
-    mains, candidates = tree(project)
-    cats = in_order(mains, candidates)  # in the order of the category system, numbered and indented on the page
-    if request.args.get("format") == "csv":
-        from app.export import safe_text
-
-        buf = io.StringIO()
-        w = csv.writer(buf, delimiter=";")
-        w.writerow(["kategorie", "woerter_beide", "woerter_nur_a", "woerter_nur_b", "woerter_keiner", "p_o", "kappa",
-                    "stellen_passend", "stellen_gesamt", "anteil_stellen", "mindestueberlappung"])
-        sums = [(f"sum:{c.id}", de_en("{name} mit allem darunter", "{name} with all below it", name=c.name)) for c in cats
-                if f"sum:{c.id}" in figures]
-        for key, label in [(c.id, c.name) for c in cats] + sums + [("all", de_en("alle Kategorien", "all categories"))]:
-            f = figures[key]
-            w.writerow([safe_text(label)] + f["words"] + [_num(f["p_o"]), _num(f["kappa"]), f["passages"][0], f["passages"][1],
-                                                         _num(f["share"]), round(threshold * 100)])
-        return send_file(io.BytesIO(("﻿" + buf.getvalue()).encode("utf-8")), as_attachment=True, mimetype="text/csv",
-                         download_name=f"uebereinstimmung-{survey.code}-{project.id}.csv")
-    double = [(r, assignment(project, r.id)) for r in rows if assignment(project, r.id)]
-    return render_template("transcript_coding/agreement.html", survey=survey, project=project, who=who, cats=cats,
-                           nums=numbers(mains),
-                           figures=figures, double=double, finished=finished, threshold=round(threshold * 100),
-                           reading=reading, min_passages=MIN_PASSAGES,
-                           sources=[(de_en("Übereinstimmung", "Agreement"), [COHEN, LANDIS_KOCH, KUCKARTZ])])
-
-
 def _num(value):
     return "" if value is None else f"{value:.3f}"
-

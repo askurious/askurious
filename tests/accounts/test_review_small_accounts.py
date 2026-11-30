@@ -11,6 +11,7 @@ import shutil
 import sqlite3
 
 import pytest
+import requests
 from werkzeug.datastructures import MultiDict
 
 from app import accounts, ai, auth, constructs, limits, media, orcid_api, passwords, svg_safe, transfer
@@ -54,7 +55,7 @@ def _orcid_answers(app, monkeypatch, orcid=OTHER, name="Kollegin", signed_in_ago
     from tests.helpers import orcid_keys
 
     orcid_keys.serve(monkeypatch)
-    monkeypatch.setattr(auth.requests, "post", lambda *a, **k: Answer)
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Answer)
 
 
 def _round_trip(c, start="/auth/login"):

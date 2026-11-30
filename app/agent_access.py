@@ -17,18 +17,13 @@ generate_image, which sends an image prompt to the platform's image model as the
 with a token whose tick "Bilder erzeugen" (images) was set when it was made. Making,
 revoking and every call are in the access log ("Agenten-Zugriff"). Calls per token are limited (limits.allow_agent),
 wrong tokens per sender like the read tokens (limits.allow_token_try)."""
-import secrets
 from datetime import timedelta
 
-from flask import Blueprint, abort, current_app, flash, redirect, request, url_for
-from flask_login import current_user, login_required
+from flask import current_app, url_for
 
-from app import audit, experimental
+from app import experimental
 from app.extensions import db, json_missing
-from app.lang import de_en
 from app.models import AgentToken, EditMark, Survey, once_hash, utcnow
-
-bp = Blueprint("agent_access", __name__, url_prefix="/account/agent-tokens")
 
 PREFIX = "askat_"       # tells a token apart in a configuration or a secret scanner
 DAYS = 90               # a token expires after this many days (concept: 90 days)
@@ -94,78 +89,6 @@ def endpoint_url():
 def setup_command(token):
     """The line that adds the server to Claude Code (README, section "Agenten-Schnittstelle (MCP)")."""
     return f'claude mcp add --transport http askurious {endpoint_url()} --header "Authorization: Bearer {token}"'
-
-
-def _back():
-    return redirect(url_for("accounts.connections") + "#ki-agenten")
-
-
-@bp.route("/new", methods=["POST"])
-@login_required
-def create():
-    """A new token for the person signed in, shown once on the page "Verbindungen" (drawn as the answer, so the token is
-    never in a session cookie or an address)."""
-    experimental.require(FEATURE)
-    from app import accounts
-
-    again = accounts.need_fresh(url_for("accounts.connections") + "#ki-agenten")
-    if again:
-        return again
-    name = " ".join(request.form.get("name", "").split())[:80]
-    if not name:
-        flash(de_en("Bitte dem Token einen Namen geben, z. B. „Claude Code Laptop“.",
-                    "Please give the token a name, e.g. “Claude Code laptop”."), "error")
-        return _back()
-    if request.form.get("understood") != "1":
-        flash(de_en("Bitte bestätigen Sie den Hinweis: Inhalte Ihrer Fragebögen gehen an den KI-Dienst, den Ihr Agent "
-                    "nutzt.", "Please confirm the note: the contents of your questionnaires go to the AI service your "
-                    "agent uses."), "error")
-        return _back()
-    wanted = request.form.get("scope")
-    scope = wanted if wanted in (AgentToken.EDIT, AgentToken.CREATE) else AgentToken.READ
-    surveys = None
-    if request.form.get("limit") == "1":
-        allowed = {s.id for s in choosable(current_user)}
-        surveys = sorted({i for i in request.form.getlist("survey", type=int) if i in allowed})
-        if not surveys:
-            flash(de_en("Bitte mindestens eine Befragung wählen oder „alle meine Befragungen“.",
-                        "Please choose at least one survey or “all my surveys”."), "error")
-            return _back()
-    now = utcnow()
-    mine = db.session.scalar(db.select(db.func.count(AgentToken.id)).where(
-        AgentToken.user_id == current_user.id, AgentToken.expires_at >= now))
-    if mine >= PER_PERSON:
-        flash(de_en("Mehr als {n} gültige Token je Person sind nicht möglich; bitte ein altes widerrufen.",
-                    "More than {n} valid tokens per person are not possible; please revoke an old one.", n=PER_PERSON),
-              "error")
-        return _back()
-    token = PREFIX + secrets.token_urlsafe(32)
-    images = scope != AgentToken.READ and request.form.get("images") == "1"  # generating needs an edit scope
-    row = AgentToken(user_id=current_user.id, name=name, token_hash=hashed(token), scope=scope, surveys=surveys,
-                     images=images, created_at=now, expires_at=now + timedelta(days=DAYS))
-    db.session.add(row)
-    db.session.commit()
-    audit.done(detail=f"Token „{name}“, {scope}" + (", Bilder" if images else ""))
-    from app.accounts import connections_page
-
-    return connections_page(new_agent_token={"value": token, "name": name, "expires_at": row.expires_at,
-                                 "command": setup_command(token)})
-
-
-@bp.route("/<int:token_id>/revoke", methods=["POST"])
-@login_required
-def revoke(token_id):
-    """Revoke one of the own tokens; it stops working at once. Also without the feature (a token made before)."""
-    row = db.session.get(AgentToken, token_id)
-    if row is None or row.user_id != current_user.id:
-        abort(404)
-    name = row.name
-    forget(row)
-    db.session.commit()
-    audit.done(detail=f"Token „{name}“")
-    flash(de_en("Token „{name}“ widerrufen; es funktioniert nicht mehr.", "Token “{name}” revoked; it no longer works.",
-                name=name), "success")
-    return _back()
 
 
 def forget(row):

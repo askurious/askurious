@@ -4,7 +4,8 @@ without "darf Interviews führen" (app/interviewer.py, app/transcript_coding/bas
 gone (migrations 0105, 0106). Their address says so kindly instead of an error."""
 from flask import render_template
 
-from app.transcript_coding.base import bp, guide
+from app.transcript_coding.base import guide
+from app.transcript_coding.pages import bp
 
 
 @bp.route("/<code>/coding-link", methods=["GET", "POST"])

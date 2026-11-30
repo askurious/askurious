@@ -856,7 +856,7 @@ def test_k6_orcid_unreachable_is_no_500(app, monkeypatch, problem):
         return NoJson
 
     app.config["ORCID_CLIENT_ID"] = "client"
-    monkeypatch.setattr(auth.requests, "post", post)
+    monkeypatch.setattr(requests, "post", post)
     c = app.test_client()
     with c.session_transaction() as s:
         s["oauth_state"] = "abc"

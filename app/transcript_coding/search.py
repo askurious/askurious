@@ -21,7 +21,8 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from app.extensions import db
 from app.lang import de_en
 from app.models import CodingCategory, Response
-from app.transcript_coding.base import _in, bp, has_transcript, interviews, live, menu_groups, signed_in_or_coder, tree
+from app.transcript_coding.base import _in, has_transcript, interviews, live, menu_groups, signed_in_or_coder, tree
+from app.transcript_coding.pages import bp
 from app.transcript_coding.view import add, codings, paragraphs, remove, snap, spot, transcript
 
 PER_PAGE = 20

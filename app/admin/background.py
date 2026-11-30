@@ -3,7 +3,7 @@ right now, in one place and only to read (app/background.py). The check whether 
 own live came here from the tab "Server" with the block of the estimations."""
 from flask import current_app, flash, redirect, render_template, request, url_for
 
-from app.admin.base import bp
+from app.admin.pages import bp
 from app.lang import de_en
 
 
