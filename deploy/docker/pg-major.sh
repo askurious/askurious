@@ -161,7 +161,10 @@ facts() {  # the image, the running server, the names of the new volume and cont
   [ "$NEW_MAJOR" -gt "$OLD_MAJOR" ] || refuse "the server runs PostgreSQL $OLD_MAJOR, $IMAGE is $NEW_MAJOR: nothing to move (a newer build of the same release is DB_IMAGE and the maintenance window)"
   [ "$NEW_MAJOR" -ge 18 ] || refuse "this script places the data as the images from 18 on do"
   KEY="pgdata$NEW_MAJOR"
-  $C config --volumes | tr -d '\r' | grep -qx "$KEY" || refuse "compose.yaml declares no volume $KEY: add it under volumes"
+  # asked as the .env will say after the move: compose names only the volumes a service uses (found on the server,
+  # 2026-11-30: without the lines "config --volumes" does not list pgdata18)
+  DB_VOLUME="$KEY" DB_DATA_PATH=/var/lib/postgresql $C config --volumes | tr -d '\r' | grep -qx "$KEY" \
+    || refuse "compose.yaml declares no volume $KEY: add it under volumes"
   VOLUME="${PROJECT}_$KEY"
   TMP="${PROJECT}-pg-major"
   DATABASES=$(databases)

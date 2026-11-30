@@ -61,7 +61,8 @@ echo "$*" >> "$S/docker.log"
 major() { cat "$S/major"; }
 case "$*" in
   "compose config --quiet") ;;
-  "compose config --volumes") printf 'pgdata\npgdata18\n' ;;
+  "compose config --volumes")  # as compose: only the volumes a service uses, so pgdata18 only when DB_VOLUME names it
+    printf '%s\ninstance\n' "${DB_VOLUME:-pgdata}" ;;
   "compose version --short") echo 2.40.0 ;;
   "compose ps -q db") echo dbid ;;
   "compose ps --services --status running") printf 'db\nnginx\nresearcher\nparticipant-a\nparticipant-b\nstatus\n' ;;
