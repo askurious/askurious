@@ -15,7 +15,7 @@ from flask_login import current_user, login_required
 
 from app.extensions import db
 from app.lang import de_en, english
-from app.study_plan import bp
+from app.study_plan_page import bp
 
 FOLDER = Path(__file__).resolve().parent / "data" / "vorlagen"
 DUMMIES = 120

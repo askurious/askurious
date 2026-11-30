@@ -6,7 +6,7 @@ import pytest
 from werkzeug.datastructures import MultiDict
 
 from app import group_tests as gt
-from app import hypotheses, methods_text, power, study_plan
+from app import hypotheses, methods_text, power, study_plan, study_plan_page
 from app.extensions import db
 from app.models import Item, Survey
 from tests.conftest import add
@@ -83,10 +83,10 @@ def test_b17_a_planned_group_below_the_minimum_is_not_reached(app, client, surve
     monkeypatch.setattr(hypotheses, "evaluate", lambda *a, **k: [fake])
     with app.test_request_context("/"):
         s = db.session.get(Survey, 1)
-        [row] = study_plan.progress(s)["rows"]
+        [row] = study_plan_page.progress(s)["rows"]
         assert row["groups"] == 3 and row["have"] == 3 and row["share"] < 1
         fake["groups"] = fake["groups"][:2]                                      # the third group has no answer: 0
-        [row] = study_plan.progress(s)["rows"]
+        [row] = study_plan_page.progress(s)["rows"]
         assert row["have"] == 0 and row["share"] == 0
 
 

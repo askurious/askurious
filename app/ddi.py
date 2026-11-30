@@ -408,9 +408,9 @@ def construct_of(item):
 
 def wave(survey):
     """(number from 1, number of waves, label) of this survey in its panel waves (app/waves.py), or None."""
-    from app import waves
+    from app import wave_list
 
-    rows = waves.of(survey)
+    rows = wave_list.of(survey)
     for n, row in enumerate(rows, start=1):
         if row["survey"] == survey.id:
             return n, len(rows), row["label"]
@@ -1300,13 +1300,13 @@ def series(survey):
     found = wave(survey)
     if not found:
         return None
-    from app import waves
+    from app import wave_list
     from app.extensions import db
     from app.models import Survey
 
     n, total, label = found
     others = []
-    for k, row in enumerate(waves.of(survey), start=1):
+    for k, row in enumerate(wave_list.of(survey), start=1):
         if row["survey"] == survey.id:
             continue
         other = db.session.get(Survey, row["survey"])

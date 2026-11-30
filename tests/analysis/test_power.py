@@ -3,7 +3,7 @@
 import pytest
 from werkzeug.datastructures import MultiDict
 
-from app import design, methods_text, power, study_plan
+from app import design, methods_text, power, study_plan, study_plan_page
 from app.extensions import db
 from app.models import Survey
 from tests.analysis.test_samplesize import js, needs_node
@@ -178,7 +178,7 @@ def test_data_collection_against_the_power_analysis(app, client, survey):
         dummy.generate(s, 40, seed=3)
         s.max_responses = 50
         db.session.commit()
-        pr = study_plan.progress(s)
+        pr = study_plan_page.progress(s)
         assert pr["completed"] == pr["usable"] + pr["marked"] and pr["need"] == 128 and not pr["only_real"]
         assert pr["missing"] == 128 - pr["usable"] and pr["more"] >= pr["missing"]
         assert pr["end"] == pr["completed"] + pr["more"]                      # the end after 50 is too early

@@ -321,9 +321,9 @@ def install(app):
     # the language of these pages per person (German or English): de_en("Konto", "Account"), base.html's <html lang>
     app.jinja_env.globals.update(de_en=lang.de_en, de_en_n=lang.de_en_n, de_en_pick=lang.pick, ui_language=lang.current)
     app.jinja_env.globals["seal_problem"] = seal.problem_text  # a problem of the seal chain as a sentence (E10)
-    from app import study_plan, study_templates  # the templates add their route to the plan's blueprint
+    from app import study_plan_page, study_templates  # the templates add their route to the plan's blueprint
 
-    app.register_blueprint(study_plan.bp)
+    app.register_blueprint(study_plan_page.bp)
     from app import waves
 
     app.register_blueprint(waves.bp)  # waves of a longitudinal design: set on the plan's page, merged on the Export page
