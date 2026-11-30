@@ -3,7 +3,7 @@ again once after the researchers released the code (diary.join_settings, diary.r
 the Abgleich 2026-10-15 (NB-1, Ralf's decision 2a) only after a release, valid for diary.RELEASE_TIME."""
 from datetime import timedelta
 
-from app import diary
+from app.diary import base as diary
 from app.extensions import db
 from app.models import DiaryInvite, Enrolment, Survey, utcnow
 from tests.diary.test_diary import API, _bearer, _new

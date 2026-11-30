@@ -511,8 +511,8 @@ def create(source, user, title, with_people=True, link=False):
             from app.interview import base as interview
 
             new.interview = interview.guide_state(source)  # its versions stay with the original
-        if source.sampling is not None:  # a diary study stays one, with its schedule; its persons stay behind (app/diary.py)
-            from app import diary
+        if source.sampling is not None:  # a diary study stays one, with its schedule; its persons stay behind (app/diary/base.py)
+            from app.diary import base as diary
 
             new.sampling = diary.copied_state(source)
             diary.fix_parts(new)

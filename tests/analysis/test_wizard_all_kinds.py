@@ -1,7 +1,8 @@
 """One setup wizard for every kind of survey (app/wizard.py, Ralf 2026-10-27): the steps of a diary survey and an
 interview guide, what each step saves, the overview with the box "Für Datenarchive" fitting the kind, and the two
 ways on at the end (into the survey, or the kind's AI assistant)."""
-from app import ddi, diary, study_plan, wizard
+from app import ddi, study_plan, wizard
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Survey
 
@@ -40,7 +41,7 @@ def test_diary_survey_through_the_wizard(app, client):
         assert client.get(base + key).status_code == 200
     done = client.get(base + "done").data.decode()
     assert "Für Datenarchive" in done and "Als Nächstes: Zeitplan und Fragebogen" in done and "persönliche Codes" in done
-    assert 'value="ai"' in done  # the diary's AI assistant (app/diary_ai.py)
+    assert 'value="ai"' in done  # the diary's AI assistant (app/diary/ai.py)
     r = client.post(base + "done", data={"wizard": "next"})
     assert r.headers["Location"].endswith("/schedule") and "/setup/" not in r.headers["Location"]
     with app.app_context():

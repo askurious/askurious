@@ -26,7 +26,8 @@ def tables(cols):
 
 def scales(survey, rows):
     """[{"code", "label", "module", "persons", "entries", "fit", "omega_within", "omega_between", "error"}]."""
-    from app import diary, scales as scales_mod
+    from app import scales as scales_mod
+    from app.diary import base as diary
 
     keys = {m["key"] for m in diary.modules(survey)}
     out = []

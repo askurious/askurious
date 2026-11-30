@@ -1,7 +1,8 @@
 """Taking the questionnaire out of a survey needs the same role everywhere (access.may_copy_out; audit 2026-10-18,
 AUTHZ-05): duplicating asked for "Bearbeiten", while the survey file (.json, .zip), the multi-export of "Meine
 Befragungen" and the take-over into a diary study let "Ansehen" copy it as well."""
-from app import access, diary
+from app import access
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Survey, SurveyMember, User
 from tests.conftest import allow

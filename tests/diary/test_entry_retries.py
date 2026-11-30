@@ -2,7 +2,7 @@
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 import pytest
-from app import diary
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Survey, Response, utcnow
 from tests.diary.test_diary import API, _new, _enrol, _active_from_today, _bearer

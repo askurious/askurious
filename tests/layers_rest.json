@@ -25,8 +25,8 @@
   "app.cva_design",
   "app.data_flow_docx",
   "app.ddi_codebook",
-  "app.diary_model",
-  "app.diary_scales",
+  "app.diary.model",
+  "app.diary.scales",
   "app.display",
   "app.doe",
   "app.dummy_plan",
@@ -216,34 +216,34 @@
    "app.study_plan"
   ],
   "app.design": [
-   "app.diary",
+   "app.diary.base",
    "app.study_plan",
    "app.translations"
   ],
-  "app.diary_access": [
-   "app.diary"
+  "app.diary.access": [
+   "app.diary.base"
   ],
-  "app.diary_model": [
+  "app.diary.model": [
    "app.study_plan"
   ],
-  "app.diary_scales": [
-   "app.diary"
+  "app.diary.scales": [
+   "app.diary.base"
   ],
   "app.dummy": [
-   "app.diary"
+   "app.diary.base"
   ],
   "app.dummy_plan": [
    "app.study_plan"
   ],
   "app.duplicate": [
    "app.designs",
-   "app.diary",
+   "app.diary.base",
    "app.interview.base",
    "app.media",
    "app.paper"
   ],
   "app.duration": [
-   "app.diary"
+   "app.diary.base"
   ],
   "app.edit_guard": [
    "app.agent_access"
@@ -253,7 +253,7 @@
   ],
   "app.erasure": [
    "app.coding",
-   "app.diary",
+   "app.diary.base",
    "app.interview.search",
    "app.paper",
    "app.transcript_coding.view"
@@ -269,7 +269,7 @@
   ],
   "app.export": [
    "app.coding",
-   "app.diary"
+   "app.diary.base"
   ],
   "app.handbook_md": [
    "app.handbook",
@@ -310,7 +310,7 @@
    "app.ai_access",
    "app.ai_chat",
    "app.coding",
-   "app.diary",
+   "app.diary.base",
    "app.paper",
    "app.participate"
   ],
@@ -331,7 +331,7 @@
    "app.ai_chat",
    "app.coscine",
    "app.data_access",
-   "app.diary",
+   "app.diary.base",
    "app.feedback",
    "app.interview.audio",
    "app.interview.data",
@@ -367,7 +367,7 @@
   ],
   "app.methods": [
    "app.coding",
-   "app.diary",
+   "app.diary.base",
    "app.learning",
    "app.study_plan"
   ],
@@ -380,8 +380,8 @@
    "app.auth"
   ],
   "app.offline_answers": [
-   "app.diary",
-   "app.diary_api"
+   "app.diary.api",
+   "app.diary.base"
   ],
   "app.open_invitations": [
    "app.org_links",
@@ -450,7 +450,7 @@
   ],
   "app.results": [
    "app.coding",
-   "app.diary"
+   "app.diary.base"
   ],
   "app.results_pdf": [
    "app.surveys.analysis",
@@ -462,7 +462,7 @@
   "app.retention": [
    "app.ai_chat",
    "app.coding",
-   "app.diary",
+   "app.diary.base",
    "app.interview.audio",
    "app.interview.search",
    "app.paper",
@@ -470,7 +470,7 @@
    "app.transcript_coding.view"
   ],
   "app.runtime": [
-   "app.diary",
+   "app.diary.base",
    "app.survey_invites"
   ],
   "app.sample_model": [
@@ -517,7 +517,7 @@
   ],
   "app.transfer": [
    "app.auth",
-   "app.diary",
+   "app.diary.base",
    "app.interview.base",
    "app.media",
    "app.paper",

@@ -73,7 +73,8 @@ def test_wrong_codes_of_one_sender_lock_no_invited_person_out(app, client):
     """A-02: the wrong codes of all senders together lock a diary study's codes for a while (BIZ-07); one sender alone
     reached that limit, and every personal invitation code got 429. An invitation code that exists gets in now; the
     test codes wait as before."""
-    from app import diary, limits
+    from app import limits
+    from app.diary import base as diary
     from tests.diary.test_diary import API, _new
 
     code = _new(app, client)

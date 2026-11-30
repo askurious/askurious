@@ -2,7 +2,7 @@
 fix_parts()'s work, which the callers run once the blocks exist."""
 import inspect
 
-from app import diary
+from app.diary import base as diary
 
 
 def test_clean_takes_only_the_schedule():

@@ -3,7 +3,7 @@ and the repeated short survey only once): one run per part, in the order of a pe
 three times, each end page leading on to the next part."""
 import re
 
-from app import diary
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Survey
 from tests.diary.test_diary import _full

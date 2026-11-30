@@ -922,7 +922,7 @@ def _facts(survey, speeder, sources):
     f["has_gender"] = found["gender"] is not None or any(GENDER_CODE.search(i.code or "") for i in export._items(survey))
     f["plan"] = plan_facts(survey)
     if getattr(survey, "sampling", None) is not None:  # a diary study: design, persons, compliance, Android only
-        from app import diary
+        from app.diary import base as diary
 
         f["diary"] = diary.method_facts(survey)
     return f

@@ -532,7 +532,7 @@ _diary_syncs = {}  # person id -> times of its recent other requests (/study, /o
 
 
 def allow_diary_person(pid):
-    """Count a request of a diary person for an entry (app/diary_api.py: an entry address or an entry sent later);
+    """Count a request of a diary person for an entry (app/diary/api.py: an entry address or an entry sent later);
     False once the person made DIARY_PERSON_LIMIT within DIARY_PERSON_WINDOW. Per person, not per sender: phones
     behind one address do not brake each other, and a script with one key cannot keep a server process busy
     (audit 2026-10-11, H2). In memory only, like the starts (against load)."""

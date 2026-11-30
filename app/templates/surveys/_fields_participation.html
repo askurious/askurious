@@ -18,7 +18,7 @@
   </fieldset>
   {# one choice instead of the two tick boxes of before ("multi", "repeat_marker"; surveys.apply_options): the lab
      mode may change in the field, the cookie only in a draft, since the consent names it #}
-  {# a diary study (app/diary.py) runs in the app, where a browser cookie or a lab mode means nothing (2026-10-11) #}
+  {# a diary study (app/diary/base.py) runs in the app, where a browser cookie or a lab mode means nothing (2026-10-11) #}
   {% if values.sampling is not defined or values.sampling is none %}
   {% set rmode = "multi" if values.panel and values.panel.multi else ("cookie" if values.repeat_marker else "session") %}
   {% set marker_locked = not lang_editable %}

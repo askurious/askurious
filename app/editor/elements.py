@@ -160,7 +160,7 @@ def add_demographics(survey_id):
     lang = _lang(survey)
     if not _require_draft(survey):
         return _back(survey, lang)
-    from app import diary
+    from app.diary import base as diary
 
     if survey.live is not None or survey.interview is not None or diary.is_diary(survey):
         abort(400)  # pages of their own there; the palette does not offer the bundle

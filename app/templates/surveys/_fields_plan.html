@@ -388,7 +388,7 @@
 <label class="check plan-holm"><input type="checkbox" name="holm" value="1" {% if plan.holm %}checked{% endif %}> {{ de_en("Für mehrere Hypothesen korrigieren (Holm)", "Correct for several hypotheses (Holm)") }}
   <span class="hint">{{ de_en("plant jede getestete Hypothese mit α / Zahl der Hypothesen und urteilt in den Ergebnissen nach dem korrigierten p (Holm, 1979); ohne Haken wie bisher je Hypothese α = ,05", "plans every tested hypothesis with α / number of hypotheses and judges the results by the corrected p (Holm, 1979); without the tick α = .05 per hypothesis as before") }}</span></label>
 {{ why("holm") }}
-{# a diary study: how the multilevel model tests a relationship of two variables of the entries (app/diary_model.py) #}
+{# a diary study: how the multilevel model tests a relationship of two variables of the entries (app/diary/model.py) #}
 {% if survey.sampling is not none %}
 <input type="hidden" name="diary_shown" value="1">
 <fieldset class="plan-diary"><legend>{{ de_en("Mehrebenenmodell der Tagebuchstudie", "Multilevel model of the diary survey") }} <span class="hint">{{ de_en("prüft Zusammenhänge zweier Größen der Einträge", "tests relationships of two variables of the entries") }} {{ term("within_between", de_en("innerhalb und zwischen Personen", "within and between people")) }}</span></legend>

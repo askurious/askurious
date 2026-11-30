@@ -81,7 +81,7 @@ def _person(study, tz):
 
 def server_prompts(study, tz, monkeypatch=None):
     """The prompts the server computes for this study: [[module key, due as "YYYY-MM-DDTHH:MM:SSZ"]]."""
-    from app import diary
+    from app.diary import base as diary
     survey = SimpleNamespace(sampling={"modules": study["modules"]})
     seed_of = diary.seed_of
     diary.seed_of = lambda enrolment: study["seed"]
@@ -141,7 +141,7 @@ def test_the_server_sends_the_oldest_app_version_it_accepts(app, client):
     assert _sent_study(app, client)["min_app_version"] == 0
     app.config["DIARY_MIN_APP_VERSION"] = 7
     try:
-        from app import diary
+        from app.diary import base as diary
         from app.extensions import db
         from app.models import Enrolment, Survey
         with app.app_context():

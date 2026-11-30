@@ -1,11 +1,14 @@
-"""When the app may begin an entry of a module (app/diary_api.py, code review 2026-10-15, G3-G6): a prompt without an
+"""When the app may begin an entry of a module (app/diary/api.py, code review 2026-10-15, G3-G6): a prompt without an
 expiry is over at the end of its day also online; a prompt belongs to the day it was due on, not to the day of the
 answer; the brake per person also counts a repeated answer id; and the page kept for offline answers writes the
 person's settings only under the person's lock again."""
 from datetime import datetime, time, timedelta, timezone
 from types import SimpleNamespace
 
-from app import diary, diary_access, diary_api, limits
+from app import limits
+from app.diary import base as diary
+from app.diary import access as diary_access
+from app.diary import api as diary_api
 from app.extensions import db
 from app.models import Enrolment, Response, Survey
 from tests.diary.test_diary import API, _active_from_today, _bearer, _enrol, _new

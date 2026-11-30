@@ -587,7 +587,7 @@ def delete(survey, force=False, seal_reason=None, hide_title=False):
 
     interview_audio.cancel_jobs_where(Response.survey_id == survey.id)  # transcriptions under way end with the commit
     db.session.execute(db.delete(Response.__table__).where(Response.__table__.c.survey_id == survey.id))
-    from app import diary
+    from app.diary import base as diary
 
     diary.forget(survey.id, invites=True)  # the persons and invitation codes of a diary study (no foreign key: by hand)
     from app import ai_chat
@@ -827,7 +827,7 @@ def _rare_sweeps(now):
     # the answers of participations that have a folder of recordings (code review 2026-10-15, E3; it was every
     # minute, with every answer of every survey that has one)
     _step("voice.run", voice.run, now)
-    from app import diary
+    from app.diary import base as diary
 
     # persons of diary studies who never finished the entry part, or have no entry left (commits)
     _step("diary.sweep", diary.sweep, now)

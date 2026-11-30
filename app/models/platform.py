@@ -363,12 +363,12 @@ class IdFloor(db.Model):
 
 
 class Enrolment(db.Model):
-    """One person in a diary study (app/diary.py, concepts/experiencesampling.md): the participation of that kind. It
+    """One person in a diary study (app/diary/base.py, concepts/experiencesampling.md): the participation of that kind. It
     holds no name, address or device id: the app keeps a random secret and the row only its hash, so two studies on
     one phone cannot be linked. Its entries are Response rows with enrolment_id; they go with it."""
 
     PENDING, ACTIVE, LEFT, ENDED = "pending", "active", "left", "ended"  # "finished" follows from last_day
-    PAUSED = "paused"  # paused by the researchers (app/diary.py, pause); settings["pauses"] holds the days
+    PAUSED = "paused"  # paused by the researchers (app/diary/base.py, pause); settings["pauses"] holds the days
 
     id: Mapped[int] = mapped_column(primary_key=True)
     # no foreign key (as survey_invite): the rows go with the survey by hand (lifecycle.delete, retention)
@@ -386,7 +386,7 @@ class Enrolment(db.Model):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     last_sync_at: Mapped[datetime | None]
     # what the person set in the app: {"quiet": [{"from": "YYYY-MM-DD", "q": ["22:00", "07:00"] | None}]}, the quiet
-    # hours for the random prompts, each from the day after it was set (app/diary.py, set_quiet); "tz": [{"from":
+    # hours for the random prompts, each from the day after it was set (app/diary/base.py, set_quiet); "tz": [{"from":
     # "YYYY-MM-DD" | None, "tz": name}], the time zones of the phone, each from the day after the change (set_tz);
     # "offline_at": when the phone last fetched the pages to answer without a connection; "left_at": when the
     # person left the study in the app
@@ -394,7 +394,7 @@ class Enrolment(db.Model):
 
 
 class DiaryInvite(db.Model):
-    """A personal invitation code of a diary study (app/diary.py): each joins one person. A row of its own, so that
+    """A personal invitation code of a diary study (app/diary/base.py): each joins one person. A row of its own, so that
     two people joining with one code at the same moment cannot both use it (used_at is set by one UPDATE that only
     one of them wins) and no join overwrites the schedule (audit 2026-10-11, N4; before: a list in survey.sampling)."""
 

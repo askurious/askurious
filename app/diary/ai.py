@@ -69,7 +69,8 @@ about five prompts a day or more than a few weeks lowers compliance."""
 
 def _context(survey):
     """What the model sees of the study: no answers, no participants."""
-    from app import diary, study_plan
+    from app import study_plan
+    from app.diary import base as diary
     from app.items.base import plain
     from app.surveys import LANGUAGE_NAMES
 
@@ -169,7 +170,7 @@ def design(survey):
 
 def clean_design(raw):
     """A design as the page and apply_design() use it, or None."""
-    from app import diary
+    from app.diary import base as diary
 
     if not isinstance(raw, dict) or raw.get("scheme") not in SCHEMES:
         return None
@@ -208,7 +209,7 @@ def design_from_form(form):
 
 def apply_design(survey, d):
     """Set the trigger and answer time of the first short survey and the length of the study (diary.clean bounds it)."""
-    from app import diary
+    from app.diary import base as diary
 
     lang = survey.default_language
     if d["scheme"] in ("interval", "evening"):
@@ -304,7 +305,7 @@ def questions_from_form(form, names):
 
 def moment_block(survey):
     """The block of the first short survey."""
-    from app import diary
+    from app.diary import base as diary
 
     mods = diary.modules(survey)
     key = mods[0]["key"] if mods else "m1"
@@ -361,7 +362,7 @@ The notes in {reasons}."""
 def burden(survey):
     """What the plan asks of a person, counted (not by the AI): questions per prompt, about how long, prompts a day and
     in all."""
-    from app import diary
+    from app.diary import base as diary
 
     mods = diary.modules(survey)
     trigger = (mods[0].get("trigger") or {}) if mods else {}
@@ -396,7 +397,8 @@ STEPS = ("design", "fragen", "pruefen")
 
 
 def _survey(survey_id):
-    from app import ai_access, diary
+    from app import ai_access
+    from app.diary import base as diary
 
     survey = diary._survey(survey_id, need="editor")
     if not survey.is_editable or not ai_access.ai_on():
@@ -408,7 +410,8 @@ def _survey(survey_id):
 @login_required
 def assistant(survey_id):
     """The three steps on one page, chosen above; each suggests on request and takes over what is ticked."""
-    from app import diary, undo
+    from app import undo
+    from app.diary import base as diary
 
     survey = _survey(survey_id)
     step = request.values.get("step") if request.values.get("step") in STEPS else "design"

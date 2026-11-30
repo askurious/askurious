@@ -3,7 +3,7 @@
 {% from "_icons.html" import icon %}
 {% from "_start_cards.html" import start_cards %}
 {% from "wizard/_import.html" import import_panel with context %}
-{# Creating a diary study (app/diary.py, concepts/experiencesampling.md): one page #}
+{# Creating a diary study (app/diary/base.py, concepts/experiencesampling.md): one page #}
 {% block title %}{{ de_en("Neue Tagebuchstudie", "New diary survey") }}{% endblock %}
 {% block content %}
 <div class="survey-head">
@@ -15,7 +15,7 @@
 {% if start == "datei" %}
 {{ import_panel("tagebuch", de_en("Die Datei einer Tagebuchstudie entsteht im Reiter „Export“ unter „Befragungsdatei“, auch in einer anderen Installation von Askurious.", "The file of a diary survey is made on the tab “Export” under “Survey file”, also in another installation of Askurious.")) }}
 {% elif start == "vorlage" %}
-{# typical designs (app/diary.py DIARY_TEMPLATES): entry survey, short survey "Moment" with its schedule, exit survey #}
+{# typical designs (app/diary/base.py DIARY_TEMPLATES): entry survey, short survey "Moment" with its schedule, exit survey #}
 <section class="panel" id="vorlagen" aria-label="{{ de_en('Vorlagen', 'Templates') }}">
   <ul class="plain template-list">
     {% for k, (name, note) in templates.items() %}

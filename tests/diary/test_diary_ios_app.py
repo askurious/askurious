@@ -21,7 +21,7 @@ def test_the_server_sends_the_oldest_ios_build_it_accepts(app, client):
     sent = _sent_study(app, client)
     assert sent["min_app_version_ios"] == 0 and sent["min_app_version"] == 0
     with _config(app, DIARY_MIN_IOS_APP_VERSION=9):
-        from app import diary
+        from app.diary import base as diary
         from app.extensions import db
         from app.models import Enrolment, Survey
         with app.app_context():

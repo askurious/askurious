@@ -65,7 +65,7 @@ def test_interview_guide_from_its_own_page(app, client):
 
 def test_templates_on_their_own_card(app, client):
     """"Aus einer Vorlage" on the pages of a live vote, an interview guide and a diary study (Ralf, 2026-10-12)."""
-    from app import diary
+    from app.diary import base as diary
 
     # live: the questions of the template at once, then the step "Fertig"
     html = client.get("/presenter/new?start=vorlage").data.decode()

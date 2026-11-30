@@ -1,5 +1,5 @@
 {% extends "participant/base.html" %}
-{# The join link of a diary study behind its QR code (app/diary_api.py, join_page). With the Askurious app installed
+{# The join link of a diary study behind its QR code (app/diary/api.py, join_page). With the Askurious app installed
    the phone opens the app instead (App Link); this page is for a phone without it #}
 {# the title only while the study takes this person: not of a draft or an ended study (audit 2026-10-11, N1) #}
 {% block title %}{% if accepting %}{{ survey.title_in(lang) }}{% endif %}{% endblock %}

@@ -1,4 +1,4 @@
-"""The diary API for the Android app (askurious-android) and the participant pages around it (app/diary.py,
+"""The diary API for the Android app (askurious-android) and the participant pages around it (app/diary/base.py,
 concepts/experiencesampling.md 7.5). On the participants' address (hosts.BLUEPRINT_SIDES).
 
 No account: joining returns a random secret, the app keeps it and sends it as a bearer token; the row keeps only its
@@ -44,7 +44,7 @@ from types import SimpleNamespace
 
 from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, request, session, url_for
 
-from app import diary
+from app.diary import base as diary
 from app.extensions import csrf, db
 from app.models import Enrolment, Response, Survey, new_pid, utcnow
 
@@ -99,7 +99,7 @@ def _person():
         if value.startswith("Bearer ") else None
     survey = db.session.get(Survey, row.survey_id) if row else None
     if row is not None and diary.is_diary(survey):
-        from app import diary_access
+        from app.diary import access as diary_access
 
         row = diary_access.lock_person(row)
         if row is None or not secrets.compare_digest(row.secret_hash, supplied):
@@ -191,7 +191,7 @@ def _rejoin(survey, code):
     if person is None:  # another phone used the release at the same moment
         return _refuse("used", 409)
     secret = secrets.token_urlsafe(32)
-    from app import diary_access
+    from app.diary import access as diary_access
 
     if diary_access.lock_person(person) is None or person.status == Enrolment.LEFT:
         return _refuse("used", 409)
@@ -256,7 +256,7 @@ def entry():
     if known is not None:  # retry after a lost reply: same logical entry only
         if not _same_identity(known, data):
             return _refuse("unknown", 409)
-        from app import diary_access
+        from app.diary import access as diary_access
 
         if not diary_access.allowed(survey, person, known):
             return _refuse("paused" if person.status == Enrolment.PAUSED else "ended", 409)
@@ -421,7 +421,7 @@ def offline_form(part):
     # the rollback ended the transaction and with it the person's lock (_person): take it again before writing, so a
     # pause, an end or a leave set meanwhile is not overwritten, and a secret replaced meanwhile no longer counts
     # (review 2026-10-15, G3)
-    from app import diary_access
+    from app.diary import access as diary_access
 
     person = diary_access.lock_person(person)
     if person is None or not secrets.compare_digest(person.secret_hash or "", secret or ""):
@@ -552,7 +552,7 @@ def leave():
         return person
     if not _person_may_sync(person):
         return _refuse("limit", 429)
-    from app import diary_access
+    from app.diary import access as diary_access
 
     if diary_access.lock_person(person) is None:
         return _refuse("unauthorised", 401)
@@ -584,7 +584,7 @@ def erase():
         participant_erase.prove("diary", request.headers.get("Authorization", "")[7:].strip())
         erasure.erase(survey, entries, "self")  # takes the person's row along (diary.whole_persons) and commits
     else:
-        from app import diary_access
+        from app.diary import access as diary_access
 
         if diary_access.lock_person(person) is not None:
             diary_access.revoke(person)
@@ -772,7 +772,7 @@ def _entry_url(survey, response):
     padding = "".join("\t" if byte & (1 << bit) else " " for byte in secrets.token_bytes(16) for bit in range(8))
     token = secrets_box.seal(PURPOSE, (json.dumps([response.pid, stamp], separators=(",", ":")) + padding).encode(),
                              secrets_box.PARTICIPANT)
-    from app import diary_access
+    from app.diary import access as diary_access
 
     diary_access.issue(survey, response, token)
     return hosts.url_for("diary_api.open_entry", uid=survey.code, token=token, _external=True)
@@ -798,7 +798,7 @@ def open_entry(uid, token):
     response = db.session.scalar(db.select(Response).filter_by(pid=pid, survey_id=survey.id)) if pid and fresh else None
     if response is None or response.enrolment_id is None:
         abort(404)
-    from app import diary_access
+    from app.diary import access as diary_access
 
     if not diary_access.open_link(survey, response, token):
         abort(404)

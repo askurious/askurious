@@ -294,7 +294,7 @@ def delete_dummy(survey_id):
 
         # the persons of a diary study go with their entries (dummy data or test persons); their invitation codes
         # let go of them, and SQLite gives none of their ids to a new person (audit 2026-10-23, S-01)
-        from app import diary
+        from app.diary import base as diary
 
         persons = db.select(Enrolment.id).where(Enrolment.survey_id == survey.id, Enrolment.source == kind)
         diary.detach_invites(survey.id, persons)

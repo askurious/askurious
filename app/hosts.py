@@ -53,7 +53,7 @@ BLUEPRINT_SIDES = {
     "demo_webapp": PARTICIPANT,
     # both: images and other uploads, map data
     "media": SHARED, "geo": SHARED,
-    # diary studies (app/diary.py): the app's API, the join link and the entry addresses for participants, the
+    # diary studies (app/diary/base.py): the app's API, the join link and the entry addresses for participants, the
     # schedule for researchers
     "diary_api": PARTICIPANT, "diary": RESEARCHER,
     # the model access of a survey with the element "KI-Chat" (app/ai_chat.py); the chat itself is participate.chat

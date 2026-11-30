@@ -58,7 +58,7 @@ def _keep_newest(survey, person, row):
     fetched within OFFLINE_DAYS + WAIT_BUFFER_DAYS is never removed here, as an answer to it may still wait in the
     app's queue (with many modules a page fetched once a day and module went after a few days, and its answer was
     refused as "changed" at every sync; audit 2026-10-21, F6). They still go 30 days after their last fetch."""
-    from app.diary_api import OFFLINE_DAYS
+    from app.diary.api import OFFLINE_DAYS
 
     waiting = utcnow() + timedelta(days=KEEP_DAYS - OFFLINE_DAYS - WAIT_BUFFER_DAYS)
     rows = list(db.session.scalars(db.select(BrowserReceipt).where(
@@ -156,7 +156,8 @@ def review_page(survey, response):
     without one, the current items of its part while the questionnaire is still the one the entry was read against
     (the signature the app sent). None when neither holds: then the case cannot be accepted, since its values would
     be read against another questionnaire (audit 2026-10-21, F5)."""
-    from app import diary, runtime
+    from app import runtime
+    from app.diary import base as diary
 
     review = (response.occasion or {}).get("review") or {}
     if review.get("page"):

@@ -53,7 +53,7 @@ def index(survey_id):
     # an example survey seen only as one: the team's comments stay with the team (access.showcase_only)
     team_notes = not access.showcase_only(current_user, survey)
     comment_items, comment_blocks = comments.open_counts(survey) if team_notes else ({}, {})
-    from app import diary
+    from app.diary import base as diary
 
     # a diary study: the blocks in sections, one per part (entry survey, short surveys, exit survey)
     canvas, part_heads, part_tail = diary.editor_parts(survey) if diary.is_diary(survey) else (survey.blocks, {}, [])
@@ -118,7 +118,7 @@ def add_block(survey_id):
         _hold(survey)
         step = undo.begin(survey)
         block = Block(position=len(survey.blocks), titles={lang: survey.next_block_title()})
-        from app import diary
+        from app.diary import base as diary
 
         part = request.form.get("part", "")
         if diary.is_diary(survey) and part in diary.part_keys(survey):  # "+ Block" in the section of a part
@@ -237,7 +237,7 @@ def move_block(survey_id, block_id, direction):
         from app import flow
 
         step = undo.begin(survey)
-        from app import diary
+        from app.diary import base as diary
 
         # blocks move within their flow group (randomizer/branch); structure is edited in the flow tree
         if diary.is_diary(survey):  # a diary study: past the next block of the same part (diary.move_in_part)
@@ -278,7 +278,7 @@ def place_block(survey_id, block_id):
             flash(_CANNOT_PLACE(), "warning")
             db.session.rollback()  # nothing of the refused drop is stored
             return _back(survey, _lang(survey), f"#block-{block.id}")
-        from app import diary
+        from app.diary import base as diary
 
         if diary.is_diary(survey) and diary.set_part(survey, block, diary.part_of(target)):
             flash(de_en("Der Block gehört jetzt zu: {part}.", "The block now belongs to: {part}.",

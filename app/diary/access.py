@@ -45,7 +45,7 @@ def revoke(person):
 
 
 def allowed(survey, person, response):
-    from app import diary
+    from app.diary import base as diary
 
     if person is None or survey.status == Survey.CLOSED or (
             survey.status == Survey.DRAFT and person.source != "test"):
@@ -64,7 +64,7 @@ def allowed(survey, person, response):
 def _last_prompt(person, response):
     """A prompt of the person's last day answered after midnight (its expiry reaches into the next day) may still be
     answered on that next day (review 2026-10-15, G5)."""
-    from app import diary
+    from app.diary import base as diary
 
     try:
         due = datetime.fromisoformat((response.occasion or {}).get("due") or "")

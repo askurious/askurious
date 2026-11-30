@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
 
-from app import diary
+from app.diary import base as diary
 
 
 from app.extensions import db

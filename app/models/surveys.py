@@ -216,7 +216,7 @@ class Survey(db.Model):
     # "short", "post"}; None for every other survey. Askurious collects no answers for it (concept
     # interviewleitfaden-konzept.md): no participant link, no consent, nothing stored from the interview view
     interview: Mapped[dict | None] = mapped_column(JSON)
-    # a diary study (experience sampling, app/diary.py) instead of a questionnaire: {"modules": [{"key", "name",
+    # a diary study (experience sampling, app/diary/base.py) instead of a questionnaire: {"modules": [{"key", "name",
     # "trigger": {"t": "fixed", "times", "weekdays"} | {"t": "self", "label", "max_per_day"}, "expires", "days",
     # "notify"}], "period_days", "start": "same_day" | "next_day"}; the blocks name their part in
     # Block.settings["part"] ("entry", a module key, "exit"). None for every other survey
@@ -352,7 +352,7 @@ class Survey(db.Model):
     def tally(self):
         """{(source, is_preview, status): number of participations}, counted by the database. The pages of a
         survey used to load every participation with all its answers to count them. Counted once per request
-        (counted_once). A diary study (app/diary.py) counts persons: the participation of each person's entry part;
+        (counted_once). A diary study (app/diary/base.py) counts persons: the participation of each person's entry part;
         its entries are counted by diary.entry_tally."""
         def count():
             if self.sampling is not None:  # the entry parts only, filtered by the database (audit 2026-10-11, M10)
@@ -763,7 +763,7 @@ class Response(db.Model):
     # the hash of the deletion code this participation was shown (Survey.erase_code, app/erasure.py): whoever
     # has the code finds the row by it; the row itself does not tell the code. None = no code was shown
     erase_hash: Mapped[str | None] = mapped_column(String(64))
-    # an entry of a diary study (app/diary.py): the person it belongs to, and which part it is: {"part": "entry" |
+    # an entry of a diary study (app/diary/base.py): the person it belongs to, and which part it is: {"part": "entry" |
     # module key | "exit", "n": number of the entry within the module, "day": day of the study period, "due": the
     # prompt's time (UTC, ISO) or None when the person started it, "notified": when the phone showed the prompt,
     # "tz": the time zone of the phone, "trigger": "fixed" | "self"}. None for every other participation

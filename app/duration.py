@@ -165,7 +165,7 @@ def _node(node, blocks, lang, per_block):
 
 def on_phone(part):
     """Whether a part of a diary study is an entry answered on the phone: a module, not the entry or exit survey."""
-    from app import diary
+    from app.diary import base as diary
 
     return part not in (None, diary.ENTRY, diary.EXIT)
 
@@ -173,7 +173,7 @@ def on_phone(part):
 def estimate(survey, lang=None, part=None):
     """{"low", "typical", "high"} in seconds, "per_block" {block id: seconds}, "has_branches".
 
-    A diary study (app/diary.py) is asked in parts: `part` ("entry", a module key or "exit") estimates one of them,
+    A diary study (app/diary/base.py) is asked in parts: `part` ("entry", a module key or "exit") estimates one of them,
     and without it the entry survey is meant, the part a person answers in one go after joining (what the consent
     names as the duration; Ralf, 2026-10-11)."""
     from app import flow
@@ -188,7 +188,7 @@ def estimate(survey, lang=None, part=None):
     root.setdefault("children", []).extend(  # like flow.normalize: missing blocks go to the end
         {"t": "block", "block": b.id} for b in survey.blocks if b.id not in in_tree)
     if getattr(survey, "sampling", None) is not None:
-        from app import diary
+        from app.diary import base as diary
 
         part = part or diary.ENTRY
         keep = {b.id for b in survey.blocks if diary.part_of(b) == part}

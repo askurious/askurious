@@ -1,9 +1,10 @@
-"""AI assistant of a diary survey (app/diary_ai.py, Ralf 2026-10-27): D1 design, D2 moment questions, D3 check, each
+"""AI assistant of a diary survey (app/diary/ai.py, Ralf 2026-10-27): D1 design, D2 moment questions, D3 check, each
 with a fake text model; nothing changes until the ticked suggestions are taken over (one step of the history); only
 design data goes to the model."""
 import json
 
-from app import ai, diary
+from app import ai
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Survey
 

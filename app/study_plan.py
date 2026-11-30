@@ -91,7 +91,7 @@ ANALYSES = {"": "noch offen", "r": "Korrelation (Pearson)", "rho": "Rangkorrelat
             "chi2": "χ²-Test (Kreuztabelle)", "describe": "nur beschreiben",
             "sem": "Strukturgleichungsmodell (alle so markierten Hypothesen gemeinsam)",
             "panel": "Cross-Lagged-Panel-Modell über die Wellen",
-            # a diary study: entries within persons (app/diary_model.py), chosen by the results, not in the plan
+            # a diary study: entries within persons (app/diary/model.py), chosen by the results, not in the plan
             "mixed": "Mehrebenenmodell (Einträge in Personen)"}
 # kinds and methods of the structural equation model (experimental until 2026-10-11, now offered to everyone)
 SEM_KINDS, SEM_ANALYSES = ("mediation", "effect", "moderation"), ("sem",)

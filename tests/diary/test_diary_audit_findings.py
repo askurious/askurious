@@ -9,7 +9,8 @@ from tests.helpers.audit_cr8_h import _fake, ai, pytest  # noqa: F401
 
 
 def test_sweep_goes_the_way_of_an_erasure(app, client):
-    from app import diary_api, snapshots  # noqa: F401
+    from app import snapshots
+    from app.diary import api as diary_api  # noqa: F401
 
     code = _new(app, client)
     phone = app.test_client()

@@ -23,7 +23,7 @@
   --interview: #a8401c;
   --interview-soft: rgba(168, 64, 28, 0.10);
   --interview-line: rgba(168, 64, 28, 0.55);  /* the thin line from a concrete question to its Nachfragen */
-  /* diary studies (app/diary.py): an ochre of their own, apart from the blue of questionnaires, the rust red of
+  /* diary studies (app/diary/base.py): an ochre of their own, apart from the blue of questionnaires, the rust red of
      interview guides, the raspberry of live votes and the petrol of linked elements (Ralf, 2026-10-11) */
   --diary: #7a6400;
   --diary-soft: rgba(122, 100, 0, 0.12);
@@ -4022,7 +4022,7 @@ ol.plain li.live-ai-item:nth-child(even) { background: var(--surface-2); }
 
 /* Interview guides (app/interview/base.py, concept interviewleitfaden-konzept.md) */
 .badge-interview { background: var(--interview-soft); color: var(--interview); font-weight: 600; }
-/* a diary study (app/diary.py): ochre */
+/* a diary study (app/diary/base.py): ochre */
 .badge-diary { background: var(--diary-soft); color: var(--diary); font-weight: 600; }
 /* the tab "Fragebogen" of a diary study: the head of each part (entry survey, short surveys, exit survey) */
 .diary-part-head { border-left: 4px solid var(--diary); background: var(--diary-soft); border-radius: 8px; padding: 10px 14px; margin: 18px 0 8px; display: grid; gap: 6px; }

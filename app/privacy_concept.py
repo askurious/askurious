@@ -1601,17 +1601,17 @@ def measures():
                    "Diary links and browser grants are valid for twelve hours and bound to the current access revision "
                    "and to the browser that opens the link first. "
                    "Leaving, pausing, ending and switching devices revoke previous access; each access and write is "
-                   "checked under a database lock. A newly issued exit questionnaire remains available."), "app/diary_access.py"),
+                   "checked under a database lock. A newly issued exit questionnaire remains available."), "app/diary/access.py"),
             (de_en("Ein benutzter persönlicher Tagebuchcode verbindet ein neues Gerät nur nach einer Freigabe durch "
                    "Bearbeitende, einmal und zwei Stunden lang; das bisherige Gerät verliert dann den Zugang.",
                    "A used personal diary code connects a new device only after a release by editors, once and for two "
-                   "hours; the earlier device then loses access."), "app/diary.py"),
+                   "hours; the earlier device then loses access."), "app/diary/base.py"),
             (de_en("Wird eine Person einer Tagebuchstudie gelöscht, wird ihr Einladungscode im selben Schritt von ihr "
                    "entkoppelt (auch seine Freigabe endet); eine spätere Person kann nie über diesen Code verbunden "
                    "werden.",
                    "When a person of a diary survey is deleted, their invitation code is detached from them in the same "
                    "step (its release ends too); a later person can never be connected through that code."),
-             "app/models/events.py, app/diary.py"),
+             "app/models/events.py, app/diary/base.py"),
             (de_en("Frei gewählte Webservice- und KI-Ziele dürfen die eigenen Netze des Betreibers (PROTECTED_NETS, "
                    "instance_overlay/protected_nets.txt) nicht erreichen. Prüfung aller DNS-Adressen einschließlich "
                    "IPv4 in IPv6; Verbindung nur zur geprüften Adresse. Zusätzliche Netze können gesperrt werden; "
@@ -1829,7 +1829,7 @@ def measures():
                    "values with a random, encrypted key; equality and counts remain visible, contents and exact times "
                    "stay encrypted. Migration of the old queue is fully committed before its source is removed; corrupt "
                    "databases are not automatically deleted. Erasing individual answers does not rewrite the entire "
-                   "queue."), "app/diary_api.py, app/export.py"),
+                   "queue."), "app/diary/api.py, app/export.py"),
         ]),
         (de_en("Transparenz", "Transparency"), [
             (de_en("Datenschutzseite der Plattform und je Befragung; Standardabsätze der Einwilligung je eingeschalteter "

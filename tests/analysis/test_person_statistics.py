@@ -1,5 +1,6 @@
 """Storage and mathematical integrity regressions from the fresh audit of 14 October 2026."""
-from app import diary, export, results
+from app import export, results
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Item, Response, Survey, utcnow
 from tests.diary.test_diary import _new

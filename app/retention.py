@@ -392,7 +392,7 @@ def purge(survey):
 
     interview_audio.cancel_jobs_where(Response.survey_id == survey.id)  # transcriptions under way end with the commit
     rows = db.session.execute(db.delete(Response.__table__).where(Response.__table__.c.survey_id == survey.id)).rowcount
-    from app import diary
+    from app.diary import base as diary
 
     diary.forget(survey.id)  # the persons of a diary study go with their entries
     from app import ai_chat

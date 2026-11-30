@@ -1,10 +1,11 @@
-"""Diary studies (app/diary.py, app/diary_api.py, concepts/experiencesampling.md): creating one, the schedule, and the
+"""Diary studies (app/diary/base.py, app/diary/api.py, concepts/experiencesampling.md): creating one, the schedule, and the
 way of the Android app: join, enrol, entry part, study, entries of a module, leaving, deleting a person."""
 from datetime import timedelta, timezone
 
 import pytest
 
-from app import diary, theme
+from app import theme
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Block, Enrolment, Response, Survey, utcnow
 from tests.conftest import CONSENT_OK, experiments_on

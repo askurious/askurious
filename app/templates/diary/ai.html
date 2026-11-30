@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf, ai_access_line %}
 {% from "_icons.html" import icon %}
-{# AI assistant of a diary survey (app/diary_ai.py): three steps, each suggests on request; nothing changes until the
+{# AI assistant of a diary survey (app/diary/ai.py): three steps, each suggests on request; nothing changes until the
    researchers tick and take over (one step for "Rückgängig"). Each step can be skipped. #}
 {% block title %}{{ de_en("KI-Assistent", "AI assistant") }} · {{ survey.title }}{% endblock %}
 {% block container_class %}tabpage tabpage-single{% endblock %}

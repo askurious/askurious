@@ -517,7 +517,7 @@ def ensure_layout(survey, response, rng=None):
             # a real participation keeps what it drew before where it still exists: its condition, the rows (or
             # deck) of its loops and its orders; its answers would otherwise mix two conditions (audit 2026-10-10, T-2)
             keep = old if old and getattr(response, "source", None) == "real" else None
-            from app import diary
+            from app.diary import base as diary
 
             layout = build_layout(survey, rng or random.SystemRandom(), separate=not response.is_preview, keep=keep,
                                   only=diary.only_blocks(survey, response))

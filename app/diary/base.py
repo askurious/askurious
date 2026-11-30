@@ -2,7 +2,7 @@
 for everyone since 2026-10-27 (experimental "diary" from 2026-10-11 until then, Ralf).
 
 A diary study is a questionnaire with a schedule around it. A person joins in the Android app (QR code or join code,
-app/diary_api.py), answers the entry part once (consent, demographics), and then the modules again and again: at
+app/diary/api.py), answers the entry part once (consent, demographics), and then the modules again and again: at
 fixed times of the day, or whenever they want to report something. Each answered part is a participation of its own
 (a Response with enrolment_id and occasion), grouped by the person's Enrolment; the person is the participation of
 this kind on the pages for researchers. The plain participant link /s/<code> of a diary study leads nowhere: every
@@ -649,7 +649,7 @@ def _entered(enrolment):
 
 def _lock_web_change(enrolment):
     if isinstance(enrolment, Enrolment) and enrolment.id is not None:
-        from app import diary_access
+        from app.diary import access as diary_access
 
         db.session.flush()
         return diary_access.lock_person(enrolment) is not None
@@ -658,7 +658,7 @@ def _lock_web_change(enrolment):
 
 def _revoke_web(enrolment):
     if isinstance(enrolment, Enrolment) and enrolment.id is not None:
-        from app import diary_access
+        from app.diary import access as diary_access
 
         diary_access.revoke(enrolment)
 
@@ -1651,7 +1651,7 @@ def study_json(survey, enrolment, lang, entries=None):
         if t.get("t") == "self" and status == Enrolment.ACTIVE:
             # the reports already sent off today, counted as the daily limit counts them: the app shows what is left
             # and offers no start the server would refuse (UI/UX audit 2026-10-29, AND-05)
-            from app import diary_api
+            from app.diary import api as diary_api
 
             item["self_today"] = diary_api._today_count(enrolment, m["key"], today, entries)
         out.append(item)
@@ -1868,7 +1868,8 @@ def sweep(now=None):
     """Hourly (lifecycle._rare_sweeps): persons who joined but never finished the entry part within PENDING_DAYS go,
     with what they began; persons none of whose entries is left (a retention period took them) go too. Commits by
     itself, only if something went."""
-    from app import diary_access, erasure
+    from app import erasure
+    from app.diary import access as diary_access
 
     now = now or utcnow()
     old = db.session.scalars(db.select(Enrolment).where(Enrolment.status == Enrolment.PENDING,
@@ -2499,7 +2500,7 @@ def person_action(survey_id, person_id, action):
         abort(404)
     if action == "end" and not survey.can(current_user, "admin"):
         abort(403)
-    from app import diary_access
+    from app.diary import access as diary_access
 
     if diary_access.lock_person(person) is None:
         abort(404)
@@ -2521,7 +2522,7 @@ def end_all(survey_id):
     """End the study for every person who is still in it (role "Admin": it cannot be taken back)."""
     survey = _survey(survey_id, need="admin")
     n = 0
-    from app import diary_access
+    from app.diary import access as diary_access
 
     for person in db.session.scalars(db.select(Enrolment).filter_by(survey_id=survey.id).order_by(Enrolment.id)).all():
         if diary_access.lock_person(person) is None:

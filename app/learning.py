@@ -427,7 +427,7 @@ REASONS = {
         "Feste Zeiten zeigen Verläufe über den Tag und lassen sich gut einplanen. Zufällige Abfragen treffen den "
         "typischen Alltag, ohne dass sich die Personen darauf einstellen; ein Knopf für ein Ereignis passt zu seltenen "
         "Situationen, die sonst keine Abfrage trifft.",
-        (("app.diary", "BOLGER"), ("app.diary", "VAN_BERKEL"))),
+        (("app.diary.base", "BOLGER"), ("app.diary.base", "VAN_BERKEL"))),
     "paper_check": (
         "Warum zwei Personen prüfen lassen?",
         "Beim Abtippen oder Prüfen von Bögen übersieht eine Person einzelne Fehler, und schon wenige verschieben "
@@ -1079,7 +1079,7 @@ TERMS = {
     "icc": ("ICC(1)", "Intraklassenkorrelation ICC(1)", "Der Anteil der Streuung, der zwischen den Personen liegt; der "
             "Rest liegt innerhalb der Personen, von Eintrag zu Eintrag. Klein heißt: Die Antworten schwanken vor allem "
             "im Alltag einer Person.", "ICC(1) = 0,30: 30 % der Streuung trennt die Personen, 70 % schwankt im Alltag.",
-            (("app.diary", "SHROUT"), ("app.diary", "BOLGER"))),
+            (("app.diary.base", "SHROUT"), ("app.diary.base", "BOLGER"))),
     "within_between": ("innerhalb · zwischen", "Effekt innerhalb und zwischen Personen", "Innerhalb: ob eine Person "
                        "in Momenten, in denen X über ihrem eigenen Mittel liegt, auch mehr Y berichtet. Zwischen: ob "
                        "Personen mit höherem mittleren X auch höheres Y haben. Das Mehrebenenmodell schätzt beide getrennt.",
@@ -1095,7 +1095,7 @@ TERMS = {
                      "Personen, schwächer für Schwankungen im Alltag.", (("app.sem.twolevel", "GELDHOF"),)),
     "compliance": ("Antwortquote", "Antwortquote (Compliance)", "Der Anteil der Abfragen, die eine Person beantwortet hat, "
                    "unter allen, die sie bekommen hat. Unter der Hälfte gilt sie meist als auffällig.",
-                   "18 von 24 Abfragen: Antwortquote 75 %.", (("app.diary", "WRZUS"),)),
+                   "18 von 24 Abfragen: Antwortquote 75 %.", (("app.diary.base", "WRZUS"),)),
     # SEM evaluation in two steps and model versions (2026-10-26)
     "rho_a": ("ρA", "Reliabilität ρA", "Die Reliabilität eines Konstrukts bei PLS, aus den Gewichten geschätzt. Sie liegt "
               "meist zwischen Cronbachs Alpha (untere Grenze) und CR (obere Grenze); wie diese ab 0,70, über 0,95 sagen "

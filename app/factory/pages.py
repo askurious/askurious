@@ -226,7 +226,8 @@ def install(app):
     from app.interview import base as interview
 
     app.register_blueprint(interview.bp)
-    from app import diary, diary_api
+    from app.diary import base as diary
+    from app.diary import api as diary_api
 
     app.register_blueprint(diary.bp)
     app.register_blueprint(diary_api.bp)
@@ -237,7 +238,7 @@ def install(app):
     from app.interview import ai as interview_ai
 
     app.register_blueprint(interview_ai.bp)
-    from app import diary_ai
+    from app.diary import ai as diary_ai
 
     app.register_blueprint(diary_ai.bp)  # the AI assistant of a diary survey (design, moment questions, check)
     from app.interview import data as interview_data
