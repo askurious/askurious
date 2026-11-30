@@ -94,11 +94,14 @@ def test_next_is_held_until_the_minimum_time_is_over(app, client, survey):
 
 
 def test_loading_the_page_again_does_not_start_the_clock_anew(app, client, survey):
-    setup(client, min_seconds=10)
+    setup(client, min_seconds=600)
     p, url = start(app, client)
     p.get(url)
-    wait(app, 6)
-    assert 'data-min="4"' in p.get(url).data.decode()
+    wait(app, 100)
+    # 500 seconds are left, less what the two calls took: a machine under load may need more than a second for
+    # them, so the test allows ten instead of naming the one number
+    left = int(re.search(r'data-min="(\d+)"', p.get(url).data.decode()).group(1))
+    assert 490 <= left <= 500
 
 
 def test_back_is_never_held_and_the_clock_starts_anew_on_return(app, client, survey):

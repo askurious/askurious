@@ -345,10 +345,11 @@ def test_images_with_prompt_and_model_in_both_versions_only_with_rights_in_the_p
         s = db.session.get(Survey, 1)
         missing = study_material.build(s, "de")
         assert "Bilddatei fehlt" in _text(missing) and "ein-modell" in _text(missing)
-        for a in db.session.scalars(db.select(Asset)):
-            path = asset_rights.path(s, a)
-            import os
+        import os
 
+        # both images carry the same file name: written once (a second write to the file just closed fails now
+        # and then on Windows with "Invalid argument")
+        for path in sorted({asset_rights.path(s, a) for a in db.session.scalars(db.select(Asset))}):
             os.makedirs(os.path.dirname(path), exist_ok=True)
             Image.new("RGB", (1200, 800), "#336699").save(path, "WEBP")
         own = study_material.build(s, "de")
