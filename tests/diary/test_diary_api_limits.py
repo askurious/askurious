@@ -62,7 +62,7 @@ def test_parallel_self_entries_share_the_daily_cap_and_uuid(app, client, monkeyp
     from threading import Barrier
     from time import sleep
 
-    from app import diary_api
+    from app.diary import api as diary_api
     from app.models import Response
     code = _new(app, client)
     phone, secret = _enrol(app, code)

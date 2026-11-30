@@ -436,7 +436,7 @@ def flow_index(survey_id):
     from app.quotas import RULES as quota_rules
 
     described = conditions.describe(survey, lang, everything=True)
-    from app import diary
+    from app.diary import base as diary
 
     page = render_template(
         "flow/index.html", survey=survey, lang=lang, languages=LANGUAGE_NAMES, root=flow.tree(survey),

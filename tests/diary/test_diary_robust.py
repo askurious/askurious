@@ -4,7 +4,8 @@ questions, JSON bodies that are no object or nested too deeply, the join page, t
 are shown only to "Bearbeiten" and never on an example survey, and the deletion request that names what goes."""
 import pytest
 
-from app import design, diary
+from app import design
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Response, Survey, SurveyMember
 from app.request_values import safe_loads

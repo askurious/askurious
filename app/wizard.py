@@ -34,7 +34,7 @@ STEPS = [
     ("projekt", "Worum geht es?", "Titel, Beschreibung, Forschungsfrage und Sprachen", False),
     ("studienplan", "Wer nimmt teil?", "Studiendesign, Auswahl, Grundgesamtheit und Angaben zur Person", True),
     ("team", "Verantwortung", "Beteiligte, verantwortliche Personen, Kontakt und Förderung", True),
-    # a diary survey: how people join; when they are asked stays on the tab "Zeitplan" (app/diary.py)
+    # a diary survey: how people join; when they are asked stays on the tab "Zeitplan" (app/diary/base.py)
     ("zeitplan", "Zeitplan und Beitritt", "wie Teilnehmende beitreten; wann gefragt wird, steht im Reiter „Zeitplan“", True),
     ("ablauf", "Teilnahme", "Navigation und erneute Teilnahme; Datenschutz und Paradaten wie empfohlen", True),
     ("einwilligung", "Einwilligung", "wozu Teilnehmende zustimmen", False),
@@ -117,7 +117,7 @@ def finish_url(survey):
 def ai_way(survey):
     """(url, label) of the kind's AI assistant at the end of the wizard, or None: the guide's assistant (develop
     questions) for an interview guide, the construct suggestions of the editor for a questionnaire, the diary's
-    assistant (app/diary_ai.py: design, moment questions, check) for a diary survey. Only where AI is on for the
+    assistant (app/diary/ai.py: design, moment questions, check) for a diary survey. Only where AI is on for the
     person (ai_access.ai_on, as every AI button)."""
     from app import ai_access
 
@@ -651,7 +651,7 @@ def _save(survey, key, form, lang):
             if f"aff_{m.id}" in form:
                 m.affiliation = form.get(f"aff_{m.id}", "").strip()[:300]
     elif key == "zeitplan" and survey.sampling is not None:
-        from app import diary
+        from app.diary import base as diary
 
         survey.sampling = {**survey.sampling, **diary.join_settings(form, survey.sampling)}
         if diary.invite_only(survey) and not diary.invites(survey):  # the codes, once, when personal codes are chosen

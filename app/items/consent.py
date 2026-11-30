@@ -902,8 +902,8 @@ class Consent(ItemType):
                            "You will answer questions in an online questionnaire. Taking part takes about {minutes} minutes.",
                            minutes=f["duration_minutes"] or tr(lang, "[Dauer]", "[duration]")))
         diary = getattr(item.survey, "sampling", None)
-        if diary is not None:  # a diary study (app/diary.py): the app, the period, the prompts a day
-            from app.diary import modules, open_end, per_day, self_start
+        if diary is not None:  # a diary study (app/diary/base.py): the app, the period, the prompts a day
+            from app.diary.base import modules, open_end, per_day, self_start
 
             days = int(diary.get("period_days") or 14)
             n = round(sum(per_day(m) for m in modules(item.survey)))

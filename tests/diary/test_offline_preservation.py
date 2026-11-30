@@ -1,6 +1,7 @@
 """Storage and mathematical integrity regressions from the fresh audit of 14 October 2026."""
 from datetime import timedelta
-from app import diary, export
+from app import export
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Item, Response, Survey, utcnow
 from tests.diary.test_diary import API, _active_from_today, _bearer, _enrol, _new, _prompt, entry_person
@@ -332,7 +333,7 @@ def test_review_cases_are_limited_in_size_and_number(app, client, monkeypatch):
 
 def test_review_page_shows_a_page_of_cases_at_a_time(app, client):
     """Abgleich 2026-10-15 NB-3: the page "Offline-Antworten prüfen" rendered every case of a study at once."""
-    from app.diary import REVIEW_PAGE
+    from app.diary.base import REVIEW_PAGE
 
     setup_offline(app, client)
     with app.app_context():

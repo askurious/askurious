@@ -275,7 +275,7 @@
 {%- endmacro %}
 
 {% macro render(children, at_root=false) -%}
-  {# a diary study has no separated section (app/diary.py, decision of 2026-10-11) #}
+  {# a diary study has no separated section (app/diary/base.py, decision of 2026-10-11) #}
   {% for node in children if node.t != "else" and not (node.t == "split" and survey.sampling is not none) %}
   {% set nid = "k" ~ node.block if node.t == "block" else node.id %}
   {% set can = {"up": not loop.first, "down": not loop.last, "out": not at_root,

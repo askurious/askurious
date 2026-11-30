@@ -3,7 +3,7 @@ person's id to the next one: an old code (a printed card, a release left on the 
 to someone else's participation (audit 2026-10-23, S-01)."""
 from datetime import timedelta
 
-from app import diary
+from app.diary import base as diary
 from app.extensions import db
 from app.models import DiaryInvite, Enrolment, Survey, utcnow
 from tests.diary.test_diary import API, _new

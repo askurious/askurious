@@ -282,7 +282,7 @@ def apply_image_style(survey, form):
 EDIT_ENDPOINTS = {"surveys.start", "surveys.plan_start", "surveys.cancel_start", "surveys.close", "surveys.new_run", "surveys.reopen", "surveys.make_dummy", "surveys.delete_dummy", "surveys.update_test_runs", "surveys.update_image_style", "surveys.results_hb", "surveys.quality", "surveys.update_pool", "surveys.results_sem_layout",
                   "surveys.update_theme", "surveys.choose_theme", "surveys.upload_logo", "surveys.remove_logo", "surveys.partner_logo",
                   "surveys.apply_design", "surveys.save_design", "surveys.seal_check",
-                  "diary.schedule", "diary.add_module", "diary.remove_module", "diary.person_action", "diary.add_invites", "diary.release", "diary.block_part", "diary.take_over_page",  # the tab "Zeitplan" of a diary study (app/diary.py)
+                  "diary.schedule", "diary.add_module", "diary.remove_module", "diary.person_action", "diary.add_invites", "diary.release", "diary.block_part", "diary.take_over_page",  # the tab "Zeitplan" of a diary study (app/diary/base.py)
                   # what the docstrings give "Bearbeiten" and the default made admin-only (audit 2026-10-13, AZ-62):
                   # the study plan and the estimations started from the results page, like surveys.results_hb
                   "study_plan.update", "study_plan.assign", "study_plan.take_target", "study_plan.pilot",
@@ -449,7 +449,7 @@ SECTION_NAMES = ByLanguage({"meta": "Einstellungen", "image_style": "Bildstil", 
 SECTION_ENDPOINTS = {"meta": "surveys.update_meta", "image_style": "surveys.update_image_style", "theme": "surveys.update_theme",
                      "panel": "surveys.update_panel", "end_texts": "surveys.update_end_texts",
                      "interview": "interview.settings",  # the settings of an interview guide (app/interview/base.py)
-                     "diary": "diary.schedule"}  # the tab "Zeitplan" of a diary study (app/diary.py)
+                     "diary": "diary.schedule"}  # the tab "Zeitplan" of a diary study (app/diary/base.py)
 
 
 def _settings_saved(survey, section, name=None):

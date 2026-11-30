@@ -48,7 +48,7 @@ from app.models import Asset, Block, Item, Quota, QuotaCell, Survey, SurveyMembe
 # UI/UX audit S9). Files of earlier versions hold copies of them: they are dropped when read (an earlier standard
 # wording such as "Fortsetzen" goes as well, unless a part of it was changed: _without_standard, U43 of the UI audit
 # 2026-10-12).
-# version 6: diary studies (app/diary.py): "sampling" and the parts "entry" and "m<n>" of their blocks.
+# version 6: diary studies (app/diary/base.py): "sampling" and the parts "entry" and "m<n>" of their blocks.
 # version 4: interview guides (app/interview/base.py): "interview" and the part of a block (settings "part").
 # version 3: an end may hold several triggers ("cases", flow.cases).
 # version 2: quota calculations end nobody; an end "Quote voll" names its quotas (app/quotas.py). A file of
@@ -282,8 +282,8 @@ def dump(survey, with_files=True, raw=None, public=False, media=False):
         "live": live_out(survey),
         # an interview guide: its settings (app/interview/base.py); None for every other survey
         "interview": __import__("app.interview.base", fromlist=["guide_state"]).guide_state(survey) if survey.interview is not None else None,
-        # a diary study: its schedule without persons (app/diary.py); None for every other survey
-        "sampling": __import__("app.diary", fromlist=["copied_state"]).copied_state(survey) if survey.sampling is not None else None,
+        # a diary study: its schedule without persons (app/diary/base.py); None for every other survey
+        "sampling": __import__("app.diary.base", fromlist=["copied_state"]).copied_state(survey) if survey.sampling is not None else None,
     }
 
 
@@ -796,7 +796,7 @@ def _questionnaire(data, new, files, notes, user):
                       randomize_items=raw.get("randomize_items") is True,
                       settings={**{k: True for k in ("demographics", "tempo_hint") if settings.get(k) is True},
                                 **pagetime.clean(settings),
-                                # the part of a block of an interview guide (app/interview/base.py) or a diary study (app/diary.py)
+                                # the part of a block of an interview guide (app/interview/base.py) or a diary study (app/diary/base.py)
                                 **({"part": settings["part"]} if settings.get("part") in ("guide", "short", "post", "entry", "exit")
                                    or re.fullmatch(r"m\d{1,3}", str(settings.get("part", ""))) else {}),
                                 # the filter of a Themenblock (app/interview/gate.py), ids of the file until remapped below
@@ -1715,8 +1715,8 @@ def create(data, user, title="", fetch=None, budget=None):
             from app.interview import base as interview
 
             new.interview = interview.guide_state(Survey(interview=data["interview"]))
-        elif isinstance(data.get("sampling"), dict):  # a diary study (app/diary.py)
-            from app import diary
+        elif isinstance(data.get("sampling"), dict):  # a diary study (app/diary/base.py)
+            from app.diary import base as diary
 
             new.sampling = diary.clean(data["sampling"])
         from app import kind_access
@@ -1735,7 +1735,7 @@ def create(data, user, title="", fetch=None, budget=None):
         new.panel, names = _panel(entry.get("panel"), notes)
         blocks, pairs, consent_row = _questionnaire(data, new, files, notes, user)
         if new.sampling is not None:  # blocks of a module the schedule does not have belong to the entry part
-            __import__("app.diary", fromlist=["fix_parts"]).fix_parts(new)
+            __import__("app.diary.base", fromlist=["fix_parts"]).fix_parts(new)
         _constructs(new, notes, user)
         new_consent = _consent(new, consent_row or {}, user)
         _theme(data.get("theme"), new, user, files, notes)

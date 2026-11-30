@@ -370,7 +370,7 @@ def sections(survey, data, table, summary, lang="de", n=None, facts=None, sem=No
                 analysis.append(t["lagged"])
         if survey.sampling is not None and any(
                 (h.get("analysis") or study_plan.suggest(survey, h)) in ("r", "rho") or h.get("kind") == "effect" for h in hyps):
-            opts = plan["diary"]  # the multilevel model of a diary study (app/diary_model.py)
+            opts = plan["diary"]  # the multilevel model of a diary study (app/diary/model.py)
             analysis.append(t["mixed"].format(slope=t["mixed_slope"] if opts["slope"] else "",
                                               lag=t["mixed_lag"] if opts["lagged"] else ""))
         uses_sem = sem_model.in_use(survey) and survey.sampling is None

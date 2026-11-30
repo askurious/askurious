@@ -3,7 +3,8 @@ calculations 2026-10-28, M1, M2, M6): the entries of a diary study and the passe
 import random
 from types import SimpleNamespace
 
-from app import diary_model, intervals, psm_analysis, study_plan
+from app import intervals, psm_analysis, study_plan
+from app.diary import model as diary_model
 from app.items import get as kind_of
 
 

@@ -192,7 +192,7 @@ class Config:
     # sent on to PARTICIPANT_BASE_URL. On while the participants' containers and their nginx paths do not carry the
     # diary code yet (2026-10-12: only the researchers' side could be updated); 0 once they do.
     DIARY_ON_MAIN_ADDRESS = _bool("DIARY_ON_MAIN_ADDRESS", True)
-    # the Android app of the diary studies (app/diary_api.py, askurious-android): the SHA-256 fingerprints of its
+    # the Android app of the diary studies (app/diary/api.py, askurious-android): the SHA-256 fingerprints of its
     # signing keys (comma-separated, AA:BB:...), for /.well-known/assetlinks.json, so that the join link opens the app;
     # empty = the link opens the join page in the browser. DIARY_APP_URL: where the join page sends people for the app
     DIARY_APP_FINGERPRINTS = [f.strip() for f in os.environ.get("DIARY_APP_FINGERPRINTS", "").split(",") if f.strip()]
@@ -531,7 +531,7 @@ class Config:
     AGENT_WINDOW = int(os.environ.get("AGENT_WINDOW", "3600"))
     AGENT_IMAGE_LIMIT = int(os.environ.get("AGENT_IMAGE_LIMIT", "30"))  # generated images per person and day
     AGENT_SURVEY_LIMIT = int(os.environ.get("AGENT_SURVEY_LIMIT", "20"))  # new surveys per person and day
-    # diary studies (app/diary_api.py): entries a person may begin or send later within this many seconds; far above
+    # diary studies (app/diary/api.py): entries a person may begin or send later within this many seconds; far above
     # what a schedule asks for (at most 12 modules, self-started ones up to 50 a day), against a phone or script in a
     # loop (audit 2026-10-11, H2)
     DIARY_PERSON_LIMIT = int(os.environ.get("DIARY_PERSON_LIMIT", "60"))

@@ -274,7 +274,7 @@ def _run_preview(survey, lang, url, on_phone, comment_url=None):
     geo_sim = session.get(pg_key, "") if getattr(survey, "geo_ip", False) else ""
     # a diary study: …/preview?part=m1 starts a test run of one part (entry survey, a short survey, exit survey) as a
     # person gets it; the run keeps it (Response.occasion), a new run without it shows the whole questionnaire
-    from app import diary
+    from app.diary import base as diary
 
     part = request.args.get("part", "") if diary.is_diary(survey) and request.args.get("part") in diary.part_keys(survey) else ""
     # the whole study as a test run (pre-test 2026-10-16): one run per part, in the order of a person's study, the
@@ -438,7 +438,7 @@ def preview_block(survey_id, block_id):
     survey = get_survey(survey_id)
     block = _get_block(survey, block_id)
     # the page number depends on this test run's order (flow, loops, randomisation): the preview looks it up
-    from app import diary
+    from app.diary import base as diary
 
     if diary.is_diary(survey):  # a diary study: the preview of the block's part (one part per test run)
         return redirect(url_for("editor.preview_survey", survey_id=survey.id, lang=_lang(survey), block=block.id,

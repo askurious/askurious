@@ -1,6 +1,6 @@
 from datetime import timedelta, timezone
 
-from app import diary
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Response, Survey, utcnow
 

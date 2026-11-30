@@ -4,7 +4,7 @@ Revision ID: 0048
 Revises: 0047
 Create Date: 2026-10-11 18:10:00
 
-What a person sets in the app, for now the quiet hours that random prompts keep out of (app/diary.py). A column that
+What a person sets in the app, for now the quiet hours that random prompts keep out of (app/diary/base.py). A column that
 may stay empty: it only adds, so the deploy rolls.
 """
 from alembic import op

@@ -216,7 +216,7 @@ def erase(survey, responses, way, entries=(), reason=None):
     from app.timeutil import to_local
     from app.models import utcnow
 
-    from app import diary
+    from app.diary import base as diary
 
     responses, entries = list(responses), list(entries)
     if not responses and not entries:
@@ -262,10 +262,11 @@ def erase_again(survey, responses, entries=(), reason=RESTORE):
 def _remove(survey, responses, entries, reason):
     """The deletion itself, shared by erase and erase_again; neither counts nor commits. Returns (pids, in_results)
     for _after_commit."""
-    from app import diary, quotas
+    from app import quotas
+    from app.diary import base as diary
 
     responses, persons = diary.whole_persons(responses)  # a person of a diary study goes with all entries
-    from app import diary_access
+    from app.diary import access as diary_access
 
     for person in persons:
         diary_access.lock_person(person)

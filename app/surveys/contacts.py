@@ -72,7 +72,7 @@ def erase_request(survey_id):
     # a diary study: a person goes with all entries (erasure._remove), so the page names and confirms all of them,
     # not only the one found (audit 2026-10-11, N6)
     persons = len({r.enrolment_id for r in responses if getattr(r, "enrolment_id", None)})
-    responses = __import__("app.diary", fromlist=["whole_persons"]).whole_persons(responses)[0]
+    responses = __import__("app.diary.base", fromlist=["whole_persons"]).whole_persons(responses)[0]
     found = len(responses) + len(entries)
     if not term:
         flash(de_en("Bitte eingeben, was die Person genannt hat.", "Please enter what the person named."), "error")

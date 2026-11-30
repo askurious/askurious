@@ -5,11 +5,11 @@
    the page numbers for the phone view are all it adds (UI/UX audit 2026-10-07, S9, W47) #}
 {% block main_attrs %}{% if preview is defined and preview %}data-page="{{ page }}" data-page-count="{{ page_count }}" data-block="{{ block.title() or 'Block' }}"{% endif %}{% endblock %}
 {% block content %}
-{# in the diary app the app bar shows the title and the app sets the language (app/diary_api.py) #}
+{# in the diary app the app bar shows the title and the app sets the language (app/diary/api.py) #}
 {% if not (in_app is defined and in_app) %}{% include "participant/_langs.html" %}
 {% include "participant/_survey_head.html" %}{% endif %}
 {# the number of pages can change with the answers (branches), hence "about" #}
-{# no bar on a short survey of a diary study (app/diary.py, short_entry); the value is the page, as its text says
+{# no bar on a short survey of a diary study (app/diary/base.py, short_entry); the value is the page, as its text says
    ("Seite 1 von etwa 10" was 0 before; UI/UX audit 2026-10-16, 96). The bar shows the pages done. #}
 {% if survey.show_progress and not short_entry %}<div class="p-progress" role="progressbar" aria-valuemin="1" aria-valuemax="{{ page_count }}" aria-valuenow="{{ [page, page_count]|min }}"
      aria-label="{{ ui('Fortschritt', 'Progress') }}"

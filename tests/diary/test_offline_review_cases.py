@@ -3,7 +3,7 @@ export, review cases without a kept page, and kept pages an answer may still wai
 Berechnungen 2026-10-21, F1, F2, F5, F6)."""
 from datetime import datetime, timedelta, timezone
 
-from app import diary
+from app.diary import base as diary
 from app.extensions import db
 from app.models import BrowserReceipt, Item, Response, Survey, utcnow
 from tests.diary.test_diary import _active_from_today, _enrol, _new, _prompt, entry_person
@@ -35,7 +35,7 @@ def _latest():
 def test_a_phone_clock_a_little_behind_the_kept_page_is_tolerated(app, client):
     """F1: the page was fetched just now and the phone's clock lags 20 s: its start lies before the receipt's time.
     Before, that was 410 "expired" for good; now the clock may differ by LATE_SECONDS as everywhere else."""
-    from app.diary_api import LATE_SECONDS
+    from app.diary.api import LATE_SECONDS
 
     phone, secret, due = _setup(app, client)
     version, field = _kept_page(app, phone, secret, fetched_hours_ago=0), _rating_field(app)

@@ -33,7 +33,7 @@
         {% if labelled %}<p class="muted small">{% for role, code, label, linked in labelled %}<code>{{ code }}</code>: {{ label }}{{ " · " if not loop.last }}{% endfor %}</p>{% endif %}
       </details>{% endif %}
       {% for note in h.notes %}<p class="muted small">{{ note|hyp_note }}</p>{% endfor %}
-      {# the multilevel model of a diary study as R code (app/diary_model.r_code) #}
+      {# the multilevel model of a diary study as R code (app/diary/model.r_code) #}
       {% if h.code %}<details class="res-dist"><summary>{{ de_en("Als R-Code (lme4)", "As R code (lme4)") }}</summary><pre class="sem-syntax"><code data-copy-text="{{ h.code }}" role="button" tabindex="0" title="{{ de_en('Kopieren', 'Copy') }}">{{ h.code }}</code></pre></details>{% endif %}
       {# what the test could detect with these data (PA2): a sensitivity analysis, not "observed power" #}
       {% if h.sensitivity %}<p class="hyp-sensitivity small{% if h.sensitivity.enough == false %} is-short{% endif %}"><span class="label-title">{{ de_en("Was der Test erkennen konnte", "What the test could detect") }}</span> {{ h.sensitivity.text }}</p>{% endif %}

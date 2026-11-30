@@ -2,7 +2,8 @@
 characters (49 bits) instead of five, wrong test and invitation codes count per study for all senders together
 (STUDY_CODE_LIMIT), and wrong codes of an IPv6 sender count per /48 as well (CODE_WIDE_LIMIT): a hoster's /48 holds
 65 536 senders of their own for the limit per /64."""
-from app import diary, limits
+from app import limits
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Survey
 from tests.diary.test_diary import API, _new

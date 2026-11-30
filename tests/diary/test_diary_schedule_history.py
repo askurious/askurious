@@ -4,7 +4,7 @@ trimmed, so that a later set never counts for the first days of a study."""
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
-from app import diary
+from app.diary import base as diary
 from app.models import Enrolment, Response
 
 MODULE = {"key": "m1", "name": {"de": "M"}, "expires": 60, "days": [1, None],

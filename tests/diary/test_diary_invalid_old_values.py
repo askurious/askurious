@@ -3,7 +3,8 @@ person's weight (audit 2026-10-17, M-R1): person 1 with 1 and "nan", person 2 wi
 import math
 from types import SimpleNamespace
 
-from app import diary, results
+from app import results
+from app.diary import base as diary
 
 
 def test_a_nan_of_old_takes_no_weight():

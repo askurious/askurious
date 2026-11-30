@@ -4,7 +4,7 @@ Revision ID: 0046
 Revises: 0045
 Create Date: 2026-10-11 17:00:00
 
-The fourth kind of survey, the diary study (app/diary.py, concepts/experiencesampling.md): the schedule in
+The fourth kind of survey, the diary study (app/diary/base.py, concepts/experiencesampling.md): the schedule in
 survey.sampling, one row per person in enrolment, and each entry a participation that names its person and its part.
 A new table and columns that may stay empty: it only adds, so the deploy rolls.
 """

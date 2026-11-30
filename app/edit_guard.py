@@ -65,7 +65,7 @@ SETTINGS = {
     "panel": _panel,
     "end_texts": lambda s: s.end_texts,
     "interview": lambda s: s.interview,  # the settings of an interview guide (app/interview/base.py)
-    # the tab "Zeitplan" of a diary study (app/diary.py): the schedule and which block belongs to which part
+    # the tab "Zeitplan" of a diary study (app/diary/base.py): the schedule and which block belongs to which part
     "diary": lambda s: (s.sampling, sorted([b.id, (b.settings or {}).get("part")] for b in s.blocks)),
     # the page "Studienplan" (app/study_plan.py): hypotheses, exclusion rules, the research question (code review
     # 2026-10-15, I3); not a section of "Rückgängig" (SETTINGS_FIELDS)

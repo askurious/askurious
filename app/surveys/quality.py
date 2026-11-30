@@ -73,7 +73,7 @@ def quality(survey_id):
                            location_compare=__import__("app.items.geolocation", fromlist=["comparison"]).comparison(
                                survey, pool["sources"], pool["all"]),
                            # a diary study: the entries sent later, with the server's time of arrival (M1)
-                           late=__import__("app.diary", fromlist=["late_entries"]).late_entries(survey, pool["sources"])
+                           late=__import__("app.diary.base", fromlist=["late_entries"]).late_entries(survey, pool["sources"])
                            if survey.sampling is not None and survey.can(current_user, "editor") else None)
 
 

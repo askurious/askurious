@@ -189,7 +189,7 @@ def completed_counts(ids):
 
 
 def diary_counts(ids):
-    """{survey id: persons} of diary studies (app/diary.py): a person counts once the entry part is completed; their
+    """{survey id: persons} of diary studies (app/diary/base.py): a person counts once the entry part is completed; their
     entries are participations of their own, but the card counts people."""
     from app.models import Enrolment
 

@@ -108,7 +108,7 @@ def finished_text(survey, response, lang, with_code=False):
     """Text for the end of a response: thanks, declined, or the end in the flow (its own text, else the
     standard text of its kind: screen-out or quota full). `with_code`: the page shows a deletion code below the text;
     the standard thanks then do not say yet that the window can be closed, the line under the code does (X45)."""
-    from app import diary
+    from app.diary import base as diary
 
     if response.status == Response.COMPLETED and diary.short_entry(response):  # a short survey of a diary study
         from app.ui_i18n import tr
@@ -643,7 +643,7 @@ def _current_response(survey):
     if known and response.pid != known:
         return None
     if response.enrolment_id:
-        from app import diary_access
+        from app.diary import access as diary_access
 
         if not diary_access.current(survey, response):
             return None
@@ -1575,7 +1575,7 @@ def page(uid):
         return _declined_page(survey, _pick_language(survey))
 
     if response is None and survey.sampling is not None:
-        # a diary study (app/diary.py): every participation comes from the app (an entry address, app/diary_api.py);
+        # a diary study (app/diary/base.py): every participation comes from the app (an entry address, app/diary/api.py);
         # the plain link leads to the join page, never to the whole questionnaire (review 2026-10-11, B1)
         return redirect(url_for("diary_api.join_page", code=survey.code))
 
@@ -1946,7 +1946,7 @@ def page(uid):
         geolocation.allow()  # the page may ask the browser for the position (on a tap only; the map: "Meine Position")
     from app.ui_i18n import tr
 
-    from app import diary
+    from app.diary import base as diary
 
     if relaid or relayout_note:
         session.pop(_relayout_key(survey), None)

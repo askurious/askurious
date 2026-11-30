@@ -99,7 +99,7 @@ def summaries(survey):
         out["teilnahme"].append((de_en("Fortschritt", "progress"), False))
     if survey.auto_advance:
         out["teilnahme"].append((de_en("automatisch weiter", "auto-advance"), False))
-    if survey.sampling is None:  # a diary study runs in the app: no browser lock (app/diary.py)
+    if survey.sampling is None:  # a diary study runs in the app: no browser lock (app/diary/base.py)
         out["teilnahme"].append((mode, True))
 
     consent = []

@@ -2523,13 +2523,13 @@ document.addEventListener("change", function (e) {
 })();
 
 // An entry of a diary study ends: the end page carries data-app-done, and the Askurious app (its WebView,
-// askurious-android EntryActivity) is told so it can close and refresh the study (app/diary_api.py)
+// askurious-android EntryActivity) is told so it can close and refresh the study (app/diary/api.py)
 (function () {
   if (!document.querySelector("[data-app-done]") || !window.AskuriousApp || !window.AskuriousApp.done) return;
   try { window.AskuriousApp.done(); } catch (e) { /* not in the app */ }
 })();
 
-// A page of a diary study kept in the app for answering without a connection (app/diary_api.py, offline_form):
+// A page of a diary study kept in the app for answering without a connection (app/diary/api.py, offline_form):
 // "Next" hands the filled form to the app (AskuriousApp.offlineSubmit, askurious-android EntryActivity), which sends
 // it once it has a connection; nothing goes to the server from here
 (function () {

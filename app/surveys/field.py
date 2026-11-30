@@ -46,7 +46,7 @@ def field(survey_id):
                                       .filter_by(survey_id=survey.id, status=PreviewComment.OPEN))
     plan_end = lifecycle.planned_end(survey) if survey.start_at else (None, None)
 
-    from app import diary
+    from app.diary import base as diary
 
     # a diary study: the block "Beitreten" (join code, QR code, test codes, invitation codes) in place of the link
     diary_join = diary.join_context(survey) if survey.sampling is not None else {}
@@ -196,11 +196,12 @@ def _to_field(survey, anchor=""):
 
 
 def _diary_scales(survey, f, key, table):
-    """The scales of the modules as two-level models (app/diary_scales.py), kept like the course over time."""
+    """The scales of the modules as two-level models (app/diary/scales.py), kept like the course over time."""
     import hashlib
     import json
 
-    from app import diary_scales, export, results_store
+    from app import export, results_store
+    from app.diary import scales as diary_scales
 
     stamp = key and f"{key}:" + hashlib.sha256(json.dumps(survey.sampling, sort_keys=True, default=str).encode()).hexdigest()
     kept = results_store.load(survey, stamp, f, name="diaryscales") if stamp else None
@@ -221,7 +222,8 @@ def _diary_time(survey, f, key, table):
     import hashlib
     import json
 
-    from app import diary, results_store
+    from app import results_store
+    from app.diary import base as diary
 
     stamp = key and f"{key}:" + hashlib.sha256(json.dumps(survey.sampling, sort_keys=True, default=str).encode()).hexdigest()
     kept = results_store.load(survey, stamp, f, name="diarytime") if stamp else None

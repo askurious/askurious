@@ -198,7 +198,7 @@ def results(survey_id):
                     # a diary study: every person counts once in every part, as the results above (results.compute);
                     # with weights there are shares and means but no test, which would take entries as independent
                     # cases (code review 2026-10-15, C4)
-                    from app import diary
+                    from app.diary import base as diary
 
                     person = diary.person_weights(rows, getattr(rows, "numbered", {}) or {})
                     cmp_weights = [person.get(r.get("resp_id"), 1.0) for r in rows]
@@ -238,7 +238,7 @@ def results(survey_id):
         from app.sem import model as sem_model
 
         # not in a diary study: its entries are no independent cases; the scales come as two-level models with the
-        # course of the study (_diary_scales) and the paths as multilevel models of the hypotheses (app/diary_model.py)
+        # course of the study (_diary_scales) and the paths as multilevel models of the hypotheses (app/diary/model.py)
         if not run and survey.sampling is None:
             sem_result = _sem_result(survey, f, key, lambda: full_table if only is not None else table, wait=False)
             if sem_result is not None:
@@ -307,7 +307,7 @@ def results(survey_id):
         cited = res.with_sampling_note(res.page_sources(data) + simulator.sources(sims) + compare.sources(cmp)
                                        + hypotheses_mod.sources(hyps) + sem_model.sources(sem_result)
                                        + panel_models.sources(longitudinal))
-        # a diary study (app/diary.py): its modules over the days and hours, and ICC(1)
+        # a diary study (app/diary/base.py): its modules over the days and hours, and ICC(1)
         diary_time = _diary_time(survey, f, key if keep else None, table) \
             if survey.sampling is not None and only is None and not run else None
         diary_scales = _diary_scales(survey, f, key if keep else None, table) \
@@ -320,8 +320,8 @@ def results(survey_id):
                               list(mixed.SOURCES) + (list(sem_twolevel.SOURCES) if diary_scales else []))]
         return render_template("surveys/results.html", survey=survey, r=data, f=f, pool=f, first=first, runs=runs, run=run, asked=asked, run_name=chosen,
                                clear_subgroup_url=request.path + ("?" + urlencode([(k, v) for k, vs in request.args.lists() if k not in ("nur_var", "nur") for v in vs]) if any(k not in ("nur_var", "nur") for k in request.args) else ""),
-                               diary_time=diary_time, diary_scales=diary_scales, sources_twolevel=list(__import__("app.sem.twolevel", fromlist=["SOURCES"]).SOURCES), shrout=__import__("app.diary", fromlist=["SHROUT"]).SHROUT,
-                               bolger=__import__("app.diary", fromlist=["BOLGER"]).BOLGER,
+                               diary_time=diary_time, diary_scales=diary_scales, sources_twolevel=list(__import__("app.sem.twolevel", fromlist=["SOURCES"]).SOURCES), shrout=__import__("app.diary.base", fromlist=["SHROUT"]).SHROUT,
+                               bolger=__import__("app.diary.base", fromlist=["BOLGER"]).BOLGER,
                                board_tests=_board_tests(survey, f),
                                basis=stored_pool(survey), pool_frozen=pool_frozen(survey), pool_frozen_note=pool_frozen_note(),
                                cited=cited, notes=res.footnotes(cited),

@@ -311,7 +311,7 @@
           </details>
         </form>
         <div class="toolbar">
-          {% if part_heads or part_tail %}{# a diary study: the part of this block (app/diary.py, block_part) #}
+          {% if part_heads or part_tail %}{# a diary study: the part of this block (app/diary/base.py, block_part) #}
           <form class="inline" method="post" action="{{ url_for('diary.block_part', survey_id=survey.id, block_id=block.id) }}">{{ csrf() }}
             <select name="part" class="diary-part-select" data-submit-on-change aria-label="{{ de_en('Teil des Blocks', 'Part of the block') }}" title="{{ de_en('Zu welchem Teil der Block gehört; Ziehen in einen anderen Teil ändert es auch', 'Which part the block belongs to; dragging it into another part changes it too') }}" {% if not editable or part_fixed %}disabled{% endif %}>
               {% for k in diary.part_keys(survey) %}<option value="{{ k }}" {% if diary.part_of(block) == k %}selected{% endif %}>{{ diary.part_label(k, survey) }}</option>{% endfor %}

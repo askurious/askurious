@@ -587,7 +587,7 @@ def _compute(survey, sources=("real",), include_incomplete=False, drop_speeders=
     "wait" marks them so also with `only` (the construct pool, which starts their job).
     weighted: with the weighting of the survey (app/weights.py): only the weighted participations (completed, not
     marked), shares, M and SD weighted (K13: not alpha, omega, scale scores, choice models, PSM); out["weighting"].
-    A diary study (app/diary.py) without that weighting weighs each entry, per question, 1 / the entries of its person
+    A diary study (app/diary/base.py) without that weighting weighs each entry, per question, 1 / the entries of its person
     in its part that answer it (diary.question_weights), so every person counts once in every question;
     out["diary"]: persons, entries, by_person."""
     progress = progress or (lambda share, text: None)
@@ -621,8 +621,8 @@ def _compute(survey, sources=("real",), include_incomplete=False, drop_speeders=
         weighting["marked_out"] = marked_out
         weighting["pids"] = {r.get("pid"): w for r, w in zip(table, wts)}  # the market simulator weights HB persons
     diary_info, person_ids = None, None
-    if getattr(survey, "sampling", None) is not None:  # a diary study (app/diary.py): persons, not entries
-        from app import diary
+    if getattr(survey, "sampling", None) is not None:  # a diary study (app/diary/base.py): persons, not entries
+        from app.diary import base as diary
 
         numbered = getattr(table, "numbered", {}) or {}
         resps = [numbered.get(r.get("resp_id")) for r in table]
@@ -1035,7 +1035,7 @@ def _compute(survey, sources=("real",), include_incomplete=False, drop_speeders=
                 and item.type != "multiple_choice":
             out["gender"] = entry
     if getattr(survey, "sampling", None) is not None:  # a diary study: the questions by part (Ralf, 2026-10-11)
-        from app import diary
+        from app.diary import base as diary
 
         rank = {k: n for n, k in enumerate(diary.part_keys(survey))}
         for entry in out["items"]:

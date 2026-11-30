@@ -152,7 +152,7 @@ LIVE_NOTES = {"weiteres_wort": "1 = weiteres Wort eines Geräts in einem Durchga
               "hauptteilnahme": "nur bei weiteres_wort = 1; leer bei Wörtern aus der Zeit vor dieser Spalte"}
 
 
-# a diary study (app/diary.py): each row is one entry; "person" groups the entries of one person (long format)
+# a diary study (app/diary/base.py): each row is one entry; "person" groups the entries of one person (long format)
 DIARY_COLUMNS = [("person", "Personen-ID der Tagebuchstudie: Alle Einträge einer Person haben dieselbe"),
                  ("teil", "Teil: entry (Eingangsbefragung), exit (Abschlussbefragung) oder der Schlüssel der Kurzbefragung"),
                  ("eintrag", "Nummer des Eintrags der Person in diesem Teil (1, 2, …)"),
@@ -201,7 +201,7 @@ def _diary_values(r, persons, triggers=None):
     """The columns of a diary entry (DIARY_COLUMNS) from Response.occasion. triggers: {module key: its trigger}; an
     entry of a random module was stored as "fixed" before the audit 2026-10-12 (D-13), the module says which it was
     (its trigger cannot change once the study has answers, diary.locked)."""
-    from app import diary
+    from app.diary import base as diary
 
     occ = r.occasion or {}
     trigger = occ.get("trigger", "")
@@ -324,7 +324,7 @@ def marked_at_end(survey, response):
 
 
 def diary_part(response):
-    """The part of a diary entry ("entry" or a module key, app/diary.py) whose median it is measured against; None
+    """The part of a diary entry ("entry" or a module key, app/diary/base.py) whose median it is measured against; None
     for a participation of any other survey. A short module and the long entry part are never one median."""
     occasion = getattr(response, "occasion", None)
     return (occasion or {}).get("part", "entry") if getattr(response, "enrolment_id", None) else None
@@ -359,7 +359,7 @@ def speed_data(survey, pool=None, responses=None):
     by_source = {src: completion_seconds(survey, sources=[src]) for src in SOURCES}
     rule = {"rule": speeder_rule(survey), "limit": rsi_limit(survey), "rsi": None, "paths_differ": paths_differ(survey)}
     if getattr(survey, "sampling", None) is not None:  # a diary study: speeders count against the median of their part
-        from app import diary
+        from app.diary import base as diary
 
         parts = [("entry", diary.part_label("entry", survey))] + [(m["key"], diary.part_label(m["key"], survey))
                                                                   for m in diary.modules(survey)]
@@ -826,7 +826,7 @@ def columns(survey, with_hb=True, scales=False, sources=None, standard=False):
         cols += seal.COLUMNS
     if survey.live is not None:  # a live vote (app/live/): its runs
         cols += LIVE_COLUMNS
-    if survey.sampling is not None:  # a diary study (app/diary.py): person, part and time of each entry
+    if survey.sampling is not None:  # a diary study (app/diary/base.py): person, part and time of each entry
         cols += DIARY_COLUMNS
     from app import tempo
 
@@ -1059,7 +1059,7 @@ def _rows(survey, include_incomplete=False, sources=("real",), speeder=None, spe
         from app.models import Enrolment
 
         persons = dict(db.session.execute(db.select(Enrolment.id, Enrolment.pid).filter_by(survey_id=survey.id)).all())
-        from app import diary
+        from app.diary import base as diary
 
         triggers = {m["key"]: (m.get("trigger") or {}).get("t") for m in diary.modules(survey)}
     from app import standard_vars
@@ -1279,7 +1279,7 @@ def codebook_text(value):
 # participation id, stored URL parameters (panel ids) and the device information; start and end are
 # reduced to the month.
 PUBLIC_TIME_COLUMNS = ("started", "finished", "last_active", "faellig", "benachrichtigt", "eingang")
-# a diary study (app/diary.py) keeps its persons apart in published data, but under new numbers (1, 2, ...) in a
+# a diary study (app/diary/base.py) keeps its persons apart in published data, but under new numbers (1, 2, ...) in a
 # random order that exists only in that file: the pseudonymous person id stays behind (review 2026-10-11, R9)
 PUBLIC_PERSON_NOTE = ("zufällige Nummer der Person, nur in diesem veröffentlichten Datensatz gültig",
                       "random number of the person, valid only in this published data set")
@@ -1346,7 +1346,7 @@ def csv_chunks(survey, include_incomplete=False, separator="comma", sources=("re
     data = vignette_positions.rows(survey, rows(survey, include_incomplete, sources, speeder, speed_real, speed_sources,
                                                 drop_speeders=drop_speeders, scales=scales, standard=standard))
     if survey.sampling is not None:  # a diary study: the prompts nobody answered, as rows without answers
-        from app import diary
+        from app.diary import base as diary
 
         data = list(data) + diary.missed_rows(survey, data, sources)
     persons = public_persons(data) if public and survey.sampling is not None else {}
@@ -1529,7 +1529,7 @@ def codebook(survey, speeder=None, speed_real=True, speed_sources=None, drop_spe
     }
     if getattr(survey, "sampling", None) is not None and median:
         # a diary study measures every entry against the median of its part (Speed.median_of; audit 2026-10-12, E-1)
-        from app import diary
+        from app.diary import base as diary
 
         parts = [(k, median_seconds(survey, speed_real, speed_sources, part=k))
                  for k in ["entry"] + [m["key"] for m in diary.modules(survey)] + ["exit"]]

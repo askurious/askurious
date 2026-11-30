@@ -385,7 +385,7 @@
 {# ---- Datenschutz: retention, deleting answers, the separate section ---- #}
 {% set show_retention = keeping and not live %}
 {% set show_erasure = is_admin and not live and not outside %}
-{# not for a diary study: it has no separated section (app/diary.py, 2026-10-11) #}
+{# not for a diary study: it has no separated section (app/diary/base.py, 2026-10-11) #}
 {% set show_contact = is_admin and not live and not diary and not outside %}
 {% if show_retention or show_erasure or show_contact %}
 <section class="panel xp-card" id="privacy">

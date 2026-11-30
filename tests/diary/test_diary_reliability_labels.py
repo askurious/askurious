@@ -6,7 +6,7 @@ from flask import render_template, render_template_string
 def test_both_icc_values_name_their_method(app):
     """F9: the course of the diary survey (ANOVA after Shrout & Fleiss, may be negative) and the hypotheses (REML of
     the null model) estimate ICC(1) differently; both say which."""
-    from app import diary
+    from app.diary import base as diary
 
     with app.test_request_context():
         html = render_template("diary/_results_time.html", diary_time=[
@@ -15,7 +15,7 @@ def test_both_icc_values_name_their_method(app):
     assert "(ANOVA)" in html and "Shrout und Fleiss" in html and "REML" in html
     import inspect
 
-    from app import diary_model
+    from app.diary import model as diary_model
 
     source = inspect.getsource(diary_model)
     assert "ICC(1) des Erklärten aus dem Nullmodell" in source and "from the null model (REML" in source

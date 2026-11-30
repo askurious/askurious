@@ -67,7 +67,7 @@ def phases(survey, now):
 def _real_times(survey):
     """(status, started, completed, online) of the real participations: the times only, not the answers; online is
     False for a paper questionnaire (channel "paper"), whose start is its takeover and so has no completion time. A
-    diary study (app/diary.py) counts persons: the participation of each person's entry part, not their entries."""
+    diary study (app/diary/base.py) counts persons: the participation of each person's entry part, not their entries."""
     from app.extensions import db
 
     online = Response.channel.is_(None).label("online")
@@ -203,8 +203,8 @@ def build(survey, now=None):
                     else reasons.get(r, closed)) for at, e, r in events(survey)],
         "field_end": survey.field_end if survey.status == Survey.RUNNING else None,
         "completed": len(done),
-        # a diary study: the entries of the persons beside them (app/diary.py)
-        "entries": __import__("app.diary", fromlist=["entry_tally"]).entry_tally(survey) if survey.sampling is not None else None,
+        # a diary study: the entries of the persons beside them (app/diary/base.py)
+        "entries": __import__("app.diary.base", fromlist=["entry_tally"]).entry_tally(survey) if survey.sampling is not None else None,
         "running_days": running_days,
         "per_day": len(done) / running_days if running_days >= 1 else None,
         # a completion before its start (clock or data error) is no duration, as in export.completion_seconds

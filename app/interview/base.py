@@ -596,7 +596,7 @@ def new():
                         research_question=request.form.get("research_question", "").strip()[:3000],
                         erase_code=False, retention=None, setup_step="studienplan")  # on into the setup wizard
         from app import study_plan
-        from app.diary import _project_fields
+        from app.diary.base import _project_fields
 
         survey.study_plan = study_plan.start_plan(request.form, lang)  # the country from the language (DDI)
         _project_fields(survey, request.form)

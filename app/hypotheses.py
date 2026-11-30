@@ -353,7 +353,7 @@ def sensitivity(survey, h, out, lang="de"):
 
 
 def _diary(survey):
-    """A diary study (app/diary.py): its rows are entries, several of one person."""
+    """A diary study (app/diary/base.py): its rows are entries, several of one person."""
     return getattr(survey, "sampling", None) is not None
 
 
@@ -475,9 +475,9 @@ def _evaluate_one(survey, h, table, lang="de"):
         return out
     if out["analysis"] == "sem" and _diary(survey):
         # a diary study has no structural equation model over its entries (they are no independent cases): a directed
-        # path between two variables is the multilevel model of the entries (app/diary_model.py), the rest in R
+        # path between two variables is the multilevel model of the entries (app/diary/model.py), the rest in R
         if h.get("kind") == "effect":
-            from app import diary_model
+            from app.diary import model as diary_model
 
             xs, _ = _values(survey, h.get("iv"), table)
             ys, _ = _values(survey, h.get("dv"), table)
@@ -507,8 +507,8 @@ def _evaluate_one(survey, h, table, lang="de"):
         return out
     a = out["analysis"]
     if a in ("r", "rho") and _diary(survey):
-        # entries within persons: the multilevel model (app/diary_model.py, concept 2026-10-17, E8)
-        from app import diary_model
+        # entries within persons: the multilevel model (app/diary/model.py, concept 2026-10-17, E8)
+        from app.diary import model as diary_model
 
         if diary_model.evaluate(survey, h, table, xs, ys, out, lang):
             return out

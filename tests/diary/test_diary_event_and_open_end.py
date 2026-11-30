@@ -1,9 +1,9 @@
 """Diary studies: a module is either timed or started on an event (a study may have both kinds; Philipp, 2026-10-15,
 before, a timed module could also carry a button), a study period without end, and the sentence about the study in
-the app (app/diary.py: self_start, open_end, summary_of; Philipp, 2026-10-13)."""
+the app (app/diary/base.py: self_start, open_end, summary_of; Philipp, 2026-10-13)."""
 from datetime import datetime, timedelta
 
-from app import diary
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Block, Enrolment, Response, Survey
 from tests.diary.test_diary import API, _active_from_today, _bearer, _enrol, _new, _prompt

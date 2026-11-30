@@ -240,7 +240,7 @@ def _walk(survey, response, rng, lang, shift=None):
 
 
 def generate_diary(survey, n, lang=None, seed=None, first=0):
-    """Dummy persons of a diary study (app/diary.py): each answers the entry part and then a share of their prompts
+    """Dummy persons of a diary study (app/diary/base.py): each answers the entry part and then a share of their prompts
     so far (compliance drawn between 40 and 100 %), a few minutes after each prompt, plus a self-started report now and
     then; numeric answers lean on the person's own level, so persons differ (ICC) and days vary. Returns the number of
     persons."""
@@ -248,7 +248,7 @@ def generate_diary(survey, n, lang=None, seed=None, first=0):
     import secrets
     from datetime import timezone
 
-    from app import diary
+    from app.diary import base as diary
     from app.models import Enrolment, new_pid, utcnow
 
     rng = random.Random(seed)

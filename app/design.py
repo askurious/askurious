@@ -316,7 +316,7 @@ def check(survey, start=False):
                                           de_en("Beschreibung der Befragung ist sehr kurz ({n} Wörter)",
                                                 "The description of the survey is very short ({n} words)", n=words)) + why))
     if survey.sampling is not None:  # a diary study: a short survey without questions ends every entry at once (M9)
-        from app import diary
+        from app.diary import base as diary
 
         for m in diary.modules(survey):
             if not any(i.type != "page_break" for b in survey.blocks if diary.part_of(b) == m.get("key") for i in b.items):

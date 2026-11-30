@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from app import diary
+from app.diary import base as diary
 from app.extensions import db
 from app.models import DiaryInvite, Enrolment, Response, Survey, utcnow
 from tests.diary.test_diary import API, _active_from_today, _bearer, _enrol, _new, _prompt, entry_person
@@ -215,7 +215,7 @@ def test_an_invitation_code_joins_once_even_at_the_same_moment(app, client):
 
 
 def test_without_a_limit_a_self_started_module_still_has_a_ceiling(app, client, monkeypatch):
-    from app import diary_api
+    from app.diary import api as diary_api
 
     code = _new(app, client)
     phone, secret = _enrol(app, code)

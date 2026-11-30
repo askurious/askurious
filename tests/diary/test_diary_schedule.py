@@ -6,7 +6,7 @@ import time as clock
 from datetime import date, datetime, time, timedelta, timezone
 from types import SimpleNamespace
 
-from app import diary
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Enrolment, Response, Survey
 from tests.diary.test_diary import API, _active_from_today, _bearer, _enrol, _new, _prompt
