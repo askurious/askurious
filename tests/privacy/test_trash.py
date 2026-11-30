@@ -114,7 +114,7 @@ def test_small_things_for_touch_keyboard_and_formats(app):
     script = read("app/static/app.js")
     assert 'if (chip) { e.preventDefault(); copyChip(chip); }' in script    # Enter / space, delegated (code review 2026-10-07, F1)
     assert "Kopieren nicht möglich. Der Text ist markiert" in script
-    assert "Die Suche in der Sammlung ist gerade nicht erreichbar" in script
+    assert "Die Suche in der Sammlung ist gerade nicht erreichbar" in read("app/static/questionnaire.js")  # the palette (E9)
 
 
 def test_files_of_a_destroyed_entry_go_only_with_the_commit(app, client, survey):

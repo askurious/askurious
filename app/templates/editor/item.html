@@ -361,4 +361,6 @@
   </form>
 </section>
 {% endif %}
+{# the parts of the element editors (architecture review 2026-11-29, E9); after app.js, whose helpers they use #}
+<script src="{{ url_for('static', filename='item_editor.js') }}" defer></script>
 {% endblock %}

@@ -98,4 +98,8 @@
 {% elif not survey and start == "datei" %}
 {{ import_panel() }}
 {% endif %}
+{# the script of the study plan (architecture review 2026-11-29, E9); after app.js, whose helpers it uses #}
+<script src="{{ url_for('static', filename='study_plan.js') }}" defer></script>
+{# the script of this page (architecture review 2026-11-29, E9); after app.js, whose helpers it uses #}
+<script src="{{ url_for('static', filename='settings.js') }}" defer></script>
 {% endblock %}

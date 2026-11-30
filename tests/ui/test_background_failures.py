@@ -29,7 +29,7 @@ def node(script, *args):
 def test_construct_box_failures_stay_in_the_dialog():
     js = read("app.js")
     start = js.index("// Konstruktbox: the full construct box as a dialog")
-    box = js[start:js.index("// The dashboard of Administration > Befragungen", start)]
+    box = js[start:js.index("// A setting another part of the page needs", start)]
     assert "actionFailed(" not in box  # the page message behind the modal dialog is not reachable
     assert 'note.setAttribute("role", "alert")' in box and "card.appendChild(note)" in box
     for text in ("Das Konstrukt wurde nicht eingefügt.", "Der Stern wurde nicht gespeichert.",

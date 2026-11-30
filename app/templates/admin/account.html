@@ -253,4 +253,6 @@
     <a class="button button-secondary" href="{{ url_for('admin.delete_account', user_id=user.id) }}">{{ icon("trash", 16) }} {{ de_en("Konto löschen …", "Delete account …") }}</a>
   </div>
 </section>
+{# the script of this page (architecture review 2026-11-29, E9); after app.js, whose helpers it uses #}
+<script src="{{ url_for('static', filename='admin.js') }}" defer></script>
 {% endblock %}

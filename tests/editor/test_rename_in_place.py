@@ -34,9 +34,9 @@ def test_the_questionnaire_page_offers_the_pencil_per_question(app, client, surv
     add(client, "page_break")
     page = client.get(f"{E}/").data.decode()
     assert page.count("data-code-edit ") == 1  # the question; not the consent in its pinned block, not the page break
-    # its address is the name's link + "/code" (app.js), the link of the name right before the pencil
+    # its address is the name's link + "/code" (questionnaire.js), the link of the name right before the pencil
     assert f'href="{E}/items/2?lang=de" class="item-code" draggable="false">' in page
-    js = (Path(__file__).resolve().parents[2] / "app/static/app.js").read_text(encoding="utf-8")
+    js = (Path(__file__).resolve().parents[2] / "app/static/questionnaire.js").read_text(encoding="utf-8")  # the questionnaire page (E9)
     assert r'url.pathname.replace(/\/$/, "") + "/code"' in js
     assert "Variablennamen „Q1“ ändern" in page
 

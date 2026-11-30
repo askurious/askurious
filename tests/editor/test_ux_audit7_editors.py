@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CSS = (ROOT / "app" / "static" / "app.css").read_text(encoding="utf-8")
 JS = (ROOT / "app" / "static" / "app.js").read_text(encoding="utf-8")
 DESIGNER_JS = (ROOT / "app" / "static" / "board_designer.js").read_text(encoding="utf-8")
+ITEM_JS = (ROOT / "app" / "static" / "item_editor.js").read_text(encoding="utf-8")  # the element editor (E9)
+QUESTIONNAIRE_JS = (ROOT / "app" / "static" / "questionnaire.js").read_text(encoding="utf-8")
 
 
 def _section(html, start):
@@ -103,7 +105,7 @@ def test_w31_answer_texts_wide_price_fields_locked_while_off(app, client, survey
     html = client.get(E + "/items/2").data.decode()
     for name in ("nogo_none", "must_yes", "must_no", "price_none"):
         assert re.search(rf'name="{name}" value="[^"]*" class="field-name"', html)
-    assert 'data-needs="price_on"' in html and "[data-needs]" in JS
+    assert 'data-needs="price_on"' in html and "[data-needs]" in ITEM_JS
     assert ".scale-labels:has(> li:nth-child(7))" in CSS
 
 
@@ -192,7 +194,7 @@ def test_w39_one_empty_preview_line(app, client, survey):
 
 
 def test_w40_w41_palette_and_block_head(app, client, survey):
-    assert "--left-w: 280px" in CSS and "def: 280" in JS and "-webkit-line-clamp: 2" in CSS
+    assert "--left-w: 280px" in CSS and "def: 280" in QUESTIONNAIRE_JS and "-webkit-line-clamp: 2" in CSS
     html = client.get(E + "/").data.decode()
     assert "🔁 Schleife um diesen Block" in html  # since U21 of 2026-10-12 in the block's settings
     assert ".block-head > .block-form ~ .toolbar { grid-column: 1; grid-row: 2; flex-wrap: wrap; }" in CSS

@@ -69,8 +69,8 @@ def test_live_means_and_psm_prices_keep_their_places():
     live = read("live.js")
     num = live[live.index("function num(v)"):].split("\n  }", 1)[0]
     assert "toFixed(1)" in num and "String(v)" not in num
-    app_js = read("app.js")
-    psm = app_js[app_js.index("[data-psm-chart]"):]
+    results_js = read("results.js")  # the results pages (E9)
+    psm = results_js[results_js.index("[data-psm-chart]"):]
     assert ".replace(/\\.?0+$/" not in psm[:3000]
 
 

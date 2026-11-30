@@ -224,4 +224,6 @@
 {% from "_sources.html" import grouped %}{{ grouped([(de_en("Aufbewahrung", "Retention"), [retention.GDPR, retention.DFG]), (de_en("Land und Bundesland aus der IP-Adresse: Genauigkeit", "Country and federal state from the IP address: accuracy"), geoip.SOURCES)], de_en("Literatur zu diesen Einstellungen", "References for these settings")) }}
 
 </div>
+{# the script of this page (architecture review 2026-11-29, E9); after app.js, whose helpers it uses #}
+<script src="{{ url_for('static', filename='settings.js') }}" defer></script>
 {% endblock %}
