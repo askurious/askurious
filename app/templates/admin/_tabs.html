@@ -27,6 +27,7 @@
     ("ai", url_for('admin.ai_usage'), de_en("KI-Nutzung", "AI usage"), de_en("KI-Nutzung aller Konten", "AI usage of all accounts"), none),
     ("log", url_for('admin.access_log'), de_en("Protokoll", "Access log"), none, none),
     ("privacy", url_for('admin.privacy'), de_en("Datenschutz", "Data protection"), none, de_en('Datenschutzkonzept: Daten, Nutzertypen, externe Dienste, Maßnahmen', 'Data protection concept: data, kinds of users, outside services, measures')),
+    ("background", url_for('admin.background'), de_en("Hintergrundarbeiten", "Background work"), none, de_en('was gerade im Hintergrund läuft: Schätzungen, Berichte, E-Mails, Transkription', 'what runs in the background now: estimations, reports, emails, transcription')),
     ("database", url_for('admin.database'), de_en("Server", "Server"), none, none)])] %}
 {% set ns = namespace(name="") %}
 {% for label, tabs in admin_groups %}{% for key, href, name, heading, title in tabs %}{% if key == active %}{% set ns.name = heading or name %}{% endif %}{% endfor %}{% endfor %}

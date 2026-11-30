@@ -98,6 +98,10 @@ On the same page, “Survey types” holds one of four levels per type: “Off�
 
 A catalogue of all 38 element types, filterable by study design (cross-sectional survey, framing experiment, vignette study, choice experiment, real-time Delphi, …), each with what it can do and how many of one's surveys use it.
 
+### Background work
+
+Admins of the platform see under Administration > Background work what the server is doing in the background right now: running estimations and large reports per survey (since when, last sign of life, progress, whether the compute node or this server computes), waiting emails and account requests, running transcriptions and whether housekeeping runs. What no longer gives a sign of life is shown in bold. The page only shows; surveys whose researchers hide them from the admins appear without a title. Below are the state of the compute node, the check whether the server lets processes of their own live, and the transcription server; these blocks used to be under Administration > Server.
+
 ---
 
 ## 21. Learning aids

@@ -443,7 +443,7 @@ def healthy(app=None):
 
 
 def status(app=None):
-    """For Administration > Datenbank: {"configured": False} or what the Rechenknecht says about itself."""
+    """For Administration > Hintergrundarbeiten: {"configured": False} or what the Rechenknecht says about itself."""
     app = app or current_app
     if not enabled(app):
         return {"configured": False}

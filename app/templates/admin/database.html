@@ -3,8 +3,8 @@
 {% from "_icons.html" import icon %}
 {% from "_sources.html" import grouped %}
 {# The tab "Server" (Ralf, 2026-10-07: "Datenbank" and "IP-Region" in one): the database, its backups (Ralf, 2026-10-18: only their list) and the switch
-   between SQLite and PostgreSQL, where the estimations run, and the IP region with the proxy setting.
-   Needs: s (dbmove.status), form (the fields), checked, copied, error, env_line, leftovers, backups (app/backups.py), compute_status, probe, ip, mail_status, containers, whisper_status and whisper_model (app/whisper_jobs.py),
+   between SQLite and PostgreSQL, and the IP region with the proxy setting (where the estimations run: admin/background.html).
+   Needs: s (dbmove.status), form (the fields), checked, copied, error, env_line, leftovers, backups (app/backups.py), ip, mail_status, containers,
    deployed (app._deployed_at: the deploy with its commit, which the public status page leaves out; audit 2026-10-11, BT3). #}
 {% block title %}{{ de_en("Server", "Server") }} · Administration{% endblock %}
 {% macro n(v) %}{{ (v)|thousands }}{% endmacro %}
@@ -231,73 +231,6 @@
   </form>
 </section>
 {% endif %}
-{# one box for where the heavy estimations run: a second machine if set up, else this server in a process of its own
-   (Ralf, 2026-10-06) #}
-<section class="panel" id="schaetzungen">
-  <h2>{{ de_en("Schätzungen und Bootstraps", "Estimations and bootstraps") }}</h2>
-  <p class="muted small">{{ de_en("HB-Schätzungen, latente Klassen, der Bootstrap der Strukturgleichungsmodelle und die Omega-Intervalle der Ergebnisseite.", "HB estimations, latent classes, the bootstrap of structural equation models and the omega intervals of the results page.") }}</p>
-  <h3 class="panel-sub" id="rechenknecht">{{ de_en("Rechenknecht", "Compute node") }}</h3>
-  {% set rk = compute_status %}
-  {% if not rk.configured %}
-  <p class="muted small">{{ de_en("Nicht eingerichtet: Dieser Server rechnet selbst. Ein zweiter Rechner übernimmt die Schätzungen, sobald COMPUTE_URL und COMPUTE_SECRET in der .env stehen (Anleitung: tools/rechenknecht/README.md).",
-                                  "Not set up: this server computes them itself. A second machine takes the estimations over once COMPUTE_URL and COMPUTE_SECRET are in the .env (guide: tools/rechenknecht/README.md).") }}</p>
-  {% else %}
-  <dl class="account-facts">
-    <dt>{{ de_en("Adresse", "Address") }}</dt>
-    <dd><code>{{ rk.url }}</code></dd>
-    <dt>{{ de_en("Erreichbar", "Reachable") }}</dt>
-    <dd>{% if rk.reachable %}{{ de_en("ja", "yes") }}{% else %}<strong>{{ de_en("nein", "no") }}</strong> ({{ rk.error }}): {{ de_en("Schätzungen laufen auf diesem Server.", "estimations run on this server.") }}{% endif %}</dd>
-    {% if rk.reachable %}
-    <dt>{{ de_en("Programmstand", "Code version") }}</dt>
-    <dd>{% if rk.node.version == rk.version %}{{ de_en("gleich wie hier", "the same as here") }} (<code>{{ rk.version }}</code>){% else %}<strong>{{ de_en("anders", "different") }}</strong> (<code>{{ rk.node.version }}</code>, {{ de_en("hier", "here") }} <code>{{ rk.version }}</code>): {{ de_en("Schätzungen laufen auf diesem Server, bis der Rechenknecht denselben Stand hat.", "estimations run on this server until the compute node has the same version.") }}{% endif %}</dd>
-    <dt>{{ de_en("Aufträge", "Jobs") }}</dt>
-    <dd>{{ de_en("{r} laufen, {q} warten, {p} Plätze", "{r} running, {q} waiting, {p} places", r=rk.node.running, q=rk.node.queued, p=rk.node.parallel) }}</dd>
-    {% endif %}
-    <dt>{{ de_en("Offen von hier", "Open from here") }}</dt>
-    <dd>{{ rk.waiting }}</dd>
-  </dl>
-  {% endif %}
-  <h3 class="panel-sub panel-sub-sep" id="prozess">{{ de_en("Auf diesem Server: eigener Prozess", "On this server: a process of its own") }}</h3>
-  <p class="muted small">{% if estimate_on %}{{ de_en("Rechnet dieser Server selbst, laufen die Schätzungen in einem eigenen Prozess mit niedrigster Priorität, nicht in den Prozessen, die Seiten ausliefern. Lässt der Server keinen eigenen Prozess zu, laufen sie wie früher als Thread.", "When this server computes them itself, estimations run in a process of their own at the lowest priority, not in the processes that serve pages. If the server does not allow such a process, they run in a thread as before.") }}{% else %}{{ de_en("Ausgeschaltet (ESTIMATE_PROCESS=0 in der .env): Schätzungen laufen als Thread in den Prozessen, die Seiten ausliefern.", "Switched off (ESTIMATE_PROCESS=0 in the .env): estimations run in a thread of the processes that serve pages.") }}{% endif %}</p>
-  {% if probe %}
-  <dl class="account-facts">
-    <dt>{{ de_en("Prüfprozess", "Test process") }}</dt>
-    <dd>{% if probe.started is not defined %}{% if probe.waiting %}{{ de_en("startet …", "starting …") }}{% else %}<strong>{{ de_en("hat sich nie gemeldet", "never reported") }}</strong>: {{ de_en("Der Server startet keine eigenen Prozesse, Schätzungen laufen als Thread.", "the server does not start processes of their own; estimations run in a thread.") }}{% endif %}
-      {% elif probe.done %}{{ de_en("bis zum Ende gelaufen ({m} min): Der Server lässt eigene Prozesse leben.", "ran to the end ({m} min): the server lets processes of their own live.", m=probe.minutes|string if ui_language() == "en" else probe.minutes|string|replace(".", ",")) }}
-      {% elif probe.alive %}{{ de_en("läuft seit {m} min, letztes Lebenszeichen vor {s} s", "running for {m} min, last sign of life {s} s ago", m=probe.minutes|string if ui_language() == "en" else probe.minutes|string|replace(".", ","), s=probe.age) }}
-      {% else %}<strong>{{ de_en("nach {m} min verstummt", "went silent after {m} min", m=probe.minutes|string if ui_language() == "en" else probe.minutes|string|replace(".", ",")) }}</strong>: {{ de_en("Der Server hat den Prozess beendet. Schätzungen, die so enden, rechnet die App danach im Thread neu.", "the server ended the process. Estimations that end this way are computed again in a thread.") }}{% endif %}</dd>
-    {% if probe.started is defined %}
-    <dt>{{ de_en("Priorität", "Priority") }}</dt>
-    <dd>{% if probe.nice is not none %}nice {{ probe.nice }}{% elif probe.lowered %}{{ de_en("niedrigste", "lowest") }}{% else %}{{ de_en("unverändert", "unchanged") }}{% endif %}</dd>
-    {% endif %}
-  </dl>
-  {% endif %}
-  <form method="post" action="{{ url_for('admin.database') }}#prozess" class="button-row">
-    {{ csrf() }}
-    <button class="button button-secondary" name="action" value="probe">{{ de_en("Prüfen, ob der Server eigene Prozesse zulässt", "Check whether the server allows processes of their own") }}</button>
-  </form>
-  <p class="muted small">{{ de_en("Der Prüfprozess lebt 15 Minuten und meldet sich alle 10 Sekunden. Läuft er nach einem Deploy oder einer Pause noch, überstehen Schätzungen beides.", "The test process lives for 15 minutes and reports every 10 seconds. If it is still running after a deploy or an idle time, estimations survive both.") }}</p>
-</section>
-
-{# whether WhisperX is computing and how many jobs wait: only here for admins, the public status page leaves it out
-   (Abgleich 2026-10-15, T02-NEU-3/NB-11; Ralf, 2026-10-18) #}
-{% if whisper_status %}{% set ws = whisper_status %}
-<section class="panel" id="transkription">
-  <h2>{{ de_en("Transkription (WhisperX)", "Transcription (WhisperX)") }}</h2>
-  <dl class="account-facts">
-    <dt>{{ de_en("Zustand", "State") }}</dt>
-    <dd>{% if ws.state == "busy" %}<strong>{{ de_en("rechnet", "computing") }}</strong>{% elif ws.state == "ready" %}{{ de_en("bereit, nichts zu tun", "ready, nothing to do") }}{% else %}<strong>{{ de_en("nicht erreichbar", "unreachable") }}</strong>{% endif %}</dd>
-    {% if ws.state != "unavailable" %}
-    <dt>{{ de_en("Aufträge", "Jobs") }}</dt>
-    <dd>{{ de_en("{r} läuft, {q} warten", "{r} running, {q} waiting", r=ws.running, q=ws.queued) if ws.running == 1 else de_en("{r} laufen, {q} warten", "{r} running, {q} waiting", r=ws.running, q=ws.queued) }}</dd>
-    {% endif %}
-    <dt>{{ de_en("Standardmodell", "Default model") }}</dt>
-    <dd><code>{{ whisper_model }}</code></dd>
-  </dl>
-  <p class="muted small">{{ de_en("Es rechnet immer nur ein Auftrag, die anderen warten. Den Fortschritt eines Interviews zeigt die Interviewliste des Leitfadens.", "Only one job computes at a time, the others wait. The progress of an interview shows in the guide's list of interviews.") }}</p>
-</section>
-{% endif %}
-
 {% with geoip=ip.geoip, month=ip.month, country=ip.country, local=ip.local, state=ip.state, proxies=ip.proxies, hops=ip.hops %}
 <section class="panel" id="mailserver">
   <h2>{{ de_en("Mailserver", "Mail server") }} <span class="hint">{{ de_en("Einmal-Links, Einladungen", "one-time links, invitations") }}</span></h2>

@@ -107,7 +107,7 @@ def test_run_equals_the_bootstrap_in_compute():
 
 
 def test_admin_heading(client):
-    page = client.get("/admin/database").get_data(as_text=True)
+    page = client.get("/admin/background").get_data(as_text=True)
     assert "Schätzungen und Bootstraps" in page and "Omega-Intervalle der Ergebnisseite" in page
 
 

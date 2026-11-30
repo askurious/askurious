@@ -17,7 +17,7 @@ as before.
   computes once in a thread (rescue). A process whose number (<job>.<pid>.running) still lives is not rescued, and
   the run beats every maxdiff_hb.BEAT_EVERY seconds also between two progress steps (code review 2026-10-07, C1;
   app/jobs.py, settle).
-- Administration > Datenbank checks whether the server lets such a process live (probe): a process that writes a
+- Administration > Hintergrundarbeiten checks whether the server lets such a process live (probe): a process that writes a
   sign of life every 10 seconds for PROBE_SECONDS, with its priority.
 """
 import json
@@ -149,7 +149,7 @@ def priority():
         return None
 
 
-# --- the probe on Administration > Datenbank ---------------------------------------------------------------
+# --- the probe on Administration > Hintergrundarbeiten ---------------------------------------------------------------
 
 def probe_path(app):
     return os.path.join(app.config["UPLOAD_FOLDER"], "hb", "_probe.json")

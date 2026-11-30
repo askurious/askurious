@@ -148,7 +148,8 @@ review 2026-11-29, E4).
 `from app.diary import api as diary_api` (architecture review 2026-11-29, E4).
 
 `app/admin/` is the package of Administration (`base` with the blueprint and its pages, `stats` with the dashboard
-of Administration > Befragungen): other code writes `from app.admin import base as admin`; a new group of admin
+of Administration > Befragungen, `background` with Administration > Hintergrundarbeiten, which shows what
+`app/background.py` reads from each kind of background work): other code writes `from app.admin import base as admin`; a new group of admin
 pages gets a module of its own there (architecture review 2026-11-29, E4).
 
 `app/static/app.js` holds what every page of the researchers needs (the helpers `de_en`, `flash`, `csrfToken`,
@@ -173,6 +174,13 @@ route or, marked `# commit: job` on its line, in the entry point of a background
 own; a helper changes the session (`add`, `flush`) and leaves the commit to its caller. The commits in helpers today
 are counted per module and only become fewer: after moving one, `python tests/platform/test_transactions.py
 --update`; never raise a count by hand.
+
+`tests/platform/test_threads.py` keeps threads out of the web process, by the same kind of ratchet
+(`tests/threads_rest.json`; architecture review 2026-11-29, E7): work that has to survive a restart goes through one
+of the durable ways (`app/jobs.py`, `app/report_jobs.py`, `mail_outbox`, `account_job`), not into a
+`threading.Thread` started while a page is answered. The threads of the durable ways themselves are named in the
+test (`KEPT`); the loose ones of today are counted per module and only become fewer: after moving one,
+`python tests/platform/test_threads.py --update`; never raise a count by hand.
 
 `tests/platform/test_instance_overlay.py` holds the template names an installation replaces
 (`instance_overlay/README.md`): each stays a template of the code that is included by exactly that name, and a new
