@@ -34,6 +34,7 @@ from app.items.base import FactSheet  # what the type can do and is for (app/ele
 from app.items.base import AnswerError, ItemType, in_lang, r_flag, r_int, whole
 from app.lang import Both
 from app.ui_i18n import pick, tr
+from app import storage
 
 MIMES = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a"}
 MAX_BYTES = 8 * 1024 * 1024    # one recording; a page takes the bounds of all recordings of its survey (records)
@@ -68,7 +69,7 @@ MESSAGES = {
 
 
 def root():
-    return os.path.join(os.path.dirname(current_app.config["UPLOAD_FOLDER"]), "voice")
+    return storage.area("voice")
 
 
 def folder(survey_uid, pid):
@@ -141,7 +142,7 @@ def closed(survey_uid, size=0):
     if used_bytes(survey_uid) + max(size, 1) > cap:  # at least one byte must still fit
         return "survey"
     try:
-        free = shutil.disk_usage(os.path.dirname(current_app.config["UPLOAD_FOLDER"])).free
+        free = shutil.disk_usage(storage.root()).free
     except OSError:
         return None
     if free - size < int(current_app.config.get("INTERVIEW_AUDIO_MIN_FREE", MIN_FREE)):

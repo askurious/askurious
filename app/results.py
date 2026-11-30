@@ -32,6 +32,7 @@ from app import constructs, efa, export, intervals, psm_analysis, scales, units
 from app import rows as row_logic
 from app.items.base import DONT_KNOW_CODE, LEVEL_LABELS, MAX_NUMBER, plain
 from app.lang import de_en
+from app import storage
 
 GENDER_CODES = re.compile(r"gender|geschlecht|sex", re.I)
 
@@ -1253,7 +1254,7 @@ def omega_part_state(survey, f, key, wanted=None):
     if not ids:
         return found, None
     job = hashlib.sha1(json.dumps([key, f, sorted(ids)], sort_keys=True, default=str).encode()).hexdigest()[:20]
-    folder = os.path.join(app.config["UPLOAD_FOLDER"], "hb", survey.uid)
+    folder = storage.results(survey.uid, app=app)
     paths = os.path.join(folder, f"omega-{job}.json"), os.path.join(folder, f"omega-{job}.run.json")
     marker = jobs.read(paths)  # on the Rechenknecht: a finished result is fetched here
     done = maxdiff_hb._read(paths[0])

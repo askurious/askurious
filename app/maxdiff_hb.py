@@ -33,7 +33,7 @@ from datetime import datetime, timezone
 
 import numpy as np
 
-from app import hb, hb_chains, hb_convergence
+from app import hb, hb_chains, hb_convergence, storage
 from app.maxdiff_analysis import (anchor_sets, axis, chart, components, counts, disconnected_note, parameters,
                                   persons_from_table, prob_scores, task_sets)
 from app.lang import de_en
@@ -292,10 +292,7 @@ def draw_utilities(result):
 # --- storage ------------------------------------------------------------------------------------------
 
 def folder(item, app=None):
-    from flask import current_app
-
-    base = (app or current_app).config["UPLOAD_FOLDER"]
-    return os.path.join(base, "hb", item.block.survey.uid)  # removed with the survey (lifecycle.delete)
+    return storage.results(item.block.survey.uid, app=app)  # removed with the survey (lifecycle.delete)
 
 
 def _paths(item, app=None):
@@ -308,10 +305,9 @@ def _paths(item, app=None):
 def _adopt_old_result(item, path, app=None):
     """Results used to lie under the survey's number. Move this question's result to the survey's own folder,
     unless it is older than the survey: then a deleted survey with the same number left it."""
-    from flask import current_app
 
     survey = item.block.survey
-    old = os.path.join((app or current_app).config["UPLOAD_FOLDER"], "hb", f"survey_{survey.id}", f"item_{item.id}.json")
+    old = storage.results(f"survey_{survey.id}", f"item_{item.id}.json", app=app)
     try:
         if os.path.exists(path) or not os.path.isfile(old):
             return
@@ -377,7 +373,7 @@ SLOT_POLL = 1  # seconds between two looks for a free place while an estimation 
 
 
 def _slot_folder(app):
-    return os.path.join(app.config["UPLOAD_FOLDER"], "hb", "_slots")
+    return storage.results("_slots", app=app)
 
 
 def _take_slot(app):

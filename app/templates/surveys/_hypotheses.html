@@ -3,9 +3,7 @@
 {% from "_learn.html" import term %}
 {% from "_icons.html" import icon %}
 {% from "_macros.html" import num %}
-{% set verdict_class = {"unterstützt": "is-ok", "Gegenteil": "is-bad", "nicht unterstützt": "is-open", "offen": "is-open", "beschrieben": "is-open"} %}
-{# the verdict is a key of app/hypotheses.py (German); shown in the language of the page #}
-{% set verdict_shown = {"unterstützt": de_en("unterstützt", "supported"), "Gegenteil": de_en("Gegenteil", "opposite"), "nicht unterstützt": de_en("nicht unterstützt", "not supported"), "offen": de_en("offen", "open"), "beschrieben": de_en("beschrieben", "described")} %}
+{# the verdict is a key of app/hypotheses.py (German); shown in the language of the page (hypotheses.VERDICTS) #}
 <section class="panel" id="hypothesen"><details class="res-fold" open>
   <summary><span class="settings-caret" aria-hidden="true">{{ icon("chevron-right", 18) }}</span><h2>{{ de_en("Ergebnisse je Hypothese", "Results per hypothesis") }} {% if only %}<span class="badge">{{ de_en("ungefiltert", "unfiltered") }}</span> <span class="hint">{{ de_en("aus dem Studienplan; geprüft wie geplant, auf dem ganzen Datenpool{n}, nicht nur auf der gezeigten Teilgruppe", "from the research plan; tested as planned, on the whole data pool{n}, not only on the subgroup shown", n=(" (" ~ hyp_pool|thousands ~ ")") if hyp_pool else "") }}</span>{% else %}<span class="hint">{{ de_en("aus dem Studienplan; geprüft wie geplant, auf der Grundlage oben", "from the research plan; tested as planned, on the basis above") }}</span>{% endif %}</h2></summary>
   {# with dummies in the basis: their effects come from the plan (UI/UX audit 2026-10-09, X2); only when there are
@@ -18,7 +16,7 @@
         {% if h.explorative %}<span class="badge" title="{{ de_en('nach dem Start hinzugefügt: nicht präregistriert', 'added after the start: not preregistered') }}">{{ de_en("explorativ", "exploratory") }}</span>{% endif %}</p>
       {# verdict, the sentence for the report (copyable) and p after Holm in one line; the method and what was tested
          below, why this test folded (Ralf, 2026-10-17: fewer lines per hypothesis) #}
-      <p class="hyp-line"><span class="hyp-verdict {{ verdict_class.get(h.verdict, 'is-open') }}">{{ verdict_shown.get(h.verdict, h.verdict)|capitalize }}</span>
+      <p class="hyp-line"><span class="hyp-verdict {{ h.verdict|hyp_verdict_class }}">{{ h.verdict|hyp_verdict|capitalize }}</span>
         {% if h.sentence %}<span class="hyp-apa"><code data-copy-text title="{{ de_en('Für den Bericht: zum Kopieren klicken', 'For the report: click to copy') }}">{{ h.sentence|hyp_sentence }}{% if h.p_holm_text %}, {{ h.p_holm_text|hyp_sentence }}{% endif %}</code></span>{% endif %}
         {% if h.n %}<span class="hint">{{ term("n") }} = {{ h.n }}</span>{% endif %}</p>
       {% if h.vars or h.analysis %}<p class="muted small hyp-vars">{% for role, code, label, linked in h.vars %}{% if linked %}<a href="#res-{{ code }}"><code>{{ code }}</code></a>{% else %}<code>{{ code }}</code>{% endif %}{% if label is none %} ({{ de_en("nicht mehr im Fragebogen", "no longer in the questionnaire") }}){% endif %}{{ " → " if not loop.last }}{% endfor %}{% if h.analysis %}{{ " · " if h.vars }}{{ study_plan.analyses()[h.analysis] }}{% if h.beta %}, {{ de_en("β standardisiert", "β standardised") }}{% endif %}{% endif %}</p>{% endif %}

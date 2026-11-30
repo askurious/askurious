@@ -606,20 +606,12 @@ def delete(survey, force=False, seal_reason=None, hide_title=False):
 
 
 def survey_folders(uid):
-    """Every folder of a survey's files: images, saved states (they hold all answers), HB results (utilities per
-    participation id), recordings of interviews (app/interview/audio.py), scanned paper sheets (app/paper.py), voice
-    messages of participants (app/items/voice.py) and screenshots of testers' comments (app/comment_shots.py)."""
-    import os
+    """Every folder of a survey's files (storage.survey_folders): images, saved states, computed results, recordings
+    of interviews (app/interview/audio.py), scanned paper sheets (app/paper.py), voice messages of participants
+    (app/items/voice.py) and screenshots of testers' comments (app/comment_shots.py)."""
+    from app import storage
 
-    from flask import current_app
-
-    from app import comment_shots, paper
-    from app.items import voice
-
-    base = current_app.config["UPLOAD_FOLDER"]
-    return [os.path.join(base, uid), os.path.join(base, "snapshots", uid), os.path.join(base, "hb", uid),
-            os.path.join(os.path.dirname(base), "interview-audio", uid), os.path.join(paper.root(), uid),
-            os.path.join(voice.root(), uid), os.path.join(comment_shots.root(), uid)]
+    return storage.survey_folders(uid)
 
 
 def remove_folders(folders):

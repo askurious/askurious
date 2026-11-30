@@ -2319,7 +2319,7 @@ var blockPages = null;
     if (kind === "multi") {
       var all = chosen(span.dataset.pipeItem);
       if (all.length < 2) return all.join("");
-      return all.slice(0, -1).join(", ") + " " + (span.dataset.pipeAnd || "und") + " " + all[all.length - 1];
+      return all.slice(0, -1).join(", ") + " " + uiT("und", "and") + " " + all[all.length - 1];
     }
     if (kind === "text") { var f = fields("i" + span.dataset.pipeItem)[0]; return f ? cut(f.value) : ""; }
     if (kind === "value") {

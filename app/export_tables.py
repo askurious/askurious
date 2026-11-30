@@ -6,7 +6,7 @@ import json
 import os
 from datetime import timedelta
 
-from flask import current_app
+from app import storage
 
 _enabled = contextvars.ContextVar("export_file_table", default=False)
 
@@ -41,7 +41,7 @@ def sweep():
     import time
     from app import report_jobs
 
-    for path in glob.glob(os.path.join(current_app.config["UPLOAD_FOLDER"], "hb", "*", "export-table*.bin")):
+    for path in glob.glob(storage.results("*", "export-table*.bin")):
         with report_jobs._claim(path + ".claim"):
             try:
                 if time.time() - os.stat(path).st_mtime >= 3600:

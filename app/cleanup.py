@@ -22,6 +22,7 @@ import threading
 import time
 
 from flask import current_app
+from app import storage
 
 FOLDER = "cleanup"
 DELETED = "deleted"
@@ -30,7 +31,7 @@ DELETION_SETTLED = 3600
 
 
 def _path(uid):
-    return os.path.join(current_app.config["UPLOAD_FOLDER"], FOLDER, f"{uid}.json")
+    return storage.uploads(FOLDER, f"{uid}.json")
 
 
 def read(uid):
@@ -97,7 +98,7 @@ def done(uid, pids=(), period=None):
 
 def owed():
     """The uids of all survey folders with a note."""
-    folder = os.path.join(current_app.config["UPLOAD_FOLDER"], FOLDER)
+    folder = storage.uploads(FOLDER)
     try:
         names = os.listdir(folder)
     except OSError:

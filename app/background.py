@@ -15,6 +15,7 @@ import time
 from datetime import datetime
 
 from flask import current_app
+from app import storage
 
 # an estimation: its file name says what is computed (the names the callers of jobs.start give their paths)
 ESTIMATION_PARTS = (("sem_power", "power"), ("sem", "sem"), ("panel", "panel"), (".lc.", "segments"),
@@ -34,7 +35,7 @@ def _read(path):
 
 def _folders():
     """(uid, folder) of every survey folder with background files."""
-    root = os.path.join(current_app.config["UPLOAD_FOLDER"], "hb")
+    root = storage.results()
     try:
         names = sorted(os.listdir(root))
     except OSError:

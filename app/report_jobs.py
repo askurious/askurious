@@ -21,6 +21,7 @@ from flask_login import current_user
 
 from app.extensions import db
 from app.models import Response
+from app import storage
 
 TTL = 3600
 JOB = re.compile(r"^[a-f0-9]{32}$")
@@ -82,7 +83,7 @@ def _stop(info):
 
 
 def forget_uid(uid):
-    folder = os.path.join(current_app.config["UPLOAD_FOLDER"], "hb", uid)
+    folder = storage.results(uid)
     if os.path.isdir(folder):
         bases = {match.group(0) for name in os.listdir(folder)
                  if (match := re.match(r"report-[a-f0-9]{64}(?=\.)", name))}
@@ -103,7 +104,7 @@ def forget_uid(uid):
 
 
 def sweep():
-    root = os.path.join(current_app.config["UPLOAD_FOLDER"], "hb")
+    root = storage.results()
     if os.path.isdir(root):
         for name in os.listdir(root):
             folder = os.path.join(root, name)
@@ -302,7 +303,7 @@ def _response(survey, principal=None, machine=False, job_override=None):
 
     principal = current_user.id if principal is None else principal
     key = hashlib.sha256(json.dumps([principal, uri, request.host, current()]).encode()).hexdigest()
-    folder = os.path.join(current_app.config["UPLOAD_FOLDER"], "hb", survey.uid)
+    folder = storage.results(survey.uid)
     os.makedirs(folder, mode=0o700, exist_ok=True)
     _sweep(folder)
     base = os.path.join(folder, "report-" + key)

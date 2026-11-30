@@ -26,6 +26,7 @@ from flask import session
 
 from app.conditions import ByLanguage
 from app.lang import de_en, english
+from app import storage
 
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,40}\Z")
 # Response.params keys the program writes itself (live votes: live_run, live_run_name, live_extra, live_main,
@@ -1401,11 +1402,7 @@ PASTE_SECONDS = 86400
 
 
 def _paste_folder():
-    import os
-
-    from flask import current_app
-
-    return os.path.join(os.path.dirname(current_app.config["UPLOAD_FOLDER"]), "panel_paste")
+    return storage.area("panel_paste")
 
 
 def _paste_path(user_id, survey_id):

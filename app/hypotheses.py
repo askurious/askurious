@@ -34,6 +34,23 @@ PERFECT = 0.9999  # |r| or ω² above this: shown as "Zuordnung prüfen", not as
 _NOTE_MARKS = ("<sub>Holm</sub>", "<sub>s</sub>")
 
 
+# the verdicts (keys, German as they are kept with the results): their mark on the page and their words in its language
+VERDICTS = {"unterstützt": ("is-ok", "unterstützt", "supported"), "Gegenteil": ("is-bad", "Gegenteil", "opposite"),
+            "nicht unterstützt": ("is-open", "nicht unterstützt", "not supported"), "offen": ("is-open", "offen", "open"),
+            "beschrieben": ("is-open", "beschrieben", "described")}
+
+
+def verdict_class(verdict):
+    return VERDICTS.get(verdict, ("is-open",))[0]
+
+
+def verdict_label(verdict):
+    if verdict not in VERDICTS:
+        return verdict
+    _cls, de, en = VERDICTS[verdict]
+    return de_en(de, en)
+
+
 def note_html(note):
     """A note of a result for the page: escaped, then only the subscripts of _NOTE_MARKS become HTML again."""
     out = str(escape(note or ""))

@@ -43,6 +43,7 @@ from app.sem import means as sem_means
 from app.sem import ordinal as sem_ordinal
 from app import efa  # the exploratory factor analysis of the scales (results page), as S_EFA in its templates
 from app.lang import de_en, english
+from app import storage
 
 MIN_N = 100
 SMALL_N = 200
@@ -1333,17 +1334,14 @@ def _group_back(out):
 # --- the bootstrap (estimation process) -------------------------------------------------------------------------
 
 def _paths(survey, app=None):
-    from flask import current_app
-
-    folder = os.path.join((app or current_app).config["UPLOAD_FOLDER"], "hb", survey.uid)  # removed with the survey
+    folder = storage.results(survey.uid, app=app)  # removed with the survey
     return os.path.join(folder, "sem.json"), os.path.join(folder, "sem.run.json")
 
 
 def fit_paths(survey, app=None):
     """Result and marker of the job "sem_fit" (the estimate of the results page, app/sem/fit_job.py)."""
-    from flask import current_app
 
-    folder = os.path.join((app or current_app).config["UPLOAD_FOLDER"], "hb", survey.uid)  # removed with the survey
+    folder = storage.results(survey.uid, app=app)  # removed with the survey
     return os.path.join(folder, "sem_fit.json"), os.path.join(folder, "sem_fit.run.json")
 
 
@@ -1642,9 +1640,7 @@ POWER_REPS = 500  # data sets of the simulation (SEM extensions 2026-10-17, poin
 
 
 def _power_paths(survey, app=None):
-    from flask import current_app
-
-    folder = os.path.join((app or current_app).config["UPLOAD_FOLDER"], "hb", survey.uid)
+    folder = storage.results(survey.uid, app=app)
     return os.path.join(folder, "sem_power.json"), os.path.join(folder, "sem_power.run.json")
 
 

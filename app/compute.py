@@ -40,6 +40,7 @@ import time
 from datetime import datetime, timezone
 
 from flask import abort, current_app, request
+from app import storage
 
 
 # kind -> module with run(inp, progress); the kind travels with the job, the module is imported on both machines
@@ -276,7 +277,7 @@ def _now():
 
 
 def _folder(app):
-    return os.path.join(app.config["UPLOAD_FOLDER"], "hb", "_remote")
+    return storage.results("_remote", app=app)
 
 
 def _index(app, job):

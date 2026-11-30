@@ -66,7 +66,7 @@
     <tbody>
     {% for s in data.surveys %}
     <tr><td>{{ s.survey.title }}</td><td class="center">{{ s.versions|join(", ") }}</td><td class="center">{{ s.n if not s.left_out else "–" }}</td>
-      <td class="small">{% if s.left_out == "Entwurf" %}{{ de_en("Entwurf, noch keine Daten", "draft, no data yet") }}{% elif s.left_out == "läuft" %}{{ de_en("läuft, nicht einbezogen", "running, not included") }}{% elif s.no_hint and not without_hint %}{{ de_en("{n} ohne Hinweis in der Einwilligung nicht einbezogen", "{n} without a note in the consent not included", n=s.no_hint) }}{% elif s.no_hint %}{{ de_en("davon {n} ohne Hinweis in der Einwilligung", "{n} of them without a note in the consent", n=s.no_hint) }}{% endif %}</td></tr>
+      <td class="small">{% if s.left_out == "draft" %}{{ de_en("Entwurf, noch keine Daten", "draft, no data yet") }}{% elif s.left_out == "running" %}{{ de_en("läuft, nicht einbezogen", "running, not included") }}{% elif s.no_hint and not without_hint %}{{ de_en("{n} ohne Hinweis in der Einwilligung nicht einbezogen", "{n} without a note in the consent not included", n=s.no_hint) }}{% elif s.no_hint %}{{ de_en("davon {n} ohne Hinweis in der Einwilligung", "{n} of them without a note in the consent", n=s.no_hint) }}{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>

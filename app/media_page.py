@@ -6,6 +6,7 @@ import os
 from flask import Blueprint, abort, current_app, send_from_directory
 
 from app import media
+from app import storage
 
 bp = Blueprint("media", __name__, url_prefix="/media")
 
@@ -19,7 +20,7 @@ def serve(survey_uid, filename):
     ext = os.path.splitext(filename)[1].lower()
     if ext not in media.SERVED and ext not in media.MEDIA_TYPES:
         abort(404)
-    folder = os.path.join(current_app.config["UPLOAD_FOLDER"], survey_uid)
+    folder = storage.media(survey_uid)
     # media go in ranges (Safari asks for them; seeking loads from the place sought): send_file answers 206
     response = send_from_directory(folder, filename, max_age=media.MEDIA_MAX_AGE, mimetype=media.MEDIA_TYPES.get(ext), conditional=True)
     # private: the browser keeps it a day, no shared cache or CDN keeps it at all, so an image withdrawn (its rights,

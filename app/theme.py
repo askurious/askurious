@@ -22,6 +22,7 @@ import math
 import os
 import re
 import secrets
+from app import storage
 
 HEX = re.compile(r"^#[0-9a-f]{6}\Z")
 COLOURS = ("accent", "background", "text", "surface")  # what researchers choose
@@ -581,11 +582,9 @@ def org_logo(org_id):
     """{"file", "w", "h"[, "file_dark", "w_dark", "h_dark"]} of an organisation, or None."""
     import json
 
-    from flask import current_app
-
     if org_id is None:
         return None
-    path = os.path.join(current_app.config["UPLOAD_FOLDER"], org_folder(org_id), "logo.json")
+    path = storage.uploads(org_folder(org_id), "logo.json")
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
@@ -597,9 +596,7 @@ def org_logo(org_id):
 def save_org_logo(org_id, data):
     import json
 
-    from flask import current_app
-
-    folder = os.path.join(current_app.config["UPLOAD_FOLDER"], org_folder(org_id))
+    folder = storage.uploads(org_folder(org_id))
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "logo.json"), "w", encoding="utf-8") as f:
         json.dump(data, f)
@@ -967,8 +964,6 @@ def take_org_logo(survey, new=None):
     survey's theme: as with every theme, the survey keeps its own copy. Returns whether there was one."""
     import shutil
 
-    from flask import current_app
-
     from app import media, orgs
 
     new = new if new is not None else (of(survey) or {})
@@ -976,7 +971,7 @@ def take_org_logo(survey, new=None):
     source = org_logo(org_id)
     if not source:
         return False
-    folder = os.path.join(current_app.config["UPLOAD_FOLDER"], org_folder(org_id))
+    folder = storage.uploads(org_folder(org_id))
     org = orgs.get(org_id)
     name = (org.long_name or org.name) if org is not None else ""
     logo = {"alt": {lang: name for lang in survey.languages}}

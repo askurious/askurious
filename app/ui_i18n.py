@@ -126,7 +126,9 @@ JS_TEXTS = ("All terms sorted. You can continue.", "new pile", "This column is f
             # sorting tasks on the phone (S20): the bar of targets and what a tap did
             "Next card: {card}", "full",
             # UI/UX audit 2026-10-16: the summary of messages (92), the number of a map marker and the position of a video (101)
-            "Please check {n} questions:", "Marker {n}", "{t} of {d}")
+            "Please check {n} questions:", "Marker {n}", "{t} of {d}",
+            # the last two of several chosen answers piped into a text ("A, B and C")
+            "and")
 
 
 def for_js(lang):

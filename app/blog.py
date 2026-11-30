@@ -36,6 +36,7 @@ from app.extensions import db
 from app.lang import de_en, english
 from app.models import BlogImage, BlogPost, BlogSlug, utcnow
 from app.timeutil import fmt, local_to_utc, to_local
+from app import storage
 
 bp = Blueprint("blog", __name__)
 
@@ -314,7 +315,7 @@ def _set_slug(post, slug):
 # --- images ----------------------------------------------------------------------------------------------------
 
 def image_root():
-    return os.path.join(os.path.dirname(current_app.config["UPLOAD_FOLDER"]), "blog")
+    return storage.area("blog")
 
 
 def store_image(post, upload):

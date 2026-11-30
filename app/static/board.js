@@ -288,7 +288,7 @@ document.querySelectorAll("[data-b-copy]").forEach(function (button) {
         link.download = ((title ? title.textContent : "kachel").trim().replace(/[^0-9A-Za-zÄÖÜäöüß]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "kachel") + ".png";
         document.body.appendChild(link); link.click(); link.remove();
         setTimeout(function () { URL.revokeObjectURL(link.href); }, 2000);
-      }).catch(function () { button.textContent = T.image_failed || "nicht möglich"; });
+      }).catch(function () { button.textContent = T.image_failed || "not possible"; });
     });
   }
 

@@ -334,7 +334,7 @@ def test_running_left_out_on_request(app, client, survey):
         me, c = db.session.scalar(db.select(User)), linked.get(key)
         assert len(linked_pool.collect(c, me)["rows"]) == 1
         data = linked_pool.collect(c, me, running=False)
-        assert data["rows"] == [] and data["surveys"][0]["left_out"] == "läuft"
+        assert data["rows"] == [] and data["surveys"][0]["left_out"] == "running"
 
 
 def test_likert_values_by_statement_id(app, client, survey):

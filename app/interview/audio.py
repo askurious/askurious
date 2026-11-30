@@ -49,6 +49,7 @@ from app.extensions import db, json_given
 from app.lang import de_en
 from app.models import Response, utcnow
 from app.storage_room import remove_file, remove_tree, writing
+from app import storage
 
 MIMES = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/mpeg": "mp3", "audio/wav": "wav"}
 MAX_PIECE = 4 * 1024 * 1024        # bytes of one piece (a few seconds of speech are some 10 to 100 KB)
@@ -95,7 +96,7 @@ def label(key, table):
 
 
 def root():
-    return os.path.join(os.path.dirname(current_app.config["UPLOAD_FOLDER"]), "interview-audio")
+    return storage.area("interview-audio")
 
 
 def _legacy(survey, row):

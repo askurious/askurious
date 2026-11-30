@@ -18,13 +18,14 @@ from flask import current_app
 
 from app import comment_shots
 from app.lang import de_en
+from app import storage
 
 KEEP_DAYS = 30
 STALE_SECONDS = comment_shots.STALE_SECONDS
 
 
 def root():
-    return os.path.join(os.path.dirname(current_app.config["UPLOAD_FOLDER"]), "feedback-shots")
+    return storage.area("feedback-shots")
 
 
 def path(name):

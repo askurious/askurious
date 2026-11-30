@@ -45,6 +45,8 @@ def protect_storage(session, transaction, connection):
         return
     import fcntl
 
+    # the folder instance as app/storage.py names it (root()); read here directly, because the backup's proof runs
+    # this file on its own, without the package app (tests/privacy/test_storage_guard.py)
     root = Path(current_app.config['UPLOAD_FOLDER']).parent
     root.mkdir(parents=True, exist_ok=True)
     handle = (root / LOCK_NAME).open('a+b')
