@@ -8,13 +8,11 @@ in the other one."""
 import os
 import re
 
-from flask import Blueprint, abort, current_app, g, render_template, request, url_for
+from flask import abort, current_app, g, request, url_for
 
 from app import brand
 from app.handbook_md import PAGES, render, slug
 from app.lang import current, de_en
-
-bp = Blueprint("handbook", __name__, url_prefix="/docs")
 
 TITLES = {"index": ("Das Konzept", "The concept"), "guides": ("Anleitungen", "Guides"),
           "build": ("Eine Befragung aufbauen", "Building a survey"), "field": ("Feldphase", "Fieldwork"),
@@ -160,15 +158,6 @@ def _for_kinds(source):
     return "\n".join(out)
 
 
-def _show(name):
-    if name not in PAGES:
-        abort(404)
-    body, toc = render(_branded(_for_kinds(_source(name, current()))))
-    pages = [(p, brand.apply(de_en(*TITLES[p]))) for p in PAGES]
-    return render_template("handbook/page.html", name=name, body=body, toc=toc, pages=pages,
-                           title=brand.apply(de_en(*TITLES[name])))
-
-
 # --- full-text search (Philipp 2026-11-13) ------------------------------------------------------------------------------
 
 SEARCH_LIMIT = 50  # sections shown at most
@@ -234,41 +223,3 @@ def search(query, lang=None):
         hits.append((-score, len(hits), {"page": name, "anchor": hid, "heading": brand.apply(heading),
                                         "title": brand.apply(de_en(*TITLES[name])), "snippet": Markup(marked)}))
     return [h for _, _, h in sorted(hits, key=lambda x: x[:2])][:SEARCH_LIMIT]
-
-
-@bp.route("/search")
-def search_page():
-    query = (request.args.get("q") or "").strip()[:100]
-    pages = [(p, brand.apply(de_en(*TITLES[p]))) for p in PAGES]
-    return render_template("handbook/search.html", name="search", pages=pages, toc=[], query=query,
-                           results=search(query) if query else [], title=de_en("Suche", "Search"))
-
-
-@bp.route("/")
-def index():
-    return _show("index")
-
-
-def _overview():
-    """/docs/dialogs, the former single page "Seiten und Dialoge": its pages with their chapters; an old link with a
-    section (#4-einstellungen) is sent on to the page that has it (static/handbook.js, data-handbook-anchors)."""
-    import json
-
-    lang = current()
-    parts = []
-    for p in DIALOG_PAGES:
-        _body, toc = render(_for_kinds(_source(p, lang)))
-        parts.append((p, brand.apply(de_en(*TITLES[p])), toc))
-    targets = {a: url_for("handbook.page", name=p) for a, p in anchors(lang).items() if p in DIALOG_PAGES}
-    pages = [(p, brand.apply(de_en(*TITLES[p]))) for p in PAGES]
-    return render_template("handbook/overview.html", name="dialogs", parts=parts, pages=pages, toc=[],
-                           targets=json.dumps(targets, ensure_ascii=False), title=brand.apply(de_en(*TITLES["dialogs"])))
-
-
-@bp.route("/<name>")
-def page(name):
-    if name == "index":
-        abort(404)
-    if name == "dialogs":
-        return _overview()
-    return _show(name)

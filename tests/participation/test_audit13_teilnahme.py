@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 
 from werkzeug.datastructures import MultiDict
 
-from app import models, participate
+from app import models, participate, participate_page
 from app.extensions import db
 from app.models import Item, Response, Survey
 from tests.conftest import CONSENT_OK, add, fill_consent
@@ -75,6 +75,7 @@ def test_back_from_the_privacy_page_keeps_the_start(app, client, survey, monkeyp
     t0 = datetime(2030, 5, 1, 10, 0, 0)
     clock = Clock(t0)
     monkeypatch.setattr(participate, "utcnow", clock)
+    monkeypatch.setattr(participate_page, "utcnow", clock)
     monkeypatch.setattr(models, "utcnow", clock)
     p = app.test_client()
     p.get(f"/s/{uid}")                        # 10:00 the consent page
@@ -98,6 +99,7 @@ def test_opened_again_after_an_hour_starts_anew(app, client, survey, monkeypatch
     t0 = datetime(2030, 5, 1, 10, 0, 0)
     clock = Clock(t0)
     monkeypatch.setattr(participate, "utcnow", clock)
+    monkeypatch.setattr(participate_page, "utcnow", clock)
     monkeypatch.setattr(models, "utcnow", clock)
     p = app.test_client()
     p.get(f"/s/{uid}")

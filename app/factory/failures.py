@@ -50,6 +50,7 @@ def install(app):
 
     # imported here and in this order as before the steps were split: some register listeners when first loaded
     from app import auth, constructs_page, dashboard, element_types, feedback, terms, editor, lifecycle, media, participate, public, samplesize, surveys, timeutil, wizard, zenodo_auth
+    from app import participate_page
     from app.admin import base as admin
     from app import translations
     from app import seal  # noqa: F401  its after_flush listener writes the seal chains (experimental)
@@ -63,7 +64,7 @@ def install(app):
         """A request that waited STORAGE_GATE_WAIT for the backup window (app/storage_guard.py; audit 2026-10-15,
         NB-4): the participants' pages ask to send again, every other address gets 503 with Retry-After."""
         if request.blueprint == "participate":
-            return participate._database_busy(e)
+            return participate_page._database_busy(e)
         from app.lang import de_en
 
         db.session.rollback()

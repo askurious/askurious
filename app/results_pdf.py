@@ -287,13 +287,11 @@ def page_tree(survey):
     import lxml.html
     from flask import current_app
 
-    from app.surveys import results as page
-
     try:
         from flask import g
 
         g.results_report = True  # the page as the report takes it: with the quotas, which people see under "Ablauf"
-        view = inspect.unwrap(page.results)
+        view = inspect.unwrap(current_app.view_functions["surveys.results"])  # the page, not imported: logic does not import pages
         out = view(survey.id)
         html = out.get_data(as_text=True) if hasattr(out, "get_data") else str(out)
         return _readable(_with_analyses(lxml.html.fromstring(html), survey))
@@ -312,9 +310,8 @@ def _with_analyses(root, survey):
     import lxml.html
     from flask import current_app
 
-    from app.surveys import analysis
-
-    view = inspect.unwrap(analysis.results_analysis)
+    pages = current_app.view_functions  # the pages, not imported: logic does not import pages (E5)
+    view = inspect.unwrap(pages["surveys.results_analysis"])
     for holder in root.xpath("//*[@data-analysis-summary]"):
         try:
             out = view(survey.id, int(holder.get("data-analysis-summary")))
@@ -337,7 +334,8 @@ def _with_analyses(root, survey):
             holder.append(panel)
     # the structural equation model, the models over the waves and the vignettes (surveys/analysis_model.html): back
     # after the section "Analysen", the panels of a model as the one section the page had ("sem", "panel")
-    views = {"sem": analysis.results_model, "panel": analysis.results_longitudinal, "vignettes": analysis.results_vignettes}
+    views = {"sem": pages["surveys.results_model"], "panel": pages["surveys.results_longitudinal"],
+             "vignettes": pages["surveys.results_vignettes"]}
     place = root.xpath("//section[@id='analyses']")
     for link in root.xpath("//section[@id='analyses']//a[@data-analysis-link]"):
         key = link.get("data-analysis-link")

@@ -39,11 +39,8 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from flask import Blueprint, abort, current_app, jsonify, request
+from flask import abort, current_app, request
 
-from app.extensions import csrf
-
-bp = Blueprint("compute", __name__, url_prefix="/rechenknecht")
 
 # kind -> module with run(inp, progress); the kind travels with the job, the module is imported on both machines
 KINDS = {"maxdiff_hb": "app.maxdiff_hb", "conjoint_hb": "app.conjoint_hb",
@@ -477,53 +474,3 @@ def _signed_headers_fit(headers):
     if not enabled() or not (len(ts) <= 16 and ts.isascii() and ts.isdigit()) or not _SIGNATURE.fullmatch(given):
         return False
     return abs(time.time() - int(ts)) <= MAX_AGE
-
-
-def _message():
-    """The JSON of a signed message from the Rechenknecht, else 403/400."""
-    secret = current_app.config.get("COMPUTE_SECRET")
-    if not _signed_headers_fit(request.headers):
-        abort(403)  # the body stays unread
-    body = request.get_data(cache=False)
-    if not enabled() or not verify(secret, request.headers, request.path[len(bp.url_prefix):], body,
-                                   method=request.method):
-        abort(403)
-    try:
-        data = unpack(body)
-    except ValueError:
-        abort(400)
-    if not isinstance(data, dict) or not JOB.match(str(data.get("job") or "")):
-        abort(400)
-    return data
-
-
-@bp.route("/stand", methods=["POST"])
-@csrf.exempt
-def progress():
-    from app import maxdiff_hb
-
-    data = _message()
-    index = maxdiff_hb._read(_index(current_app, data["job"]))
-    if not index:
-        return jsonify(ok=False), 404
-    marker = maxdiff_hb._read(index["paths"][1]) or {}
-    # the time the message was signed at: one signed before the last one taken is not taken again, in whichever
-    # process it arrives (the nonces of verify are kept per process), so a recorded message cannot set the bar back
-    sent = int(request.headers.get("X-Compute-Time") or 0)
-    if marker.get("remote") == data["job"] and marker.get("state") == "running" and sent >= int(marker.get("sent") or 0):
-        try:
-            fraction = min(1.0, max(0.0, float(data.get("progress") or 0)))
-        except (TypeError, ValueError):
-            fraction = 0.0
-        marker.update(progress=round(fraction, 3), beat=_now().isoformat(), sent=sent)
-        maxdiff_hb._write(index["paths"][1], marker)
-    return jsonify(ok=True)
-
-
-@bp.route("/ergebnis", methods=["POST"])
-@csrf.exempt
-def result():
-    data = _message()
-    ok = deliver(current_app._get_current_object(), data["job"], result=data.get("result"),
-                 error=None if "result" in data else (data.get("error") or "?"))
-    return jsonify(ok=ok), 200 if ok else 404

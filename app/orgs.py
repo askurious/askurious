@@ -842,9 +842,9 @@ def start_design(survey):
     if survey.uid is None:
         survey.uid = secrets.token_urlsafe(9)  # the folder the logo is copied into
     try:
-        from app.surveys.design import take_org_logo
+        from app import theme
 
-        if take_org_logo(survey, new):
+        if theme.take_org_logo(survey, new):
             return
     except Exception:  # noqa: BLE001  (a missing logo file must never stop a survey from being made)
         pass

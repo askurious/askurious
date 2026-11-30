@@ -14,17 +14,23 @@ def install(app):
     from app import dashboard
     from app import editor
     from app import element_types
+    from app import element_types_page
     from app import feedback
+    from app import feedback_page
     from app import media
     from app import participate
+    from app import participate_page
     from app import public
     from app import samplesize
+    from app import samplesize_page
     from app import seal
     from app import surveys
     from app import terms
     from app import terms_page
     from app import translations
+    from app import translations_page
     from app import wizard
+    from app import wizard_page
     from app import zenodo_auth
     from app import zenodo_auth_page
 
@@ -35,9 +41,9 @@ def install(app):
     app.register_blueprint(auth_page.bp)
     app.register_blueprint(dashboard.bp)
     app.register_blueprint(constructs_page.bp)
-    app.register_blueprint(element_types.bp)  # the overview of all element types (concept of 2026-10-08)
+    app.register_blueprint(element_types_page.bp)  # the overview of all element types (concept of 2026-10-08)
     app.register_blueprint(terms_page.bp)
-    app.register_blueprint(feedback.bp)
+    app.register_blueprint(feedback_page.bp)
     app.register_blueprint(admin_pages.bp)
     from app import designs
     from app import designs_page
@@ -47,8 +53,9 @@ def install(app):
 
     app.register_blueprint(geo.bp)
     from app import compute
+    from app import compute_page
 
-    app.register_blueprint(compute.bp)  # Rechenknecht reports (off without COMPUTE_URL and COMPUTE_SECRET)
+    app.register_blueprint(compute_page.bp)  # Rechenknecht reports (off without COMPUTE_URL and COMPUTE_SECRET)
     app.jinja_env.globals.update(designs_for=designs.available, design_may_edit=designs.may_edit)
     from app.variable_names import VARIABLE_PATTERN
 
@@ -139,8 +146,9 @@ def install(app):
     app.jinja_env.globals["invite_refusal"] = invites.invite_refusal  # "Per E-Mail einladen" or why not (_people.html)
     app.jinja_env.globals["invite_days"] = invites.INVITE_DAYS
     from app import invite_links
+    from app import invite_links_page
 
-    app.register_blueprint(invite_links.bp)  # personal links for several people at once (Ralf 2026-11-20)
+    app.register_blueprint(invite_links_page.bp)  # personal links for several people at once (Ralf 2026-11-20)
     app.jinja_env.globals["invite_links"] = invite_links
     from app import joinlinks
     from app import joinlinks_page
@@ -151,14 +159,16 @@ def install(app):
 
     app.register_blueprint(signup_links_page.bp)  # registration links of the platform (app/signup_links.py)
     from app import org_links
+    from app import org_links_page
 
-    app.register_blueprint(org_links.bp)  # founding links of new organisations (app/org_links.py)
+    app.register_blueprint(org_links_page.bp)  # founding links of new organisations (app/org_links.py)
     from app import bulk_invites
 
     app.register_blueprint(bulk_invites.bp)  # lists of addresses for a course (konzept-nutzertypen-2026-10-15.md)
     from app import survey_invites
+    from app import survey_invites_page
 
-    app.register_blueprint(survey_invites.bp)  # invitation mails to participants (mail on only)
+    app.register_blueprint(survey_invites_page.bp)  # invitation mails to participants (mail on only)
     app.jinja_env.globals.update(invitations_on=survey_invites.may_use, invitation_state=survey_invites.state)
     app.jinja_env.globals["is_orcid"] = is_orcid
     from app import mail
@@ -191,13 +201,14 @@ def install(app):
         return True
 
     app.jinja_env.globals["once"] = once
-    app.register_blueprint(samplesize.bp)
-    app.register_blueprint(wizard.bp)
+    app.register_blueprint(samplesize_page.bp)
+    app.register_blueprint(wizard_page.bp)
     app.register_blueprint(surveys.bp)
     app.register_blueprint(surveys.cron_bp)
     from app import data_access
+    from app import data_access_page
 
-    app.register_blueprint(data_access.bp)  # read tokens for R and Python (export page)
+    app.register_blueprint(data_access_page.bp)  # read tokens for R and Python (export page)
     from app import agent_access, mcp
     from app import agent_access_page
 
@@ -214,13 +225,14 @@ def install(app):
     app.register_blueprint(boards.bp)
     app.register_blueprint(boards.share_bp)
     from app import monitoring_feed
+    from app import monitoring_feed_page
 
-    app.register_blueprint(monitoring_feed.bp)  # counts of the last seven days for the operators' monitoring, by token
-    app.register_blueprint(translations.bp)
+    app.register_blueprint(monitoring_feed_page.bp)  # counts of the last seven days for the operators' monitoring, by token
+    app.register_blueprint(translations_page.bp)
     from app import media_page
 
     app.register_blueprint(media_page.bp)  # /media: the files of a survey (app/media.py stores them)
-    app.register_blueprint(participate.bp)
+    app.register_blueprint(participate_page.bp)
     app.register_blueprint(zenodo_auth_page.bp)
     from app import coscine
     from app import coscine_page
@@ -240,13 +252,15 @@ def install(app):
 
     app.register_blueprint(interview_pages.bp)
     from app.diary import api as diary_api
+    from app.diary import api_page as diary_api_page
     from app.diary import pages as diary_pages
 
     app.register_blueprint(diary_pages.bp)
-    app.register_blueprint(diary_api.bp)
+    app.register_blueprint(diary_api_page.bp)
     from app import ai_chat
+    from app import ai_chat_page
 
-    app.register_blueprint(ai_chat.bp)  # the model access of a survey with the element "KI-Chat"
+    app.register_blueprint(ai_chat_page.bp)  # the model access of a survey with the element "KI-Chat"
     ai_chat.keep_with_responses()
     from app.interview import ai as interview_ai
 
@@ -301,8 +315,9 @@ def install(app):
 
     app.register_blueprint(ainstein.bp)  # experimental (app/experimental.py)
     from app import learning
+    from app import learning_page
 
-    app.register_blueprint(learning.bp)
+    app.register_blueprint(learning_page.bp)
     app.jinja_env.globals["learning"] = learning  # Lernhilfen: templates/_learn.html
     app.jinja_env.globals["learning_on"] = learning.on
     from app import apa
@@ -337,14 +352,16 @@ def install(app):
 
     app.register_blueprint(study_plan_page.bp)
     from app import waves
+    from app import waves_page
 
-    app.register_blueprint(waves.bp)  # waves of a longitudinal design: set on the plan's page, merged on the Export page
+    app.register_blueprint(waves_page.bp)  # waves of a longitudinal design: set on the plan's page, merged on the Export page
     from app import coding, coding_page
 
     app.register_blueprint(coding_page.bp)  # categorising open answers: opened from the results page
     from app import paper
+    from app import paper_page
 
-    app.register_blueprint(paper.bp)  # paper questionnaires: print, scan, take over (experimental)
+    app.register_blueprint(paper_page.bp)  # paper questionnaires: print, scan, take over (experimental)
     app.jinja_env.globals.update(paper_review_choices=paper.review_choices, paper_keep_choices=paper.keep_choices,
                                  paper_why=paper.why_label)
     app.jinja_env.globals["coding_check"] = coding.coding_check  # the second coder does not see the categories
@@ -363,8 +380,9 @@ def install(app):
 
     app.register_blueprint(demo_webapp.bp)  # weather demo of an external section
     from app import handbook
+    from app import handbook_page
 
-    app.register_blueprint(handbook.bp)  # the handbook under /docs/, reached by the book in the header
+    app.register_blueprint(handbook_page.bp)  # the handbook under /docs/, reached by the book in the header
     from app import plugins
 
     plugins.load(app)  # installed add-on modules (app/plugins.py): their pages, features and buttons

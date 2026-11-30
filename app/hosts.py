@@ -395,3 +395,16 @@ def guard():
             moved = 307 if moved == 308 else 302
         return redirect(url, code=moved)
     return None
+
+
+def map_hosts():
+    """The servers a map of this installation loads from in the browser (MAP_TILE_URL, MAP_TILE_URL_DARK and
+    MAP_SEARCH_URL), for the privacy pages: (host names, whether all of them are OpenStreetMap's own)."""
+    from urllib.parse import urlsplit
+
+    cfg, hosts = current_app.config, []
+    for key in ("MAP_TILE_URL", "MAP_TILE_URL_DARK", "MAP_SEARCH_URL"):
+        host = (urlsplit((cfg.get(key) or "").replace("{s}.", "")).hostname or "").lower()
+        if host and host not in hosts:
+            hosts.append(host)
+    return hosts, all(h == "openstreetmap.org" or h.endswith(".openstreetmap.org") for h in hosts)

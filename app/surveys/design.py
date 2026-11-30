@@ -1,6 +1,4 @@
 """Tab Erscheinungsbild: image style, theme, logos."""
-import os
-import secrets
 
 from flask import flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
@@ -57,37 +55,7 @@ def _take_platform_logo(survey, new):
     from app import theme
 
     if new.get("preset") == theme.ORG and not new.get("logo"):
-        take_org_logo(survey, new)
-
-
-def take_org_logo(survey, new=None):
-    """Copy the logo of the survey's organisation (light and dark, uploaded under Verwaltung > Design) into the
-    survey's theme: as with every theme, the survey keeps its own copy. Returns whether there was one."""
-    import shutil
-
-    from flask import current_app
-
-    from app import media, orgs, theme
-
-    new = new if new is not None else (theme.of(survey) or {})
-    org_id = orgs.of(survey)
-    source = theme.org_logo(org_id)
-    if not source:
-        return False
-    folder = os.path.join(current_app.config["UPLOAD_FOLDER"], theme.org_folder(org_id))
-    org = orgs.get(org_id)
-    name = (org.long_name or org.name) if org is not None else ""
-    logo = {"alt": {lang: name for lang in survey.languages}}
-    for key, w, h in (("file", "w", "h"), ("file_dark", "w_dark", "h_dark")):
-        name = source.get(key)
-        if name and os.path.isfile(os.path.join(folder, name)):
-            copy = f"{secrets.token_urlsafe(12)}{os.path.splitext(name)[1]}"
-            shutil.copyfile(os.path.join(folder, name), os.path.join(media._folder(survey), copy))
-            logo.update({key: copy, w: source.get(w, 1), h: source.get(h, 1)})
-    if logo.get("file"):
-        survey.theme = theme.clean({**new, "logo": logo})
-        return True
-    return False
+        theme.take_org_logo(survey, new)
 
 
 @bp.route("/<sid:survey_id>/design/org-logo", methods=["POST"])
@@ -95,10 +63,12 @@ def take_org_logo(survey, new=None):
 @autosave.aware
 def use_org_logo(survey_id):
     """The logo of the survey's organisation into its appearance (Ralf 2026-10-16)."""
+    from app import theme
+
     survey = get_survey(survey_id, need="editor")
     if not survey.is_editable:
         flash(theme_locked(), "error")
-    elif take_org_logo(survey):
+    elif theme.take_org_logo(survey):
         _settings_saved(survey, "theme")
         db.session.commit()
         flash(de_en("Logo der Organisation übernommen.", "Logo of the organisation applied."), "success")

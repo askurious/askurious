@@ -9,6 +9,7 @@ device and are limited per sender's network and question (allow_sender, counted 
 import base64
 import hashlib
 import hmac
+import re
 import secrets
 
 from flask import abort, current_app, g, request, session
@@ -18,9 +19,27 @@ from app.extensions import db
 from app.models import BrowserReceipt, utcnow
 
 
-def marker(survey, st, lock=False):
-    from app.live.audience import _device
+DEVICE_RE = re.compile(r"[A-Za-z0-9_-]{16,64}")
 
+
+def _device(survey):
+    """The device id an answer names (form field "device", else the session's), as kept with the participation:
+    hashed with the vote, so the same phone carries a different value in every live vote; None without one. The
+    form field counts only with the server's signature (or as the session's own id): an id a script makes up is
+    no new device (BIZ-02)."""
+    import hashlib
+
+    raw = request.form.get("device", "") if request.method == "POST" else ""
+    if DEVICE_RE.fullmatch(raw) and (signed(raw) or raw == session.get("live-device")):
+        session["live-device"] = raw  # localStorage recovery also restores Q&A state for subsequent GETs
+    else:
+        raw = str(session.get("live-device") or "")
+    if not DEVICE_RE.fullmatch(raw):
+        return None
+    return hashlib.sha256(f"{survey.uid}:{raw}".encode()).hexdigest()[:32]
+
+
+def marker(survey, st, lock=False):
     token = _device(survey)
     if not token:
         if request.method == "POST":

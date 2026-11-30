@@ -166,8 +166,8 @@ with the attribute that starts it and refuses a template that carries the attrib
 E2), reading every import, also those inside functions. The computing core (list "core": estimations, designs,
 statistics, file formats) imports neither Flask nor SQLAlchemy, neither `app.models` nor `app.extensions`; a module
 on the list does not leave it. And a module without routes does not import a module with routes: a helper that
-logic needs lives in a module without routes. The imports that break this today stand under "upward" and only become
-fewer: after moving a helper, `python tests/platform/test_layers.py --update`; never add an entry by hand. A module that
+logic needs lives in a module without routes. The list "upward" is empty since 2026-11-30 and stays so: a module
+without routes that needs a page looks it up (`current_app.view_functions["surveys.detail"]`) instead of importing it. A module that
 mixed both keeps the logic under its name and gets its pages in `<name>_page.py` with the blueprint under its old name
 (first: `app/study_plan.py` and `app/study_plan_page.py`), so every `from app import <name>` stays as it is (E5).
 In a package the pages of `base` are in `pages.py` (`app/diary`, `app/interview`, `app/transcript_coding`,

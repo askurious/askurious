@@ -21,18 +21,15 @@ which keeps running when the platform does not. That token is a line of the serv
 the status page cannot read this database; the administration only shows its address."""
 import json
 import secrets
-import time
 from bisect import bisect_right
 from datetime import timedelta
 
-from flask import Blueprint, abort, current_app, jsonify, url_for
+from flask import abort, current_app, url_for
 from markupsafe import Markup
 
 from app import secrets_box
 from app.admin import stats as admin_stats
 from app.timeutil import to_local
-
-bp = Blueprint("monitoring_feed", __name__, url_prefix="/api/monitoring")
 
 SETTING = "monitoring_feed_token"      # the key in site_setting; the value is the token, locked
 MIN_TOKEN = 24                         # characters of a token the status page accepts (STATUS_JSON_TOKEN)
@@ -166,20 +163,3 @@ def _figures():
     hours, quarters = hourly(now)
     return payload([b["done"] for b in week["buckets"]], [to_local(s).date().isoformat() for s, _ in spans], opened,
                    hours, quarters, week["active_now"], to_local(now).strftime("%Y-%m-%dT%H:%M:%S"))
-
-
-@bp.route("/<given>")
-def feed(given):
-    from app import limits
-
-    if not limits.allow_secret_try(count=False):  # wrong tokens are counted per sender, like other secrets
-        abort(404)
-    if not _allowed(given):
-        limits.allow_secret_try()
-        abort(404)
-    kept = current_app.extensions.get("monitoring_feed")
-    if kept is None or time.monotonic() - kept[0] > KEPT_SECONDS:
-        kept = current_app.extensions["monitoring_feed"] = (time.monotonic(), _figures())
-    response = jsonify(kept[1])
-    response.headers.update({"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"})
-    return response

@@ -8,18 +8,13 @@ and the rules of thumb of conjoint, MaxDiff and vignette decks. For every planne
 weights) and a subgroup share; tests and estimates also the other way round (smallest effect for a given n).
 Opened from a survey (?survey=<id>), conjoint and MaxDiff values are taken from its items and "Als Ziel
 übernehmen" returns the number to the survey's start form (not saved)."""
-from flask import Blueprint, render_template, request
-from flask_login import current_user, login_required
+from flask import request
 
 from app.conjoint_design import SOURCES as CONJOINT_SOURCES  # Orme (2010); Johnson & Orme (1996)
-from app.extensions import db
 from app.lang import de_en, english
 from app.maxdiff_design import SETS_SOURCES as MAXDIFF_SOURCES
 from app.paired_analysis import BRADLEY_TERRY
 from app.power_choice import DE_BEKKER_GROB
-from app.models import Survey
-
-bp = Blueprint("samplesize", __name__, url_prefix="/sample-size")
 
 COHEN = ("Cohen, J. (1988). Statistical power analysis for the behavioral sciences (2nd ed.). Lawrence Erlbaum "
          "Associates.")
@@ -127,70 +122,9 @@ def sources():
                      [sem.MACCALLUM, sem.SATORRA_SARIS, sem.WOLF])]
 
 
-def _survey():
-    sid = request.args.get("survey", type=int)
-    s = db.session.get(Survey, sid) if sid else None
-    return s if s is not None and s.role_of(current_user) is not None else None
-
-
-@bp.route("/")
-@login_required
-def index():
-    survey = _survey()
-    conjoint = maxdiff = paired = None
-    if survey:
-        items = [i for b in survey.blocks for i in b.items]
-        cj = next((i for i in items if i.type == "conjoint"), None)
-        if cj:
-            levels = cj.kind.level_counts(cj)
-            conjoint = {"code": cj.code, "tasks": cj.config.get("tasks", 8), "alternatives": cj.config.get("alternatives", 2),
-                        "levels": max(levels or [3])}
-        md = next((i for i in items if i.type == "maxdiff"), None)
-        if md and md.kind.n_items(md) >= 4:
-            maxdiff = {"code": md.code, "statements": md.kind.n_items(md), "set_size": md.config.get("set_size", 4),
-                       "sets": md.kind.n_sets(md)}
-        pc = next((i for i in items if i.type == "paired"), None)
-        if pc and pc.kind.n_items(pc) >= 3:
-            paired = {"code": pc.code, "options": pc.kind.n_items(pc), "pairs": pc.kind.n_pairs(pc)}
-    default = "conjoint" if conjoint else "maxdiff" if maxdiff else "pairedcmp" if paired else "groups"
-    # the power of the part-worths from the survey's own design (PA7; for everyone since 2026-10-10, before experimental)
-    choice_power = {}
-    if survey:
-        from app import power_choice
-
-        if conjoint:
-            choice_power["conjoint"] = power_choice.conjoint(cj)
-        if maxdiff:
-            choice_power["maxdiff"] = power_choice.maxdiff(md)
-        if paired:
-            choice_power["pairedcmp"] = power_choice.paired(pc)
-    from app.power_choice import DE_BEKKER_GROB, LOUVIERE
-
-    prefill = _prefill()
-    # the expected exclusions of the research plan, as its power analysis counts them (UI/UX audit 2026-10-07, W2)
-    from app import sample_model, study_plan
-
-    planned = study_plan.plan_of(survey)["sample"].get("exclusions") if survey else None
-    exclusions = prefill.get("excl", planned if planned is not None else study_plan.EXCLUSIONS)
-    return render_template("samplesize/index.html", survey=survey, conjoint=conjoint, maxdiff=maxdiff, paired=paired, sources=sources(),
-                           design=request.args.get("design", default), prefill=prefill, holm=_holm(prefill), choice_power=choice_power,
-                           choice_sources=[DE_BEKKER_GROB, LOUVIERE], exclusions=exclusions,
-                           exclusions_from_plan="excl" not in prefill and planned is not None,
-                           calc=sample_model.for_calculator(survey))
-
-
 # values a link may set, with their bounds: "im Rechner öffnen" of a hypothesis in the study plan (PA1)
 PREFILL = {"effect": (0.01, 3), "f": (0.01, 2), "w": (0.01, 2), "power": (0.5, 0.99), "groups": (2, 20), "rows": (2, 30),
            "cols": (1, 30), "df": (1, 5000), "alpha": (0.001, 0.1), "excl": (0, 90)}
-
-
-def _prefill():
-    out = {}
-    for key, (lo, hi) in PREFILL.items():
-        value = request.args.get(key, type=float)
-        if value is not None and lo <= value <= hi:
-            out[key] = int(value) if key in ("groups", "rows", "cols", "df", "excl") else value
-    return out
 
 
 def _holm(prefill):
