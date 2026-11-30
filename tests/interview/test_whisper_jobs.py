@@ -242,13 +242,13 @@ def test_admin_server_page_shows_whisper_load(app, client, monkeypatch, state, r
     """Ralf, 2026-10-18: admins see whether WhisperX computes; the public status page still does not."""
     app.config.update(WHISPER_JOBS=True, WHISPER_URL="http://whisper:8091", WHISPER_MODEL="whisper-1")
     monkeypatch.setattr(whisper_jobs, "status", lambda: ({"state": state, "queued": queued, "running": running}, 200))
-    page = client.get("/admin/database").get_data(as_text=True)
+    page = client.get("/admin/background").get_data(as_text=True)
     assert "Transkription (WhisperX)" in page and shown in page and "<code>large-v3-turbo</code>" in page
 
 
 def test_admin_server_page_without_whisper_has_no_section(app, client):
     app.config.update(WHISPER_JOBS=False, WHISPER_URL="")
-    assert "Transkription (WhisperX)" not in client.get("/admin/database").get_data(as_text=True)
+    assert "Transkription (WhisperX)" not in client.get("/admin/background").get_data(as_text=True)
 
 
 def _done_after(failures):

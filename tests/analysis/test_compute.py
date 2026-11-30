@@ -108,7 +108,7 @@ def test_off_without_settings(app, client, survey, monkeypatch):
     client.post("/surveys/1/results/hb/2", data={"source": "dummy", "speeder": "50"})
     _join("hb-item-2")
     assert _stored(app)["pids"]
-    page = client.get("/admin/database").get_data(as_text=True)
+    page = client.get("/admin/background").get_data(as_text=True)
     assert "Rechenknecht" in page and "Nicht eingerichtet" in page
 
 
@@ -271,10 +271,10 @@ def test_node_refuses(node):
 
 
 def test_admin_section(app, client, node):
-    page = client.get("/admin/database").get_data(as_text=True)
+    page = client.get("/admin/background").get_data(as_text=True)
     assert "Erreichbar" in page and "gleich wie hier" in page and compute.version() in page
     app.config["COMPUTE_URL"] = "https://elsewhere.example.org"
-    page = client.get("/admin/database").get_data(as_text=True)
+    page = client.get("/admin/background").get_data(as_text=True)
     assert "<strong>nein</strong>" in page
 
 
