@@ -329,9 +329,9 @@ def install(app):
     from app import waves
 
     app.register_blueprint(waves.bp)  # waves of a longitudinal design: set on the plan's page, merged on the Export page
-    from app import coding
+    from app import coding, coding_page
 
-    app.register_blueprint(coding.bp)  # categorising open answers: opened from the results page
+    app.register_blueprint(coding_page.bp)  # categorising open answers: opened from the results page
     from app import paper
 
     app.register_blueprint(paper.bp)  # paper questionnaires: print, scan, take over (experimental)
@@ -339,9 +339,9 @@ def install(app):
                                  paper_why=paper.why_label)
     app.jinja_env.globals["coding_check"] = coding.coding_check  # the second coder does not see the categories
     app.jinja_env.globals["coding"] = coding  # the button "Kategorisieren" and the categories on the results page
-    from app import ai_access
+    from app import ai_access, ai_access_page
 
-    app.register_blueprint(ai_access.bp)  # the page "KI-Nutzung" with the own AI key
+    app.register_blueprint(ai_access_page.bp)  # the page "KI-Nutzung" with the own AI key
     ai_access.init_app(app)  # generative AI off: the pages that are AI as a whole say so
     app.jinja_env.globals["ai_access_shown"] = ai_access.shown  # "KI: eigener Zugang (…)" at the AI functions
     app.jinja_env.globals["ai_recipient"] = ai_access.recipient  # "… geht an OpenAI" or the own provider
