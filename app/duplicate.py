@@ -314,7 +314,8 @@ def _flow(tree, blocks, items, quotas=None, web_service=True):
 
 def _unsigned(new, source, notes):
     """The copy without the keys of the original (see the head of this file), and what that means for its admin."""
-    from app import external, panel
+    from app import external
+    from app.panel import entry as panel
 
     if (new.panel or {}).get("value_labels"):  # whom the links were made for (e.g. students) stays with the original
         new.panel = {k: v for k, v in new.panel.items() if k != "value_labels"}

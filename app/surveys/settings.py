@@ -44,7 +44,7 @@ def detail(survey_id):
         min_age=__import__("app.min_age", fromlist=["age_item"]),  # the screen-out for younger people (pre-test 2026-10-16)
         counts=counts,
         contact=contact_mod,
-        panel=__import__("app.panel", fromlist=["config"]),
+        panel=__import__("app.panel.entry", fromlist=["config"]),
         **_rule_conditions(survey),
         image_styles=image_styles,
         style_cfg=image_styles.settings(survey),

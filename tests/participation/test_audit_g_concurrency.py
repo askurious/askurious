@@ -11,7 +11,8 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import event, text
 
-from app import auth, lifecycle, panel, quotas
+from app import auth, lifecycle, quotas
+from app.panel import entry as panel
 from app.extensions import db
 from app.models import QuotaCell, Response, Survey, User, utcnow
 from tests.conftest import CONSENT_OK, PG_URL

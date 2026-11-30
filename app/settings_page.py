@@ -74,7 +74,8 @@ def basic_summaries(survey):
 def summaries(survey):
     """{group: [(text, strong), ...]}: the line in the head of each folded group. `strong` (what differs from the
     standard) is no longer drawn in bold: next to plain parts it looked random (Ralf, 2026-10-03)."""
-    from app import panel, retention, study_plan
+    from app import retention, study_plan
+    from app.panel import entry as panel
 
     out = basic_summaries(survey)
     st = study_plan.status(survey)
@@ -150,7 +151,8 @@ def summaries(survey):
 
 def consent_mentions(survey):
     """[(what, where, url)]: what the consent names at the moment because of a setting, and where that is set."""
-    from app import panel, theme
+    from app import theme
+    from app.panel import entry as panel
     from app.items import consent as consent_mod
 
     here = url_for("surveys.detail", survey_id=survey.id)

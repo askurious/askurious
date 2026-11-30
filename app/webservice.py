@@ -753,7 +753,8 @@ def used(node):
 def chips(survey, node=None):
     """[(placeholder, label)] to insert into the address by a click: the participation, URL parameters, answers to
     questions, values of the web services before this one."""
-    from app import panel, piping
+    from app import piping
+    from app.panel import entry as panel
 
     out = [("{{pid}}", de_en("Teilnahme-ID", "Participation ID")), ("{{lang}}", de_en("Sprache", "Language"))]
     out += [(f"{{{{{p['name']}}}}}", de_en("URL-Parameter {name}", "URL parameter {name}", name=p["name"]))
@@ -1004,7 +1005,7 @@ def check(survey):
 
     out = []
     known = set(BUILTIN_VARIABLES) | set(piping.names(survey)) | set(names(survey))
-    from app import panel
+    from app.panel import entry as panel
 
     known |= {p["name"] for p in panel.config(survey)["params"]}
     from app import external

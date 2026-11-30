@@ -196,7 +196,7 @@ def test_new_variable_name_takes_its_placeholders_along(app, client, survey):
     client.post("/surveys/1/editor/undo")
     with app.app_context():
         assert db.session.get(Item, 2).code == "marke" and db.session.get(Item, 7).texts["de"]["question"].endswith("{{ marke }} nutzen.")
-        from app import panel
+        from app.panel import entry as panel
 
         s = db.session.get(Survey, 1)
         s.panel = {**(s.panel or {}), **{**panel.config(s), "params": [{"name": "marke", "label": "", "required": False}]}}
@@ -277,7 +277,7 @@ def test_new_variable_name_takes_the_single_values_along(app, client, survey):
 def test_design_check_name_also_url_parameter(app, client, survey):
     build(app, client)
     with app.app_context():
-        from app import panel
+        from app.panel import entry as panel
 
         s = db.session.get(Survey, 1)
         cfg = panel.config(s)
@@ -385,7 +385,8 @@ def test_same_page_span_only_in_formatted_texts():
 
 def test_builtin_placeholders_language_survey_and_randomizer(app, client, survey):
     """{{lang}}, {{survey}} and the variable name of a randomizer ({{cond1}}: what was drawn) in texts."""
-    from app import flow, panel, runtime
+    from app import flow, runtime
+    from app.panel import entry as panel
     from app.models import Block, Response
 
     fill_consent(client)

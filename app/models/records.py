@@ -82,7 +82,7 @@ class PaperPage(db.Model):
 
 
 class OnceValue(db.Model):
-    """A value of a URL parameter stored with a real participation, as its SHA-256 (app/panel.py): whether a value
+    """A value of a URL parameter stored with a real participation, as its SHA-256 (app/panel/entry.py): whether a value
     of a once-only parameter (a panel ID) took part already is one look in the index, not a search through the
     parameters of every participation within the write lock (audit 2026-10-06, P5). Kept in step with
     Response.params by mapper events (_keep_once_values); every value is there, not only those of once-only parameters, so a

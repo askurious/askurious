@@ -163,7 +163,7 @@ def save(survey, user, ids, labels):
     for n, row in enumerate(rows, start=1):
         row["label"] = row["label"] or de_en("Welle {n}", "Wave {n}", n=n)
     value = {"waves": rows} if rows else None  # one wave alone is kept too: the next one is chosen in the next save
-    if value and (survey.waves or {}).get("model"):  # what the results page models over the waves (app/panel_models.py)
+    if value and (survey.waves or {}).get("model"):  # what the results page models over the waves (app/panel/models.py)
         value["model"] = survey.waves["model"]
     before, old = {r["survey"] for r in of(survey)}, survey.waves
     for sid in before | seen:
@@ -489,7 +489,7 @@ def update(survey_id):
     survey = surveys.get_survey(survey_id, need="editor")
     problem = save(survey, current_user, request.form.getlist("wave_survey"), request.form.getlist("wave_label"))
     if not problem and request.form.get("panel_form") == "1":
-        from app import panel_models
+        from app.panel import models as panel_models
 
         panel_models.save_settings(survey, current_user, request.form)
     if problem:
@@ -573,7 +573,7 @@ def page_report(user, survey):
 
 def form_context(user, survey):
     """What surveys/_waves_form.html needs besides the survey: the rows of view() and the surveys to choose from."""
-    from app import panel_models
+    from app.panel import models as panel_models
 
     shown = view(user, survey)
     rows = panel_models.usable(user, survey)[0] if shown["ready"] else []

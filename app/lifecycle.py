@@ -702,7 +702,7 @@ def close_due_surveys():
     from app import transfer
 
     _step("transfer.sweep_pending", transfer.sweep_pending)  # survey files put aside for an import that was never finished
-    from app import panel
+    from app.panel import entry as panel
 
     _step("panel.sweep_pastes", panel.sweep_pastes)  # pasted panel link lists never taken over
     from flask import has_request_context

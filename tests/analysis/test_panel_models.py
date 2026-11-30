@@ -1,4 +1,4 @@
-"""Models over the waves of a panel on the results page (app/panel_models.py, longitudinal and multilevel concept
+"""Models over the waves of a panel on the results page (app/panel/models.py, longitudinal and multilevel concept
 2026-10-17, package 2): the choice in the panel "Wellen", the block with its button, the linked persons with FIML, the
 invariance over time and the growth curve, the access log, and read access to every wave."""
 import math
@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from werkzeug.datastructures import MultiDict
 
-from app import panel_models
+from app.panel import models as panel_models
 from app.extensions import db
 from app.items.personal_code import DEFAULT_PARTS
 from app.models import AccessLog, Response, Survey, User
@@ -286,7 +286,7 @@ def test_hypothesis_over_time_judged_in_the_riclpm(app, client, survey):
 
 def test_power_of_the_hypotheses_over_time(app, client, survey):
     """E11: the simulation from the plan (job kind sem_power with "panel"), as the page shows it."""
-    from app import panel_power
+    from app.panel import power as panel_power
 
     sigma, kind = panel_power.population(["x", "y"], 3, [("x", "y", 0.3)])
     assert kind == "riclpm" and np.allclose(np.diag(sigma), 1.0)
@@ -320,7 +320,8 @@ def test_models_run_as_a_job(app, client, survey, monkeypatch):
     result over when it is there, and the job's numbers are those of compute() also after JSON."""
     import json
 
-    from app import jobs, panel_job
+    from app import jobs
+    from app.panel import job as panel_job
 
     ids, data = _waves(app, client)
     data.add("panel_form", "1")
@@ -366,7 +367,7 @@ def test_models_run_as_a_job(app, client, survey, monkeypatch):
 def test_power_refuses_effects_too_large_for_variance_one(app, client, survey):
     """Audit 2026-10-21, E5: with RI share 0.5 a cross-lagged path of 0.9 explains more than the within variance;
     the floor raised the variance above 1 and simulated another effect. Now it is said, not simulated."""
-    from app import panel_power
+    from app.panel import power as panel_power
 
     assert panel_power.too_large(["a", "b"], 3, [("a", "b", 0.3)]) == []
     assert panel_power.too_large(["a", "b"], 3, [("a", "b", 0.6)]) == []

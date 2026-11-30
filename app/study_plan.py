@@ -67,7 +67,7 @@ KINDS = {"correlation": "Zusammenhang",
          # stage 2 of the drawing (modell-zeichnen-konzept.md, F2): w changes the strength of the path from x to y
          "moderation": "Moderation (verändert die Stärke eines Pfads)",
          # X in one wave acts on Y in the next (longitudinal and multilevel concept 2026-10-17, E2): tested in the
-         # cross-lagged panel model over the waves (app/panel_models.py); offered with waves or the design "Längsschnitt"
+         # cross-lagged panel model over the waves (app/panel/models.py); offered with waves or the design "Längsschnitt"
          "lagged": "Wirkung über die Zeit (X in einer Welle auf Y in der nächsten)"}
 DIRECTIONS = {"": "ohne Richtung", "pos": "positiv / A größer", "neg": "negativ / A kleiner"}
 RECRUITMENT = {"": "noch offen", "convenience": "Gelegenheitsstichprobe (Bekanntenkreis, Verteiler)",
@@ -882,7 +882,7 @@ def suggest(survey, h):
     """The analysis that fits a hypothesis: from its kind and the levels of what explains and what is explained."""
     if h.get("kind") in ("mediation", "effect", "moderation"):  # only the structural equation model tests these
         return "sem"
-    if h.get("kind") == "lagged":  # only the cross-lagged panel model over the waves (app/panel_models.py)
+    if h.get("kind") == "lagged":  # only the cross-lagged panel model over the waves (app/panel/models.py)
         return "panel"
     iv, dv = _item(survey, h.get("iv")), _item(survey, h.get("dv"))
     a, b = _level(iv), _level(dv)
@@ -2057,10 +2057,11 @@ def take_target(survey_id):
 @bp.route("/<sid:survey_id>/researchdesign/panel-power", methods=["POST"])
 @login_required
 def panel_power(survey_id):
-    """„Power per Simulation prüfen“ of the hypotheses "Wirkung über die Zeit" (app/panel_models.start_power)."""
+    """„Power per Simulation prüfen“ of the hypotheses "Wirkung über die Zeit" (app/panel/models.start_power)."""
     from flask import current_app
 
-    from app import panel_models, surveys
+    from app import surveys
+    from app.panel import models as panel_models
 
     survey = surveys.get_survey(survey_id)
     state = panel_models.start_power(survey, background=not current_app.config.get("HB_SYNC"))

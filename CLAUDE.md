@@ -138,6 +138,11 @@ view as transcript_coding_view` (architecture review 2026-11-29, E4).
 `power_job`): other code writes `from app.sem import base as sem` and `from app.sem import model as sem_model`
 (architecture review 2026-11-29, E4).
 
+`app/panel/` holds two fields of the same name: `entry` (persons from a panel provider: URL parameters and
+redirects) and the models over the waves of a panel study (`models`, `tables`, `power`, `docx`, `job`): other code
+writes `from app.panel import entry as panel` and `from app.panel import models as panel_models` (architecture
+review 2026-11-29, E4).
+
 `tests/platform/test_layers.py` keeps two rules by a ratchet (`tests/layers_rest.json`; architecture review 2026-11-29,
 E2), reading every import, also those inside functions. The computing core (list "core": estimations, designs,
 statistics, file formats) imports neither Flask nor SQLAlchemy, neither `app.models` nor `app.extensions`; a module

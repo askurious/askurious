@@ -14,7 +14,8 @@ import pytest
 from werkzeug.datastructures import MultiDict
 
 
-from app import accounts, export, loops, panel, results, runtime
+from app import accounts, export, loops, results, runtime
+from app.panel import entry as panel
 
 
 from app.extensions import db

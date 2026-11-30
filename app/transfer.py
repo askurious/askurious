@@ -301,7 +301,7 @@ def _blank(value):
 def _panel_out(survey):
     """The entry settings for the file. The key that signs completion links is a secret between the survey and
     its panel: the file says how links are signed and that there was a key, never the key."""
-    from app import panel
+    from app.panel import entry as panel
 
     cfg = copy.deepcopy(survey.panel)
     if cfg:
@@ -569,7 +569,7 @@ def _settings(raw, title):
 def _panel(raw, notes):
     """Entry parameters and redirects (panel.py), without the rules: they name quotas (_rules). Returns
     (panel or None, the placeholders a completion link may use)."""
-    from app import panel
+    from app.panel import entry as panel
 
     raw = _dict(raw)
     params, seen = [], set()
@@ -614,7 +614,8 @@ def _panel(raw, notes):
 
 def _rules(raw, cfg, quotas, names, notes, items=None):
     """The link rules of the entry settings, pointing at the parameters, quotas and questions of the new survey."""
-    from app import flow, panel
+    from app import flow
+    from app.panel import entry as panel
 
     declared, out = {p["name"] for p in cfg["params"]}, []
     for rule in _dicts(_dict(raw).get("rules"))[:panel.MAX_RULES]:
@@ -870,7 +871,8 @@ def _questionnaire(data, new, files, notes, user):
 def _cond(raw, items, quotas):
     """A condition of the file ({"item", "op", "value"}, or several: {"conds": [...], "rule"}) on the questions
     and quotas of the new survey; one whose question is not there keeps no question (the pre-launch check names it)."""
-    from app import flow, panel
+    from app import flow
+    from app.panel import entry as panel
 
     raw = _dict(raw)
     if isinstance(raw.get("conds"), list):
@@ -1130,7 +1132,8 @@ def _flow(raw, blocks, items, quotas, names, notes, web_service=True):
     node this version does not know dissolves into its children, so no block is lost. web_service=False: web
     services are left out (experimental, not switched on for whoever reads the file in; code audit 2026-10-08, W3).
     Returns (tree, {node id of the file: node id here})."""
-    from app import census, flow, panel
+    from app import census, flow
+    from app.panel import entry as panel
     from app.items.base import CODE_RE
 
     ids, renamed, count, numbers = set(), {}, [0], {"rand": 0, "loop": 0, "ext": 0, "ws": 0}
@@ -1691,7 +1694,8 @@ def create(data, user, title="", fetch=None, budget=None):
     fault (the disk, a busy database) stays an error."""
     from sqlalchemy.exc import IntegrityError
 
-    from app import constructs, flow, panel
+    from app import constructs, flow
+    from app.panel import entry as panel
 
     if constructs.restricted_definition_keys(data):
         # Import creates a new study identity, so a grant for the exported study cannot authorize this use.

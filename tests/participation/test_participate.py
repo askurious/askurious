@@ -440,7 +440,7 @@ def test_privacy_page_names_stored_identifiers_instead_of_anonymous(app, client,
     client.post("/surveys/1/panel", data=MultiDict([("param_name", "pid"), ("param_mode", "store"), ("param_required", "0"),
                                                      ("param_allowed", "")]))
     with app.app_context():
-        from app import panel
+        from app.panel import entry as panel
 
         assert panel.stored_names(db.session.get(Survey, 1)) == ["pid"]
     de = client.get(f"/s/{uid(app)}/privacy?lang=de").data.decode()
@@ -556,12 +556,12 @@ def test_several_participations_on_one_device_only_where_allowed(app, client, su
     assert 'name="repeat_mode" value="multi" >' in settings and "beliebig oft (Laborrechner" in settings
     client.post("/surveys/1/panel", data={})                 # the entry settings keep it as it is
     with app.app_context():
-        from app import panel
+        from app.panel import entry as panel
 
         assert not panel.multi(db.session.get(Survey, 1))
     client.post("/surveys/1/meta", data={"title": "Test", "languages": ["de", "en"], "multi_shown": "1", "multi": "1"})
     with app.app_context():
-        from app import panel
+        from app.panel import entry as panel
 
         assert panel.multi(db.session.get(Survey, 1))
     done = p.get(url).data.decode()

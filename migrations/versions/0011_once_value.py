@@ -6,7 +6,7 @@ Create Date: 2026-10-06 12:10:00
 
 Whether a value of a once-only URL parameter (a panel ID) took part already was a search with LIKE through the stored
 parameters of every participation of the survey, within the write lock (audit 2026-10-06, P5: 41 ms at 5000). Now
-every value stored with a real participation stands in once_value as its SHA-256, under an index (app/panel.py). A
+every value stored with a real participation stands in once_value as its SHA-256, under an index (app/panel/entry.py). A
 partial UNIQUE index over the values claimed as once-only replaces the advisory lock of T-11 (audit 2026-10-05).
 
 The values of the participations already stored are taken over: every string in response.params of a real
@@ -29,7 +29,7 @@ depends_on = None
 
 
 def _hash(value):
-    return hashlib.sha256(value.encode('utf-8')).hexdigest()  # as app/panel.py value_hash
+    return hashlib.sha256(value.encode('utf-8')).hexdigest()  # as app/panel/entry.py value_hash
 
 
 def _load(value):

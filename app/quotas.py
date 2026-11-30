@@ -1117,7 +1117,7 @@ def dummy_tally(survey):
 def providers(survey):
     """[(URL parameter, value)] the state can be shown for: the allowed values of the stored parameters; for a
     stored parameter without a list, the values seen so far (at most 30)."""
-    from app import panel
+    from app.panel import entry as panel
 
     out = []
     for p in panel.config(survey)["params"]:
@@ -1262,7 +1262,7 @@ def parse_attributes(survey, spec):
     "age: 18 bis 29 = 18..29 [30]; ab 30 = >= 30 [70]". The name before the colon is the variable name of a
     question, or "p:name" for a URL parameter; "[30]" is the share of the category (for distributing a total).
     Returns [(ref, [(label, op, value, share)])]; raises ValueError with what is wrong."""
-    from app import panel
+    from app.panel import entry as panel
 
     items = {i.code: i for b in survey.blocks for i in b.items if i.kind.collects_answer}
     params = {p["name"] for p in panel.config(survey)["params"]}
@@ -1520,7 +1520,7 @@ def check(survey):
     order = flow.block_order(root)
     items = {i.id: i for b in survey.blocks for i in b.items}
     item_block = {i.id: i.block_id for i in items.values()}
-    declared = __import__("app.panel", fromlist=["config"]).config(survey)["params"]
+    declared = __import__("app.panel.entry", fromlist=["config"]).config(survey)["params"]
     params = {p["name"] for p in declared}
     survey_params = {p["name"]: list(p.get("allowed") or []) for p in declared}
     walk = [n for n, _, _ in flow.walk(root)]
@@ -1574,7 +1574,7 @@ def check(survey):
             problems.append(("warning", de_en("Die Quotenberechnung steht vor der Einwilligung.",
                                               "The quota calculation comes before the consent.")))
         if is_legacy(node):  # a survey started with a "Quotenprüfung": its link is still used
-            from app import panel
+            from app.panel import entry as panel
 
             error = panel.link_error(node.get("link"), panel.link_names(survey))
             if error:
@@ -1788,7 +1788,8 @@ def coverage(survey, quota, items=None, params=None):
     their own (check)."""
     import itertools
 
-    from app import flow, panel
+    from app import flow
+    from app.panel import entry as panel
 
     cells = [c for c in quota.cells if c.conds]
     if len(cells) < 2:

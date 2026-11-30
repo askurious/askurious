@@ -33,7 +33,7 @@ def test_link_per_person_shows_no_quotas_and_no_other_codes(app, client, survey)
     client.post("/surveys/1/value-links/limit", data={"param": "w", "limit": "5"})
     client.post("/surveys/1/dashboards/new", data={"template": "field"})
     with app.app_context():
-        from app import panel
+        from app.panel import entry as panel
 
         a, b, c = next(p for p in panel.config(db.session.get(Survey, 1))["params"] if p["name"] == "w")["allowed"]
         keys = [t["key"] for t in db.session.get(Board, 1).tiles]

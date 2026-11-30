@@ -9,7 +9,8 @@ import json
 from datetime import datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
 
-from app import external, flow, panel, secrets_box
+from app import external, flow, secrets_box
+from app.panel import entry as panel
 from app.extensions import db
 from app.models import Response, Survey, utcnow
 from tests.editor.test_external import E, build, leave, node_form, start, the_response, to_the_section

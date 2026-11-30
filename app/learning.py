@@ -462,7 +462,7 @@ REASONS = {
         "Das klassische Cross-Lagged-Panel-Modell mischt stabile Unterschiede zwischen Personen mit Wirkungen innerhalb "
         "der Personen: Wer immer viel X und viel Y hat, lässt X auf Y wirken, ohne dass sich bei einer Person etwas "
         "bewegt. Das RI-CLPM nimmt diese stabilen Unterschiede heraus; es braucht drei Wellen und mehr Personen.",
-        (("app.panel_models", "HAMAKER"), ("app.panel_models", "MULDER_HAMAKER"))),
+        (("app.panel.models", "HAMAKER"), ("app.panel.models", "MULDER_HAMAKER"))),
     "centring": (
         "Warum am Personenmittel zentrieren?",
         "Ein Zusammenhang über alle Einträge mischt zwei Fragen: ob Personen mit mehr X auch mehr Y haben (zwischen) "
@@ -1020,12 +1020,12 @@ TERMS = {
                "Welle Y in der nächsten verändert, nachdem stabile Unterschiede zwischen den Personen (zufällige "
                "Achsenabschnitte) herausgenommen sind. Die Pfade beschreiben Schwankungen einer Person um ihr eigenes "
                "Niveau.", "β = 0,22 von X auf Y: Wer in einer Welle mehr X als gewöhnlich hat, hat in der nächsten mehr Y.",
-               (("app.panel_models", "HAMAKER"), ("app.panel_models", "MULDER_HAMAKER"))),
+               (("app.panel.models", "HAMAKER"), ("app.panel.models", "MULDER_HAMAKER"))),
     "growth": ("I · S", "Latente Wachstumskurve", "Beschreibt den Verlauf über die Wellen mit einem Ausgangsniveau (I) und "
                "einer Steigung (S) je Person; ihre Mittelwerte zeigen den durchschnittlichen Verlauf, ihre Varianzen, wie "
                "verschieden Personen beginnen und sich verändern.",
                "M(S) = 0,26 je Welle, Var(S) = 0,02: im Mittel ein Anstieg, mit wenig Unterschied zwischen Personen.",
-               (("app.panel_models", "BOLLEN_CURRAN"),)),
+               (("app.panel.models", "BOLLEN_CURRAN"),)),
     "invariance": ("Invarianz", "Messinvarianz", "Ob eine Skala in allen Gruppen dasselbe misst: dieselbe Struktur "
                    "(konfigural), dieselben Ladungen (metrisch), dazu dieselben Achsenabschnitte (skalar) und dieselben "
                    "Residuen (strikt). Erst mit metrischer Invarianz lassen sich Zusammenhänge, erst mit skalarer "
@@ -2342,7 +2342,7 @@ def method_checks(survey, tests, open_comments):
     # data quality options of "Qualitätssicherung" and the return links of a panel
     from flask import has_request_context, url_for
 
-    from app import panel
+    from app.panel import entry as panel
 
     def link(endpoint, anchor):  # a link on the page; without a request (tests, scripts) none
         return url_for(endpoint, survey_id=survey.id, _anchor=anchor) if has_request_context() else None

@@ -1,6 +1,6 @@
 """The models over the waves of a panel as tables for a manuscript (.docx, APA style 7th edition; longitudinal and
 multilevel concept 2026-10-17, E14): Table 1 the cross-lagged panel model, Table 2 the growth curves, Table 3 the
-measurement invariance over time; the numbers of the kept block (app/panel_models.py). German with the decimal comma,
+measurement invariance over time; the numbers of the kept block (app/panel/models.py). German with the decimal comma,
 English without a leading zero where a value cannot exceed 1 (app/manuscript_tables.py)."""
 import io
 

@@ -137,7 +137,7 @@ def db_code(app):
 def test_one_choice_for_taking_part_again(app, client, survey):
     """Session, cookie or lab mode as one choice (UI/UX audit 2026-10-03, U7); in the field only the lab mode may
     change, the cookie stays as the consent named it."""
-    from app import panel
+    from app.panel import entry as panel
 
     def state():
         with app.app_context():

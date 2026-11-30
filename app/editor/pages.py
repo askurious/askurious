@@ -91,7 +91,7 @@ def index(survey_id):
         answer_items=[i for b in survey.blocks for i in b.items if i.kind.collects_answer],
         # questions with real answers in a survey opened for editing: deleting them asks first (FUNC-05)
         answered=answer_lock.answered(survey), answer_lock=answer_lock,
-        url_params=[p["name"] for p in __import__("app.panel", fromlist=["config"]).config(survey)["params"]],
+        url_params=[p["name"] for p in __import__("app.panel.entry", fromlist=["config"]).config(survey)["params"]],
         human_count=design.human_count,
         split=next((n for n in flow.tree(survey)["children"] if n["t"] == "split"), None),
         split_after=flow.blocks_after_split(survey),

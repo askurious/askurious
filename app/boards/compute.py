@@ -38,7 +38,7 @@ def build(board, lang=None, only=None, until=None):
 def _personal_params(survey):
     """Names of the URL parameters whose values are links per person: the ones with named values (panel.add_values)
     and the one a "Eigene Teilnahmen je Link" dashboard was made for."""
-    from app import panel
+    from app.panel import entry as panel
 
     return set(panel.value_labels(survey)) | {(b.settings or {}).get("value_links") for b in survey.boards} - {None}
 

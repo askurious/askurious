@@ -222,7 +222,7 @@
   {% for h in plan.hypotheses %}{{ hypothesis(h, loop.index) }}{% endfor %}
   <template data-row-template>{{ hypothesis(none, 0) }}</template>
   <button type="button" class="button button-secondary button-small" data-row-add>{{ de_en("+ Hypothese", "+ Hypothesis") }}</button>
-  {# the power of the hypotheses "Wirkung über die Zeit" by simulation (app/panel_models.power_state, E11) #}
+  {# the power of the hypotheses "Wirkung über die Zeit" by simulation (app/panel/models.power_state, E11) #}
   {% set pp_ = panel_models.power_state(survey) if survey.id else none %}
   {% if pp_ %}
   <div class="plan-sem-power" id="plan-panel-power">

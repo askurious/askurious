@@ -776,7 +776,8 @@ def test_a_type_without_rules_is_not_read_in(app, client, survey, monkeypatch):
 
 def test_the_signing_key_stays_and_signed_links_come_along(app, client, survey):
     """Signed completion links, panel IDs that take part once, the federal state of a postal code in conditions."""
-    from app import panel, secrets_box
+    from app import secrets_box
+    from app.panel import entry as panel
 
     add(client, "postal_code")                                                        # item 2
     client.post("/surveys/1/editor/blocks")

@@ -788,7 +788,7 @@ class Consent(ItemType):
                           "access for suggestions of categories") if _ai_coding(item.survey) else None,
             "anonymous": True,
             "separate_contact_form": _has_split(item.survey),
-            "stored_panel_ids": __import__("app.panel", fromlist=["stored_names"]).stored_names(item.survey) or None,
+            "stored_panel_ids": __import__("app.panel.entry", fromlist=["stored_names"]).stored_names(item.survey) or None,
             "technical_information": ("device type, operating system and browser without versions, window width "
                                       "class, orientation, touch screen") if item.survey.paradata else None,
             "page_times": "time spent on each page" if getattr(item.survey, "page_timing", False) else None,
@@ -816,7 +816,7 @@ class Consent(ItemType):
             "repeat_marker": (f"a cookie without any identifier that remembers in the browser for {_marker_days()} days after "
                               "the participation has ended that this survey was taken, so that nobody takes part twice")
             if getattr(item.survey, "repeat_marker", False) else None,
-            "retention": _retention(item.survey, "en", __import__("app.panel", fromlist=["stored_names"]).stored_names(item.survey)) or None,
+            "retention": _retention(item.survey, "en", __import__("app.panel.entry", fromlist=["stored_names"]).stored_names(item.survey)) or None,
             "personal_code": ("a personal code made of letters and digits the participant knows (first letters of "
                               "names, day of birth ...) links the answers of several waves; it is an answer and is "
                               "deleted together with the answers, not with the identifiers")
@@ -1232,7 +1232,7 @@ class Consent(ItemType):
                     add_to(head, code) if head else parts.append(code)
                     text = "\n\n".join(parts)
         elif code in text:  # no deletion code any more: the text must not promise one
-            text = text.replace(code, "" if __import__("app.panel", fromlist=["stored_names"]).stored_names(survey) else browser)
+            text = text.replace(code, "" if __import__("app.panel.entry", fromlist=["stored_names"]).stored_names(survey) else browser)
         return text
 
     @staticmethod

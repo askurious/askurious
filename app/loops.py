@@ -443,7 +443,8 @@ def choose_rows(survey, node, rng):
 
 def check(survey):
     """[(severity, message, item_id, block_id)] for all loops of the survey."""
-    from app import flow, panel
+    from app import flow
+    from app.panel import entry as panel
     from app.items.base import BUILTIN_VARIABLES, placeholders
 
     # {{pid}}, URL parameters, answers to questions (app/piping.py checks those)

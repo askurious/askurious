@@ -847,7 +847,7 @@ def columns(survey, with_hb=True, scales=False, sources=None, standard=False):
                             bool(getattr(survey, "focus_paste", False) and getattr(survey, "focus_inputs", False)))
     if theme.records_scheme(survey):
         cols.append(SCHEME_COLUMN)
-    from app import panel
+    from app.panel import entry as panel
 
     cols += [(f"url_{name}", f"URL-Parameter {name} (gespeichert, pseudonym)") for name in panel.stored_names(survey)]
     for quota in survey.quotas:
@@ -1648,7 +1648,8 @@ def codebook(survey, speeder=None, speed_real=True, speed_sources=None, drop_spe
         out.append((*SCHEME_COLUMN, "Paradaten", "light | dark | mixed",
                     t("das Erscheinungsbild folgt der Einstellung des Geräts (hell oder dunkel); beim Absenden jeder Seite erfasst",
                       "the appearance follows the setting of the device (light or dark); recorded when each page is sent")))
-    from app import flow, panel
+    from app import flow
+    from app.panel import entry as panel
 
     out += [(f"url_{name}", f"URL-Parameter {name} (gespeichert, pseudonym)", "URL-Parameter", "",
              t("aus dem Teilnahmelink übernommen", "taken from the participation link")) for name in panel.stored_names(survey)]
@@ -2678,7 +2679,7 @@ def _look(survey, responses=None):
 def _identifiers_sentence(survey, open_answers):
     """What of a person the platform stored, from the columns there are (audit 2026-10-10, E-6): no IP address ever;
     identifiers from the link only where the survey stores URL parameters; a personal code where it asks one."""
-    from app import panel
+    from app.panel import entry as panel
 
     out = "no IP addresses were stored."
     stored = panel.stored_names(survey)

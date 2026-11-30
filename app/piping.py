@@ -227,7 +227,8 @@ def renamed(survey, old, new, touched=None):
     of it by another member that is under way ends before its texts are rewritten and is kept, and an editor of it
     opened before gets a conflict instead of putting the old name back. The caller holds the survey's
     row before (survey first, then questions)."""
-    from app import edit_guard, loops, panel
+    from app import edit_guard, loops
+    from app.panel import entry as panel
     from app.items.base import BUILTIN_VARIABLES
 
     if isinstance(old, (list, tuple)):  # the names of single values, before and after: each follows
@@ -253,7 +254,8 @@ def renamed(survey, old, new, touched=None):
 
 def check(survey):
     """[(severity, message, item id, block id)] for the {{code}} references to answers."""
-    from app import loops, panel
+    from app import loops
+    from app.panel import entry as panel
     from app.items.base import BUILTIN_VARIABLES
 
     pipeable = sources(survey)

@@ -552,7 +552,7 @@ def check(survey, start=False):
     for severity, message, item_id, block_id in (loops.check(survey) + piping.check(survey) + rows.check(survey)
                                                  + item_condition.check(survey)):
         findings.append(Finding(severity, message, item_id=item_id, block_id=block_id))
-    from app import panel
+    from app.panel import entry as panel
     from app.items.base import BUILTIN_VARIABLES
 
     # {{pid}}, URL parameters, answers to other questions (piping.check looks at those)
@@ -670,7 +670,7 @@ def check(survey, start=False):
                                    "the text does not mention it. Please add it to the consent text or switch off the "
                                    "setting “Deletion code for participants”.", lang=_lang_name(lang)), item_id=consent.id))
     if getattr(survey, "erase_code", False):
-        from app import panel as panel_mod
+        from app.panel import entry as panel_mod
 
         passing = panel_mod.passing_links(survey)
         if passing:
@@ -690,7 +690,7 @@ def check(survey, start=False):
                                                "has no consent: they are looked up only with the consent, so both stay empty.")))
     for severity, message, block_id in flow.check(survey):  # a quota's gap message carries its page (quotas.Gap)
         findings.append(Finding(severity, message, block_id=block_id, link=getattr(message, "link", None)))
-    from app import panel as panel_mod
+    from app.panel import entry as panel_mod
 
     for severity, message in panel_mod.check(survey):  # completion links that would not be accepted today
         findings.append(Finding(severity, message))

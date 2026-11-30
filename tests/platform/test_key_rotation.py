@@ -318,7 +318,7 @@ def test_every_place_that_locks_a_secret_is_known_to_the_rotation():
     rotated = {  # module: what key_rotation.rotate covers
         "account_jobs.py": "account_jobs", "ai_access.py": "ai_access", "ai_chat.py": "ai_chat_access",
         "coscine.py": "coscine", "email_confirmation.py": "email_confirmation", "external.py": "surveys",
-        "monitoring_feed.py": "site_settings", "panel.py": "surveys", "shared_tokens.py": "dashboard_links, quota_links",
+        "monitoring_feed.py": "site_settings", "panel/entry.py": "surveys", "shared_tokens.py": "dashboard_links, quota_links",
         "twofactor.py": "totp", "webservice.py": "surveys", "zenodo_auth.py": "zenodo",
     }
     session_only = {"accounts.py", "admin.py", "interviewer.py", "invites.py", "joinlinks.py", "org_admin.py",
@@ -331,7 +331,7 @@ def test_every_place_that_locks_a_secret_is_known_to_the_rotation():
             with open(os.path.join(folder, name), encoding="utf-8") as f:
                 text = f.read()
             if re.search(r"secrets_box\.encrypt\(|import encrypt\b|\bencrypt\(value\)", text):
-                found.add(name)
+                found.add(os.path.relpath(os.path.join(folder, name), root).replace(os.sep, "/"))
     assert found == set(rotated) | session_only, sorted(found ^ (set(rotated) | session_only))
     with open(os.path.join(root, "key_rotation.py"), encoding="utf-8") as f:
         rotation = f.read()

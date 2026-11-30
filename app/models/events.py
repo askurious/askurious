@@ -140,7 +140,7 @@ _remember_hosts()
 
 
 def once_hash(value):
-    """How a value of a stored URL parameter stands in OnceValue (app/panel.py, migration 0011)."""
+    """How a value of a stored URL parameter stands in OnceValue (app/panel/entry.py, migration 0011)."""
     import hashlib
 
     return hashlib.sha256(value.encode("utf-8")).hexdigest()

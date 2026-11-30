@@ -69,7 +69,8 @@ def test_survey_pages_do_not_load_the_answers_of_all_participations(app, client,
     html = client.get("/surveys/1/field").data.decode()
     assert "gruppe=a" in html and "gruppe=b" in html  # the links per group with their counts are still there
     with app.app_context():
-        from app import export, panel, timeline
+        from app import export, timeline
+        from app.panel import entry as panel
 
         s = db.session.get(Survey, 1)
         assert [(r["name"], r["value"], r["started"], r["completed"]) for r in panel.group_counts(s, usable=False)] == [

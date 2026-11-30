@@ -48,8 +48,8 @@ def judge(fit, h, alpha=ALPHA):
 
 
 def run(inp, progress=None):
-    if inp.get("panel"):  # the hypotheses "Wirkung über die Zeit" (app/panel_power.py)
-        from app import panel_power
+    if inp.get("panel"):  # the hypotheses "Wirkung über die Zeit" (app/panel/power.py)
+        from app.panel import power as panel_power
 
         return panel_power.run(inp, progress)
     spec = sem.check({**inp["spec"], "paths": [tuple(p) for p in inp["spec"]["paths"]],

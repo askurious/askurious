@@ -402,7 +402,8 @@ def _my_projects():
 
 def _rule_conditions(survey):
     """What the lines of the completion link rules need to pick a condition (_condition.html)."""
-    from app import conditions, flow, panel
+    from app import conditions, flow
+    from app.panel import entry as panel
 
     described = panel.rule_described(survey)
     if not sees_link_names(survey):

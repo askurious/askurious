@@ -233,7 +233,7 @@ def _run_preview(survey, lang, url, on_phone, comment_url=None):
     mark_untranslated = session.get("preview_untranslated", True)
     framed = request.args.get("frame") == "1"  # the page inside the phone frame
     # URL parameters can be simulated in the preview, e.g. …/preview?group=bio
-    from app import panel as panel_mod
+    from app.panel import entry as panel_mod
 
     pv_key = f"pvp{survey.id}"
     declared = [p["name"] for p in panel_mod.config(survey)["params"]]
@@ -385,7 +385,7 @@ def _run_preview(survey, lang, url, on_phone, comment_url=None):
     if result.redirect:
         return redirect(here())
     if result.finished:
-        from app import panel
+        from app.panel import entry as panel
         from app.participate import end_node, finished_text
 
         # the completion link this end would open, filled with the test run's values; never followed here

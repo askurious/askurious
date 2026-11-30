@@ -15,7 +15,7 @@ def _form(name):
 
 
 def test_names_of_live_keys_are_refused(app, survey):
-    from app import panel
+    from app.panel import entry as panel
 
     with app.app_context():
         s = db.session.get(Survey, 1)

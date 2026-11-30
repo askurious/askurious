@@ -360,8 +360,8 @@ def sections(survey, data, table, summary, lang="de", n=None, facts=None, sem=No
         from app.sem import model as sem_model
 
         linked = len(waves_mod.of(survey))
-        if linked >= 2:  # the models over the waves (app/panel_models.py)
-            from app import panel_models
+        if linked >= 2:  # the models over the waves (app/panel/models.py)
+            from app.panel import models as panel_models
 
             analysis.append(t["waves"].format(k=linked))
             if panel_models.settings(survey)["vars"]:

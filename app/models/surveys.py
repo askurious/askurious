@@ -74,7 +74,7 @@ class Survey(db.Model):
     show_progress: Mapped[bool] = mapped_column(default=True, server_default="1")
     # Participants may switch the language (switch at the top of each page); else the browser's setting decides
     language_choice: Mapped[bool] = mapped_column(default=True, server_default="1")
-    # Entry and exit via external systems (URL parameters, redirects), see app/panel.py
+    # Entry and exit via external systems (URL parameters, redirects), see app/panel/entry.py
     panel: Mapped[dict | None] = mapped_column(JSON)
     # Zenodo deposit of this survey: {"id", "doi", "state", "url", "target", "files"}
     zenodo: Mapped[dict | None] = mapped_column(JSON)

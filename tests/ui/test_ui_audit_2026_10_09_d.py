@@ -1,7 +1,8 @@
 """UI/UX audit 2026-10-09, package D: data collection, quality, results and dashboards (X54 to X66 without X52/X53;
 S17 to S19). Names instead of codes for links per person, the package of each person (link, status link, QR), saving
 by itself with "Rückgängig", p in APA style everywhere, validity before the result of the SEM, dummies said."""
-from app import panel, units
+from app import units
+from app.panel import entry as panel
 from app.sem import model as sem_model
 from app.extensions import db
 from app.models import EditStep, Response, Survey, utcnow

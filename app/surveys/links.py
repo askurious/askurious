@@ -19,7 +19,7 @@ from app.surveys.field import field
 @login_required
 @autosave.aware
 def update_panel(survey_id):
-    from app import panel
+    from app.panel import entry as panel
 
     survey = get_survey(survey_id)
     conflict = _settings_conflict(survey, "panel")
@@ -46,7 +46,7 @@ def paste_panel_links(survey_id):
     a preview under the field; "Übernehmen" takes the ID parameter and the completion links over."""
     from flask import session
 
-    from app import panel
+    from app.panel import entry as panel
 
     survey = get_survey(survey_id, need="admin")
     left_key = f"panel_paste_left:{survey.id}"  # speeder and Geo-IP lines, not taken over: kept to copy (X55)
@@ -130,7 +130,7 @@ def check_label():
 
 def _link_params():
     """The group parameter of a QR request (?name=...&value=...), if any."""
-    from app import panel
+    from app.panel import entry as panel
 
     name, value = request.args.get("name", ""), request.args.get("value", "")
     return [(name, value[:100])] if name and panel.NAME_RE.match(name) else []
@@ -172,7 +172,7 @@ def qr_image(survey_id, fmt):
 @bp.route("/<sid:survey_id>/value-links", methods=["POST"])
 @login_required
 def add_value_links(survey_id):
-    from app import panel
+    from app.panel import entry as panel
 
     survey = get_survey(survey_id, need="admin")
     count = request.form.get("count", type=int) or 0
@@ -212,7 +212,7 @@ def add_value_links(survey_id):
 @autosave.aware
 def limit_value_links(survey_id):
     """"Höchstens N je Link": an upper limit of completed participations per link, as a quota (panel.set_cap)."""
-    from app import panel
+    from app.panel import entry as panel
 
     survey = get_survey(survey_id, need="admin")
     raw = (request.form.get("limit") or "").strip()
@@ -239,7 +239,7 @@ def limit_value_links(survey_id):
 @login_required
 def remove_value_link(survey_id):
     """The "×" of a row of "Eigene Links": the link stops working (panel.remove_value)."""
-    from app import panel
+    from app.panel import entry as panel
 
     survey = get_survey(survey_id, need="admin")
     name, _, value = (request.form.get("remove") or "").partition(":")
@@ -260,7 +260,7 @@ def remove_value_link(survey_id):
 @login_required
 @autosave.aware
 def name_value_links(survey_id):
-    from app import panel
+    from app.panel import entry as panel
 
     survey = get_survey(survey_id, need="admin")
     panel.set_value_labels(survey, request.form)
@@ -271,7 +271,8 @@ def name_value_links(survey_id):
 def _value_rows(survey):
     """The links per value with their counts, address and (for admins) dashboard link, for the CSV and the cards;
     names and flags only from "Bearbeiten" up (sees_link_names)."""
-    from app import boards, panel
+    from app import boards
+    from app.panel import entry as panel
 
     shares = boards.value_share_urls(survey) if survey.role_of(current_user) == "admin" else {}
     return [{**row, "url": "" if row["rest"] else links.participant_url(survey, [(row["name"], row["value"])]),
@@ -284,7 +285,7 @@ def value_links_usable(survey_id):
     """{"usable": {"parameter=value": usable participations}, "flags": {"parameter=value": [why it is conspicuous]}}
     for the table of links per value, fetched after the page: it reads the quality assurance, which may read every
     participation."""
-    from app import panel
+    from app.panel import entry as panel
 
     survey = get_survey(survey_id)
     rows = _hide_names(panel.group_counts(survey), survey)

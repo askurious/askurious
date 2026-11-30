@@ -146,7 +146,7 @@ def leave(survey, outcome, values, node=None, view=None):
     the admins of the survey stored (panel.target); "now" redirects at once, otherwise the end page shows its
     text first, with a button, and with "auto" moves on by itself. view: what link rules may test; without
     it, the URL parameters among the values."""
-    from app import panel
+    from app.panel import entry as panel
 
     if view is None:
         view = {f"p:{k}": v for k, v in values.items()}
@@ -555,7 +555,7 @@ def _keep_halted(survey, response, lang, form_lang):
     without moving on, as long as the questionnaire is still the one the page belongs to (runtime.layout_matches).
     Once it was changed the page is dropped: the person starts again on the changed questionnaire (T-7). True if
     the answers were kept (audit data storage 2026-10-21, A2)."""
-    from app import panel
+    from app.panel import entry as panel
 
     db.session.rollback()  # nothing of this request before the page itself
     if not runtime.layout_matches(survey, response.layout):
@@ -591,7 +591,8 @@ def _new_response(survey, lang, pending, stored=False):
     must not change the condition this person was shown."""
     import random
 
-    from app import balance, panel
+    from app import balance
+    from app.panel import entry as panel
 
     # column defaults only apply on insert, so an unsaved participation needs them set explicitly
     response = Response(survey_id=survey.id, language=lang, answers={}, qversion=survey.qversion,
@@ -765,7 +766,7 @@ def _marker_name(survey):
 
 def _marker_on(survey):
     """The survey marks browsers that took part. Not on shared devices ("Mehrere Teilnahmen je Gerät")."""
-    from app import panel
+    from app.panel import entry as panel
 
     return bool(getattr(survey, "repeat_marker", False)) and not panel.multi(survey)
 
@@ -795,7 +796,7 @@ def _end_page(survey, response, lang):
 
 
 def _end_page_of(survey, response, lang):
-    from app import panel
+    from app.panel import entry as panel
 
     from app.runtime import builtin_variables, load_answers
 
@@ -913,7 +914,7 @@ def _recent_erase(response):
 def privacy(uid):
     """Privacy notice for participants of this survey: who is responsible, what is stored. No links except
     the way back into the survey (`back`: a local path, e.g. the preview; default: the survey link)."""
-    from app import panel
+    from app.panel import entry as panel
     from app.items.consent import _construct_names, _has_split
 
     survey = _survey(uid)
@@ -1205,7 +1206,7 @@ def _declined_page(survey, lang):
     """The end after declining: the completion link for it, else the end page; while the survey runs that page
     offers the way back (a slip of the finger on "I do not want to take part" would otherwise lock this browser
     out for the life of the cookie)."""
-    from app import panel
+    from app.panel import entry as panel
 
     away, forward = leave(survey, "declined", {**panel.values(survey), "lang": lang})
     if away:
@@ -1222,7 +1223,7 @@ def again(uid):
     slip of the finger is no decline; audit 2026-10-10, T-3).
     Also "Neue Teilnahme an diesem Gerät" after a finished participation, where the survey allows it."""
     survey = _survey(uid)
-    from app import panel
+    from app.panel import entry as panel
 
     from app import browser_receipts
 
@@ -1247,7 +1248,7 @@ def again(uid):
 
 def _external_values(survey, response):
     """What the address of an external section may be filled with: as for a completion link."""
-    from app import panel
+    from app.panel import entry as panel
 
     return {**panel.values(survey), **runtime.builtin_variables(response, survey), **panel.extra_values(survey, response)}
 
@@ -1276,7 +1277,8 @@ def come_back(uid):
     browser it is opened, and keeps the declared values the web app appended. Opened again, it only leads back into
     the participation of this browser, and stores nothing. A browser other than the one that left holds the
     participation from the section on only (_returned)."""
-    from app import external, flow, panel
+    from app import external, flow
+    from app.panel import entry as panel
     from app.ui_i18n import tr
 
     survey = _survey(uid)
@@ -1325,7 +1327,7 @@ def come_back(uid):
 def _used_page(survey, lang, key="used", values=None):
     """Taken part already (a once-only ID, or the mark of this browser): nothing new is stored or counted; the
     completion link "Duplikat" sends the person back to the panel if there is one (Ralf, 2026-10-08)."""
-    from app import panel
+    from app.panel import entry as panel
 
     values = panel.values(survey) if values is None else values
     away, forward = leave(survey, "duplicate", {**values, "lang": lang})
@@ -1341,7 +1343,7 @@ def _catch_up(survey, response, lang):
     one): they are taken now, from the start of the layout, as a GET of a stored participation would. None if the
     participation goes on (usually on the page that was shown), else the end page (a full quota: the end "Quote
     voll" ends it here; it is stored with that status)."""
-    from app import panel
+    from app.panel import entry as panel
 
     pages = response.layout.get("pages") or []
     shown = response.position or 0
@@ -1372,7 +1374,8 @@ def _needs_split(survey, response):
 def _walk_to_page(survey, response, lang):
     """What the GET after the redirect would do, in this request: the steps up to the page to show, an end or an
     external section. None if it does not settle (then the redirect after all)."""
-    from app import panel, webservice
+    from app import webservice
+    from app.panel import entry as panel
 
     pages = (response.layout or {}).get("pages") or []
     for _ in range(len(pages) + 1):
@@ -1393,7 +1396,8 @@ def block_page(uid):
     block (any more): the browser loads the page the server is at."""
     from flask import jsonify
 
-    from app import blockload, panel
+    from app import blockload
+    from app.panel import entry as panel
 
     survey = _survey(uid)
     response = _current_response(survey)
@@ -1435,7 +1439,8 @@ def _finish_block(survey, response, lang, positions, meta, note_post, sent_lang)
     complete stops it: the block is shown again on that page. Returns the result of the last step."""
     from datetime import timedelta
 
-    from app import blockload, pagetime, panel
+    from app import blockload, pagetime
+    from app.panel import entry as panel
 
     now = utcnow()
     added, cut, total, server, measured = blockload.browser_times(response, positions, meta, now)
@@ -1474,7 +1479,8 @@ def _block_page(survey, response, lang, result, positions, **page):
     from jinja2.utils import Namespace
     from markupsafe import Markup
 
-    from app import blockload, panel
+    from app import blockload
+    from app.panel import entry as panel
 
     active = blockload.resume_at(response, positions)
     assets = Namespace(loaded_leaflet=False, loaded_geolocation=False, extra_scripts=[])
@@ -1562,7 +1568,7 @@ def page(uid):
     survey = _survey(uid)
     response = _current_response(survey)
 
-    from app import panel
+    from app.panel import entry as panel
 
     if response is None and session.get(_declined_key(survey)):
         # this browser declined before; nothing about that participation was stored

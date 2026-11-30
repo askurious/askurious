@@ -116,7 +116,7 @@ def test_qr_codes_and_group_links(app, client, survey):
         p.post(f"/s/{code}", data=CONSENT_OK)
     with app.app_context():
         s = db.session.get(Survey, 1)
-        from app import panel
+        from app.panel import entry as panel
 
         assert [(r["value"], r["started"]) for r in panel.group_counts(s)] == [("kurs-a", 2), ("kurs-b", 1), ("kurs-c", 0), (None, 0)]
         assert db.session.scalar(db.select(db.func.count(Response.id))) == 3

@@ -1,9 +1,10 @@
 """Cross tables of quota cells, conditions of the flow on quotas, completion-link rules, and the quotas on the
-results and methods pages (app/quotas.py, app/panel.py, app/flow.py)."""
+results and methods pages (app/quotas.py, app/panel/entry.py, app/flow.py)."""
 import pytest
 from werkzeug.datastructures import MultiDict
 
-from app import flow, panel, quotas
+from app import flow, quotas
+from app.panel import entry as panel
 from app.extensions import db
 from app.models import Quota, Response, Survey
 from tests.helpers.report_page import report_page

@@ -19,7 +19,8 @@ def field(survey_id):
 
     survey = get_survey(survey_id)
     by_source = pool_counts(survey)
-    from app import design, panel
+    from app import design
+    from app.panel import entry as panel
 
     # what would stop the start (lifecycle.start checks the same), shown before anyone clicks
     findings = design.check(survey, start=True) if survey.status == Survey.DRAFT else []
@@ -171,7 +172,7 @@ def field_live(survey_id):
 def _copy_links(survey):
     """The link for a panel (all declared URL parameters) and one link per allowed value of a parameter that is
     not stored (stored ones are in "Links je Gruppe" with their counts), for the page "Datenerhebung"."""
-    from app import panel
+    from app.panel import entry as panel
 
     url = links.participant_url(survey)
     stored = {p["name"] for p in panel.config(survey)["params"] if p.get("mode") == "store"}

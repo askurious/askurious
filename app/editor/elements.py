@@ -485,7 +485,8 @@ def _rich_vars(survey, loop_vars, pipe_sources):
     """What a text of the element can show in place of a placeholder, for the formatting field (richtext.js:
     words on the placeholders, the list behind "Antwort einfügen"): the answers to earlier questions, the columns
     of the loop, and what the participation link brought."""
-    from app import flow, panel
+    from app import flow
+    from app.panel import entry as panel
 
     groups = [
         {"title": de_en("Antworten früherer Fragen", "Answers to earlier questions"), "kind": "answer",

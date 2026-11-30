@@ -23,7 +23,8 @@ from alembic import command
 from sqlalchemy import event, inspect
 
 
-from app import maxdiff_hb, migrations, panel, piping, runtime
+from app import maxdiff_hb, migrations, piping, runtime
+from app.panel import entry as panel
 
 
 from app.extensions import db

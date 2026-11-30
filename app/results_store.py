@@ -295,7 +295,7 @@ def load(survey, key, pool=None, name="results"):
 # every file save() writes (see _path), German and English, weighted and with the marked ones: the results, the
 # group comparisons, the evaluated hypotheses, the omega intervals (results.fill_omega), the scenarios the market
 # simulator opens with (simulator.page), the expected effects another survey's power analysis read from this one
-# (power_pilot.estimate), the structural equation model (surveys._sem_result), the models over the waves of a panel (app/panel_models.py), the facts of the method section
+# (power_pilot.estimate), the structural equation model (surveys._sem_result), the models over the waves of a panel (app/panel/models.py), the facts of the method section
 # (methods.facts), the course of a diary study over time (surveys._diary_time) and its scales in two levels (surveys._diary_scales)
 # the counts of the export page (surveys.data._export_counts) and what the page "Qualitätssicherung" computes from the
 # participations (quality.page); forget_files removes every "*.bin"

@@ -34,7 +34,7 @@
     </tbody>
   </table></div>
   {% if rows and not waves_view.ready %}<p class="flash flash-warning" role="status">{{ de_en("Zusammenführen geht erst mit mindestens zwei Wellen, die einen passenden persönlichen Code haben und deren Daten Sie herunterladen dürfen.", "Merging is possible only with at least two waves that have a matching personal code and whose data you may download.") }}</p>{% endif %}
-  {# what the results page models over the waves (app/panel_models.py): no part of the plan #}
+  {# what the results page models over the waves (app/panel/models.py): no part of the plan #}
   {% if panel_choices %}
   <input type="hidden" name="panel_form" value="1">
   <div class="stack" id="wellen-modell">
