@@ -342,8 +342,13 @@ services:
       POSTGRES_USER: askurious
       POSTGRES_DB: askurious
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    # where the data lie: up to 17 the image keeps them in /var/lib/postgresql/data, from 18 on it wants one mount at
+    # /var/lib/postgresql (the files below it in <major>/docker) and refuses to start with the mount of before. A new
+    # major release cannot read the old one's files either, so pg-major.sh copies everything into a new volume
+    # (pgdata18) and writes DB_IMAGE, DB_VOLUME and DB_DATA_PATH into the .env; the old volume stays as the way
+    # back. Without those lines everything is as before (Ralf, 2026-11-30)
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - ${DB_VOLUME:-pgdata}:${DB_DATA_PATH:-/var/lib/postgresql/data}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U askurious -d askurious"]
       interval: 5s
@@ -787,6 +792,7 @@ services:
 volumes:
   whisper-jobs:
   pgdata:
+  pgdata18:                                # the database from PostgreSQL 18 on (pg-major.sh, DB_VOLUME)
   instance:
   certs:
   acme:
