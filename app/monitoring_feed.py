@@ -28,7 +28,8 @@ from datetime import timedelta
 from flask import Blueprint, abort, current_app, jsonify, url_for
 from markupsafe import Markup
 
-from app import admin_stats, secrets_box
+from app import secrets_box
+from app.admin import stats as admin_stats
 from app.timeutil import to_local
 
 bp = Blueprint("monitoring_feed", __name__, url_prefix="/api/monitoring")

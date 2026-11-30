@@ -1,10 +1,10 @@
-"""The dashboard of Administration > Befragungen (app/admin_stats.py; Ralf 2026-10-17): the first tab of the
+"""The dashboard of Administration > Befragungen (app/admin/stats.py; Ralf 2026-10-17): the first tab of the
 administration, counts of real participations per period, small numbers as "< 5", hidden surveys counted but not
 named, the period kept in the list's links."""
 import re
 from datetime import date, datetime, timedelta
 
-from app import admin_stats
+from app.admin import stats as admin_stats
 from app.extensions import db
 from app.models import Response, Survey, utcnow
 
@@ -131,7 +131,7 @@ def test_privacy_concept_names_the_statistics(app):
 
     with app.test_request_context("/"):
         text = str(privacy_concept.build())
-    assert "Statistik der Admins" in text and "nur über die eigene" in text and "app/admin_stats.py" in text
+    assert "Statistik der Admins" in text and "nur über die eigene" in text and "app/admin/stats.py" in text
 
 
 def test_buckets_follow_local_days():

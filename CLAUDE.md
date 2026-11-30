@@ -147,6 +147,10 @@ review 2026-11-29, E4).
 `model`, `scales`; each part keeps its blueprint): other code writes `from app.diary import base as diary` and
 `from app.diary import api as diary_api` (architecture review 2026-11-29, E4).
 
+`app/admin/` is the package of Administration (`base` with the blueprint and its pages, `stats` with the dashboard
+of Administration > Befragungen): other code writes `from app.admin import base as admin`; a new group of admin
+pages gets a module of its own there (architecture review 2026-11-29, E4).
+
 `tests/platform/test_layers.py` keeps two rules by a ratchet (`tests/layers_rest.json`; architecture review 2026-11-29,
 E2), reading every import, also those inside functions. The computing core (list "core": estimations, designs,
 statistics, file formats) imports neither Flask nor SQLAlchemy, neither `app.models` nor `app.extensions`; a module

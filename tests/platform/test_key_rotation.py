@@ -99,7 +99,7 @@ def test_weak_keys_and_admin_totp_on_the_server_page(app, client, monkeypatch):
     """KR-5, SV-4/DP-8 and SV-5/DP-9: Administration > Server says when the second factor for admins is off, which
     keys are weak (names only) and which checks the last deploy skipped, with the steps; nothing once all is fine."""
     import app as app_module
-    from app import admin
+    from app.admin import base as admin
 
     monkeypatch.setattr(app_module, "_deployed_at", lambda: {"at": datetime(2026, 10, 13, 6, 43), "id": "392c141f", "skipped": ["tests", "osv"]})
     # a strong SECRET_KEY with the test's key of before as fallback: the session of the sign-in stays (KR-6)
@@ -321,7 +321,7 @@ def test_every_place_that_locks_a_secret_is_known_to_the_rotation():
         "monitoring_feed.py": "site_settings", "panel/entry.py": "surveys", "shared_tokens.py": "dashboard_links, quota_links",
         "twofactor.py": "totp", "webservice.py": "surveys", "zenodo_auth.py": "zenodo",
     }
-    session_only = {"accounts.py", "admin.py", "interviewer.py", "invites.py", "joinlinks.py", "org_admin.py",
+    session_only = {"accounts.py", "admin/base.py", "interviewer.py", "invites.py", "joinlinks.py", "org_admin.py",
                     "org_links.py", "signup_links.py"}
     found = set()
     for folder, _dirs, files in os.walk(root):

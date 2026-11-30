@@ -1277,7 +1277,7 @@ def delete_own():
                            by_password=by_password, passkey=passkeys.offered())
 
 
-# for site admins (app/admin.py registers the routes under /admin, behind its admins-only check)
+# for site admins (app/admin/base.py registers the routes under /admin, behind its admins-only check)
 
 
 def name_matches(user, typed):

@@ -306,7 +306,7 @@ def require(feature=None, survey=None):
         abort(404)
 
 
-# --- what site admins change (app/admin.py) ---
+# --- what site admins change (app/admin/base.py) ---
 
 def set_person(user, feature, state, by):
     """One person: "on" (switched on for them), "off" (then groups, organisations and everyone decide) or "blocked"

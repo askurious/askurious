@@ -6,7 +6,7 @@ create surveys makes one (E5, the rule of auth.may_admit, rechte-uebersicht-konz
 Befragungen anlegen" the people who join may create surveys too, through the group, as members added by hand.
 
 A site admin makes the same kind of link for the role "lead", used once: the lead link, for a group whose lead is
-not known by ORCID iD or account (E2, app/admin.py).
+not known by ORCID iD or account (E2, app/admin/base.py).
 
 The way in: signed in, one click; else with ORCID (the token waits encrypted in the session for SESSION_SECONDS, as
 with invitations by mail, app/invites.py), and with mail switched on also by e-mail address, which sends an

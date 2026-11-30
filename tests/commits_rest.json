@@ -3,7 +3,7 @@
  "app.account_setup": 2,
  "app.account_types": 13,
  "app.accounts": 1,
- "app.admin": 7,
+ "app.admin.base": 7,
  "app.agent_access": 1,
  "app.agent_tools": 3,
  "app.ai_chat": 4,

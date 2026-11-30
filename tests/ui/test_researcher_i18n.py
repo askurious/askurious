@@ -787,7 +787,7 @@ def test_live_poll_presenter_pages_in_english_audience_in_the_polls_language(app
 
 
 def test_admin_system_pages_in_english(app, client):
-    """Administration > KI-Verbrauch, IP-Region, Vorlagen, Datenbank and the messages of app/admin.py in English;
+    """Administration > KI-Verbrauch, IP-Region, Vorlagen, Datenbank and the messages of app/admin/base.py in English;
     the German default stays as it was."""
     from app import ai_stats, table_notes
 
