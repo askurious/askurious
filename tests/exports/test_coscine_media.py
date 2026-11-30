@@ -72,3 +72,41 @@ def test_refused_files_leave_an_error_and_no_file(app, client, survey, fake):
     client.post(f"/coscine/survey/1/pick/media/{item_id}", data={"ziel": "p1:r1", "pfad": "videos/spot.mp4"})
     state = client.get(f"/coscine/survey/1/pick/media/{item_id}/state").get_json()["states"][""]
     assert state["state"] == "error" and "größer" in state["error"]
+
+
+def test_on_the_server_the_file_is_a_job_that_reads_the_token_again(app, client, survey, fake, monkeypatch):
+    """Architecture review 2026-11-29, E7, step 4: the container "jobs" loads the file; the job names the element
+    and the place of the file, never the token, and a token taken back meanwhile ends it with an error."""
+    from app import background_jobs
+    from app.models import BackgroundJob
+
+    experiments_on(client, "coscine_media")
+    connect(client, fake)
+    item_id = _media_item(app, client)
+    _put(fake, "videos/spot.mp4", MP4)
+    monkeypatch.setitem(app.config, "BACKGROUND_QUEUE", True)
+    data = {"ziel": "p1:r1", "pfad": "videos/spot.mp4", "key": ""}
+
+    def state():                       # as the editor reads it; the page itself needs the token
+        with app.app_context():
+            return db.session.get(Item, item_id).config["coscine_media"][""]
+
+    assert client.post(f"/coscine/survey/1/pick/media/{item_id}", data=data).get_json() == {"ok": True}
+    assert client.get(f"/coscine/survey/1/pick/media/{item_id}/state").get_json()["states"][""]["state"] == "running"
+    with app.app_context():
+        job = db.session.execute(db.select(BackgroundJob)).scalar_one()
+        assert (job.kind, job.survey_id, job.ref, job.state) == ("coscine_media", 1, f"{item_id}:", "waiting")
+        assert job.payload == {"item": item_id, "key": "", "value": "p1:r1", "path": "videos/spot.mp4", "lang": "de"}
+        assert background_jobs.run_waiting() == 1
+    assert state()["state"] == "done"
+    client.post(f"/coscine/survey/1/pick/media/{item_id}", data=data)
+    client.post("/coscine/disconnect")
+    with app.app_context():
+        assert background_jobs.run_waiting() == 1
+    assert state()["state"] == "error" and "Token" in state()["error"]
+    with app.app_context():                                                      # ended without an outcome
+        from app import coscine
+        from types import SimpleNamespace
+
+        coscine._media_broke(SimpleNamespace(payload={"item": item_id, "key": "", "path": "videos/spot.mp4"}))
+    assert state()["error"] == "Unerwarteter Fehler."

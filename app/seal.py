@@ -56,7 +56,7 @@ from flask import current_app
 from sqlalchemy import event, inspect
 from sqlalchemy.orm import Session
 
-from app import seal_verify
+from app import background_jobs, seal_verify
 from app.extensions import db
 from app.models import Response, SealAnchor, SealChain, SealEntry, Survey
 
@@ -341,7 +341,7 @@ def prereg_frozen(survey, digest, name):
         db.session.info.setdefault(STAMP_NOW, set()).add(survey.uid)
 
 
-STAMP_NOW = "seal_stamp_now"  # a Session.info key: the chains to stamp in a thread once the transaction is committed
+STAMP_NOW = "seal_stamp_now"  # a Session.info key: the chains to stamp as jobs once the transaction is committed
 
 
 @event.listens_for(Session, "after_commit")
@@ -614,36 +614,27 @@ def last_status(survey):
     return row
 
 
-_soon = set()  # uids of chains a check_soon thread is checking
-
-
 def check_soon(uid):
-    """check_quick of one chain in a thread of its own (and tell_broken); nothing in tests or without
-    SEAL_BACKGROUND, nothing while one runs for the same chain."""
+    """check_quick of one chain as a job of the container "jobs" (and tell_broken); nothing in tests or without
+    SEAL_BACKGROUND, nothing while one waits or runs for the same chain (app/background_jobs.py). Never inside the
+    caller: the pages that ask only read."""
     if current_app.testing or not current_app.config.get("SEAL_BACKGROUND", True):
         return
-    with _cited_lock:
-        if uid in _soon:
-            return
-        _soon.add(uid)
-    app = current_app._get_current_object()
+    survey_id = db.session.scalar(sa.select(Survey.id).where(Survey.uid == uid))
+    if survey_id is not None:
+        background_jobs.enqueue("seal_check", survey_id=survey_id, inline=False)
 
-    def run():
-        try:
-            with app.app_context():
-                survey = db.session.scalar(sa.select(Survey).where(Survey.uid == uid))
-                if survey is not None:
-                    row = check_quick(survey)
-                    db.session.commit()
-                    if not (row.chain_ok and row.data_ok):
-                        tell_broken(survey, row)
-        except Exception:
-            app.logger.exception("check of the seal chain %s failed", uid)
-        finally:
-            with _cited_lock:
-                _soon.discard(uid)
 
-    threading.Thread(target=run, daemon=True, name="seal-check-one").start()
+def _check_job(job):
+    survey = db.session.get(Survey, job.survey_id)
+    if survey is not None and has_chain(survey):
+        row = check_quick(survey)
+        db.session.commit()  # commit: job
+        if not (row.chain_ok and row.data_ok):
+            tell_broken(survey, row)
+
+
+background_jobs.register("seal_check", _check_job, stale=1800)
 
 
 def status(survey, max_age=None):
@@ -969,7 +960,7 @@ _last_soon = None
 
 def stamp_soon():
     """From the housekeeping's check every minute: every STAMP_SOON seconds per process, stamp the chains that have
-    entries without a timestamp (in a thread). One stamp covers every entry before it, so the service gets at most
+    entries without a timestamp (a job of the container "jobs"). One stamp covers every entry before it, so the service gets at most
     one request per chain in that time. Not in tests: they call anchor and anchor_due directly."""
     global _last_soon
     if current_app.testing or not tsa_url() or not current_app.config.get("SEAL_BACKGROUND", True):
@@ -978,7 +969,7 @@ def stamp_soon():
         return
     _last_soon = time.monotonic()
     if due():
-        anchor_in_background()
+        anchor_in_background(inline=True)
 
 
 # --- one timestamp per round for all chains (SEAL_MERKLE; konzept-merkle-zeitstempel-2026-10-16.md) ----------------
@@ -1095,22 +1086,23 @@ def _closed_now(rows):
 
 
 def anchor_now(uids):
-    """Stamp these chains alone and at once, in a thread (the start and the close of the fieldwork in rounds,
-    SEAL_MERKLE): their check code does not wait for the next round."""
+    """Stamp these chains alone and at once, each as a job of the container "jobs" (the start and the close of the
+    fieldwork in rounds, SEAL_MERKLE): their check code does not wait for the next round. Called after a commit,
+    so never inside the caller; without the container the next round takes them."""
     if not tsa_url() or not current_app.config.get("SEAL_BACKGROUND", True):
         return
-    app, uids = current_app._get_current_object(), sorted(uids)
+    for uid, survey_id in db.session.execute(sa.select(Survey.uid, Survey.id).where(Survey.uid.in_(sorted(uids)))):
+        background_jobs.enqueue("seal_anchor", survey_id=survey_id, inline=False)
 
-    def run():
-        with app.app_context():
-            for uid in uids:
-                try:
-                    anchor(uid)
-                except Exception as exc:  # the next round takes it
-                    db.session.rollback()
-                    app.logger.warning("timestamp of the seal chain %s put off: %s", uid, exc)
 
-    threading.Thread(target=run, daemon=True, name="seal-anchor-now").start()
+def _anchor_job(job):
+    uid = db.session.scalar(sa.select(Survey.uid).where(Survey.id == job.survey_id))
+    if uid is not None:
+        anchor(uid)  # a failure counts as a failed attempt; after the last one the next round takes the chain
+
+
+# quick: one call to the timestamp service, so an upload that takes long does not hold up the check code
+background_jobs.register("seal_anchor", _anchor_job, attempts=2, waits=(60,), stale=300, quick=True)
 
 
 def anchor_due():
@@ -1144,28 +1136,15 @@ def anchor_due():
     return n
 
 
-_running = threading.Lock()
-
-
-def anchor_in_background():
-    """anchor_due in a thread of its own (the housekeeping runs inside a request, the service may take seconds)."""
-    if not tsa_url() or not current_app.config.get("SEAL_BACKGROUND", True) or _running.locked():
+def anchor_in_background(inline=False):
+    """anchor_due as a job of the container "jobs" (the service may take seconds), one at a time. inline: without
+    the container, do it within this call (the housekeeping); a commit hook leaves it to the next round."""
+    if not tsa_url() or not current_app.config.get("SEAL_BACKGROUND", True):
         return
-    app = current_app._get_current_object()
+    background_jobs.enqueue("seal_stamps", single=True, inline=inline)
 
-    def run():
-        if not _running.acquire(blocking=False):
-            return
-        try:
-            with app.app_context():
-                anchor_due()
-        except Exception:
-            app.logger.exception("timestamps of the seal chains failed")
-        finally:
-            _running.release()
 
-    threading.Thread(target=run, daemon=True, name="seal-anchor").start()
-
+background_jobs.register("seal_stamps", lambda job: anchor_due(), stale=900, quick=True)
 
 
 # --- the hourly check against the stored data (siegelkette-konzept.md E1) ---------------------------------------------
@@ -1174,7 +1153,6 @@ CHECK_EVERY = 3300  # seconds: a chain looked at longer ago is due (a little und
 CHECK_FULL = 86400  # seconds: an unchanged chain (same fingerprint) is still checked in full once a day, for a change
 #                     made past the app that raises no change counter
 CHECK_BATCH = 50  # chains looked at per round at most, the longest unlooked first
-_checking = threading.Lock()
 
 
 def check_due():
@@ -1260,27 +1238,16 @@ def tell_broken(survey, row):
 
 
 def sweep_in_background():
-    """The hourly round of the housekeeping, in a thread of its own: stamp what is due (anchor_due, with a timestamp
-    service) and check the chains against their data (check_due). Not in tests: they call both directly."""
+    """The hourly round of the housekeeping, as jobs of the container "jobs": stamp what is due (anchor_due, with a
+    timestamp service) and check the chains against their data (check_due), one of each at a time. Not in tests:
+    they call both directly."""
     if current_app.testing or not current_app.config.get("SEAL_BACKGROUND", True):
         return
-    anchor_in_background()
-    if _checking.locked():
-        return
-    app = current_app._get_current_object()
+    anchor_in_background(inline=True)
+    background_jobs.enqueue("seal_checks", single=True)
 
-    def run():
-        if not _checking.acquire(blocking=False):
-            return
-        try:
-            with app.app_context():
-                check_due()
-        except Exception:
-            app.logger.exception("checks of the seal chains failed")
-        finally:
-            _checking.release()
 
-    threading.Thread(target=run, daemon=True, name="seal-check").start()
+background_jobs.register("seal_checks", lambda job: check_due(), stale=3600)
 
 
 # --- citing a state of the chain (public.verify, Philipp 2026-10-08) -------------------------------------------------

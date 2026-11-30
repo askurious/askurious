@@ -51,7 +51,7 @@ def test_request_reason():
 
 def test_the_check_code_of_the_close_goes_to_the_researchers(app, client, survey, tsa, monkeypatch):  # noqa: F811
     sent = mails(app, monkeypatch)
-    monkeypatch.setattr(seal, "anchor_in_background", lambda: None)
+    monkeypatch.setattr(seal, "anchor_in_background", lambda inline=False: None)
     uid = sealed_survey(app, client)
     take(app.test_client(), uid, "a")
     with app.app_context():
@@ -71,7 +71,7 @@ def test_the_check_code_of_the_close_goes_to_the_researchers(app, client, survey
 
 def test_new_entries_are_stamped_within_minutes(app, monkeypatch):
     asked = []
-    monkeypatch.setattr(seal, "anchor_in_background", lambda: asked.append(1))
+    monkeypatch.setattr(seal, "anchor_in_background", lambda inline=False: asked.append(1))
     monkeypatch.setattr(seal, "due", lambda: ["x"])
     monkeypatch.setattr(seal, "_last_soon", None)
     app.config["TSA_URL"] = "http://tsa.test"

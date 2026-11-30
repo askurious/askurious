@@ -39,6 +39,7 @@ services:
         participant-b=http:http://participant-b:8000/healthz,
         researcher=http:http://researcher:8000/healthz,
         compute=http:http://researcher:8000/healthz/compute,
+        jobs=http:http://researcher:8000/healthz/jobs,
         whisper=whisper:http://researcher:8000/healthz/whisper,
         web=https:https://${PARTICIPANT_HOST:-ask.askurious.de}/healthz,
         cert=tls:${PARTICIPANT_HOST:-ask.askurious.de}:443,

@@ -30,7 +30,7 @@ NOTES = {
     "group_join_link": "Beitrittslinks und Leitungslinks von Gruppen (nur der Hash), bis sie ablaufen oder widerrufen sind",
     "survey_invite": "Adresslisten für Einladungsmails an Teilnehmende, ohne Bezug zu den Antworten",
     "mail_outbox": "E-Mails (Serien und einzelne), bis sie verschickt sind",
-    "background_job": "Hintergrundaufträge (Slack-Nachricht, automatische Coscine-Ablage): Art, Befragung, Konto; "
+    "background_job": "Hintergrundaufträge (Slack, Coscine, Siegelketten): Art, Befragung, Konto; "
                       "erledigte 30 Tage",
     "data_token": "Lese-Token für den Datenzugang aus R und Python, nur als Prüfsumme",
     "agent_token": "Token der KI-Agenten-Schnittstelle (MCP) je Person, nur als Prüfsumme",
@@ -151,7 +151,7 @@ NOTES_EN = {  # NOTES in English, for the page in English
     "group_join_link": "Join links and lead links of groups (only the hash), until they expire or are revoked",
     "survey_invite": "Address lists for invitation mails to participants, without a link to the answers",
     "mail_outbox": "Emails (series and single ones), until they are sent",
-    "background_job": "Background jobs (Slack message, automatic Coscine upload): kind, survey, account; "
+    "background_job": "Background jobs (Slack, Coscine, seal chains): kind, survey, account; "
                       "finished ones for 30 days",
     "data_token": "Read tokens for data access from R and Python, stored only as a hash",
     "agent_token": "Tokens of the AI agent interface (MCP) per person, stored only as a hash",

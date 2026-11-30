@@ -86,6 +86,8 @@ Die nicht internen Netze erlauben weiterhin ORCID, Mail, KI, Karten, Webservices
 `status` hat keine direkten DB-/Compute-TCP-Prüfungen. App-HTTP-Checks bleiben; den Rechenknecht prüft die
 Forschenden-App über einen signierten `/stand`-Aufruf mit Versionsprüfung. Die Statusseite fragt nur
 `http://researcher:8000/healthz/compute` ab (200 gesund, 503 nicht gesund), ohne Auftragsdaten oder Schlüssel.
+Ebenso fragt sie für den Container `jobs` nur `http://researcher:8000/healthz/jobs` ab: 503, wenn ein Auftrag der
+Tabelle `background_job` länger als fünf Minuten über seine Zeit wartet oder ein Lauf kein Lebenszeichen mehr gibt.
 nginx sperrt diesen Prüfpfad öffentlich. Brand-Checks verwenden entsprechend die Marken-Forschenden-App;
 keine TCP-Prüfungen in fremde Netze konfigurieren. Die Datenbank gesondert vom Host prüfen.
 
