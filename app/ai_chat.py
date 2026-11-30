@@ -479,7 +479,7 @@ def sweep():
     gone = db.session.execute(db.delete(AiChatTurn).where(
         ~db.exists().where(Response.id == AiChatTurn.response_id))).rowcount or 0
     db.session.execute(db.delete(AiChatAccess).where(~db.exists().where(Survey.id == AiChatAccess.survey_id)))
-    db.session.commit()
+    db.session.commit()  # commit: job
     return gone
 
 

@@ -269,7 +269,7 @@ def run(now=None):
             login = db.session.get(UserLogin, row.user_id)
             if login is None or login.status != UserLogin.BLOCKED or login.block_reason != REASON:
                 db.session.delete(row)
-                db.session.commit()
+                db.session.commit()  # commit: job
                 continue
             if execute(row):
                 n += 1

@@ -119,7 +119,6 @@ def save_org(form, user):
         if s.value != value:
             s.value, s.changed_by_id, s.changed_at = value, user.id, utcnow()
             changed += 1
-    db.session.commit()
     return changed
 
 

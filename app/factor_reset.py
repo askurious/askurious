@@ -39,7 +39,7 @@ def main(argv=None):
     app = create_app()
     with app.app_context():
         done = reset(args[0].strip())
-        db.session.commit()
+        db.session.commit()  # commit: job
     if done is None:
         print("no account with this ORCID iD")
         return 1

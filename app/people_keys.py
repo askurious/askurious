@@ -88,7 +88,7 @@ def sweep():
     gone = [u for u in gone if u.id not in shared]  # an AInstein project shared with the iD keeps it too
     for user in gone:
         db.session.delete(user)
-    db.session.commit()
+    db.session.commit()  # commit: job
     return len(gone)
 
 

@@ -198,7 +198,6 @@ def delete_all(survey):
     lock(survey.id)
     db.session.execute(db.delete(ContactEntry).where(ContactEntry.survey_id == survey.id))
     db.session.execute(db.delete(SplitSession).where(SplitSession.survey_id == survey.id))
-    db.session.commit()
 
 
 def _gone_column(key):

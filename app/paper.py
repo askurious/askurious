@@ -1145,7 +1145,7 @@ def run(now=None):
             if uid not in known:  # a deleted survey whose folder stayed
                 remove_tree(os.path.join(root(), uid), ignore_errors=True)
     if gone:
-        db.session.commit()
+        db.session.commit()  # commit: job
     return gone
 
 

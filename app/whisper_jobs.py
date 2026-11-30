@@ -215,7 +215,7 @@ def drain_cancels():
         return 0
     for row in rows:
         db.session.delete(row)
-    db.session.commit()
+    db.session.commit()  # commit: job
     return len(rows)
 
 

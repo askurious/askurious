@@ -338,7 +338,6 @@ def remove(project, who, row, coding_id):
             cat.anchor = None
         if any(isinstance(e, dict) and e.get("coding") == coding_id for e in cat.examples or []):
             cat.examples = [e for e in cat.examples if e.get("coding") != coding_id] or None
-    db.session.commit()
 
 
 def _target(project, cat_id):

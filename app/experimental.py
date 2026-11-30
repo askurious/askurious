@@ -443,7 +443,7 @@ def upgrade_legacy():
         for user in users:
             user.experiments = sorted(set(user.experiments or ()) | set(KEYS))
             user.experimental_legacy = False
-        db.session.commit()
+        db.session.commit()  # commit: job
         return len(users)
     except Exception:
         db.session.rollback()

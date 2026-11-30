@@ -2,6 +2,7 @@
 from flask import flash, redirect, request, url_for
 from flask_login import login_required
 
+from app.extensions import db
 from app.lang import de_en
 from app.surveys.base import bp, get_survey
 from app.surveys.data import _data_page
@@ -123,5 +124,6 @@ def delete_contacts(survey_id):
 
     survey = get_survey(survey_id)
     contact.delete_all(survey)
+    db.session.commit()
     flash(de_en("Alle Kontaktdaten dieser Befragung wurden gelöscht.", "All contact details of this survey were deleted."), "success")
     return redirect(url_for("surveys.data", survey_id=survey.id) + "#contact-data")

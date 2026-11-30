@@ -35,7 +35,7 @@ def run(limit=25):
         db.session.execute(db.delete(MailOutbox).where(MailOutbox.sent_at.is_(None), db.or_(
             db.and_(MailOutbox.kind == "reset", MailOutbox.created_at < utcnow() - timedelta(hours=1)),
             db.and_(MailOutbox.kind == "emailcheck", MailOutbox.created_at < utcnow() - timedelta(hours=24)))))
-        db.session.commit()
+        db.session.commit()  # commit: job
         jobs = list(db.session.scalars(db.select(AccountJob).order_by(AccountJob.id).limit(limit)))
         for job in jobs:
             if not mailqueue.hold("account_jobs", holder, 180):
@@ -53,7 +53,7 @@ def run(limit=25):
                 db.session.rollback()
                 current_app.logger.warning("Unreadable account work %s dropped", job_id)
                 db.session.execute(db.delete(AccountJob).where(AccountJob.id == job_id))
-                db.session.commit()
+                db.session.commit()  # commit: job
                 continue
             try:
                 if payload:
@@ -69,11 +69,11 @@ def run(limit=25):
                                                         reset=True, queued=True)
                         elif row.reset_requested_at is None:
                             row.reset_requested_at = utcnow()
-                            db.session.commit()
+                            db.session.commit()  # commit: job
                             with current_app.test_request_context(base_url=payload["base"]):
                                 notify.reset_request(user)
                 db.session.delete(job)
-                db.session.commit()
+                db.session.commit()  # commit: job
             except Exception as error:  # no address, token or provider error text in the log
                 db.session.rollback()
                 current_app.logger.warning("Account work failed: %s", type(error).__name__)

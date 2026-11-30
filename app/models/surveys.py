@@ -904,5 +904,5 @@ def mark_live_extra():
     n = db.session.execute(db.update(Response).where(
         Response.survey_id.in_(live), Response.live_extra.is_(False), live_extra_in_params())
         .values(live_extra=True).execution_options(synchronize_session=False)).rowcount or 0
-    db.session.commit()
+    db.session.commit()  # commit: job
     return n

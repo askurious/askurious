@@ -42,10 +42,10 @@ def ensure_seed():
         from app import brand
 
         db.session.add(Organisation(key=MAIN, name=brand.NAME))
-        db.session.commit()
+        db.session.commit()  # commit: job
     if db.session.scalar(db.select(Organisation.id).filter_by(key=GUEST)) is None:
         db.session.add(Organisation(key=GUEST, name="Gäste", may_create=False, invite_out=False))
-        db.session.commit()
+        db.session.commit()  # commit: job
 
 
 def guest_id():

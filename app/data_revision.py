@@ -42,7 +42,7 @@ def sweep():
     from app.models import ResponseRevision
 
     db.session.execute(db.delete(ResponseRevision).where(ResponseRevision.survey_id.not_in(db.select(Survey.id))))
-    db.session.commit()
+    db.session.commit()  # commit: job
 
 
 def _install_response(connection, tables):

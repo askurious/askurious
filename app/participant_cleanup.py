@@ -80,7 +80,7 @@ def drain():
                 continue
             _run(row)
             db.session.delete(row)
-            db.session.commit()
+            db.session.commit()  # commit: job
             done += 1
         except Exception:  # noqa: BLE001 - logged; the row stays
             db.session.rollback()

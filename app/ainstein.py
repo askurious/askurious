@@ -623,7 +623,6 @@ def _unsay(project, message):
             if memory.get("upto", 0) > i:
                 project.memory = {**memory, "upto": memory["upto"] - 1}
             break
-    db.session.commit()
 
 
 def remember(project):
@@ -951,6 +950,7 @@ def chat(code):
         reply, proposals, focus = _answer(project)
     except ai.AIError as e:
         _unsay(project, said)  # the page offers the text to send again: stored once only (code review 2026-10-07, G7)
+        db.session.commit()
         if _fetch():
             return jsonify(error=str(e), detail=e.detail, messages=len(project.chat or [])), 502
         flash_ai(e)

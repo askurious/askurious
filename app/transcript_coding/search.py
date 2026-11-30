@@ -229,6 +229,7 @@ def undo_hits(code, pid):
         if found is None or found.get("by") != who.key:
             continue
         remove(project, who, row, cid)
+        db.session.commit()
         n += 1
     flash(de_en("{n} Stellen wieder entfernt.", "{n} passages removed again.", n=n), "success")
     return redirect(_back(survey, project, request.form.get("q", ""), bool(request.form.get("words"))))

@@ -316,6 +316,6 @@ def sweep(now):
     gone = db.session.execute(db.delete(AccessLog).where(
         db.or_(AccessLog.at < now - timedelta(days=KEEP_DAYS), AccessLog.action.not_in(set(ACTIONS.values()))))).rowcount
     if gone:
-        db.session.commit()
+        db.session.commit()  # commit: job
     return gone
 

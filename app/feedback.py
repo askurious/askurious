@@ -73,5 +73,5 @@ def forget_contacts(now=None):
         elif item.contact and item.done_at <= now - timedelta(days=365 * CONTACT_YEARS + 1):
             item.contact = ""
             emptied += 1
-    db.session.commit()
+    db.session.commit()  # commit: job
     return emptied

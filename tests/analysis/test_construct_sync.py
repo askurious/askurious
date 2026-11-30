@@ -127,6 +127,7 @@ def test_going_back_pins_the_release_before(app, signer):
         aub = db.session.scalar(db.select(Construct).filter_by(key="aub"))
         assert aub.visibility == "public"  # back in the toolbox
         construct_sync.unpin()
+        db.session.commit()  # the page commits (unpin leaves it to its caller)
         assert construct_sync.pin() is None
 
 

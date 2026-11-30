@@ -107,5 +107,4 @@ def add(orcid, note, by):
 
         if not kind_access.said_no(user) and kind_access.give_create(user):
             ticked = user
-    db.session.commit()
     return ticked

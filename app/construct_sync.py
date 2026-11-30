@@ -315,7 +315,6 @@ def undo():
 
 def unpin():
     set_pin(None)
-    db.session.commit()
 
 
 def sync(trigger="auto"):

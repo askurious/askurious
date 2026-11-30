@@ -1936,7 +1936,7 @@ def sweep(now=None):
         gone += 1
     let_go = detach_dangling_invites()  # left from deletions before codes let go of their persons (S-01)
     if gone or promoted or let_go:
-        db.session.commit()
+        db.session.commit()  # commit: job
         for after in files:
             after()
     return gone

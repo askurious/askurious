@@ -79,7 +79,6 @@ def take_down(survey, reason):
 
     # the title goes from a seal chain that stays as well (decision 7a, S7): it may be why the survey went
     lifecycle.delete(survey, force=True, seal_reason=seal.platform_reason(reason), hide_title=True)
-    db.session.commit()
 
 
 def tell(people, title, code, reason, deleted=None):

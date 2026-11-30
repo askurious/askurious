@@ -182,10 +182,10 @@ def end_due(now=None):
             continue
         uid = member.user_id
         accounts.leave_survey(survey, member)
-        db.session.commit()
+        db.session.commit()  # commit: job
         security_log.event("membership_ended", account=uid, target=f"survey {survey.id}")
         n += 1
-    db.session.commit()
+    db.session.commit()  # commit: job
     return n
 
 

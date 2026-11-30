@@ -30,6 +30,7 @@ def test_verify_finds_the_chain_of_a_survey_the_platform_deleted(app, client, su
         row = db.session.get(SealChain, survey_uid)
         assert (row.survey_id, row.title) == (1, db.session.get(Survey, 1).title)  # written with the first entry
         platform_erase.take_down(db.session.get(Survey, 1), "Verstoß gegen den Datenschutz laut Anordnung")
+        db.session.commit()  # the route commits (take_down leaves it to its caller)
         assert db.session.get(Survey, 1) is None and db.session.get(SealChain, survey_uid) is not None
     guest = app.test_client()
     r = guest.get(f"/verify/{code}")

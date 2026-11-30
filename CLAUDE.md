@@ -180,7 +180,9 @@ there (`from app.transcript_coding.pages import bp`), and create_app registers t
 `tests/platform/test_transactions.py` keeps where a transaction ends, by the same kind of ratchet
 (`tests/commits_rest.json`; architecture review 2026-11-29, E6): `db.session.commit()` stands in a function with a
 route or, marked `# commit: job` on its line, in the entry point of a background job, a data step or a thread of its
-own; a helper changes the session (`add`, `flush`) and leaves the commit to its caller. The commits in helpers today
+own, or in a part of a route (a `_private` function of the module that only its routes return the answer of,
+`return _part(...)`, and no other module names); a helper changes the session (`add`, `flush`) and leaves the commit to
+its caller. The commits in helpers today
 are counted per module and only become fewer: after moving one, `python tests/platform/test_transactions.py
 --update`; never raise a count by hand.
 
