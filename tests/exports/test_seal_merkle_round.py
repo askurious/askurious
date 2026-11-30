@@ -105,7 +105,7 @@ def test_the_close_of_the_fieldwork_is_stamped_alone_and_at_once(app, client, su
     app.config["SEAL_MERKLE"] = True
     now, rounds = [], []
     monkeypatch.setattr(seal, "anchor_now", lambda uids: now.append(sorted(uids)))
-    monkeypatch.setattr(seal, "anchor_in_background", lambda: rounds.append(1))
+    monkeypatch.setattr(seal, "anchor_in_background", lambda inline=False: rounds.append(1))
     uid = sealed_survey(app, client)
     take(app.test_client(), uid, "eins")
     client.post("/surveys/1/close")

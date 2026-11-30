@@ -180,6 +180,16 @@ def compute_healthz():
     return {"status": "ok" if ok else "degraded"}, 200 if ok else 503, {"Cache-Control": "no-store"}
 
 
+@bp.get("/healthz/jobs")
+def jobs_healthz():
+    """Internal status relay for the container "jobs" (app/background_jobs.py): whether what pages leave behind is
+    carried out. nginx refuses this path on public hosts; nothing about a job is said."""
+    from app import background_jobs
+
+    ok = background_jobs.healthy()
+    return {"status": "ok" if ok else "degraded"}, 200 if ok else 503, {"Cache-Control": "no-store"}
+
+
 @bp.get("/healthz/whisper")
 def whisper_healthz():
     """Internal aggregate relay. nginx blocks public access; status has no Whisper credential."""

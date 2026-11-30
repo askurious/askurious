@@ -176,6 +176,61 @@ def test_the_answer_to_a_click_in_slack_keeps_its_address_only_until_it_is_sent(
 
 
 def test_every_kind_of_work_the_container_knows_is_registered(app):
-    """The container imports app.notify itself; app.coscine comes with its pages (create_app)."""
-    assert {"slack", "coscine_auto"} <= set(background_jobs.KINDS)
+    """The container imports app.notify and app.seal itself; app.coscine comes with its pages (create_app)."""
+    assert {"slack", "coscine_auto", "coscine_media", "coscine_tokens", "seal_check", "seal_anchor", "seal_stamps",
+            "seal_checks"} <= set(background_jobs.KINDS)
     assert background_jobs.KINDS["slack"].quick and not background_jobs.KINDS["coscine_auto"].quick
+
+
+def test_a_round_over_everything_is_queued_once_while_one_is_open(queue):
+    """Step 4: single (a round without a survey) and inline=False (work that must not run inside the caller)."""
+    assert background_jobs.enqueue("ok", single=True) is True
+    assert background_jobs.enqueue("ok", single=True) is False
+    assert background_jobs.run_waiting() == 1
+    assert background_jobs.enqueue("ok", single=True) is True                    # the first is done
+    assert [r.state for r in _rows()] == ["done", "waiting"]
+
+
+def test_work_that_must_not_run_in_the_caller_is_left_out_without_the_queue(app, monkeypatch):
+    ran = []
+    monkeypatch.setattr(background_jobs, "KINDS", dict(background_jobs.KINDS))
+    background_jobs.register("ok", ran.append)
+    with app.app_context():
+        assert background_jobs.enqueue("ok", inline=False) is False and ran == [] and _rows() == []
+
+
+def test_the_status_page_hears_when_jobs_are_not_carried_out(app, queue):
+    """/healthz/jobs for the status page: 503 once a job waits LATE seconds past its time or a run gives no sign
+    of life; nothing about a job is said. nginx refuses the path on the public hosts."""
+    client = app.test_client()
+    assert background_jobs.healthy()
+    background_jobs.enqueue("ok", ref="a")
+    now = utcnow()
+    assert background_jobs.healthy(now + timedelta(seconds=background_jobs.LATE - 5))
+    assert not background_jobs.healthy(now + timedelta(seconds=background_jobs.LATE + 5))
+    response = client.get("/healthz/jobs")
+    assert (response.status_code, response.json, response.headers["Cache-Control"]) == (200, {"status": "ok"}, "no-store")
+    db.session.execute(db.update(BackgroundJob).values(created_at=now - timedelta(seconds=background_jobs.LATE + 5)))
+    db.session.commit()
+    response = client.get("/healthz/jobs")
+    assert (response.status_code, response.json) == (503, {"status": "degraded"})
+    assert background_jobs.take() is not None                                    # taken: running, with a sign of life
+    assert background_jobs.healthy()
+    assert not background_jobs.healthy(utcnow() + timedelta(seconds=600 + background_jobs.LATE + 5))
+    app.config["BACKGROUND_QUEUE"] = False                                       # no container: nothing to report
+    assert background_jobs.healthy(utcnow() + timedelta(days=1))
+
+
+def test_the_status_page_asks_the_researchers_app_and_only_shows_it():
+    from pathlib import Path
+
+    from app import status_node
+
+    root = Path(__file__).resolve().parents[2] / "deploy" / "docker"
+    for path in [root / "compose.yaml", root / "isolation" / "networks.yaml"]:
+        assert "jobs=http:http://researcher:8000/healthz/jobs," in path.read_text(encoding="utf-8")
+    assert "STATUS_INFO: backup,wartung,jobs" in (root / "compose.yaml").read_text(encoding="utf-8")
+    for side in ["researcher", "participant"]:
+        assert "location = /healthz/jobs { return 404; }" in (
+            root / "nginx" / "locations" / f"{side}.conf").read_text(encoding="utf-8")
+    assert status_node.NAMES["jobs"][1] == "Background jobs (messages, uploads, seals)"

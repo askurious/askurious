@@ -145,11 +145,11 @@
 
 {# the jobs pages leave behind for the container "jobs" (app/background_jobs.py; architecture review 2026-11-29, E7,
    step 3): what waits or runs, and what failed within the last 30 days #}
-{% set job_kinds = {"slack": de_en("Nachricht an Slack", "Message to Slack"), "coscine_auto": de_en("Automatische Ablage in Coscine", "Automatic upload to Coscine")} %}
+{% set job_kinds = {"slack": de_en("Nachricht an Slack", "Message to Slack"), "coscine_auto": de_en("Automatische Ablage in Coscine", "Automatic upload to Coscine"), "coscine_media": de_en("Mediendatei aus Coscine", "Media file from Coscine"), "coscine_tokens": de_en("Prüfung der Coscine-Token", "Check of the Coscine tokens"), "seal_check": de_en("Prüfung einer Siegelkette", "Check of a seal chain"), "seal_checks": de_en("Prüfung der fälligen Siegelketten", "Check of the seal chains that are due"), "seal_anchor": de_en("Zeitstempel einer Siegelkette", "Timestamp of a seal chain"), "seal_stamps": de_en("Zeitstempel der fälligen Siegelketten", "Timestamps of the seal chains that are due")} %}
 {% set job_states = {"waiting": de_en("wartet", "waiting"), "running": de_en("läuft", "running"), "failed": de_en("fehlgeschlagen", "failed")} %}
 <section class="panel" id="auftraege">
   <h2>{{ de_en("Hintergrundaufträge", "Background jobs") }}</h2>
-  <p class="muted small">{{ de_en("Nachrichten an Slack und automatische Ablagen in Coscine erledigt ein eigener Container; sie überstehen so einen Neustart. Eine Nachricht wird bis zu dreimal versucht. Fehlgeschlagene Aufträge stehen hier 30 Tage.", "Messages to Slack and automatic uploads to Coscine are carried out by a container of their own, so they survive a restart. A message is tried up to three times. Failed jobs stay here for 30 days.") }}</p>
+  <p class="muted small">{{ de_en("Nachrichten an Slack, Ablagen in Coscine, Mediendateien aus Coscine und die Prüfungen und Zeitstempel der Siegelketten erledigt ein eigener Container; sie überstehen so einen Neustart. Eine Nachricht wird bis zu dreimal versucht. Fehlgeschlagene Aufträge stehen hier 30 Tage.", "Messages to Slack, uploads to Coscine, media files from Coscine and the checks and timestamps of the seal chains are carried out by a container of their own, so they survive a restart. A message is tried up to three times. Failed jobs stay here for 30 days.") }}</p>
   {% if not bg.jobs.rows %}<p class="muted small">{{ de_en("Kein Auftrag wartet, keiner ist fehlgeschlagen.", "No job is waiting, none has failed.") }}</p>
   {% else %}
   {% call list_table() %}

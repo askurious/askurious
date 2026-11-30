@@ -293,7 +293,7 @@ def test_start_and_close_of_the_fieldwork_are_entries_stamped_at_once(app, clien
     """Closing (not pausing) and starting again write an entry each and stamp the chain right after the commit, not
     at the next hourly round (Philipp, 2026-10-08)."""
     asked = []
-    monkeypatch.setattr(seal, "anchor_in_background", lambda: asked.append(1))
+    monkeypatch.setattr(seal, "anchor_in_background", lambda inline=False: asked.append(1))
     uid = sealed_survey(app, client)
     take(app.test_client(), uid, "eins")
     asked.clear()

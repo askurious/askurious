@@ -182,8 +182,9 @@ of the durable ways (`app/jobs.py`, `app/report_jobs.py`, `mail_outbox` with `ma
 `background_jobs.register` and a page leaves it with `background_jobs.enqueue`, app/background_jobs.py; the container
 "jobs" carries it out, and a job names only the kind, the survey and the account, never a key or a token), not into a
 `threading.Thread` started while a page is answered. The threads of the durable ways themselves are named in the
-test (`KEPT`); the loose ones of today are counted per module and only become fewer: after moving one,
-`python tests/platform/test_threads.py --update`; never raise a count by hand.
+test (`KEPT`); the rest list is empty since 2026-11-30 and stays so: never add a count by hand. Work that must not
+run in the page's own process without the queue (the checks and timestamps of the seal chains) is left with
+`enqueue(..., inline=False)`, and `single=True` leaves a sweep only once while one is open.
 
 `tests/platform/test_instance_overlay.py` holds the template names an installation replaces
 (`instance_overlay/README.md`): each stays a template of the code that is included by exactly that name, and a new

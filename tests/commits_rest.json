@@ -73,7 +73,7 @@
  "app.researcher_activity": 1,
  "app.resize_uploads": 1,
  "app.retention": 1,
- "app.seal": 10,
+ "app.seal": 9,
  "app.sem.versions": 2,
  "app.sessions": 5,
  "app.signin": 1,

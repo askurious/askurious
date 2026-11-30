@@ -14,6 +14,7 @@ it, without a trace. Now the page writes a row into the table background_job (en
   take the same one. A failed attempt waits (Kind.waits) and is taken again until Kind.attempts is used up; a run
   without a sign of life for Kind.stale seconds counts as a failed attempt as well (its process ended).
 - Per survey, kind and part at most one job is open (the unique index of the table): a second one is not queued.
+  A round over everything (enqueue(single=True)) is not queued while one of its kind is open.
 - A finished job stays KEEP_DAYS for Administration > Hintergrundarbeiten, then it goes (sweep).
 
 Without BACKGROUND_QUEUE (tests, a development server without the container) the work runs at once within the
@@ -64,12 +65,17 @@ def _job(row):
                            payload=row.payload or {}, attempts=row.attempts)
 
 
-def enqueue(kind, survey_id=None, user_id=None, ref="", payload=None):
+def enqueue(kind, survey_id=None, user_id=None, ref="", payload=None, single=False, inline=True):
     """Leave the work for the container: True once it is queued (or, without the queue, done within this call),
-    False when a job of this kind about the same part of the survey is still open."""
+    False when a job of this kind about the same part of the survey is still open.
+    single: a round over everything (no survey): not queued while one of its kind is open.
+    inline=False: work that must not run inside the caller (a page that only reads, a commit hook): without the
+    queue it is left out, and the round that catches up does it."""
     if kind not in KINDS:
         raise KeyError(kind)
     if not queued():
+        if not inline:
+            return False
         job = SimpleNamespace(id=None, kind=kind, survey_id=survey_id, user_id=user_id, ref=ref or "",
                               payload=payload or {}, attempts=1)
         try:
@@ -81,6 +87,10 @@ def enqueue(kind, survey_id=None, user_id=None, ref="", payload=None):
         return True
     try:
         with db.engine.begin() as connection:
+            if single and connection.execute(db.select(BackgroundJob.id).where(
+                    BackgroundJob.kind == kind,
+                    BackgroundJob.state.in_((BackgroundJob.WAITING, BackgroundJob.RUNNING))).limit(1)).first():
+                return False
             connection.execute(db.insert(BackgroundJob).values(
                 kind=kind, survey_id=survey_id, user_id=user_id, ref=(ref or "")[:120], payload=payload or None,
                 state=BackgroundJob.WAITING, attempts=0, created_at=utcnow()))
@@ -198,6 +208,30 @@ def sweep(now=None):
             BackgroundJob.finished_at < now - timedelta(days=KEEP_DAYS))).rowcount
 
 
+LATE = 300  # seconds a job may wait past its time before the container counts as not working (healthy)
+
+
+def healthy(now=None):
+    """Whether the container "jobs" does its work, for the status page (/healthz/jobs): nothing waits longer than
+    LATE seconds past its time and no run has gone without a sign of life. True without the queue."""
+    if not queued():
+        return True
+    now = now or utcnow()
+    late = now - timedelta(seconds=LATE)
+    with db.engine.connect() as connection:
+        if connection.execute(db.select(BackgroundJob.id).where(
+                BackgroundJob.state == BackgroundJob.WAITING,
+                db.func.coalesce(BackgroundJob.run_after, BackgroundJob.created_at) < late).limit(1)).first():
+            return False
+        rows = connection.execute(db.select(BackgroundJob.kind, BackgroundJob.beat_at).where(
+            BackgroundJob.state == BackgroundJob.RUNNING)).all()
+    for kind, beat_at in rows:
+        limit = KINDS[kind].stale if kind in KINDS else 600
+        if beat_at is None or beat_at < now - timedelta(seconds=limit + LATE):
+            return False
+    return True
+
+
 def overview(now=None):
     """For Administration > Hintergrundarbeiten: the open jobs and those that failed, newest first, and the counts.
     {"rows": [{"kind", "state", "survey_id", "seconds", "attempts", "error", "stuck"}], "running", "waiting",
@@ -246,7 +280,8 @@ def main():
     """`python -m app.background_jobs`: two workers in this process of its own. One takes every kind of work, the
     other only the quick kinds and the tending, so a long upload never holds up a message."""
     from app import create_app
-    from app import notify  # noqa: F401 - registers its kind of work; those with pages do it when create_app loads them
+    # each registers its kinds of work; modules with pages do it as well when create_app loads them
+    from app import notify, seal  # noqa: F401
 
     app = create_app()
     threading.Thread(target=_work, args=(app, False, False), daemon=True, name="jobs-all").start()

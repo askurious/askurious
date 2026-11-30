@@ -80,6 +80,7 @@ NAMES = {
     "researcher": ("Forschende ({main})", "Researchers ({main})"),
     "db": ("Datenbank", "Database"),
     "compute": ("Rechenknecht (Schätzungen)", "Rechenknecht (estimations)"),
+    "jobs": ("Hintergrundaufträge (Nachrichten, Ablagen, Siegel)", "Background jobs (messages, uploads, seals)"),
     "web": ("Webserver (nginx) für {ask}", "Web server (nginx) for {ask}"),
     "cert": ("Zugang über HTTPS (nginx, Zertifikat)", "Access over HTTPS (nginx, certificate)"),
     "backup": ("Datensicherung", "Backup"),

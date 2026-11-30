@@ -24,7 +24,6 @@ import hashlib
 import json
 import logging
 import re
-import threading
 from datetime import date, datetime, timezone
 from urllib.parse import quote
 
@@ -446,30 +445,16 @@ def checked(user):
 def check_tokens(now):
     """Once a day (housekeeping): the tokens behind switched-on automatic uploads, checked at Coscine (K7). One that
     Coscine refuses or that runs out within TOKEN_MAIL_DAYS shows as a warning in the block "Coscine" of each survey
-    it serves, and its person gets one mail per finding (when mail is on). In a request the calls to Coscine go into a
-    thread of their own. Returns the number of tokens checked (None when it ran in a thread or not today)."""
+    it serves, and its person gets one mail per finding (when mail is on). With the container "jobs" the calls to Coscine are a job of it
+    (app/background_jobs.py). Returns the number of tokens checked (None when left to the container or not today)."""
     from app import mailqueue
     from app.timeutil import to_local
 
     if not mailqueue.once_a_day("coscine_tokens_day", to_local(now).date().isoformat()):
         return None
-    from flask import has_request_context
-
-    if not has_request_context():
+    if not background_jobs.queued():
         return _check_tokens()
-    app = current_app._get_current_object()
-
-    def work():
-        with app.app_context():
-            try:
-                _check_tokens()
-            except Exception:  # noqa: BLE001 - logged; the next day tries again
-                app.logger.exception("coscine: daily token check broke off")
-                db.session.rollback()
-            finally:
-                db.session.remove()
-
-    threading.Thread(target=work, daemon=True, name="coscine-tokens").start()
+    background_jobs.enqueue("coscine_tokens", single=True)
     return None
 
 
@@ -2212,7 +2197,7 @@ def _media_state(item, key, **state):
 
 def _media_work(survey_id, item_id, key, value, path, client):
     """Loads the file from Coscine and puts it through the pieces of an upload (media.add_media_part, finish_media):
-    the same checks and limits as a file from the browser. Runs in a thread of its own (tests: in the request); the
+    the same checks and limits as a file from the browser. Runs in the container "jobs" (tests: in the request); the
     outcome stands in the element's config, the editor asks for it."""
     from app import media
     from app.editor.images import _replace_static_asset
@@ -2272,7 +2257,7 @@ def pick_media(survey_id, item_id):
     until it is done."""
     from app.editor.base import _get_item
 
-    survey, client = _pick_view(survey_id)
+    survey, _ = _pick_view(survey_id)
     _media_feature()
     item = _get_item(survey, item_id)
     if item.type != "media":
@@ -2287,28 +2272,48 @@ def pick_media(survey_id, item_id):
         return {"error": de_en("Diese Datei passt hier nicht.", "This file does not fit here.")}, 400
     _media_state(item, key, state="running", pfad=path)
     db.session.commit()
-    if current_app.config.get("TESTING"):
-        _media_work(survey.id, item.id, key, value, path, client)
-        return {"ok": True}
-    app = current_app._get_current_object()
-    lang = "en" if english() else "de"
-
-    def work():
-        with app.test_request_context(headers={"Accept-Language": lang}):
-            try:
-                _media_work(survey.id, item.id, key, value, path, client)
-            except Exception:  # noqa: BLE001 - "läuft" must not stand for good
-                app.logger.exception("coscine: video or audio for item %s broke off", item.id)
-                db.session.rollback()
-                found = db.session.get(type(item), item.id)
-                if found is not None:
-                    _media_state(found, key, state="error", error=de_en("Unerwarteter Fehler.", "Unexpected error."), pfad=path)
-                    db.session.commit()
-            finally:
-                db.session.remove()
-
-    threading.Thread(target=work, daemon=True, name=f"coscine-media-{item.id}").start()
+    # the file is loaded by the container "jobs" (tests: within the request), which reads the person's token again
+    background_jobs.enqueue("coscine_media", survey_id=survey.id, user_id=current_user.id, ref=f"{item.id}:{key}",
+                            payload={"item": item.id, "key": key, "value": value, "path": path,
+                                     "lang": "en" if english() else "de"})
     return {"ok": True}
+
+
+def _media_job(job):
+    """The job "coscine_media": the file for one value of a stimulus, with the token and the rights the person has
+    now (the job names the survey, the element and the place of the file in Coscine, nothing else)."""
+    from app.models import Item, Survey, User
+
+    p = job.payload
+    with current_app.test_request_context(headers={"Accept-Language": p.get("lang") or "de"}):
+        survey, user = db.session.get(Survey, job.survey_id), db.session.get(User, job.user_id)
+        item = db.session.get(Item, p["item"])
+        if survey is None or item is None:
+            return
+        if user is None or not survey.can(user, "editor") or connection(user) is None:
+            _media_state(item, p["key"], state="error", pfad=p["path"],
+                         error=de_en("Das Coscine-Token ist nicht mehr hinterlegt.", "The Coscine token is no longer stored."))
+            db.session.commit()  # commit: job
+            return
+        _media_work(survey.id, item.id, p["key"], p["value"], p["path"], client_for(user))
+
+
+def _media_broke(job):
+    """The job ended without an outcome: the editor shows an error instead of "läuft" for good."""
+    from app.models import Item
+
+    p = job.payload
+    with current_app.test_request_context(headers={"Accept-Language": p.get("lang") or "de"}):
+        db.session.rollback()
+        item = db.session.get(Item, p.get("item"))
+        if item is not None:
+            _media_state(item, p["key"], state="error", error=de_en("Unerwarteter Fehler.", "Unexpected error."),
+                         pfad=p.get("path"))
+            db.session.commit()  # commit: job
+
+
+background_jobs.register("coscine_media", _media_job, stale=1800, failed=_media_broke)
+background_jobs.register("coscine_tokens", lambda job: _check_tokens(), stale=1800)
 
 
 @bp.route("/survey/<sid:survey_id>/pick/media/<int:item_id>/state")

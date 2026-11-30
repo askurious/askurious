@@ -386,6 +386,7 @@ services:
     environment:
       <<: *app-env
       SIDE: researcher
+      WORKER_ONLY: "1"                       # answers no pages (app/key_strength.py)
     depends_on:
       researcher:
         condition: service_healthy
@@ -407,6 +408,7 @@ services:
     environment:
       <<: [*app-settings, *app-secrets, *app-fixed]
       SIDE: researcher
+      WORKER_ONLY: "1"
     depends_on:
       researcher:
         condition: service_healthy
@@ -569,7 +571,8 @@ services:
       STATUS_BIND: 0.0.0.0:8070
       STATUS_DB: /status/status.db
       STATUS_REDUNDANT: "participant-a|participant-b"  # one of them answering is enough (restarted one by one)
-      STATUS_INFO: backup,wartung            # shown, but no disruption (audit 2026-10-09, BT6; the maintenance switch)
+      # shown, but no disruption (audit 2026-10-09, BT6; the maintenance switch; the jobs pages leave behind)
+      STATUS_INFO: backup,wartung,jobs
       # names whose certificate may be self-signed for a while (a new name before its Let's Encrypt certificate);
       # every other untrusted certificate is a disruption (app/status_node.py, audit 2026-10-18, CFG-13)
       STATUS_TLS_UNTRUSTED_OK: ${STATUS_TLS_UNTRUSTED_OK:-}
@@ -584,6 +587,7 @@ services:
         researcher=http:http://researcher:8000/healthz,
         db=tcp:db:5432,
         compute=http:http://researcher:8000/healthz/compute,
+        jobs=http:http://researcher:8000/healthz/jobs,
         whisper=whisper:http://researcher:8000/healthz/whisper,
         web=https:https://${PARTICIPANT_HOST:-ask.askurious.de}/healthz,
         cert=tls:${PARTICIPANT_HOST:-ask.askurious.de}:443,

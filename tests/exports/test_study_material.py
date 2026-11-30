@@ -86,7 +86,7 @@ def test_prereg_in_the_seal_chain_and_compared_with_the_field(app, client, surve
     from app import prereg, seal
     from tests.exports.test_seal import sealed_survey
 
-    monkeypatch.setattr(seal, "anchor_in_background", lambda: None)
+    monkeypatch.setattr(seal, "anchor_in_background", lambda inline=False: None)
     sealed_survey(app, client)
     client.post("/surveys/1/close")
     client.post("/surveys/1/reopen", data={"confirm": "1"})
