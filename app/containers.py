@@ -23,6 +23,7 @@ SERVICES = {
     "participant-b": ("Teilnahme B", "Participants B"),
     "researcher": ("Forschende", "Researchers"),
     "housekeeping": ("Haushaltung", "Housekeeping"),
+    "jobs": ("Hintergrundaufträge", "Background jobs"),
     "compute": ("Rechenknecht", "Compute node"),
     "whisper": ("WhisperX (Transkription)", "WhisperX (transcription)"),
     "db": ("Datenbank (PostgreSQL)", "Database (PostgreSQL)"),
@@ -33,6 +34,7 @@ SERVICES = {
     "brand-participant": ("Teilnahme (eigene Marke)", "Participants (own brand)"),
     "brand-researcher": ("Forschende (eigene Marke)", "Researchers (own brand)"),
     "brand-housekeeping": ("Haushaltung (eigene Marke)", "Housekeeping (own brand)"),
+    "brand-jobs": ("Hintergrundaufträge (eigene Marke)", "Background jobs (own brand)"),
     "brand-compute": ("Rechenknecht (eigene Marke)", "Compute node (own brand)"),
 }
 UNITS = {"b": 1, "kib": 1024, "mib": 1024 ** 2, "gib": 1024 ** 3, "tib": 1024 ** 4,

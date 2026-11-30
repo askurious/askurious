@@ -35,6 +35,8 @@ services:
     environment: *runtime
   housekeeping:
     environment: *runtime
+  jobs:
+    environment: *runtime
   brand-participant:
     environment:
       DATABASE_SCHEMA_MODE: check
@@ -42,6 +44,9 @@ services:
     environment:
       DATABASE_SCHEMA_MODE: check
   brand-housekeeping:
+    environment:
+      DATABASE_SCHEMA_MODE: check
+  brand-jobs:
     environment:
       DATABASE_SCHEMA_MODE: check
   migrate:

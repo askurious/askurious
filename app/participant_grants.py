@@ -114,6 +114,9 @@ GRANTS = {
     # the id only (RETURNING of the new row's key): reading the queue, the mails of others, stays closed
     "mail_outbox": (("SELECT (id)", "INSERT"), "SIDE=participant leaves its mails (receipt of a complaint) in the "
                     "queue for the housekeeping (app/mail.py, queued_here)"),
+    # as mail_outbox: a complaint of a participant leaves its message to Slack for the container "jobs"
+    "background_job": (("SELECT (id)", "INSERT"), "SIDE=participant leaves a message to Slack (a complaint) for the "
+                       "container jobs (app/notify.py, app/background_jobs.py)"),
     "enrolment": (RW, "the people of a diary study: joining, entries, pause, leaving and deleting through the app"),
     "diary_invite": (("SELECT", "UPDATE"), "an invitation code of a diary study is redeemed"),
     "live_question": (("SELECT", "INSERT", "UPDATE"), "audience questions in a live vote: asked, listed, voted"),

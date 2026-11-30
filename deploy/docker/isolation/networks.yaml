@@ -13,6 +13,9 @@ services:
     networks: !override {researcher-front: {}, researcher-back: {}, compute-net: {}, whisper-net: {}}
   housekeeping:
     networks: !override {researcher-back: {}, compute-net: {}, outbound: {}}
+  # the database and the way out (Slack, Coscine, the timestamp service); nothing reaches it from outside
+  jobs:
+    networks: !override {researcher-back: {}, outbound: {}}
   migrate:
     networks: !override {backend: {}}
   brand-migrate:
@@ -51,6 +54,8 @@ services:
     networks: !override {brand-researcher-front: {}, brand-researcher-back: {}, brand-compute-net: {}}
   brand-housekeeping:
     networks: !override {brand-researcher-back: {}, brand-compute-net: {}, brand-outbound: {}}
+  brand-jobs:
+    networks: !override {brand-researcher-back: {}, brand-outbound: {}}
   brand-compute:
     networks: !override {brand-compute-net: {}}
 

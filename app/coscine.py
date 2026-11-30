@@ -32,7 +32,7 @@ import requests
 from flask import (Blueprint, abort, current_app, flash, has_request_context, redirect, render_template, request, url_for)
 from flask_login import current_user, login_required
 
-from app import autosave, bounded, secrets_box
+from app import autosave, background_jobs, bounded, secrets_box
 from app.extensions import db
 from app.lang import de_en, english
 from app.models import CoscineConnection, utcnow
@@ -1541,14 +1541,15 @@ def auto_store(survey, key, background=None):
         current_app.logger.warning("coscine: automatic upload of survey %s failed: %s", survey.id, text)
         return False, de_en("Automatische Ablage in Coscine fehlgeschlagen: {text}", "Automatic upload to Coscine failed: {text}", text=text)
     if background is None:
-        background = not current_app.config.get("TESTING")
+        background = background_jobs.queued()
     if not background:
         return _auto_done(survey.id, _auto_send(client, job))
+    # the calls to Coscine are left to the container "jobs", which reads the checks, the token and the files again
+    # (the job names only the survey and the part, app/background_jobs.py)
     survey.coscine = {**state, "auto": {**auto, "running": _now_shown()}}
     db.session.commit()
-    app, lang = current_app._get_current_object(), "en" if english() else "de"
-    threading.Thread(target=_auto_thread, args=(app, lang, survey.id, client, job), daemon=True,
-                     name=f"coscine-auto-{survey.id}").start()
+    background_jobs.enqueue("coscine_auto", survey_id=survey.id, user_id=auto.get("user_id"), ref=key,
+                            payload={"lang": "en" if english() else "de"})
     return True, de_en("Die automatische Ablage in Coscine läuft im Hintergrund; das Ergebnis steht im Block „Coscine“.",
                        "The automatic upload to Coscine runs in the background; the outcome shows in the block “Coscine”.")
 
@@ -1610,22 +1611,36 @@ def _auto_done(survey_id, outcome):
     return False, de_en("Automatische Ablage in Coscine fehlgeschlagen: {text}", "Automatic upload to Coscine failed: {text}", text=text)
 
 
-def _auto_thread(app, lang, survey_id, client, job):
-    """The thread of an automatic upload (I13): Coscine first, without touching the database; then a short session
-    for the outcome. A request context only for the language of the messages (that of the person who started it)."""
-    with app.test_request_context(headers={"Accept-Language": lang}):
-        try:
-            try:
-                outcome = _auto_send(client, job)
-            except Exception:  # noqa: BLE001 - an unexpected error must not leave "läuft" standing
-                app.logger.exception("coscine: automatic upload of survey %s broke off", survey_id)
-                outcome = ("error", de_en("Unerwarteter Fehler.", "Unexpected error."))
-            _auto_done(survey_id, outcome)
-        except Exception:  # noqa: BLE001 - the database itself is gone: logged, "läuft" stays until the next upload
-            app.logger.exception("coscine: outcome of the automatic upload of survey %s not stored", survey_id)
-            db.session.rollback()
-        finally:
-            db.session.remove()
+def _auto_job(job):
+    """The job "coscine_auto" in the container "jobs": the automatic upload of one part, as auto_store does it
+    within a request, in the language of the person who started it. Everything is read again here: whether it is
+    still switched on, the rights and the token of the person, the files."""
+    from app.models import Survey
+
+    with current_app.test_request_context(headers={"Accept-Language": job.payload.get("lang") or "de"}):
+        survey = db.session.get(Survey, job.survey_id)
+        if survey is None:
+            return
+        auto_store(survey, job.ref, background=False)
+        db.session.refresh(survey)
+        state = dict(survey.coscine or {})
+        if "running" in (state.get("auto") or {}):
+            # ended before the upload (switched off meanwhile, a check that fails now): its message is in the
+            # block, "läuft" must not stay beside it
+            survey.coscine = {**state, "auto": {k: v for k, v in state["auto"].items() if k != "running"}}
+            db.session.commit()  # commit: job
+
+
+def _auto_broke(job):
+    """The job ended without an outcome (its process ended, or an error nobody expected): the block "Coscine" says
+    so instead of showing "läuft" for ever."""
+    with current_app.test_request_context(headers={"Accept-Language": job.payload.get("lang") or "de"}):
+        _auto_done(job.survey_id, ("error", de_en("Die Ablage wurde abgebrochen. Bitte von Hand ablegen.",
+                                                  "The upload broke off. Please store by hand.")))
+
+
+# one attempt: files that already lie in Coscine are not sent a second time by a retry nobody watches
+background_jobs.register("coscine_auto", _auto_job, attempts=1, stale=3600, failed=_auto_broke)
 
 
 def _space_state(entry):

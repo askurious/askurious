@@ -36,7 +36,8 @@
   </ul>
   {% endif %}
   {% if a.running %}
-  {# the automatic upload runs in a thread of its own after the new revision or the start (app/coscine.py, I13) #}
+  {# the automatic upload is a job of the container "jobs" after the new revision or the start (app/coscine.py, I13;
+     app/background_jobs.py): a job that broke off leaves its error here instead of this line #}
   <p class="small" role="status">{{ de_en("Automatische Ablage läuft, gestartet am {d}. Das Ergebnis steht hier, sobald Coscine geantwortet hat (Seite neu laden).", "Automatic upload running, started on {d}. The outcome shows here once Coscine has answered (reload the page).", d=a.running) }}</p>
   {% endif %}
   {% if a.on and a.token %}

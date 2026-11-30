@@ -1698,6 +1698,18 @@ def measures():
                    "mail queue until they are sent, usually a few seconds; so none is lost with a restart. After "
                    "sending, address and text are not kept; what could not be sent for seven days is deleted"),
              "app/mail.py, app/mailqueue.py"),
+            (de_en("Arbeit, die eine Seite hinterlässt (Nachricht an Slack, automatische Ablage in Coscine), steht als "
+                   "Auftrag in einer Tabelle und wird von einem eigenen Container erledigt; so geht sie mit einem "
+                   "Neustart nicht verloren. Ein Auftrag nennt Art, Befragung, Konto und Zustand, nie einen Schlüssel "
+                   "oder ein Token; der Text einer Slack-Nachricht steht dort nur, bis sie verschickt ist (höchstens "
+                   "drei Versuche innerhalb weniger Minuten), danach wird er geleert. Erledigte Aufträge werden nach "
+                   "30 Tagen gelöscht",
+                   "Work a page leaves behind (a message to Slack, an automatic upload to Coscine) is kept as a job "
+                   "in a table and carried out by a container of its own; so it is not lost with a restart. A job "
+                   "names kind, survey, account and state, never a key or a token; the text of a Slack message stays "
+                   "there only until it is sent (at most three attempts within a few minutes) and is emptied "
+                   "afterwards. Finished jobs are deleted after 30 days"),
+             "app/background_jobs.py, app/notify.py, app/coscine.py"),
             (de_en("Schlüssel beim Start auf Länge, Zufall und ratbare Wörter geprüft: Ein zu kurzer oder zufallsloser "
                    "verhindert den Start, ein schwacher wird bei jedem Start gemeldet; eigene, per HKDF abgeleitete "
                    "Schlüssel je Zweck für neue Zwecke; Wechsel eines Schlüssels mit dem alten als Rückfall, gespeicherte "

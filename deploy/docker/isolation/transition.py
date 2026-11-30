@@ -192,8 +192,8 @@ class Transition:
         # All permanent main/brand workers must use the same restricted connection as their researcher; the
         # participants' containers instead their own participant role, when the migration job grants one.
         participant_urls = set()
-        for prefix, services in (("", ("participant-a", "participant-b", "housekeeping")),
-                                  ("brand-", ("brand-participant", "brand-housekeeping"))):
+        for prefix, services in (("", ("participant-a", "participant-b", "housekeeping", "jobs")),
+                                  ("brand-", ("brand-participant", "brand-housekeeping", "brand-jobs"))):
             reference = self.services.get(prefix + "researcher")
             if reference:
                 for service in services:

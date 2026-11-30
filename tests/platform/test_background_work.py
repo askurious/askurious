@@ -139,3 +139,29 @@ def test_a_survey_whose_uid_begins_with_an_underscore_is_listed(app, client, sur
         _marker(app, name, "x.run.json", state="running", started=now, beat=now)
     with app.app_context():
         assert [r["uid"] for r in background.estimations()] == ["_Fpp64M0K_TC"]
+
+
+def test_the_page_lists_open_and_failed_jobs_of_the_container_jobs(app, client, survey, monkeypatch):
+    """Architecture review 2026-11-29, E7, step 3: the jobs of the table background_job with their survey; what
+    failed stays to be seen, the text of a message never shows."""
+    from app import background_jobs
+
+    monkeypatch.setitem(app.config, "BACKGROUND_QUEUE", True)
+    monkeypatch.setattr(background_jobs, "KINDS", dict(background_jobs.KINDS))
+
+    def broken(job):
+        raise OSError("weg")
+
+    background_jobs.register("coscine_auto", broken)
+    with app.app_context():
+        background_jobs.enqueue("coscine_auto", survey_id=1, ref="fassungen")
+        background_jobs.run_waiting()
+        background_jobs.enqueue("slack", payload={"message": {"text": "Beschwerde mit Geheimtext"}})
+        seen = background.overview(None)["jobs"]
+        assert (seen["waiting"], seen["failed"], seen["running"]) == (1, 1, 0)
+    page = client.get("/admin/background").get_data(as_text=True)
+    section = page[page.index('id="auftraege"'):]
+    section = section[:section.index("</section>")]
+    assert "Nachricht an Slack" in section and "Automatische Ablage in Coscine" in section
+    assert ">Test</a>" in section and "<strong>fehlgeschlagen</strong>" in section and "<code>OSError</code>" in section
+    assert "Geheimtext" not in page and "1 fehlgeschlagen" in page

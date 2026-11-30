@@ -278,7 +278,7 @@ def test_b8_docker_waits_for_gunicorn_before_it_kills():
     compose = _read("deploy", "docker", "compose.yaml")
     anchor = compose[compose.index("x-app: &app"):compose.index("services:")]
     assert "stop_grace_period: 35s" in anchor                                    # participant and researcher
-    assert compose.count("<<: *app\n") == 5                # participant-a, researcher, housekeeping, the brand's two
+    assert compose.count("<<: *app\n") == 6          # participant-a, researcher, housekeeping, jobs, the brand's two
     assert re.search(r'"--graceful-timeout", "30"', compose)
 
 
@@ -422,7 +422,7 @@ def test_b2_gunicorn_without_access_log_and_every_log_limited():
     services = compose[compose.index("services:"):compose.index("\nvolumes:")]
     names = re.findall(r"^  ([\w-]+):(?: &brand-researcher)?$", services, re.M)
     assert set(names) == {"db", "researcher", "compute", "status", "nginx", "certbot", "whisper",
-                          "brand-participant", "brand-researcher", "brand-compute", "housekeeping", "brand-housekeeping"}  # the last three: profile "brand"
+                          "brand-participant", "brand-researcher", "brand-compute", "housekeeping", "brand-housekeeping", "jobs", "brand-jobs"}  # the brand-: profile "brand"
     # the two participants' containers (one template, the second a copy of the first): logging from x-app
     assert "\n  participant-a: &participant\n    <<: *app\n" in services
     assert "\n  participant-b: *participant\n" in services

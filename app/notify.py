@@ -1,6 +1,7 @@
 """Messages to the operators' Slack channel over an incoming webhook (config SLACK_WEBHOOK_URL; empty = off).
 
-Sent in a thread of its own with a short timeout, so a slow or unreachable Slack never holds up the page. The
+Sent by the container "jobs" (app/background_jobs.py, kind "slack"), so a slow or unreachable Slack never holds up
+the page and a message is tried again instead of being lost with its process. The
 message names the kind of report and the survey, quotes its text (at most TEXT_LIMIT characters) and links to the
 list on /feedback/; how to reach the sender of a complaint stays in Askurious.
 
@@ -13,12 +14,11 @@ With interactivity switched on in the Slack app (app/slack_actions.py), a messag
 (complaints only), mark as done, open in Askurious. Without it Slack shows the buttons too, but a click goes
 nowhere; the link still works."""
 import json
-import threading
 import urllib.request
 
 from flask import current_app
 
-from app import brand
+from app import background_jobs, brand
 
 TIMEOUT = 5
 TEXT_LIMIT = 500  # characters of the report's text in the message
@@ -35,26 +35,46 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _opener = urllib.request.build_opener(_NoRedirect)
 
 
+def _send(url, payload):
+    """Hand the message to Slack; raises when Slack did not take it."""
+    request = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST",
+                                     headers={"Content-Type": "application/json"})
+    with _opener.open(request, timeout=TIMEOUT) as answer:
+        answer.read()
+
+
 def _post(url, payload, logger):
     try:
-        request = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST",
-                                         headers={"Content-Type": "application/json"})
-        with _opener.open(request, timeout=TIMEOUT) as answer:
-            answer.read()
+        _send(url, payload)
     except Exception as e:  # noqa: BLE001 - a lost message must not break anything
         logger.warning("Slack message not sent: %s", type(e).__name__)
 
 
+def _run(job):
+    """The job "slack" in the container "jobs": the message of its payload to the channel (the address from the
+    configuration there) or, for an answer to a click in Slack, to the address Slack gave for it."""
+    url = job.payload.get("url") or current_app.config.get("SLACK_WEBHOOK_URL")
+    if not url:
+        return  # switched off since the message was queued
+    if job.id is None:  # without the queue (tests, development): once, within the request, as before
+        return _post(url, job.payload["message"], current_app.logger)
+    _send(url, job.payload["message"])
+
+
+background_jobs.register("slack", _run, attempts=3, waits=(30, 120), stale=120, quick=True)
+
+
 def post(url, payload):
-    """Send `payload` to a Slack address in a thread of its own; returns the thread (tests join it)."""
-    thread = threading.Thread(target=_post, args=(url, payload, current_app.logger), daemon=True)
-    thread.start()
-    return thread
+    """Leave `payload` for a Slack address: a job of the container "jobs", tried up to three times (app/
+    background_jobs.py). The address of the channel is not written into the job, the container reads it from its
+    configuration; only the address Slack gives for the answer to a click is, until the answer is sent."""
+    channel = current_app.config.get("SLACK_WEBHOOK_URL")
+    background_jobs.enqueue("slack", payload={"message": payload, **({} if url == channel else {"url": url})})
 
 
 def slack(text, blocks=None):
-    """Post `text` (Slack mrkdwn; with `blocks` it is what notifications show) to the channel; returns the
-    thread, or None when switched off."""
+    """Post `text` (Slack mrkdwn; with `blocks` it is what notifications show) to the channel; None, also when
+    switched off."""
     url = current_app.config.get("SLACK_WEBHOOK_URL")
     if not url:
         return None

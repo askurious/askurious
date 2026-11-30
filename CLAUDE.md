@@ -178,7 +178,9 @@ are counted per module and only become fewer: after moving one, `python tests/pl
 `tests/platform/test_threads.py` keeps threads out of the web process, by the same kind of ratchet
 (`tests/threads_rest.json`; architecture review 2026-11-29, E7): work that has to survive a restart goes through one
 of the durable ways (`app/jobs.py`, `app/report_jobs.py`, `mail_outbox` with `mail.send` for a single mail,
-`account_job`), not into a
+`account_job`, and for everything else the table `background_job`: a kind of work registers itself with
+`background_jobs.register` and a page leaves it with `background_jobs.enqueue`, app/background_jobs.py; the container
+"jobs" carries it out, and a job names only the kind, the survey and the account, never a key or a token), not into a
 `threading.Thread` started while a page is answered. The threads of the durable ways themselves are named in the
 test (`KEPT`); the loose ones of today are counted per module and only become fewer: after moving one,
 `python tests/platform/test_threads.py --update`; never raise a count by hand.

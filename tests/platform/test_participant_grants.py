@@ -59,6 +59,7 @@ def test_researchers_secrets_stay_closed():
         assert table in participant_grants.NOT_GRANTED, table
     assert participant_grants.GRANTS["alembic_version"][0] == ("SELECT",)
     assert participant_grants.GRANTS["mail_outbox"][0] == ("SELECT (id)", "INSERT")  # never the queued mails
+    assert participant_grants.GRANTS["background_job"][0] == ("SELECT (id)", "INSERT")  # never the jobs of others
 
 
 def test_recorder_turns_statements_into_rights():
@@ -261,6 +262,7 @@ def _controller(participant_url=RUN, role="", housekeeping_url=RUN):
     obj = transition.Transition.__new__(transition.Transition)
     env = lambda url: {"DATABASE_URL": url, "DATABASE_SCHEMA_MODE": "check"}  # noqa: E731
     obj.services = {"researcher": {"environment": env(RUN)}, "housekeeping": {"environment": env(housekeeping_url)},
+                    "jobs": {"environment": env(housekeeping_url)},
                     "participant-a": {"environment": env(participant_url)},
                     "participant-b": {"environment": env(participant_url)}, "db": {}}
     job = {"DATABASE_URL": OWNER, "RUNTIME_ROLE": "askurious_run"}

@@ -6,6 +6,7 @@ from datetime import date, datetime
 import secrets
 
 from sqlalchemy import JSON, Float, ForeignKey, Index, String, Text, UniqueConstraint
+from sqlalchemy import text as sql_text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.extensions import db
@@ -429,6 +430,39 @@ class ParticipantHandover(db.Model):
     payload: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
     used: Mapped[bool] = mapped_column(default=False)
+
+
+class BackgroundJob(db.Model):
+    """Work a page leaves for the container "jobs" (app/background_jobs.py; architecture review 2026-11-29, E7):
+    a message to Slack, an automatic upload to Coscine. A row says which kind of work, for which survey and
+    account and in which state; `ref` names the part of the survey it is about (which frozen file), `payload`
+    what the work cannot read again from the database (the text of a Slack message) and is emptied when the
+    work ends. Never a key or a token: the job reads those where the page would. A finished row goes after
+    background_jobs.KEEP_DAYS."""
+
+    __tablename__ = "background_job"
+    # per survey and kind at most one open job about the same part
+    __table_args__ = (Index("uq_background_job_open", "kind", "survey_id", "ref", unique=True,
+                            sqlite_where=sql_text("state IN ('waiting', 'running') AND survey_id IS NOT NULL"),
+                            postgresql_where=sql_text("state IN ('waiting', 'running') AND survey_id IS NOT NULL")),
+                      Index("ix_background_job_state", "state", "run_after"))
+
+    WAITING, RUNNING, DONE, FAILED = "waiting", "running", "done", "failed"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    survey_id: Mapped[int | None] = mapped_column(ForeignKey("survey.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"), index=True)
+    ref: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    payload: Mapped[dict | None] = mapped_column(JSON)
+    state: Mapped[str] = mapped_column(String(10), default=WAITING, server_default=WAITING)
+    attempts: Mapped[int] = mapped_column(default=0, server_default="0")
+    error: Mapped[str | None] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    run_after: Mapped[datetime | None]       # a job that failed waits until then for its next attempt
+    started_at: Mapped[datetime | None]
+    beat_at: Mapped[datetime | None]         # the last sign of life of the run
+    finished_at: Mapped[datetime | None]
 
 
 class ResearchProject(db.Model):

@@ -260,6 +260,9 @@ x-app-fixed: &app-fixed
   LIFECYCLE_IN_REQUEST: "0"
   MEDIA_X_ACCEL: "1"
   COMPUTE_URL: http://compute:8090          # the Rechenknecht below; without it the app computes itself
+  # work a page leaves behind (a message to Slack, an automatic upload to Coscine) waits in the table background_job
+  # for the container "jobs" below (app/background_jobs.py); without this line it would run within the request
+  BACKGROUND_QUEUE: "1"
   STATUS_URL: https://${STATUS_HOST:-status.askurious.de}/   # linked in the footer
   PARTICIPANT_BASE_URL: https://${PARTICIPANT_HOST:-ask.askurious.de}   # participants' links (app/hosts.py)
 
@@ -389,6 +392,27 @@ services:
     command: ["python", "-m", "app.housekeeping"]
     healthcheck:
       test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/housekeeping-heartbeat').st_mtime < 180"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+
+  # the work pages leave behind (app/background_jobs.py): messages to Slack and automatic uploads to Coscine, so
+  # they survive a deploy and the renewal of a web worker. One process with two workers; the keys of both sides as
+  # the housekeeping has them (the Coscine token of a person lies under TOKEN_KEY), without the mail password
+  jobs:
+    <<: *app
+    mem_limit: 768m
+    pids_limit: 128
+    cpu_shares: 128
+    environment:
+      <<: [*app-settings, *app-secrets, *app-fixed]
+      SIDE: researcher
+    depends_on:
+      researcher:
+        condition: service_healthy
+    command: ["python", "-m", "app.background_jobs"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/jobs-heartbeat').st_mtime < 180"]
       interval: 30s
       timeout: 5s
       start_period: 90s
@@ -674,6 +698,7 @@ services:
       PROXY_COUNT: "1"
       SIDE: participant
       LIFECYCLE_IN_REQUEST: "0"
+      BACKGROUND_QUEUE: "1"                # carried out by brand-jobs
       COMPUTE_URL: http://brand-compute:8090
       COMPUTE_SECRET: ""                   # the participants' side hands out no jobs (audit 2026-10-22, E-01)
       # as participant-a and -b: none of the researchers' secrets, whatever .env.brand holds (these lines win over
@@ -712,11 +737,12 @@ services:
       PROXY_COUNT: "1"
       SIDE: researcher
       LIFECYCLE_IN_REQUEST: "0"
+      BACKGROUND_QUEUE: "1"                # carried out by brand-jobs
       COMPUTE_URL: http://brand-compute:8090
       COMPUTE_SECRET: ${BRAND_COMPUTE_SECRET:-}
       CONTAINER_STATS: /stamps/containers.json
       # its own containers and the shared ones, not those of Askurious (app/containers.py)
-      CONTAINER_SERVICES: brand-participant,brand-researcher,brand-housekeeping,brand-compute,db,nginx,status,certbot
+      CONTAINER_SERVICES: brand-participant,brand-researcher,brand-housekeeping,brand-jobs,brand-compute,db,nginx,status,certbot
     volumes:
       - instance-brand:/app/instance
       - ${HOME}/askurious-status:/stamps:ro
@@ -734,6 +760,21 @@ services:
     command: ["python", "-m", "app.housekeeping"]
     healthcheck:
       test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/housekeeping-heartbeat').st_mtime < 180"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+
+  brand-jobs:
+    <<: *brand-researcher
+    mem_limit: 768m
+    pids_limit: 128
+    cpu_shares: 128
+    depends_on:
+      brand-researcher:
+        condition: service_healthy
+    command: ["python", "-m", "app.background_jobs"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('/tmp/jobs-heartbeat').st_mtime < 180"]
       interval: 30s
       timeout: 5s
       start_period: 90s

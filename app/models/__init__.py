@@ -37,9 +37,9 @@ from app.models.constructs import (  # noqa: F401
     Construct, ConstructCitation, ConstructPick, ConstructShortlist, ConstructSubmission, ConstructSync, Tag,
     construct_tag)
 from app.models.platform import (  # noqa: F401
-    AccessLog, AiCall, AiUsage, BlogImage, BlogPost, BlogSlug, DiaryInvite, EditMark, EditStep, Enrolment, Feedback,
-    IdFloor, ParticipantHandover, PreviewComment, RateCount, RateHit, ResearchProject, ResearcherActivity, SurveyHide,
-    SurveyLabel, SurveyPin, TranslationMark, TrashedItem)
+    AccessLog, AiCall, AiUsage, BackgroundJob, BlogImage, BlogPost, BlogSlug, DiaryInvite, EditMark, EditStep, Enrolment,
+    Feedback, IdFloor, ParticipantHandover, PreviewComment, RateCount, RateHit, ResearchProject, ResearcherActivity,
+    SurveyHide, SurveyLabel, SurveyPin, TranslationMark, TrashedItem)
 from app.models.events import (  # noqa: F401
     BrowserReceipt, ParticipantCleanup, ResponsePoolRevision, ResponseRevision, WhisperCancel,
     keep_floor_before_bulk_delete, once_hash, _FLOOR_ON_SQLITE_ONLY, _created_host, _detach_invites, _free_survey_codes,
