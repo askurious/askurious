@@ -92,7 +92,7 @@ def test_live_strip_has_a_text_for_screen_readers():
     """WEB-03: a polite live region beside the drawing, written only when its text changed."""
     status = (TEMPLATES / "surveys" / "_status.html").read_text(encoding="utf-8")
     assert '<p class="visually-hidden" data-live-summary aria-live="polite"></p>' in status
-    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    js = (STATIC / "field_live.js").read_text(encoding="utf-8")
     part = js.split('var box = document.querySelector("[data-live-strip]");', 1)[1].split("\n})();", 1)[0]
     assert "summary(data);" in part and "if (said.textContent !== text) said.textContent = text;" in part
     assert '"Nobody is in the survey right now."' in part and "thirds[Math.min(2, Math.floor(" in part

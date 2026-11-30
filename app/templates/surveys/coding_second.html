@@ -1,5 +1,5 @@
 {# The second coder's page (app/coding_check.py): the texts of the sample only, blind to the first coding; a tick saves
-   at once (app.js, "Kategorisieren"), "Abschließen" ends it. Needs: survey, item, column, label, key, scheme, units,
+   at once (coding.js), "Abschließen" ends it. Needs: survey, item, column, label, key, scheme, units,
    done. #}
 {% extends "base.html" %}
 {% from "_macros.html" import csrf %}
@@ -34,4 +34,6 @@
     {% endfor %}
   </dl>
 </section>
+{# the script of the page Kategorisieren, which this page shares (architecture review 2026-11-29, E9) #}
+<script src="{{ url_for('static', filename='coding.js') }}" defer></script>
 {% endblock %}

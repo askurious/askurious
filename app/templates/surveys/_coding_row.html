@@ -1,5 +1,5 @@
 {# One answer on the page "Kategorisieren" (app/coding.py): its text, how often, and its categories to tick; with the
-   script a tick saves at once (app.js, "Kategorisieren"). slot "second": the second coder's own categories (r.second),
+   script a tick saves at once (coding.js). slot "second": the second coder's own categories (r.second),
    blind to the first coding; names: {category id: name} for the AI suggestion. #}
 {% from "_macros.html" import csrf %}
 {% macro coding_row(r, scheme, survey, key, slot="", names={}) %}

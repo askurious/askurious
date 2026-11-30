@@ -713,7 +713,7 @@ def control(code):
                       block=block.id)
         back += f"#block-{block.id}"
     elif action == "place" and block is not None and part(block) == "guide":
-        # dragged by its handle (app.js): before or after another Themenblock. editor.place_block stays closed to a
+        # dragged by its handle (live_manage.js): before or after another Themenblock. editor.place_block stays closed to a
         # guide (CLOSED_EDITOR_PAGES); the drag went there and was refused with 404 (Ralf, 2026-10-20)
         target = next((b for b in blocks if b.id == request.form.get("target", type=int)), None)
         if target is None:
