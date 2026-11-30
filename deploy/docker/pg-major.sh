@@ -47,6 +47,9 @@ new_psql() { docker exec -i "$TMP" psql -U askurious -AtX -v ON_ERROR_STOP=1 "$@
 image_major() { docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$1" 2>/dev/null | sed -n 's/^PG_MAJOR=//p' | head -n 1; }
 
 # --- the questions of the comparison -------------------------------------------------------------------------------
+# An index is compared by what it is (table, unique, method, columns, whether it has a condition), not by the text of
+# its definition: PostgreSQL writes a condition such as state IN ('a', 'b') differently once it was read in again
+# (the casts move into the list), also from 17 to 17; the rehearsal on the server stopped at that, 2026-11-30.
 # NOT NULL constraints are left out: 18 keeps them as rows of pg_constraint, 17 does not (the columns' is_nullable
 # says the same for both). Password hashes go through md5: the files of the comparison never hold one.
 CLUSTER_SQL="SET statement_timeout = 0;
@@ -77,8 +80,12 @@ SELECT 'column', table_schema, table_name, column_name, data_type, coalesce(char
 SELECT 'constraint', conrelid::regclass::text, conname, contype, convalidated, md5(pg_get_constraintdef(oid))
   FROM pg_constraint WHERE contype <> 'n' AND connamespace IN (SELECT oid FROM pg_namespace WHERE nspname !~ '^pg_'
     AND nspname <> 'information_schema') ORDER BY 2, 3;
-SELECT 'index', schemaname, indexname, md5(indexdef) FROM pg_indexes
-  WHERE schemaname !~ '^pg_' AND schemaname <> 'information_schema' ORDER BY 2, 3;
+SELECT 'index', n.nspname, c.relname, i.indrelid::regclass::text, i.indisunique, i.indisprimary, am.amname,
+       (SELECT string_agg(pg_get_indexdef(i.indexrelid, k, true), ', ' ORDER BY k) FROM generate_series(1, i.indnatts) k),
+       i.indpred IS NOT NULL
+  FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+  JOIN pg_am am ON am.oid = c.relam
+  WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema' ORDER BY 2, 3;
 SELECT 'invalid-index', indexrelid::regclass::text FROM pg_index WHERE NOT indisvalid ORDER BY 2;
 SELECT 'trigger', tgrelid::regclass::text, tgname, tgenabled, md5(pg_get_triggerdef(oid)) FROM pg_trigger
   WHERE NOT tgisinternal ORDER BY 2, 3;
@@ -161,7 +168,10 @@ facts() {  # the image, the running server, the names of the new volume and cont
   [ "$NEW_MAJOR" -gt "$OLD_MAJOR" ] || refuse "the server runs PostgreSQL $OLD_MAJOR, $IMAGE is $NEW_MAJOR: nothing to move (a newer build of the same release is DB_IMAGE and the maintenance window)"
   [ "$NEW_MAJOR" -ge 18 ] || refuse "this script places the data as the images from 18 on do"
   KEY="pgdata$NEW_MAJOR"
-  $C config --volumes | tr -d '\r' | grep -qx "$KEY" || refuse "compose.yaml declares no volume $KEY: add it under volumes"
+  # asked as the .env will say after the move: compose names only the volumes a service uses (found on the server,
+  # 2026-11-30: without the lines "config --volumes" does not list pgdata18)
+  DB_VOLUME="$KEY" DB_DATA_PATH=/var/lib/postgresql $C config --volumes | tr -d '\r' | grep -qx "$KEY" \
+    || refuse "compose.yaml declares no volume $KEY: add it under volumes"
   VOLUME="${PROJECT}_$KEY"
   TMP="${PROJECT}-pg-major"
   DATABASES=$(databases)
@@ -231,8 +241,11 @@ set_env() {  # set_env KEY value ...: the lines in the .env, written into the fi
   rm -f "$tmp"
 }
 clients() {  # the services that hold connections to the database: all but the database, nginx (the maintenance
-  # page), the status page and certbot
-  $C ps --services --status running 2>/dev/null | tr -d '\r' | grep -v -x -E 'db|nginx|status|certbot' || true
+  # page), the status page, certbot, and those that only ever talk to the app: the Rechenknechte and WhisperX (its
+  # models take long to load, and restart.sh gives it 120 s). Should one be missing here, the count of open
+  # connections after the stop refuses the move
+  $C ps --services --status running 2>/dev/null | tr -d '\r' \
+    | grep -v -x -E 'db|nginx|status|certbot|whisper|compute|brand-compute' || true
 }
 lock() {
   mkdir -p "$HOME/askurious-env"
