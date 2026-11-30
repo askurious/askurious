@@ -7956,3 +7956,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Der Vergleich fand in der Probe mit echten Containern, was `pg_dumpall` nicht mitnimmt: die Rechte auf den Datenbanken `postgres` und `template1` (die Isolation entzieht PUBLIC dort CONNECT) und das gesperrte Netzwerkpasswort des Superusers. Das Skript trägt beides nach.
 - `compose.yaml`: Volume und Pfad der Datenbank über `DB_VOLUME` und `DB_DATA_PATH`; ohne diese Zeilen in der `.env` bleibt alles wie bisher (17, `pgdata`). `restart.sh` verweigert im Wartungsfenster ein `DB_IMAGE` mit anderer Hauptversion als der laufende Server.
 - Der Umzug selbst steht noch aus (abends, von Hand). Danach folgt ein zweiter Schritt: Standard in `compose.yaml` und `restart.sh` auf 18, Drittlizenzliste.
+
+## 2026-11-30: Datenbank auf PostgreSQL 18 umgezogen
+
+- askurious.de läuft seit 22:56 Uhr auf PostgreSQL 18.7 (`pg-major.sh move`, Wartungsseite 22:51 bis 22:56 Uhr; Kopie 7 s, 2614 Zeilen des Vergleichs gleich). Das alte Volume `askurious_pgdata` bleibt zwei Wochen als Rückweg.
+- Auf dem Weg gefunden und behoben (#393, #404, #406): `docker compose config --volumes` nennt nur benutzte Volumes; der Vergleich nahm den Text der Indexdefinition, den PostgreSQL nach jedem Einspielen anders schreibt; WhisperX und die Rechenknechte werden nicht mehr gestoppt; die Tests liefen auf Windows mit WSLs bash.
+- Neue Server starten auf 18 (`NEW_ENV=1` schreibt `DB_IMAGE`, `DB_VOLUME`, `DB_DATA_PATH`); die Standards in `compose.yaml` bleiben bei 17 für Server, die noch nicht umgezogen sind. Der Lizenzhinweis nennt das Datenbank-Image ohne Versionsnummer.

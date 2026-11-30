@@ -41,7 +41,7 @@ Askurious runs them as a web service and passes none of them on; whoever passes 
 installed packages adds their licence texts and NOTICE files.
 
 Not listed below, also part of a server: CPython (PSF License), the Docker base images python:3.12-slim (Debian),
-nginx:alpine, postgres:17 and certbot with their system packages, and the C libraries inside the wheels (e.g.
+nginx:alpine, postgres and certbot with their system packages, and the C libraries inside the wheels (e.g.
 OpenBLAS in NumPy, libjpeg/libpng/FreeType in Pillow, OpenSSL in cryptography, libpq in psycopg-binary, libxml2 in
 lxml, RE2/Abseil in google-re2), each under its own licence.
 FreeType, inside the wheels of Pillow and matplotlib: Portions of this software are copyright © The FreeType
