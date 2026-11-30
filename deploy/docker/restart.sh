@@ -111,6 +111,16 @@ healthy() {  # waits until the service answers /healthz inside its container (at
   return 1
 }
 
+# Whether compose names the service $1 (a profile may leave it out). The list is read to its end first: in a pipe,
+# grep -q ends at its match, compose then writes the names after it into a closed pipe and ends with SIGPIPE, and
+# with pipefail the test counts as "no" although the service is there. On 2026-11-30 the housekeeping was left on
+# the old image that way, once "jobs" stood behind it in the list.
+has_service() {
+  local list
+  list=$($C config --services) || return 1
+  grep -qx -- "$1" <<<"$list"
+}
+
 # $1: the container; $2: the name of its sign of life in /tmp (default: housekeeping; "jobs" for app.background_jobs)
 housekeeping_ready() {
   local i
@@ -173,7 +183,7 @@ check_brand() {
   local stack profile main host listed=""
   stack=$(env_value BRAND_STACK_DOMAIN | tr 'A-Z' 'a-z'); stack=${stack%.}
   profile=""
-  if $C config --services 2>/dev/null | grep -qx brand-researcher; then profile=1; fi
+  if has_service brand-researcher 2>/dev/null; then profile=1; fi
   if [ -n "$stack" ] && [ -z "$profile" ]; then
     brand_refuse "BRAND_STACK_DOMAIN=$stack is set, but the profile \"brand\" is off (COMPOSE_PROFILES=brand in .env); either both or neither"
   fi
@@ -348,7 +358,7 @@ if [ "$ISOLATION_ACTIVE" = 1 ] && [ "$fresh" = 1 ] && [ -z "$current" ] \
 fi
 if [ "$ISOLATION_ACTIVE" = 1 ]; then
   python3 isolation/transition.py preflight
-  if $C config --services | grep -qx brand-researcher; then
+  if has_service brand-researcher; then
     url=$(sed -n 's/^DATABASE_URL=//p' .env.brand | tail -n 1 | tr -d '\r')
     brand_db=${url##*/}; brand_db=${brand_db%%\?*}
     [[ "$brand_db" =~ ^[a-z][a-z0-9_]*$ ]] || { echo 'Invalid brand database.' >&2; exit 1; }
@@ -426,7 +436,7 @@ if [ "$ISOLATION_ACTIVE" = 1 ]; then
     $C up -d --no-deps --no-recreate --wait db
   fi
   $C run --rm --no-deps migrate || { ./alarm.sh 'Deploy stopped: migration job failed; participants unchanged' || true; exit 1; }
-  if $C config --services | grep -qx brand-researcher; then
+  if has_service brand-researcher; then
     $C run --rm --no-deps brand-migrate || { ./alarm.sh 'Deploy stopped: brand migration job failed; participants unchanged' || true; exit 1; }
   fi
   python3 isolation/transition.py preflight # new objects must also have the restricted runtime grants
@@ -449,21 +459,21 @@ healthy researcher || { ./alarm.sh "Deploy stopped: researcher did not start (mi
 wartung_aus forschende
 # Every active service must run before isolation/transition.py finalize verifies its networks.
 # WhisperX uses a separately prepared image and needs the healthy app for its pressure gate.
-if $C config --services | grep -qx whisper; then
+if has_service whisper; then
   $C up -d --no-deps --no-build --wait --wait-timeout 120 whisper
 fi
-if $C config --services | grep -qx housekeeping; then
+if has_service housekeeping; then
   $C up -d --no-deps housekeeping
   housekeeping_ready housekeeping || { ./alarm.sh "Deploy stopped: housekeeping did not start" || true; exit 1; }
 fi
 # the work the pages leave behind (app/background_jobs.py): what was queued while it restarts waits in its table
-if $C config --services | grep -qx jobs; then
+if has_service jobs; then
   $C up -d --no-deps jobs
   housekeeping_ready jobs jobs || { ./alarm.sh "Deploy stopped: jobs did not start" || true; exit 1; }
 fi
 start_brand() {
   # a further brand with its own database (profile "brand"): compose names its services only when the profile is on
-  if $C config --services 2>/dev/null | grep -qx brand-researcher; then
+  if has_service brand-researcher 2>/dev/null; then
     echo "    the brand with its own database"
     # its participants' container waits while its researchers' container migrates, when the code brings a migration
     # its database does not have yet (one container: no rolling there); the dump before it came from backup.sh above
@@ -478,11 +488,11 @@ start_brand() {
     if [ -n "$brand_current" ] && [ "$brand_current" != "$head" ]; then $C stop brand-participant || true; fi
     $C up -d --no-deps brand-researcher brand-compute
     healthy brand-researcher || { ./alarm.sh "Deploy stopped: brand-researcher did not start (migration?)" || true; exit 1; }
-    if $C config --services | grep -qx brand-housekeeping; then
+    if has_service brand-housekeeping; then
       $C up -d --no-deps brand-housekeeping
       housekeeping_ready brand-housekeeping || { ./alarm.sh "Deploy stopped: brand-housekeeping did not start" || true; exit 1; }
     fi
-    if $C config --services | grep -qx brand-jobs; then
+    if has_service brand-jobs; then
       $C up -d --no-deps brand-jobs
       housekeeping_ready brand-jobs jobs || { ./alarm.sh "Deploy stopped: brand-jobs did not start" || true; exit 1; }
     fi
@@ -493,7 +503,7 @@ start_brand() {
 }
 
 # First activation: nginx's brand upstreams must resolve before nginx is recreated.
-if $C config --services | grep -qx brand-researcher; then
+if has_service brand-researcher; then
   if [ -z "$($C ps -q brand-researcher)" ] || [ -z "$($C ps -q brand-participant)" ]; then start_brand; fi
 fi
 # Publish current + previous hashed assets before either participant starts emitting new asset links.

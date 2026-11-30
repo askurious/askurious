@@ -384,3 +384,37 @@ def test_b8_demo_links_stay_with_the_brand(app):
     assert "https://ask.polltergeist.de/s/demo-webservices" in page and "https://ask.polltergeist.de/s/nubv72" in page and "https://ask.polltergeist.de/s/demo-rueckmeldung" in page
     assert "https://ask.polltergeist.de/s/zfgknw" in page and "https://ask.polltergeist.de/s/5katj4" in page
     assert "ask.askurious.de" not in page
+
+
+def _has_service():
+    text = _read("deploy", "docker", "restart.sh")
+    start = text.index("has_service() {")
+    return text[start:text.index("\n}\n", start) + 3]
+
+
+def test_no_script_asks_for_a_service_through_a_pipe_that_ends_early():
+    """Deploy of 2026-11-30: `compose config --services | grep -qx housekeeping` counted as "no" under pipefail
+    once another service stood behind it in the list (grep ended, compose wrote into the closed pipe), and the
+    housekeeping stayed on the image of before. restart.sh reads the list to its end first (has_service)."""
+    folder = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "deploy", "docker")
+    for name in sorted(os.listdir(folder)):
+        if name.endswith(".sh"):
+            text = _read("deploy", "docker", name)
+            assert not re.search(r"config --services[^\n|]*\|\s*grep -q", text), name
+    assert "grep -qx -- \"$1\" <<<\"$list\"" in _has_service()
+
+
+@needs_bash
+def test_a_service_is_found_although_others_follow_it_in_the_list(tmp_path):
+    """The list as a slow compose writes it: the name asked for first, the rest after grep has ended."""
+    script = tmp_path / "check.sh"
+    _write(str(script), "set -euo pipefail\n"
+           "slow() { echo housekeeping; sleep 0.3; for i in $(seq 1 2000); do echo service-$i; done; echo jobs; }\n"
+           "C=slow\n" + _has_service() +
+           "has_service housekeeping && echo found-first\n"
+           "has_service jobs && echo found-last\n"
+           "has_service whisper || echo not-there\n"
+           "if $C config --services | grep -qx housekeeping; then echo pipe-found; else echo pipe-missed; fi\n")
+    out = bounded_run.run([BASH, str(script).replace(os.sep, "/")], timeout=60 * BASH_SLOW, text=True)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.split() == ["found-first", "found-last", "not-there", "pipe-missed"]   # the last: the old way
