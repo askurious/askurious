@@ -9,7 +9,7 @@ participation numbers: the ids of the construct scores stay with the page.
 The estimates have tuples and tuple keys (paths (a, b)); JSON has neither, so they travel tagged (pack, unpack)."""
 import math
 
-from app import sem_model
+from app.sem import model as sem_model
 
 
 def pack(x):

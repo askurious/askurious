@@ -8,7 +8,7 @@
 {% set plan = study_plan.plan_of(survey) %}
 {% set measures = study_plan.measures(survey) %}
 {% set power_cohen = study_plan.power_cohen() %}
-{# the structural equation model (app/sem_model.py): the kind "Vermittlung" with a mediator, the method
+{# the structural equation model (app/sem/model.py): the kind "Vermittlung" with a mediator, the method
    "Strukturgleichungsmodell" and how it is estimated #}
 {% set sem_on = study_plan._sem_on(survey) %}
 {# in the setup wizard while the questionnaire holds only what the wizard put there (age, gender): W4 #}

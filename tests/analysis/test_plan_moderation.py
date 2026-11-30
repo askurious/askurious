@@ -7,7 +7,9 @@ import random
 import numpy as np
 from werkzeug.datastructures import MultiDict
 
-from app import sem, sem_model, study_plan
+from app import study_plan
+from app.sem import base as sem
+from app.sem import model as sem_model
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import add, experiments_on

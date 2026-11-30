@@ -1,11 +1,13 @@
-"""Versions of the structural equation model (model versions 2026-10-26, app/sem_versions.py): one per new set of
+"""Versions of the structural equation model (model versions 2026-10-26, app/sem/versions.py): one per new set of
 model settings, frozen figures, the main model from the pre-registration (else the first), exploratory versions named
 in the methods draft and the Word tables, two versions compared, settings adopted, statements left out with a reason."""
 import io
 
 from werkzeug.datastructures import MultiDict
 
-from app import sem_model, sem_versions, study_plan
+from app import study_plan
+from app.sem import model as sem_model
+from app.sem import versions as sem_versions
 from app.extensions import db
 from app.models import SemVersion, Survey
 from tests.analysis.test_sem_formative_check import _survey

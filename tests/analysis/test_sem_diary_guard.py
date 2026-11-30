@@ -1,6 +1,6 @@
 """No structural equation model over the entries of a diary study (audit 2026-10-17, M1): the results page leaves it
 out, and the routes of the bootstrap and the downloads, which estimate the model of the page, do so too."""
-from app import sem_model
+from app.sem import model as sem_model
 from app.extensions import db
 from app.models import Survey
 from tests.diary.test_diary import _new

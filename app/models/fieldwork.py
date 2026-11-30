@@ -109,7 +109,7 @@ class Board(db.Model):
 
 
 class SemVersion(db.Model):
-    """A version of the structural equation model of a survey (app/sem_versions.py, model versions 2026-10-26): the
+    """A version of the structural equation model of a survey (app/sem/versions.py, model versions 2026-10-26): the
     settings of the model ("settings": method, the model settings of the plan, the hypotheses of the model) with
     their key, and the figures as they were when the version was made ("figures": N, paths, R², measurement,
     redundancy, BIC or fit, PLSpredict; no answers, no participation). number counts per survey; name is optional.

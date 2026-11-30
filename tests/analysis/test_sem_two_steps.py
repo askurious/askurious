@@ -6,7 +6,8 @@ import io
 import numpy as np
 from werkzeug.datastructures import MultiDict
 
-from app import sem, sem_model
+from app.sem import base as sem
+from app.sem import model as sem_model
 from tests.analysis.test_sem_survey import _survey
 
 

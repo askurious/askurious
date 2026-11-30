@@ -18,7 +18,7 @@ feature off never takes it from a survey that uses it; only new use needs the fe
 are a regular part of the loop since then: app/vignettes.py; so is "Interviews erheben" of the interview guide since
 2026-10-05: app/interview/data.py; the IAT with its IAT-Ergebnis and delay discounting since 2026-10-10; the paper questionnaire since 2026-10-11:
 app/paper.py; topic map, topic profile and scale profile since 2026-10-11: app/items/topic_feedback.py, scale_profile.py;
-structural equation models with the drawing of the model since 2026-10-11: app/sem_model.py, app/plan_model.py; the
+structural equation models with the drawing of the model since 2026-10-11: app/sem/model.py, app/plan_model.py; the
 voice message, video / audio with a playback log, the sound of the video conference in the interview view and "Schneller
 blättern, auch bei schwachem Netz" since 2026-10-16: app/items/voice.py, app/items/stimulus.py, app/interview/base.py,
 app/blockload.py; live feedback on a talk (the template "Fragen & Feedback zum Vortrag", slides from a PDF, the

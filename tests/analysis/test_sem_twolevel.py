@@ -1,10 +1,12 @@
-"""Two-level structural equation models (app/sem_twolevel.py, longitudinal and multilevel concept 2026-10-17, E9)
+"""Two-level structural equation models (app/sem/twolevel.py, longitudinal and multilevel concept 2026-10-17, E9)
 against independently computed reference values (two-level ML, observed information): seeded entries of 90
 persons (3 to 13 each), four statements of one factor at both levels with the loadings equal over the levels."""
 import numpy as np
 import pytest
 
-from app import sem, sem_table, sem_twolevel
+from app.sem import base as sem
+from app.sem import table as sem_table
+from app.sem import twolevel as sem_twolevel
 
 r = sem_table.row
 COLS = ["y1", "y2", "y3", "y4"]

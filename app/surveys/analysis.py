@@ -150,7 +150,7 @@ def model_rows(survey, data, sem=None, sem_job=None, longitudinal=None):
     out = []
     args = pool_args()
     if sem or sem_job:
-        from app import sem_versions
+        from app.sem import versions as sem_versions
 
         badges = []
         if sem_job and not sem:
@@ -216,7 +216,9 @@ def results_model(survey_id):
     assurance marks, weighted with "gewichtet"); estimated in the background, the page shows the bar."""
     from flask import g
 
-    from app import results as res, sem_model, sem_versions
+    from app import results as res
+    from app.sem import model as sem_model
+    from app.sem import versions as sem_versions
     from app.surveys import results as page
 
     survey = get_survey(survey_id)

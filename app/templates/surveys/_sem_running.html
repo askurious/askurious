@@ -1,4 +1,4 @@
-{# The structural equation model while it is estimated as the job "sem_fit" (app/sem_fit_job.py): the bar follows its
+{# The structural equation model while it is estimated as the job "sem_fit" (app/sem/fit_job.py): the bar follows its
    status and the page loads again at its end (static/app.js, data-sem-running). Needs: sem_job, survey. #}
 {% from "_icons.html" import icon %}
 {% set done = ((sem_job.progress or 0) * 100)|round|int %}

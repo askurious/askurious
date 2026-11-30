@@ -156,7 +156,7 @@ def _panel_data():
 @pytest.mark.slow
 def test_cross_lagged_models_reference_values():
     """Independently computed reference values (FIML with robust errors, MLR) for the same tables."""
-    from app import sem_table
+    from app.sem import table as sem_table
 
     cols_all, x = _panel_data()
     cases = {  # (variables, kind, equal): chi2, scaled, srmr, (path y_t2 on x_t1: est, se, std)

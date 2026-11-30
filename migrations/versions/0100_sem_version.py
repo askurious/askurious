@@ -4,7 +4,7 @@ Revision ID: 0100
 Revises: 0099
 Create Date: 2026-10-26 13:30:00
 
-A new table for the versions of the structural equation model of a survey (app/sem_versions.py): settings and the
+A new table for the versions of the structural equation model of a survey (app/sem/versions.py): settings and the
 figures as they were, no answers and no people. No foreign key, like live_ink (the rows go in code with the survey,
 lifecycle.delete). It only adds, so the deploy rolls; the old code never reads it.
 """

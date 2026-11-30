@@ -2,7 +2,8 @@
 hang together as planned, so a structural equation model of dummies does not collapse."""
 from werkzeug.datastructures import MultiDict
 
-from app import dummy, dummy_plan, sem_model
+from app import dummy, dummy_plan
+from app.sem import model as sem_model
 from app.extensions import db
 from app.models import Survey
 from tests.conftest import experiments_on

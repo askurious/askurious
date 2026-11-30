@@ -62,7 +62,7 @@ KINDS = {"correlation": "Zusammenhang",
          # conjoint has the highest part-worth", "more than half agree"): the results report the value
          "descriptive": "Beschreibende Annahme (Wert, Anteil, Rangfolge)",
          "open": "Offene Forschungsfrage (explorativ)",
-         # (app/sem_model.py): x wirkt über m auf y, geprüft als indirekter Effekt
+         # (app/sem/model.py): x wirkt über m auf y, geprüft als indirekter Effekt
          "mediation": "Vermittlung (indirekter Effekt)",
          # stage 2 of the drawing (modell-zeichnen-konzept.md, F2): w changes the strength of the path from x to y
          "moderation": "Moderation (verändert die Stärke eines Pfads)",
@@ -266,7 +266,7 @@ def _sem_on(survey):
 
 def sem_methods():
     """How the structural equation model can be estimated, in the language of the page."""
-    from app import sem_model
+    from app.sem import model as sem_model
 
     return sem_model.methods()
 
@@ -1088,7 +1088,7 @@ def power_of(survey, h):
     alpha = alpha_for(survey)
     n = power.needed(analysis, effect, level, alpha, groups, df) if m and effect is not None else None
     if analysis == "sem" and effect is not None and power.valid_effect(analysis, effect):
-        from app import sem_model  # the path(s) in the planned model (Satorra & Saris, 1985)
+        from app.sem import model as sem_model  # the path(s) in the planned model (Satorra & Saris, 1985)
 
         if h.get("kind") == "correlation":  # a relation without a direction (F4): planned as a correlation r
             n = power.needed("r", effect, level, alpha)
@@ -1107,7 +1107,7 @@ def tested(survey):
     out = []
     for h in plan_of(survey)["hypotheses"]:
         analysis = h.get("analysis") or suggest(survey, h)
-        # a path of the structural equation model is a test of its own (app/sem_model.py)
+        # a path of the structural equation model is a test of its own (app/sem/model.py)
         if not untested(h) and not same(h) and (power.measure(analysis) or analysis in ("sem", "panel")):
             out.append(h)
     return out
@@ -1510,7 +1510,7 @@ def from_form(survey, form):
             h.update(dv=h["dv"] or h["iv"], iv="", analysis="describe", direction="")
         if h["kind"] == "moderation":  # the moderator, chosen like what explains
             h["wv"] = wv if wv in codes else (keep.get("wv") if wv == keep.get("wv") else "")
-        if h["kind"] == "mediation":  # the mediator, chosen like what explains (app/sem_model.py)
+        if h["kind"] == "mediation":  # the mediator, chosen like what explains (app/sem/model.py)
             h["mv"] = mv if mv in codes else (keep.get("mv") if mv == keep.get("mv") else "")
         groups = _picked_groups(survey, h, form, hid, keep)
         if groups:
@@ -1757,7 +1757,7 @@ def markdown(survey, lang=None):
                 parts.append(line)
             lines.append(f"- H{n}: {h['text']} ({'; '.join(p for p in parts if p)})")
         if any(h.get("kind") == "mediation" or h.get("analysis") == "sem" for h in plan["hypotheses"]):
-            from app import sem_model
+            from app.sem import model as sem_model
 
             method = (sem_model.METHODS_EN if en else sem_model.METHODS)[plan["sem_method"] or "cb"]
             lines.append(t("- Strukturgleichungsmodell: {m}; indirekte Effekte mit Bootstrap-Intervall ({d} Ziehungen)",
@@ -2085,10 +2085,11 @@ def panel_power(survey_id):
 @login_required
 def sem_power(survey_id):
     """„Power per Simulation prüfen“ (SEM extensions 2026-10-17, point 16): start the simulation of the planned model
-    in the background, like the bootstrap (app/sem_model.start_power)."""
+    in the background, like the bootstrap (app/sem/model.start_power)."""
     from flask import current_app
 
-    from app import sem_model, surveys
+    from app import surveys
+    from app.sem import model as sem_model
 
     survey = surveys.get_survey(survey_id)
     state = sem_model.start_power(survey, background=not current_app.config.get("HB_SYNC"))

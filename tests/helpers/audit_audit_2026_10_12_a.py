@@ -12,7 +12,8 @@ from datetime import timedelta
 from werkzeug.datastructures import MultiDict
 
 
-from app import boards, export, loops, quality, results, sem_model, study_plan
+from app import boards, export, loops, quality, results, study_plan
+from app.sem import model as sem_model
 
 
 from app import vignette_positions as vp

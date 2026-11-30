@@ -2,7 +2,7 @@
 // "Bearbeiten" drag a construct or question, or move it with the arrow keys (Ctrl: further), and the place goes into
 // the drawing of the study plan (static/model.js), the one arrangement both pages show (modell-zeichnen-konzept.md,
 // F5). Saved by itself after each move (surveys.results_sem_layout), one step for ↶ (Ctrl+Z), the page is not
-// loaded anew. The lines are drawn here as app/sem_model.diagram draws them for a drawing: semGeometry is the same
+// loaded anew. The lines are drawn here as app/sem/model.diagram draws them for a drawing: semGeometry is the same
 // computation (tests/test_sem_drag.py compares both in Node).
 // Needs app.js (pointerDrag, de_en, csrfToken, saveState, saveClock, undoArrows, flash).
 

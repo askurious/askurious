@@ -1,7 +1,7 @@
 """Covariance-based models with a mean structure (SEM extensions 2026-10-17, point 4): the same model in several groups
 with intercepts of the statements and means of the constructs, for the test of measurement invariance (configural,
 metric, scalar, strict; Meredith, 1993; Vandenberg & Lance, 2000) and the comparison of latent means. Numbers only,
-like app/sem.py, whose RAM form (_Ram) it extends: mu = F (I - A)^-1 m with m the intercepts of the observed
+like app/sem/base.py, whose RAM form (_Ram) it extends: mu = F (I - A)^-1 m with m the intercepts of the observed
 variables and the means of the constructs.
 
 Estimation: maximum likelihood over all groups, F = sum_g n_g / N (log|Sigma_g| + tr(S_g Sigma_g^-1) - log|S_g| - p
@@ -17,7 +17,7 @@ import math
 
 import numpy as np
 
-from app import sem
+from app.sem import base as sem
 
 LEVELS = ("configural", "metric", "scalar", "strict")
 MAX_ROBUST = 30  # statements up to which the scaling factor is computed (dense moments of p + p(p+1)/2 values)

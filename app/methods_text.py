@@ -41,7 +41,7 @@ TEXT = {
                  "Stetigkeitskorrektur. Das p der Rangkorrelation nach Spearman kommt ohne Bindungen aus der exakten "
                  "Verteilung (bis 12 Paare), darüber aus einer an die exakten Momente angeglichenen Beta-Näherung (Pitman, "
                  "1937; David, Kendall & Stuart, 1951), mit Bindungen aus der t-Verteilung.",
-        # the structural equation model (app/sem_model.py)
+        # the structural equation model (app/sem/model.py)
         "sem_cb": "Die mit „Strukturgleichungsmodell“ geplanten Hypothesen wurden gemeinsam in einem kovarianzbasierten "
                   "Strukturgleichungsmodell geprüft (Maximum Likelihood mit robusten Standardfehlern und Satorra-Bentler-"
                   "korrigiertem χ²; Satorra & Bentler, 1994). Skalen gingen als latente Konstrukte mit ihren Aussagen als "
@@ -356,7 +356,8 @@ def sections(survey, data, table, summary, lang="de", n=None, facts=None, sem=No
             if plan.get("holm") and k >= 2:  # the sentence on no correction gives way to the one on Holm (PA5)
                 tests = tests.replace(" Für mehrere Hypothesen wurde nicht korrigiert.", " " + t["holm"].format(k=k))                              .replace(" No correction was applied for multiple hypotheses.", " " + t["holm"].format(k=k))
             analysis.append(tests)
-        from app import sem_model, waves as waves_mod
+        from app import waves as waves_mod
+        from app.sem import model as sem_model
 
         linked = len(waves_mod.of(survey))
         if linked >= 2:  # the models over the waves (app/panel_models.py)
@@ -400,7 +401,7 @@ def sections(survey, data, table, summary, lang="de", n=None, facts=None, sem=No
                 group = (("die Sprache der Befragung" if lang == "de" else "the language of the survey")
                          if opts["invariance"] == study_plan.LANG_GROUPS else opts["invariance"])
                 analysis.append(t["sem_invariance"].format(g=group))
-            from app import sem_versions
+            from app.sem import versions as sem_versions
 
             versions = sem_versions.page(survey)  # an exploratory version is named as one (model versions 2026-10-26)
             if versions and versions["exploratory"]:

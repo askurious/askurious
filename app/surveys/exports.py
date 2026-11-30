@@ -150,10 +150,11 @@ def export_rds(survey_id):
 @login_required
 def export_sem_r(survey_id):
     """The structural equation model of the study plan as an R script for the .rds export (lavaan; seminr for PLS),
-    app/sem_model.r_script."""
+    app/sem/model.r_script."""
     from flask import Response as FlaskResponse
 
-    from app import export, sem_model
+    from app import export
+    from app.sem import model as sem_model
 
     survey = get_survey(survey_id)
     rds_name = f'{export.filename(survey, "r")[:-4]}.rds'

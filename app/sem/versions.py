@@ -30,7 +30,8 @@ SHARMA = ("Sharma, P. N., Sarstedt, M., Shmueli, G., Kim, K. H., & Thiele, K. O.
 
 def settings_from_plan(plan):
     """The settings of the model a plan dict names: {"method", "sem", "hyps"}; the same plan gives the same dict."""
-    from app import sem_model, study_plan
+    from app import study_plan
+    from app.sem import model as sem_model
 
     raw = plan if isinstance(plan, dict) else {}
     method = raw.get("sem_method") if raw.get("sem_method") in study_plan.SEM_METHODS else ""
@@ -56,7 +57,7 @@ def _bic(r2, k, n):
 
 def figures_of(result, boot=None):
     """The figures of an estimate to keep with its version (plain JSON)."""
-    from app import sem_model
+    from app.sem import model as sem_model
 
     fit = result.get("fit") or {}
     names = result.get("nodes") or {}

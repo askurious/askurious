@@ -1,7 +1,7 @@
 """The structural equation model of the results page as tables for a manuscript (.docx, APA style 7th edition; SEM
 extensions 2026-10-17, point 15): Table 1 the paths with unstandardised and standardised values, Table 2 the indirect
 effects where there are any, Table 3 the measurement model; the fit and what the model rests on in the notes. The
-numbers are those of the page (app/sem_model.py, its kept estimate and bootstrap). German with the decimal comma,
+numbers are those of the page (app/sem/model.py, its kept estimate and bootstrap). German with the decimal comma,
 English without a leading zero where a value cannot exceed 1 (app/manuscript_tables.py)."""
 import io
 
@@ -9,7 +9,7 @@ from docx import Document
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
-from app import sem_model
+from app.sem import model as sem_model
 from app.manuscript_tables import _border, _write, fmt, fmt_ci
 
 TEXT = {
@@ -163,7 +163,7 @@ def build(survey, result, boot=None, lang="de"):
             body += t["mode_b"]
         if not cb and not boot:
             body += t["noboot"]
-        from app import sem_versions
+        from app.sem import versions as sem_versions
 
         versions = sem_versions.page(survey) if not result.get("weighted") else None  # model versions 2026-10-26
         if versions and versions["exploratory"]:

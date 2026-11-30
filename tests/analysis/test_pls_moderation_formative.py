@@ -1,7 +1,7 @@
 """PLS moderation keeps formative constructs in mode B in both stages (audit 2026-10-23, M1)."""
 import numpy as np
 
-from app import sem
+from app.sem import base as sem
 
 
 def _data():

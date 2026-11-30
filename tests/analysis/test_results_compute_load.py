@@ -11,7 +11,8 @@ import numpy as np
 import pytest
 
 from app import group_tests as gt
-from app import power, power_pilot, sem
+from app import power, power_pilot
+from app.sem import base as sem
 
 
 # --- A1: Fisher's exact test ------------------------------------------------------------------------------------

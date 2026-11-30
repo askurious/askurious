@@ -1,6 +1,6 @@
 """Structural equation models of a survey (for everyone since 2026-10-11; concept strukturgleichungsmodelle-konzept.md,
 Ralf 2026-10-06: all as recommended, PLS from the start): the model comes from the study plan, the numbers from
-app/sem.py, the results page shows them in the block "Strukturgleichungsmodell" (surveys/_sem.html).
+app/sem/base.py, the results page shows them in the block "Strukturgleichungsmodell" (surveys/_sem.html).
 
 The model (E3): every hypothesis of the plan with the method "Strukturgleichungsmodell" is a path from what explains to
 what is explained; a hypothesis of the kind "Vermittlung" is two paths over its mediator plus the direct path, and its
@@ -38,9 +38,9 @@ import os
 import threading
 
 from app import brand
-from app import sem
-from app import sem_means
-from app import sem_ordinal
+from app.sem import base as sem
+from app.sem import means as sem_means
+from app.sem import ordinal as sem_ordinal
 from app import efa  # the exploratory factor analysis of the scales (results page), as S_EFA in its templates
 from app.lang import de_en, english
 
@@ -993,7 +993,7 @@ def estimate(survey, table, method=None, weighted=False):
     and the hypotheses, None when the survey has no model. weighted: with the weights of the survey (app/weights.py)
     when the page shows weighted results (SEM extensions 2026-10-17, point 5): covariance-based ML only, on the
     participations that have a weight. Here in one go; the results page runs numbers() as the job "sem_fit"
-    (app/sem_fit_job.py; Ralf 2026-10-17, thread "Rechenknecht")."""
+    (app/sem/fit_job.py; Ralf 2026-10-17, thread "Rechenknecht")."""
     out, job = prepare(survey, table, method, weighted)
     return out if job is None else finish(out, numbers(job))
 
@@ -1340,7 +1340,7 @@ def _paths(survey, app=None):
 
 
 def fit_paths(survey, app=None):
-    """Result and marker of the job "sem_fit" (the estimate of the results page, app/sem_fit_job.py)."""
+    """Result and marker of the job "sem_fit" (the estimate of the results page, app/sem/fit_job.py)."""
     from flask import current_app
 
     folder = os.path.join((app or current_app).config["UPLOAD_FOLDER"], "hb", survey.uid)  # removed with the survey

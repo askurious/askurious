@@ -133,6 +133,11 @@ category system and the one blueprint, `view`, `review`, `double`, `memos`, `sea
 code writes `from app.transcript_coding import base as transcript_coding` and `from app.transcript_coding import
 view as transcript_coding_view` (architecture review 2026-11-29, E4).
 
+`app/sem/` is the package of the structural equation models (`base` with the mathematics, `means`, `ordinal`,
+`table`, `twolevel`, `model` for the models of a survey, `versions`, `docx` and the estimation jobs `job`, `fit_job`,
+`power_job`): other code writes `from app.sem import base as sem` and `from app.sem import model as sem_model`
+(architecture review 2026-11-29, E4).
+
 `tests/platform/test_layers.py` keeps two rules by a ratchet (`tests/layers_rest.json`; architecture review 2026-11-29,
 E2), reading every import, also those inside functions. The computing core (list "core": estimations, designs,
 statistics, file formats) imports neither Flask nor SQLAlchemy, neither `app.models` nor `app.extensions`; a module

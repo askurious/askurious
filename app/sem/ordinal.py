@@ -24,7 +24,7 @@ from statistics import NormalDist
 
 import numpy as np
 
-from app import sem
+from app.sem import base as sem
 
 MAX_CATEGORIES = 10
 BOUND = 8.0  # stands in for an infinite threshold

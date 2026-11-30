@@ -1,4 +1,4 @@
-"""Structural equation models of a survey (experimental feature "sem", app/sem_model.py): the model from the study
+"""Structural equation models of a survey (experimental feature "sem", app/sem/model.py): the model from the study
 plan, the block on the results page, the verdicts of the hypotheses, the bootstrap, the measurement model without
 hypotheses, and the gate of the experimental feature."""
 import math
@@ -6,7 +6,8 @@ import random
 
 from werkzeug.datastructures import MultiDict
 
-from app import experimental, sem_model, study_plan
+from app import experimental, study_plan
+from app.sem import model as sem_model
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import add, experiments_on
@@ -258,7 +259,7 @@ def test_r_script_writes_the_exogenous_covariances(app, client, survey):
 
 
 def test_the_diagram_of_an_inadmissible_solution_shows_no_values():
-    from app import sem_model
+    from app.sem import model as sem_model
 
     result = {"nodes": {"a": ("a", "a"), "b": ("b", "b")}, "spec": {"paths": [("a", "b")], "latent": {}},
               "fit": {"admissible": False, "problems": ["extreme"], "r2": {"b": -0.01},
@@ -270,7 +271,7 @@ def test_the_diagram_of_an_inadmissible_solution_shows_no_values():
 def test_the_diagram_avoids_crossing_paths():
     """A source pointing only at the third column stands in the second (a straight path, no arc); the rows are
     ordered so that no paths cross where that is possible (Ralf, 2026-10-07)."""
-    from app import sem_model
+    from app.sem import model as sem_model
 
     cols = sem_model._layers(["hinweis", "bild", "vertrauen", "absicht", "nutzung"],
                              [("hinweis", "vertrauen"), ("hinweis", "absicht"), ("bild", "absicht"),
@@ -281,7 +282,7 @@ def test_the_diagram_avoids_crossing_paths():
 
 
 def test_a_randomisation_is_drawn_as_an_assignment():
-    from app import sem_model
+    from app.sem import model as sem_model
 
     result = {"nodes": {"hinweis": ("hinweis", "Datenschutzhinweis"), "b": ("b", "b")}, "conditions": ["hinweis"],
               "spec": {"paths": [("hinweis", "b")], "latent": {}},
@@ -294,7 +295,7 @@ def test_a_randomisation_is_drawn_as_an_assignment():
 def test_a_collapsed_estimate_shows_only_why(app, client, survey, monkeypatch):
     """Impossible values (paths of 10^40, a negative χ²) are no result: the page says why and shows no paths or fit
     line (Ralf, 2026-10-07)."""
-    from app import sem
+    from app.sem import base as sem
 
     experiments_on(client, "sem")
     _survey(app, client)
@@ -314,7 +315,7 @@ def test_a_collapsed_estimate_shows_only_why(app, client, survey, monkeypatch):
 def test_the_diagnosis_marks_predictors_that_are_the_same():
     import random as rnd
 
-    from app import sem_model
+    from app.sem import model as sem_model
 
     r = rnd.Random(4)
     rows = []
@@ -331,7 +332,7 @@ def test_the_diagnosis_marks_predictors_that_are_the_same():
 def test_methods_section_takes_the_model_the_results_page_keeps(app, client, survey, monkeypatch):
     """Code review 2026-10-15, A10: every download of the methods section estimated the model anew; now it takes the
     one the results page keeps for the same pool, and keeps it when the page has not estimated it yet."""
-    from app import sem_model
+    from app.sem import model as sem_model
 
     experiments_on(client, "sem")
     _survey(app, client)
@@ -414,7 +415,7 @@ def test_a_single_question_with_a_reliability_recovers_the_path():
     """Point 7: with the reliability of the single question fixed, the path to it is the path to its true score."""
     import numpy as np
 
-    from app import sem
+    from app.sem import base as sem
 
     rng = np.random.default_rng(3)
     n = 5000
@@ -555,7 +556,8 @@ def test_invariance_levels_against_simulated_groups():
     invariance; a mean that differs is found as the latent mean of the second group (d near the true 0.5)."""
     import numpy as np
 
-    from app import sem, sem_means
+    from app.sem import base as sem
+    from app.sem import means as sem_means
 
     rng = np.random.default_rng(8)
 

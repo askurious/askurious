@@ -5,7 +5,7 @@ import random
 
 from werkzeug.datastructures import MultiDict
 
-from app import sem_model
+from app.sem import model as sem_model
 from app.extensions import db
 from app.models import Response, Survey
 from tests.analysis.test_plan_moderation import _items, _plan

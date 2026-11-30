@@ -48,10 +48,10 @@ def install(app):
 
     app.jinja_env.globals["org_name"] = orgs_mod.name  # the organisation of a construct of its own (app/org_constructs.py)
     app.jinja_env.globals["demographics_block"] = lambda: lang.pick(DEMOGRAPHICS)
-    from app import sem_model
+    from app.sem import model as sem_model
 
     app.jinja_env.globals["sem_model"] = sem_model  # structural equation models (experimental): results page
-    from app import sem_versions
+    from app.sem import versions as sem_versions
 
     app.jinja_env.globals["sem_versions"] = sem_versions  # versions of the model (model versions 2026-10-26)
     from app import panel_models

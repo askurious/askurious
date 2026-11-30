@@ -1,4 +1,4 @@
-"""The estimators of app/sem.py against closed forms and simulations (concept strukturgleichungsmodelle-konzept.md,
+"""The estimators of app/sem/base.py against closed forms and simulations (concept strukturgleichungsmodelle-konzept.md,
 E13): ML equals OLS for a saturated path model of observed variables and equals the one-factor fit of app/scales.py
 for one construct; chi-square is calibrated and the robust errors cover; PLS equals OLS with single indicators."""
 import math
@@ -6,7 +6,8 @@ import math
 import numpy as np
 import pytest
 
-from app import scales, sem
+from app import scales
+from app.sem import base as sem
 
 
 def _items(rng, f, k, loading=0.7):
@@ -336,7 +337,7 @@ def test_constructs_correlated_beyond_one_are_not_admissible():
 def test_the_bootstrap_counts_inadmissible_draws():
     """SEM-7 (t3_grenzfaelle.py): a weak construct of two statements, n = 100: draws without a solution are left
     out, draws with an inadmissible solution stay in and are counted; the page calls the intervals unsure."""
-    from app import sem_model
+    from app.sem import model as sem_model
 
     rng = np.random.default_rng(11)
     n = 100
@@ -519,7 +520,7 @@ def test_formative_weights_recover_an_index():
 def test_fiml_equals_ml_without_gaps_and_uses_every_case():
     """SEM extensions 2026-10-17, point 2: on complete data FIML is ML (same χ², paths and robust errors); with values
     missing completely at random it keeps every case and still finds the paths, its test scaled (Yuan & Bentler)."""
-    from app import sem_means
+    from app.sem import means as sem_means
 
     rng = np.random.default_rng(31)
     x, cols, spec = _three(rng, 500, elliptical=True)
@@ -544,7 +545,7 @@ def test_fiml_equals_ml_without_gaps_and_uses_every_case():
 def test_bivariate_normal_and_wlsmv_on_ordinal_data():
     """Point 3: the bivariate normal against numerical integration; on statements cut into four categories WLSMV
     finds the loadings of .70 (ML on the codes underestimates them) and its scaled-shifted χ² has the mean df."""
-    from app import sem_ordinal as so
+    from app.sem import ordinal as so
 
     def ref(h, k, r):
         xs = np.linspace(-9, h, 20001)
@@ -572,7 +573,7 @@ def test_bivariate_normal_and_wlsmv_on_ordinal_data():
 def test_power_by_simulation_meets_the_planned_n():
     """SEM extensions 2026-10-17, point 16: at the N that the Satorra-Saris approximation plans for 80 % power, the
     simulation from the same population finds the path in about 80 % of the data sets."""
-    from app import sem_power_job
+    from app.sem import power_job as sem_power_job
 
     spec = {"latent": {"A": ["a0", "a1", "a2"], "B": ["b0", "b1", "b2"]}, "paths": [("A", "B")]}
     n = sem.path_n(spec, {("A", "B"): 0.25}, [("A", "B")])

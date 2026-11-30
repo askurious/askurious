@@ -16,7 +16,8 @@ def _info(survey, code, thing):
     "metric" | "ordinal" | "nominal", "groups" (number of groups, 0 for numbers), "rand" (a randomisation), "sem"
     (can enter the structural equation model), "why" (else: why not), "info" (the second line of the node),
     "statements" ([text] of a construct), "parts" (subscales)}."""
-    from app import sem_model, study_plan
+    from app import study_plan
+    from app.sem import model as sem_model
 
     level = study_plan._level(thing)
     var = sem_model.variable(survey, code)
@@ -69,7 +70,8 @@ def status(survey):
     """The line under the drawing: {"tested" (hypotheses in the model), "q" (free parameters), "df", "need" (complete
     participations the estimate asks for), "error" (why the model cannot be estimated, in words) or None}; None
     when no hypothesis uses the model."""
-    from app import sem, sem_model
+    from app.sem import base as sem
+    from app.sem import model as sem_model
 
     if not sem_model.in_use(survey):
         return None
@@ -105,7 +107,8 @@ def status(survey):
 
 def data(survey, editable):
     """What static/model.js reads from the page (script data-model-data)."""
-    from app import sem_model, study_plan
+    from app import study_plan
+    from app.sem import model as sem_model
 
     # lists of pairs, not objects: the page's JSON sorts the keys of an object, the choices keep their order
     return {"vars": variables(survey),

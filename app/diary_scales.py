@@ -1,12 +1,14 @@
 """The scales of a diary study measured in two levels (longitudinal and multilevel concept 2026-10-17, E9): per scale of
 a module (a Likert matrix with at least MIN_ITEMS scored statements) a two-level confirmatory factor analysis, one
-factor within persons over their entries and one between persons (app/sem_twolevel.py), with the reliability on each
+factor within persons over their entries and one between persons (app/sem/twolevel.py), with the reliability on each
 level (omega within and between, Geldhof et al., 2014): whether the scale tells moments of a person apart, and
 whether it tells persons apart. From MIN_PERSONS persons (set by Askurious, E10). Kept with the course of the study
 (surveys/field._diary_scales)."""
 import numpy as np
 
-from app import sem, sem_table, sem_twolevel
+from app.sem import base as sem
+from app.sem import table as sem_table
+from app.sem import twolevel as sem_twolevel
 
 MIN_ITEMS = 3
 MIN_PERSONS = 50

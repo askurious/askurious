@@ -488,7 +488,7 @@ def _evaluate_one(survey, h, table, lang="de"):
                                   "Diary survey: mediation and moderation over entries within people are computed by "
                                   "the R script (tab “Export”) as a two-level model."))
         return out
-    if out["analysis"] == "sem":  # tested together in the structural equation model (app/sem_model.apply)
+    if out["analysis"] == "sem":  # tested together in the structural equation model (app/sem/model.apply)
         out["notes"].append(de_en("Geprüft im Strukturgleichungsmodell (experimentell).",
                                   "Tested in the structural equation model (experimental)."))
         return out
@@ -709,7 +709,7 @@ def sources(hyps):
 def evaluate(survey, table, lang="de", correct=True):
     """[result per hypothesis] in the order of the plan; with the correction for several hypotheses of the plan
     (PA5) the verdicts follow Holm's adjusted p. correct=False leaves the correction to the caller (with_holm()): the
-    results page first fills in the hypotheses of the structural equation model (app/sem_model.apply)."""
+    results page first fills in the hypotheses of the structural equation model (app/sem/model.apply)."""
     found = [evaluate_one(survey, h, table, lang) for h in study_plan.plan_of(survey)["hypotheses"]]
     if correct:
         with_holm(survey, found, lang)

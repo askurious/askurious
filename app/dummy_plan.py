@@ -79,7 +79,9 @@ def rows(survey, n, seed=None):
     """[{item id: {form field: value}}] for n dummies, or None when the plan gives no structure to draw from."""
     import numpy as np
 
-    from app import sem, sem_model, study_plan
+    from app import study_plan
+    from app.sem import base as sem
+    from app.sem import model as sem_model
 
     if not survey.study_plan or n <= 0:
         return None

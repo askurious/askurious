@@ -118,15 +118,15 @@
   "app.scale_default",
   "app.scales",
   "app.seal_verify",
-  "app.sem",
-  "app.sem_docx",
-  "app.sem_fit_job",
-  "app.sem_job",
-  "app.sem_means",
-  "app.sem_ordinal",
-  "app.sem_power_job",
-  "app.sem_table",
-  "app.sem_twolevel",
+  "app.sem.base",
+  "app.sem.docx",
+  "app.sem.fit_job",
+  "app.sem.job",
+  "app.sem.means",
+  "app.sem.ordinal",
+  "app.sem.power_job",
+  "app.sem.table",
+  "app.sem.twolevel",
   "app.simulator",
   "app.standard_vars",
   "app.study_conditions",
@@ -476,10 +476,10 @@
   "app.sample_model": [
    "app.study_plan"
   ],
-  "app.sem_model": [
+  "app.sem.model": [
    "app.study_plan"
   ],
-  "app.sem_versions": [
+  "app.sem.versions": [
    "app.study_plan"
   ],
   "app.settings_page": [

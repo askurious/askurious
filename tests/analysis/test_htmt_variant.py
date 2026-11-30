@@ -2,7 +2,9 @@
 R-M1)."""
 import numpy as np
 
-from app import methods_text, sem, sem_model
+from app import methods_text
+from app.sem import base as sem
+from app.sem import model as sem_model
 
 
 def _quality(corr):

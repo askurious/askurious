@@ -232,10 +232,10 @@ def results(survey_id):
                     hyp_pool = len(rows)
                 if hyp_key:
                     results_store.save(survey, hyp_key, hyps, f, name="hypotheses", basis=key)
-        # the structural equation model (app/sem_model.py; for everyone since 2026-10-11): from the hypotheses of the
+        # the structural equation model (app/sem/model.py; for everyone since 2026-10-11): from the hypotheses of the
         # plan, or the measurement model of all scales; kept like the hypotheses, on the whole data pool
         sem_result = sem_boot = None
-        from app import sem_model
+        from app.sem import model as sem_model
 
         # not in a diary study: its entries are no independent cases; the scales come as two-level models with the
         # course of the study (_diary_scales) and the paths as multilevel models of the hypotheses (app/diary_model.py)
@@ -247,7 +247,7 @@ def results(survey_id):
                 sem_boot = sem_model.boot_state(survey, sem_result)
                 # the estimate shown is a version of the model (model versions 2026-10-26); not the weighted page
                 if not f.get("weighted") and not sem_result.get("error"):
-                    from app import sem_versions
+                    from app.sem import versions as sem_versions
 
                     try:  # keeping a version never costs the page (a failed save is logged, the page shows)
                         sem_versions.record(survey, sem_result, (sem_boot or {}).get("result"))
@@ -313,13 +313,14 @@ def results(survey_id):
         diary_scales = _diary_scales(survey, f, key if keep else None, table) \
             if survey.sampling is not None and only is None and not run else None
         if diary_scales or any((h or {}).get("analysis") == "mixed" for h in hyps or ()):
-            from app import mixed, sem_twolevel
+            from app import mixed
+            from app.sem import twolevel as sem_twolevel
 
             cited = cited + [(de_en("Mehrebenenmodelle der Tagebuchstudie", "Multilevel models of the diary survey"),
                               list(mixed.SOURCES) + (list(sem_twolevel.SOURCES) if diary_scales else []))]
         return render_template("surveys/results.html", survey=survey, r=data, f=f, pool=f, first=first, runs=runs, run=run, asked=asked, run_name=chosen,
                                clear_subgroup_url=request.path + ("?" + urlencode([(k, v) for k, vs in request.args.lists() if k not in ("nur_var", "nur") for v in vs]) if any(k not in ("nur_var", "nur") for k in request.args) else ""),
-                               diary_time=diary_time, diary_scales=diary_scales, sources_twolevel=list(__import__("app.sem_twolevel", fromlist=["SOURCES"]).SOURCES), shrout=__import__("app.diary", fromlist=["SHROUT"]).SHROUT,
+                               diary_time=diary_time, diary_scales=diary_scales, sources_twolevel=list(__import__("app.sem.twolevel", fromlist=["SOURCES"]).SOURCES), shrout=__import__("app.diary", fromlist=["SHROUT"]).SHROUT,
                                bolger=__import__("app.diary", fromlist=["BOLGER"]).BOLGER,
                                board_tests=_board_tests(survey, f),
                                basis=stored_pool(survey), pool_frozen=pool_frozen(survey), pool_frozen_note=pool_frozen_note(),
@@ -346,7 +347,7 @@ def results(survey_id):
 
 
 def _sem_result(survey, f, key, table=None, wait=True):
-    """The structural equation model of the results page (app/sem_model.py): kept like
+    """The structural equation model of the results page (app/sem/model.py): kept like
     the results per hypothesis, under the fingerprint of the data pool and the study plan; computed on the whole
     pool without what quality assurance marks. table: a function giving the rows read already, or None. None when
     the survey has no model, or while it is computed: with wait=False (the page) the estimate runs as the job
@@ -355,7 +356,8 @@ def _sem_result(survey, f, key, table=None, wait=True):
     import hashlib
     import json as json_mod
 
-    from app import results_store, sem_model
+    from app import results_store
+    from app.sem import model as sem_model
 
     if survey.sampling is not None:
         # a diary study: its entries are no independent cases, so no model over them, also not through the routes of
@@ -396,7 +398,9 @@ def _sem_job(survey, f, key, sem_key, table):
     """(the model, None) once the job "sem_fit" of this fingerprint has ended (taken into the kept results) or when
     there is nothing to estimate; else (None, its state) after starting it. The part read from the survey waits in
     the kept results ("sem_prep"), so participation numbers never go to the job."""
-    from app import jobs, maxdiff_hb, results_store, sem_fit_job, sem_model
+    from app import jobs, maxdiff_hb, results_store
+    from app.sem import fit_job as sem_fit_job
+    from app.sem import model as sem_model
 
     paths = sem_model.fit_paths(survey)
     stored = maxdiff_hb._read(paths[0])
@@ -490,7 +494,7 @@ def results_sem_fit_status(survey_id):
     data-sem-running); the fingerprint comes from the page that shows the bar."""
     from flask import jsonify
 
-    from app import sem_model
+    from app.sem import model as sem_model
 
     survey = get_survey(survey_id)
     state = sem_model.fit_state(survey, request.args.get("key", ""))
@@ -502,10 +506,10 @@ def results_sem_fit_status(survey_id):
 @bp.route("/<sid:survey_id>/results/sem-version", methods=["POST"])
 @login_required
 def results_sem_version(survey_id):
-    """A version of the structural equation model (app/sem_versions.py): "name" (rename), "delete", "adopt" (take
+    """A version of the structural equation model (app/sem/versions.py): "name" (rename), "delete", "adopt" (take
     its settings into the plan), "refresh" (a new version of the current settings with the current data), "drop" /
     "undrop" a statement with its reason. "Bearbeiten" and "Admin" only."""
-    from app import sem_versions
+    from app.sem import versions as sem_versions
     from app.models import SemVersion
 
     survey = get_survey(survey_id, need="editor")
@@ -565,8 +569,8 @@ def results_sem_version(survey_id):
 @login_required
 def results_sem_bootstrap(survey_id):
     """Start the bootstrap of the structural equation model (intervals of the indirect effects, PLS tests) in the
-    background, like HB (app/sem_model.start_bootstrap)."""
-    from app import sem_model
+    background, like HB (app/sem/model.start_bootstrap)."""
+    from app.sem import model as sem_model
 
     survey = get_survey(survey_id)
     result, f = _sem_of_page(survey)
@@ -651,14 +655,15 @@ def results_panel_docx(survey_id):
 @heavy.limited
 def results_sem_docx(survey_id):
     """The structural equation model of the results page as tables for a manuscript (Word, APA style;
-    app/sem_docx.py, SEM extensions 2026-10-17, point 15), German or English (?lang=en)."""
+    app/sem/docx.py, SEM extensions 2026-10-17, point 15), German or English (?lang=en)."""
     from flask import Response as FlaskResponse
 
-    from app import export, sem_model
+    from app import export
+    from app.sem import model as sem_model
 
     survey = get_survey(survey_id)
     try:
-        from app import sem_docx
+        from app.sem import docx as sem_docx
     except ImportError:  # python-docx is missing on a server whose vendor/ was built before it was needed
         current_app.logger.exception("Word export without python-docx")
         flash(de_en("Der Word-Export geht auf diesem Server gerade nicht. Bitte über „Rückmeldung“ (oben rechts) melden; "
@@ -713,7 +718,7 @@ def results_sem_status(survey_id):
     """How far the bootstrap is, for the bar of the block (static/app.js)."""
     from flask import jsonify
 
-    from app import sem_model
+    from app.sem import model as sem_model
 
     survey = get_survey(survey_id)
     result, _ = _sem_of_page(survey)

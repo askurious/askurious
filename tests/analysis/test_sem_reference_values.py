@@ -8,7 +8,9 @@ import math
 import numpy as np
 import pytest
 
-from app import sem, sem_means, sem_ordinal
+from app.sem import base as sem
+from app.sem import means as sem_means
+from app.sem import ordinal as sem_ordinal
 
 
 def _data():

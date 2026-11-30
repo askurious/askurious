@@ -74,7 +74,7 @@
  "app.resize_uploads": 1,
  "app.retention": 1,
  "app.seal": 10,
- "app.sem_versions": 2,
+ "app.sem.versions": 2,
  "app.sessions": 5,
  "app.signin": 1,
  "app.signup_links": 5,

@@ -441,7 +441,7 @@ REASONS = {
         "oder Bildung), und vorab festgelegt. Eine Größe, auf die die Einflussgröße selbst wirkt (ein Mittler), "
         "verfälscht als Kontrolle den Pfad; viele Kontrollen „auf Verdacht“ kosten Power und machen Ergebnisse "
         "beliebig.",
-        (("app.sem", "KLINE"), HAYES_2022)),
+        (("app.sem.base", "KLINE"), HAYES_2022)),
     "sem_estimation": (
         "Welche Schätzung?",
         "Fehlende Werte: Full Information ML nutzt alle Teilnahmen und ist bei Lücken fast immer besser als das Weglassen "
@@ -449,13 +449,13 @@ REASONS = {
         "fünf und mehr Stufen und nicht zu schiefen Antworten ist ML mit robusten Fehlern üblich; bei weniger Stufen "
         "unterschätzt ML die Ladungen, dann geordnete Kategorien (WLSMV). Beides zusammen geht nicht: WLSMV nutzt "
         "paarweise vorhandene Antworten.",
-        (("app.sem_means", "ENDERS"), ("app.sem", "RHEMTULLA"))),
+        (("app.sem.means", "ENDERS"), ("app.sem.base", "RHEMTULLA"))),
     "sem_compare": (
         "Warum ein Konkurrenzmodell vorab?",
         "Ein Vergleich, den man erst nach dem Blick in die Daten wählt, passt das Modell an den Zufall an. Vorab "
         "festgelegt prüft er eine Frage der Theorie, etwa ob eine Vermittlung vollständig ist. Nur Modelle, die man "
         "begründen kann; ein schlechter passendes Konkurrenzmodell bestätigt das eigene nicht automatisch.",
-        (("app.sem", "MACCALLUM_1992"), ("app.sem", "BURNHAM"))),
+        (("app.sem.base", "MACCALLUM_1992"), ("app.sem.base", "BURNHAM"))),
     # longitudinal and multilevel concept 2026-10-17 (E14)
     "clpm_or_riclpm": (
         "CLPM oder RI-CLPM?",
@@ -475,14 +475,14 @@ REASONS = {
         "misst. Hält das nicht, kann ein Unterschied der Mittelwerte von der Übersetzung oder vom Verständnis einer "
         "Aussage kommen statt vom Konstrukt. Metrisch erlaubt den Vergleich von Zusammenhängen, skalar den von "
         "Mittelwerten.",
-        (("app.sem_means", "VANDENBERG"), ("app.sem_means", "CHEN"))),
+        (("app.sem.means", "VANDENBERG"), ("app.sem.means", "CHEN"))),
     "sem_higher": (
         "Wann ein Konstrukt höherer Ordnung?",
         "Wenn die Theorie ein Ganzes aus mehreren Teilen kennt und die Hypothesen über das Ganze sprechen. Es macht das "
         "Modell sparsamer und vermeidet Kollinearität zwischen eng verwandten Teilen. Die Teile werden in Schritt 1 wie "
         "jedes Konstrukt geprüft, das Ganze in Schritt 2 über die Werte der Teile: reflektiv mit Ladungen, CR und AVE, "
         "formativ mit VIF und Gewichten.",
-        (("app.sem", "SARSTEDT_2019"), ("app.sem", "BECKER_2012"))),
+        (("app.sem.base", "SARSTEDT_2019"), ("app.sem.base", "BECKER_2012"))),
     "sem_formative": (
         "Reflektiv oder formativ?",
         "Reflektiv, wenn das Konstrukt die Antworten verursacht: Die Aussagen sind austauschbar und hängen eng zusammen "
@@ -492,7 +492,7 @@ REASONS = {
         "sich gemeinsam? Haben sie dieselben Ursachen und Folgen? Im Zweifel reflektiv: Ein validiertes Instrument ist "
         "fast immer so gebaut. Für ein formatives Konstrukt eine Frage einplanen, die es im Ganzen misst; sie dient der "
         "Redundanzanalyse.",
-        (("app.sem", "JARVIS"), ("app.sem", "HAIR"), ("app.sem", "CHEAH"))),
+        (("app.sem.base", "JARVIS"), ("app.sem.base", "HAIR"), ("app.sem.base", "CHEAH"))),
     "moderation_mediation": (
         "Vermittlung oder Moderation?",
         "Vermittlung (Mediation) beschreibt, wie eine Wirkung zustande kommt: über eine Größe dazwischen. Moderation "
@@ -587,21 +587,21 @@ REASONS = {
         "Ein Pfad zwischen zwei Konstrukten ist nur so gut wie ihre Messung: Bei schwachen Ladungen, geringer "
         "Reliabilität oder zu ähnlichen Konstrukten misst er etwas anderes als gemeint. Darum zuerst Reliabilität und "
         "Validität jedes Konstrukts prüfen und erst dann Pfade, R² und Effekte deuten.",
-        (ANDERSON_GERBING, ("app.sem", "HAIR_2019"))),
+        (ANDERSON_GERBING, ("app.sem.base", "HAIR_2019"))),
     "sem_drop": (
         "Eine Aussage weglassen?",
         "Reflektiv: unter einer Ladung von 0,40 weglassen, zwischen 0,40 und 0,70 nur, wenn CR und AVE dadurch steigen "
         "und der Inhalt des Konstrukts erhalten bleibt. Formativ erst, wenn das Gewicht nicht signifikant und die "
         "Ladung unter 0,50 ist, und nur, wenn die Aussage inhaltlich verzichtbar ist; jede Aussage trägt einen Teil der "
         "Bedeutung. Der Grund wird festgehalten, denn eine Änderung nach Sicht der Daten macht die Version explorativ.",
-        (("app.sem", "HAIR"), ("app.sem", "CENFETELLI"), ("app.sem", "DIAMANTOPOULOS_W"))),
+        (("app.sem.base", "HAIR"), ("app.sem.base", "CENFETELLI"), ("app.sem.base", "DIAMANTOPOULOS_W"))),
     "sem_versions": (
         "Hauptmodell oder explorative Version?",
         "Das vorab festgelegte Modell prüft die Hypothesen; jede Änderung nach Sicht der Ergebnisse (eine Aussage "
         "weglassen, einen Pfad ergänzen) passt das Modell an diese Stichprobe an und macht Zufallsbefunde "
         "wahrscheinlicher. Darum bleibt das Hauptmodell das Ergebnis, Varianten werden als explorativ berichtet, alle "
         "genannt und am besten mit neuen Daten geprüft.",
-        (("app.sem", "MACCALLUM_1992"), SIMMONS_2011, NOSEK_2018)),
+        (("app.sem.base", "MACCALLUM_1992"), SIMMONS_2011, NOSEK_2018)),
     # Interviews kodieren (app/transcript_coding/base.py; Ralf 2026-10-29)
     "category_rules": (
         "Warum Definition, Ankerbeispiel und Kodierregel?",
@@ -893,12 +893,12 @@ TERMS = {
              "je Standardabweichung: Dann zählt der Unterschied der Gruppen.",
              "β = 0,45: Wer eine Standardabweichung mehr Technikbereitschaft hat, hat 0,45 Standardabweichungen mehr "
              "Nutzungsabsicht.",
-             (("app.sem", "BOLLEN"),)),
+             (("app.sem.base", "BOLLEN"),)),
     "indirect": ("ab", "Indirekter Effekt", "Wie viel einer Wirkung über einen Mittler läuft: das Produkt der Pfade "
                  "x → m und m → y. Gestützt, wenn beide Pfade signifikant sind (gemeinsame Signifikanz); das "
                  "Bootstrap-Intervall zeigt, wie groß der Effekt ist.",
                  "ab = 0,30, 95-%-KI [0,19; 0,42]: Ein Teil der Wirkung läuft über den Mittler.",
-                 (("app.sem", "MACKINNON"), ("app.sem", "PREACHER"))),
+                 (("app.sem.base", "MACKINNON"), ("app.sem.base", "PREACHER"))),
     "interaction": ("β(x × w)", "Moderation (Wechselwirkung)", "Ob die Stärke eines Pfads von einer dritten Größe "
                     "abhängt, dem Moderator. Geschätzt als Pfad eines Produkts aus Einflussgröße und Moderator; die "
                     "einfachen Steigungen zeigen den Pfad, wo der Moderator niedrig (−1 SD) und hoch (+1 SD) ist, die "
@@ -908,100 +908,100 @@ TERMS = {
                     "in jeder Gruppe geschätzt und verglichen.",
                     "β(x × w) = 0,20; einfache Steigungen 0,15 (−1 SD) und 0,55 (+1 SD): je höher w, desto größer der "
                     "Pfad von x auf y.",
-                    (("app.sem", "MARSH"), ("app.sem", "LIN"), ("app.sem", "HAYES"))),
+                    (("app.sem.base", "MARSH"), ("app.sem.base", "LIN"), ("app.sem.base", "HAYES"))),
     "cfi": ("CFI · TLI", "Vergleichende Fitindizes", "Wie viel besser das Modell passt als ein Modell ohne jeden "
             "Zusammenhang; 1 ist perfekt, ab etwa 0,95 gilt der Fit als gut (Konvention, kein Test).",
-            "CFI = 0,98: Das Modell passt fast so gut wie ein Modell ohne Einschränkungen.", (("app.sem", "BENTLER"), ("app.sem", "HU_BENTLER"))),
+            "CFI = 0,98: Das Modell passt fast so gut wie ein Modell ohne Einschränkungen.", (("app.sem.base", "BENTLER"), ("app.sem.base", "HU_BENTLER"))),
     "rmsea": ("RMSEA", "Root Mean Square Error of Approximation", "Der Fehler des Modells je Freiheitsgrad; bis "
               "etwa 0,06 gilt der Fit als gut, über 0,10 als schlecht. Mit 90-%-Intervall.",
               "RMSEA = 0,04 [0,02; 0,06]: guter Fit, auch die obere Grenze ist akzeptabel.",
-              (("app.sem", "STEIGER"), ("app.sem", "HU_BENTLER"))),
+              (("app.sem.base", "STEIGER"), ("app.sem.base", "HU_BENTLER"))),
     "srmr": ("SRMR", "Standardised Root Mean Square Residual", "Die mittlere Abweichung zwischen beobachteten und "
              "vom Modell erwarteten Korrelationen; bis etwa 0,08 gilt sie als klein.",
-             "SRMR = 0,04: Die Korrelationen werden gut getroffen.", (("app.sem", "HU_BENTLER"),)),
+             "SRMR = 0,04: Die Korrelationen werden gut getroffen.", (("app.sem.base", "HU_BENTLER"),)),
     "ave": ("AVE · CR", "Erfasste Varianz und Composite Reliability", "AVE: wie viel der Streuung der Aussagen das "
             "Konstrukt im Mittel erklärt, ab 0,50 mehr als der Messfehler. CR: Reliabilität aus den Ladungen, ab 0,70.",
-            "AVE = 0,61, CR = 0,86: Das Konstrukt ist gut gemessen.", (("app.sem", "FORNELL"),)),
+            "AVE = 0,61, CR = 0,86: Das Konstrukt ist gut gemessen.", (("app.sem.base", "FORNELL"),)),
     "htmt": ("HTMT", "Heterotrait-Monotrait-Verhältnis", "Wie ähnlich zwei Konstrukte gemessen werden: Korrelationen "
              "zwischen ihren Aussagen im Verhältnis zu denen innerhalb. Über 0,85 trennen sie sich kaum.",
-             "HTMT = 0,92: Die beiden Skalen messen fast dasselbe.", (("app.sem", "HENSELER"),)),
+             "HTMT = 0,92: Die beiden Skalen messen fast dasselbe.", (("app.sem.base", "HENSELER"),)),
     "robust_fit": ("CFI · TLI · RMSEA robust", "Robuste Fitindizes", "CFI, TLI und RMSEA, korrigiert für nicht "
                    "normalverteilte Antworten (schief oder mit vielen Extremwerten, wie oft bei Likert-Aussagen). Sie "
                    "nutzen dieselben Grenzen; bei normalverteilten Antworten sind sie fast gleich den üblichen Werten.",
                    "CFI = 0,94, robuster CFI = 0,96: Mit der Korrektur passt das Modell gut.",
-                   (("app.sem", "BROSSEAU_LIARD"), ("app.sem", "BROSSEAU_SAVALEI"))),
+                   (("app.sem.base", "BROSSEAU_LIARD"), ("app.sem.base", "BROSSEAU_SAVALEI"))),
     "residual_cor": ("r − r̂", "Residualkorrelation", "Wie weit die beobachtete Korrelation zweier Aussagen von der "
                      "abweicht, die das Modell erwartet. Über 0,10 erklärt das Modell diesen Zusammenhang schlecht. Ein "
                      "Hinweis zum Verstehen des Fits, kein Anlass, das Modell nachträglich anzupassen.",
                      "0,14 zwischen zwei Aussagen derselben Skala: Sie haben mehr gemeinsam als den Faktor, etwa eine "
-                     "ähnliche Formulierung.", (("app.sem", "KLINE"), ("app.sem", "MACCALLUM_1992"))),
+                     "ähnliche Formulierung.", (("app.sem.base", "KLINE"), ("app.sem.base", "MACCALLUM_1992"))),
     "control": ("Kontrolle", "Kontrollvariable", "Eine Größe, deren Einfluss aus den Pfaden der Hypothesen "
                 "herausgerechnet wird: Sie bekommt einen Pfad auf jede erklärte Größe. Ein Pfad gilt dann bei gleicher "
                 "Kontrollvariable, etwa bei gleichem Alter.",
                 "Kontrolliert für Alter: β(Technikbereitschaft → Nutzung) = 0,31 gilt für Personen gleichen Alters.",
-                (("app.sem", "KLINE"),)),
+                (("app.sem.base", "KLINE"),)),
     "single_item": ("rel", "Einzelfrage mit Reliabilität", "Eine einzelne Frage enthält Messfehler wie jede Aussage einer "
                     "Skala. Mit einer angenommenen Reliabilität (oft 0,70) rechnet das Modell diesen Fehler heraus; ohne "
                     "gilt die Frage als fehlerfrei, und ihre Pfade fallen zu klein aus.",
                     "Reliabilität 0,70: 30 % der Streuung der Antworten gelten als Messfehler.",
-                    (("app.sem", "PETRESCU"),)),
+                    (("app.sem.base", "PETRESCU"),)),
     "f2": ("f²", "Effektstärke f²", "Wie viel erklärte Varianz (R²) der Zielgröße fehlt, wenn ein Pfad wegfällt, im "
            "Verhältnis zur unerklärten. Ab 0,02 klein, ab 0,15 mittel, ab 0,35 groß.",
-           "f² = 0,18: Der Pfad trägt einen mittleren Teil zur Erklärung bei.", (("app.sem", "COHEN_1988"), ("app.sem", "HAIR"))),
+           "f² = 0,18: Der Pfad trägt einen mittleren Teil zur Erklärung bei.", (("app.sem.base", "COHEN_1988"), ("app.sem.base", "HAIR"))),
     "vif": ("VIF", "Varianzinflationsfaktor", "Wie stark eine Größe mit den anderen Einflussgrößen desselben Ziels (oder "
             "einer formativen Aussage mit den anderen Aussagen) zusammenhängt. Ab 5 überschneiden sie sich zu stark, "
             "ihre Pfade oder Gewichte werden unsicher; unter 3 ist es gut.",
-            "VIF = 6,2: Zwei Einflussgrößen messen fast dasselbe.", (("app.sem", "HAIR"),)),
+            "VIF = 6,2: Zwei Einflussgrößen messen fast dasselbe.", (("app.sem.base", "HAIR"),)),
     "formative": ("Modus B", "Formatives Konstrukt", "Die Aussagen bilden das Konstrukt, statt es zu messen: Fällt eine "
                   "weg, ändert sich seine Bedeutung (z. B. ein Index aus Ausstattungsmerkmalen). Geschätzt mit Gewichten "
                   "(PLS Modus B); AVE, CR und HTMT gelten nur für reflektive Konstrukte.",
-                  "Gewicht 0,42, p = ,003: Die Aussage trägt deutlich zum Index bei.", (("app.sem", "HAIR"),)),
+                  "Gewicht 0,42, p = ,003: Die Aussage trägt deutlich zum Index bei.", (("app.sem.base", "HAIR"),)),
     "redundancy": ("Redundanzanalyse", "Redundanzanalyse", "Prüft die Konvergenzvalidität eines formativen Konstrukts: "
                    "Es sagt ein Globalmaß desselben Konstrukts vorher, meist eine einzelne Frage, die es im Ganzen misst. "
                    "Ab einem Pfad von 0,70 (R² ab 0,50) gilt es als ausreichend.",
                    "Pfad 0,74: Der Index erfasst, was die globale Frage meint.",
-                   (("app.sem", "CHIN_1998"), ("app.sem", "CHEAH"))),
+                   (("app.sem.base", "CHIN_1998"), ("app.sem.base", "CHEAH"))),
     "plspredict": ("Q²predict", "Vorhersagekraft (PLSpredict)", "Wie gut das Modell die Aussagen der erklärten "
                    "Konstrukte für neue Fälle vorhersagt, geprüft durch Kreuzvalidierung: Q²_predict über 0 ist besser "
                    "als der Mittelwert; verglichen wird der Fehler mit einem einfachen linearen Modell.",
                    "Vorhersagekraft mittel: Bei der Mehrheit der Aussagen sagt das Modell besser vorher als das lineare "
-                   "Modell.", (("app.sem", "SHMUELI"),)),
+                   "Modell.", (("app.sem.base", "SHMUELI"),)),
     "construct_score": ("Konstruktwert", "Konstruktwert", "Der Wert jeder Teilnahme auf einem Konstrukt des PLS-Modells: "
                         "die gewichtete Summe ihrer Aussagen, standardisiert (Mittel 0, SD 1). Für weitere Rechnungen "
                         "außerhalb, etwa eine Clusteranalyse.",
-                        "1,2: Diese Teilnahme liegt 1,2 Standardabweichungen über dem Mittel.", (("app.sem", "HAIR"),)),
+                        "1,2: Diese Teilnahme liegt 1,2 Standardabweichungen über dem Mittel.", (("app.sem.base", "HAIR"),)),
     "fiml": ("FIML", "Full Information Maximum Likelihood", "Schätzt das Modell aus allen Teilnahmen, auch denen mit "
              "Lücken: Jede zählt mit den Antworten, die sie gegeben hat. Unverzerrt, wenn Lücken nur vom Beantworteten "
              "abhängen (MAR); listenweises Weglassen braucht die strengere Annahme, dass sie rein zufällig sind (MCAR).",
              "N = 412 mit FIML statt 287 vollständige: mehr Power, weniger Verzerrung.",
-             (("app.sem_means", "ENDERS"), ("app.sem_means", "YUAN_BENTLER"))),
+             (("app.sem.means", "ENDERS"), ("app.sem.means", "YUAN_BENTLER"))),
     "wlsmv": ("WLSMV", "Geordnete Kategorien (WLSMV)", "Behandelt die Antworten einer Aussage als geordnete Stufen "
               "statt als Zahlen: Hinter jeder Aussage steht eine stetige Neigung, die Schwellen teilen sie in Stufen. "
               "Das Modell rechnet mit polychorischen Korrelationen. Genauer als ML bei weniger als fünf Stufen oder "
               "sehr schiefen Antworten.",
               "4-stufige Aussagen: Ladungen mit WLSMV 0,78 statt 0,71 mit ML.",
-              (("app.sem_ordinal", "MUTHEN"), ("app.sem", "RHEMTULLA"))),
+              (("app.sem.ordinal", "MUTHEN"), ("app.sem.base", "RHEMTULLA"))),
     "weighted_sem": ("w", "Gewichtetes Modell", "Mit den Gewichten der Befragung (Seite „Quoten“) zählt jede Teilnahme "
                      "so viel, wie ihre Gruppe in der Zielpopulation ausmacht: Kovarianzen gewichtet, Standardfehler "
                      "robust mit den Gewichten. n_eff ist die Stichprobe, der die gewichtete gleichwertig ist.",
                      "n = 400, n_eff = 310: Die Gewichte kosten Genauigkeit wie 90 Teilnahmen weniger.",
-                     (("app.sem", "ASPAROUHOV_2005"),)),
+                     (("app.sem.base", "ASPAROUHOV_2005"),)),
     "second_order": ("2. Ordnung", "Faktor zweiter Ordnung", "Ein Konstrukt über den Subskalen eines Instruments: Es "
                      "erklärt, was die Subskalen gemeinsam haben, und geht mit einem Pfad ins Modell statt mit einem je "
                      "Subskala. Passt, wenn das Manual einen Gesamtwert vorsieht.",
                      "Die Big-Five-Subskalen bleiben getrennt; die drei Facetten von Technikbereitschaft bilden einen "
-                     "Faktor zweiter Ordnung.", (("app.sem", "KLINE"),)),
+                     "Faktor zweiter Ordnung.", (("app.sem.base", "KLINE"),)),
     "higher_order": ("HOC", "Konstrukt höherer Ordnung", "Ein Konstrukt über mehreren Konstrukten unterer Ordnung (den "
                      "Subskalen eines Instruments oder mehreren Skalen). Bei PLS zweistufig geschätzt: Stufe 1 liefert die "
                      "Werte der Teile, Stufe 2 nimmt sie als Indikatoren. Reflektiv, wenn das Ganze die Teile prägt; "
                      "formativ, wenn die Teile das Ganze bilden.",
                      "Bedienen, Informieren und Kommunizieren bilden zusammen „Digitale Kompetenz“ (formativ).",
-                     (("app.sem", "SARSTEDT_2019"), ("app.sem", "BECKER_2012"))),
+                     (("app.sem.base", "SARSTEDT_2019"), ("app.sem.base", "BECKER_2012"))),
     "model_compare": ("ΔAIC", "Modellvergleich", "Zwei vorab festgelegte Modelle, das eine eine Einschränkung des anderen "
                       "(z. B. ohne direkten Effekt): Der Differenztest zeigt, ob das Weggelassene fehlt; AIC und BIC "
                       "wägen Fit gegen Sparsamkeit ab, kleiner ist besser.",
                       "Δχ²(1) = 0,8, p = ,37; ΔBIC = −5,2: Die vollständige Vermittlung genügt.",
-                      (("app.sem_means", "SATORRA_BENTLER_2001"), ("app.sem", "BURNHAM"))),
+                      (("app.sem.means", "SATORRA_BENTLER_2001"), ("app.sem.base", "BURNHAM"))),
     "efa": ("EFA", "Explorative Faktorenanalyse", "Sucht in den Antworten auf die Aussagen, wie viele gemeinsame "
             "Faktoren hinter ihnen stehen und welche Aussage zu welchem gehört, ohne Vorgabe. Für selbst gebaute Skalen "
             "und um Subskalen zu prüfen; danach braucht eine Bestätigung neue Daten.",
@@ -1015,7 +1015,7 @@ TERMS = {
                  "geplanten Modell signifikant wird. Genauer als die Formeln, wo diese nur nähern: bei Vermittlung, "
                  "Moderation und kleinen Stichproben.",
                  "H3 74 % bei N = 250: In drei von vier Studien dieser Größe wäre die Vermittlung belegt.",
-                 (("app.sem_power_job", "MUTHEN_MUTHEN"), ("app.sem_power_job", "WANG_RHEMTULLA"))),
+                 (("app.sem.power_job", "MUTHEN_MUTHEN"), ("app.sem.power_job", "WANG_RHEMTULLA"))),
     "riclpm": ("RI-CLPM", "Random-Intercept-Cross-Lagged-Panel-Modell", "Prüft über mehrere Wellen, ob X in einer "
                "Welle Y in der nächsten verändert, nachdem stabile Unterschiede zwischen den Personen (zufällige "
                "Achsenabschnitte) herausgenommen sind. Die Pfade beschreiben Schwankungen einer Person um ihr eigenes "
@@ -1031,15 +1031,15 @@ TERMS = {
                    "Residuen (strikt). Erst mit metrischer Invarianz lassen sich Zusammenhänge, erst mit skalarer "
                    "Mittelwerte zwischen Gruppen vergleichen.",
                    "Skalar hält über die Sprachen: Mittelwerte der deutschen und englischen Fassung sind vergleichbar.",
-                   (("app.sem_means", "VANDENBERG"), ("app.sem_means", "CHEN"))),
+                   (("app.sem.means", "VANDENBERG"), ("app.sem.means", "CHEN"))),
     "latent_mean": ("α", "Latenter Mittelwert", "Der Mittelwert eines Konstrukts in einer Gruppe, verglichen mit der "
                     "ersten Gruppe, ohne Messfehler. d drückt den Unterschied in Standardabweichungen aus.",
-                    "d = 0,40: Die zweite Gruppe liegt 0,4 Standardabweichungen höher.", (("app.sem_means", "VANDENBERG"),)),
+                    "d = 0,40: Die zweite Gruppe liegt 0,4 Standardabweichungen höher.", (("app.sem.means", "VANDENBERG"),)),
     "jn": ("Johnson-Neyman", "Johnson-Neyman-Bereich", "Für welche Werte des Moderators der Pfad signifikant ist: die "
            "Grenzen, an denen das 95-%-Intervall der Steigung die Null berührt. Ergänzt die einfachen Steigungen, die "
            "nur zwei Punkte (−1 SD und +1 SD) zeigen.",
            "Signifikant, wo w über −0,40 SD liegt: für alle außer den Personen mit sehr niedrigem w.",
-           (("app.sem", "JOHNSON_NEYMAN"), HAYES_2022)),
+           (("app.sem.base", "JOHNSON_NEYMAN"), HAYES_2022)),
     # concept "Lernhilfen: dritte Runde" (F3)
     "power": ("Power", "Power (1 − β)", "Wie wahrscheinlich ein Test eine Wirkung der angenommenen Größe findet, "
               "wenn es sie gibt. Meist werden 80 % angestrebt.", "Power 80 %: In acht von zehn Studien würde der "
@@ -1092,7 +1092,7 @@ TERMS = {
     "omega_levels": ("ω innerhalb · zwischen", "Reliabilität auf zwei Ebenen", "Wie verlässlich eine Skala Momente "
                      "derselben Person unterscheidet (innerhalb) und wie verlässlich sie Personen unterscheidet "
                      "(zwischen), aus der Zweiebenen-Faktorenanalyse.", "ω innerhalb 0,62, zwischen 0,91: gut für "
-                     "Personen, schwächer für Schwankungen im Alltag.", (("app.sem_twolevel", "GELDHOF"),)),
+                     "Personen, schwächer für Schwankungen im Alltag.", (("app.sem.twolevel", "GELDHOF"),)),
     "compliance": ("Antwortquote", "Antwortquote (Compliance)", "Der Anteil der Abfragen, die eine Person beantwortet hat, "
                    "unter allen, die sie bekommen hat. Unter der Hälfte gilt sie meist als auffällig.",
                    "18 von 24 Abfragen: Antwortquote 75 %.", (("app.diary", "WRZUS"),)),
@@ -1100,27 +1100,27 @@ TERMS = {
     "rho_a": ("ρA", "Reliabilität ρA", "Die Reliabilität eines Konstrukts bei PLS, aus den Gewichten geschätzt. Sie liegt "
               "meist zwischen Cronbachs Alpha (untere Grenze) und CR (obere Grenze); wie diese ab 0,70, über 0,95 sagen "
               "die Aussagen fast dasselbe.", "α = 0,78, ρA = 0,81, CR = 0,86: Das Konstrukt ist zuverlässig gemessen.",
-              (("app.sem", "DIJKSTRA"), ("app.sem", "HAIR_2019"))),
+              (("app.sem.base", "DIJKSTRA"), ("app.sem.base", "HAIR_2019"))),
     "r2": ("R²", "Erklärte Varianz (R²)", "Welcher Anteil der Unterschiede in einer Zielgröße durch die Größen erklärt "
            "wird, die auf sie zeigen, von 0 bis 1. Das korrigierte R² berücksichtigt die Zahl der Einflussgrößen; bei PLS "
            "gilt ab 0,25 schwach, ab 0,50 mittel, ab 0,75 substanziell, je nach Fach.",
            "R² = 0,42: Die Einflussgrößen erklären gut zwei Fünftel der Unterschiede in der Kaufabsicht.",
-           (("app.sem", "HAIR_2011"), ("app.sem", "HAIR"))),
+           (("app.sem.base", "HAIR_2011"), ("app.sem.base", "HAIR"))),
     "total_effect": ("Gesamteffekt", "Gesamteffekt", "Der direkte Effekt plus die Summe aller indirekten Wege von einer "
                      "Größe zu einer anderen. Er zeigt, wie stark eine Größe insgesamt wirkt, auch wenn der direkte Pfad "
                      "klein ist; ein Intervall ohne die Null spricht für einen Gesamteffekt.",
                      "direkt 0,08, indirekt 0,21, gesamt 0,29 [0,17; 0,40]: Die Wirkung läuft vor allem über die "
-                     "vermittelnde Größe.", (("app.sem", "HAIR"),)),
+                     "vermittelnde Größe.", (("app.sem.base", "HAIR"),)),
     "outer_weight": ("w", "Gewicht (PLS)", "Wie stark eine Aussage in den Wert ihres Konstrukts eingeht. Bei einem "
                      "formativen Konstrukt ihr eigener Beitrag neben den anderen Aussagen, wie ein Regressionsgewicht; ein "
                      "kleines Gewicht heißt dann nicht unwichtig, es zählt auch die Ladung.",
                      "w = 0,12, nicht signifikant, Ladung 0,63: Die Aussage bleibt, sie überschneidet sich nur mit den "
-                     "anderen.", (("app.sem", "CENFETELLI"), ("app.sem", "HAIR"))),
+                     "anderen.", (("app.sem.base", "CENFETELLI"), ("app.sem.base", "HAIR"))),
     "bic_weight": ("BIC-Gewicht", "BIC-Gewicht (Modellvergleich)", "Aus dem Unterschied der BIC zweier Modelle: die "
                    "Wahrscheinlichkeit, dass ein Modell unter den verglichenen das bessere ist, wenn vorher beide als gleich "
                    "wahrscheinlich galten. Kleineres BIC ist besser; es belohnt Erklärung und bestraft zusätzliche Pfade.",
                    "BIC-Gewicht 88,0 % für Version 3: Sie ist unter beiden sehr wahrscheinlich die bessere.",
-                   (("app.sem", "BURNHAM"), ("app.sem_versions", "SHARMA"))),
+                   (("app.sem.base", "BURNHAM"), ("app.sem.versions", "SHARMA"))),
 }
 
 # the sections of the glossary page, in this order; within a section alphabetical (headings only, no row of jump links)

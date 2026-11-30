@@ -119,7 +119,7 @@ SOURCES_EN = [
 def sources():
     """SOURCES with their headings in the language of the page; the model test of a structural equation model only
     as well (for everyone since 2026-10-11)."""
-    from app import sem
+    from app.sem import base as sem
 
     found = SOURCES if not english() else [(en, refs) for en, (_, refs) in zip(SOURCES_EN, SOURCES)]
     return found + [(de_en("Strukturgleichungsmodell: Power des Modelltests (RMSEA); Pfade im Studienplan",
