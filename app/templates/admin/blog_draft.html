@@ -32,4 +32,6 @@
       <span class="hint">{{ de_en("Auf diesem Server ist keine KI eingerichtet.", "No AI is set up on this server.") }}</span>{% endif %}</div>
   </form>
 </section>
+{# the script of this page (architecture review 2026-11-29, E9); after app.js, whose helpers it uses #}
+<script src="{{ url_for('static', filename='admin.js') }}" defer></script>
 {% endblock %}

@@ -13,5 +13,5 @@ def test_the_upload_form_says_when_a_file_waits(app, client):
     form = page[page.index('class="row-fields transcript-upload"'):]
     form = form[:form.index("</form>")]
     assert 'data-upload-pending role="status" hidden' in form and "noch nicht hochgeladen" in form
-    script = (Path(app.root_path) / "static" / "app.js").read_text(encoding="utf-8")
+    script = (Path(app.root_path) / "static" / "transcript_upload.js").read_text(encoding="utf-8")
     assert 'querySelector("[data-upload-pending]")' in script and "note.hidden = !chosen" in script

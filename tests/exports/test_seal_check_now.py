@@ -87,9 +87,9 @@ def test_an_error_in_the_check_answers_with_its_own_message(app, client, survey,
 
 
 def test_the_script_shows_the_answer_of_the_check_also_on_an_error():
-    """app.js: a reply marked X-Seal-Result is shown as it is; the generic text only when no answer came."""
+    """data.js: a reply marked X-Seal-Result is shown as it is; the generic text only when no answer came."""
     from pathlib import Path
 
-    js = (Path(__file__).resolve().parents[2] / "app" / "static" / "app.js").read_text(encoding="utf-8")
+    js = (Path(__file__).resolve().parents[2] / "app" / "static" / "data.js").read_text(encoding="utf-8")
     part = js.split("[data-seal-check]")[1].split("})();")[0]
     assert "X-Seal-Result" in part and "keine Antwort" in part

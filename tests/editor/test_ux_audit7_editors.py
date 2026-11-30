@@ -71,7 +71,7 @@ def test_w27_no_survey_chosen_beforehand(app, client, survey):
     select = html.split('name="target"', 1)[1].split("</select>", 1)[0]
     # not "required": linked without a survey only makes the question linkable (Ralf, 2026-10-08)
     assert re.match(r' data-copy-target>\s*<option value="" selected>– Befragung wählen –</option>', select)
-    assert "data-copy-go" in html and "data-copy-target" in JS
+    assert "data-copy-go" in html and "data-copy-target" in ITEM_JS
     with app.app_context():
         old = db.session.scalar(db.select(Survey).filter_by(title="Alt"))
         user = db.session.get(User, old.members[0].user_id)

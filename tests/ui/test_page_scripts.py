@@ -29,6 +29,15 @@ PAGE_SCRIPTS = {
     "settings.js": "data-style-form",
     "admin.js": "data-admin-dash",
     "glossary.js": "data-learn-search",
+    "constructs.js": "data-insert-form",
+    "dashboard_export.js": "data-check-all",
+    "transcript_coding.js": "data-check-all-box",
+    "interviews.js": "data-iv-interview",
+    "account_delete.js": "data-match-name",
+    "dashboard.js": "data-dash-examples",
+    "comment_images.js": "data-comment-shot",
+    "data.js": "data-seal-check",
+    "transcript_upload.js": "data-upload-pending",
 }
 
 
