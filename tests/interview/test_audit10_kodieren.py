@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from app import ai, coding, coding_check
+from app import ai, coding, coding_ai, coding_check
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import add, experiments_on, own_ai
@@ -71,7 +71,7 @@ def test_b1_ai_help_needs_the_tick_sends_only_real_answers_and_never_stores(app,
     assert "llm.example.org" in page and "OpenAI" not in page
     client.post(f"/surveys/1/categorise/{key}/ai/scheme")
     assert calls and "Dummy-Antwort" not in calls[0]["answers"] and "Zu teuer" in calls[0]["answers"]
-    assert "one of the given answers, verbatim" not in coding.coding_ai.SCHEME_INSTRUCTIONS and "paraphrased" in coding.coding_ai.SCHEME_INSTRUCTIONS
+    assert "one of the given answers, verbatim" not in coding_ai.SCHEME_INSTRUCTIONS and "paraphrased" in coding_ai.SCHEME_INSTRUCTIONS
 
 
 def test_b1_text_model_is_called_with_store_false(app, monkeypatch):

@@ -18,6 +18,7 @@
   "app.cbc_analysis",
   "app.cdif",
   "app.choice_predict",
+  "app.coding_ai",
   "app.compare",
   "app.conjoint_design",
   "app.containers",
@@ -160,26 +161,8 @@
    "app.interview.base",
    "app.wizard"
   ],
-  "app.ai": [
-   "app.ai_access"
-  ],
-  "app.ai_fetch": [
-   "app.ai_access"
-  ],
-  "app.ai_fields": [
-   "app.ai_access"
-  ],
   "app.ainstein_designs": [
    "app.element_types"
-  ],
-  "app.boards.base": [
-   "app.coding"
-  ],
-  "app.boards.compute": [
-   "app.coding"
-  ],
-  "app.boards.tiles": [
-   "app.coding"
   ],
   "app.browser_receipts": [
    "app.participate"
@@ -191,9 +174,7 @@
    "app.samplesize"
   ],
   "app.data_flow_docx": [
-   "app.ai_access",
-   "app.ai_chat",
-   "app.coding"
+   "app.ai_chat"
   ],
   "app.ddi": [
    "app.interview.base"
@@ -213,7 +194,6 @@
    "app.accounts"
   ],
   "app.erasure": [
-   "app.coding",
    "app.interview.search",
    "app.paper",
    "app.transcript_coding.view"
@@ -226,9 +206,6 @@
   ],
   "app.experimental": [
    "app.groups"
-  ],
-  "app.export": [
-   "app.coding"
   ],
   "app.handbook_md": [
    "app.handbook"
@@ -262,9 +239,7 @@
    "app.ai_chat"
   ],
   "app.items.consent": [
-   "app.ai_access",
    "app.ai_chat",
-   "app.coding",
    "app.paper",
    "app.participate"
   ],
@@ -315,11 +290,7 @@
    "app.survey_invites"
   ],
   "app.methods": [
-   "app.coding",
    "app.learning"
-  ],
-  "app.methods_text": [
-   "app.coding"
   ],
   "app.notify": [
    "app.auth"
@@ -358,7 +329,6 @@
    "app.paper"
   ],
   "app.participant_cleanup": [
-   "app.coding",
    "app.interview.offline",
    "app.transcript_coding.view"
   ],
@@ -369,25 +339,17 @@
    "app.auth"
   ],
   "app.privacy_concept": [
-   "app.coding_ai",
    "app.terms"
   ],
   "app.qdc": [
    "app.interview.base"
   ],
-  "app.results": [
-   "app.coding"
-  ],
   "app.results_pdf": [
    "app.surveys.analysis",
    "app.surveys.results"
   ],
-  "app.results_store": [
-   "app.coding"
-  ],
   "app.retention": [
    "app.ai_chat",
-   "app.coding",
    "app.interview.audio",
    "app.interview.search",
    "app.paper",
@@ -421,9 +383,6 @@
   ],
   "app.undo": [
    "app.interviewer"
-  ],
-  "app.zenodo": [
-   "app.coding"
   ]
  }
 }
