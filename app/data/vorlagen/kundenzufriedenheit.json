@@ -16,7 +16,7 @@
    "design": "cross",
    "hypotheses": [
     {
-     "id": "72b25090",
+     "id": "573f9209",
      "text": "Wer zufriedener ist, empfiehlt die Mensa eher weiter.",
      "kind": "correlation",
      "direction": "pos",
@@ -29,7 +29,7 @@
      "power": 0.8
     },
     {
-     "id": "3d430f61",
+     "id": "72c1661e",
      "text": "Studierende, Beschäftigte und Gäste unterscheiden sich in der Weiterempfehlung.",
      "kind": "difference",
      "direction": "",
@@ -47,7 +47,12 @@
     "recruitment": "convenience",
     "note": "",
     "exclusions": null,
-    "response": null
+    "response": null,
+    "panel_kind": "",
+    "random_kind": "",
+    "population": "",
+    "country": "",
+    "region": ""
    },
    "rules": "Speeder (unter 50 % der Median-Dauer); wer die Aufmerksamkeitsprüfung falsch beantwortet",
    "holm": false,
@@ -56,15 +61,23 @@
     "controls": [],
     "single": {},
     "formative": [],
+    "global": {},
     "invariance": "",
     "missing": "",
     "alternative": [],
     "second": [],
-    "ordinal": ""
+    "ordinal": "",
+    "hoc": [],
+    "higher_formative": [],
+    "dropped": {}
    },
    "diary": {
     "lagged": false,
     "slope": false
+   },
+   "archive": {
+    "keywords": [],
+    "topic": ""
    },
    "layout": {
     "v": 1,
@@ -109,6 +122,7 @@
   "contact": null,
   "image_style": null,
   "max_responses": null,
+  "scale_default": null,
   "panel": null,
   "paper": null
  },
@@ -146,6 +160,7 @@
        "data": true,
        "special": false,
        "audio": false,
+       "ai_chat": false,
        "commitment": true
       }
      },
@@ -158,6 +173,7 @@
        "confirm_data": "",
        "confirm_special": "",
        "confirm_audio": "",
+       "confirm_ai_chat": "",
        "confirm_commitment": ""
       }
      },
@@ -231,6 +247,7 @@
        }
       ],
       "dont_know": false,
+      "numbers": "",
       "level": "metric"
      },
      "texts": {
@@ -313,7 +330,7 @@
    },
    {
     "t": "split",
-    "id": "s78bc3c"
+    "id": "s2f43f6"
    }
   ]
  },

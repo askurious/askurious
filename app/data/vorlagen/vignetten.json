@@ -16,7 +16,7 @@
    "design": "vignettes",
    "hypotheses": [
     {
-     "id": "fbce3328",
+     "id": "79f727ee",
      "text": "Wie hängt die Beurteilung humanoider Roboter vom Einsatzort (Pflegeheim oder zu Hause) ab?",
      "kind": "open",
      "direction": "",
@@ -31,7 +31,12 @@
     "recruitment": "convenience",
     "note": "",
     "exclusions": null,
-    "response": null
+    "response": null,
+    "panel_kind": "",
+    "random_kind": "",
+    "population": "",
+    "country": "",
+    "region": ""
    },
    "rules": "Speeder (unter 50 % der Median-Dauer); wer die Aufmerksamkeitsprüfung falsch beantwortet",
    "holm": false,
@@ -40,15 +45,23 @@
     "controls": [],
     "single": {},
     "formative": [],
+    "global": {},
     "invariance": "",
     "missing": "",
     "alternative": [],
     "second": [],
-    "ordinal": ""
+    "ordinal": "",
+    "hoc": [],
+    "higher_formative": [],
+    "dropped": {}
    },
    "diary": {
     "lagged": false,
     "slope": false
+   },
+   "archive": {
+    "keywords": [],
+    "topic": ""
    },
    "layout": {
     "v": 1,
@@ -93,6 +106,7 @@
   "contact": null,
   "image_style": null,
   "max_responses": null,
+  "scale_default": null,
   "panel": null,
   "paper": null
  },
@@ -130,6 +144,7 @@
        "data": true,
        "special": false,
        "audio": false,
+       "ai_chat": false,
        "commitment": true
       }
      },
@@ -142,6 +157,7 @@
        "confirm_data": "",
        "confirm_special": "",
        "confirm_audio": "",
+       "confirm_ai_chat": "",
        "confirm_commitment": ""
       }
      },
@@ -176,7 +192,8 @@
         "reverse": false
        }
       ],
-      "dont_know": false
+      "dont_know": false,
+      "numbers": ""
      },
      "texts": {
       "de": {
@@ -199,7 +216,7 @@
    },
    {
     "t": "loop",
-    "id": "l662de1",
+    "id": "l0d4e66",
     "name": "Roboter",
     "code": "vig",
     "columns": [
@@ -296,7 +313,7 @@
    },
    {
     "t": "split",
-    "id": "sae67fb"
+    "id": "s8d1072"
    }
   ]
  },

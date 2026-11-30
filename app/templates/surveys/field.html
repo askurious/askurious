@@ -32,4 +32,6 @@
 {% include "surveys/_test_data.html" %}
 {% endif %}
 </div>
+{# who is in the survey right now (surveys/_status.html): the script of this page alone (architecture review 2026-11-29, E9) #}
+<script src="{{ url_for('static', filename='field_live.js') }}" defer></script>
 {% endblock %}

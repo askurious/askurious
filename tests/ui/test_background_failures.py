@@ -47,7 +47,8 @@ def test_stale_note_for_background_states():
     power = js[js.index('document.querySelectorAll("[data-power-progress]")'):]
     power = power[:power.index("});\n  });") + 9]
     assert ".catch(function () { box.remove(); })" not in power and "stale(box, " in power
-    live = js[js.index("var seen = null;  // the time of the last state"):]
+    live = read("field_live.js")
+    live = live[live.index("var seen = null;  // the time of the last state"):]
     assert "stale(box, seen ?" in live[:1200] and "r.ok" in live[:1200]
     preview = js[js.index("// Element editor: live preview."):]
     assert "stale(frame, " in preview[:4000]

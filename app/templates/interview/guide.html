@@ -3,7 +3,7 @@
 {% from "_icons.html" import icon %}
 {% from "_learn.html" import why %}
 {# The guide of an interview guide (app/interview/base.py, concept interviewleitfaden-konzept.md 4.2): the Themenblöcke
-   with their elements on the left (drag to move, as on the page of a live vote: app.js data-live-*), the element
+   with their elements on the left (drag to move, as on the page of a live vote: live_manage.js), the element
    editor beside them. Kurzfragebogen and Postskript below, as far as the settings use them. #}
 {% block title %}{{ de_en("Leitfaden", "Guide") }} · {{ survey.title }}{% endblock %}
 {% block container_class %}tabpage tabpage-single{% endblock %}
@@ -187,4 +187,6 @@
     {% endif %}
   </div>
 </div>
+{# the script of the editing page with the list on the left, shared with the live vote (architecture review 2026-11-29, E9) #}
+<script src="{{ url_for('static', filename='live_manage.js') }}" defer></script>
 {% endblock %}

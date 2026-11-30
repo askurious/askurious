@@ -1,6 +1,6 @@
 """Scripts of one page (architecture review 2026-11-29, E9): what only one page needs is a file of its own, loaded
 by that page after app.js, whose helpers it uses. Each part is started by an attribute of its page; a template that
-carries the attribute loads the script, once, or is included only by templates that do."""
+carries the attribute loads the script, once, or is included (or imported) only by templates that do."""
 import re
 from pathlib import Path
 
@@ -17,6 +17,9 @@ PAGE_SCRIPTS = {
     "board_designer.js": "data-board-designer",
     "quality.js": "data-speed",
     "landing.js": "data-carousel",
+    "coding.js": "data-coding-row",
+    "live_manage.js": "data-live-editor",
+    "field_live.js": "data-live-strip",
 }
 
 
@@ -40,7 +43,7 @@ def test_a_page_that_needs_a_script_loads_it_once(script):
     carriers = {name for name, text in templates.items() if attribute.search(text)}
     assert carriers, script
     for name in carriers - loaders:
-        including = {other for other, text in templates.items() if f'include "{name}"' in text}
+        including = {other for other, text in templates.items() if f'include "{name}"' in text or f'from "{name}" import' in text}
         assert including and including <= loaders, f"{name} carries {PAGE_SCRIPTS[script]} and does not load {script}"
 
 

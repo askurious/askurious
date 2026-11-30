@@ -70,7 +70,7 @@ def test_terms_version_kept_until_file_changes(app, tmp_path, monkeypatch):
 
 
 def test_scripts_send_one_request_at_a_time():
-    app_js = (STATIC / "app.js").read_text(encoding="utf-8")
+    app_js = (STATIC / "live_manage.js").read_text(encoding="utf-8")
     quiz = app_js[app_js.index('querySelectorAll("[data-live-quiz]")'):][:2500]
     assert "if (saving) { again = true; return; }" in quiz and "if (again) { again = false; send(); }" in quiz
     ainstein = (STATIC / "ainstein.js").read_text(encoding="utf-8")

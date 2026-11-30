@@ -16,7 +16,7 @@
    "design": "cross",
    "hypotheses": [
     {
-     "id": "073e888d",
+     "id": "23b7c40f",
      "text": "Je nützlicher die App erscheint, desto höher die Nutzungsabsicht.",
      "kind": "correlation",
      "direction": "pos",
@@ -29,7 +29,7 @@
      "power": 0.8
     },
     {
-     "id": "85e9fd14",
+     "id": "3b7e476a",
      "text": "Je einfacher die App zu bedienen ist, desto höher die Nutzungsabsicht.",
      "kind": "correlation",
      "direction": "pos",
@@ -47,7 +47,12 @@
     "recruitment": "convenience",
     "note": "",
     "exclusions": null,
-    "response": null
+    "response": null,
+    "panel_kind": "",
+    "random_kind": "",
+    "population": "",
+    "country": "",
+    "region": ""
    },
    "rules": "Speeder (unter 50 % der Median-Dauer); wer die Aufmerksamkeitsprüfung falsch beantwortet",
    "holm": false,
@@ -56,15 +61,23 @@
     "controls": [],
     "single": {},
     "formative": [],
+    "global": {},
     "invariance": "",
     "missing": "",
     "alternative": [],
     "second": [],
-    "ordinal": ""
+    "ordinal": "",
+    "hoc": [],
+    "higher_formative": [],
+    "dropped": {}
    },
    "diary": {
     "lagged": false,
     "slope": false
+   },
+   "archive": {
+    "keywords": [],
+    "topic": ""
    },
    "layout": {
     "v": 1,
@@ -109,6 +122,7 @@
   "contact": null,
   "image_style": null,
   "max_responses": null,
+  "scale_default": null,
   "panel": null,
   "paper": null
  },
@@ -146,6 +160,7 @@
        "data": true,
        "special": false,
        "audio": false,
+       "ai_chat": false,
        "commitment": true
       }
      },
@@ -158,6 +173,7 @@
        "confirm_data": "",
        "confirm_special": "",
        "confirm_audio": "",
+       "confirm_ai_chat": "",
        "confirm_commitment": ""
       }
      },
@@ -789,7 +805,7 @@
    },
    {
     "t": "split",
-    "id": "se7adc4"
+    "id": "sb7802f"
    }
   ]
  },

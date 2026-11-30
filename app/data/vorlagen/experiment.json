@@ -16,7 +16,7 @@
    "design": "experiment",
    "hypotheses": [
     {
-     "id": "143b825a",
+     "id": "b54c7c2d",
      "text": "Der Text mit dem Nutzen führt zu einer positiveren Einstellung als der Text mit den Risiken.",
      "kind": "causal",
      "direction": "",
@@ -34,7 +34,12 @@
     "recruitment": "convenience",
     "note": "",
     "exclusions": null,
-    "response": null
+    "response": null,
+    "panel_kind": "",
+    "random_kind": "",
+    "population": "",
+    "country": "",
+    "region": ""
    },
    "rules": "Speeder (unter 50 % der Median-Dauer); wer die Aufmerksamkeitsprüfung falsch beantwortet",
    "holm": false,
@@ -43,15 +48,23 @@
     "controls": [],
     "single": {},
     "formative": [],
+    "global": {},
     "invariance": "",
     "missing": "",
     "alternative": [],
     "second": [],
-    "ordinal": ""
+    "ordinal": "",
+    "hoc": [],
+    "higher_formative": [],
+    "dropped": {}
    },
    "diary": {
     "lagged": false,
     "slope": false
+   },
+   "archive": {
+    "keywords": [],
+    "topic": ""
    },
    "layout": {
     "v": 1,
@@ -96,6 +109,7 @@
   "contact": null,
   "image_style": null,
   "max_responses": null,
+  "scale_default": null,
   "panel": null,
   "paper": null
  },
@@ -133,6 +147,7 @@
        "data": true,
        "special": false,
        "audio": false,
+       "ai_chat": false,
        "commitment": true
       }
      },
@@ -145,6 +160,7 @@
        "confirm_data": "",
        "confirm_special": "",
        "confirm_audio": "",
+       "confirm_ai_chat": "",
        "confirm_commitment": ""
       }
      },
@@ -236,6 +252,7 @@
        }
       ],
       "dont_know": false,
+      "numbers": "",
       "level": "metric"
      },
      "texts": {
@@ -284,7 +301,7 @@
    },
    {
     "t": "split",
-    "id": "s802daf"
+    "id": "sd575f3"
    }
   ]
  },

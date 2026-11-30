@@ -100,7 +100,7 @@ def test_the_element_editor_still_saves_by_itself(app, client, survey):
 
 
 def test_the_live_quiz_box_says_what_the_bar_says_and_enter_saves():
-    js = read("app.js")
+    js = read("live_manage.js")
     box = js[js.index('querySelectorAll("[data-live-quiz]")'):][:2200]  # longer since requests wait for each other (F8)
     assert '"Gespeichert " +' in box and 'addEventListener("submit"' in box and "preventDefault" in box
     assert '"Gespeichert."' not in box
@@ -116,9 +116,8 @@ def test_quotes_are_escaped_everywhere():
 # --- U-5: the live editor drags with the shared pointerDrag ----------------------------------------------------------
 
 def test_live_editor_drags_with_pointer_drag():
-    js = read("app.js")
-    part = js[js.index("Live vote, editing page (live/manage.html)"):]
-    part = part[:part.index("A question just added")]
+    part = read("live_manage.js")
+    assert "Live vote, editing page (live/manage.html)" in part
     assert "pointerDrag({" in part and "setPointerCapture" not in part
     assert "actionFailed(" in part                                           # a refused move is said, not reloaded over
 
