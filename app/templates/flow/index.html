@@ -58,7 +58,7 @@
 {%- endmacro %}
 
 {# one trigger of an end (flow.cases). k: its number in the form; case: the stored trigger, or none for the
-   template of a new one (app.js puts the number in) #}
+   template of a new one (flow.js puts the number in) #}
 {# compact (an end with many triggers, e.g. one per Teilquote from the quota assistant): the card is folded, its
    text is a plain field, and of a long list of Teilquoten only the ticked ones are there until asked for #}
 {% macro case_card(k, case, removable, compact=false) -%}
@@ -447,4 +447,6 @@
     </section>
   </aside>
 </div>
+{# the script of this page alone: the triggers of an end and dragging (architecture review 2026-11-29, E9) #}
+<script src="{{ url_for('static', filename='flow.js') }}" defer></script>
 {% endblock %}

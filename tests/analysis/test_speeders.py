@@ -172,7 +172,7 @@ def test_a_negative_duration_is_no_speeder(app, client, survey):
 def test_histogram_colours_the_speeders_of_a_bar_the_limit_cuts(app):
     """Mathe-Audit Q-16: a bar the limit cuts was neutral although its fast participations count as speeders; now
     each bar has a red part as high as its speeders."""
-    js = open(app.root_path + "/static/app.js", encoding="utf-8").read()
+    js = open(app.root_path + "/static/quality.js", encoding="utf-8").read()
     assert "(i + 1) * bw <= limit" not in js
     assert "binned[i].filter(function (t) { return t < limit; }).length / ymax" in js
 

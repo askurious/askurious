@@ -334,4 +334,6 @@
 {% if survey and org_designs is defined and org_designs %}
 <form id="org-design-choose" method="post" action="{{ url_for('surveys.choose_theme', survey_id=survey.id) }}" hidden>{{ csrf() }}<input type="hidden" name="back" value="design"></form>
 {% endif %}
+{# the script of this page alone (architecture review 2026-11-29, E9); after app.js, whose helpers it uses #}
+<script src="{{ url_for('static', filename='design.js') }}" defer></script>
 {% endblock %}
