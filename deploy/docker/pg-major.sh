@@ -47,6 +47,9 @@ new_psql() { docker exec -i "$TMP" psql -U askurious -AtX -v ON_ERROR_STOP=1 "$@
 image_major() { docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$1" 2>/dev/null | sed -n 's/^PG_MAJOR=//p' | head -n 1; }
 
 # --- the questions of the comparison -------------------------------------------------------------------------------
+# An index is compared by what it is (table, unique, method, columns, whether it has a condition), not by the text of
+# its definition: PostgreSQL writes a condition such as state IN ('a', 'b') differently once it was read in again
+# (the casts move into the list), also from 17 to 17; the rehearsal on the server stopped at that, 2026-11-30.
 # NOT NULL constraints are left out: 18 keeps them as rows of pg_constraint, 17 does not (the columns' is_nullable
 # says the same for both). Password hashes go through md5: the files of the comparison never hold one.
 CLUSTER_SQL="SET statement_timeout = 0;
@@ -77,8 +80,12 @@ SELECT 'column', table_schema, table_name, column_name, data_type, coalesce(char
 SELECT 'constraint', conrelid::regclass::text, conname, contype, convalidated, md5(pg_get_constraintdef(oid))
   FROM pg_constraint WHERE contype <> 'n' AND connamespace IN (SELECT oid FROM pg_namespace WHERE nspname !~ '^pg_'
     AND nspname <> 'information_schema') ORDER BY 2, 3;
-SELECT 'index', schemaname, indexname, md5(indexdef) FROM pg_indexes
-  WHERE schemaname !~ '^pg_' AND schemaname <> 'information_schema' ORDER BY 2, 3;
+SELECT 'index', n.nspname, c.relname, i.indrelid::regclass::text, i.indisunique, i.indisprimary, am.amname,
+       (SELECT string_agg(pg_get_indexdef(i.indexrelid, k, true), ', ' ORDER BY k) FROM generate_series(1, i.indnatts) k),
+       i.indpred IS NOT NULL
+  FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+  JOIN pg_am am ON am.oid = c.relam
+  WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema' ORDER BY 2, 3;
 SELECT 'invalid-index', indexrelid::regclass::text FROM pg_index WHERE NOT indisvalid ORDER BY 2;
 SELECT 'trigger', tgrelid::regclass::text, tgname, tgenabled, md5(pg_get_triggerdef(oid)) FROM pg_trigger
   WHERE NOT tgisinternal ORDER BY 2, 3;

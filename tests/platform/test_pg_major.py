@@ -52,6 +52,14 @@ def test_the_comparison_never_holds_a_password_hash():
     assert script.count("rolpassword") == 2  # the md5 above, and "IS NULL" for a password that was taken away
 
 
+def test_an_index_is_compared_by_what_it_is_not_by_its_text():
+    """The rehearsal on the server stopped at uq_background_job_open (2026-11-30): PostgreSQL writes the condition
+    state IN ('waiting', 'running') differently once the index was read in again, also from 17 to 17."""
+    script = _read("deploy", "docker", "pg-major.sh")
+    assert "indexdef)" not in script.replace("pg_get_indexdef(i.indexrelid, k, true)", "")
+    assert "i.indisunique, i.indisprimary, am.amname" in script and "i.indpred IS NOT NULL" in script
+
+
 # --- played through with a stand-in for docker -----------------------------------------------------------------------
 
 FAKE_DOCKER = r"""#!/usr/bin/env bash
