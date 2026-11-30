@@ -333,7 +333,7 @@ def test_review_cases_are_limited_in_size_and_number(app, client, monkeypatch):
 
 def test_review_page_shows_a_page_of_cases_at_a_time(app, client):
     """Abgleich 2026-10-15 NB-3: the page "Offline-Antworten prüfen" rendered every case of a study at once."""
-    from app.diary.base import REVIEW_PAGE
+    from app.diary.pages import REVIEW_PAGE
 
     setup_offline(app, client)
     with app.app_context():

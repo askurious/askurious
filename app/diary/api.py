@@ -657,46 +657,13 @@ def _today_count(person, part, today, entries=None):
     only once it is no longer open (completed, or kept for review): opening one and leaving it does not use up the
     limit, so another app that opens the entry screen again and again cannot spend it (Abgleich 2026-10-15, T07-N-1);
     a new start continues the open one instead (_open_report)."""
-    if entries is None:
-        starts = db.session.scalars(_self_reports(person, part, today, [Response.started_at],
-                                                  Response.status != Response.ACTIVE))
-        return sum(diary.local_date(person, diary.virtual(person, at)) == today for at in starts)
-    n = 0
-    for r in entries:
-        occ = r.occasion or {}
-        if occ.get("part") == part and not occ.get("due") and r.started_at and r.status != Response.ACTIVE and                 diary.local_date(person, diary.virtual(person, r.started_at)) == today:
-            n += 1
-    return n
-
-
-def _self_reports(person, part, today, columns, *where):
-    """A select of `columns` over this person's self-started reports of `part` begun around their local `today` (and
-    `where`).
-    Every IANA offset is within 24 hours: narrow in UTC first, the caller keeps the exact zone_at semantics (travel,
-    DST and fast test clocks) on these few rows."""
-    clock = (person.settings or {}).get("clock")
-    lo = datetime.combine(today - timedelta(days=1), datetime.min.time())
-    hi = lo + timedelta(days=3)
-    if clock:
-        t0 = datetime.fromisoformat(clock["t0"])
-        factor = int(clock.get("factor") or 1)
-        lo, hi = t0 + (lo - t0) / factor, t0 + (hi - t0) / factor
-        if factor < 0:
-            lo, hi = hi, lo
-    query = db.select(*columns).where(
-        Response.enrolment_id == person.id,
-        Response.started_at >= lo, Response.started_at <= hi,
-        db.func.coalesce(Response.occasion["due"].as_string(), "") == "", *where)
-    # Separate disjoint branches keep (person, part, started_at) usable as a range
-    # index even when a rolling-deploy row has only the JSON part.
-    return query.where(Response.part == part).union_all(
-        query.where(Response.part.is_(None), Response.occasion["part"].as_string() == part))
+    return diary.self_started(person, part, today, entries)
 
 
 def _open_report(person, part, today):
     """The report of `part` this person started themselves today and has not sent off yet, or None: a new start opens
     it again instead of a new empty entry (Abgleich 2026-10-15, T07-N-1)."""
-    rows = db.session.execute(_self_reports(person, part, today, [Response.id, Response.started_at],
+    rows = db.session.execute(diary.self_reports(person, part, today, [Response.id, Response.started_at],
                                             Response.status == Response.ACTIVE)).all()
     ids = [i for i, at in rows if diary.local_date(person, diary.virtual(person, at)) == today]
     return db.session.get(Response, max(ids)) if ids else None

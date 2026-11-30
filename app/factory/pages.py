@@ -229,10 +229,10 @@ def install(app):
     from app.interview import base as interview
 
     app.register_blueprint(interview.bp)
-    from app.diary import base as diary
     from app.diary import api as diary_api
+    from app.diary import pages as diary_pages
 
-    app.register_blueprint(diary.bp)
+    app.register_blueprint(diary_pages.bp)
     app.register_blueprint(diary_api.bp)
     from app import ai_chat
 

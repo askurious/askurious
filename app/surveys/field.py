@@ -46,10 +46,10 @@ def field(survey_id):
                                       .filter_by(survey_id=survey.id, status=PreviewComment.OPEN))
     plan_end = lifecycle.planned_end(survey) if survey.start_at else (None, None)
 
-    from app.diary import base as diary
+    from app.diary import pages as diary_pages
 
     # a diary study: the block "Beitreten" (join code, QR code, test codes, invitation codes) in place of the link
-    diary_join = diary.join_context(survey) if survey.sampling is not None else {}
+    diary_join = diary_pages.join_context(survey) if survey.sampling is not None else {}
     return render_template("surveys/field.html", survey=survey, tl=timeline.build(survey), today=to_local(utcnow()).date(), **diary_join,
                            pretest=pretest, pretest_days=PRETEST_DAYS, open_comments=open_comments, start_warnings=start_warnings,
                            outside=external.outside(survey),

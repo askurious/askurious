@@ -143,9 +143,10 @@ redirects) and the models over the waves of a panel study (`models`, `tables`, `
 writes `from app.panel import entry as panel` and `from app.panel import models as panel_models` (architecture
 review 2026-11-29, E4).
 
-`app/diary/` is the package of the diary studies (`base` with the study itself, `api` for the app, `access`, `ai`,
-`model`, `scales`; each part keeps its blueprint): other code writes `from app.diary import base as diary` and
-`from app.diary import api as diary_api` (architecture review 2026-11-29, E4).
+`app/diary/` is the package of the diary studies (`base` with the study itself and no pages, `pages` with the
+researchers' pages and the blueprint "diary", `api` for the app, `access`, `ai`, `model`, `scales`; each part with
+pages keeps its blueprint): other code writes `from app.diary import base as diary`, `from app.diary import pages as
+diary_pages` and `from app.diary import api as diary_api` (architecture review 2026-11-29, E4 and E5).
 
 `app/admin/` is the package of Administration (`base` with the blueprint and its pages, `stats` with the dashboard
 of Administration > Befragungen, `background` with Administration > Hintergrundarbeiten, which shows what
