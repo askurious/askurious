@@ -40,7 +40,8 @@ class SurveyInvite(db.Model):
 
 
 class MailOutbox(db.Model):
-    """Mails of a series waiting to go out (app/mailqueue.py), sent at MAIL_PER_MINUTE. Once sent, a row keeps only
+    """Mails waiting to go out (app/mailqueue.py): those of a series, sent at MAIL_PER_MINUTE, and single ones
+    (mail.send, kind "notice"), which go first. Once sent, a row keeps only
     who queued it and when it went (address and text are emptied) for a day, for the limit per account; after
     MAX_ATTEMPTS refusals of the mail itself it goes (a mail server that cannot be reached counts for none)."""
 
@@ -53,7 +54,7 @@ class MailOutbox(db.Model):
     id: Mapped[int] = mapped_column(primary_key=True)
     survey_id: Mapped[int | None] = mapped_column(index=True)
     invite_id: Mapped[int | None] = mapped_column(index=True)
-    kind: Mapped[str] = mapped_column(String(10), default="invite")  # invite | reminder | links
+    kind: Mapped[str] = mapped_column(String(10), default="invite")  # invite | reminder | links | reset | notice
     to: Mapped[str] = mapped_column(String(254))
     subject: Mapped[str] = mapped_column(String(300))
     body: Mapped[str] = mapped_column(Text)
