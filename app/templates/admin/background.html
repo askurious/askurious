@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, list_table %}
+{# The tab "Hintergrundarbeiten" (architecture review 2026-11-29, E7, step 1; Ralf, 2026-11-30): what runs in the
+   background right now, in one place and only to read. Each kind of work keeps its own state and its own rescue
+   (app/background.py reads them); nothing is started or stopped here. The blocks "Schätzungen und Bootstraps" and
+   "Transkription" came from the tab "Server".
+   Needs: bg (background.overview), compute_status, probe, estimate_on, whisper_status, whisper_model. #}
+{% block title %}{{ de_en("Hintergrundarbeiten", "Background work") }} · Administration{% endblock %}
+{% block container_class %}container admin-page{% endblock %}
+{# a time span in words: seconds under a minute, minutes under an hour, else hours and minutes #}
+{% macro span(seconds) -%}
+{% if seconds is none %}{{ de_en("unbekannt", "unknown") }}
+{%- elif seconds < 60 %}{{ de_en("{n} s", "{n} s", n=seconds) }}
+{%- elif seconds < 3600 %}{{ de_en("{n} min", "{n} min", n=seconds // 60) }}
+{%- else %}{{ de_en("{h} h {m} min", "{h} h {m} min", h=seconds // 3600, m=seconds % 3600 // 60) }}{% endif %}
+{%- endmacro %}
+{# the survey of a row: its title as a link; a survey kept out of the admins' overview is not named #}
+{% macro survey_cell(r) -%}
+{% if r.hidden %}<span class="muted">{{ de_en("ausgeblendete Befragung", "hidden survey") }}</span>
+{%- elif r.survey is none %}<span class="muted">{{ de_en("Befragung gelöscht", "survey deleted") }}</span>
+{%- else %}<a href="{{ url_for('surveys.results', survey_id=r.code) }}">{{ r.survey }}</a>{% endif %}
+{%- endmacro %}
+{% macro state_cell(r) -%}
+{% if r.stuck %}<strong>{{ de_en("ohne Lebenszeichen", "no sign of life") }}</strong>{% else %}{{ de_en("läuft", "running") }}{% endif %}
+{%- endmacro %}
+{# the rows of one kind of work without columns of its own: survey, since when, state #}
+{% macro work_rows(part, none_text) -%}
+{% if not part.rows %}<p class="muted small">{{ none_text }}</p>
+{% else %}
+{% call list_table() %}
+  <thead><tr><th>{{ de_en("Befragung", "Survey") }}</th><th>{{ de_en("Läuft seit", "Running for") }}</th><th>{{ de_en("Zustand", "State") }}</th></tr></thead>
+  <tbody>
+  {% for r in part.rows %}<tr><td>{{ survey_cell(r) }}</td><td>{{ span(r.seconds) }}</td><td>{{ state_cell(r) }}</td></tr>
+  {% endfor %}
+  </tbody>
+{% endcall %}
+{% endif %}
+{%- endmacro %}
+{% block content %}
+{% set active = "background" %}{% include "admin/_tabs.html" %}
+{% set kinds = {"hb": de_en("HB-Schätzung", "HB estimation"), "segments": de_en("Latente Klassen", "Latent classes"),
+                "interactions": de_en("Wechselwirkungen", "Interactions"), "sem": de_en("Strukturgleichungsmodell", "Structural equation model"),
+                "panel": de_en("Panelmodell", "Panel model"), "power": de_en("Teststärke", "Power"),
+                "omega": de_en("Omega-Intervalle", "Omega intervals")} %}
+
+<section class="panel" id="uebersicht">
+  <h2>{{ de_en("Was gerade läuft", "What is running now") }}</h2>
+  <dl class="account-facts">
+    <dt>{{ de_en("Schätzungen", "Estimations") }}</dt>
+    <dd>{{ de_en("{r} läuft", "{r} running", r=1) if bg.estimations.running == 1 else de_en("{r} laufen", "{r} running", r=bg.estimations.running) }}{% if bg.estimations.stuck %}, <strong>{{ de_en("{n} ohne Lebenszeichen", "{n} without a sign of life", n=bg.estimations.stuck) }}</strong>{% endif %}</dd>
+    <dt>{{ de_en("Große Berichte", "Large reports") }}</dt>
+    <dd>{{ de_en("{r} läuft", "{r} running", r=1) if bg.reports.running == 1 else de_en("{r} laufen", "{r} running", r=bg.reports.running) }}{% if bg.reports.stuck %}, <strong>{{ de_en("{n} seit über einer Stunde", "{n} for more than an hour", n=bg.reports.stuck) }}</strong>{% endif %}</dd>
+    <dt>{{ de_en("E-Mails", "Emails") }}</dt>
+    <dd>{{ de_en("{n} wartet", "{n} waiting", n=1) if bg.mails.waiting == 1 else de_en("{n} warten", "{n} waiting", n=bg.mails.waiting) }}{% if bg.mails.waiting %} ({{ de_en("die älteste seit {t}", "the oldest for {t}", t=span(bg.mails.seconds)) }}{% if bg.mails.retried %}, {{ de_en("{n} nach einem Fehlversuch", "{n} after a failed attempt", n=bg.mails.retried) }}{% endif %}){% endif %}</dd>
+    <dt>{{ de_en("Kontoaufträge", "Account requests") }}</dt>
+    <dd>{{ de_en("{n} wartet", "{n} waiting", n=1) if bg.account_requests.waiting == 1 else de_en("{n} warten", "{n} waiting", n=bg.account_requests.waiting) }}{% if bg.account_requests.waiting %} ({{ de_en("der älteste seit {t}", "the oldest for {t}", t=span(bg.account_requests.seconds)) }}){% endif %}</dd>
+    {% if whisper_status or bg.transcriptions.rows %}
+    <dt>{{ de_en("Transkriptionen", "Transcriptions") }}</dt>
+    <dd>{{ de_en("{r} läuft", "{r} running", r=1) if bg.transcriptions.running == 1 else de_en("{r} laufen", "{r} running", r=bg.transcriptions.running) }}{% if bg.transcriptions.stuck %}, <strong>{{ de_en("{n} ohne Lebenszeichen", "{n} without a sign of life", n=bg.transcriptions.stuck) }}</strong>{% endif %}</dd>
+    {% endif %}
+    {% if bg.containers %}
+    <dt>{{ de_en("Haushaltung", "Housekeeping") }}</dt>
+    <dd>{% if bg.housekeeping is none %}<strong>{{ de_en("kein Container gefunden", "no container found") }}</strong>
+        {%- elif bg.housekeeping.status == "running" and bg.housekeeping.health in (none, "healthy") %}{{ de_en("läuft", "running") }}
+        {%- else %}<strong>{{ bg.housekeeping.health or bg.housekeeping.status or de_en("unbekannt", "unknown") }}</strong>{% endif %}</dd>
+    {% endif %}
+  </dl>
+  <p class="muted small">{{ de_en("Die Haushaltung sendet wartende E-Mails, erledigt Kontoaufträge und nimmt abgebrochene Transkriptionen wieder auf, etwa einmal je Minute.", "Housekeeping sends waiting emails, handles account requests and takes up transcriptions that broke off, about once a minute.") }}</p>
+</section>
+
+{# one box for where the heavy estimations run: a second machine if set up, else this server in a process of its own
+   (Ralf, 2026-10-06) #}
+{# one box for where the heavy estimations run: a second machine if set up, else this server in a process of its own
+   (Ralf, 2026-10-06) #}
+<section class="panel" id="schaetzungen">
+  <h2>{{ de_en("Schätzungen und Bootstraps", "Estimations and bootstraps") }}</h2>
+  <p class="muted small">{{ de_en("HB-Schätzungen, latente Klassen, der Bootstrap der Strukturgleichungsmodelle und die Omega-Intervalle der Ergebnisseite.", "HB estimations, latent classes, the bootstrap of structural equation models and the omega intervals of the results page.") }}</p>
+  {% if not bg.estimations.rows %}<p class="muted small">{{ de_en("Keine Schätzung läuft.", "No estimation is running.") }}</p>
+  {% else %}
+  {% call list_table() %}
+    <thead><tr><th>{{ de_en("Befragung", "Survey") }}</th><th>{{ de_en("Art", "Kind") }}</th><th>{{ de_en("Läuft seit", "Running for") }}</th><th>{{ de_en("Letztes Lebenszeichen", "Last sign of life") }}</th><th>{{ de_en("Fortschritt", "Progress") }}</th><th>{{ de_en("Ort", "Place") }}</th></tr></thead>
+    <tbody>
+    {% for r in bg.estimations.rows %}
+    <tr><td>{{ survey_cell(r) }}</td><td>{{ kinds[r.kind] }}</td><td>{{ span(r.seconds) }}</td>
+      <td>{% if r.stuck %}<strong>{{ de_en("vor {t}", "{t} ago", t=span(r.silent)) }}</strong>{% else %}{{ de_en("vor {t}", "{t} ago", t=span(r.silent)) }}{% endif %}</td>
+      <td>{% if r.progress is number %}{{ (r.progress * 100)|round|int }}{{ de_en(" %", "%") }}{% endif %}</td>
+      <td>{% if r.remote %}{{ de_en("Rechenknecht", "Compute node") }}{% else %}{{ de_en("dieser Server", "this server") }}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  {% endcall %}
+  <p class="muted small">{{ de_en("Eine Schätzung ohne Lebenszeichen seit fünf Minuten gilt als abgebrochen, sobald ihre Auswertung wieder geöffnet wird; sie wird dann einmal neu gerechnet.", "An estimation without a sign of life for five minutes counts as broken off as soon as its analysis is opened again; it is then computed once more.") }}</p>
+  {% endif %}
+  <h3 class="panel-sub" id="rechenknecht">{{ de_en("Rechenknecht", "Compute node") }}</h3>
+  {% set rk = compute_status %}
+  {% if not rk.configured %}
+  <p class="muted small">{{ de_en("Nicht eingerichtet: Dieser Server rechnet selbst. Ein zweiter Rechner übernimmt die Schätzungen, sobald COMPUTE_URL und COMPUTE_SECRET in der .env stehen (Anleitung: tools/rechenknecht/README.md).",
+                                  "Not set up: this server computes them itself. A second machine takes the estimations over once COMPUTE_URL and COMPUTE_SECRET are in the .env (guide: tools/rechenknecht/README.md).") }}</p>
+  {% else %}
+  <dl class="account-facts">
+    <dt>{{ de_en("Adresse", "Address") }}</dt>
+    <dd><code>{{ rk.url }}</code></dd>
+    <dt>{{ de_en("Erreichbar", "Reachable") }}</dt>
+    <dd>{% if rk.reachable %}{{ de_en("ja", "yes") }}{% else %}<strong>{{ de_en("nein", "no") }}</strong> ({{ rk.error }}): {{ de_en("Schätzungen laufen auf diesem Server.", "estimations run on this server.") }}{% endif %}</dd>
+    {% if rk.reachable %}
+    <dt>{{ de_en("Programmstand", "Code version") }}</dt>
+    <dd>{% if rk.node.version == rk.version %}{{ de_en("gleich wie hier", "the same as here") }} (<code>{{ rk.version }}</code>){% else %}<strong>{{ de_en("anders", "different") }}</strong> (<code>{{ rk.node.version }}</code>, {{ de_en("hier", "here") }} <code>{{ rk.version }}</code>): {{ de_en("Schätzungen laufen auf diesem Server, bis der Rechenknecht denselben Stand hat.", "estimations run on this server until the compute node has the same version.") }}{% endif %}</dd>
+    <dt>{{ de_en("Aufträge", "Jobs") }}</dt>
+    <dd>{{ de_en("{r} laufen, {q} warten, {p} Plätze", "{r} running, {q} waiting, {p} places", r=rk.node.running, q=rk.node.queued, p=rk.node.parallel) }}</dd>
+    {% endif %}
+    <dt>{{ de_en("Offen von hier", "Open from here") }}</dt>
+    <dd>{{ rk.waiting }}</dd>
+  </dl>
+  {% endif %}
+  <h3 class="panel-sub panel-sub-sep" id="prozess">{{ de_en("Auf diesem Server: eigener Prozess", "On this server: a process of its own") }}</h3>
+  <p class="muted small">{% if estimate_on %}{{ de_en("Rechnet dieser Server selbst, laufen die Schätzungen in einem eigenen Prozess mit niedrigster Priorität, nicht in den Prozessen, die Seiten ausliefern. Lässt der Server keinen eigenen Prozess zu, laufen sie wie früher als Thread.", "When this server computes them itself, estimations run in a process of their own at the lowest priority, not in the processes that serve pages. If the server does not allow such a process, they run in a thread as before.") }}{% else %}{{ de_en("Ausgeschaltet (ESTIMATE_PROCESS=0 in der .env): Schätzungen laufen als Thread in den Prozessen, die Seiten ausliefern.", "Switched off (ESTIMATE_PROCESS=0 in the .env): estimations run in a thread of the processes that serve pages.") }}{% endif %}</p>
+  {% if probe %}
+  <dl class="account-facts">
+    <dt>{{ de_en("Prüfprozess", "Test process") }}</dt>
+    <dd>{% if probe.started is not defined %}{% if probe.waiting %}{{ de_en("startet …", "starting …") }}{% else %}<strong>{{ de_en("hat sich nie gemeldet", "never reported") }}</strong>: {{ de_en("Der Server startet keine eigenen Prozesse, Schätzungen laufen als Thread.", "the server does not start processes of their own; estimations run in a thread.") }}{% endif %}
+      {% elif probe.done %}{{ de_en("bis zum Ende gelaufen ({m} min): Der Server lässt eigene Prozesse leben.", "ran to the end ({m} min): the server lets processes of their own live.", m=probe.minutes|string if ui_language() == "en" else probe.minutes|string|replace(".", ",")) }}
+      {% elif probe.alive %}{{ de_en("läuft seit {m} min, letztes Lebenszeichen vor {s} s", "running for {m} min, last sign of life {s} s ago", m=probe.minutes|string if ui_language() == "en" else probe.minutes|string|replace(".", ","), s=probe.age) }}
+      {% else %}<strong>{{ de_en("nach {m} min verstummt", "went silent after {m} min", m=probe.minutes|string if ui_language() == "en" else probe.minutes|string|replace(".", ",")) }}</strong>: {{ de_en("Der Server hat den Prozess beendet. Schätzungen, die so enden, rechnet die App danach im Thread neu.", "the server ended the process. Estimations that end this way are computed again in a thread.") }}{% endif %}</dd>
+    {% if probe.started is defined %}
+    <dt>{{ de_en("Priorität", "Priority") }}</dt>
+    <dd>{% if probe.nice is not none %}nice {{ probe.nice }}{% elif probe.lowered %}{{ de_en("niedrigste", "lowest") }}{% else %}{{ de_en("unverändert", "unchanged") }}{% endif %}</dd>
+    {% endif %}
+  </dl>
+  {% endif %}
+  <form method="post" action="{{ url_for('admin.background') }}#prozess" class="button-row">
+    {{ csrf() }}
+    <button class="button button-secondary" name="action" value="probe">{{ de_en("Prüfen, ob der Server eigene Prozesse zulässt", "Check whether the server allows processes of their own") }}</button>
+  </form>
+  <p class="muted small">{{ de_en("Der Prüfprozess lebt 15 Minuten und meldet sich alle 10 Sekunden. Läuft er nach einem Deploy oder einer Pause noch, überstehen Schätzungen beides.", "The test process lives for 15 minutes and reports every 10 seconds. If it is still running after a deploy or an idle time, estimations survive both.") }}</p>
+</section>
+
+<section class="panel" id="berichte">
+  <h2>{{ de_en("Große Berichte", "Large reports") }}</h2>
+  <p class="muted small">{{ de_en("Berichte und Downloads ab einer Größe entstehen in einem eigenen Prozess; die Seite, die wartet, zeigt den Stand. Reste verschwinden nach einer Stunde.", "Reports and downloads above a size are made in a process of their own; the page that waits shows the state. Leftovers go after an hour.") }}</p>
+  {{ work_rows(bg.reports, de_en("Kein großer Bericht entsteht gerade.", "No large report is being made.")) }}
+</section>
+
+{# whether WhisperX is computing and how many jobs wait: only here for admins, the public status page leaves it out
+   (Abgleich 2026-10-15, T02-NEU-3/NB-11; Ralf, 2026-10-18) #}
+{% if whisper_status %}{% set ws = whisper_status %}
+<section class="panel" id="transkription">
+  <h2>{{ de_en("Transkription (WhisperX)", "Transcription (WhisperX)") }}</h2>
+  <dl class="account-facts">
+    <dt>{{ de_en("Zustand", "State") }}</dt>
+    <dd>{% if ws.state == "busy" %}<strong>{{ de_en("rechnet", "computing") }}</strong>{% elif ws.state == "ready" %}{{ de_en("bereit, nichts zu tun", "ready, nothing to do") }}{% else %}<strong>{{ de_en("nicht erreichbar", "unreachable") }}</strong>{% endif %}</dd>
+    {% if ws.state != "unavailable" %}
+    <dt>{{ de_en("Aufträge", "Jobs") }}</dt>
+    <dd>{{ de_en("{r} läuft, {q} warten", "{r} running, {q} waiting", r=ws.running, q=ws.queued) if ws.running == 1 else de_en("{r} laufen, {q} warten", "{r} running, {q} waiting", r=ws.running, q=ws.queued) }}</dd>
+    {% endif %}
+    <dt>{{ de_en("Standardmodell", "Default model") }}</dt>
+    <dd><code>{{ whisper_model }}</code></dd>
+  </dl>
+  <p class="muted small">{{ de_en("Es rechnet immer nur ein Auftrag, die anderen warten. Den Fortschritt eines Interviews zeigt die Interviewliste des Leitfadens.", "Only one job computes at a time, the others wait. The progress of an interview shows in the guide's list of interviews.") }}</p>
+  {{ work_rows(bg.transcriptions, de_en("Keine Transkription läuft.", "No transcription is running.")) }}
+</section>
+{% endif %}
+{% if not whisper_status and bg.transcriptions.rows %}
+<section class="panel" id="transkription">
+  <h2>{{ de_en("Transkription", "Transcription") }}</h2>
+  {{ work_rows(bg.transcriptions, de_en("Keine Transkription läuft.", "No transcription is running.")) }}
+</section>
+{% endif %}
+{% endblock %}

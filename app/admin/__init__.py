@@ -2,6 +2,7 @@
 
   base   the pages of Administration (blueprint "admin", site admins only): researchers, AI usage, themes and more
   stats  the dashboard of Administration > Befragungen: surveys and participations of the whole platform
+  background  the tab "Hintergrundarbeiten": what runs in the background right now (app/background.py)
 
 Other code imports a part under its former name (`from app.admin import base as admin`,
 `from app.admin import stats as admin_stats`). A new group of admin pages gets a module of its own here and adds its

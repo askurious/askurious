@@ -99,17 +99,17 @@ def test_aborted_without_job_stays_aborted(app, client, survey):
     assert client.get("/surveys/1/results/hb/2/status").get_json()["state"] == "aborted"
 
 
-def test_probe_on_the_database_page(app, client):
-    page = client.get("/admin/database").get_data(as_text=True)
+def test_probe_on_the_page_of_background_work(app, client):
+    page = client.get("/admin/background").get_data(as_text=True)
     assert "Auf diesem Server: eigener Prozess" in page and page.index("Rechenknecht") < page.index("eigener Prozess") and "Ausgeschaltet (ESTIMATE_PROCESS=0" in page
     app.config.update(ESTIMATE_PROCESS=True, ESTIMATE_PROBE_SECONDS=1)
-    r = client.post("/admin/database", data={"action": "probe"})
+    r = client.post("/admin/background", data={"action": "probe"})
     assert r.status_code == 302 and r.location.endswith("#prozess")
     assert _wait(lambda: (estimate.probe_state(app) or {}).get("done"), 60)
     state = estimate.probe_state(app)
     assert state["pid"] != os.getpid() and state["lowered"]
     if hasattr(os, "nice"):
         assert state["nice"] == 19
-    page = client.get("/admin/database").get_data(as_text=True)
+    page = client.get("/admin/background").get_data(as_text=True)
     assert "bis zum Ende gelaufen" in page and "Ausgeschaltet" not in page
 

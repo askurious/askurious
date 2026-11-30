@@ -474,15 +474,6 @@ def database():
     form = {k: (request.form.get(k) or "").strip() for k in DB_FIELDS}
     form["port"] = form["port"] or "5432"
     checked = copied = error = None
-    if request.method == "POST" and request.form.get("action") == "probe":
-        # may this server run an estimation in a process of its own? (app/estimate.py)
-        from app import estimate
-
-        failed = estimate.start_probe(current_app._get_current_object())
-        if failed:
-            flash(de_en("Der Prüfprozess ließ sich nicht starten: {e}", "The test process could not be started: {e}",
-                        e=failed), "error")
-        return redirect(url_for("admin.database") + "#prozess")
     if request.method == "POST" and request.form.get("action") == "mail_test":
         # sent in the request, so the page can say what went wrong (the reason, never the password)
         from app import mail, passwords
@@ -543,7 +534,7 @@ def database():
                  "old": dbmove.old_sqlite(app)}
     from app.table_notes import note
 
-    from app import _deployed_at, backups, compute, containers, estimate, whisper_jobs
+    from app import _deployed_at, backups, containers
     from app.extensions import db
 
     on_pg = db.engine.dialect.name == "postgresql"
@@ -553,18 +544,13 @@ def database():
                            slack_on=bool(current_app.config.get("SLACK_WEBHOOK_URL")), deployed=_deployed_at(), table_note=note, s=dbmove.status(fresh=request.method == "POST"), form=form, checked=checked, copied=copied,
                            error=error, env_line=dbmove.env_line(**form), leftovers=leftovers,
                            backups=backups.overview(app.config.get("CONTAINER_STATS"), db.engine.url.database if on_pg else None),
-                           compute_status=compute.status(app),
                            containers=containers.overview(app.config.get("CONTAINER_STATS"),
                                                           only=containers.shown(app.config.get("CONTAINER_SERVICES"))),
-                           probe=estimate.probe_state(app),
                            monitoring_url=monitoring_feed.feed_url(), status_json_url=monitoring_feed.status_json_url(),
                            monitoring_qr=monitoring_feed.setup_qr(),
-                           whisper_status=whisper_jobs.status()[0] if app.config.get("WHISPER_JOBS") and app.config.get("WHISPER_URL") else None,
-                           whisper_model=whisper_jobs.default_model(app.config),
                            ip=_ip_part(),
                            mail_status=_mail_status(),
-                           security=_operation_security(app),
-                           estimate_on=bool(app.config.get("ESTIMATE_PROCESS")))
+                           security=_operation_security(app))
 
 
 def _operation_security(app):

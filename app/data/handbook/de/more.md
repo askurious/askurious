@@ -98,6 +98,10 @@ Auf derselben Seite steht unter „Befragungstypen“ je Art eine von vier Stufe
 
 Ein Verzeichnis aller 38 Elementtypen, filterbar nach Studiendesign (Querschnittsbefragung, Framing-Experiment, Vignettenstudie, Wahlexperiment, Echtzeit-Delphi, …), jeder mit dem, was er kann, und wie viele der eigenen Befragungen ihn verwenden.
 
+### Hintergrundarbeiten
+
+Admins der Plattform sehen unter Administration > Hintergrundarbeiten, was der Server gerade im Hintergrund tut: laufende Schätzungen und große Berichte je Befragung (seit wann, letztes Lebenszeichen, Fortschritt, ob der Rechenknecht oder dieser Server rechnet), wartende E-Mails und Kontoaufträge, laufende Transkriptionen und ob die Haushaltung läuft. Fett steht, was kein Lebenszeichen mehr gibt. Die Seite zeigt nur an; Befragungen, die ihre Forschenden vor den Admins ausblenden, erscheinen ohne Titel. Darunter stehen der Zustand des Rechenknechts, die Prüfung, ob der Server eigene Prozesse leben lässt, und der Transkriptionsserver; diese Blöcke standen früher unter Administration > Server.
+
 ---
 
 ## 21. Lernhilfen
