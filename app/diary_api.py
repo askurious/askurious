@@ -503,7 +503,13 @@ def offline_entry():
         fields = offline_answers.fields(data)
     except ValueError:
         return _refuse("invalid", 422)
-    response = known or checked["same"] or _new_entry(survey, person, part, checked["occasion"], uid=uid)
+    # a report on an event that was opened today and never sent becomes this one, as a new start in the app continues
+    # it (entry): left open beside this one it could still be sent off and pass the daily limit
+    adopted = _open_report(person, part, diary.local_date(person, started)) \
+        if known is None and checked["same"] is None and due is None else None
+    if adopted is not None and uid:
+        adopted.uuid = uid  # the phone asks again under its own id after a lost reply
+    response = known or checked["same"] or adopted or _new_entry(survey, person, part, checked["occasion"], uid=uid)
     if response is None:  # the same prompt or answer at the same moment from another request
         db.session.expire_all()
         known = _by_uuid(person, uid)
