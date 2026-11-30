@@ -33,7 +33,9 @@
 # (DB_ISOLATION=1: owner role askurious_app for the migration job, runtime role askurious_run for the app,
 # askurious_participant for the participants' containers; restart.sh creates them on the empty database,
 # db-app-role.sh --new-install; the server needs python3 and Docker Compose 2.24.4 or newer, isolation/README.md):
-# only on a new server; where any .env is left (also in ~/askurious.old) the deploy stops instead.
+# only on a new server; where any .env is left (also in ~/askurious.old) the deploy stops instead. A new server
+# starts on PostgreSQL 18 (DB_IMAGE, DB_VOLUME, DB_DATA_PATH: the image of 18 keeps its data in another place,
+# compose.yaml); one without these lines stays on 17 until pg-major.sh moves it.
 # DOCKER_HOST_SSH names the target, an SSH alias of ~/.ssh/config or user@host (required; the private repository of the
 # installation sets it in its wrapper, instance_overlay/README.md), PYTHON the Python for tests and the vulnerability check, TEST_WORKERS the
 # number of test workers (default 4).
@@ -361,6 +363,9 @@ SECRET_KEY=\$(openssl rand -hex 32)
 TOKEN_KEY=\$(openssl rand -hex 32)
 RESEARCHER_SESSION_KEY=\$(openssl rand -hex 32)
 POSTGRES_PASSWORD=\$(openssl rand -hex 24)
+DB_IMAGE=postgres:18
+DB_VOLUME=pgdata18
+DB_DATA_PATH=/var/lib/postgresql
 DB_ISOLATION=1
 COMPOSE_FILE=compose.yaml:isolation/roles.yaml:isolation/networks.yaml
 DB_APP_USER=askurious_app
