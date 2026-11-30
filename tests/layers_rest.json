@@ -199,26 +199,12 @@
    "app.interview.base"
   ],
   "app.design": [
-   "app.diary.base",
    "app.translations"
-  ],
-  "app.diary.access": [
-   "app.diary.base"
-  ],
-  "app.diary.scales": [
-   "app.diary.base"
-  ],
-  "app.dummy": [
-   "app.diary.base"
   ],
   "app.duplicate": [
    "app.designs",
-   "app.diary.base",
    "app.interview.base",
    "app.paper"
-  ],
-  "app.duration": [
-   "app.diary.base"
   ],
   "app.edit_guard": [
    "app.agent_access"
@@ -228,7 +214,6 @@
   ],
   "app.erasure": [
    "app.coding",
-   "app.diary.base",
    "app.interview.search",
    "app.paper",
    "app.transcript_coding.view"
@@ -243,8 +228,7 @@
    "app.groups"
   ],
   "app.export": [
-   "app.coding",
-   "app.diary.base"
+   "app.coding"
   ],
   "app.handbook_md": [
    "app.handbook"
@@ -281,7 +265,6 @@
    "app.ai_access",
    "app.ai_chat",
    "app.coding",
-   "app.diary.base",
    "app.paper",
    "app.participate"
   ],
@@ -302,7 +285,6 @@
    "app.ai_chat",
    "app.coscine",
    "app.data_access",
-   "app.diary.base",
    "app.feedback",
    "app.interview.audio",
    "app.interview.data",
@@ -334,7 +316,6 @@
   ],
   "app.methods": [
    "app.coding",
-   "app.diary.base",
    "app.learning"
   ],
   "app.methods_text": [
@@ -344,8 +325,7 @@
    "app.auth"
   ],
   "app.offline_answers": [
-   "app.diary.api",
-   "app.diary.base"
+   "app.diary.api"
   ],
   "app.open_invitations": [
    "app.org_links",
@@ -396,8 +376,7 @@
    "app.interview.base"
   ],
   "app.results": [
-   "app.coding",
-   "app.diary.base"
+   "app.coding"
   ],
   "app.results_pdf": [
    "app.surveys.analysis",
@@ -409,7 +388,6 @@
   "app.retention": [
    "app.ai_chat",
    "app.coding",
-   "app.diary.base",
    "app.interview.audio",
    "app.interview.search",
    "app.paper",
@@ -417,7 +395,6 @@
    "app.transcript_coding.view"
   ],
   "app.runtime": [
-   "app.diary.base",
    "app.survey_invites"
   ],
   "app.surveys.base": [
@@ -439,7 +416,6 @@
   ],
   "app.transfer": [
    "app.auth",
-   "app.diary.base",
    "app.interview.base",
    "app.paper"
   ],

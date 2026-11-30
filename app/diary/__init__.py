@@ -2,7 +2,8 @@
 
 Each part keeps its own blueprint, so addresses and endpoint names are those from before the package:
 
-  base    the diary study itself (blueprint "diary"): modules, schedule, persons, and the helpers the parts share
+  base    the diary study itself: modules, schedule, persons, and the helpers the parts share; no pages
+  pages   the researchers' pages (blueprint "diary"): creating a study, the tab "Zeitplan", persons, codes
   access  revocable grants for the app's WebView
   ai      the AI assistant of a diary study (blueprint "diary_ai")
   api     the API for the Android app and the participant pages around it (blueprint "diary_api")

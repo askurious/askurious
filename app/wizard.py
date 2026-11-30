@@ -34,7 +34,7 @@ STEPS = [
     ("projekt", "Worum geht es?", "Titel, Beschreibung, Forschungsfrage und Sprachen", False),
     ("studienplan", "Wer nimmt teil?", "Studiendesign, Auswahl, Grundgesamtheit und Angaben zur Person", True),
     ("team", "Verantwortung", "Beteiligte, verantwortliche Personen, Kontakt und Förderung", True),
-    # a diary survey: how people join; when they are asked stays on the tab "Zeitplan" (app/diary/base.py)
+    # a diary survey: how people join; when they are asked stays on the tab "Zeitplan" (app/diary/pages.py)
     ("zeitplan", "Zeitplan und Beitritt", "wie Teilnehmende beitreten; wann gefragt wird, steht im Reiter „Zeitplan“", True),
     ("ablauf", "Teilnahme", "Navigation und erneute Teilnahme; Datenschutz und Paradaten wie empfohlen", True),
     ("einwilligung", "Einwilligung", "wozu Teilnehmende zustimmen", False),

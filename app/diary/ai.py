@@ -398,9 +398,9 @@ STEPS = ("design", "fragen", "pruefen")
 
 def _survey(survey_id):
     from app import ai_access
-    from app.diary import base as diary
+    from app.diary import pages as diary_pages
 
-    survey = diary._survey(survey_id, need="editor")
+    survey = diary_pages._survey(survey_id, need="editor")
     if not survey.is_editable or not ai_access.ai_on():
         abort(404 if not ai_access.ai_on() else 400)
     return survey
