@@ -6,7 +6,6 @@ from app.models import Survey, Item, Asset
 
 @pytest.mark.parametrize("rollback", [True, False])
 def test_asset_replacement_files_follow_transaction(app, client, survey, rollback):
-    from app.editor.images import _replace_static_asset
     from app import media
     from tests.conftest import add
     add(client, "image")
@@ -19,7 +18,7 @@ def test_asset_replacement_files_follow_transaction(app, client, survey, rollbac
         (folder / "replacement.png").write_bytes(b"replacement stimulus")
         item.assets.append(Asset(filename="original.png", key="", source="upload", status=Asset.APPROVED))
         db.session.commit()
-        _replace_static_asset(s, item, Asset(filename="replacement.png", key="", source="upload", status=Asset.APPROVED))
+        media.replace_item_asset(s, item, Asset(filename="replacement.png", key="", source="upload", status=Asset.APPROVED))
         db.session.flush()
         db.session.rollback() if rollback else db.session.commit()
         db.session.expire_all()

@@ -1,6 +1,8 @@
 """Complaints about a survey from its privacy page and the Slack message about them."""
 import threading
 
+import requests
+
 from app import notify
 from app.extensions import db
 from app.models import Feedback, SiteSetting, Survey
@@ -189,7 +191,7 @@ def test_a_registration_is_announced_once(app, monkeypatch):
 
     sent = []
     monkeypatch.setattr(notify, "_post", lambda url, payload, logger: sent.append(payload))
-    monkeypatch.setattr(auth.requests, "post", lambda *a, **k: Answer)
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Answer)
     app.config.update(SLACK_WEBHOOK_URL="https://hooks.slack.test/x", ORCID_CLIENT_ID="client")
     allow(app, "*")
     for _ in range(2):

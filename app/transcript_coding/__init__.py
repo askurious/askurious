@@ -1,9 +1,11 @@
 """Interviews kodieren, one module per part (architecture review 2026-11-29, E4).
 
-All parts add their pages to the one blueprint of `base` ("transcript_coding"), so addresses and endpoint names are
-those from before the package:
+All parts add their pages to the one blueprint ("transcript_coding") of `pages`, so addresses and endpoint names are
+those from before the package. A part with pages keeps its logic under its name and its pages in `<part>_page`
+(architecture review 2026-11-29, E5):
 
-  base        analyses, the category system, coded passages and the rights, and the helpers the parts share
+  base        analyses, the category system, coded passages and the rights, and the helpers the parts share; no pages
+  pages       the blueprint and the pages of projects, members and the category system
   ai          AI suggestions while coding
   cases       comparing cases from the codings
   correction  coded passages when their transcript is corrected

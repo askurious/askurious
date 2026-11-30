@@ -2,6 +2,7 @@
 start of "Mit ORCID verbinden", and the pause after wrong passwords."""
 from tests.accounts.password_setup import confirmed_password
 import pytest
+import requests
 
 from app import accounts, limits, passwords
 from app.extensions import db
@@ -104,7 +105,7 @@ def test_connecting_orcid_asks_for_the_password_and_the_code(app, client, guest,
         def json():
             return {"orcid": "0000-0000-0000-0125", "name": "Jemand"}
 
-    monkeypatch.setattr(auth.requests, "post", lambda *a, **k: Answer)
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Answer)
     page = guest.get("/auth/orcid/callback?state=st&code=x", follow_redirects=True).data.decode()
     assert "abgebrochen" in page
     with app.app_context():

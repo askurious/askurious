@@ -4,7 +4,7 @@ from flask_login import current_user, login_required
 
 from app import ai, media, undo
 from app.editor.base import _get_item, _lang, _require_draft, bp
-from app.editor.images import _has_image_set, _replace_static_asset, _weg
+from app.editor.images import _has_image_set, _weg
 from app.extensions import db
 from app.lang import de_en
 from app.models import Asset
@@ -66,7 +66,7 @@ def upload(survey_id, item_id):
         flash(str(e), "error")
         return _item_page(survey, item, lang)
     step = undo.begin(survey)
-    _replace_static_asset(survey, item, Asset(key="", filename=name, source="upload", status=Asset.APPROVED))
+    media.replace_item_asset(survey, item, Asset(key="", filename=name, source="upload", status=Asset.APPROVED))
     item.config = {**item.config, "source": "upload"}
     # the file itself is outside the history: only the setting "uploaded, not generated" can be taken back
     step.done(undo.both("Bildquelle von „{code}“ auf „hochgeladen“ gestellt", "Image source of “{code}” set to “uploaded”",

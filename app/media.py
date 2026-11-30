@@ -972,3 +972,13 @@ def size_static(filename):
         return _SIZES[key]
     except (OSError, ValueError):
         return None, None
+
+
+def replace_item_asset(survey, item, asset):
+    """Put `asset` on the element in place of the file with the same key: the old file goes once the change is
+    committed, the new one if it is rolled back."""
+    delete_after_rollback(survey, asset.filename)
+    for old in [a for a in item.assets if a.key == asset.key]:
+        delete_after_commit(survey, old.filename)
+        item.assets.remove(old)
+    item.assets.append(asset)

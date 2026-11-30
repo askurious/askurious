@@ -291,7 +291,7 @@ def test_orcid_sign_in_with_pkce(app, monkeypatch):
             return {"orcid": ME, "name": "Philipp"}
 
     app.config["ORCID_CLIENT_ID"] = "client"
-    monkeypatch.setattr(auth.requests, "post", lambda url, data=None, **k: sent.append(data) or Answer)
+    monkeypatch.setattr(requests, "post", lambda url, data=None, **k: sent.append(data) or Answer)
     c = app.test_client()
     q = parse_qs(urlparse(c.get("/auth/login").headers["Location"]).query)
     with c.session_transaction() as s:

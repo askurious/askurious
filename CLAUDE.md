@@ -148,7 +148,7 @@ researchers' pages and the blueprint "diary", `api` for the app, `access`, `ai`,
 pages keeps its blueprint): other code writes `from app.diary import base as diary`, `from app.diary import pages as
 diary_pages` and `from app.diary import api as diary_api` (architecture review 2026-11-29, E4 and E5).
 
-`app/admin/` is the package of Administration (`base` with the blueprint and its pages, `stats` with the dashboard
+`app/admin/` is the package of Administration (`base` with what its pages need, `pages` with the blueprint, `stats` with the dashboard
 of Administration > Befragungen, `background` with Administration > Hintergrundarbeiten, which shows what
 `app/background.py` reads from each kind of background work): other code writes `from app.admin import base as admin`; a new group of admin
 pages gets a module of its own there (architecture review 2026-11-29, E4).
@@ -170,6 +170,9 @@ logic needs lives in a module without routes. The imports that break this today 
 fewer: after moving a helper, `python tests/platform/test_layers.py --update`; never add an entry by hand. A module that
 mixed both keeps the logic under its name and gets its pages in `<name>_page.py` with the blueprint under its old name
 (first: `app/study_plan.py` and `app/study_plan_page.py`), so every `from app import <name>` stays as it is (E5).
+In a package the pages of `base` are in `pages.py` (`app/diary`, `app/interview`, `app/transcript_coding`,
+`app/admin`) and those of another part in `<part>_page.py`; a part that adds routes to that blueprint imports `bp` from
+there (`from app.transcript_coding.pages import bp`), and create_app registers the page modules.
 
 `tests/platform/test_transactions.py` keeps where a transaction ends, by the same kind of ratchet
 (`tests/commits_rest.json`; architecture review 2026-11-29, E6): `db.session.commit()` stands in a function with a

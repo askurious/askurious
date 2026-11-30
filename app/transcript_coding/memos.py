@@ -18,13 +18,13 @@ sheet of their own in the Excel file of the category system (app/transcript_codi
 analysis lists them, filtered and paged (memo_list)."""
 from datetime import timedelta
 
-from flask import abort, flash, jsonify, redirect, request, url_for
+from flask import abort
 
 from app.extensions import db
 from app.lang import de_en, english
 from app.models import CodingCategory, CodingMemo, Response, utcnow
 from app.timeutil import fmt
-from app.transcript_coding.base import _in, bp, interviews, menu_groups, signed_in_or_coder, tree
+from app.transcript_coding.base import interviews, menu_groups, tree
 from app.transcript_coding.view import clean_quote, codings, placed, spotter
 
 TEXT_MAX = 4000
@@ -148,17 +148,6 @@ def forget_coding(project, row, coding_id):
                                                    CodingMemo.coding_id == str(coding_id)))
 
 
-def _memo(project, who, mid, include_deleted=False):
-    memo = db.session.get(CodingMemo, mid)
-    if memo is None or memo.project_id != project.id:
-        abort(404)
-    if memo.id not in {m.id for m in visible(project, who, include_deleted=include_deleted)}:
-        abort(404)
-    if not may_change(who, memo):
-        abort(403)
-    return memo
-
-
 # --- what a memo is about, for lists and exports -----------------------------------------------------------------
 
 
@@ -231,78 +220,8 @@ def memo_list(project, who, args):
             "categories": menu_groups(tree(project)[0], [])}  # numbered and grouped per main category
 
 
-# --- routes --------------------------------------------------------------------------------------------------------
-
-
-def _payload():
-    data = request.get_json(silent=True)
-    return data if isinstance(data, dict) else request.form
-
-
 def _int(value):
     try:
         return int(value)
     except (TypeError, ValueError):
         return None
-
-
-def _answer(ok, survey, project, memo=None, who=None, error="", status=200):
-    if request.is_json or request.headers.get("X-Requested-With") == "fetch":
-        if not ok:
-            return jsonify(ok=False, error=error), status
-        return jsonify(ok=True, memo=as_json(memo, who) if memo is not None else None)
-    if not ok:
-        flash(error, "error")
-    back = request.form.get("back") or url_for("transcript_coding.overview", code=survey.code, pid=project.id)
-    if not back.startswith("/"):
-        back = url_for("transcript_coding.overview", code=survey.code, pid=project.id)
-    return redirect(back)
-
-
-@bp.route("/<code>/interviews/coding/<int:pid>/memos", methods=["POST"])
-@signed_in_or_coder
-def add_memo(code, pid):
-    survey, project, who = _in(code, pid)
-    data = _payload()
-    purge()
-    memo, problem = create(project, who, str(data.get("kind") or ""), data.get("text"), rid=_int(data.get("rid")),
-                           coding_id=data.get("coding") or None, cat_id=_int(data.get("cat")))
-    if problem:
-        return _answer(False, survey, project, error=problem, status=400)
-    return _answer(True, survey, project, memo, who)
-
-
-@bp.route("/<code>/interviews/coding/<int:pid>/memos/<int:mid>", methods=["POST"])
-@signed_in_or_coder
-def edit_memo(code, pid, mid):
-    survey, project, who = _in(code, pid)
-    memo = _memo(project, who, mid)
-    text = _clean(_payload().get("text"))
-    if not text:
-        return _answer(False, survey, project, error=de_en("Bitte einen Text eingeben.", "Please enter a text."), status=400)
-    if text != memo.text:
-        memo.text, memo.updated_at = text, utcnow()
-        db.session.commit()
-    return _answer(True, survey, project, memo, who)
-
-
-@bp.route("/<code>/interviews/coding/<int:pid>/memos/<int:mid>/delete", methods=["POST"])
-@signed_in_or_coder
-def delete_memo(code, pid, mid):
-    survey, project, who = _in(code, pid)
-    memo = _memo(project, who, mid)
-    memo.deleted_at = utcnow()
-    purge()
-    db.session.commit()
-    return _answer(True, survey, project, memo, who)
-
-
-@bp.route("/<code>/interviews/coding/<int:pid>/memos/<int:mid>/restore", methods=["POST"])
-@signed_in_or_coder
-def restore_memo(code, pid, mid):
-    """"Rückgängig" after deleting: the memo comes back while its day has not passed."""
-    survey, project, who = _in(code, pid)
-    memo = _memo(project, who, mid, include_deleted=True)
-    memo.deleted_at = None
-    db.session.commit()
-    return _answer(True, survey, project, memo, who)

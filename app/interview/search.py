@@ -10,14 +10,10 @@ Lexical counts describe the material; they do not replace coding (Kuckartz & Rä
 import re
 from collections import Counter
 
-from flask import Blueprint, render_template, request
-from flask_login import login_required
 from markupsafe import Markup, escape
 
 from app.interview import data as interview_data
-from app.lang import de_en, english
-
-bp = Blueprint("interview_search", __name__, url_prefix="/guide")
+from app.lang import english
 
 STAMP = re.compile(r"#\d{2}:\d{2}:\d{2}-\d#")
 SPEAKER = re.compile(r"^\s*([A-ZÄÖÜ][A-Za-zÄÖÜäöü0-9]{0,11})\s*:\s*")
@@ -152,21 +148,3 @@ def frequencies(survey, speaker="", found=None):
 
 def highlight(hit):
     return Markup(f"{escape(hit['before'])}<mark>{escape(hit['match'])}</mark>{escape(hit['after'])}")
-
-
-@bp.route("/<code>/interviews/search")
-@login_required
-def page(code):
-    from app.interview.results import DRESING_PEHL
-    from app.qdc import KUCKARTZ
-
-    survey = interview_data._survey(code, need="editor")
-    query = " ".join(request.args.get("q", "").split())[:120]
-    speaker = request.args.get("sprecher", "") if request.args.get("sprecher", "") in SPEAKERS else ""
-    texts = transcripts(survey)  # read once for the search, the word counts and their number (I10)
-    found = search(survey, query, speaker, texts) if query else None
-    top, each = frequencies(survey, speaker, texts)
-    return render_template("interview/search.html", survey=survey, query=query, speaker=speaker, speakers=speakers(),
-                           found=found, top=top, each=each, n=len(texts), highlight=highlight, max_hits=MAX_HITS,
-                           sources=[(de_en("Zeitmarken und Sprecherkürzel", "Time marks and speaker labels"), [DRESING_PEHL]),
-                                    (de_en("Zählen ersetzt nicht das Kodieren", "Counting does not replace coding"), [KUCKARTZ])])

@@ -36,15 +36,13 @@ from collections import deque
 from datetime import timedelta
 from urllib.parse import quote
 
-from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
-from flask_login import current_user, login_required
+from flask import current_app, flash, redirect, request, session, url_for
+from flask_login import current_user
 from markupsafe import Markup
 
 from app.extensions import db
 from app.lang import de_en
 from app.links import local_path
-
-bp = Blueprint("twofactor", __name__, url_prefix="/account/second-factor")
 
 STEP = 30
 DIGITS = 6
@@ -77,14 +75,6 @@ def required_at_signin(user):
     """Site admins (ADMIN_ORCIDS) who sign in with a password give a code as well (Ralf 2026-10-09): ORCID or
     password plus code. Other accounts choose whether to set up a factor; once enabled it protects password sign-in."""
     return _site_admin(user) or enabled(user)
-
-
-def _only_when_active():
-    """Voluntary setup is available to every signed-in account (Ralf, 2026-10-13)."""
-    from flask import abort
-
-    if not current_user.is_authenticated:
-        abort(404)
 
 
 def new_secret():
@@ -536,136 +526,3 @@ def _mail_factor_on(user):
                         "now on signing in with a password asks for a code from an authenticator app. If this was not "
                         "you, please tell the platform admins at once.\n\n{link}",
                         name=user.name, link=brand.public_base() + "/account/") + mail.signature())
-
-
-@bp.route("/set-up", methods=["GET", "POST"])
-@login_required
-def setup():
-    """Switch the factor on: a new secret as QR code, confirmed with a first code."""
-    _only_when_active()
-    nxt = local_path(request.values.get("next", "")) or url_for("accounts.index")
-    if enabled(current_user):
-        return redirect(nxt)
-    if getattr(current_user, "orcid", None) in current_app.config["ADMIN_ORCIDS"] and via() == VIA_PASSWORD:
-        # a password alone never sets the factor up: only a session an ORCID sign-in or a one-time link opened (T3)
-        flash(de_en("Den zweiten Faktor richten Admins der Plattform nach einer Anmeldung mit ORCID ein. Bitte abmelden "
-                    "und mit ORCID anmelden.",
-                    "Platform admins set up the second factor after signing in with ORCID. Please sign out and sign "
-                    "in with ORCID."), "error")
-        return redirect(url_for("accounts.index"))
-    from app import accounts, secrets_box
-
-    # a changed factor of sign-in only after a fresh sign-in: a session left open or taken over must not lock the
-    # owner out with a factor of its own (ASVS V7.5.1; access audit 2026-11-11)
-    again = accounts.need_fresh(url_for("twofactor.setup", next=nxt))
-    if again is not None:
-        return again
-    # in the session cookie only encrypted: it is signed, not encrypted (audit 2026-10-09, A6)
-    secret = secrets_box.decrypt(session.get("totp_setup"))
-    if not secret or request.method == "GET":
-        secret = new_secret()  # a fresh one for every visit of the page
-        session["totp_setup"] = secrets_box.encrypt(secret)
-    if request.method == "POST":
-        if check(current_user, request.form.get("code"), secret=secret):
-            _row(current_user, create=True).totp_box = secrets_box.encrypt(secret)
-            codes = new_backup_codes(current_user)
-            db.session.commit()
-            _event("second_factor_on")
-            _mail_factor_on(current_user)
-            session.pop("totp_setup", None)
-            if via() not in (VIA_ORCID, VIA_PASSKEY):
-                from app import auth
-
-                auth.remember(current_user._get_current_object(), fresh=False, via=VIA_CODE)
-            _passed()
-            flash(de_en("Zweiter Faktor eingerichtet. Künftig fragt die App nach einem Code aus der Authenticator-App.",
-                        "Second factor set up. From now on the app asks for a code from the authenticator app."), "success")
-            return _show_backup(codes, nxt)
-        flash(de_en("Der Code stimmt nicht. Bitte den aktuellen Code aus der App eingeben (er wechselt alle 30 Sekunden).",
-                    "The code is not correct. Please enter the current code from the app (it changes every 30 seconds)."), "error")
-    response = current_app.make_response(render_template(
-        "accounts/twofactor_setup.html", qr=_qr(uri(secret, current_user)), secret=secret, nxt=nxt))
-    response.headers["Cache-Control"] = "no-store"
-    return response
-
-
-@bp.route("/code", methods=["GET", "POST"])
-@login_required
-def ask():
-    """The code before the administration."""
-    _only_when_active()
-    nxt = local_path(request.values.get("next", "")) or url_for("admin.surveys_page")
-    passkey = _passkey_offered()  # "Mit Passkey bestätigen" beside the code, or alone without a factor set up
-    if not enabled(current_user):
-        if not passkey:
-            return redirect(url_for("twofactor.setup", next=nxt))
-        return render_template("accounts/twofactor_code.html", nxt=nxt, passkey=True, code=False)
-    if unreadable(current_user):
-        flash(de_en("Der gespeicherte zweite Faktor ist nicht mehr lesbar (der Schlüssel des Servers wurde gewechselt). "
-                    "Kein Code passt mehr. Die Admins der Plattform müssen ihn zurücksetzen.",
-                    "The stored second factor can no longer be read (the server's key was changed). No code fits "
-                    "any more. A platform admin has to reset it."), "error")
-        return render_template("accounts/twofactor_code.html", nxt=nxt, passkey=passkey, code=True)
-    if request.method == "POST":
-        backups = backup_left(current_user)
-        if check_any(current_user, request.form.get("code")):
-            db.session.commit()
-            _passed()
-            if required_at_signin(current_user) and backup_left(current_user) < backups:
-                tell("backup_code_used", current_user)
-            return redirect(nxt)
-        db.session.commit()
-        _event("second_factor_failed", via="administration")
-        flash(de_en("Der Code stimmt nicht oder wurde schon verwendet.", "The code is not correct or was already used.")
-              + too_many_said(current_user), "error")
-    return render_template("accounts/twofactor_code.html", nxt=nxt, passkey=passkey, code=True)
-
-
-def _event(name, **fields):
-    """The security log of the signed-in person (audit 2026-10-13, DP-7/AU-7): never a code or a secret."""
-    from app import security_log
-
-    security_log.event(name, account=current_user.id, **fields)
-
-
-def _show_backup(codes, nxt):
-    response = current_app.make_response(render_template("accounts/twofactor_backup.html", codes=codes, nxt=nxt))
-    response.headers["Cache-Control"] = "no-store"
-    return response
-
-
-@bp.route("/backup-codes", methods=["POST"])
-@login_required
-def backup_codes():
-    """Eight new backup codes, with a current code from the app (the ones before end)."""
-    _only_when_active()
-    if enabled(current_user) and check(current_user, request.form.get("code")):
-        codes = new_backup_codes(current_user)
-        db.session.commit()
-        _event("backup_codes_new")
-        return _show_backup(codes, url_for("accounts.index") + "#zweiter-faktor")
-    db.session.commit()
-    flash(de_en("Der Code stimmt nicht; die bisherigen Ersatzcodes bleiben gültig.",
-                "The code is not correct; the backup codes so far stay valid."), "error")
-    return redirect(url_for("accounts.index") + "#zweiter-faktor")
-
-
-@bp.route("/off", methods=["POST"])
-@login_required
-def disable():
-    """Switch the factor off, with a current code (a site admin then sets it up again before the administration)."""
-    _only_when_active()
-    if enabled(current_user) and check(current_user, request.form.get("code")):
-        row = _row(current_user)
-        row.totp_box, row.totp_step, row.totp_backup = None, None, None
-        db.session.commit()
-        _event("second_factor_off")
-        session.pop("totp_ok", None)
-        if required_at_signin(current_user):
-            tell("factor_off", current_user)
-        flash(de_en("Zweiter Faktor ausgeschaltet.", "Second factor switched off."), "success")
-    else:
-        db.session.commit()
-        flash(de_en("Der Code stimmt nicht; der zweite Faktor bleibt eingeschaltet.",
-                    "The code is not correct; the second factor stays switched on."), "error")
-    return redirect(url_for("accounts.index") + "#zweiter-faktor")

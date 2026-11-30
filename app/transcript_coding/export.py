@@ -37,8 +37,8 @@ from flask import abort, send_file
 from app import brand, heavy
 from app.extensions import db
 from app.lang import de_en
-from app.transcript_coding.base import (_in, bp, chain, coder_names_hidden, live, may_export, numbers, signed_in_or_coder,
-                                   tree)
+from app.transcript_coding.base import _in, chain, coder_names_hidden, live, may_export, numbers, signed_in_or_coder, tree
+from app.transcript_coding.pages import bp
 from app.transcript_coding.view import (anchor_spots, clean_quote, example_spots, has_transcript, Paragraphs, placed,
                                         spot, transcript)
 

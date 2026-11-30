@@ -30,11 +30,11 @@ REVIEWED = {
     # depend on the endpoint: checked below for every view of EDITOR_CALL_ENDPOINTS
     "app.factory.routing.install.<locals>._small_forms_for_participants": "participants' blueprints only",
     "app.live.control._redirect_pages": "pages of a live vote, GET only",
-    "app.interview.base._guard": "run by editor_call itself (interview.guard)",
+    "app.interview.pages._guard": "run by editor_call itself (interview.guard)",
     "app.ai_access._ai_off_page": "AI pages only (AI_PAGES)",
     "app.account_setup.gate": "GET of pages only",
     # blueprints editor_call never reaches
-    "app.admin.base._admins_only": "blueprint admin",
+    "app.admin.pages._admins_only": "blueprint admin",
     "app.org_admin._org_admins_only": "blueprint org",
     "app.participate._remember_session": "blueprint participate",
 }

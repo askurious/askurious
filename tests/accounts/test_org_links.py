@@ -4,6 +4,7 @@ import re
 from datetime import timedelta
 
 import pytest
+import requests
 
 from app import log_mask, notify, org_links, orgs
 from app.auth import _may_sign_in
@@ -47,7 +48,7 @@ def _orcid(guest, monkeypatch, orcid):
     """Come back from ORCID as this iD."""
     import app.auth as auth
 
-    monkeypatch.setattr(auth.requests, "post", lambda *a, **k: _Answer(orcid))
+    monkeypatch.setattr(requests, "post", lambda *a, **k: _Answer(orcid))
     with guest.session_transaction() as s:
         s["oauth_state"] = "st"
     return guest.get("/auth/orcid/callback?state=st&code=x")

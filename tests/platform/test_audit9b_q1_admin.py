@@ -7,6 +7,7 @@ import time
 import pytest
 
 from app import invites, passwords, twofactor
+from app import twofactor_page
 from app.extensions import db
 from app.models import User, UserLogin
 from tests.conftest import mail_on
@@ -145,7 +146,7 @@ def test_t3_admin_rights_and_setup_check_the_kind_of_sign_in(app, client):
         assert twofactor.admin_rights(admin)                                           # ORCID, ADMIN_TOTP off
         session[twofactor.SIGNED_IN_VIA] = twofactor.VIA_PASSWORD
         assert not twofactor.admin_rights(admin)
-        r = twofactor.setup()
+        r = twofactor_page.setup()
         assert r.status_code == 302 and "/account/" in r.headers["Location"]           # no factor from a password
         session[twofactor.SIGNED_IN_VIA] = twofactor.VIA_CODE
         assert not twofactor.admin_rights(admin)                                # a label alone is no code proof

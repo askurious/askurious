@@ -7,9 +7,9 @@ from app.extensions import db
 
 
 def install(app):
-    from app.admin import base as admin
+    from app.admin import pages as admin_pages
     from app.admin import background as admin_background  # noqa: F401 - its page joins the blueprint of base
-    from app import auth
+    from app import auth_page
     from app import constructs_page
     from app import dashboard
     from app import editor
@@ -22,24 +22,27 @@ def install(app):
     from app import seal
     from app import surveys
     from app import terms
+    from app import terms_page
     from app import translations
     from app import wizard
     from app import zenodo_auth
+    from app import zenodo_auth_page
 
     app.register_blueprint(public.bp)
     from app import blog
 
     app.register_blueprint(blog.bp)  # the news page /blog and its administration (blog-konzept.md)
-    app.register_blueprint(auth.bp)
+    app.register_blueprint(auth_page.bp)
     app.register_blueprint(dashboard.bp)
     app.register_blueprint(constructs_page.bp)
     app.register_blueprint(element_types.bp)  # the overview of all element types (concept of 2026-10-08)
-    app.register_blueprint(terms.bp)
+    app.register_blueprint(terms_page.bp)
     app.register_blueprint(feedback.bp)
-    app.register_blueprint(admin.bp)
+    app.register_blueprint(admin_pages.bp)
     from app import designs
+    from app import designs_page
 
-    app.register_blueprint(designs.bp)
+    app.register_blueprint(designs_page.bp)
     from app import geo
 
     app.register_blueprint(geo.bp)
@@ -56,9 +59,9 @@ def install(app):
     from app.panel import entry as panel_mod
 
     app.jinja_env.globals.update(panel_outcome_help=panel_mod.outcome_help)  # "Was bedeuten die Status?"
-    from app import groups
+    from app import groups, groups_page
 
-    app.register_blueprint(groups.bp)
+    app.register_blueprint(groups_page.bp)
     app.jinja_env.globals.update(groups_in_nav=groups.in_nav, groups_of=groups.of, group_label=groups.label)
     from app import names, org_admin, orgs
 
@@ -114,21 +117,24 @@ def install(app):
 
     # a site admin's rights on an ordinary page: with the second factor while ADMIN_TOTP is on (twofactor.admin_rights)
     app.jinja_env.globals.update(admin_rights=twofactor_rules.admin_rights)
-    from app import accounts
+    from app import accounts_page
 
     from app.models import is_orcid
 
-    app.register_blueprint(accounts.bp)
+    app.register_blueprint(accounts_page.bp)
     from app import twofactor
+    from app import twofactor_page
 
-    app.register_blueprint(twofactor.bp)
+    app.register_blueprint(twofactor_page.bp)
     from app import passkeys
+    from app import passkeys_page
 
-    app.register_blueprint(passkeys.bp)  # signing in with a passkey (WebAuthn), a third way besides ORCID and password
+    app.register_blueprint(passkeys_page.bp)  # signing in with a passkey (WebAuthn), a third way besides ORCID and password
     app.jinja_env.globals.update(passkey_offered=passkeys.offered)  # pages offer "Mit Passkey bestätigen"
     from app import invites
+    from app import invites_page
 
-    app.register_blueprint(invites.bp)  # invitations by e-mail address (mail on only)
+    app.register_blueprint(invites_page.bp)  # invitations by e-mail address (mail on only)
     app.jinja_env.globals["open_invites"] = invites.open_for
     app.jinja_env.globals["invite_refusal"] = invites.invite_refusal  # "Per E-Mail einladen" or why not (_people.html)
     app.jinja_env.globals["invite_days"] = invites.INVITE_DAYS
@@ -137,11 +143,13 @@ def install(app):
     app.register_blueprint(invite_links.bp)  # personal links for several people at once (Ralf 2026-11-20)
     app.jinja_env.globals["invite_links"] = invite_links
     from app import joinlinks
+    from app import joinlinks_page
 
-    app.register_blueprint(joinlinks.bp)  # links to join a group (gruppen-freischaltung-konzept.md)
+    app.register_blueprint(joinlinks_page.bp)  # links to join a group (gruppen-freischaltung-konzept.md)
     from app import signup_links
+    from app import signup_links_page
 
-    app.register_blueprint(signup_links.bp)  # registration links of the platform (app/signup_links.py)
+    app.register_blueprint(signup_links_page.bp)  # registration links of the platform (app/signup_links.py)
     from app import org_links
 
     app.register_blueprint(org_links.bp)  # founding links of new organisations (app/org_links.py)
@@ -191,8 +199,9 @@ def install(app):
 
     app.register_blueprint(data_access.bp)  # read tokens for R and Python (export page)
     from app import agent_access, mcp
+    from app import agent_access_page
 
-    app.register_blueprint(agent_access.bp)  # tokens of the AI agent interface (page "Konto")
+    app.register_blueprint(agent_access_page.bp)  # tokens of the AI agent interface (page "Konto")
     app.register_blueprint(mcp.bp)  # the MCP endpoint for AI agents (experimental "agent")
     app.register_blueprint(editor.bp)
     app.register_blueprint(editor.share_bp)
@@ -212,10 +221,11 @@ def install(app):
 
     app.register_blueprint(media_page.bp)  # /media: the files of a survey (app/media.py stores them)
     app.register_blueprint(participate.bp)
-    app.register_blueprint(zenodo_auth.bp)
+    app.register_blueprint(zenodo_auth_page.bp)
     from app import coscine
+    from app import coscine_page
 
-    app.register_blueprint(coscine.bp)  # experimental (app/experimental.py)
+    app.register_blueprint(coscine_page.bp)  # experimental (app/experimental.py)
     app.jinja_env.globals.update(coscine_connected=lambda user: coscine.connection(user) is not None,
                                  coscine_handle=coscine.handle_url, coscine_auto_label=coscine.auto_label,
                                  coscine_space_warn=coscine.SPACE_WARN, coscine_day=coscine.day_of)
@@ -226,9 +236,9 @@ def install(app):
 
     app.register_blueprint(live.bp)
     app.register_blueprint(live.public_bp)
-    from app.interview import base as interview
+    from app.interview import pages as interview_pages
 
-    app.register_blueprint(interview.bp)
+    app.register_blueprint(interview_pages.bp)
     from app.diary import api as diary_api
     from app.diary import pages as diary_pages
 
@@ -244,49 +254,49 @@ def install(app):
     from app.diary import ai as diary_ai
 
     app.register_blueprint(diary_ai.bp)  # the AI assistant of a diary survey (design, moment questions, check)
-    from app.interview import data as interview_data
+    from app.interview import data_page as interview_data_page
 
-    app.register_blueprint(interview_data.bp)
-    from app.interview import results as interview_results
+    app.register_blueprint(interview_data_page.bp)
+    from app.interview import results_page as interview_results_page
 
-    app.register_blueprint(interview_results.bp)
-    from app.interview import audio as interview_audio
+    app.register_blueprint(interview_results_page.bp)
+    from app.interview import audio_page as interview_audio_page
 
-    app.register_blueprint(interview_audio.bp)
-    from app.interview import transcribe as interview_transcribe
+    app.register_blueprint(interview_audio_page.bp)
+    from app.interview import transcribe_page as interview_transcribe_page
 
-    app.register_blueprint(interview_transcribe.bp)
-    from app.interview import search as interview_search
+    app.register_blueprint(interview_transcribe_page.bp)
+    from app.interview import search_page as interview_search_page
 
-    app.register_blueprint(interview_search.bp)
+    app.register_blueprint(interview_search_page.bp)
     from app.interview import summaries as interview_summaries
 
     app.register_blueprint(interview_summaries.bp)
     from app.interview import remote as interview_remote
 
     app.register_blueprint(interview_remote.bp)
-    from app.interview import screen as interview_screen  # the interviewee's own screen for tasks, experimental
+    from app.interview import screen_page as interview_screen_page  # the interviewee's own screen for tasks, experimental
 
-    app.register_blueprint(interview_screen.bp)
-    app.register_blueprint(interview_screen.public_bp)
-    from app.interview import offline as interview_offline  # interviews without a network
+    app.register_blueprint(interview_screen_page.bp)
+    app.register_blueprint(interview_screen_page.public_bp)
+    from app.interview import offline_page as interview_offline_page  # interviews without a network
 
-    app.register_blueprint(interview_offline.bp)
-    from app import interviewer
+    app.register_blueprint(interview_offline_page.bp)
+    from app import interviewer_page
 
-    app.register_blueprint(interviewer.bp)  # links for interviewers without an account
-    from app.transcript_coding import base as transcript_coding
-    from app.transcript_coding import ai as transcript_coding_ai
-    from app.transcript_coding import double as transcript_coding_double
+    app.register_blueprint(interviewer_page.bp)  # links for interviewers without an account
+    from app.transcript_coding import pages as transcript_coding_pages
+    from app.transcript_coding import ai_page as transcript_coding_ai_page
+    from app.transcript_coding import double_page as transcript_coding_double_page
     from app.transcript_coding import export as transcript_coding_export
     from app.transcript_coding import links as transcript_coding_links
     from app.transcript_coding import live as transcript_coding_live
-    from app.transcript_coding import memos as transcript_coding_memos
-    from app.transcript_coding import review as transcript_coding_review
+    from app.transcript_coding import memos_page as transcript_coding_memos_page
+    from app.transcript_coding import review_page as transcript_coding_review_page
     from app.transcript_coding import search as transcript_coding_search
-    from app.transcript_coding import view as transcript_coding_view  # noqa: F401  coding transcripts, experimental; the links' and the view's routes join its blueprint
+    from app.transcript_coding import view_page as transcript_coding_view_page  # noqa: F401  coding transcripts, experimental; the links' and the view's routes join its blueprint
 
-    app.register_blueprint(transcript_coding.bp)
+    app.register_blueprint(transcript_coding_pages.bp)
     from app import ainstein
 
     app.register_blueprint(ainstein.bp)  # experimental (app/experimental.py)

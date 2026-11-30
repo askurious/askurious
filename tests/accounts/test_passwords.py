@@ -6,6 +6,7 @@ import re
 from datetime import timedelta
 
 import pytest
+import requests
 
 from app import limits, passwords, theme, zenodo
 from app.extensions import db
@@ -348,7 +349,7 @@ def _connect(app, c, monkeypatch, orcid=NEW, name="Dr. Gast (ORCID)"):
             return {"orcid": orcid, "name": name}
 
     app.config["ORCID_CLIENT_ID"] = "client"
-    monkeypatch.setattr(auth.requests, "post", lambda *a, **k: Answer)
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Answer)
     r = c.post("/auth/login", data={"link": "1", "fresh": "1", "current": GOOD})
     assert r.status_code == 302 and "prompt=login" in r.headers["Location"]
     with c.session_transaction() as s:

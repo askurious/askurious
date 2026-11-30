@@ -18,7 +18,8 @@ from flask import jsonify, make_response, request
 
 from app.extensions import db
 from app.models import CodingCategory, CodingEvent, CodingMember, CodingMemo
-from app.transcript_coding.base import _in, bp, interviews, live, signed_in_or_coder
+from app.transcript_coding.base import _in, interviews, live, signed_in_or_coder
+from app.transcript_coding.pages import bp
 
 POLL_SECONDS = 5  # how often the pages ask (handed to the script, data-tc-every)
 VERSION_TTL = 60  # seconds a version is kept under the same stamp

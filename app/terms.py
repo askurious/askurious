@@ -6,15 +6,10 @@ version is the "Version:" line of licence.md."""
 import os
 import re
 
-from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
+from flask import current_app, redirect, request, url_for
 from flask_login import current_user
 from markupsafe import Markup, escape
 
-from app.extensions import db
-from app.links import local_path
-from app.models import utcnow
-
-bp = Blueprint("terms", __name__, url_prefix="/terms")
 
 # accounts.: who does not accept (new) terms can still delete the account. The three share links (dashboard,
 # quota state, preview) are pages for people without an account; a researcher who happens to be signed in sees
@@ -346,22 +341,3 @@ def gate():
     if not needs_acceptance(current_user) or any(endpoint == e or endpoint.startswith(e) for e in OPEN_ENDPOINTS):
         return None
     return redirect(url_for("terms.show", next=request.full_path.rstrip("?") if request.method == "GET" else None))
-
-
-@bp.route("/", methods=["GET", "POST"])
-def show():
-    if request.method == "POST":
-        if not current_user.is_authenticated:
-            abort(403)
-        if request.form.get("accept") != "1":
-            return redirect(url_for("terms.show", error=1, next=request.form.get("next") or None))
-        current_user.terms_version = version()
-        current_user.terms_accepted_at = utcnow()
-        db.session.commit()
-        nxt = request.form.get("next", "")
-        return redirect(local_path(nxt) or url_for("dashboard.index"))
-    pending = needs_acceptance(current_user)
-    changes, older = changes_since(current_user.terms_version) if pending else ([], False)
-    return render_template("terms.html", body=render_md(source()), version=version(), pending=pending,
-                           changes=changes, older_changes=older, nxt=request.args.get("next", ""),
-                           error=bool(request.args.get("error")))

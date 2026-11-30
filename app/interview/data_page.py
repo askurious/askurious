@@ -1,0 +1,203 @@
+"""The pages of the stored interviews ("Interviews erheben"): the list, a new interview, its forms, finishing,
+reopening and deleting. What an interview holds stands in app/interview/data.py, which has no pages (architecture
+review 2026-11-29, E5)."""
+from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, url_for
+from flask_login import current_user, login_required
+
+from app import whisper_jobs
+from app.extensions import db
+from app.interview import data as interview_data
+from app.interviewer import interviewer_or_signed_in
+from app.lang import de_en
+from app.models import Response, new_pid, utcnow
+
+
+bp = Blueprint("interview_data", __name__, url_prefix="/guide")
+
+
+@bp.route("/<code>/interviews")
+@login_required
+def index(code):
+    from app import ai_access, erasure, interviewer
+    from app.interview import base as interview
+    from app.interview import offline as interview_offline
+    from app.interview import transcribe as interview_transcribe
+
+    survey = interview_data._survey(code, need="editor")
+    from app.tables import ListPage
+
+    every = interview_data.interviews(survey)
+    chosen = {name: request.args.get(f"iv_{name}", "") for name in interview_data.FILTERS}
+    rows = interview_data.filtered(every, chosen)
+    listing = ListPage("iv", rows, anchor="gefuehrt", sorts=interview_data.sorts(survey, interview.modes()))
+    def audio_minutes(r):
+        """Minutes of the stored recording, for an interview whose clock never ran (a file uploaded afterwards)."""
+        from app import audio_length
+        from app.interview import audio as interview_audio
+
+        found = [audio_length.seconds(full, p["mime"]) for p in interview_audio.parts(r)
+                 for full, p in [interview_audio.path(survey, r, p.get("part"))] if full]
+        found = [s for s in found if s]
+        return round(sum(found) / 60) if found else None
+
+    return render_template("interview/interviews.html", survey=survey, rows=listing.items, every=every, listing=listing,
+                           chosen=chosen, used_modes=sorted({(r.interview or {}).get("mode") or "" for r in every} - {""}),
+                           stages=interview_data.transcript_stages(), st=interview.state(survey),
+                           audio_minutes=audio_minutes,
+                           accesses=interviewer.accesses(survey),
+                           see_choices=interviewer.see_choices(),
+                           new_link=interviewer.show_once(survey), access_state=interviewer.state,
+                           access_counts=interviewer.interview_count(survey), link_days=interviewer.DAYS,
+                           default_days=interviewer.DEFAULT_DAYS, default_devices=interviewer.DEFAULT_DEVICES,
+                           max_devices=interviewer.MAX_DEVICES, max_batch=interviewer.MAX_BATCH,
+                           modes=interview.modes(), forms=interview_data.consent_forms(), label=interview_data.next_label(survey), due=interview_data.due, left_open=interview_data.left_open,
+                           day=interview.day_text,
+                           whisper_models=whisper_jobs.MODELS, whisper_default=whisper_jobs.default_model(current_app.config),
+                           today=f"{utcnow():%Y-%m-%d}", may_edit=survey.can(current_user, "editor"),
+                           may_delete=survey.can(current_user, "admin"), erasures=erasure.summary(survey),
+                           whisper=interview_transcribe.configured() and ai_access.ai_on(), transcribing=interview_transcribe.shown_running,
+                           transcription_progress=interview_transcribe.progress_info,
+                           transcription_error=interview_transcribe.error_info, offline=interview_offline.panel(survey))
+
+
+@bp.route("/<code>/interviews/new", methods=["POST"])
+@login_required
+def new(code):
+    """A new interview after the consent step: no interview begins without the tick (concept I10)."""
+    from app.interview import base as interview
+
+    survey = interview_data._survey(code, need="editor")
+    back = redirect(url_for("interview_data.index", code=survey.code))
+    if not request.form.get("consent"):
+        flash(de_en("Ohne Einwilligung beginnt kein Interview: bitte „Einwilligung aller Sprechenden liegt vor“ ankreuzen.",
+                    "No interview begins without consent: please tick “Consent of everyone who speaks given”."), "error")
+        return back
+    label = " ".join(request.form.get("label", "").split())[:20] or interview_data.next_label(survey)
+    from app.interview import offline as interview_offline
+
+    if label in {(r.interview or {}).get("label") for r in interview_data.interviews(survey)} | interview_offline.reserved_labels(survey):
+        flash(de_en("Die Kennung „{label}“ ist schon vergeben.", "The identifier “{label}” is already taken.", label=label), "error")
+        return back
+    date = request.form.get("date", "")[:10]
+    mode = request.form.get("mode") if request.form.get("mode") in interview.MODES else interview.state(survey)["mode"]
+    row = Response(survey_id=survey.id, language=survey.default_language, source="test" if request.form.get("trial") else "real",
+                   status=Response.ACTIVE, answers={}, pid=new_pid(survey.code), started_at=utcnow(), last_active_at=utcnow(),
+                   interview={"label": label, "by": current_user.id, "by_name": current_user.name or "", "date": date,
+                              "mode": mode, "consent": interview_data.consent_of(request.form, request.form.get("audio")),
+                              "marks": [], "elapsed": 0, "blocks": {}})
+    if not survey.erase_code:  # interviews get a deletion code to hand over (app/erasure.py)
+        survey.erase_code = True
+    db.session.add(row)
+    db.session.commit()
+    return redirect(url_for("interview.conduct", code=survey.code, interview=row.id))
+
+
+@bp.route("/<code>/interviews/<int:rid>/save", methods=["POST"])
+@interviewer_or_signed_in
+def save_view(code, rid):
+    from app import interviewer
+
+    survey, row = interviewer.row_for(code, rid)
+    from app.interview import audio as interview_audio
+    from app.timeutil import to_local
+
+    payload = request.get_json(silent=True)
+    interview_audio.retried(lambda: interview_data.save(survey, row, payload))  # a piece of the recording stored meanwhile
+
+    return jsonify(ok=True, saved=f"{to_local(utcnow()):%H:%M:%S}")
+
+
+@bp.route("/<code>/interviews/<int:rid>/form", methods=["POST"])
+@interviewer_or_signed_in
+def save_form(code, rid):
+    from app import interviewer
+
+    survey, row = interviewer.row_for(code, rid)
+    from app.interview import audio as interview_audio
+
+    errors = interview_audio.retried(lambda: interview_data.save_forms(survey, row, request.form))
+    part = request.form.get("part") if request.form.get("part") in interview_data.FORM_PARTS else None
+    # a task (part "task") has no required check here: its own card asks for a result
+    task = request.form.get("part") == "task"
+    missing = {} if task else interview_data.missing_required(survey, row, part)
+    nudges = {} if task else interview_data.missing_required(survey, row, part, mode="nudge")
+    return jsonify(ok=True, errors={str(k): v for k, v in errors.items()},
+                   missing={str(k): v for k, v in missing.items() if k not in errors},
+                   nudges={str(k): v for k, v in nudges.items() if k not in errors})
+
+
+@bp.route("/<code>/interviews/<int:rid>/end", methods=["POST"])
+@interviewer_or_signed_in
+def finish(code, rid):
+    """End of the interview: completed; the page with the deletion code to hand over."""
+    from app import erasure, interviewer
+
+    survey, row = interviewer.row_for(code, rid)
+    if row.status != Response.COMPLETED:
+        from app.interview import screen as interview_screen
+
+        # like a page of a questionnaire: no end while a required question of the Kurzfragebogen is open; the
+        # Postskript may still be written afterwards (under "Interviews"), so it does not hold the end
+        if interview_data.missing_required(survey, row, "short"):
+            flash(de_en("Im Kurzfragebogen sind noch Pflichtfragen offen. Bitte zuerst beantworten.",
+                        "Required questions of the short questionnaire are still open. Please answer them first."), "error")
+            return redirect(url_for("interview.conduct", code=survey.code, interview=row.id))
+
+        interview_screen.disconnect(row)  # the interviewee's screen ends with the interview
+        row.status, row.completed_at = Response.COMPLETED, utcnow()
+        db.session.commit()
+    return render_template("interview/finished.html", survey=survey, row=row, code_=erasure.code_for(survey, row))
+
+
+@bp.route("/<code>/interviews/<int:rid>/resume", methods=["POST"])
+@interviewer_or_signed_in
+def reopen(code, rid):
+    from app import interviewer
+
+    survey, row = interviewer.row_for(code, rid)
+    row.status, row.completed_at = Response.ACTIVE, None
+    db.session.commit()
+    return redirect(url_for("interview.conduct", code=survey.code, interview=row.id))
+
+
+@bp.route("/<code>/interviews/<int:rid>/delete", methods=["POST"])
+@login_required
+def delete(code, rid):
+    from app import erasure
+
+    survey = interview_data._survey(code, need="admin")
+    row = interview_data._interview(survey, rid)
+    label = (row.interview or {}).get("label", "")
+    erasure.erase(survey, [row], "request")
+    flash(de_en("Interview {label} gelöscht. Eine Tonaufnahme außerhalb von Askurious bitte ebenfalls löschen.",
+                "Interview {label} deleted. Please also delete any audio recording outside Askurious.", label=label), "success")
+    return redirect(interview_data.back_url(survey))
+
+
+@bp.route("/<code>/interviews/deletion-code", methods=["POST"])
+@login_required
+def delete_by_code(code):
+    """A request by deletion code or identifier, as the interviewed person sends it."""
+    from app import erasure
+
+    survey = interview_data._survey(code, need="admin")
+    back = redirect(url_for("interview.export", code=survey.code) + "#loeschen")
+    term = request.form.get("term", "")
+    found = [r for r in erasure.find(survey, term)[0] if r.interview is not None]
+    found += [r for r in interview_data.interviews(survey) if (r.interview or {}).get("label") == " ".join(term.split()) and r not in found]
+    if not found:
+        from app.interview import offline as interview_offline
+
+        if interview_offline.erase_pending(term, survey) is not None:  # a place of a field pack not synced yet
+            flash(de_en("Das Interview ist noch auf dem Gerät und nicht abgeglichen: Es ist zum Löschen vorgemerkt und "
+                        "kommt nicht auf den Server; das Gerät löscht seine Kopie beim nächsten Abgleich.",
+                        "The interview is still on the device and not synced: it is marked for deletion and will not "
+                        "reach the server; the device deletes its copy at the next sync."), "success")
+            return back
+        flash(de_en("Kein Interview mit diesem Löschcode oder dieser Kennung gefunden.",
+                    "No interview found with this deletion code or identifier."), "error")
+        return back
+    labels = ", ".join((r.interview or {}).get("label", "") for r in found)
+    erasure.erase(survey, found, "request")
+    flash(de_en("Gelöscht: {labels}.", "Deleted: {labels}.", labels=labels), "success")
+    return back
