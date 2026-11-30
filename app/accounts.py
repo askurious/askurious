@@ -27,6 +27,7 @@ from app.models import (LOCAL_PREFIX, AccountSupervisor, AiUsage, AuthToken, Con
                         SurveyGroup, SurveyHide, SurveyLabel, SurveyMember, SurveyPin, TrashedItem, User,
                         UserLogin, WorkGroup, WorkGroupMember, ZenodoConnection, CoscineConnection, AiAccess, AiCall, utcnow)
 from app.models import LoginSession, Passkey
+from app import storage
 
 FRESH_SECONDS = 15 * 60  # deleting the own account needs a sign-in not older than this
 
@@ -636,7 +637,7 @@ def delete(user, by, choices=None, admin=None, heirs=None):
 
     for shot in feedback_shots_gone:
         feedback_shots.remove(shot)
-    for path in glob.glob(os.path.join(current_app.config["UPLOAD_FOLDER"], "progress", f"{uid}_*.json")):
+    for path in glob.glob(storage.uploads("progress", f"{uid}_*.json")):
         try:
             os.remove(path)
         except OSError:

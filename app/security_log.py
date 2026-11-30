@@ -18,6 +18,7 @@ import json
 import logging
 import sys
 import time
+from app import storage
 
 log = logging.getLogger("askurious.security")
 
@@ -49,13 +50,12 @@ def folder():
 
     if not has_app_context():
         return None
-    import os
 
     given = current_app.config.get("SECURITY_LOG_DIR") or ""
     if given:
         return given
     if current_app.config.get("SIDE"):
-        return os.path.join(os.path.dirname(current_app.config["UPLOAD_FOLDER"]), "security-log")
+        return storage.area("security-log")
     return None
 
 

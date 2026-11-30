@@ -12,6 +12,7 @@ import json
 import os
 import re
 import time
+from app import storage
 
 TOKEN = re.compile(r"^[A-Za-z0-9]{8,40}\Z")
 EVERY = 0.2        # seconds between two notes: writing must not slow the work down
@@ -19,11 +20,9 @@ MAX_AGE = 600      # seconds after which a note left behind (aborted request) is
 
 
 def _path(token, user_id):
-    from flask import current_app
-
     if not token or not TOKEN.match(token):
         return None
-    return os.path.join(current_app.config["UPLOAD_FOLDER"], "progress", f"{user_id}_{token}.json")
+    return storage.uploads("progress", f"{user_id}_{token}.json")
 
 
 def reporter(token, user_id):

@@ -42,6 +42,7 @@ from app.items.base import TEXT_MAX, too_long_text
 from app.lang import de_en
 from app.media import upload_folder
 from app.models import Asset, Block, Item, Quota, QuotaCell, Survey, SurveyMember, TranslationMark, utcnow
+from app import storage
 
 # version 5: an element's texts hold only what was written or changed; the standard wordings of its type (buttons of
 # the consent, federal states, "Keine davon", ...) come from the reading installation in each language (app/item_texts.py,
@@ -1622,7 +1623,7 @@ TOKEN = re.compile(r"^[A-Za-z0-9_-]{20,40}\Z")
 
 def _pending():
     # next to the upload folder, not in it: nothing there is ever served
-    return os.path.join(os.path.dirname(current_app.config["UPLOAD_FOLDER"]), "import_pending")
+    return storage.area("import_pending")
 
 
 def keep(user, raw):

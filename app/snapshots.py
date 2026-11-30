@@ -17,9 +17,8 @@ import os
 import re
 from datetime import datetime, timedelta
 
-from flask import current_app
-
 from app.variable_names import VARIABLE_PATTERN
+from app import storage
 
 FILES = ("data.csv", "codebook.csv", "questionnaire.md", "survey.json")
 EXTRA_RE = re.compile(r"([A-Za-z][A-Za-z0-9_]{0,80}_long\.csv"                                          # long formats
@@ -40,14 +39,14 @@ NAME_RE = re.compile(r"v(\d+)_(\d{8}-\d{6})")
 def folder(survey):
     """Under the survey's uid, which is never given twice (the number of a deleted survey can be), and removed
     with the survey (lifecycle.delete)."""
-    return os.path.join(current_app.config["UPLOAD_FOLDER"], "snapshots", survey.uid)
+    return storage.uploads("snapshots", survey.uid)
 
 
 def _adopt_old_folder(survey):
     """Snapshots used to lie under the survey's number. Move those of this survey to its own folder. A folder
     left by a deleted survey that had the same number stays where it is: its snapshots are older than this
     survey."""
-    old = os.path.join(current_app.config["UPLOAD_FOLDER"], "snapshots", f"survey_{survey.id}")
+    old = storage.uploads("snapshots", f"survey_{survey.id}")
     if not os.path.isdir(old):
         return
     from app.timeutil import to_local

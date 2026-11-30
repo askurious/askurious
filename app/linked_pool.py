@@ -135,10 +135,10 @@ def _collect(c, user, running, without_hint, uses, own):
                 "versions": sorted({linked.version_of(i) for i in items})}
         surveys.append(info)
         if s.status == Survey.DRAFT:
-            info["left_out"] = "Entwurf"
+            info["left_out"] = "draft"
             continue
         if s.status == Survey.RUNNING and not running:
-            info["left_out"] = "läuft"
+            info["left_out"] = "running"
             continue
         # other linked elements of the same survey: their variables stand beside (one use each)
         mates = {}

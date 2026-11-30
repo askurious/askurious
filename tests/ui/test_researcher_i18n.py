@@ -1,13 +1,8 @@
 """The researchers' and admins' pages in German and English (app/lang.py, concept of 2026-10-06): every text has its
 English half, de_en("Konto", "Account") in templates, Python and scripts.
 
-A ratchet while the pages are being translated: tests/i18n_rest.json notes per file how many German texts stand
-there without their English half. A file may not get more (new text needs de_en), and once it has fewer, the list
-is lowered with
-
-    python tests/ui/test_researcher_i18n.py --update
-
-which only ever lowers counts, never raises one or adds a file. When every count is 0, the list goes.
+No German text stands without its English half (the rest list of the translation, tests/i18n_rest.json, reached 0
+on 2026-12-01 and went; architecture review 2026-11-29).
 Counted: text and title/placeholder/aria-label/alt/data-confirm* in templates (also string literals inside {{ }}
 and {% %}), messages of flash() in Python, string literals in app/static/*.js. German is recognised by umlauts or
 common German words. The participants' pages speak through ui()/tr() (tests/ui/test_ui_i18n.py); what they say inside
@@ -18,10 +13,8 @@ import glob
 import json
 import os
 import re
-import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-REST = os.path.join(ROOT, "tests", "i18n_rest.json")
 
 GERMAN = re.compile(r"[äöüÄÖÜß]|\b(?:der|die|das|dem|den|des|und|oder|nicht|mit|für|ist|sind|ein|eine|einen|einem|einer|Sie|Ihr|Ihre|"
                     r"Ihren|Ihrem|Ihrer|bitte|Bitte|zu|zum|zur|im|auf|von|vom|wird|werden|wurde|noch|alle|kein|keine|nur|hier|"
@@ -74,9 +67,32 @@ TEXT = re.compile(r">([^<>]+)<")
 ATTR = re.compile(r'\b(?:title|placeholder|aria-label|alt|data-confirm(?:-[\w-]+)?)="([^"]*)"')
 
 
+# a page whose English version is a file of its own (terms.html and terms_en.html, public/privacy.html and
+# privacy_en.html): {% if ui_language() == "en" %}{% include "…_en.html" %}{% else %} German {% endif %}
+OWN_ENGLISH = re.compile(r'\{%-?\s*if ui_language\(\) == "en"\s*-?%\}\s*\{%-?\s*include "[^"]*_en\.html"\s*-?%\}\s*'
+                         r'\{%-?\s*else\s*-?%\}')
+BRANCH = re.compile(r"\{%-?\s*(if|endif)\b")
+
+
+def _without_german_versions(source):
+    """`source` without the German branch of a page whose English version is its own file (written as a whole in
+    each language, like a legal text, so its German needs no English half beside it)."""
+    while True:
+        m = OWN_ENGLISH.search(source)
+        if not m:
+            return source
+        depth, end = 1, len(source)
+        for b in BRANCH.finditer(source, m.end()):
+            depth += 1 if b.group(1) == "if" else -1
+            if depth == 0:
+                end = b.start()
+                break
+        source = source[:m.start()] + source[end:]
+
+
 def template_texts(source):
     """The German texts of a template that are not inside de_en() (or ui() of the participants' pages)."""
-    source = re.sub(r"\{#.*?#\}", "", source, flags=re.S)
+    source = _without_german_versions(re.sub(r"\{#.*?#\}", "", source, flags=re.S))
     found = []
     for tag in TAG.findall(source):
         for m in LITERAL.finditer(_strip_calls(tag)):
@@ -181,24 +197,10 @@ def found_now():
     return out
 
 
-def rest():
-    with open(REST, encoding="utf-8") as f:
-        return json.load(f)
-
-
-def test_no_new_german_text_without_english():
-    noted, now = rest(), found_now()
-    more = {rel: texts for rel, texts in now.items() if len(texts) > noted.get(rel, 0)}
-    assert not more, ("Deutscher Text ohne englische Hälfte, bitte als de_en(\"Deutsch\", \"English\") schreiben "
-                      "(app/lang.py): " + "; ".join(f"{rel}: {len(t)} statt {noted.get(rel, 0)}, z. B. „{t[-1][:60]}“"
-                                                     for rel, t in sorted(more.items())[:5]))
-
-
-def test_the_rest_list_only_shrinks():
-    noted, now = rest(), found_now()
-    fewer = sorted(rel for rel, n in noted.items() if len(now.get(rel, [])) < n)
-    assert not fewer, ("Weniger deutsche Texte als in tests/i18n_rest.json notiert, bitte die Liste senken: "
-                       "python tests/ui/test_researcher_i18n.py --update (" + ", ".join(fewer[:5]) + ")")
+def test_no_german_text_without_english():
+    now = found_now()
+    assert not now, ("Deutscher Text ohne englische Hälfte, bitte als de_en(\"Deutsch\", \"English\") schreiben "
+                     "(app/lang.py): " + "; ".join(f"{rel}: „{t[0][:60]}“" for rel, t in sorted(now.items())[:5]))
 
 
 PAIR = re.compile(r'(?:de_en|Both)\(\s*(?:"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\')\s*,\s*(?:"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\')')
@@ -999,20 +1001,3 @@ def test_legal_texts_read_in_english_but_the_german_version_binds(app, client):
     assert note in page and "<h1>Legal notice and privacy</h1>" in page and "the operator of this installation" in page
 
     assert "<h2>Forschende</h2>" not in page and "<h2>Researchers</h2>" in page
-
-
-def update():
-    """Lower the counts in the rest list to what is there now; never raise one or add a file."""
-    noted, now = rest(), found_now()
-    lowered = {rel: min(n, len(now.get(rel, []))) for rel, n in noted.items()}
-    lowered = {rel: n for rel, n in sorted(lowered.items()) if n}
-    with open(REST, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(lowered, f, ensure_ascii=False, indent=1)
-        f.write("\n")
-    print(f"{sum(noted.values()) - sum(lowered.values())} weniger, noch {sum(lowered.values())} in {len(lowered)} Dateien")
-
-
-if __name__ == "__main__":
-    if "--update" in sys.argv:
-        sys.path.insert(0, ROOT)
-        update()

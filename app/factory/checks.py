@@ -4,6 +4,7 @@ keys too weak, a mail server without encryption.
 One step of create_app (app/__init__.py), which calls the steps in their order."""
 import os
 
+from app import storage
 from config import DEV_SECRET_KEY, is_local_host, url_host
 
 
@@ -54,4 +55,4 @@ def install(app, server):
                     "Bitte in .env einen zufälligen SECRET_KEY und die Adresse des Servers als PUBLIC_BASE_URL "
                     "eintragen.", 503, {"Content-Type": "text/plain; charset=utf-8"})
 
-    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    os.makedirs(storage.uploads(app=app), exist_ok=True)

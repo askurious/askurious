@@ -145,7 +145,9 @@ def install(app):
     app.jinja_env.filters["walldt"] = _walldt
     app.jinja_env.filters["localclock"] = timeutil.clock
     app.jinja_env.filters["pct"] = units.percent
-    from app.hypotheses import note_html, sentence_html
+    from app.hypotheses import note_html, sentence_html, verdict_class, verdict_label
+    app.jinja_env.filters["hyp_verdict"] = verdict_label  # the verdict of a hypothesis in the page language
+    app.jinja_env.filters["hyp_verdict_class"] = verdict_class
     app.jinja_env.filters["hyp_note"] = note_html  # notes of the hypotheses: only their subscripts as HTML (X1)
     app.jinja_env.filters["hyp_sentence"] = sentence_html  # their sentences: only i/sub/sup as HTML (C-01)
     # a share with its sign in the page language and one decimal: 12,5 % or 12.5% (results, dashboards, downloads)

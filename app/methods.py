@@ -13,6 +13,7 @@ from app.extensions import db
 from app.lang import de_en
 from app.models import Response
 from app.timeutil import to_local
+from app import storage
 
 SITE = "Askurious.de"
 # own questions that clearly ask for age or gender, by their variable name (see facts)
@@ -772,7 +773,6 @@ def facts_key(survey, speeder, sources):
     import json
     import os
 
-    from flask import current_app
     from sqlalchemy import inspect
 
     from app import results_store
@@ -783,7 +783,7 @@ def facts_key(survey, speeder, sources):
     used = [{a.key: getattr(c, a.key) for a in inspect(c).mapper.column_attrs} | {"items": [i.id for i in items]}
             for c, items in export.used_constructs(survey)]
     stored = []
-    folder = os.path.join(current_app.config["UPLOAD_FOLDER"], "hb", survey.uid)  # see maxdiff_hb.folder
+    folder = storage.results(survey.uid)  # see maxdiff_hb.folder
     try:
         for name in sorted(os.listdir(folder)):
             if not name.endswith((".bin", ".tmp")):  # the kept results themselves are no source of the facts

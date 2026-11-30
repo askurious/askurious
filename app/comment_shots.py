@@ -22,6 +22,7 @@ import zipfile
 
 from flask import current_app
 from app.lang import de_en
+from app import storage
 
 MAX_BYTES = 8 * 1024 * 1024  # one image as sent; the form as a whole stays below MAX_CONTENT_LENGTH (10 MB)
 MAX_SIDE = 2400
@@ -47,7 +48,7 @@ _VERSION_RE = re.compile(r"\d{1,3}\Z")
 
 
 def root():
-    return os.path.join(os.path.dirname(current_app.config["UPLOAD_FOLDER"]), "comment-shots")
+    return storage.area("comment-shots")
 
 
 def path(survey_uid, name):

@@ -46,6 +46,7 @@ from app.models import (
     new_pid,
     utcnow,
 )
+from app import storage
 
 REVIEW = ("unsure", "all", "none", "four")  # "four": every sheet checked by two different people (E11 C)
 KEEP = ("0", "30", "answers")
@@ -239,7 +240,7 @@ def keep_choices():
 
 
 def root():
-    return os.path.join(os.path.dirname(current_app.config["UPLOAD_FOLDER"]), "paper-scans")
+    return storage.area("paper-scans")
 
 
 def folder(survey):

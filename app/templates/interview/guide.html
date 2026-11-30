@@ -144,7 +144,7 @@
         {% if to %}<button class="button button-small button-secondary" formaction="{{ url_for('interview.control', code=survey.code) }}" name="action" value="add_sub"
           title="{{ de_en('Nachfrage zur ausgewählten, sonst zur letzten Leitfrage dieses Themenblocks', 'Follow-up to the selected, otherwise the last guide question of this topic block') }}">+ {{ de_en("Unterfrage", "Sub-question") }}</button><input type="hidden" name="item" value="{{ to.id }}">{% endif %}{% endif %}{% endfor %}
         {% else %}<select name="type" aria-label="{{ de_en('Art des neuen Elements', 'Type of the new element') }}">{% for key, label in kinds.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
-        <button class="button button-small button-secondary">+ Element</button>{% endif %}
+        <button class="button button-small button-secondary">{{ de_en("+ Element", "+ element") }}</button>{% endif %}
       </form>
       {% if which == "guide" %}
       {# a task (app/interview/tasks.py): under the selected Leitfrage of this block (after its Unterfragen and tasks),

@@ -17,6 +17,7 @@ from app.boards.tiles import (SPLIT_SHAPES, _cats, _compare, _conjoint, _dates, 
 from app.extensions import db
 from app.models import Response, Survey, utcnow
 from app.ui_i18n import tr
+from app import storage
 
 
 def build(board, lang=None, only=None, until=None):
@@ -287,7 +288,7 @@ def _path(board, lang=None, only=None, live=False):
         # participation and kept apart: the other links of the dashboard show their state in steps and must not
         # get the newest one through this file
         suffix += "-live"
-    return os.path.join(current_app.config["UPLOAD_FOLDER"], "hb", survey.uid, f"board-{board.id}{suffix}.json")  # see maxdiff_hb.folder
+    return storage.results(survey.uid, f"board-{board.id}{suffix}.json")  # see maxdiff_hb.folder
 
 
 def fingerprint(board, lang=None, only=None):
@@ -396,7 +397,7 @@ def in_step(response, until, pool):
 
 
 def _step_path(survey):
-    return os.path.join(current_app.config["UPLOAD_FOLDER"], "hb", survey.uid, "board-steps.json")  # never board-<id>*: forget()
+    return storage.results(survey.uid, "board-steps.json")  # never board-<id>*: forget()
 
 
 def _read_step(path):

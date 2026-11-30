@@ -21,6 +21,7 @@ import time
 from flask import Response, current_app, g, request
 
 from app.lang import de_en
+from app import storage
 
 _places = {}  # {number of places: semaphore}, per process
 _lock = threading.Lock()
@@ -52,7 +53,7 @@ def _account():
 
 def _shared_slot(n, wait, namespace=None):
     """OS file locks limit all web/child processes of this container together (PF-2)."""
-    folder = os.path.join(current_app.config["UPLOAD_FOLDER"], "hb", "_heavy")
+    folder = storage.results("_heavy")
     os.makedirs(folder, exist_ok=True)
     deadline = time.monotonic() + wait
     while True:

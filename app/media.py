@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app import image_rights
 from app.lang import de_en
 from app.storage_room import StorageFull, remove_file, tracked, writing
+from app import storage
 
 SIGNATURES = {
     b"\x89PNG\r\n\x1a\n": "png",
@@ -93,7 +94,7 @@ def open_image(data, formats, max_pixels=MAX_PIXELS):
 
 def upload_folder(uid):
     """The upload folder of a survey (its uid) or of a design (designs.folder_uid); not created here."""
-    return os.path.join(current_app.config["UPLOAD_FOLDER"], uid)
+    return storage.media(uid)
 
 
 def _folder(survey):
@@ -128,7 +129,7 @@ def storage_bytes(uid):
 def _physical_storage_bytes(uid):
     """Bytes a survey takes on the disk: its upload folder (images, video and audio, kept results), its paper scans
     and its interview recordings."""
-    base = os.path.dirname(current_app.config["UPLOAD_FOLDER"])
+    base = storage.root()
     return sum(_tree_bytes(p) for p in (upload_folder(uid), os.path.join(base, "paper-scans", uid),
                                         os.path.join(base, "interview-audio", uid)))
 
@@ -169,7 +170,7 @@ def check_room(survey, size):
     floor = int(cfg.get("STORAGE_MIN_FREE_MB", 0) or 0) * MB
     if floor:
         try:
-            free = shutil.disk_usage(os.path.dirname(cfg["UPLOAD_FOLDER"])).free
+            free = shutil.disk_usage(storage.root()).free
         except OSError:
             free = None
         if free is not None and free - size < floor:
@@ -468,7 +469,7 @@ def sweep_parts(now=None):
     now = time.time() if now is None else now
     gone = 0
     try:
-        with os.scandir(current_app.config["UPLOAD_FOLDER"]) as folders:
+        with os.scandir(storage.uploads()) as folders:
             parts = [os.path.join(f.path, ".parts") for f in folders if f.is_dir(follow_symlinks=False)]
     except OSError:
         return 0
@@ -845,7 +846,7 @@ def size(survey_uid, filename):
     """Width and height of an uploaded image, for the width/height of its <img> (the browser keeps the room free
     while it loads, so the page does not jump; the CBC concepts flickered without, Philipp 2026-10-08). Read once
     per file and version (mtime); (None, None) if the file is not there or not an image."""
-    path = os.path.join(current_app.config["UPLOAD_FOLDER"], survey_uid, filename or "")
+    path = storage.media(survey_uid, filename or "")
     try:
         key = (path, os.path.getmtime(path))
     except OSError:
@@ -900,7 +901,7 @@ MEDIA_MAX_AGE = 86400  # seconds a browser keeps an image of /media (private, ne
 def thumbnail_name(uid, filename):
     """A precomputed small raster, otherwise the original; never generate files from a public GET."""
     small = os.path.splitext(filename)[0] + "-400.webp"
-    return small if os.path.isfile(os.path.join(current_app.config["UPLOAD_FOLDER"], uid, small)) else filename
+    return small if os.path.isfile(storage.media(uid, small)) else filename
 
 
 def make_thumbnail(survey, filename):

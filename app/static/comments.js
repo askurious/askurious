@@ -120,11 +120,11 @@
       });
     }
     function take(f) {
-      if (!f || !/^image\//.test(f.type)) { fail(T.no_image || "Das ist kein Bild, das sich anhängen lässt."); return; }
+      if (!f || !/^image\//.test(f.type)) { fail(T.no_image || "This is not an image that can be attached."); return; }
       error.hidden = true;
       open();
       load(f).then(function (base) { return mark(base, []); })
-        .catch(function () { fail(T.no_image || "Das ist kein Bild, das sich anhängen lässt."); });
+        .catch(function () { fail(T.no_image || "This is not an image that can be attached."); });
     }
     if (capture && CS && CS.supported()) {
       capture.hidden = false;
@@ -135,7 +135,7 @@
           .then(function (r) { return mark(r.base, r.marks); })
           .catch(function (e) {
             // declined in the browser's question: nothing to say
-            if (!e || (e.name !== "NotAllowedError" && e.name !== "AbortError")) fail(T.capture_failed || "Die Seite konnte nicht aufgenommen werden.");
+            if (!e || (e.name !== "NotAllowedError" && e.name !== "AbortError")) fail(T.capture_failed || "The page could not be captured.");
           });
       });
     }
@@ -170,7 +170,7 @@
         '<span class="p-comments-meta"><span></span> · <button type="button" class="p-comments-del" data-comment-delete></button></span>';
       li.querySelector(".p-comments-target").textContent = c.target;
       li.querySelector(".p-comments-text").textContent = c.text;
-      li.querySelector("[data-comment-delete]").textContent = T.delete || "löschen";
+      li.querySelector("[data-comment-delete]").textContent = T.delete || "delete";
       li.querySelector(".p-comments-meta span").textContent = c.author + " · " + c.created;
       if (c.shot) {
         var a = document.createElement("a"), img = document.createElement("img");
@@ -196,12 +196,12 @@
       fetch(url, { method: "POST", body: body, headers: { "X-Requested-With": "fetch" } })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
         .then(function (res) {
-          if (!res.ok) { fail(res.d.error || T.failed || "Konnte nicht gespeichert werden."); return; }
+          if (!res.ok) { fail(res.d.error || T.failed || "Could not be saved."); return; }
           list.insertBefore(row(res.d), list.firstChild);
           form.querySelector("textarea").value = "";
           setShot(null);
         })
-        .catch(function () { fail(T.offline || "Keine Verbindung. Bitte erneut versuchen."); })
+        .catch(function () { fail(T.offline || "No connection. Please try again."); })
         .then(function () { button.disabled = false; });
     });
     list.addEventListener("click", function (e) {
@@ -211,7 +211,7 @@
       body.append("csrf_token", token);
       fetch(url + "/" + li.dataset.commentId + "/delete", { method: "POST", body: body, headers: { "X-Requested-With": "fetch" } })
         .then(function (r) { if (!r.ok) throw new Error(r.status); li.remove(); error.hidden = true; })
-        .catch(function () { fail(T.not_deleted || "Konnte nicht gelöscht werden. Bitte erneut versuchen."); });
+        .catch(function () { fail(T.not_deleted || "Could not be deleted. Please try again."); });
     });
   });
 })();

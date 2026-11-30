@@ -30,6 +30,7 @@ from flask import current_app
 
 from app.extensions import db
 from app.models import Item, Response
+from app import storage
 
 FORMAT = 1
 
@@ -51,7 +52,7 @@ def _path(survey, pool=None, name="results"):
         name += "-markiert"
     if lang.current() != lang.STANDARD:
         name += f"-{lang.current()}"
-    return os.path.join(current_app.config["UPLOAD_FOLDER"], "hb", survey.uid, f"{name}.bin")  # see maxdiff_hb.folder
+    return storage.results(survey.uid, f"{name}.bin")  # see maxdiff_hb.folder
 
 
 _program = None
@@ -323,7 +324,7 @@ def forget_files(uid):
     from app import export_tables
 
     export_tables.forget(SimpleNamespace(uid=uid))  # serialise with a writer also for retention/restore paths
-    folder = os.path.join(current_app.config["UPLOAD_FOLDER"], "hb", uid)
+    folder = storage.results(uid)
     try:
         names = os.listdir(folder)
     except (FileNotFoundError, NotADirectoryError):

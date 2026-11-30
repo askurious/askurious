@@ -29,7 +29,7 @@ import os
 import re
 import tempfile
 
-from app import pdf_fonts
+from app import pdf_fonts, storage
 from app.items.base import DONT_KNOW, PLACEHOLDER, dont_know, plain
 
 MM = 72 / 25.4  # points per millimetre
@@ -765,12 +765,11 @@ def _picture(item, filename):
     """(path, width px, height px) of an image of the item's survey, or None if the file is missing."""
     import os
 
-    from flask import current_app
     from PIL import Image as PILImage
 
     if not filename:
         return None
-    path = os.path.join(current_app.config["UPLOAD_FOLDER"], item.block.survey.uid, filename)
+    path = storage.media(item.block.survey.uid, filename)
     if not os.path.isfile(path):
         return None
     try:
@@ -990,14 +989,13 @@ def _info(ctx, item, pos, row):
 def _image(ctx, item, pos, row):
     import os
 
-    from flask import current_app
     from PIL import Image as PILImage
 
     try:
         asset = item.kind.asset_for(item, ctx.variables)
     except Exception:  # noqa: BLE001 - no image, nothing printed
         return []
-    path = os.path.join(current_app.config["UPLOAD_FOLDER"], item.block.survey.uid, asset.filename) if asset else ""
+    path = storage.media(item.block.survey.uid, asset.filename) if asset else ""
     if not asset or not os.path.isfile(path):
         return []
     with PILImage.open(path) as img:

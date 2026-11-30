@@ -30,6 +30,7 @@ from flask import current_app
 from app.extensions import db, json_given
 from app.lang import de_en
 from app.models import ContactEntry, OnceValue, Response, SplitSession, Survey, keep_floor_before_bulk_delete, utcnow
+from app import storage
 
 # months; None = no period
 PERSONAL = ((None, "nicht automatisch"), (1, "1 Monat"), (3, "3 Monate"), (6, "6 Monate"), (12, "1 Jahr"), (24, "2 Jahre"))
@@ -456,10 +457,9 @@ def _clean_files(uid, blank_ids):
         # recordings of interviews (app/interview/audio.py; guides have no such period yet, but a folder is answers)
         import shutil
 
-        shutil.rmtree(os.path.join(os.path.dirname(current_app.config["UPLOAD_FOLDER"]), "interview-audio", uid), ignore_errors=True)
+        shutil.rmtree(storage.area("interview-audio", uid), ignore_errors=True)
     results_store.forget_files(uid)  # the kept results, weighted ones and group comparisons (audit L-1)
-    base = current_app.config["UPLOAD_FOLDER"]
-    hb = os.path.join(base, "hb", uid)
+    hb = storage.results(uid)
     from app import jobs
     from app.interview import search as interview_search
 
@@ -476,7 +476,7 @@ def _clean_files(uid, blank_ids):
                 os.remove(os.path.join(hb, name))
     from app import snapshots
 
-    snaps = os.path.join(base, "snapshots", uid)
+    snaps = storage.uploads("snapshots", uid)
     if not os.path.isdir(snaps):
         return
     from app.items import geolocation
@@ -527,13 +527,12 @@ def commit_files():
 def _files_left(uid):
     """True if files with answers are still there although the survey holds none: data files and long formats of
     the saved states, kept results, states of the dashboards, HB estimates (audit 2026-10-05, L-8)."""
-    base = current_app.config["UPLOAD_FOLDER"]
-    hb = os.path.join(base, "hb", uid)
+    hb = storage.results(uid)
     if os.path.isdir(hb) and any(n.endswith(".bin") or n.startswith(("board-", "item_")) for n in os.listdir(hb)):
         return True
     from app import snapshots
 
-    snaps = os.path.join(base, "snapshots", uid)
+    snaps = storage.uploads("snapshots", uid)
     if not os.path.isdir(snaps):
         return False
     for folder in os.listdir(snaps):

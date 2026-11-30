@@ -37,6 +37,7 @@ from app.sem import means as sem_means
 from app.sem import table as sem_table
 from app.lang import de_en
 from app.panel.tables import LEVELS, _node, cross_table, growth_table, invariance_table  # noqa: F401 (tests use them here)
+from app import storage
 
 VERSION = 1
 MIN_N = 100  # linked persons with a value for invariance and growth (set by Askurious, E10)
@@ -678,9 +679,7 @@ def page(user, survey):
 def _paths(survey, app=None):
     import os
 
-    from flask import current_app
-
-    folder = os.path.join((app or current_app).config["UPLOAD_FOLDER"], "hb", survey.uid)  # removed with the survey
+    folder = storage.results(survey.uid, app=app)  # removed with the survey
     # "panel." in front: stopped and removed with the other jobs computed from the answers (jobs.BOOTSTRAP_FILES)
     return os.path.join(folder, "panel.json"), os.path.join(folder, "panel.run.json")
 
@@ -800,9 +799,7 @@ POWER_REPS = 500
 def _power_paths(survey, app=None):
     import os
 
-    from flask import current_app
-
-    folder = os.path.join((app or current_app).config["UPLOAD_FOLDER"], "hb", survey.uid)
+    folder = storage.results(survey.uid, app=app)
     # "sem_power." in front: the files of the job stop and go like those of the model's simulation (jobs.BOOTSTRAP_FILES)
     return os.path.join(folder, "sem_power.panel.json"), os.path.join(folder, "sem_power.panel.run.json")
 

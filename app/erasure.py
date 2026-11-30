@@ -26,6 +26,7 @@ from flask import current_app
 
 from app.extensions import db
 from app.models import ContactEntry, Erasure, Response, SplitSession
+from app import storage
 
 ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"  # 32 characters; none that are mistaken for another (0 O, 1 I)
 LENGTH, GROUP = 12, 4  # 60 bits, written XXXX-XXXX-XXXX
@@ -379,7 +380,7 @@ def _forget_in_files(survey, pids, results=True):
     from app.interview import search as interview_search
 
     interview_search.forget(survey.uid)  # the word counts of the interviews kept in memory (code review 2026-10-08, R5)
-    base = os.path.join(current_app.config["UPLOAD_FOLDER"], "hb", survey.uid)  # see maxdiff_hb.folder, results_store
+    base = storage.results(survey.uid)  # see maxdiff_hb.folder, results_store
     from app import jobs
 
     # every running estimation has them in its input (HB, LC, the bootstraps of SEM and omega): stopped, writes nothing,

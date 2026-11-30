@@ -21,6 +21,7 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 from app.items.base import PLACEHOLDER, dont_know, plain
+from app import storage
 
 # Characters XML cannot hold. A manual line break pasted from Word arrives as \x0b, a text from a PDF may bring
 # \x0c or others; they are kept in the questionnaire, and python-docx refuses a whole document over one of them
@@ -292,12 +293,10 @@ def _picture(ctx, item, variables=None):
     PNG, JPEG and GIF, anything else (WebP) is converted. Returns False if there is none."""
     import os
 
-    from flask import current_app
-
     from app import image_rights, media, transfer
 
     asset = item.kind.asset_for(item, variables)
-    path = os.path.join(current_app.config["UPLOAD_FOLDER"], item.block.survey.uid, asset.filename) if asset else ""
+    path = storage.media(item.block.survey.uid, asset.filename) if asset else ""
     if not asset or not os.path.isfile(path):
         return False
     try:

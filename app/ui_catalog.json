@@ -18632,5 +18632,17 @@
   "ru": "Уже во время опроса ссылка «Удалить мои данные» внизу каждой страницы показывает ваш код удаления.",
   "tr": "Anket sırasında da her sayfanın altındaki “Verilerimi sil” bağlantısı silme kodunuzu gösterir.",
   "zh-Hans": "在调查过程中，每页底部的“删除我的数据”链接即可显示您的删除码。"
+ },
+ "and": {
+  "es": "y",
+  "fr": "et",
+  "it": "e",
+  "pl": "i",
+  "ru": "и",
+  "tr": "ve",
+  "zh-Hans": "和",
+  "nl": "en",
+  "pt": "e",
+  "ar": "و"
  }
 }

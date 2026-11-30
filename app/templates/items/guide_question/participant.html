@@ -1,7 +1,7 @@
 {# Leitfrage: nobody answers it; the preview in the element editor shows it as the interview view does #}
 <div class="p-guide">
   <div class="p-guide-prompt">{{ item.text("question", lang)|rich(variables) }}</div>
-  {% for part, title in [("aspects", "Inhaltliche Aspekte"), ("keep", "Aufrechterhaltungsfragen"), ("probe", "Konkrete Fragen")] %}
+  {% for part, title in [("aspects", de_en("Inhaltliche Aspekte", "Content aspects")), ("keep", de_en("Aufrechterhaltungsfragen", "Maintenance questions")), ("probe", de_en("Konkrete Fragen", "Specific questions"))] %}
   {% set rows = item.kind.rows(item, part, lang) %}
   {% if rows %}
   <div class="p-guide-part"><strong>{{ title }}</strong>

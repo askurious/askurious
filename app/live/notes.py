@@ -16,7 +16,7 @@ import os
 import threading
 import unicodedata
 
-from flask import abort, current_app, jsonify, request, send_file
+from flask import abort, jsonify, request, send_file
 
 from app import pdf_fonts
 from app.extensions import db
@@ -25,6 +25,7 @@ from app.live.audience import _public
 from app.live.base import notes_on, notes_slides, public_bp, state
 from app.live.devices import _device
 from app.ui_i18n import german, tr
+from app import storage
 
 MAX_STROKES = ink.MAX_STROKES  # strokes of the audience on one slide (E10), as for the presenter
 MAX_TEXT = 5000  # characters of a typed note on one slide (E10)
@@ -68,7 +69,7 @@ def notes_slide(code, item_id):
     if asset is None:
         abort(404)
     name = media.thumbnail_name(survey.uid, asset.filename) if request.args.get("klein") else asset.filename
-    path = os.path.join(current_app.config["UPLOAD_FOLDER"], survey.uid, name)
+    path = storage.media(survey.uid, name)
     if not os.path.isfile(path):
         abort(404)
     ext = os.path.splitext(name)[1].lower()

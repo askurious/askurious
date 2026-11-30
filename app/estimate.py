@@ -28,6 +28,7 @@ import sys
 import threading
 import time
 from datetime import datetime, timezone
+from app import storage
 
 PROBE_SECONDS = 900   # how long the probe process lives (long enough to see a deploy or Passenger's idle end)
 PROBE_BEAT = 10       # seconds between its signs of life
@@ -69,7 +70,7 @@ def start(app, kind, paths, inp, pool):
         return False
     job = job_path(paths)
     maxdiff_hb._write(job, {"kind": kind, "paths": list(paths), "inp": inp, "pool": pool,
-                            "upload": app.config["UPLOAD_FOLDER"], "places": app.config.get("HB_PARALLEL", 2)})
+                            "upload": storage.uploads(app=app), "places": app.config.get("HB_PARALLEL", 2)})
     try:
         _spawn([job])
     except OSError as e:
@@ -152,7 +153,7 @@ def priority():
 # --- the probe on Administration > Hintergrundarbeiten ---------------------------------------------------------------
 
 def probe_path(app):
-    return os.path.join(app.config["UPLOAD_FOLDER"], "hb", "_probe.json")
+    return storage.results("_probe.json", app=app)
 
 
 def start_probe(app):

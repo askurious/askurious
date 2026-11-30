@@ -37,6 +37,7 @@ from flask import current_app, request
 
 from app import brand
 from app.extensions import db
+from app import storage
 
 _SALT = secrets.token_bytes(16)
 _lock = threading.Lock()
@@ -703,9 +704,7 @@ CAP_KINDS = {"starts": ("SURVEY_START_LIMIT", "SURVEY_START_WINDOW", "neue Teiln
 
 
 def _notes_folder(survey):
-    import os
-
-    return os.path.join(current_app.config["UPLOAD_FOLDER"], "hb", survey.uid)  # see maxdiff_hb.folder
+    return storage.results(survey.uid)  # see maxdiff_hb.folder
 
 
 def cap_text(kind, limit, window=None, run=None):
@@ -903,7 +902,7 @@ def _platform_budget(kind, day, units):
     if used + max(1, int(units or 1)) <= budget:
         return None
     try:
-        folder = os.path.join(current_app.config["UPLOAD_FOLDER"], "ai-budget")
+        folder = storage.uploads("ai-budget")
         os.makedirs(folder, exist_ok=True)
         with open(os.path.join(folder, f"{day}-{kind}"), "x", encoding="utf-8") as f:
             f.write(str(budget))

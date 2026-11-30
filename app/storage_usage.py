@@ -17,19 +17,19 @@ from pathlib import Path
 
 from flask import current_app, has_app_context
 
+from app import storage
+
 _local = threading.local()
 _ready = set()
 INTERVAL = 900
 
 
 def _root():
-    return Path(os.path.abspath(current_app.config["UPLOAD_FOLDER"])).parent
+    return Path(os.path.abspath(storage.root()))
 
 
 def _folders(uid):
-    root = _root()
-    return (Path(os.path.abspath(current_app.config["UPLOAD_FOLDER"])) / uid, root / "paper-scans" / uid,
-            root / "interview-audio" / uid)
+    return tuple(Path(os.path.abspath(folder)) for folder in storage.survey_folders(uid, counted=True))
 
 
 def _meta():
@@ -231,7 +231,7 @@ def _location(value):
     if isinstance(value, int) or not isinstance(value, (str, bytes, os.PathLike)):
         return None
     path = Path(os.path.abspath(os.fsdecode(value)))
-    for base in (Path(os.path.abspath(current_app.config["UPLOAD_FOLDER"])), _root() / "paper-scans", _root() / "interview-audio"):
+    for base in [Path(os.path.abspath(folder)) for folder in [storage.uploads(), *storage.counted_areas()]]:
         try:
             relative = path.relative_to(base)
         except ValueError:
@@ -250,7 +250,7 @@ _EVENTS = frozenset({"open", "os.remove", "os.rename", "os.link", "os.symlink", 
 def _audit(event, args):
     if event not in _EVENTS or not has_app_context():
         return
-    if not current_app.config.get("UPLOAD_FOLDER"):
+    if not storage.configured():
         return
     if event == "open" and not (args[2] & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND)):
         return

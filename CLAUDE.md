@@ -15,8 +15,8 @@ Askurious speaks to two kinds of readers, and every new or changed text has to r
 - Words: `docs/glossar.md`, German and English (section "Englisch"). German addresses researchers with "Sie",
   English with "you"; British spelling.
 - Tests that guard this and run with every change to templates, scripts or messages:
-  `tests/ui/test_researcher_i18n.py` (no German without its English half; the rest list `tests/i18n_rest.json` only
-  shrinks: after translating, `python tests/ui/test_researcher_i18n.py --update`; never raise a count by hand),
+  `tests/ui/test_researcher_i18n.py` (no German without its English half; a page written as a whole in each language
+  keeps its German branch beside `{% include "…_en.html" %}`, as terms.html and public/privacy.html do),
   `tests/ui/test_ui_i18n.py` (participants' catalog) and `tests/ui/test_glossary.py`.
 
 Decisions behind this: decisions.md, "Sprache der Oberfläche für Forschende und Admins (2026-10-06)". decisions.md and
@@ -198,6 +198,14 @@ run in the page's own process without the queue (the checks and timestamps of th
 `tests/platform/test_instance_overlay.py` holds the template names an installation replaces
 (`instance_overlay/README.md`): each stays a template of the code that is included by exactly that name, and a new
 `_operator*` template is named in the README (architecture review 2026-11-29, E12).
+
+`app/storage.py` is the one place that knows where the files of the folder `instance` lie (architecture review
+2026-11-29, E13): `storage.media(uid, ...)` for the media of a survey, `storage.results(uid, ...)` for its computed
+results (`uploads/hb`), `storage.uploads(...)` for the rest of `uploads`, `storage.area(name, ...)` for the folders
+beside it (each named in `storage.AREAS`) and `storage.root()` for the folder itself. No other module reads
+`UPLOAD_FOLDER` (only `storage_guard.py`, which the backup runs on its own); `tests/platform/test_storage.py` refuses
+it and an area missing from `AREAS`. Which folders belong to a survey (removed with it, counted against its storage)
+says `storage.survey_folders`; a new area with a folder per survey goes into `SURVEY_AREAS`.
 
 ## Where tests go
 

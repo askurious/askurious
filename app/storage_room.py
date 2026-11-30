@@ -13,9 +13,9 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from flask import current_app, has_app_context
+from flask import has_app_context
 
-from app import storage_usage
+from app import storage, storage_usage
 from app.lang import de_en
 
 _held = threading.local()
@@ -39,7 +39,7 @@ def register(app):
 def writing(survey, size, check=True):
     from app import media
 
-    root = Path(current_app.config["UPLOAD_FOLDER"]).parent
+    root = Path(storage.root())
     root.mkdir(parents=True, exist_ok=True)
     key = str(root.resolve())
     active = getattr(_held, "roots", set())
@@ -115,7 +115,7 @@ def _unlock(handle):
 
 
 def held():
-    root = Path(current_app.config["UPLOAD_FOLDER"]).parent
+    root = Path(storage.root())
     return str(root.resolve()) in getattr(_held, "roots", set())
 
 
