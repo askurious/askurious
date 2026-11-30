@@ -20,6 +20,11 @@ ESTIMATION_PARTS = (("sem_power", "power"), ("sem", "sem"), ("panel", "panel"), 
                     (".ww.", "interactions"), ("omega", "omega"))
 
 
+# folders beside those of the surveys (compute._folder, heavy, maxdiff_hb slots). By name, not by their first
+# character: the uid of a survey may begin with "_" as well (secrets.token_urlsafe)
+NOT_SURVEYS = ("_remote", "_heavy", "_slots")
+
+
 def _read(path):
     from app import maxdiff_hb
 
@@ -34,7 +39,7 @@ def _folders():
     except OSError:
         return []
     return [(name, os.path.join(root, name)) for name in names
-            if not name.startswith("_") and os.path.isdir(os.path.join(root, name))]
+            if name not in NOT_SURVEYS and os.path.isdir(os.path.join(root, name))]
 
 
 def _seconds_since(moment, now):
