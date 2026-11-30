@@ -41,11 +41,11 @@ from app.extensions import db
 from app.items import personal_code
 from app.lang import de_en
 from app.models import Survey
+from app.wave_list import MAX_LABEL, of  # noqa: F401 - waves.of: the list of waves, kept apart from the pages
 
 bp = Blueprint("waves", __name__, url_prefix="/surveys")
 
 MAX_WAVES = 6
-MAX_LABEL = 40
 QUALITIES = ("exact", "tolerant", "partial", "unmatched", "duplicate", "no_code")
 LINKED = ("exact", "tolerant", "partial")  # the qualities of a person found in more than one wave
 CODED = LINKED + ("unmatched",)  # the qualities of a person with a usable code
@@ -59,16 +59,6 @@ OWN_COLUMNS = ("match_code", "match_quality", "waves_n", "wave", "wave_label")
 
 
 # --- the list of waves --------------------------------------------------------------------------------------------
-
-def of(survey):
-    """[{"survey": id, "label": str}] of the waves this survey belongs to, in their order; [] for none."""
-    rows = ((survey.waves or {}).get("waves") or []) if survey is not None else []
-    out = []
-    for row in rows:
-        if isinstance(row, dict) and isinstance(row.get("survey"), int):
-            out.append({"survey": row["survey"], "label": str(row.get("label") or "")[:MAX_LABEL]})
-    return out if any(r["survey"] == survey.id for r in out) else []
-
 
 def prefix(n):
     """The prefix of the columns of wave n (from 1) in the wide file."""

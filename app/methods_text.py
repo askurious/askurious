@@ -356,10 +356,10 @@ def sections(survey, data, table, summary, lang="de", n=None, facts=None, sem=No
             if plan.get("holm") and k >= 2:  # the sentence on no correction gives way to the one on Holm (PA5)
                 tests = tests.replace(" Für mehrere Hypothesen wurde nicht korrigiert.", " " + t["holm"].format(k=k))                              .replace(" No correction was applied for multiple hypotheses.", " " + t["holm"].format(k=k))
             analysis.append(tests)
-        from app import waves as waves_mod
+        from app import wave_list
         from app.sem import model as sem_model
 
-        linked = len(waves_mod.of(survey))
+        linked = len(wave_list.of(survey))
         if linked >= 2:  # the models over the waves (app/panel/models.py)
             from app.panel import models as panel_models
 

@@ -143,6 +143,7 @@
   "app.variants",
   "app.vignette_positions",
   "app.vignettes",
+  "app.wave_list",
   "app.webm_duration",
   "app.xlsx",
   "app.zip_limits"
@@ -187,9 +188,6 @@
   "app.browser_receipts": [
    "app.participate"
   ],
-  "app.cdif": [
-   "app.study_plan"
-  ],
   "app.census": [
    "app.wizard"
   ],
@@ -208,32 +206,20 @@
    "app.coding"
   ],
   "app.ddi": [
-   "app.interview.base",
-   "app.study_plan",
-   "app.waves"
-  ],
-  "app.ddi_codebook": [
-   "app.study_plan"
+   "app.interview.base"
   ],
   "app.design": [
    "app.diary.base",
-   "app.study_plan",
    "app.translations"
   ],
   "app.diary.access": [
    "app.diary.base"
-  ],
-  "app.diary.model": [
-   "app.study_plan"
   ],
   "app.diary.scales": [
    "app.diary.base"
   ],
   "app.dummy": [
    "app.diary.base"
-  ],
-  "app.dummy_plan": [
-   "app.study_plan"
   ],
   "app.duplicate": [
    "app.designs",
@@ -280,9 +266,6 @@
   ],
   "app.housekeeping": [
    "app.interview.transcribe"
-  ],
-  "app.hypotheses": [
-   "app.study_plan"
   ],
   "app.interview.docx": [
    "app.interview.base",
@@ -368,13 +351,10 @@
   "app.methods": [
    "app.coding",
    "app.diary.base",
-   "app.learning",
-   "app.study_plan"
+   "app.learning"
   ],
   "app.methods_text": [
-   "app.coding",
-   "app.study_plan",
-   "app.waves"
+   "app.coding"
   ],
   "app.notify": [
    "app.auth"
@@ -405,11 +385,9 @@
    "app.twofactor"
   ],
   "app.packages": [
-   "app.ai_chat",
-   "app.study_plan"
+   "app.ai_chat"
   ],
   "app.panel.models": [
-   "app.study_plan",
    "app.waves"
   ],
   "app.paper_worker": [
@@ -425,12 +403,6 @@
   ],
   "app.people_keys": [
    "app.auth"
-  ],
-  "app.plan_model": [
-   "app.study_plan"
-  ],
-  "app.power_pilot": [
-   "app.study_plan"
   ],
   "app.privacy_concept": [
    "app.coding_ai",
@@ -473,18 +445,6 @@
    "app.diary.base",
    "app.survey_invites"
   ],
-  "app.sample_model": [
-   "app.study_plan"
-  ],
-  "app.sem.model": [
-   "app.study_plan"
-  ],
-  "app.sem.versions": [
-   "app.study_plan"
-  ],
-  "app.settings_page": [
-   "app.study_plan"
-  ],
   "app.storage_room": [
    "app.media"
   ],
@@ -495,7 +455,6 @@
    "app.media"
   ],
   "app.surveys.base": [
-   "app.study_plan",
    "app.surveys.settings"
   ],
   "app.theme_edit": [
@@ -520,24 +479,18 @@
    "app.diary.base",
    "app.interview.base",
    "app.media",
-   "app.paper",
-   "app.study_plan"
+   "app.paper"
   ],
   "app.trash": [
    "app.media"
   ],
   "app.undo": [
    "app.interviewer",
-   "app.media",
-   "app.study_plan"
-  ],
-  "app.vignettes": [
-   "app.study_plan"
+   "app.media"
   ],
   "app.zenodo": [
    "app.coding",
-   "app.media",
-   "app.study_plan"
+   "app.media"
   ]
  }
 }
