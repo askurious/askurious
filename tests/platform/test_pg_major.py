@@ -73,7 +73,8 @@ case "$*" in
     printf '%s\ninstance\n' "${DB_VOLUME:-pgdata}" ;;
   "compose version --short") echo 2.40.0 ;;
   "compose ps -q db") echo dbid ;;
-  "compose ps --services --status running") printf 'db\nnginx\nresearcher\nparticipant-a\nparticipant-b\nstatus\n' ;;
+  "compose ps --services --status running") 
+    printf 'db\nnginx\nresearcher\nparticipant-a\nparticipant-b\nstatus\nwhisper\ncompute\njobs\nhousekeeping\n' ;;
   "compose stop "*|"compose start "*) ;;
   "compose up -d --no-deps --wait db")
     [ -z "${FAKE_UP_FAILS:-}" ] || ! grep -q '^DB_IMAGE=postgres:18' .env || exit 1
@@ -209,15 +210,16 @@ def test_the_move_in_its_order(server):
     out = server.run("move", IMAGE)
     assert out.returncode == 0, out.stdout + out.stderr
     log = server.log()
-    order = ["backup.sh", "wartung.sh an alle 120 Datenbank-Umzug", "compose stop researcher participant-a participant-b",
+    order = ["backup.sh", "wartung.sh an alle 120 Datenbank-Umzug",
+             "compose stop researcher participant-a participant-b jobs housekeeping",
              "volume create", "run -d --name proj-pg-major --network none", "compose exec -T db pg_dumpall -U askurious",
              "vacuumdb", "stop -t 300 proj-pg-major", "compose up -d --no-deps --wait db",
              "restart.sh --no-build maintenance=1 skip=1 lock=free", "wartung.sh aus alle"]
     places = [log.index(step) for step in order]
     assert places == sorted(places), log
-    # nginx (the maintenance page), the status page and the database itself are not stopped
+    # nginx (the maintenance page), the status page, the database itself, WhisperX and the Rechenknecht are not stopped
     stopped = re.search(r"^compose stop (.*)$", log, re.M).group(1).split()
-    assert stopped == ["researcher", "participant-a", "participant-b"]
+    assert stopped == ["researcher", "participant-a", "participant-b", "jobs", "housekeeping"]
     # the new cluster: one mount at /var/lib/postgresql, the old server's encoding and locale, the volume as
     # compose would label it; the password goes by the environment, never on the command line
     run = re.search(r"^run -d .*$", log, re.M).group(0)
@@ -240,7 +242,7 @@ def test_a_copy_that_differs_stops_before_the_switch_and_puts_everything_back(se
     assert out.returncode != 0 and "the copy differs" in out.stderr and "rows|public|response|41" in out.stderr
     log = server.log()
     assert "compose up" not in log and "restart.sh" not in log
-    assert log.index("compose stop researcher") < log.index("compose start researcher participant-a participant-b")
+    assert log.index("compose stop researcher") < log.index("compose start researcher participant-a participant-b jobs housekeeping")
     assert "volume rm proj_pgdata18" in log and "wartung.sh aus alle" in log
     assert "alarm.sh Database move stopped before the switch" in log
     assert "DB_IMAGE" not in server.env() and not server.before().exists()
@@ -262,7 +264,7 @@ def test_a_database_that_does_not_start_on_the_new_volume_goes_back_by_itself(se
     assert out.returncode != 0 and "Going back to the old one" in out.stderr
     log = server.log()
     assert log.count("compose up -d --no-deps --wait db") == 2
-    assert "compose start researcher participant-a participant-b" in log and "restart.sh" not in log
+    assert "compose start researcher participant-a participant-b jobs housekeeping" in log and "restart.sh" not in log
     assert "DB_IMAGE" not in server.env() and not server.before().exists()
     assert (server.state / "major").read_text().strip() == "17"
 
