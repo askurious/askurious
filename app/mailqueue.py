@@ -16,6 +16,11 @@ claimed CLAIM_MINUTES ago and still there was lost with its process and is taken
 MAX_ATTEMPTS refusals of that mail (its address refused, 5xx) it goes too and the invitation is marked "failed"; between
 refusals it waits retry_wait. A mail server that cannot be reached counts for no mail: the pass ends and the rows wait
 for the next one (audit 2026-10-10, C1). With MAIL_SYNC (tests) everything is sent within the request.
+
+Single mails (mail.send: a link to set the password, a notice; kind NOTICE) wait here too since the architecture
+review 2026-11-29 (E7), so they outlive the process that wrote them. They go first in every pass and do not count
+against MAIL_PER_MINUTE, as before, when each went out in a thread of its own; a pass that could not send one is
+tried again after QUICK_SECONDS, a few times. A notice nobody could send for UNSENT_DAYS goes.
 """
 import threading
 import time
@@ -36,6 +41,11 @@ SENDER_SECONDS = 180   # how long the sending process holds "mail_sender" withou
 RENEW_SECONDS = 30
 DUE_SECONDS = 600      # the same for "mail_due" (survey_invites.due)
 UNSENT_DAYS = 7        # mail switched off: waiting rows (address, text with a personal link) go after this long
+NOTICE = "notice"      # MailOutbox.kind of a single mail (mail.send)
+FIRST = (NOTICE, "reset")  # kinds that go first and beside the rate: single mails and links after "Passwort vergessen?"
+NOTICES_PER_PASS = 200 # single mails one pass takes at most, beside the series
+QUICK_SECONDS = 3      # a single mail waits: the next pass comes this soon instead of after the minute ...
+QUICK_TRIES = 5        # ... this often in a row without a mail going out, then at the pace of the series
 # pg_advisory_xact_lock keys (any numbers, only used here; app/contact.py 4711, extensions 4712, migrations 4713, live/audience 4716)
 ACCOUNT_LOCK = 4714
 SURVEY_LOCK = 4715
@@ -172,6 +182,19 @@ def drop_unsendable(now):
         MailOutbox.sent_at.is_(None), MailOutbox.created_at < now - timedelta(days=UNSENT_DAYS))).rowcount
 
 
+def drop_old_notices(now):
+    """Single mails that could not be sent for UNSENT_DAYS go, with their address and their text (a link in it has
+    run out long before). Returns how many went."""
+    return db.session.execute(db.delete(MailOutbox).where(
+        MailOutbox.sent_at.is_(None), MailOutbox.kind == NOTICE,
+        MailOutbox.created_at < now - timedelta(days=UNSENT_DAYS))).rowcount
+
+
+def notices_waiting():
+    return db.session.scalar(db.select(db.func.count(MailOutbox.id)).where(
+        MailOutbox.sent_at.is_(None), MailOutbox.kind.in_(FIRST))) or 0
+
+
 def waiting(survey_id=None):
     query = db.select(db.func.count(MailOutbox.id)).where(MailOutbox.sent_at.is_(None))
     if survey_id is not None:
@@ -216,12 +239,16 @@ def _send_held(limit, holder):
     from app import mail
 
     limit = max(0, limit - sent_last_minute())
-    if not limit:
-        return 0
     stale = utcnow() - timedelta(minutes=CLAIM_MINUTES)
-    ids = list(db.session.scalars(db.select(MailOutbox.id).where(
-        MailOutbox.sent_at.is_(None), db.or_(MailOutbox.claimed_at.is_(None), MailOutbox.claimed_at < stale))
-        .order_by(MailOutbox.id).limit(limit)))
+    free = (MailOutbox.sent_at.is_(None), db.or_(MailOutbox.claimed_at.is_(None), MailOutbox.claimed_at < stale))
+    # single mails first, and beside the rate of the series: a link to sign in must not wait behind 5,000 invitations
+    ids = list(db.session.scalars(db.select(MailOutbox.id).where(*free, MailOutbox.kind.in_(FIRST))
+                                  .order_by(MailOutbox.id).limit(NOTICES_PER_PASS)))
+    if limit:
+        ids += list(db.session.scalars(db.select(MailOutbox.id).where(*free, MailOutbox.kind.notin_(FIRST))
+                                       .order_by(MailOutbox.id).limit(limit)))
+    if not ids:
+        return 0
     sent = 0
     renewed = time.monotonic()
     with mail.Connection() as connection:  # one SMTP connection for the whole pass (E11)
@@ -331,12 +358,18 @@ def _headers(row, invite=None):
 def _loop(app):
     with app.app_context():
         try:
+            quick = 0
             while True:
                 per_minute = max(1, int(app.config.get("MAIL_PER_MINUTE") or 60))
                 started = time.monotonic()
-                if not send_some(per_minute) and not waiting():
+                sent = send_some(per_minute)
+                if not sent and not waiting():
                     break
                 left = 60 - (time.monotonic() - started)
+                # a single mail still waits (another process was sending, or it came in during the pass): soon again
+                quick = 0 if sent else quick + 1
+                if notices_waiting() and quick <= QUICK_TRIES:
+                    left = min(left, QUICK_SECONDS)
                 if waiting() and left > 0:
                     time.sleep(left)
                 elif not waiting():
@@ -373,6 +406,7 @@ def run(now):
     from app.timeutil import to_local
 
     sweep(now)
+    drop_old_notices(now)
     db.session.commit()
     if once_a_day("invite_states_day", to_local(now).date().isoformat()):
         survey_invites.apply_states()  # "begonnen"/"teilgenommen" only once a day (Ralf, 2026-10-09; E7)

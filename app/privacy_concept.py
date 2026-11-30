@@ -1690,6 +1690,14 @@ def measures():
                    "rights and with a read-only file system; the web server (nginx) with only the four special rights "
                    "it needs, the certificate service without special rights and with a read-only file system"),
              "deploy/docker/compose.yaml, app/mail.py, app/cookies.py"),
+            (de_en("Einzelne E-Mails (Einmal-Links, Hinweise an Konten) warten wie die Einladungen einer Serie in der "
+                   "Mail-Warteschlange, bis sie verschickt sind, gewöhnlich wenige Sekunden; so geht keine mit einem "
+                   "Neustart verloren. Nach dem Versand bleiben Adresse und Text nicht gespeichert; was sieben Tage "
+                   "lang nicht verschickt werden konnte, wird gelöscht",
+                   "Single emails (one-time links, notices to accounts) wait like the invitations of a series in the "
+                   "mail queue until they are sent, usually a few seconds; so none is lost with a restart. After "
+                   "sending, address and text are not kept; what could not be sent for seven days is deleted"),
+             "app/mail.py, app/mailqueue.py"),
             (de_en("Schlüssel beim Start auf Länge, Zufall und ratbare Wörter geprüft: Ein zu kurzer oder zufallsloser "
                    "verhindert den Start, ein schwacher wird bei jedem Start gemeldet; eigene, per HKDF abgeleitete "
                    "Schlüssel je Zweck für neue Zwecke; Wechsel eines Schlüssels mit dem alten als Rückfall, gespeicherte "

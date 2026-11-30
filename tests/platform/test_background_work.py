@@ -126,3 +126,16 @@ def test_running_transcriptions_are_read_from_the_row_of_the_interview(app, clie
         rows = background.transcriptions(transcribe)
     assert sorted(r["stuck"] for r in rows) == [False, True]            # the finished one is not listed
     assert all(r["survey_id"] == 1 and r["seconds"] >= transcribe.STALE_BEAT for r in rows)
+
+
+def test_a_survey_whose_uid_begins_with_an_underscore_is_listed(app, client, survey):
+    """One uid in 64 begins with "_" (token_urlsafe); only the folders of the mechanics are left out, by name."""
+    now = maxdiff_hb._now().isoformat()
+    with app.app_context():
+        db.session.get(Survey, 1).uid = "_Fpp64M0K_TC"
+        db.session.commit()
+    _marker(app, "_Fpp64M0K_TC", "item_1.run.json", state="running", started=now, beat=now)
+    for name in background.NOT_SURVEYS:
+        _marker(app, name, "x.run.json", state="running", started=now, beat=now)
+    with app.app_context():
+        assert [r["uid"] for r in background.estimations()] == ["_Fpp64M0K_TC"]

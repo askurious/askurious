@@ -7,15 +7,13 @@ privacy texts (Ralf, 2026-10-09). Everything asks enabled() and nothing else. Th
 
 The sender is always the site (MAIL_FROM); a person who should get the answers goes in Reply-To, because mail
 "from" a researcher's own address sent by this server fails DMARC. Single mails (a link to set the password, an
-invitation) go out at once in a thread of their own with a short timeout, like the Slack messages (app/notify.py),
-so a slow mail server never holds up the page. Series (invitations to a survey) go through the queue of
-app/mailqueue.py.
+invitation) and series (invitations to a survey) both go through the queue of app/mailqueue.py, so a slow mail
+server never holds up the page and no mail is lost with its process; single mails go first and at once.
 
 Mails to researchers are written in the recipient's language (lang.of), with in_language().
 """
 import smtplib
 import ssl
-import threading
 from contextlib import contextmanager
 from email.message import EmailMessage
 from email.utils import formataddr, make_msgid
@@ -216,7 +214,10 @@ def _deliver_quietly(app, msg):
 
 
 def send(to, subject, text, reply_to=None):
-    """Send one mail in a thread of its own; returns the thread (tests join it), or None when mail is off."""
+    """Send one mail without making the page wait: it is put in the queue (mail_outbox, kind "notice") and goes out
+    at once from there, ahead of the mails of a series (app/mailqueue.py). So it is not lost when the process ends
+    before the mail server took it: the housekeeping sends what still waits (architecture review 2026-11-29, E7).
+    Returns None; also when mail is off."""
     if not enabled():
         return None
     app = current_app._get_current_object()
@@ -225,23 +226,21 @@ def send(to, subject, text, reply_to=None):
     except ValueError:  # an address stored before the ASCII rule that cannot go out (AU1): lost, like a refused mail
         app.logger.warning("Mail not sent: no address that can be sent to")
         return None
-    if queued_here(app):
-        # the participants' containers have no MAIL_PASSWORD (deploy/docker/compose.yaml, audit 2026-10-18, CFG-04):
-        # the mail waits in the queue, which the housekeeping sends within about a minute (app/mailqueue.py)
-        from app.extensions import db
-        from app.models import MailOutbox
-
-        # in a transaction of its own: the caller's open work is neither committed nor lost with it
-        with db.engine.begin() as connection:
-            connection.execute(db.insert(MailOutbox).values(to=to, subject=str(subject or "")[:300], body=text,
-                                                             kind="notice", reply_to=reply_to))
-        return None
-    if app.config.get("MAIL_SYNC"):  # tests
+    if app.config.get("MAIL_SYNC") and not queued_here(app):  # tests: this mail alone, within the request
         _deliver_quietly(app, msg)
         return None
-    thread = threading.Thread(target=_deliver_quietly, args=(app, msg), daemon=True)
-    thread.start()
-    return thread
+    from app import mailqueue
+    from app.extensions import db
+    from app.models import MailOutbox
+
+    # in a transaction of its own: the caller's open work is neither committed nor lost with it
+    with db.engine.begin() as connection:
+        connection.execute(db.insert(MailOutbox).values(to=to, subject=str(subject or "")[:300], body=text,
+                                                         kind=mailqueue.NOTICE, reply_to=reply_to))
+    # the participants' containers have no MAIL_PASSWORD (deploy/docker/compose.yaml, audit 2026-10-18, CFG-04):
+    # there kick() does nothing and the housekeeping sends the mail within about a minute
+    mailqueue.kick()
+    return None
 
 
 def queued_here(app=None):
