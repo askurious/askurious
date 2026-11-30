@@ -21,6 +21,7 @@ import functools
 import math
 import os
 import re
+import secrets
 
 HEX = re.compile(r"^#[0-9a-f]{6}\Z")
 COLOURS = ("accent", "background", "text", "surface")  # what researchers choose
@@ -959,3 +960,33 @@ def num(number):
     from app.units import fixed
 
     return fixed(number, 1) if english() else _de(number)
+
+
+def take_org_logo(survey, new=None):
+    """Copy the logo of the survey's organisation (light and dark, uploaded under Verwaltung > Design) into the
+    survey's theme: as with every theme, the survey keeps its own copy. Returns whether there was one."""
+    import shutil
+
+    from flask import current_app
+
+    from app import media, orgs
+
+    new = new if new is not None else (of(survey) or {})
+    org_id = orgs.of(survey)
+    source = org_logo(org_id)
+    if not source:
+        return False
+    folder = os.path.join(current_app.config["UPLOAD_FOLDER"], org_folder(org_id))
+    org = orgs.get(org_id)
+    name = (org.long_name or org.name) if org is not None else ""
+    logo = {"alt": {lang: name for lang in survey.languages}}
+    for key, w, h in (("file", "w", "h"), ("file_dark", "w_dark", "h_dark")):
+        name = source.get(key)
+        if name and os.path.isfile(os.path.join(folder, name)):
+            copy = f"{secrets.token_urlsafe(12)}{os.path.splitext(name)[1]}"
+            shutil.copyfile(os.path.join(folder, name), os.path.join(media._folder(survey), copy))
+            logo.update({key: copy, w: source.get(w, 1), h: source.get(h, 1)})
+    if logo.get("file"):
+        survey.theme = clean({**new, "logo": logo})
+        return True
+    return False

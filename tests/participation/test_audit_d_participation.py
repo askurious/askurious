@@ -262,7 +262,7 @@ def test_language_switch_on_the_first_page_stores_nothing(app, client, survey):
 
 def test_opening_the_link_again_later_starts_the_clock_afresh(app, client, survey, monkeypatch):
     import app.models as models
-    from app import participate
+    from app import participate, participate_page
     from tests.participation.test_participate import build
 
     build(client)
@@ -270,6 +270,7 @@ def test_opening_the_link_again_later_starts_the_clock_afresh(app, client, surve
     clock = {"now": datetime(2026, 10, 5, 9, 0, 0)}
     monkeypatch.setattr(models, "utcnow", lambda: clock["now"])
     monkeypatch.setattr(participate, "utcnow", lambda: clock["now"])
+    monkeypatch.setattr(participate_page, "utcnow", lambda: clock["now"])
     p = app.test_client()
     first = p.get(url).data.decode()                               # opened from the e-mail, tab closed
     clock["now"] = datetime(2026, 10, 6, 9, 0, 0)                  # the next day: opened again, taking part

@@ -20,15 +20,12 @@ import secrets
 import time
 from datetime import timedelta
 
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
-from flask_login import current_user
+from flask import abort, flash, request, session, url_for
 
 from app import brand, orgs
 from app.extensions import db
 from app.lang import de_en
 from app.models import OrgFoundLink, SignInOrcid, User, utcnow
-
-bp = Blueprint("org_links", __name__, url_prefix="/joinorg")
 
 DAYS = (7, 14, 28, 56, 90)
 DEFAULT_DAYS = 28
@@ -138,40 +135,6 @@ def _name_taken(name):
 
 def _names(form):
     return " ".join((form.get("name") or "").split())[:orgs.MAX_NAME], " ".join((form.get("long_name") or "").split())[:200]
-
-
-@bp.route("/<token>", methods=["GET", "POST"])
-def page(token):
-    """The link itself: the name of the organisation, then ORCID."""
-    from app import limits, secrets_box
-
-    if not limits.allow_invite_try(count=False):
-        abort(429)
-    link = valid(token)
-    if link is None:
-        limits.allow_invite_try()
-        _invalid()
-        return redirect(url_for("public.index"))
-    if current_user.is_authenticated:
-        flash(_have_account(), "info")
-        return redirect(url_for("dashboard.index"))
-    form = request.form if request.method == "POST" else (session.pop(DRAFT_KEY, None) or {})
-    orcid_on = bool(current_app.config.get("ORCID_CLIENT_ID"))
-    if request.method == "POST" and orcid_on:
-        name, long_name = _names(form)
-        if not name:
-            flash(de_en("Bitte einen Namen für die Organisation angeben.", "Please give the organisation a name."), "error")
-        elif orgs.name_taken(name):
-            flash(_name_taken(name), "error")
-        else:
-            held = json.dumps({"token": token, "name": name, "long_name": long_name})
-            session[SESSION_KEY] = {"box": secrets_box.encrypt(held), "at": time.time()}
-            return redirect(url_for("auth.login"))
-    response = current_app.make_response(render_template(
-        "org_links/link.html", link=link, form=form, orcid_on=orcid_on, platform_name=brand.name(),
-        max_name=orgs.MAX_NAME))
-    response.headers["Cache-Control"] = "no-store"  # the address of the page is the token
-    return response
 
 
 def _take(link):

@@ -6,21 +6,6 @@ from flask import Blueprint, render_template, request
 bp = Blueprint("public", __name__)
 
 
-def map_hosts():
-    """The servers a map of this installation loads from in the browser (MAP_TILE_URL, MAP_TILE_URL_DARK and
-    MAP_SEARCH_URL), for the privacy pages: (host names, whether all of them are OpenStreetMap's own)."""
-    from urllib.parse import urlsplit
-
-    from flask import current_app
-
-    cfg, hosts = current_app.config, []
-    for key in ("MAP_TILE_URL", "MAP_TILE_URL_DARK", "MAP_SEARCH_URL"):
-        host = (urlsplit((cfg.get(key) or "").replace("{s}.", "")).hostname or "").lower()
-        if host and host not in hosts:
-            hosts.append(host)
-    return hosts, all(h == "openstreetmap.org" or h.endswith(".openstreetmap.org") for h in hosts)
-
-
 DEMO_BASE = "https://ask.askurious.de"  # where the demo surveys of the start page run
 
 
@@ -43,9 +28,11 @@ def privacy():
     """Imprint and privacy notice (one page)."""
     from flask import current_app
 
+    from app import hosts
+
     cfg = current_app.config
     imprint = {"name": cfg["IMPRINT_NAME"], "address": cfg["IMPRINT_ADDRESS"], "email": cfg["IMPRINT_EMAIL"]}
-    return render_template("public/privacy.html", imprint=imprint, map_hosts=map_hosts()[0])
+    return render_template("public/privacy.html", imprint=imprint, map_hosts=hosts.map_hosts()[0])
 
 
 @bp.route("/accessibility")

@@ -33,17 +33,14 @@ import io
 import sys
 import zipfile
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
-from flask_login import current_user, login_required
+from flask import flash, request
 
-from app import autosave, heavy, report_jobs
+from app import heavy
 from app.extensions import db
 from app.items import personal_code
 from app.lang import de_en
 from app.models import Survey
 from app.wave_list import MAX_LABEL, of  # noqa: F401 - waves.of: the list of waves, kept apart from the pages
-
-bp = Blueprint("waves", __name__, url_prefix="/surveys")
 
 MAX_WAVES = 6
 QUALITIES = ("exact", "tolerant", "partial", "unmatched", "duplicate", "no_code")
@@ -467,31 +464,6 @@ def zip_file(user, survey, layout, fmt, tolerant):
     return out.getvalue(), waves
 
 
-# --- routes ------------------------------------------------------------------------------------------------------------
-
-@bp.route("/<sid:survey_id>/waves", methods=["POST"])
-@login_required
-@autosave.aware
-def update(survey_id):
-    """The panel "Wellen" of the page "Studienplan" (people who may download the data)."""
-    from app import surveys
-
-    survey = surveys.get_survey(survey_id, need="editor")
-    problem = save(survey, current_user, request.form.getlist("wave_survey"), request.form.getlist("wave_label"))
-    if not problem and request.form.get("panel_form") == "1":
-        from app.panel import models as panel_models
-
-        panel_models.save_settings(survey, current_user, request.form)
-    if problem:
-        flash(problem, "error")  # the page's own save shows it as the reason it was refused (app/autosave.py)
-        return redirect(url_for("study_plan.page", survey_id=survey.id) + "#wellen")
-    db.session.commit()
-    flash(de_en("Wellen gespeichert.", "Waves saved."), "success")
-    # the rows come back drawn anew: a new empty row below the last one, and the notes on each wave
-    autosave.redraw(render_template("surveys/_waves_form.html", survey=survey, **form_context(current_user, survey)))
-    return redirect(url_for("study_plan.page", survey_id=survey.id) + "#wellen")
-
-
 def participations(survey):
     """The participations of all waves of the survey together (of itself without waves): from REPORT_JOB_THRESHOLD of
     them the merge runs in a process of its own like the other large exports (app/report_jobs.py; Ralf 2026-10-17,
@@ -500,32 +472,6 @@ def participations(survey):
 
     ids = [r["survey"] for r in of(survey)] or [survey.id]
     return db.session.scalar(db.select(db.func.count(Response.id)).where(Response.survey_id.in_(ids))) or 0
-
-
-@bp.route("/<sid:survey_id>/waves/merged.zip")
-@login_required
-@report_jobs.background(count=participations)
-@heavy.limited
-def export_merged(survey_id):
-    """"Wellen zusammenführen" of the Export page: the merged data of the waves the person may download."""
-    from flask import Response as FlaskResponse
-
-    from app import audit, export, surveys
-
-    survey = surveys.get_survey(survey_id, need="editor")
-    layout = request.args.get("layout") if request.args.get("layout") in LAYOUTS else "wide"
-    fmt = request.args.get("fmt") if request.args.get("fmt") in FORMATS else "csv"
-    body, waves = zip_file(current_user, survey, layout, fmt, request.args.get("tolerant") == "1")
-    if body is None:
-        flash(de_en("Zum Zusammenführen braucht es mindestens zwei Wellen mit passendem persönlichem Code, deren Daten Sie "
-                    "herunterladen dürfen.",
-                    "Merging needs at least two waves with a matching personal code whose data you may download."), "error")
-        return redirect(url_for("surveys.data", survey_id=survey.id) + "#wellen")
-    audit.note("waves=" + "+".join(str(w["id"]) for w in waves))
-    from app.timeutil import local_today  # the date in Europe/Berlin, not the container's UTC (G-07)
-    name = f"wellen-{export.slug(survey.title)}-{local_today():%Y%m%d}.zip"
-    return FlaskResponse(body, mimetype="application/zip", headers={
-        "Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
 
 
 def _codes(survey):

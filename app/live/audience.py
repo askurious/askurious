@@ -1,5 +1,4 @@
 """The participants' side (blueprint live_public): joining, answering, quiz, Q&A, reactions."""
-import re
 import time
 import unicodedata
 
@@ -32,7 +31,7 @@ def _public(code):
             abort(429)
         limits.allow_code_try()
         abort(404)
-    if blocked and not DEVICE_RE.fullmatch(str(session.get("live-device") or "")):
+    if blocked and not devices.DEVICE_RE.fullmatch(str(session.get("live-device") or "")):
         abort(429)
     if survey.archived:  # archived: over, nothing to see or send
         abort(404)
@@ -67,34 +66,15 @@ def _may_join(survey, st):
     return True
 
 
-DEVICE_RE = re.compile(r"[A-Za-z0-9_-]{16,64}")
-
 
 def device_token():
     """This browser's device id for the live votes (T-17): issued and signed by the server (devices.issue, BIZ-02),
     kept in the (permanent) session, so a phone without localStorage keeps one too; live.js keeps it in
     localStorage too, which outlives a lost cookie."""
     session.permanent = True
-    if not DEVICE_RE.fullmatch(str(session.get("live-device") or "")):
+    if not devices.DEVICE_RE.fullmatch(str(session.get("live-device") or "")):
         session["live-device"] = devices.issue()
     return session["live-device"]
-
-
-def _device(survey):
-    """The device id an answer names (form field "device", else the session's), as kept with the participation:
-    hashed with the vote, so the same phone carries a different value in every live vote; None without one. The
-    form field counts only with the server's signature (or as the session's own id): an id a script makes up is
-    no new device (BIZ-02)."""
-    import hashlib
-
-    raw = request.form.get("device", "") if request.method == "POST" else ""
-    if DEVICE_RE.fullmatch(raw) and (devices.signed(raw) or raw == session.get("live-device")):
-        session["live-device"] = raw  # localStorage recovery also restores Q&A state for subsequent GETs
-    else:
-        raw = str(session.get("live-device") or "")
-    if not DEVICE_RE.fullmatch(raw):
-        return None
-    return hashlib.sha256(f"{survey.uid}:{raw}".encode()).hexdigest()[:32]
 
 
 def _drop_old_runs(survey, st):
@@ -159,7 +139,7 @@ def _response(survey, st, create=False):
     if response is not None and (response.survey_id != survey.id
                                  or (session.get(key + ":pid") and response.pid != session.get(key + ":pid"))):
         response = None
-    device = _device(survey) if response is None and request.method == "POST" else None
+    device = devices._device(survey) if response is None and request.method == "POST" else None
     if response is None and device:
         response = _by_device(survey, st, device)
         if response is None and create:  # look again under the device's lock before making a new one (F8)

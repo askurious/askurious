@@ -422,8 +422,10 @@ def _refused(survey, key, message, page=None):
     (the settings page unless said otherwise)."""
     from flask import g
 
+    from flask import current_app
+
     g.form_error = {"key": key, "message": message}
-    from app.surveys.settings import detail  # here: settings imports base
+    detail = current_app.view_functions["surveys.detail"]  # the settings page (app/surveys/settings.py imports base)
     return edit_guard.show_again(lambda: (page or detail)(survey.id))
 
 
