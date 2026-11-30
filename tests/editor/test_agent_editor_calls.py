@@ -34,7 +34,7 @@ REVIEWED = {
     "app.ai_access._ai_off_page": "AI pages only (AI_PAGES)",
     "app.account_setup.gate": "GET of pages only",
     # blueprints editor_call never reaches
-    "app.admin._admins_only": "blueprint admin",
+    "app.admin.base._admins_only": "blueprint admin",
     "app.org_admin._org_admins_only": "blueprint org",
     "app.participate._remember_session": "blueprint participate",
 }

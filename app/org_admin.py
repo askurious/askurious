@@ -11,7 +11,7 @@ Organisationen):
 - Gruppen: create one with its lead, appoint a lead, rename, delete, "darf Befragungen anlegen", the preset of survey
   types for new accounts and the course (user type and end); adding and removing members stays with the group.
 - Befragungen, the first tab and the page the management opens with (Ralf 2026-10-17): the dashboard of the
-  organisation's surveys and participations in a chosen period (app/admin_stats.py, as on Administration >
+  organisation's surveys and participations in a chosen period (app/admin/stats.py, as on Administration >
   Befragungen) and the list of its surveys with status, people and participations, never their content or answers
   (A15); surveys whose admins asked to be left out of overviews are only counted.
 Like the administration it asks for the second factor after a sign-in with a password (A20), and a fresh sign-in for
@@ -939,11 +939,11 @@ def groups_action(org_id):
 
 @bp.route("/<int:org_id>/surveys")
 def surveys(org_id):
-    """The dashboard of the organisation (app/admin_stats.py, only its surveys and people, Ralf 2026-10-17) and its
+    """The dashboard of the organisation (app/admin/stats.py, only its surveys and people, Ralf 2026-10-17) and its
     surveys: title, kind, status, people, real participations in the period and in all; no content, no answers (A15)."""
     from flask import current_app
 
-    from app import admin_stats
+    from app.admin import stats as admin_stats
     from app.tables import ROW_SIZES, Listing, by_text
 
     org = g.org
@@ -1188,7 +1188,7 @@ def design_edit_check(org_id, mode):
 
 
 def _design_download(data, stem):
-    """A design file as a download (also for the template, app/admin.py)."""
+    """A design file as a download (also for the template, app/admin/base.py)."""
     import json
     import re
 

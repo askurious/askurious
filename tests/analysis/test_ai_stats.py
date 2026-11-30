@@ -59,7 +59,8 @@ def test_admin_page_has_the_periods_of_befragungen(app, client, survey):
     instead of "Heute" on both (Ralf, 2026-10-19). Old links (day, week, month) still open their period."""
     from datetime import date
 
-    from app import admin_stats, ai_stats
+    from app import ai_stats
+    from app.admin import stats as admin_stats
 
     with app.app_context():
         now = utcnow()

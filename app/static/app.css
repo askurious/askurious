@@ -2981,7 +2981,7 @@ td[data-mq-kind="text"] .mq-options { display: none; }
 .aic-tick { font-size: 12px; fill: var(--muted); }
 .aic-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.85rem; color: var(--muted); }
 .aic-key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
-/* the dashboard of Administration > Befragungen (app/admin_stats.py, Ralf 2026-10-17): every figure in blue, completed
+/* the dashboard of Administration > Befragungen (app/admin/stats.py, Ralf 2026-10-17): every figure in blue, completed
    in the full accent, the rest in lighter shades of it */
 .adash-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; }
 .adash-since { display: inline-flex; align-items: center; gap: 6px; }

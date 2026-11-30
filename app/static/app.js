@@ -6964,7 +6964,7 @@ document.addEventListener("keydown", function (e) {
   });
 })();
 
-// The dashboard of Administration > Befragungen (app/admin_stats.py, Ralf 2026-10-17): a period chosen in the switch or
+// The dashboard of Administration > Befragungen (app/admin/stats.py, Ralf 2026-10-17): a period chosen in the switch or
 // the field "seit" swaps the dashboard and the list below in place, without reloading the page, and keeps the address;
 // both are fetched anew every minute while the page is in view. Without fetch the links and the form work as before.
 (function () {

@@ -1,9 +1,9 @@
 """Verwaltung > Befragungen (app/org_admin.py; Ralf 2026-10-17): the management of an organisation opens with the
-dashboard of its own surveys (app/admin_stats.py), counted only over the organisation's surveys; the tab comes first."""
+dashboard of its own surveys (app/admin/stats.py), counted only over the organisation's surveys; the tab comes first."""
 import re
 from datetime import timedelta
 
-from app import admin_stats
+from app.admin import stats as admin_stats
 from app.extensions import db
 from app.models import Response, Survey, utcnow
 from tests.accounts.test_organisations import OTHER, THIRD, _as, _org_with_admin

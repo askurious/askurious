@@ -49,7 +49,8 @@ def install(app):
     from app import storage_guard
 
     # imported here and in this order as before the steps were split: some register listeners when first loaded
-    from app import admin, auth, constructs_page, dashboard, element_types, feedback, terms, editor, lifecycle, media, participate, public, samplesize, surveys, timeutil, wizard, zenodo_auth
+    from app import auth, constructs_page, dashboard, element_types, feedback, terms, editor, lifecycle, media, participate, public, samplesize, surveys, timeutil, wizard, zenodo_auth
+    from app.admin import base as admin
     from app import translations
     from app import seal  # noqa: F401  its after_flush listener writes the seal chains (experimental)
     from sqlalchemy.orm.exc import StaleDataError
@@ -112,6 +113,6 @@ def install(app):
         # every Word export (methods text, manuscript tables, simulator, ...) drops characters XML cannot hold, not
         # only after a questionnaire export ran in this process (questionnaire_docx._only_xml; audit 2026-10-13, DA-9)
         from app import questionnaire_docx  # noqa: F401
-    except ImportError:  # a server without python-docx: no Word export at all (app/admin.py says so)
+    except ImportError:  # a server without python-docx: no Word export at all (app/admin/base.py says so)
         pass
     app.register_error_handler(DataError, _number_out_of_range)

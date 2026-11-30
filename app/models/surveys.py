@@ -810,7 +810,7 @@ class Response(db.Model):
     # left for an external section and not back yet: since when (the Feld page counts these)
     outside_since: Mapped[datetime | None]
     last_active_at: Mapped[datetime | None]
-    # both with an index: the dashboard of Administration > Befragungen counts by them per period (app/admin_stats.py)
+    # both with an index: the dashboard of Administration > Befragungen counts by them per period (app/admin/stats.py)
     started_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
     completed_at: Mapped[datetime | None] = mapped_column(index=True)
     # counts the changes of the row. Two requests of one participation that overlap (a page sent twice) both read

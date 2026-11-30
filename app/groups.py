@@ -6,9 +6,9 @@ the access that came through the group. Members are stored by ORCID iD and added
 of a survey; everyone can leave at any time. Two roles: "lead" manages the group, "member" sees it.
 
 Who may create groups: who may create surveys (auth.may_create_surveys), and site admins without becoming a member,
-naming the first lead (app/admin.py group_new, gruppen-freischaltung-konzept.md). Being a member of a group lets a
+naming the first lead (app/admin/base.py group_new, gruppen-freischaltung-konzept.md). Being a member of a group lets a
 person sign in, like an invitation to a survey does (auth._may_sign_in). Two things only a site admin can give
-a group (app/admin.py): that its members may create surveys of their own, and the theme of an institution.
+a group (app/admin/base.py): that its members may create surveys of their own, and the theme of an institution.
 """
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
@@ -195,7 +195,7 @@ def create(org, back_url):
     Gruppen, Administration > Gruppen). By default the maker leads it; an admin may name another lead instead and does
     not become a member then. Returns the response."""
     from app import account_types, accounts
-    from app.admin import _lead_from_outside, _lead_link, _make_lead
+    from app.admin.base import _lead_from_outside, _lead_link, _make_lead
     from app.timeutil import end_of_local_day_utc
 
     form = request.form

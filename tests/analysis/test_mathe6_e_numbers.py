@@ -122,7 +122,8 @@ def test_acbc_base_price_and_surcharges(app, client, survey):
 
 
 def test_class_bounds_and_admin_prices(app):
-    from app import admin, groupvars
+    from app import groupvars
+    from app.admin import base as admin
 
     with app.test_request_context():
         assert groupvars.clean_bounds("1.000; 2.000") == [1000, 2000]               # was [1; 2]

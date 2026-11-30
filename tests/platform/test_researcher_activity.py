@@ -4,7 +4,8 @@ under five light, only for the whole platform, deleted after a year and a bit.""
 from datetime import datetime, timedelta
 
 import app.models as models
-from app import admin_stats, researcher_activity, sessions
+from app import researcher_activity, sessions
+from app.admin import stats as admin_stats
 from app.extensions import db
 from app.models import LoginSession, ResearcherActivity, User, utcnow
 

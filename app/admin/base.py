@@ -55,7 +55,8 @@ def ai_usage():
         for note in units.entry_notes():  # "1,000" in German: read as 1 (the page shows it as a note)
             flash(note, "warning")
         return redirect(url_for("admin.ai_usage", **_ai_period_args()))
-    from app import admin_stats, ai_access
+    from app import ai_access
+    from app.admin import stats as admin_stats
 
     r = ai_stats.report(request.args.get("period"), admin_stats.read_since(request.args.get("since")))
     return render_template("admin/ai.html", r=r, chart=ai_stats.chart(r), purposes=ai_stats.purposes(),
@@ -805,12 +806,12 @@ def signup_links_action():
 @bp.route("/surveys")
 def surveys_page():
     """The tab "Befragungen", the first of the administration: the dashboard of the platform in a chosen period
-    (app/admin_stats.py, Ralf 2026-10-17) and the surveys by real participations (out of "Personen", Ralf
+    (app/admin/stats.py, Ralf 2026-10-17) and the surveys by real participations (out of "Personen", Ralf
     2026-10-07). The list is sorted, searched and cut into pages by the database (app/tables.py); its column "im
     Zeitraum" follows the period of the dashboard."""
     from flask import current_app
 
-    from app import admin_stats
+    from app.admin import stats as admin_stats
     from app.extensions import db, json_given
     from app.models import Response, Survey, SurveyMember, User
     from app.tables import Listing, by_text

@@ -1,4 +1,4 @@
-"""The dashboard of Administration > Befragungen (app/admin_stats.py; Ralf 2026-10-17) counts the participations begun
+"""The dashboard of Administration > Befragungen (app/admin/stats.py; Ralf 2026-10-17) counts the participations begun
 and completed in a period: an index on response.started_at and one on response.completed_at, so that "12 Monate" stays
 quick with many participations.
 

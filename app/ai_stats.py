@@ -101,7 +101,7 @@ PURPOSES_EN = {
     "text": "Text (other)",
     "other": "Other",
 }
-# the periods of Administration > Befragungen (app/admin_stats.py), with "seit" a date (Ralf, 2026-10-19)
+# the periods of Administration > Befragungen (app/admin/stats.py), with "seit" a date (Ralf, 2026-10-19)
 DEFAULT = "7"
 OLD_PERIODS = {"day": "24h", "week": "7", "month": "30"}  # the keys of links from before 2026-10-19
 
@@ -115,14 +115,14 @@ def purposes():
 
 def periods():
     """{key: label} of the switch in the language of the page, the same as on Befragungen."""
-    from app import admin_stats
+    from app.admin import stats as admin_stats
 
     return admin_stats.period_labels()
 
 
 def period_key(key):
     """The key of the switch for a link's "period", DEFAULT for one it does not know."""
-    from app import admin_stats
+    from app.admin import stats as admin_stats
 
     key = OLD_PERIODS.get(key, key)
     return key if key in admin_stats.PERIODS else DEFAULT
@@ -214,7 +214,7 @@ def report(period=DEFAULT, since=None, now=None):
     the one of the same length before (none before "seit")."""
     import math
 
-    from app import admin_stats
+    from app.admin import stats as admin_stats
     from app.models import utcnow
 
     now = now or utcnow()

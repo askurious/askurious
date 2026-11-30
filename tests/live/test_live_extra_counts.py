@@ -4,7 +4,7 @@ export do (Ralf, 2026-10-17: cry94d showed 94 in Administration > Befragungen, 4
 import re
 from datetime import timedelta
 
-from app import admin_stats
+from app.admin import stats as admin_stats
 from app.extensions import db
 from app.models import Response, Survey, utcnow
 

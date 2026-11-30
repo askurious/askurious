@@ -7,7 +7,7 @@ from app.extensions import db
 
 
 def install(app):
-    from app import admin
+    from app.admin import base as admin
     from app import auth
     from app import constructs_page
     from app import dashboard

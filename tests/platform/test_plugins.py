@@ -145,7 +145,7 @@ def test_module_view_without_fieldwork_has_a_short_export_page(app, client, surv
 def test_imported_surveys_stay_out_of_the_statistics(app, client, monkeypatch):
     """Analyses an add-on module imports (the conjoint import) are no surveys of the platform: the dashboard,
     the monitoring feed and the totals leave them and their participations out (Ralf, 2026-10-22)."""
-    from app import admin_stats
+    from app.admin import stats as admin_stats
     from app.extensions import db
     from app.models import Response
     from tests.accounts.test_org_survey_dashboard import _survey
@@ -167,7 +167,7 @@ def test_imported_surveys_stay_out_of_the_statistics(app, client, monkeypatch):
 def test_a_condition_on_an_empty_column_keeps_the_other_surveys(app, client, monkeypatch):
     """The module's marker sits in Survey.data_pool, which most surveys leave empty: NOT (NULL LIKE ...) is NULL, so
     without coalesce every survey without a data pool fell out of the count (RWTH, 2026-10-22: 24 of 58)."""
-    from app import admin_stats
+    from app.admin import stats as admin_stats
     from app.extensions import db
     from app.models import Survey
     from tests.accounts.test_org_survey_dashboard import _survey

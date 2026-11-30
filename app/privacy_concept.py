@@ -1450,7 +1450,7 @@ def measures():
             (de_en("Rollen je Befragung (Ansehen, Bearbeiten, Verwalten); Rohdaten, Befragungsdatei und Duplizieren nur ab "
                    "Bearbeiten; Administration nur für Admins", "Roles per survey (View, Edit, Manage); raw data, the survey "
                    "file and duplicating only from Edit; administration only for admins"),
-             "app/surveys/base.py, app/access.py, app/admin.py"),
+             "app/surveys/base.py, app/access.py, app/admin/base.py"),
             (de_en("Statistik der Admins (Administration > Befragungen; Verwaltung > Befragungen nur über die eigene "
                    "Organisation) nur als Zählung echter Teilnahmen, keine "
                    "Antworten; Zahlen unter 5 in Aufteilungen nur als „< 5“, Raster nicht feiner als eine Stunde; "
@@ -1459,7 +1459,7 @@ def measures():
                    "as counts of real participations, never answers; "
                    "numbers under 5 in breakdowns only as “< 5”, no grid finer than one hour; surveys their researchers "
                    "keep out of the overview are counted but not named"),
-             "app/admin_stats.py"),
+             "app/admin/stats.py"),
             (de_en("Befragungstypen je Konto (Aus, Ansehen, Bearbeiten, Anlegen), nur von Admins gesetzt und im "
                    "Sicherheitsprotokoll vermerkt: sie begrenzen die Rolle in jeder Befragung des Typs, „Aus“ blendet ihn "
                    "samt geteilter Befragungen aus, nur „Anlegen“ legt eigene Befragungen des Typs an",
