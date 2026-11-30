@@ -158,7 +158,6 @@
   ],
   "app.agent_tools": [
    "app.interview.base",
-   "app.media",
    "app.wizard"
   ],
   "app.ai": [
@@ -172,9 +171,6 @@
   ],
   "app.ainstein_designs": [
    "app.element_types"
-  ],
-  "app.asset_rights": [
-   "app.media"
   ],
   "app.boards.base": [
    "app.coding"
@@ -191,14 +187,8 @@
   "app.census": [
    "app.wizard"
   ],
-  "app.comment_shots": [
-   "app.media"
-  ],
   "app.compare": [
    "app.samplesize"
-  ],
-  "app.convert_webp": [
-   "app.media"
   ],
   "app.data_flow_docx": [
    "app.ai_access",
@@ -225,7 +215,6 @@
    "app.designs",
    "app.diary.base",
    "app.interview.base",
-   "app.media",
    "app.paper"
   ],
   "app.duration": [
@@ -258,8 +247,7 @@
    "app.diary.base"
   ],
   "app.handbook_md": [
-   "app.handbook",
-   "app.media"
+   "app.handbook"
   ],
   "app.hosts": [
    "app.participate"
@@ -322,7 +310,6 @@
    "app.invite_links",
    "app.invites",
    "app.joinlinks",
-   "app.media",
    "app.org_links",
    "app.paper",
    "app.signup_links",
@@ -344,9 +331,6 @@
   ],
   "app.mailqueue": [
    "app.survey_invites"
-  ],
-  "app.media_thumbnails": [
-   "app.media"
   ],
   "app.methods": [
    "app.coding",
@@ -411,15 +395,6 @@
   "app.qdc": [
    "app.interview.base"
   ],
-  "app.questionnaire_docx": [
-   "app.media"
-  ],
-  "app.report_jobs": [
-   "app.media"
-  ],
-  "app.resize_uploads": [
-   "app.media"
-  ],
   "app.results": [
    "app.coding",
    "app.diary.base"
@@ -445,20 +420,8 @@
    "app.diary.base",
    "app.survey_invites"
   ],
-  "app.storage_room": [
-   "app.media"
-  ],
-  "app.storage_usage": [
-   "app.media"
-  ],
-  "app.study_material": [
-   "app.media"
-  ],
   "app.surveys.base": [
    "app.surveys.settings"
-  ],
-  "app.theme_edit": [
-   "app.media"
   ],
   "app.transcript_coding.correction": [
    "app.transcript_coding.base",
@@ -478,19 +441,13 @@
    "app.auth",
    "app.diary.base",
    "app.interview.base",
-   "app.media",
    "app.paper"
   ],
-  "app.trash": [
-   "app.media"
-  ],
   "app.undo": [
-   "app.interviewer",
-   "app.media"
+   "app.interviewer"
   ],
   "app.zenodo": [
-   "app.coding",
-   "app.media"
+   "app.coding"
   ]
  }
 }

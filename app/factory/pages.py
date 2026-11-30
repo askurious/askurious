@@ -208,7 +208,9 @@ def install(app):
 
     app.register_blueprint(monitoring_feed.bp)  # counts of the last seven days for the operators' monitoring, by token
     app.register_blueprint(translations.bp)
-    app.register_blueprint(media.bp)
+    from app import media_page
+
+    app.register_blueprint(media_page.bp)  # /media: the files of a survey (app/media.py stores them)
     app.register_blueprint(participate.bp)
     app.register_blueprint(zenodo_auth.bp)
     from app import coscine
