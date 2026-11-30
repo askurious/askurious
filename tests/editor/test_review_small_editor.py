@@ -25,6 +25,7 @@ ME = "0000-0000-0000-001X"       # the signed-in researcher of the fixtures (con
 OTHER = "0000-0002-1825-0097"    # tests.editor.test_undo.colleague, "Kollegin"
 NODE = shutil.which("node")
 SCRIPT = Path(__file__).parents[2] / "app" / "static" / "app.js"
+QUESTIONNAIRE = Path(__file__).parents[2] / "app" / "static" / "questionnaire.js"  # the questionnaire page (E9)
 
 
 def _codes(app):
@@ -61,7 +62,7 @@ def test_a_page_opened_a_while_ago_does_not_put_the_ticks_of_a_block_back(app, c
     # without JavaScript the button saves the whole form, as before
     client.post(E + "/blocks/2", data={"title": "Alles", "randomize_items": "1"})
     assert _block(app) == ("Alles", False, True, False)
-    script = SCRIPT.read_text(encoding="utf-8")
+    script = QUESTIONNAIRE.read_text(encoding="utf-8")
     assert 'mark.name = "changed"' in script and "save(box)" in script and "save(input)" in script
 
 

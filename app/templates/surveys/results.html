@@ -123,4 +123,6 @@
 <script src="{{ url_for('static', filename='omega.js') }}" defer></script>
 <script src="{{ url_for('static', filename='figure_png.js') }}" defer></script>
 {% if survey.live is not none %}<script src="{{ url_for('static', filename='live.js') }}" defer></script>{% endif %}
+{# the script of this page (architecture review 2026-11-29, E9); after app.js, whose helpers it uses #}
+<script src="{{ url_for('static', filename='results.js') }}" defer></script>
 {% endblock %}

@@ -211,3 +211,42 @@
     });
   }
 })();
+
+// The eye beside the value of a web service's header (flow/_webservice.html): covered or readable, and how it is saved.
+// It shows only what stands in the field; a value saved covered does not come to the page at all.
+document.addEventListener("click", function (e) {
+  var toggle = e.target.closest && e.target.closest("[data-secret-toggle]");
+  if (!toggle) return;
+  e.preventDefault();
+  var box = toggle.closest(".secret-field"), input = box.querySelector("input[name=secret]");
+  var readable = input.type === "password";
+  input.type = readable ? "text" : "password";
+  box.querySelector("input[name=secret_visible]").value = readable ? "1" : "";
+  toggle.setAttribute("aria-pressed", readable ? "true" : "false");
+  var says = readable ? toggle.dataset.hide : toggle.dataset.show;
+  toggle.setAttribute("aria-label", says);
+  toggle.title = says;
+  box.querySelector("[data-eye=on]").hidden = !readable;
+  box.querySelector("[data-eye=off]").hidden = readable;
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+});
+
+// The test call of a web service (flow/_webservice.html): the page is sent and comes back with the result, which can
+// take as long as the time limit. Until then it says so, and a second click sends nothing.
+(function () {
+  var running = false;
+  document.addEventListener("click", function (e) {
+    var button = e.target.closest && e.target.closest("[data-ws-test]");
+    if (!button) return;
+    if (running) { e.preventDefault(); return; }
+    running = true;
+    button.setAttribute("aria-disabled", "true");
+    var note = button.parentNode.querySelector("[data-ws-running]");
+    if (note) note.hidden = false;
+  });
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted) location.reload();  // back from the browser's memory: not with a call that seems to run
+  });
+  var result = document.querySelector("[data-ws-result]");
+  if (result) setTimeout(function () { result.scrollIntoView({ block: "center" }); }, 150);  // after the jump to the element
+})();

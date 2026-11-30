@@ -1025,5 +1025,21 @@ document.addEventListener("click", function (e) {
   });
 })();
 
+
+// Answer options of a choice (templates/items/_choice_editor.html, UI/UX audit 2026-10-05, V16): a new option
+// labelled like "keine Angabe" or "weiß nicht" is ticked as "fehlend" when its label is left; one that was there
+// before keeps what was chosen.
+document.addEventListener("change", function (e) {
+  var label = e.target.closest && e.target.closest('input[name="option_label"]');
+  var row = label && label.closest("tr.new-row");
+  var box = row && row.querySelector('input[name="option_missing"]');
+  if (!box || box.checked || box.dataset.suggested) return;
+  if (/^\s*(keine angabe|k\.\s*a\.|weiß nicht|weiss nicht|kann ich nicht sagen|möchte ich nicht sagen|keine antwort|don'?t know|prefer not to (say|answer)|no answer)\s*\.?\s*$/i.test(label.value)) {
+    box.checked = true;
+    box.dataset.suggested = "1";
+    box.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+});
+
 // the fields drawn above are the state the page came with (autosave in app.js)
 if (window.autosaveSettle) autosaveSettle();

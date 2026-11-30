@@ -1,6 +1,6 @@
 {# Optional label for the participant link. Its own form says "ungespeichert" and asks before the page is left
    while a typed label is not set yet (data-dirty-guard; UI/UX audit 2026-10-05, V23). With `survey`: its own form (settings); without: a field of the
-   surrounding creation form. Setting a label asks for confirmation and waits 3 seconds (app.js). #}
+   surrounding creation form. Setting a label asks for confirmation and waits 3 seconds (field.js). #}
 {% from "_macros.html" import csrf %}
 {% set min_len = 1 if current_user.is_admin else 5 %}
 {% macro label_field(value="", button=none) %}

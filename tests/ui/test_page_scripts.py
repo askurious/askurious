@@ -1,6 +1,7 @@
 """Scripts of one page (architecture review 2026-11-29, E9): what only one page needs is a file of its own, loaded
 by that page after app.js, whose helpers it uses. Each part is started by an attribute of its page; a template that
-carries the attribute loads the script, once, or is included (or imported) only by templates that do."""
+carries the attribute loads the script, once, or is included (or imported, also through other parts) only by templates
+that do."""
 import re
 from pathlib import Path
 
@@ -21,6 +22,13 @@ PAGE_SCRIPTS = {
     "live_manage.js": "data-live-editor",
     "field_live.js": "data-live-strip",
     "item_editor.js": "data-ai-fields",
+    "questionnaire.js": "data-editor",
+    "study_plan.js": "data-plan-finder",
+    "results.js": "data-psm-chart",
+    "field.js": "data-label-form",
+    "settings.js": "data-style-form",
+    "admin.js": "data-admin-dash",
+    "glossary.js": "data-learn-search",
 }
 
 
@@ -43,9 +51,13 @@ def test_a_page_that_needs_a_script_loads_it_once(script):
         assert templates[name].count(f"filename='{script}'") == 1, name
     carriers = {name for name, text in templates.items() if attribute.search(text)}
     assert carriers, script
-    for name in carriers - loaders:
+    def pages(name, seen=()):  # the templates a part ends up in, through every include on the way
         including = {other for other, text in templates.items() if f'include "{name}"' in text or f'from "{name}" import' in text}
-        assert including and including <= loaders, f"{name} carries {PAGE_SCRIPTS[script]} and does not load {script}"
+        if name in loaders or not including:
+            return {name}
+        return set().union(*(pages(other, seen + (name,)) for other in including - set(seen)))
+    for name in carriers - loaders:
+        assert pages(name) <= loaders, f"{name} carries {PAGE_SCRIPTS[script]} and does not load {script}"
 
 
 @pytest.mark.parametrize("script", sorted(PAGE_SCRIPTS))
