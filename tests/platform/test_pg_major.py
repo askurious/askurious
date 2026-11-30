@@ -13,7 +13,7 @@ import stat
 import pytest
 
 from tests.helpers import bounded_run
-from tests.platform.test_audit8_b_deploy import needs_bash
+from tests.platform.test_audit8_b_deploy import BASH, BASH_SLOW, needs_bash
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOCKER = os.path.join(HERE, "deploy", "docker")
@@ -61,7 +61,8 @@ echo "$*" >> "$S/docker.log"
 major() { cat "$S/major"; }
 case "$*" in
   "compose config --quiet") ;;
-  "compose config --volumes") printf 'pgdata\npgdata18\n' ;;
+  "compose config --volumes")  # as compose: only the volumes a service uses, so pgdata18 only when DB_VOLUME names it
+    printf '%s\ninstance\n' "${DB_VOLUME:-pgdata}" ;;
   "compose version --short") echo 2.40.0 ;;
   "compose ps -q db") echo dbid ;;
   "compose ps --services --status running") printf 'db\nnginx\nresearcher\nparticipant-a\nparticipant-b\nstatus\n' ;;
@@ -135,8 +136,9 @@ class Server:
         environment = dict(os.environ, HOME=str(self.home), PATH=self.path, FAKE_STATE=str(self.state), **env)
         for name in ("DB_IMAGE", "DB_VOLUME", "DB_DATA_PATH", "DB_ISOLATION", "COMPOSE_FILE", "POSTGRES_PASSWORD"):
             environment.pop(name, None)
-        return bounded_run.run(["bash", "pg-major.sh", *args], timeout=120, cwd=str(self.docker), env=environment,
-                               text=True)
+        # BASH: Git's bash on Windows; a plain "bash" there is WSL's, with the real docker and without this PATH
+        return bounded_run.run([BASH, "pg-major.sh", *args], timeout=120 * BASH_SLOW, cwd=str(self.docker),
+                               env=environment, text=True)
 
     def log(self):
         path = self.state / "docker.log"
