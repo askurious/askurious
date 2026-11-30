@@ -16,7 +16,7 @@
    "design": "cross",
    "hypotheses": [
     {
-     "id": "b35e005c",
+     "id": "ea87de9d",
      "text": "Ältere nutzen seltener das Fahrrad als Jüngere.",
      "kind": "difference",
      "direction": "",
@@ -34,12 +34,7 @@
     "recruitment": "quota",
     "note": "",
     "exclusions": null,
-    "response": null,
-    "panel_kind": "",
-    "random_kind": "",
-    "population": "",
-    "country": "",
-    "region": ""
+    "response": null
    },
    "rules": "Speeder (unter 50 % der Median-Dauer); wer die Aufmerksamkeitsprüfung falsch beantwortet",
    "holm": false,
@@ -48,23 +43,15 @@
     "controls": [],
     "single": {},
     "formative": [],
-    "global": {},
     "invariance": "",
     "missing": "",
     "alternative": [],
     "second": [],
-    "ordinal": "",
-    "hoc": [],
-    "higher_formative": [],
-    "dropped": {}
+    "ordinal": ""
    },
    "diary": {
     "lagged": false,
     "slope": false
-   },
-   "archive": {
-    "keywords": [],
-    "topic": ""
    },
    "layout": {
     "v": 1,
@@ -109,7 +96,6 @@
   "contact": null,
   "image_style": null,
   "max_responses": null,
-  "scale_default": null,
   "panel": {
    "params": [
     {
@@ -176,7 +162,6 @@
        "data": true,
        "special": false,
        "audio": false,
-       "ai_chat": false,
        "commitment": true
       }
      },
@@ -189,7 +174,6 @@
        "confirm_data": "",
        "confirm_special": "",
        "confirm_audio": "",
-       "confirm_ai_chat": "",
        "confirm_commitment": ""
       }
      },
@@ -227,14 +211,6 @@
        "template": {
         "type": "text_input",
         "code": "age",
-        "config": {
-         "multiline": false,
-         "max_length": 3,
-         "validation": "integer",
-         "min": 10,
-         "max": 120,
-         "pattern": ""
-        },
         "texts": {
          "de": {
           "question": "Wie alt sind Sie?",
@@ -248,6 +224,14 @@
           "suffix": "years",
           "validation_message": ""
          }
+        },
+        "config": {
+         "multiline": false,
+         "max_length": 3,
+         "validation": "integer",
+         "min": 10,
+         "max": 120,
+         "pattern": ""
         }
        }
       }
@@ -521,7 +505,6 @@
        }
       ],
       "dont_know": false,
-      "numbers": "",
       "level": "metric"
      },
      "texts": {
@@ -550,7 +533,7 @@
    },
    {
     "t": "branch",
-    "id": "b9c3d09",
+    "id": "b51f96c",
     "name": "Wohnt nicht in Deutschland",
     "cond": {
      "item": 6,
@@ -561,7 +544,7 @@
     "children": [
      {
       "t": "end",
-      "id": "ebb5287",
+      "id": "e6d9e84",
       "text": {},
       "kind": "screenout",
       "by": "census"
@@ -570,7 +553,7 @@
    },
    {
     "t": "branch",
-    "id": "b819e9a",
+    "id": "ba41489",
     "name": "Jünger als 18",
     "cond": {
      "item": 4,
@@ -581,7 +564,7 @@
     "children": [
      {
       "t": "end",
-      "id": "e946cee",
+      "id": "e7b278c",
       "text": {},
       "kind": "screenout",
       "by": "census"
@@ -590,7 +573,7 @@
    },
    {
     "t": "branch",
-    "id": "bf8e3e6",
+    "id": "b9bc0e7",
     "name": "Älter als 74",
     "cond": {
      "item": 4,
@@ -601,7 +584,7 @@
     "children": [
      {
       "t": "end",
-      "id": "e46fe9f",
+      "id": "e196fce",
       "text": {},
       "kind": "screenout",
       "by": "census"
@@ -610,7 +593,7 @@
    },
    {
     "t": "quota",
-    "id": "q36a92b",
+    "id": "q009d45",
     "quotas": [
      1,
      2,
@@ -637,10 +620,10 @@
    },
    {
     "t": "end",
-    "id": "ec6a38b",
+    "id": "e2ad7f6",
     "cases": [
      {
-      "id": "c219536",
+      "id": "cb79e04",
       "when": "nocell",
       "quotas": [
        2,
@@ -651,7 +634,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c5c18e4",
+      "id": "c947772",
       "when": "cellfull",
       "quota": 1,
       "cells": [
@@ -662,7 +645,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c352c28",
+      "id": "c18fc2f",
       "when": "cellfull",
       "quota": 1,
       "cells": [
@@ -673,7 +656,7 @@
       "link_mode": "now"
      },
      {
-      "id": "cce0591",
+      "id": "c24c944",
       "when": "cellfull",
       "quota": 2,
       "cells": [
@@ -684,7 +667,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c1b440d",
+      "id": "c36510d",
       "when": "cellfull",
       "quota": 2,
       "cells": [
@@ -695,7 +678,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c519c12",
+      "id": "c592a1e",
       "when": "cellfull",
       "quota": 2,
       "cells": [
@@ -706,7 +689,7 @@
       "link_mode": "now"
      },
      {
-      "id": "cc1a230",
+      "id": "c361776",
       "when": "cellfull",
       "quota": 2,
       "cells": [
@@ -717,7 +700,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c02fbbc",
+      "id": "c17da63",
       "when": "cellfull",
       "quota": 2,
       "cells": [
@@ -728,7 +711,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c9f4225",
+      "id": "c085dc4",
       "when": "cellfull",
       "quota": 2,
       "cells": [
@@ -739,7 +722,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c07f9ef",
+      "id": "ccf7840",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -750,7 +733,7 @@
       "link_mode": "now"
      },
      {
-      "id": "cfd97bc",
+      "id": "c9276f5",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -761,7 +744,7 @@
       "link_mode": "now"
      },
      {
-      "id": "cefc889",
+      "id": "c3565e8",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -772,7 +755,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c7179eb",
+      "id": "ca91d43",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -783,7 +766,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c9b1b70",
+      "id": "c7fd60a",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -794,7 +777,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c1a2198",
+      "id": "cd61701",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -805,7 +788,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c11ea73",
+      "id": "caa2589",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -816,7 +799,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c4fc1e5",
+      "id": "c71d0a4",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -827,7 +810,7 @@
       "link_mode": "now"
      },
      {
-      "id": "cb629b2",
+      "id": "c6766c1",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -838,7 +821,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c33f898",
+      "id": "c7387fe",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -849,7 +832,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c1800ba",
+      "id": "cc0ac85",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -860,7 +843,7 @@
       "link_mode": "now"
      },
      {
-      "id": "cec8669",
+      "id": "cd995b7",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -871,7 +854,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c7a444e",
+      "id": "c32821d",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -882,7 +865,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c442ee7",
+      "id": "c875ff5",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -893,7 +876,7 @@
       "link_mode": "now"
      },
      {
-      "id": "c291ebf",
+      "id": "c8f0d86",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -904,7 +887,7 @@
       "link_mode": "now"
      },
      {
-      "id": "ccc26e5",
+      "id": "c27792c",
       "when": "cellfull",
       "quota": 3,
       "cells": [
@@ -923,7 +906,7 @@
    },
    {
     "t": "split",
-    "id": "sd4cc96"
+    "id": "s112e21"
    }
   ]
  },

@@ -16,7 +16,7 @@
    "design": "cross",
    "hypotheses": [
     {
-     "id": "adef02e1",
+     "id": "aaf9409b",
      "text": "Welche Eigenschaft bestimmt die Wahl am stärksten: Preis, Datenschutz oder Aussehen?",
      "kind": "open",
      "direction": "",
@@ -31,12 +31,7 @@
     "recruitment": "panel",
     "note": "",
     "exclusions": null,
-    "response": null,
-    "panel_kind": "",
-    "random_kind": "",
-    "population": "",
-    "country": "",
-    "region": ""
+    "response": null
    },
    "rules": "Speeder (unter 50 % der Median-Dauer); wer die Aufmerksamkeitsprüfung falsch beantwortet",
    "holm": false,
@@ -45,23 +40,15 @@
     "controls": [],
     "single": {},
     "formative": [],
-    "global": {},
     "invariance": "",
     "missing": "",
     "alternative": [],
     "second": [],
-    "ordinal": "",
-    "hoc": [],
-    "higher_formative": [],
-    "dropped": {}
+    "ordinal": ""
    },
    "diary": {
     "lagged": false,
     "slope": false
-   },
-   "archive": {
-    "keywords": [],
-    "topic": ""
    },
    "layout": {
     "v": 1,
@@ -106,7 +93,6 @@
   "contact": null,
   "image_style": null,
   "max_responses": null,
-  "scale_default": null,
   "panel": null,
   "paper": null
  },
@@ -144,7 +130,6 @@
        "data": true,
        "special": false,
        "audio": false,
-       "ai_chat": false,
        "commitment": true
       }
      },
@@ -157,7 +142,6 @@
        "confirm_data": "",
        "confirm_special": "",
        "confirm_audio": "",
-       "confirm_ai_chat": "",
        "confirm_commitment": ""
       }
      },
@@ -251,12 +235,24 @@
         [
          [
           [
-           0,
-           0,
+           2,
+           2,
            0
           ],
           [
+           0,
+           0,
+           1
+          ]
+         ],
+         [
+          [
            2,
+           1,
+           0
+          ],
+          [
+           0,
            2,
            1
           ]
@@ -265,35 +261,23 @@
           [
            1,
            1,
-           1
+           0
           ],
           [
-           0,
            2,
-           0
+           0,
+           1
           ]
          ],
          [
           [
            0,
            0,
-           1
-          ],
-          [
-           1,
-           1,
-           0
-          ]
-         ],
-         [
-          [
-           2,
-           0,
            0
           ],
           [
            1,
-           2,
+           1,
            1
           ]
          ]
@@ -304,7 +288,6 @@
       "auto_next": false,
       "shuffle_alts": false,
       "holdouts": [],
-      "warmups": [],
       "prohibitions": [],
       "hide_attr_labels": false,
       "explain": false,
@@ -351,7 +334,7 @@
    },
    {
     "t": "split",
-    "id": "s4cc26f"
+    "id": "sd667a1"
    }
   ]
  },
