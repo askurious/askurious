@@ -3,7 +3,8 @@ without a lock, so evicting and reading must stand another thread's work in betw
 import threading
 from types import SimpleNamespace
 
-from app import linked_pool, sem_model
+from app import linked_pool
+from app.sem import model as sem_model
 
 
 class _Racy(dict):

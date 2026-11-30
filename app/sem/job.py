@@ -1,9 +1,9 @@
-"""The bootstrap of a structural equation model as an estimation of its own (app/sem_model.py): started from
-the results page (app/sem_model.start_bootstrap), run like HB and the segments in the estimation process at low
+"""The bootstrap of a structural equation model as an estimation of its own (app/sem/model.py): started from
+the results page (app/sem/model.start_bootstrap), run like HB and the segments in the estimation process at low
 priority (app/estimate.py) or, where one is set up, on the Rechenknecht (app/compute.py), with the same marker,
 places and progress (maxdiff_hb._estimate_and_store). No database: the input holds the complete cases of the model
 (numbers only, no ids), the model and the method."""
-from app import sem
+from app.sem import base as sem
 
 
 def flat(summary):
@@ -33,11 +33,11 @@ def run(inp, progress=None):
         spec["higher"] = inp["spec"]["higher"]
     start = None
     if inp["method"] == "cb" and spec.get("ordinal"):
-        from app import sem_ordinal
+        from app.sem import ordinal as sem_ordinal
 
         start = sem_ordinal.fit_wlsmv(inp["rows"], inp["cols"], spec, light=True).get("theta")
     elif inp["method"] == "cb" and spec.get("missing") == "fiml":
-        from app import sem_means
+        from app.sem import means as sem_means
 
         start = sem_means.fit_fiml(inp["rows"], inp["cols"], spec, light=True).get("theta")
     elif inp["method"] == "cb":  # every draw starts at the estimate of the whole sample: a few steps instead of many

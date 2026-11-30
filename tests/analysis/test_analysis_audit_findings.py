@@ -694,7 +694,7 @@ def test_rechenknecht_result_after_a_cleanup_is_dropped(app, paths):
 
 
 def test_sem_bootstrap_state_follows_the_rechenknecht(app, client, survey, monkeypatch):
-    from app import sem_model
+    from app.sem import model as sem_model
 
     followed = []
     monkeypatch.setattr(compute, "follow", lambda paths, marker: followed.append(paths) or None)

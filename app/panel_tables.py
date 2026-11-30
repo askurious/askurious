@@ -1,9 +1,9 @@
 """The parameter tables of the models over the waves of a panel (longitudinal and multilevel concept 2026-10-17):
 the latent growth curve, the invariance over time and the cross-lagged panel models, for app/panel_models.py (the
 results page) and app/panel_power.py (the power by simulation, which runs on the Rechenknecht too: numbers only, no
-Flask). Estimated with app/sem_table.py; each table checked against reference values
+Flask). Estimated with app/sem/table.py; each table checked against reference values
 (tests/analysis/test_panel_models.py)."""
-from app import sem_table
+from app.sem import table as sem_table
 
 r_ = sem_table.row
 LEVELS = ("configural", "metric", "scalar")

@@ -476,7 +476,7 @@ class Config:
     # (app/estimate.py); ESTIMATE_PROCESS=0: threads as before (the fallback also when the process cannot start)
     # the omega intervals of the results page as a bootstrap job of their own (app/omega_job.py) instead of in the request
     OMEGA_BACKGROUND = os.environ.get("OMEGA_BACKGROUND", "1").strip().lower() not in ("0", "false", "no", "off", "")
-    # the structural equation model of the results page as a job of its own (app/sem_fit_job.py) instead of in the
+    # the structural equation model of the results page as a job of its own (app/sem/fit_job.py) instead of in the
     # request (thread "Rechenknecht", 2026-10-17)
     SEM_BACKGROUND = os.environ.get("SEM_BACKGROUND", "1").strip().lower() not in ("0", "false", "no", "off", "")
     ESTIMATE_PROCESS = os.environ.get("ESTIMATE_PROCESS", "1").strip().lower() not in ("0", "false", "no", "off", "")

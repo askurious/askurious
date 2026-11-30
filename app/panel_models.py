@@ -1,7 +1,7 @@
 """Models over the waves of a panel on the results page (longitudinal and multilevel concept 2026-10-17, Ralf:
 "umsetzen", all as recommended). The waves are linked as for the export (app/waves.py, by the personal code; with
 the tick "tolerant" also codes that differ in one part); every linked person counts, also one seen in a single wave
-(full information maximum likelihood, E7). The models are written as parameter tables (app/sem_table.py) and checked
+(full information maximum likelihood, E7). The models are written as parameter tables (app/sem/table.py) and checked
 against independently computed reference values.
 
 What is modelled is chosen in the panel "Wellen" of the page "Studienplan" (E2): the variables that stand in every
@@ -32,7 +32,9 @@ from datetime import datetime
 
 import numpy as np
 
-from app import sem, sem_means, sem_table
+from app.sem import base as sem
+from app.sem import means as sem_means
+from app.sem import table as sem_table
 from app.lang import de_en
 from app.panel_tables import LEVELS, _node, cross_table, growth_table, invariance_table  # noqa: F401 (tests use them here)
 
@@ -117,7 +119,8 @@ def usable(user, survey):
 
 def _variables(s):
     """{name: {"name", "label", "kind": "scale" | "item", "code", "codes"}} of one survey."""
-    from app import sem_model, study_plan
+    from app import study_plan
+    from app.sem import model as sem_model
 
     out = {}
     for code, _label in study_plan.measures(s):
@@ -183,7 +186,8 @@ def _start_weeks(tables):
 def linked(user, survey, rows, chosen, items=False):
     """The linked persons: (report of the matching, {name: array persons x waves of scores}, {name: array persons x
     (waves x statements)} when items, weeks per wave or None)."""
-    from app import compare, hypotheses, scales, sem_model, waves
+    from app import compare, hypotheses, scales, waves
+    from app.sem import model as sem_model
 
     st = settings(survey)
     tables, codes = [], []
@@ -736,7 +740,7 @@ def apply(hyps, plan_hyps, found, lang="de"):
     """Fill the results of the hypotheses "Wirkung über die Zeit" (app/hypotheses.evaluate) from the kept block:
     the cross-lagged path from what explains to what is explained, judged in the expected direction; without a kept
     block a note where it is computed."""
-    from app import sem_model
+    from app.sem import model as sem_model
 
     if not hyps:
         return hyps
@@ -806,7 +810,8 @@ def _power_paths(survey, app=None):
 def power_input(survey):
     """What the simulation needs: the variables of the hypotheses "Wirkung über die Zeit" with an expected effect,
     the number of waves (of the list of waves, else 3), the planned N; None without such a hypothesis or an N."""
-    from app import sem_model, waves
+    from app import waves
+    from app.sem import model as sem_model
 
     n = sem_model.power_n(survey)
     judged, names, betas = [], [], []

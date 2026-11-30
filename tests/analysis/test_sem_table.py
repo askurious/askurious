@@ -1,4 +1,4 @@
-"""Models written as a parameter table (app/sem_table.py, longitudinal and multilevel concept 2026-10-17, package 1)
+"""Models written as a parameter table (app/sem/table.py, longitudinal and multilevel concept 2026-10-17, package 1)
 against independently computed reference values (FIML with robust errors, MLR): seeded panel data of three waves
 with gaps (6 % at random, 15 % gone after wave 2), values rounded to six places. Checked: scalar invariance over time
 with residual covariances of the same statement, a linear growth curve and the random-intercept cross-lagged panel
@@ -9,7 +9,8 @@ import warnings
 import numpy as np
 import pytest
 
-from app import sem, sem_table as T
+from app.sem import base as sem
+from app.sem import table as T
 
 r = T.row
 

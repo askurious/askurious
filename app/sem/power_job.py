@@ -8,7 +8,7 @@ Input: {"key", "spec", "betas": [[a, b, beta]], "hyps": [{"number", "kind", "pat
 "direction"}], "n", "reps", "seed"}. Output: {"key", "n", "reps", "failed", "power": [[number, share | None]]}."""
 import numpy as np
 
-from app import sem
+from app.sem import base as sem
 
 MUTHEN_MUTHEN = ("Muthén, L. K., & Muthén, B. O. (2002). How to use a Monte Carlo study to decide on sample size and "
                  "determine power. Structural Equation Modeling, 9(4), 599–620. https://doi.org/10.1207/S15328007SEM0904_8")
@@ -28,7 +28,7 @@ def _hit(p, value, direction, alpha):
 
 
 def judge(fit, h, alpha=ALPHA):
-    """Whether the test of one hypothesis is significant in this estimate (as app/sem_model.apply judges it)."""
+    """Whether the test of one hypothesis is significant in this estimate (as app/sem/model.apply judges it)."""
     paths = {(r["from"], r["to"]): r for r in fit.get("paths") or []}
     rows = [paths.get(tuple(p)) for p in h.get("paths") or []]
     if h.get("cov"):

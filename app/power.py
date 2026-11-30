@@ -169,7 +169,7 @@ def _invert(f, target, lo, hi):
 
 # the effect size each analysis of the plan is planned with, with Cohen's (1988) small, medium, large
 MEASURES = {"r": "r", "rho": "r", "t": "d", "u": "d", "anova": "f", "kw": "f", "chi2": "w",
-            "sem": "β", "panel": "β"}  # a path of the structural equation model: its standardised beta (app/sem_model.planned_n)
+            "sem": "β", "panel": "β"}  # a path of the structural equation model: its standardised beta (app/sem/model.planned_n)
 # β with the steps of r, as a standardised path is read like a correlation (Festlegung von Askurious)
 COHEN = {"r": (0.1, 0.3, 0.5), "d": (0.2, 0.5, 0.8), "f": (0.1, 0.25, 0.4), "w": (0.1, 0.3, 0.5), "β": (0.1, 0.3, 0.5)}
 LIMITS = {"r": (0.01, 0.95), "d": (0.01, 5.0), "f": (0.01, 3.0), "w": (0.01, 3.0), "β": (0.01, 0.95)}
@@ -222,7 +222,7 @@ def detectable(analysis, sizes, power=0.8, alpha=0.05, df=1):
     Kruskal-Wallis). None when the data are too few for the power. Sensitivity analysis (Lakens, 2022), not the
     "observed power" of the found effect (Hoenig & Heisey, 2001)."""
     m = measure(analysis)
-    if m is None or analysis == "sem" or not 0 < power < 1:  # the model's paths: app/sem_model.planned_n
+    if m is None or analysis == "sem" or not 0 < power < 1:  # the model's paths: app/sem/model.planned_n
         return None
     lo, hi = LIMITS[m]
     if analysis in ("r", "rho"):

@@ -49,18 +49,18 @@ bp = Blueprint("compute", __name__, url_prefix="/rechenknecht")
 KINDS = {"maxdiff_hb": "app.maxdiff_hb", "conjoint_hb": "app.conjoint_hb",
          "conjoint_ww": "app.conjoint_interactions",  # search and confirmation of interactions (2026-11-24)
          "paired_hb": "app.paired_hb", "cva_hb": "app.cva_hb", "segments": "app.segments",
-         "sem": "app.sem_job",  # the bootstrap of a structural equation model (app/sem_model.py)
+         "sem": "app.sem.job",  # the bootstrap of a structural equation model (app/sem/model.py)
          "omega": "app.omega_job",
-         "sem_power": "app.sem_power_job",  # the power of a planned SEM by simulation (SEM extensions 2026-10-17)
+         "sem_power": "app.sem.power_job",  # the power of a planned SEM by simulation (SEM extensions 2026-10-17)
          "panel": "app.panel_job",
-         "sem_fit": "app.sem_fit_job"}  # the estimate of the results page's model (thread "Rechenknecht")  # the models over the waves of a panel (Ralf 2026-10-17, thread "Rechenknecht")
+         "sem_fit": "app.sem.fit_job"}  # the estimate of the results page's model (thread "Rechenknecht")  # the models over the waves of a panel (Ralf 2026-10-17, thread "Rechenknecht")
 # the files the estimations compute with: their content is the version both machines must share (the app's
 # results_store.program() uses file times, which differ between two checkouts)
 CODE = ("hb.py", "hb_chains.py", "hb_convergence.py", "maxdiff_hb.py", "maxdiff_analysis.py", "conjoint_hb.py", "choice_model.py",
-        "segments.py", "latent_class.py", "lc_regression.py", "units.py", "compute.py", "compute_node.py", "sem.py", "sem_job.py",
-        "omega_job.py", "intervals.py", "scales.py", "paired_hb.py", "paired_analysis.py", "cva_hb.py", "sem_means.py",
-        "sem_ordinal.py", "sem_power_job.py", "sem_table.py", "panel_tables.py", "panel_power.py", "panel_models.py",
-        "panel_job.py", "sem_model.py", "sem_fit_job.py", "conjoint_interactions.py", "group_tests.py")
+        "segments.py", "latent_class.py", "lc_regression.py", "units.py", "compute.py", "compute_node.py", "sem/base.py", "sem/job.py",
+        "omega_job.py", "intervals.py", "scales.py", "paired_hb.py", "paired_analysis.py", "cva_hb.py", "sem/means.py",
+        "sem/ordinal.py", "sem/power_job.py", "sem/table.py", "panel_tables.py", "panel_power.py", "panel_models.py",
+        "panel_job.py", "sem/model.py", "sem/fit_job.py", "conjoint_interactions.py", "group_tests.py")
 MAX_AGE = 300        # seconds a signed message stays valid (clocks of both machines may differ a little)
 SEND_TIMEOUT = 15    # seconds for sending a job
 QUIET = 60           # seconds without a sign from the Rechenknecht before the status request asks it

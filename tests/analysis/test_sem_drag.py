@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from app import sem_model, study_plan
+from app import study_plan
+from app.sem import model as sem_model
 from app.extensions import db
 from app.models import Survey, SurveyMember, User
 from tests.analysis.test_sem_survey import _survey

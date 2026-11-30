@@ -1,4 +1,4 @@
-"""The structural equation model of the results page as the job "sem_fit" (app/sem_fit_job.py; Ralf 2026-10-17,
+"""The structural equation model of the results page as the job "sem_fit" (app/sem/fit_job.py; Ralf 2026-10-17,
 thread "Rechenknecht"): the page prepares the model with the database, the estimate runs in the estimation process or
 on the Rechenknecht, the page shows a bar meanwhile and afterwards exactly what it showed when it estimated in the
 request."""
@@ -9,7 +9,8 @@ import re
 
 from werkzeug.datastructures import MultiDict
 
-from app import jobs, maxdiff_hb, results_store, sem_fit_job
+from app import jobs, maxdiff_hb, results_store
+from app.sem import fit_job as sem_fit_job
 from app.extensions import db
 from app.models import Response, Survey
 from tests.analysis.test_sem_survey import _answers, _survey
@@ -101,7 +102,7 @@ def test_status_and_a_run_for_another_page(app, client, survey):
     """The bar asks for its own fingerprint; a run for another one (the weighted page) counts as queued."""
     _survey(app, client, n=150)
     with app.app_context():
-        from app import sem_model
+        from app.sem import model as sem_model
 
         s = db.session.get(Survey, 1)
         paths = sem_model.fit_paths(s)
@@ -125,7 +126,8 @@ def test_pack_keeps_tuples_and_their_keys():
 def test_moderation_by_groups_through_json(app, client, survey):
     """A moderation by two groups (a model in each group) and the main model: prepare, the job's numbers after JSON
     there and back, finish: the same as estimate() in one go."""
-    from app import export, sem_model
+    from app import export
+    from app.sem import model as sem_model
     from tests.analysis.test_sem_survey import _scale
     from tests.conftest import add
 

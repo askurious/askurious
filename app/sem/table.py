@@ -1,8 +1,8 @@
 """Covariance-based models written as a parameter table (longitudinal and multilevel concept 2026-10-17, package 1):
 the models over the waves of a panel (invariance over time, latent growth curves, the cross-lagged panel models) need
-what the constructs-and-paths form of app/sem.py cannot say: loadings with a fixed value other than the marker, the
+what the constructs-and-paths form of app/sem/base.py cannot say: loadings with a fixed value other than the marker, the
 same parameter in several places (equal loadings over time, equal cross-lagged paths), covariances between the
-residuals of statements and the means in a single group. Numbers only, numpy like app/sem.py.
+residuals of statements and the means in a single group. Numbers only, numpy like app/sem/base.py.
 
 A model is a list of rows in the operators of the common SEM syntax (so that the R export reads the same model),
 nothing added on its own: (op, lhs, rhs, value, label) with op "=~" (lhs measured by rhs), "~" (lhs regressed on rhs),
@@ -13,7 +13,7 @@ equality constraint). Every variable not among the columns is latent.
 Estimation: full information maximum likelihood with the mean structure over all cases with at least one value
 (NaN = missing; Enders & Bandalos, 2001), Fisher scoring with step halving in RAM form, mu = F (I - A)^-1 m; robust
 (MLR: sandwich errors with the observed information, test scaled after Yuan & Bentler, 2000), the pieces
-of app/sem_means.py. With complete data that is ML with means. The columns enter in units of a shared SD per group
+of app/sem/means.py. With complete data that is ML with means. The columns enter in units of a shared SD per group
 of columns (`same`: the same statement in every wave), so that equal parameters stay equal; the values are given back
 in the units of the data. Checked against independently computed reference values
 (tests/analysis/test_sem_reference_values.py)."""
@@ -21,7 +21,8 @@ import math
 
 import numpy as np
 
-from app import sem, sem_means
+from app.sem import base as sem
+from app.sem import means as sem_means
 
 OPS = ("=~", "~", "~~", "~1")
 

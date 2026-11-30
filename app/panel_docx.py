@@ -9,7 +9,7 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
 from app.manuscript_tables import fmt
-from app.sem_docx import _note, _p, _table, _title
+from app.sem.docx import _note, _p, _table, _title
 
 TEXT = {
     "de": {"t1": "Tabelle {k}", "note": "Anmerkung.", "cross": "Kreuzverzögerte Pfade über die Wellen", "path": "Pfad",

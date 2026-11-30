@@ -88,7 +88,7 @@ def test_w106_w107_hypotheses_in_the_language_of_the_page(app, client, survey):
 
 
 def test_w106_sem_fit_sentence_in_english():
-    from app import sem_model
+    from app.sem import model as sem_model
 
     fit = {"method": "ml", "chi2": 10.25, "df": 5, "p": 0.07, "cfi": 0.951, "tli": 0.9, "rmsea": 0.05,
            "rmsea_ci": (0.0, 0.1), "srmr": 0.04}

@@ -5,7 +5,7 @@ Sampson, 1966), the rotation as in Jennrich (2002) and Bernaards & Jennrich (200
 unit length, solved here by a quasi-Newton method. Numbers only, numpy.
 
 For self-built scales and as a check of the subscales of an instrument; an exploratory analysis and a confirmatory one
-(app/sem.py) on the same data confirm nothing (Fabrigar et al., 1999), the page says so."""
+(app/sem/base.py) on the same data confirm nothing (Fabrigar et al., 1999), the page says so."""
 import numpy as np
 
 HORN = ("Horn, J. L. (1965). A rationale and test for the number of factors in factor analysis. Psychometrika, 30(2), "

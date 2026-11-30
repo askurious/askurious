@@ -1,6 +1,6 @@
 """Two-level structural equation models for diary studies (longitudinal and multilevel concept 2026-10-17, E9):
 entries within persons, y_ij = mu + eta_Bj + eta_Wij, a model for the covariances within persons (Sigma_W) and one
-for those between persons with the means (Sigma_B, mu), each written as a parameter table (app/sem_table.py) and
+for those between persons with the means (Sigma_B, mu), each written as a parameter table (app/sem/table.py) and
 estimated together (McDonald & Goldstein, 1989; Rosseel, 2021). Parameters with the same label are the same
 in both levels (e.g. equal loadings for a construct over the levels). Numbers only, numpy.
 
@@ -9,14 +9,15 @@ Estimation: full maximum likelihood for unequal numbers of entries per person (M
 A_j around it, -2 log L = sum_j [(n_j - 1) log|Sigma_W| + tr(Sigma_W^-1 A_j) + log|V_j| + n_j (ybar_j - mu)'
 V_j^-1 (ybar_j - mu)] + const with V_j = Sigma_W + n_j Sigma_B; persons with the same n_j share V. Fisher scoring
 with the expected information, errors from the observed information (Askurious default, as for the FIML models of
-app/sem_means.py). Fit against the saturated two-level model (free Sigma_W, Sigma_B and mu); SRMR per level
+app/sem/means.py). Fit against the saturated two-level model (free Sigma_W, Sigma_B and mu); SRMR per level
 (correlations, without the means). Checked against independently computed reference values
 (tests/analysis/test_sem_twolevel.py)."""
 import math
 
 import numpy as np
 
-from app import sem, sem_table
+from app.sem import base as sem
+from app.sem import table as sem_table
 
 ROSSEEL_2021 = ("Rosseel, Y. (2021). Evaluating the observed log-likelihood function in two-level structural equation "
                 "modeling with missing data: From formulas to R code. Psych, 3(2), 197–232. "

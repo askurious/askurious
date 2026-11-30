@@ -1,6 +1,6 @@
 """Structural equation models (for everyone since 2026-10-11; concept strukturgleichungsmodelle-konzept.md, Ralf
 2026-10-06: all as recommended, PLS from the start). The mathematics only, numpy and plain Python: no database, no
-Flask, so that the estimation process (app/estimate.py) can run the bootstrap. app/sem_model.py builds the model from
+Flask, so that the estimation process (app/estimate.py) can run the bootstrap. app/sem/model.py builds the model from
 the study plan and the answers.
 
 A model names latent constructs with their indicators (reflective, at least two), observed variables that take
@@ -11,7 +11,7 @@ that is free anyway, else a covariance of their residuals (Bollen, 1989), standa
 variances (completely standardised solution). "products" names interaction terms (moderation, modell-zeichnen-konzept.md
 F2, Ralf 2026-10-11): {name: {"x", "w", "kind"}}, a construct or observed variable of the model whose indicators are the
 products of the indicators of x and w (double mean centred matched pairs, Marsh et al., 2004; Lin et al., 2010), built
-by app/sem_model.matrix; covariance-based they are constructs like any other, PLS takes them in two stages
+by app/sem/model.matrix; covariance-based they are constructs like any other, PLS takes them in two stages
 (fit_pls). Two groups as moderator: the same model in both groups with equal loadings, fit_ml_groups.
 
 Covariance-based (CB-SEM), `fit_ml`:
@@ -230,9 +230,9 @@ def check(spec):
         out["higher"] = higher
     if single:
         out["single"] = single
-    if spec.get("missing") == "fiml":  # full information ML on the cases with gaps too (point 2, app/sem_means.py)
+    if spec.get("missing") == "fiml":  # full information ML on the cases with gaps too (point 2, app/sem/means.py)
         out["missing"] = "fiml"
-    if spec.get("ordinal"):  # the statements as ordered categories, WLSMV (point 3, app/sem_ordinal.py)
+    if spec.get("ordinal"):  # the statements as ordered categories, WLSMV (point 3, app/sem/ordinal.py)
         out["ordinal"] = True
     # formative constructs (PLS mode B, SEM extensions 2026-10-17, point 9): their indicators form them
     # (also a construct of a higher order with PLS: its parts form it; higher-order constructs 2026-10-26)
@@ -745,7 +745,7 @@ def _ml_report(ram, spec, x, s, theta, f, n, robust, factor=None, unit=None, w=N
 
 
 def _tables(ram, spec, theta, vcov, factor, unit, corr):
-    """The estimates of a covariance-based fit for the pages (fit_ml; FIML in app/sem_means.py): loadings, paths,
+    """The estimates of a covariance-based fit for the pages (fit_ml; FIML in app/sem/means.py): loadings, paths,
     indirect effects, R², covariances with standardised values and delta-method errors from vcov (the covariance
     of theta in units of the SD), the quality of the measurement (corr: the correlations of the columns), the
     model-implied correlations and SDs, the covariance of the unstandardised paths and the problems of the
@@ -1417,11 +1417,11 @@ def bootstrap(x, cols, spec, method, draws=2000, seed=1, progress=None, start=No
                 paths, ind, cov = r["paths"], r["indirect"], r["cov"]
             else:
                 if spec.get("missing") == "fiml":  # the draws keep their gaps (point 2)
-                    from app import sem_means
+                    from app.sem import means as sem_means
 
                     r = sem_means.fit_fiml(sample, cols, spec, light=True, start=start)
                 elif spec.get("ordinal"):  # polychorics of each draw (point 3)
-                    from app import sem_ordinal
+                    from app.sem import ordinal as sem_ordinal
 
                     r = sem_ordinal.fit_wlsmv(sample, cols, spec, light=True, start=start)
                 else:
