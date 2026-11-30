@@ -156,7 +156,7 @@ pages gets a module of its own there (architecture review 2026-11-29, E4).
 `app/static/app.js` holds what every page of the researchers needs (the helpers `de_en`, `flash`, `csrfToken`,
 `pointerDrag`, dialogs, forms that save by themselves) and what several pages share. What only one page needs is a
 script of its own (`flow.js`, `design.js`, `translation.js`, `board_designer.js`, `quality.js`, `landing.js`,
-`coding.js`, `field_live.js`; `live_manage.js` for the two pages with the list on the left): the page's template
+`coding.js`, `field_live.js`, `item_editor.js` for the element editor; `live_manage.js` for the two pages with the list on the left): the page's template
 loads it with `defer` at the end of its content, so it runs after app.js and may use its helpers.
 New page code goes into the script of its page, not into app.js. `tests/ui/test_page_scripts.py` names each script
 with the attribute that starts it and refuses a template that carries the attribute without loading the script

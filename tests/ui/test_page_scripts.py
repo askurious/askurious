@@ -20,6 +20,7 @@ PAGE_SCRIPTS = {
     "coding.js": "data-coding-row",
     "live_manage.js": "data-live-editor",
     "field_live.js": "data-live-strip",
+    "item_editor.js": "data-ai-fields",
 }
 
 
