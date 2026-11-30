@@ -33,6 +33,8 @@ REST = os.path.join(ROOT, "tests", "threads_rest.json")
 KEPT = {
     "app.jobs": (1, "the last way of an estimation when neither the Rechenknecht nor a process of its own takes it; "
                     "its marker has a sign of life, and jobs.settle computes a run that broke off once more"),
+    "app.background_jobs": (1, "the second worker of the container \"jobs\": a process of its own that only carries out "
+                               "the jobs of the table background_job"),
     "app.estimate": (1, "runs in the estimation process, not in a web process"),
     "app.maxdiff_hb": (1, "the sign of life of a running estimation"),
     "app.compute": (1, "the estimation on this server when the Rechenknecht cannot be reached; rescued as in app.jobs"),

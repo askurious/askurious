@@ -111,13 +111,14 @@ healthy() {  # waits until the service answers /healthz inside its container (at
   return 1
 }
 
+# $1: the container; $2: the name of its sign of life in /tmp (default: housekeeping; "jobs" for app.background_jobs)
 housekeeping_ready() {
   local i
   for i in $(seq 1 90); do
-    if $C exec -T "$1" python -c "import os,time; assert time.time()-os.stat('/tmp/housekeeping-heartbeat').st_mtime < 180" >/dev/null 2>&1; then return 0; fi
+    if $C exec -T "$1" python -c "import os,time; assert time.time()-os.stat('/tmp/${2:-housekeeping}-heartbeat').st_mtime < 180" >/dev/null 2>&1; then return 0; fi
     sleep 2
   done
-  echo "$1 did not complete housekeeping within 180 s" >&2
+  echo "$1 did not complete its first round within 180 s" >&2
   return 1
 }
 
@@ -455,6 +456,11 @@ if $C config --services | grep -qx housekeeping; then
   $C up -d --no-deps housekeeping
   housekeeping_ready housekeeping || { ./alarm.sh "Deploy stopped: housekeeping did not start" || true; exit 1; }
 fi
+# the work the pages leave behind (app/background_jobs.py): what was queued while it restarts waits in its table
+if $C config --services | grep -qx jobs; then
+  $C up -d --no-deps jobs
+  housekeeping_ready jobs jobs || { ./alarm.sh "Deploy stopped: jobs did not start" || true; exit 1; }
+fi
 start_brand() {
   # a further brand with its own database (profile "brand"): compose names its services only when the profile is on
   if $C config --services 2>/dev/null | grep -qx brand-researcher; then
@@ -475,6 +481,10 @@ start_brand() {
     if $C config --services | grep -qx brand-housekeeping; then
       $C up -d --no-deps brand-housekeeping
       housekeeping_ready brand-housekeeping || { ./alarm.sh "Deploy stopped: brand-housekeeping did not start" || true; exit 1; }
+    fi
+    if $C config --services | grep -qx brand-jobs; then
+      $C up -d --no-deps brand-jobs
+      housekeeping_ready brand-jobs jobs || { ./alarm.sh "Deploy stopped: brand-jobs did not start" || true; exit 1; }
     fi
     $C up -d --no-deps brand-participant
     healthy brand-participant || { ./alarm.sh "Deploy stopped: brand-participant did not start" || true; exit 1; }

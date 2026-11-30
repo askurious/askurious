@@ -8,6 +8,9 @@
    /admin/templates lead to "Organisationen").
    "Inhalte" comes first, so "Befragungen" with its dashboard is the first tab and the page the administration opens
    with (Ralf, 2026-10-17).
+   Fourteen tabs have to fit into the row of 1400 px without scrolling sideways (Ralf, 2026-11-30): the tab of the
+   background work is named short ("Hintergrund"; heading and title say "Hintergrundarbeiten") and the tabs stand
+   closer (app.css, .admin-tabs[data-grouped] a).
    The name of the tab is part of the h1, "Administration – Personen" (UI/UX audit 2026-10-16, 21 and 32). #}
 {% set fb_badge %}{% if feedback_open_count %} <span class="badge badge-error" title="{{ de_en('offen', 'open') }}">{{ feedback_open_count }}</span>{% endif %}{% endset %}
 {# (key, address, name of the tab, name in the heading, title) #}
@@ -27,7 +30,7 @@
     ("ai", url_for('admin.ai_usage'), de_en("KI-Nutzung", "AI usage"), de_en("KI-Nutzung aller Konten", "AI usage of all accounts"), none),
     ("log", url_for('admin.access_log'), de_en("Protokoll", "Access log"), none, none),
     ("privacy", url_for('admin.privacy'), de_en("Datenschutz", "Data protection"), none, de_en('Datenschutzkonzept: Daten, Nutzertypen, externe Dienste, Maßnahmen', 'Data protection concept: data, kinds of users, outside services, measures')),
-    ("background", url_for('admin.background'), de_en("Hintergrundarbeiten", "Background work"), none, de_en('was gerade im Hintergrund läuft: Schätzungen, Berichte, E-Mails, Transkription', 'what runs in the background now: estimations, reports, emails, transcription')),
+    ("background", url_for('admin.background'), de_en("Hintergrund", "Background"), de_en("Hintergrundarbeiten", "Background work"), de_en('Hintergrundarbeiten, was gerade im Hintergrund läuft: Schätzungen, Berichte, E-Mails, Transkription', 'Background work, what runs in the background now: estimations, reports, emails, transcription')),
     ("database", url_for('admin.database'), de_en("Server", "Server"), none, none)])] %}
 {% set ns = namespace(name="") %}
 {% for label, tabs in admin_groups %}{% for key, href, name, heading, title in tabs %}{% if key == active %}{% set ns.name = heading or name %}{% endif %}{% endfor %}{% endfor %}

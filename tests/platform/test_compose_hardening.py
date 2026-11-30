@@ -53,6 +53,7 @@ APP_ENV = _block(APP, "  environment: &app-env")
 APP_FIXED = _block(COMPOSE, "x-app-fixed: &app-fixed")
 # what compose.yaml sets itself in the app containers (x-app and the services), and what never goes to a server
 EXPLICIT = {"DATABASE_URL", "PROXY_COUNT", "COMPUTE_URL", "STATUS_URL", "PARTICIPANT_BASE_URL", "SIDE", "CONTAINER_STATS", "LIFECYCLE_IN_REQUEST", "MEDIA_X_ACCEL",
+            "BACKGROUND_QUEUE",
             "PARTICIPANT_ROLE_CHECK"}  # PARTICIPANT_ROLE_CHECK: the participants' containers only (role_problem)
 NOT_PASSED = {"DEV_LOGIN", "DEV_TRUST_BRIDGE", "BACKUP_DAYS"}  # local development only; BACKUP_DAYS: the Dockerfile
 
@@ -277,10 +278,11 @@ def test_memory_limits_with_whisperx_stay_below_the_host():
     limits["participant-b"] = limits["participant-a"]
     total = sum(_bytes(v) for v in limits.values())
     # the RWTH server has 56.5 GiB usable since 2026-11-24 (27 vCPU; 22.9 GiB until then) plus 4 GiB swap: the limits
-    # (49.5 GiB) leave some 7 GiB to the host system and its file cache; WhisperX has 18 GiB for three slots with
+    # (50.25 GiB with the container "jobs" of 768 MB, 2026-11-30) leave some 6 GiB to the host system and its file
+    # cache; WhisperX has 18 GiB for three slots with
     # large-v3-turbo kept loaded (one slot peaked at 3.27 GiB with German alignment on 2026-10-24, plus diarization)
-    assert "whisper" in limits and total <= 50 * 1024 ** 3, limits
-    assert total - _bytes(limits["whisper"]) <= 32 * 1024 ** 3
+    assert "whisper" in limits and total <= 50.25 * 1024 ** 3, limits
+    assert total - _bytes(limits["whisper"]) <= 32.25 * 1024 ** 3
     # the table in BETRIEB.md names what compose.yaml sets
     betrieb = internal_text("deploy", "docker", "BETRIEB.md")
     if betrieb is None:  # only in the private instance repository

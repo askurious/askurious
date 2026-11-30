@@ -3041,6 +3041,9 @@ td[data-mq-kind="text"] .mq-options { display: none; }
 .admin-tabs a.is-active { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
 /* in three groups like the tabs of a survey (UI/UX audit 2026-10-16, 21): .tab-group draws the line between them */
 .admin-tabs[data-grouped] { gap: 0; align-items: flex-end; }
+/* fourteen tabs in one row of 1400 px, also with the count of open feedback (Ralf, 2026-11-30) */
+.admin-tabs[data-grouped] a { padding: 8px 5px; }
+.admin-tabs[data-grouped] .tab-group-links { gap: 0; }
 .admin-people td:nth-child(2), .admin-people td:nth-child(3), .admin-people td:nth-child(4), .admin-people th:nth-child(2), .admin-people th:nth-child(3), .admin-people th:nth-child(4) { text-align: left; white-space: normal; }
 .admin-people { width: 100%; }
 .list-table.admin-people th, .list-table.admin-ranking th { white-space: normal; vertical-align: bottom; line-height: 1.25; }  /* heads may break: narrow number columns */

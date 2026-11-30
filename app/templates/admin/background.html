@@ -54,6 +54,10 @@
     <dd>{{ de_en("{n} wartet", "{n} waiting", n=1) if bg.mails.waiting == 1 else de_en("{n} warten", "{n} waiting", n=bg.mails.waiting) }}{% if bg.mails.waiting %} ({{ de_en("die älteste seit {t}", "the oldest for {t}", t=span(bg.mails.seconds)) }}{% if bg.mails.retried %}, {{ de_en("{n} nach einem Fehlversuch", "{n} after a failed attempt", n=bg.mails.retried) }}{% endif %}){% endif %}</dd>
     <dt>{{ de_en("Kontoaufträge", "Account requests") }}</dt>
     <dd>{{ de_en("{n} wartet", "{n} waiting", n=1) if bg.account_requests.waiting == 1 else de_en("{n} warten", "{n} waiting", n=bg.account_requests.waiting) }}{% if bg.account_requests.waiting %} ({{ de_en("der älteste seit {t}", "the oldest for {t}", t=span(bg.account_requests.seconds)) }}){% endif %}</dd>
+    <dt>{{ de_en("Hintergrundaufträge", "Background jobs") }}</dt>
+    <dd>{{ de_en("{r} läuft, {q} warten", "{r} running, {q} waiting", r=bg.jobs.running, q=bg.jobs.waiting) if bg.jobs.running == 1 else de_en("{r} laufen, {q} warten", "{r} running, {q} waiting", r=bg.jobs.running, q=bg.jobs.waiting) }}{% if bg.jobs.stuck %}, <strong>{{ de_en("{n} ohne Lebenszeichen", "{n} without a sign of life", n=bg.jobs.stuck) }}</strong>{% endif %}{% if bg.jobs.failed %}, <strong>{{ de_en("{n} fehlgeschlagen", "{n} failed", n=bg.jobs.failed) }}</strong>{% endif %}
+        {%- if bg.jobs.queued and bg.containers %}{% if bg.jobs_container is none %}; <strong>{{ de_en("kein Container gefunden", "no container found") }}</strong>
+        {%- elif not (bg.jobs_container.status == "running" and bg.jobs_container.health in (none, "healthy")) %}; <strong>{{ de_en("Container: {s}", "container: {s}", s=bg.jobs_container.health or bg.jobs_container.status or de_en("unbekannt", "unknown")) }}</strong>{% endif %}{% endif %}</dd>
     {% if whisper_status or bg.transcriptions.rows %}
     <dt>{{ de_en("Transkriptionen", "Transcriptions") }}</dt>
     <dd>{{ de_en("{r} läuft", "{r} running", r=1) if bg.transcriptions.running == 1 else de_en("{r} laufen", "{r} running", r=bg.transcriptions.running) }}{% if bg.transcriptions.stuck %}, <strong>{{ de_en("{n} ohne Lebenszeichen", "{n} without a sign of life", n=bg.transcriptions.stuck) }}</strong>{% endif %}</dd>
@@ -137,6 +141,29 @@
   <h2>{{ de_en("Große Berichte", "Large reports") }}</h2>
   <p class="muted small">{{ de_en("Berichte und Downloads ab einer Größe entstehen in einem eigenen Prozess; die Seite, die wartet, zeigt den Stand. Reste verschwinden nach einer Stunde.", "Reports and downloads above a size are made in a process of their own; the page that waits shows the state. Leftovers go after an hour.") }}</p>
   {{ work_rows(bg.reports, de_en("Kein großer Bericht entsteht gerade.", "No large report is being made.")) }}
+</section>
+
+{# the jobs pages leave behind for the container "jobs" (app/background_jobs.py; architecture review 2026-11-29, E7,
+   step 3): what waits or runs, and what failed within the last 30 days #}
+{% set job_kinds = {"slack": de_en("Nachricht an Slack", "Message to Slack"), "coscine_auto": de_en("Automatische Ablage in Coscine", "Automatic upload to Coscine")} %}
+{% set job_states = {"waiting": de_en("wartet", "waiting"), "running": de_en("läuft", "running"), "failed": de_en("fehlgeschlagen", "failed")} %}
+<section class="panel" id="auftraege">
+  <h2>{{ de_en("Hintergrundaufträge", "Background jobs") }}</h2>
+  <p class="muted small">{{ de_en("Nachrichten an Slack und automatische Ablagen in Coscine erledigt ein eigener Container; sie überstehen so einen Neustart. Eine Nachricht wird bis zu dreimal versucht. Fehlgeschlagene Aufträge stehen hier 30 Tage.", "Messages to Slack and automatic uploads to Coscine are carried out by a container of their own, so they survive a restart. A message is tried up to three times. Failed jobs stay here for 30 days.") }}</p>
+  {% if not bg.jobs.rows %}<p class="muted small">{{ de_en("Kein Auftrag wartet, keiner ist fehlgeschlagen.", "No job is waiting, none has failed.") }}</p>
+  {% else %}
+  {% call list_table() %}
+    <thead><tr><th>{{ de_en("Art", "Kind") }}</th><th>{{ de_en("Befragung", "Survey") }}</th><th>{{ de_en("Zustand", "State") }}</th><th>{{ de_en("Seit", "For") }}</th><th>{{ de_en("Versuche", "Attempts") }}</th><th>{{ de_en("Fehler", "Error") }}</th></tr></thead>
+    <tbody>
+    {% for r in bg.jobs.rows %}<tr><td>{{ job_kinds.get(r.kind, r.kind) }}</td>
+      <td>{% if r.survey_id %}{{ survey_cell(r) }}{% else %}<span class="muted">–</span>{% endif %}</td>
+      <td>{% if r.stuck %}<strong>{{ de_en("ohne Lebenszeichen", "no sign of life") }}</strong>{% elif r.state == "failed" %}<strong>{{ job_states[r.state] }}</strong>{% else %}{{ job_states.get(r.state, r.state) }}{% endif %}</td>
+      <td>{{ span(r.seconds) }}</td><td>{{ r.attempts }}</td>
+      <td>{% if r.error == "broken off" %}{{ de_en("abgebrochen", "broken off") }}{% elif r.error %}<code>{{ r.error }}</code>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  {% endcall %}
+  {% endif %}
 </section>
 
 {# whether WhisperX is computing and how many jobs wait: only here for admins, the public status page leaves it out

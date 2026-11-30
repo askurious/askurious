@@ -550,6 +550,9 @@ class Config:
     MAIL_FROM_NAME = os.environ.get("MAIL_FROM_NAME", "Askurious").strip()
     MAIL_PER_MINUTE = int(os.environ.get("MAIL_PER_MINUTE", "60"))  # mails of a series (app/mailqueue.py) per minute
     MAIL_SYNC = False  # True sends in the request instead of a thread (tests)
+    # work a page leaves behind (Slack, automatic upload to Coscine) is carried out by the container "jobs"
+    # (app/background_jobs.py; set in deploy/docker/compose.yaml); without it the work runs within the request
+    BACKGROUND_QUEUE = _bool("BACKGROUND_QUEUE")
     INVITES_PER_DAY = int(os.environ.get("INVITES_PER_DAY", "2000"))  # invitation mails per survey within 24 hours
     # series mails one account queues within 24 hours, across all its surveys (invitations, links per person)
     MAIL_PER_ACCOUNT_DAY = int(os.environ.get("MAIL_PER_ACCOUNT_DAY", "2000"))

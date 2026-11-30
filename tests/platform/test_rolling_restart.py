@@ -189,6 +189,7 @@ ROLLING_ALLOWED = {
     "0092": {"trigger": TRIGGERS},
     "0107": {"data": "turns 'up to a limit' of the open sign-up off and drops the settings of the limit; only the "
                      "researchers' sign-in reads them, the participants' side does not (docstring)"},
+    "0132": {"unique": "a partial unique index on the new table background_job, which the old code never writes"},
 }
 
 

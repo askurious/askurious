@@ -4,7 +4,8 @@ review 2026-11-29, E7, step 1). Each kind of work keeps its own state, and this 
 - estimations (app/jobs.py): the markers `<name>.run.json` in the survey's folder hb/<uid>/, with a sign of life;
 - large reports (app/report_jobs.py): the markers `report-<key>.run.json` in the same folder;
 - mails that wait (app/mailqueue.py, table mail_outbox) and account requests (app/account_jobs.py, table account_job);
-- transcriptions (app/interview/transcribe.py): the state in the row of the interview.
+- transcriptions (app/interview/transcribe.py): the state in the row of the interview;
+- the jobs of the container "jobs" (app/background_jobs.py, table background_job): open ones and those that failed.
 
 Nothing here starts, stops or repairs anything: the rescue stays with each kind (jobs.settle, report_jobs,
 housekeeping). A row names the survey and the kind of work, never an address, a text or an answer.
@@ -193,7 +194,7 @@ def _titles(rows):
 def overview(transcribe):
     """Everything the page shows: the rows of each kind of work with their survey, and the counts.
     transcribe: app/interview/transcribe.py (see transcriptions)."""
-    from app import containers
+    from app import background_jobs, containers
 
     app = current_app
     parts = {"estimations": _titles(estimations()), "reports": _titles(reports()),
@@ -201,7 +202,13 @@ def overview(transcribe):
     out = {key: {"rows": rows, "running": len(rows), "stuck": sum(1 for r in rows if r["stuck"])}
            for key, rows in parts.items()}
     out["mails"], out["account_requests"] = mails(), account_requests()
-    stats = containers.overview(app.config.get("CONTAINER_STATS"), only=("housekeeping",))
-    out["housekeeping"] = (stats["rows"] or [None])[0] if stats["containers"] else None
+    # the jobs pages left behind (messages to Slack, automatic uploads to Coscine): open ones and failed ones
+    out["jobs"] = background_jobs.overview()
+    _titles([r for r in out["jobs"]["rows"] if r["survey_id"]])
+    out["jobs"]["queued"] = background_jobs.queued()
+    stats = containers.overview(app.config.get("CONTAINER_STATS"), only=("housekeeping", "jobs"))
+    found = {row.get("service"): row for row in stats["rows"]}
+    out["housekeeping"] = found.get("housekeeping") if stats["containers"] else None
+    out["jobs_container"] = found.get("jobs") if stats["containers"] else None
     out["containers"] = stats["containers"]
     return out

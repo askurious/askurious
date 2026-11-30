@@ -272,28 +272,59 @@ def test_i12_a_broken_off_automatic_upload_is_noted(app, client, fake, monkeypat
 
 
 def test_i13_the_automatic_upload_runs_after_the_request(app, client, fake, monkeypatch):
+    """The request only leaves a job for the container "jobs" (app/background_jobs.py); that one talks to Coscine."""
+    from app import background_jobs
+    from app.models import BackgroundJob
+
     code, sid = _auto_on(app, client, fake)
-    started = []
-
-    class Later:
-        def __init__(self, target, args, daemon, name):
-            started.append((target, args, name))
-
-        def start(self):
-            pass
-
-    monkeypatch.setattr(coscine.threading, "Thread", Later)
-    monkeypatch.setattr(coscine, "auto_store", lambda survey, key, background=True, _real=coscine.auto_store: _real(survey, key, background))
+    monkeypatch.setitem(app.config, "BACKGROUND_QUEUE", True)
     r = client.post(f"/guide/{code}/versions", data={"note": "zwei"}, follow_redirects=True)
     assert "läuft im Hintergrund" in r.get_data(as_text=True) and fake.files == {}   # nothing of Coscine in the request
     with app.app_context():
         assert db.session.get(Survey, sid).coscine["auto"]["running"]
+        job, = db.session.execute(db.select(BackgroundJob)).scalars().all()
+        assert (job.kind, job.survey_id, job.state) == ("coscine_auto", sid, "waiting")
+        assert set(job.payload) == {"lang"}                               # no token, no file: the job reads them again
     assert "Automatische Ablage läuft" in client.get(f"/guide/{code}/export").get_data(as_text=True)
-    (target, args, name), = started
-    assert name == f"coscine-auto-{sid}"
-    target(*args)                                                         # the thread
+    with app.app_context():
+        assert background_jobs.run_waiting() == 1                         # the container
     assert sorted(n.split("/", 3)[3] for n in fake.files) == ["checksums.sha256", "fassungen/fassung-2.zip"]
     with app.app_context():
         c = db.session.get(Survey, sid).coscine
     assert "running" not in c["auto"] and c["auto"]["on"] is True and c["uploads"][0]["auto"] is True
     assert "Automatische Ablage läuft" not in client.get(f"/guide/{code}/export").get_data(as_text=True)
+
+
+def test_an_automatic_upload_whose_job_broke_off_shows_an_error_instead_of_running_for_ever(app, client, fake, monkeypatch):
+    """Architecture review 2026-11-29, E7: before, "läuft" stayed in the block when the process of the upload ended."""
+    from datetime import timedelta
+
+    from app import background_jobs
+    from app.models import utcnow
+
+    code, sid = _auto_on(app, client, fake)
+    monkeypatch.setitem(app.config, "BACKGROUND_QUEUE", True)
+    client.post(f"/guide/{code}/versions", data={"note": "zwei"})
+    with app.app_context():
+        assert background_jobs.take() is not None                         # the container took it, then its process ended
+        assert background_jobs.end_stale(utcnow() + timedelta(hours=2)) == 1
+        auto = db.session.get(Survey, sid).coscine["auto"]
+    assert "running" not in auto and "abgebrochen" in auto["error"] and auto["on"] is True
+    page = client.get(f"/guide/{code}/export").get_data(as_text=True)
+    assert "Automatische Ablage läuft" not in page and "Die Ablage wurde abgebrochen" in page
+    assert fake.files == {}
+
+
+def test_a_job_that_finds_the_upload_switched_off_leaves_no_running_behind(app, client, fake, monkeypatch):
+    from app import background_jobs
+
+    code, sid = _auto_on(app, client, fake)
+    monkeypatch.setitem(app.config, "BACKGROUND_QUEUE", True)
+    client.post(f"/guide/{code}/versions", data={"note": "zwei"})
+    with app.app_context():
+        survey = db.session.get(Survey, sid)
+        survey.coscine = {**survey.coscine, "auto": {**survey.coscine["auto"], "on": False}}   # switched off meanwhile
+        db.session.commit()
+        assert background_jobs.run_waiting() == 1
+        assert "running" not in db.session.get(Survey, sid).coscine["auto"]
+    assert fake.files == {}
