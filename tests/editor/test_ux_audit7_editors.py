@@ -14,6 +14,7 @@ E = "/surveys/1/editor"
 ROOT = Path(__file__).resolve().parents[2]
 CSS = (ROOT / "app" / "static" / "app.css").read_text(encoding="utf-8")
 JS = (ROOT / "app" / "static" / "app.js").read_text(encoding="utf-8")
+DESIGNER_JS = (ROOT / "app" / "static" / "board_designer.js").read_text(encoding="utf-8")
 
 
 def _section(html, start):
@@ -171,7 +172,7 @@ def test_w38_dashboard_fields_with_titles_above(app, client, survey):
     html = client.get("/surveys/1/dashboards/1").data.decode()
     head = html.split('class="panel board-name stack"', 1)[1].split("</section>", 1)[0]
     assert head.count('class="label-title"') == 2
-    assert "Math.max(0.5, Math.min(1, box.clientWidth / WIDE))" in JS   # scaled to the box, no sideways scroll (X66)
+    assert "Math.max(0.5, Math.min(1, box.clientWidth / WIDE))" in DESIGNER_JS   # scaled to the box, no sideways scroll (X66)
 
 
 def test_w39_one_empty_preview_line(app, client, survey):

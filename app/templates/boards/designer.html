@@ -106,9 +106,11 @@
         <a class="button button-small" href="{{ url_for('boards.view', survey_id=survey.id, board_id=board.id) }}" target="_blank" rel="noopener">{{ de_en("Öffnen", "Open") }} ↗</a>
         <a class="button button-small button-secondary" href="{{ url_for('boards.view', survey_id=survey.id, board_id=board.id, hoersaal=1) }}" target="_blank" rel="noopener">{{ de_en("Hörsaal-Modus", "Lecture hall mode") }} ↗</a>
       </span></p>
-    {# the page drawn at the width of a wide screen and scaled down (app.js), so the preview has the columns of the link
+    {# the page drawn at the width of a wide screen and scaled down (board_designer.js), so the preview has the columns of the link
        and "Breite: die Hälfte" shows (UI/UX audit 2026-10-05, V82) #}
     <div class="board-frame" data-board-box><iframe class="board-frame-inner" data-board-frame title="{{ de_en('Vorschau des Dashboards', 'Preview of the dashboard') }}" src="{{ url_for('boards.view', survey_id=survey.id, board_id=board.id, beispiel=1) }}"></iframe></div>
   </div>
 </div>
+{# the script of this page alone (architecture review 2026-11-29, E9); after app.js, whose helpers it uses #}
+<script src="{{ url_for('static', filename='board_designer.js') }}" defer></script>
 {% endblock %}

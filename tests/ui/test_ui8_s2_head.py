@@ -97,7 +97,8 @@ def test_the_head_speaks_english(tmp_path):
 def test_every_script_with_a_line_of_its_own_reports_to_the_head():
     assert 'saveState(form, "idle", "", bar)' in JS and "saveState(form, kind || \"busy\", text, bar)" in JS   # forms
     assert "saveState(quizForm" in JS                                                            # live poll quiz boxes
-    assert 'saveState(row, "busy", "", box)' in JS and 'saveState(row, "error"' in JS              # translation rows
+    translation = (ROOT / "app" / "static" / "translation.js").read_text(encoding="utf-8")
+    assert 'saveState(row, "busy", "", box)' in translation and 'saveState(row, "error"' in translation  # translation rows
     assert "window.saveState(area" in (ROOT / "app" / "static" / "summaries.js").read_text(encoding="utf-8")
     # the lines of the forms only show trouble; the element editor keeps "Fertig"
     assert ".autosave-bar.is-quiet .autosave-status:not(.is-error, .is-conflict, .is-invalid, .is-warn) { display: none; }" in CSS

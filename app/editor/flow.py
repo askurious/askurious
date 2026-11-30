@@ -466,9 +466,9 @@ def flow_index(survey_id):
 
 
 def _flow_back(survey, lang, at=None, opened=False, did=None):
-    """Back to the flow page: at the element that was moved or saved (`at`, scrolled to and marked by app.js;
+    """Back to the flow page: at the element that was moved or saved (`at`, scrolled to and marked by flow.js;
     a query value, since a dropped element comes back through fetch, which drops #anchors), its settings open.
-    `did` is the move just made: app.js puts the keyboard focus back on that button, so ↑ can be pressed again."""
+    `did` is the move just made: flow.js puts the keyboard focus back on that button, so ↑ can be pressed again."""
     if request.values.get("back") == "editor":  # actions started in the questionnaire editor return there
         return _back(survey, lang, "#split")
     where = {"at": at, **({"open": at} if opened else {}), **({"did": did} if did else {})} if at else {}

@@ -233,7 +233,7 @@ def test_f4_navigating_posts_get_the_target_instead_of_the_page(app, client, sur
     assert asked.status_code == 200 and asked.headers["X-Navigate"] == "1" and "Location" not in asked.headers
     assert asked.get_json()["location"].split("?")[0] == plain.headers["Location"].split("?")[0].replace(
         f"/items/{_last_item(app) - 1}", f"/items/{_last_item(app)}")
-    js = open(os.path.join(app.root_path, "static", "app.js"), encoding="utf-8").read()
+    js = "".join(open(os.path.join(app.root_path, "static", name), encoding="utf-8").read() for name in ("app.js", "flow.js"))
     assert js.count("postAndGo(") >= 3 and "window.location.href = r.url; // server" not in js
 
 

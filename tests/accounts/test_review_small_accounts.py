@@ -695,7 +695,7 @@ def test_with_the_development_key_the_app_answers_only_under_local_names(app):
 
 
 def test_ai_translation_in_the_field_is_asked_about(app, client, survey):
-    """In the field what the AI writes is read by participants at once: the button asks before (app.js reads
+    """In the field what the AI writes is read by participants at once: the button asks before (translation.js reads
     data-tr-live). In a draft nothing is asked."""
     choice(client)
     page = client.get("/surveys/1/translation/?lang=en").data.decode()
@@ -704,5 +704,5 @@ def test_ai_translation_in_the_field_is_asked_about(app, client, survey):
         db.session.get(Survey, 1).status = Survey.RUNNING
         db.session.commit()
     assert "data-tr-ai data-tr-live" in client.get("/surveys/1/translation/?lang=en").data.decode()
-    script = open(os.path.join(app.static_folder, "app.js"), encoding="utf-8").read()
+    script = open(os.path.join(app.static_folder, "translation.js"), encoding="utf-8").read()
     assert 'hasAttribute("data-tr-live")' in script and "sofort für Teilnehmende sichtbar" in script
