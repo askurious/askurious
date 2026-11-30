@@ -52,4 +52,6 @@
   <p class="muted small">{{ de_en("Alle Kommentare mit ihrer Bearbeitung gibt es im Reiter „Export“ als", "All comments with how they were handled are in the tab “Export” as") }} {% if any_shots %}<a href="{{ url_for('surveys.export_comments_zip', survey_id=survey.id) }}">{{ de_en("ZIP mit Bildern", "ZIP with images") }}</a>{% else %}<a href="{{ url_for('surveys.export_comments', survey_id=survey.id) }}">CSV</a>{% endif %}.</p>
 </section>
 </div>
+{# the script of this page (architecture review 2026-11-29, E9); after app.js, whose helpers it uses #}
+<script src="{{ url_for('static', filename='comment_images.js') }}" defer></script>
 {% endblock %}

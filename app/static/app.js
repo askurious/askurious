@@ -608,26 +608,6 @@ function pointerDrag(opts) {
   document.addEventListener("contextmenu", function (e) { if (d && d.touch) e.preventDefault(); });
 }
 
-// Tabs: <div data-tabs> with buttons role="tab" aria-controls="panel-id"
-document.querySelectorAll("[data-tabs]").forEach(function (box) {
-  var tabs = Array.prototype.slice.call(box.querySelectorAll('[role="tab"]'));
-  function select(tab) {
-    tabs.forEach(function (t) {
-      var on = t === tab;
-      t.setAttribute("aria-selected", on ? "true" : "false");
-      t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
-    });
-  }
-  tabs.forEach(function (t, i) {
-    t.addEventListener("click", function () { select(t); });
-    t.addEventListener("keydown", function (e) {
-      var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-      if (d) { var n = tabs[(i + d + tabs.length) % tabs.length]; select(n); n.focus(); }
-    });
-  });
-});
-
 // Drop zones: show the chosen file name, highlight on drag
 document.querySelectorAll(".dropzone").forEach(function (zone) {
   var input = zone.querySelector("input[type=file]");
@@ -687,22 +667,6 @@ document.addEventListener("click", function (e) {
   else if (action === "down" && tr.nextElementSibling) rows.insertBefore(tr.nextElementSibling, tr);
   rowsChanged(rows);
   if (action !== "remove") b.focus();
-});
-
-// "In anderer Befragung verwenden": no survey chosen beforehand (W27); as a copy the button stays locked until one
-// is; linked it inserts the linked element there, or without a survey only makes the question linkable; the name
-// field only for "Verknüpft" (Ralf, 2026-10-08)
-document.querySelectorAll("[data-copy-target]").forEach(function (select) {
-  var form = select.form, go = form.querySelector("[data-copy-go]"), name = form.querySelector("[data-use-name]");
-  function sync() {
-    var mode = form.querySelector("[data-use-mode]:checked");
-    var link = !!mode && mode.value === "link";
-    go.disabled = !select.value && !link;
-    go.textContent = link ? (select.value ? go.dataset.linkWord : go.dataset.onlyWord) : go.dataset.copyWord;
-    if (name) name.hidden = !link;
-  }
-  form.addEventListener("change", sync);
-  sync();
 });
 
 // Results, settings and data collection page: open or close every item at once with one button (_macros.html,
@@ -1642,16 +1606,6 @@ document.querySelectorAll("[data-display-form]").forEach(function (form) {
   });
 });
 
-// Konstrukte detail page: insert into the chosen block
-(function () {
-  var form = document.querySelector("[data-insert-form]");
-  if (!form) return;
-  var select = form.querySelector("[data-insert-block]");
-  function sync() { form.action = select.value; }
-  select.addEventListener("change", sync);
-  sync();
-})();
-
 // Feedback: the bug icon opens a dialog; the current page is sent along. Other buttons with data-feedback-open do the
 // same (an error page, "an die Admins der Plattform schreiben"; UI/UX audit 2026-10-09, X68 and X72)
 (function () {
@@ -2569,48 +2523,6 @@ if (document.querySelector("[data-live-item-saved]")) {
   try { parent.postMessage("live-item-saved", location.origin); } catch (e) { /* not embedded */ }
 }
 
-// Buttons that tick or untick every box of a name in their form (data-check-all="survey", data-check-none="survey")
-document.addEventListener("click", function (e) {
-  var el = e.target.closest && e.target.closest("[data-check-all], [data-check-none]");
-  if (!el || !el.form) return;
-  var on = el.hasAttribute("data-check-all"), name = el.getAttribute(on ? "data-check-all" : "data-check-none");
-  el.form.querySelectorAll('input[type="checkbox"]').forEach(function (box) { if (box.name === name && !box.disabled) box.checked = on; });
-});
-
-// A box "Alle" over a list of boxes of one name (data-check-all-box="access"; it has no name itself): ticks or unticks
-// them all at once and is half ticked (indeterminate) while only some are. It works on the boxes before the form
-// hears of the change, so an autosave form saves them as one step with one "Rückgängig" (Ralf 2026-10-28).
-(function () {
-  function boxes(all) {
-    var name = all.getAttribute("data-check-all-box");
-    return Array.prototype.filter.call(all.form ? all.form.querySelectorAll('input[type="checkbox"]') : [],
-      function (b) { return b.name === name && !b.disabled; });
-  }
-  function show(all) {
-    var list = boxes(all), on = list.filter(function (b) { return b.checked; }).length;
-    all.checked = list.length > 0 && on === list.length;
-    all.indeterminate = on > 0 && on < list.length;
-  }
-  document.querySelectorAll("[data-check-all-box]").forEach(function (all) {
-    show(all);
-    all.addEventListener("change", function () {  // on the box itself: before the form's listeners on the document
-      boxes(all).forEach(function (b) { b.checked = all.checked; });
-      all.indeterminate = false;
-    });
-    if (all.form) all.form.addEventListener("change", function (e) {
-      if (e.target !== all && e.target.name === all.getAttribute("data-check-all-box")) show(all);
-    });
-  });
-})();
-
-// The rights of an interviewer link (page "Interviews"): recording and transcribing only with "darf Interviews
-// führen"; switched off with it, the boxes are greyed and not sent (the server sets them off as well)
-document.addEventListener("change", function (e) {
-  var box = e.target;
-  if (!box.matches || !box.matches("[data-iv-interview]") || !box.form) return;
-  box.form.querySelectorAll("[data-iv-needs-interview]").forEach(function (el) { el.disabled = !box.checked; });
-}, true);
-
 // Forms that wait for the server a while (data-busy="Wird berechnet …"): the button says so and is not pressed a
 // second time. Back in the browser history (the page comes from its cache) the button is as it was.
 (function () {
@@ -3315,57 +3227,6 @@ document.addEventListener("click", function (e) {
   });
 })();
 
-// Deleting an account (accounts/delete.html): the red button works only once the name of the account is typed,
-// case and spaces aside, as the server compares it; without the script the server alone checks (UI audit W85)
-document.querySelectorAll("[data-match-name]").forEach(function (input) {
-  var form = input.form, button = form && form.querySelector("[data-match-button]"), hint = form && form.querySelector("[data-match-hint]");
-  if (!button) return;
-  var norm = function (v) { return v.split(/\s+/).filter(Boolean).join(" ").toLowerCase(); };
-  function check() {
-    var ok = norm(input.value) === norm(input.dataset.matchName);
-    button.disabled = !ok;
-    if (hint) hint.hidden = ok;
-  }
-  input.addEventListener("input", check);
-  check();
-});
-
-// "Meine Befragungen": the section of example surveys stays as one left it, open or folded, in this browser; without
-// a choice the server decides (open while one has no survey of one's own; demo-befragungen-konzept.md, 2b)
-(function () {
-  var section = document.querySelector("[data-dash-examples]");
-  if (!section) return;
-  try { var kept = localStorage.getItem("dash-examples"); if (kept) section.open = kept === "open"; } catch (e) {}
-  section.addEventListener("toggle", function () {
-    try { localStorage.setItem("dash-examples", section.open ? "open" : "closed"); } catch (e) { /* this visit only */ }
-  });
-})();
-
-// Images on comments from test runs (editor/comments.html): a click shows the image over the page, in the dialog of
-// the screenshots on the start page (.shot-view); a click anywhere, Esc or × closes it. Without the script the link
-// opens the image itself.
-(function () {
-  var links = document.querySelectorAll("[data-comment-shot]");
-  if (!links.length || !window.HTMLDialogElement) return;
-  var view = document.createElement("dialog"), from = null;
-  view.className = "shot-view";
-  view.setAttribute("aria-label", de_en("Bild zum Kommentar", "Image of the comment"));
-  view.innerHTML = '<button type="button" class="shot-view-close" aria-label="' + de_en("Schließen", "Close") + '">×</button><img alt=""><p></p>';
-  document.body.appendChild(view);
-  links.forEach(function (a) {
-    a.addEventListener("click", function (e) {
-      e.preventDefault();
-      from = a;
-      view.querySelector("img").src = a.href;
-      view.querySelector("img").alt = (a.querySelector("img") || {}).alt || "";
-      view.querySelector("p").textContent = a.dataset.caption || "";
-      view.showModal();
-    });
-  });
-  view.addEventListener("click", function () { view.close(); });
-  view.addEventListener("close", function () { if (from) from.focus(); });
-})();
-
 // End texts in the settings (surveys/detail.html, V88): the standard text stands as text; "Anpassen" puts it into
 // the field (formatted, richtext.js) so one word can be changed, "Standard wiederherstellen" empties the field and
 // shows the standard text again. The autosave of the form saves either (the page loads anew after a restore, the
@@ -3389,41 +3250,6 @@ document.addEventListener("click", function (e) {
   own.hidden = true; dflt.hidden = false; restore.hidden = true;
   area.dispatchEvent(new Event("change", { bubbles: true }));
 });
-
-// "Jetzt prüfen" of the seal chain (tab "Export"): the block under the button opens at once and shows the result
-// (surveys.seal_check renders it); without script the form is sent as before
-(function () {
-  document.querySelectorAll("[data-seal-check]").forEach(function (form) {
-    var box = form.parentNode.querySelector("[data-seal-result]");
-    if (!box || !window.fetch) return;
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var button = form.querySelector("button");
-      box.hidden = false;
-      box.classList.add("is-busy");
-      box.textContent = de_en("Prüfe Kette, Zeitstempel und Teilnahmen …", "Checking chain, timestamps and participations …");
-      if (button) button.disabled = true;
-      fetch(form.action, {method: "POST", body: new FormData(form), credentials: "same-origin",
-                          headers: {"X-Requested-With": "fetch"}})
-        // an answer of the check itself (X-Seal-Result: the result, nothing to check, checked too often, an error on
-        // the server) is shown as it is; anything else (signed out, no answer) gets its own sentence (pre-test 2026-10-20, 30)
-        .then(function (r) {
-          if (r.headers.get("X-Seal-Result")) return r.text();
-          var err = new Error(r.status); err.status = r.status; throw err;
-        })
-        .then(function (html) { box.classList.remove("is-busy"); box.innerHTML = html; })
-        .catch(function (err) {
-          box.classList.remove("is-busy");
-          box.textContent = err && err.status
-            ? de_en("Die Prüfung ist fehlgeschlagen (Antwort {s}). Bitte die Seite neu laden, ggf. neu anmelden, und noch einmal versuchen.",
-                    "The check failed (answer {s}). Please reload the page, sign in again if needed, and try again.").replace("{s}", err.status)
-            : de_en("Der Server hat keine Antwort gegeben (Verbindung unterbrochen). Bitte die Seite neu laden und noch einmal versuchen.",
-                    "The server gave no answer (connection lost). Please reload the page and try again.");
-        })
-        .then(function () { if (button) button.disabled = false; });
-    });
-  });
-})();
 
 // AI calls without a banner (app/ai_fetch.py, Ralf 2026-10-10). aiFetch(url, init) sends a request with the header
 // X-AI-Call; when the API reports its limit (429), a dialog says so and offers another model of the own access (or
@@ -3634,94 +3460,6 @@ document.addEventListener("click", function (e) {
       });
     });
   });
-})();
-
-// Counts must follow the export's current selection, including quality exclusions.
-(function () {
-  var box = document.querySelector("[data-export-counts]");
-  if (!box) return;
-  var form = box.closest("form"), version = 0, timer = null, running = null;
-  // The count of a large survey runs in a report process (app/report_jobs.py): 202 with the job, polled until ready,
-  // then read; a kept count answers at once (performance audit 2026-10-18, PERF-01).
-  function counted(url, signal) {
-    return fetch(url, { credentials: "same-origin", headers: { "X-Report-Poll": "1" }, signal: signal }).then(function (r) {
-      if (r.status === 202) {
-        var next = url.split("&_report_job=")[0] + "&_report_job=" + encodeURIComponent(r.headers.get("X-Report-Job") || "");
-        return new Promise(function (done) { setTimeout(done, 1000); }).then(function () { return counted(next, signal); });
-      }
-      if (r.status === 204 && r.headers.get("X-Report-Ready") === "1") {
-        return fetch(url, { credentials: "same-origin", signal: signal }).then(function (ready) {
-          if (!ready.ok) throw new Error(ready.status); return ready.json();
-        });
-      }
-      if (!r.ok) throw new Error(r.status);
-      return r.json();
-    });
-  }
-  function soon() {  // a few clicks in a row ask once, and an older question is given up
-    clearTimeout(timer);
-    timer = setTimeout(update, 400);
-  }
-  function update() {
-    var mine = ++version, line = box.querySelector("[data-count-line]");
-    if (running) running.abort();
-    running = window.AbortController ? new AbortController() : null;
-    var sources = Array.prototype.filter.call(form.querySelectorAll('[name="source"]'), function (c) { return c.checked; });
-    if (!sources.length) { var real = form.querySelector('[name="source"][value="real"]'); real.checked = true; sources = [real]; }
-    var sourceSummary = form.querySelector("[data-pool-source-summary]");
-    if (sourceSummary) sourceSummary.textContent = sources.map(function (c) { return c.closest("label").textContent.trim(); }).join(", ") +
-      (form.querySelector('[name="all"]').checked ? de_en(", auch abgebrochene", ", also broken-off ones") : "");
-    var summary = box.querySelector(".used-data");
-    var used = sources.map(function (c) { return c.closest("label").textContent.trim(); }).join(", ");
-    // German starts the phrase after the colon with a capital, English keeps lower case (pre-test 2026-10-20, 12)
-    summary.textContent = de_en("Verwendete Daten: ", "Data used: ") + de_en(used.charAt(0).toUpperCase() + used.slice(1), used) +
-      (form.querySelector('[name="all"]').checked ? de_en(" · auch abgebrochene Teilnahmen", " · including broken-off participations") : de_en(" · nur abgeschlossene Teilnahmen", " · completed participations only")) +
-      (form.querySelector('[name="drop"]:checked').value === "1" ? de_en(" · Markierte ausgeschlossen", " · Marked participations excluded") : de_en(" · Markierte einbezogen", " · Marked participations included")) + de_en(" · ungewichtet", " · unweighted");
-    line.setAttribute("aria-busy", "true");  // said once the count is in (UI/UX audit 2026-10-16, 31)
-    line.textContent = de_en("Exportumfang wird berechnet …", "Calculating export selection …");
-    counted(box.dataset.url + "?" + new URLSearchParams(new FormData(form)).toString(), running ? running.signal : undefined)
-      .then(function (counts) {
-        if (mine !== version) return;
-        line.removeAttribute("aria-busy");
-        line.textContent = de_en("Export: ", "Export: ") + counts.included + de_en(" Teilnahmen · ", " participations · ") +
-          counts.marked + de_en(" markiert · ", " marked · ") +
-          (form.querySelector('[name="drop"]:checked').value === "1" ? de_en("Markierte ausgeschlossen", "Marked participations excluded") : de_en("Markierte einbezogen", "Marked participations included")) +
-          de_en(" · ungewichtet", " · unweighted");
-        modelLine(counts.models || []);
-      }).catch(function () { if (mine === version) { line.removeAttribute("aria-busy"); line.textContent = de_en("Fallzahl nicht erreichbar. Seite neu laden, um die Auswahl zu prüfen.", "Count unavailable. Reload the page to check the selection."); } });
-  }
-  // Which columns of stored models the data set carries (export.model_state): per question HB and segments, and
-  // which estimate is out of date or made for other data sources, with the way to the results page.
-  function modelLine(models) {
-    var line = box.querySelector("[data-model-line]");
-    if (!line) return;
-    var names = { hb: "HB", lc: de_en("Segmente", "segments") };
-    function list(state) {
-      var by = {}, order = [];
-      models.forEach(function (m) {
-        if (m.state !== state) return;
-        if (!by[m.code]) { by[m.code] = []; order.push(m.code); }
-        by[m.code].push(names[m.model] || m.model);
-      });
-      return order.map(function (code) { return code + " (" + by[code].join(", ") + ")"; }).join(", ");
-    }
-    var current = list("current"), stale = list("stale"), other = list("other");
-    line.textContent = "";
-    line.hidden = !models.length;
-    if (!models.length) return;
-    var text = current ? de_en("Modellwerte je Person im Datensatz: ", "Model values per person in the data set: ") + current + "." : "";
-    if (stale) text += (text ? " " : "") + de_en("Nicht enthalten, weil die Schätzung veraltet ist: ", "Not included because the estimate is out of date: ") + stale + ".";
-    if (other) text += (text ? " " : "") + de_en("Nicht enthalten, weil für andere Datenquellen geschätzt: ", "Not included because estimated for other data sources: ") + other + ".";
-    line.appendChild(document.createTextNode(text + " "));
-    if (stale || other) {
-      var link = document.createElement("a");
-      link.href = line.dataset.resultsUrl;
-      link.textContent = de_en("Auf der Ergebnisseite neu schätzen", "Estimate again on the results page");
-      line.appendChild(link);
-    }
-  }
-  form.addEventListener("change", soon);
-  update();
 })();
 
 // Back from a fresh sign-in that an action asked for (accounts.need_fresh): the entries of the form that sent it
@@ -3972,13 +3710,6 @@ document.addEventListener("click", function (e) {
   });
 })();
 
-// Recordings in a closed fold load nothing until it opens, then their length (app/webm_duration.py names it): a
-// long list of interviews does not fetch every recording's head at once (Ralf, 2026-10-23).
-document.addEventListener("toggle", function (e) {
-  if (!e.target.open || !e.target.querySelectorAll) return;
-  e.target.querySelectorAll("audio[data-preload-open][preload=none]").forEach(function (a) { a.preload = "metadata"; a.load(); });
-}, true);
-
 // Ergebnisse: the saved data pool in its dialog (surveys/_results_basis.html). It saves by itself; when the dialog
 // closes after a change, the page loads anew and computes with the saved pool, as it did when the pool stood in the page.
 (function () {
@@ -4037,22 +3768,3 @@ document.addEventListener("toggle", function (e) {
     });
   });
 })();
-
-// A field with data-clear-placeholder shows its example only until someone clicks into it (blog draft, app/blog.py).
-document.addEventListener("focusin", function (e) {
-  if (e.target.matches && e.target.matches("[data-clear-placeholder]")) e.target.placeholder = "";
-});
-
-// A file chosen in an upload form but not sent yet: the form says so ([data-upload-pending]) and its button becomes
-// the page's main one, because choosing a file alone uploads nothing (user report 2026-11-17: a corrected transcript
-// was chosen and never arrived).
-document.addEventListener("change", function (e) {
-  var input = e.target;
-  if (!input.matches || !input.matches('input[type="file"]') || !input.form) return;
-  var note = input.form.querySelector("[data-upload-pending]");
-  if (!note) return;
-  var chosen = !!(input.files && input.files.length);
-  note.hidden = !chosen;
-  var button = input.form.querySelector("button:not([type=button])");
-  if (button) button.classList.toggle("button-secondary", !chosen);
-});

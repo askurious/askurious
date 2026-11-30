@@ -10,6 +10,7 @@ from app.models import User, WorkGroup
 ROOT = Path(__file__).resolve().parents[2]
 CSS = (ROOT / "app" / "static" / "app.css").read_text(encoding="utf-8")
 JS = (ROOT / "app" / "static" / "app.js").read_text(encoding="utf-8")
+DELETE_JS = (ROOT / "app" / "static" / "account_delete.js").read_text(encoding="utf-8")  # the page itself (E9)
 OTHER = "0000-0002-1825-0097"
 
 
@@ -94,7 +95,7 @@ def test_w84_the_one_time_link_comes_after_a_redirect_with_a_copy_button(client)
 def test_w85_the_red_button_waits_for_the_name(app, client):
     page = client.get(f"/admin/accounts/{_colleague(client)}/delete").data.decode()
     assert 'data-match-name="Kollegin"' in page and "data-match-button" in page and 'aria-describedby="name-match-hint"' in page
-    assert "[data-match-name]" in JS
+    assert "[data-match-name]" in DELETE_JS
 
 
 def test_w86_deleting_a_group_says_what_ends_with_singular_and_plural(client):

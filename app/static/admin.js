@@ -83,3 +83,8 @@
     load(window.location.href, false);
   }, 60000);
 })();
+
+// A field with data-clear-placeholder shows its example only until someone clicks into it (blog draft, app/blog.py).
+document.addEventListener("focusin", function (e) {
+  if (e.target.matches && e.target.matches("[data-clear-placeholder]")) e.target.placeholder = "";
+});

@@ -14,10 +14,19 @@ a module with init_app(app). There it registers its blueprint and may
 
 Without an installed module nothing changes. A module that fails to load is left out and logged; Askurious starts
 anyway.
+
+The interface has a version, API = (major, minor) (architecture review 2026-11-29, E11). The minor goes up when a
+name or a parameter with a default is added, the major when a name goes, a parameter changes or a module would have
+to change otherwise. A module names the version it was written for in its entry point module: ASKURIOUS_API = 1 (any
+minor of major 1) or "1.2" (major 1 from minor 2 on). One written for another major, or for a later minor, is left
+out and logged; one that names none is loaded and logged, as before. tests/platform/test_plugin_api.py holds the names
+and parameters of each version, so that the interface does not change without its number.
 """
 from importlib.metadata import entry_points
 
 GROUP = "askurious.plugins"
+API = (1, 0)
+PUBLIC = ("add_feature", "add_button", "add_tool", "hide_surveys", "add_view", "exclude_from_statistics")  # for modules
 BUTTONS = []  # [{"feature", "endpoint", "de", "en", "title_de", "title_en"}]
 TOOLS = []  # [{"feature", "endpoint", "de", "en", "icon"}]
 HIDDEN = []  # [predicate(survey) -> bool]
@@ -116,6 +125,26 @@ def tools():
     return [t for t in TOOLS if not t["feature"] or experimental.enabled(t["feature"])]
 
 
+def wanted(stated):
+    """The interface version a module names (ASKURIOUS_API): (major, minor), or None if it names none or none that can
+    be read."""
+    if stated is None or isinstance(stated, bool):
+        return None
+    if isinstance(stated, int):
+        return (stated, 0)
+    parts = str(stated).strip().split(".")
+    if not 1 <= len(parts) <= 2 or not all(p.isdigit() for p in parts):
+        return None
+    return (int(parts[0]), int(parts[1]) if len(parts) == 2 else 0)
+
+
+def fits(stated):
+    """True if a module written for `stated` (ASKURIOUS_API) works with this interface: the same major, a minor that
+    is there already."""
+    need = wanted(stated)
+    return need is not None and need[0] == API[0] and need[1] <= API[1]
+
+
 def load(app):
     """Load every installed module (called once by create_app)."""
     allowed = app.config.get("ASKURIOUS_PLUGINS")  # None: every installed module; a list: only those named
@@ -126,7 +155,16 @@ def load(app):
             app.logger.warning("add-on module %s is installed but not in ASKURIOUS_PLUGINS: not loaded", ep.name)
             continue
         try:
-            ep.load().init_app(app)
+            module = ep.load()
+            stated = getattr(module, "ASKURIOUS_API", None)
+            if stated is None:
+                app.logger.warning("add-on module %s names no interface version (ASKURIOUS_API); loaded for interface %d.%d",
+                                   ep.name, *API)
+            elif not fits(stated):
+                app.logger.error("add-on module %s is written for interface %s, this is %d.%d: not loaded",
+                                 ep.name, stated, *API)
+                continue
+            module.init_app(app)
         except Exception:
             app.logger.exception("add-on module %s not loaded", ep.name)
             continue

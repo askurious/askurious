@@ -86,7 +86,7 @@
       <noscript><p>{{ de_en("Ohne JavaScript wird die Fallzahl hier nicht berechnet; die Zeilen des heruntergeladenen Datensatzes zeigen sie.", "Without JavaScript, the count is not calculated here; the rows of the downloaded data set show it.") }}</p></noscript>
       <div hidden>{{ used_data(pool) }}</div>
       {# which columns of stored models (HB, latent class) the data set carries, and which estimate is out of date
-         (export.model_state, filled by app.js with the counts; Ralf 2026-11-26) #}
+         (export.model_state, filled by data.js with the counts; Ralf 2026-11-26) #}
       <p class="small" data-model-line data-results-url="{{ url_for('surveys.results', survey_id=survey.id) }}" hidden></p>
     </div>
     {% endif %}
@@ -586,7 +586,7 @@
     <button type="submit" class="button button-secondary">{{ de_en("Jetzt prüfen", "Check now") }}</button>
     <span class="hint">{{ de_en("prüft Kette, Zeitstempel und die gespeicherten Teilnahmen: Fehlt ein Fall ohne Löschvermerk, oder wurden Daten außerhalb der Plattform verändert?", "checks chain, timestamps and the stored participations: is a case missing without a deletion record, or were data changed outside the platform?") }}</span>
   </form>
-  {# opens at the click with "Prüfe …", then shows the result (app.js; without script the message at the top) #}
+  {# opens at the click with "Prüfe …", then shows the result (data.js; without script the message at the top) #}
   <div class="seal-result" data-seal-result hidden aria-live="polite"></div>{% endif %}
   <ul class="export-list">
     <li><div><strong>{{ de_en("Siegelkette mit Prüfprogramm", "Seal chain with checker") }}</strong><span class="desc">{{ de_en("ZIP mit seal.json, seal_verify.py und Anleitung; enthält keine Antworten. Prüft, ob einer Datendatei mit den Spalten seal_seq und seal_hash ein Fall ohne Löschvermerk fehlt.", "ZIP with seal.json, seal_verify.py and instructions; holds no answers. Checks whether a data file with the columns seal_seq and seal_hash lacks a case without a deletion record.") }}</span></div>
@@ -713,4 +713,6 @@
 {% endcall %}
 {% endif %}
 </div>
+{# the script of this page (architecture review 2026-11-29, E9); after app.js, whose helpers it uses #}
+<script src="{{ url_for('static', filename='data.js') }}" defer></script>
 {% endblock %}

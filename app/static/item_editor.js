@@ -1041,5 +1041,42 @@ document.addEventListener("change", function (e) {
   }
 });
 
+
+// Tabs: <div data-tabs> with buttons role="tab" aria-controls="panel-id"
+document.querySelectorAll("[data-tabs]").forEach(function (box) {
+  var tabs = Array.prototype.slice.call(box.querySelectorAll('[role="tab"]'));
+  function select(tab) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+    });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { select(t); });
+    t.addEventListener("keydown", function (e) {
+      var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (d) { var n = tabs[(i + d + tabs.length) % tabs.length]; select(n); n.focus(); }
+    });
+  });
+});
+
+// "In anderer Befragung verwenden": no survey chosen beforehand (W27); as a copy the button stays locked until one
+// is; linked it inserts the linked element there, or without a survey only makes the question linkable; the name
+// field only for "Verknüpft" (Ralf, 2026-10-08)
+document.querySelectorAll("[data-copy-target]").forEach(function (select) {
+  var form = select.form, go = form.querySelector("[data-copy-go]"), name = form.querySelector("[data-use-name]");
+  function sync() {
+    var mode = form.querySelector("[data-use-mode]:checked");
+    var link = !!mode && mode.value === "link";
+    go.disabled = !select.value && !link;
+    go.textContent = link ? (select.value ? go.dataset.linkWord : go.dataset.onlyWord) : go.dataset.copyWord;
+    if (name) name.hidden = !link;
+  }
+  form.addEventListener("change", sync);
+  sync();
+});
+
 // the fields drawn above are the state the page came with (autosave in app.js)
 if (window.autosaveSettle) autosaveSettle();
