@@ -37,6 +37,15 @@ def test_compose_renders_the_database_as_before_without_the_new_lines():
     assert {"pgdata", "pgdata18"} <= declared
 
 
+def test_a_new_server_starts_on_18_and_one_without_the_lines_stays_on_17():
+    """askurious.de moved on 2026-11-30. The defaults of compose.yaml stay at 17 and the old path: a server that
+    did not move yet would otherwise get an image that refuses its data. A new .env names 18 and its place."""
+    deploy = _read("deploy", "docker", "deploy-docker.sh")
+    new_env = deploy.split("cat > $ENV_DIR/.env <<EOF\n", 1)[1].split("\nEOF\n", 1)[0]
+    assert "DB_IMAGE=postgres:18\nDB_VOLUME=pgdata18\nDB_DATA_PATH=/var/lib/postgresql\n" in new_env
+    assert "image: ${DB_IMAGE:-postgres:17}" in _read("deploy", "docker", "compose.yaml")
+
+
 def test_restart_refuses_another_major_release_in_the_maintenance_window():
     """DB_IMAGE set to 18 by hand would stop the database in the next maintenance window (the image refuses the
     mount): restart.sh compares the image's release with the running server's before it touches anything."""
