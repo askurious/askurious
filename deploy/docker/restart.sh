@@ -210,6 +210,24 @@ db_recreated() {
   [ -z "$running" ] || [ -z "$want" ] || [ "$running" != "$want" ]
 }
 
+# A new major release of PostgreSQL cannot read the files of the old one, and its container would not start on them
+# (from 18 on the image refuses the mount of before): an image line that names another major release than the server
+# that runs stops the maintenance window here, before the database is touched. The move is pg-major.sh's
+# (Ralf, 2026-11-30). Unknown on either side: no refusal (a first start, an image not pulled yet).
+check_db_major() {
+  local image want runs
+  [ "${ISOLATION_MAINTENANCE:-}" = 1 ] || return 0   # only this window recreates the database container
+  image=$(env_value DB_IMAGE); image=${image:-postgres:17}
+  want=$(docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$image" 2>/dev/null | sed -n 's/^PG_MAJOR=//p' | head -n 1 || true)
+  runs=$($C exec -T db psql -U askurious -d askurious -AtX -c "SELECT current_setting('server_version_num')::int / 10000" 2>/dev/null | tr -d '[:space:]' || true)
+  [[ "$want" =~ ^[0-9]+$ ]] && [[ "$runs" =~ ^[0-9]+$ ]] || return 0
+  if [ "$want" != "$runs" ]; then
+    echo "Refused: DB_IMAGE names PostgreSQL $want, the database runs PostgreSQL $runs. A major release needs its data moved: ./pg-major.sh move <image> (BETRIEB.md, \"Images anheben\"). Nothing restarted." >&2
+    exit 1
+  fi
+}
+check_db_major
+
 # The participants' own database role (participant-db-role.sh, audit 2026-10-18, CFG-04) half switched on stops here
 # as well: both lines or neither (a user without its password would sign in with the runtime's and fail), and only
 # with DB_ISOLATION=1, whose migration job gives the role its rights after every migration.
