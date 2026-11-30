@@ -152,7 +152,7 @@ def seminar(app, client, uid, lang):
     r = client.post(f"/surveys/{code}/value-links", data={"names": SEMINAR["names"][lang], "param": "w", "board": "1"})
     assert r.status_code in (302, 303), r.status_code
     with app.test_request_context():
-        from app import panel
+        from app.panel import entry as panel
 
         survey = db.session.get(Survey, sid)
         values = next(p for p in panel.config(survey)["params"] if p["name"] == "w")["allowed"]
@@ -206,7 +206,8 @@ def waves(app, client, uid, lang):
     from flask_login import login_user
     from sqlalchemy.orm.attributes import flag_modified
 
-    from app import dummy, panel_models, transfer, waves as waves_mod
+    from app import dummy, transfer, waves as waves_mod
+    from app.panel import models as panel_models
     from app.extensions import db
     from app.models import Response, Survey, User
 
@@ -262,7 +263,7 @@ def compute_waves(app, uid, out):
     fingerprints of all waves, so it has to be the last change)."""
     from flask_login import login_user
 
-    from app import panel_models
+    from app.panel import models as panel_models
     from app.extensions import db
     from app.models import Survey, User
 

@@ -1,6 +1,6 @@
 """Panel returns (Ralf, 2026-10-08, Maximiles): the completion link "Duplikat" for someone who took part already, and
 "Links vom Panel einfügen": a pasted list of return addresses matched to the outcomes, with a preview first."""
-from app import panel
+from app.panel import entry as panel
 from app.extensions import db
 from app.models import Survey
 from tests.conftest import CONSENT_OK

@@ -456,7 +456,7 @@ def test_translation_tab_only_with_more_than_one_language(app, client, survey):
 def test_ends_and_completion_links_explain_the_statuses(client, survey):
     """Ralf, 2026-10-24: newcomers do not know screen-out and the like. An end in the flow and the completion links
     have the help "Was bedeuten die Status?" with one sentence per status and the word panels use."""
-    from app import panel
+    from app.panel import entry as panel
 
     client.post(E + "/flow/add", data={"kind": "end"})
     page = client.get("/surveys/1/flow/").data.decode()

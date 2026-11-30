@@ -2339,7 +2339,7 @@ def flow():
                            "Identifiers stored only when set and deleted after a period; invitation addresses apart from "
                            "the answers; only identifier and state go to the panel, no answers"),
          "who": de_en("Forschende, Panelanbieter", "Researchers, panel providers"),
-         "where": "app/panel.py, app/survey_invites.py"},
+         "where": "app/panel/entry.py, app/survey_invites.py"},
         {"step": de_en("Registrierung und Pseudonym", "Registration and pseudonym"),
          "data": de_en("Zufällige Teilnahme-Kennung der Plattform; je nach Einstellung Kennung aus dem Aufruf-Link, "
                        "persönlicher Code für mehrere Wellen, Code einer Tagebuchstudie, Hash des Löschcodes",
@@ -2350,7 +2350,7 @@ def flow():
                            "No names in the answers; the list that links identifiers to people is kept only by whoever "
                            "recruits (panel provider or researchers), not by the platform; deletion code only as a hash"),
          "who": de_en("Forschende, Panelanbieter", "Researchers, panel providers"),
-         "where": "app/panel.py, app/participate.py"},
+         "where": "app/panel/entry.py, app/participate.py"},
         {"step": de_en("Erhebung", "Collection"),
          "data": de_en("Antworten, Zeitpunkte, Sprache; je nach Einstellung Paradaten (Gerätetyp, Seitenzeiten, "
                        "Fensterwechsel), Region aus der IP-Adresse, Standort, Sprachaufnahmen",

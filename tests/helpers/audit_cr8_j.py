@@ -13,7 +13,8 @@ import re
 from pathlib import Path
 
 
-from app import limits, panel, study_plan
+from app import limits, study_plan
+from app.panel import entry as panel
 
 
 from app.items import attributes

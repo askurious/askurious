@@ -198,7 +198,7 @@ def _page(board, state, live_url, share=None, hall=False, frame=False, arrange=F
     # copy and as QR code, so the person gets both in one place (UI/UX audit 2026-10-09, X57, S19)
     person_url = person_qr = None
     if share is not None and share.param and not hall:
-        from app import panel
+        from app.panel import entry as panel
 
         if share.value in panel.value_labels(survey).get(share.param, {}):
             person_url = links.participant_url(survey, [(share.param, share.value)])

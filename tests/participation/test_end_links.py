@@ -1,10 +1,11 @@
-"""Kinds of ends in the flow (screen-out, quota full) and completion links (app/panel.py, app/flow.py)."""
+"""Kinds of ends in the flow (screen-out, quota full) and completion links (app/panel/entry.py, app/flow.py)."""
 import csv
 import io
 
 from werkzeug.datastructures import MultiDict
 
-from app import flow, panel
+from app import flow
+from app.panel import entry as panel
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import CONSENT_OK, add, fill_consent

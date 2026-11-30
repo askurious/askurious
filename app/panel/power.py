@@ -1,7 +1,7 @@
 """The power of the hypotheses "Wirkung über die Zeit" by simulation (longitudinal and multilevel concept 2026-10-17,
 E11; Muthén & Muthén, 2002; Mulder, 2023): panels of the planned size drawn from a random-intercept cross-lagged panel
 model (from three waves; the cross-lagged panel model with two), each estimated with the paths equal over the
-intervals (app/sem/table.py, app/panel_tables.cross_table), and per hypothesis the share of panels in which its
+intervals (app/sem/table.py, app/panel/tables.cross_table), and per hypothesis the share of panels in which its
 cross-lagged path is significant in the expected direction. Run by the job kind "sem_power" (app/sem/power_job.py)
 in the estimation process or on the Rechenknecht; numbers only, no database.
 
@@ -88,7 +88,7 @@ def _hit(p, value, direction, alpha=ALPHA):
 
 
 def run(inp, progress=None):
-    from app import panel_tables
+    from app.panel import tables as panel_tables
 
     spec = inp["panel"]
     names, waves = list(spec["vars"]), int(spec["waves"])

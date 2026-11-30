@@ -1,7 +1,7 @@
 """The models over the waves of a panel as an estimation of their own (Ralf 2026-10-17, thread "Rechenknecht"): the
 invariance over time of one scale took 105 s with 1500 linked persons, eight statements and four waves, a latent
 RI-CLPM over ten minutes, which held a web request (nginx ends it after 300 s). Started by "Längsschnitt rechnen"
-(app/panel_models.start), run like HB, the segments and the bootstraps in the estimation process at low priority
+(app/panel/models.start), run like HB, the segments and the bootstraps in the estimation process at low priority
 (app/estimate.py) or on the Rechenknecht (app/compute.py), with the same marker, places and progress
 (maxdiff_hb._estimate_and_store). No database and no ids: the linked scores and statements as numbers
 (panel_models.gather), the chosen variables and the settings."""
@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from app import panel_models
+from app.panel import models as panel_models
 
 
 def plain(x):

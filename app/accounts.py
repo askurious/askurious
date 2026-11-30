@@ -647,7 +647,7 @@ def delete(user, by, choices=None, admin=None, heirs=None):
     from app import transfer
 
     transfer.sweep_pending(user_id=uid)  # a survey file put aside for an import
-    from app import panel
+    from app.panel import entry as panel
 
     panel.sweep_pastes(user_id=uid)  # a pasted panel link list
 

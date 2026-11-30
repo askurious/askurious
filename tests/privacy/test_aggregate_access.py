@@ -19,7 +19,7 @@ def test_viewer_cannot_filter_to_an_individual(app, client, survey):
 
 
 def test_personal_quota_links_cannot_be_created_or_used(app, client, survey):
-    from app import panel
+    from app.panel import entry as panel
 
     client.post("/surveys/1/flow/quotas/add")
     client.post("/surveys/1/value-links", data={"param": "w", "names": "Anna"})

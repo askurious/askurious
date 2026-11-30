@@ -93,10 +93,10 @@
   "app.pagetime",
   "app.paired_analysis",
   "app.paired_design",
-  "app.panel_docx",
-  "app.panel_job",
-  "app.panel_power",
-  "app.panel_tables",
+  "app.panel.docx",
+  "app.panel.job",
+  "app.panel.power",
+  "app.panel.tables",
   "app.paper_digits",
   "app.paper_scan",
   "app.paradata",
@@ -408,7 +408,7 @@
    "app.ai_chat",
    "app.study_plan"
   ],
-  "app.panel_models": [
+  "app.panel.models": [
    "app.study_plan",
    "app.waves"
   ],

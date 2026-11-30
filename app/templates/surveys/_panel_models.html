@@ -1,4 +1,4 @@
-{# The models over the waves of a panel (app/panel_models.py): the scores per wave, the invariance over time and the
+{# The models over the waves of a panel (app/panel/models.py): the scores per wave, the invariance over time and the
    growth curves, computed on the button and kept under the fingerprints of all waves. Needs: longitudinal
    (panel_models.page), survey. #}
 {% from "_icons.html" import icon %}
@@ -19,7 +19,7 @@
   {% if L.missing %}
   <p class="muted small">{{ de_en("Der Längsschnitt verknüpft die Antworten aller Wellen und ist deshalb nur mit Leserecht in jeder Welle zu sehen, deren persönlicher Code dieselben Teile hat. Es fehlt: {w}.", "The longitudinal analysis links the answers of all waves and can therefore only be seen with read access to every wave whose personal code has the same parts. Missing: {w}.", w=L.missing|join(", ")) }}</p>
   {% elif not R and L.job and L.job.state == "running" %}
-  {# the models run as a job (app/panel_job.py); the bar follows its status and the page loads again at its end (app.js) #}
+  {# the models run as a job (app/panel/job.py); the bar follows its status and the page loads again at its end (app.js) #}
   {% set done = ((L.job.progress or 0) * 100)|round|int %}
   <div class="batch-progress hb-progress" data-sem-running data-url="{{ url_for('surveys.results_panel_status', survey_id=survey.id) }}">
     <div class="p-progress" role="progressbar" aria-label="{{ de_en('Längsschnitt', 'Longitudinal analysis') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ done }}"><span data-bar style="width:{{ done }}%"></span></div>

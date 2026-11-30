@@ -1,7 +1,7 @@
-"""Every value of a URL parameter only once, e.g. the ID of a panel (app/panel.py, app/participate.py)."""
+"""Every value of a URL parameter only once, e.g. the ID of a panel (app/panel/entry.py, app/participate.py)."""
 from werkzeug.datastructures import MultiDict
 
-from app import panel
+from app.panel import entry as panel
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import CONSENT_OK

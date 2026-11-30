@@ -2,7 +2,8 @@
 numbers as from … to), a cross quota is built by ticking, codes are made by themselves (app/quotas.py)."""
 from werkzeug.datastructures import MultiDict
 
-from app import panel, quotas
+from app import quotas
+from app.panel import entry as panel
 from app.extensions import db
 from app.models import Quota, Survey
 from tests.conftest import add

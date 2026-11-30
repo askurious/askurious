@@ -6,7 +6,8 @@ from datetime import timedelta
 
 import pytest
 
-from app import boards, duplicate, edit_guard, panel, transfer
+from app import boards, duplicate, edit_guard, transfer
+from app.panel import entry as panel
 from app.extensions import db
 from app.models import BoardShare, Response, Survey, User, utcnow
 from tests.conftest import CONSENT_OK

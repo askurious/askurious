@@ -51,7 +51,8 @@ def test_quota_report_and_construct_pool_have_formula_protection(app, client, su
 
 
 def test_validators_refuse_a_newline_at_the_end():
-    from app import external, flow, panel, quotas
+    from app import external, flow, quotas
+    from app.panel import entry as panel
     from app.items import base
 
     for pattern in (base.CODE_RE, flow.CODE_RE, quotas.CODE_RE, external.NAME_RE, panel.NAME_RE):

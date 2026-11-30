@@ -1,4 +1,4 @@
-"""Signed completion links: {{sig}} is an HMAC over the filled address before its parameter (app/panel.py)."""
+"""Signed completion links: {{sig}} is an HMAC over the filled address before its parameter (app/panel/entry.py)."""
 import base64
 import hashlib
 import hmac
@@ -6,7 +6,7 @@ from urllib.parse import quote
 
 from werkzeug.datastructures import MultiDict
 
-from app import panel
+from app.panel import entry as panel
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import CONSENT_OK

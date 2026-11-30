@@ -218,14 +218,14 @@ def link_names(survey, node=None):
     """The placeholders the address of an external section may use: those of a completion link (declared URL
     parameters, {{pid}}, {{lang}}, {{quota}} where allowed), {{return}} and the columns of the loop around `node`; not
     the signature of completion links."""
-    from app import panel
+    from app.panel import entry as panel
 
     return (set(panel.link_names(survey)) - {panel.SIG}) | {RETURN} | set(column_names(survey, node))
 
 
 def url_error(survey, url, node=None):
     """Why this address cannot be stored, or None (the rules of completion links, panel.link_error)."""
-    from app import panel
+    from app.panel import entry as panel
 
     if panel.SIG in panel.PLACEHOLDER.findall(url or ""):
         return de_en("{{sig}} gibt es nur in Abschlusslinks; der Rückkehrlink {{return}} ist selbst signiert.",
@@ -235,13 +235,13 @@ def url_error(survey, url, node=None):
 
 def usable(node):
     """The node can send people away: it has an address that may be followed."""
-    from app import panel
+    from app.panel import entry as panel
 
     return bool((node or {}).get("url")) and panel.usable(node["url"].strip())
 
 
 def host(node):
-    from app import panel
+    from app.panel import entry as panel
 
     return panel.link_host((node or {}).get("url")) if usable(node) else ""
 
@@ -651,7 +651,7 @@ def return_url(survey, response, node, row=None):
 def target(survey, response, node, all_values, return_link=None, row=None):
     """The address the person is sent to, with its placeholders filled (URL-encoded), or None. return_link (the
     preview): what stands in place of the return link."""
-    from app import panel
+    from app.panel import entry as panel
 
     if not usable(node):
         return None
@@ -680,7 +680,7 @@ def read_values(node, args, lang=None):
     """{name: value} of the declared values among what the return link carries. A number that is none is left
     out (read_number: machine format, whatever the language of the participation; `lang` is not used); a text is
     kept as one line of at most 100 characters (panel.clean_value)."""
-    from app import panel
+    from app.panel import entry as panel
 
     out = {}
     for spec in values(node):
@@ -746,7 +746,8 @@ def form_values(form):
 
 def check(survey):
     """[(severity, message, block id or None)] for the pre-launch check."""
-    from app import flow, panel
+    from app import flow
+    from app.panel import entry as panel
 
     root = flow.tree(survey)
     walked = [n for n, _, _ in flow.walk(root)]

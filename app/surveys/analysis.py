@@ -249,9 +249,10 @@ def results_model(survey_id):
 @bp.route("/<sid:survey_id>/results/longitudinal")
 @login_required
 def results_longitudinal(survey_id):
-    """The page of the models over the waves of a panel below "Ergebnisse" (app/panel_models.py): kept ones only,
+    """The page of the models over the waves of a panel below "Ergebnisse" (app/panel/models.py): kept ones only,
     computed on their button."""
-    from app import panel_models, results as res
+    from app import results as res
+    from app.panel import models as panel_models
 
     survey = get_survey(survey_id)
     longitudinal = panel_models.page(current_user, survey)

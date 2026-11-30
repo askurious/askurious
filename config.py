@@ -158,7 +158,7 @@ class Config:
     # (app/quotas.py, audit 2026-10-18, BIZ-06); after a page the quota's own hold time applies.
     QUOTA_FRESH_HOLD_MINUTES = int(os.environ.get("QUOTA_FRESH_HOLD_MINUTES", "5"))
     # Minutes after which a participation that sent only its first page with a once-only URL parameter (a panel ID)
-    # no longer turns the next person with that ID away as a duplicate; the ID goes to the new one (app/panel.py,
+    # no longer turns the next person with that ID away as a duplicate; the ID goes to the new one (app/panel/entry.py,
     # audit 2026-10-18, BIZ-05).
     PANEL_ONCE_TAKEOVER_MINUTES = int(os.environ.get("PANEL_ONCE_TAKEOVER_MINUTES", "10"))
     # Seconds a design search in the editor may take (CBC design, experimental plan of vignettes; code review

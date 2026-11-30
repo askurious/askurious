@@ -36,7 +36,7 @@ from app.sem import base as sem
 from app.sem import means as sem_means
 from app.sem import table as sem_table
 from app.lang import de_en
-from app.panel_tables import LEVELS, _node, cross_table, growth_table, invariance_table  # noqa: F401 (tests use them here)
+from app.panel.tables import LEVELS, _node, cross_table, growth_table, invariance_table  # noqa: F401 (tests use them here)
 
 VERSION = 1
 MIN_N = 100  # linked persons with a value for invariance and growth (set by Askurious, E10)
@@ -486,7 +486,7 @@ def compute(user, survey):
 def gather(user, survey):
     """What the models are computed from, read here with the database: the linked scores and statements of the waves
     as plain lists (no participation numbers, no codes), the chosen variables and the settings; or {"error": key}.
-    The input of numbers() and of the job "panel" (app/panel_job.py, Ralf 2026-10-17, thread "Rechenknecht")."""
+    The input of numbers() and of the job "panel" (app/panel/job.py, Ralf 2026-10-17, thread "Rechenknecht")."""
     rows, missing = usable(user, survey)
     if missing:
         return {"error": "access", "missing": missing}
@@ -717,7 +717,7 @@ def _taken_over(user, survey, k):
 
 
 def start(user, survey, background=True):
-    """"Längsschnitt rechnen": read the waves here, compute the models as the job "panel" (app/panel_job.py) in the
+    """"Längsschnitt rechnen": read the waves here, compute the models as the job "panel" (app/panel/job.py) in the
     estimation process or on the Rechenknecht. "started", "running" (one runs already), or "kept" (nothing to
     estimate: the note why is kept at once)."""
     from flask import current_app
@@ -841,7 +841,7 @@ def power_state(survey):
         return None
     paths = _power_paths(survey)
     base = {"n": inp["n"], "waves": inp["panel"]["waves"], "assumed": len(waves.of(survey)) < 2}
-    from app import panel_power
+    from app.panel import power as panel_power
 
     # effects too large for variance 1 are said, not simulated as another effect (audit 2026-10-21, E5)
     big = panel_power.too_large(inp["panel"]["vars"], inp["panel"]["waves"], inp["panel"]["betas"])

@@ -469,7 +469,7 @@ def _evaluate_one(survey, h, table, lang="de"):
             "Multiple subscales: a test requires an explicit subscale selection. "
             "Results for each subscale are shown with the question."))
         return out
-    if out["analysis"] == "panel":  # tested in the cross-lagged panel model over the waves (app/panel_models.apply)
+    if out["analysis"] == "panel":  # tested in the cross-lagged panel model over the waves (app/panel/models.apply)
         out["notes"].append(de_en("Geprüft im Block „Längsschnitt über die Wellen“.",
                                   "Tested in the block “Longitudinal analysis over the waves”."))
         return out

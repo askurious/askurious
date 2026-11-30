@@ -1404,7 +1404,8 @@ def test_cloze_answers_are_free_text_for_publishing(app, client, survey):
 
 def test_preview_shows_the_completion_link_without_its_signature(app, client, survey):
     """M1: a test run takes any panel ID from its address; a signed link from it would count at the panel."""
-    from app import panel, secrets_box
+    from app import secrets_box
+    from app.panel import entry as panel
 
     fill_consent(client)
     add(client, "text_input")

@@ -92,7 +92,8 @@ def describe(survey, lang=None, everything=False):
     parameters (the conditions of a Teilquote). With it also questions with free answers, every other question
     (answered or not), the Rechenwerte (numbers), what the quota calculations decided and what external sections
     handed back (the conditions of the flow; those of statements take a part of it, rows.offered)."""
-    from app import flow, panel
+    from app import flow
+    from app.panel import entry as panel
     from app.items.base import plain
 
     out = {}

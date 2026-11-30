@@ -54,7 +54,7 @@ def install(app):
     from app.sem import versions as sem_versions
 
     app.jinja_env.globals["sem_versions"] = sem_versions  # versions of the model (model versions 2026-10-26)
-    from app import panel_models
+    from app.panel import models as panel_models
 
     app.jinja_env.globals["panel_models"] = panel_models  # models over the waves: power of the hypotheses over time
     from app import plan_model
@@ -166,7 +166,7 @@ def install(app):
     app.jinja_env.globals["stat_num"] = _stat_num  # the num() of _macros.html: results page and researcher pages
     app.jinja_env.globals["p_places"] = units.p_places  # a p just below .05 does not read as .050
     app.jinja_env.globals["p_bare"] = _p_bare  # p in APA style, no leading zero, on every page (X61)
-    from app import panel as panel_mod
+    from app.panel import entry as panel_mod
 
     # links per person by name, "Anna Schmidt (f9jpxr)", for whom may see names (UI/UX audit 2026-10-09, X56)
     app.jinja_env.globals["link_value"] = panel_mod.shown_value

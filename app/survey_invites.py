@@ -745,7 +745,8 @@ def delete(survey_id):
 def value_links_mail(survey_id):
     """Send each person of "Eigene Links für Personen" their participation link (and dashboard link) by mail. The
     addresses come with the form and are not stored beyond the queue."""
-    from app import auth, boards, links, mail, mailqueue, panel, passwords
+    from app import auth, boards, links, mail, mailqueue, passwords
+    from app.panel import entry as panel
     from app.surveys import get_survey
 
     survey = get_survey(survey_id, need="admin")

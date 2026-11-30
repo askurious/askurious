@@ -409,7 +409,8 @@ def _vignettes_page_html(survey, node, lang, ai_found=None):
 @flow_bp.route("/", endpoint="index")
 @login_required
 def flow_index(survey_id):
-    from app import external, flow, loops, panel
+    from app import external, flow, loops
+    from app.panel import entry as panel
 
     survey = get_survey(survey_id)
     lang = _lang(survey)

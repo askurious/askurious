@@ -250,7 +250,7 @@ def value_share_urls(survey):
 def add_value_shares(survey, board, param):
     """A link of `board` for each allowed value of the stored parameter `param` (its config dict) that has none
     there yet, valid until after the field end. Returns (added, error); the caller commits."""
-    from app import panel
+    from app.panel import entry as panel
 
     name = param["name"]
     live = [s for s, _ in live_shares(board) if s.param]
@@ -335,7 +335,7 @@ def _public(board, state):
     cells are named after the codes of the links per person; whoever holds the link could build those links from
     them. The members see them in the app (audit 2026-10-09b, V2). Filtered here, not in _build: a lecture hall link
     shares its state file with the members' view."""
-    from app.panel import CAP_PREFIX
+    from app.panel.entry import CAP_PREFIX
     from app.boards.public_wording import without_wording
 
     caps = {f"quota:{q.id}" for q in board.survey.quotas if (q.code or "").startswith(CAP_PREFIX)}

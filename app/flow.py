@@ -195,7 +195,7 @@ def cases_from_form(survey, form, languages, links=True, stored=()):
     "case<k>_when", "_id", "_remove", "_text_<lang>", "_link", "_link_mode", and by trigger "_quotas" and "_rule",
     "_quota" and "_cells", or "_nquotas". Returns (cases, error). links=False (see update): a trigger keeps the
     link it has among `stored` (the triggers so far, by their ids), a new one has none."""
-    from app import panel
+    from app.panel import entry as panel
 
     names = panel.link_names(survey)
     kept = {case["id"]: case for case in stored}
@@ -666,7 +666,7 @@ def update(survey, nid, form, languages, links=True):
         node["cases"] = found
     elif node["t"] == "end":
         # the older form of an end, as scripts send it: one kind, with its quotas and their links
-        from app import panel
+        from app.panel import entry as panel
 
         names = panel.link_names(survey)
         if not links:
@@ -1320,7 +1320,7 @@ def check(survey):
                     problems += external.condition_problems(survey, root, node, cond, first_inside)
                     continue
                 if isinstance(ref, str) and ref.startswith("p:"):
-                    from app import panel
+                    from app.panel import entry as panel
 
                     if ref[2:] not in [p["name"] for p in panel.config(survey)["params"]]:
                         problems.append(("error", de_en("Bedingung auf URL-Parameter „{name}“, der nicht deklariert ist.",
@@ -1400,7 +1400,7 @@ def check(survey):
                                             "Loop “{name}” is inside another loop; that is not possible.", name=node.get("name")),
                              None))
         elif node["t"] == "end":
-            from app import panel
+            from app.panel import entry as panel
 
             for url in node_links(node):
                 error = panel.link_error(url, panel.link_names(survey))

@@ -144,7 +144,7 @@ def _capped(app, client):
     client.post("/surveys/1/value-links", data={"param": "w", "names": "Anna\nBen\nCem"})
     client.post("/surveys/1/value-links/limit", data={"param": "w", "limit": "5"})
     with app.app_context():
-        from app import panel
+        from app.panel import entry as panel
 
         survey = db.session.get(Survey, 1)
         survey.quotas.append(Quota(code="gender", name="Geschlecht", cells=[

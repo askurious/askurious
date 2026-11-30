@@ -257,9 +257,9 @@ def results(survey_id):
                 if hyps:  # the sentences in the language of the page like the other hypotheses
                     sem_model.apply(hyps, sem_result, plan_mod.plan_of(survey)["hypotheses"],
                                     (sem_boot or {}).get("result"), lang=hyp_lang)
-        from app import panel_models
+        from app.panel import models as panel_models
 
-        # the models over the waves of a panel (app/panel_models.py): kept ones only, computed on their button; they
+        # the models over the waves of a panel (app/panel/models.py): kept ones only, computed on their button; they
         # judge the hypotheses "Wirkung über die Zeit" before Holm's correction
         longitudinal = None if run or only is not None else panel_models.page(current_user, survey)
         if hyps:
@@ -301,7 +301,7 @@ def results(survey_id):
         sims = {}
         from app import hypotheses as hypotheses_mod
 
-        from app import panel as panel_mod
+        from app.panel import entry as panel_mod
 
         shown_cmp = panel_mod.named_compare(survey, cmp)  # names instead of codes for links per person, at display (X56)
         cited = res.with_sampling_note(res.page_sources(data) + simulator.sources(sims) + compare.sources(cmp)
@@ -594,11 +594,12 @@ def results_sem_bootstrap(survey_id):
 @login_required
 @heavy.limited
 def results_panel(survey_id):
-    """"Längsschnitt rechnen" of the block over the waves (app/panel_models.py): links the waves here and estimates the
+    """"Längsschnitt rechnen" of the block over the waves (app/panel/models.py): links the waves here and estimates the
     models as a job in the estimation process or on the Rechenknecht (Ralf 2026-10-17, thread "Rechenknecht"); the
     page takes the result over under the fingerprints of all waves. Written to the access log, since it reads the
     linked answers of every wave like the merged export."""
-    from app import audit, panel_models
+    from app import audit
+    from app.panel import models as panel_models
 
     survey = get_survey(survey_id)
     found = panel_models.page(current_user, survey)
@@ -620,7 +621,7 @@ def results_panel_status(survey_id):
     """How far the job of the block over the waves is, for the bar of the block (static/app.js, data-sem-running)."""
     from flask import jsonify
 
-    from app import panel_models
+    from app.panel import models as panel_models
 
     survey = get_survey(survey_id)
     state = panel_models.state(survey, panel_models.key(current_user, survey))
@@ -633,10 +634,12 @@ def results_panel_status(survey_id):
 @login_required
 @heavy.limited
 def results_panel_docx(survey_id):
-    """The kept block over the waves as tables for a manuscript (app/panel_docx.py), German or English."""
+    """The kept block over the waves as tables for a manuscript (app/panel/docx.py), German or English."""
     from flask import Response as FlaskResponse
 
-    from app import export, panel_docx, panel_models
+    from app import export
+    from app.panel import docx as panel_docx
+    from app.panel import models as panel_models
 
     survey = get_survey(survey_id)
     found = panel_models.page(current_user, survey)

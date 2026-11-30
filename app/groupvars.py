@@ -154,7 +154,7 @@ def _quotas(survey, lang=None):
 
 
 def _parameters(survey):
-    from app import panel
+    from app.panel import entry as panel
 
     out = {}
     own = panel.value_labels(survey)  # links per person ("Eigene Links" on "Datenerhebung"): said so (X56)
