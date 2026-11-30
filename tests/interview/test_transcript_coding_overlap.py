@@ -1,4 +1,4 @@
-"""Interviews kodieren: overlaps of categories in the overview (app/transcript_coding_overlap.py, Ralf 2026-10-30):
+"""Interviews kodieren: overlaps of categories in the overview (app/transcript_coding/overlap.py, Ralf 2026-10-30):
 counted by shared characters (or the same paragraph), the diagonal the passages, levels main/all, a cell lists its
 pairs, blind double coding counts only what one sees, and the Excel file has the sheet "Überschneidungen"."""
 import re

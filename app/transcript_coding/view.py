@@ -1,4 +1,4 @@
-"""Interviews kodieren, stage 2: the coding view of one interview in one analysis (app/transcript_coding.py; concept
+"""Interviews kodieren, stage 2: the coding view of one interview in one analysis (app/transcript_coding/base.py; concept
 "Interviews kodieren", all as recommended, Ralf 2026-10-27).
 
 Whoever works in an analysis (team, member, coding link, interviewer with the tick) and sees an interview there opens
@@ -12,7 +12,7 @@ the guide and the guide itself:
 
 Re-finding after a correction of the transcript (`place`): `start`/`end` hold while the text there is still `quote`;
 otherwise the same wording is looked for (the occurrence nearest the old place, then the same words with other spaces
-and line breaks between them, then nearly the same words close to the old place: app/transcript_coding_correction.py).
+and line breaks between them, then nearly the same words close to the old place: app/transcript_coding/correction.py).
 A passage whose wording is gone is "nicht mehr zuzuordnen": it shows in a list of its own, and the person who coded
 it (or the team) removes it or places it anew ("Neu zuordnen", `reassign`).
 
@@ -33,7 +33,7 @@ from flask import abort, g, has_request_context, jsonify, render_template, reque
 from app.extensions import db
 from app.lang import de_en
 from app.models import CodingCategory, CodingProject, Response, Survey, utcnow
-from app.transcript_coding import (_in, bp, create, has_transcript, interviews, live, may_edit, signed_in_or_coder,
+from app.transcript_coding.base import (_in, bp, create, has_transcript, interviews, live, may_edit, signed_in_or_coder,
                                    similar, tree)
 
 MAX_PER_INTERVIEW = 3000  # codings of one interview over all analyses
@@ -92,7 +92,7 @@ def place(text, coding):
         if matches:
             best = min(matches, key=lambda m: abs(m.start() - old))
             return best.start(), best.end()
-    from app.transcript_coding_correction import near
+    from app.transcript_coding.correction import near
 
     return near(text, quote, old)  # nearly the same words close to the old place (Ralf 2026-10-30)
 
@@ -176,7 +176,7 @@ def anchor_spots(project, who=None):
     """{category id: place of its anchor example} for the categories in use; the interview's label alone when the
     anchor can no longer be placed in its transcript; "" for `who` when it stands in an interview they do not see
     (transcript_coding.anchors_hidden): the quote stays, its place does not."""
-    from app.transcript_coding import anchors_hidden
+    from app.transcript_coding.base import anchors_hidden
 
     hidden = anchors_hidden(project, who)
     out = {}
@@ -220,7 +220,7 @@ def placed(row, project, who=None):
     """The codings of `project` in this interview as the page shows them: ({...coding, "start", "end"} placed,
     [codings no longer to be placed]). Worked out once per request for the same interview, analysis, actor, text and
     codings (overview, exports and statistics ask several times); storing codings (_store) forgets it."""
-    from app.transcript_coding import resolver
+    from app.transcript_coding.base import resolver
 
     text = transcript(row)
     items = codings(row, project.id)
@@ -233,8 +233,8 @@ def placed(row, project, who=None):
             return list(hit[0]), list(hit[1])
     ok, lost = [], []
     resolve = resolver(project)
-    if who is not None:  # double coding: blind until everyone is done (app/transcript_coding_double.py)
-        from app.transcript_coding_double import visible
+    if who is not None:  # double coding: blind until everyone is done (app/transcript_coding/double.py)
+        from app.transcript_coding.double import visible
 
         items = visible(project, who, row, items)
     for c in items:
@@ -261,7 +261,7 @@ def _row(project, who, rid):
     row = db.session.get(Response, rid)
     if row is None or row.survey_id != project.survey_id or row.interview is None:
         abort(404)
-    from app.transcript_coding import sees
+    from app.transcript_coding.base import sees
 
     if not sees(project, who, row) or not has_transcript(row):  # this row only, not the list of all (sees)
         abort(404)
@@ -280,7 +280,7 @@ def _store(row, change):
         meta = dict(row.interview or {})
         meta["codings"] = change(list(meta.get("codings") or []))
         row.interview = meta
-        # the pages that bring themselves up to date (app/transcript_coding_live.py) look at the analyses' stamp
+        # the pages that bring themselves up to date (app/transcript_coding/live.py) look at the analyses' stamp
         db.session.execute(db.update(CodingProject).where(CodingProject.survey_id == row.survey_id)
                            .values(updated_at=utcnow()).execution_options(synchronize_session=False))
         return meta["codings"]
@@ -326,7 +326,7 @@ def reassign(project, who, row, coding_id, start, end):
     """"Neu zuordnen": a new place for a coding (one that can no longer be placed), kept as it is otherwise: its id,
     category, author, memos, anchor and further examples (their quote follows). Its author or the team, and only a
     coding the actor sees (blind double coding). Returns (coding, problem)."""
-    from app import transcript_coding_double
+    from app.transcript_coding import double as transcript_coding_double
 
     found = next((c for c in transcript_coding_double.visible(project, who, row, codings(row, project.id))
                   if c.get("id") == coding_id), None)
@@ -352,7 +352,7 @@ def reassign(project, who, row, coding_id, start, end):
         return [moved if c.get("id") == coding_id and c.get("project") == project.id else c for c in items]
 
     _store(row, change)
-    from app.transcript_coding_correction import _follow
+    from app.transcript_coding.correction import _follow
 
     _follow(db.session.get(Survey, project.survey_id), row, {coding_id: quote})
     db.session.commit()
@@ -367,7 +367,7 @@ def remove(project, who, row, coding_id):
     if not may_change(project, who, found):
         abort(403)
     _store(row, lambda items: [c for c in items if c.get("id") != coding_id])
-    from app import transcript_coding_memos
+    from app.transcript_coding import memos as transcript_coding_memos
 
     transcript_coding_memos.forget_coding(project, row, coding_id)  # its memos go with it
     forget_moves([project.id], coding=coding_id)
@@ -399,8 +399,8 @@ def recode(project, who, row, coding_id, cat_id, sure=False):
     of someone else shows in their notices. Was it the anchor or a further example of its category, that goes, so it
     asks first (`sure`). One entry in the history, to be taken back (`recode_back`).
     Returns (coding, event, problem, question)."""
-    from app import transcript_coding_double
-    from app.transcript_coding import _event, resolver
+    from app.transcript_coding import double as transcript_coding_double
+    from app.transcript_coding.base import _event, resolver
 
     found = next((c for c in transcript_coding_double.visible(project, who, row, codings(row, project.id))
                   if c.get("id") == coding_id), None)
@@ -444,7 +444,7 @@ def recode_back(project, who, event):
     """Take back a passage moved (`recode`): it goes back to its old category while that still stands and the passage
     is still where it was moved to; an anchor or example slot it had comes back when it is still free. Its mover (from
     the status line), the author of the passage (from the notices) or the team. Returns (coding, problem)."""
-    from app.transcript_coding import resolver
+    from app.transcript_coding.base import resolver
 
     data = event.data or {}
     if event.kind != "recoded" or event.project_id != project.id:
@@ -547,7 +547,7 @@ def set_anchor(project, who, row, coding_id):
     found = next((c for c in codings(row, project.id) if c.get("id") == coding_id), None)
     if found is None:
         abort(404)
-    from app.transcript_coding import resolver
+    from app.transcript_coding.base import resolver
 
     cat = db.session.get(CodingCategory, resolver(project)(found.get("cat")) or 0)
     if cat is None or cat.project_id != project.id:
@@ -570,7 +570,7 @@ def toggle_example(project, who, row, coding_id):
     found = next((c for c in codings(row, project.id) if c.get("id") == coding_id), None)
     if found is None:
         abort(404)
-    from app.transcript_coding import resolver
+    from app.transcript_coding.base import resolver
 
     cat = db.session.get(CodingCategory, resolver(project)(found.get("cat")) or 0)
     if cat is None or cat.project_id != project.id:
@@ -613,9 +613,9 @@ def example_spots(project, pairs):
 
 def counts(project, who):
     """{category id: coded passages} over the interviews the actor sees."""
-    from app.transcript_coding import resolver
+    from app.transcript_coding.base import resolver
 
-    from app.transcript_coding_double import visible
+    from app.transcript_coding.double import visible
 
     out, resolve = {}, resolver(project)
     for row in interviews(project, who):
@@ -697,7 +697,7 @@ def forget_survey_anchors(survey_id):
 def _categories(project, who):
     """The categories for the page's list: main categories with everything below them (depth first, with the path
     of the one above as "parent" and the `level`), then candidates."""
-    from app.transcript_coding import MAX_DEPTH, numbers
+    from app.transcript_coding.base import MAX_DEPTH, numbers
 
     mains, candidates = tree(project)
     n = counts(project, who)
@@ -733,7 +733,7 @@ SPOTS = 30  # passages a category shows in the side of the coding view; the rest
 def category_spots(code, pid, cid):
     """The passages of one category over the interviews the actor sees, for the side of the coding view: a click on a
     category shows them below it (feedback 2026-11-06, "darin arbeiten"); each opens its interview at the passage."""
-    from app.transcript_coding_review import all_codings
+    from app.transcript_coding.review import all_codings
 
     survey, project, who = _in(code, pid)
     rows = [(r, c) for r, c in all_codings(project, who) if c.get("cat") == cid]
@@ -756,7 +756,10 @@ def _json_coding(c, project, who):
 @bp.route("/<code>/interviews/coding/<int:pid>/i/<int:rid>")
 @signed_in_or_coder
 def page(code, pid, rid):
-    from app import transcript_coding_ai, transcript_coding_double, transcript_coding_memos, transcript_coding_review
+    from app.transcript_coding import ai as transcript_coding_ai
+    from app.transcript_coding import double as transcript_coding_double
+    from app.transcript_coding import memos as transcript_coding_memos
+    from app.transcript_coding import review as transcript_coding_review
 
     survey, project, who = _in(code, pid)
     row = _row(project, who, rid)
@@ -791,7 +794,7 @@ def keys(project, who):
     """{"1": category id, ...}: the actor's keys 1 to 9 in this analysis (feedback 2026-11-06, P10), only categories
     still in use (a merged one: the one it went into)."""
     from app.models import CodingKey
-    from app.transcript_coding import resolver
+    from app.transcript_coding.base import resolver
 
     row = db.session.scalar(db.select(CodingKey).filter_by(project_id=project.id, actor_key=who.key)) if who.key else None
     resolve, ids = resolver(project), {c.id for c in live(project)}
@@ -824,8 +827,8 @@ def set_key(project, who, slot, cat_id):
 
 
 def page_data(project, who, row):
-    """What the coding view draws (its script reads it from #tc-data; app/transcript_coding_live.py sends it anew)."""
-    from app import transcript_coding_ai
+    """What the coding view draws (its script reads it from #tc-data; app/transcript_coding/live.py sends it anew)."""
+    from app.transcript_coding import ai as transcript_coding_ai
 
     ok, _lost = placed(row, project, who)
     cats = live(project)
@@ -1001,7 +1004,7 @@ def quick_category(code, pid):
         parent = int(data.get("parent")) if data.get("parent") not in (None, "") else None
     except (TypeError, ValueError):
         parent = None
-    from app.transcript_coding import after_value
+    from app.transcript_coding.base import after_value
 
     cat, problem = create(project, who, str(data.get("kind") or CodingCategory.SUB), name, str(data.get("definition") or ""),
                           str(data.get("delimitation") or ""), parent, after=after_value(data.get("after")))
@@ -1009,7 +1012,7 @@ def quick_category(code, pid):
         db.session.rollback()
         return jsonify(ok=False, error=problem), 400
     db.session.commit()
-    from app.transcript_coding import MAX_DEPTH
+    from app.transcript_coding.base import MAX_DEPTH
 
     tree(project)
     parent_cat = db.session.get(CodingCategory, cat.parent_id) if cat.parent_id else None

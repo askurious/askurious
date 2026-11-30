@@ -287,7 +287,7 @@ def _remove(survey, responses, entries, reason):
 
         coding.forget(survey, responses)
     if responses and survey.interview is not None:  # anchor examples of "Interviews kodieren" quoting them go
-        from app import transcript_coding_view
+        from app.transcript_coding import view as transcript_coding_view
 
         transcript_coding_view.forget(responses)
     from app import paper

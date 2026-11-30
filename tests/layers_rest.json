@@ -136,7 +136,7 @@
   "app.table_notes",
   "app.text_review",
   "app.timeutil",
-  "app.transcript_coding_overlap",
+  "app.transcript_coding.overlap",
   "app.transcript_export",
   "app.ui_i18n",
   "app.variable_names",
@@ -256,7 +256,7 @@
    "app.diary",
    "app.interview.search",
    "app.paper",
-   "app.transcript_coding_view"
+   "app.transcript_coding.view"
   ],
   "app.errors": [
    "app.participate"
@@ -344,7 +344,7 @@
    "app.paper",
    "app.signup_links",
    "app.survey_invites",
-   "app.transcript_coding"
+   "app.transcript_coding.base"
   ],
   "app.linked": [
    "app.groups",
@@ -418,7 +418,7 @@
   "app.participant_cleanup": [
    "app.coding",
    "app.interview.offline",
-   "app.transcript_coding_view"
+   "app.transcript_coding.view"
   ],
   "app.passwords": [
    "app.twofactor"
@@ -467,7 +467,7 @@
    "app.interview.search",
    "app.paper",
    "app.survey_invites",
-   "app.transcript_coding_view"
+   "app.transcript_coding.view"
   ],
   "app.runtime": [
    "app.diary",
@@ -501,14 +501,14 @@
   "app.theme_edit": [
    "app.media"
   ],
-  "app.transcript_coding_correction": [
-   "app.transcript_coding",
-   "app.transcript_coding_double",
-   "app.transcript_coding_view"
+  "app.transcript_coding.correction": [
+   "app.transcript_coding.base",
+   "app.transcript_coding.double",
+   "app.transcript_coding.view"
   ],
-  "app.transcript_coding_overlap": [
-   "app.transcript_coding",
-   "app.transcript_coding_view"
+  "app.transcript_coding.overlap": [
+   "app.transcript_coding.base",
+   "app.transcript_coding.view"
   ],
   "app.transcript_export": [
    "app.interview.base",

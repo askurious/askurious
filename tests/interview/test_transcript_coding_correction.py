@@ -1,4 +1,4 @@
-"""Interviews kodieren: coded passages when the transcript is corrected (app/transcript_coding_correction.py, Ralf
+"""Interviews kodieren: coded passages when the transcript is corrected (app/transcript_coding/correction.py, Ralf
 2026-10-30): the editor asks before saving a text that loses coded passages (also at an interviewer link, there with
 only what the link may see; leaving the page and a form without script save as before), nearly the same wording is
 found again close to the old place and the coding follows it, and "Neu zuordnen" gives a lost passage a new place
@@ -6,10 +6,10 @@ with its id, category, author, memos and anchor."""
 import json
 import re
 
-from app import transcript_coding_correction as correction
+from app.transcript_coding import correction as correction
 from app.extensions import db
 from app.models import CodingCategory, Response
-from app.transcript_coding_view import place
+from app.transcript_coding.view import place
 from tests.interview.test_interviewer import add as add_interviewer
 from tests.interview.test_interviewer import begin, open_link
 from tests.interview.test_transcript_coding import _guide, _new, _transcript

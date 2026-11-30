@@ -1,9 +1,9 @@
-"""Interviews kodieren: moving categories (app/transcript_coding.py, move; Ralf 2026-10-28): "Verschieben nach …" and
+"""Interviews kodieren: moving categories (app/transcript_coding/base.py, move; Ralf 2026-10-28): "Verschieben nach …" and
 drag & drop in the list post the same route; everything below goes along; not under itself or below, not deeper than
 MAX_DEPTH, no second name at the new place; subcategories anyone moves, also under another main category; the main
 level only the team while the main categories are fixed; one step in the history to take back; whoever has passages
 in it answers "Passt" or takes them out to the old place."""
-from app import transcript_coding as tc
+from app.transcript_coding import base as tc
 from app.extensions import db
 from app.models import CodingCategory, CodingEvent
 from tests.interview.test_transcript_coding_depth import _chain

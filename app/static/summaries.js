@@ -78,7 +78,7 @@
       .catch(function () { back.disabled = false; say(de_en("Nicht zurückgenommen: keine Verbindung.", "Not taken back: no connection."), "error", area); });
   });
 
-  // with an analysis of "Interviews kodieren" as the columns (app/transcript_coding_cases.py): a draft from the
+  // with an analysis of "Interviews kodieren" as the columns (app/transcript_coding/cases.py): a draft from the
   // passages of a cell, or from the AI, only into an empty field; "Rückgängig" empties it again
   function fill(cell, text) {
     var area = cell.querySelector("textarea");

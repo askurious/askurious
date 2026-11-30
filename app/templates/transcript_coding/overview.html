@@ -4,7 +4,7 @@
 {% from "transcript_coding/_parts.html" import head, notices_fold, downloads, category_options with context %}
 {% from "_learn.html" import why %}
 {% from "transcript_coding/_memos.html" import memo_button, memo_dialog with context %}
-{# The category system of an analysis in numbers (app/transcript_coding_review.py, overview): the table; the
+{# The category system of an analysis in numbers (app/transcript_coding/review.py, overview): the table; the
    blurring pairs with their ways to tidy up; the latest of the history. The map is in the view "Kategoriensystem". #}
 {% block title %}{{ de_en("Übersicht", "Overview") }} · {{ project.name }} · {{ survey.title }}{% endblock %}
 {% block container_class %}tabpage tabpage-single{% endblock %}
@@ -103,7 +103,7 @@
 </aside>
 </div>
 
-{# overlaps of categories (app/transcript_coding_overlap.py): a table of its own that scrolls inside its box #}
+{# overlaps of categories (app/transcript_coding/overlap.py): a table of its own that scrolls inside its box #}
 <section class="panel" id="ueberschneidungen">
   <h2>{{ de_en("Überschneidungen", "Overlaps") }}</h2>
   <form method="get" action="{{ url_for('transcript_coding.overview', code=survey.code, pid=project.id) }}#ueberschneidungen" class="row-fields">
@@ -148,7 +148,7 @@
   {% endif %}
 </section>
 
-{# memos of the analysis (app/transcript_coding_memos.py, memo_list): filtered, sorted, paged; no row of its own #}
+{# memos of the analysis (app/transcript_coding/memos.py, memo_list): filtered, sorted, paged; no row of its own #}
 {% set ml = memo_rows %}
 <section class="panel" id="memos">
   <h2>{{ de_en("Memos", "Memos") }} <span class="hint">{{ de_en("{n} von {all}", "{n} of {all}", n=ml.total, all=ml.all) }}</span></h2>

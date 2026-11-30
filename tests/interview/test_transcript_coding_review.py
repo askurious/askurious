@@ -1,4 +1,4 @@
-"""Interviews kodieren, stage 3 (app/transcript_coding_review.py): the overviews (table, map, passages, categories ×
+"""Interviews kodieren, stage 3 (app/transcript_coding/review.py): the overviews (table, map, passages, categories ×
 interviews, history, coding guide), blurring pairs, merging at once with "Passt", "Meine Stellen herauslösen" and
 taking it back, the answers to a rename, and the mutual check."""
 from app.extensions import db

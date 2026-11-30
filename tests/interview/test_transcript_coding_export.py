@@ -1,4 +1,4 @@
-"""Interviews kodieren, stage 4 (app/transcript_coding_export.py): an analysis as a REFI-QDA project (.qdpx) with the
+"""Interviews kodieren, stage 4 (app/transcript_coding/export.py): an analysis as a REFI-QDA project (.qdpx) with the
 coded passages as PlainTextSelection and Coding, and its category system as a codebook (.qdc); only the team exports."""
 import io
 import zipfile
@@ -63,7 +63,7 @@ def test_the_csv_of_the_category_system_starts_no_formula_in_a_spreadsheet(monke
     import csv
     import io
 
-    from app import transcript_coding_export as module
+    from app.transcript_coding import export as module
 
     head = ["Nummer", "Kategorie", "Definition"]
     system = [["1", "=SUMME(A1:A9)", "-2"], ["1.1", "@Verweis", "+cmd|x"]]

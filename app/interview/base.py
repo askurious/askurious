@@ -1012,8 +1012,8 @@ def export(code):
 
 def _coding_projects(survey):
     """The analyses of "Interviews kodieren" whose category systems the export lists (only for their team, who alone
-    may download them, app/transcript_coding_export.py)."""
-    from app import transcript_coding
+    may download them, app/transcript_coding/export.py)."""
+    from app.transcript_coding import base as transcript_coding
 
     if not transcript_coding.team(survey):
         return []

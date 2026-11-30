@@ -511,7 +511,7 @@ def allow_interviewer_try(count=True):
 
 
 def allow_coding_link_try(count=True):
-    """As allow_interviewer_try, for the coding links of app/transcript_coding_links.py, counted on their own."""
+    """As allow_interviewer_try, for the coding links of app/transcript_coding/links.py, counted on their own."""
     return _shared_sender_limit("coding_link_try", "TOKEN_TRY_LIMIT", "TOKEN_TRY_WINDOW", count)
 
 

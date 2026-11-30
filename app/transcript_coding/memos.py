@@ -6,15 +6,15 @@ A memo is a note of whoever works in an analysis, at one of three places (Coding
 - at a category ("category"): thoughts on its definition and borders while the category system grows;
 - at an interview ("interview"): a case summary in one's own words, the context of the conversation.
 
-Who sees and writes them is who codes (app/transcript_coding.py): the team all, members and interviewer links with
+Who sees and writes them is who codes (app/transcript_coding/base.py): the team all, members and interviewer links with
 the right to code at the interviews they see; categories are seen by everybody of the analysis. In double coding an
-interview is blind until everyone is done (app/transcript_coding_double.py): memos of others at it and its passages
+interview is blind until everyone is done (app/transcript_coding/double.py): memos of others at it and its passages
 stay hidden like their passages. The author and the team change or delete a memo; a deleted one stays for a day
 (deleted_at) so that "Rückgängig" brings it back, then it goes.
 
 The memos go with the analysis, the interview (erasure, retention), the coded passage and the account of their
 author. They are in the .qdpx (REFI-QDA Note with NoteRef at the code, the text source or the selection) and on a
-sheet of their own in the Excel file of the category system (app/transcript_coding_export.py). The overview of an
+sheet of their own in the Excel file of the category system (app/transcript_coding/export.py). The overview of an
 analysis lists them, filtered and paged (memo_list)."""
 from datetime import timedelta
 
@@ -24,8 +24,8 @@ from app.extensions import db
 from app.lang import de_en, english
 from app.models import CodingCategory, CodingMemo, Response, utcnow
 from app.timeutil import fmt
-from app.transcript_coding import _in, bp, interviews, menu_groups, signed_in_or_coder, tree
-from app.transcript_coding_view import clean_quote, codings, placed, spotter
+from app.transcript_coding.base import _in, bp, interviews, menu_groups, signed_in_or_coder, tree
+from app.transcript_coding.view import clean_quote, codings, placed, spotter
 
 TEXT_MAX = 4000
 KEEP_DELETED = timedelta(days=1)
@@ -53,14 +53,14 @@ def _rows(project, who):
 
 
 def _blind(project, who, rid):
-    from app.transcript_coding_double import blind_for
+    from app.transcript_coding.double import blind_for
 
     return blind_for(project, who, rid)
 
 
 def visible(project, who, rows=None, kind=None, rid=None, include_deleted=False):
     """The memos of the analysis `who` may see now, oldest first."""
-    from app.transcript_coding_double import visible as visible_codings
+    from app.transcript_coding.double import visible as visible_codings
 
     rows = _rows(project, who) if rows is None else rows
     query = db.select(CodingMemo).where(CodingMemo.project_id == project.id)
@@ -131,7 +131,7 @@ def create(project, who, kind, text, rid=None, coding_id=None, cat_id=None):
             abort(404)
         memo.response_id = row.id
         if kind == CodingMemo.PASSAGE:
-            from app.transcript_coding_double import visible as visible_codings
+            from app.transcript_coding.double import visible as visible_codings
 
             found = [c for c in visible_codings(project, who, row, codings(row, project.id)) if c.get("id") == coding_id]
             if not found:
@@ -165,7 +165,7 @@ def _memo(project, who, mid, include_deleted=False):
 def targets(project, memos):
     """{memo id: {"category", "number", "interview", "where", "quote", "rid"}} for lists and exports; the place of a
     passage as in the Excel export ("B03, Pos. 12, 00:14:32")."""
-    from app.transcript_coding import numbers, resolver
+    from app.transcript_coding.base import numbers, resolver
 
     mains, candidates = tree(project)
     number = numbers(mains)

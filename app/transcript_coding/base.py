@@ -23,7 +23,7 @@ Who (E2), the actor of a request (`actor`):
   sessions, revisions, devices and its access to interviews stay exactly as they are: the tick is a row of this
   module, read only here;
 - (a person without an account codes by an interviewer link with the right "darf kodieren" and without "darf
-  Interviews führen"; the coding links of 2026-10-27 are gone, app/transcript_coding_links.py.)
+  Interviews führen"; the coding links of 2026-10-27 are gone, app/transcript_coding/links.py.)
 
 Which interviews (E3): "alle sehen alle Interviews" (the default) or "jede Gruppe ihre eigenen": then a person sees the
 interviews they conducted, a group those of its members, and a member or coding link also those of the interviewer
@@ -954,7 +954,7 @@ def may_propose_move(project, cat, who):
 def drop_data(project, who, mains, candidates):
     """What the page's script needs to offer "unterhängen" and "zusammenführen" after a drop, with the rules of move()
     and may_merge(): the categories with kind, level, what stands above, may_move, and the texts for the dialog."""
-    from app.transcript_coding_review import stats
+    from app.transcript_coding.review import stats
 
     st = stats(project, who)
     cats = {}
@@ -1015,7 +1015,7 @@ def move(project, cat, who, parent_id):
     before = {"parent": cat.parent_id, "kind": cat.kind, "name": cat.name, "where": getattr(old, "path", "") if old else ""}
     cat.parent_id, cat.kind = getattr(parent, "id", None), new_kind
     cat.updated_at = utcnow()
-    from app.transcript_coding_review import affected
+    from app.transcript_coding.review import affected
 
     _event(project, who, "moved", cat, {"before": before, "after": {"parent": cat.parent_id, "kind": cat.kind, "name": cat.name,
                                                                     "where": getattr(parent, "path", "") if parent else ""},
@@ -1116,7 +1116,7 @@ def decide(project, event, who, accept):
         if data.get("move"):  # a proposed move (setting `guarded`)
             problem = move(project, cat, who, data["move"].get("parent"))
         elif data.get("merge"):  # a proposed merge
-            from app.transcript_coding_review import merge
+            from app.transcript_coding.review import merge
 
             target = db.session.get(CodingCategory, data["merge"].get("target") or 0)
             if target is None or target.project_id != project.id or target.removed_at or target.merged_into:
@@ -1371,7 +1371,9 @@ def new(code):
 @signed_in_or_coder
 def project(code, pid):
     survey, project, who = _in(code, pid)
-    from app import interviewer, transcript_coding_double, transcript_coding_review
+    from app import interviewer
+    from app.transcript_coding import double as transcript_coding_double
+    from app.transcript_coding import review as transcript_coding_review
 
     view = request.args.get("view") if request.args.get("view") in VIEWS else "interviews"
     if view == "settings" and not who.team:
@@ -1417,7 +1419,7 @@ def project(code, pid):
                    double_people=transcript_coding_double.assignable(project, survey) if who.team else [],
                    coded=lambda r: len(transcript_coding_double.visible(project, who, r, [
                        c for c in ((r.interview or {}).get("codings") or []) if c.get("project") == project.id])))
-    from app import transcript_coding_memos
+    from app.transcript_coding import memos as transcript_coding_memos
 
     context.update(guarded=guarded(project), coder_exports=coder_exports(project),
                    coder_names_hidden=coder_names_hidden(project), may_export=may_export(project, who),
@@ -1434,13 +1436,13 @@ def project(code, pid):
                        groups=groups_of(current_user, within=survey), people=_people(survey, project),
                        access_names={a.id: a.name for a in accesses},
                        others=[p for p in projects(survey) if p.id != project.id])
-        if view == "settings":  # the mutual check by the plan (app/transcript_coding_review.py, Ralf 2026-11-05)
+        if view == "settings":  # the mutual check by the plan (app/transcript_coding/review.py, Ralf 2026-11-05)
             context.update(check_mode=transcript_coding_review.check_mode(project),
                            plan_rows=transcript_coding_review.plan_rows(project, survey),
                            check_blocks=transcript_coding_review.blocks(project),
                            all_interviews=interviews_all(survey))
-    if view == "interviews":  # the search of the material (app/transcript_coding_search.py)
-        from app import transcript_coding_search
+    if view == "interviews":  # the search of the material (app/transcript_coding/search.py)
+        from app.transcript_coding import search as transcript_coding_search
 
         context["search"] = transcript_coding_search.results(project, who, request.args) if request.args.get("q") else None
     context["anchor_hidden"] = anchors_hidden(project, who)
@@ -1448,7 +1450,7 @@ def project(code, pid):
 
 
 def _ai_mask(project):
-    from app import transcript_coding_ai
+    from app.transcript_coding import ai as transcript_coding_ai
 
     return transcript_coding_ai.mask_terms(project)
 

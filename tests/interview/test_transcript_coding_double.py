@@ -1,9 +1,9 @@
-"""Interviews kodieren, double coding (app/transcript_coding_double.py): Cohen's kappa against hand calculations, the
+"""Interviews kodieren, double coding (app/transcript_coding/double.py): Cohen's kappa against hand calculations, the
 word table and the matching of passages, the assignment, blind coding until everyone is done, the comparison with its
 decisions and the consensual coding, the agreement page and its CSV."""
 import pytest
 
-from app import transcript_coding_double as double
+from app.transcript_coding import double as double
 from app.extensions import db
 from app.models import CodingProject, Response
 from tests.interview.test_transcript_coding_review import BEA, TEXT, _code, _setup, _sub

@@ -128,6 +128,11 @@ endpoint names. Other code imports a part under its former name (`from app.inter
 `from app.interview import audio as interview_audio`), and a test replaces a helper in the part that calls it
 (architecture review 2026-11-29, E4).
 
+`app/transcript_coding/` is the same kind of package for "Interviews kodieren" (`base` with the analyses, the
+category system and the one blueprint, `view`, `review`, `double`, `memos`, `search`, `export` and others): other
+code writes `from app.transcript_coding import base as transcript_coding` and `from app.transcript_coding import
+view as transcript_coding_view` (architecture review 2026-11-29, E4).
+
 `tests/platform/test_layers.py` keeps two rules by a ratchet (`tests/layers_rest.json`; architecture review 2026-11-29,
 E2), reading every import, also those inside functions. The computing core (list "core": estimations, designs,
 statistics, file formats) imports neither Flask nor SQLAlchemy, neither `app.models` nor `app.extensions`; a module

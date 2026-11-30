@@ -580,14 +580,14 @@ def delete(user, by, choices=None, admin=None, heirs=None):
     from app.models import AgentToken, BlogPost, DataToken, InterviewerAccess, MailOutbox, MemberInvite, OrgDeletion
     from app.models import CodingCategory, CodingEvent, CodingMember, CodingProject
 
-    # coding transcripts (app/transcript_coding.py): the person leaves the analyses; the categories and the history
+    # coding transcripts (app/transcript_coding/base.py): the person leaves the analyses; the categories and the history
     # keep the name the entries were made with, as the interviews keep the interviewer's name, but no account id
     db.session.execute(db.delete(CodingMember).where(CodingMember.kind == CodingMember.PERSON, CodingMember.user_id == uid))
     db.session.execute(db.update(CodingCategory).where(CodingCategory.author_key == f"u:{uid}").values(author_key=""))
     db.session.execute(db.update(CodingEvent).where(CodingEvent.actor_key == f"u:{uid}").values(actor_key=""))
     from app.models import CodingMemo
 
-    # memos are the person's own free text: they go with the account (app/transcript_coding_memos.py)
+    # memos are the person's own free text: they go with the account (app/transcript_coding/memos.py)
     db.session.execute(db.delete(CodingMemo).where(db.or_(CodingMemo.author_id == uid, CodingMemo.author_key == f"u:{uid}")))
     from app.models import CodingKey
 

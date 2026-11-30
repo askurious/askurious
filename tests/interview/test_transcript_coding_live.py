@@ -1,11 +1,11 @@
-"""Interviews kodieren (Ralf 2026-10-30): "Einordnen nach …" of a new category (app/transcript_coding.py, _place) and
-the pages that bring themselves up to date (app/transcript_coding_live.py): the version answers 204 without a body
+"""Interviews kodieren (Ralf 2026-10-30): "Einordnen nach …" of a new category (app/transcript_coding/base.py, _place) and
+the pages that bring themselves up to date (app/transcript_coding/live.py): the version answers 204 without a body
 while nothing changed, with the same checks as the pages, and stays blind in blind double coding."""
 import json
 import re
 
-from app import transcript_coding as tc
-from app import transcript_coding_live as live
+from app.transcript_coding import base as tc
+from app.transcript_coding import live as live
 from app.extensions import db
 from app.models import CodingCategory, CodingProject, InterviewerAccess
 from tests.interview.test_interviewer import add as add_interviewer

@@ -1282,7 +1282,7 @@ def edit(code, rid):
 
     survey, row = _row(code, rid)
     if request.method == "POST":
-        from app import transcript_coding_correction as correction
+        from app.transcript_coding import correction as correction
 
         text = request.form.get("text")
         text = None if text is None else text[:MAX_TEXT].replace("\r\n", "\n")  # None: "übergeben" keeps the text
@@ -1329,7 +1329,7 @@ def edit(code, rid):
             if "head_shown" in request.form:  # the fields "Transkriptkopf": only the changed values are kept
                 head = transcript_export.kept_head(request.form)
             iv = {k: v for k, v in (row.interview or {}).items() if k != "transcript_head"}
-            if changed and iv.get("codings"):  # the coded passages move with the text (app/transcript_coding_correction.py)
+            if changed and iv.get("codings"):  # the coded passages move with the text (app/transcript_coding/correction.py)
                 iv["codings"] = correction.refit(survey, row, text)
             if changed and iv.get("highlights"):  # so does what is printed bold in the coding view
                 iv["highlights"] = correction.refit_marks(row, text)
@@ -1369,7 +1369,7 @@ def take_draft(code, rid):
 
     survey, row = _row(code, rid)
     take = request.form.get("action") == "take"
-    from app import transcript_coding_correction as correction
+    from app.transcript_coding import correction as correction
 
     lost = correction.lost_after(survey, row, state(row)["draft"])[0] if take and state(row).get("draft") else 0
 
@@ -1417,7 +1417,7 @@ def upload(code, rid):
         flash(de_en("Die Datei enthält keinen Text.", "The file contains no text."), "error")
         return back
 
-    from app import transcript_coding_correction as correction
+    from app.transcript_coding import correction as correction
 
     lost = correction.lost_after(survey, row, text[:MAX_TEXT])[0]
 

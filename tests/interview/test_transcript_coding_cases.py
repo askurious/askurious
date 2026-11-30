@@ -1,10 +1,12 @@
-"""Interviews kodieren, comparing cases from codings (app/transcript_coding_cases.py): the case summaries with the main
+"""Interviews kodieren, comparing cases from codings (app/transcript_coding/cases.py): the case summaries with the main
 categories of an analysis as columns, the passages per cell with their time mark, the draft from the passages, saving
 under the analysis's key, grouping by a subcategory, the table "Fälle × Unterkategorien" and its CSV, the AI draft only
 with an own access; the case summaries by Themenblock stay as they were."""
 import json
 
-from app import ai, transcript_coding_ai, transcript_coding_cases as cases
+from app import ai
+from app.transcript_coding import ai as transcript_coding_ai
+from app.transcript_coding import cases as cases
 from app.extensions import db
 from app.models import Response
 from tests.interview.test_transcript_coding_review import TEXT, _code, _setup, _sub

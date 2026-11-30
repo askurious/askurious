@@ -4,7 +4,7 @@ Revision ID: 0116
 Revises: 0115
 Create Date: 2026-11-06 20:00:00
 
-The keys 1 to 9 of each person in an analysis (app/transcript_coding_view.py, keys; feedback 2026-11-06, P10). A new
+The keys 1 to 9 of each person in an analysis (app/transcript_coding/view.py, keys; feedback 2026-11-06, P10). A new
 table only, nothing the old code reads.
 """
 from alembic import op

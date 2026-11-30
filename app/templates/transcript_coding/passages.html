@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "transcript_coding/_parts.html" import head, category_options with context %}
-{# The passages of one or more categories over the interviews the reader sees (app/transcript_coding_review.py,
+{# The passages of one or more categories over the interviews the reader sees (app/transcript_coding/review.py,
    passages), each with its interview and a way into the coding view. #}
 {% block title %}{{ de_en("Stellen je Kategorie", "Passages per category") }} · {{ project.name }} · {{ survey.title }}{% endblock %}
 {% block container_class %}tabpage tabpage-single{% endblock %}

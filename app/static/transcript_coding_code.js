@@ -1,4 +1,4 @@
-// The coding view of one interview (app/transcript_coding_view.py, templates/transcript_coding/code.html): draws the
+// The coding view of one interview (app/transcript_coding/view.py, templates/transcript_coding/code.html): draws the
 // transcript with its coded passages, turns a marked passage into offsets in the transcript, offers the categories to
 // assign (filter, the person's keys 1-9, Enter, a new category on the spot) and shows what a coded passage
 // carries. The server widens a passage to whole words and stores it; the page draws it anew from the answer.
@@ -107,7 +107,7 @@
           span.setAttribute("data-marks", hereM.map(function (k) { return k.id; }).join(" "));
           if (!here.length) span.tabIndex = 0;
         }
-        // AI suggestions not taken yet: dashed, in the colour of their category (app/transcript_coding_ai.py)
+        // AI suggestions not taken yet: dashed, in the colour of their category (app/transcript_coding/ai.py)
         var hereS = sugg.filter(function (c) { return c.start <= s && c.end >= e; });
         if (hereS.length) {
           span.classList.add("tc-sug");
@@ -1032,7 +1032,7 @@
         });
         actions.appendChild(a);
       }
-      // memos at this passage (app/transcript_coding_memos.py): the dialog of transcript_coding_memos.js
+      // memos at this passage (app/transcript_coding/memos.py): the dialog of transcript_coding_memos.js
       var memoEl = document.getElementById("tc-memos"), memoN = 0;
       if (memoEl) JSON.parse(memoEl.textContent || "[]").forEach(function (m) { if (m.kind === "passage" && m.coding === c.id) memoN++; });
       var mb = document.createElement("button");
@@ -1046,7 +1046,7 @@
       mb.setAttribute("data-title", "„" + (c.quote.length > 60 ? c.quote.slice(0, 60) + "…" : c.quote) + "“");
       mb.addEventListener("click", function () { info.hidden = true; });
       actions.appendChild(mb);
-      // up to two further examples of the category (app/transcript_coding_view.py, toggle_example)
+      // up to two further examples of the category (app/transcript_coding/view.py, toggle_example)
       if (editable[String(c.cat)] && anchors[String(c.cat)] !== c.id) {
         var isEx = (examples[String(c.cat)] || []).indexOf(c.id) >= 0;
         var ex = document.createElement("button");
@@ -1181,7 +1181,7 @@
     if (e.key === "Escape") { if (!info.hidden) info.hidden = true; }
   });
   // "Neu zuordnen" (list "Nicht mehr zuzuordnen"): mark the new place of the passage; its category, author, memos
-  // and anchor stay (app/transcript_coding_correction.py). Esc or the button again cancels.
+  // and anchor stay (app/transcript_coding/correction.py). Esc or the button again cancels.
   var placing = null;
   function stopPlacing() {
     if (!placing) return;
@@ -1243,7 +1243,7 @@
     return true;
   };
 
-  // a hit of the search (app/transcript_coding_search.py) opened with ?at=start-end: marked, in view, categories open
+  // a hit of the search (app/transcript_coding/search.py) opened with ?at=start-end: marked, in view, categories open
   (function () {
     var at = /[?&]at=(\d+)-(\d+)/.exec(location.search);
     if (!at) return;

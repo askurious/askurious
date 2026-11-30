@@ -1,6 +1,6 @@
 """Listening while correcting a transcript (app/static/transcript_player.js, templates/interview/transcript.html;
 Ralf 2026-10-29): the bar only while the recording is there, the paragraphs counted as in the coding view
-(app/transcript_coding_view.py, paragraphs), the start of a paragraph from the time mark before it, the right part
+(app/transcript_coding/view.py, paragraphs), the start of a paragraph from the time mark before it, the right part
 of a recording in several parts, and F4/Esc with the tempo buttons on the page."""
 import json
 import shutil
@@ -11,7 +11,7 @@ import pytest
 
 from app.extensions import db
 from app.models import Response
-from app.transcript_coding_view import paragraphs
+from app.transcript_coding.view import paragraphs
 from tests.interview.test_interviewer_rights import _urls
 from tests.interview.test_transcript_coding import _guide, _transcript
 from tests.interview.test_interviewer import add, begin, open_link

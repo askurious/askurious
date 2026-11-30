@@ -96,7 +96,7 @@ def test_the_page_offers_the_switch_and_keeps_the_choice_per_person(app, client)
 def test_the_coding_guide_takes_the_larger_of_across_and_columns(app, client):
     code, pid, rid, base, main, bea = _setup(app, client)
     _sub(client, base, main, "Erschöpfung")
-    from app import transcript_coding_review as tcr
+    from app.transcript_coding import review as tcr
 
     picked = []
     real = tcr.map_png

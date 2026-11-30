@@ -1,4 +1,4 @@
-"""Interviews kodieren, stage 4: an analysis as REFI-QDA files (app/transcript_coding.py; concept "Interviews
+"""Interviews kodieren, stage 4: an analysis as REFI-QDA files (app/transcript_coding/base.py; concept "Interviews
 kodieren", all as recommended, Ralf 2026-10-27), for MAXQDA, ATLAS.ti, NVivo and QDA Miner.
 
 - The project (.qdpx): the analysis's category system (main categories with their subcategories nested, candidates on
@@ -6,14 +6,14 @@ kodieren", all as recommended, Ralf 2026-10-27), for MAXQDA, ATLAS.ti, NVivo and
   text document with its coded passages (PlainTextSelection with a Coding of its category, positions in characters of
   the transcript as stored), the interviews as cases with the case variables of the guide's own export
   (app/interview/qdpx.py), and each coder as a user, so that a QDA program shows who coded what. Passages that can no
-  longer be placed (app/transcript_coding_view.py) are left out; merged categories count for the one they went into.
+  longer be placed (app/transcript_coding/view.py) are left out; merged categories count for the one they went into.
 - The category system (.qdc): the same tree, nothing about interviews or people.
 - The category system as an Excel table (.xlsx, app/xlsx.py), the codebook after Mayring: sheet "Kategoriensystem"
   with number (1, 1.2, 1.2.3 as in the coding guide), level, category, definition, anchor example with where it
   stands, coding rule/delimitation, passages and former names, the candidates below without a number; sheet "Stellen"
   with each coded passage that can be placed (as in the .qdpx): number and name of its category, interview, where it
-  stands ("B03, Pos. 12, 00:14:32", app/transcript_coding_view.py, spot), quote and coder; last the sheet
-  "Überschneidungen", category × category over every interview (app/transcript_coding_overlap.py).
+  stands ("B03, Pos. 12, 00:14:32", app/transcript_coding/view.py, spot), quote and coder; last the sheet
+  "Überschneidungen", category × category over every interview (app/transcript_coding/overlap.py).
 - The sheet "Kategoriensystem" alone as CSV, for scripts and programs without Excel.
 
 The GUIDs of categories are their own (CodingCategory.guid: from the guide as in app/qdc.py, else new), so a category
@@ -37,9 +37,9 @@ from flask import abort, send_file
 from app import brand, heavy
 from app.extensions import db
 from app.lang import de_en
-from app.transcript_coding import (_in, bp, chain, coder_names_hidden, live, may_export, numbers, signed_in_or_coder,
+from app.transcript_coding.base import (_in, bp, chain, coder_names_hidden, live, may_export, numbers, signed_in_or_coder,
                                    tree)
-from app.transcript_coding_view import (anchor_spots, clean_quote, example_spots, has_transcript, Paragraphs, placed,
+from app.transcript_coding.view import (anchor_spots, clean_quote, example_spots, has_transcript, Paragraphs, placed,
                                         spot, transcript)
 
 PROJECT_NS = "urn:QDA-XML:project:1.0"
@@ -154,7 +154,7 @@ def _memos(project, who=None):
     from app.models import CodingMemo
 
     if _limited(who):
-        from app import transcript_coding_memos
+        from app.transcript_coding import memos as transcript_coding_memos
 
         return transcript_coding_memos.visible(project, who)
 
@@ -166,7 +166,7 @@ def _memos(project, who=None):
 def build_qdpx(project, survey, who=None):
     from app.interview import qdpx as interview_qdpx
     from app.models import CodingMemo, utcnow
-    from app.transcript_coding import resolver
+    from app.transcript_coding.base import resolver
 
     ET.register_namespace("", PROJECT_NS)
     ns = PROJECT_NS
@@ -199,7 +199,7 @@ def build_qdpx(project, survey, who=None):
         memos.append((note, m))
         people.setdefault(m.author_key or "", shown(m.author_key, m.author_name) or de_en("unbekannt", "unknown"))
     # the thematic case summaries of this analysis as notes at the transcript ("Fallzusammenfassung: <main category>")
-    from app.transcript_coding_cases import meta_of
+    from app.transcript_coding.cases import meta_of
 
     summary_at, summaries = {}, []
     for r in rows:
@@ -295,7 +295,7 @@ def build_qdpx(project, survey, who=None):
 def _rows(survey, project=None, who=None):
     """The interviews with a transcript an export holds: all real ones, for an interviewer those they see."""
     if _limited(who):
-        from app.transcript_coding import interviews
+        from app.transcript_coding.base import interviews
 
         return [r for r in interviews(project, who) if has_transcript(r)]
     from app.interview import data as interview_data
@@ -385,13 +385,13 @@ def build_xlsx(project, survey, who=None):
     sheets = [(de_en("Kategoriensystem", "Category system"), head, system, [9, 7, 28, 50, 50, 24, 60, 40, 9, 12, 20]),
               (de_en("Stellen", "Passages"), head2, rows, [9, 28, 14, 24, 80, 20])]
     cases = _case_rows(project, survey, mains, number, who, name)
-    if cases:  # the thematic case summaries of this analysis (app/transcript_coding_cases.py)
+    if cases:  # the thematic case summaries of this analysis (app/transcript_coding/cases.py)
         sheets.append((de_en("Fallzusammenfassungen", "Case summaries"),
                        [de_en("Interview", "Interview"), de_en("Nummer", "Number"), de_en("Hauptkategorie", "Main category"),
                         de_en("Zusammenfassung", "Summary"), de_en("von", "by"), de_en("am", "on")], cases, [14, 9, 28, 80, 20, 17]))
     memos = _memos(project, who)
-    if memos:  # memos at passages, categories and interviews (app/transcript_coding_memos.py)
-        from app import transcript_coding_memos
+    if memos:  # memos at passages, categories and interviews (app/transcript_coding/memos.py)
+        from app.transcript_coding import memos as transcript_coding_memos
         from app.lang import english
         from app.timeutil import fmt
 
@@ -402,7 +402,7 @@ def build_xlsx(project, survey, who=None):
                        [[transcript_coding_memos.kind_name(m.kind), about[m.id]["number"], about[m.id]["category"],
                          about[m.id]["interview"], about[m.id]["where"], m.text, name(m.author_key, m.author_name), fmt(m.updated_at, lang="en" if english() else "de")]
                         for m in memos], [11, 9, 28, 14, 24, 80, 20, 17]))
-    from app import transcript_coding_overlap
+    from app.transcript_coding import overlap as transcript_coding_overlap
 
     sheets.append(transcript_coding_overlap.sheet(project, pairs))  # overlaps of categories, every interview; last
     return xlsx.workbook(sheets)
@@ -411,7 +411,7 @@ def build_xlsx(project, survey, who=None):
 def _case_rows(project, survey, mains, number, who=None, name=None):
     """[[interview, number, main category, text, by, when]] of the case summaries of this analysis."""
     from app.interview.summaries import _when
-    from app.transcript_coding_cases import meta_of
+    from app.transcript_coding.cases import meta_of
 
     name = name or _Names(project, who)
     out = []

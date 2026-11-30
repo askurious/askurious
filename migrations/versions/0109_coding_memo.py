@@ -4,7 +4,7 @@ Revision ID: 0109
 Revises: 0108
 Create Date: 2026-10-29 14:00:00
 
-Memos of an analysis (app/transcript_coding_memos.py, after Kuckartz & Rädiker; Ralf 2026-10-29): notes at a coded
+Memos of an analysis (app/transcript_coding/memos.py, after Kuckartz & Rädiker; Ralf 2026-10-29): notes at a coded
 passage, at a category or at an interview, with author and time. A new table only, nothing the old code reads.
 """
 from alembic import op

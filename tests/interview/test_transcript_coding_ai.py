@@ -1,11 +1,12 @@
-"""Interviews kodieren, AI suggestions (app/transcript_coding_ai.py): off until the team allows them, only over an own AI
+"""Interviews kodieren, AI suggestions (app/transcript_coding/ai.py): off until the team allows them, only over an own AI
 access, quotes anchored in the transcript or dropped, accepting, discarding and taking back, the mark "KI-Vorschlag"
 in the coding guide and the export, and the paragraph in the interview consent template."""
 import json
 
 import pytest
 
-from app import ai, transcript_coding_ai
+from app import ai
+from app.transcript_coding import ai as transcript_coding_ai
 from app.extensions import db
 from app.models import CodingProject, Response
 from tests.interview.test_transcript_coding import _transcript

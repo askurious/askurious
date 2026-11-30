@@ -1,4 +1,4 @@
-"""Interviews kodieren, stage 1 (app/transcript_coding.py, app/transcript_coding_links.py; experimental
+"""Interviews kodieren, stage 1 (app/transcript_coding/base.py, app/transcript_coding/links.py; experimental
 "transcript_coding"): analyses of a guide, the category system with its rights, similar names, proposals and undo,
 members, the tick for interviewer links and coding links. Above all: the interviewer links (app/interviewer.py) work
 exactly as before, with the feature on or off, ticked or not."""
@@ -284,7 +284,8 @@ def test_own_interviews_only_and_groups(app, client):
 
 
 def test_everything_goes_with_the_guide_and_the_account(app, client):
-    from app import accounts, lifecycle, transcript_coding
+    from app import accounts, lifecycle
+    from app.transcript_coding import base as transcript_coding
 
     code, sid = _guide(app, client)
     pid = _new(client, code)

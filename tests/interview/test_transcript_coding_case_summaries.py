@@ -1,4 +1,4 @@
-"""Interviews kodieren: thematic case summaries for everyone working in an analysis (app/transcript_coding_cases.py,
+"""Interviews kodieren: thematic case summaries for everyone working in an analysis (app/transcript_coding/cases.py,
 writer/write/undo; Ralf 2026-10-30): who wrote a cell and when ("von Forschenden" for cells from before), the
 history of the analysis (without the text), "Rückgängig" of the own last step, the right to write for members and
 interviewer links with the coding right in the interviews they see (double coding only once everyone has finished),

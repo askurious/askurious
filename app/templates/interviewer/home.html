@@ -109,7 +109,7 @@
   <p class="muted small">{{ de_en("Diese Interviews können Sie lesen, aber nicht ändern, aufnehmen oder transkribieren.", "You can read these interviews but not change, record or transcribe them.") }}</p>
 </section>
 {% endif %}
-{# only with the right "darf kodieren" at the link and assigned to an analysis (app/transcript_coding.py) #}
+{# only with the right "darf kodieren" at the link and assigned to an analysis (app/transcript_coding/base.py) #}
 {% set coding = coding_projects_of_interviewer(survey, access) %}
 {% if not access.may_interview and not coding %}
 <section class="panel"><p class="muted">{{ de_en("Noch keine Auswertung zum Kodieren.", "No analysis to code yet.") }}</p></section>

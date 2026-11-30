@@ -5,7 +5,7 @@ Revises: 0101
 Create Date: 2026-10-27 21:30:00
 
 The analyses of an interview guide's transcripts with their category systems, history, members and coding links
-(app/transcript_coding.py, experimental "transcript_coding"). Five new tables without foreign keys, like
+(app/transcript_coding/base.py, experimental "transcript_coding"). Five new tables without foreign keys, like
 interviewer_access; no existing table changes. It only adds, so the deploy rolls; the old code never reads them.
 """
 from alembic import op

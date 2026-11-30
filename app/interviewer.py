@@ -792,7 +792,7 @@ def home(code):
     if access is None:
         return _again(survey)
     if not access.may_interview:  # a link that only codes: its analysis at once, if there is just one
-        from app import transcript_coding
+        from app.transcript_coding import base as transcript_coding
 
         coding = transcript_coding.interviewer_projects(survey, access)
         if len(coding) == 1:

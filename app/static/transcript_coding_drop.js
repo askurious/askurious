@@ -1,6 +1,6 @@
 // What a drop of one category onto another may do in the category system (list and map, app/static/transcript_coding.js):
 // "unter B hängen" and "mit B zusammenführen", each with a short reason when the rules do not allow it. The same rules
-// as the server (app/transcript_coding.py move, app/transcript_coding_review.py may_merge), which checks again.
+// as the server (app/transcript_coding/base.py move, app/transcript_coding/review.py may_merge), which checks again.
 // data: {cats: {id: {id, kind, level, anc, parent, move}}, team, fixed, max, may_main} (transcript_coding.drop_data).
 (function (root) {
   function de_en(de, en, values) {  // the page's de_en (app.js); German in Node
@@ -18,7 +18,7 @@
     return h;
   }
   // with the setting "only team and author" (data.guarded) someone else's subcategory is proposed, not moved: ok with
-  // propose, the dialog says "vorschlagen" (app/transcript_coding.py, may_propose_move)
+  // propose, the dialog says "vorschlagen" (app/transcript_coding/base.py, may_propose_move)
   function hang(data, a, b) {
     if (!a.move) return { ok: false, why: de_en("Hauptkategorien hängen nur die Forschenden um.", "Only the researchers move main categories.") };
     if (b.kind === "candidate") return { ok: false, why: de_en("Unter einen Kandidaten kommt nichts.", "Nothing goes under a candidate.") };

@@ -4,7 +4,7 @@ A sheet may also be a page to read (results_tables.build_xlsx, "Übersicht"): a 
 fixed header and the filter off, gives rows a style of their own and makes cells jump to another sheet.
 
 Text goes in as inline strings, never as a formula, so a cell starting with "=" stays text in Excel and LibreOffice.
-First use: the category system of an analysis (app/transcript_coding_export.py, categories_xlsx)."""
+First use: the category system of an analysis (app/transcript_coding/export.py, categories_xlsx)."""
 import io
 import re
 import zipfile

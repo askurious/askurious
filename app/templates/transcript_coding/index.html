@@ -2,7 +2,7 @@
 {% from "_macros.html" import csrf, list_table %}
 {% from "_icons.html" import icon %}
 {% from "surveys/_export_rows.html" import dialog %}
-{# The analyses of an interview guide (app/transcript_coding.py, index), below "Ergebnisse": the team sees all of
+{# The analyses of an interview guide (app/transcript_coding/base.py, index), below "Ergebnisse": the team sees all of
    them and makes a new one with the button "Neue Auswertung", which opens a dialog. #}
 {% block title %}{{ de_en("Kodieren", "Code") }} · {{ survey.title }}{% endblock %}
 {% block container_class %}tabpage tabpage-single{% endblock %}

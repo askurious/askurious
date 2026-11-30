@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf %}
 {% from "transcript_coding/_parts.html" import head with context %}
-{# After "Treffer kodieren als …" (app/transcript_coding_search.py, code_hits): how many were coded, "Rückgängig"
+{# After "Treffer kodieren als …" (app/transcript_coding/search.py, code_hits): how many were coded, "Rückgängig"
    and back to the search. #}
 {% block title %}{{ de_en("Treffer kodiert", "Hits coded") }} · {{ project.name }} · {{ survey.title }}{% endblock %}
 {% block container_class %}tabpage tabpage-single{% endblock %}

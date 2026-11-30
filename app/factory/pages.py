@@ -271,7 +271,16 @@ def install(app):
     from app import interviewer
 
     app.register_blueprint(interviewer.bp)  # links for interviewers without an account
-    from app import transcript_coding, transcript_coding_ai, transcript_coding_double, transcript_coding_export, transcript_coding_links, transcript_coding_live, transcript_coding_memos, transcript_coding_review, transcript_coding_search, transcript_coding_view  # noqa: F401  coding transcripts, experimental; the links' and the view's routes join its blueprint
+    from app.transcript_coding import base as transcript_coding
+    from app.transcript_coding import ai as transcript_coding_ai
+    from app.transcript_coding import double as transcript_coding_double
+    from app.transcript_coding import export as transcript_coding_export
+    from app.transcript_coding import links as transcript_coding_links
+    from app.transcript_coding import live as transcript_coding_live
+    from app.transcript_coding import memos as transcript_coding_memos
+    from app.transcript_coding import review as transcript_coding_review
+    from app.transcript_coding import search as transcript_coding_search
+    from app.transcript_coding import view as transcript_coding_view  # noqa: F401  coding transcripts, experimental; the links' and the view's routes join its blueprint
 
     app.register_blueprint(transcript_coding.bp)
     from app import ainstein

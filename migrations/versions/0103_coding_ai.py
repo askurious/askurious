@@ -4,7 +4,7 @@ Revision ID: 0103
 Revises: 0102
 Create Date: 2026-10-27 23:40:00
 
-The switch "KI-Vorschläge erlauben" of an analysis (app/transcript_coding_ai.py), off by default, and a JSON field for
+The switch "KI-Vorschläge erlauben" of an analysis (app/transcript_coding/ai.py), off by default, and a JSON field for
 further settings of an analysis. Both only add (a server_default, a column that may stay empty), so the deploy rolls;
 the old code never reads them.
 """

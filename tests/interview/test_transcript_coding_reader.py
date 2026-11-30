@@ -1,4 +1,4 @@
-"""Interviews kodieren, the role "Lesen" (app/transcript_coding.py, Ralf 2026-11-27): the team enters a person or a
+"""Interviews kodieren, the role "Lesen" (app/transcript_coding/base.py, Ralf 2026-11-27): the team enters a person or a
 group per analysis as "Lesen" next to "Kodieren". A reader sees what a coder sees of the same interviews, and
 changes nothing: every POST of the blueprint is refused on the server, not only left off the pages. Readers do not
 count as coders, download the coding guide and the diagram only, and the role can be switched afterwards."""
@@ -153,7 +153,7 @@ def test_every_post_of_the_blueprint_is_refused_for_a_reader(app, client):
 
 
 def test_the_role_is_switched_afterwards_and_readers_are_no_coders(app, client):
-    from app import transcript_coding_double
+    from app.transcript_coding import double as transcript_coding_double
     from app.models import CodingProject, Survey
 
     code, pid, rid, other, base, sub, coding = _setup(app, client)
