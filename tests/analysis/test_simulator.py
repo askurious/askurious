@@ -486,7 +486,8 @@ def test_optimise_shows_how_often_a_variant_is_best_and_its_paired_distance(app,
         assert sum(best) <= 100.1 and best[0] > 0                         # rank 1 need not be the best most often
         for r in rows[1:]:
             lo, hi = (float(x.replace(",", ".").replace("−", "-").replace("+", "")) for x in (r["gap_lo"], r["gap_hi"]))
-            assert lo <= hi and r["tie"] == (hi >= 0)
+            # tie comes from the unrounded upper end; one shown as 0,0 may lie just below or above 0
+            assert lo <= hi and (r["tie"] == (hi > 0) or hi == 0)
         assert "sop_lo" not in rows[0]
     html = client.get("/surveys/1/results/analysis/2?" + q + "&sim_act=opt").data.decode()
     assert "Abstand zu Rang 1" in html and "der Stichproben" in html and "fällt deshalb eher zu hoch aus" in html
