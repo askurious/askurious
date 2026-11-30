@@ -151,11 +151,13 @@ def separation_gaps(config):
     server): without RESEARCHER_SESSION_KEY a break-in on the participants' side signs researchers' and admins'
     sessions with SECRET_KEY; without PARTICIPANT_TOKEN_KEY it needs TOKEN_KEY, which opens every stored secret.
     Before, nothing said so (audit 2026-10-22, E-01). Names only, never a key. RESEARCHER_SESSION_KEY is the
-    researchers' container's: the participants' never get it, so only that side names it missing."""
+    researchers' container's: the participants' never get it, so only that side names it missing; neither do the
+    containers that answer no pages (WORKER_ONLY: housekeeping, jobs), which said so at every start although the
+    key was set where it counts (2026-11-30)."""
     if not config.get("SIDE"):
         return []
     gaps = []
-    if config.get("SIDE") == "researcher" and not config.get("RESEARCHER_SESSION_KEY"):
+    if config.get("SIDE") == "researcher" and not config.get("WORKER_ONLY") and not config.get("RESEARCHER_SESSION_KEY"):
         gaps.append("RESEARCHER_SESSION_KEY is empty")
     if not config.get("PARTICIPANT_TOKEN_KEY"):
         gaps.append("PARTICIPANT_TOKEN_KEY is empty")

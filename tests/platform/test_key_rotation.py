@@ -5,6 +5,8 @@ import logging
 from datetime import datetime
 import secrets
 
+from pathlib import Path
+
 import pytest
 
 from app import key_strength, secrets_box
@@ -286,6 +288,13 @@ def test_the_log_says_when_the_sides_are_not_separated(app):
         "RESEARCHER_SESSION_KEY is empty"]
     assert key_strength.separation_gaps({"SIDE": "researcher", "RESEARCHER_SESSION_KEY": "x",
                                          "PARTICIPANT_TOKEN_KEY": "y"}) == []
+    # housekeeping and "jobs" answer no pages and never get the key either (WORKER_ONLY in compose.yaml)
+    assert key_strength.separation_gaps({"SIDE": "researcher", "WORKER_ONLY": True, "PARTICIPANT_TOKEN_KEY": "y"}) == []
+    assert key_strength.separation_gaps({"SIDE": "researcher", "WORKER_ONLY": True}) == ["PARTICIPANT_TOKEN_KEY is empty"]
+    compose = (Path(__file__).resolve().parents[2] / "deploy" / "docker" / "compose.yaml").read_text(encoding="utf-8")
+    for name in ("housekeeping", "jobs"):
+        block = compose.split(f"\n  {name}:\n")[1].split("\n\n")[0]
+        assert 'WORKER_ONLY: "1"' in block and "RESEARCHER_SESSION_KEY" not in block
 
 
 def test_rotation_reaches_the_token_of_the_monitoring_feed(app):
