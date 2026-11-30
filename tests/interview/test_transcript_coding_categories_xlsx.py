@@ -1,6 +1,6 @@
-"""Interviews kodieren: the category system as an Excel file (app/transcript_coding_export.py, build_xlsx; writer
+"""Interviews kodieren: the category system as an Excel file (app/transcript_coding/export.py, build_xlsx; writer
 app/xlsx.py) with numbers down every level and the location of each passage ("B03, Pos. 12, 00:14:32",
-app/transcript_coding_view.py, spot), the paragraph numbers in the margin of the coding view, and the same location in
+app/transcript_coding/view.py, spot), the paragraph numbers in the margin of the coding view, and the same location in
 the coding guide and the REFI-QDA description of an anchor example. Only the team of the guide exports."""
 import io
 import re
@@ -9,7 +9,7 @@ from xml.etree import ElementTree as ET
 
 from app.extensions import db
 from app.models import Response
-from app.transcript_coding_view import line_numbers, paragraphs, position, spot
+from app.transcript_coding.view import line_numbers, paragraphs, position, spot
 from tests.interview.test_transcript_coding import _transcript
 from tests.interview.test_transcript_coding_review import _setup, _sub
 

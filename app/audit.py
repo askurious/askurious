@@ -90,7 +90,7 @@ ACTIONS = {
     "admin.group_lead": "Gruppe: Leitung von Admin eingesetzt",
     "groups.share": "Gruppe: Befragung/Design geteilt",
     "groups.delete": "Gruppe gelöscht",
-    # coding interview transcripts (app/transcript_coding.py): who may read the transcripts of an analysis
+    # coding interview transcripts (app/transcript_coding/base.py): who may read the transcripts of an analysis
     "transcript_coding.add_members": "Kodieren: Mitglied aufgenommen",
     "transcript_coding.remove_member": "Kodieren: Mitglied entfernt",
     "transcript_coding.member_role": "Kodieren: Rolle eines Mitglieds geändert",

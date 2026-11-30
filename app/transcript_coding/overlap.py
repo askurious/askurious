@@ -10,8 +10,8 @@ overview (view the passages, merge).
 
 The overview counts what the actor sees (transcript_coding_review.all_codings: blind double coding, own interviews);
 the Excel file of the category system (team only) counts every interview, on the level of all categories."""
-from app.transcript_coding import live, top_of, tree
-from app.transcript_coding_view import Paragraphs, spot, transcript
+from app.transcript_coding.base import live, top_of, tree
+from app.transcript_coding.view import Paragraphs, spot, transcript
 
 LEVELS = ("main", "all")
 
@@ -89,7 +89,7 @@ def table(project, items, level="main", paragraph=False):
 def sheet(project, items):
     """The sheet "Überschneidungen" of the Excel file: all categories, with their numbers."""
     from app.lang import de_en
-    from app.transcript_coding import numbers
+    from app.transcript_coding.base import numbers
 
     t = table(project, items, level="all")
     number = numbers(tree(project)[0])

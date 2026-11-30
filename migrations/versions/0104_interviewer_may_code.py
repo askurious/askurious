@@ -4,7 +4,7 @@ Revision ID: 0104
 Revises: 0103
 Create Date: 2026-10-28 04:05:00
 
-The right "darf kodieren" of an interviewer link (none, own, all; app/interviewer.py, app/transcript_coding.py),
+The right "darf kodieren" of an interviewer link (none, own, all; app/interviewer.py, app/transcript_coding/base.py),
 "none" by default. The links that already had the tick "darf eigene Interviews kodieren" in an analysis (a row of
 coding_member) get "own", so they code on as before. Only adds: a column with a server_default, filled for rows the
 old code never reads it of; token, revision, devices, expiry and the other rights stay untouched. may_interview

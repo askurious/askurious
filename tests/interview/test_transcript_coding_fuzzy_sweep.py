@@ -1,10 +1,10 @@
-"""Interviews kodieren: the pairs of categories whose borders blur (app/transcript_coding_review.py, fuzzy) are
+"""Interviews kodieren: the pairs of categories whose borders blur (app/transcript_coding/review.py, fuzzy) are
 found by sorting the passages of an interview and sweeping over them, not by comparing every pair; the pairs and their
 order stay exactly those of the comparison of every pair (performance audit 2026-11-11: 9 s per call for 1 500 codings
 of an interview, in the overview, the diagram and the map)."""
 import random
 
-from app import transcript_coding_review as review
+from app.transcript_coding import review as review
 
 
 def _every_pair(items):

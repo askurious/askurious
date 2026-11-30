@@ -378,7 +378,7 @@ def page(code):
     form_items = answer_items(survey)  # the tasks, then the Kurzfragebogen and the Postskript (case overview)
     short = short_results(survey, trials)
     short_cited = res.page_sources(short) if short else []  # Wilson, mode etc. of the Kurzfragebogen
-    from app import transcript_coding
+    from app.transcript_coding import base as transcript_coding
 
     # "Kodieren" only where it leads somewhere: the team of the guide, or a member of one of its analyses
     coding_link = access is None and (transcript_coding.team(survey) or bool(transcript_coding.projects_for(survey, current_user)))

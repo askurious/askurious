@@ -25,7 +25,7 @@ app/blockload.py; live feedback on a talk (the template "Fragen & Feedback zum V
 slides on the phones) since 2026-10-17: app/live/; Coscine since 2026-10-20: app/coscine.py; the participant screen
 in the interview since 2026-10-22: app/interview/screen.py; the diary study with its AI assistant and interviews without a
 network since 2026-10-27: app/diary.py, app/diary_ai.py, app/interview/offline.py; Interviews kodieren since
-2026-11-18: app/transcript_coding.py; the AI help at the fields of a question ("Formulieren", "Vorschlagen") since
+2026-11-18: app/transcript_coding/base.py; the AI help at the fields of a question ("Formulieren", "Vorschlagen") since
 2026-11-27: app/ai_fields.py.)
 
 A new experimental feature: one entry in FEATURES, then gate its parts with its key; it is on for nobody until an

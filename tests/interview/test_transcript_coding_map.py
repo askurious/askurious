@@ -12,7 +12,8 @@ from types import SimpleNamespace as N
 
 import pytest
 
-from app import transcript_coding as tc, transcript_coding_review as review
+from app.transcript_coding import base as tc
+from app.transcript_coding import review as review
 from app.extensions import db
 from app.models import CodingCategory, CodingEvent, CodingProject
 from tests.interview.test_interviewer import add as add_interviewer
@@ -291,7 +292,7 @@ def test_colour_of_a_category_by_hand_and_take_it_back(app, client):
 def test_the_drawing_as_a_file_runs_and_loads_nothing(app, client):
     """The SVG opened by its address is a document: it carries the policy that lets it neither run nor load anything,
     and texts in attributes are written with their quotes as entities."""
-    from app import transcript_coding_review as review
+    from app.transcript_coding import review as review
 
     assert review.escape('a"b\'c<d&') == "a&#34;b&#39;c&lt;d&amp;"
     code, pid, rid, base, main, bea = _setup(app, client)

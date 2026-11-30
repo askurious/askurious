@@ -1,4 +1,4 @@
-// Memos of an analysis (app/transcript_coding_memos.py, templates/transcript_coding/_memos.html): a button with
+// Memos of an analysis (app/transcript_coding/memos.py, templates/transcript_coding/_memos.html): a button with
 // data-memo-open (data-kind, data-rid, data-coding, data-cat, data-title) opens the dialog with the memos of that
 // place; the author and the team change or delete theirs, a deleted one comes back with "Rückgängig". After a
 // change the page loads anew when the dialog closes, so that counts and lists are current. For a member with the role

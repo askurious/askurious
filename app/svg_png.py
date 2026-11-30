@@ -5,7 +5,7 @@ stroke-width, stroke-dasharray, fill-opacity and groups. Anything else is left o
 (app/pdf_fonts.py): Noto Sans for Latin, Greek and Cyrillic, Arabic and Chinese where the image has their fonts, a text
 drawn font run by font run; Pillow's own font lacks even the umlauts.
 
-First use: the diagram of a category system (app/transcript_coding_review.py, map_svg) as PNG and in the Word coding
+First use: the diagram of a category system (app/transcript_coding/review.py, map_svg) as PNG and in the Word coding
 guide."""
 import io
 import re

@@ -602,49 +602,49 @@ REASONS = {
         "wahrscheinlicher. Darum bleibt das Hauptmodell das Ergebnis, Varianten werden als explorativ berichtet, alle "
         "genannt und am besten mit neuen Daten geprüft.",
         (("app.sem", "MACCALLUM_1992"), SIMMONS_2011, NOSEK_2018)),
-    # Interviews kodieren (app/transcript_coding.py; Ralf 2026-10-29)
+    # Interviews kodieren (app/transcript_coding/base.py; Ralf 2026-10-29)
     "category_rules": (
         "Warum Definition, Ankerbeispiel und Kodierregel?",
         "Erst eine Definition, ein typisches Ankerbeispiel und eine Regel für Grenzfälle machen eine Kategorie so klar, "
         "dass andere sie gleich anwenden und Ihre Zuordnungen nachvollziehen. Fehlt eines davon, entscheidet beim "
         "Kodieren das Gefühl, und benachbarte Kategorien verschwimmen.",
-        (("app.transcript_coding_review", "MAYRING"), ("app.transcript_coding_review", "KUCKARTZ"))),
+        (("app.transcript_coding.review", "MAYRING"), ("app.transcript_coding.review", "KUCKARTZ"))),
     "overlaps": (
         "Was sagen Überschneidungen?",
         "Stellen, die zugleich zwei Kategorien tragen, zeigen entweder eine unscharfe Abgrenzung (dann eine Kodierregel "
         "schreiben oder zusammenführen) oder einen Zusammenhang zwischen den Themen, der für die Auswertung zählt. Die "
         "Zahl allein entscheidet das nicht: Lesen Sie die Paare.",
-        (("app.transcript_coding_review", "KUCKARTZ"),)),
+        (("app.transcript_coding.review", "KUCKARTZ"),)),
     "case_summaries": (
         "Wozu Fallzusammenfassungen?",
         "Eine thematische Fallzusammenfassung fasst je Interview in eigenen Worten zusammen, was es zu einer "
         "Hauptkategorie sagt. Die Matrix Fälle × Themen macht Fälle vergleichbar: Zeile für Zeile ein Fall, Spalte für "
         "Spalte ein Thema über alle Fälle. Schreiben Sie knapp und nah am Material, ohne schon zu deuten.",
-        (("app.transcript_coding_review", "KUCKARTZ"),)),
+        (("app.transcript_coding.review", "KUCKARTZ"),)),
     "anchor_choice": (
         "Welche Stelle als Ankerbeispiel?",
         "Wählen Sie eine typische, eindeutige Stelle, die ohne weiteren Zusammenhang zeigt, was die Kategorie meint; "
         "Grenzfälle gehören in die Kodierregel. Ein Ankerbeispiel brauchen die Kategorien, mit denen direkt kodiert "
         "wird, meist die unterste Ebene eines Zweiges; eine Oberkategorie, die nur bündelt, braucht keins.",
-        (("app.transcript_coding_review", "MAYRING"), ("app.transcript_coding_review", "KUCKARTZ"))),
+        (("app.transcript_coding.review", "MAYRING"), ("app.transcript_coding.review", "KUCKARTZ"))),
     "mains_fixed": (
         "Hauptkategorien festlegen oder aus dem Material bilden?",
         "Vorab festgelegte Hauptkategorien (deduktiv, etwa aus den Leitfragen oder einer Theorie) halten die Auswertung "
         "an der Forschungsfrage und machen mehrere Kodierende vergleichbar; am Material gebildete (induktiv) finden "
         "auch Unerwartetes. Oft werden die Hauptkategorien festgelegt und die Unterkategorien am Material gebildet.",
-        (("app.transcript_coding_review", "KUCKARTZ"), ("app.transcript_coding_review", "MAYRING"))),
+        (("app.transcript_coding.review", "KUCKARTZ"), ("app.transcript_coding.review", "MAYRING"))),
     "position": (
         "Warum Fundstellen mit „Pos.“?",
         "Die Absatznummer („Pos. 12“) hängt nicht von Fensterbreite oder Schrift ab, und QDA-Programme wie MAXQDA "
         "zählen ebenso; so findet jede Person ein Zitat im Transkript wieder. Der Transkript-Export des Leitfadens hat "
         "dagegen Zeilennummern, weil er eine feste Datei mit festem Zeilenumbruch ist.",
-        (("app.transcript_coding_review", "KUCKARTZ"), ("app.interview.results", "DRESING_PEHL"))),
+        (("app.transcript_coding.review", "KUCKARTZ"), ("app.interview.results", "DRESING_PEHL"))),
     "search_hits": (
         "Warum Treffer einzeln prüfen?",
         "Eine Suche nach Wörtern findet Wörter, nicht Bedeutungen: Sie übersieht Umschreibungen und trifft Verneinungen "
         "(„nicht müde“) oder andere Bedeutungen desselben Worts. Lesen Sie deshalb jeden Treffer im Zusammenhang, bevor "
         "Sie ihn kodieren, und nutzen Sie die Suche zum Finden, nicht als Ersatz für das Lesen.",
-        (("app.transcript_coding_review", "KUCKARTZ"),)),
+        (("app.transcript_coding.review", "KUCKARTZ"),)),
 }
 
 # key: (symbol as shown, name, what it means, example, sources)
@@ -1057,7 +1057,7 @@ TERMS = {
     "kappa": ("κ", "Cohens Kappa", "Wie sehr zwei Kodierende über den Zufall hinaus übereinstimmen, hier je Wort und "
               "Kategorie (kodiert oder nicht): 1 = völlig gleich, 0 = wie zufällig. Nach Landis und Koch ab 0,61 "
               "substanziell, ab 0,81 fast vollkommen.", "κ = 0,72: substanzielle Übereinstimmung.",
-              (("app.transcript_coding_double", "COHEN"), ("app.transcript_coding_double", "LANDIS_KOCH"))),
+              (("app.transcript_coding.double", "COHEN"), ("app.transcript_coding.double", "LANDIS_KOCH"))),
     "similarity": ("Ähnlichkeit", "Ähnlichkeit zweier Karten", "Der Anteil der Personen, die zwei Karten auf denselben "
                    "Stapel legten, unter denen, die beide sortiert haben.", "62 %: Die meisten sehen die beiden "
                    "Karten zusammen.", (("app.items.card_sort", "RUGG"),)),

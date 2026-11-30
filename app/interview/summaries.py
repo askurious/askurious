@@ -17,7 +17,7 @@ from app.interview import base as interview
 from app.interview import data as interview_data
 from app.extensions import db
 from app.items.base import in_lang, plain, reader
-from app.transcript_coding import signed_in_or_coder
+from app.transcript_coding.base import signed_in_or_coder
 from app.lang import de_en
 
 bp = Blueprint("interview_summaries", __name__, url_prefix="/guide")
@@ -115,12 +115,12 @@ def _survey(code):
 @bp.route("/<code>/interviews/summaries")
 @login_required
 def page(code):
-    from app import transcript_coding_cases as cases
+    from app.transcript_coding import cases as cases
 
     survey = _survey(code)
     options = groupers(survey)
     interviews = rows(survey)
-    # with an analysis of "Interviews kodieren": its main categories as the columns (app/transcript_coding_cases.py);
+    # with an analysis of "Interviews kodieren": its main categories as the columns (app/transcript_coding/cases.py);
     # without, the Themenblöcke as before
     analyses = cases.projects_for(survey)
     project = cases.chosen(survey, request.args.get("auswertung", type=int))
@@ -128,8 +128,8 @@ def page(code):
     grouper = next((i for i in options if i.id == request.args.get("nach", type=int)), None)
     groups = None
     if project is not None:
-        from app import transcript_coding_ai
-        from app.transcript_coding import tree
+        from app.transcript_coding import ai as transcript_coding_ai
+        from app.transcript_coding.base import tree
 
         mains, _candidates = tree(project)
         pairs, counts = cases.types(project, interviews)
@@ -150,9 +150,9 @@ def page(code):
 
 def _cell(code, rid):
     """(survey, interview, key, actor) of a request on one cell, else 400/404: the team of the guide on every cell,
-    whoever works in an analysis on its cells of the interviews they see (app/transcript_coding_cases.py, writer)."""
-    from app import transcript_coding_cases
-    from app.transcript_coding import guide
+    whoever works in an analysis on its cells of the interviews they see (app/transcript_coding/cases.py, writer)."""
+    from app.transcript_coding import cases as transcript_coding_cases
+    from app.transcript_coding.base import guide
 
     survey = guide(code)
     key = request.form.get("key", "")
@@ -170,7 +170,7 @@ def _cell(code, rid):
 @signed_in_or_coder
 def save(code, rid):
     """One cell, as the page sends it while typing: with who wrote it and a step of its history."""
-    from app import transcript_coding_cases
+    from app.transcript_coding import cases as transcript_coding_cases
     from app.interview import audio as interview_audio
 
     survey, row, key, who = _cell(code, rid)
@@ -194,7 +194,7 @@ def save(code, rid):
 @signed_in_or_coder
 def undo_cell(code, rid):
     """"Rückgängig" of a cell: the own last step in it, while nobody wrote it since."""
-    from app import transcript_coding_cases
+    from app.transcript_coding import cases as transcript_coding_cases
     from app.interview import audio as interview_audio
 
     survey, row, key, who = _cell(code, rid)
@@ -229,7 +229,7 @@ def _when(iso):
 
 def author_line(row, key):
     """"von Bea, 30.10.2026 18:40" under a cell; a cell from before 2026-10-30: "von Forschenden"."""
-    from app import transcript_coding_cases
+    from app.transcript_coding import cases as transcript_coding_cases
 
     if not summaries(row).get(key):
         return ""
@@ -257,6 +257,6 @@ def file_docx(code):
                      download_name=f"fallzusammenfassungen-{survey.code}.docx")
 
 
-from app import transcript_coding_cases as _cases  # noqa: E402  the routes of the case comparison from codings
+from app.transcript_coding import cases as _cases  # noqa: E402  the routes of the case comparison from codings
 
 _cases.register(bp, _survey)

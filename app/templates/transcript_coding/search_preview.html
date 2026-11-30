@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf %}
 {% from "transcript_coding/_parts.html" import head with context %}
-{# The preview of "Treffer kodieren als …" (app/transcript_coding_search.py, code_hits): the passages as they would be
+{# The preview of "Treffer kodieren als …" (app/transcript_coding/search.py, code_hits): the passages as they would be
    stored; "Speichern" codes them, "Zurück" leaves everything as it is. #}
 {% block title %}{{ de_en("Treffer kodieren", "Code hits") }} · {{ project.name }} · {{ survey.title }}{% endblock %}
 {% block container_class %}tabpage tabpage-single{% endblock %}

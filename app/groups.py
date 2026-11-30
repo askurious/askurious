@@ -147,7 +147,7 @@ def remove(group):
     db.session.execute(db.delete(GroupJoinLink).where(GroupJoinLink.group_id == group.id))  # its join links (app/joinlinks.py)
     from app.models import CodingMember
 
-    # its role "Kodieren" in analyses of interview guides (app/transcript_coding.py)
+    # its role "Kodieren" in analyses of interview guides (app/transcript_coding/base.py)
     db.session.execute(db.delete(CodingMember).where(CodingMember.kind == CodingMember.GROUP,
                                                      CodingMember.group_id == group.id))
     for project in db.session.scalars(db.select(ResearchProject).where(ResearchProject.shares.isnot(None))):

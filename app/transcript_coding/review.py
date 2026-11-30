@@ -1,4 +1,4 @@
-"""Interviews kodieren, stage 3: looking at the category system together and tidying it up (app/transcript_coding.py;
+"""Interviews kodieren, stage 3: looking at the category system together and tidying it up (app/transcript_coding/base.py;
 concept "Interviews kodieren", all as recommended, Ralf 2026-10-27).
 
 Overviews, all over the interviews the actor sees in the analysis: the category system as a table (passages,
@@ -41,9 +41,9 @@ from app.extensions import db
 from app.lang import de_en
 from app.links import local_path
 from app.models import CodingCategory, CodingEvent, Response, utcnow
-from app.transcript_coding import (_add, _event, _in, _key, bp, interviews, live, numbers, resolver, signed_in_or_coder,
+from app.transcript_coding.base import (_add, _event, _in, _key, bp, interviews, live, numbers, resolver, signed_in_or_coder,
                                    tree)
-from app.transcript_coding_view import (anchor_spots, clean_quote, codings, example_spots, has_transcript, paragraphs,
+from app.transcript_coding.view import (anchor_spots, clean_quote, codings, example_spots, has_transcript, paragraphs,
                                         placed, spotter, transcript)
 
 def escape(text):
@@ -79,7 +79,7 @@ def all_codings(project, who):
 def stats(project, who):
     """{category id: {"n": passages, "interviews": set of ids, "coders": set of names, "own": passages coded with it
     itself}}; every category counts what stands below it too, on every level."""
-    from app.transcript_coding import chain
+    from app.transcript_coding.base import chain
 
     cats = {c.id: c for c in live(project)}
     out = {cid: {"n": 0, "interviews": set(), "coders": set(), "own": 0} for cid in cats}
@@ -190,12 +190,12 @@ def may_merge(project, source, target, who):
     candidate: the team."""
     if source.id == target.id or source.project_id != project.id or target.project_id != project.id:
         return False
-    from app.transcript_coding import subtree
+    from app.transcript_coding.base import subtree
 
     if target.id in subtree(project, source):  # not into something below itself
         return False
     if source.kind == CodingCategory.SUB and target.kind == CodingCategory.SUB:
-        from app.transcript_coding import guarded, own_or_team
+        from app.transcript_coding.base import guarded, own_or_team
 
         # setting "only team and author": both categories have to be one's own (else it is proposed)
         return not guarded(project) or (own_or_team(source, who) and own_or_team(target, who))
@@ -204,7 +204,7 @@ def may_merge(project, source, target, who):
 
 def may_propose_merge(project, source, target, who):
     """Setting `guarded`: two subcategories of which one is someone else's are merged by proposing it."""
-    from app.transcript_coding import guarded, subtree
+    from app.transcript_coding.base import guarded, subtree
 
     return (guarded(project) and source.project_id == project.id and target.project_id == project.id
             and source.kind == CodingCategory.SUB and target.kind == CodingCategory.SUB
@@ -264,7 +264,7 @@ def merge(project, source, target, who, reason, values=None):
     reason = " ".join(str(reason or "").split())[:1000]
     if not reason:
         return de_en("Bitte kurz begründen, warum die beiden zusammengehören.", "Please say briefly why the two belong together.")
-    from app.transcript_coding import MAX_DEPTH, height, level_of
+    from app.transcript_coding.base import MAX_DEPTH, height, level_of
 
     kids = [c for c in live(project) if c.parent_id == source.id]
     if kids and level_of(target, {c.id: c for c in live(project)}) + height(project, source) - 1 > MAX_DEPTH:
@@ -273,7 +273,7 @@ def merge(project, source, target, who, reason, values=None):
     for c in kids:  # what stood below it goes along under the target, on every level
         c.parent_id = target.id
         moved.append(c.id)
-    from app.transcript_coding import NAME_MAX, _clean, _key, _text
+    from app.transcript_coding.base import NAME_MAX, _clean, _key, _text
 
     before = {k: (list(getattr(target, k)) if isinstance(getattr(target, k), list) else
                   dict(getattr(target, k)) if isinstance(getattr(target, k), dict) else getattr(target, k)) for k in UNIFY}
@@ -398,7 +398,7 @@ def split_off(project, event, who):
     rows = {}
     for row, c in mine:
         rows.setdefault(row.id, (row, set()))[1].add(c["id"])
-    from app.transcript_coding_view import _store
+    from app.transcript_coding.view import _store
 
     for row, coding_ids in rows.values():
         _store(row, lambda items, coding_ids=coding_ids: [{**c, "cat": new.id} if c.get("id") in coding_ids else c for c in items])
@@ -424,7 +424,7 @@ def may_take_back_move(project, event, who):
     cat = db.session.get(CodingCategory, event.category_id) if event.category_id else None
     if cat is None or cat.removed_at is not None or cat.merged_into is not None:
         return False
-    from app.transcript_coding import own_or_team
+    from app.transcript_coding.base import own_or_team
 
     return own_or_team(cat, who) or event.actor_key == who.key
 
@@ -435,7 +435,7 @@ def undo_move(project, event, who, force=False):
         abort(403)
     if changed_since(project, event) and not force:
         return de_en("Die Kategorie wurde seither weiter geändert; bitte bestätigen.", "The category was changed since; please confirm.")
-    from app.transcript_coding import MAX_DEPTH, _event, height, level_of, live, subtree, utcnow
+    from app.transcript_coding.base import MAX_DEPTH, _event, height, level_of, live, subtree, utcnow
 
     cat = db.session.get(CodingCategory, event.category_id)
     before = (event.data or {}).get("before") or {}
@@ -529,7 +529,7 @@ def _scope(project, entry):
 def _check_pool(project, key, rows, entry=None):
     """[(interview, coding)] of passages others coded that `key` has not checked yet, in the interviews `rows` (and,
     with a row of the plan, only its interviews and blocks), in the order of the interviews and the text."""
-    from app.transcript_coding_double import assignment, finished
+    from app.transcript_coding.double import assignment, finished
 
     wanted, in_blocks = _scope(project, entry)
     pool = []
@@ -621,7 +621,7 @@ def set_plan_row(project, survey, key, rids, block_ids):
     """Put the row of `key` into the plan: `rids` and `block_ids` the ticked ones, None for all (also those added
     later). Unknown interviews and blocks are left out. Returns False if nothing is left to check."""
     from app.interview import data as interview_data
-    from app.transcript_coding_double import assignable
+    from app.transcript_coding.double import assignable
 
     db.session.refresh(project, with_for_update=True)  # one writer of the plan at a time
     known = dict(assignable(project, survey))
@@ -844,7 +844,7 @@ def map_grouping(project, who, survey, key):
     """The groups of the interviews by the characteristic `key` and, per category, the passages from each group (with
     what stands below it, as stats() counts): {"label", "part", "groups": [(answer, colour)], "of": {category id:
     {answer: passages}}}, or None for an unknown key. Only the interviews the actor sees count (Ralf 2026-11-20)."""
-    from app.transcript_coding import chain
+    from app.transcript_coding.base import chain
 
     grouper = next((g for g in map_groupers(survey) if g["key"] == key), None)
     if grouper is None:
@@ -916,7 +916,7 @@ def map_svg(project, who, survey, interactive=False, counts=True, pairs=True, by
     of several groups stays white with its dot split into their colours, the bar is split by the passages of each
     group, a main category whose passages all come from one group is framed in its colour; a legend names the groups.
     Lines are only straight segments and cubic curves (M, L, C), which app/svg_png.py draws for PNG, PDF and Word."""
-    from app.transcript_coding import colour_of
+    from app.transcript_coding.base import colour_of
 
     direction = direction if direction in MAP_DIRS else "h"
     mains, candidates = tree(project)
@@ -1137,7 +1137,7 @@ def map_svg(project, who, survey, interactive=False, counts=True, pairs=True, by
 
     from flask import url_for
 
-    from app.transcript_coding import may_move, may_propose_move
+    from app.transcript_coding.base import may_move, may_propose_move
 
     def node(cat, note=""):  # on the page: a node to drag where the person may move it (app/static/transcript_coding.js)
         if not interactive:  # `note`: what its colour says by groups, also in a download
@@ -1339,7 +1339,7 @@ def guide_docx(project, survey, who):
     _guide_diagram(doc, project, who, survey)
     st = stats(project, who)
     mains, candidates = tree(project)
-    from app.transcript_coding_ai import taken_from_ai
+    from app.transcript_coding.ai import taken_from_ai
 
     from_ai = taken_from_ai(project, interviews(project, who))
     spots = anchor_spots(project, who)  # "(B03, Pos. 12, 00:14:32)": where the anchor stands; "" where `who` does not see it
@@ -1371,7 +1371,7 @@ def guide_docx(project, survey, who):
             entry(s, s.level, number[s.id])
     for c in candidates:
         entry(c, 2)
-    from app import transcript_coding_double as double
+    from app.transcript_coding import double as double
 
     agree = double.agreement(project, interviews(project, who))
     if agree["_pairs"]:
@@ -1401,14 +1401,14 @@ def guide_docx(project, survey, who):
 
 
 def _back(survey, project, anchor=""):
-    from app.transcript_coding import _project_url
+    from app.transcript_coding.base import _project_url
 
     return redirect(_project_url(survey, project, anchor))
 
 
 def _context(survey, project, who):
     names = {c.id: c.name for c in db.session.scalars(db.select(CodingCategory).filter_by(project_id=project.id))}
-    from app.transcript_coding import event_text
+    from app.transcript_coding.base import event_text
 
     return dict(survey=survey, project=project, who=who, event_text=lambda e: event_text(e, names),
                 move_back=lambda e: may_take_back_move(project, e, who), changed_since=lambda e: changed_since(project, e))
@@ -1418,19 +1418,19 @@ def _context(survey, project, who):
 @signed_in_or_coder
 @heavy.limited  # a place among the heavy evaluations (performance audit 2026-11-11)
 def overview(code, pid):
-    from app.transcript_coding import history
+    from app.transcript_coding.base import history
 
     survey, project, who = _in(code, pid)
     if request.args.get("view") == "map":  # the map moved to the view "Kategoriensystem" (Ralf 2026-10-28)
         return redirect(url_for("transcript_coding.project", code=survey.code, pid=project.id, view="categories", show="diagram"))
-    from app import transcript_coding_memos
+    from app.transcript_coding import memos as transcript_coding_memos
 
     mains, candidates = tree(project)
     pairs = fuzzy(project, who)
     probes = probe(project, who)
-    from app import transcript_coding_overlap
+    from app.transcript_coding import overlap as transcript_coding_overlap
 
-    # overlaps of categories (app/transcript_coding_overlap.py): level and "im selben Absatz" in the address, a cell too
+    # overlaps of categories (app/transcript_coding/overlap.py): level and "im selben Absatz" in the address, a cell too
     ov = transcript_coding_overlap.table(project, all_codings(project, who), level=request.args.get("ov", "main"),
                                          paragraph=request.args.get("ov_para") == "1")
     cell = None
@@ -1440,7 +1440,7 @@ def overview(code, pid):
         cell = {"a": names[a], "b": names[b], "pairs": ov["pairs"].get((a, b), [])}
     memo_rows = transcript_coding_memos.memo_list(project, who, request.args)
     all_memos = transcript_coding_memos.visible(project, who)
-    from app.transcript_coding import may_export, numbers
+    from app.transcript_coding.base import may_export, numbers
 
     return render_template("transcript_coding/overview.html", mains=mains, candidates=candidates, stats=stats(project, who),
                            nums=numbers(mains), may_export=may_export(project, who),
@@ -1534,9 +1534,9 @@ def map_file(code, pid):
 @bp.route("/<code>/interviews/coding/<int:pid>/cases")
 @signed_in_or_coder
 def cases(code, pid):
-    """The thematic case summaries of this analysis for whoever works in it (app/transcript_coding_cases.py): the
+    """The thematic case summaries of this analysis for whoever works in it (app/transcript_coding/cases.py): the
     interviews the reader sees with a transcript, the main categories as columns."""
-    from app import transcript_coding_cases as tcc
+    from app.transcript_coding import cases as tcc
     from app.interview.summaries import author_line, summaries
 
     survey, project, who = _in(code, pid)
@@ -1552,7 +1552,7 @@ def cases(code, pid):
 @bp.route("/<code>/interviews/coding/<int:pid>/passages")
 @signed_in_or_coder
 def passages(code, pid):
-    from app.transcript_coding import in_order, menu_groups
+    from app.transcript_coding.base import in_order, menu_groups
 
     survey, project, who = _in(code, pid)
     mains, candidates = tree(project)
@@ -1571,7 +1571,7 @@ PASSAGE_SIZES = (10, 20, 50)  # rows per page of the dialog of a category in the
 def category_passages(project, who, cat_id):
     """[(interview, coding)] of the category and of everything below it, on every level (as the diagram counts it,
     `stats`), over the interviews the actor sees; in the order of the category system, then interview and place."""
-    from app.transcript_coding import chain
+    from app.transcript_coding.base import chain
 
     mains, _candidates = tree(project)
     order = {c.id: i for i, c in enumerate(c for m, ss in mains for c in [m] + ss)}
@@ -1650,7 +1650,7 @@ def matrix(code, pid):
 @bp.route("/<code>/interviews/coding/<int:pid>/history")
 @signed_in_or_coder
 def full_history(code, pid):
-    from app.transcript_coding import history
+    from app.transcript_coding.base import history
 
     survey, project, who = _in(code, pid)
     return render_template("transcript_coding/history.html", history=history(project, 1000), **_context(survey, project, who))
@@ -1668,7 +1668,7 @@ def merge_categories(code, pid):
     values = {k: request.form.get(k) for k in ("name", "definition", "delimitation", "anchor") if k in request.form}
     names = (source.name, target.name)  # as they were, for the message
     if may_propose_merge(project, source, target, who):  # setting "only team and author" (Ralf 2026-10-29)
-        from app.transcript_coding import propose_merge
+        from app.transcript_coding.base import propose_merge
 
         problem = propose_merge(project, source, target, who, request.form.get("reason"), values)
         if problem:
@@ -1725,7 +1725,7 @@ def answer(code, pid, eid, answer):
     if event.kind not in ("merged", "changed", "moved", "recoded") or _answered(project, event.id, who.key):
         abort(404)
     if event.kind == "recoded" and answer == "split_off":  # "Zurück nach …": the own passage back where it was
-        from app.transcript_coding_view import recode_back
+        from app.transcript_coding.view import recode_back
 
         _moved, problem = recode_back(project, who, event)
         if problem:
@@ -1782,7 +1782,7 @@ def check(code, pid):
         labels, block_names = plan_labels(project, survey, entry)
         checked, total = check_progress(project, who)
         mine = {"labels": labels, "blocks": block_names, "done": checked, "total": total}
-    from app.transcript_coding import branches
+    from app.transcript_coding.base import branches
 
     return render_template("transcript_coding/check.html", item=context, mains=mains, candidates=candidates, done=done,
                            nums=numbers(mains), rows={m.id: branches(subs) for m, subs in mains},

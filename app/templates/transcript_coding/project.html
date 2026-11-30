@@ -7,7 +7,7 @@
 {% from "_learn.html" import why %}
 {% from "transcript_coding/_memos.html" import memo_dialog with context %}
 {% from "transcript_coding/_search.html" import search_box with context %}
-{# One analysis of an interview guide (app/transcript_coding.py, project), in views switched in the head row (no row of
+{# One analysis of an interview guide (app/transcript_coding/base.py, project), in views switched in the head row (no row of
    its own): Interviews (the default: the interviews to code), Kategoriensystem, and for the team Einstellungen (name,
    research question, visibility, main categories fixed, AI suggestions, members, coding links, deleting); Übersicht
    and Gegenseitige Probe are pages of their own. Fields save by themselves; "Rückgängig" takes back one's own last
@@ -295,7 +295,7 @@
 {% endif %}
 
 {% if who.team and view == "settings" %}
-{# the mutual check by the plan (app/transcript_coding_review.py, Ralf 2026-11-05): who checks which interviews and
+{# the mutual check by the plan (app/transcript_coding/review.py, Ralf 2026-11-05): who checks which interviews and
    which category blocks; "zufällig" is the way of before #}
 {% macro probe_fields(row) %}
   <div class="tc-probe-grid">

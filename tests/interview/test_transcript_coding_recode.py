@@ -74,7 +74,7 @@ def test_move_a_passage_ask_notice_and_back(app, client):
     assert g.post(d["undo_url"], headers=FETCH).status_code == 400  # once
 
     # the quote in the history goes with the interview (erasure, retention)
-    from app import transcript_coding_view
+    from app.transcript_coding import view as transcript_coding_view
     from app.models import CodingEvent
 
     with app.app_context():

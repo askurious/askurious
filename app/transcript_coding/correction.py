@@ -82,7 +82,7 @@ def near(text, quote, old):
 
 
 def _projects(survey):
-    from app.transcript_coding import projects
+    from app.transcript_coding.base import projects
 
     return projects(survey)
 
@@ -90,9 +90,9 @@ def _projects(survey):
 def lost_after(survey, row, new_text):
     """The coded passages of all analyses that stand in the transcript now and could not be placed in `new_text`:
     (number, [{"analysis", "category", "quote"}] of those the person of this request may see)."""
-    from app import transcript_coding_double
-    from app.transcript_coding import actor, interviews, resolver
-    from app.transcript_coding_view import codings, place, transcript
+    from app.transcript_coding import double as transcript_coding_double
+    from app.transcript_coding.base import actor, interviews, resolver
+    from app.transcript_coding.view import codings, place, transcript
 
     old_text, count, shown = transcript(row), 0, []
     for project in _projects(survey):
@@ -119,7 +119,7 @@ def refit(survey, row, new_text):
     """Before `new_text` is stored: every coding found in it moves to its place there, with the wording found; anchor
     and further examples that quote it follow. Codings not found stay as they are (they show as "nicht mehr
     zuzuordnen"). Returns the new list of codings; the caller stores it with the transcript."""
-    from app.transcript_coding_view import place
+    from app.transcript_coding.view import place
 
     meta = row.interview or {}
     out, changed = [], {}
@@ -145,7 +145,7 @@ def refit(survey, row, new_text):
 def refit_marks(row, new_text):
     """As `refit` for the passages printed bold in the coding view (Response.interview["highlights"]): each found moves
     to its place in `new_text`; one no longer found stays and is not shown."""
-    from app.transcript_coding_view import place
+    from app.transcript_coding.view import place
 
     out = []
     for h in (row.interview or {}).get("highlights") or []:
@@ -156,7 +156,7 @@ def refit_marks(row, new_text):
 
 def _follow(survey, row, changed):
     """The anchor examples and further examples that quote a coding whose wording changed."""
-    from app.transcript_coding_view import QUOTE_MAX
+    from app.transcript_coding.view import QUOTE_MAX
 
     ids = [p.id for p in _projects(survey)]
     if not ids:

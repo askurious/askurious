@@ -1,4 +1,4 @@
-// An analysis of interview transcripts (app/transcript_coding.py, templates/transcript_coding/project.html): the
+// An analysis of interview transcripts (app/transcript_coding/base.py, templates/transcript_coding/project.html): the
 // buttons "Hauptkategorie", "Kandidat vorschlagen" and "Unterkategorie" open one dialog; while the name is typed, the
 // categories with a similar name show first, and once they were shown the button says "Trotzdem neu anlegen".
 // The dialog of a new analysis (index.html): the Themenblöcke only for "dem Leitfaden".

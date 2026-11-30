@@ -1,5 +1,5 @@
 """Interviews kodieren: the evaluations that name the place of many passages ("B03, Pos. 12, 00:14:32") split each
-transcript into paragraphs once, not once per coding or per overlapping pair (app/transcript_coding_view.py,
+transcript into paragraphs once, not once per coding or per overlapping pair (app/transcript_coding/view.py,
 Paragraphs and spotter). Before, the overview and categories.xlsx took minutes for 40 interviews with 1 500 codings
 each (performance audit 2026-11-11). Guarded by counting the calls of paragraphs(), not by the clock; and the places
 stay exactly those that spot() gives for a single passage."""
@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from app import transcript_coding_view as view
+from app.transcript_coding import view as view
 from app.extensions import db
 from app.models import Response
 from tests.interview.test_interviewer import add as add_interviewer

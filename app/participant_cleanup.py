@@ -56,7 +56,7 @@ def _run(row):
 
         coding.empty_quoted(survey, payload.get("hits") or {})
     elif row.kind == TRANSCRIPTS:
-        from app import transcript_coding_view
+        from app.transcript_coding import view as transcript_coding_view
 
         ids = [i for i in payload.get("interviews") or [] if isinstance(i, int)]
         transcript_coding_view.forget_now([SimpleNamespace(id=i, survey_id=survey.id) for i in ids])

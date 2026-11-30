@@ -1,4 +1,4 @@
-"""Interviews kodieren, phase 4 (2): comparing cases from the codings (app/transcript_coding.py; concept "Interviews
+"""Interviews kodieren, phase 4 (2): comparing cases from the codings (app/transcript_coding/base.py; concept "Interviews
 kodieren", phase 4, item 2, Ralf 2026-10-27).
 
 The case summaries of a guide (app/interview/summaries.py, a thematic matrix after Kuckartz & Rädiker, 2022) take an
@@ -6,7 +6,7 @@ analysis as their columns on request: the main categories of that analysis inste
 the passages coded with the main category or one of its subcategories in that interview (with the time mark nearest
 after the passage and a way into the coding view) as the ground for the summary; "aus Stellen vorbefüllen" writes a
 draft into an empty cell (the subcategories with their number of passages and one short quote each); with the AI switch
-of the analysis and an own AI access "Zusammenfassung vorschlagen" asks the AI for a draft (app/transcript_coding_ai.py
+of the analysis and an own AI access "Zusammenfassung vorschlagen" asks the AI for a draft (app/transcript_coding/ai.py
 rules: only the own access). The summaries keep their own key per analysis and main category ("c<analysis>:<category>"),
 next to the ones per Themenblock, which stay as they are.
 
@@ -31,7 +31,7 @@ KEY = re.compile(r"^c(\d+):(\d+)$")
 
 def projects_for(survey):
     """The analyses of the guide the case summaries can take as columns."""
-    from app import transcript_coding
+    from app.transcript_coding import base as transcript_coding
 
     return transcript_coding.projects(survey)
 
@@ -46,7 +46,7 @@ def chosen(survey, pid):
 def team_actor():
     from flask_login import current_user
 
-    from app.transcript_coding import _user_actor
+    from app.transcript_coding.base import _user_actor
 
     return _user_actor("team", current_user)
 
@@ -61,8 +61,8 @@ def mark_after(text, end):
 def cells(project, rows, who=None):
     """{(interview id, main category id): [{"sub", "quote", "mark", "rid", "cat"}]} of the codings of `rows` (as `who`
     sees them: blind double coding; None: all)."""
-    from app.transcript_coding import live, top_of, tree
-    from app.transcript_coding_view import placed, transcript
+    from app.transcript_coding.base import live, top_of, tree
+    from app.transcript_coding.view import placed, transcript
 
     tree(project)  # sets `rel`, the path below the main category
     cats = {c.id: c for c in live(project)}
@@ -95,7 +95,7 @@ def draft(items):
 
 
 def subs(project):
-    from app.transcript_coding import tree
+    from app.transcript_coding.base import tree
 
     mains, _candidates = tree(project)
     return [(m, s) for m, ss in mains for s in ss]
@@ -160,7 +160,7 @@ def writer(survey, row, key):
     """The actor who may write the cell `key` of `row` in this request, or None. The team of the guide writes every
     cell; a cell of an analysis also whoever works in it and sees the interview (members, interviewer links with the
     right to code), in double coding only once everyone has finished (blind until then)."""
-    from app.transcript_coding import actor, has_transcript, interviews, team
+    from app.transcript_coding.base import actor, has_transcript, interviews, team
 
     project, _cid = project_of_key(survey, key)
     if project is None:
@@ -169,7 +169,7 @@ def writer(survey, row, key):
     if who is None or who.reads:  # the role "Lesen" reads the summaries
         return None
     if not who.team:
-        from app import transcript_coding_double
+        from app.transcript_coding import double as transcript_coding_double
 
         if row.id not in {r.id for r in interviews(project, who)} or not has_transcript(row):
             return None
@@ -301,7 +301,8 @@ def register(bp, survey_of):
     @bp.route("/<code>/interviews/<int:rid>/summary/suggest", methods=["POST"])
     @login_required
     def suggest_summary(code, rid):
-        from app import ai, ai_privacy, transcript_coding_ai
+        from app import ai, ai_privacy
+        from app.transcript_coding import ai as transcript_coding_ai
         from app.interview import data as interview_data
         from app.models import CodingCategory
 

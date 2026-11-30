@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf %}
 {% from "transcript_coding/_parts.html" import head with context %}
-{# The mutual check (app/transcript_coding_review.py, check): a passage someone else coded, without its category;
+{# The mutual check (app/transcript_coding/review.py, check): a passage someone else coded, without its category;
    the reader chooses one. The share of the same choice shows as "Probe" in the overview. #}
 {% block title %}{{ de_en("Gegenseitige Probe", "Mutual check") }} · {{ project.name }} · {{ survey.title }}{% endblock %}
 {% block container_class %}tabpage tabpage-single{% endblock %}

@@ -1528,7 +1528,7 @@ def measures():
                    "others read only, for coding); the server checks rights with every request, their interviewer link "
                    "itself stays unchanged; coders do not change the guide and see no recordings; exports other than the "
                    "coding guide only with a setting of the analysis, limited to what they see and with names hidden by "
-                   "default; every change in the history with a name"), "app/transcript_coding.py"),
+                   "default; every change in the history with a name"), "app/transcript_coding/base.py"),
             (de_en("Teilnehmerbildschirm im Interview: Link je Interview mit 256 zufälligen Bits, nur als Hash gespeichert, "
                    "Schlüssel nach „#“ (nicht in Protokollen); ein einziges Gerät, an Sitzung und zufällige Gerätekennung "
                    "gebunden; ungeöffnet 30 Minuten, verbunden höchstens 6 Stunden, endet mit dem Interview, beim Trennen "

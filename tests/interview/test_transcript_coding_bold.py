@@ -34,7 +34,7 @@ def test_bold_passage(app, client):
     seen = _data(client.get(f"{base}/i/{rid}").data.decode())["marks"]
     assert [(m["start"], m["mine"]) for m in seen] == [(start, True)]  # the team may take it back
     # after a correction before it, it is found again at its new place
-    from app import transcript_coding_correction as correction
+    from app.transcript_coding import correction as correction
 
     new = "I: Wie war das denn?\n" + TEXT.split("\n", 1)[1]
     with app.app_context():

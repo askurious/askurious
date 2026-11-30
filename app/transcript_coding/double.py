@@ -1,4 +1,4 @@
-"""Interviews kodieren, phase 3: double coding with agreement (app/transcript_coding.py; concept "Interviews kodieren",
+"""Interviews kodieren, phase 3: double coding with agreement (app/transcript_coding/base.py; concept "Interviews kodieren",
 phase 3, Ralf 2026-10-27).
 
 The team assigns an interview of an analysis to two or more coders (CodingProject.settings["double"][interview id] =
@@ -28,7 +28,7 @@ from flask import abort, flash, redirect, render_template, request, send_file, u
 from app.extensions import db
 from app.lang import de_en
 from app.models import CodingMember, Response, utcnow
-from app.transcript_coding import _in, bp, interviews, live, members, resolver, signed_in_or_coder
+from app.transcript_coding.base import _in, bp, interviews, live, members, resolver, signed_in_or_coder
 
 COHEN = ("Cohen, J. (1960). A coefficient of agreement for nominal scales. Educational and Psychological Measurement, "
          "20(1), 37–46. https://doi.org/10.1177/001316446002000104")
@@ -96,7 +96,8 @@ def assignable(project, survey):
             access = db.session.get(InterviewerAccess, row.access_id)
             if access is not None and access.may_code != InterviewerAccess.CODE_NONE:
                 out.setdefault(f"i:{access.id}", access.name)
-    from app import interviewer, transcript_coding
+    from app import interviewer
+    from app.transcript_coding import base as transcript_coding
 
     if transcript_coding.coder_mode(project) == transcript_coding.CODERS_ALL:
         for access in interviewer.accesses(survey):
@@ -146,7 +147,7 @@ def _overlap(x, y):
 
 def coder_codings(row, project, key):
     """The placed codings of one coder in this interview, with the category they count for now."""
-    from app.transcript_coding_view import placed
+    from app.transcript_coding.view import placed
 
     ok, _lost = placed(row, project)
     return [c for c in ok if c.get("by") == key]
@@ -264,7 +265,7 @@ def passage_agreement(a_items, b_items, cat=None, threshold=OVERLAP):
 def agreement(project, rows, threshold=OVERLAP):
     """Per category id and "all": {"words": [a, b, c, d], "p_o", "kappa", "passages": (matched, total), "share",
     "enough"} summed over the double-coded, finished interviews (first two coders of each)."""
-    from app.transcript_coding import subtree
+    from app.transcript_coding.base import subtree
 
     cats = [c.id for c in live(project)]
     groups = {}  # a category with something below it: its whole subtree as one (Ralf 2026-10-28)
@@ -354,7 +355,7 @@ def coding_done(code, pid, rid):
 
 
 def _comparable(survey, project, who, rid):
-    from app.transcript_coding_view import _row
+    from app.transcript_coding.view import _row
 
     row = _row(project, who, rid)
     entry = assignment(project, rid)
@@ -405,7 +406,7 @@ def agreement_page(code, pid):
     rows = [r for r in interviews(project, who)]
     threshold = _threshold()
     figures = agreement(project, rows, threshold)
-    from app.transcript_coding import in_order, numbers, tree
+    from app.transcript_coding.base import in_order, numbers, tree
 
     mains, candidates = tree(project)
     cats = in_order(mains, candidates)  # in the order of the category system, numbered and indented on the page

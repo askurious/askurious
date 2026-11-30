@@ -1,7 +1,7 @@
 """Interviews kodieren: the downloads of an analysis are found where its category system is (feedback 2026-11-10:
 "Kategoriensysteme lassen sich nicht herunterladen"). One menu "Herunterladen" in the views Kategoriensystem (list
 and diagram) and Übersicht (transcript_coding/_parts.html, downloads), the category system as CSV
-(app/transcript_coding_export.py, build_csv), and one row per analysis on the guide's export page."""
+(app/transcript_coding/export.py, build_csv), and one row per analysis on the guide's export page."""
 import csv
 import io
 

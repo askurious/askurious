@@ -1,12 +1,12 @@
 """Interviews kodieren with deeper category systems (Ralf 2026-10-28: 3, 4, 5, 6 levels below a main category or
-more; app/transcript_coding.py MAX_DEPTH): subcategories under subcategories down to MAX_DEPTH levels and not
+more; app/transcript_coding/base.py MAX_DEPTH): subcategories under subcategories down to MAX_DEPTH levels and not
 deeper, the tree with level and path, the numbers counting everything below, the coding view's list with the path,
 the map, .qdc nested, the coding guide numbered 1.1.1, the case comparison by main category, merging not into
 something below itself, copying a deep system, and an existing two-level system unchanged."""
 import io
 import xml.etree.ElementTree as ET
 
-from app import transcript_coding as tc
+from app.transcript_coding import base as tc
 from app.extensions import db
 from app.models import CodingCategory, CodingProject
 from tests.interview.test_transcript_coding_review import _code, _setup, _sub
@@ -49,7 +49,8 @@ def test_numbers_view_map_exports_and_cases_on_every_level(app, client):
     _code(client, base, rid, "Manchmal", two)
     with app.app_context():
         project = db.session.get(CodingProject, pid)
-        from app import transcript_coding_review as review, transcript_coding_export as export
+        from app.transcript_coding import review as review
+        from app.transcript_coding import export as export
         from app.models import Survey, User
 
         who = tc._user_actor("team", db.session.scalar(db.select(User).filter_by(orcid="0000-0000-0000-001X")))

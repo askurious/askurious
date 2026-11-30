@@ -1,4 +1,4 @@
-"""Coding interview transcripts (app/transcript_coding.py): projects, categories, events, memos, keys, members.
+"""Coding interview transcripts (app/transcript_coding/base.py): projects, categories, events, memos, keys, members.
 
 A part of app/models (its __init__.py names every model; other code imports from app.models)."""
 from datetime import datetime
@@ -10,7 +10,7 @@ from app.extensions import db
 from app.models.base import utcnow
 
 
-# --- coding interview transcripts (app/transcript_coding.py) -------------------------------------------------
+# --- coding interview transcripts (app/transcript_coding/base.py) -------------------------------------------------
 # No foreign keys, like interviewer_access: the rows go in code with the guide (lifecycle.delete) and lose only names
 # and ids of a deleted account (accounts.delete). The interviewer links themselves are never changed by them.
 
@@ -35,7 +35,7 @@ class CodingProject(db.Model):
     created_by_name: Mapped[str] = mapped_column(String(200), default="")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
-    # "KI-Vorschläge erlauben" (app/transcript_coding_ai.py): off until the team switches it on
+    # "KI-Vorschläge erlauben" (app/transcript_coding/ai.py): off until the team switches it on
     ai_allowed: Mapped[bool] = mapped_column(default=False, server_default="0")
     # further settings of the analysis that need no column of their own (e.g. double coding)
     settings: Mapped[dict | None] = mapped_column(JSON)
@@ -100,7 +100,7 @@ class CodingEvent(db.Model):
 
 
 class CodingMemo(db.Model):
-    """A memo of an analysis (app/transcript_coding_memos.py, after Kuckartz & Rädiker; Ralf 2026-10-29): a note at a
+    """A memo of an analysis (app/transcript_coding/memos.py, after Kuckartz & Rädiker; Ralf 2026-10-29): a note at a
     coded passage ("passage": `response_id` and `coding_id`), at a category ("category": `category_id`) or at an
     interview ("interview": `response_id`), with its author (`author_key` as in CodingCategory) and time. Only the
     author and the team change or delete it; a deleted one keeps its row for a day (`deleted_at`), so that
@@ -135,7 +135,7 @@ class CodingKey(db.Model):
     project_id: Mapped[int] = mapped_column(index=True)
     actor_key: Mapped[str] = mapped_column(String(40), default="")
     keys: Mapped[dict | None] = mapped_column(JSON)
-    # how the person last had the diagram of the category system drawn (app/transcript_coding_review.py, map_options;
+    # how the person last had the diagram of the category system drawn (app/transcript_coding/review.py, map_options;
     # Ralf 2026-11-20): {"dir", "counts", "pairs", "by"}
     view: Mapped[dict | None] = mapped_column(JSON)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)

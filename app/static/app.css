@@ -2231,7 +2231,7 @@ label.check + .hint-more { margin-left: 25px; }
 .qr-url code { word-break: break-all; }
 /* the QR code of an interviewer link, shown once (app/interviewer.py) */
 .interviewer-qr { width: min(220px, 100%); height: auto; display: block; margin: 12px 0; background: #fff; }
-/* coding interview transcripts (app/transcript_coding.py): the category system as a tree; a candidate for a new main
+/* coding interview transcripts (app/transcript_coding/base.py): the category system as a tree; a candidate for a new main
    category is drawn dashed until the team takes it on */
 .tc-tree { display: grid; gap: 14px; }
 .tc-head { margin-bottom: 14px; }  /* the head row (views, "Hauptkategorie") keeps its distance to the buttons and categories below */
@@ -2269,7 +2269,7 @@ label.check + .hint-more { margin-left: 25px; }
 .tc-cat.is-before { box-shadow: 0 -3px 0 var(--accent); }  /* between siblings: the line where it goes */
 .tc-cat.is-after { box-shadow: 0 3px 0 var(--accent); }
 .tc-cat.is-off, .tc-map-node.is-off { opacity: 0.35; }
-/* the map as a place to drag (app/transcript_coding_review.py map_svg, interactive) */
+/* the map as a place to drag (app/transcript_coding/review.py map_svg, interactive) */
 .tc-map .tc-map-node[data-tc-grab] { cursor: grab; touch-action: pan-x pan-y; }
 .tc-map .tc-map-node.is-dragged { opacity: 0.45; }
 .tc-map .tc-map-node.is-drop :is(rect, circle):first-of-type, .tc-map .tc-map-root.is-drop rect { stroke: var(--accent); stroke-width: 3; }
@@ -2322,7 +2322,7 @@ body.tc-dragging { cursor: grabbing; user-select: none; }
 .tc-code { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
 @media (max-width: 900px) { .tc-code { grid-template-columns: minmax(0, 1fr); } }
 .tc-text-body { line-height: 1.7; padding-left: 2.6em; }
-/* memos (app/transcript_coding_memos.py): a quiet speech bubble, its number beside it once there are memos */
+/* memos (app/transcript_coding/memos.py): a quiet speech bubble, its number beside it once there are memos */
 .tc-memo-btn { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px; border: 0; background: none;
   color: var(--muted); cursor: pointer; border-radius: 6px; font-size: 0.75rem; }
 .tc-memo-btn:hover, .tc-memo-btn:focus-visible { color: var(--accent); }
@@ -2332,13 +2332,13 @@ body.tc-dragging { cursor: grabbing; user-select: none; }
 .tc-memo-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .tc-memo-dialog label { display: block; }
 .tc-memo-dialog textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
-/* searching the material (app/transcript_coding_search.py) */
+/* searching the material (app/transcript_coding/search.py) */
 .tc-search-q { flex: 1 1 320px; }
 .tc-search-q input { width: 100%; }
 .tc-hits { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .tc-hit-text { margin: 2px 0; overflow-wrap: anywhere; }
 .tc-hit-text mark { background: color-mix(in srgb, var(--accent) 18%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
-/* paragraph numbers in the margin (app/transcript_coding_view.py, line_numbers): no text, not markable, no taps */
+/* paragraph numbers in the margin (app/transcript_coding/view.py, line_numbers): no text, not markable, no taps */
 .tc-text-body p[data-pos] { position: relative; }
 .tc-text-body p[data-pos]::before { content: attr(data-pos); content: attr(data-pos) / ""; position: absolute; left: -2.6em;
   width: 2em; text-align: right; color: var(--muted); font-size: 0.75em; line-height: 2.27; font-variant-numeric: tabular-nums;

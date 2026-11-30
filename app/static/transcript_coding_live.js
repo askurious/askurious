@@ -1,4 +1,4 @@
-// Interviews kodieren: the pages of an analysis bring themselves up to date (app/transcript_coding_live.py). Every few
+// Interviews kodieren: the pages of an analysis bring themselves up to date (app/transcript_coding/live.py). Every few
 // seconds (data-tc-every), while the window is visible, the page asks whether what it shows is still current; the
 // answer without a change is empty. With a change, the coding view takes its new data (window.tcCodeRefresh,
 // transcript_coding_code.js); the other pages fetch themselves and swap the parts marked data-tc-live in place, no

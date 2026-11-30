@@ -270,7 +270,7 @@ def _offline(survey):
 
 def _ai_coding(survey):
     """Whether the template names AI suggestions while coding: an analysis of the guide allows them
-    (app/transcript_coding_ai.py)."""
+    (app/transcript_coding/ai.py)."""
     from app.extensions import db
     from app.models import CodingProject
 
@@ -336,7 +336,7 @@ def _consent(survey, doc, ctx):
              "Wird das Interview ohne Internetverbindung geführt, bleiben Notizen, Antworten und die Tonaufnahme bis zur "
              "Übertragung verschlüsselt auf dem Gerät der Interviewenden, höchstens sieben Tage, und werden dort nach "
              "der Übertragung gelöscht. Ihr Löschcode gilt schon in dieser Zeit.")
-    if _ai_coding(survey):  # AI suggestions while coding the transcripts (app/transcript_coding_ai.py)
+    if _ai_coding(survey):  # AI suggestions while coding the transcripts (app/transcript_coding/ai.py)
         part("Auswertung mit KI-Unterstützung",
              "Ausschnitte des geprüften Transkripts können mit Unterstützung eines KI-Dienstes ausgewertet werden: Der "
              "Dienst schlägt vor, welche Stellen zu welchen Kategorien passen; die Forschenden prüfen jeden Vorschlag "

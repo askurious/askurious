@@ -1,4 +1,4 @@
-"""Interviews kodieren, stage 5: AI suggestions while coding (app/transcript_coding.py; concept "Interviews kodieren",
+"""Interviews kodieren, stage 5: AI suggestions while coding (app/transcript_coding/base.py; concept "Interviews kodieren",
 phase 2, Ralf 2026-10-27).
 
 An analysis allows them only once the team switched "KI-Vorschläge erlauben" on (CodingProject.ai_allowed, off by
@@ -10,7 +10,7 @@ Generative AI switched off ("KI-Nutzung") means no button.
 "Stellen vorschlagen" sends the transcript in sections of at most SECTION characters, one call per section (the page
 asks section by section and shows how far it is), with the categories of the analysis (name, definition, delimitation,
 anchor example). The AI answers passages as verbatim quotes with a category and a short reason; each quote is anchored
-in the transcript with the re-finding of app/transcript_coding_view.py and widened to whole words; a quote not found is
+in the transcript with the re-finding of app/transcript_coding/view.py and widened to whole words; a quote not found is
 dropped, never guessed.
 
 The suggestions belong to the interview (Response.interview["suggestions"], like the codings) and are shown dashed.
@@ -27,8 +27,8 @@ from app import ai, ai_privacy
 from app.extensions import db
 from app.lang import de_en
 from app.models import utcnow
-from app.transcript_coding import _in, bp, live, signed_in_or_coder
-from app.transcript_coding_view import _row, _store, codings, place, snap, transcript
+from app.transcript_coding.base import _in, bp, live, signed_in_or_coder
+from app.transcript_coding.view import _row, _store, codings, place, snap, transcript
 
 SECTION = 12000  # characters of the transcript per call
 MASK_TERMS = 300  # names and other words the team lists to be replaced before a text goes to an AI
@@ -271,7 +271,7 @@ def _pick(row, project, ids=None, cat=None):
 
 def accept(project, who, row, ids=None, cat=None):
     """Take open suggestions as codings of the actor (origin "ai"). Returns the codings made."""
-    from app.transcript_coding import resolver
+    from app.transcript_coding.base import resolver
 
     resolve = resolver(project)
     chosen = [s for s in suggestions(row, project.id) if s["id"] in _pick(row, project, ids, cat)
@@ -318,7 +318,7 @@ def take_back(project, who, row, ids):
 
 def open_suggestions(row, project):
     """The suggestions the coding view draws: open ones, placed in the current transcript; [{... "start", "end"}]."""
-    from app.transcript_coding import resolver
+    from app.transcript_coding.base import resolver
 
     resolve, text, out = resolver(project), transcript(row), []
     for s in suggestions(row, project.id):
@@ -332,7 +332,7 @@ def open_suggestions(row, project):
 
 def taken_from_ai(project, rows):
     """{category id: number of codings that came from an AI suggestion} (for the coding guide)."""
-    from app.transcript_coding import resolver
+    from app.transcript_coding.base import resolver
 
     resolve, out = resolver(project), {}
     for r in rows:
@@ -375,7 +375,7 @@ def suggest_passages(code, pid, rid):
 @bp.route("/<code>/interviews/coding/<int:pid>/i/<int:rid>/suggestions/<action>", methods=["POST"])
 @signed_in_or_coder
 def suggestion_action(code, pid, rid, action):
-    from app.transcript_coding_view import _json_coding
+    from app.transcript_coding.view import _json_coding
 
     survey, project, who = _in(code, pid)
     row = _row(project, who, rid)

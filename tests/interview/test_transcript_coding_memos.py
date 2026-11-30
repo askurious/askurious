@@ -1,4 +1,4 @@
-"""Interviews kodieren: memos (app/transcript_coding_memos.py; Ralf 2026-10-29) at a coded passage, a category and an
+"""Interviews kodieren: memos (app/transcript_coding/memos.py; Ralf 2026-10-29) at a coded passage, a category and an
 interview: who writes, sees, changes and deletes them, "Rückgängig", blind double coding, the list of the overview,
 the exports (.qdpx notes, Excel sheet "Memos") and that they go with the passage, the interview, the analysis and
 the author's account."""
@@ -116,7 +116,7 @@ def test_memos_in_the_exports_and_where_they_go(app, client):
     assert passage_row[1] == "1.1" and ", Pos. 1" in passage_row[4]
     # with the interview (erasure, retention) the memos at it go; the category memo stays
     with app.app_context():
-        from app import transcript_coding_view
+        from app.transcript_coding import view as transcript_coding_view
 
         # on the participants' side of its own the step is noted for the housekeeping, which has the rights for it
         from app import participant_cleanup

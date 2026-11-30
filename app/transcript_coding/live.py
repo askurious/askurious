@@ -18,7 +18,7 @@ from flask import jsonify, make_response, request
 
 from app.extensions import db
 from app.models import CodingCategory, CodingEvent, CodingMember, CodingMemo
-from app.transcript_coding import _in, bp, interviews, live, signed_in_or_coder
+from app.transcript_coding.base import _in, bp, interviews, live, signed_in_or_coder
 
 POLL_SECONDS = 5  # how often the pages ask (handed to the script, data-tc-every)
 VERSION_TTL = 60  # seconds a version is kept under the same stamp
@@ -44,8 +44,10 @@ def _sha(value):
 
 def _digest(project, who, row=None):
     """A hash over what `who` sees of the analysis (and of the interview `row` in the coding view)."""
-    from app import transcript_coding_ai, transcript_coding_double, transcript_coding_memos
-    from app.transcript_coding_view import codings
+    from app.transcript_coding import ai as transcript_coding_ai
+    from app.transcript_coding import double as transcript_coding_double
+    from app.transcript_coding import memos as transcript_coding_memos
+    from app.transcript_coding.view import codings
 
     rows = interviews(project, who)
     seen = []
@@ -101,7 +103,7 @@ def marker(survey, project, who, row=None):
 def changes(code, pid):
     """`v` the version the page shows; 204 when it is still the same, else {"v": new} (with `rid`, the coding view:
     and "data", what the page draws). The same checks as the pages: the analysis, the interview, blind coding."""
-    from app.transcript_coding_view import _row, page_data
+    from app.transcript_coding.view import _row, page_data
 
     survey, project, who = _in(code, pid)
     rid = request.args.get("rid", type=int)

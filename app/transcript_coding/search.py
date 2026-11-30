@@ -1,9 +1,9 @@
 """Interviews kodieren: searching the material (Ralf 2026-10-29).
 
 A search field in the view "Interviews" of an analysis looks for words in all transcripts the actor sees there
-(app/transcript_coding.py, interviews): upper and lower case alike, on request whole words only, several terms with
+(app/transcript_coding/base.py, interviews): upper and lower case alike, on request whole words only, several terms with
 ODER (also "OR", "|" or a comma); a term of several words matches with any spaces and line breaks between them. Each
-hit shows its interview, its place ("AN-01, Pos. 12, 00:14:32", app/transcript_coding_view.py, spot) and the sentence
+hit shows its interview, its place ("AN-01, Pos. 12, 00:14:32", app/transcript_coding/view.py, spot) and the sentence
 it stands in with one sentence before and after, the hit marked; 20 per page.
 
 From a hit one jumps to its place in the coding view (the passage is marked there, the list of categories opens) or
@@ -21,8 +21,8 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from app.extensions import db
 from app.lang import de_en
 from app.models import CodingCategory, Response
-from app.transcript_coding import _in, bp, has_transcript, interviews, live, menu_groups, signed_in_or_coder, tree
-from app.transcript_coding_view import add, codings, paragraphs, remove, snap, spot, transcript
+from app.transcript_coding.base import _in, bp, has_transcript, interviews, live, menu_groups, signed_in_or_coder, tree
+from app.transcript_coding.view import add, codings, paragraphs, remove, snap, spot, transcript
 
 PER_PAGE = 20
 MAX_HITS = 2000
