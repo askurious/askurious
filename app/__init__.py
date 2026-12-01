@@ -25,7 +25,7 @@ def _deployed_at():
     from app.timeutil import to_local
 
     try:
-        with open(os.path.join(os.path.dirname(__file__), "deployed_at.txt")) as f:
+        with open(os.path.join(os.path.dirname(__file__), "deployed_at.txt")) as f:  # storage: local (the code and the installation's templates)
             lines = f.read().split()
         stamp = datetime.strptime(lines[0], "%Y-%m-%dT%H:%M:%SZ")
     except (OSError, ValueError, IndexError):
@@ -90,7 +90,7 @@ def _overlay_templates(app):
     from jinja2 import ChoiceLoader, FileSystemLoader
 
     folder = os.path.join(app.config.get("INSTANCE_OVERLAY") or "", "templates")
-    if app.config.get("INSTANCE_OVERLAY") and os.path.isdir(folder):
+    if app.config.get("INSTANCE_OVERLAY") and os.path.isdir(folder):  # storage: local (the code and the installation's templates)
         app.jinja_loader = ChoiceLoader([FileSystemLoader(folder), app.jinja_loader])
 
 

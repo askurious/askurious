@@ -60,12 +60,12 @@ def _registered(folder):
     chains = {"regular": [REGULAR], "bold": [BOLD], "italic": [ITALIC]}
     for family, regular, bold in EXTRA:
         path = os.path.join(folder, regular)
-        if not os.path.isfile(path):
+        if not os.path.isfile(path):  # storage: local (fonts of this computer)
             continue
         try:
             pdfmetrics.registerFont(TTFont(family, path))
             bold_name = family
-            if os.path.isfile(os.path.join(folder, bold)):
+            if os.path.isfile(os.path.join(folder, bold)):  # storage: local (fonts of this computer)
                 bold_name = family + "-Bold"
                 pdfmetrics.registerFont(TTFont(bold_name, os.path.join(folder, bold)))
         except Exception:  # noqa: BLE001 - a broken file is left out: its characters stay "?" as without it

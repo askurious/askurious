@@ -64,10 +64,10 @@ def program():
     if _program is None:
         root = os.path.dirname(os.path.abspath(__file__))
         seen = []
-        for folder, _, names in sorted(os.walk(root)):
+        for folder, _, names in sorted(os.walk(root)):  # storage: local (the code)
             for name in sorted(names):
                 if name.endswith(".py"):
-                    st = os.stat(os.path.join(folder, name))
+                    st = os.stat(os.path.join(folder, name))  # storage: local
                     seen.append(f"{os.path.relpath(os.path.join(folder, name), root)}:{st.st_size}:{st.st_mtime_ns}")
         _program = hashlib.sha256("\n".join(seen).encode()).hexdigest()
     return _program
@@ -246,10 +246,10 @@ def save(survey, key, data, pool=None, name="results", basis=None):
     path = _path(survey, pool, name)
     tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
     try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(tmp, "wb") as f:
+        storage.makedirs(os.path.dirname(path), exist_ok=True)
+        with storage.open(tmp, "wb") as f:
             f.write(_signature(body) + body)
-        os.replace(tmp, path)  # readers never see half a file
+        storage.replace(tmp, path)  # readers never see half a file
     except OSError as e:
         current_app.logger.warning("Results of survey %s not kept: %s", survey.id, e)
         return False
@@ -257,7 +257,7 @@ def save(survey, key, data, pool=None, name="results", basis=None):
     # the files itself (erasure._after_commit, retention), so no window is left in which the file outlives it
     if basis is not None and not _still(survey, pool, basis, key):
         try:
-            os.remove(path)
+            storage.remove(path)
         except FileNotFoundError:
             pass
         except OSError as e:
@@ -276,7 +276,7 @@ def _still(survey, pool, basis, key):
 def load(survey, key, pool=None, name="results"):
     """(results, computed at) kept for exactly this fingerprint, else None."""
     try:
-        with open(_path(survey, pool, name), "rb") as f:
+        with storage.open(_path(survey, pool, name), "rb") as f:
             raw = f.read()
     except OSError:
         return None
@@ -326,13 +326,13 @@ def forget_files(uid):
     export_tables.forget(SimpleNamespace(uid=uid))  # serialise with a writer also for retention/restore paths
     folder = storage.results(uid)
     try:
-        names = os.listdir(folder)
+        names = storage.listdir(folder)
     except (FileNotFoundError, NotADirectoryError):
         return
     for name in names:
         if not name.endswith(".bin"):
             continue
         try:
-            os.remove(os.path.join(folder, name))
+            storage.remove(os.path.join(folder, name))
         except FileNotFoundError:
             pass

@@ -33,10 +33,10 @@ def install(app):
         if endpoint == "static" and "filename" in values and "v" not in values:
             path = os.path.join(app.static_folder, values["filename"])
             try:
-                st = os.stat(path)
+                st = os.stat(path)  # storage: local (the static files of the code)
                 key = (path, st.st_mtime_ns, st.st_size)
                 if key not in static_hashes:
-                    with open(path, "rb") as f:
+                    with open(path, "rb") as f:  # storage: local (the static files of the code)
                         static_hashes[key] = hashlib.sha256(f.read()).hexdigest()[:12]
                 values["v"] = static_hashes[key]
             except OSError:
@@ -49,10 +49,10 @@ def install(app):
             return None
         path = os.path.join(app.static_folder, filename)
         try:
-            st = os.stat(path)
+            st = os.stat(path)  # storage: local (the static files of the code)
             key = (path, st.st_mtime_ns, st.st_size)
             if key not in static_hashes:
-                with open(path, "rb") as source:
+                with open(path, "rb") as source:  # storage: local (the static files of the code)
                     static_hashes[key] = hashlib.sha256(source.read()).hexdigest()[:12]
             return STATIC_MAX_AGE if request.args["v"] == static_hashes[key] else 0
         except OSError:

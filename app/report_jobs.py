@@ -29,7 +29,7 @@ JOB = re.compile(r"^[a-f0-9]{32}$")
 
 def _read(path):
     try:
-        with open(path, encoding="utf-8") as f:
+        with storage.open(path, encoding="utf-8") as f:
             data = json.load(f)
         return data if isinstance(data, dict) else None
     except (OSError, ValueError):
@@ -38,15 +38,14 @@ def _read(path):
 
 def _write(path, data):
     tmp = f"{path}.{os.getpid()}.tmp"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
+    with storage.open_private(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f)
-    os.replace(tmp, path)
+    storage.replace(tmp, path)
 
 
 def _remove(path):
     try:
-        os.remove(path)
+        storage.remove(path)
     except FileNotFoundError:
         pass
 
@@ -70,7 +69,7 @@ def _stop(info):
         try:
             if jobs.identity(pid) != identity:
                 return
-            with open(f"/proc/{pid}/cmdline", "rb") as command:
+            with open(f"/proc/{pid}/cmdline", "rb") as command:  # storage: local
                 if b"app.report_jobs" not in command.read().split(b"\0"):
                     return
             import signal
@@ -84,8 +83,8 @@ def _stop(info):
 
 def forget_uid(uid):
     folder = storage.results(uid)
-    if os.path.isdir(folder):
-        bases = {match.group(0) for name in os.listdir(folder)
+    if storage.isdir(folder):
+        bases = {match.group(0) for name in storage.listdir(folder)
                  if (match := re.match(r"report-[a-f0-9]{64}(?=\.)", name))}
         for name in bases:
             base = os.path.join(folder, name)
@@ -93,7 +92,7 @@ def forget_uid(uid):
             with _claim(base + ".claim"):
                 _remove(base + ".run.json")
                 _stop(_read(base + ".process.json"))
-                for file in os.listdir(folder):
+                for file in storage.listdir(folder):
                     if file.startswith(name + ".") and not file.endswith(".claim"):
                         try:
                             _remove(os.path.join(folder, file))
@@ -105,18 +104,18 @@ def forget_uid(uid):
 
 def sweep():
     root = storage.results()
-    if os.path.isdir(root):
-        for name in os.listdir(root):
+    if storage.isdir(root):
+        for name in storage.listdir(root):
             folder = os.path.join(root, name)
-            if os.path.isdir(folder):
+            if storage.isdir(folder):
                 _sweep(folder)
 
 
 def _sweep(folder):
-    for name in os.listdir(folder):
+    for name in storage.listdir(folder):
         path = os.path.join(folder, name)
         try:
-            if name.startswith("report-") and not name.endswith(".claim") and time.time() - os.path.getmtime(path) > TTL:
+            if name.startswith("report-") and not name.endswith(".claim") and time.time() - storage.getmtime(path) > TTL:
                 _remove(path)
         except FileNotFoundError:
             pass
@@ -137,9 +136,9 @@ def _claim(path):
     # waiting for the claim: thumbnail users take claim -> admission, never the reverse.
     with ExitStack() as stack:
         with writing(None, 0, check=False) if has_app_context() else nullcontext():
-            file = stack.enter_context(open(path, "a+b"))
+            file = stack.enter_context(storage.open(path, "a+b"))
             if os.name == "nt":
-                if os.path.getsize(path) == 0:
+                if storage.getsize(path) == 0:
                     file.write(b"0")
                     file.flush()
         if os.name == "nt":
@@ -304,7 +303,7 @@ def _response(survey, principal=None, machine=False, job_override=None):
     principal = current_user.id if principal is None else principal
     key = hashlib.sha256(json.dumps([principal, uri, request.host, current()]).encode()).hexdigest()
     folder = storage.results(survey.uid)
-    os.makedirs(folder, mode=0o700, exist_ok=True)
+    storage.makedirs(folder, mode=0o700, exist_ok=True)
     _sweep(folder)
     base = os.path.join(folder, "report-" + key)
     with _claim(base + ".claim"):
@@ -315,7 +314,7 @@ def _token_running(folder, principal):
     """Whether a report of this data access token is still being computed in the survey's folder: a token runs one
     job at a time, also asynchronously (Prefer: respond-async), which took no slot per token before; a script could
     start a full export with every changed query parameter (audit 2026-10-15, NB-5)."""
-    for name in os.listdir(folder):
+    for name in storage.listdir(folder):
         if name.startswith("report-") and name.endswith(".run.json"):
             info = _read(os.path.join(folder, name)) or {}
             if info.get("state") == "running" and info.get("principal") == principal \
@@ -328,10 +327,10 @@ def _token_running(folder, principal):
 def _results_bytes(folder):
     """Bytes of the finished reports kept in the survey's folder (report-*.body, kept for TTL)."""
     total = 0
-    for name in os.listdir(folder):
+    for name in storage.listdir(folder):
         if name.startswith("report-") and (name.endswith(".body") or name.endswith(".body.tmp")):
             try:
-                total += os.path.getsize(os.path.join(folder, name))
+                total += storage.getsize(os.path.join(folder, name))
             except OSError:
                 pass
     return total
@@ -371,7 +370,7 @@ def _response_locked(survey, pairs, uri, base, machine=False, job_override=None,
                 return heavy.busy()
             return render_template("surveys/report_failed.html", survey=survey, retry=uri), 503
         meta = _read(base + ".meta.json")
-        if meta and info["state"] == "done" and os.path.isfile(base + ".body"):
+        if meta and info["state"] == "done" and storage.isfile(base + ".body"):
             if not machine and request.headers.get("X-Report-Poll") == "1":
                 return "", 204, {"X-Report-Ready": "1", "Cache-Control": "no-store"}
             response = send_file(base + ".body", mimetype=meta["type"], conditional=False)
@@ -398,7 +397,7 @@ def _response_locked(survey, pairs, uri, base, machine=False, job_override=None,
             return heavy.busy()
         info = {"job": secrets.token_hex(16), "state": "running", "started": time.time(), "principal": principal}
         # Claim atomically: simultaneous clicks must not start duplicate workers.
-        if os.path.exists(marker):
+        if storage.exists(marker):
             _remove(marker)
         try:
             fd = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
@@ -468,16 +467,16 @@ def run(payload):
             session.update(payload["session"])
             g._report_worker = True
             if payload.get("slot_fd") is not None:
-                g._heavy_place = heavy._Place(None, os.fdopen(payload["slot_fd"], "a+b"))
+                # the place of this computer's CPU taken by the page that started the job (app/heavy.py)
+                g._heavy_place = heavy._Place(None, os.fdopen(payload["slot_fd"], "a+b"))  # storage: local
             elif not heavy.hold():
                 raise RuntimeError("Report capacity exhausted")
             response = app.full_dispatch_request()
             if not 200 <= response.status_code < 400:
                 raise RuntimeError("Report request failed")
             tmp = base + ".body.tmp"
-            fd = os.open(tmp, os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600)
             try:
-                with os.fdopen(fd, "wb") as out:
+                with storage.open_private(tmp, "wb") as out:
                     for chunk in response.response:
                         if not alive():
                             return
@@ -485,7 +484,7 @@ def run(payload):
                 with _claim(base + ".claim"):
                     if not alive():
                         return
-                    os.replace(tmp, base + ".body")
+                    storage.replace(tmp, base + ".body")
                     _write(base + ".meta.json", {"status": response.status_code, "type": response.mimetype,
                                                   "attachment": response.headers.get("Content-Disposition"),
                                                   "location": response.headers.get("Location")})

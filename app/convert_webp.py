@@ -8,6 +8,7 @@ Each image gets a new file name (so no browser keeps the old one from its cache)
 the database has it, then the old file goes. Run again: nothing left to do."""
 import os
 import sys
+from app import storage
 
 
 def run(apply=False, report=print):
@@ -21,9 +22,9 @@ def run(apply=False, report=print):
             continue
         survey = asset.item.block.survey
         path = os.path.join(media.upload_folder(survey.uid), asset.filename)
-        if not os.path.isfile(path):
+        if not storage.isfile(path):
             continue
-        with open(path, "rb") as f:
+        with storage.open(path, "rb") as f:
             data = f.read()
         new = media.optimize(data)
         before, after, done = before + len(data), after + len(new), done + 1

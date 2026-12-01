@@ -1,6 +1,5 @@
 """The pages of app/designs.py (the blueprint "designs"). Its logic stays in app/designs.py, which has no pages, so that modules without pages
 can import it (architecture review 2026-11-29, E5)."""
-import shutil
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
@@ -12,6 +11,7 @@ from app.ids import db_id
 from app.lang import de_en
 from app.media import upload_folder
 from app.models import Contact, Design, DesignEditor, DesignGroupShare, DesignShare, User, WorkGroup
+from app import storage
 
 
 bp = Blueprint("designs", __name__, url_prefix="/designs")
@@ -227,7 +227,7 @@ def delete(design_id):
     uid = designs.folder_uid(design)
     db.session.delete(design)
     db.session.commit()
-    shutil.rmtree(upload_folder(uid), ignore_errors=True)
+    storage.rmtree(upload_folder(uid), ignore_errors=True)
     flash(de_en("Design gelöscht. Befragungen, die es verwendet haben, behalten ihr Erscheinungsbild.",
                 "Design deleted. Surveys that used it keep their look."), "success")
     return _back()

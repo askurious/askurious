@@ -63,7 +63,7 @@ def normalize(value):
 def table():
     """{plz: (place, lat, lon)} for all German postal codes (GeoNames, see app/data/README.md)."""
     out = {}
-    with open(DATA, encoding="utf-8") as fh:
+    with open(DATA, encoding="utf-8") as fh:  # storage: local (data of the code)
         next(fh)
         for line in fh:
             plz, place, lat, lon = line.rstrip("\n").split("\t")
@@ -75,9 +75,9 @@ def table():
 def _states():
     """{plz: state key of the AGS} for all German postal codes, built by tools/build_plz_states_de.py from the
     areas of the codes and the outlines of the states; {} while the file is missing."""
-    if not os.path.exists(STATES):
+    if not os.path.exists(STATES):  # storage: local (data of the code)
         return {}
-    with open(STATES, encoding="utf-8") as fh:
+    with open(STATES, encoding="utf-8") as fh:  # storage: local (data of the code)
         next(fh)
         return dict(line.rstrip("\n").split("\t") for line in fh if line.strip())
 
@@ -104,7 +104,7 @@ def region_file(prefix):
     if `prefix` is not two digits or the file is missing. The browser loads these files itself (app/geo.py,
     static/postal_map.js); the server no longer reads them for a page: all 95 take 480 MB as Python objects."""
     path = os.path.join(AREAS, f"{prefix}.json.gz")
-    return path if re.fullmatch(r"[0-9]{2}", str(prefix)) and os.path.exists(path) else None
+    return path if re.fullmatch(r"[0-9]{2}", str(prefix)) and os.path.exists(path) else None  # storage: local (data of the code)
 
 
 @functools.cache
@@ -112,11 +112,11 @@ def area_codes():
     """All postal codes with an area in OpenStreetMap, as a frozenset: the list tools/build_plz_areas.py
     writes next to the region files (codes.txt). Without the list the region files are read once."""
     listed = os.path.join(AREAS, "codes.txt")
-    if os.path.exists(listed):
-        with open(listed, encoding="utf-8") as fh:
+    if os.path.exists(listed):  # storage: local (data of the code)
+        with open(listed, encoding="utf-8") as fh:  # storage: local (data of the code)
             return frozenset(line.strip() for line in fh if line.strip())
     codes = set()
-    for name in sorted(os.listdir(AREAS)) if os.path.isdir(AREAS) else []:
+    for name in sorted(os.listdir(AREAS)) if os.path.isdir(AREAS) else []:  # storage: local (data of the code)
         if region_file(name[:2]) and name.endswith(".json.gz"):
             with gzip.open(os.path.join(AREAS, name), "rt", encoding="utf-8") as fh:
                 codes.update(json.load(fh)["areas"])
@@ -143,8 +143,8 @@ def areas_version():
     """Changes when the region files do: part of their address, so browsers may keep them for a year."""
     import hashlib
 
-    names = sorted(n for n in os.listdir(AREAS) if n.endswith(".json.gz")) if os.path.isdir(AREAS) else []
-    return hashlib.sha256("".join(f"{n}:{os.path.getsize(os.path.join(AREAS, n))};" for n in names).encode()).hexdigest()[:12]
+    names = sorted(n for n in os.listdir(AREAS) if n.endswith(".json.gz")) if os.path.isdir(AREAS) else []  # storage: local (data of the code)
+    return hashlib.sha256("".join(f"{n}:{os.path.getsize(os.path.join(AREAS, n))};" for n in names).encode()).hexdigest()[:12]  # storage: local (data of the code)
 
 
 def random_code(rng):

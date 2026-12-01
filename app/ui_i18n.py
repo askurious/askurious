@@ -15,7 +15,7 @@ from app import brand
 
 _PATH = os.path.join(os.path.dirname(__file__), "ui_catalog.json")
 try:
-    with open(_PATH, encoding="utf-8") as _f:
+    with open(_PATH, encoding="utf-8") as _f:  # storage: local (data of the code)
         CATALOG = json.load(_f)
 except (OSError, ValueError):
     CATALOG = {}

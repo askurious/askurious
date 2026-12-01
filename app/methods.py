@@ -785,9 +785,9 @@ def facts_key(survey, speeder, sources):
     stored = []
     folder = storage.results(survey.uid)  # see maxdiff_hb.folder
     try:
-        for name in sorted(os.listdir(folder)):
+        for name in sorted(storage.listdir(folder)):
             if not name.endswith((".bin", ".tmp")):  # the kept results themselves are no source of the facts
-                st = os.stat(os.path.join(folder, name))
+                st = storage.stat(os.path.join(folder, name))
                 stored.append([name, st.st_size, st.st_mtime_ns])
     except OSError:
         pass

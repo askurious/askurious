@@ -187,7 +187,7 @@ def read_with_ai(survey, sheet):
     for e in wanted:
         page = found["pages"].get(e["p"])
         path = scan_path(survey, page.filename) if page else None
-        if not path or not os.path.isfile(path):
+        if not path or not storage.isfile(path):
             continue
         with Image.open(path) as img:
             cut = paper_scan.snippet(img, page.reading["H"], e, pad=1.0, scale=6.0)
@@ -322,8 +322,8 @@ def create_run(survey, lang, count, user, duplex=False, size="large"):
     for row in rows:
         db.session.add(PaperSheet(run_id=run.id, survey_id=survey.id, state="printed", **row))
     db.session.flush()
-    os.makedirs(folder(survey), exist_ok=True)
-    with writing(survey, len(pdf)), open(run_pdf_path(survey, run), "wb") as f:
+    storage.makedirs(folder(survey), exist_ok=True)
+    with writing(survey, len(pdf)), storage.open(run_pdf_path(survey, run), "wb") as f:
         f.write(pdf)
     return run
 
@@ -361,12 +361,12 @@ def accept_upload(survey, files, user):
     names = []
     # Reserve both the scans and their progress metadata before any part of this batch is visible.
     with media.writing(survey, sum(len(d) + 1024 for _, _, d in wanted)):
-        os.makedirs(_inbox(survey), exist_ok=True)
+        storage.makedirs(_inbox(survey), exist_ok=True)
         try:
             for original, ext, data in wanted:
                 name = secrets.token_urlsafe(12) + ext
                 names.append(name)
-                with open(os.path.join(_inbox(survey), name), "wb") as out:
+                with storage.open(os.path.join(_inbox(survey), name), "wb") as out:
                     out.write(data)
                 _progress(survey, name, {"file": original[:80], "done": 0, "total": None, "by": user.id})
         except OSError:
@@ -403,13 +403,13 @@ def _progress(survey, name, values, inbox=None):
 
     path = os.path.join(inbox or _inbox(survey), name + ".json")
     old = {}
-    if os.path.exists(path):
+    if storage.exists(path):
         try:
-            with open(path, encoding="utf-8") as f:
+            with storage.open(path, encoding="utf-8") as f:
                 old = json.load(f)
         except (OSError, ValueError):
             old = {}
-    with open(path, "w", encoding="utf-8") as f:
+    with storage.open(path, "w", encoding="utf-8") as f:
         json.dump({**old, **values, "beat": utcnow().isoformat()}, f)
 
 
@@ -420,13 +420,13 @@ def uploads(survey):
 
     out = []
     inbox = _inbox(survey)
-    if not os.path.isdir(inbox):
+    if not storage.isdir(inbox):
         return out
-    for name in sorted(os.listdir(inbox)):
+    for name in sorted(storage.listdir(inbox)):
         if not name.endswith(".json"):
             continue
         try:
-            with open(os.path.join(inbox, name), encoding="utf-8") as f:
+            with storage.open(os.path.join(inbox, name), encoding="utf-8") as f:
                 state = json.load(f)
             beat = datetime.fromisoformat(state.get("beat"))
         except (OSError, ValueError, TypeError):
@@ -439,7 +439,7 @@ def _keep_alive(inbox, names):
     """Files still waiting to be read: the upload is alive, the hourly cleaning (run) leaves them alone."""
     for name in names:
         try:
-            os.utime(os.path.join(inbox, name))
+            storage.utime(os.path.join(inbox, name))
             _progress(None, name, {}, inbox)
         except OSError:
             pass
@@ -498,11 +498,11 @@ def _process_file(survey_id, inbox, name, left, touched, waiting=()):
     try:
         by = None
         try:
-            with open(path + ".json", encoding="utf-8") as f:
+            with storage.open(path + ".json", encoding="utf-8") as f:
                 by = json.load(f).get("by")
         except (OSError, ValueError):
             pass
-        with open(path, "rb") as f:
+        with storage.open(path, "rb") as f:
             data = f.read()
         try:
             pages = paper_scan.pages_from_upload(name, data, left)
@@ -558,12 +558,12 @@ def _save_image(survey, img):
 
     from app import media
 
-    os.makedirs(folder(survey), exist_ok=True)
+    storage.makedirs(folder(survey), exist_ok=True)
     name = secrets.token_urlsafe(12) + ".jpg"
     image = io.BytesIO()
     img.save(image, "JPEG", quality=82, optimize=True)  # decode outside admission; write measured bytes under it
     value = image.getvalue()
-    with media.writing(survey, len(value)), open(os.path.join(folder(survey), name), "xb") as output:
+    with media.writing(survey, len(value)), storage.open(os.path.join(folder(survey), name), "xb") as output:
         output.write(value)
     return name
 
@@ -1078,7 +1078,7 @@ def _old_run_pdfs(survey, now):
         return []
     out = []
     for run in db.session.scalars(db.select(PaperRun).filter_by(survey_id=survey.id)):
-        if not os.path.isfile(run_pdf_path(survey, run)):
+        if not storage.isfile(run_pdf_path(survey, run)):
             continue
         open_, last = db.session.execute(db.select(
             db.func.count(PaperSheet.id).filter(PaperSheet.state.in_(("printed", "scanned", "review"))),
@@ -1127,12 +1127,12 @@ def run(now=None):
         if survey is not None:
             for paper_run in _old_run_pdfs(survey, now):
                 gone += _drop_run_pdf(survey, paper_run)
-    if os.path.isdir(root()):  # uploads whose thread ended without finishing (a restart)
-        for uid in os.listdir(root()):
+    if storage.isdir(root()):  # uploads whose thread ended without finishing (a restart)
+        for uid in storage.listdir(root()):
             inbox = os.path.join(root(), uid, "inbox")
-            if not os.path.isdir(inbox):
+            if not storage.isdir(inbox):
                 continue
-            for name in os.listdir(inbox):
+            for name in storage.listdir(inbox):
                 path = os.path.join(inbox, name)
                 try:
                     if (now - _mtime(path)) > timedelta(minutes=STALE_MINUTES):
@@ -1141,7 +1141,7 @@ def run(now=None):
                 except OSError:
                     pass
         known = set(db.session.scalars(db.select(Survey.uid)))
-        for uid in os.listdir(root()):
+        for uid in storage.listdir(root()):
             if uid not in known:  # a deleted survey whose folder stayed
                 remove_tree(os.path.join(root(), uid), ignore_errors=True)
     if gone:
@@ -1152,7 +1152,7 @@ def run(now=None):
 def _mtime(path):
     from datetime import datetime, timezone
 
-    return datetime.fromtimestamp(os.path.getmtime(path), timezone.utc).replace(tzinfo=None)
+    return datetime.fromtimestamp(storage.getmtime(path), timezone.utc).replace(tzinfo=None)
 
 
 # --- overview for the page "Datenerhebung" --------------------------------------------------------
@@ -1179,7 +1179,7 @@ def overview(survey):
         PaperPage.survey_id == survey.id, PaperPage.state.in_(("unreadable", "foreign", "double", "dropped")))
         .order_by(PaperPage.id.desc()).limit(50)))
     destroy = [{"sheet": s, "number": paper_pdf.sheet_number(s.key)} for s in sheets if s.destroy]
-    return {"runs": runs, "pdfs": {r.id for r in runs if os.path.isfile(run_pdf_path(survey, r))}, "counts": counts, "open": open_sheets, "recent": recent, "loose": loose, "destroy": destroy,
+    return {"runs": runs, "pdfs": {r.id for r in runs if storage.isfile(run_pdf_path(survey, r))}, "counts": counts, "open": open_sheets, "recent": recent, "loose": loose, "destroy": destroy,
             "uploads": uploads(survey), "settings": settings(survey), "languages": languages(survey),
             "left_out": paper_pdf.left_out(survey), "total": len(sheets)}
 

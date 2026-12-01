@@ -16,7 +16,6 @@ import io
 import os
 import re
 import secrets
-import shutil
 import threading
 import zipfile
 
@@ -56,7 +55,7 @@ def path(survey_uid, name):
     if not name or not NAME_RE.match(name):
         return None
     full = os.path.join(root(), survey_uid, name)
-    return full if os.path.isfile(full) else None
+    return full if storage.isfile(full) else None
 
 
 class Refused(ValueError):
@@ -140,12 +139,12 @@ def redraw(data, attribution=None, keep_rights=True):
 
 def write_file(folder, payload, ext):
     """Write the image under a new random name (NAME_RE) into `folder`, whole or not at all; returns the name."""
-    os.makedirs(folder, exist_ok=True)
+    storage.makedirs(folder, exist_ok=True)
     name = f"{secrets.token_urlsafe(12)}.{ext}"
     tmp = os.path.join(folder, f".{name}.{os.getpid()}.tmp")
-    with open(tmp, "wb") as f:
+    with storage.open(tmp, "wb") as f:
         f.write(payload)
-    os.replace(tmp, os.path.join(folder, name))
+    storage.replace(tmp, os.path.join(folder, name))
     return name
 
 
@@ -174,16 +173,16 @@ def remove(survey_uid, name):
     where = path(survey_uid, name)
     if where:
         try:
-            os.remove(where)
+            storage.remove(where)
         except OSError:
             pass
 
 
 def used_bytes(survey):
     folder = os.path.join(root(), survey.uid)
-    if not os.path.isdir(folder):
+    if not storage.isdir(folder):
         return 0
-    return sum(e.stat().st_size for e in os.scandir(folder) if e.is_file())
+    return sum(e.stat().st_size for e in storage.scandir(folder) if e.is_file())
 
 
 def env(form):
@@ -228,7 +227,7 @@ def attribution(survey_uid, name):
     if not where:
         return {}
     try:
-        with open(where, "rb") as source:
+        with storage.open(where, "rb") as source:
             data = source.read(MAX_BYTES + 1)
         return image_rights.from_bytes(data) if len(data) <= MAX_BYTES else {}
     except OSError:
@@ -261,22 +260,22 @@ def run(now=None):
     from app.models import PreviewComment, Survey
 
     base = root()
-    if not os.path.isdir(base):
+    if not storage.isdir(base):
         return 0
     cutoff = (now.timestamp() if now else time.time()) - STALE_SECONDS
     gone = 0
     try:
-        for uid in os.listdir(base):
+        for uid in storage.listdir(base):
             survey = db.session.scalar(db.select(Survey).filter_by(uid=uid))
             if survey is None:
-                shutil.rmtree(os.path.join(base, uid), ignore_errors=True)
+                storage.rmtree(os.path.join(base, uid), ignore_errors=True)
                 gone += 1
                 continue
             named = set(db.session.scalars(db.select(PreviewComment.shot).filter(
                 PreviewComment.survey_id == survey.id, PreviewComment.shot.is_not(None))))
-            for entry in os.scandir(os.path.join(base, uid)):
+            for entry in storage.scandir(os.path.join(base, uid)):
                 if entry.name not in named and entry.stat().st_mtime < cutoff:
-                    os.remove(entry.path)
+                    storage.remove(entry.path)
                     gone += 1
     except OSError as e:
         current_app.logger.error("Comment images not swept: %s", e)

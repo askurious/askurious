@@ -71,13 +71,10 @@ class DailyFiles(logging.Handler):
         import os
 
         try:
-            os.makedirs(self.where, mode=0o700, exist_ok=True)
+            storage.makedirs(self.where, mode=0o700, exist_ok=True)
             name = os.path.join(self.where, time.strftime("security-%Y-%m-%d.log", time.gmtime(record.created)))
-            fd = os.open(name, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
-            try:
-                os.write(fd, (self.format(record) + "\n").encode("utf-8"))
-            finally:
-                os.close(fd)
+            with storage.open_private(name, "ab") as f:
+                f.write((self.format(record) + "\n").encode("utf-8"))
         except Exception:  # noqa: BLE001 - see the docstring
             pass
 
@@ -90,14 +87,14 @@ def sweep(now=None):
 
     where = folder()
     days = int(current_app.config.get("SECURITY_LOG_DAYS") or 90)
-    if not where or not os.path.isdir(where):
+    if not where or not storage.isdir(where):
         return 0
     oldest = time.strftime("security-%Y-%m-%d.log", time.gmtime((now or time.time()) - days * 86400))
     gone = 0
-    for name in os.listdir(where):
+    for name in storage.listdir(where):
         if name.startswith("security-") and name.endswith(".log") and name < oldest:
             try:
-                os.remove(os.path.join(where, name))
+                storage.remove(os.path.join(where, name))
                 gone += 1
             except OSError:
                 pass

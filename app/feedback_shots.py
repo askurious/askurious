@@ -33,14 +33,14 @@ def path(name):
     if not name or not comment_shots.NAME_RE.match(name):
         return None
     full = os.path.join(root(), name)
-    return full if os.path.isfile(full) else None
+    return full if storage.isfile(full) else None
 
 
 def used_bytes():
     folder = root()
-    if not os.path.isdir(folder):
+    if not storage.isdir(folder):
         return 0
-    return sum(e.stat().st_size for e in os.scandir(folder) if e.is_file())
+    return sum(e.stat().st_size for e in storage.scandir(folder) if e.is_file())
 
 
 def store(upload):
@@ -59,7 +59,7 @@ def remove(name):
     where = path(name)
     if where:
         try:
-            os.remove(where)
+            storage.remove(where)
         except OSError:
             pass
 
@@ -91,12 +91,12 @@ def run(now=None):
             gone += 1
         db.session.commit()  # commit: job
         base = root()
-        if os.path.isdir(base):
+        if storage.isdir(base):
             named = set(db.session.scalars(db.select(Feedback.shot).where(Feedback.shot.is_not(None))))
             cutoff = time.time() - STALE_SECONDS
-            for entry in os.scandir(base):
+            for entry in storage.scandir(base):
                 if entry.is_file() and entry.name not in named and entry.stat().st_mtime < cutoff:
-                    os.remove(entry.path)
+                    storage.remove(entry.path)
                     gone += 1
     except OSError as e:
         current_app.logger.error("Feedback images not swept: %s", e)

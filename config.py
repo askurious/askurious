@@ -167,6 +167,8 @@ class Config:
     # The values of quality control kept per server process (app/quality.py, request_values), about 1 to 2 KB each
     QC_VALUES_KEPT = int(os.environ.get("QC_VALUES_KEPT", "50000"))
     UPLOAD_FOLDER = os.path.join(BASE_DIR, "instance", "uploads")
+    # the kind of storage of the files in instance (app/storage.py, BACKENDS): "local", the folder on this computer
+    STORAGE_BACKEND = os.environ.get("STORAGE_BACKEND", "local")
     # seconds a request waits for the backup window (app/storage_guard.py) before it gets 503 with Retry-After
     # (audit 2026-10-15, NB-4); below nginx's 60 s, so a worker thread is not held for the whole window
     STORAGE_GATE_WAIT = float(os.environ.get("STORAGE_GATE_WAIT", "10"))

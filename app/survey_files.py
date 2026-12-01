@@ -25,6 +25,7 @@ from flask import current_app
 from app import brand, packages, transfer
 from app.lang import current, de_en, english
 from app.transfer import Refused, _dict, _dicts, _str
+from app import storage
 
 JSON_NAME, FOLDER = packages.SURVEY, packages.FILES  # older ZIPs: befragung.json and dateien/ (packages.SURVEY_NAMES)
 
@@ -145,7 +146,7 @@ def write(surveys, with_files=True, lang=None):
                     info = zipfile.ZipInfo(f"{prefix}{FOLDER}/{fname}")
                     info.compress_type = zipfile.ZIP_STORED
                     digest = hashlib.sha256()
-                    with open(path, "rb") as source, z.open(info, "w", force_zip64=True) as target:
+                    with storage.open(path, "rb") as source, z.open(info, "w", force_zip64=True) as target:
                         # Includes files that grow after discovery; no whole-file read or bytes dictionary.
                         while chunk := source.read(64 * 1024):
                             put(target, chunk, digest)

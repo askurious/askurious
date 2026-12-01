@@ -42,7 +42,7 @@ def job_path(paths):
 def _python():
     """The interpreter of this process, if it is one (under some hosts sys.executable is the server binary)."""
     exe = sys.executable or ""
-    return exe if os.path.basename(exe).lower().startswith("python") and os.path.isfile(exe) else None
+    return exe if os.path.basename(exe).lower().startswith("python") and os.path.isfile(exe) else None  # storage: local
 
 
 def _spawn(args):
@@ -82,7 +82,7 @@ def start(app, kind, paths, inp, pool):
 
 def _remove(path):
     try:
-        os.remove(path)
+        storage.remove(path)
     except OSError:
         pass
 
@@ -103,7 +103,7 @@ def rescue(paths, marker):
     taken = f"{job}.{os.getpid()}.{threading.get_ident()}.taken"
     for left in [job] + glob.glob(glob.escape(job) + ".*.running"):  # not started, or started and gone silent
         try:
-            os.rename(left, taken)  # one request alone takes it
+            storage.rename(left, taken)  # one request alone takes it
             break
         except OSError:
             continue
@@ -226,10 +226,10 @@ def main(argv):
     job = argv[0]
     taken = f"{job}.{os.getpid()}.running"
     try:
-        os.rename(job, taken)  # marks it as taken by this process (a rescue takes it only once it went silent)
+        storage.rename(job, taken)  # marks it as taken by this process (a rescue takes it only once it went silent)
     except OSError:
         return
-    with open(taken, encoding="utf-8") as f:
+    with storage.open(taken, encoding="utf-8") as f:
         data = json.load(f)
     from app import jobs
 

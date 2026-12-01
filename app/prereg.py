@@ -24,6 +24,7 @@ import json
 import os
 import re
 import shutil
+from app import storage
 from datetime import datetime
 from pathlib import Path
 
@@ -88,12 +89,12 @@ def _freeze(survey, lang=None, pending=False):
             f"Dateien und ihre SHA-256-Prüfsummen (auch in {packages.CHECKSUMS}, prüfbar mit sha256sum -c):\n\n"
             "```\n" + sums + "```\n")
         stamp = now.timetuple()[:6]
-        os.makedirs(folder(survey), exist_ok=True)
+        storage.makedirs(folder(survey), exist_ok=True)
         path = os.path.join(folder(survey), name)
-        if os.path.exists(path):
+        if storage.exists(path):
             raise FileExistsError(path)  # written once and never changed
         with survey_files.snapshot_zip([(packages.README, readme.encode("utf-8"))] + files + packages.checksums(files),
-                                       stamp) as buf, open(path + PENDING, "xb") as f:
+                                       stamp) as buf, storage.open(path + PENDING, "xb") as f:
             shutil.copyfileobj(buf, f, 65536)
         from app import seal
 
@@ -119,11 +120,11 @@ def _publish(path):
     """The written snapshot (path + PENDING) under its name, with its SHA-256 and the timestamp of the DFN."""
     from app import survey_files
 
-    if os.path.exists(path):
+    if storage.exists(path):
         raise FileExistsError(path)
-    os.rename(path + PENDING, path)
+    storage.rename(path + PENDING, path)
     digest = survey_files.content_hash(Path(path))
-    with open(path[:-4] + ".sha256", "w", encoding="ascii", newline="\n") as f:
+    with storage.open(path[:-4] + ".sha256", "w", encoding="ascii", newline="\n") as f:
         f.write(f"{digest}  {os.path.basename(path)}\n")
     _stamp(path, None, quick=True)  # hash the file incrementally, never materialise the ZIP
 
@@ -141,7 +142,7 @@ def _published(session):
 def _dropped(session):
     for path in session.info.pop(_SESSION_KEY, []):
         try:
-            os.remove(path + PENDING)
+            storage.remove(path + PENDING)
         except FileNotFoundError:
             pass
         except OSError:
@@ -157,11 +158,11 @@ def _stamp(path, body, quick=False):
     S10); stamp_missing in the background asks again with the full one."""
     from app import seal
 
-    if not seal.tsa_url() or os.path.exists(path[:-4] + ".tsr"):
+    if not seal.tsa_url() or storage.exists(path[:-4] + ".tsr"):
         return False
     try:
         if body is None:
-            with open(path, "rb") as source:
+            with storage.open(path, "rb") as source:
                 digest = hashlib.file_digest(source, "sha256").digest()
         else:
             digest = hashlib.sha256(body).digest()
@@ -169,14 +170,14 @@ def _stamp(path, body, quick=False):
     except Exception as exc:  # the service is down: the housekeeping asks again
         current_app.logger.warning("timestamp of the pre-registration %s put off: %s", os.path.basename(path), exc)
         return False
-    with open(path[:-4] + ".tsr", "wb") as f:
+    with storage.open(path[:-4] + ".tsr", "wb") as f:
         f.write(reply)
     return True
 
 
 def stamp_path(survey, name):
     full = path(survey, name)
-    return full[:-4] + ".tsr" if full and os.path.isfile(full[:-4] + ".tsr") else None
+    return full[:-4] + ".tsr" if full and storage.isfile(full[:-4] + ".tsr") else None
 
 
 def stamp_time(survey, name):
@@ -187,7 +188,7 @@ def stamp_time(survey, name):
     if not found:
         return None
     try:
-        with open(found, "rb") as f:
+        with storage.open(found, "rb") as f:
             return seal_verify.info(seal_verify.token_from_reply(f.read()))["time"].replace(tzinfo=None)
     except (OSError, seal_verify.Invalid, ValueError, IndexError):
         return None
@@ -235,15 +236,15 @@ def _readme_en(survey, now, utc, sums):
 def listing(survey):
     """[(name, version, datetime, sha256)] newest first."""
     base = folder(survey)
-    if not os.path.isdir(base):
+    if not storage.isdir(base):
         return []
     out = []
-    for name in os.listdir(base):
+    for name in storage.listdir(base):
         m = NAME_RE.fullmatch(name)
         if not m:
             continue
         try:
-            with open(os.path.join(base, name[:-4] + ".sha256"), encoding="ascii") as f:
+            with storage.open(os.path.join(base, name[:-4] + ".sha256"), encoding="ascii") as f:
                 digest = f.read().split()[0]
         except (OSError, IndexError):
             digest = ""
@@ -255,7 +256,7 @@ def path(survey, name):
     if not NAME_RE.fullmatch(name or ""):
         return None
     full = os.path.join(folder(survey), name)
-    return full if os.path.isfile(full) else None
+    return full if storage.isfile(full) else None
 
 
 # --- frozen against running (concept "Vereinheitlichung der Befragungsexporte", E10 B) --------------------------

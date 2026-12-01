@@ -586,7 +586,7 @@ def org_logo(org_id):
         return None
     path = storage.uploads(org_folder(org_id), "logo.json")
     try:
-        with open(path, encoding="utf-8") as f:
+        with storage.open(path, encoding="utf-8") as f:
             data = json.load(f)
     except (OSError, ValueError):
         return None
@@ -597,8 +597,8 @@ def save_org_logo(org_id, data):
     import json
 
     folder = storage.uploads(org_folder(org_id))
-    os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, "logo.json"), "w", encoding="utf-8") as f:
+    storage.makedirs(folder, exist_ok=True)
+    with storage.open(os.path.join(folder, "logo.json"), "w", encoding="utf-8") as f:
         json.dump(data, f)
 
 
@@ -621,7 +621,7 @@ def standard_tokens():
     minified (tools/build_static.py: no spaces, no last semicolon), so the block is read in both forms (500 on the
     organisation pages after the deploy of 2026-10-19)."""
     path = os.path.join(os.path.dirname(__file__), "static", "participant.css")
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:  # storage: local (the code)
         return tokens_of_css(f.read())
 
 
@@ -962,7 +962,6 @@ def num(number):
 def take_org_logo(survey, new=None):
     """Copy the logo of the survey's organisation (light and dark, uploaded under Verwaltung > Design) into the
     survey's theme: as with every theme, the survey keeps its own copy. Returns whether there was one."""
-    import shutil
 
     from app import media, orgs
 
@@ -977,9 +976,9 @@ def take_org_logo(survey, new=None):
     logo = {"alt": {lang: name for lang in survey.languages}}
     for key, w, h in (("file", "w", "h"), ("file_dark", "w_dark", "h_dark")):
         name = source.get(key)
-        if name and os.path.isfile(os.path.join(folder, name)):
+        if name and storage.isfile(os.path.join(folder, name)):
             copy = f"{secrets.token_urlsafe(12)}{os.path.splitext(name)[1]}"
-            shutil.copyfile(os.path.join(folder, name), os.path.join(media._folder(survey), copy))
+            storage.copyfile(os.path.join(folder, name), os.path.join(media._folder(survey), copy))
             logo.update({key: copy, w: source.get(w, 1), h: source.get(h, 1)})
     if logo.get("file"):
         survey.theme = clean({**new, "logo": logo})

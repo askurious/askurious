@@ -33,7 +33,7 @@ def main():
 
                         db.session.rollback()
                         app.logger.exception("Housekeeping step %s failed", name)
-            HEARTBEAT.touch()
+            HEARTBEAT.touch()  # storage: local (this container's heartbeat)
         except Exception:
             app.logger.exception("Housekeeping failed")
         time.sleep(max(1, 60 - (time.monotonic() - started)))

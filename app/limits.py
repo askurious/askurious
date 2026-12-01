@@ -730,8 +730,8 @@ def note_cap(survey, kind, run=None):
     folder = _notes_folder(survey)
     name = f"note-{kind}-{run['id'] if run else 0}-{int(time.time() // window)}.json"
     try:
-        os.makedirs(folder, exist_ok=True)
-        with open(os.path.join(folder, name), "x", encoding="utf-8") as f:
+        storage.makedirs(folder, exist_ok=True)
+        with storage.open(os.path.join(folder, name), "x", encoding="utf-8") as f:
             json.dump({"kind": kind, "at": utcnow().isoformat(timespec="seconds"), "limit": limit,
                        "window": window if window_key else None, "run": run.get("name") if run else None}, f)
     except FileExistsError:
@@ -761,10 +761,10 @@ def _prune_notes(folder):
 
     cutoff = time.time() - NOTE_DAYS * 86400
     try:
-        for name in os.listdir(folder):
+        for name in storage.listdir(folder):
             path = os.path.join(folder, name)
-            if name.startswith("note-") and os.path.getmtime(path) < cutoff:
-                os.remove(path)
+            if name.startswith("note-") and storage.getmtime(path) < cutoff:
+                storage.remove(path)
     except OSError:
         pass
 
@@ -778,15 +778,15 @@ def cap_notes(survey):
     folder, out = _notes_folder(survey), []
     cutoff = time.time() - NOTE_DAYS * 86400
     try:
-        names = [n for n in os.listdir(folder) if n.startswith("note-") and n.endswith(".json")]
+        names = [n for n in storage.listdir(folder) if n.startswith("note-") and n.endswith(".json")]
     except OSError:
         return []
     for name in names:
         path = os.path.join(folder, name)
         try:
-            if os.path.getmtime(path) < cutoff:
+            if storage.getmtime(path) < cutoff:
                 continue
-            with open(path, encoding="utf-8") as f:
+            with storage.open(path, encoding="utf-8") as f:
                 data = json.load(f)
             out.append({"at": datetime.fromisoformat(data["at"]),
                         "text": cap_text(data["kind"], data["limit"], data.get("window"), data.get("run"))})
@@ -903,8 +903,8 @@ def _platform_budget(kind, day, units):
         return None
     try:
         folder = storage.uploads("ai-budget")
-        os.makedirs(folder, exist_ok=True)
-        with open(os.path.join(folder, f"{day}-{kind}"), "x", encoding="utf-8") as f:
+        storage.makedirs(folder, exist_ok=True)
+        with storage.open(os.path.join(folder, f"{day}-{kind}"), "x", encoding="utf-8") as f:
             f.write(str(budget))
         from app import notify
 

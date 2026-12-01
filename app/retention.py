@@ -455,9 +455,8 @@ def _clean_files(uid, blank_ids):
 
         voice.remove_survey(uid)  # the voice messages are answers
         # recordings of interviews (app/interview/audio.py; guides have no such period yet, but a folder is answers)
-        import shutil
 
-        shutil.rmtree(storage.area("interview-audio", uid), ignore_errors=True)
+        storage.rmtree(storage.area("interview-audio", uid), ignore_errors=True)
     results_store.forget_files(uid)  # the kept results, weighted ones and group comparisons (audit L-1)
     hb = storage.results(uid)
     from app import jobs
@@ -468,31 +467,31 @@ def _clean_files(uid, blank_ids):
         # every running estimation (HB, LC, the bootstraps of SEM and omega) stops and writes nothing, also on the
         # Rechenknecht, and its job files with the answers go (review C3; code review 2026-10-08, S6)
         jobs.forget(hb, prefix="")
-    if os.path.isdir(hb):
-        for name in os.listdir(hb):
+    if storage.isdir(hb):
+        for name in storage.listdir(hb):
             # the kept states of the dashboards (frequencies, word lists; app/boards/) are made anew when looked at
             board = name.startswith("board-") and name.endswith(".json")
             if board or (not blank_ids and name.startswith(jobs.ANSWER_FILES)):
-                os.remove(os.path.join(hb, name))
+                storage.remove(os.path.join(hb, name))
     from app import snapshots
 
     snaps = storage.uploads("snapshots", uid)
-    if not os.path.isdir(snaps):
+    if not storage.isdir(snaps):
         return
     from app.items import geolocation
 
     survey = db.session.scalar(db.select(Survey).filter_by(uid=uid)) if blank_ids else None
     positions = geolocation.position_columns(survey) if survey is not None else set()  # loops: no location element
-    for folder in os.listdir(snaps):
-        for name in os.listdir(os.path.join(snaps, folder)):
+    for folder in storage.listdir(snaps):
+        for name in storage.listdir(os.path.join(snaps, folder)):
             path = os.path.join(snaps, folder, name)
             if not blank_ids:
                 if snapshots.is_data_file(name):
-                    os.remove(path)
+                    storage.remove(path)
                 continue
             if name != "data.csv":
                 continue
-            with open(path, encoding="utf-8-sig", newline="") as f:
+            with storage.open(path, encoding="utf-8-sig", newline="") as f:
                 rows = list(csv.reader(f))
             cols = [i for i, c in enumerate(rows[0] if rows else []) if c.startswith("url_") or c in positions]
             if not cols:
@@ -505,9 +504,9 @@ def _clean_files(uid, blank_ids):
             buf.write("﻿")
             csv.writer(buf, lineterminator="\r\n").writerows(rows)
             tmp = f"{path}.{os.getpid()}.tmp"
-            with open(tmp, "w", encoding="utf-8", newline="") as f:
+            with storage.open(tmp, "w", encoding="utf-8", newline="") as f:
                 f.write(buf.getvalue())
-            os.replace(tmp, path)
+            storage.replace(tmp, path)
 
 
 def commit_files():
@@ -528,16 +527,16 @@ def _files_left(uid):
     """True if files with answers are still there although the survey holds none: data files and long formats of
     the saved states, kept results, states of the dashboards, HB estimates (audit 2026-10-05, L-8)."""
     hb = storage.results(uid)
-    if os.path.isdir(hb) and any(n.endswith(".bin") or n.startswith(("board-", "item_")) for n in os.listdir(hb)):
+    if storage.isdir(hb) and any(n.endswith(".bin") or n.startswith(("board-", "item_")) for n in storage.listdir(hb)):
         return True
     from app import snapshots
 
     snaps = storage.uploads("snapshots", uid)
-    if not os.path.isdir(snaps):
+    if not storage.isdir(snaps):
         return False
-    for folder in os.listdir(snaps):
+    for folder in storage.listdir(snaps):
         inside = os.path.join(snaps, folder)
-        if os.path.isdir(inside) and any(snapshots.is_data_file(n) for n in os.listdir(inside)):
+        if storage.isdir(inside) and any(snapshots.is_data_file(n) for n in storage.listdir(inside)):
             return True
     return False
 

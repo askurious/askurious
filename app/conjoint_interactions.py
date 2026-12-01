@@ -453,7 +453,7 @@ def _cpu_limit():
     except (AttributeError, OSError):
         n = os.cpu_count() or 1
     try:
-        with open("/sys/fs/cgroup/cpu.max", encoding="ascii") as f:
+        with open("/sys/fs/cgroup/cpu.max", encoding="ascii") as f:  # storage: local
             quota, period = f.read().split()[:2]
         if quota != "max":
             n = min(n, max(1, int(int(quota) // int(period))))

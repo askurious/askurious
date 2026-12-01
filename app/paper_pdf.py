@@ -763,14 +763,13 @@ def _profiles_table(ctx, item, unit, y, profiles, attrs, index, images, level_im
 
 def _picture(item, filename):
     """(path, width px, height px) of an image of the item's survey, or None if the file is missing."""
-    import os
 
     from PIL import Image as PILImage
 
     if not filename:
         return None
     path = storage.media(item.block.survey.uid, filename)
-    if not os.path.isfile(path):
+    if not storage.isfile(path):
         return None
     try:
         with PILImage.open(path) as img:
@@ -987,7 +986,6 @@ def _info(ctx, item, pos, row):
 
 
 def _image(ctx, item, pos, row):
-    import os
 
     from PIL import Image as PILImage
 
@@ -996,7 +994,7 @@ def _image(ctx, item, pos, row):
     except Exception:  # noqa: BLE001 - no image, nothing printed
         return []
     path = storage.media(item.block.survey.uid, asset.filename) if asset else ""
-    if not asset or not os.path.isfile(path):
+    if not asset or not storage.isfile(path):
         return []
     with PILImage.open(path) as img:
         w_px, h_px = img.size

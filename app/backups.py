@@ -29,7 +29,7 @@ def overview(stats_path, database, now=None):
         return None
     path = os.path.join(os.path.dirname(stats_path), "backups.json")
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:  # storage: local (the report the backup script writes on this server)
             raw = json.load(f)
     except (OSError, ValueError):
         return None

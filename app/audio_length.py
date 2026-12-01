@@ -7,12 +7,12 @@ container the upload takes (app/interview/audio.MIMES) is read here: WebM (app/w
 names), MP4/M4A (mvhd), Ogg (last granule position), WAV (data size / byte rate) and MP3 (Xing/Info or VBRI frame
 count, else the bit rate of the first frame). Unknown or unreadable files give None.
 """
-import os
 import struct
 import threading
 from collections import OrderedDict
 
 from app import webm_duration
+from app import storage
 
 _cache = OrderedDict()
 _lock = threading.Lock()
@@ -22,7 +22,7 @@ TAIL = 65536
 
 def seconds(full, mime):
     try:
-        stat = os.stat(full)
+        stat = storage.stat(full)
     except OSError:
         return None
     key = (full, stat.st_size, stat.st_mtime_ns)
@@ -32,7 +32,7 @@ def seconds(full, mime):
             return _cache[key]
     reader = READERS.get(mime)
     try:
-        with open(full, "rb") as f:
+        with storage.open(full, "rb") as f:
             value = reader(f, stat.st_size, full) if reader and stat.st_size else None
     except Exception:  # a damaged or still arriving file: no length, never an error page for the list
         value = None

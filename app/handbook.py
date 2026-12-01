@@ -109,13 +109,13 @@ def page_of(anchor, lang=None):
 
 def _source(name, lang):
     path = os.path.join(current_app.root_path, "data", "handbook", lang, name + ".md")
-    if not os.path.exists(path):
+    if not os.path.exists(path):  # storage: local (the handbook of the code)
         other = "en" if lang == "de" else "de"
         path = os.path.join(current_app.root_path, "data", "handbook", other, name + ".md")
-    stamp = os.stat(path).st_mtime_ns
+    stamp = os.stat(path).st_mtime_ns  # storage: local (the handbook of the code)
     hit = _cache.get(path)
     if hit is None or hit[0] != stamp:  # rendered again only when the file changed
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:  # storage: local (the handbook of the code)
             _cache[path] = hit = (stamp, f.read())
     return hit[1]
 

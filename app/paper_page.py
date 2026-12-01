@@ -1,7 +1,6 @@
 """The pages of app/paper.py (the blueprint "paper"). Its logic stays in app/paper.py, which has no pages, so that modules without pages
 can import it (architecture review 2026-11-29, E5)."""
 import io
-import os
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
@@ -10,6 +9,7 @@ from app import autosave, heavy, paper, paper_pdf, paper_scan
 from app.extensions import db
 from app.lang import de_en
 from app.models import PaperPage, PaperRun, PaperSheet, Response, utcnow
+from app import storage
 
 
 bp = Blueprint("paper", __name__, url_prefix="/surveys")
@@ -93,7 +93,7 @@ def new_run(survey_id):
 def run_pdf(survey_id, run_id):
     survey = _survey(survey_id)
     run = db.session.get(PaperRun, run_id)
-    if run is None or run.survey_id != survey.id or not os.path.isfile(paper.run_pdf_path(survey, run)):
+    if run is None or run.survey_id != survey.id or not storage.isfile(paper.run_pdf_path(survey, run)):
         abort(404)
     return send_file(paper.run_pdf_path(survey, run), mimetype="application/pdf", as_attachment=True,
                      download_name=f"papierfragebogen-{survey.code}-{run.id}.pdf", max_age=0)
@@ -397,7 +397,7 @@ def _open_scan(survey, page):
     from PIL import Image
 
     path = paper.scan_path(survey, page.filename)
-    if not path or not os.path.isfile(path):
+    if not path or not storage.isfile(path):
         abort(404)
     return Image.open(path)
 

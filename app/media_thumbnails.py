@@ -3,7 +3,7 @@ import argparse
 import os
 from pathlib import Path
 
-from app import create_app, media
+from app import create_app, media, storage
 from app.extensions import db
 from app.models import Survey
 
@@ -12,12 +12,12 @@ def backfill(limit=500):
     made = seen = 0
     for study in db.session.scalars(db.select(Survey).order_by(Survey.id)).yield_per(20):
         folder = Path(media.upload_folder(study.uid))
-        if not folder.is_dir():
+        if not storage.isdir(str(folder)):
             continue
-        for path in sorted(folder.iterdir()):
-            if not path.is_file() or path.stem.endswith("-400") or path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
+        for path in sorted(folder / name for name in storage.listdir(str(folder))):
+            if not storage.isfile(str(path)) or path.stem.endswith("-400") or path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
                 continue
-            if (folder / (path.stem + "-400.webp")).is_file():
+            if storage.isfile(str(folder / (path.stem + "-400.webp"))):
                 continue
             width, height = media.size(study.uid, path.name)
             if not width or max(width, height) <= 400:

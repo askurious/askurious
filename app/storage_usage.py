@@ -34,7 +34,7 @@ def _folders(uid):
 
 def _meta():
     path = _root() / ".storage-usage"
-    path.mkdir(mode=0o700, exist_ok=True)
+    path.mkdir(mode=0o700, exist_ok=True)  # storage: local (the inventory of the local folder, LocalFiles)
     return path
 
 
@@ -47,7 +47,7 @@ def _disabled():
 
 
 def _disable():
-    (_meta() / "disabled").touch()
+    (_meta() / "disabled").touch()  # storage: local (the inventory of the local folder, LocalFiles)
     _erase_database()
     current_app.logger.warning("Storage accounting unavailable; using physical quota counting")
 
@@ -57,7 +57,7 @@ def _erase_database():
     # no longer process deletions. Quarantined uids and the disabled marker stay safe.
     for suffix in ("", "-journal", "-wal", "-shm"):
         try:
-            (_meta() / ("usage.sqlite3" + suffix)).unlink(missing_ok=True)
+            (_meta() / ("usage.sqlite3" + suffix)).unlink(missing_ok=True)  # storage: local (the inventory of the local folder, LocalFiles)
         except OSError:
             current_app.logger.warning("Unavailable storage inventory could not yet be removed")
 
@@ -91,7 +91,7 @@ def _files(path):
     if path.is_symlink() and path.is_dir():
         return  # match os.walk's existing no-follow policy for directory links
     if path.is_dir():
-        for directory, _, names in os.walk(path):
+        for directory, _, names in storage.walk(path):
             for name in names:
                 yield from _files(Path(directory) / name)
     else:
@@ -215,7 +215,7 @@ def pop(frame):
 
 def _size(path):
     try:
-        return os.path.getsize(path)
+        return storage.getsize(path)
     except OSError:
         return 0
 
@@ -260,7 +260,7 @@ def _audit(event, args):
         if location is None:
             continue
         uid, path = location
-        if event == "os.remove" and not os.path.lexists(path):
+        if event == "os.remove" and not storage.lexists(path):
             continue  # a failed cleanup attempt changes no bytes
         if event == "open" and Path(path).parent.name == ".parts" and path.endswith(".lock"):
             continue  # _PartLock creates an empty coordination file, never writes payload bytes
@@ -275,7 +275,7 @@ def _audit(event, args):
         else:
             # Keep quarantined until maintenance with writers stopped. A writable file
             # handle may still grow after its opening audit event has returned.
-            _marker(uid).touch()
+            _marker(uid).touch()  # storage: local (the inventory of the local folder, LocalFiles)
 
 
 def reconcile(limit=25):
@@ -305,7 +305,7 @@ def reconcile(limit=25):
                 if not any(folder.exists() for folder in _folders(uid)):
                     connection.execute("DELETE FROM files WHERE uid=?", (uid,))
                     connection.execute("DELETE FROM usage WHERE uid=?", (uid,))
-                    _marker(uid).unlink(missing_ok=True)
+                    _marker(uid).unlink(missing_ok=True)  # storage: local (the inventory of the local folder, LocalFiles)
                 published += 1
         return published
     except (OSError, sqlite3.Error):
