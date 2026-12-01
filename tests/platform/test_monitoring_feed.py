@@ -254,10 +254,10 @@ def test_status_json_lists_every_service_and_the_state_of_the_whole(monkeypatch,
     node, store = _node(monkeypatch, tmp_path)
     c = node.test_client()
     url = "/status/" + "s" * 24 + ".json"
-    assert c.get(url).get_json() == {"state": 1, "services": [{"key": "web", "state": "none"}, {"key": "compute", "state": "none"}]}
+    assert c.get(url).get_json() == {"state": 1, "services": [{"key": "compute", "state": "none"}, {"key": "web", "state": "none"}]}  # the page's order
     now = int(status_node.time.time())
     store.add([(now, "web", 1, 5, "ok"), (now, "compute", 0, 0, "unreachable")])
-    assert c.get(url).get_json() == {"state": 2, "services": [{"key": "web", "state": "ok"}, {"key": "compute", "state": "down"}]}
+    assert c.get(url).get_json() == {"state": 2, "services": [{"key": "compute", "state": "down"}, {"key": "web", "state": "ok"}]}
     store.add([(now + 40, "compute", 1, 4, "ok")])
     monkeypatch.setattr(status_node.time, "time", lambda real=status_node.time.time: real() + 70)
     assert c.get(url).get_json()["state"] == 0
