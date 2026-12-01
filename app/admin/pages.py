@@ -369,7 +369,8 @@ def access_log():
     lists (app/tables.py; Ralf, 2026-10-05), newest first."""
     from app import audit
     from app.models import AccessLog
-    from app.tables import Listing, by_text
+    from app.tables import by_text
+    from app.tables_web import Listing
 
     log = Listing("p", {"at": ([AccessLog.at], "desc"), "who": by_text(AccessLog.who),
                         "survey": by_text(AccessLog.survey_code), "action": by_text(AccessLog.action)}, "at",
@@ -453,26 +454,7 @@ def database():
     form["port"] = form["port"] or "5432"
     checked = copied = error = None
     if request.method == "POST" and request.form.get("action") == "mail_test":
-        # sent in the request, so the page can say what went wrong (the reason, never the password)
-        from app import mail, passwords
-
-        to = passwords.normal_email(request.form.get("to"))
-        if not mail.enabled() or not to:
-            flash(de_en("Bitte eine gültige E-Mail-Adresse angeben.", "Please enter a valid email address."), "error")
-        else:
-            try:
-                mail.deliver(mail.message(to, de_en("Askurious: Test-E-Mail", "Askurious: test email"), de_en(
-                    "Diese Test-E-Mail kam vom Server {url} an. Der Versand funktioniert.",
-                    "This test email came from the server {url}. Sending works.",
-                    url=brand.public_base()) + mail.signature()))
-            except Exception as e:  # noqa: BLE001 - shown to the admin
-                flash(de_en("Die Test-E-Mail ging nicht raus: {e}", "The test email was not sent: {e}",
-                            e=f"{type(e).__name__}: {str(e)[:200]}"), "error")
-            else:
-                flash(de_en("Test-E-Mail an {to} abgegeben. Kommt sie nicht an, auch im Spam-Ordner nachsehen.",
-                            "Test email handed over for {to}. If it does not arrive, look in the spam folder too.", to=to),
-                      "success")
-        return redirect(url_for("admin.database") + "#mailserver")
+        return _database_mail_test()
     if request.method == "POST" and request.form.get("action") == "remove_old":
         # the SQLite file from before the move to PostgreSQL (audit 2026-10-05, L-5): asked twice, after a fresh sign-in
         from app import accounts_web
@@ -530,6 +512,30 @@ def database():
                            security=admin._operation_security(app))
 
 
+def _database_mail_test():
+    """A test mail, sent in the request, so the page can say what went wrong (the reason, never the password)."""
+    # sent in the request, so the page can say what went wrong (the reason, never the password)
+    from app import mail, passwords
+
+    to = passwords.normal_email(request.form.get("to"))
+    if not mail.enabled() or not to:
+        flash(de_en("Bitte eine gültige E-Mail-Adresse angeben.", "Please enter a valid email address."), "error")
+    else:
+        try:
+            mail.deliver(mail.message(to, de_en("Askurious: Test-E-Mail", "Askurious: test email"), de_en(
+                "Diese Test-E-Mail kam vom Server {url} an. Der Versand funktioniert.",
+                "This test email came from the server {url}. Sending works.",
+                url=brand.public_base()) + mail.signature()))
+        except Exception as e:  # noqa: BLE001 - shown to the admin
+            flash(de_en("Die Test-E-Mail ging nicht raus: {e}", "The test email was not sent: {e}",
+                        e=f"{type(e).__name__}: {str(e)[:200]}"), "error")
+        else:
+            flash(de_en("Test-E-Mail an {to} abgegeben. Kommt sie nicht an, auch im Spam-Ordner nachsehen.",
+                        "Test email handed over for {to}. If it does not arrive, look in the spam folder too.", to=to),
+                  "success")
+    return redirect(url_for("admin.database") + "#mailserver")
+
+
 def _mail_status():
     """The section "Mailserver" of the tab Server: what is set (never the password), what is missing."""
     from app import mail, passwords
@@ -577,7 +583,8 @@ def researchers():
     from app import account_types, orgs, signin
     from app.admin import people as admin_people
     from app.models import User
-    from app.tables import Listing, by_text
+    from app.tables import by_text
+    from app.tables_web import Listing
 
     cols = admin_people.columns()
     people = Listing("f", {
@@ -660,7 +667,8 @@ def surveys_page():
     from app.admin import stats as admin_stats
     from app.admin import survey_list
     from app.models import Survey
-    from app.tables import Listing, by_text
+    from app.tables import by_text
+    from app.tables_web import Listing
 
     period = request.args.get("period") if request.args.get("period") in admin_stats.PERIODS else admin_stats.DEFAULT
     stats = admin_stats.overview(current_app._get_current_object(), period, admin_stats.read_since(request.args.get("since")))
@@ -962,142 +970,11 @@ def _refused(key, message, field):
 def account(user_id):
     """One account: may it create surveys, its sign-in address, a new one-time link (also for a forgotten
     password)."""
-    from app import accounts, accounts_web, passwords
+    from app import accounts_web
 
     user = accounts_web.admin_target(user_id)
     if request.method == "POST":
-        action = request.form.get("action")
-        row = passwords.login_row(user, create=True)
-        if action == "may_create":
-            # both buttons over the table of types: "create" for every type at "edit", or back to "edit" (the former
-            # "darf anlegen" / "darf nicht anlegen"; konzept-stufe-anlegen-2026-10-18.md)
-            from app import kind_access
-
-            value = request.form.get("value")
-            if value not in ("1", "0"):
-                abort(400)
-            if value == "1":
-                kind_access.give_create(user, current_user)
-                passwords.login_row(user, create=True).may_create = None  # no longer an admin's "no"
-            else:
-                kind_access.take_create(user, current_user)
-            db.session.commit()
-            passwords._event("may_create_changed", account=user.id, by=current_user.id, kind=value)  # AU-7
-            who = user.display_name
-            flash(de_en("{who} legt jetzt Befragungen jeder Art an, die auf „Bearbeiten“ stand.",
-                        "{who} now creates surveys of every type that was at “Edit”.", who=who) if value == "1" else
-                  de_en("{who} legt keine eigenen Befragungen mehr an und bearbeitet weiter, was geteilt ist. Bestehende "
-                        "Befragungen bleiben.", "{who} no longer creates their own surveys and keeps editing what is "
-                        "shared. Existing surveys stay.", who=who), "success")
-            return redirect(url_for("admin.account", user_id=user.id, _anchor="befragungstypen"))
-        elif action == "email" and row.email:
-            # the address decides who gets a one-time link after "Passwort vergessen?": as fresh a sign-in as for
-            # the link itself (audit 2026-10-09, A4)
-            again = accounts_web.need_fresh(url_for("admin.account", user_id=user.id))
-            if again:
-                return again
-            email = passwords.normal_email(request.form.get("email"))
-            if not email:
-                flash(de_en("Bitte eine gültige E-Mail-Adresse angeben.", "Please enter a valid email address."), "error")
-            elif not accounts.email_free(email, user):
-                flash(de_en("Mit dieser E-Mail-Adresse gibt es schon ein Konto.",
-                            "There is already an account with this email address."), "error")
-            else:
-                from app import audit
-
-                from app.models import AuthToken, MailOutbox
-
-                db.session.execute(db.delete(AuthToken).where(AuthToken.user_id == user.id,
-                                                              AuthToken.purpose == "email_confirm"))
-                db.session.execute(db.delete(MailOutbox).where(MailOutbox.sender_id == user.id,
-                    MailOutbox.kind == "emailcheck", MailOutbox.sent_at.is_(None)))
-                row.email = email
-                row.email_verified_at = None
-                row.email_self_chosen = None  # entered by an admin now
-                row.reset_requested_at = None  # an open "Passwort vergessen?" was asked for the old address (A4)
-                db.session.commit()
-                audit.done(detail=f"user={user.number or user.id}")  # never the address itself (A3)
-                flash(de_en("E-Mail-Adresse geändert. Die Person meldet sich ab jetzt mit der neuen Adresse an.",
-                            "Email address changed. From now on the person signs in with the new address."), "success")
-        elif action == "kind":
-            # the level of one survey type (app/kind_access.py, konzept-rechte-befragungstypen-2026-10-15.md)
-            from app import kind_access
-
-            kind, lvl = request.form.get("kind", ""), request.form.get("level", "")
-            try:
-                kind_access.set_level(user, kind, lvl, current_user)
-            except ValueError:
-                abort(400)
-            db.session.commit()
-            flash(de_en("{who}: {kind} jetzt „{level}“.", "{who}: {kind} now “{level}”.", who=user.display_name,
-                        kind=kind_access.label(kind), level=kind_access.level_label(lvl)), "success")
-            return redirect(url_for("admin.account", user_id=user.id, _anchor="befragungstypen"))
-        elif action in ("account_type", "extend", "supervisor", "supervisor_remove"):
-            return _period_action(user, action)
-        elif action == "home":
-            return _home_action(user)
-        elif action == "experiment":
-            from app import experimental
-
-            feature, state = request.form.get("feature", ""), request.form.get("state", "")
-            try:
-                experimental.set_person(user, feature, state, current_user)
-            except ValueError:
-                abort(400)
-            db.session.commit()
-            flash(admin._experiment_said(experimental.label(feature), user.display_name, state), "success")
-            return redirect(url_for("admin.account", user_id=user.id, _anchor="experimentell"))
-        elif action == "release":
-            # the lock after passwords.HARD_LIMIT wrong passwords or codes in a row (audit 2026-10-11, AU3)
-            passwords.release(row)
-            db.session.commit()
-            from app import security_log
-
-            security_log.event("sign_in_released", account=user.id, by=current_user.id)  # audit 2026-10-13, AU-7
-            flash(de_en("Anmeldung freigegeben. Die Zählung der Fehlversuche beginnt neu.",
-                        "Sign-in released. The count of failed attempts starts again."), "success")
-        elif action == "passkeys_remove":
-            # every passkey of the person goes (a lost device, a key store taken over); ORCID or the password stay
-            # as the way in. As fresh a sign-in as for a one-time link
-            again = accounts_web.need_fresh(url_for("admin.account", user_id=user.id) + "#passkeys")
-            if again:
-                return again
-            from app import passkeys
-
-            gone = passkeys.remove_all(user, by=current_user)
-            db.session.commit()
-            if gone:
-                passkeys.mail_changed(user, added=False)
-            who = user.display_name
-            flash(de_en("{n} Passkey von {who} entfernt.", "{n} passkey of {who} removed.", n=gone, who=who) if gone == 1
-                  else de_en("{n} Passkeys von {who} entfernt.", "{n} passkeys of {who} removed.", n=gone, who=who),
-                  "success")
-            return redirect(url_for("admin.account", user_id=user.id, _anchor="passkeys"))
-        elif action == "request_done":
-            # the request "Passwort vergessen?" needs no link (the person remembered it, or it was not theirs)
-            row.reset_requested_at = None
-            db.session.commit()
-            flash(de_en("Anfrage als erledigt markiert.", "Request marked as done."), "success")
-            if request.form.get("back") == "list":
-                return redirect(url_for("admin.researchers"))
-        elif action in ("link", "link_mail") and row.email:
-            again = accounts_web.need_fresh(url_for("admin.account", user_id=user.id))  # the link signs in as the person
-            if again:
-                return again
-            from app import mail
-
-            if action == "link_mail":
-                if not mail.enabled():
-                    abort(400)
-                # sent to the address on file only, never shown (M4a)
-                passwords.mail_link(user, _new_link(user), reset=False)
-                flash(de_en("Neuer Einmal-Link per E-Mail an {email} geschickt.", "New one-time link sent to {email} by email.",
-                            email=row.email), "success")
-                return redirect(url_for("admin.account", user_id=user.id))
-            return _show_link_once(user, _new_link(user))
-        else:
-            abort(400)
-        return redirect(url_for("admin.account", user_id=user.id))
+        return _account_change(user)
     from flask import session
 
     from app import secrets_box
@@ -1109,6 +986,144 @@ def account(user_id):
         if link:
             return _account_page(user, link=link)
     return _account_page(user)
+
+
+def _account_change(user):
+    """What an admin changes on one account, by the button pressed."""
+    from app import accounts, accounts_web, passwords
+
+    action = request.form.get("action")
+    row = passwords.login_row(user, create=True)
+    if action == "may_create":
+        # both buttons over the table of types: "create" for every type at "edit", or back to "edit" (the former
+        # "darf anlegen" / "darf nicht anlegen"; konzept-stufe-anlegen-2026-10-18.md)
+        from app import kind_access
+
+        value = request.form.get("value")
+        if value not in ("1", "0"):
+            abort(400)
+        if value == "1":
+            kind_access.give_create(user, current_user)
+            passwords.login_row(user, create=True).may_create = None  # no longer an admin's "no"
+        else:
+            kind_access.take_create(user, current_user)
+        db.session.commit()
+        passwords._event("may_create_changed", account=user.id, by=current_user.id, kind=value)  # AU-7
+        who = user.display_name
+        flash(de_en("{who} legt jetzt Befragungen jeder Art an, die auf „Bearbeiten“ stand.",
+                    "{who} now creates surveys of every type that was at “Edit”.", who=who) if value == "1" else
+              de_en("{who} legt keine eigenen Befragungen mehr an und bearbeitet weiter, was geteilt ist. Bestehende "
+                    "Befragungen bleiben.", "{who} no longer creates their own surveys and keeps editing what is "
+                    "shared. Existing surveys stay.", who=who), "success")
+        return redirect(url_for("admin.account", user_id=user.id, _anchor="befragungstypen"))
+    elif action == "email" and row.email:
+        # the address decides who gets a one-time link after "Passwort vergessen?": as fresh a sign-in as for
+        # the link itself (audit 2026-10-09, A4)
+        again = accounts_web.need_fresh(url_for("admin.account", user_id=user.id))
+        if again:
+            return again
+        email = passwords.normal_email(request.form.get("email"))
+        if not email:
+            flash(de_en("Bitte eine gültige E-Mail-Adresse angeben.", "Please enter a valid email address."), "error")
+        elif not accounts.email_free(email, user):
+            flash(de_en("Mit dieser E-Mail-Adresse gibt es schon ein Konto.",
+                        "There is already an account with this email address."), "error")
+        else:
+            from app import audit
+
+            from app.models import AuthToken, MailOutbox
+
+            db.session.execute(db.delete(AuthToken).where(AuthToken.user_id == user.id,
+                                                          AuthToken.purpose == "email_confirm"))
+            db.session.execute(db.delete(MailOutbox).where(MailOutbox.sender_id == user.id,
+                MailOutbox.kind == "emailcheck", MailOutbox.sent_at.is_(None)))
+            row.email = email
+            row.email_verified_at = None
+            row.email_self_chosen = None  # entered by an admin now
+            row.reset_requested_at = None  # an open "Passwort vergessen?" was asked for the old address (A4)
+            db.session.commit()
+            audit.done(detail=f"user={user.number or user.id}")  # never the address itself (A3)
+            flash(de_en("E-Mail-Adresse geändert. Die Person meldet sich ab jetzt mit der neuen Adresse an.",
+                        "Email address changed. From now on the person signs in with the new address."), "success")
+    elif action == "kind":
+        # the level of one survey type (app/kind_access.py, konzept-rechte-befragungstypen-2026-10-15.md)
+        from app import kind_access
+
+        kind, lvl = request.form.get("kind", ""), request.form.get("level", "")
+        try:
+            kind_access.set_level(user, kind, lvl, current_user)
+        except ValueError:
+            abort(400)
+        db.session.commit()
+        flash(de_en("{who}: {kind} jetzt „{level}“.", "{who}: {kind} now “{level}”.", who=user.display_name,
+                    kind=kind_access.label(kind), level=kind_access.level_label(lvl)), "success")
+        return redirect(url_for("admin.account", user_id=user.id, _anchor="befragungstypen"))
+    elif action in ("account_type", "extend", "supervisor", "supervisor_remove"):
+        return _period_action(user, action)
+    elif action == "home":
+        return _home_action(user)
+    elif action == "experiment":
+        from app import experimental
+
+        feature, state = request.form.get("feature", ""), request.form.get("state", "")
+        try:
+            experimental.set_person(user, feature, state, current_user)
+        except ValueError:
+            abort(400)
+        db.session.commit()
+        flash(admin._experiment_said(experimental.label(feature), user.display_name, state), "success")
+        return redirect(url_for("admin.account", user_id=user.id, _anchor="experimentell"))
+    elif action == "release":
+        # the lock after passwords.HARD_LIMIT wrong passwords or codes in a row (audit 2026-10-11, AU3)
+        passwords.release(row)
+        db.session.commit()
+        from app import security_log
+
+        security_log.event("sign_in_released", account=user.id, by=current_user.id)  # audit 2026-10-13, AU-7
+        flash(de_en("Anmeldung freigegeben. Die Zählung der Fehlversuche beginnt neu.",
+                    "Sign-in released. The count of failed attempts starts again."), "success")
+    elif action == "passkeys_remove":
+        # every passkey of the person goes (a lost device, a key store taken over); ORCID or the password stay
+        # as the way in. As fresh a sign-in as for a one-time link
+        again = accounts_web.need_fresh(url_for("admin.account", user_id=user.id) + "#passkeys")
+        if again:
+            return again
+        from app import passkeys
+
+        gone = passkeys.remove_all(user, by=current_user)
+        db.session.commit()
+        if gone:
+            passkeys.mail_changed(user, added=False)
+        who = user.display_name
+        flash(de_en("{n} Passkey von {who} entfernt.", "{n} passkey of {who} removed.", n=gone, who=who) if gone == 1
+              else de_en("{n} Passkeys von {who} entfernt.", "{n} passkeys of {who} removed.", n=gone, who=who),
+              "success")
+        return redirect(url_for("admin.account", user_id=user.id, _anchor="passkeys"))
+    elif action == "request_done":
+        # the request "Passwort vergessen?" needs no link (the person remembered it, or it was not theirs)
+        row.reset_requested_at = None
+        db.session.commit()
+        flash(de_en("Anfrage als erledigt markiert.", "Request marked as done."), "success")
+        if request.form.get("back") == "list":
+            return redirect(url_for("admin.researchers"))
+    elif action in ("link", "link_mail") and row.email:
+        again = accounts_web.need_fresh(url_for("admin.account", user_id=user.id))  # the link signs in as the person
+        if again:
+            return again
+        from app import mail
+
+        if action == "link_mail":
+            if not mail.enabled():
+                abort(400)
+            # sent to the address on file only, never shown (M4a)
+            passwords.mail_link(user, _new_link(user), reset=False)
+            flash(de_en("Neuer Einmal-Link per E-Mail an {email} geschickt.", "New one-time link sent to {email} by email.",
+                        email=row.email), "success")
+            return redirect(url_for("admin.account", user_id=user.id))
+        return _show_link_once(user, _new_link(user))
+    else:
+        abort(400)
+    return redirect(url_for("admin.account", user_id=user.id))
 
 
 def _home_action(user):
@@ -1322,7 +1337,8 @@ def _groups_part():
     """All groups (app/groups.py): to their members only they are visible otherwise. Names are free and not unique,
     so an admin can rename or delete a group. The tab "Gruppen" (admin/groups.html, admin/_groups.html)."""
     from app.models import WorkGroup, WorkGroupMember
-    from app.tables import Listing, by_text
+    from app.tables import by_text
+    from app.tables_web import Listing
 
     listing = Listing("g", {
         "name": by_text(WorkGroup.name), "created": (WorkGroup.created_at, "desc"),
@@ -1603,7 +1619,7 @@ def themes():
 def organisation_template_file(org_id, mode):
     """One side of the template as a design file."""
     from app import org_designs, orgs
-    from app.org_admin import _design_download
+    from app.org_admin_web import _design_download
 
     org = orgs.get(org_id)
     if org is None or org.key == orgs.GUEST:
@@ -1664,7 +1680,8 @@ def organisations():
     from app import orgs
     from app.admin import org_list
     from app.models import Organisation
-    from app.tables import ROW_SIZES, Listing, by_text
+    from app.tables import ROW_SIZES, by_text
+    from app.tables_web import Listing
 
     cols = org_list.columns()
     listing = Listing("o", {"name": by_text(Organisation.name), "groups": (cols["groups"], "desc"),
@@ -1758,7 +1775,6 @@ def organisation_page(org_id):
 @autosave.aware
 def organisation_action(org_id):
     from app import orgs
-    from app.models import User
 
     org = orgs.get(org_id)
     if org is None:
@@ -1780,60 +1796,7 @@ def organisation_action(org_id):
         flash(de_en("Organisation „{n}“ gespeichert.", "Organisation “{n}” saved.", n=name), "success")
         return back
     if action in ("admin", "unadmin"):
-        again = admin.accounts_need_fresh(page)
-        if again:
-            return again
-        from app import people_keys
-
-        person, shown = None, ""  # the account, a pending one too (an iD entered before its first sign-in)
-        if action == "admin" and (request.form.get("who") or "").strip():
-            # by ORCID iD or the address of an account, as for a new organisation; needs no account yet (2026-10-18)
-            found = admin._lead_from_outside(request.form.get("who"), request.form.get("who_name"))
-            if isinstance(found, str):
-                flash(found, "error")
-                return back
-            person, shown = found[1] or people_keys.account(found[0], found[2]), found[2] or found[0]
-        elif request.form.get("user_id", type=int) or request.form.get("orcid"):
-            person = (db.session.get(User, request.form.get("user_id", type=int)) if request.form.get("user_id", type=int)
-                      else db.session.scalar(db.select(User).filter_by(orcid=request.form.get("orcid"))))
-            if action == "admin" and (person is None or person.pending or not orgs.is_member(person, org.id)):
-                flash(de_en("Bitte eine Person dieser Organisation wählen.",
-                            "Please choose a person of this organisation."), "error")
-                return back
-            shown = "" if person is None else orgs.display_name(person.orcid) if person.pending else person.display_name
-        row = orgs.row_of(org.id, person.id) if person is not None else None
-        if action == "unadmin" and (row is None or row.role != "admin"):
-            flash(de_en("Diese Person ist kein Admin der Organisation.", "This person is no admin of the organisation."),
-                  "error")
-            return back
-        if person is None:
-            flash(de_en("Bitte eine Person wählen oder eine ORCID iD angeben.", "Please choose a person or give an ORCID iD."),
-                  "error")
-            return back
-        user = person if not person.pending else None
-        if action == "admin":
-            orgs.add(org, person, role="admin", by=current_user)
-            said = de_en("{n} ist jetzt Admin der Organisation „{o}“.", "{n} is now an admin of the organisation “{o}”.",
-                         n=shown, o=org.name)
-        elif user is None:  # an iD without an account (entered for a new organisation): the entry goes as a whole,
-            # else it stayed a membership no list shows (Ralf 2026-10-19); "Rückgängig" enters the iD again
-            from flask import session
-
-            shown = orgs.display_name(person.orcid)
-            session["org_removed"] = {"org": org.id, "orcid": person.orcid, "name": shown}
-            db.session.delete(row)
-            orgs.forget()
-            said = de_en("{n} ist nicht mehr Admin und nicht mehr in der Organisation „{o}“.",
-                         "{n} is no longer an admin of the organisation “{o}” nor in it.", n=shown, o=org.name)
-        else:
-            row.role = "member"
-            said = de_en("{n} ist nicht mehr Admin der Organisation „{o}“.",
-                         "{n} is no longer an admin of the organisation “{o}”.", n=user.display_name, o=org.name)
-        db.session.commit()
-        security_log.event("organisation_admin", account=user.id if user else None, by=current_user.id, target=f"org {org.id}",
-                           role="admin" if action == "admin" else "member" if user is not None else "removed")
-        flash(said, "success")
-        return back
+        return _organisation_admins(org, action, page, back)
     if action == "caps":
         # the limits its admins work within and the switches for invitations across the fence (A10, A16, A17)
         again = admin.accounts_need_fresh(page)
@@ -1873,6 +1836,67 @@ def organisation_action(org_id):
         flash(de_en("Organisation gelöscht.", "Organisation deleted."), "success")
         return redirect(url_for("admin.organisations"))
     abort(400)
+
+
+def _organisation_admins(org, action, page, back):
+    """The admins of an organisation: one more, or one less."""
+    from app import orgs, security_log
+    from app.models import User
+
+    again = admin.accounts_need_fresh(page)
+    if again:
+        return again
+    from app import people_keys
+
+    person, shown = None, ""  # the account, a pending one too (an iD entered before its first sign-in)
+    if action == "admin" and (request.form.get("who") or "").strip():
+        # by ORCID iD or the address of an account, as for a new organisation; needs no account yet (2026-10-18)
+        found = admin._lead_from_outside(request.form.get("who"), request.form.get("who_name"))
+        if isinstance(found, str):
+            flash(found, "error")
+            return back
+        person, shown = found[1] or people_keys.account(found[0], found[2]), found[2] or found[0]
+    elif request.form.get("user_id", type=int) or request.form.get("orcid"):
+        person = (db.session.get(User, request.form.get("user_id", type=int)) if request.form.get("user_id", type=int)
+                  else db.session.scalar(db.select(User).filter_by(orcid=request.form.get("orcid"))))
+        if action == "admin" and (person is None or person.pending or not orgs.is_member(person, org.id)):
+            flash(de_en("Bitte eine Person dieser Organisation wählen.",
+                        "Please choose a person of this organisation."), "error")
+            return back
+        shown = "" if person is None else orgs.display_name(person.orcid) if person.pending else person.display_name
+    row = orgs.row_of(org.id, person.id) if person is not None else None
+    if action == "unadmin" and (row is None or row.role != "admin"):
+        flash(de_en("Diese Person ist kein Admin der Organisation.", "This person is no admin of the organisation."),
+              "error")
+        return back
+    if person is None:
+        flash(de_en("Bitte eine Person wählen oder eine ORCID iD angeben.", "Please choose a person or give an ORCID iD."),
+              "error")
+        return back
+    user = person if not person.pending else None
+    if action == "admin":
+        orgs.add(org, person, role="admin", by=current_user)
+        said = de_en("{n} ist jetzt Admin der Organisation „{o}“.", "{n} is now an admin of the organisation “{o}”.",
+                     n=shown, o=org.name)
+    elif user is None:  # an iD without an account (entered for a new organisation): the entry goes as a whole,
+        # else it stayed a membership no list shows (Ralf 2026-10-19); "Rückgängig" enters the iD again
+        from flask import session
+
+        shown = orgs.display_name(person.orcid)
+        session["org_removed"] = {"org": org.id, "orcid": person.orcid, "name": shown}
+        db.session.delete(row)
+        orgs.forget()
+        said = de_en("{n} ist nicht mehr Admin und nicht mehr in der Organisation „{o}“.",
+                     "{n} is no longer an admin of the organisation “{o}” nor in it.", n=shown, o=org.name)
+    else:
+        row.role = "member"
+        said = de_en("{n} ist nicht mehr Admin der Organisation „{o}“.",
+                     "{n} is no longer an admin of the organisation “{o}”.", n=user.display_name, o=org.name)
+    db.session.commit()
+    security_log.event("organisation_admin", account=user.id if user else None, by=current_user.id, target=f"org {org.id}",
+                       role="admin" if action == "admin" else "member" if user is not None else "removed")
+    flash(said, "success")
+    return back
 
 
 @bp.route("/orgs/<int:org_id>/seats", methods=["POST"])

@@ -8,6 +8,7 @@ from app.extensions import db
 from app.ids import db_id
 from app.lang import de_en
 from app.interview import ai as interview_ai
+from app.interview import ai_web as interview_ai_web
 
 
 bp = Blueprint("interview_ai", __name__, url_prefix="/guide")
@@ -36,7 +37,7 @@ def develop(code):
     """A1: the four steps on one page, one after the other; the state goes along in the form."""
     from app import undo
 
-    survey = interview_ai._survey(code)
+    survey = interview_ai_web._survey(code)
     steps = (("sammeln", de_en("Sammeln", "Collect")), ("pruefen", de_en("Prüfen", "Check")),
              ("sortieren", de_en("Sortieren", "Sort")), ("subsumieren", de_en("Subsumieren", "Subsume")))
     from app.items.guide_question import MINUTES
@@ -138,7 +139,7 @@ def extend_page(code, item_id):
     from app import undo
     from app.models import Item
 
-    survey = interview_ai._survey(code)
+    survey = interview_ai_web._survey(code)
     item = db.session.get(Item, item_id)
     if item is None or item.block.survey_id != survey.id or item.type != "guide_question":
         abort(404)
@@ -180,7 +181,7 @@ def review_page(code):
     from app import undo
     from app.models import Item
 
-    survey = interview_ai._survey(code)
+    survey = interview_ai_web._survey(code)
     if request.form.get("action") == "apply":
         changes = []
         for n in request.form.getlist("take"):
@@ -219,7 +220,7 @@ def form_page(code, which):
     from app import undo
     from app.interview import base as interview
 
-    survey = interview_ai._survey(code)
+    survey = interview_ai_web._survey(code)
     block = interview.shown_form(survey, which) if which in interview_ai.FORMS else None
     if block is None:
         abort(404)
@@ -262,7 +263,7 @@ def categories_page(code):
     from app import undo
     from app.models import Item
 
-    survey = interview_ai._survey(code)
+    survey = interview_ai_web._survey(code)
     back = redirect(url_for("interview.export", code=survey.code))
     if request.form.get("action") == "apply":
         changed, step = [], undo.begin(survey)

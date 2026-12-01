@@ -13,6 +13,7 @@ from app.lang import de_en
 from app.links import local_path
 from app.models import CodingCategory, CodingEvent, Response, utcnow
 from app.transcript_coding import review as transcript_coding_review
+from app.transcript_coding import review_web as transcript_coding_review_web
 from app.transcript_coding.base import _event, _in, interviews, live, numbers, signed_in_or_coder, tree
 from app.transcript_coding.pages import bp
 from app.transcript_coding.view import clean_quote, codings, has_transcript, spotter, transcript
@@ -316,7 +317,7 @@ def merge_categories(code, pid):
                         a=names[0], b=names[1])
         proposed = True
     else:
-        problem = transcript_coding_review.merge(project, source, target, who, request.form.get("reason"), values)
+        problem = transcript_coding_review_web.merge(project, source, target, who, request.form.get("reason"), values)
         message = (de_en("„{a}“ ist mit „{b}“ zusammengeführt.", "“{a}” is merged with “{b}”.", a=names[0], b=names[1])
                    + (de_en(" Wer Stellen darin hat, sieht das und kann seine herauslösen.",
                             " Whoever has passages in it sees this and can take theirs out.") if coders_decide(project) else "")
@@ -408,7 +409,7 @@ def answer(code, pid, eid, answer):
     if answer == "split_off" and not (who.team or coders_decide(project)):
         abort(403)  # the changes are information: the team decides
     if event.kind == "recoded" and answer == "split_off":  # "Zurück nach …": the own passage back where it was
-        from app.transcript_coding.view import recode_back
+        from app.transcript_coding.view_web import recode_back
 
         _moved, problem = recode_back(project, who, event)
         if problem:

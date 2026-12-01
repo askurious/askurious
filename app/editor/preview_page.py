@@ -32,12 +32,13 @@ def preview_survey(survey_id):
 def preview_comment(survey_id):
     """A comment from the editor preview (any member, also "Ansehen")."""
     from app import comment_shots, comments
+    from app import comments_web
 
     survey = get_survey(survey_id)
     if access.showcase_only(current_user, survey):
         abort(403)
     try:
-        comment, error = comments.add(survey, request.form, current_user.display_name, "editor",
+        comment, error = comments_web.add(survey, request.form, current_user.display_name, "editor",
                                       page=request.form.get("page", type=int), author_id=current_user.id,
                                       files=request.files)
     except comment_shots.Refused as e:
@@ -59,10 +60,10 @@ def preview_comment_shot(survey_id, comment_id):
 @bp.route("/preview/comment/<int:comment_id>/delete", methods=["POST"])
 @login_required
 def preview_comment_delete(survey_id, comment_id):
-    from app import comments
+    from app import comments_web
 
     survey = get_survey(survey_id)
-    return ({"ok": True}) if comments.delete_own(survey, comment_id) else ({"error": "nicht möglich"}, 403)
+    return ({"ok": True}) if comments_web.delete_own(survey, comment_id) else ({"error": "nicht möglich"}, 403)
 
 
 @bp.route("/comments")

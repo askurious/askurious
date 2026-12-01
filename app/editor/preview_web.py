@@ -153,8 +153,9 @@ def _run_preview(survey, lang, url, on_phone, comment_url=None):
     restart = request.args.get("restart") == "1" or "qfull" in request.args or "geo" in request.args or "part" in request.args
     if restart:
         from app import comments
+        from app import comments_web
 
-        comments.forget_run(survey)  # a new test run: earlier comments can no longer be deleted here
+        comments_web.forget_run(survey)  # a new test run: earlier comments can no longer be deleted here
     response = _preview_response(survey, restart=restart, on_phone=on_phone)
     if part and (response.occasion or {}).get("part") != part and not response.layout:
         response.occasion = {"part": part}  # runtime.build_layout shows the blocks of this part only (diary.only_blocks)
@@ -204,17 +205,18 @@ def _run_preview(survey, lang, url, on_phone, comment_url=None):
             b = blocks.get(spec.get("block"))
             jump.append({"page": n, "title": (b.title(lang) if b else "") or "Block", "loop": bool(spec.get("iter"))})
         prev = key
-    from app import comments as comments_mod
+    from app import comments_web as comments_mod_web
 
     common = dict(survey=survey, lang=lang, device=device, validate=validate, on_phone=on_phone, jump=jump,
                   preview=True, mark_untranslated=mark_untranslated,
                   quota_nodes=quota_nodes, quota_sim=quota_sim, geo_sim=geo_sim,
-                  comment_url=comment_url, my_comments=comments_mod.mine(survey))
+                  comment_url=comment_url, my_comments=comments_mod_web.mine(survey))
     if device == "mobile" and not framed and (on_phone or not access.showcase_only(current_user, survey)):
         position = response.position if response.position in pages else pages[0]
         block, page_items = runtime.page_at(survey, response, position)
         phone_link = preview.share_url(survey)
         from app import comments
+        from app import comments_web
 
         common.update(page_items=page_items, page_comments=comments.for_page(survey, block, page_items))
         return render_template(
@@ -279,6 +281,7 @@ def _run_preview(survey, lang, url, on_phone, comment_url=None):
                                boards=boards.end_links(survey, lang) if response.status == Response.COMPLETED else [],
                                **common)
     from app import comments
+    from app import comments_web
 
     page_comments = comments.for_page(survey, result.context["block"], result.context["page_items"])
     # the page of the participation itself (participant/page.html): the preview adds only its bar and the comments (S9)

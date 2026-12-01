@@ -9,6 +9,7 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from flask_login import current_user, login_required
 
 from app import invite_links
+from app import invite_links_web
 from app.extensions import db
 from app.lang import de_en
 from app.models import MemberInvite, SurveyMember, utcnow
@@ -52,7 +53,7 @@ def create(survey_id):
         for said in problems + ([wrong] if wrong else []):
             flash(said, "error")
         return _back_to(survey, url_for("surveys.detail", survey_id=survey.id) + "#members")
-    made = invite_links.make(survey, people, role, days, end_day, current_user)
+    made = invite_links_web.make(survey, people, role, days, end_day, current_user)
     if isinstance(made, str):
         flash(made, "error")
         return _back_to(survey, url_for("surveys.detail", survey_id=survey.id) + "#members")

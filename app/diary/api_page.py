@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, request, session, url_for
 
 from app.diary import api as diary_api
+from app.diary import api_web as diary_api_web
 from app.diary import base as diary
 from app.extensions import csrf, db
 from app.models import Enrolment, Response, Survey, new_pid, utcnow
@@ -78,7 +79,7 @@ def enrol():
 @bp.route(diary_api.API + "/study", methods=["POST"])
 @csrf.exempt
 def study():
-    survey, person = diary_api._person()
+    survey, person = diary_api_web._person()
     if survey is None:
         return person
     if not diary_api._person_may_sync(person):
@@ -103,7 +104,7 @@ def study():
 def entry():
     """A one-time address for one entry. The entry part may be continued until it is completed; a module only while
     the person is active, a prompt only before it expires, a self-started report only up to its daily limit."""
-    survey, person = diary_api._person()
+    survey, person = diary_api_web._person()
     if survey is None:
         return person
     data = _body()
@@ -188,7 +189,7 @@ def offline_form(part):
 
     from app import runtime
 
-    survey, person = diary_api._person()
+    survey, person = diary_api_web._person()
     if survey is None:
         return person
     if not diary_api._person_may_sync(person):
@@ -243,7 +244,7 @@ def offline_entry():
     """
     from app import runtime
 
-    survey, person = diary_api._person()
+    survey, person = diary_api_web._person()
     if survey is None:
         return person
     data = _body()
@@ -314,6 +315,13 @@ def offline_entry():
         if known is not None:
             return diary_api._ok(status="stored" if known.status == Response.COMPLETED else known.status)
         return diary_api._refuse("done", 409)
+    return _keep_offline(survey, person, data, receipt, response, part, fields, uid, started, completed, received)
+
+
+def _keep_offline(survey, person, data, receipt, response, part, fields, uid, started, completed, received):
+    """Store the entry: its answers when they fit the questionnaire, else the original for review."""
+    from app import offline_answers, runtime
+
     items = offline_answers.frozen_items(survey, receipt) if receipt else [
         i for b in survey.blocks if diary.part_of(b) == part for i in b.items]
     result = runtime.evaluate(items, fields, receipt["language"] if receipt else person.language)
@@ -345,7 +353,7 @@ def offline_entry():
 @bp.route(diary_api.API + "/leave", methods=["POST"])
 @csrf.exempt
 def leave():
-    survey, person = diary_api._person()
+    survey, person = diary_api_web._person()
     if survey is None:
         return person
     if not diary_api._person_may_sync(person):
@@ -369,7 +377,7 @@ def erase():
     (diary.rejoin), so a card seen by someone else no longer leads here (Abgleich 2026-10-15, NB-1)."""
     from app import erasure
 
-    survey, person = diary_api._person()
+    survey, person = diary_api_web._person()
     if survey is None:
         return person
     if not diary_api._person_may_sync(person):
@@ -411,9 +419,9 @@ def open_entry(uid, token):
     response = db.session.scalar(db.select(Response).filter_by(pid=pid, survey_id=survey.id)) if pid and fresh else None
     if response is None or response.enrolment_id is None:
         abort(404)
-    from app.diary import access as diary_access
+    from app.diary import access_web as diary_access_web
 
-    if not diary_access.open_link(survey, response, token):
+    if not diary_access_web.open_link(survey, response, token):
         abort(404)
     db.session.commit()  # the link is now this browser's (diary_access.REOPEN_SECONDS, KR-12)
     if response.source == "test":  # a test person may answer a draft, like whoever opened its pretest link

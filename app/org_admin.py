@@ -18,7 +18,6 @@ Like the administration it asks for the second factor after a sign-in with a pas
 changes of rights. Every change goes into the security log. Admins of the organisation are deleted by site admins.
 """
 
-from flask import abort
 from flask_login import current_user
 
 from app import account_types, kind_access, orgs
@@ -150,25 +149,7 @@ def _no_store(page):
 # --- Design (Ralf 2026-10-16) ----------------------------------------------------------------------------------------
 
 
-def _design_download(data, stem):
-    """A design file as a download (also for the template, app/admin/base.py)."""
-    import json
-    import re
-
-    from flask import Response as FlaskResponse
-
-    from app import theme
-
-    if data is None:
-        abort(404)
-    name = re.sub(r"[^A-Za-z0-9_-]+", "-", stem).strip("-")[:60] or "design"
-    return FlaskResponse(json.dumps(theme.design_file(data), ensure_ascii=False, indent=2), mimetype="application/json",
-                         headers={"Content-Disposition": f'attachment; filename="{name}.askurious-design.json"'})
-
-
 # --- Nutzertypen (Ralf 2026-10-16: per organisation, each starts with "Mitarbeitende" only) ----------------------------
-
-
 
 
 # --- the lists of the pages (what they read from the database) -----------------------------------------------------------

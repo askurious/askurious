@@ -13,10 +13,9 @@ switch the notices off on "Konto" (User.display["mail_notices"] False).
 """
 import hashlib
 import secrets
-import time
 from datetime import timedelta
 
-from flask import current_app, flash, session, url_for
+from flask import current_app, url_for
 
 from app import brand
 from app.extensions import db
@@ -326,27 +325,6 @@ def _accepted(invite, user, kind, target_id):
 
     security_log.event("invitation_accepted", account=user.id if user is not None else None, kind=kind,
                        target=target_id, role=invite.role, by=invite.created_by_id)
-
-
-def accept_after_orcid(orcid, name):
-    """Called by the ORCID callback before it asks whether this iD may sign in: an invitation the person opened
-    before going to ORCID (the token in the session) makes the iD a member first, which is its reason to sign in.
-    Returns the url to go to afterwards, or None. The token counts only if the person chose to accept with ORCID
-    within SESSION_SECONDS; it is dropped either way (T6)."""
-    from app import secrets_box
-
-    held = session.pop(SESSION_KEY, None)
-    token = None
-    if isinstance(held, dict) and time.time() - float(held.get("at") or 0) <= SESSION_SECONDS:
-        token = secrets_box.decrypt(held.get("box"))  # only encrypted in the cookie, which is signed, not encrypted
-    invite = valid(token) if token else None
-    if invite is None:
-        return None
-    user = db.session.scalar(db.select(User).filter_by(orcid=orcid))
-    goal, said = join(invite, user=user, orcid=orcid, name=(name or "")[:200])
-    if said:
-        flash(said, "error")
-    return goal
 
 
 CONFIRM_HOURS = 24            # how long the link of the confirmation mail holds

@@ -108,12 +108,13 @@ def _end_page(survey, response, lang):
 
 def _end_page_of(survey, response, lang):
     from app.panel import entry as panel
+    from app.panel import entry_web as panel_web
 
     from app.runtime import builtin_variables, load_answers
 
     from app import quotas
 
-    params = panel.values(survey)
+    params = panel_web.values(survey)
     away, forward = leave(survey, response.status,
                           {**params, **builtin_variables(response, survey), **panel.extra_values(survey, response)},
                           participate.end_node(survey, response),
@@ -153,14 +154,14 @@ def _catch_up(survey, response, lang):
     one): they are taken now, from the start of the layout, as a GET of a stored participation would. None if the
     participation goes on (usually on the page that was shown), else the end page (a full quota: the end "Quote
     voll" ends it here; it is stored with that status)."""
-    from app.panel import entry as panel
+    from app.panel import entry_web as panel_web
 
     pages = response.layout.get("pages") or []
     shown = response.position or 0
     if not any("quota" in spec or "end" in spec for spec in pages[:shown]):
         return None
     response.position = 0
-    runtime.step(survey, response, {}, lang, "GET", params=panel.values(survey), catch_up=True)
+    runtime.step(survey, response, {}, lang, "GET", params=panel_web.values(survey), catch_up=True)
     if response.status == Response.ACTIVE:
         # the walk ends on the page that was shown (a branch on what the quota calculation decided may lead
         # elsewhere: then the page that was sent is an older one, and the person sees the page they are on)
@@ -173,11 +174,11 @@ def _walk_to_page(survey, response, lang):
     """What the GET after the redirect would do, in this request: the steps up to the page to show, an end or an
     external section. None if it does not settle (then the redirect after all)."""
     from app import webservice
-    from app.panel import entry as panel
+    from app.panel import entry_web as panel_web
 
     pages = (response.layout or {}).get("pages") or []
     for _ in range(len(pages) + 1):
-        result = runtime.step(survey, response, {}, lang, "GET", params=panel.values(survey),
+        result = runtime.step(survey, response, {}, lang, "GET", params=panel_web.values(survey),
                               ext_barrier=_returned(survey, response))
         if webservice.queued(response):
             return None  # its values come after this request: the page after the redirect shows them

@@ -3,6 +3,7 @@ persons out (Ralf, 2026-10-05: no self-selection); the page "Konto" only lists w
 import pytest
 
 from app import experimental
+from app import experimental_web
 from app.extensions import db
 from app.models import AccessLog, ExperimentGrant, User, WorkGroup, WorkGroupMember
 from tests.conftest import experiments_on
@@ -61,11 +62,11 @@ def test_enabled_and_require_per_feature(app, client, two):
         login_user(user)
         assert not experimental.enabled() and not experimental.enabled("coding")  # admins are no exception
         with pytest.raises(NotFound):
-            experimental.require("coding")
+            experimental_web.require("coding")
         user.experiments = ["probe"]
         assert experimental.enabled("probe") and experimental.enabled()  # without a key: any of them
         assert not experimental.enabled("coding")
-        experimental.require("probe")
+        experimental_web.require("probe")
         user.experiments = ["coding", "coscine", "vignettes"]  # features that left the group are ignored
         assert experimental.active(user) == ["coding"]
         user.experimental = True  # all at once (tests, older code)

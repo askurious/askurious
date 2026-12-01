@@ -23,7 +23,8 @@ from app.lang import de_en
 from app.models import CodingCategory
 from app.transcript_coding.base import _in, has_transcript, interviews, menu_groups, signed_in_or_coder, tree
 from app.transcript_coding.pages import bp
-from app.transcript_coding.view import add, codings, paragraphs, remove, snap, spot, transcript
+from app.transcript_coding.view import add, codings, paragraphs, snap, spot, transcript
+from app.transcript_coding.view_web import remove
 
 PER_PAGE = 20
 MAX_HITS = 2000

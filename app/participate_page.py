@@ -161,13 +161,13 @@ def _keep_halted(survey, response, lang, form_lang):
     without moving on, as long as the questionnaire is still the one the page belongs to (runtime.layout_matches).
     Once it was changed the page is dropped: the person starts again on the changed questionnaire (T-7). True if
     the answers were kept (audit data storage 2026-10-21, A2)."""
-    from app.panel import entry as panel
+    from app.panel import entry_web as panel_web
 
     db.session.rollback()  # nothing of this request before the page itself
     if not runtime.layout_matches(survey, response.layout):
         return False
     position, status = response.position, response.status
-    result = runtime.step(survey, response, request.form, lang, "POST", params=panel.values(survey),
+    result = runtime.step(survey, response, request.form, lang, "POST", params=panel_web.values(survey),
                           ext_barrier=participate_web._returned(survey, response), form_lang=form_lang, hold=True)
     if result.stale or result.finished or result.external or response.position != position \
             or response.status != status:
@@ -190,9 +190,9 @@ def _current_response(survey):
     if known and response.pid != known:
         return None
     if response.enrolment_id:
-        from app.diary import access as diary_access
+        from app.diary import access_web as diary_access_web
 
-        if not diary_access.current(survey, response):
+        if not diary_access_web.current(survey, response):
             return None
     return response
 
@@ -574,9 +574,9 @@ def _declined_page(survey, lang):
     """The end after declining: the completion link for it, else the end page; while the survey runs that page
     offers the way back (a slip of the finger on "I do not want to take part" would otherwise lock this browser
     out for the life of the cookie)."""
-    from app.panel import entry as panel
+    from app.panel import entry_web as panel_web
 
-    away, forward = participate_web.leave(survey, "declined", {**panel.values(survey), "lang": lang})
+    away, forward = participate_web.leave(survey, "declined", {**panel_web.values(survey), "lang": lang})
     if away:
         return away
     again = participate.end_text(survey, lang, "again") if survey.status == Survey.RUNNING else None
@@ -592,6 +592,7 @@ def again(uid):
     Also "Neue Teilnahme an diesem Gerät" after a finished participation, where the survey allows it."""
     survey = _survey(uid)
     from app.panel import entry as panel
+    from app.panel import entry_web as panel_web
 
     from app import browser_receipts
 
@@ -610,7 +611,7 @@ def again(uid):
                     participate._returned_key(survey)):
             session.pop(key, None)
         once = panel.once_names(survey)
-        panel.remember(survey, {k: v for k, v in panel.values(survey).items() if k not in once})
+        panel_web.remember(survey, {k: v for k, v in panel_web.values(survey).items() if k not in once})
     return redirect(url_for("participate.page", uid=uid))
 
 
@@ -639,7 +640,7 @@ def come_back(uid):
     the participation of this browser, and stores nothing. A browser other than the one that left holds the
     participation from the section on only (_returned)."""
     from app import external, flow
-    from app.panel import entry as panel
+    from app.panel import entry_web as panel_web
     from app.ui_i18n import tr
 
     survey = _survey(uid)
@@ -671,10 +672,10 @@ def come_back(uid):
         session[participate._pid_key(survey)] = response.pid
         for key in (participate._pending_key(survey), participate._declined_key(survey)):
             session.pop(key, None)
-        if mine is None or mine.id != response.id or not panel.values(survey):
+        if mine is None or mine.id != response.id or not panel_web.values(survey):
             # the URL parameters of the start, for texts, conditions and the completion link: those stored with the
             # participation and those only held while it was outside (mode "nur weiterleiten", external.leave)
-            panel.remember(survey, {**(response.params or {}), **held})
+            panel_web.remember(survey, {**(response.params or {}), **held})
         return redirect(url_for("participate.page", uid=uid))
     if mine is not None and mine.id == response.id:
         return redirect(url_for("participate.page", uid=uid))  # used before, in this browser: on with the survey
@@ -688,9 +689,9 @@ def come_back(uid):
 def _used_page(survey, lang, key="used", values=None):
     """Taken part already (a once-only ID, or the mark of this browser): nothing new is stored or counted; the
     completion link "Duplikat" sends the person back to the panel if there is one (Ralf, 2026-10-08)."""
-    from app.panel import entry as panel
+    from app.panel import entry_web as panel_web
 
-    values = panel.values(survey) if values is None else values
+    values = panel_web.values(survey) if values is None else values
     away, forward = participate_web.leave(survey, "duplicate", {**values, "lang": lang})
     if away:
         return away
@@ -718,7 +719,7 @@ def block_page(uid):
     from flask import jsonify
 
     from app import blockload
-    from app.panel import entry as panel
+    from app.panel import entry_web as panel_web
 
     survey = _survey(uid)
     response = _current_response(survey)
@@ -742,7 +743,7 @@ def block_page(uid):
     if sent_lang not in survey.languages:
         sent_lang = response.language if response.language in survey.languages else participate_web._pick_language(survey, response)
     try:
-        out = blockload.store(survey, response, positions, data, sent_lang, panel.values(survey))
+        out = blockload.store(survey, response, positions, data, sent_lang, panel_web.values(survey))
     except ValueError:  # a form no page of ours sends (offline_answers.fields)
         db.session.rollback()
         return jsonify(error="invalid"), 400
@@ -761,7 +762,7 @@ def _finish_block(survey, response, lang, positions, meta, note_post, sent_lang)
     from datetime import timedelta
 
     from app import blockload, pagetime
-    from app.panel import entry as panel
+    from app.panel import entry_web as panel_web
 
     now = utcnow()
     added, cut, total, server, measured = blockload.browser_times(response, positions, meta, now)
@@ -783,7 +784,7 @@ def _finish_block(survey, response, lang, positions, meta, note_post, sent_lang)
             data["_hold"] = {"pos": k, "at": held, **({"more": before["more"]} if before.get("pos") == k and before.get("more") else {})}
         response.paradata = data
         result = runtime.step(survey, response, blockload.page_form(request.form, runtime.page_token(response, k), page_meta),
-                              lang, "POST", params=panel.values(survey), ext_barrier=participate_web._returned(survey, response),
+                              lang, "POST", params=panel_web.values(survey), ext_barrier=participate_web._returned(survey, response),
                               on_post=note_post if not counted else None, form_lang=sent_lang)
         counted.append(k)
         if not result.redirect or result.stale or response.position == k:
@@ -801,14 +802,14 @@ def _block_page(survey, response, lang, result, positions, **page):
     from markupsafe import Markup
 
     from app import blockload
-    from app.panel import entry as panel
+    from app.panel import entry_web as panel_web
 
     active = blockload.resume_at(response, positions)
     assets = Namespace(loaded_leaflet=False, loaded_geolocation=False, extra_scripts=[])
     contexts = []
     for k in positions:
         ctx = result.context if k == response.position else runtime.render_page(
-            survey, response, k, lang, panel.values(survey), participate_web._returned(survey, response))
+            survey, response, k, lang, panel_web.values(survey), participate_web._returned(survey, response))
         if ctx:
             contexts.append((k, ctx))
     shown_at = [k for k, _ in contexts]
@@ -968,9 +969,9 @@ def _store_first_page(survey, uid, lang, pending):
         db.session.rollback()
         session.pop(participate._pending_key(survey), None)
         return _used_page(survey, lang)
-    from app import survey_invites
+    from app import survey_invites_web
 
-    if not survey_invites.started(survey):
+    if not survey_invites_web.started(survey):
         # only invited people, each link once (BIZ-09): the link began a participation elsewhere meanwhile
         db.session.rollback()
         session.pop(participate._pending_key(survey), None)
@@ -1004,17 +1005,18 @@ def _open_link(survey, uid, lang, pending):
     """Part of page(): the link opened without a stored participation. Turns away who may not start, or shows the
     first page from an unsaved participation."""
     from app.panel import entry as panel
+    from app.panel import entry_web as panel_web
 
-    values, problem = panel.capture(survey, request.args, entry=True)  # signed entry links (BIZ-05)
-    from app import survey_invites
+    values, problem = panel_web.capture(survey, request.args, entry=True)  # signed entry links (BIZ-05)
+    from app import survey_invites_web
 
     if request.method == "GET":
-        survey_invites.capture(survey, request.args)  # a personal link of an invitation mail
+        survey_invites_web.capture(survey, request.args)  # a personal link of an invitation mail
     declared = [p["name"] for p in panel.config(survey)["params"]]
-    if panel.values(survey) and not any(name in request.args for name in declared):
+    if panel_web.values(survey) and not any(name in request.args for name in declared):
         # the link again without its parameters ("Doch teilnehmen", a new participation at this device, the
         # language link of a page without JavaScript): the values this browser came with still hold
-        values, problem = panel.capture(survey, panel.values(survey))
+        values, problem = panel_web.capture(survey, panel_web.values(survey))
     if request.method == "POST":
         # a page was sent, but its participation is not in this browser (any more): open the survey afresh
         return redirect(url_for("participate.page", uid=uid))
@@ -1028,7 +1030,7 @@ def _open_link(survey, uid, lang, pending):
             return away
         return render_template("participant/end.html", survey=survey, lang=lang,
                                text=participate.closed_text(survey, lang), status="closed", **forward), 200
-    refused = survey_invites.refusal(survey)  # only invited people, each link once (BIZ-09)
+    refused = survey_invites_web.refusal(survey)  # only invited people, each link once (BIZ-09)
     if problem or refused == "missing":
         return render_template("participant/end.html", survey=survey, lang=lang,
                                text=participate.end_text(survey, lang, "badlink"), status="closed"), 400
@@ -1038,7 +1040,7 @@ def _open_link(survey, uid, lang, pending):
         mine = panel.resumable(survey, values, pid=session.get(participate._pid_key(survey)))
         if mine is not None:
             # The signed browser session proves ownership; the public panel ID alone never does.
-            panel.remember(survey, values)
+            panel_web.remember(survey, values)
             return _resume_stored(survey, mine, uid)
         # an ID that may take part only once and has a stored participation that ended: nothing new is
         # stored or counted; the first participation was reported to the panel already, this one goes to
@@ -1069,7 +1071,7 @@ def _open_link(survey, uid, lang, pending):
         custom = ((case or {}).get("text") or {}).get(lang)
         return render_template("participant/end.html", survey=survey, lang=lang, status=Response.QUOTAFULL,
                                text=custom or participate.end_text(survey, lang, "quotafull"), **forward), 200
-    panel.remember(survey, values)
+    panel_web.remember(survey, values)
     # Opening the link creates no participation (crawlers, link previews in messengers): the first page is
     # shown from an unsaved participation; its seed follows from the pid (browser_receipts.assignment), pid/times
     # are in the cookie, nothing is written to the database. The limit on new participations and the count per
@@ -1132,7 +1134,7 @@ def _post_notes(survey, response, active):
 
 def _take_step(survey, response, uid):
     """Part of page(): the page sent (or asked for) of a participation, stored or not yet, and the answer to it."""
-    from app.panel import entry as panel
+    from app.panel import entry_web as panel_web
 
     stale_note = session.pop(participate._stale_key(survey), None) if request.method == "GET" else None
     relayout_note = session.pop(participate._relayout_key(survey), None) if request.method == "GET" else None
@@ -1184,11 +1186,11 @@ def _take_step(survey, response, uid):
                                  if request.form.get("pos") == runtime.page_token(response, response.position) else None)
         if lang_run:
             blockload.keep_for_language(survey, response, [k for k in lang_run if k != response.position], form,
-                                        sent_lang, panel.values(survey))
+                                        sent_lang, panel_web.values(survey))
     if block_run and request.form.get("nav", "next") == "next" and not request.form.get("set_lang"):
         result = _finish_block(survey, response, lang, block_run, block_meta, note_post, sent_lang)
     else:
-        result = runtime.step(survey, response, form, lang, request.method, params=panel.values(survey),
+        result = runtime.step(survey, response, form, lang, request.method, params=panel_web.values(survey),
                               ext_barrier=participate_web._returned(survey, response), on_post=note_post, form_lang=sent_lang)
     if response.id is None:
         # not stored yet (the link was just opened): a first entry that does not apply to this person (a condition
@@ -1197,7 +1199,7 @@ def _take_step(survey, response, uid):
         for _ in range(len(response.layout["pages"])):
             if not result.redirect or response.status != Response.ACTIVE:
                 break
-            result = runtime.step(survey, response, request.form, lang, "GET", params=panel.values(survey))
+            result = runtime.step(survey, response, request.form, lang, "GET", params=panel_web.values(survey))
         if response.status == Response.ACTIVE:
             session[participate._pending_key(survey)] = {**session[participate._pending_key(survey)], "pos": response.position}
         else:

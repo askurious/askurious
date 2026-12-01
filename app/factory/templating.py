@@ -23,12 +23,13 @@ def install(app):
 
     page_helpers.install(app)  # the names and filters the pages of both sides use (E8)
     from app import handbook
+    from app import handbook_web
     from app import lang
     from app import study_plan
     from app import study_templates
     from app import timeutil
 
-    app.jinja_env.globals.update(help_note=handbook.note_tab, help_url=handbook.help_url)
+    app.jinja_env.globals.update(help_note=handbook.note_tab, help_url=handbook_web.help_url)
     app.jinja_env.globals["study_plan"] = study_plan  # the study plan: settings, wizard, editor, results
     from app import ddi
 

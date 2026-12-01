@@ -1751,9 +1751,9 @@ def _media_work(survey_id, item_id, key, value, path, client):
 def _media_feature():
     """Video and sound from Coscine stay experimental ("coscine_media", Ralf 2026-10-20); images and tables are for
     everyone."""
-    from app import experimental
+    from app import experimental_web
 
-    experimental.require("coscine_media")
+    experimental_web.require("coscine_media")
 
 
 def secrets_hex():

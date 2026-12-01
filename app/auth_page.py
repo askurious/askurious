@@ -305,31 +305,7 @@ def orcid_callback():
         flash(de_en("ORCID-Anmeldung abgebrochen.", "ORCID sign-in was cancelled."), "warning")
         return redirect(url_for("accounts.index" if link else "public.index"))
 
-    try:
-        resp = requests.post(
-            f"{cfg['ORCID_BASE_URL']}/oauth/token",
-            data={
-                "client_id": cfg["ORCID_CLIENT_ID"],
-                "client_secret": cfg["ORCID_CLIENT_SECRET"],
-                "grant_type": "authorization_code",
-                "code": request.args["code"],
-                "redirect_uri": _redirect_uri(),
-                # a round trip begun before PKCE (no verifier in the session) goes on without it (AU6)
-                **({"code_verifier": verifier} if verifier else {}),
-            },
-            headers={"Accept": "application/json"},
-            timeout=15,
-        )
-        if resp.status_code != 200:
-            current_app.logger.warning("ORCID token exchange failed: %s %s", resp.status_code, resp.text[:300])
-            abort(502, "ORCID sign-in failed.")
-        data = resp.json()
-    except (requests.RequestException, ValueError) as e:  # ORCID unreachable or slow, or an answer that is no JSON
-        current_app.logger.warning("ORCID token exchange failed: %s", e)
-        abort(502, "ORCID sign-in failed.")
-    if not isinstance(data, dict):
-        current_app.logger.warning("ORCID token exchange failed: answer is no object")
-        abort(502, "ORCID sign-in failed.")
+    data = _orcid_token(cfg, verifier)
     orcid = data.get("orcid", "")
     if not ORCID_RE.match(orcid):
         abort(502, "ORCID returned no valid iD.")
@@ -353,10 +329,10 @@ def orcid_callback():
 
         flash(accounts.blocked_said(db.session.scalar(db.select(User).filter_by(orcid=orcid))), "error")
         return redirect(url_for("public.index"))
-    from app import invites
+    from app import invites_web
 
     new = db.session.scalar(db.select(User.id).filter_by(orcid=orcid, pending=False)) is None
-    invited = invites.accept_after_orcid(orcid, data.get("name", ""))  # an invitation by mail opened before (M5)
+    invited = invites_web.accept_after_orcid(orcid, data.get("name", ""))  # an invitation by mail opened before (M5)
     if invited:
         session["next"] = invited
     from app import joinlinks_web
@@ -395,6 +371,36 @@ def orcid_callback():
     return redirect(local_path(nxt) or url_for("dashboard.index"))
 
 
+def _orcid_token(cfg, verifier):
+    """What ORCID answers to the code of the sign-in: the iD and the name, or the request ends with 502."""
+    try:
+        resp = requests.post(
+            f"{cfg['ORCID_BASE_URL']}/oauth/token",
+            data={
+                "client_id": cfg["ORCID_CLIENT_ID"],
+                "client_secret": cfg["ORCID_CLIENT_SECRET"],
+                "grant_type": "authorization_code",
+                "code": request.args["code"],
+                "redirect_uri": _redirect_uri(),
+                # a round trip begun before PKCE (no verifier in the session) goes on without it (AU6)
+                **({"code_verifier": verifier} if verifier else {}),
+            },
+            headers={"Accept": "application/json"},
+            timeout=15,
+        )
+        if resp.status_code != 200:
+            current_app.logger.warning("ORCID token exchange failed: %s %s", resp.status_code, resp.text[:300])
+            abort(502, "ORCID sign-in failed.")
+        data = resp.json()
+    except (requests.RequestException, ValueError) as e:  # ORCID unreachable or slow, or an answer that is no JSON
+        current_app.logger.warning("ORCID token exchange failed: %s", e)
+        abort(502, "ORCID sign-in failed.")
+    if not isinstance(data, dict):
+        current_app.logger.warning("ORCID token exchange failed: answer is no object")
+        abort(502, "ORCID sign-in failed.")
+    return data
+
+
 def _link_refused(user):
     """None if the account proved itself for connecting ORCID (A-01): the current password where it has one, else a
     fresh sign-in, and a code of the second factor where it is set up. Else the way back to "Konto" with a message."""
@@ -403,9 +409,9 @@ def _link_refused(user):
 
     back = redirect(url_for("accounts.index") + "#anmeldung")
     if request.form.get("passkey_proof"):
-        from app import passkeys
+        from app import passkeys_web
 
-        if passkeys.proved("orcid_link", user):
+        if passkeys_web.proved("orcid_link", user):
             return None  # confirmed with a passkey of the account: it stands for the password and the code
         flash(de_en(*accounts.PROOF_GONE), "error")
         return back

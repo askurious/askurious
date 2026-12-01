@@ -15,6 +15,7 @@ from flask_login import login_required
 
 from app.interview import base as interview
 from app.interview import data as interview_data
+from app.interview import data_web as interview_data_web
 from app.extensions import db
 from app.items.base import in_lang, plain, reader
 from app.transcript_coding.base import signed_in_or_coder
@@ -159,7 +160,7 @@ def _cell(code, rid):
     if key != "case" and key not in {str(b.id) for b in interview.guide_blocks(survey)}:
         if not transcript_coding_cases.valid_key(survey, key, any_reader=True):  # a cell per main category of an analysis
             abort(400)
-    row = interview_data._interview(survey, rid)
+    row = interview_data_web._interview(survey, rid)
     who = transcript_coding_cases.writer(survey, row, key)
     if who is None:
         abort(404)

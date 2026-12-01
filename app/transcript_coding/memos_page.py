@@ -6,6 +6,7 @@ from app.extensions import db
 from app.lang import de_en
 from app.models import CodingMemo, utcnow
 from app.transcript_coding import memos as transcript_coding_memos
+from app.transcript_coding import memos_web as transcript_coding_memos_web
 from app.transcript_coding.base import _in, signed_in_or_coder
 from app.transcript_coding.pages import bp
 
@@ -48,7 +49,7 @@ def add_memo(code, pid):
     survey, project, who = _in(code, pid)
     data = _payload()
     transcript_coding_memos.purge()
-    memo, problem = transcript_coding_memos.create(project, who, str(data.get("kind") or ""), data.get("text"), rid=transcript_coding_memos._int(data.get("rid")),
+    memo, problem = transcript_coding_memos_web.create(project, who, str(data.get("kind") or ""), data.get("text"), rid=transcript_coding_memos._int(data.get("rid")),
                            coding_id=data.get("coding") or None, cat_id=transcript_coding_memos._int(data.get("cat")))
     if problem:
         return _answer(False, survey, project, error=problem, status=400)

@@ -800,10 +800,10 @@ def _rare_sweeps(now):
 
     if not hosts.on_participant_side():  # the participants' side does not write the questionnaire
         _step("consent.record_missing", consent.record_missing)  # surveys started before the wording was kept
-    from app import construct_sync
+    from app import construct_sync_web
 
     # the construct catalogue's newest signed release, once a night, not in a participant's request (it fetches)
-    _step("construct_sync.nightly", construct_sync.nightly, now)
+    _step("construct_sync.nightly", construct_sync_web.nightly, now)
     from app import data_revision
 
     _step("data_revision.sweep", data_revision.sweep)  # the revision rows of deleted surveys (audit 2026-10-15, T05-N-1)

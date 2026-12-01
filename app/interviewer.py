@@ -340,15 +340,16 @@ def row_for(code, rid, need="editor", right=None):
     of the guide may do (need="admin", deleting recordings) no interviewer may: a session as interviewer next to an
     account without that role deleted the recordings of real interviews (audit 2026-10-22, B-02)."""
     from app.interview import data as interview_data
+    from app.interview import data_web as interview_data_web
 
     survey = guide(code)
     if current_user.is_authenticated and survey.can(current_user, need):
-        return survey, interview_data._interview(survey, rid)
+        return survey, interview_data_web._interview(survey, rid)
     access = current(survey) if need != "admin" else None
     if access is None:
         if current_user.is_authenticated:
             survey = interview_data._survey(code, need=need)  # the refusal a researcher got before
-            return survey, interview_data._interview(survey, rid)
+            return survey, interview_data_web._interview(survey, rid)
         abort(404)
     row = db.session.get(Response, rid)
     if (row is None or row.survey_id != survey.id or row.interview is None or not mine(access, row) or not access.may_interview
@@ -363,7 +364,7 @@ def list_url(survey, rid=None):
     if actor(survey) is not None:
         return url_for("interviewer.home", code=survey.code)
     if rid:
-        from app.interview.data import back_url
+        from app.interview.data_web import back_url
 
         return back_url(survey, rid)
     return url_for("interview_data.index", code=survey.code)

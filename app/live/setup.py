@@ -126,9 +126,10 @@ FIRST = (("single_choice", "Eine Antwort", "Auswahl aus mehreren Antworten"),
 @login_required
 def new():
     """Step 1, before the live vote exists: title, course (Projektzugehörigkeit), language of the participants."""
-    from app import flow, kind_access, surveys
+    from app import flow, surveys
+    from app import kind_access_web
 
-    refused = kind_access.creation_refused(current_user, "live")  # says why
+    refused = kind_access_web.creation_refused(current_user, "live")  # says why
     if refused:
         return refused
     if request.method == "POST":
@@ -154,9 +155,10 @@ def new():
         db.session.commit()
         return redirect(url_for("live.step", code=survey.code, key=survey.setup_step))
     from app import wizard
+    from app import wizard_web
 
     return render_template("live/new.html", survey=None, key="titel", steps=steps(), index=0, first=FIRST,
-                           languages=surveys.LANGUAGE_NAMES, starts=wizard.starts("live"), start=wizard.start_of(),
+                           languages=surveys.LANGUAGE_NAMES, starts=wizard.starts("live"), start=wizard_web.start_of(),
                            templates=templates())
 
 

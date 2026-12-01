@@ -6,6 +6,7 @@ from app.extensions import db
 from app.lang import de_en
 from app.models import CodingCategory, Survey, utcnow
 from app.transcript_coding import view as transcript_coding_view
+from app.transcript_coding import view_web as transcript_coding_view_web
 from app.transcript_coding.base import _in, create, has_transcript, interviews, may_edit, signed_in_or_coder, similar, tree
 from app.transcript_coding.pages import bp
 
@@ -180,7 +181,7 @@ def page(code, pid, rid):
     from app.transcript_coding import review as transcript_coding_review
 
     survey, project, who = _in(code, pid)
-    row = transcript_coding_view._row(project, who, rid)
+    row = transcript_coding_view_web._row(project, who, rid)
     memos = transcript_coding_memos.visible(project, who, rid=row.id)
     ok, lost = transcript_coding_view.placed(row, project, who)
     rows = [r for r in interviews(project, who) if has_transcript(r)]
@@ -214,7 +215,7 @@ def _payload():
 @signed_in_or_coder
 def code_passage(code, pid, rid):
     survey, project, who = _in(code, pid)
-    row = transcript_coding_view._row(project, who, rid)
+    row = transcript_coding_view_web._row(project, who, rid)
     data = _payload()
     try:
         start, end, cat = int(data.get("start")), int(data.get("end")), int(data.get("cat"))
@@ -230,8 +231,8 @@ def code_passage(code, pid, rid):
 @signed_in_or_coder
 def uncode(code, pid, rid, cid):
     survey, project, who = _in(code, pid)
-    row = transcript_coding_view._row(project, who, rid)
-    transcript_coding_view.remove(project, who, row, cid)
+    row = transcript_coding_view_web._row(project, who, rid)
+    transcript_coding_view_web.remove(project, who, row, cid)
     db.session.commit()
     return jsonify(ok=True)
 
@@ -241,7 +242,7 @@ def uncode(code, pid, rid, cid):
 def place_again(code, pid, rid, cid):
     """"Neu zuordnen" in the list "Nicht mehr zuzuordnen": the passage marked now becomes the place of the coding."""
     survey, project, who = _in(code, pid)
-    row = transcript_coding_view._row(project, who, rid)
+    row = transcript_coding_view_web._row(project, who, rid)
     data = _payload()
     try:
         start, end = int(data.get("start")), int(data.get("end"))
@@ -258,7 +259,7 @@ def place_again(code, pid, rid, cid):
 def recode_passage(code, pid, rid, cid):
     """"Andere Kategorie …" and dropping a coded passage on a category of the side (JSON)."""
     survey, project, who = _in(code, pid)
-    row = transcript_coding_view._row(project, who, rid)
+    row = transcript_coding_view_web._row(project, who, rid)
     data = _payload()
     try:
         cat = int(data.get("cat"))
@@ -278,7 +279,7 @@ def recode_passage(code, pid, rid, cid):
 def bold_passage(code, pid, rid):
     """"Fett" in the list of a marked passage (JSON)."""
     survey, project, who = _in(code, pid)
-    row = transcript_coding_view._row(project, who, rid)
+    row = transcript_coding_view_web._row(project, who, rid)
     data = _payload()
     try:
         start, end = int(data.get("start")), int(data.get("end"))
@@ -294,7 +295,7 @@ def bold_passage(code, pid, rid):
 @signed_in_or_coder
 def unbold_passage(code, pid, rid, hid):
     survey, project, who = _in(code, pid)
-    row = transcript_coding_view._row(project, who, rid)
+    row = transcript_coding_view_web._row(project, who, rid)
     remove_mark(project, who, row, hid)
     db.session.commit()
     return jsonify(ok=True)
@@ -326,7 +327,7 @@ def recode_undo(code, pid, eid):
     event = db.session.get(CodingEvent, eid)
     if event is None:
         abort(404)
-    moved, problem = transcript_coding_view.recode_back(project, who, event)
+    moved, problem = transcript_coding_view_web.recode_back(project, who, event)
     if problem:
         return jsonify(ok=False, error=problem), 400
     return jsonify(ok=True, coding=transcript_coding_view._json_coding(moved, project, who))
@@ -336,7 +337,7 @@ def recode_undo(code, pid, eid):
 @signed_in_or_coder
 def anchor(code, pid, rid, cid):
     survey, project, who = _in(code, pid)
-    row = transcript_coding_view._row(project, who, rid)
+    row = transcript_coding_view_web._row(project, who, rid)
     problem = set_anchor(project, who, row, cid)
     if problem:
         return jsonify(ok=False, error=problem), 403
@@ -348,7 +349,7 @@ def anchor(code, pid, rid, cid):
 def example(code, pid, rid, cid):
     """"Als weiteres Beispiel" / "Kein Beispiel mehr" in the coding view."""
     survey, project, who = _in(code, pid)
-    row = transcript_coding_view._row(project, who, rid)
+    row = transcript_coding_view_web._row(project, who, rid)
     now, problem = toggle_example(project, who, row, cid)
     if problem:
         return jsonify(ok=False, error=problem), 403

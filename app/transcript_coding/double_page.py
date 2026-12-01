@@ -80,7 +80,7 @@ def coding_done(code, pid, rid):
 
 
 def _comparable(survey, project, who, rid):
-    from app.transcript_coding.view import _row
+    from app.transcript_coding.view_web import _row
 
     row = _row(project, who, rid)
     entry = transcript_coding_double.assignment(project, rid)

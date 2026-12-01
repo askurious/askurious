@@ -18,11 +18,10 @@ sheet of their own in the Excel file of the category system (app/transcript_codi
 analysis lists them, filtered and paged (memo_list)."""
 from datetime import timedelta
 
-from flask import abort
 
 from app.extensions import db
 from app.lang import de_en, english
-from app.models import CodingCategory, CodingMemo, Response, utcnow
+from app.models import CodingMemo, Response, utcnow
 from app.timeutil import fmt
 from app.transcript_coding.base import interviews, menu_groups, tree
 from app.transcript_coding.view import clean_quote, codings, placed, spotter
@@ -108,38 +107,6 @@ def as_json(memo, who):
 def _clean(text):
     text = str(text or "").replace("\r\n", "\n").strip()
     return text[:TEXT_MAX]
-
-
-def create(project, who, kind, text, rid=None, coding_id=None, cat_id=None):
-    """A new memo; returns (memo, problem)."""
-    text = _clean(text)
-    if not text:
-        return None, de_en("Bitte einen Text eingeben.", "Please enter a text.")
-    if kind not in KINDS:
-        abort(400)
-    memo = CodingMemo(project_id=project.id, kind=kind, text=text, author_key=who.key, author_id=who.user_id,
-                      author_name=(who.name or "")[:200])
-    if kind == CodingMemo.CATEGORY:
-        cat = db.session.get(CodingCategory, cat_id) if isinstance(cat_id, int) else None
-        if cat is None or cat.project_id != project.id or cat.removed_at is not None:
-            abort(404)
-        memo.category_id = cat.id
-    else:
-        rows = _rows(project, who)
-        row = rows.get(rid) if isinstance(rid, int) else None
-        if row is None:
-            abort(404)
-        memo.response_id = row.id
-        if kind == CodingMemo.PASSAGE:
-            from app.transcript_coding.double import visible as visible_codings
-
-            found = [c for c in visible_codings(project, who, row, codings(row, project.id)) if c.get("id") == coding_id]
-            if not found:
-                abort(404)
-            memo.coding_id = str(coding_id)[:24]
-    db.session.add(memo)
-    db.session.commit()
-    return memo, None
 
 
 def forget_coding(project, row, coding_id):

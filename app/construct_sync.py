@@ -26,7 +26,6 @@ researcher's request; a release with changes waits as a preview for a site admin
 """
 import json
 import os
-from datetime import timedelta
 from urllib.parse import urljoin
 
 from flask import current_app
@@ -341,32 +340,6 @@ def waiting():
     """The release the nightly run fetched and nobody took yet: its preview row, or None."""
     return db.session.scalar(db.select(ConstructSync).filter_by(status=ConstructSync.PREVIEW, trigger="auto")
                              .order_by(ConstructSync.id.desc()).limit(1))
-
-
-def nightly(now=None):
-    """Once a night (NIGHT_FROM to NIGHT_TO o'clock, Europe/Berlin): sync(); only in the housekeeping process or the
-    cron route. Failures are recorded, never raised."""
-    from flask import has_request_context, request
-
-    if has_request_context() and request.blueprint != "cron":
-        return None
-    if is_off():
-        return None
-    from zoneinfo import ZoneInfo
-
-    now = now or utcnow()
-    local = now.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo("Europe/Berlin"))
-    if not NIGHT_FROM <= local.hour < NIGHT_TO:
-        return None
-    done = db.session.scalar(db.select(ConstructSync.id).filter(ConstructSync.trigger == "auto",
-                                                                ConstructSync.created_at > now - timedelta(hours=20)).limit(1))
-    if done is not None:
-        return None
-    try:
-        return sync("auto")
-    except SyncError as e:
-        current_app.logger.warning("construct catalogue: nightly sync failed: %s", e)
-        return None
 
 
 def drop_old_previews(keep=5):

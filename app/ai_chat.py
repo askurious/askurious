@@ -119,14 +119,14 @@ def access_info(survey):
 
 
 def _survey(survey_id, need):
-    from app import experimental
+    from app import experimental_web
     from app.surveys import get_survey
 
     survey = get_survey(survey_id, need=need)
     if not chat_items(survey) and access(survey) is None:
-        experimental.require(FEATURE)
+        experimental_web.require(FEATURE)
     else:
-        experimental.require(FEATURE, survey=survey)
+        experimental_web.require(FEATURE, survey=survey)
     return survey
 
 

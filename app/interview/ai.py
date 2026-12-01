@@ -23,7 +23,6 @@ Languages (concept "Mehrsprachige Oberfläche", E12): what the AI writes into th
 titles, category definitions) is in the survey's language; its reasons and remarks, which only the researchers read,
 in the language of their page ({reasons} in the instructions, app.lang.current())."""
 
-from flask import abort
 
 from app import ai
 from app.extensions import db
@@ -432,15 +431,6 @@ def categories(survey):
 
 
 # --- the pages ---------------------------------------------------------------------------------------------------
-
-
-def _survey(code):
-    from app.interview import base as interview
-
-    survey = interview._survey(code, need="editor")
-    if not survey.is_editable:
-        abort(400)
-    return survey
 
 
 def _sources():

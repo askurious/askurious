@@ -5,10 +5,12 @@ from datetime import date
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from app import account_types, autosave, kind_access, orgs
+from app import account_types_web
 from app.extensions import db
 from app.lang import de_en
 from app.models import SignInOrcid, Survey, SurveyMember, User, WorkGroup, utcnow
 from app import org_admin
+from app import org_admin_web
 
 
 bp = Blueprint("org", __name__, url_prefix="/org")
@@ -49,7 +51,8 @@ def people(org_id):
     list (Administration > Personen, Ralf 2026-10-18); the numbers count only the organisation's own surveys
     (org_admin.people_columns)."""
     org = g.org
-    from app.tables import ROW_SIZES, Listing, by_text
+    from app.tables import ROW_SIZES, by_text
+    from app.tables_web import Listing
 
     cols = org_admin.people_columns(org)
     listing = Listing("p", {
@@ -107,54 +110,7 @@ def people_action(org_id):
     if again:
         return again
     if not adding:
-        from app import org_delete
-
-        user = db.session.get(User, request.form.get("user_id", type=int) or 0)
-        row = orgs.row_of(org.id, user.id) if user is not None else None
-        home_here = user is not None and orgs.home_id(user) == org.id
-        in_groups = user is not None and org.id in orgs.ids_of(user)
-        if user is not None and (row is not None or in_groups or home_here):
-            # wherever the person's home is: an admin of the organisation and a platform admin's account are taken
-            # out by a platform admin only, and nobody takes out themself here (orgs.may_remove)
-            refused = None
-            if orgs.is_admin_of(user, org.id):
-                refused = de_en("Admins der Organisation entfernt ein Admin der Plattform.",
-                                "A platform admin removes admins of the organisation.")
-            elif not orgs.may_remove(current_user, user, org):
-                refused = de_en("Dieses Konto verwalten Sie nicht.", "You do not manage this account.")
-            if refused:
-                flash(refused, "error")
-                return back
-        if home_here:
-            # at home here: removed only when the person belongs to another organisation too, where the home moves
-            # (org-personen-loeschen-konzept.md, 5a); else "Löschen" on the person's page
-            # taking out reaches nothing beyond the organisation, so roles elsewhere do not stop it (orgs.may_remove)
-            refused = None
-            if refused is None and not org_delete.other_orgs(user, org):
-                refused = de_en("{n} gehört nur zu dieser Organisation; auf der Seite der Person lässt sich das Konto "
-                                "löschen.", "{n} belongs to this organisation only; the account can be deleted on the "
-                                "person's page.", n=user.display_name)
-            if refused:
-                flash(refused, "error")
-                return back
-        elif row is None and not in_groups:
-            flash(de_en("Diese Person gehört nicht zur Organisation.", "This person does not belong to the organisation."),
-                  "error")
-            return back
-        new_home, left = org_delete.remove(org, user)
-        db.session.commit()
-        orgs.forget()
-        org_admin._log("organisation_member_removed", account=user.id if user else None, target=f"org {org.id}",
-             kind=f"groups={left}" + (f" home={new_home.id}" if new_home is not None else ""))
-        said = de_en("{n} gehört nicht mehr zur Organisation.", "{n} no longer belongs to the organisation.",
-                     n=user.display_name)
-        if left:
-            said += " " + de_en("Aus {k} Gruppen der Organisation ausgetreten.", "Left {k} groups of the organisation.",
-                                k=left)
-        if new_home is not None:
-            said += " " + de_en("Die Heimat ist jetzt {o}.", "The home is now {o}.", o=orgs.label(new_home))
-        flash(said, "success")
-        return back
+        return _remove_person(org, back)
     orcid = signin.clean(request.form.get("orcid"))
     if not orcid:
         return _refused("allow-orcid", de_en("Das ist keine gültige ORCID iD (0000-0000-0000-0000 oder die Adresse des "
@@ -204,6 +160,58 @@ def people_action(org_id):
     org_admin._log("organisation_member_added", target=f"org {org.id}", kind=(t.key or str(t.id)) if t is not None else "default")
     flash(de_en("Die iD kann sich jetzt anmelden; ihre Heimat ist dann diese Organisation.",
                 "The iD can sign in now; its home will be this organisation."), "success")
+    return back
+
+
+def _remove_person(org, back):
+    """Take someone out of the organisation who also belongs elsewhere (org_delete.remove)."""
+    from app import org_delete
+
+    user = db.session.get(User, request.form.get("user_id", type=int) or 0)
+    row = orgs.row_of(org.id, user.id) if user is not None else None
+    home_here = user is not None and orgs.home_id(user) == org.id
+    in_groups = user is not None and org.id in orgs.ids_of(user)
+    if user is not None and (row is not None or in_groups or home_here):
+        # wherever the person's home is: an admin of the organisation and a platform admin's account are taken
+        # out by a platform admin only, and nobody takes out themself here (orgs.may_remove)
+        refused = None
+        if orgs.is_admin_of(user, org.id):
+            refused = de_en("Admins der Organisation entfernt ein Admin der Plattform.",
+                            "A platform admin removes admins of the organisation.")
+        elif not orgs.may_remove(current_user, user, org):
+            refused = de_en("Dieses Konto verwalten Sie nicht.", "You do not manage this account.")
+        if refused:
+            flash(refused, "error")
+            return back
+    if home_here:
+        # at home here: removed only when the person belongs to another organisation too, where the home moves
+        # (org-personen-loeschen-konzept.md, 5a); else "Löschen" on the person's page
+        # taking out reaches nothing beyond the organisation, so roles elsewhere do not stop it (orgs.may_remove)
+        refused = None
+        if refused is None and not org_delete.other_orgs(user, org):
+            refused = de_en("{n} gehört nur zu dieser Organisation; auf der Seite der Person lässt sich das Konto "
+                            "löschen.", "{n} belongs to this organisation only; the account can be deleted on the "
+                            "person's page.", n=user.display_name)
+        if refused:
+            flash(refused, "error")
+            return back
+    elif row is None and not in_groups:
+        flash(de_en("Diese Person gehört nicht zur Organisation.", "This person does not belong to the organisation."),
+              "error")
+        return back
+    new_home, left = org_delete.remove(org, user)
+    db.session.commit()
+    orgs.forget()
+    org_admin._log("organisation_member_removed", account=user.id if user else None, target=f"org {org.id}",
+         kind=f"groups={left}" + (f" home={new_home.id}" if new_home is not None else ""))
+    said = de_en("{n} gehört nicht mehr zur Organisation.", "{n} no longer belongs to the organisation.",
+                 n=user.display_name)
+    if left:
+        said += " " + de_en("Aus {k} Gruppen der Organisation ausgetreten.", "Left {k} groups of the organisation.",
+                            k=left)
+    if new_home is not None:
+        said += " " + de_en("Die Heimat ist jetzt {o}.", "The home is now {o}.", o=orgs.label(new_home))
+    flash(said, "success")
     return back
 
 
@@ -746,7 +754,8 @@ def surveys(org_id):
     from flask import current_app
 
     from app.admin import stats as admin_stats
-    from app.tables import ROW_SIZES, Listing, by_text
+    from app.tables import ROW_SIZES, by_text
+    from app.tables_web import Listing
 
     org = g.org
     period = request.args.get("period") if request.args.get("period") in admin_stats.PERIODS else admin_stats.DEFAULT
@@ -899,7 +908,7 @@ def design_file(org_id, mode):
     """One side of the organisation design as a design file, to change it elsewhere and upload it again."""
     from app import org_designs
 
-    return org_admin._design_download(org_designs.get(g.org, mode), f"{g.org.name}-{mode}")
+    return org_admin_web._design_download(org_designs.get(g.org, mode), f"{g.org.name}-{mode}")
 
 
 def _org_editor_urls(org, mode):
@@ -1108,7 +1117,7 @@ def types_action(org_id):
     again = _fresh("org.types", org_id=org.id)
     if again:
         return again
-    for message, category in account_types.form_action(request.form, org.id, current_user):
+    for message, category in account_types_web.form_action(request.form, org.id, current_user):
         flash(message, category)
     org_admin._log("account_type_changed", target=f"org {org.id}", kind=(request.form.get("action") or "")[:40])
     return redirect(url_for("org.types", org_id=org.id))

@@ -874,6 +874,7 @@ def _step(survey, response, form, lang, method, validate=True, params=None, quot
     params = params or {}
     # branches may test URL parameters and what the quota calculations decided (quotas.view)
     from app import geoip, quality, tempo
+    from app import geoip_web
 
     # ... and how many attention checks the answers so far failed (quality.flow_view), and which pages were
     # sent too fast (tempo.flow_view)
@@ -899,9 +900,9 @@ def _step(survey, response, form, lang, method, validate=True, params=None, quot
         # survey says marked ones fill no place, quotas.settle)
         quota_mod.settle(response, status == Response.COMPLETED, survey)
         if not response.is_preview and getattr(response, "source", "real") == "real":
-            from app import survey_invites
+            from app import survey_invites_web
 
-            survey_invites.ended(survey, commit=False)  # an entry of an invitation list: "teilgenommen", no reminders
+            survey_invites_web.ended(survey, commit=False)  # an entry of an invitation list: "teilgenommen", no reminders
         if status == Response.COMPLETED:
             if not response.is_preview:
                 lifecycle.close_if_sample_complete(survey)
@@ -1211,7 +1212,7 @@ def _step(survey, response, form, lang, method, validate=True, params=None, quot
             feedback_lock.note_sent(response, page_items, row, load_answers(response))
         param_view.update(quality.flow_view(survey, response))
         if not result.declined and not paper:
-            geoip.note(survey, response, geo)  # once, with the page that agrees to take part
+            geoip_web.note(survey, response, geo)  # once, with the page that agrees to take part
             param_view.update(geoip.flow_view(survey, response))
         answers = {**load_answers(response), **param_view}
         if result.declined:

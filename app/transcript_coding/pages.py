@@ -39,7 +39,7 @@ def decide(project, event, who, accept):
         elif data.get("move"):  # a proposed move (setting `guarded`)
             problem = transcript_coding.move(project, cat, who, data["move"].get("parent"))
         elif data.get("merge"):  # a proposed merge
-            from app.transcript_coding.review import merge
+            from app.transcript_coding.review_web import merge
 
             target = db.session.get(CodingCategory, data["merge"].get("target") or 0)
             if target is None or target.project_id != project.id or target.removed_at or target.merged_into:

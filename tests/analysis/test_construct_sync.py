@@ -13,6 +13,7 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 from app import construct_catalog as catalog
 from app import construct_sync, constructs
+from app import construct_sync_web
 from app.extensions import db
 from app.models import Construct, ConstructSync
 
@@ -188,17 +189,17 @@ def test_nightly_once_a_night_and_only_outside_requests(app, signer, tmp_path):
         try:
             noon = datetime(2026, 11, 10, 11, 0)   # 12:00 in Berlin
             night = datetime(2026, 11, 10, 2, 0)   # 03:00 in Berlin
-            assert construct_sync.nightly(noon) is None
+            assert construct_sync_web.nightly(noon) is None
             before = catalog.release()
-            row = construct_sync.nightly(night)
+            row = construct_sync_web.nightly(night)
             # fetched and laid out for a site admin, never taken by the night itself (audit 2026-11-20)
             assert row.status == ConstructSync.PREVIEW and row.trigger == "auto"
             assert catalog.release() == before and construct_sync.waiting().id == row.id
-            assert construct_sync.nightly(night) is None  # once a night
+            assert construct_sync_web.nightly(night) is None  # once a night
             row.created_at = night  # as if fetched that night (the row carries the real time)
             db.session.commit()
             # the next night finds the same release: still one preview waiting, the one of the night before goes
-            again = construct_sync.nightly(datetime(2026, 11, 11, 2, 0))
+            again = construct_sync_web.nightly(datetime(2026, 11, 11, 2, 0))
             assert again.status == ConstructSync.PREVIEW and again.id != row.id
             assert [r.id for r in db.session.scalars(db.select(ConstructSync).filter_by(status=ConstructSync.PREVIEW))] == [again.id]
             construct_sync.apply(again)  # the site admin takes it
@@ -206,7 +207,7 @@ def test_nightly_once_a_night_and_only_outside_requests(app, signer, tmp_path):
         finally:
             app.config["CONSTRUCTS_SOURCE"] = "off"
     with app.test_request_context("/surveys/1"):
-        assert construct_sync.nightly(datetime(2026, 11, 11, 2, 0)) is None  # never in someone's request
+        assert construct_sync_web.nightly(datetime(2026, 11, 11, 2, 0)) is None  # never in someone's request
 
 
 def test_admin_page_and_preview(app, client, signer):

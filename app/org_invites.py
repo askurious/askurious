@@ -17,7 +17,8 @@ from app import orgs
 from app.extensions import db
 from app.lang import de_en
 from app.models import AuthToken, OrganisationMember, SignInOrcid, SignUpLink, User, WorkGroup, WorkGroupMember, utcnow
-from app.tables import ROW_SIZES, Listing, text_key
+from app.tables import ROW_SIZES, text_key
+from app.tables_web import Listing
 
 SORTS = {"name": "asc", "kind": "asc", "since": "desc", "by": "asc", "until": "asc"}
 

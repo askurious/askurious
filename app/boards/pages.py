@@ -11,7 +11,8 @@ from app.boards.base import (AFTER_FIELD, MAX_BOARDS, MAX_SHARES, MAX_TEXT, MAX_
                              min_tile_of, share_bp, speaking, starts, template_notes, templates, text_kinds, validity,
                              widths)
 from app.boards.compute import forget, sample, state
-from app.boards.render import _board, _live, _page, _survey, embed_code, end_share, live_shares, share_url
+from app.boards.render import _survey, embed_code, end_share, live_shares, share_url
+from app.boards.render_web import _board, _live, _page
 from app.boards.tiles import SPLIT_SHAPES, _known, candidates, from_form, is_text, split_vars, template_tiles, tiles_of
 from app.extensions import db
 from app.lang import de_en

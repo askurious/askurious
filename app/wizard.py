@@ -13,7 +13,7 @@ script sends). Survey.setup_step remembers where to continue; everything stays e
 settings page ("Einstellungen"). No "Überspringen" (Ralf 2026-10-27): with every change saved at once it differed
 from "Weiter" only in a mark; a posted "skip" (an old page) still moves on without saving.
 """
-from flask import current_app, request, url_for
+from flask import current_app
 from flask_login import current_user
 
 
@@ -300,30 +300,11 @@ def starts(kind=""):
     return STARTS_EN if english() else STARTS
 
 
-def start_of():
-    """The card chosen in the address (?start=), "leer" without one."""
-    return request.args.get("start") if request.args.get("start") in STARTS else "leer"
-
-
 # the pages a file can be read in from (?origin= on the form): the preview and a refusal lead back there
 IMPORT_ORIGINS = {"live": ("live.new", "Neue Live-Abstimmung"), "leitfaden": ("interview.new", "Neuer Interviewleitfaden"),
                   "tagebuch": ("diary.new", "Neue Tagebuchstudie")}
 IMPORT_ORIGINS_EN = {"live": "New live poll", "leitfaden": "New interview guide", "tagebuch": "New diary survey",
                      "": "New survey"}
-
-
-def _import_origin():
-    """The page the upload came from, for the preview: its key, the address to go back to and its name."""
-    origin = request.args.get("origin") if request.args.get("origin") in IMPORT_ORIGINS else ""
-    endpoint, label = IMPORT_ORIGINS.get(origin, ("wizard.new", "Neue Befragung"))
-    if english():
-        label = IMPORT_ORIGINS_EN[origin]
-    back = url_for(endpoint, start="datei")  # the card "Aus einer Datei" of the page
-    return {"origin": origin, "back": back + "#import", "back_label": label}
-
-
-def _import_back():
-    return _import_origin()["back"]
 
 
 def _interview_names(kind):
@@ -343,6 +324,7 @@ def _save(survey, key, form, lang):
         if error:
             return error
         from app import study_plan
+        from app import study_plan_web
 
         study_plan.apply_aims(survey, form)  # research question and aims, nothing else of the plan
         if form.getlist("languages") or "default_language" in form:
@@ -351,6 +333,7 @@ def _save(survey, key, form, lang):
     if key == "studienplan" and kind_of(survey) != "survey":
         # a diary survey or an interview guide: who takes part, as on its creating page before (_who_takes_part.html)
         from app import study_plan
+        from app import study_plan_web
 
         study_plan.apply_who(survey, form)
         if kind_of(survey) == "interview":
@@ -365,8 +348,9 @@ def _save(survey, key, form, lang):
         return None
     if key == "studienplan":
         from app import study_plan
+        from app import study_plan_web
 
-        study_plan.apply(survey, form)
+        study_plan_web.apply(survey, form)
         if form.get("demografie") in DEMOGRAPHIC_CHOICES + ("none",):
             set_demographics(survey, form.get("demografie"))
     if key == "team" and survey.consent_item is not None:

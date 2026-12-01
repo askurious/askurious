@@ -342,13 +342,14 @@ def export_study_material(survey_id):
     logic, randomisation and checks; no answers in it, for every role, in the language of the person downloading."""
     from flask import Response as FlaskResponse
 
-    from app import experimental, export, study_conditions, study_material
+    from app import export, study_conditions, study_material
+    from app import experimental_web
 
     survey = get_survey(survey_id)
     wanted = request.args.get("compare")  # how part 3 shows the conditions; only a known one counts
     compare = wanted if wanted in study_conditions.MODES else study_conditions.DOWNLOAD
     if request.args.get("variants") == "1":  # ticked on the export page: the ZIP with one PDF per variant
-        experimental.require("material_variants")
+        experimental_web.require("material_variants")
         count = study_material.variants_of(survey)
         if not 2 <= count <= study_material.VARIANTS_MAX:
             flash(de_en("Diese Befragung hat {n} Varianten; der Download aller Varianten geht bis {m}.",

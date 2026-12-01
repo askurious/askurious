@@ -44,6 +44,7 @@ def quality(survey_id):
         if "speeder_rsi" in form:
             survey.speeder_rsi = export.rsi_tenths(form.get("speeder_rsi"))
         from app import quality as patterns
+        from app import quality_web as patterns_web
 
         survey.quality_rules = patterns.rules_from_form(form)
         what = autosave.what()
@@ -60,8 +61,9 @@ def quality(survey_id):
         return redirect(url_for("surveys.quality", survey_id=survey.id))
     pool = stored_pool(survey)
     from app import quality as patterns
+    from app import quality_web as patterns_web
 
-    page = patterns.page(survey, pool)
+    page = patterns_web.page(survey, pool)
     return render_template("surveys/quality.html", survey=survey, pool=pool, by_source=pool_counts(survey), basis=stored_pool(survey),
                            weighting_on=__import__("app.weights", fromlist=["active"]).active(survey),
                            pool_frozen=pool_frozen(survey), pool_frozen_note=pool_frozen_note(),

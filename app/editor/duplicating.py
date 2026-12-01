@@ -6,7 +6,8 @@ import re
 from flask import abort, flash
 from flask_login import current_user, login_required
 
-from app import duplicate, experimental, undo
+from app import duplicate, undo
+from app import experimental_web
 from app.editor.base import (_back, _block_beside, _block_name, _get_block, _get_item, _hold, _is_consent_block, _lang,
                              _refuse_consent, _renumber, _require_draft, bp)
 from app.extensions import db
@@ -54,7 +55,7 @@ def duplicate_item(survey_id, item_id):
     if item is survey.consent_item or item.type in NOT_COPIED:
         abort(400)
     if getattr(item.kind, "experimental", None):  # only for whoever has the feature (as copy_item_to)
-        experimental.require(item.kind.experimental)
+        experimental_web.require(item.kind.experimental)
     if not _require_draft(survey):
         return _back(survey, lang)
     item = _get_item(_hold(survey), item_id)  # read anew under the survey's row

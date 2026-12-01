@@ -9,7 +9,7 @@ from app.lang import de_en
 from app.transcript_coding import ai as transcript_coding_ai
 from app.transcript_coding.base import _in, signed_in_or_coder
 from app.transcript_coding.pages import bp
-from app.transcript_coding.view import _row
+from app.transcript_coding.view_web import _row
 
 
 # --- the routes ------------------------------------------------------------------------------------------------------

@@ -113,13 +113,14 @@ def test_comments_show_the_alias_and_participants_the_name(app, client):
     from werkzeug.datastructures import MultiDict
 
     from app import comments
+    from app import comments_web
     from app.models import Block, PreviewComment
 
     with app.test_request_context():
         login_user(_user(ANNA))
         survey = db.session.get(Survey, sid)
         block = db.session.scalar(db.select(Block).filter_by(survey_id=sid).order_by(Block.id))
-        comment, error = comments.add(survey, MultiDict({"text": "Frage 2 unklar", "block_id": str(block.id)}),
+        comment, error = comments_web.add(survey, MultiDict({"text": "Frage 2 unklar", "block_id": str(block.id)}),
                                       _user(ANNA).display_name, "editor", author_id=_user(ANNA).id)
         assert not error and comment.author == "Anna Alpha"
         db.session.commit()

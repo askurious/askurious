@@ -6,6 +6,7 @@ from sqlalchemy.orm import selectinload
 from app.extensions import db, get_or_create, json_given, json_missing
 from app.lang import de_en
 from app import access, kind_access, tables
+from app import tables_web
 from app.models import Survey, SurveyGroup, SurveyHide, SurveyPin
 
 bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")
@@ -15,7 +16,7 @@ bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")
 SORTS = ("", "title", "created", "done")
 
 
-class CardPage(tables.ListPage):
+class CardPage(tables_web.ListPage):
     """One page of one's own cards. Its links keep the filters of the page (kind, group, archive, hidden)."""
 
     KEEP = ("art", "live", "interview", "group", "archived", "hidden")
