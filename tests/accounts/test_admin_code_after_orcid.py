@@ -8,6 +8,7 @@ import time
 import pytest
 
 from app import factor_reset, limits, twofactor
+from app import twofactor_web
 from app.extensions import db
 from app.models import User
 
@@ -62,8 +63,8 @@ def test_admin_rights_on_ordinary_pages_need_the_code_too(strict, client):
         client.get("/")
         from flask_login import current_user
 
-        assert twofactor.orcid_exempt() is False
-        assert twofactor.admin_rights(current_user) is False     # like any other account until the code is given
+        assert twofactor_web.orcid_exempt() is False
+        assert twofactor_web.admin_rights(current_user) is False     # like any other account until the code is given
 
 
 def test_with_the_switch_off_orcid_is_enough_as_before(app, client):
@@ -77,7 +78,7 @@ def test_other_accounts_pass_with_orcid_as_before(strict):
     other.post("/terms/", data={"accept": "1"})
     with other:
         other.get("/")
-        assert twofactor.orcid_exempt() is True                  # no site admin: the rule of 2026-10-13 holds
+        assert twofactor_web.orcid_exempt() is True                  # no site admin: the rule of 2026-10-13 holds
 
 
 def test_the_operator_resets_a_lost_factor(strict, client):

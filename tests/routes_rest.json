@@ -1,7 +1,7 @@
 {
   "app.admin.pages.account": 150,
   "app.admin.pages.database": 106,
-  "app.admin.pages.organisation_action": 118,
+  "app.admin.pages.organisation_action": 117,
   "app.admin.pages.researchers": 114,
   "app.auth_page.orcid_callback": 101,
   "app.diary.api_page.offline_entry": 105,

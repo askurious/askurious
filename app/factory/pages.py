@@ -84,16 +84,7 @@ def _stand_ins(app, name):
 
 
 def install(app):
-    from app import element_types
-    from app import feedback
-    from app import media
-    from app import participate
-    from app import samplesize
     from app import seal
-    from app import terms
-    from app import translations
-    from app import wizard
-    from app import zenodo_auth
 
     _blueprint(app, "public", "app.public")
 
@@ -110,7 +101,6 @@ def install(app):
     _blueprint(app, "designs", "app.designs_page")
 
     _blueprint(app, "geo", "app.geo")
-    from app import compute
 
     _blueprint(app, "compute", "app.compute_page")  # Rechenknecht reports (off without COMPUTE_URL and COMPUTE_SECRET)
     app.jinja_env.globals.update(designs_for=designs.available, design_may_edit=designs.may_edit)
@@ -177,15 +167,14 @@ def install(app):
                                  course_spec=account_types.course_spec,
                                  account_type_get=lambda type_id: account_types.get(type_id),
                                  expiry_notice=lambda: account_types.notice_for(__import__("flask_login").current_user))
-    from app import twofactor as twofactor_rules
+    from app import twofactor_web as twofactor_rules_web
 
     # a site admin's rights on an ordinary page: with the second factor while ADMIN_TOTP is on (twofactor.admin_rights)
-    app.jinja_env.globals.update(admin_rights=twofactor_rules.admin_rights)
+    app.jinja_env.globals.update(admin_rights=twofactor_rules_web.admin_rights)
 
     from app.models import is_orcid
 
     _blueprint(app, "accounts", "app.accounts_page")
-    from app import twofactor
 
     _blueprint(app, "twofactor", "app.twofactor_page")
     from app import passkeys
@@ -202,13 +191,10 @@ def install(app):
 
     _blueprint(app, "invite_links", "app.invite_links_page")  # personal links for several people at once (Ralf 2026-11-20)
     app.jinja_env.globals["invite_links"] = invite_links
-    from app import joinlinks
 
     _blueprint(app, "joinlinks", "app.joinlinks_page")  # links to join a group (gruppen-freischaltung-konzept.md)
-    from app import signup_links
 
     _blueprint(app, "signup_links", "app.signup_links_page")  # registration links of the platform (app/signup_links.py)
-    from app import org_links
 
     _blueprint(app, "org_links", "app.org_links_page")  # founding links of new organisations (app/org_links.py)
 
@@ -252,10 +238,8 @@ def install(app):
     _blueprint(app, "wizard", "app.wizard_page")
     _blueprint(app, "surveys", "app.surveys")
     _blueprint(app, "cron", "app.surveys", "cron_bp")
-    from app import data_access
 
     _blueprint(app, "data_access", "app.data_access_page")  # read tokens for R and Python (export page)
-    from app import agent_access
 
     _blueprint(app, "agent_access", "app.agent_access_page")  # tokens of the AI agent interface (page "Konto")
     _blueprint(app, "mcp", "app.mcp")  # the MCP endpoint for AI agents (experimental "agent")
@@ -267,7 +251,6 @@ def install(app):
 
     _blueprint(app, "boards", "app.boards")
     _blueprint(app, "board_share", "app.boards", "share_bp")
-    from app import monitoring_feed
 
     _blueprint(app, "monitoring_feed", "app.monitoring_feed_page")  # counts of the last seven days for the operators' monitoring, by token
     _blueprint(app, "translations", "app.translations_page")
@@ -288,7 +271,6 @@ def install(app):
     _blueprint(app, "live_public", "app.live", "public_bp")
 
     _blueprint(app, "interview", "app.interview.pages")
-    from app.diary import api as diary_api
 
     _blueprint(app, "diary", "app.diary.pages")
     _blueprint(app, "diary_api", "app.diary.api_page")
@@ -362,7 +344,6 @@ def install(app):
     app.jinja_env.globals["seal_problem"] = seal.problem_text  # a problem of the seal chain as a sentence (E10)
 
     _blueprint(app, "study_plan", "app.study_plan_page", joins=("app.study_templates",))  # the templates add their route
-    from app import waves
 
     _blueprint(app, "waves", "app.waves_page")  # waves of a longitudinal design: set on the plan's page, merged on the Export page
     from app import coding
@@ -387,7 +368,6 @@ def install(app):
     ai_fetch.init_app(app)  # AI calls of the page's script: limit dialog and errors at the button, no banner
 
     _blueprint(app, "demo_webapp", "app.demo_webapp")  # weather demo of an external section
-    from app import handbook
 
     _blueprint(app, "handbook", "app.handbook_page")  # the handbook under /docs/, reached by the book in the header
     from app import plugins

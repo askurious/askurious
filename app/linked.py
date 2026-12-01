@@ -248,9 +248,9 @@ def text_locked(item, lang):
 
 def _admin(user):
     """A site admin's rights here, with the code of the second factor while ADMIN_TOTP is on (twofactor.admin_rights)."""
-    from app import twofactor
+    from app import twofactor_web
 
-    return twofactor.admin_rights(user)
+    return twofactor_web.admin_rights(user)
 
 
 def usable(user, c):

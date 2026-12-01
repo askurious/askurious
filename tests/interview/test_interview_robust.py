@@ -47,7 +47,7 @@ def _send(client, code, rid, part, seq, data, rec="tab", extra="&start=0"):
 def test_piece_of_a_refused_commit_is_not_doubled(app, client):
     """L-2 / I-1: the phone's report commits between loading and committing a piece; the piece is refused, the
     browser sends it again, and the file holds it once."""
-    from app.interview import audio as interview_audio
+    from app.interview import audio_web as interview_audio_web
     from app.interview import remote as interview_remote
 
     code, sid = make(app, client)
@@ -60,7 +60,7 @@ def test_piece_of_a_refused_commit_is_not_doubled(app, client):
             survey_b, row_b = _rows(sid, rid)
             interview_remote.report(row_b, "recording", 10000)
             db.session.commit()
-        interview_audio.append(survey_a, row_a, 1, 1, "audio/webm", b"PIECE1", 0, "tab")
+        interview_audio_web.append(survey_a, row_a, 1, 1, "audio/webm", b"PIECE1", 0, "tab")
         with pytest.raises(StaleDataError):
             db.session.commit()
         db.session.rollback()
@@ -114,7 +114,7 @@ def test_failed_commit_and_resend_keep_the_file_whole(app, client, monkeypatch):
 
 def test_two_devices_starting_at_once_write_files_of_their_own(app, client):
     """I-2: both first pieces arrive at the same moment; each recording has its own file, the refused one moves on."""
-    from app.interview import audio as interview_audio
+    from app.interview import audio_web as interview_audio_web
 
     code, sid = make(app, client)
     rid = start(app, client, code)
@@ -123,9 +123,9 @@ def test_two_devices_starting_at_once_write_files_of_their_own(app, client):
         _ = row_a.interview
         with app.app_context():
             survey_b, row_b = _rows(sid, rid)
-            interview_audio.append(survey_b, row_b, 1, 0, "audio/webm", WEBM + b"PHONEHEAD", 0, "phone")
+            interview_audio_web.append(survey_b, row_b, 1, 0, "audio/webm", WEBM + b"PHONEHEAD", 0, "phone")
             db.session.commit()
-        interview_audio.append(survey_a, row_a, 1, 0, "audio/webm", WEBM + b"TABLETHEAD", 0, "tablet")
+        interview_audio_web.append(survey_a, row_a, 1, 0, "audio/webm", WEBM + b"TABLETHEAD", 0, "tablet")
         with pytest.raises(StaleDataError):
             db.session.commit()
         db.session.rollback()

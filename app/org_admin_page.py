@@ -23,15 +23,15 @@ def _org_admins_only():
     if org is None or org.key == orgs.GUEST or not (orgs.is_admin_of(current_user, org.id) or current_user.is_admin):
         abort(404)
     g.org = org
-    from app import twofactor
+    from app import twofactor_web
 
-    return twofactor.org_gate()
+    return twofactor_web.org_gate()
 
 
 def _fresh(endpoint, **kw):
-    from app import accounts
+    from app import accounts_web
 
-    return accounts.need_fresh(url_for(endpoint, **kw))
+    return accounts_web.need_fresh(url_for(endpoint, **kw))
 
 
 @bp.route("/<int:org_id>/")
@@ -145,7 +145,7 @@ def people(org_id):
                       "days": org_admin.JOIN_DAYS}
     else:
         invitation = None
-    from app import signup_links
+    from app import signup_links, signup_links_web
 
     from app import org_seats
 
@@ -154,7 +154,7 @@ def people(org_id):
     return render_template("org/people.html", org=org, rows=rows, invites=invites, invite_rows=invite_rows,
                            seat_info=seat_info,
                            types=orgs.allowed_types(org),
-                           invitation=invitation, new_link=signup_links.take_shown(),
+                           invitation=invitation, new_link=signup_links_web.take_shown(),
                            link_days=signup_links.ONE_PERSON_DAYS, default_days=signup_links.DEFAULT_DAYS,
                            default_type=account_types.default_type(org.id), left=orgs.accounts_left(org),
                            active="people", page=listing, chosen=chosen, kinds_only=kinds_only, period=period,
@@ -415,9 +415,9 @@ def new_account(org_id):
 
 def _fresh_add(org):
     """As making an account on the platform: a computer left signed in is not enough; back at the dialog."""
-    from app import accounts
+    from app import accounts_web
 
-    return accounts.need_fresh(url_for("org.people", org_id=org.id) + "#person-hinzufuegen")
+    return accounts_web.need_fresh(url_for("org.people", org_id=org.id) + "#person-hinzufuegen")
 
 
 def _new_type(org):
@@ -463,6 +463,7 @@ def new_link(org_id):
     """"Nur Link": a link for one person who chooses ORCID or an email address with a new password
     (app/signup_links.py). It brings in someone nobody named, so the scope of the organisation decides."""
     from app import security_log, signup_links
+    from app import signup_links_web
 
     org = g.org
     again = _fresh_add(org)
@@ -481,7 +482,7 @@ def new_link(org_id):
                                                 may_create=request.form.get("may_create") == "1", org_admin=True)
     if problem:
         return _refused("new-link", problem, "note")
-    signup_links.show_once(link)
+    signup_links_web.show_once(link)
     security_log.event("sign_up_link_created", by=current_user.id, target=f"org {org.id}", kind="one_person")
     return redirect(url_for("org.people", org_id=org.id, _anchor="neuer-link"))
 
@@ -739,9 +740,10 @@ def groups(org_id):
 def groups_action(org_id):
     org = g.org
     from app import groups as groups_mod
+    from app import groups_web as groups_mod_web
 
     if request.form.get("action") == "new":  # the one dialog "Neue Gruppe" of every page (Ralf 2026-10-24)
-        return groups_mod.create(org, url_for("org.groups", org_id=org.id))
+        return groups_mod_web.create(org, url_for("org.groups", org_id=org.id))
     back = redirect(url_for("org.groups", org_id=org.id))
     again = _fresh("org.groups", org_id=org.id)
     if again:

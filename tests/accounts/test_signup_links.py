@@ -8,6 +8,7 @@ from datetime import timedelta
 from flask import session
 
 from app import account_types, orgs, signup_links
+from app import signup_links_web
 from app.auth import _may_sign_in, _sign_in
 from app.extensions import db
 from app.models import Organisation, SignInOrcid, SignUpLink, User, UserLogin, utcnow
@@ -47,7 +48,7 @@ def _register(app, token, orcid, name):
     assert token not in str(held)
     with app.test_request_context():
         session[signup_links.SESSION_KEY] = held
-        took = signup_links.accept_after_orcid(orcid, name)
+        took = signup_links_web.accept_after_orcid(orcid, name)
         if took and _may_sign_in(orcid):
             _sign_in(orcid, name)
         return took

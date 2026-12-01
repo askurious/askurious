@@ -358,9 +358,9 @@ def acts_as_site_admin(user):
     from flask_login import current_user
 
     if has_request_context() and current_user.is_authenticated and current_user.id == getattr(user, "id", None):
-        from app import twofactor
+        from app import twofactor_web
 
-        return twofactor.admin_rights(user)
+        return twofactor_web.admin_rights(user)
     return True
 
 

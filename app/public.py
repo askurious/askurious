@@ -133,9 +133,9 @@ def healthz():
     texts are for signed-in site admins only; everyone else sees ok/error per package."""
     from flask_login import current_user
 
-    from app import twofactor
+    from app import twofactor_web
 
-    detail = current_user.is_authenticated and twofactor.admin_rights(current_user)
+    detail = current_user.is_authenticated and twofactor_web.admin_rights(current_user)
     deps, ok = {}, True
     for name in ("numpy", "PIL", "cryptography", "docx", "lxml"):  # docx and lxml: the questionnaire as Word
         try:

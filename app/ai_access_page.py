@@ -39,11 +39,11 @@ def save():
     from app.models import AiAccess, utcnow
     from app.timeutil import to_local
 
-    from app import accounts
+    from app import accounts_web
 
     from app import account_setup
 
-    again = accounts.need_fresh(url_for("account_setup.step", name="ai") if account_setup.due() else url_for("accounts.connections") + "#ki-zugang")
+    again = accounts_web.need_fresh(url_for("account_setup.step", name="ai") if account_setup.due() else url_for("accounts.connections") + "#ki-zugang")
     if again:
         return again
     if ai_access._off() or _limited():

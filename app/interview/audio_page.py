@@ -8,6 +8,7 @@ from flask_login import login_required
 from app import webm_duration
 from app.extensions import db
 from app.interview import audio as interview_audio
+from app.interview import audio_web as interview_audio_web
 from app.interviewer import interviewer_or_signed_in
 from app.lang import de_en
 from app.models import utcnow
@@ -59,14 +60,14 @@ def upload(code, rid):
             consent = {**old, "all": old.get("all") or now, "upload": now, "audio": True}
             row.interview = {**(row.interview or {}), "consent": consent}
         if meta is not None:
-            return interview_audio.append(survey, row, part, seq, mime, data, request.args.get("start", type=int) or 0, rec, meta)
+            return interview_audio_web.append(survey, row, part, seq, mime, data, request.args.get("start", type=int) or 0, rec, meta)
         start = request.args.get("start", type=int)
         if start is None:  # from the recording device (app/interview/remote.py): it does not know the interview clock;
             # it sends how long ago (ms) its recording began, so the part begins there and not when its first piece
             # got through (data audit I-6)
             age = max(0, min(request.args.get("age", type=int) or 0, 86400 * 1000))
             start = interview_audio.clock(row) - age // 1000
-        return interview_audio.append(survey, row, part, seq, mime, data, start, rec)
+        return interview_audio_web.append(survey, row, part, seq, mime, data, start, rec)
 
     return jsonify(ok=True, next=interview_audio.retried(work))
 
@@ -109,7 +110,7 @@ def upload_batch(code, rid):
             if start is None:  # the recording device: how long ago its recording began (upload())
                 age = max(0, min(int(meta.get("age") or 0), 86400 * 1000))
                 start = interview_audio.clock(row) - age // 1000
-            last = interview_audio.append(survey, row, part, seq, mime, data, int(start), rec)
+            last = interview_audio_web.append(survey, row, part, seq, mime, data, int(start), rec)
         return last
 
     return jsonify(ok=True, next=interview_audio.retried(work), pieces=len(metas))

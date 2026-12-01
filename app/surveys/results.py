@@ -4,7 +4,8 @@ from urllib.parse import urlencode
 from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, heavy, report_jobs, undo
+from app import autosave, heavy, undo
+from app import report_jobs_web
 from app.extensions import db
 from app.lang import de_en
 from app.models import utcnow
@@ -54,7 +55,7 @@ def _kept_page(survey, **_):
 
 @bp.route("/<sid:survey_id>/results")
 @login_required
-@report_jobs.background(ready=_kept_page)
+@report_jobs_web.background(ready=_kept_page)
 def results(survey_id):
     """Descriptive results (work in progress) for the survey's data pool. They are computed when what they
     rest on has changed since the last computation (new participations in the pool, pool or quality assurance
@@ -555,7 +556,6 @@ def results_sem_fit_status(survey_id):
     data-sem-running); the fingerprint comes from the page that shows the bar."""
     from flask import jsonify
 
-    from app.sem import model as sem_model
     from app.sem import bootstrap as sem_bootstrap
 
     survey = get_survey(survey_id)
@@ -725,7 +725,6 @@ def results_sem_docx(survey_id):
     from flask import Response as FlaskResponse
 
     from app import export
-    from app.sem import model as sem_model
 
     survey = get_survey(survey_id)
     try:
@@ -785,7 +784,6 @@ def results_sem_status(survey_id):
     """How far the bootstrap is, for the bar of the block (static/app.js)."""
     from flask import jsonify
 
-    from app.sem import model as sem_model
     from app.sem import bootstrap as sem_bootstrap
 
     survey = get_survey(survey_id)
@@ -798,7 +796,7 @@ def results_sem_status(survey_id):
 
 @bp.route("/<sid:survey_id>/export/methods-section.<fmt>")
 @login_required
-@report_jobs.background
+@report_jobs_web.background
 @heavy.limited
 def export_methods(survey_id, fmt):
     """A draft of the methods section (app/methods_text.py): sample, instruments, exclusions, analysis plan and the
@@ -853,7 +851,7 @@ def export_methods(survey_id, fmt):
 
 @bp.route("/<sid:survey_id>/results/scales.docx")
 @login_required
-@report_jobs.background
+@report_jobs_web.background
 @heavy.limited
 def results_table(survey_id):
     """The scales of the results page as a table for a manuscript (Word, APA style; app/manuscript_tables.py): the

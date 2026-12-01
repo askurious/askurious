@@ -15,10 +15,9 @@ Only the hash of a token is stored.
 """
 import hashlib
 import secrets
-import time
 from datetime import timedelta
 
-from flask import current_app, flash, session, url_for
+from flask import current_app, url_for
 
 from app import brand
 from app.extensions import db
@@ -137,24 +136,6 @@ def create(group, by, days=DEFAULT_DAYS, max_uses=DEFAULT_USES, role="member"):
     return brand.public_base() + url_for("joinlinks.page", token=token), None
 
 
-def show_once(group, link):
-    """The new link waits in the session, encrypted (the cookie is signed, not encrypted), for the next page."""
-    from app import secrets_box
-
-    session[SHOW_KEY] = {"group": group.id, "link": secrets_box.encrypt(link)}
-
-
-def take_shown(group):
-    """The link made just now for this group, once; else None."""
-    from app import secrets_box
-
-    held = session.get(SHOW_KEY)
-    if not isinstance(held, dict) or held.get("group") != group.id:
-        return None
-    session.pop(SHOW_KEY, None)
-    return secrets_box.decrypt(held.get("link"))
-
-
 def join(link, user=None, orcid=None, name=""):
     """Make the person a member (or lead) as the link says. Returns (url to go to, message or None)."""
     from app import groups as groups_mod, people_keys
@@ -212,47 +193,6 @@ def _used(link, user, group):
 
     security_log.event("join_link_used", account=user.id if user is not None else None, target=group.id,
                        role=link.role, by=link.created_by_id)
-
-
-def accept_after_orcid(orcid, name):
-    """Called by the ORCID callback before it asks whether this iD may sign in: a link the person opened before going
-    to ORCID makes the iD a member first, which is its reason to sign in. Returns the url to go to, or None."""
-    from app import secrets_box
-
-    held = session.pop(SESSION_KEY, None)
-    token = None
-    if isinstance(held, dict) and time.time() - float(held.get("at") or 0) <= SESSION_SECONDS:
-        token = secrets_box.decrypt(held.get("box"))
-    link = valid(token) if token else None
-    if link is None:
-        return None
-    if paused(link):
-        flash(_paused_said(), "error")
-        return None
-    user = db.session.scalar(db.select(User).filter_by(orcid=orcid))
-    goal, said = join(link, user=user, orcid=orcid, name=(name or "")[:200])
-    flash(said or de_en("Sie sind jetzt in der Gruppe.", "You are now in the group."), "error" if said else "success")
-    return goal
-
-
-def reopen_expired(orcid):
-    """Called by the ORCID callback before it checks a block: an account whose period ended, of the type of the course
-    whose link this browser opened, opens again with the course's end (app/account_types.py, N8). The token stays in
-    the session for accept_after_orcid."""
-    from app import account_types, secrets_box
-
-    held = session.get(SESSION_KEY)
-    if not isinstance(held, dict) or time.time() - float(held.get("at") or 0) > SESSION_SECONDS:
-        return False
-    link = valid(secrets_box.decrypt(held.get("box")))
-    group = db.session.get(WorkGroup, link.group_id) if link is not None and link.role == "member" else None
-    user = db.session.scalar(db.select(User).filter_by(orcid=orcid)) if group is not None else None
-    if user is None or group.account_type_id is None or paused(link, group):
-        return False
-    if account_types.reopen_for_course(user, group):
-        db.session.commit()
-        return True
-    return False
 
 
 def password_way(link, group):

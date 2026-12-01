@@ -3,7 +3,8 @@ from flask import abort, current_app, flash, redirect, request, url_for
 from flask_login import current_user, login_required
 
 from app import export_spss as spss_files  # the module (export_spss is the route below)
-from app import heavy, report_jobs
+from app import heavy
+from app import report_jobs_web
 from app.extensions import db
 from app.lang import de_en
 from app.surveys.base import bp, data_pool, get_survey
@@ -12,7 +13,7 @@ from app.surveys.data import rds_body, with_scales, with_standard
 
 @bp.route("/<sid:survey_id>/export/spss.zip")
 @login_required
-@report_jobs.background
+@report_jobs_web.background
 @heavy.limited
 def export_spss(survey_id):
     """The data for SPSS: CSV plus a syntax file with variable and value labels (ZIP)."""
@@ -89,7 +90,7 @@ def export_comments_zip(survey_id):
 
 @bp.route("/<sid:survey_id>/export/data.sav")
 @login_required
-@report_jobs.background
+@report_jobs_web.background
 @heavy.limited
 def export_sav(survey_id):
     """The data as an SPSS system file (.sav) with variable and value labels and measurement levels."""
@@ -110,7 +111,7 @@ def export_sav(survey_id):
 
 @bp.route("/<sid:survey_id>/export/data.omv")
 @login_required
-@report_jobs.background
+@report_jobs_web.background
 @heavy.limited
 def export_omv(survey_id):
     """The data as a jamovi file (.omv) with descriptions, levels and measurement levels."""
@@ -131,7 +132,7 @@ def export_omv(survey_id):
 
 @bp.route("/<sid:survey_id>/export/data.rds")
 @login_required
-@report_jobs.background
+@report_jobs_web.background
 @heavy.limited
 def export_rds(survey_id):
     """The data as an R file (.rds): a data frame with descriptions and value labels."""
@@ -155,7 +156,6 @@ def export_sem_r(survey_id):
     from flask import Response as FlaskResponse
 
     from app import export
-    from app.sem import model as sem_model
     from app.sem import r_script as sem_r_script
 
     survey = get_survey(survey_id)
@@ -279,7 +279,7 @@ def _report_kept(survey, **_):
 
 @bp.route("/<sid:survey_id>/export/ergebnisbericht.pdf")
 @login_required
-@report_jobs.background(ready=_report_kept)
+@report_jobs_web.background(ready=_report_kept)
 def export_results_pdf(survey_id):
     """All results of the saved data pool as one PDF after APA 7 (app/results_pdf.py), for every role that sees the
     results; aggregates only, no free texts, in the language of the person downloading (Ralf, 2026-10-26)."""
@@ -298,7 +298,7 @@ def export_results_pdf(survey_id):
 
 @bp.route("/<sid:survey_id>/export/results-tables.zip")
 @login_required
-@report_jobs.background(ready=_report_kept)
+@report_jobs_web.background(ready=_report_kept)
 def export_results_tables(survey_id):
     """The results of the report as tables for programs: a ZIP of CSV files (app/results_tables.py), for every role
     that gets the report; aggregates only, no free texts, the separator as chosen on the export page."""
@@ -318,7 +318,7 @@ def export_results_tables(survey_id):
 
 @bp.route("/<sid:survey_id>/export/results-tables.xlsx")
 @login_required
-@report_jobs.background(ready=_report_kept)
+@report_jobs_web.background(ready=_report_kept)
 def export_results_xlsx(survey_id):
     """The same tables as one Excel file, a sheet per table (results_tables.build_xlsx; Ralf, 2026-11-26); roles and
     content as the ZIP."""

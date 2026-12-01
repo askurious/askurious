@@ -3,7 +3,8 @@ can import it (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, heavy, report_jobs, waves
+from app import autosave, heavy, waves
+from app import report_jobs_web
 from app.extensions import db
 from app.lang import de_en
 
@@ -38,7 +39,7 @@ def update(survey_id):
 
 @bp.route("/<sid:survey_id>/waves/merged.zip")
 @login_required
-@report_jobs.background(count=waves.participations)
+@report_jobs_web.background(count=waves.participations)
 @heavy.limited
 def export_merged(survey_id):
     """"Wellen zusammenführen" of the Export page: the merged data of the waves the person may download."""

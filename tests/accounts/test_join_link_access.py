@@ -6,6 +6,7 @@ are outside (A9), the blog loads no texts for lists (A7/P6) and the AI draft pag
 import re
 
 from app import heavy, joinlinks
+from app import joinlinks_web
 from app.auth import _may_sign_in
 from app.extensions import db
 from app.models import BlogImage, BlogPost, GroupJoinLink, Survey, SurveyMember, User, UserLogin, WorkGroup, WorkGroupMember
@@ -50,7 +51,7 @@ def test_join_link_rests_while_its_lead_may_not_make_it(app, client):
         from app import secrets_box
 
         session[joinlinks.SESSION_KEY] = {"box": secrets_box.encrypt(token), "at": __import__("time").time()}
-        assert joinlinks.accept_after_orcid(FOURTH, "Vierte") is None
+        assert joinlinks_web.accept_after_orcid(FOURTH, "Vierte") is None
         assert not _may_sign_in(FOURTH)
     # the right comes back: the link works again
     with app.app_context():

@@ -190,13 +190,13 @@ def delete(survey_id):
     # ("with_data" says the form meant it) and after a fresh sign-in, since it cannot be undone
     with_data = survey.archived and not lifecycle.deletable(survey)
     if with_data:
-        from app import accounts
+        from app import accounts_web
 
         if request.form.get("with_data") != "1":
             flash(de_en("Diese Befragung hat echte Teilnahmen; bitte über „Mit allen Daten löschen“ im Archiv.",
                         "This survey has real participations; please use “Delete with all data” in the archive."), "error")
             return redirect(url_for("dashboard.index", archived=1))
-        again = accounts.need_fresh(url_for("dashboard.index", archived=1))
+        again = accounts_web.need_fresh(url_for("dashboard.index", archived=1))
         if again:
             return again
     try:

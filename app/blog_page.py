@@ -144,9 +144,9 @@ def _admin(view_func):
     def wrapper(*args, **kwargs):
         if not current_user.is_admin:
             abort(403)
-        from app import twofactor
+        from app import twofactor_web
 
-        stop = twofactor.gate()  # as for every page of the administration (security audit 2026-10-04, H5)
+        stop = twofactor_web.gate()  # as for every page of the administration (security audit 2026-10-04, H5)
         return stop or view_func(*args, **kwargs)
 
     return wrapper

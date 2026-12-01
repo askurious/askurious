@@ -87,6 +87,7 @@ def sign_in_code():
     """Accounts with an enabled factor (and password admins): an authenticator code or backup code.
     Only then is the browser signed in."""
     from app import accounts, twofactor
+    from app import twofactor_web
 
     pending = session.get("pw2fa")
     user = db.session.get(User, pending.get("user")) if isinstance(pending, dict) and pending.get("user") else None
@@ -101,7 +102,7 @@ def sign_in_code():
             nxt = local_path(pending.get("next") or "")
             session.pop("pw2fa", None)
             auth._signed_in(user, via="password+code")
-            twofactor._passed()  # the administration asks for no second code now
+            twofactor_web._passed()  # the administration asks for no second code now
             if twofactor.backup_left(user) < backups:
                 twofactor.tell("backup_code_used", user)  # T9
             if twofactor.backup_left(user) <= 2:
@@ -344,9 +345,9 @@ def orcid_callback():
                     "at ORCID and try once more."), "warning")
     if link is not None:
         return _connect(link, orcid, data.get("name", ""), fresh)
-    from app import joinlinks
+    from app import joinlinks_web
 
-    joinlinks.reopen_expired(orcid)  # an ended account of a course's type joining a new course opens again (N8)
+    joinlinks_web.reopen_expired(orcid)  # an ended account of a course's type joining a new course opens again (N8)
     if auth._blocked(orcid):
         from app import accounts
 
@@ -358,17 +359,17 @@ def orcid_callback():
     invited = invites.accept_after_orcid(orcid, data.get("name", ""))  # an invitation by mail opened before (M5)
     if invited:
         session["next"] = invited
-    from app import joinlinks
+    from app import joinlinks_web
 
-    joined = joinlinks.accept_after_orcid(orcid, data.get("name", ""))  # a join link of a group opened before
+    joined = joinlinks_web.accept_after_orcid(orcid, data.get("name", ""))  # a join link of a group opened before
     if joined:
         session["next"] = joined
-    from app import signup_links
+    from app import signup_links_web
 
-    signup_links.accept_after_orcid(orcid, data.get("name", ""))  # a registration link opened before: on the list now
-    from app import org_links, orgs
+    signup_links_web.accept_after_orcid(orcid, data.get("name", ""))  # a registration link opened before: on the list now
+    from app import org_links_web, orgs
 
-    founded, back = org_links.accept_after_orcid(orcid)  # a founding link: organisation made, the iD on the list now
+    founded, back = org_links_web.accept_after_orcid(orcid)  # a founding link: organisation made, the iD on the list now
     if back:
         return redirect(back)
     if founded is not None:
@@ -398,6 +399,7 @@ def _link_refused(user):
     """None if the account proved itself for connecting ORCID (A-01): the current password where it has one, else a
     fresh sign-in, and a code of the second factor where it is set up. Else the way back to "Konto" with a message."""
     from app import accounts, passwords, twofactor
+    from app import accounts_web
 
     back = redirect(url_for("accounts.index") + "#anmeldung")
     if request.form.get("passkey_proof"):
@@ -409,13 +411,13 @@ def _link_refused(user):
         return back
     if passwords.has_password(user):
         if not passwords.confirm(user, request.form.get("current", "")):
-            ended = accounts._too_many_wrong(user)
+            ended = accounts_web._too_many_wrong(user)
             if ended:
                 return ended
             if ended is None:
                 flash(de_en("Das aktuelle Passwort stimmt nicht.", "The current password is not correct."), "error")
             return back
-    elif not accounts._fresh():
+    elif not accounts_web._fresh():
         flash(de_en("Die Anmeldung liegt zu lange zurück. Bitte melden Sie sich neu an und versuchen Sie es dann erneut.",
                     "The sign-in was too long ago. Please sign in again and then try once more."), "error")
         return back

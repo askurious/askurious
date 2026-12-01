@@ -148,7 +148,8 @@ def _add_existing(group, user):
 @login_required
 def invite_list(group_id):
     """Paste, preview, invite."""
-    from app import accounts, invites, mail, security_log
+    from app import invites, mail, security_log
+    from app import accounts_web
 
     group = _course(group_id)
     text = request.form.get("addresses", "")[:60000]
@@ -156,7 +157,7 @@ def invite_list(group_id):
     days = days if days in DAYS else DAYS[0]
     sorted_ = sort_list(text, group) if request.method == "POST" else None
     if request.method == "POST" and request.form.get("step") == "send":
-        again = accounts.need_fresh(url_for("bulk_invites.invite_list", group_id=group.id))
+        again = accounts_web.need_fresh(url_for("bulk_invites.invite_list", group_id=group.id))
         if again:
             return again
         problem = _too_many(group, sorted_)
@@ -264,7 +265,8 @@ def beyond_course(user, group, ids=None):
 @bp.route("/<int:group_id>/link/<int:user_id>", methods=["POST"])
 @login_required
 def one_time_link(group_id, user_id):
-    from app import accounts, passwords, security_log
+    from app import passwords, security_log
+    from app import accounts_web
 
     group = db.session.get(WorkGroup, group_id)
     if group is None or group.account_type_id is None or not group.led_by(current_user):
@@ -272,7 +274,7 @@ def one_time_link(group_id, user_id):
     user = db.session.get(User, user_id)
     if user is None or user.has_orcid or user not in course_accounts(group):
         abort(404)
-    again = accounts.need_fresh(url_for("groups.detail", group_id=group.id))
+    again = accounts_web.need_fresh(url_for("groups.detail", group_id=group.id))
     if again:
         return again
     from app import brand

@@ -26,9 +26,9 @@ def _page(kind, status):
 
 def _not_found(e):
     if _participant_side():
-        from app import participate
+        from app import participate_web
 
-        return participate._error_page("missing", 404)
+        return participate_web._error_page("missing", 404)
     return _page("missing", 404)
 
 

@@ -7,9 +7,8 @@ no user agent, no fingerprinting. The page logic is runtime.step, shared with th
 import re
 from datetime import datetime, timedelta
 
-from flask import current_app, make_response, redirect, render_template, request, session, url_for
+from flask import current_app, make_response, url_for
 from sqlalchemy.exc import OperationalError, ProgrammingError
-from werkzeug.exceptions import RequestEntityTooLarge
 
 from app import runtime
 from app.extensions import db
@@ -138,21 +137,6 @@ def finished_text(survey, response, lang, with_code=False):
     return end_text(survey, lang, "thanks")
 
 
-def leave(survey, outcome, values, node=None, view=None):
-    """(redirect response or None, what the end page needs to offer the completion link). The link is the one
-    the admins of the survey stored (panel.target); "now" redirects at once, otherwise the end page shows its
-    text first, with a button, and with "auto" moves on by itself. view: what link rules may test; without
-    it, the URL parameters among the values."""
-    from app.panel import entry as panel
-
-    if view is None:
-        view = {f"p:{k}": v for k, v in values.items()}
-    url, mode = panel.target(survey, outcome, values, node, view)
-    if url and mode == "now":
-        return redirect(url), {}
-    return None, {"forward": url, "forward_after": panel.AUTO_SECONDS if url and mode == "auto" else None}
-
-
 def _commit_keeping_loaded():
     """Commit without expiring what the session has loaded (Session.expire_on_commit for this one commit)."""
     sess = db.session()
@@ -275,45 +259,6 @@ ERROR_TEXTS = {
 }
 
 
-def _error_page(kind, status):
-    """A participant-styled page for errors that would otherwise show the web server's bare text."""
-    from app import links
-
-    uid = (request.view_args or {}).get("uid")
-    # nothing of the survey on the page for an unknown code, too many of them or a draft (S19)
-    survey = links.resolve(uid) if uid and kind not in ("missing", "codes", "draft") else None
-    from app.surveys import LANGUAGE_NAMES
-    from app.ui_i18n import tr
-
-    if survey is not None:
-        lang = _pick_language(survey)
-    else:
-        lang = request.accept_languages.best_match(list(LANGUAGE_NAMES)) or "de"
-    texts = {k: (tuple(tr(lang, d, e) for d, e in zip(v, ERROR_TEXTS["en"][k])) if isinstance(v, tuple)
-                 else tr(lang, v, ERROR_TEXTS["en"][k])) for k, v in ERROR_TEXTS["de"].items()}
-    retry = url_for("participate.page", uid=uid) if survey is not None else None
-    # a page that was sent and not stored: the button sends it again (reloading repeats the request with its
-    # form); without JavaScript the browser's own reload does the same
-    resend = texts["resend"] if kind == "busy" and request.method == "POST" else None
-    return render_template("participant/error.html", survey=survey, lang=lang, heading=texts[kind][0],
-                           text=" ".join(texts[kind][1:]), retry=retry, retry_label=texts["retry"], resend=resend), status
-
-
-def _sent_twice(e):
-    """Another request of the same participation stored its page while this one was at work (a page sent twice):
-    nothing of this one is kept, also no quota place it took, and the browser gets the page the participation
-    is on now. For the whole app (create_app): also the preview and the live pages of the phones (a double tap).
-    The address keeps its query (the token of a return link); a request of a script to an address that only takes
-    POST (the phones of a live vote) learns it as JSON, and the phone asks for its state again."""
-    db.session.rollback()
-    rule = request.url_rule
-    if request.method != "GET" and rule is not None and "GET" not in (rule.methods or ()):
-        from flask import jsonify
-
-        return jsonify(ok=False, error="stale"), 409
-    return redirect(request.url, code=303)
-
-
 # what keeps its line breaks and indentation: text fields, preformatted text and the passage of a highlighting task
 # (white-space: pre-wrap, participant.css .p-hl-text)
 _KEEP_SPACE = None
@@ -333,35 +278,6 @@ def trim_html(html):
     for n in range(0, len(parts), 2):  # the parts between the kept ones
         parts[n] = re.sub(r"[ \t]*\n\s*", "\n", parts[n])
     return "".join(parts)
-
-
-def _pick_language(survey, response=None):
-    # ?lang= from a link (set by the researchers, also without language_choice); "set_lang" when the switch on a page sends the page along (keeps what was typed)
-    # Without language_choice the link decides the language a participation starts in: once it is stored, its
-    # language stays (?lang= typed into the address would switch it in the middle)
-    stored = response is not None and response.id is not None
-    wanted = request.args.get("lang") if survey.language_choice or not stored else None
-    if not wanted and survey.language_choice:  # without the choice there is no switch, and the form is not heeded
-        try:
-            wanted = request.form.get("set_lang")
-        except RequestEntityTooLarge:  # the page that says so (_too_large) picks its language without the form
-            wanted = None
-    if wanted in survey.languages:
-        return wanted
-    if response is not None and response.language in survey.languages:
-        return response.language
-    return browser_language(survey)
-
-
-def browser_language(survey):
-    """The survey language the browser prefers. Its settings know German, not the address: German means "Sie"
-    if the survey has it, else "du"."""
-    langs = survey.languages
-    offered = [l for l in langs if l != "de-du"] + (["de"] if "de-du" in langs and "de" not in langs else [])
-    best = request.accept_languages.best_match(offered)
-    if best == "de" and "de" not in langs:
-        best = "de-du"
-    return best or survey.default_language
 
 
 def _session_key(survey):
@@ -404,17 +320,6 @@ def _relayout_note(lang):
                     "Ihre bisherigen Antworten sind, soweit die Fragen noch vorkommen, schon eingetragen.",
               "This survey has been changed in the meantime, so you are starting again from the first page; your "
               "previous answers are already filled in where the questions are still there.")
-
-
-def _returned(survey, response):
-    """The external sections this browser came back from through a return link without having left from them (the
-    web app opened in another browser, or someone else opened the link): this browser holds the participation from
-    there on only. "Back" stops at them, and the privacy page offers neither "delete here" nor the deletion code
-    (runtime.previous_index, privacy, erase). Empty for the browser that took part from the start."""
-    kept = session.get(_returned_key(survey))
-    if response is None or not isinstance(kept, dict) or kept.get("pid") != response.pid:
-        return ()
-    return tuple(n for n in kept.get("nodes") or [] if isinstance(n, str))
 
 
 def _new_response(survey, lang, pending, stored=False):
@@ -536,37 +441,6 @@ def _mark(survey, response, page):
     return page
 
 
-def _end_page(survey, response, lang):
-    return _mark(survey, response, _end_page_of(survey, response, lang))
-
-
-def _end_page_of(survey, response, lang):
-    from app.panel import entry as panel
-
-    from app.runtime import builtin_variables, load_answers
-
-    from app import quotas
-
-    params = panel.values(survey)
-    away, forward = leave(survey, response.status,
-                          {**params, **builtin_variables(response, survey), **panel.extra_values(survey, response)},
-                          end_node(survey, response),
-                          # what a rule of the links may test: the answers (by question id), the URL parameters, the quotas
-                          {**load_answers(response), **{f"p:{k}": v for k, v in params.items()}, **quotas.view(survey, response)})
-    if away:
-        return away
-    # shared devices (setting "Mehrere Teilnahmen je Gerät"): the next person starts from here
-    again = end_text(survey, lang, "next_person") if panel.multi(survey) and survey.status == Survey.RUNNING else None
-    from app import boards, erasure
-
-    code = erasure.code_for(survey, response) if _recent_erase(response) else None
-    return render_template("participant/end.html", survey=survey, lang=lang,
-                           text=finished_text(survey, response, lang, bool(code)), status=response.status, again=again,
-                           erase_code=code, erase_until=None if code else _erase_until(response, lang),
-                           in_app=getattr(response, "enrolment_id", None) is not None,
-                           boards=boards.end_links(survey, lang) if response.status == Response.COMPLETED else [], **forward)
-
-
 def _erase_until(response, lang):
     """Without a deletion code the end page still names the right the consent promised: until when this browser
     can delete the answers on the privacy page (its session, PERMANENT_SESSION_LIFETIME; V43). None in a preview."""
@@ -585,20 +459,6 @@ def _split_key(survey):
 
 def _split_done_key(survey):
     return f"xd{survey.id}"
-
-
-def _finish_split(survey, split):
-    """Move the answers into an unlinked entry (no time, no reference) and forget the session. On PostgreSQL the
-    finished session waits for the next bundle of the housekeeping instead (contact.store)."""
-    from app import contact
-
-    if split.answers and any(v not in (None, "", [], {}) for v in split.answers.values()):
-        contact.store(survey, {**split.answers, **({contact.SEED: split.id} if contact.needs_seed(survey) else {})}, split)
-    else:
-        db.session.delete(split)
-    session.pop(_split_key(survey), None)
-    session[_split_done_key(survey)] = True
-    db.session.commit()
 
 
 def _recent_erase(response):
@@ -653,41 +513,3 @@ def _external_values(survey, response):
     return {**panel.values(survey), **runtime.builtin_variables(response, survey), **panel.extra_values(survey, response)}
 
 
-def _catch_up(survey, response, lang):
-    """The first page was just stored. The link opened showed it from an unsaved participation, and a quota
-    calculation or an end on the way there was passed without a place (quotas._place takes none for an unsaved
-    one): they are taken now, from the start of the layout, as a GET of a stored participation would. None if the
-    participation goes on (usually on the page that was shown), else the end page (a full quota: the end "Quote
-    voll" ends it here; it is stored with that status)."""
-    from app.panel import entry as panel
-
-    pages = response.layout.get("pages") or []
-    shown = response.position or 0
-    if not any("quota" in spec or "end" in spec for spec in pages[:shown]):
-        return None
-    response.position = 0
-    runtime.step(survey, response, {}, lang, "GET", params=panel.values(survey), catch_up=True)
-    if response.status == Response.ACTIVE:
-        # the walk ends on the page that was shown (a branch on what the quota calculation decided may lead
-        # elsewhere: then the page that was sent is an older one, and the person sees the page they are on)
-        return None
-    db.session.commit()
-    return _end_page(survey, response, lang)
-
-
-def _walk_to_page(survey, response, lang):
-    """What the GET after the redirect would do, in this request: the steps up to the page to show, an end or an
-    external section. None if it does not settle (then the redirect after all)."""
-    from app import webservice
-    from app.panel import entry as panel
-
-    pages = (response.layout or {}).get("pages") or []
-    for _ in range(len(pages) + 1):
-        result = runtime.step(survey, response, {}, lang, "GET", params=panel.values(survey),
-                              ext_barrier=_returned(survey, response))
-        if webservice.queued(response):
-            return None  # its values come after this request: the page after the redirect shows them
-        if not result.redirect:
-            return result
-        _commit_keeping_loaded()  # as the request of each redirect would
-    return None

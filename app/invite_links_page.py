@@ -18,9 +18,9 @@ bp = Blueprint("invite_links", __name__, url_prefix="/invite/links")
 
 
 def _fresh_or(survey):
-    from app import accounts
+    from app import accounts_web
 
-    return accounts.need_fresh(url_for("surveys.detail", survey_id=survey.id) + "#members")
+    return accounts_web.need_fresh(url_for("surveys.detail", survey_id=survey.id) + "#members")
 
 
 def _shown(survey, rows):

@@ -2,7 +2,6 @@
 S27, S28, S30/T-27, S31, S32, S33)."""
 import csv
 import io
-import json
 import zipfile
 from datetime import datetime, timedelta
 from types import SimpleNamespace
@@ -336,7 +335,7 @@ def test_separated_assignment_sides_from_the_kept_seed(app, client, survey):
     """S30: an assignment task in the separated section: the entry keeps the random id of the section (not of the
     participation), so the export names the sides as shown; an entry without it leaves them empty."""
     from app import contact
-    from app.participate import _finish_split
+    from app.participate_web import _finish_split
 
     fill_consent(client)
     client.post(E + "/blocks")                                                              # block 3

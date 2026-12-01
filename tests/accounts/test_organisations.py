@@ -687,10 +687,10 @@ def test_settings_of_organisations_save_by_themselves(app, client, survey):
 
 def test_an_old_sign_in_is_not_saved_by_itself(app, client, survey, monkeypatch):
     """A setting that needs a fresh sign-in, sent by a form that saves by itself: "not saved", not a silent redirect."""
-    from app import accounts
+    from app import accounts_web
 
     org_id, _ = _org_with_admin(app, client)
-    monkeypatch.setattr(accounts, "_fresh", lambda: False)
+    monkeypatch.setattr(accounts_web, "_fresh", lambda: False)
     r = client.post(f"/admin/orgs/{org_id}", data={"action": "caps", "max_accounts": "7", "autosave": "1"})
     assert r.json["status"] == "invalid" and "neu anmelden" in r.json["message"]
     with app.app_context():

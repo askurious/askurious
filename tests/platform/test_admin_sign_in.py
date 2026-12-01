@@ -7,6 +7,7 @@ import time
 import pytest
 
 from app import invites, passwords, twofactor
+from app import twofactor_web
 from app import twofactor_page
 from app.extensions import db
 from app.models import User, UserLogin
@@ -143,18 +144,18 @@ def test_t3_admin_rights_and_setup_check_the_kind_of_sign_in(app, client):
         admin = db.session.scalar(db.select(User).filter_by(orcid=ADMIN))
         login_user(admin)
         session[twofactor.SIGNED_IN_VIA] = twofactor.VIA_ORCID
-        assert twofactor.admin_rights(admin)                                           # ORCID, ADMIN_TOTP off
+        assert twofactor_web.admin_rights(admin)                                           # ORCID, ADMIN_TOTP off
         session[twofactor.SIGNED_IN_VIA] = twofactor.VIA_PASSWORD
-        assert not twofactor.admin_rights(admin)
+        assert not twofactor_web.admin_rights(admin)
         r = twofactor_page.setup()
         assert r.status_code == 302 and "/account/" in r.headers["Location"]           # no factor from a password
         session[twofactor.SIGNED_IN_VIA] = twofactor.VIA_CODE
-        assert not twofactor.admin_rights(admin)                                # a label alone is no code proof
+        assert not twofactor_web.admin_rights(admin)                                # a label alone is no code proof
         from app import secrets_box
 
         twofactor._row(admin, create=True).totp_box = secrets_box.encrypt(twofactor.new_secret())
-        twofactor._passed()
-        assert twofactor.admin_rights(admin)
+        twofactor_web._passed()
+        assert twofactor_web.admin_rights(admin)
 
 
 def test_t4_a_code_taken_by_another_request_in_between_does_not_count(app, client):

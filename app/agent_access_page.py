@@ -25,9 +25,9 @@ def create():
     """A new token for the person signed in, shown once on the page "Verbindungen" (drawn as the answer, so the token is
     never in a session cookie or an address)."""
     experimental.require(agent_access.FEATURE)
-    from app import accounts
+    from app import accounts_web
 
-    again = accounts.need_fresh(url_for("accounts.connections") + "#ki-agenten")
+    again = accounts_web.need_fresh(url_for("accounts.connections") + "#ki-agenten")
     if again:
         return again
     name = " ".join(request.form.get("name", "").split())[:80]

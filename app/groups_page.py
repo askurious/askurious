@@ -4,6 +4,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import current_user, login_required
 
 from app import autosave, groups, kind_access, orcid_api, orgs, people_keys
+from app import groups_web
 from app.auth import ORCID_RE, may_admit, may_create_surveys, not_admitted
 from app.extensions import db
 from app.lang import de_en
@@ -25,7 +26,7 @@ def index():
 @login_required
 def new():
     """The dialog "Neue Gruppe" on the page Gruppen: the group goes into the home organisation."""
-    return groups.create(orgs.get(orgs.for_new(current_user)), url_for("groups.index"))
+    return groups_web.create(orgs.get(orgs.for_new(current_user)), url_for("groups.index"))
 
 
 @bp.route("/<int:group_id>")
@@ -33,7 +34,7 @@ def new():
 def detail(group_id):
     from app.surveys import people_keys_of, search_people
 
-    group = groups._group(group_id)
+    group = groups_web._group(group_id)
     lead = group.led_by(current_user)
     q = request.args.get("q", "").strip()
     results = search_people(q, people_keys_of(group.members)) if q and lead else None
@@ -42,11 +43,12 @@ def detail(group_id):
     linked = list(db.session.scalars(
         db.select(Construct).join(ConstructGroupShare).filter(ConstructGroupShare.group_id == group.id).order_by(Construct.name)))
     from app import joinlinks
+    from app import joinlinks_web
 
     links = joinlinks.open_for(group) if lead else []
     join = {"may": joinlinks.may_make(current_user, group), "links": links,
             "paused": {link.id for link in links if joinlinks.paused(link, group)},  # A1 of the audit 2026-10-10
-            "new": joinlinks.take_shown(group), "days": joinlinks.DAYS, "default_days": joinlinks.DEFAULT_DAYS,
+            "new": joinlinks_web.take_shown(group), "days": joinlinks.DAYS, "default_days": joinlinks.DEFAULT_DAYS,
             "default_uses": joinlinks.DEFAULT_USES,
             # the organisation lets only its admins (or the platform) bring in people from outside (orgs.SCOPES)
             "closed": None if orgs.may_bring_in(current_user, orgs.of(group)) else orgs.not_brought_in(orgs.of(group)),
@@ -98,14 +100,14 @@ def _offer(group):
 def share(group_id):
     """Share a survey (as admin), an own design or an own linked element with the group from its page; the same as
     sharing it from the survey, the design or the element."""
-    group = groups._group(group_id)
+    group = groups_web._group(group_id)
     kind, thing = request.form.get("kind"), request.form.get("id", type=int) or 0
     offer = _offer(group)
     chosen = next((x for x in offer.get(kind, []) if x.id == thing), None)
     if chosen is None:
         flash(de_en("Bitte etwas wählen, das Sie teilen dürfen und das noch nicht geteilt ist.",
                     "Please choose something you may share that is not shared yet."), "error")
-        return groups._back(group)
+        return groups_web._back(group)
     if kind == "survey":
         chosen.group_links.append(SurveyGroup(group_id=group.id, role="viewer", added_by_id=current_user.id))
         anchor, what = "#surveys", de_en("Die Befragung „{t}“", "The survey “{t}”", t=chosen.title)
@@ -118,14 +120,14 @@ def share(group_id):
     db.session.commit()
     flash(de_en("{what} ist jetzt mit der Gruppe „{g}“ geteilt.", "{what} is now shared with the group “{g}”.", what=what, g=group.name),
           "success")
-    return groups._back(group, anchor)
+    return groups_web._back(group, anchor)
 
 
 @bp.route("/<int:group_id>/edit", methods=["POST"])
 @login_required
 @autosave.aware
 def edit(group_id):
-    group = groups._group(group_id, lead=True)
+    group = groups_web._group(group_id, lead=True)
     name = groups._name(request.form.get("name"))
     if not name:
         flash(de_en("Bitte einen Namen für die Gruppe angeben.", "Please give the group a name."), "error")
@@ -136,7 +138,7 @@ def edit(group_id):
         group.description = (request.form.get("description") or "").strip()[:groups.MAX_DESCRIPTION]
         db.session.commit()
         flash(de_en("Gruppe gespeichert.", "Group saved."), "success")
-    return groups._back(group)
+    return groups_web._back(group)
 
 
 @bp.route("/<int:group_id>/members", methods=["POST"])
@@ -146,7 +148,7 @@ def add_member(group_id):
 
     from app import accounts
 
-    group = groups._group(group_id, lead=True)
+    group = groups_web._group(group_id, lead=True)
     orcid = request.form.get("orcid", "")
     local = accounts.local_account(orcid)
     if not ORCID_RE.match(orcid) and local is None:
@@ -155,7 +157,7 @@ def add_member(group_id):
     already = known is not None and any(m.user_id == known.id for m in group.members)
     if not may_admit(current_user, orcid) and not already:
         flash(not_admitted(), "error")  # being in a group lets a person sign in (rechte-uebersicht-konzept.md H3)
-        return groups._back(group, "#members")
+        return groups_web._back(group, "#members")
     role = request.form.get("role") if request.form.get("role") in WorkGroupMember.ROLES else "member"
     name = local.name if local else request.form.get("name", "").strip()[:200]
     from app import orgs
@@ -178,7 +180,7 @@ def add_member(group_id):
             if not found:
                 flash(de_en("Diese ORCID iD gibt es nicht. Bitte die 16 Ziffern prüfen (Form 0000-0000-0000-0000).",
                             "This ORCID iD does not exist. Please check the 16 digits (form 0000-0000-0000-0000)."), "error")
-                return groups._back(group, "#members")
+                return groups_web._back(group, "#members")
             name = found["name"]
         user = people_keys.account(orcid, name)  # a pending account for an iD that never signed in
         group.members.append(WorkGroupMember(user=user, name=name or (user.name if user else ""), role=role,
@@ -194,7 +196,7 @@ def add_member(group_id):
         invites.notice(signed_up, current_user, group=group, role=role)  # a mail, if switched on (M5a)
         flash(de_en("{name} ist jetzt in der Gruppe (Rolle „{role}“).", "{name} is now in the group (role “{role}”).",
                     name=name or de_en("Person", "Person"), role=WorkGroupMember.roles()[role][0]), "success")
-    return groups._back(group, "#members")
+    return groups_web._back(group, "#members")
 
 
 def _member(group, member_id):
@@ -207,7 +209,7 @@ def _member(group, member_id):
 @bp.route("/<int:group_id>/members/<int:member_id>/role", methods=["POST"])
 @login_required
 def set_role(group_id, member_id):
-    group = groups._group(group_id, lead=True)
+    group = groups_web._group(group_id, lead=True)
     member = _member(group, member_id)
     role = request.form.get("role", "")
     if role not in WorkGroupMember.ROLES:
@@ -224,27 +226,27 @@ def set_role(group_id, member_id):
         db.session.commit()
         flash(de_en("{name}: Rolle „{role}“.", "{name}: role “{role}”.", name=member.display_name,
                     role=WorkGroupMember.roles()[role][0]), "success")
-    return groups._back(group, "#members")
+    return groups_web._back(group, "#members")
 
 
 @bp.route("/<int:group_id>/members/<int:member_id>/remove", methods=["POST"])
 @login_required
 def remove_member(group_id, member_id):
     """A lead removes a member, or a member leaves."""
-    group = groups._group(group_id)
+    group = groups_web._group(group_id)
     member = _member(group, member_id)
     leaving = member.user_id == current_user.id
     if not leaving and not group.led_by(current_user):
         flash(de_en("Das kann nur die Leitung der Gruppe.", "Only the lead of the group can do that."), "error")
-        return groups._back(group, "#members")
+        return groups_web._back(group, "#members")
     if len(group.members) == 1:
         flash(de_en("Sie sind das einzige Mitglied. Löschen Sie die Gruppe, wenn sie nicht mehr gebraucht wird.",
                     "You are the only member. Delete the group if it is no longer needed."), "error")
-        return groups._back(group, "#members")
+        return groups_web._back(group, "#members")
     if member.role == "lead" and len(group.leads()) == 1:
         flash(de_en("Mindestens eine Person muss die Gruppe leiten. Geben Sie die Leitung zuerst an jemand anderen.",
                     "At least one person must lead the group. Hand over the lead to someone else first."), "error")
-        return groups._back(group, "#members")
+        return groups_web._back(group, "#members")
     name = member.display_name
     kept = groups.end_shares_of_user(group, member.user)
     if member.user_id:
@@ -264,7 +266,7 @@ def remove_member(group_id, member_id):
     flash(de_en("{name} ist nicht mehr in der Gruppe; was {name} mit ihr geteilt hatte, ist nicht mehr geteilt.{still}",
                 "{name} is no longer in the group; what {name} had shared with it is no longer shared.{still}",
                 name=name, still=still), "success")
-    return groups._back(group, "#members")
+    return groups_web._back(group, "#members")
 
 
 @bp.route("/<int:group_id>/delete", methods=["POST"])
@@ -272,7 +274,7 @@ def remove_member(group_id, member_id):
 def delete(group_id):
     from app import audit
 
-    group = groups._group(group_id, lead=True)
+    group = groups_web._group(group_id, lead=True)
     name = group.name
     audit.note(name[:40])  # the access log: who deleted which group (audit 2026-10-09, A3)
     groups.remove(group)

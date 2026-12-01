@@ -6,6 +6,7 @@ from flask import (Blueprint, abort, current_app, flash, redirect, render_templa
 from flask_login import current_user
 
 from app import brand, signup_links
+from app import signup_links_web
 from app.extensions import db
 from app.lang import de_en
 from app.models import User, utcnow
@@ -24,7 +25,7 @@ def page(token):
     link = signup_links.valid(token)
     if link is None:
         limits.allow_invite_try()
-        return signup_links._invalid()
+        return signup_links_web._invalid()
     if current_user.is_authenticated:
         flash(signup_links._have_account(), "info")
         return redirect(url_for("dashboard.index"))
@@ -75,7 +76,7 @@ def _create_with_password(link, token):
     if mail.enabled():
         limits.allow_invite_try()  # each try counts: whoever holds the link cannot ask address after address
         if limits._take_shared("signup_confirm", email, 3, 3600):
-            _mail_confirmation(token, name, email, password) if accounts.email_free(email) else signup_links._mail_taken(email)
+            _mail_confirmation(token, name, email, password) if accounts.email_free(email) else signup_links_web._mail_taken(email)
         flash(signup_links._check_mail(email), "info")
         return redirect(url_for("public.index")), None
     if not accounts.email_free(email):
@@ -154,7 +155,7 @@ def _make_account(link, name, email, password_hash, confirmed):
         return None, signup_links._full()
     if not signup_links._take_use(link):
         db.session.rollback()
-        return signup_links._invalid(), None
+        return signup_links_web._invalid(), None
     maker = db.session.get(User, link.created_by_id) if link.created_by_id else None
     user = accounts.create_local(name, email, "", False, maker, self_chosen=not confirmed)
     db.session.flush()

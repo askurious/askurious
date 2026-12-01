@@ -9,6 +9,7 @@ from app.extensions import db
 from app.lang import de_en
 from app.surveys import get_survey
 from app.editor import preview
+from app.editor import preview_web
 
 
 @bp.route("/preview", methods=["GET", "POST"])
@@ -21,7 +22,7 @@ def preview_survey(survey_id):
     theme.preview_side(survey)  # ?scheme=light|dark|auto from the preview bar: remembered before any redirect
     # an example survey seen only as one (access.showcase_only): no comments, they would mix the notes of everyone
     may_comment = not access.showcase_only(current_user, survey)
-    return preview._run_preview(survey, _lang(survey), lambda **kw: url_for("editor.preview_survey", survey_id=survey.id, **kw),
+    return preview_web._run_preview(survey, _lang(survey), lambda **kw: url_for("editor.preview_survey", survey_id=survey.id, **kw),
                         on_phone=False,
                         comment_url=url_for("editor.preview_comment", survey_id=survey.id) if may_comment else None)
 
@@ -52,7 +53,7 @@ def preview_comment_shot(survey_id, comment_id):
     survey = get_survey(survey_id)
     if access.showcase_only(current_user, survey):
         abort(404)
-    return preview._comment_shot(survey, comment_id)
+    return preview_web._comment_shot(survey, comment_id)
 
 
 @bp.route("/preview/comment/<int:comment_id>/delete", methods=["POST"])

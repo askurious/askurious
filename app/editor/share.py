@@ -2,7 +2,8 @@
 from flask import Blueprint, abort, render_template, request, url_for
 
 from app import access
-from app.editor.preview import PRETEST_DAYS, _comment_shot, _run_preview, _share_serializer, pretest_generation
+from app.editor.preview import PRETEST_DAYS, _share_serializer, pretest_generation
+from app.editor.preview_web import _comment_shot, _run_preview
 from app.extensions import db
 
 

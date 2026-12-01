@@ -28,9 +28,9 @@ def create(survey_id):
     from app.surveys import _data_page, get_survey
 
     survey = get_survey(survey_id, need="editor")  # who may download the data (viewers may not)
-    from app import accounts
+    from app import accounts_web
 
-    again = accounts.need_fresh(url_for("surveys.data", survey_id=survey.id))
+    again = accounts_web.need_fresh(url_for("surveys.data", survey_id=survey.id))
     if again:
         return again
     if not data_access.offered(survey):
@@ -164,9 +164,9 @@ def _file(survey_id, kind):
     if not isinstance(found, tuple):
         return found
     row, owner, survey = found
-    from app import report_jobs
+    from app import report_jobs_web
 
-    report = report_jobs.api_response(survey, row.id)
+    report = report_jobs_web.api_response(survey, row.id)
     if report is not None:
         return report
     if not heavy.hold(account=owner.id):  # a place for heavy evaluations, as the buttons take (audit 2026-10-10, A2)

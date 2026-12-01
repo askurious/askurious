@@ -305,10 +305,10 @@ def test_a_live_answer_tapped_twice_is_no_server_error(app, client, monkeypatch)
 
 
 def test_a_return_link_sent_twice_keeps_its_token(app):
-    from app import participate
+    from app import participate_web
 
     with app.test_request_context("/s/abc/back?t=token123"):
-        answer = participate._sent_twice(StaleDataError())
+        answer = participate_web._sent_twice(StaleDataError())
     assert answer.status_code == 303 and answer.headers["Location"].endswith("/s/abc/back?t=token123")
 
 

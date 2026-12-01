@@ -6,6 +6,7 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from flask_login import current_user, login_required
 
 from app import joinlinks
+from app import joinlinks_web
 from app.extensions import db
 from app.lang import de_en
 from app.models import GroupJoinLink, User, WorkGroup, utcnow
@@ -140,12 +141,12 @@ def page(token):
 @login_required
 def make(group_id):
     """A lead makes a join link (E5, E6)."""
-    from app import groups as groups_mod
+    from app import groups_web as groups_mod_web
 
-    group = groups_mod._group(group_id, lead=True)
-    from app import accounts
+    group = groups_mod_web._group(group_id, lead=True)
+    from app import accounts_web
 
-    again = accounts.need_fresh(url_for("groups.detail", group_id=group.id))
+    again = accounts_web.need_fresh(url_for("groups.detail", group_id=group.id))
     if again:
         return again
     if not joinlinks.may_make(current_user, group):
@@ -158,19 +159,19 @@ def make(group_id):
     if said:
         flash(said, "error")
     else:
-        joinlinks.show_once(group, link)
+        joinlinks_web.show_once(group, link)
     return redirect(url_for("groups.detail", group_id=group.id) + "#join-links")
 
 
 @bp.route("/revoke/<int:link_id>", methods=["POST"])
 @login_required
 def revoke(link_id):
-    from app import groups as groups_mod
+    from app import groups_web as groups_mod_web
 
     link = db.session.get(GroupJoinLink, link_id)
     if link is None or link.role != "member":
         abort(404)
-    group = groups_mod._group(link.group_id, lead=True)
+    group = groups_mod_web._group(link.group_id, lead=True)
     db.session.delete(link)
     db.session.commit()
     flash(de_en("Link widerrufen; er gilt nicht mehr.", "Link revoked; it no longer works."), "success")

@@ -98,6 +98,7 @@ def confirm():
     """The device's answer to a proof. Wrong tries count toward the limit per network as at the sign-in and stand
     in the security log with their purpose."""
     from app import limits, twofactor
+    from app import twofactor_web
 
     user = current_user._get_current_object()
     data = request.get_json(silent=True)
@@ -127,7 +128,7 @@ def confirm():
     if purpose == passkeys.FRESH:
         session["signed_in_at"], session[passkeys.FRESH_BY] = time.time(), "passkey"
     elif purpose == passkeys.ADMIN:
-        twofactor._passed(by=twofactor.VIA_PASSKEY)  # counts as the code before the administration
+        twofactor_web._passed(by=twofactor.VIA_PASSKEY)  # counts as the code before the administration
     else:
         session[passkeys.PROOF_KEY] = {"purpose": purpose, "user": user.id, "at": time.time()}
     nxt = local_path(str(data.get("next") or "")) or ""
@@ -141,9 +142,10 @@ def confirm_page():
     from flask import render_template
 
     from app import accounts
+    from app import accounts_web
 
     nxt = local_path(request.args.get("next", "")) or url_for("accounts.index")
-    if accounts._fresh() or not passkeys.offered():
+    if accounts_web._fresh() or not passkeys.offered():
         return redirect(nxt)
     again = (url_for("auth.login", fresh=1, next=nxt) if current_user.has_orcid else url_for("auth.sign_in", next=nxt))
     response = current_app.make_response(render_template("accounts/passkey_confirm.html", nxt=nxt, again=again,
@@ -164,6 +166,7 @@ def _proof_refused(user, data):
     current password where it has one, else a fresh sign-in, and a code of the second factor where it is set up.
     Else the answer to the script."""
     from app import accounts, passwords, twofactor
+    from app import accounts_web
 
     if data.get("proof") is True:
         if passkeys.proved("add", user):
@@ -171,11 +174,11 @@ def _proof_refused(user, data):
         return passkeys._refused(de_en(*accounts.PROOF_GONE))
     if passwords.has_password(user):
         if not passwords.confirm(user, str(data.get("current") or "")):
-            ended = accounts._too_many_wrong(user)  # says so itself on the page that follows
+            ended = accounts_web._too_many_wrong(user)  # says so itself on the page that follows
             if ended is None:
                 return passkeys._refused(de_en("Das aktuelle Passwort stimmt nicht.", "The current password is not correct."))
             return passkeys._answer({"ok": False, "redirect": url_for("auth.sign_in") if ended else _back()}, 400)
-    elif not accounts._fresh():
+    elif not accounts_web._fresh():
         return passkeys._refused(de_en("Die Anmeldung liegt zu lange zurück. Bitte melden Sie sich neu an und versuchen Sie es "
                               "dann erneut.",
                               "The sign-in was too long ago. Please sign in again and then try once more."))

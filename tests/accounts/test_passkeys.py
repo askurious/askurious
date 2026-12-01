@@ -7,6 +7,7 @@ import time
 import pytest
 
 from app import accounts, limits, passkeys, passwords, twofactor
+from app import twofactor_web
 from app.extensions import db
 from app.models import Passkey, User
 from tests.conftest import mail_on, may_sign_in
@@ -93,7 +94,7 @@ def test_a_site_admin_reaches_the_administration_with_a_passkey_and_no_code(app,
             fresh.get("/")
             from flask_login import current_user
 
-            assert twofactor.by_passkey() and twofactor.admin_rights(current_user) is True
+            assert twofactor_web.by_passkey() and twofactor_web.admin_rights(current_user) is True
     finally:
         app.config["ADMIN_CODE_AFTER_ORCID"] = False
 

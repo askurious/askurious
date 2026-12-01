@@ -3,7 +3,8 @@ can import it (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import feedback, notify, twofactor
+from app import feedback, notify
+from app import twofactor_web
 from app.extensions import db
 from app.lang import de_en
 from app.models import Feedback, utcnow
@@ -85,7 +86,7 @@ def scale():
 @bp.route("/")
 @login_required
 def index():
-    again = twofactor.admin_page()
+    again = twofactor_web.admin_page()
     if again:
         return again
     show = request.args.get("show", "new")
@@ -99,7 +100,7 @@ def index():
 @bp.route("/<int:fid>/status", methods=["POST"])
 @login_required
 def set_status(fid):
-    again = twofactor.admin_page()
+    again = twofactor_web.admin_page()
     if again:
         return again
     item = db.session.get(Feedback, fid) or abort(404)
@@ -113,7 +114,7 @@ def set_status(fid):
 @login_required
 def shot(fid):
     """The image of a feedback, only for admins of the platform (E5)."""
-    again = twofactor.admin_page()
+    again = twofactor_web.admin_page()
     if again:
         return again
     from flask import send_file
@@ -133,7 +134,7 @@ def shot(fid):
 @login_required
 def shot_delete(fid):
     """"Bild entfernen" on the list: the file goes at once, the feedback stays."""
-    again = twofactor.admin_page()
+    again = twofactor_web.admin_page()
     if again:
         return again
     from app import feedback_shots
@@ -152,7 +153,7 @@ def decide(fid):
     they gave an address) and to the admins of the survey (Art. 16(5), Art. 17 DSA), and the complaint closed.
     What the measure itself takes (deleting an image, suspending the survey or the account) the admins do where it
     is done; this records and tells it."""
-    again = twofactor.admin_page()
+    again = twofactor_web.admin_page()
     if again:
         return again
     from app import mail
