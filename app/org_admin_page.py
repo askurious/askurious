@@ -5,9 +5,9 @@ from datetime import date
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from app import account_types, autosave, kind_access, orgs
-from app.extensions import db, json_given
+from app.extensions import db
 from app.lang import de_en
-from app.models import Response, SignInOrcid, Survey, SurveyMember, User, UserLogin, WorkGroup, WorkGroupMember, utcnow
+from app.models import SignInOrcid, Survey, SurveyMember, User, WorkGroup, utcnow
 from app import org_admin
 
 
@@ -46,91 +46,23 @@ def index(org_id):
 @bp.route("/<int:org_id>/people")
 def people(org_id):
     """Everyone in the organisation, sorted, searched and in pages of 10, 20 or 50 by the database like the platform's
-    list (Administration > Personen, Ralf 2026-10-18); the numbers count only the organisation's own surveys: what
-    someone does elsewhere is not the organisation's business."""
+    list (Administration > Personen, Ralf 2026-10-18); the numbers count only the organisation's own surveys
+    (org_admin.people_columns)."""
     org = g.org
-    from datetime import timedelta
-
-    from app.models import OrganisationMember
     from app.tables import ROW_SIZES, Listing, by_text
 
-    def count(column, *where, join=None):
-        query = db.select(db.func.count(column))
-        if join is not None:
-            query = query.join(*join)
-        return query.where(*where).scalar_subquery()
-
-    here = orgs.column(Survey.org_id) == org.id
-    real = (Response.source == "real", Response.is_preview.is_(False), Response.not_live_extra(),
-            Response.status == Response.COMPLETED)
-    n_surveys = count(SurveyMember.id, SurveyMember.user_id == User.id, here,
-                      join=(Survey, Survey.id == SurveyMember.survey_id))
-    n_running = count(SurveyMember.id, SurveyMember.user_id == User.id, here, Survey.status == Survey.RUNNING,
-                      join=(Survey, Survey.id == SurveyMember.survey_id))
-    n_own = count(Survey.id, Survey.created_by_id == User.id, here)
-    n_completed = (db.select(db.func.count(Response.id)).join(SurveyMember, SurveyMember.survey_id == Response.survey_id)
-                   .join(Survey, Survey.id == Response.survey_id).where(SurveyMember.user_id == User.id, here, *real)
-                   .scalar_subquery())
-    group_here = orgs.column(WorkGroup.org_id) == org.id
-    first_group = (db.select(db.func.min(by_text(WorkGroup.name))).join(WorkGroupMember)
-                   .where(WorkGroupMember.user_id == User.id, group_here).scalar_subquery())
-    home_row = db.exists().where(OrganisationMember.user_id == User.id, OrganisationMember.is_home.is_(True),
-                                 OrganisationMember.org_id == org.id)
-    if org.id == orgs.default_id():  # "main" is the home of everyone without a home row
-        home_row = db.or_(home_row, ~db.exists().where(OrganisationMember.user_id == User.id,
-                                                       OrganisationMember.is_home.is_(True)))
+    cols = org_admin.people_columns(org)
     listing = Listing("p", {
-        "name": by_text(User.name), "home": db.case((home_row, 0), else_=1), "groups": first_group,
-        "surveys": (n_surveys, "desc"), "running": (n_running, "desc"), "own": (n_own, "desc"),
-        "completed": (n_completed, "desc"), "since": (User.created_at, "desc"), "last": (User.last_login_at, "desc"),
-    }, default="name", then=[User.id], anchor="personen", sizes=ROW_SIZES, search=[
-        User.name, User.orcid,
-        lambda match: db.exists().where(WorkGroupMember.user_id == User.id, WorkGroupMember.group_id == WorkGroup.id,
-                                        group_here, match(WorkGroup.name))])
-    base = (db.select(User.id).outerjoin(UserLogin, UserLogin.user_id == User.id)
-            .where(User.id.in_(orgs.user_ids_in([org.id])), User.pending.is_(False)))
-    groups_here = list(db.session.scalars(db.select(WorkGroup).where(group_here)
-                                          .order_by(db.func.lower(WorkGroup.name), WorkGroup.id)))
-    chosen = next((x for x in groups_here if x.id == request.args.get("p_group", type=int)), None)
-    if chosen is not None:  # by group (Ralf 2026-10-16)
-        base = base.where(User.id.in_(db.select(WorkGroupMember.user_id).where(WorkGroupMember.group_id == chosen.id)))
+        "name": by_text(User.name), "home": cols["home"], "groups": cols["first_group"],
+        "surveys": (cols["surveys"], "desc"), "running": (cols["running"], "desc"), "own": (cols["own"], "desc"),
+        "completed": (cols["completed"], "desc"), "since": (User.created_at, "desc"), "last": (User.last_login_at, "desc"),
+    }, default="name", then=[User.id], anchor="personen", sizes=ROW_SIZES, search=org_admin.people_search(org))
+    groups_here = org_admin.groups_of(org)
+    chosen = next((x for x in groups_here if x.id == request.args.get("p_group", type=int)), None)  # by group
     kinds_only = request.args.get("p_kinds") == "1"  # as on the platform: survey types below "Bearbeiten"
-    if kinds_only:
-        base = base.where(kind_access.below_edit_clause())
     period = request.args.get("p_end") if request.args.get("p_end") in ("soon", "ended") else None
-    if period == "soon":  # accounts by their period (app/account_types.py, N16)
-        base = base.where(UserLogin.valid_until.is_not(None), UserLogin.valid_until > utcnow(),
-                          UserLogin.valid_until < utcnow() + timedelta(days=account_types.NOTICE_DAYS[0] + 1))
-    elif period == "ended":
-        base = base.where(UserLogin.block_reason == account_types.EXPIRED)
-    ids = [row[0] for row in listing.rows(base)]
-    users = {u.id: u for u in db.session.scalars(db.select(User).where(User.id.in_(ids)))}
-    logins = {row.user_id: row for row in db.session.scalars(db.select(UserLogin).where(UserLogin.user_id.in_(ids)))}
-    numbers = {row[0]: row for row in db.session.execute(
-        db.select(User.id, n_surveys, n_running, n_own, n_completed).where(User.id.in_(ids)))}
-    members = {m.user_id: m for m in org.members if m.user_id is not None}
-    groups_of = {}
-    for user_id, name in db.session.execute(
-            db.select(WorkGroupMember.user_id, WorkGroup.name).join(WorkGroup).where(
-                group_here, WorkGroupMember.user_id.in_(ids)).order_by(by_text(WorkGroup.name))):
-        groups_of.setdefault(user_id, []).append(name)
-    from app import org_delete
-
-    marks = org_delete.of_org(org)
-    rows = []
-    for uid in ids:
-        user, login, (_, n_all, running, own, completed) = users[uid], logins.get(uid), numbers[uid]
-        managed = orgs.manages(current_user, user, org)
-        home = orgs.home_id(user) == org.id
-        rows.append({"user": user, "member": members.get(user.id), "home": home,
-                     "login": login, "period": account_types.summary(login), "groups": groups_of.get(user.id, []),
-                     "surveys": n_all, "running": running, "own": own, "completed": completed,
-                     "kinds": kind_access.clean(login.kinds) if login is not None else None,
-                     "blocked": login is not None and login.status == UserLogin.BLOCKED,
-                     "managed": managed, "why": None if managed or not home else orgs.not_managed_said(user, org),
-                     "deletion": marks.get(uid), "deletion_due": uid in marks and (marks[uid].due_at <= utcnow() or bool(marks[uid].open_points)),
-                     "removable": home and bool(org_delete.other_orgs(user, org))
-                     and orgs.may_remove(current_user, user, org)})
+    ids = [row[0] for row in listing.rows(org_admin.people_chosen(org, chosen, kinds_only, period))]
+    rows = org_admin.people_rows(org, ids, cols, current_user)
     from app import org_invites
 
     invites, invite_rows = org_invites.page_of(org)  # the block "Offene Einladungen" (Ralf 2026-10-20)
@@ -676,7 +608,6 @@ def delete_account(org_id, user_id):
 
 def _delete_page(org, user, row, plan, able, choices):
     from app import org_delete
-    from app.models import SurveyMember
 
     choices = choices or {}
     return render_template("org/delete.html", org=org, user=user, row=row, plan=plan, heirs=able,
@@ -821,36 +752,18 @@ def surveys(org_id):
     period = request.args.get("period") if request.args.get("period") in admin_stats.PERIODS else admin_stats.DEFAULT
     stats = admin_stats.overview(current_app._get_current_object(), period,
                                  admin_stats.read_since(request.args.get("since")), org_id=org.id)
-    real = (Response.survey_id == Survey.id, Response.status == Response.COMPLETED, Response.source == "real",
-            Response.not_live_extra(),
-            Response.is_preview.is_(False))
-    done = db.select(db.func.count(Response.id)).where(*real).scalar_subquery()
-    in_period = db.select(db.func.count(Response.id)).where(
-        *real, Response.completed_at >= stats["window"]["start"]).scalar_subquery()
-    first_member = (db.select(by_text(SurveyMember.name)).where(SurveyMember.survey_id == Survey.id)
-                    .order_by(SurveyMember.position, SurveyMember.id).limit(1).scalar_subquery())
+    cols = org_admin.survey_columns(stats["window"]["start"])
     # sortable, searchable and in pages of 10, 20 or 50 like the platform's list (Ralf, 2026-10-17)
     listing = Listing("b", {
-        "title": by_text(Survey.title),
-        "kind": db.case((json_given(Survey.live), 1), (json_given(Survey.interview), 2),
-                        (json_given(Survey.sampling), 3), else_=0),
-        "status": db.case({Survey.DRAFT: 0, Survey.RUNNING: 1, Survey.CLOSED: 2}, value=Survey.status, else_=3),
-        "members": first_member, "period": ([in_period, done], "desc"), "completed": (done, "desc"),
-    }, default="period", then=[by_text(Survey.title), Survey.id], anchor="befragungen", sizes=ROW_SIZES, search=[
-        Survey.title, Survey.code,
-        lambda match: db.exists().where(SurveyMember.survey_id == Survey.id, match(SurveyMember.name))])
-    from app import plugins
-
-    # imported analyses of an add-on module are no surveys of the organisation
-    base = db.select(Survey, done, in_period).where(orgs.column(Survey.org_id) == org.id, *plugins.counted_surveys())
-    rows = listing.rows(base.where(Survey.admin_hidden.is_(False)))
-    hidden = db.session.scalar(db.select(db.func.count(Survey.id)).where(orgs.column(Survey.org_id) == org.id,
-                                                                         Survey.admin_hidden.is_(True)))
-    members = {}
-    for sid, name in db.session.execute(db.select(SurveyMember.survey_id, SurveyMember.name).where(
-            SurveyMember.survey_id.in_([s.id for s, _, _ in rows])).order_by(SurveyMember.position, SurveyMember.id)):
-        members.setdefault(sid, []).append(name)
-    return render_template("org/surveys.html", org=org, rows=rows, listing=listing, members=members, hidden=hidden, active="surveys",
+        "title": by_text(Survey.title), "kind": cols["kind"], "status": cols["status"],
+        "members": cols["first_member"], "period": ([cols["period"], cols["done"]], "desc"),
+        "completed": (cols["done"], "desc"),
+    }, default="period", then=[by_text(Survey.title), Survey.id], anchor="befragungen", sizes=ROW_SIZES,
+        search=org_admin.survey_search())
+    rows = listing.rows(org_admin.surveys_listed(org, cols))
+    members = org_admin.survey_members([s.id for s, _, _ in rows])
+    return render_template("org/surveys.html", org=org, rows=rows, listing=listing, members=members,
+                           hidden=org_admin.surveys_hidden(org), active="surveys",
                            stats=stats, stats_mod=admin_stats, period=stats["window"]["key"],
                            periods=admin_stats.period_labels())
 

@@ -169,3 +169,180 @@ def _design_download(data, stem):
 # --- Nutzertypen (Ralf 2026-10-16: per organisation, each starts with "Mitarbeitende" only) ----------------------------
 
 
+
+
+# --- the lists of the pages (what they read from the database) -----------------------------------------------------------
+
+def _count(column, *where, join=None):
+    query = db.select(db.func.count(column))
+    if join is not None:
+        query = query.join(*join)
+    return query.where(*where).scalar_subquery()
+
+
+def _group_here(org):
+    from app.models import WorkGroup
+
+    return orgs.column(WorkGroup.org_id) == org.id
+
+
+def people_columns(org):
+    """The numbers and names of a person as parts of a query; the numbers count only the organisation's own surveys:
+    what someone does elsewhere is not the organisation's business."""
+    from app.models import OrganisationMember, Response, Survey, SurveyMember, WorkGroup, WorkGroupMember
+    from app.tables import by_text
+
+    here = orgs.column(Survey.org_id) == org.id
+    real = (Response.source == "real", Response.is_preview.is_(False), Response.not_live_extra(),
+            Response.status == Response.COMPLETED)
+    home_row = db.exists().where(OrganisationMember.user_id == User.id, OrganisationMember.is_home.is_(True),
+                                 OrganisationMember.org_id == org.id)
+    if org.id == orgs.default_id():  # "main" is the home of everyone without a home row
+        home_row = db.or_(home_row, ~db.exists().where(OrganisationMember.user_id == User.id,
+                                                       OrganisationMember.is_home.is_(True)))
+    return {
+        "surveys": _count(SurveyMember.id, SurveyMember.user_id == User.id, here,
+                          join=(Survey, Survey.id == SurveyMember.survey_id)),
+        "running": _count(SurveyMember.id, SurveyMember.user_id == User.id, here, Survey.status == Survey.RUNNING,
+                          join=(Survey, Survey.id == SurveyMember.survey_id)),
+        "own": _count(Survey.id, Survey.created_by_id == User.id, here),
+        "completed": (db.select(db.func.count(Response.id))
+                      .join(SurveyMember, SurveyMember.survey_id == Response.survey_id)
+                      .join(Survey, Survey.id == Response.survey_id).where(SurveyMember.user_id == User.id, here, *real)
+                      .scalar_subquery()),
+        "first_group": (db.select(db.func.min(by_text(WorkGroup.name))).join(WorkGroupMember)
+                        .where(WorkGroupMember.user_id == User.id, _group_here(org)).scalar_subquery()),
+        "home": db.case((home_row, 0), else_=1),
+    }
+
+
+def people_search(org):
+    """Where the search of the people looks: name, ORCID iD and the names of the organisation's groups."""
+    from app.models import WorkGroup, WorkGroupMember
+
+    return [User.name, User.orcid,
+            lambda match: db.exists().where(WorkGroupMember.user_id == User.id, WorkGroupMember.group_id == WorkGroup.id,
+                                            _group_here(org), match(WorkGroup.name))]
+
+
+def groups_of(org):
+    """The groups of the organisation, by name."""
+    from app.models import WorkGroup
+
+    return list(db.session.scalars(db.select(WorkGroup).where(_group_here(org))
+                                   .order_by(db.func.lower(WorkGroup.name), WorkGroup.id)))
+
+
+def people_chosen(org, group=None, kinds_only=False, period=None):
+    """The ids of the organisation's accounts the filters leave, as a query. group: the members of one group (Ralf
+    2026-10-16); kinds_only: as on the platform, survey types below "Bearbeiten"; period: accounts by their period
+    (app/account_types.py, N16), ending soon or ended."""
+    from datetime import timedelta
+
+    from app.models import WorkGroupMember
+
+    base = (db.select(User.id).outerjoin(UserLogin, UserLogin.user_id == User.id)
+            .where(User.id.in_(orgs.user_ids_in([org.id])), User.pending.is_(False)))
+    if group is not None:
+        base = base.where(User.id.in_(db.select(WorkGroupMember.user_id).where(WorkGroupMember.group_id == group.id)))
+    if kinds_only:
+        base = base.where(kind_access.below_edit_clause())
+    if period == "soon":
+        base = base.where(UserLogin.valid_until.is_not(None), UserLogin.valid_until > utcnow(),
+                          UserLogin.valid_until < utcnow() + timedelta(days=account_types.NOTICE_DAYS[0] + 1))
+    elif period == "ended":
+        base = base.where(UserLogin.block_reason == account_types.EXPIRED)
+    return base
+
+
+def people_rows(org, ids, cols, viewer):
+    """The rows of one page of the people, in the order of ids. viewer: the admin who looks, for what they may do."""
+    from app import org_delete
+    from app.models import WorkGroup, WorkGroupMember
+    from app.tables import by_text
+
+    users = {u.id: u for u in db.session.scalars(db.select(User).where(User.id.in_(ids)))}
+    logins = {row.user_id: row for row in db.session.scalars(db.select(UserLogin).where(UserLogin.user_id.in_(ids)))}
+    numbers = {row[0]: row for row in db.session.execute(
+        db.select(User.id, cols["surveys"], cols["running"], cols["own"], cols["completed"]).where(User.id.in_(ids)))}
+    members = {m.user_id: m for m in org.members if m.user_id is not None}
+    groups = {}
+    for user_id, name in db.session.execute(
+            db.select(WorkGroupMember.user_id, WorkGroup.name).join(WorkGroup).where(
+                _group_here(org), WorkGroupMember.user_id.in_(ids)).order_by(by_text(WorkGroup.name))):
+        groups.setdefault(user_id, []).append(name)
+    marks = org_delete.of_org(org)
+    rows = []
+    for uid in ids:
+        user, login, (_, n_all, running, own, completed) = users[uid], logins.get(uid), numbers[uid]
+        managed = orgs.manages(viewer, user, org)
+        home = orgs.home_id(user) == org.id
+        rows.append({"user": user, "member": members.get(user.id), "home": home,
+                     "login": login, "period": account_types.summary(login), "groups": groups.get(user.id, []),
+                     "surveys": n_all, "running": running, "own": own, "completed": completed,
+                     "kinds": kind_access.clean(login.kinds) if login is not None else None,
+                     "blocked": login is not None and login.status == UserLogin.BLOCKED,
+                     "managed": managed, "why": None if managed or not home else orgs.not_managed_said(user, org),
+                     "deletion": marks.get(uid), "deletion_due": uid in marks and (marks[uid].due_at <= utcnow() or bool(marks[uid].open_points)),
+                     "removable": home and bool(org_delete.other_orgs(user, org))
+                     and orgs.may_remove(viewer, user, org)})
+    return rows
+
+
+def survey_columns(since):
+    """The numbers and names of a survey of the organisation as parts of a query: real completed participations in
+    all and since `since` (the period of the dashboard), the first person involved, the order of kinds and states."""
+    from app.extensions import json_given
+    from app.models import Response, Survey, SurveyMember
+    from app.tables import by_text
+
+    real = (Response.survey_id == Survey.id, Response.status == Response.COMPLETED, Response.source == "real",
+            Response.not_live_extra(),
+            Response.is_preview.is_(False))
+    return {
+        "done": db.select(db.func.count(Response.id)).where(*real).scalar_subquery(),
+        "period": db.select(db.func.count(Response.id)).where(*real, Response.completed_at >= since).scalar_subquery(),
+        "first_member": (db.select(by_text(SurveyMember.name)).where(SurveyMember.survey_id == Survey.id)
+                         .order_by(SurveyMember.position, SurveyMember.id).limit(1).scalar_subquery()),
+        "kind": db.case((json_given(Survey.live), 1), (json_given(Survey.interview), 2),
+                        (json_given(Survey.sampling), 3), else_=0),
+        "status": db.case({Survey.DRAFT: 0, Survey.RUNNING: 1, Survey.CLOSED: 2}, value=Survey.status, else_=3),
+    }
+
+
+def survey_search():
+    """Where the search of the surveys looks: title, code and the names of the people involved."""
+    from app.models import Survey, SurveyMember
+
+    return [Survey.title, Survey.code,
+            lambda match: db.exists().where(SurveyMember.survey_id == Survey.id, match(SurveyMember.name))]
+
+
+def surveys_listed(org, cols):
+    """(Survey, completed, completed in the period) of the surveys the list shows, as a query: imported analyses of
+    an add-on module are no surveys of the organisation, and those whose admins asked to be left out are not listed."""
+    from app import plugins
+    from app.models import Survey
+
+    return (db.select(Survey, cols["done"], cols["period"])
+            .where(orgs.column(Survey.org_id) == org.id, *plugins.counted_surveys())
+            .where(Survey.admin_hidden.is_(False)))
+
+
+def surveys_hidden(org):
+    """How many surveys of the organisation are left out of the list."""
+    from app.models import Survey
+
+    return db.session.scalar(db.select(db.func.count(Survey.id)).where(orgs.column(Survey.org_id) == org.id,
+                                                                       Survey.admin_hidden.is_(True)))
+
+
+def survey_members(sids):
+    """{survey id: [names of the people involved]}, in their order."""
+    from app.models import SurveyMember
+
+    members = {}
+    for sid, name in db.session.execute(db.select(SurveyMember.survey_id, SurveyMember.name).where(
+            SurveyMember.survey_id.in_(sids)).order_by(SurveyMember.position, SurveyMember.id)):
+        members.setdefault(sid, []).append(name)
+    return members
