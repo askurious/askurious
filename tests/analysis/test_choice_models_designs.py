@@ -294,15 +294,17 @@ def test_w7_dot_with_three_decimals_follows_the_house_rule():
 # --- W-9: one run at a time -----------------------------------------------------------------------------------------
 
 def test_w9_start_marker_is_claimed_exclusively(tmp_path):
+    from app import locks
+
     paths = (str(tmp_path / "item_1.json"), str(tmp_path / "item_1.run.json"))
     inp = {"key": "k"}
     assert maxdiff_hb.claim(paths, inp, {}) is True
     assert maxdiff_hb.claim(paths, inp, {}) is False                         # a run is marked: no second one
     os.remove(paths[1])
-    open(paths[1] + ".lock", "w").close()                                     # another request is starting one
+    other = locks.take("estimation:" + locks.named(paths[1]))                 # another request is starting one
     assert maxdiff_hb.claim(paths, inp, {}) is False
-    os.utime(paths[1] + ".lock", (1_000_000_000, 1_000_000_000))              # left over from a killed process
-    assert maxdiff_hb.claim(paths, inp, {}) is True and not os.path.exists(paths[1] + ".lock")
+    other.release()                                                           # done, or its process was killed
+    assert maxdiff_hb.claim(paths, inp, {}) is True
     with open(paths[1], "w", encoding="utf-8") as f:                          # a failed run may be started again
         json.dump({"state": "error", "started": "2026-10-05T10:00:00+00:00"}, f)
     assert maxdiff_hb.claim(paths, inp, {}) is True

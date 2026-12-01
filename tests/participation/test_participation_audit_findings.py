@@ -335,6 +335,7 @@ def test_participant_preview_and_live_pages_are_never_kept(app, client, survey):
 
 
 def test_p10_waiting_requests_show_a_placeholder(app, client, survey, monkeypatch):
+    from app import locks
     from tests.dashboards.test_boards import _board, _fill, _link, _stranger, study  # noqa: F401 (the fixture's helpers)
 
     app.config["BOARD_CHECK_SECONDS"] = 0
@@ -351,19 +352,17 @@ def test_p10_waiting_requests_show_a_placeholder(app, client, survey, monkeypatc
             s.responses.append(Response(source="real", status=Response.COMPLETED, started_at=datetime(2026, 9, 1),
                                         completed_at=datetime(2026, 9, 1, 0, 5 + i), answers={"2": "1" if i % 2 else "2"}))
         db.session.commit()
-        lock = boards._path(db.session.get(Board, 1)) + ".lock"
-    monkeypatch.setattr(boards.compute, "LOCK_WAIT", 0.2)
+        lock = locks.take(boards.compute._lock(boards._path(db.session.get(Board, 1))))  # another request computes
+    monkeypatch.setattr(boards.compute, "LOCK_WAIT", 0.2)                   # the first state
     calls = []
     build = boards.build
     monkeypatch.setattr(boards.compute, "build", lambda *a, **k: calls.append(1) or build(*a, **k))
-    os.makedirs(os.path.dirname(lock), exist_ok=True)
-    open(lock, "w").close()                                                 # another request computes the first state
     guest = _stranger(app)
     page = guest.get(f"/d/{token}").data.decode()
     assert "Die Zahlen werden berechnet" in page and 'data-pending="1"' in page and not calls
     assert 'data-version="pending"' in page and "data-board-n hidden" in page
     assert guest.get(f"/d/{token}/state?v=pending").get_json() == {"v": "pending"} and not calls
-    os.remove(lock)                                                         # done (or gone): the state comes
+    lock.release()                                                          # done (or gone): the state comes
     fresh = guest.get(f"/d/{token}/state?v=pending").get_json()
     assert fresh["v"] != "pending" and "Womit fahren Sie?" in fresh["html"] and fresh["n"] and len(calls) == 1
     page = guest.get(f"/d/{token}").data.decode()

@@ -445,16 +445,18 @@ def measures():
                    "Cost and load limits of the AI: daily budget of the platform, calls at the same time, output limit"),
              "app/limits.py, app/ai.py"),
             (de_en("Speicherplatz je Befragung und Konto für hochgeladene Dateien, Mindestplatz auf der Platte; Prüfung "
-                   "und Schreiben unter einer gemeinsamen Dateisperre über Prozesse und Container hinweg. Eine lokale "
+                   "und Schreiben unter einer gemeinsamen Sperre über Prozesse, Container und Server hinweg (Datenbank und "
+                   "Dateisperre). Eine lokale "
                    "Belegungskarte hält vorhandene Dateipfade und Größen sowie laufende Reservierungen; Änderungen "
                    "werden unter der Sperre nachgeführt und regelmäßig mit den Dateien abgeglichen. Unbekannte "
                    "Schreibwege werden vollständig nachgezählt. Verwaiste Belegungseinträge entfernt der Hintergrundabgleich.",
                    "Storage room per survey and account for uploaded files, minimum free space on the disk; admission "
-                   "and writing under a shared file lock across processes and containers. A local inventory holds "
+                   "and writing under a shared lock across processes, containers and servers (database and file lock). "
+                   "A local inventory holds "
                    "existing file paths and sizes and outstanding reservations; changes are recorded under the lock "
                    "and regularly reconciled with the files. Unknown writers use full physical counting. "
                    "Background reconciliation removes orphaned inventory entries."),
-             "app/media.py, app/storage_room.py, app/storage_usage.py"),
+             "app/media.py, app/storage_room.py, app/locks.py, app/storage_usage.py"),
             (de_en("Große Exporte teilen sich eine Lastgrenze; ZIP-Bilder werden stückweise gelesen, JSON und ZIP haben "
                    "Größenbudgets. Zu große JSON-Downloads wechseln auf ZIP.",
                    "Large exports share a work limit; ZIP images are read in chunks, JSON and ZIP have size budgets. "

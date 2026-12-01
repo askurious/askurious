@@ -226,6 +226,9 @@ set by `STORAGE_BACKEND` (`storage.BACKENDS`; today only "local", an unknown kin
 method that means this computer on purpose (a file of the code, a temporary file, /proc, the status service) carries
 `# storage: local` on its line; the rest is counted per module in `tests/storage_rest.json`, which only shrinks
 (`python tests/platform/test_storage.py --update`; never raise a count by hand).
+Locks between requests, jobs and containers go through `app/locks.py` (`locks.take(name)` / `locks.hold(name)`):
+an advisory lock of PostgreSQL that every server sees, and while the files are local also a file lock, which the
+operating system frees with a holder that died; no lock files made with O_EXCL that wait to be cleared.
 
 ## Where tests go
 

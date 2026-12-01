@@ -1,21 +1,20 @@
 """Serialize quota admission and durable writes on the shared instance filesystem.
 
-The exclusive OS lock is shared by threads, processes and containers mounting the same instance directory.
+One holder at a time, through app/locks.py: the advisory lock of PostgreSQL for every server and container, and
+while the files are local the file lock .storage-room.lock that containers mounting the same instance folder share.
 Dirty inventory and outstanding reservations are persisted before writing. Closed file changes update the
 inventory; after a crash the next owner rebuilds from actual files. Unknown writers retain physical counting.
-The OS releases the lock on process death. Do not hold it while decoding images or doing network work.
+The database and the OS release the lock on process death. Do not hold it while decoding images or doing network work.
 """
 import errno
 import functools
 import os
 import threading
-import time
 from contextlib import contextmanager
-from pathlib import Path
 
 from flask import has_app_context
 
-from app import storage, storage_usage
+from app import locks, storage, storage_usage
 from app.lang import de_en
 
 _held = threading.local()
@@ -39,39 +38,17 @@ def register(app):
 def writing(survey, size, check=True):
     from app import media
 
-    root = Path(storage.root())
-    root.mkdir(parents=True, exist_ok=True)
-    key = str(root.resolve())
+    root = storage.root()
+    storage.makedirs(root, exist_ok=True)
+    key = os.path.realpath(root)  # storage: local (the name of the folder, no access)
     active = getattr(_held, "roots", set())
-    handle = None
+    room = None
     if key not in active:
-        handle = (root / ".storage-room.lock").open("a+b")
-        try:
-            if os.name == "nt" and os.fstat(handle.fileno()).st_size == 0:
-                handle.write(b"0")
-                handle.flush()
-            deadline = time.monotonic() + WAIT
-            while True:
-                try:
-                    if os.name == "nt":
-                        import msvcrt
-
-                        handle.seek(0)
-                        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-                    else:
-                        import fcntl
-
-                        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    break
-                except OSError:
-                    if time.monotonic() >= deadline:
-                        raise StorageFull(de_en("Gerade werden viele Dateien gespeichert. Bitte in einem Moment erneut versuchen.",
-                                               "Many files are being stored right now. Please try again in a moment."))
-                    time.sleep(.02)
-            _held.roots = active | {key}
-        except BaseException:
-            handle.close()
-            raise
+        room = locks.take("storage-room", wait=WAIT, file=os.path.join(root, ".storage-room.lock"))
+        if room is None:
+            raise StorageFull(de_en("Gerade werden viele Dateien gespeichert. Bitte in einem Moment erneut versuchen.",
+                                   "Many files are being stored right now. Please try again in a moment."))
+        _held.roots = active | {key}
     frame = None
     try:
         storage_usage.start_scope()
@@ -90,33 +67,16 @@ def writing(survey, size, check=True):
     finally:
         if frame is not None:
             storage_usage.pop(frame)
-        if handle is not None:
+        if room is not None:
             try:
                 storage_usage.finish()
             finally:
                 _held.roots = active
-                _unlock(handle)
-                handle.close()
-
-
-def _unlock(handle):
-    """Release the lock before closing: Windows frees a lock left at closing only later, and under load the next
-    writer then waited out its WAIT ("Gerade werden viele Dateien gespeichert"; full run 2026-10-28). fcntl frees it
-    at closing anyway."""
-    if os.name != "nt":
-        return
-    import msvcrt
-
-    try:
-        handle.seek(0)
-        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-    except OSError:  # not held (any more): closing is enough
-        pass
+                room.release()
 
 
 def held():
-    root = Path(storage.root())
-    return str(root.resolve()) in getattr(_held, "roots", set())
+    return os.path.realpath(storage.root()) in getattr(_held, "roots", set())  # storage: local (only the name)
 
 
 def tracked(function):

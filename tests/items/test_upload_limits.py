@@ -72,8 +72,10 @@ def test_d1_a_value_of_the_loop_has_its_own_slot(app):
 
 
 def test_d1_one_piece_of_a_slot_at_a_time(app, client, survey):
-    """Two requests with the same index both passed the check of the order and both appended. A lock file per slot
-    lets one through; one left by a process that died goes after a minute."""
+    """Two requests with the same index both passed the check of the order and both appended. A lock per slot
+    (app/locks.py) lets one through; the lock of a process that died is freed with it."""
+    from app import locks
+
     switch_on(app)
     fill_consent(client)
     add(client, "media")
@@ -81,14 +83,12 @@ def test_d1_one_piece_of_a_slot_at_a_time(app, client, survey):
         slot = media.part_slot(db.session.get(Item, 2), "")
     assert _piece(client, 2, "c" * 32, 0, MP4).status_code == 200                # makes the folder
     folder = _parts_folder(app)
-    lock = os.path.join(folder, slot + ".lock")
-    open(lock, "wb").close()
+    with app.app_context():
+        other = locks.take("media-part:" + locks.named(os.path.join(folder, slot)))
     r = _piece(client, 2, "d" * 32, 0, MP4)
     assert r.status_code == 400 and "Reihenfolge" in r.json["error"]
-    old = time.time() - 120
-    os.utime(lock, (old, old))
+    other.release()                                                              # done, or its process died
     assert _piece(client, 2, "d" * 32, 0, MP4).status_code == 200
-    assert not os.path.exists(lock)
 
 
 def test_d1_old_pieces_are_swept(app, client, survey):
