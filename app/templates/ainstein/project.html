@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/ainstein.css') }}">{% endblock %}
 {% from "_macros.html" import csrf, ai_access_line %}
 {% from "_icons.html" import icon %}
 {# Step 1 of a project of AInstein: the conversation on the left (the main thing) and the canvas it fills, as cards AInstein writes into (no input boxes: the researcher refines them through the conversation; ainstein.js lights up a box it changed) #}

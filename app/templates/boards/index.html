@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/boards.css') }}">{% endblock %}
 {% from "_icons.html" import icon %}
 {% from "_macros.html" import csrf %}
 {% block title %}Dashboards · {{ survey.title }}{% endblock %}

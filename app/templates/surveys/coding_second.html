@@ -2,6 +2,7 @@
    at once (coding.js), "Abschließen" ends it. Needs: survey, item, column, label, key, scheme, units,
    done. #}
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
 {% from "_macros.html" import csrf %}
 {% from "_icons.html" import icon %}
 {% from "surveys/_coding_row.html" import coding_row %}

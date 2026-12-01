@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {% from "_macros.html" import autosave_bar, csrf, ai_access_line %}
 {% from "_icons.html" import icon %}
 {# Needs: p (BlogPost), categories (blog.CATEGORIES), brand_choices [(key, name)], used (ids of images in the texts),

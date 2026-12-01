@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">{% endblock %}
 {# Licences and data sources (app/public.py, sources): what Askurious contains from others, for everyone; linked from
    the footer, the page "Impressum & Datenschutz" and the participants' privacy page. For the derived postcode data
    ODbL 4.6 asks for the database or the method of making it: the page describes the method and offers a copy on

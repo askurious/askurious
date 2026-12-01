@@ -12,10 +12,11 @@ import pytest
 from app.extensions import db
 from app.models import Survey, User
 from tests.conftest import add
+from tests.helpers.styles import researcher_css
 
 ROOT = Path(__file__).resolve().parents[2]
 JS = (ROOT / "app" / "static" / "app.js").read_text(encoding="utf-8")
-CSS = (ROOT / "app" / "static" / "app.css").read_text(encoding="utf-8")
+CSS = researcher_css()
 NODE = shutil.which("node")
 E = "/surveys/1/editor"
 

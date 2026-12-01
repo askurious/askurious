@@ -1,13 +1,13 @@
 """Marks, headings and controls of the researcher pages (UI audit 2026-10-12, package d: U11, U13, U16, U20, U21, U33,
 U36, U48, U49, U55, U56, U57)."""
-from pathlib import Path
 
 from app.extensions import db
 from app.models import Survey
 
 from tests.interview.test_interview import make
+from tests.helpers.styles import researcher_css
 
-CSS = (Path(__file__).resolve().parents[2] / "app" / "static" / "app.css").read_text(encoding="utf-8")
+CSS = researcher_css()
 
 
 def _rule(selector):

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/accounts.css') }}">{% endblock %}
 {% from "_macros.html" import csrf %}
 {# Needs: qr (inline SVG), secret (base32), nxt (where to go afterwards). #}
 {% block title %}{{ de_en("Zweiter Faktor einrichten", "Set up second factor") }}{% endblock %}

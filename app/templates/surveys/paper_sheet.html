@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
 {# One sheet of a paper questionnaire (app/paper.py): what was read, what is uncertain, the handwriting to type in;
    then "Übernehmen". Taken over: the same, read-only, while the scans are kept. Needs: survey, sheet, found
    (paper.evaluate; None without scans), show_all, number, run, next_id. #}

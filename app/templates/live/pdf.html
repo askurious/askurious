@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/live.css') }}">{% endblock %}
 {% from "_icons.html" import icon %}
 {# Slides from a PDF into a live vote (app/live/ pdf): slides_pdf.js draws the pages in this
    browser with pdf.js and sends them as pictures, one after the other. #}

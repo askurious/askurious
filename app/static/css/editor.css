@@ -1,0 +1,131 @@
+.needs-off { opacity: 0.6; }  /* fields that count only while a tick is set (data-needs, app.js) */
+input.field-name-wide { min-width: min(100%, 50ch); }
+.page-break-row { padding: 4px 8px; }
+.page-break-line { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.75rem; font-weight: 650;
+  text-transform: uppercase; letter-spacing: 0.08em; }
+.page-break-line::before, .page-break-line::after { content: ""; flex: 1; border-top: 2px dashed var(--border-strong); }
+/* "+ Neuer Block" under the last block (user test 2026-10-27, 3): a dashed strip as wide as the blocks */
+.new-block-form { margin: 0 0 18px; }
+.new-block-btn { display: flex; width: 100%; justify-content: center; align-items: center; gap: 6px; padding: 12px; font: inherit;
+  font-weight: 600; color: var(--accent); background: transparent; border: 2px dashed var(--border); border-radius: var(--radius-panel); cursor: pointer; }
+.new-block-btn:hover, .new-block-btn:focus-visible { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.new-block-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+/* Flow tree (right sidebar) */
+.flow-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.flow-badge { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: var(--radius-tag); background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--accent); text-decoration: none; }
+.flow-badge:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+/* Loops */
+.loop-table-wrap { overflow-x: auto; }
+.loop-table .loop-addcol { min-width: 0; width: 1%; }
+.linked-actions { display: flex; flex-direction: column; gap: 6px; align-items: stretch; flex-shrink: 0; }
+.construct-note p { margin: 4px 0 0; }
+.construct-note strong { display: inline-flex; align-items: center; gap: 6px; }
+/* Loop page */
+.loop-intro p { margin-top: 0; }
+.loop-example { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(200px, 1.2fr) minmax(240px, 1.6fr); gap: 16px; margin-top: 10px; }
+.loop-example-q { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--bg); font-size: 0.95rem; }
+.loop-example table { margin-top: 6px; }
+@media (max-width: 800px) { .loop-example { grid-template-columns: 1fr; } }
+.step-no { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent);
+  color: var(--on-accent); font-size: 0.85rem; margin-right: 6px; vertical-align: 2px; }
+.loop-usage li { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
+/* how each text with a placeholder reads in every pass (UI audit 2026-10-12, U45) */
+.loop-readings { margin-top: 10px; }
+.loop-reading + .loop-reading { margin-top: 12px; }
+.loop-reading-head { margin: 0 0 4px; }
+.loop-reading-rows { margin: 0; padding-left: 2.2em; }
+.loop-reading-rows li { padding: 1px 0; }
+.loop-row-out td { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--border-strong); }
+.loop-plan-cols { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; flex-basis: 100%; }
+.vig-ai-card { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; display: grid; gap: 6px; }
+.vig-ai-levels { display: flex; flex-wrap: wrap; gap: 6px; }
+.vig-ai-levels input { width: auto; min-width: 9rem; flex: 1 1 9rem; }
+.vig-ai-buttons { flex-wrap: wrap; gap: 8px; align-items: center; }
+.vig-ai-buttons form { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+.vig-preview { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--warn-border); background: var(--warn-soft); border-radius: 0; }
+.pg-count { margin-left: auto; font-size: 0.75rem; font-weight: 600; padding: 1px 7px; border-radius: var(--radius-tag); background: var(--bg); color: var(--muted); letter-spacing: 0; }
+tr.hot-target td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.ai-idea-actions { display: flex; gap: 4px; align-items: baseline; flex-wrap: wrap; }
+.ai-dialog { border: 1px solid var(--border); border-radius: var(--radius-panel); padding: 20px 22px; width: min(560px, calc(100vw - 32px)); background: var(--surface); color: var(--fg); }
+.ai-dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
+.ai-dialog h2 { margin: 0; }
+.ai-dialog textarea { width: 100%; }
+.ai-field-dialog { box-sizing: border-box; max-height: calc(100vh - 32px); overflow-y: auto; border-color: var(--ai-border); box-shadow: 0 20px 60px rgba(0,0,0,0.25); }
+.ai-field-dialog h2 { font-size: 1.05rem; color: var(--ai); overflow-wrap: anywhere; }
+.ai-field-ask { display: grid; gap: 6px; margin-top: 14px; }
+.ai-field-ask[hidden], .ai-field-more[hidden] { display: none; }
+.ai-field-ask input[type="text"] { width: 100%; box-sizing: border-box; }
+.ai-field-status { color: var(--ai); font-weight: 600; margin: 12px 0 0; }
+.ai-field-list { margin-top: 10px; }
+.ai-field-row { display: flex; gap: 9px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--border); cursor: pointer; overflow-wrap: anywhere; }
+.ai-field-row:last-child { border-bottom: 0; }
+.ai-field-row input { flex: none; margin: 3px 0 0; }
+.ai-field-text { min-width: 0; }
+.ai-field-hit { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--border); }
+.ai-field-hit-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.ai-field-hit-intro { margin: 0 0 8px; color: var(--muted); }
+.ai-field-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.ai-field-foot { margin: 10px 0 0; }
+.ai-field-foot:empty { display: none; }
+/* Questionnaire editor: the separated section below a grey divider (a fixed divider), then the trash in the same grey */
+.split-divider { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; margin: 28px -20px 0; padding: 10px 20px;
+  background: var(--surface-3); border-top: 2px solid color-mix(in srgb, var(--muted) 45%, transparent);
+  color: var(--muted); font-size: 0.95rem; }
+.split-divider strong { color: var(--fg); }
+.split-divider > span { flex: 1; min-width: 0; }
+.split-divider form { flex: none; }
+.area-empty { list-style: none; margin: 0; padding: 6px 2px; color: var(--muted); font-size: 0.85rem; font-style: italic; }
+.comments-link { margin: 0 0 14px; font-size: 0.95rem; font-weight: 600; }
+.comments-link a.has-open { display: inline-block; padding: 4px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-border); text-decoration: none; font-weight: 600; }
+.tabs-inline a[aria-current="page"] { font-weight: 700; }
+/* Separated section and trash: collapsible (closed while empty) */
+.area-toggle > summary { list-style: none; cursor: pointer; user-select: none; }
+.area-toggle > summary::-webkit-details-marker { display: none; }
+.area-toggle > summary:hover { filter: brightness(0.98); }
+.area-caret { flex: none; color: var(--muted); transition: transform 0.15s; }
+.area-toggle:not([open]) .area-caret { transform: rotate(-90deg); }
+.area-state { color: var(--muted); font-weight: 400; }
+.area-toggle:not([open]) + .area-toggle > summary { margin-top: 10px; }
+.live-dirty { margin-left: 8px; padding: 2px 8px; border-radius: var(--radius-tag); background: var(--warn-soft); color: var(--warn); font-size: 0.75rem; font-weight: 600; }
+/* a message instead of construct ideas (e.g. context missing): clearly visible, not grey small print */
+.ai-idea-list li.ai-idea-note { display: block; background: var(--warn-soft); border-left: 3px solid var(--warn); border-radius: 6px; padding: 8px 10px; font-size: 0.95rem; }
+.census-attrs { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.census-others p { margin: 0; }
+.census-others-choice { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 8px; }  /* ersetzen or zusätzlich (W18) */
+.census-steps { margin: 4px 0 12px; padding-left: 20px; }
+.census-steps li { margin: 3px 0; }
+.census-scroll { overflow-x: auto; margin-bottom: 14px; }
+.census-apply { margin: 6px 0 12px; }
+.ai-check-side { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 10px 0 0; }
+/* the weighting on the page "Quoten": the attributes under their choice */
+.weighting-sub { display: flex; flex-direction: column; gap: 4px; margin-left: 26px; }
+/* the tab "Fragebogen" of a diary study: the head of each part (entry survey, short surveys, exit survey) */
+.diary-part-head { border-left: 4px solid var(--diary); background: var(--diary-soft); border-radius: 8px; padding: 10px 14px; margin: 18px 0 8px; display: grid; gap: 6px; }
+.diary-part-head:first-child { margin-top: 0; }
+.diary-part-actions { align-items: center; }
+.diary-part-actions form { margin: 0; }
+.diary-part-select { max-width: 190px; padding-block: 4px; font-size: 0.85rem; }
+/* loop: the source at the top of the page, table or factors (editor/_loop_source.html) */
+.loop-source { display: flex; flex-direction: column; gap: 8px; }
+.loop-source-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+/* the element editor: one row per hypothesis with both roles (UI/UX audit 2026-10-05, V3) */
+.plan-assign-rows { display: flex; flex-direction: column; gap: 8px; }
+.plan-assign-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.plan-assign-text { flex: 1 1 260px; min-width: 0; }
+/* each role with what it means for the type of hypothesis (pre-test 2026-10-20, 11) */
+.plan-assign-roles { display: flex; flex-wrap: wrap; gap: 6px 20px; flex: 1 1 360px; min-width: 0; }
+.plan-assign-role { flex: 1 1 160px; min-width: 0; align-items: flex-start; }
+.plan-assign-role-name { font-weight: 600; }
+.plan-assign-role-hint, .plan-assign-kind { display: block; }
+.plan-assign-intro { margin: 0 0 4px; }
+.plan-assign-row .field-error { flex-basis: 100%; color: var(--danger); font-size: 0.85rem; font-weight: 600; }
+/* the palette: a feedback type that just became possible (app.js) */
+.pg-count.pg-count-new { background: var(--ai-soft); color: var(--ai); animation: ai-pulse 1.4s ease-in-out 3; }
+.palette-new-badge { margin-left: 4px; vertical-align: 1px; }
+@media (prefers-reduced-motion: reduce) { .pg-count.pg-count-new { animation: none; } }
+/* element editor: "In anderer Befragung verwenden", one panel for copying and linking (Ralf, 2026-10-08) */
+.use-elsewhere form { display: flex; flex-direction: column; gap: 14px; }
+.use-elsewhere-head { display: flex; align-items: center; gap: 8px; margin: 0; }
+.use-elsewhere-locked { display: flex; align-items: flex-start; gap: 4px; margin-top: 2px; }  /* why "Als Kopie" is locked (pre-test 2026-10-20, 17) */
+.use-elsewhere-name { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.use-elsewhere-name[hidden] { display: none; }

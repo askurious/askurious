@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/accounts.css') }}">{% endblock %}
 {# A page that is AI as a whole (AInstein, the interview AI assistant, the live assistant) while generative AI is
    switched off for the person (app/ai_access.py _ai_off_page; ki-nutzung-seite-konzept.md E4). No banner. #}
 {% block title %}{{ de_en("KI-Nutzung", "AI usage") }}{% endblock %}

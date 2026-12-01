@@ -1,0 +1,141 @@
+/* coding interview transcripts (app/transcript_coding/base.py): the category system as a tree; a candidate for a new main
+   category is drawn dashed until the team takes it on */
+.tc-tree { display: grid; gap: 14px; }
+.tc-head { margin-bottom: 14px; }  /* the head row (views, "Hauptkategorie") keeps its distance to the buttons and categories below */
+.tc-head:last-child { margin-bottom: 0; }
+/* the category picker (tc_picker.js): search over the tree with numbers and counts, instead of a long flat list */
+.tc-pick { display: grid; gap: 6px; min-width: 0; font-weight: 400; }
+.tc-pick-search { width: 100%; }
+.tc-pick-list { list-style: none; margin: 0; padding: 2px; display: grid; gap: 2px; align-content: start; max-height: 260px; overflow: auto;
+  border: 1px solid var(--border); border-radius: var(--radius); overscroll-behavior: contain; }
+.tc-pick-item[aria-selected="true"] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tc-pick-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tc-merge-dialog { width: min(720px, calc(100vw - 32px)); }
+.tc-merge-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 600px) { .tc-merge-cols { grid-template-columns: 1fr; } }
+.tc-merge-col { display: grid; gap: 6px; min-width: 0; font-weight: 600; }
+@media (pointer: coarse) { .tc-pick-item { min-height: 44px; } }
+.tc-branch { display: grid; gap: 8px; }
+.tc-level { margin-left: calc(var(--lvl, 0) * 24px); }  /* deeper levels of the category system further in */
+.tc-add-below { margin-left: auto; }
+.tc-grab { cursor: grab; touch-action: none; user-select: none; color: var(--muted); padding: 0 4px; }
+.tc-drop-dialog { width: min(760px, calc(100vw - 32px)); }
+.tc-drop-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin-bottom: 12px; }
+.tc-drop-side { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
+.tc-drop-side p { margin: 0 0 4px; }
+.tc-drop-merge { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
+.tc-drop-main { border: 2px dashed var(--border-strong); border-radius: var(--radius); padding: 12px; text-align: center; color: var(--muted); }
+body.tc-dragging { cursor: grabbing; user-select: none; }
+.tc-indent { padding-left: calc(var(--lvl, 0) * 16px); }
+.tc-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+/* the colours of a category in "Bearbeiten" (Ralf 2026-11-20): a row of swatches, the chosen one ringed */
+.tc-colours { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tc-colours legend { padding: 0; margin-bottom: 4px; }
+.tc-swatch { position: relative; display: inline-flex; cursor: pointer; }
+.tc-swatch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.tc-swatch-box { width: 24px; height: 24px; border-radius: 5px; border: 1px solid var(--border-strong); }
+.tc-swatch-inherit { background: linear-gradient(135deg, var(--surface-3) 50%, var(--surface) 50%); border-style: dashed; }
+.tc-swatch input:checked + .tc-swatch-box { outline: 2px solid var(--fg); outline-offset: 2px; }
+.tc-swatch input:focus-visible + .tc-swatch-box { outline: var(--focus-outline); outline-offset: 4px; }
+.tc-name { font-size: 1.05rem; }
+.tc-text { margin: 6px 0 0; white-space: pre-line; }
+.tc-fields { margin-top: 8px; }
+.tc-proposal { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); }
+.tc-similar { border: 1px solid var(--border); border-radius: var(--radius-panel); padding: 10px 12px; }
+.tc-similar ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tc-similar li { display: grid; gap: 4px; justify-items: start; }
+.tc-indent { margin-left: 24px; }
+.tc-add { margin-top: 12px; }
+.tc-history { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+/* the coding view (transcript_coding/code.html): transcript and category system side by side, on a phone one under
+   the other; a coded passage carries the colour of its category, two or more a thicker line below */
+.tc-code { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .tc-code { grid-template-columns: minmax(0, 1fr); } }
+/* memos (app/transcript_coding/memos.py): a quiet speech bubble, its number beside it once there are memos */
+.tc-memo-btn { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px; border: 0; background: none;
+  color: var(--muted); cursor: pointer; border-radius: 6px; font-size: 0.75rem; }
+.tc-memo-btn:hover, .tc-memo-btn:focus-visible { color: var(--accent); }
+.tc-memo-btn.has-memos { color: var(--accent); }
+.tc-memo-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; max-height: 50vh; overflow: auto; }
+.tc-memo-list li p { margin: 0 0 4px; }
+.tc-memo-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.tc-memo-dialog label { display: block; }
+.tc-memo-dialog textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
+/* searching the material (app/transcript_coding/search.py) */
+.tc-search-q { flex: 1 1 320px; }
+.tc-search-q input { width: 100%; }
+.tc-hits { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.tc-hit-text { margin: 2px 0; overflow-wrap: anywhere; }
+.tc-hit-text mark { background: color-mix(in srgb, var(--accent) 18%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+.tc-undo { margin-left: 6px; }
+.tc-seg { display: inline-flex; flex: none; }
+.tc-seg-btn { height: 30px; padding: 0 10px; border: 1px solid var(--border-strong); background: var(--surface); color: inherit; font: inherit;
+  font-size: 0.85rem; cursor: pointer; }
+.tc-seg-btn:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.tc-seg-btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; border-left: 0; }
+.tc-seg-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* the direction of the category diagram: three radio buttons as one segmented switch (Ralf 2026-11-20) */
+.tc-map-dir { border: 0; margin: 0; padding: 0; min-width: 0; }
+.tc-map-dir .tc-seg-btn { display: inline-flex; align-items: center; border-radius: 0; position: relative; }
+.tc-map-dir .tc-seg-btn + .tc-seg-btn { border-left: 0; }
+.tc-map-dir .tc-seg-btn:first-of-type { border-radius: var(--radius) 0 0 var(--radius); }
+.tc-map-dir .tc-seg-btn:last-of-type { border-radius: 0 var(--radius) var(--radius) 0; }
+.tc-map-dir input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.tc-map-dir .tc-seg-btn:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tc-map-dir .tc-seg-btn:has(input:focus-visible) { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; z-index: 1; }
+.tc-drag-quote { cursor: grab; }
+.tc-pop-tools { display: flex; gap: 6px; margin: 6px 0; }
+/* what a category says, below it in the side and under the list of the marked passage (Ralf 2026-10-30) */
+.tc-about { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.tc-about p { margin: 0; }
+.tc-drag { cursor: grab; touch-action: none; user-select: none; }  /* the title bar moves the dialog "Neue Kategorie" */
+.tc-pop-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: min(40vh, 320px); overflow: auto; }
+.tc-pop-list li { display: flex; align-items: center; gap: 2px; }
+.tc-pop-new { color: var(--accent); }
+.tc-info-row { display: grid; gap: 4px; }
+.tc-info-row + .tc-info-row { border-top: 1px solid var(--border); padding-top: 8px; }
+.tc-info-row p { margin: 0; }
+.tc-info-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.tc-lost { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+/* the overviews of an analysis (transcript_coding/overview.html and the pages beside it) */
+.tc-overview { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .tc-overview { grid-template-columns: minmax(0, 1fr); } }
+.tc-overview-side { display: grid; gap: 16px; min-width: 0; }
+/* overlaps of categories (Ralf 2026-10-30): the table scrolls inside its box, never the page */
+.tc-overlap-box { max-height: 70vh; overflow: auto; }
+.tc-overlap { border-collapse: collapse; font-size: 0.85rem; }
+.tc-overlap th, .tc-overlap td { border: 1px solid var(--border); padding: 4px 8px; white-space: nowrap; }
+.tc-overlap thead th { position: sticky; top: 0; background: var(--surface); }
+.tc-overlap tbody th { text-align: left; position: sticky; left: 0; background: var(--surface); font-weight: 600; }
+.tc-overlap-diag { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.tc-overlap a[aria-current] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tc-overlap-pairs { display: grid; gap: 8px; padding-left: 18px; }
+.tc-switch { display: flex; flex-wrap: wrap; gap: 6px; }
+/* the menu "Herunterladen" of an analysis (transcript_coding/_parts.html, downloads): one line per file with its note */
+.tc-dl-menu > summary { cursor: pointer; }
+.tc-sub-check { margin-left: 26px; }  /* a tick that belongs to the one above it (settings of an analysis) */
+.tc-dl-panel hr { margin: 4px 0; }
+.tc-flag { font-size: 0.75rem; color: var(--caution); border: 1px solid var(--caution); border-radius: var(--radius-tag); padding: 0 6px; }
+.tc-pair { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 10px; overflow-wrap: break-word; }
+.tc-pair p { margin: 0; }
+/* the definition of the category stays above the list, at most about four lines with its own scroll (Ralf 2026-11-18) */
+.tc-passages-def { margin: 0 0 12px; white-space: pre-line; overflow-wrap: anywhere; max-height: 6em; overflow-y: auto;
+  overscroll-behavior: contain; }
+.tc-passages-pager { margin-top: 0; padding-top: 12px; border-top: 1px solid var(--border); align-items: center; }
+.tc-notices summary { cursor: pointer; }
+.tc-notice { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin-top: 8px; display: grid; gap: 4px; }
+.tc-notice p { margin: 0; }
+.tc-check-text { line-height: 1.7; white-space: pre-wrap; }
+/* the mutual check (transcript_coding/check.html): per main category one block, one row per second-level category with
+   everything below it, indented under the main category, numbers as in the category system (Ralf 2026-11-20) */
+.tc-check-group { display: grid; gap: 6px; margin: 0 0 12px; }
+.tc-check-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tc-num { color: var(--muted); font-weight: 400; margin-right: 6px; font-variant-numeric: tabular-nums; }
+.tc-check-arrow { color: var(--muted); }
+.tc-group-row th { text-align: left; font-weight: 600; }
+.tc-comment summary { cursor: pointer; font-size: 0.85rem; }
+/* the comparison of a double coding (transcript_coding/compare.html): A and B side by side, the decision beside */
+.tc-compare { display: grid; gap: 10px; }
+.tc-diff p { margin: 4px 0 0; }
+.tc-diff-form { display: grid; gap: 6px; margin-top: 6px; }
+@media (max-width: 800px) { .tc-diff { grid-template-columns: minmax(0, 1fr); } }

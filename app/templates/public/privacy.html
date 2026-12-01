@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{% if ui_language() == "en" %}Legal notice and privacy{% else %}Impressum und Datenschutz{% endif %}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">{% endblock %}
+{% block title %}{{ de_en("Impressum und Datenschutz", "Legal notice and privacy") }}{% endblock %}
 {% block content %}
 {% if ui_language() == "en" %}{% include "public/privacy_en.html" %}{% else %}
 <h1>Impressum und Datenschutz</h1>

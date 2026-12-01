@@ -1,0 +1,41 @@
+/* the monitoring feeds (admin/database.html): the list, and the QR code with both addresses beside it */
+.feed-block { display: flex; flex-wrap: wrap; gap: 20px 32px; align-items: flex-start; }
+.feed-list { flex: 1 1 420px; min-width: 0; }
+.feed-qr svg { display: block; width: 100%; height: auto; }
+.supervisor-head { margin: 0; }
+.account-link-head { font-size: 0.95rem; margin: 22px 0 6px; }
+.catalog-changes li { margin: 4px 0; }
+/* the edit page of the administration: German and English side by side, the images in a list */
+.blog-admin-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.blog-admin-head h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.blog-lang { min-width: 0; }
+/* the AI buttons above the fields of a language (admin/blog_edit.html) */
+.blog-ai { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.blog-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: start; }
+.blog-image-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.blog-image-list li { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: start; }
+.blog-image-list img { width: 120px; height: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+.blog-upload { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); max-width: 640px; }
+/* Admin: AI usage */
+.aic-periods { margin: 0 0 16px; }
+.aic-prices { width: auto; }
+.aic-prices th:not(:first-child), .aic-prices td:not(:first-child) { width: 10em; padding-left: 16px; }
+.aic-prices th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
+.signin-mode fieldset { border: 0; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.signin-mode legend { font-weight: 600; margin-bottom: 4px; }
+.admin-group-members { margin: 0; line-height: 1.7; }  /* all members visible, in one flowing line under the leads */
+.admin-group-member { white-space: nowrap; }
+.pc-code tr:first-child > :first-child { width: auto; }
+.pc-code tr:first-child > :last-child { width: 26%; }
+.pc-nr tr:first-child > :first-child { width: 6%; }
+.pc-controls tr:first-child > :nth-child(2), .pc-met tr:first-child > :nth-child(2) { width: 10%; }
+.pc-services tr:first-child > :nth-child(5) { width: 13%; }
+.pc-services tr:first-child > :nth-child(7) { width: 13%; }
+@media (max-width: 700px) { .pc-table { table-layout: auto; } }  /* on a phone the words decide again */
+/* Administration > Datenbank */
+.db-fields { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) repeat(3, minmax(0, 1.5fr)); gap: 12px; }
+.db-fields input { width: 100%; min-width: 0; box-sizing: border-box; }
+@media (max-width: 760px) { .db-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.db-result { flex-direction: column; gap: 6px; margin: 12px 0; }
+.db-result p { margin: 0; }
+.db-steps { margin: 0 0 12px; padding-left: 1.4em; display: grid; gap: 4px; }

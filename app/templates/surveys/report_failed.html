@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
 {% block title %}{{ de_en("Auswertung nicht abgeschlossen", "Report not completed") }} · {{ survey.title }}{% endblock %}
 {% block content %}<section class="panel"><h1>{{ de_en("Auswertung nicht abgeschlossen", "Report not completed") }}</h1>
 <p>{{ survey.title }}</p>

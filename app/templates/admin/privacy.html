@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {% from "_macros.html" import autosave_bar, csrf, list_table %}
 {# Needs: c (app/privacy_concept.build()), max_chars. Every table has fixed columns of the same widths (pc-table,
    app.css; Ralf 2026-10-21: the widths changed from table to table). The Datenschutzkonzept: built anew on every call; the same data

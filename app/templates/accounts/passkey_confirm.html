@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/accounts.css') }}">{% endblock %}
 {% from "_macros.html" import csrf, orcid_icon, passkey_confirm %}
 {# Where accounts.need_fresh sends an account with a passkey (passkeys.confirm_page): confirm with the passkey and go
    on to nxt, or sign in again (again). Needs: nxt, again, minutes. #}

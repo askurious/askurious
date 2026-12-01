@@ -1,0 +1,28 @@
+.live-break { padding: 2px 4px; }
+.live-break-line { flex: 1; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.live-break-line::before, .live-break-line::after { content: ""; flex: 1; border-top: 1px dashed var(--border-strong); }
+/* Live votes, wizard and Präsentieren (live concept 6.2/6.3): QR code beside the address */
+.live-join-box { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.live-big-url { font-size: 1.05rem; margin: 0; overflow-wrap: anywhere; }
+.live-code { letter-spacing: 0.08em; }
+/* AI assistant of a live vote (live/assistant.html) */
+.live-ai-link { align-self: flex-start; }
+/* live votes, moderation on Präsentieren (package D) */
+.live-mod-list { list-style: none; margin: 8px 0 0; padding: 0; }
+/* live votes, the quiz box above the question editor (package F) */
+.live-quiz { margin: 0 0 12px; padding: 10px 14px; }
+.live-quiz summary { cursor: pointer; }
+.live-quiz form { margin-top: 10px; }
+.live-quiz-row { display: flex; gap: 12px; flex-wrap: wrap; }
+/* live vote settings: the reactions the phones offer, a grid of emojis to tick */
+.live-emojis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 14px; }
+.live-emojis legend { margin-bottom: 6px; }
+.live-emoji { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: var(--radius); cursor: pointer; }
+.live-emoji:hover { background: var(--surface-2); }
+.live-emoji-face { font-size: 1.55rem; line-height: 1; }
+/* live votes: the earlier runs on Präsentieren, each with its delete button */
+.live-runs-old { list-style: none; margin: 10px 0; padding: 0; }
+.live-runs-old li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--border); }
+.live-run-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }  /* merge, trial, delete */
+.live-run-merge select { width: auto; max-width: 220px; min-height: 0; padding-top: 4px; padding-bottom: 4px; }
+.live-big-url { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }  /* the copy button right behind the link */

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {% from "_macros.html" import list_table %}
 {% from "_icons.html" import icon %}
 {# Needs: choices [(construct, closed, n)], keys, f (construct_compose.filters), data (construct_compose.build or None), languages. #}

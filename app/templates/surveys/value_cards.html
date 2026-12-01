@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
 {# Cards to print and cut apart: one per link of "Links je Wert", with its name, QR code and address (concept
    "Werbelinks", 2026-10-08). Each card is the person's package (UI/UX audit 2026-10-09, S19, X57, X58): the title of
    the survey, the name, the QR code, the address broken only before "?" and, with a dashboard per person, the

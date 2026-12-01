@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/transcript_coding.css') }}">{% endblock %}
 {% from "transcript_coding/_parts.html" import head with context %}
 {# The whole history of an analysis (app/transcript_coding/review.py, full_history). #}
 {% block title %}{{ de_en("Verlauf", "History") }} · {{ project.name }} · {{ survey.title }}{% endblock %}

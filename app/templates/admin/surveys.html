@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {% from "_macros.html" import status_badge, kind_badge, list_table %}
 {% from "_icons.html" import icon %}
 {% from "_listing.html" import sort_th, search, pager %}

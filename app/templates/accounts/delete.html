@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/accounts.css') }}">{% endblock %}
 {% from "_macros.html" import csrf, orcid_icon, orcid_link, status_badge, kind_badge, passkey_confirm %}
 {% from "_icons.html" import icon %}
 {# Needs: user (the account), plan (accounts.plan), admin (a site admin deletes someone else's account), fresh. #}

@@ -1,0 +1,52 @@
+/* Dashboards (app/boards/): the list, and the designer with its form on the left and the preview on the right */
+.board-index .board-list td { vertical-align: middle; }
+.board-templates { display: flex; flex-wrap: wrap; gap: 10px; }
+.board-side-pick { grid-column: 1; grid-row: 1; }
+.board-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.board-form h2 { margin-top: 16px; }
+.board-rows { list-style: none; margin: 0; padding: 0; }
+.board-row-name { font-weight: 600; font-size: 0.95rem; line-height: 1.35; overflow-wrap: anywhere; }
+.board-row-move { display: flex; gap: 2px; }
+.board-row-move button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 1px solid transparent;
+  border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.board-row-move button:hover:not(:disabled) { background: var(--surface-3); color: var(--fg); border-color: var(--border); }
+.board-row-move button:disabled { opacity: 0.3; cursor: default; }
+.board-row-settings { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 0.85rem; }
+.board-row-settings label { display: flex; flex-direction: row; align-items: center; gap: 6px; font-weight: 400; }
+.board-row-settings select { font-size: 0.85rem; padding: 3px 6px; max-width: 100%; min-width: 0; }
+/* long question texts: the split takes a row of its own and its list stays inside the card */
+.board-row-settings label.board-row-split { flex-basis: 100%; min-width: 0; }
+.board-row-split select { flex: 1 1 0; width: 0; }
+.board-row-title { flex-basis: 100%; }
+.board-row-title summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; }
+.board-row-title input { width: 100%; margin-top: 4px; }
+.board-drop-line { list-style: none; height: 3px; margin: -2px 0; border-radius: 2px; background: var(--accent); }
+/* the elements not yet on the dashboard, below the tiles: one line each with its "+" */
+.board-more-head { margin: 14px 0 4px; font-size: 0.95rem; font-weight: 600; }
+.board-more-list { list-style: none; margin: 0; padding: 0; }
+.board-more-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); font-size: 0.95rem; }
+.board-more-row .board-row-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.board-more-row.board-off { color: var(--muted); }
+.board-off { color: var(--muted); }
+.board-preview-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; }
+.board-preview-links { margin-left: auto; display: flex; gap: 6px; }
+.board-frame { display: block; width: 100%; height: calc(100vh - 110px); min-height: 480px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--surface);
+  position: relative; overflow: hidden; }  /* scaled to the width of the box (app.js, X66): nothing to scroll sideways */
+.board-frame-inner { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; transform-origin: 0 0; }
+/* narrower: both lists in one column beside the preview (choose, then arrange), the preview over both rows */
+@media (max-width: 1300px) {
+  .board-designer { grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .board-side-pick { grid-column: 1; grid-row: 1; }
+  .board-side-tiles { grid-column: 1; grid-row: 2; }
+  .board-preview { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (max-width: 1000px) {
+  .board-designer { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .board-side-pick, .board-side-tiles, .board-preview { grid-column: 1; grid-row: auto; }
+  .board-preview { position: static; }
+  .board-frame { height: 70vh; }
+}
+.board-embed { margin: 0 0 6px; font-size: 0.85rem; }
+.board-embed summary { cursor: pointer; color: var(--accent); font-weight: 600; margin-bottom: 6px; }
+.board-row-settings textarea { flex-basis: 100%; width: 100%; font-size: 0.85rem; }
+.board-add { margin-top: 10px; align-items: center; }

@@ -1,5 +1,6 @@
 {% from "_learn.html" import term %}
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/editor.css') }}">{% endblock %}
 {% from "_macros.html" import autosave_bar, csrf, edit_guard_fields, row_tools %}
 {% from "_icons.html" import icon %}
 {% from "_sources.html" import grouped %}

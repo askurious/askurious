@@ -5,6 +5,7 @@
    _sem_running.html, _panel_models.html, _vignette_results.html). Needs: survey, what, title, cited, back_args and
    what the part needs. #}
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
 {% from "_icons.html" import icon %}
 {% from "_macros.html" import num %}
 {% from "_learn.html" import why, term %}

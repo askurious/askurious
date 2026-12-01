@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/accounts.css') }}">{% endblock %}
 {% from "_macros.html" import autosave_bar, csrf %}
 {# The page "Anzeige und Sprache" (accounts.appearance). Needs: login, display_settings, display_modes, display_looks,
    display_sizes, display_dropped, ui_languages. #}

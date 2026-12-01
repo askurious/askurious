@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {# One organisation of Administration > Organisationen (variant A of the concept of 2026-10-18, Ralf): names, the
    template of the organisation design ("Design der Einrichtung", Ralf 2026-10-19), admins (also by ORCID iD or the
    address of an account, who needs no account yet), limits and switches, links, delete when empty. Everything saves

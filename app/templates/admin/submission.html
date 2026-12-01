@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {% from "_macros.html" import csrf %}
 {% from "_icons.html" import icon %}
 {# Needs: s (ConstructSubmission), f (its fields), labels, proposal (accept form defaults or None), toolbox (Construct or None). #}

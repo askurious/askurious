@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/interview.css') }}">{% endblock %}
 {% from "_icons.html" import icon %}
 {# A recording made elsewhere added to an interview (app/interview/audio.py, upload_page; audio-upload.js cuts each
    file into pieces). Concept konzept-online-interviews-2026-10-15.md: only sound (3a), every voice of its own file

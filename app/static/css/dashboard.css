@@ -1,0 +1,28 @@
+/* a quiet link forward with its icon (Archiv, Mehrere exportieren): looks like .back-link, is none (UI audit R96) */
+.icon-link { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); text-decoration: none; margin-bottom: 8px; font-weight: 600; }
+.icon-link:hover { color: var(--fg); }
+.empty-panel { text-align: center; padding: 40px 20px; }
+.run-mark { position: absolute; top: 14px; right: 16px; display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px 3px 9px;
+  border-radius: var(--radius-tag); background: var(--ok-soft); color: var(--ok); font-size: 0.85rem; font-weight: 700; }
+.run-mark i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; animation: live-pulse 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .run-mark i { animation: none; } }
+.dash-group-choice { display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.dash-group-choice select { height: 32px; padding: 2px 8px; }
+/* filters left, search and sort right in the same row (no extra band) */
+.dash-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 16px 0 0; }
+.dash-toolbar .dash-filter { margin: 0; }
+.dash-find { display: flex; gap: 8px; margin-left: auto; }
+.dash-find[hidden], .card-list > [hidden] { display: none; }
+.dash-find input { width: 220px; max-width: 100%; }
+/* "Meine Befragungen": example surveys (Survey.showcase) in a folded section below one's own (demo-befragungen-konzept.md) */
+.dash-examples > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; }
+.dash-examples > summary::-webkit-details-marker { display: none; }
+.dash-examples > summary h2 { margin: 0; font-size: 1.05rem; }
+.dash-examples-caret { display: inline-flex; color: var(--muted); }
+.dash-examples[open] .dash-examples-caret { transform: rotate(90deg); }
+.dash-examples > summary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 6px; }
+.dash-examples-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 8px 0 12px; }
+.dash-examples-head p { flex: 1 1 320px; }
+/* narrow: search and sort may wrap, the sort field shrinks with the row and keeps the common edge (X78) */
+@media (max-width: 600px) { .dash-find { margin-left: 0; width: 100%; flex-wrap: wrap; } .dash-find input { flex: 1 1 180px; width: auto; min-width: 0; }
+  .dash-find select { flex: 1 1 140px; min-width: 0; max-width: 100%; } }

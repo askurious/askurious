@@ -6,6 +6,7 @@
    else saved is refused, audit 2026-10-10, L-9), ai_informed and ai_notice (the AI help only after the tick, B-1),
    ai_to, ai_may_confirm and ai_pending (the tick per recipient, given by the owner or an admin only; K3). #}
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
 {% from "_macros.html" import csrf, autosave_bar, ai_access_line %}
 {% from "_icons.html" import icon %}
 {% block title %}{{ de_en("Kategorisieren", "Categorise") }} · {{ survey.title }}{% endblock %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {% from "_macros.html" import csrf, orcid_link, list_table %}
 {# Administration > Experimentell (app/experimental.py): per feature, on for everyone?, persons, groups and
    organisations it is switched on for, persons kept out. Needs: features (overview per feature), people, groups,

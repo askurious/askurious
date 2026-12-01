@@ -6,9 +6,10 @@ from pathlib import Path
 
 from app.extensions import db
 from app.models import EditStep, User, utcnow
+from tests.helpers.styles import researcher_css
 
 ROOT = Path(__file__).resolve().parents[2]
-CSS = (ROOT / "app" / "static" / "app.css").read_text(encoding="utf-8")
+CSS = researcher_css()
 JS = (ROOT / "app" / "static" / "app.js").read_text(encoding="utf-8")
 OTHER = "0000-0002-1825-0097"
 

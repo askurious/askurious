@@ -1,0 +1,114 @@
+.ainstein-card { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+/* the conversation leads (left, wider, framed in the colour of the AI); the canvas beside it is quieter */
+.ainstein-layout { display: grid; grid-template-columns: minmax(400px, 1.15fr) minmax(0, 1fr); gap: 18px; }
+.ainstein-num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface-3);
+  font-size: 0.85rem; color: var(--muted); }
+.ainstein-chat { position: relative; align-self: stretch; display: flex; flex-direction: column; gap: 12px; min-height: calc(100vh - 230px);
+  padding: 18px; background: var(--surface); border: 2px solid var(--ai-border); border-radius: var(--radius-panel); box-shadow: var(--shadow-pop); }
+.ainstein-chat-head { display: flex; align-items: center; gap: 8px; color: var(--ai); font-size: 1.05rem; }
+.ainstein-chat-head strong { color: var(--fg); }
+.ainstein-messages { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+.ainstein-send { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.ainstein-send textarea { width: 100%; box-sizing: border-box; resize: vertical; font-size: 1.05rem; border-color: var(--ai-border); }
+.ainstein-send textarea:focus { border-color: var(--ai); outline: 2px solid var(--ai); outline-offset: 1px; }
+.ainstein-note { margin: 0; font-size: 0.75rem; line-height: 1.35; }
+.ainstein-table { width: 100%; border-collapse: collapse; }
+.ainstein-table th { text-align: left; font-size: 0.85rem; font-weight: 600; color: var(--muted); padding: 4px 6px; }
+.ainstein-table td { padding: 4px 6px; vertical-align: top; }
+.ainstein-table textarea, .ainstein-table input:not([type="checkbox"]), .ainstein-table select { width: 100%; box-sizing: border-box; min-width: 110px; }
+.ainstein-table input[type="number"] { min-width: 64px; }
+.ainstein-table td:nth-child(2) textarea { min-width: 260px; }
+@media (max-width: 1000px) {
+  .ainstein-layout { grid-template-columns: minmax(0, 1fr); }
+  .ainstein-chat { position: static; height: auto; min-height: 0; }
+  .ainstein-messages { max-height: 60vh; }
+}
+.ainstein-plan-head { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 14px; }
+.ainstein-plan-head label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; }
+.ainstein-plan-head .ainstein-wide { grid-column: 1 / -1; }
+.ainstein-scale { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.ainstein-scale legend { font-weight: 600; padding: 0 6px; }
+.ainstein-items td:first-child textarea { min-width: 320px; }
+/* AInstein thinks (ainstein.js): the words shimmer in the colour of the AI, three dots dance; still without motion */
+.ainstein-thinking { display: inline-flex; align-items: baseline; gap: 6px; font-style: normal; }
+.ainstein-thinking-text { font-weight: 600; color: var(--ai);
+  background: linear-gradient(100deg, var(--ai) 30%, color-mix(in srgb, var(--ai) 35%, var(--surface)) 50%, var(--ai) 70%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  animation: ai-sweep 1.8s ease-in-out infinite; }
+.ainstein-dots { display: inline-flex; gap: 4px; }
+.ainstein-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--ai); opacity: 0.4;
+  animation: ainstein-dot 1.2s ease-in-out infinite; }
+.ainstein-dots i:nth-child(2) { animation-delay: 0.15s; }
+.ainstein-dots i:nth-child(3) { animation-delay: 0.3s; }
+.ainstein-chat-head .ainstein-sound { color: var(--muted); }
+.ainstein-chat-head .ainstein-sound[aria-pressed="true"] { color: var(--ai); }
+.ainstein-chat-head .ainstein-sound { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .ainstein-thinking-text { animation: none; -webkit-text-fill-color: var(--ai); background: none; }
+  .ainstein-dots i { animation: none; opacity: 0.7; }
+}
+.ainstein-comment-text { margin: 4px 0 0; white-space: pre-wrap; }
+.ainstein-needs { border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; background: var(--surface-2); }
+.ainstein-needs ul { margin: 6px 0 0; padding-left: 18px; }
+/* AInstein as a wizard (ainstein/_head.html): the steps under the name, the way on at the end of each step */
+.ainstein-steps { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 16px; }
+.ainstein-steps a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--surface); color: var(--fg); text-decoration: none; font-size: 0.95rem; }
+.ainstein-steps a[aria-current="step"] { border-color: var(--ai-border); background: var(--ai-soft); color: var(--ai); font-weight: 600; }
+/* the number on the violet in the colour made for writing on it: white fell to 2.1 : 1 in the dark look (UI/UX audit 2026-10-16, 65) */
+.ainstein-steps a[aria-current="step"] .ainstein-num { background: var(--ai); color: var(--on-accent); }
+.ainstein-step-nav-end { justify-content: flex-end; }
+/* the canvas as cards AInstein writes into; a box it just changed lights up and says so for a moment */
+.ainstein-box-text { white-space: pre-wrap; font-size: 0.85rem; line-height: 1.45; overflow-wrap: anywhere; }
+.ainstein-table td textarea[name$="_spec"] { min-width: 280px; }
+/* the chat as tall as the canvas beside it and at least the window; its messages scroll inside */
+.ainstein-layout { align-items: stretch; }
+.ainstein-messages { flex: 1 1 0; min-height: 0; }
+.ainstein-stale { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: var(--radius);
+  background: var(--ai-soft); color: var(--fg); margin: 0 0 10px; }
+.ainstein-plan-form { margin: 0; }
+@media (max-width: 1000px) {
+  .ainstein-chat { min-height: 0; }
+  .ainstein-messages { flex: none; height: 60vh; }
+}
+/* AInstein step 1: the canvas column as tall as the chat; its boxes scroll, "Neu ableiten" and "Weiter" sit at the bottom,
+   level with the chat's lower edge (Philipp, 2026-10-06); one column on narrow screens: everything one after another */
+.ainstein-side { position: relative; min-width: 0; }
+@media (max-width: 1000px) {
+  .ainstein-side-inner { position: static; }
+  .ainstein-side-inner > .ainstein-canvas { overflow: visible; }
+}
+/* AInstein start page: the growing tree and its word count on the left, "Mit AInstein beginnen" right-aligned with
+   the idea field */
+.ainstein-new-actions { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 16px; flex-wrap: wrap; }
+.ainstein-tree { width: 120px; height: 80px; flex: none; overflow: visible; }
+.t-ground { fill: var(--surface-3); }
+.t-seed, .t-trunk { fill: color-mix(in srgb, var(--interview) 85%, var(--fg)); }
+.t-stem, .t-branch { stroke: color-mix(in srgb, var(--interview) 85%, var(--fg)); stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.t-young { fill: color-mix(in srgb, var(--ok) 55%, var(--surface)); }
+.t-leaf-1 { fill: color-mix(in srgb, var(--ok) 70%, var(--surface)); }
+.t-leaf-2 { fill: color-mix(in srgb, var(--ok) 55%, var(--surface)); }
+.t-leaf-3 { fill: color-mix(in srgb, var(--ok) 85%, var(--surface)); }
+.t-blossom { fill: color-mix(in srgb, var(--live) 70%, var(--surface)); }
+.t-fruit { fill: var(--danger); }
+.t-squirrel { fill: color-mix(in srgb, var(--caution, var(--interview)) 80%, var(--surface)); }
+/* AInstein: how many messages the conversation has, in the head of the chat */
+.ainstein-count { font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* AInstein start page: the five things a good idea names, ticked as the text seems to name them */
+.ainstein-grow-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ainstein-aspects-lead { margin: 2px 0 0; }
+/* AInstein step 1 on wide screens: the page uses the width, the canvas gets the larger share, larger boxes and text
+   (Philipp, 2026-10-06) */
+@media (min-width: 1500px) {
+  main.ainstein-wide { max-width: min(2200px, 100%); }
+  .ainstein-wide .ainstein-layout { grid-template-columns: minmax(440px, 1fr) minmax(0, 1.35fr); gap: 24px; }
+  .ainstein-wide .ainstein-canvas { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .ainstein-wide .ainstein-box { padding: 16px; }
+  .ainstein-wide .ainstein-box h2 { font-size: 1.05rem; }
+  .ainstein-wide .ainstein-box-text { font-size: 0.95rem; }
+}
+@media (min-width: 2000px) {
+  .ainstein-wide .ainstein-canvas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* AInstein: the badge "in Entwicklung" / "in active development" beside the title (X15) */
+.ainstein-dev { vertical-align: middle; letter-spacing: 0.04em; }
