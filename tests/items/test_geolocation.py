@@ -13,6 +13,7 @@ from app.items import geolocation
 from app.items.base import AnswerError
 from app.models import Item, Response, Survey, utcnow
 from tests.conftest import CONSENT_OK, add, fill_consent
+from tests.helpers import durations
 
 E = "/surveys/1/editor"
 AACHEN = (50.776351, 6.083862)
@@ -152,6 +153,7 @@ def run_survey(app, client, answers, personal=6):
         p.post("/s/1", data=CONSENT_OK)
         pages.append(p.get("/s/1"))
         p.post("/s/1", data={"nav": "next", "i2": json.dumps(data)})
+    durations.level(app)  # two participations within a moment: 0 s and 1 s would make one a speeder
     return pages
 
 
