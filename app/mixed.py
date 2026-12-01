@@ -257,17 +257,3 @@ def icc(y, groups):
     return tau2 / (tau2 + res["sigma"] ** 2)
 
 
-def decompose(x, groups):
-    """(within, between): x minus the mean of its person (CWC), the mean of the person; NaN stays NaN."""
-    x = np.asarray(x, dtype=float)
-    groups = np.asarray(groups)
-    within, between = np.full(len(x), np.nan), np.full(len(x), np.nan)
-    for g in np.unique(groups):
-        idx = np.flatnonzero(groups == g)
-        vals = x[idx]
-        ok = np.isfinite(vals)
-        if ok.any():
-            m = vals[ok].mean()
-            between[idx] = m
-            within[idx[ok]] = vals[ok] - m
-    return within, between

@@ -33,7 +33,7 @@ import io
 import sys
 import zipfile
 
-from flask import flash, request
+from flask import request
 
 from app import heavy
 from app.extensions import db

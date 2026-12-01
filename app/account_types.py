@@ -21,7 +21,7 @@ Courses (N6-N8): a group a site admin marks with a type and an end date. New acc
 theirs, except an expired one of the same type, which opens again with the new end.
 """
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from flask import current_app
 
@@ -650,12 +650,6 @@ def _mail_request(user, sup):
                         "becomes admin of every survey you newly create and sees the questionnaire and the answers. You "
                         "can confirm or decline this on the page “Account”.\n\n{link}",
                         name=user.name, s=sup.name, link=brand.public_base() + "/account/#nutzertyp") + mail.signature())
-
-
-def supervisor_of(user):
-    """The first supervisor, or None."""
-    sups = supervisors_of(user)
-    return sups[0] if sups else None
 
 
 def set_supervisors(user, people):

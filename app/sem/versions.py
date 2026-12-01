@@ -216,7 +216,7 @@ def _names(codes):
     return ", ".join(codes) if codes else "–"
 
 
-def changes(old, new, figures=None, old_figures=None):
+def changes(old, new, figures=None):
     """[sentence] of what the settings `new` change against `old` (None: the first version)."""
     if old is None:
         return [de_en("erste Version", "first version")]
@@ -297,7 +297,7 @@ def compare(a, b):
         r.setdefault("pb", None)
         r["diff"] = r["b"] - r["a"] if r.get("a") is not None and r.get("b") is not None else None
     pred = [fa.get("predict"), fb.get("predict")]
-    return {"changes": changes(a.settings, b.settings, fb, fa), "rows": rows, "weights": weights, "predict": pred,
+    return {"changes": changes(a.settings, b.settings, fb), "rows": rows, "weights": weights, "predict": pred,
             "n": [fa.get("n"), fb.get("n")]}
 
 

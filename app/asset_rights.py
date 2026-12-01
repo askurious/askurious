@@ -228,11 +228,6 @@ def require_public(survey, assets=None):
                                 "declaration allowing public distribution. Please review “Image rights”.", n=len(blocked), items=labels))
 
 
-def require_public_files(survey, image_blobs):
-    """Frozen archives: only an explicitly declared image with exactly the same bytes covers a file."""
-    snapshot_receipts(survey, dict(image_blobs))
-
-
 def _confirmed_records(survey):
     allowed = {}
     for asset in image_assets(survey, approved_only=False) + theme_images(survey):

@@ -263,7 +263,6 @@ def short_constructs(survey):
 
 def questions(survey):
     """D2: [{construct, name, type, question, options, why}] (raises ai.AIError)."""
-    from app.lang import current  # noqa: F401 - the reasons follow the page (_call)
 
     short = short_constructs(survey)
     prompt = "Toolbox constructs with few items (key: name, items):\n" + "\n".join(f"- {k}: {n} ({i})" for k, n, i in short)

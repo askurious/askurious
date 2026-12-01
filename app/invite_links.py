@@ -22,7 +22,7 @@ account that existed already keeps its own period; only the membership ends.
 import secrets
 from datetime import date, timedelta
 
-from flask import abort, flash, request
+from flask import abort
 
 from app.extensions import db
 from app.lang import de_en

@@ -371,6 +371,3 @@ def append_statements(item, rows):
     return added
 
 
-def ai_statements(item):
-    """How many statements of `item` carry the mark "ai" (appended from a suggestion)."""
-    return sum(1 for s in (item.config or {}).get("statements") or [] if isinstance(s, dict) and s.get("ai"))

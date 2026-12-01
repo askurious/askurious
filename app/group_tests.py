@@ -20,7 +20,7 @@ import random
 
 from app import weights as weighting
 from app.intervals import Z as Z975
-from app.intervals import mean_ci, t_quantile  # noqa: F401 (t_quantile: one quantile function for the page)
+from app.intervals import mean_ci  # noqa: F401 (t_quantile: one quantile function for the page)
 from app.scales import _betainc, _fraction
 
 

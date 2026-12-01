@@ -29,7 +29,7 @@ import numpy as np
 
 from app import hb, hb_convergence, maxdiff_hb
 from app.lang import de_en
-from app.maxdiff_hb import load, pool_table, running, settings  # noqa: F401 (shared)
+from app.maxdiff_hb import load, running, settings  # noqa: F401 (shared)
 
 FORMAT = 1
 MU_PRIOR_SD = 5.0

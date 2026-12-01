@@ -1254,7 +1254,6 @@ def _home_action(user):
 def _period_action(user, action):
     """The user type, the period and the supervisor on the account's page (app/account_types.py, N5, N10)."""
     from app import account_types
-    from app.models import User
 
     back = redirect(url_for("admin.account", user_id=user.id, _anchor="nutzertyp"))
     if action == "account_type":

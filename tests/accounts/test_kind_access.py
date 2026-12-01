@@ -104,7 +104,7 @@ def test_off_for_questionnaires_takes_constructs_and_sample_size_out_of_the_head
 
 
 def test_site_admins_are_never_capped(app, client, survey):
-    from app import kind_access
+    from app import kind_access, people_keys
 
     with app.app_context():
         me = db.session.scalar(db.select(User).filter_by(orcid=app.config["ADMIN_ORCIDS"][0]))
@@ -114,7 +114,7 @@ def test_site_admins_are_never_capped(app, client, survey):
         db.session.commit()
     assert client.get("/surveys/1/editor/").status_code == 200
     with app.test_request_context():
-        assert kind_access.levels_of_orcid(app.config["ADMIN_ORCIDS"][0])["survey"] == "create"
+        assert kind_access.levels_of_user(people_keys.account(app.config["ADMIN_ORCIDS"][0], create=False))["survey"] == "create"
 
 
 def test_the_account_page_names_what_a_lower_level_takes(app, client, survey):
@@ -264,7 +264,7 @@ def test_a_group_gives_create_once_on_joining(app, client, survey):
 
 def test_an_organisation_without_creating_caps_create_at_edit(app, client, survey):
     """E5: "Niemand mit Heimat hier legt Befragungen an" caps "create" at "edit"; kinds_cap may stop below "create"."""
-    from app import kind_access, orgs
+    from app import kind_access, orgs, people_keys
     from app.models import Organisation
 
     allow(app, OTHER)
@@ -278,12 +278,12 @@ def test_an_organisation_without_creating_caps_create_at_edit(app, client, surve
         db.session.commit()
         orgs.forget()
         kind_access.forget()
-        assert set(kind_access.levels_of_orcid(OTHER).values()) == {"edit"}
+        assert set(kind_access.levels_of_user(people_keys.account(OTHER, create=False)).values()) == {"edit"}
         org.may_create, org.kinds_cap = None, {"live": "edit"}
         db.session.commit()
         orgs.forget()
         kind_access.forget()
-        levels = kind_access.levels_of_orcid(OTHER)
+        levels = kind_access.levels_of_user(people_keys.account(OTHER, create=False))
         assert levels["survey"] == "create" and levels["live"] == "edit"
 
 

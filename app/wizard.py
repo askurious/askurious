@@ -13,7 +13,7 @@ script sends). Survey.setup_step remembers where to continue; everything stays e
 settings page ("Einstellungen"). No "Überspringen" (Ralf 2026-10-27): with every change saved at once it differed
 from "Weiter" only in a mark; a posted "skip" (an old page) still moves on without saving.
 """
-from flask import abort, current_app, flash, request, url_for
+from flask import current_app, request, url_for
 from flask_login import current_user
 
 

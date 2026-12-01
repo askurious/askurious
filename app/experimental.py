@@ -260,7 +260,7 @@ def _item_features():
 
 def uses(feature):
     """How often the feature is in use, for Administration > Experimentell: (number, what it counts)."""
-    from app.extensions import db, json_given
+    from app.extensions import db
     from app.models import Block, Item, ResearchProject, Survey
 
     if feature in _item_features():

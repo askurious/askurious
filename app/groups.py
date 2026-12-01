@@ -48,12 +48,6 @@ def count_for(user_id):
     return db.session.scalar(db.select(db.func.count(WorkGroupMember.id)).filter_by(user_id=user_id))
 
 
-def count_of(key):
-    """count_for the account with this key (ORCID iD or "q-..."), for callers that still hold a key."""
-    user = people_keys.account(key, create=False)
-    return count_for(user.id) if user is not None else 0
-
-
 def in_nav(user):
     """Show "Gruppen" in the header? Only to those who are in a group or may create one."""
     return may_create_surveys(user) or count_for(user.id) > 0
@@ -101,11 +95,6 @@ def _group(group_id, lead=False):
 
 def _back(group, anchor=""):
     return redirect(url_for("groups.detail", group_id=group.id) + anchor)
-
-
-def end_shares_of(group, key):
-    """end_shares_of_user for the account with this key (ORCID iD or "q-..."), for callers that still hold a key."""
-    return end_shares_of_user(group, people_keys.account(key, create=False))
 
 
 def end_shares_of_user(group, owner):

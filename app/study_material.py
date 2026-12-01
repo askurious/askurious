@@ -694,7 +694,7 @@ def _part(doc, styles, order, blocks, annotated):
 def _node(doc, styles, node, after_last_block, blocks, annotated, width):
     """[flowable] of one node of the flow: a block with its elements, or (part 2) the note of any other node."""
     from reportlab.lib.units import mm
-    from reportlab.platypus import CondPageBreak, KeepTogether, Spacer, Table, TableStyle
+    from reportlab.platypus import CondPageBreak, KeepTogether, Spacer, TableStyle
 
     out = []
     if node.get("t") != "block":
