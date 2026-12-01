@@ -61,7 +61,8 @@ def _refs(item, sources, items):
     """The ids of the questions whose answers `item` reads: through its conditions, carried options, totals and
     placeholders, and through Rechenwerte (followed to what they read)."""
     from app import flow, item_condition
-    from app.items.base import _walk_strings, placeholders
+    from app.items.base import placeholders
+    from app.text_tools import strings
 
     found = set()
 
@@ -90,7 +91,7 @@ def _refs(item, sources, items):
                 walk(v)
 
     walk(config)
-    for text in (*_walk_strings(item.texts or {}), *_walk_strings(config)):
+    for text in (*strings(item.texts or {}), *strings(config)):
         for name in placeholders(text):
             source = sources.get(name)
             if source is not None:

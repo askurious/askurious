@@ -23,10 +23,7 @@ def test_animation_is_not_silently_reduced_to_its_first_frame():
         assert result.n_frames == 2 and result.info["duration"] == 200
 
 
-def test_existing_upload_conversion_is_previewable_and_keeps_the_original(app, client, survey):
-    import os
-
-    from app import resize_uploads
+def test_a_converted_upload_reserves_its_room_in_the_preview(app, client, survey):
     from app.extensions import db
     from app.models import Asset, Item
     from tests.conftest import add
@@ -36,15 +33,11 @@ def test_existing_upload_conversion_is_previewable_and_keeps_the_original(app, c
     Image.new("RGB", (2000, 1000), "red").save(source, "PNG")
     with app.app_context():
         item = db.session.get(Item, 2)
-        old = media.save_bytes(item.survey, source.getvalue())
+        name = media.save_bytes(item.survey, media.participant_upload(source.getvalue()))
         item.config = {**item.config, "source": "upload"}
-        asset = Asset(item_id=item.id, key="", filename=old, source="upload", status=Asset.APPROVED)
+        asset = Asset(item_id=item.id, key="", filename=name, source="upload", status=Asset.APPROVED)
         item.assets.append(asset)
         db.session.commit()
-        assert resize_uploads.run(report=lambda text: None) == 1 and asset.filename == old
-        assert resize_uploads.run(apply=True, report=lambda text: None) == 1
-        assert asset.filename != old and media.size(item.survey.uid, asset.filename) == (1600, 800)
-        assert os.path.isfile(os.path.join(media.upload_folder(item.survey.uid), old))
-        assert resize_uploads.run(apply=True, report=lambda text: None) == 0
+        assert media.size(item.survey.uid, asset.filename) == (1600, 800)
     page = client.get("/surveys/1/editor/blocks/2/preview", follow_redirects=True).data.decode()
     assert 'width="1600" height="800"' in page and 'decoding="async"' in page

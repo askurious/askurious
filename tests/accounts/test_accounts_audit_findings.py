@@ -2,6 +2,7 @@
 architecture concept 2026-10-12, G). Each block names the file it came from; its helpers are in
 tests/helpers/audit_<file>.py."""
 from tests.accounts.password_setup import confirmed_password
+from app.sem import bootstrap as sem_bootstrap, verdicts as sem_verdicts
 from tests.helpers.audit_audit13_rest import Survey, db, timedelta, utcnow  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_a import AccessLog, ConstructShare, Item, OTHER as OTHER__audit_2026_10_06_a, User, _insert, _linked_question, _member as _member__audit_2026_10_06_a, _own_survey, _person as _person__audit_2026_10_06_a, choice, linked  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_d import _no_failures_from_other_tests, GOOD, MAIL, ME as ME__audit_2026_10_06_d, OTHER as OTHER__audit_2026_10_06_d, SurveyMember, THIRD as THIRD__audit_2026_10_06_d, UserLogin, WorkGroup, WorkGroupMember, _as as _as__audit_2026_10_06_d, _may_create, _user, allow, guest, notify, passwords, pytest  # noqa: F401
@@ -480,12 +481,12 @@ def test_a_moderator_with_two_groups_gives_the_effects_per_group():
     result = _fit(XP, cols + ["x1×w", "x2×w", "x3×w"], spec)
     result["binary"] = {"w": {"mean": float(w.mean()), "labels": ["nein", "ja"]}}
     mod = {"x": "X", "w": "w", "y": "M", "xw": "X×W"}
-    slopes = sem_model.simple_slopes(result, mod)
+    slopes = sem_verdicts.simple_slopes(result, mod)
     assert [(k, label) for k, label, _ in slopes] == [("g0", "nein"), ("g1", "ja")]
     assert abs(slopes[0][2] - 0.369343) < 2e-5 and abs(slopes[1][2] - 0.670717) < 2e-5
-    idx = sem_model.modmed_index(result, {"modmed": ("a", "X", "M", "Y", "X×W"), "moderation": mod})
+    idx = sem_bootstrap.modmed_index(result, {"modmed": ("a", "X", "M", "Y", "X×W"), "moderation": mod})
     assert [round(v, 5) for _, _, v in idx["conditional"]] == [0.18329, 0.33286]
-    assert sem_model._slope_label("g1", "ja", "w") == "w = „ja“"
+    assert sem_verdicts._slope_label("g1", "ja", "w") == "w = „ja“"
 
 
 # --- from tests/audits/test_audit_rest.py: Remaining fixes from the audit of 2026-10-01 (S5, S9, S12 to S15, S17, S18, D-2, D-6, D-7, D-9, D-12 and small ones). ---

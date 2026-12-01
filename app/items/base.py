@@ -628,7 +628,7 @@ class ItemType:
     # Measurement level of the answer columns ("nominal" | "ordinal" | "metric"): decides which statistics
     # the results page shows and the SPSS measurement level. The first entry is the default; with more
     # than one the editor offers a switch (config "level"). None: follows from the data (see
-    # export._spss_dictionary), e.g. feedback elements; types with mixed columns override column_level.
+    # export_spss._spss_dictionary), e.g. feedback elements; types with mixed columns override column_level.
     levels = None
 
     def level_choices(self, item):

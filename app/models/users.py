@@ -37,8 +37,8 @@ class User(UserMixin, db.Model):
     # the experimental features a site admin switched on for this person (keys of app/experimental.FEATURES; until
     # 2026-10-05 the person ticked them on the page "Konto"); groups and "for everyone": ExperimentGrant
     experiments: Mapped[list | None] = mapped_column(JSON)
-    # the old single tick for all experimental features; carried over into `experiments` at the start
-    # (experimental.upgrade_legacy) and false from then on
+    # the old single tick for all experimental features (until October 2026); carried over into `experiments`
+    # by the start of that time, false on every account since then and no longer read
     experimental_legacy: Mapped[bool] = mapped_column("experimental", default=False)
     # the switch "Lernhilfen" on the page "Konto" (app/learning.py): reasons at decisions, reading aids at statistics,
     # the method finder; on for new accounts, off for those that existed before (migration 0004)

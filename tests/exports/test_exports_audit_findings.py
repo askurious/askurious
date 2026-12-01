@@ -1,6 +1,7 @@
 """Exports: the tests of the earlier audit and review files about this area (sorted by area,
 architecture concept 2026-10-12, G). Each block names the file it came from; its helpers are in
 tests/helpers/audit_<file>.py."""
+from app.sem import r_script as sem_r_script
 from tests.helpers.audit_audit_2026_10_06_a import OPEN, OTHER as OTHER__audit_2026_10_06_a, RAW, RAW_ELSEWHERE, RAW_MORE, _member, _person  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_c import _fresh_count, _docx, _file, _pack, _preview, _upload, io, json, pytest  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_d import _no_failures_from_other_tests, OTHER as OTHER__audit_2026_10_06_d, _as  # noqa: F401
@@ -283,7 +284,7 @@ def test_pls_measurement_model_script(app, client, survey):
     with app.app_context():
         s = db.session.get(Survey, 1)
         assert sem_model.build(s)["mode"] == "measurement" and sem_model.method_of(s) == "pls"
-        text = sem_model.r_script(s, "d.rds")
+        text = sem_r_script.r_script(s, "d.rds")
         assert "seminr schätzt kein Modell ohne Pfade" in text and "relationships(" not in text
 
 

@@ -1,6 +1,7 @@
 """Items: the tests of the earlier audit and review files about this area (sorted by area,
 architecture concept 2026-10-12, G). Each block names the file it came from; its helpers are in
 tests/helpers/audit_<file>.py."""
+from app import export_spss
 from tests.helpers.audit_audit13_rest import Fake, SimpleNamespace, kind_of, np  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_c import _fresh_count, io, pytest  # noqa: F401
 from tests.helpers.audit_audit_small import E, Item, MultiDict, Response, Survey, add, datetime, db, export, ranking  # noqa: F401
@@ -110,7 +111,7 @@ def test_codebook_values_for_ranking_slider_and_labels_with_semicolon(app, clien
         s.responses.append(Response(status=Response.COMPLETED, completed_at=datetime(2026, 9, 2),
                                     started_at=datetime(2026, 9, 2), answers={"4": "1"}))
         db.session.commit()
-        _, _, meta = export._spss_dictionary(s, False, ("real",), 50, True, None)
+        _, _, meta = export_spss._spss_dictionary(s, False, ("real",), 50, True, None)
         assert meta["job"]["pairs"] == [("1", "angestellt, Vollzeit"), ("2", "selbstständig")]
 
 
