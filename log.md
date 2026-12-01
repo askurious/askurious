@@ -7962,3 +7962,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - askurious.de läuft seit 22:56 Uhr auf PostgreSQL 18.7 (`pg-major.sh move`, Wartungsseite 22:51 bis 22:56 Uhr; Kopie 7 s, 2614 Zeilen des Vergleichs gleich). Das alte Volume `askurious_pgdata` bleibt zwei Wochen als Rückweg.
 - Auf dem Weg gefunden und behoben (#393, #404, #406): `docker compose config --volumes` nennt nur benutzte Volumes; der Vergleich nahm den Text der Indexdefinition, den PostgreSQL nach jedem Einspielen anders schreibt; WhisperX und die Rechenknechte werden nicht mehr gestoppt; die Tests liefen auf Windows mit WSLs bash.
 - Neue Server starten auf 18 (`NEW_ENV=1` schreibt `DB_IMAGE`, `DB_VOLUME`, `DB_DATA_PATH`); die Standards in `compose.yaml` bleiben bei 17 für Server, die noch nicht umgezogen sind. Der Lizenzhinweis nennt das Datenbank-Image ohne Versionsnummer.
+
+## 2026-12-01: Release 2026.12.0 mit DOI
+
+- 2026.12.0 auf a7295ce veröffentlicht (Ralf, 2026-12-01); volle Suite auf dem Commit grün (4869 bestanden), live auf askurious.de. Zenodo: DOI 10.5281/zenodo.24719934, für alle Versionen weiter 10.5281/zenodo.23612928. README, `CITATION.cff` und docs/releases.md (neue Tabelle der Releases) nennen sie.
+- Rechtstexte geprüft, keine Änderung nötig.
