@@ -5,7 +5,7 @@ import runpy
 import time
 
 from tests.helpers.internal_docs import internal_text
-from tests.platform.test_audit8_b_deploy import World, _read, _write, needs_bash
+from tests.platform.test_deploy_backup_logs import World, _read, _write, needs_bash
 
 SNAPSHOT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "deploy", "docker",
                         "snapshot_uploads.py")

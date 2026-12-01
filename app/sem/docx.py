@@ -10,6 +10,8 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
 from app.sem import model as sem_model
+from app.sem import verdicts as sem_verdicts
+from app.sem import tables as sem_tables
 from app.manuscript_tables import _border, _write, fmt, fmt_ci
 
 TEXT = {
@@ -136,7 +138,7 @@ def build(survey, result, boot=None, lang="de"):
     controls = result.get("controls") or {}
     rows = []
     for a, b in (result.get("spec") or {}).get("paths") or []:
-        row = sem_model.path_row(result, a, b, boot)
+        row = sem_verdicts.path_row(result, a, b, boot)
         if row is None:
             continue
         hyps = by_path.get((a, b))
@@ -169,7 +171,7 @@ def build(survey, result, boot=None, lang="de"):
         if versions and versions["exploratory"]:
             body += t["exploratory"].format(k=versions["current"].number, m=versions["main"].number, c="; ".join(
                 sem_versions.changes(versions["main"].settings, versions["current"].settings)))
-        sentence = sem_model.fit_sentence(fit, lang) if cb else ""
+        sentence = sem_verdicts.fit_sentence(fit, lang) if cb else ""
         if sentence:
             body += t["fit"].format(fit=sentence)
         r2 = fit.get("r2") or {}
@@ -178,7 +180,7 @@ def build(survey, result, boot=None, lang="de"):
         _note(doc, body, t)
         number += 1
     # Table 2: the indirect effects
-    ind = sem_model.indirect_table(result, boot)
+    ind = sem_tables.indirect_table(result, boot)
     if ind:
         doc.add_paragraph()
         _title(doc, number, t["ind"], t)
@@ -188,7 +190,7 @@ def build(survey, result, boot=None, lang="de"):
             for e in (result.get("hyps") or {}).get(r["hyps"][0], {}).get("indirect") or []:
                 if " → ".join(label(v) for v in e) == r["path"]:
                     x, m, y = e
-                    legs = [sem_model.path_row(result, x, m, boot), sem_model.path_row(result, m, y, boot)]
+                    legs = [sem_verdicts.path_row(result, x, m, boot), sem_verdicts.path_row(result, m, y, boot)]
             ps = [leg.get("p") for leg in legs if leg]
             p = max(ps) if len(ps) == 2 and all(v is not None for v in ps) else None
             rows.append([f"{r['path']} ({t['hyp'].format(n=r['hyps'][0])})", fmt(r["std"], lang),
@@ -197,7 +199,7 @@ def build(survey, result, boot=None, lang="de"):
         _note(doc, t["ind_body"].format(d=(boot or {}).get("draws") or sem_model.BOOT_DRAWS), t)
         number += 1
     # Table 3: the measurement model
-    mtable, _ = sem_model.measurement_table(result)
+    mtable, _ = sem_tables.measurement_table(result)
     if mtable:
         doc.add_paragraph()
         _title(doc, number, t["measure"], t)
@@ -210,7 +212,7 @@ def build(survey, result, boot=None, lang="de"):
         _note(doc, t["m_body"], t)
         number += 1
     # Table 4: the formative constructs (formative check 2026-10-26)
-    ftable = sem_model.formative_table(result, boot)
+    ftable = sem_tables.formative_table(result, boot)
     if ftable:
         doc.add_paragraph()
         _title(doc, number, t["formative"], t)
@@ -224,7 +226,7 @@ def build(survey, result, boot=None, lang="de"):
         head = [t["construct"], "VIF", t["weight"], "95% CI" if lang == "en" else "95-%-KI", "p", "λ", "p"]
         _table(doc, head, rows, italic={1, 2, 3, 4, 5, 6})
         body = t["f_body"].format(d=(boot or {}).get("draws") or sem_model.BOOT_DRAWS)
-        found = [r for r in sem_model.redundancy_table(result, boot) if r.get("path") is not None]
+        found = [r for r in sem_tables.redundancy_table(result, boot) if r.get("path") is not None]
         if found:
             body += t["redundancy"].format(r="; ".join(
                 f"{r['label']} → {r['global']}: β = {fmt(r['path'], lang)}, R² = {fmt(r['r2'], lang, True)}" for r in found))

@@ -4,7 +4,7 @@ maintenance.sh now says so in Slack if it is missing. And the image carries the 
 org.opencontainers.image.revision (compose.yaml build args from compose-env.sh) (operations audit 2026-11-11)."""
 import re
 
-from tests.platform.test_audit8_b_deploy import _read
+from tests.platform.test_deploy_backup_logs import _read
 
 SCRIPTS = ("maintenance.sh", "backup.sh", "restart.sh", "after-boot.sh", "wartung.sh", "disk-check.sh")
 

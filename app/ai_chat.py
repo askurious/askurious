@@ -37,7 +37,7 @@ import threading
 import time
 from datetime import timedelta
 
-from flask import current_app, flash, request
+from flask import current_app
 from flask_login import current_user
 
 from app.extensions import db

@@ -52,7 +52,7 @@ def test_moved_home_keeps_the_former_one_and_maps_the_user_type(app, client):
         orgs.forget()
         user = db.session.get(User, uid)
         assert orgs.home_id(user) == main_id and org_id in orgs.ids_of(user)
-        assert orgs.row(org_id, THIRD).is_home is False
+        assert orgs.row_of(org_id, orgs.account_of(THIRD).id).is_home is False
 
 
 def test_a_guest_leaves_the_guests(app, client):
@@ -65,7 +65,7 @@ def test_a_guest_leaves_the_guests(app, client):
     with app.app_context():
         orgs.forget()
         assert orgs.home_id(db.session.get(User, uid)) == org_id
-        assert orgs.row(orgs.guest_id(), THIRD) is None
+        assert orgs.row_of(orgs.guest_id(), orgs.account_of(THIRD).id) is None
 
 
 def test_refused_while_marked_for_deletion_or_without_accounts_left(app, client):

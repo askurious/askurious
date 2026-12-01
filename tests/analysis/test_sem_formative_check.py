@@ -12,6 +12,8 @@ from werkzeug.datastructures import MultiDict
 from app import study_plan
 from app.sem import base as sem
 from app.sem import model as sem_model
+from app.sem import tables as sem_tables
+from app.sem import r_script as sem_r_script
 from app.extensions import db
 from app.models import Response, Survey
 from tests.analysis.test_sem_survey import E, _answers, _scale
@@ -19,7 +21,7 @@ from tests.conftest import add
 
 
 def test_the_verdict_follows_the_decision_path():
-    v = sem_model.formative_verdict
+    v = sem_tables.formative_verdict
     assert v(None, 0.9, 0.0) is None  # without a bootstrap no verdict
     assert v(0.01, 0.1, 0.5) == "weight"
     assert v(0.2, 0.50, 0.5) == "loading"
@@ -35,13 +37,13 @@ def test_the_table_marks_vif_sign_and_many_statements():
                                          zip(items, [0.8, 0.6, 0.3] + [0.4] * 6, [0.5, 0.1, -0.1] + [0.1] * 6)]}}}
     boot = {"weights": {("F", i): {"ci": (0.0, 1.0), "se": 0.1} for i in items},
             "loadings": {("F", i): {"ci": (0.0, 1.0), "se": 0.1} for i in items}}
-    (c,) = sem_model.formative_table(result, boot)
+    (c,) = sem_tables.formative_table(result, boot)
     assert c["many"] and [i["vif_level"] for i in c["items"][:3]] == [None, "hint", "high"]
     assert [i["sign"] for i in c["items"][:3]] == [False, False, True]
     assert c["items"][0]["verdict"] == "weight"  # 0.5 / 0.1: z = 5
     assert c["items"][1]["verdict"] == "loading"  # weight 0.1 / 0.1: p = .32, loading 0.6
     assert c["items"][2]["verdict"] == "content"  # loading 0.3 / 0.1: p = .003
-    rows = sem_model.redundancy_table({"nodes": {"F": ("f", "Index")}, "labels": {"g": "Global"},
+    rows = sem_tables.redundancy_table({"nodes": {"F": ("f", "Index")}, "labels": {"g": "Global"},
                                        "redundancy": [{"lv": "F", "global": "g", "n": 300, "path": 0.72, "r2": 0.52}]},
                                       {"redundancy": {"F": {"ci": (0.65, 0.78), "se": 0.03}}})
     assert rows[0]["ok"] and rows[0]["ci"] == (0.65, 0.78) and rows[0]["global_label"] == "Global"
@@ -104,7 +106,7 @@ def test_formative_check_from_the_plan_to_the_results(app, client, survey, monke
         assert model["redundancy"] == [{"lv": "tb", "code": "tb", "global": "tbg", "node": "tbg", "glob_items": ["tbg"]}]
         assert "tbg" not in model["spec"]["observed"]  # the global measure stays out of the main model
         assert "Redundanzanalyse mit Globalmaß: tb → tbg" in study_plan.markdown(s, "de")
-        text = sem_model.r_script(s, "d.rds")
+        text = sem_r_script.r_script(s, "d.rds")
         assert 'composite("G_tbg", single_item("tbg"))' in text and "pls_r1 <- estimate_pls(data = daten_r1" in text
         # renaming follows into the global measure
         study_plan.rename_codes(s, {"tbg": "tb_global"})

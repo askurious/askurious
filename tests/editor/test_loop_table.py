@@ -6,6 +6,8 @@ import io
 from werkzeug.datastructures import MultiDict
 
 from app import export, flow, loops
+from app import export_long
+from app import export_documents
 from app.extensions import db
 from app.models import Block, Survey
 from tests.editor.test_loops import E, setup
@@ -41,8 +43,8 @@ def test_one_row_per_pass_with_every_column_and_translations(app, client, survey
     client.post(url + "?lang=en", data={f"cell_{r0}_{c0}": "care robot"})
     with app.app_context():
         s = db.session.get(Survey, 1)
-        node = export.loop_tables(s)[0]
-        rows = _rows(export.loop_table_csv(s, node, separator="semicolon"), ";")
+        node = export_long.loop_tables(s)[0]
+        rows = _rows(export_long.loop_table_csv(s, node, separator="semicolon"), ";")
     assert rows[0] == ["zeile", "robot", "setting", "robot_en"]  # internal: not translated
     assert [r[0] for r in rows[1:]] == ["1", "2", "3", "4"]  # the suffix _n and the numbers in vignette_order
     assert rows[1][1:] == ["Pflegeroboter", "zu Hause", "care robot"]
@@ -55,7 +57,7 @@ def test_download_codebook_note_and_packages(app, client, survey):
     url = setup(client)
     _set_table(client, url, app, {}, hidden=("setting",))
     with app.app_context():
-        nid = export.loop_tables(db.session.get(Survey, 1))[0]["id"]
+        nid = export_long.loop_tables(db.session.get(Survey, 1))[0]["id"]
     page = client.get("/surveys/1/data").data.decode()
     assert f"/surveys/1/export/loop/{nid}.csv" in page and "Schleifentabelle" in page
     r = client.get(f"/surveys/1/export/loop/{nid}.csv?sep=semicolon")
@@ -70,7 +72,7 @@ def test_download_codebook_note_and_packages(app, client, survey):
 
         assert "vignette_table.csv" in dict(zenodo.package(s))
         assert "vignette_table.csv" in dict(prereg._files(s))
-        assert "`*_table.csv`" in export.readme_md(s)
+        assert "`*_table.csv`" in export_documents.readme_md(s)
 
 
 def test_plan_adds_deck_and_in_plan(app, client, survey):
@@ -86,7 +88,7 @@ def test_plan_adds_deck_and_in_plan(app, client, survey):
         node["mode"] = "plan"
         node[loop_plan.KEY] = {"cols": [node["columns"][0]["id"]], "per_person": 1, "decks": 2}
         loop_plan.generate(s, node, seed=1)
-        rows = export.loop_table_rows(s, node)
+        rows = export_long.loop_table_rows(s, node)
         assert rows[0][3:5] == ["im_plan", "deck"]
         assert sum(r[3] for r in rows[1:]) == 2 and sorted(r[4] for r in rows[1:] if r[4]) == [1, 2]
 
@@ -102,10 +104,10 @@ def test_header_names_stay_unique(app, client, survey):
     setup(client)
     with app.app_context():
         s = db.session.get(Survey, 1)
-        node = export.loop_tables(s)[0]
+        node = export_long.loop_tables(s)[0]
         node["columns"][0]["name"] = "zeile"  # a column named like the first one of the file
         node["columns"][1]["name"] = "zeile_en"  # and like the translation of the renamed one
-        head = export.loop_table_rows(s, node)[0]
+        head = export_long.loop_table_rows(s, node)[0]
     assert head == ["zeile", "zeile_2", "zeile_en", "zeile_en_2", "zeile_en_en"]
 
 
@@ -123,7 +125,7 @@ def test_findable_from_codebook_and_export_page(app, client, survey):
         s = db.session.get(Survey, 1)
         note = next(row for row in export.codebook(s) if row[0] == "vignette_order")[4]
         assert note.startswith("Tabelle mit einer Spalte je Tabellenspalte: vignette_table.csv (Reiter Export)")
-        tsv = export.loop_table_tsv(s, export.loop_tables(s)[0])
+        tsv = export_long.loop_table_tsv(s, export_long.loop_tables(s)[0])
     lines = tsv.split("\r\n")
     assert lines[0] == "zeile\trobot\tsetting"  # no translations: what the person sees in the table
     assert lines[1] == "1\tPflegeroboter\tzu Hause"

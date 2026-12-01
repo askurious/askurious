@@ -297,16 +297,6 @@ class Paired(ItemType):
         pages += [{"task": t, "v": state["version"]} for t in range(len(self.version_pairs(item, state["version"])))]
         return state, pages
 
-    def balanced_version(self, survey, item, rng):
-        """The design version used least so far by real participants (random among ties)."""
-        from app import balance
-
-        n_versions = len(item.config["design"]["versions"])
-        used = balance.counts(survey)["version"].get(str(item.id), {})
-        counts = [used.get(v, 0) for v in range(n_versions)]
-        least = min(counts)
-        return rng.choice([v for v, c in enumerate(counts) if c == least])
-
     def version_pairs(self, item, version):
         versions = (item.config.get("design") or {}).get("versions") or []
         return versions[version] if 0 <= version < len(versions) else []

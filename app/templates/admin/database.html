@@ -68,7 +68,7 @@
     <dd>{{ de_en("{r} in {t} Tabellen", "{r} in {t} tables", r=n(s.rows), t=s.tables|length) }}</dd>
     <dt>{{ de_en("PostgreSQL-Treiber", "PostgreSQL driver") }}</dt>
     <dd>{% if s.driver %}{{ de_en("installiert", "installed") }}{% else %}<strong>{{ de_en("nicht installiert", "not installed") }}</strong>: <code>psycopg</code> {{ de_en("aus", "from") }} <code>requirements-postgres.txt</code>
-      ({{ de_en("bei Plesk in", "on Plesk, add it to") }} <code>vendor.zip</code>{{ de_en(" aufnehmen", " as well") }}), {{ de_en("danach die App neu starten", "then restart the app") }}{% endif %}</dd>
+      {{ de_en("installieren, danach die App neu starten", "install, then restart the app") }}{% endif %}</dd>
     {% set m = s.migration %}
     <dt>{{ de_en("Schema", "Schema") }}</dt>
     <dd>{% if m.current == m.head %}{{ de_en("Stand", "Version") }} <code>{{ m.current }}</code>, {{ de_en("aktuell", "up to date") }}{% else %}{{ de_en("Stand", "Version") }} <code>{{ m.current or de_en("ohne", "none") }}</code>, {{ de_en("der Code ist bei", "the code is at") }} <code>{{ m.head }}</code>{% endif %}</dd>
@@ -83,7 +83,7 @@
   <details class="db-tables">
     <summary>{{ de_en("Migrationen ({n})", "Migrations ({n})", n=m.history|length) }}</summary>
     <p class="muted small">{{ de_en("Jede Änderung am Schema ist eine Migration; die App spielt beim Start ein, was fehlt, ein Serverprozess nach dem anderen.", "Every change to the schema is a migration; at start the app applies what is missing, one server process after the other.") }}
-      {% if s.dialect == "sqlite" %}{{ de_en("Vorher legt sie eine Kopie der Datenbank in", "Before that it puts a copy of the database in") }} <code>instance/backups/</code>{{ de_en(" ab.", ".") }}{% elif backups %}{{ de_en("Auf dem Docker-Server sichert backup.sh die Datenbank vor jedem Deploy mit neuen Migrationen (siehe Sicherungen).", "On the Docker server, backup.sh backs up the database before every deploy with new migrations (see Backups).") }}{% else %}{{ de_en("PostgreSQL legt sie keine Kopie an:", "On PostgreSQL it makes no copy:") }} <strong>{{ de_en("vor einem Deploy mit neuen Migrationen bitte ein Datenbank-Backup machen", "please make a database backup before a deploy with new migrations") }}</strong> {{ de_en("(Plesk: Datenbanken, Sichern).", "(Plesk: Databases, Back up).") }}{% endif %}</p>
+      {% if s.dialect == "sqlite" %}{{ de_en("Vorher legt sie eine Kopie der Datenbank in", "Before that it puts a copy of the database in") }} <code>instance/backups/</code>{{ de_en(" ab.", ".") }}{% elif backups %}{{ de_en("Auf dem Docker-Server sichert backup.sh die Datenbank vor jedem Deploy mit neuen Migrationen (siehe Sicherungen).", "On the Docker server, backup.sh backs up the database before every deploy with new migrations (see Backups).") }}{% else %}{{ de_en("PostgreSQL legt sie keine Kopie an:", "On PostgreSQL it makes no copy:") }} <strong>{{ de_en("vor einem Deploy mit neuen Migrationen bitte ein Datenbank-Backup machen", "please make a database backup before a deploy with new migrations") }}</strong>.{% endif %}</p>
     {% call list_table() %}
       <thead><tr><th>{{ de_en("Version", "Version") }}</th><th>{{ de_en("Inhalt", "Content") }}</th></tr></thead>
       <tbody>{% for rev, title in m.history %}<tr><td><code>{{ rev }}</code>{% if rev == m.current %} <span class="hint">{{ de_en("eingespielt bis hier", "applied up to here") }}</span>{% endif %}</td><td>{{ title }}</td></tr>{% endfor %}</tbody>
@@ -141,7 +141,7 @@
   {% endif %}
   <p class="muted small">{{ de_en("Die Sicherungen enthalten alle Antworten und Adressen. Sie liegen nur auf dem Server, außerhalb der Container der App; diese Seite sieht nur ihre Liste. Herunterladen, Zurückspielen und Löschen geht nur dort", "The backups hold all answers and addresses. They lie on the server only, outside the app's containers; this page sees only their list. Downloading, restoring and deleting happen only there") }} (<code>deploy/docker/BETRIEB.md</code>, „Datensicherung“).</p>
   {% elif s.dialect == "postgresql" %}
-  <p class="muted small">{{ de_en("Die App läuft nicht auf dem Docker-Server (oder backup.sh ist dort noch nicht gelaufen). Sichern Sie die Datenbank beim Hoster (Plesk: Datenbanken, Sichern).", "The app does not run on the Docker server (or backup.sh has not run there yet). Back up the database at the host (Plesk: Databases, Back up).") }}</p>
+  <p class="muted small">{{ de_en("Die App läuft nicht auf dem Docker-Server (oder backup.sh ist dort noch nicht gelaufen). Sichern Sie die Datenbank beim Hoster.", "The app does not run on the Docker server (or backup.sh has not run there yet). Back up the database at the host.") }}</p>
   {% endif %}
   {% if lo.backups %}
   <p class="muted small">{{ de_en("Vor jeder Migration legt die App unter SQLite eine Kopie in", "Before every migration under SQLite, the app puts a copy in") }} <code>instance/backups/</code>{{ de_en(" ab. Sie enthält alle Antworten und Adressen; Löschanfragen und Aufbewahrungsfristen erreichen sie nicht.", ". It holds all answers and addresses; deletion requests and retention periods do not reach it.") }}
@@ -184,7 +184,7 @@
 <section class="panel" id="wechsel">
   <h2>{{ de_en("Zu PostgreSQL wechseln", "Switch to PostgreSQL") }}</h2>
   <ol class="db-steps">
-    <li>{{ de_en("Beim Hoster eine", "At the host, create an") }} <strong>{{ de_en("leere", "empty") }}</strong> {{ de_en("PostgreSQL-Datenbank mit eigenem Benutzer anlegen (Plesk: Websites &amp; Domains › Datenbanken).", "PostgreSQL database with its own user (Plesk: Websites &amp; Domains › Databases).")|safe }}</li>
+    <li>{{ de_en("Beim Hoster eine", "At the host, create an") }} <strong>{{ de_en("leere", "empty") }}</strong> {{ de_en("PostgreSQL-Datenbank mit eigenem Benutzer anlegen.", "PostgreSQL database with its own user.") }}</li>
     <li>{{ de_en("Den Treiber installieren (siehe oben) und die Verbindung unten prüfen. Das ändert nichts.", "Install the driver (see above) and check the connection below. That changes nothing.") }}</li>
     <li>{{ de_en("Kopieren, am besten wenn keine Befragung im Feld ist: Was Teilnehmende nach dem Kopieren abschicken, landet nur noch in der alten Datenbank.", "Copy, best while no survey is in the field: what participants send after the copy only ends up in the old database.") }}</li>
     <li>{{ de_en("Die angezeigte Zeile in die", "Copy the line shown into the") }} <code>.env</code> {{ de_en("des Servers kopieren und die App neu starten.", "of the server and restart the app.") }}</li>
@@ -364,7 +364,7 @@ MAIL_FROM=noreply@askurious.de</code></pre>
 
     <dd id="proxy-check"><code>PROXY_COUNT</code> {% if proxies %}{{ de_en("ist {n}", "is {n}", n=proxies) }}{% else %}{{ de_en("ist nicht gesetzt", "is not set") }}{% endif %}; {% if hops == 1 %}{{ de_en("diese Anfrage kam mit {n} Eintrag in", "this request arrived with {n} entry in", n=hops) }}{% else %}{{ de_en("diese Anfrage kam mit {n} Einträgen in", "this request arrived with {n} entries in", n=hops) }}{% endif %} <code>X-Forwarded-For</code> {{ de_en("an (jeder Proxy hängt einen an).", "(each proxy appends one).") }}
 
-      {{ de_en("Regel:", "Rule:") }} <code>PROXY_COUNT</code> {{ de_en("ist die Zahl der Proxys vor der App, auf einem Plesk-Server mit nginx vor der App also 1. Ohne Proxy steht die Zeile nicht in der", "is the number of proxies in front of the app, so 1 on a Plesk server with nginx in front of the app. Without a proxy the line is not in the") }} <code>.env</code>.
+      {{ de_en("Regel:", "Rule:") }} <code>PROXY_COUNT</code> {{ de_en("ist die Zahl der Proxys vor der App, mit einem nginx vor der App also 1. Ohne Proxy steht die Zeile nicht in der", "is the number of proxies in front of the app, so 1 with an nginx in front of the app. Without a proxy the line is not in the") }} <code>.env</code>.
 
       {{ de_en("Prüfen: Diese Seite einmal mit einer erfundenen Kopfzeile abrufen, etwa", "Check: call this page once with an invented header, for example") }} <code>curl -H "X-Forwarded-For: 8.8.8.8" -b "session=…" https://&lt;Server&gt;/admin/database</code> {{ de_en("mit dem Sitzungscookie aus Ihrem Browser.", "with the session cookie from your browser.") }}
 

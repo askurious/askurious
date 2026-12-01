@@ -338,6 +338,7 @@ def test_the_bootstrap_counts_inadmissible_draws():
     """SEM-7 (t3_grenzfaelle.py): a weak construct of two statements, n = 100: draws without a solution are left
     out, draws with an inadmissible solution stay in and are counted; the page calls the intervals unsure."""
     from app.sem import model as sem_model
+    from app.sem import bootstrap as sem_bootstrap
 
     rng = np.random.default_rng(11)
     n = 100
@@ -351,9 +352,9 @@ def test_the_bootstrap_counts_inadmissible_draws():
     full = sem.fit_ml(data, cols, spec, robust=False, light=True)
     res = sem.bootstrap(data, cols, spec, "cb", draws=200, seed=1, start=full["theta"])
     assert res["inadmissible"] > 0
-    assert sem_model.unsure(res)
-    assert not sem_model.unsure({"draws": 2000, "failed": 50, "inadmissible": 49})
-    assert sem_model.unsure({"draws": 2000, "failed": 50, "inadmissible": 50})
+    assert sem_bootstrap.unsure(res)
+    assert not sem_bootstrap.unsure({"draws": 2000, "failed": 50, "inadmissible": 49})
+    assert sem_bootstrap.unsure({"draws": 2000, "failed": 50, "inadmissible": 50})
     rng = np.random.default_rng(9)
     x, cols, spec = _three(rng, 500)
     clean = sem.bootstrap(x, cols, spec, "pls", draws=20, seed=1)

@@ -4,7 +4,7 @@ import json
 from datetime import datetime, timedelta, timezone
 
 from app import backups
-from tests.platform.test_audit8_b_deploy import _read, needs_bash
+from tests.platform.test_deploy_backup_logs import _read, needs_bash
 from tests.privacy.test_backup_uploads import _server
 
 NOW = datetime(2026, 10, 18, 9, 0, tzinfo=timezone.utc)

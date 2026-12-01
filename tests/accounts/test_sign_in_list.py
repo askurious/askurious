@@ -169,27 +169,3 @@ def test_taking_the_last_right_away_ends_the_kept_yes_at_once(app, client, surve
         db.session.delete(db.session.get(SignInOrcid, OTHER))
         db.session.commit()
         assert not auth._may_sign_in_kept(OTHER)                              # off the sign-in list
-
-
-def test_a_left_over_allowed_orcids_is_named_once_at_the_start(app, tmp_path, monkeypatch, caplog):
-    """ALLOWED_ORCIDS is no longer read: a line left in the .env gives one warning on the researchers' side, none on
-    the participants' side, and changes nothing in the database."""
-    from app import create_app
-    from tests.conftest import _config
-
-    with app.app_context():
-        address = db.engine.url.render_as_string(hide_password=False)  # str() hides the password
-        before = db.session.scalar(db.select(db.func.count()).select_from(SignInOrcid))
-    monkeypatch.setenv("ALLOWED_ORCIDS", f"*,{OTHER}")
-    caplog.set_level("WARNING")
-    for side, expected in (("", 1), ("participant", 0)):
-        caplog.clear()
-        config = _config(tmp_path, address)
-        config.SIDE = side
-        config.PARTICIPANT_BASE_URL = "https://ask.example.org" if side else ""
-        started = create_app(config)
-        with started.app_context():
-            assert sum("ALLOWED_ORCIDS" in r.getMessage() for r in caplog.records) == expected
-            assert db.session.scalar(db.select(db.func.count()).select_from(SignInOrcid)) == before
-            assert not signin.everyone()
-            db.engine.dispose()

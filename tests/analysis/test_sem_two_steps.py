@@ -8,6 +8,7 @@ from werkzeug.datastructures import MultiDict
 
 from app.sem import base as sem
 from app.sem import model as sem_model
+from app.sem import tables as sem_tables
 from tests.analysis.test_sem_survey import _survey
 
 
@@ -30,7 +31,7 @@ def test_total_effects_over_the_routes():
     assert routes == [("a", "y"), ("a", "z"), ("m", "z")]
     found = sem.total_effects({("a", "m"): 0.5, ("m", "y"): 0.4, ("a", "y"): 0.2, ("y", "z"): 0.5}, routes)
     assert abs(found[("a", "y")]["total"] - 0.4) < 1e-12 and abs(found[("a", "z")]["indirect"] - 0.2) < 1e-12
-    assert sem_model.r2_word(0.8) == "substanziell" and sem_model.r2_word(0.3) == "schwach"
+    assert sem_tables.r2_word(0.8) == "substanziell" and sem_tables.r2_word(0.3) == "schwach"
 
 
 def test_two_steps_on_the_results_page(app, client, survey, monkeypatch):

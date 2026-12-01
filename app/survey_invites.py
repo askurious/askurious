@@ -26,11 +26,10 @@ import hmac
 import re
 from datetime import timedelta
 
-from flask import abort, current_app, flash, request
+from flask import current_app
 from flask_login import current_user
 
 from app.extensions import db
-from app.lang import de_en
 from app.models import MailOutbox, Survey, SurveyInvite, utcnow
 
 PARAM = "einladung"   # the parameter of the personal link

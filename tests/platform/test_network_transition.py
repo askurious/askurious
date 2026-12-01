@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.platform.test_audit8_b_deploy import DOCKER, World, _write, needs_bash
+from tests.platform.test_deploy_backup_logs import DOCKER, World, _write, needs_bash
 
 spec = importlib.util.spec_from_file_location("network_transition", Path(DOCKER) / "isolation/transition.py")
 module = importlib.util.module_from_spec(spec)

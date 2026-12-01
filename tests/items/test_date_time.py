@@ -216,6 +216,8 @@ def test_export_codebook_and_spss(app, client, survey):
     answers(app, day, ["1987-05-23", "1970-01-01"])
     with app.app_context():
         from app import export, sav
+        from app import export_documents
+        from app import export_spss
 
         s = db.session.get(Survey, 1)
         for r, y, t, m, b in zip(s.responses, (1987, 1970), ("07:15", "22:00"), ("1987-05", "1970-01"),
@@ -229,11 +231,11 @@ def test_export_codebook_and_spss(app, client, survey):
         assert "Jahre 1916 bis 2026" in book[f"d{day}"][4] and "Messniveau metrisch" in book[f"d{day}"][4]
         assert book[f"d{year}"][2] == "Jahr" and book[f"d{time}"][2:4] == ("Uhrzeit", "HH:MM (24 Stunden)")
         assert "Schritten von 5" in book[f"d{time}"][4] and "Jahre" not in book[f"d{time}"][4]
-        _, _, meta = export._spss_dictionary(s, False, ("real",), export.DEFAULT_SPEEDER_PCT, True, None)
+        _, _, meta = export_spss._spss_dictionary(s, False, ("real",), export.DEFAULT_SPEEDER_PCT, True, None)
         assert meta[f"d{year}"]["kind"] == "int" and meta[f"d{year}"]["level"] == "SCALE"
         assert [meta[f"d{i}"]["date"] for i in (day, year, time, month, both)] == ["date", None, "time", "month", "datetime"]
         assert meta[f"d{day}"]["kind"] == "str"                                # ISO text in the CSV and in jamovi
-        z = zipfile.ZipFile(io.BytesIO(export.spss_zip(s)))
+        z = zipfile.ZipFile(io.BytesIO(export_spss.spss_zip(s)))
         sps = z.read(next(n for n in z.namelist() if n.endswith(".sps"))).decode("utf-8-sig")
         assert f"    d{day} SDATE10" in sps and f"    d{time} TIME5" in sps and f"    d{year} F8.0" in sps
         assert f"    d{month} A8" in sps and f"    d{both} A16" in sps
@@ -244,11 +246,11 @@ def test_export_codebook_and_spss(app, client, survey):
         assert sav.date_number("month", "1987-05") == sav.date_number("date", "1987-05-01")
         assert sav.date_number("datetime", "1970-01-01T00:01") == 12219379260 and sav.date_number("date", "x") is None
         assert sav._format({"kind": "num", "date": "date"}) == (39 << 16) | (10 << 8)
-        assert len(export.spss_sav(s)) > 500 and len(export.jamovi_omv(s)) > 500
+        assert len(export_spss.spss_sav(s)) > 500 and len(export_spss.jamovi_omv(s)) > 500
         # a day can single out a person: published only after the confirmation, a year or a month stay
         hidden = export.open_columns(s)
         assert hidden == {f"d{day}", f"d{both}"}
-        md = export.questionnaire_md(s)
+        md = export_documents.questionnaire_md(s)
         assert "Chosen from lists: date (day, month, year), years 1916–2026, not in the future" in md
         assert "Chosen from lists: time of day, minutes in steps of 5" in md
 
@@ -259,12 +261,13 @@ def test_sav_dates_as_spss_reads_them(app, client, survey, tmp_path):
     answers(app, day, ["1987-05-23", None])
     with app.app_context():
         from app import export
+        from app import export_spss
 
         s = db.session.get(Survey, 1)
         s.responses[0].answers = {str(day): "1987-05-23", str(time): "07:15", str(both): "1987-05-23T14:30"}
         db.session.commit()
         path = tmp_path / "data.sav"
-        path.write_bytes(export.spss_sav(s))
+        path.write_bytes(export_spss.spss_sav(s))
     df, meta = pyreadstat.read_sav(str(path))
     assert meta.original_variable_types[f"d{day}"] == "SDATE10" and meta.original_variable_types[f"d{time}"] == "TIME5"
     assert meta.original_variable_types[f"d{both}"] == "DATETIME17"

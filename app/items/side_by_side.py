@@ -624,22 +624,6 @@ class SideBySide(ItemType):
                 out[row["id"]] = cells
         return out
 
-    def open_cells(self, item, answer):
-        """{row id: [column ids]} of required cells left empty in a stored answer (the page marks these rows)."""
-        out = {}
-        if not isinstance(answer, dict):
-            return out
-        gone = rows.hidden_in(answer)
-        for row in read_cfg(item).get("rows", []):
-            if row["id"] in gone:
-                continue
-            cells = answer.get(row["id"]) or {}
-            empty = [c["id"] for c in self.columns(item) if (c.get("required") or item.required) and cell_applies(c, cells)
-                     and cells.get(c["id"]) in (None, "", [])]
-            if empty:
-                out[row["id"]] = empty
-        return out
-
     def is_missing(self, item, answer):
         if not isinstance(answer, dict):
             return True

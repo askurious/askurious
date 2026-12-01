@@ -15,6 +15,8 @@ two large groups stays one when further small groups have answers (I-4). Where C
 the sentence take the exact p (Fisher's exact test for 2 x 2, a Monte Carlo permutation test for larger tables, I-3).
 Whenever no test comes about, a note says why.
 """
+import statistics
+
 from app import group_tests as gt
 from app import scales, study_plan, units
 from app.compare import MIN_GROUP
@@ -74,10 +76,7 @@ def sentence_html(sentence):
 
 
 def _median(values):
-    if not values:
-        return None
-    xs, m = sorted(values), len(values) // 2
-    return xs[m] if len(xs) % 2 else (xs[m - 1] + xs[m]) / 2
+    return statistics.median(values) if values else None
 
 
 def _check_link(effect):

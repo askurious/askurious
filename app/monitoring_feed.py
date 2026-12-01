@@ -24,7 +24,7 @@ import secrets
 from bisect import bisect_right
 from datetime import timedelta
 
-from flask import abort, current_app, url_for
+from flask import current_app, url_for
 from markupsafe import Markup
 
 from app import secrets_box

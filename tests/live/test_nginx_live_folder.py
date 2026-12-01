@@ -5,9 +5,9 @@ the one after, and the reload of the rolling restart failed. compose.yaml mounts
 import os
 import re
 
-from tests.platform.test_audit8_b_deploy import FAKE_DOCKER, _read, _server_from_before, _write, needs_bash, world  # noqa: F401
+from tests.platform.test_deploy_backup_logs import FAKE_DOCKER, _read, _server_from_before, _write, needs_bash, world  # noqa: F401
 
-# the stand-in as in test_audit8_b_deploy, plus a running nginx: FAKE_NGINX=live reads the folder nginx-live, as a
+# the stand-in as in test_deploy_backup_logs, plus a running nginx: FAKE_NGINX=live reads the folder nginx-live, as a
 # nginx does that mounts it; FAKE_NGINX=old reads nothing, as one that holds a deleted code folder
 NGINX_DOCKER = FAKE_DOCKER.replace('case "$*" in\n', r'''case "$*" in
   "compose ps -q nginx") [ -n "${FAKE_NGINX:-}" ] && echo nginx0 ;;

@@ -4,6 +4,7 @@ import json
 import pytest
 
 from app import access, constructs, export
+from app import export_documents
 from app.extensions import db
 from app.models import Item, Survey, User
 from tests.instrument_permissions import grant_instrument
@@ -59,8 +60,8 @@ def test_documented_private_use_keeps_public_wording_hidden_and_survives_permiss
     with app.app_context():
         survey = db.session.get(Survey, 1)
         survey.default_language = "en"
-        assert word in export.questionnaire_md(survey)
-        assert word not in export.questionnaire_md(survey, public=True)
+        assert word in export_documents.questionnaire_md(survey)
+        assert word not in export_documents.questionnaire_md(survey, public=True)
         assert word not in export.codebook_csv(survey, public=True)
         with pytest.raises(ValueError, match=key):
             constructs.require_public_material(survey)

@@ -19,6 +19,7 @@ from werkzeug.datastructures import MultiDict
 from app import study_plan
 from app.sem import base as sem
 from app.sem import model as sem_model
+from app.sem import bootstrap as sem_bootstrap
 
 
 from app.extensions import db
@@ -45,7 +46,7 @@ def _products(X, at, pairs):
 def _fit(XP, pcols, spec):
     ordered = sem.columns(spec)
     res = sem.fit_ml(XP[:, [pcols.index(c) for c in ordered]], ordered, spec)
-    return {"fit": sem_model._plain(res), "spec": spec}
+    return {"fit": sem_bootstrap._plain(res), "spec": spec}
 
 
 def _groups_survey(app, client):

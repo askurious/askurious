@@ -11,7 +11,7 @@ results cache, the HB key and the design lock leave it out (simulator.without_si
 
 Storage, background run, status and staleness as for HB (app/maxdiff_hb.py: the same folder, marker with heartbeat,
 start lock and slots): UPLOAD_FOLDER/hb/<survey>/item_<id>.lc.json, the marker item_<id>.lc.run.json. Every K is
-written to item_<id>.lc.part.json as soon as it is done; a run killed with its process (Passenger) resumes from there
+written to item_<id>.lc.part.json as soon as it is done; a run killed with its process resumes from there
 for the same answers and settings (LK17). Settings from the app config: LC_STARTS, LC_SEED, LC_KMAX; LC_SYNC runs in
 the request (tests).
 
@@ -674,16 +674,7 @@ def revisit(item, before, lang):
 
 
 def _state(item, out, stored, lang):
-    if stored:
-        out["state"] = "current" if out.get("input_key") and stored["key"] == out["input_key"] else "stale"
-        if out["state"] == "current":
-            out["result"] = summary(item, stored, lang)
-        else:
-            out["stale_created"] = maxdiff_hb.created_local(stored)
-    marker = out["marker"]
-    if marker and marker["state"] == "running":
-        out["state"] = "running"
-    return out
+    return maxdiff_hb.settle_state(out, stored, lambda: summary(item, stored, lang))
 
 
 def _class_cov(cov, c, k):

@@ -13,7 +13,7 @@ import pytest
 
 from app import participant_grants
 from tests.helpers import participant_sql
-from tests.platform.test_audit8_b_deploy import DOCKER, World, _write, needs_bash
+from tests.platform.test_deploy_backup_logs import DOCKER, World, _write, needs_bash
 
 
 

@@ -335,8 +335,9 @@ def csv_body(survey, kind, pool, sep, scales, standard=False):
 def rds_body(survey, pool, scales, standard=False):
     """The data as an R file (.rds) for a data pool: the button of the export page and a read token."""
     from app import export
+    from app import export_spss
 
-    return export.r_rds(survey, include_incomplete=pool["all"], sources=pool["sources"],
+    return export_spss.r_rds(survey, include_incomplete=pool["all"], sources=pool["sources"],
                         speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=scales, standard=standard)
 
 
@@ -408,6 +409,7 @@ def _export_counts(survey, pool):
     each count read every participation and built the quality context anew, 1.9 s at 10 000 (performance audit
     2026-10-18, PERF-01). Computed only when something changed, in one of the places for heavy evaluations."""
     from app import export, results_store
+    from app import export_long
 
     basis, key = _counts_basis(survey, pool)
     kept = results_store.load(survey, key, basis, name="counts")
@@ -417,7 +419,7 @@ def _export_counts(survey, pool):
         if not heavy.hold():
             abort(heavy.busy())
         responses = export._responses(survey, pool["all"], pool["sources"])
-        kept_rows = export.long_pool(survey, pool["all"], pool["sources"], drop_speeders=True, responses=responses)
+        kept_rows = export_long.long_pool(survey, pool["all"], pool["sources"], drop_speeders=True, responses=responses)
         counts = {"total": len(responses), "marked": len(responses) - len(kept_rows)}
         results_store.save(survey, key, counts, basis, name="counts", basis=key)
     return {"total": counts["total"], "marked": counts["marked"],

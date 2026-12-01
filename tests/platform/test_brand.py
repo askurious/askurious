@@ -87,7 +87,7 @@ def test_identifiers_with_the_name_inside_stay(app):
         assert brand.apply("window.AskuriousMap; askurious-survey; Askurious's") == "window.AskuriousMap; askurious-survey; Polltergeist's"
 
 
-# nginx for further brands and the keys: tests/platform/test_audit9b_q7_betrieb.py (one server block per name, B1)
+# nginx for further brands and the keys: tests/platform/test_operation_nginx.py (one server block per name, B1)
 
 
 def test_polltergeist_has_its_own_start_page_and_look(app):

@@ -22,12 +22,6 @@ def local_today(now=None):
     return to_local(now or datetime.now(timezone.utc).replace(tzinfo=None)).date()
 
 
-def start_of_local_day_utc(now=None):
-    """Midnight of today in local time, as naive UTC: "heute" starts there, not at midnight UTC (W97)."""
-    local = to_local(now or datetime.now(timezone.utc).replace(tzinfo=None))
-    return local.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc).replace(tzinfo=None)
-
-
 def end_of_local_day_utc(d):
     """A date picked in a form means 'until the end of that day' in local time: 23:59 there, for the ends of an
     account and a course, shown as their date. The field end takes day_end_utc."""

@@ -86,7 +86,7 @@ def test_other_failures_come_back_as_a_line_for_the_button(app, other, monkeypat
 
 def test_a_failed_call_does_not_count(app, other, monkeypatch):
     """Only a call refused before processing is given back (decision 5a, 2026-10-11: 401/403/404/400, no
-    connection); a 429 counts, as the provider took it in (tests/interview/test_audit11_ki.py has the other cases)."""
+    connection); a 429 counts, as the provider took it in (tests/interview/test_ai_access_limits.py has the other cases)."""
     uid = _uid(app)
     app.config["OPENAI_API_KEY"] = "sk-platform"
     app.config["AI_TEXTS_PER_DAY"] = 5

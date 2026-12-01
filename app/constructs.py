@@ -291,10 +291,6 @@ def _file_wordings():
     return cached[1]
 
 
-def instrument_available(key):
-    return key not in INSTRUMENTS or _instrument_spec(key) is not None
-
-
 class _OnceLog:
     """The app's log, warning about one differing wording once per version of the installation's file."""
 

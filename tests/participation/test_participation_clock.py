@@ -251,7 +251,7 @@ def test_the_timer_drops_an_answer_changed_into_something_invalid(app, client, s
 def test_an_answer_emptied_on_a_page_sent_again_in_blocks_is_gone(app, client):
     from tests.live.test_live import add as live_add
     from tests.live.test_live import steer
-    from tests.live.test_live_audit_f import _blocks, _rows
+    from tests.live.test_live_answers_in_transit import _blocks, _rows
 
     code, sid, block = _blocks(app, client)
     q1 = live_add(app, client, sid, block, "rating", question="A")

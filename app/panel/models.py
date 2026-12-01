@@ -740,6 +740,7 @@ def apply(hyps, plan_hyps, found, lang="de"):
     the cross-lagged path from what explains to what is explained, judged in the expected direction; without a kept
     block a note where it is computed."""
     from app.sem import model as sem_model
+    from app.sem import verdicts as sem_verdicts
 
     if not hyps:
         return hyps
@@ -776,18 +777,18 @@ def apply(hyps, plan_hyps, found, lang="de"):
         out["effect"] = ("β", entry["std"])
         admissible = (block.get("fit") or {}).get("admissible", False)
         if admissible:
-            out["verdict"] = sem_model._verdict(entry["p"], entry["std"], h.get("direction", ""))
+            out["verdict"] = sem_verdicts._verdict(entry["p"], entry["std"], h.get("direction", ""))
         else:
             out["notes"].append(de_en("Kein Urteil: Die Lösung des Längsschnittmodells ist nicht zulässig.",
                                       "No verdict: the solution of the longitudinal model is not admissible."))
         if entry["test"] == "z":
             label = "cross-lagged path" if lang == "en" else "kreuzverzögerter Pfad"
-            out["sentence"] = f"{label} β = {sem_model._num(entry['std'], lang)}, {sem_model._p(entry['p'], lang)} ({model})"
+            out["sentence"] = f"{label} β = {sem_verdicts._num(entry['std'], lang)}, {sem_verdicts._p(entry['p'], lang)} ({model})"
         else:
-            out["sentence"] = ((f"cross-lagged paths, mean β = {sem_model._num(entry['std'], lang)}, joint test "
-                                f"χ²({entry['df']}), {sem_model._p(entry['p'], lang)} ({model})") if lang == "en" else
-                               (f"kreuzverzögerte Pfade, mittleres β = {sem_model._num(entry['std'], lang)}, gemeinsamer "
-                                f"Test χ²({entry['df']}), {sem_model._p(entry['p'], lang)} ({model})"))
+            out["sentence"] = ((f"cross-lagged paths, mean β = {sem_verdicts._num(entry['std'], lang)}, joint test "
+                                f"χ²({entry['df']}), {sem_verdicts._p(entry['p'], lang)} ({model})") if lang == "en" else
+                               (f"kreuzverzögerte Pfade, mittleres β = {sem_verdicts._num(entry['std'], lang)}, gemeinsamer "
+                                f"Test χ²({entry['df']}), {sem_verdicts._p(entry['p'], lang)} ({model})"))
     return hyps
 
 
@@ -809,8 +810,9 @@ def power_input(survey):
     the number of waves (of the list of waves, else 3), the planned N; None without such a hypothesis or an N."""
     from app import waves
     from app.sem import model as sem_model
+    from app.sem import planning as sem_planning
 
-    n = sem_model.power_n(survey)
+    n = sem_planning.power_n(survey)
     judged, names, betas = [], [], []
     for number, h in lagged_hypotheses(survey):
         if h.get("effect") is None or not h.get("iv") or not h.get("dv") or h["iv"] == h["dv"]:
@@ -830,7 +832,7 @@ def power_input(survey):
 
 
 def power_state(survey):
-    """As sem_model.power_state, for the hypotheses over time: {"state", "progress", "n", "waves", "result"}."""
+    """As sem_planning.power_state, for the hypotheses over time: {"state", "progress", "n", "waves", "result"}."""
     from app import jobs, maxdiff_hb, waves
 
     inp = power_input(survey)
@@ -861,7 +863,7 @@ def power_state(survey):
 
 
 def start_power(survey, background=True):
-    """"started", "running", "current", "nothing" (as sem_model.start_power) or "too_large" (the expected effects break
+    """"started", "running", "current", "nothing" (as sem_planning.start_power) or "too_large" (the expected effects break
     the planning assumptions, panel_power.too_large)."""
     from flask import current_app
 

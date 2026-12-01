@@ -8,7 +8,6 @@ and the rules of thumb of conjoint, MaxDiff and vignette decks. For every planne
 weights) and a subgroup share; tests and estimates also the other way round (smallest effect for a given n).
 Opened from a survey (?survey=<id>), conjoint and MaxDiff values are taken from its items and "Als Ziel
 übernehmen" returns the number to the survey's start form (not saved)."""
-from flask import request
 
 from app.conjoint_design import SOURCES as CONJOINT_SOURCES  # Orme (2010); Johnson & Orme (1996)
 from app.lang import de_en, english

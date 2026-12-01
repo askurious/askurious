@@ -10,6 +10,7 @@ from werkzeug.datastructures import MultiDict
 from app import study_plan
 from app.sem import base as sem
 from app.sem import model as sem_model
+from app.sem import r_script as sem_r_script
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import add
@@ -66,7 +67,7 @@ def test_more_than_two_groups_explain_with_one_path_each_and_a_joint_test(app, c
         assert [n for n, _, _ in info["dummies"]] == ["fach:2", "fach:3"] and info["groups"] == ["1", "2", "3"]
         model = sem_model.build(s)
         assert set(model["spec"]["paths"]) == {("fach:2", "absicht"), ("fach:3", "absicht")}
-        text = sem_model.r_script(s, "d.rds")
+        text = sem_r_script.r_script(s, "d.rds")
         assert 'daten$fach_2 <- ifelse(is.na(daten$fach), NA, as.numeric(as.character(daten$fach) == "2"))' in text
     page = (client.get("/surveys/1/results?go=1").data.decode() + client.get("/surveys/1/results/model?go=1").data.decode())
     hyp = page[page.index('id="hypothesen"'):page.index('id="sem"')]
@@ -95,7 +96,7 @@ def test_a_moderator_with_three_groups(app, client, survey):
         s = db.session.get(Survey, 1)
         g = sem_model.build(s)["groups"][1]
         assert g["w"] == "fach" and g["w_nodes"] == ["fach:2", "fach:3"] and g["spec"]["paths"] == [("tb", "absicht")]
-        text = sem_model.r_script(s, "d.rds")
+        text = sem_r_script.r_script(s, "d.rds")
         assert 'group.label = c("1", "2", "3")' in text and "lavTestWald(fit_h1" in text
     page = (client.get("/surveys/1/results?go=1").data.decode() + client.get("/surveys/1/results/model?go=1").data.decode())
     hyp = page[page.index('id="hypothesen"'):page.index('id="sem"')]

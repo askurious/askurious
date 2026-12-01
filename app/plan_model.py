@@ -18,6 +18,7 @@ def _info(survey, code, thing):
     "statements" ([text] of a construct), "parts" (subscales)}."""
     from app import study_plan
     from app.sem import model as sem_model
+    from app.sem import verdicts as sem_verdicts
 
     level = study_plan._level(thing)
     var = sem_model.variable(survey, code)
@@ -32,7 +33,7 @@ def _info(survey, code, thing):
            "groups": study_plan._groups(thing) if level == "nominal" else 0, "sem": "error" not in var,
            "why": "", "shape": "latent" if var.get("kind") == "latent" else "box", "statements": [], "parts": 1}
     if "error" in var:
-        de, en = sem_model.ERRORS.get(var["error"], sem_model.ERRORS["level"])
+        de, en = sem_verdicts.ERRORS.get(var["error"], sem_verdicts.ERRORS["level"])
         out["why"] = de_en(de, en)
     if out["shape"] == "latent":
         parts = var["parts"]
@@ -72,6 +73,7 @@ def status(survey):
     when no hypothesis uses the model."""
     from app.sem import base as sem
     from app.sem import model as sem_model
+    from app.sem import tables as sem_tables
 
     if not sem_model.in_use(survey):
         return None
@@ -84,7 +86,7 @@ def status(survey):
     out = {"tested": sum(1 for e in (model.get("hyps") or {}).values() if not e.get("errors")),
            "q": None, "df": None, "need": None, "error": None, "pls": sem_model.method_of(survey) == "pls"}
     if model.get("error"):
-        out["error"] = sem_model.error_text({"error": model["error"]})
+        out["error"] = sem_tables.error_text({"error": model["error"]})
         return out
     spec = model["spec"]
     try:

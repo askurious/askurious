@@ -1,7 +1,7 @@
 """Survey state transitions and automatic closing.
 
-netcup web hosting has no background workers, so closing is checked lazily on requests
-(throttled) and additionally via /cron/close for a Plesk scheduled task.
+A server without the housekeeping process (without Docker) checks closing lazily on requests (throttled) and
+additionally via /cron/close for a scheduled task.
 """
 import time
 from datetime import timedelta
@@ -906,7 +906,7 @@ def _sweep_database_copies():
     """Hourly: copies of the database before migrations past their days, and snapshots a move that ended hard left
     in the temp folder (audit 2026-10-05, L-5). Both hold every answer; neither step raises."""
     global _last_sweep
-    if current_app.testing:  # the tests never touch the real instance folder (tests/editor/test_audit_b_copies.py calls these)
+    if current_app.testing:  # the tests never touch the real instance folder (tests/editor/test_database_copies.py calls these)
         return
     if _last_sweep is not None and time.monotonic() - _last_sweep < _SWEEP_INTERVAL:
         return

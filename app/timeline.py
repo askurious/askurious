@@ -2,6 +2,7 @@
 field end), status events, and a histogram of real participations.
 
 Rendered as inline SVG on the server; colours come from CSS classes so dark mode works."""
+import statistics
 from collections import Counter
 from datetime import datetime, time, timedelta, timezone
 
@@ -216,8 +217,4 @@ def build(survey, now=None):
 
 
 def _median(values):
-    values = sorted(values)
-    if not values:
-        return None
-    mid = len(values) // 2
-    return values[mid] if len(values) % 2 else (values[mid - 1] + values[mid]) / 2
+    return statistics.median(values) if values else None

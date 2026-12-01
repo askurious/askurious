@@ -358,6 +358,8 @@ def sections(survey, data, table, summary, lang="de", n=None, facts=None, sem=No
             analysis.append(tests)
         from app import wave_list
         from app.sem import model as sem_model
+        from app.sem import verdicts as sem_verdicts
+        from app.sem import bootstrap as sem_bootstrap
 
         linked = len(wave_list.of(survey))
         if linked >= 2:  # the models over the waves (app/panel/models.py)
@@ -424,12 +426,12 @@ def sections(survey, data, table, summary, lang="de", n=None, facts=None, sem=No
             found = hypotheses.evaluate(survey, table, lang, correct=False)
             sem_result = ((sem() if sem else sem_model.estimate(survey, table)) if uses_sem else None)
             if sem_result is not None:  # the results page's model on the same pool, with its bootstrap if there is one
-                boot = sem_model.boot_state(survey, sem_result) or {}
-                sem_model.apply(found, sem_result, hyps, boot.get("result"), lang)
+                boot = sem_bootstrap.boot_state(survey, sem_result) or {}
+                sem_verdicts.apply(found, sem_result, hyps, boot.get("result"), lang)
             hypotheses.with_holm(survey, found, lang)
             lines = []
-            if sem_result is not None and sem_model.fit_sentence(sem_result.get("fit"), lang):
-                lines.append(t["sem_fit"].format(n=sem_result["n"], fit=sem_model.fit_sentence(sem_result["fit"], lang)))
+            if sem_result is not None and sem_verdicts.fit_sentence(sem_result.get("fit"), lang):
+                lines.append(t["sem_fit"].format(n=sem_result["n"], fit=sem_verdicts.fit_sentence(sem_result["fit"], lang)))
             for i, r in enumerate(found, 1):
                 if r.get("sentence"):
                     verdict = r["verdict"] if lang == "de" else VERDICT_EN.get(r["verdict"], r["verdict"])

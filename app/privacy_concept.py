@@ -1326,16 +1326,3 @@ def build():
         "dpia": dpia_coding(org_values[DPIA_FIELD]["value"]),
     }
 
-
-# names moved to other modules of the package (architecture review 2026-11-29): reachable here as before
-_MOVED = {}
-_MOVED.update(dict.fromkeys(('measures',), "app.privacy_measures"))
-_MOVED.update(dict.fromkeys(('_activities',), "app.privacy_activities"))
-
-
-def __getattr__(name):
-    if name in _MOVED:
-        import importlib
-
-        return getattr(importlib.import_module(_MOVED[name]), name)
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

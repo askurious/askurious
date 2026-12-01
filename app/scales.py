@@ -23,6 +23,7 @@ import statistics
 
 from app import units
 from app.lang import de_en
+from app import text_tools
 from app.rows import NOT_SHOWN
 
 CRONBACH = ("Cronbach, L. J. (1951). Coefficient alpha and the internal structure of tests. Psychometrika, 16(3), "
@@ -588,8 +589,7 @@ def _ascii(name):
     import re
     import unicodedata
 
-    name = name.replace("ß", "ss").replace("Ä", "Ae").replace("Ö", "Oe").replace("Ü", "Ue")
-    name = name.replace("ä", "ae").replace("ö", "oe").replace("ü", "ue")
+    name = name.translate(text_tools.UMLAUTS)
     name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-z0-9]+", "", name.lower())[:16] or "sub"
 

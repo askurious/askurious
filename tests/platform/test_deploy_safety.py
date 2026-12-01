@@ -11,7 +11,7 @@ from app import secrets_box, twofactor
 from app.extensions import db
 from app.models import User
 from app.status_node import check, disrupted, parse_checks
-from tests.platform.test_audit8_b_deploy import DOCKER, World, _read, _server_from_before, _write, needs_bash
+from tests.platform.test_deploy_backup_logs import DOCKER, World, _read, _server_from_before, _write, needs_bash
 
 
 def _migration(rev, down, rolling=None):

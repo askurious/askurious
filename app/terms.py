@@ -62,7 +62,7 @@ def version():
 
 # What each version changed, newest first (UI/UX audit 2026-10-09, X69): who accepted an older version sees the
 # entries since then above the text, each with links to its sections (#abschnitt-N, the headings of licence.md and
-# terms_en.html). A new "Version:" line in licence.md needs its entry here (tests/ui/test_ux_audit9_e.py).
+# terms_en.html). A new "Version:" line in licence.md needs its entry here (tests/ui/test_frame_account_admin.py).
 CHANGES = (
     ("2026-11-18", "Anonymität (Abschnitt 3): „Interviews kodieren“ ist jetzt für alle Forschenden da; wer Transkripte "
                    "kodieren lässt (Mitglieder einer Auswertung, auch über einen Interviewlink mit „darf kodieren“), wählt "

@@ -11,7 +11,7 @@ import time
 from app import accounts
 from app.extensions import db
 from app.models import User
-from tests.accounts.test_review_small_accounts import ME, _orcid_answers, _round_trip
+from tests.accounts.test_accounts_small_fixes import ME, _orcid_answers, _round_trip
 
 
 def test_a_plain_orcid_sign_in_with_the_password_typed_just_now_is_fresh(app, monkeypatch):

@@ -14,7 +14,7 @@ OTHER = "0000-0002-1825-0097"
 def test_every_python_file_compiles_without_warnings():
     """D-1: tools/build_plz_areas.py had real line breaks inside two strings; D-12: invalid escape sequences
     (a SyntaxWarning today, an error in later Python versions)."""
-    files = [os.path.join(ROOT, "config.py"), os.path.join(ROOT, "passenger_wsgi.py")]
+    files = [os.path.join(ROOT, "config.py"), os.path.join(ROOT, "wsgi.py")]
     for folder in ("app", "tools", "tests"):
         files += glob.glob(os.path.join(ROOT, folder, "**", "*.py"), recursive=True)
     files = [f for f in files if "vendor" not in f.split(os.sep)]

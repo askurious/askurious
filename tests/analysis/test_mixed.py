@@ -8,6 +8,22 @@ import pytest
 from app import mixed
 
 
+def _decompose(x, groups):
+    """(within, between): x minus the mean of its person (CWC), the mean of the person; NaN stays NaN."""
+    x = np.asarray(x, dtype=float)
+    groups = np.asarray(groups)
+    within, between = np.full(len(x), np.nan), np.full(len(x), np.nan)
+    for g in np.unique(groups):
+        idx = np.flatnonzero(groups == g)
+        vals = x[idx]
+        ok = np.isfinite(vals)
+        if ok.any():
+            m = vals[ok].mean()
+            between[idx] = m
+            within[idx[ok]] = vals[ok] - m
+    return within, between
+
+
 def _data():
     rng = np.random.default_rng(31)
     rows = []
@@ -19,7 +35,7 @@ def _data():
             rows.append((i, mx + rng.normal(0, 0.8), u0, u1))
     ids = np.array([r[0] for r in rows])
     x = np.round(np.array([r[1] for r in rows]), 6)
-    xw, xb = mixed.decompose(x, ids)
+    xw, xb = _decompose(x, ids)
     u0, u1 = np.array([r[2] for r in rows]), np.array([r[3] for r in rows])
     y = 1 + 0.4 * xw + 0.2 * xb + u0 + u1 * xw + rng.normal(0, 0.7, len(x))
     return ids, x, np.round(y, 6)
@@ -31,7 +47,7 @@ def _rows(res):
 
 def test_random_intercept_reference_values():
     ids, x, y = _data()
-    xw, xb = mixed.decompose(x, ids)
+    xw, xb = _decompose(x, ids)
     res = mixed.fit(y, np.column_stack([np.ones(len(x)), xw, xb]), ids, ["(Intercept)", "xw", "xb"])
     expected = [(0.9258114502, 0.09829751760, 56.92992411, 3.263123574e-13),
             (0.4310137361, 0.04011119874, 497.30674445, 2.320846712e-24),
@@ -48,7 +64,7 @@ def test_random_intercept_reference_values():
 
 def test_random_slope_reference_values():
     ids, x, y = _data()
-    xw, xb = mixed.decompose(x, ids)
+    xw, xb = _decompose(x, ids)
     res = mixed.fit(y, np.column_stack([np.ones(len(x)), xw, xb]), ids, ["(Intercept)", "xw", "xb"],
                     Z=np.column_stack([np.ones(len(x)), xw]))
     expected = [(0.9272873916, 0.09844046069, 57.09150265, 3.159111680e-13),

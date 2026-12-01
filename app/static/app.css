@@ -835,15 +835,12 @@ body.drag-active, body.drag-active * { cursor: grabbing !important; -webkit-user
 .copy-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .copy-row input { flex: 1; min-width: 240px; font-family: ui-monospace, monospace; font-size: 0.85rem; }
 /* export page: groups of exports, each export a row (name, one line of explanation, a control of the same width) */
-.export-groups { display: flex; flex-direction: column; gap: 22px; margin-top: 18px; }
-.export-group h3 { font-size: 0.95rem; margin: 0 0 8px; }
 .export-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); }
 .export-list li { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 16px; align-items: center; padding: 10px 14px; }
 .export-list li + li { border-top: 1px solid var(--border); }
 .export-list strong { font-weight: 600; font-size: 0.95rem; }
 .export-list .desc { display: block; color: var(--muted); font-size: 0.85rem; font-weight: 400; line-height: 1.4; margin-top: 1px; }
 .export-list .button, .export-list select { width: 100%; }
-.export-note { margin: 8px 2px 0; }
 @media (max-width: 600px) { .export-list li { grid-template-columns: 1fr; gap: 8px; } }
 .member-list li { gap: 6px; }
 .member-rank { width: 1.6em; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -1066,7 +1063,6 @@ section[id], [id^="item-"], [id^="block-"] { scroll-margin-top: 72px; }
 /* icons go first when the row gets tight; with "Studienplan" (2026-10-06) the row needs about 1500 px with them */
 @media (max-width: 1500px) { .survey-tabs a > .icon { display: none; } }
 .survey-tabs.is-scrolling { mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%); }
-.survey-tabs-sep { flex: 0 0 1px; align-self: center; height: 20px; margin: 0 6px; background: var(--border-strong); }
 /* the tabs of a survey in three named groups in one row (UI audit 2026-10-12, E4): a small name over each group, a
    line between the groups; on a phone a drop-down list instead (the row would be cut off at the edge) */
 .survey-tabs[data-grouped] { gap: 0; align-items: flex-end; }
@@ -1145,8 +1141,6 @@ body.dragging-var [data-var-target] {
 .wizard-num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface-3); font-size: 0.75rem; font-weight: 700; }
 .wizard-step.done .wizard-num { background: var(--accent-soft); color: var(--accent); }
 .lang-default select { width: auto; min-width: 220px; max-width: 100%; }
-.wizard-defaults { border-top: 1px solid var(--border); padding-top: 12px; }
-.wizard-defaults p { margin: 0 0 6px; }
 .wizard-step.current .wizard-num { background: var(--accent); color: var(--on-accent); }
 /* .wizard-panel: as wide as the page's other blocks (Ralf, 2026-10-03: the file import below was wider) */
 .wizard-nav { display: flex; gap: 8px; align-items: center; padding-top: 12px; border-top: 1px solid var(--border); margin-top: 8px; }
@@ -1980,7 +1974,6 @@ td.stmt-ai > input:not([type="hidden"]) { flex: 1; min-width: 0; }
 .group-links th, .group-links td { padding: 4px 6px; border-bottom: 1px solid var(--border); text-align: left; }
 .group-links th.num, .group-links td.num { text-align: right; width: 1%; white-space: nowrap; }
 .group-links input { width: 100%; min-width: 180px; font-size: 0.85rem; }
-.lang-links { margin: 4px 0 14px; }
 .lang-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 16px; margin-bottom: 6px; }
 .lang-checks .check { margin: 0; }
 fieldset.option-group, div.option-group { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -2679,7 +2672,7 @@ a.pager-link:hover { background: var(--surface-3); }
 
 /* Survey wizard: no boxes around groups of fields; their legends become plain subheadings */
 .wizard-panel fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.wizard-panel legend, .wizard-sub { font-size: 1.05rem; font-weight: 600; padding: 0; margin: 8px 0 6px; }
+.wizard-panel legend { font-size: 1.05rem; font-weight: 600; padding: 0; margin: 8px 0 6px; }
 .wizard-step-sprachen legend { display: none; }  /* the step title already says "Sprachen" */
 .reveal { margin: -4px 0 4px 28px; }
 .reveal[hidden] { display: none; }
@@ -2867,7 +2860,6 @@ a.pager-link:hover { background: var(--surface-3); }
 .theme-choice-item:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .theme-choice-item input { flex: none; margin: 0; }
 /* Settings: seven groups, each folded to one line (name, what is set, lock); open, the group shows its forms */
-.settings-tools { display: flex; justify-content: flex-end; margin: 0 0 10px; }
 .tabpage-grid > .settings-group { padding: 0; margin: 0 0 12px; }
 .settings-group > summary { list-style: none; cursor: pointer; user-select: none; display: grid; align-items: center; gap: 4px 12px;
   grid-template-columns: 20px minmax(160px, 260px) minmax(0, 1fr) auto; padding: 14px 20px; border-radius: var(--radius-panel); }
@@ -3216,11 +3208,7 @@ a.pager-link:hover { background: var(--surface-3); }
   color: var(--muted); margin-bottom: 4px; }
 .review-table textarea { width: 100%; }
 /* Export page: the draft of the methods section, right under the heading of the export */
-.methods-callout { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 14px 0 6px;
   padding: 14px 16px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-soft); }
-.methods-callout .desc { display: block; color: var(--muted); font-size: 0.95rem; margin-top: 2px; }
-.methods-callout .button { flex: none; }
-@media (max-width: 600px) { .methods-callout { flex-wrap: wrap; } .methods-callout .button { white-space: normal; height: auto; min-height: 38px; } }
 /* AI review of the texts: a button under the item form, and one in the pre-launch check */
 /* item page: AI check next to undo; the line "KI: eigener Zugang (…)" goes under the buttons, so the tools stay narrow */
 .page-head-tools { display: grid; grid-auto-flow: column; align-items: center; justify-content: end; justify-items: end; gap: 2px 12px;
@@ -4800,7 +4788,7 @@ form.live-add { display: flex; flex-wrap: wrap; gap: 8px; }  /* the "+ …" butt
 .sgic-result li + li { margin-top: 3px; }
 
 /* Narrow layouts: let text wrap and keep intrinsic table/code widths inside their own region. */
-.tabpage-grid, .tabpage-grid > *, .export-groups, .export-group, .export-list li > *,
+.tabpage-grid, .tabpage-grid > *, .export-list li > *,
 .panel, fieldset, .sidebar, .item-editor { min-width: 0; }
 .env-lines { max-width: 100%; box-sizing: border-box; }
 .table-scroll { min-width: 0; }
@@ -4823,7 +4811,7 @@ form.live-add { display: flex; flex-wrap: wrap; gap: 8px; }  /* the "+ …" butt
   body { overflow-wrap: anywhere; }
   :root[data-size] .site-header.signed-in { flex-wrap: wrap; height: auto; min-height: 56px; row-gap: 6px; padding-top: 6px; padding-bottom: 6px; }
   .site-header .brand { max-width: 100%; }
-  .page-head > *, .methods-callout > *, .flash > *, .row-fields > *, .field { min-width: 0; max-width: 100%; }
+  .page-head > *, .flash > *, .row-fields > *, .field { min-width: 0; max-width: 100%; }
   .flash, .pinned-title, .segmented, .dummy-n { flex-wrap: wrap; }
   .pinned-title, .segmented, .dummy-n { min-width: 0; max-width: 100%; }
   .segmented span, .segmented a, .block-settings > summary .block-meta { white-space: normal; }
@@ -4852,7 +4840,6 @@ form.live-add { display: flex; flex-wrap: wrap; gap: 8px; }  /* the "+ …" butt
 .list-table.admin-orgs td.org-admins-cell, .list-table.admin-orgs th:nth-child(6) { text-align: left; }
 .admin-orgs .org-design { margin: 0; flex-wrap: nowrap; }
 .admin-orgs .org-design .autosave-bar { display: none; }
-.admin-orgs .org-design-word { display: none; }
 .org-no-admin { color: var(--warn); font-weight: 600; }
 .org-guests { margin-top: 12px; }
 .org-page h3 { margin: 18px 0 6px; }

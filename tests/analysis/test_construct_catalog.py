@@ -110,7 +110,7 @@ def test_a_differing_wording_leaves_the_scale_out(app, caplog):
                 assert constructs._instrument_spec("asku") is None
             warned = [r for r in caplog.records if "asku" in r.getMessage() and "differs" in r.getMessage()]
             assert len(warned) == 1  # once per version of the file
-            assert not constructs.instrument_available("asku") and constructs.instrument_available("kamb")
+            assert not _available(constructs, "asku") and _available(constructs, "kamb")
         finally:
             app.config["INSTRUMENT_WORDING_CHECK"] = False
         assert constructs._instrument_spec("asku")["texts"]["de"]["statements"]["s1"] == "Testaussage 1 von ASKU"
@@ -225,3 +225,8 @@ def test_wordings_folder_counts_before_instruments_json(app, tmp_path, caplog):
             app.config["INSTRUMENT_WORDINGS_DIR"] = ""
             constructs._FOLDER.clear()
     assert standin["question"]["de"] != "Ordnerfrage"
+
+
+def _available(constructs, key):
+    """Whether the wording of `key` can be shown: an own one in the code, or one the installation provides."""
+    return key not in constructs.INSTRUMENTS or constructs._instrument_spec(key) is not None

@@ -14,8 +14,8 @@ import sqlalchemy as sa
 from app.extensions import db
 from app.models import (DataToken, DeletedAccount, Erasure, LoginSession, Response, SealEntry, Survey, User,
                         utcnow)
-from tests.platform.test_audit10_betrieb import _close, _entries, _tool
-from tests.platform.test_audit8_b_deploy import BASH, BASH_SLOW, World, _read, _write, needs_bash
+from tests.platform.test_operation_privacy_page import _close, _entries, _tool
+from tests.platform.test_deploy_backup_logs import BASH, BASH_SLOW, World, _read, _write, needs_bash
 from tests.privacy.test_erasure import take
 from tests.exports.test_seal import sealed_survey
 from tests.helpers import bounded_run
@@ -219,7 +219,7 @@ def test_s4_betrieb_md_names_the_new_steps():
 
 @needs_bash
 def test_s4_rollback_without_start(tmp_path):
-    from tests.platform.test_audit8_b_deploy import _server_from_before
+    from tests.platform.test_deploy_backup_logs import _server_from_before
 
     w = World(tmp_path)
     _server_from_before(w)

@@ -8,6 +8,10 @@ from werkzeug.datastructures import MultiDict
 
 from app import experimental, study_plan
 from app.sem import model as sem_model
+from app.sem import verdicts as sem_verdicts
+from app.sem import r_script as sem_r_script
+from app.sem import planning as sem_planning
+from app.sem import diagram as sem_diagram
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import add, experiments_on
@@ -167,7 +171,7 @@ def test_power_of_the_paths_and_the_model_test_in_the_plan(app, client, survey):
         p1, p2 = study_plan.power_of(s, h1), study_plan.power_of(s, h2)
         assert p1["measure"] == "β" and p1["n"] and p2["n"] > p1["n"]
         assert study_plan.power_summary(s)["n"] == p2["n"]
-        plan = sem_model.rmsea_plan(s)
+        plan = sem_planning.rmsea_plan(s)
         assert plan["df"] > 0 and plan["n"]
         assert "β = 0,30" in study_plan.markdown(s)
     page = client.get("/surveys/1/researchdesign").data.decode()
@@ -222,7 +226,7 @@ def test_holm_counts_the_paths_and_the_mediation(app):
     with app.test_request_context():
         found = [{"text": h["kind"], "kind": h["kind"], "verdict": "offen", "sentence": "", "notes": [], "groups": []}
                  for h in plan]
-        sem_model.apply(found, result, plan, boot, "de")
+        sem_verdicts.apply(found, result, plan, boot, "de")
         assert [(r["verdict"], r.get("p")) for r in found] == [("unterstützt", 0.03), ("unterstützt", 0.04),
                                                                ("unterstützt", 0.04)]
         assert "gemeinsame Signifikanz beider Pfade (größeres p): p = ,040" in found[2]["sentence"]
@@ -233,13 +237,13 @@ def test_holm_counts_the_paths_and_the_mediation(app):
         fit["paths"][1]["p"] = 0.2
         found = [{"text": h["kind"], "kind": h["kind"], "verdict": "offen", "sentence": "", "notes": [], "groups": []}
                  for h in plan]
-        sem_model.apply(found, result, plan, boot, "de")
+        sem_verdicts.apply(found, result, plan, boot, "de")
         assert found[2]["verdict"] == "nicht unterstützt" and found[2]["p"] == 0.2
         # not admissible: no verdict and no p, the hypothesis counts in k with p = 1
         fit["admissible"] = False
         found = [{"text": h["kind"], "kind": h["kind"], "verdict": "offen", "sentence": "", "notes": [], "groups": []}
                  for h in plan]
-        sem_model.apply(found, result, plan, boot, "de")
+        sem_verdicts.apply(found, result, plan, boot, "de")
         assert all(r["verdict"] == "offen" and r.get("p") is None for r in found)
 
 
@@ -264,7 +268,7 @@ def test_the_diagram_of_an_inadmissible_solution_shows_no_values():
     result = {"nodes": {"a": ("a", "a"), "b": ("b", "b")}, "spec": {"paths": [("a", "b")], "latent": {}},
               "fit": {"admissible": False, "problems": ["extreme"], "r2": {"b": -0.01},
                       "paths": [{"from": "a", "to": "b", "std": 5.6e40, "p": 0.0}]}, "labels": {}}
-    d = sem_model.diagram(result)
+    d = sem_diagram.diagram(result)
     assert d["edges"][0]["value"] is None and not d["edges"][0]["sig"] and "R²" not in d["nodes"][1]["sub"]
 
 
@@ -273,22 +277,23 @@ def test_the_diagram_avoids_crossing_paths():
     ordered so that no paths cross where that is possible (Ralf, 2026-10-07)."""
     from app.sem import model as sem_model
 
-    cols = sem_model._layers(["hinweis", "bild", "vertrauen", "absicht", "nutzung"],
+    cols = sem_diagram._layers(["hinweis", "bild", "vertrauen", "absicht", "nutzung"],
                              [("hinweis", "vertrauen"), ("hinweis", "absicht"), ("bild", "absicht"),
                               ("vertrauen", "absicht"), ("absicht", "nutzung")])
     assert cols == {0: ["hinweis"], 1: ["vertrauen", "bild"], 2: ["absicht"], 3: ["nutzung"]}
-    cols = sem_model._layers(list("abcdef"), [("a", "e"), ("b", "d"), ("c", "f"), ("a", "f"), ("b", "e")])
+    cols = sem_diagram._layers(list("abcdef"), [("a", "e"), ("b", "d"), ("c", "f"), ("a", "f"), ("b", "e")])
     assert cols == {0: ["b", "a", "c"], 1: ["d", "e", "f"]}
 
 
 def test_a_randomisation_is_drawn_as_an_assignment():
     from app.sem import model as sem_model
+    from app.sem import diagram as sem_diagram
 
     result = {"nodes": {"hinweis": ("hinweis", "Datenschutzhinweis"), "b": ("b", "b")}, "conditions": ["hinweis"],
               "spec": {"paths": [("hinweis", "b")], "latent": {}},
               "fit": {"admissible": True, "r2": {"b": 0.1}, "paths": [{"from": "hinweis", "to": "b", "std": 0.2, "p": 0.01}]},
               "labels": {}}
-    node = sem_model.diagram(result)["nodes"][0]
+    node = sem_diagram.diagram(result)["nodes"][0]
     assert node["condition"] and node["label"] == "Zuteilung: Datenschutzhinweis"
 
 
@@ -395,7 +400,7 @@ def test_control_variables_and_a_single_question_with_its_reliability(app, clien
         model = sem_model.build(s)
         assert model["spec"]["latent"]["zufr"] == ["zufr°"] and model["spec"]["single"] == {"zufr": 0.6}
         assert "zufr" not in model["spec"]["observed"]
-        text = sem_model.r_script(s, "daten.rds")
+        text = sem_r_script.r_script(s, "daten.rds")
         assert "daten$zufr_ <- daten$zufr" in text and 'modell <- paste0(modell, "\\n  zufr_ ~~ ", (1 - 0.6)' in text
         assert "Kontrollvariablen (Pfade auf alle erklärten Größen, ohne Hypothese): alter" in study_plan.markdown(s, "de")
         assert "zufr (0,60)" in study_plan.markdown(s, "de")
@@ -459,7 +464,7 @@ def test_pls_figures_formative_constructs_and_scores(app, client, survey):
         assert study_plan.plan_of(s)["sem"]["formative"] == ["tb"]
         assert sem_model.build(s)["spec"]["formative"] == ["tb"]
         assert "Formative Konstrukte (PLS, Modus B): tb" in study_plan.markdown(s, "de")
-        assert 'composite("F_tb", c("tb_1", "tb_2", "tb_3", "tb_4"), weights = mode_B)' in sem_model.r_script(s, "d.rds")
+        assert 'composite("F_tb", c("tb_1", "tb_2", "tb_3", "tb_4"), weights = mode_B)' in sem_r_script.r_script(s, "d.rds")
     app.config["HB_SYNC"] = True
     client.get("/surveys/1/results/model?go=1")
     client.post("/surveys/1/results/sem-bootstrap")
@@ -514,7 +519,7 @@ def test_word_tables_and_lavaan_syntax(app, client, survey):
         assert ("Modellfit: χ²(" if lang == "de" else "Model fit: χ²(") in text
     with app.app_context():
         s = db.session.get(Survey, 1)
-        syntax = sem_model.lavaan_syntax(s)
+        syntax = sem_r_script.lavaan_syntax(s)
         assert syntax.splitlines()[0] == "F_tb =~ tb_1 + tb_2 + tb_3 + tb_4" and "ind1 := " in syntax
 
 
@@ -541,7 +546,7 @@ def test_measurement_invariance_across_the_languages(app, client, survey):
         s = db.session.get(Survey, 1)
         assert study_plan.plan_of(s)["sem"]["invariance"] == "_lang"
         assert "Messinvarianz (konfigural, metrisch, skalar, strikt) über: Sprache der Befragung" in study_plan.markdown(s, "de")
-        text = sem_model.r_script(s, "d.rds")
+        text = sem_r_script.r_script(s, "d.rds")
         assert 'group = "lang"' in text and 'group.equal = c("loadings", "intercepts")' in text and "lavTestLRT(" in text
     page = client.get("/surveys/1/results/model?go=1").data.decode()
     part = page[page.index('id="sem-invariance"'):]
@@ -617,7 +622,7 @@ def test_fiml_and_ordered_categories_from_the_plan(app, client, survey, monkeypa
     assert hyp.count("Unterstützt") == 3
     with app.app_context():
         s = db.session.get(Survey, 1)
-        text = sem_model.r_script(s, "d.rds")
+        text = sem_r_script.r_script(s, "d.rds")
         assert 'estimator = "MLR", missing = "ml"' in text and "rowSums(!is.na(" in text
         assert "Full Information Maximum Likelihood (robust, MLR)" in study_plan.markdown(s, "de")
     assert "Full Information Maximum Likelihood behandelt" in client.get("/surveys/1/export/methods-section.md").data.decode()
@@ -634,7 +639,7 @@ def test_fiml_and_ordered_categories_from_the_plan(app, client, survey, monkeypa
     assert hyp.count("Unterstützt") == 3
     with app.app_context():
         s = db.session.get(Survey, 1)
-        assert 'ordered = TRUE, estimator = "WLSMV"' in sem_model.r_script(s, "d.rds")
+        assert 'ordered = TRUE, estimator = "WLSMV"' in sem_r_script.r_script(s, "d.rds")
     client.post("/surveys/1/results/sem-bootstrap")
     assert "Bootstrap mit 60 Ziehungen" in (client.get("/surveys/1/results").data.decode() + client.get("/surveys/1/results/model").data.decode())
 
@@ -722,7 +727,7 @@ def test_second_order_factor_and_a_competing_model(app, client, survey):
         model = sem_model.build(s)
         assert model["spec"]["higher"] == {"tech": ["tech:A", "tech:B", "tech:C"]}
         assert ("tech", "einst") in model["spec"]["paths"] and ("tech", "absicht") in model["spec"]["paths"]
-        text = sem_model.r_script(s, "d.rds")
+        text = sem_r_script.r_script(s, "d.rds")
         assert "F_tech =~ F_tech_A + F_tech_B + F_tech_C" in text
         assert "Konkurrenzmodell ohne: direkter Effekt in H1" in study_plan.markdown(s, "de")
         assert "Faktoren zweiter Ordnung über den Subskalen: tech" in study_plan.markdown(s, "de")
@@ -767,10 +772,10 @@ def test_r_script_of_a_diary_study_adds_the_two_level_model(app, client, survey)
     _survey(app, client, n=10)
     with app.app_context():
         s = db.session.get(Survey, 1)
-        plain = sem_model.r_script(s, "d.rds")
+        plain = sem_r_script.r_script(s, "d.rds")
         assert "level: 1" not in plain
         s.sampling = {"kind": "diary"}
-        text = sem_model.r_script(s, "d.rds")
+        text = sem_r_script.r_script(s, "d.rds")
         assert "level: 1" in text and "level: 2" in text and 'cluster = "person"' in text
         two = text[text.index("modell_2e <- '"):]
         assert "p1*" not in two[:two.index("fit_2e")] and "F_einst ~ F_tb" in two

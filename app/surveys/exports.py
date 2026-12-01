@@ -2,6 +2,7 @@
 from flask import abort, current_app, flash, redirect, request, url_for
 from flask_login import current_user, login_required
 
+from app import export_spss as spss_files  # the module (export_spss is the route below)
 from app import heavy, report_jobs
 from app.extensions import db
 from app.lang import de_en
@@ -21,7 +22,7 @@ def export_spss(survey_id):
 
     survey = get_survey(survey_id)
     pool = data_pool(survey)
-    body = export.spss_zip(survey, include_incomplete=pool["all"], sources=pool["sources"],
+    body = spss_files.spss_zip(survey, include_incomplete=pool["all"], sources=pool["sources"],
                            speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=with_scales(),
                            standard=with_standard())
     return FlaskResponse(body, mimetype="application/zip", headers={
@@ -98,7 +99,7 @@ def export_sav(survey_id):
 
     survey = get_survey(survey_id)
     pool = data_pool(survey)
-    body = export.spss_sav(survey, include_incomplete=pool["all"], sources=pool["sources"],
+    body = spss_files.spss_sav(survey, include_incomplete=pool["all"], sources=pool["sources"],
                            speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=with_scales(),
                            standard=with_standard())
     return FlaskResponse(body, mimetype="application/x-spss-sav", headers={
@@ -119,7 +120,7 @@ def export_omv(survey_id):
 
     survey = get_survey(survey_id)
     pool = data_pool(survey)
-    body = export.jamovi_omv(survey, include_incomplete=pool["all"], sources=pool["sources"],
+    body = spss_files.jamovi_omv(survey, include_incomplete=pool["all"], sources=pool["sources"],
                              speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=with_scales(),
                            standard=with_standard())
     return FlaskResponse(body, mimetype="application/octet-stream", headers={
@@ -155,11 +156,12 @@ def export_sem_r(survey_id):
 
     from app import export
     from app.sem import model as sem_model
+    from app.sem import r_script as sem_r_script
 
     survey = get_survey(survey_id)
     rds_name = f'{export.filename(survey, "r")[:-4]}.rds'
     lang = "en" if request.args.get("lang") == "en" else ("en" if _english() else "de")
-    script = sem_model.r_script(survey, rds_name, lang)
+    script = sem_r_script.r_script(survey, rds_name, lang)
     if script is None:
         abort(404)
     return FlaskResponse(script, mimetype="text/plain; charset=utf-8", headers={
@@ -425,13 +427,14 @@ def export_conjoint(survey_id, item_id):
 
     from app import export
     from app.models import Item
+    from app import export_long
 
     survey = get_survey(survey_id)
     item = db.session.get(Item, item_id)
     if item is None or not item.kind.long_export or item.block.survey_id != survey.id:
         abort(404)
     pool = data_pool(survey)
-    body = export.long_csv(survey, item, include_incomplete=pool["all"],
+    body = export_long.long_csv(survey, item, include_incomplete=pool["all"],
                            separator="semicolon" if request.args.get("sep") == "semicolon" else "comma",
                            sources=pool["sources"], drop_speeders=pool["drop"])
     return FlaskResponse(body, mimetype="text/csv; charset=utf-8", headers={
@@ -446,13 +449,14 @@ def export_vignettes(survey_id, nid):
     from flask import Response as FlaskResponse
 
     from app import export, flow, vignettes
+    from app import export_long
 
     survey = get_survey(survey_id)
     node, _ = flow.find(flow.tree(survey), nid)
     if not vignettes.is_vignettes(node):
         abort(404)
     pool = data_pool(survey)
-    body = export.vignettes_long_csv(survey, node, include_incomplete=pool["all"],
+    body = export_long.vignettes_long_csv(survey, node, include_incomplete=pool["all"],
                                      separator="semicolon" if request.args.get("sep") == "semicolon" else "comma",
                                      sources=pool["sources"], drop_speeders=pool["drop"])
     name = export.filename(survey, "vignetten-" + str(node.get("code") or nid))
@@ -464,17 +468,18 @@ def export_vignettes(survey_id, nid):
 @bp.route("/<sid:survey_id>/export/looplong/<nid>.csv")
 @login_required
 def export_loop_long(survey_id, nid):
-    """Long format of a loop with a table (export.loop_long_csv): one row per person and pass."""
+    """Long format of a loop with a table (export_long.loop_long_csv): one row per person and pass."""
     from flask import Response as FlaskResponse
 
     from app import export, flow
+    from app import export_long
 
     survey = get_survey(survey_id)
     node, _ = flow.find(flow.tree(survey), nid)
-    if node is None or node.get("id") not in {n["id"] for n in export.loop_long_nodes(survey)}:
+    if node is None or node.get("id") not in {n["id"] for n in export_long.loop_long_nodes(survey)}:
         abort(404)
     pool = data_pool(survey)
-    body = export.loop_long_csv(survey, node, include_incomplete=pool["all"],
+    body = export_long.loop_long_csv(survey, node, include_incomplete=pool["all"],
                                 separator="semicolon" if request.args.get("sep") == "semicolon" else "comma",
                                 sources=pool["sources"], drop_speeders=pool["drop"])
     name = export.filename(survey, "schleife-" + str(node.get("code") or nid) + "-lang")
@@ -486,18 +491,19 @@ def export_loop_long(survey_id, nid):
 @bp.route("/<sid:survey_id>/export/loop/<nid>.csv")
 @login_required
 def export_loop_table(survey_id, nid):
-    """The table of a loop: one row per pass, a column per column of the table (export.loop_table_rows). Holds no
+    """The table of a loop: one row per pass, a column per column of the table (export_long.loop_table_rows). Holds no
     answers, so every role may download it, like the codebook."""
     from flask import Response as FlaskResponse
 
     from app import export, flow
+    from app import export_long
 
     survey = get_survey(survey_id)
     node, _ = flow.find(flow.tree(survey), nid)
     if node is None or node.get("t") != "loop":
         abort(404)
-    body = export.loop_table_csv(survey, node, separator="semicolon" if request.args.get("sep") == "semicolon" else "comma")
-    name = export.filename(survey, export.loop_table_name(node)[:-4])  # "…-loop1_table-<date>.csv", as the codebook names it
+    body = export_long.loop_table_csv(survey, node, separator="semicolon" if request.args.get("sep") == "semicolon" else "comma")
+    name = export.filename(survey, export_long.loop_table_name(node)[:-4])  # "…-loop1_table-<date>.csv", as the codebook names it
     return FlaskResponse(body, mimetype="text/csv; charset=utf-8", headers={
         "Content-Disposition": f'attachment; filename="{name}"',
         "Cache-Control": "no-store"})

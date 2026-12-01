@@ -10,6 +10,8 @@ from werkzeug.datastructures import MultiDict
 from app import study_plan
 from app.sem import base as sem
 from app.sem import model as sem_model
+from app.sem import r_script as sem_r_script
+from app.sem import planning as sem_planning
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import add, experiments_on
@@ -75,7 +77,7 @@ def test_an_interaction_of_two_constructs(app, client, survey):
         assert model["hyps"][1]["paths"] == [(name, "absicht")]
         # planned with product indicators loading .49
         assert 200 < study_plan.power_of(s, h)["n"] < 5000
-        text = sem_model.r_script(s, "daten.rds")
+        text = sem_r_script.r_script(s, "daten.rds")
         assert "indProd(daten" in text and "doubleMC = TRUE" in text and "F_tb_einst =~" in text
     page = (client.get("/surveys/1/results?go=1").data.decode() + client.get("/surveys/1/results/model?go=1").data.decode())
     hyp = page[page.index('id="hypothesen"'):page.index('id="sem"')]
@@ -112,12 +114,12 @@ def test_a_moderator_with_two_groups_is_compared_in_two_groups(app, client, surv
         g = model["groups"][1]
         assert g["w"] == "gruppe" and g["spec"]["paths"] == [("tb", "absicht")]
         h = study_plan.plan_of(s)["hypotheses"][0]
-        assert sem_model.moderation_by_groups(s, h)
+        assert sem_planning.moderation_by_groups(s, h)
         h["effect"] = 0.3
         # planned in the model of the groups with loadings .70, the path at -.15 and +.15 (audit 2026-10-12, decision 9)
         assert study_plan.power_of(s, h)["n"] == sem.groups_n(g["spec"], {}, ("tb", "absicht"), [-0.15, 0.15])
-        assert sem_model.moderation_groups(s, h) == 2
-        text = sem_model.r_script(s, "daten.rds")
+        assert sem_planning.moderation_groups(s, h) == 2
+        text = sem_r_script.r_script(s, "daten.rds")
         assert 'group.equal = "loadings"' in text and "c(a1, b1)*F_tb" in text and "d1 := b1 - a1" in text
     page = (client.get("/surveys/1/results?go=1").data.decode() + client.get("/surveys/1/results/model?go=1").data.decode())
     hyp = page[page.index('id="hypothesen"'):page.index('id="sem"')]

@@ -4,7 +4,7 @@ On the Docker server deploy/docker/backup.sh writes after every run the list of 
 dump) into ~/askurious-status/backups.json, next to containers.json, the folder the researchers' container sees
 read-only. So the path follows CONTAINER_STATS and compose.yaml needs no line of its own. The dumps themselves stay
 out of every container: nothing here can read, download or delete one. A brand with its own database sees only its
-own dumps. Without the file (Plesk, a laptop) the block shows the copies the app makes before migrations under
+own dumps. Without the file (a server without Docker, a laptop) the block shows the copies the app makes before migrations under
 SQLite (app/migrations.py)."""
 import json
 import os

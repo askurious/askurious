@@ -9,6 +9,7 @@ from datetime import timedelta
 import pytest
 
 from app import boards, constructs, ddi, export, zenodo
+from app import export_documents
 from app.boards.pages import _public
 from app.extensions import db
 from app.models import Board, BoardShare, Item, Response, Survey, utcnow
@@ -64,7 +65,7 @@ def test_public_deposit_has_ids_and_numeric_codes_without_anchor_wording(app, cl
         assert rows["renamed_1"]["values"].startswith("1 | 2 | 3 | 4 | 5")
         # Private exports and the stored translations are not modified by producing the deposit.
         assert "Protected low de" in export.codebook_csv(survey)
-        assert "Translated protected statement de" in export.questionnaire_md(survey)
+        assert "Translated protected statement de" in export_documents.questionnaire_md(survey)
         assert "Translated protected statement de" in export.constructs_md(survey)
 
 

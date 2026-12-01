@@ -350,16 +350,3 @@ def warnings(survey, target):
     return []
 
 
-def pointing_at(survey, item, rid):
-    """The Leitfragen and Themenblöcke whose filter names the concrete question `rid` of `item` (to warn before it is
-    deleted): [name]."""
-    out = []
-    for b in survey.blocks:
-        gate = of_block(b)
-        if gate and gate.get("of") == item.id and gate.get("probe") == rid:
-            out.append(b.title())
-        for i in b.items:
-            gate = of_item(i)
-            if gate and gate.get("of") == item.id and gate.get("probe") == rid:
-                out.append(lead_name(i))
-    return out

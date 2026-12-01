@@ -260,7 +260,7 @@ def _item_features():
 
 def uses(feature):
     """How often the feature is in use, for Administration > Experimentell: (number, what it counts)."""
-    from app.extensions import db, json_given
+    from app.extensions import db
     from app.models import Block, Item, ResearchProject, Survey
 
     if feature in _item_features():
@@ -427,25 +427,3 @@ def _only_through_everyone(people, kept, groups, orgs=()):
         members |= set(db.session.scalars(org_module.user_ids_in([o.id for o in orgs])))
     return sum(1 for uid in db.session.scalars(db.select(User.id).where(User.pending.is_(False)))
                if uid not in keep and uid not in members)
-
-
-def upgrade_legacy():
-    """Until October 2026 one tick switched on all experimental features (the column user.experimental). Whoever had
-    it set gets a tick for each feature that is experimental now, once, at the start of the server (create_app);
-    the old column is cleared then. Returns how many accounts were carried over. Never raises."""
-    from flask import current_app
-
-    from app.extensions import db
-    from app.models import User
-
-    try:
-        users = list(db.session.scalars(db.select(User).filter(User.experimental_legacy.is_(True))))
-        for user in users:
-            user.experiments = sorted(set(user.experiments or ()) | set(KEYS))
-            user.experimental_legacy = False
-        db.session.commit()  # commit: job
-        return len(users)
-    except Exception:
-        db.session.rollback()
-        current_app.logger.exception("experimental.upgrade_legacy: the old tick was not carried over")
-        return 0

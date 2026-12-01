@@ -440,9 +440,10 @@ def test_one_section_runs_every_pass_of_a_loop(app, client, survey):
     assert "ext1_time_ms_2" in {r[0] for r in csv.reader(io.StringIO(client.get("/surveys/1/export/codebook.csv").data.decode("utf-8-sig")))}
     with app.app_context():
         from app import export
+        from app import export_long
 
         s = db.session.get(Survey, 1)
-        long = list(csv.DictReader(io.StringIO(export.loop_long_csv(s, flow.find(flow.tree(s), "l1")[0]).lstrip("\ufeff"))))
+        long = list(csv.DictReader(io.StringIO(export_long.loop_long_csv(s, flow.find(flow.tree(s), "l1")[0]).lstrip("\ufeff"))))
     assert [(r["distance"], r["rating"], r["ext1_time_ms"]) for r in long] == [("0", "1", "501"), ("1", "2", "702")]
 
 
@@ -493,9 +494,10 @@ def test_one_section_runs_every_vignette_of_a_deck(app, client, survey):
     assert sorted(wide[0][f"ext1_time_ms_{n}"] for n in range(1, 5)) == ["100", "101", "102", "103"]
     with app.app_context():
         from app import export
+        from app import export_long
 
         s = db.session.get(Survey, 1)
-        long = list(csv.DictReader(io.StringIO(export.vignettes_long_csv(s, flow.find(flow.tree(s), "l1")[0]).lstrip("\ufeff"))))
+        long = list(csv.DictReader(io.StringIO(export_long.vignettes_long_csv(s, flow.find(flow.tree(s), "l1")[0]).lstrip("\ufeff"))))
     assert [r["ext1_time_ms"] for r in long] == ["100", "101", "102", "103"]
     assert [(r["distance_label"], r["size"]) for r in long] == [tuple(x.split("&size=")) for x in
                                                                 (t.replace("distance=", "") for t in seen)]

@@ -161,6 +161,7 @@ def test_page_dummy_data_and_text_columns(app, client, survey):
     assert 'name="part"' in editor and "Direnga" in editor and "Kearney" in editor
     with app.app_context():
         from app import dummy, export
+        from app import export_spss
 
         s = db.session.get(Survey, 1)
         dummy.generate(s, 10, seed=3)
@@ -171,7 +172,7 @@ def test_page_dummy_data_and_text_columns(app, client, survey):
         # a code of digits only stays text in SPSS, R and jamovi (leading zeros)
         item.config = {**item.config, "parts": ["birth_day", "older_siblings", "birth_year_last"]}
         db.session.commit()
-        _cols, _data, meta = export._spss_dictionary(s, False, ("dummy",), None, True, ("dummy",))
+        _cols, _data, meta = export_spss._spss_dictionary(s, False, ("dummy",), None, True, ("dummy",))
         assert meta["pcode"]["kind"] == "str"
 
 

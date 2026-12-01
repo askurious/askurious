@@ -67,11 +67,6 @@ def take_over(user, pending):
     db.session.delete(pending)
 
 
-def pending_filter():
-    """For lists and counts of accounts: only accounts that are whole (not pending)."""
-    return User.pending.is_(False)
-
-
 def sweep():
     """Pending accounts that no member or share row names any more (the person was removed again before ever signing
     in): their iD and name go, data minimisation. Returns how many went."""

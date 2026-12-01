@@ -54,6 +54,15 @@ def install(app):
     from app.sem import model as sem_model
 
     app.jinja_env.globals["sem_model"] = sem_model  # structural equation models (experimental): results page
+    from app.sem import bootstrap as sem_bootstrap
+    from app.sem import diagram as sem_diagram
+    from app.sem import planning as sem_planning
+    from app.sem import r_script as sem_r_script
+    from app.sem import tables as sem_tables
+    from app.sem import verdicts as sem_verdicts
+
+    app.jinja_env.globals.update(sem_bootstrap=sem_bootstrap, sem_diagram=sem_diagram, sem_planning=sem_planning,
+                                 sem_r_script=sem_r_script, sem_tables=sem_tables, sem_verdicts=sem_verdicts)
     from app.sem import versions as sem_versions
 
     app.jinja_env.globals["sem_versions"] = sem_versions  # versions of the model (model versions 2026-10-26)
@@ -263,11 +272,12 @@ def install(app):
 
     app.jinja_env.globals["vignettes_of"] = vignettes.nodes  # the vignette loops of a survey
     from app import export as export_mod
+    from app import export_long
 
     app.jinja_env.globals["speeder_rule_text"] = export_mod.page_rule_text  # "Relative Speed Index über 2,0" or the share
-    app.jinja_env.globals["loop_tables_of"] = export_mod.loop_tables  # the loops with a table (Export page)
-    app.jinja_env.globals["loop_long_of"] = export_mod.loop_long_nodes  # the loops with a long format of their own
-    app.jinja_env.globals["loop_table_tsv"] = export_mod.loop_table_tsv  # its "Kopieren" button (Export page)
+    app.jinja_env.globals["loop_tables_of"] = export_long.loop_tables  # the loops with a table (Export page)
+    app.jinja_env.globals["loop_long_of"] = export_long.loop_long_nodes  # the loops with a long format of their own
+    app.jinja_env.globals["loop_table_tsv"] = export_long.loop_table_tsv  # its "Kopieren" button (Export page)
     from app import retention
 
     app.jinja_env.globals["retention"] = retention  # settings, Export page: the periods to pick from

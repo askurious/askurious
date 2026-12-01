@@ -194,16 +194,14 @@ def test_four_features_are_regular_since_2026_10_16(app, client, survey):
     assert add(client, "voice").status_code == 302 and add(client, "media").status_code == 302
 
 
-def test_the_old_single_tick_becomes_all_current_features(app):
-    """A database from before one tick per feature: the column user.experiments is missing, user.experimental is
-    set. At the start the column comes back (add_missing_columns, SQLite and PostgreSQL) and the account gets
-    every feature that is experimental now."""
+def test_a_missing_experiments_column_comes_back(app):
+    """A database from before one tick per feature: the column user.experiments is missing. At the start it comes
+    back (add_missing_columns, SQLite and PostgreSQL)."""
     from sqlalchemy import inspect, text
 
     from app.extensions import add_missing_columns
 
     with app.app_context():
-        db.session.add(User(orcid="0000-0002-0000-0001", name="Alt", experimental_legacy=True))
         db.session.add(User(orcid="0000-0002-0000-0002", name="Ohne"))
         db.session.commit()
         db.session.close()
@@ -211,11 +209,7 @@ def test_the_old_single_tick_becomes_all_current_features(app):
             connection.execute(text('ALTER TABLE "user" DROP COLUMN experiments'))
         add_missing_columns(app)
         assert "experiments" in {c["name"] for c in inspect(db.engine).get_columns("user")}
-        assert experimental.upgrade_legacy() == 1
-        old = db.session.scalar(db.select(User).filter_by(orcid="0000-0002-0000-0001"))
-        assert sorted(old.experiments) == sorted(experimental.KEYS) and old.experimental_legacy is False
         assert not db.session.scalar(db.select(User).filter_by(orcid="0000-0002-0000-0002")).experiments
-        assert experimental.upgrade_legacy() == 0  # only once: switching off later stays off
 
 
 def test_organisations_switch_a_feature_on_for_everyone_in_them(app, client, two):

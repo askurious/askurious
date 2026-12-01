@@ -324,16 +324,6 @@ class MaxDiff(ItemType):
         return (self.n_sets(item) + len(holdouts.maxdiff_active(item))
                 + len(holdouts.maxdiff_active(item, "warmups")))
 
-    def balanced_version(self, survey, item, rng):
-        """The design version used least so far by real participants (random among ties)."""
-        from app import balance
-
-        n_versions = len(item.config["design"]["versions"])
-        used = balance.counts(survey)["version"].get(str(item.id), {})
-        counts = [used.get(v, 0) for v in range(n_versions)]
-        least = min(counts)
-        return rng.choice([v for v, c in enumerate(counts) if c == least])
-
     def task_set(self, item, version, task):
         """Statement indices of one set, in display order."""
         return item.config["design"]["versions"][version][task]

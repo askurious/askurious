@@ -6,6 +6,7 @@ import json
 import pytest
 
 from app import export
+from app import export_long
 from app.extensions import db
 from app.items.stimulus import CHUNK_BYTES, figures, read_log, sniff
 from app.models import Item, Response, Survey, User
@@ -185,7 +186,7 @@ def test_export_columns_and_long_format(app, client, survey):
         assert [c for c, _ in item.kind.export_columns(item)][:3] == ["spot_started", "spot_seen", "spot_complete"]
         rows = list(item.kind.long_rows(item, response))
         assert rows[0] == [1, 100, "play", 0.0, "", ""] and rows[1][:3] == [2, 10100, "seg"]
-        text = export.long_csv(survey, item)
+        text = export_long.long_csv(survey, item)
         assert "event" in text and "seg" in text
         # without a log (no JavaScript) the figures stay empty
         assert item.kind.export_values(item, None)["spot_started"] is None

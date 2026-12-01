@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from app import item_condition, item_source, scale_default
 from app.lang import de_en
+from app import text_tools
 from app.units import fixed
 
 ERROR, WARNING = "error", "warning"
@@ -220,17 +221,6 @@ def stated_minutes(text):
     return found
 
 
-def _strings(value):
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, dict):
-        for v in value.values():
-            yield from _strings(v)
-    elif isinstance(value, list):
-        for v in value:
-            yield from _strings(v)
-
-
 def duration_findings(survey, consent, all_items):
     """Durations named in texts (a welcome text, the description) that contradict the one of the consent, or the
     estimate when the consent names none: participants read two lengths in one survey (UI audit 2026-10-12, U43)."""
@@ -255,7 +245,7 @@ def duration_findings(survey, consent, all_items):
     texts = [(de_en("Beschreibung der Befragung", "Description of the survey"), survey.description, None)]
     texts += [(named(i), (i.texts or {}).get(lang), i) for i in all_items]
     for name, value, item in texts:
-        wrong = [(lo, hi) for text in _strings(value) for lo, hi in stated_minutes(text) if off(lo, hi)]
+        wrong = [(lo, hi) for text in text_tools.strings(value) for lo, hi in stated_minutes(text) if off(lo, hi)]
         if not wrong:
             continue
         message = (de_en("{named}: Nennt {found} Minuten, die Einwilligung etwa {ref} Minuten. Bitte eine der Angaben "

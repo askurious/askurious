@@ -3,7 +3,7 @@ protective headers also on the answers nginx gives itself, and no answer at all 
 import re
 
 from tests.nginx_conf import render, server_blocks
-from tests.platform.test_audit8_b_deploy import needs_bash
+from tests.platform.test_deploy_backup_logs import needs_bash
 
 
 def _active(conf):

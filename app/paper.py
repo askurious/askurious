@@ -32,7 +32,7 @@ import threading
 import time
 from datetime import datetime, timedelta
 
-from flask import abort, current_app, flash, request
+from flask import current_app
 
 from app import paper_digits, paper_pdf, paper_scan
 from app.extensions import db

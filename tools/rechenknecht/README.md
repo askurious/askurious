@@ -91,7 +91,7 @@ In die `.env` des Servers:
 COMPUTE_URL=https://rechner.example.org
 COMPUTE_SECRET=<derselbe Schlüssel>
 ```
-Danach die App neu starten (Plesk: Neustart). Unter Administration > Datenbank sollte „Erreichbar: ja“ und „Programmstand: gleich wie hier“ stehen.
+Danach die App neu starten. Unter Administration > Datenbank sollte „Erreichbar: ja“ und „Programmstand: gleich wie hier“ stehen.
 
 **Ausschalten:** die beiden Zeilen aus der `.env` nehmen und neu starten. Laufende Aufträge holt der Server noch ab, solange der Rechenknecht läuft. Sonst rechnet er sie nach spätestens 4 Minuten selbst.
 

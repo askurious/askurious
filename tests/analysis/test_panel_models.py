@@ -373,8 +373,6 @@ def test_power_refuses_effects_too_large_for_variance_one(app, client, survey):
     assert panel_power.too_large(["a", "b"], 3, [("a", "b", 0.6)]) == []
     assert panel_power.too_large(["a", "b"], 3, [("a", "b", 0.9)]) == ["b"]
     assert np.allclose(np.diag(panel_power.population(["a", "b"], 3, [("a", "b", 0.6)])[0]), 1.0)
-    assert not panel_power.check_population(["a", "b"], 3, [("a", "b", 0.9)])
-    assert panel_power.check_population(["a", "b"], 3, [("a", "b", 0.3)])
     for _ in ("x", "y"):
         add(client, "likert")
     client.post("/surveys/1/researchdesign", data=MultiDict({

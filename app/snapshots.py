@@ -65,6 +65,7 @@ def _adopt_old_folder(survey):
 
 def save(survey):
     from app import export
+    from app import export_documents
 
     from app.models import utcnow
     from app.timeutil import to_local
@@ -79,7 +80,7 @@ def save(survey):
     contents = {
         "data.csv": export.to_csv(survey, include_incomplete=True, sources=export.SOURCES),
         "codebook.csv": export.codebook_csv(survey),
-        "questionnaire.md": export.questionnaire_md(survey),
+        "questionnaire.md": export_documents.questionnaire_md(survey),
     }
     try:  # the questionnaire as a survey file, its images and logos inside
         contents[packages.SURVEY] = transfer.dumps(survey)

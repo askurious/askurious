@@ -6,7 +6,7 @@ from app import seal
 from app.extensions import db
 from app.models import Survey
 from tests.live.test_live import add, make, send, steer
-from tests.live.test_live_audit_f import _live
+from tests.live.test_live_answers_in_transit import _live
 
 
 def _check(app, sid):

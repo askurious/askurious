@@ -1,5 +1,5 @@
 """A database dump alone must not advance the regular backup success marker."""
-from tests.platform.test_audit8_b_deploy import _write, needs_bash
+from tests.platform.test_deploy_backup_logs import _write, needs_bash
 from tests.privacy.test_backup_uploads import _server
 
 

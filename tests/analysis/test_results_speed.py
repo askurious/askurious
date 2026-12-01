@@ -250,7 +250,7 @@ def test_v1_estimate_without_fingerprint_is_checked_as_before(app, client, surve
 
 def test_v1_changed_setup_is_checked_as_before(app, client, survey, monkeypatch):
     """A display setting of the question changes the questionnaire, not the model input: checked by building the
-    table once, and still current (as test_s22 of test_audit_wahlmodelle)."""
+    table once, and still current (as test_s22 of test_choice_models_designs)."""
     from tests.analysis.test_maxdiff_hb import with_dummies
 
     with_dummies(app, client, n=20)

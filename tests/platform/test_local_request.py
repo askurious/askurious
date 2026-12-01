@@ -69,7 +69,7 @@ def test_dev_trust_bridge_never_starts_on_a_server(tmp_path):
 
 
 def test_a_server_without_public_base_url_does_not_start_with_the_development_key(tmp_path, monkeypatch):
-    """CFG-01 b: passenger_wsgi.py (Plesk, gunicorn in Docker) is a server; without the line PUBLIC_BASE_URL in its
+    """CFG-01 b: wsgi.py (gunicorn in Docker, any WSGI server) is a server; without the line PUBLIC_BASE_URL in its
     .env the local default does not let the development key or DEV_LOGIN through. run.py and create_app() itself (the
     developer's computer) start as before."""
     monkeypatch.delenv("PUBLIC_BASE_URL", raising=False)
@@ -82,9 +82,9 @@ def test_a_server_without_public_base_url_does_not_start_with_the_development_ke
     assert _start(tmp_path, server=True) is not None
 
 
-def test_passenger_wsgi_starts_the_app_as_a_server():
+def test_wsgi_starts_the_app_as_a_server():
     import os
 
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    with open(os.path.join(root, "passenger_wsgi.py"), encoding="utf-8") as f:
+    with open(os.path.join(root, "wsgi.py"), encoding="utf-8") as f:
         assert "create_app(server=True)" in f.read()

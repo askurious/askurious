@@ -4,6 +4,8 @@ import csv
 import io
 
 from app import export, loops
+from app import export_long
+from app import export_documents
 from app.extensions import db
 from app.models import Block, Survey
 from tests.conftest import CONSENT_OK
@@ -32,8 +34,8 @@ def test_one_row_per_pass_with_values_and_answers(app, client, survey):
     _take_part(app, ["1", "2", "1", "2"])
     with app.app_context():
         s = db.session.get(Survey, 1)
-        [node] = export.loop_long_nodes(s)
-        rows = _rows(export.loop_long_csv(s, node))
+        [node] = export_long.loop_long_nodes(s)
+        rows = _rows(export_long.loop_long_csv(s, node))
     assert rows[0] == ["resp_id", "source", "position", "zeile", "robot", "setting", "accept"]
     assert [r[2:] for r in rows[1:]] == [
         ["1", "1", "Pflegeroboter", "zu Hause", "1"], ["2", "2", "Pflegeroboter", "im Heim", "2"],
@@ -47,9 +49,9 @@ def test_passes_in_the_order_shown_and_only_those(app, client, survey):
     _take_part(app, ["2", "1"])
     with app.app_context():
         s = db.session.get(Survey, 1)
-        [node] = export.loop_long_nodes(s)
+        [node] = export_long.loop_long_nodes(s)
         data = list(csv.DictReader(io.StringIO(export.to_csv(s)[1:])))[0]
-        rows = _rows(export.loop_long_csv(s, node))[1:]
+        rows = _rows(export_long.loop_long_csv(s, node))[1:]
     assert len(rows) == 2 and [r[2] for r in rows] == ["1", "2"]
     assert "|".join(r[3] for r in rows) == data["vignette_order"]  # the same rows, in the same order
     assert [r[6] for r in rows] == ["2", "1"]
@@ -66,12 +68,12 @@ def test_name_clash_and_no_long_format_for_vignette_loops(app, client, survey, m
         loop["columns"][0]["name"] = "zeile"
         loops.save_node(s, node["id"], loop)
         db.session.commit()
-        [node] = export.loop_long_nodes(s)
-        assert export.loop_long_columns(s, node)[:4] == ["position", "zeile", "zeile_2", "setting"]
+        [node] = export_long.loop_long_nodes(s)
+        assert export_long.loop_long_columns(s, node)[:4] == ["position", "zeile", "zeile_2", "setting"]
         from app import vignettes
 
         monkeypatch.setattr(vignettes, "is_vignettes", lambda n: True)  # a vignette loop keeps its own long format
-        assert export.loop_long_nodes(s) == []
+        assert export_long.loop_long_nodes(s) == []
 
 
 def test_download_page_and_packages(app, client, survey):
@@ -79,7 +81,7 @@ def test_download_page_and_packages(app, client, survey):
     client.post("/surveys/1/start", data={"use_end": "1", "field_end": "2031-01-01"})
     _take_part(app, ["1", "1", "2", "2"])
     with app.app_context():
-        nid = export.loop_long_nodes(db.session.get(Survey, 1))[0]["id"]
+        nid = export_long.loop_long_nodes(db.session.get(Survey, 1))[0]["id"]
     page = client.get("/surveys/1/data").data.decode()
     assert f"/surveys/1/export/looplong/{nid}.csv" in page
     r = client.get(f"/surveys/1/export/looplong/{nid}.csv?sep=semicolon")
@@ -92,4 +94,4 @@ def test_download_page_and_packages(app, client, survey):
 
         files = dict(zenodo.package(s))
         assert "loop_vignette_long.csv" in files
-        assert "`loop_*_long.csv`" in export.readme_md(s)
+        assert "`loop_*_long.csv`" in export_documents.readme_md(s)

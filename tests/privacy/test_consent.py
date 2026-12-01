@@ -287,6 +287,7 @@ def test_every_wording_someone_could_agree_to_is_kept(app, client, survey):
 
     from app import export
     from app.models import Response, utcnow
+    from app import export_documents
 
     uid = _field(app, client)
     with app.app_context():
@@ -335,7 +336,7 @@ def test_every_wording_someone_could_agree_to_is_kept(app, client, survey):
                 for r in db.session.scalars(db.select(Response).filter_by(survey_id=1, is_preview=False))}
         assert rows.pop(old_id)["consent_text"] == 1 and [r["consent_text"] for r in rows.values()] == [2]
         assert item.kind.export_values(item, None)["consent_text"] is None
-        md = export.questionnaire_md(db.session.get(Survey, 1))
+        md = export_documents.questionnaire_md(db.session.get(Survey, 1))
         assert "Wording 1 (questionnaire version 1, from " in md and "Wording 2 (questionnaire version 1, from " in md
         assert "Korrigiert" in md and "Neue Angabe" in md and "column `consent_text`" in md
         assert export.label_en("consent_text", item.kind.export_columns(item)[-1][1]).startswith(
@@ -348,6 +349,7 @@ def test_a_survey_started_before_wordings_were_kept_gets_the_one_found(app, clie
     from datetime import timedelta
 
     from app import export
+    from app import export_documents
     from app.items import consent
     from app.models import Response
 
@@ -372,7 +374,7 @@ def test_a_survey_started_before_wordings_were_kept_gets_the_one_found(app, clie
         r = db.session.scalar(db.select(Response).filter_by(survey_id=1, is_preview=False))
         r.started_at = r.started_at - timedelta(minutes=1)
         assert item.kind.export_response_values(item, "1", r)["consent_text"] == 1
-        assert "as found on " in export.questionnaire_md(db.session.get(Survey, 1))
+        assert "as found on " in export_documents.questionnaire_md(db.session.get(Survey, 1))
         db.session.rollback()
         s = db.session.get(Survey, 1)
         s.erase_code = True   # the text names the way to delete: a deletion code switched on changes what is agreed to

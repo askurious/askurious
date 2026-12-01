@@ -13,7 +13,7 @@ from datetime import timedelta
 from app import lifecycle
 from app.extensions import db
 from app.models import Response, SplitSession, Survey, utcnow
-from tests.participation.test_audit_g_concurrency import _sample_survey, needs_pg
+from tests.participation.test_concurrent_writers import _sample_survey, needs_pg
 
 
 def _two_at_once(app, step):

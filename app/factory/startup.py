@@ -2,8 +2,6 @@
 role and the data steps of the researchers' side.
 
 One step of create_app (app/__init__.py), which calls the steps in their order."""
-import os
-
 from app.extensions import db
 
 
@@ -43,10 +41,6 @@ def install(app):
                 if problem:
                     raise RuntimeError(f"SIDE=participant with PARTICIPANT_ROLE_CHECK: {problem}")
             return app
-        if os.environ.get("ALLOWED_ORCIDS", "").strip():
-            # a line left in the .env from before 2026-10-06: nothing reads it any more (app/signin.py)
-            app.logger.warning("ALLOWED_ORCIDS is set but no longer read; who may sign in is kept in "
-                               "Administration > Personen")
         with start_up_lock():  # PostgreSQL: one server process at a time (several start together after a deploy)
             from app import construct_catalog, constructs
 
@@ -66,9 +60,6 @@ def install(app):
             from app import boards
 
             boards.settle_future()  # the old option "also future ones": its questions become fixed tiles (data)
-            from app import experimental
-
-            experimental.upgrade_legacy()  # the old single tick: one tick per experimental feature (data)
             from app import account_types
 
             account_types.ensure_seed()  # the five user types, once (data; konzept-nutzertypen-2026-10-15.md)

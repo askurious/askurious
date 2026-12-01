@@ -531,7 +531,8 @@ def test_semantic_differential(app, client, survey):
 
 
 def test_construct_toolbox(app, client, survey):
-    from app.export import codebook_csv, readme_md
+    from app.export import codebook_csv
+    from app.export_documents import readme_md
 
     client.post("/surveys/1/editor/blocks/2/items", data={"type": "construct:bfi10"})
     grant_instrument(client.application, "kut")
@@ -605,7 +606,7 @@ def test_loop_page_guided_and_not_on_consent(app, client, survey):
 
 
 def test_consent_defaults_open_data_and_ethics(app, client, survey):
-    from app.export import readme_md
+    from app.export_documents import readme_md
 
     with app.app_context():
         consent = db.session.get(Survey, 1).consent_item

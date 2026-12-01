@@ -3,6 +3,7 @@
 from werkzeug.datastructures import MultiDict
 
 from app import export, runtime
+from app import export_documents
 from app.extensions import db
 from app.items.choice import MAX_OPTIONS
 from app.models import Item, Survey
@@ -29,7 +30,7 @@ def test_search_field_keeps_the_list_and_codes(app, client, survey):
         item = _item()
         assert item.config["display"] == "search" and item.kind.search(item) and not item.kind.dropdown(item)
         assert not item.kind.one_click(item) and item.kind.validate(item) == []
-        assert "- `beruf` (Einfachauswahl, optional, search field): Ihr Beruf?" in export.questionnaire_md(db.session.get(Survey, 1))
+        assert "- `beruf` (Einfachauswahl, optional, search field): Ihr Beruf?" in export_documents.questionnaire_md(db.session.get(Survey, 1))
     editor = client.get("/surveys/1/editor/items/2").data.decode()
     assert 'name="presentation" value="search" data-reload-saved checked' in editor
     assert 'name="options_paste"' in editor and 'data-table-file="paste2"' in editor

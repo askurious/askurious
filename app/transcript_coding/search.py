@@ -16,12 +16,12 @@ A lexical search finds words, not meanings: every hit is to be read before it is
 which the fold "Warum Treffer einzeln prüfen?" says."""
 import re
 
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import flash, redirect, render_template, request, url_for
 
 from app.extensions import db
 from app.lang import de_en
-from app.models import CodingCategory, Response
-from app.transcript_coding.base import _in, has_transcript, interviews, live, menu_groups, signed_in_or_coder, tree
+from app.models import CodingCategory
+from app.transcript_coding.base import _in, has_transcript, interviews, menu_groups, signed_in_or_coder, tree
 from app.transcript_coding.pages import bp
 from app.transcript_coding.view import add, codings, paragraphs, remove, snap, spot, transcript
 

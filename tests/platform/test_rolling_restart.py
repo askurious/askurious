@@ -9,7 +9,7 @@ import pytest
 
 from app.status_node import disrupted, parse_redundant
 from tests.helpers import bounded_run
-from tests.platform.test_audit8_b_deploy import BASH, BASH_SLOW, needs_bash
+from tests.platform.test_deploy_backup_logs import BASH, BASH_SLOW, needs_bash
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOCKER = os.path.join(HERE, "deploy", "docker")

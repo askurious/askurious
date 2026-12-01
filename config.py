@@ -216,7 +216,7 @@ class Config:
     SITE_BRAND = os.environ.get("SITE_BRAND", "").strip()
     # One process per side (deploy/docker): "participant" or "researcher" answers only that side's paths. Empty: the
     # name a request came to decides (with PARTICIPANT_BASE_URL), or one address answers everything.
-    # Docker runs cleanup in a single dedicated process; local/Plesk installations retain request cleanup.
+    # Docker runs cleanup in a single dedicated process; installations without Docker retain request cleanup.
     LIFECYCLE_IN_REQUEST = os.environ.get("LIFECYCLE_IN_REQUEST", "1") == "1"
     MEDIA_X_ACCEL = os.environ.get("MEDIA_X_ACCEL", "0") == "1"
     SIDE = os.environ.get("SIDE", "").strip().lower()
@@ -236,11 +236,11 @@ class Config:
     # days the daily dumps of the database are kept (deploy/docker/backup.sh: 14); named on the privacy page with the
     # dumps before deploys (audit 2026-10-10, L-12). 0: no daily dumps, the page names the copy before updates only
     BACKUP_DAYS = int(os.environ.get("BACKUP_DAYS", "0") or 0)
-    # Number of proxies in front of the app (Plesk with nginx in front of the app: 1; no proxy: leave the line out).
+    # Number of proxies in front of the app (one nginx in front of the app: 1; no proxy: leave the line out).
     # Too large a number lets participants choose their own address (IP region, limits per sender); verify it on
     # Administration -> IP-Region with a made-up X-Forwarded-For header (the page says how).
     PROXY_COUNT = int(os.environ.get("PROXY_COUNT", "0"))
-    # 1: HSTS with includeSubDomains where the app sends it itself (Plesk; behind nginx in Docker nginx sends it, with
+    # 1: HSTS with includeSubDomains where the app sends it itself (without Docker; behind nginx in Docker nginx sends it, with
     # the same setting in its environment): every sub-domain of the address then only over https, for a year in every
     # browser that saw it (audit 2026-10-18, CFG-10). Off by default until the DNS zones are checked (BETRIEB.md). No preload
     HSTS_SUBDOMAINS = _bool("HSTS_SUBDOMAINS", False)

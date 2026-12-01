@@ -128,6 +128,7 @@ def test_viewer_cannot_download_rds(app, client, survey):
 def test_every_missing_code_is_na_in_r(app, client, survey, monkeypatch):
     """SPSS declares three missing codes per variable; R gets all of them as NA."""
     from app import export
+    from app import export_spss
 
     add(client, "single_choice")                                    # 2
     client.post("/surveys/1/editor/items/2", data=MultiDict(
@@ -141,6 +142,6 @@ def test_every_missing_code_is_na_in_r(app, client, survey, monkeypatch):
         db.session.commit()
         kind = type(s.blocks[1].items[0].kind)
         monkeypatch.setattr(kind, "missing_codes", lambda self, item, column: ["3", "4", "5", "6"])
-        values, attrs = read(export.r_rds(s))["q"]
+        values, attrs = read(export_spss.r_rds(s))["q"]
     assert values == [1.0, None, None, None, None]
     assert attrs["labels"][0] == [1.0, 2.0]

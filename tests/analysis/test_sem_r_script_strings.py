@@ -6,6 +6,7 @@ import random
 from werkzeug.datastructures import MultiDict
 
 from app.sem import model as sem_model
+from app.sem import r_script as sem_r_script
 from app.extensions import db
 from app.models import Response, Survey
 from tests.analysis.test_plan_moderation import _items, _plan
@@ -33,12 +34,12 @@ def test_answer_code_is_an_escaped_string_in_the_r_script(app, client, survey):
         db.session.commit()
     _plan(client, "gruppe")
     with app.app_context():
-        text = sem_model.r_script(db.session.get(Survey, 1), "daten.rds")
+        text = sem_r_script.r_script(db.session.get(Survey, 1), "daten.rds")
     assert text
     assert 'system("calc.exe")' not in text
     assert r'"2\", system(\"calc.exe\"), \"x"' in text
 
 
 def test_r_string_and_comment_helpers():
-    assert sem_model._r_str('a"b\\c\nd\x00') == r'"a\"b\\c\nd"'
-    assert sem_model._r_comment("Titel'\n\"); system(1) #") == "Titel ); system(1) #"
+    assert sem_r_script._r_str('a"b\\c\nd\x00') == r'"a\"b\\c\nd"'
+    assert sem_r_script._r_comment("Titel'\n\"); system(1) #") == "Titel ); system(1) #"

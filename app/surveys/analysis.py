@@ -218,6 +218,8 @@ def results_model(survey_id):
 
     from app import results as res
     from app.sem import model as sem_model
+    from app.sem import diagram as sem_diagram
+    from app.sem import bootstrap as sem_bootstrap
     from app.sem import versions as sem_versions
     from app.surveys import results as page
 
@@ -230,14 +232,14 @@ def results_model(survey_id):
         abort(404)
     boot = None
     if sem is not None:
-        boot = sem_model.boot_state(survey, sem)
+        boot = sem_bootstrap.boot_state(survey, sem)
         if not f.get("weighted") and not sem.get("error"):
             try:  # keeping a version never costs the page (as on the results page)
                 sem_versions.record(survey, sem, (boot or {}).get("result"))
             except Exception:
                 db.session.rollback()
                 current_app.logger.exception("version of the model of survey %s not kept", survey.id)
-    cited = sem_model.sources(sem)
+    cited = sem_diagram.sources(sem)
     measurement = bool(sem and sem.get("mode") == "measurement")
     return render_template("surveys/analysis_model.html", survey=survey, what="sem", sem=sem, sem_boot=boot, sem_job=job,
                            f=f, cited=cited, notes=res.footnotes(cited),

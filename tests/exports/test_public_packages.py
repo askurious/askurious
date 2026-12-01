@@ -60,8 +60,9 @@ def test_vignette_long_format_leaves_out_open_answers_without_the_tick(app, clie
         assert TEXT in {n: d for n, d, _ in coscine.files(s, {"paket", "offen"})}[name].decode()
         # the download for the researchers keeps everything
         from app import export
+        from app import export_long
 
-        assert TEXT in export.vignettes_long_csv(s, node)
+        assert TEXT in export_long.vignettes_long_csv(s, node)
 
 
 def test_unfinished_participations_in_every_long_format(app, client, survey):

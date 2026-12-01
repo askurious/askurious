@@ -172,7 +172,7 @@ def listen(code, rid, part):
 @bp.route("/<code>/interviews/<int:rid>/audio/delete", methods=["POST"])
 @login_required
 def delete(code, rid):
-    from flask import flash, redirect, url_for
+    from flask import flash, redirect
 
     survey, row = interview_audio._row(code, rid, need="admin")  # deleting data: admins (security audit 2026-10-06, S22)
     interview_audio.remove(survey, row)
