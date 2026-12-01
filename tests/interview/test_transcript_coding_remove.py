@@ -155,3 +155,104 @@ def test_taking_the_own_passages_out_of_a_removed_category(app, client):
     with app.app_context():
         new = db.session.scalar(db.select(CodingCategory).filter_by(project_id=pid, name="Müdigkeit", removed_at=None))
         assert new.parent_id == main and db.session.get(Response, rid).interview["codings"][0]["cat"] == new.id
+
+
+def _removal(app, pid):
+    with app.app_context():
+        return db.session.scalar(db.select(CodingEvent.id).filter_by(project_id=pid, kind="removed").order_by(CodingEvent.id.desc()))
+
+
+def _take_back(who, base, eid):
+    """"Zurücknehmen" in the history; returns the page after it, or the status when it is refused."""
+    r = who.post(f"{base}/events/{eid}/undo")
+    return who.get(r.headers["Location"]).data.decode() if r.status_code == 302 else r.status_code
+
+
+def test_taken_back_from_the_history_after_further_steps(app, client):
+    code, pid, rid, base, main, bea = _setup(app, client)
+    tired, other = _sub(client, base, main, "Müdigkeit"), _sub(client, base, main, "Sorgen")
+    _code(client, base, rid, "Abends", tired, 29)
+    _code(bea, base, rid, "Manchmal", tired)
+    _remove(client, base, tired, passages="1")
+    eid = _removal(app, pid)
+    client.post(f"{base}/categories/{other}", data={"name": "Ängste", "definition": "d", "delimitation": ""})  # a step after it
+    button = f"/events/{eid}/undo"
+    assert button in client.get(f"{base}/overview").data.decode() and button in client.get(f"{base}/history").data.decode()
+    # not for someone who neither removed it nor is of the team, also not on the server
+    assert button not in bea.get(f"{base}/history").data.decode()
+    assert _take_back(bea, base, eid) == 403 and _gone(app, tired)
+    assert "Entfernen zurückgenommen." in _take_back(client, base, eid) and not _gone(app, tired)
+    assert "Müdigkeit;2" in client.get(f"{base}/matrix?format=csv").data.decode("utf-8-sig")
+    page = client.get(f"{base}/history").data.decode()
+    assert "entfernt „Müdigkeit“ mit 2 Stellen (zurückgenommen)" in page and "holt „Müdigkeit“ zurück" in page and button not in page
+    assert "mit den Stellen darin entfernt" not in bea.get(f"{base}?view=categories").data.decode()
+    assert _take_back(client, base, eid) == 403                                    # once
+    # removed again: only the new removal can be taken back
+    _remove(client, base, tired, passages="1")
+    again = _removal(app, pid)
+    page = client.get(f"{base}/history").data.decode()
+    assert button not in page and f"/events/{again}/undo" in page
+    assert _take_back(client, base, eid) == 403 and _gone(app, tired)
+
+
+def test_taken_back_by_whoever_removed_it_and_by_the_team(app, client):
+    code, pid, rid, base, main, bea = _setup(app, client)
+    beas = _sub(bea, base, main, "Müdigkeit")
+    _code(bea, base, rid, "Abends", beas, 29)
+    for who in (bea, client):
+        _remove(bea, base, beas, passages="1")
+        assert "Entfernen zurückgenommen." in _take_back(who, base, _removal(app, pid)) and not _gone(app, beas)
+    # one without passages has only "Rückgängig"
+    empty = _sub(bea, base, main, "Leer")
+    _remove(bea, base, empty)
+    assert f"/events/{_removal(app, pid)}/undo" not in bea.get(f"{base}/history").data.decode()
+    assert _take_back(bea, base, _removal(app, pid)) == 403 and _gone(app, empty)
+
+
+def test_taken_back_only_where_its_place_still_is(app, client, monkeypatch):
+    code, pid, rid, base, main, bea = _setup(app, client)
+    tired = _sub(client, base, main, "Müdigkeit")
+    _code(client, base, rid, "Abends", tired, 29)
+    _remove(client, base, tired, passages="1")
+    eid = _removal(app, pid)
+    new = _sub(bea, base, main, "Neu")
+    bea.post(f"{base}/categories/{new}", data={"name": "Müdigkeit", "definition": "d", "delimitation": ""})
+    assert "„Müdigkeit“ gibt es hier schon." in _take_back(client, base, eid) and _gone(app, tired)
+    bea.post(f"{base}/categories/{new}", data={"name": "Anders", "definition": "d", "delimitation": ""})
+    with monkeypatch.context() as m:                                               # it would stand too deep
+        m.setattr(tc, "MAX_DEPTH", 1)
+        assert "Der alte Platz ist nicht mehr frei." in _take_back(client, base, eid) and _gone(app, tired)
+    _remove(client, base, new)
+    _remove(client, base, main)                                                    # the category above is gone
+    assert "Der alte Platz ist nicht mehr frei." in _take_back(client, base, eid) and _gone(app, tired)
+    client.post(f"{base}/undo")
+    assert "Entfernen zurückgenommen." in _take_back(client, base, eid) and not _gone(app, tired)
+
+
+def test_under_what_its_place_was_merged_into(app, client):
+    code, pid, rid, base, main, bea = _setup(app, client)
+    upper, target = _sub(client, base, main, "Oben"), _sub(client, base, main, "Ziel")
+    tired = _sub(client, base, upper, "Müdigkeit")
+    _code(client, base, rid, "Abends", tired, 29)
+    _remove(client, base, tired, passages="1")
+    client.post(f"{base}/merge", data={"source": upper, "target": target})
+    assert "Entfernen zurückgenommen." in _take_back(client, base, _removal(app, pid))
+    with app.app_context():
+        assert db.session.get(CodingCategory, tired).parent_id == target
+
+
+def test_a_merge_taken_back_meanwhile_stays_taken_back(app, client):
+    code, pid, rid, base, main, bea = _setup(app, client)
+    a, b = _sub(client, base, main, "Alpha"), _sub(client, base, main, "Beta")
+    _code(client, base, rid, "Abends", a, 29)
+    _code(client, base, rid, "Manchmal", b)
+    client.post(f"{base}/merge", data={"source": a, "target": b, "unify": "1", "name": "Beides", "definition": "d", "delimitation": ""})
+    with app.app_context():
+        assert db.session.get(CodingCategory, b).name == "Beides"
+    _remove(client, base, b, passages="1")
+    with app.app_context():
+        merged = db.session.scalar(db.select(CodingEvent.id).filter_by(project_id=pid, kind="merged"))
+    _take_back(client, base, merged)
+    assert "Entfernen zurückgenommen." in _take_back(client, base, _removal(app, pid))
+    text = client.get(f"{base}/matrix?format=csv").data.decode("utf-8-sig")
+    assert "Alpha;1" in text and "Beta;1" in text and "Beides" not in text

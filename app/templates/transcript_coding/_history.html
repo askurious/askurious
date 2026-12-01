@@ -1,5 +1,5 @@
 {# The history of an analysis (transcript_coding/overview.html, history.html): who did what when, with the reason;
-   a merge can be taken back by whoever made it or the researchers; every entry can be commented. Needs: history,
+   a merge and a removal with passages can be taken back by whoever made it or the researchers; every entry can be commented. Needs: history,
    event_text, survey, project, who. #}
 {% from "_macros.html" import csrf %}
 {% if history %}
@@ -18,6 +18,8 @@
     <form method="post" action="{{ url_for('transcript_coding.answer', code=survey.code, pid=project.id, eid=e.id, answer='undo') }}" class="inline"
       {% if later %}data-confirm="{{ de_en('Verschieben zurücknehmen?', 'Take back the move?') }}" data-confirm-note="{{ de_en('Die Kategorie wurde seither weiter geändert. Sie kommt trotzdem an ihren alten Platz; die späteren Änderungen an Name und Definition bleiben.', 'The category was changed since. It still goes back to its old place; the later changes of name and definition stay.') }}" data-confirm-ok="{{ de_en('Zurücknehmen', 'Take back') }}"{% endif %}>
       {{ csrf() }}{% if later %}<input type="hidden" name="force" value="1">{% endif %}<button class="button button-small button-secondary">{{ de_en("Zurücknehmen", "Take back") }}</button></form>{% endif %}
+    {% if put_back and put_back(e) %}
+    <form method="post" action="{{ url_for('transcript_coding.answer', code=survey.code, pid=project.id, eid=e.id, answer='undo') }}" class="inline">{{ csrf() }}<button class="button button-small button-secondary">{{ de_en("Zurücknehmen", "Take back") }}</button></form>{% endif %}
     {% if e.kind in ("merged", "changed", "proposal", "split_off") and not who.reads %}
     <details class="tc-comment"><summary>{{ de_en("Kommentieren", "Comment") }}</summary>
       <form method="post" action="{{ url_for('transcript_coding.answer', code=survey.code, pid=project.id, eid=e.id, answer='comment') }}" class="row-fields">{{ csrf() }}

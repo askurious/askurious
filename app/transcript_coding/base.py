@@ -1206,17 +1206,11 @@ def undo(project, who, event_id=None):
         if uses(project, cat.id) or any(c.parent_id == cat.id for c in live(project)):
             return de_en("Die Kategorie wird schon genutzt.", "The category is already in use.")
         cat.removed_at = utcnow()
+    elif event.kind == "removed":
+        problem = put_back(project, cat)
+        if problem:
+            return problem
     else:
-        if event.kind == "removed":  # back where it stood, with its passages; under what its place was merged into
-            above = resolver(project)(cat.parent_id) if cat.parent_id else None
-            parent = db.session.get(CodingCategory, above) if above else None
-            if cat.parent_id and (parent is None or parent.kind == CodingCategory.CANDIDATE
-                                  or level_of(parent, {c.id: c for c in live(project)}) >= MAX_DEPTH):
-                return de_en("Der alte Platz ist nicht mehr frei.", "The old place is no longer free.")
-            if any(_key(c.name) == _key(before.get("name") or cat.name)
-                   for c in siblings_of(project, above, cat.kind == CodingCategory.SUB)):
-                return de_en("„{name}“ gibt es hier schon.", "“{name}” already exists here.", name=before.get("name") or cat.name)
-            cat.parent_id = above
         for k in FIELDS + ("kind", "colour"):
             if k in before:  # entries from before 2026-11-20 have no colour
                 setattr(cat, k, before[k])
@@ -1228,6 +1222,23 @@ def undo(project, who, event_id=None):
     cat.updated_at = utcnow()
     event.data = {**(event.data or {}), "undone": True}
     _event(project, who, "undone", cat, {"after": _state(cat)}, reply_to=event.id)
+    return None
+
+
+def put_back(project, cat):
+    """A removed category back where it stood, with its passages, under what its place was merged into meanwhile.
+    Removing changed nothing but that it is gone, so it keeps what it holds now (a merge into it may have been taken
+    back since). Returns a problem or None."""
+    above = resolver(project)(cat.parent_id) if cat.parent_id else None
+    parent = db.session.get(CodingCategory, above) if above else None
+    if cat.parent_id and (parent is None or parent.kind == CodingCategory.CANDIDATE
+                          or level_of(parent, {c.id: c for c in live(project)}) >= MAX_DEPTH):
+        return de_en("Der alte Platz ist nicht mehr frei.", "The old place is no longer free.")
+    if any(_key(c.name) == _key(cat.name) for c in siblings_of(project, above, cat.kind == CodingCategory.SUB)):
+        return de_en("„{name}“ gibt es hier schon.", "“{name}” already exists here.", name=cat.name)
+    cat.parent_id = above
+    cat.removed_at = None
+    cat.updated_at = utcnow()
     return None
 
 
@@ -1257,7 +1268,8 @@ def event_text(event, names):
             "changed": de_en("ändert „{name}“", "changes “{name}”", name=name),
             "removed": (de_en_n(data["passages"], ("entfernt „{name}“ mit {n} Stelle", "entfernt „{name}“ mit {n} Stellen"),
                                 ("removes “{name}” with {n} passage", "removes “{name}” with {n} passages"), name=name)
-                        if data.get("passages") else de_en("entfernt „{name}“", "removes “{name}”", name=name)),
+                        if data.get("passages") else de_en("entfernt „{name}“", "removes “{name}”", name=name))
+            + (" (" + de_en("zurückgenommen", "taken back") + ")" if data.get("undone") else ""),
             "pair_ok": de_en("lässt „{a}“ und „{b}“ nebeneinander stehen („Passt so“)", "keeps “{a}” and “{b}” side by side (“Fine as is”)",
                              a=data.get("a_name") or "", b=data.get("b_name") or ""),
             "pair_open": de_en("zeigt „{a}“ und „{b}“ wieder als unscharfes Paar", "shows “{a}” and “{b}” as a blurring pair again",
