@@ -6,7 +6,7 @@ from flask_login import current_user
 
 from app import autosave
 from app.extensions import db
-from app.lang import de_en
+from app.lang import de_en, de_en_n
 from app.models import CodingCategory, CodingEvent, CodingMember, CodingMemo, CodingProject, utcnow
 from app.transcript_coding import base as transcript_coding
 
@@ -24,15 +24,19 @@ def promote(project, cat, who):
 
 
 def decide(project, event, who, accept):
-    """Take on or decline a proposal: whoever may change the category directly."""
+    """Take on or decline a proposal: the team, with `coders_decide` also the author (transcript_coding.may_decide)."""
     cat = db.session.get(CodingCategory, event.category_id) if event.category_id else None
     if cat is None or cat.project_id != project.id or event.kind != "proposal" or event.status != "open":
         abort(404)
-    if not transcript_coding.may_edit(project, cat, who):
+    if not transcript_coding.may_decide(project, cat, who, event):
         abort(403)
     if accept:
         data = event.data or {}
-        if data.get("move"):  # a proposed move (setting `guarded`)
+        if cat.removed_at is not None or cat.merged_into is not None:
+            problem = de_en("Die Kategorie gibt es nicht mehr.", "The category no longer exists.")
+        elif data.get("remove"):  # with the passages of others, proposed by the author
+            problem = transcript_coding.remove(project, cat, who, passages=True)
+        elif data.get("move"):  # a proposed move (setting `guarded`)
             problem = transcript_coding.move(project, cat, who, data["move"].get("parent"))
         elif data.get("merge"):  # a proposed merge
             from app.transcript_coding.review import merge
@@ -40,7 +44,7 @@ def decide(project, event, who, accept):
             target = db.session.get(CodingCategory, data["merge"].get("target") or 0)
             if target is None or target.project_id != project.id or target.removed_at or target.merged_into:
                 return de_en("Die Zielkategorie gibt es nicht mehr.", "The target category no longer exists.")
-            problem = merge(project, cat, target, who, event.reason or data["merge"].get("target_name", ""),
+            problem = merge(project, cat, target, who, event.reason,
                             dict(data["merge"].get("values") or {}) or None)
         else:
             problem = transcript_coding.change(project, cat, who, dict(data.get("proposed") or {}))
@@ -168,7 +172,8 @@ def project(code, pid):
                    history=transcript_coding.history(project), event_text=lambda e: transcript_coding.event_text(e, names),
                    interviews=transcript_coding.interviews(project, who), has_transcript=transcript_coding.has_transcript,
                    own_proposal=lambda c: bool(transcript_coding.open_proposals(project, c.id, who.key)),
-                   proposals_of=lambda c: [e for e in proposals if e.category_id == c.id],
+                   proposals_of=lambda c: [e for e in proposals if e.category_id == c.id and transcript_coding.may_decide(project, c, who, e)],
+                   may_merge_some=lambda c: transcript_coding.may_merge_some(c, who, mains),
                    notices=transcript_coding_review.notices(project, who),
                    ai_switch=who.team and transcript_coding._ai_on(), ai_mask=transcript_coding._ai_mask(project) if who.team else [],
                    double_of=lambda rid: transcript_coding_double.assignment(project, rid),
@@ -178,7 +183,7 @@ def project(code, pid):
                        c for c in ((r.interview or {}).get("codings") or []) if c.get("project") == project.id])))
     from app.transcript_coding import memos as transcript_coding_memos
 
-    context.update(guarded=transcript_coding.guarded(project), coder_exports=transcript_coding.coder_exports(project),
+    context.update(guarded=transcript_coding.guarded(project), coders_decide=transcript_coding.coders_decide(project), coder_exports=transcript_coding.coder_exports(project),
                    coder_names_hidden=transcript_coding.coder_names_hidden(project), may_export=transcript_coding.may_export(project, who),
                    may_propose_move=lambda c: transcript_coding.may_propose_move(project, c, who),
                    siblings=transcript_coding.sibling_lists(project))
@@ -244,6 +249,8 @@ def settings(code, pid):
     project.mains_fixed = bool(request.form.get("mains_fixed"))
     if request.form.get("has_guarded"):  # a form of before without the field leaves the setting as it is
         project.settings = {**(project.settings or {}), "guarded": bool(request.form.get("guarded"))}
+    if request.form.get("has_coders_decide"):
+        project.settings = {**(project.settings or {}), "coders_decide": bool(request.form.get("coders_decide"))}
     if request.form.get("has_coder_exports"):  # likewise for the interviewers' downloads
         project.settings = {**(project.settings or {}), "coder_exports": bool(request.form.get("coder_exports")),
                             "coder_names_hidden": bool(request.form.get("coder_names_hidden"))}
@@ -343,8 +350,7 @@ def move_category(code, pid, cid):
         flash(problem, "error")
     else:
         db.session.commit()
-        flash(de_en("Vorschlag gesendet: „{name}“ umhängen. Team und Autor entscheiden.",
-                    "Proposal sent: move “{name}”. The team and the author decide.", name=cat.name) if proposed else
+        flash(de_en("Vorschlag gesendet: „{name}“ umhängen.", "Proposal sent: move “{name}”.", name=cat.name) if proposed else
               de_en("„{name}“ umgehängt.", "“{name}” moved.", name=cat.name), "success")
     if request.form.get("json"):
         return jsonify(ok=not problem, error=str(problem or ""), **({"proposed": True} if proposed and not problem else {}))
@@ -372,16 +378,43 @@ def order_category(code, pid, cid):
 @bp.route("/<code>/interviews/coding/<int:pid>/categories/<int:cid>/remove", methods=["POST"])
 @transcript_coding.signed_in_or_coder
 def remove_category(code, pid, cid):
+    """Remove a category; `passages=1` with its coded passages, `propose=1` proposes that to the team. `json=1` answers
+    with JSON for the page's script: with passages and without `passages` {"ask": {...}}, what its dialog says."""
     survey, project, who = transcript_coding._in(code, pid)
     cat = _category(project, cid)
-    problem = transcript_coding.remove(project, cat, who)
+    as_json, propose, name = request.form.get("json"), request.form.get("propose"), cat.name
+    beside = transcript_coding.beside(project, cat)
+    if as_json and not propose and not request.form.get("passages") and transcript_coding.may_edit(project, cat, who) and not (
+            transcript_coding._has_kids(project, cat)):
+        n, others = transcript_coding.passages_in(project, cat.id, who.key)
+        if n:
+            return jsonify(ok=False, ask={"name": name, "n": n, "others": others, "may": who.team or not others,
+                                          "open": bool(transcript_coding.open_proposals(project, cat.id, who.key)), "text": _asking(name, n, others)})
+    problem = (transcript_coding.propose_remove(project, cat, who, request.form.get("reason")) if propose else
+               transcript_coding.remove(project, cat, who, passages=bool(request.form.get("passages"))))
     if problem:
         db.session.rollback()
-        flash(problem, "error")
     else:
         db.session.commit()
-        flash(de_en("„{name}“ entfernt.", "“{name}” removed.", name=cat.name), "success")
-    return redirect(transcript_coding._project_url(survey, project, "kategorien"))
+    message = problem or (de_en("Vorschlag gesendet: „{name}“ entfernen.", "Proposal sent: remove “{name}”.", name=name) if propose else
+                          de_en("„{name}“ entfernt.", "“{name}” removed.", name=name))
+    if as_json:
+        step = transcript_coding.undoable(project, who) if not problem and not propose else None
+        return jsonify(ok=not problem, error=str(problem or ""), message=message, removed=not problem and not propose,
+                       beside=beside, step=step.id if step is not None and step.category_id == cid else None)
+    flash(message, "error" if problem else "success")
+    shown = cid if problem or propose else beside  # the page stays where it was: beside the category that is gone
+    return redirect(transcript_coding._project_url(survey, project, f"k{shown}" if shown else "kategorien"))
+
+
+def _asking(name, n, others):
+    """What the dialog of removing a category with passages says."""
+    if not others:
+        return de_en_n(n, ("„{name}“ hat {n} Stelle.", "„{name}“ hat {n} Stellen."),
+                       ("“{name}” has {n} passage.", "“{name}” has {n} passages."), name=name)
+    return de_en_n(n, ("„{name}“ hat {n} Stelle, davon {m} von anderen.", "„{name}“ hat {n} Stellen, davon {m} von anderen."),
+                   ("“{name}” has {n} passage, {m} of them by others.", "“{name}” has {n} passages, {m} of them by others."),
+                   name=name, m=others)
 
 
 @bp.route("/<code>/interviews/coding/<int:pid>/categories/<int:cid>/promote", methods=["POST"])
@@ -431,14 +464,17 @@ def answer_proposal(code, pid, eid, answer):
 @bp.route("/<code>/interviews/coding/<int:pid>/undo", methods=["POST"])
 @transcript_coding.signed_in_or_coder
 def undo_step(code, pid):
+    """The own last step; `step` (of the message "… entfernt. Rückgängig") only that one, `json=1` answers with JSON."""
     survey, project, who = transcript_coding._in(code, pid)
-    problem = transcript_coding.undo(project, who)
+    problem = transcript_coding.undo(project, who, request.form.get("step", type=int))
     if problem:
         db.session.rollback()
-        flash(problem, "error")
     else:
         db.session.commit()
-        flash(de_en("Zurückgenommen.", "Taken back."), "success")
+    message = problem or de_en("Zurückgenommen.", "Taken back.")
+    if request.form.get("json"):
+        return jsonify(ok=not problem, error=str(problem or ""), message=message)
+    flash(message, "error" if problem else "success")
     return redirect(transcript_coding._project_url(survey, project, "kategorien"))
 
 

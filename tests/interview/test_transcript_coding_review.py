@@ -24,6 +24,12 @@ def _setup(app, client):
     return code, pid, rid, base, main, bea
 
 
+def _decide(client, base, on=True):
+    """"Kodierende entscheiden über Änderungen mit" (off by default)."""
+    data = {"name": "Seminar", "question": "", "visibility": "all", "has_coders_decide": "1", **({"coders_decide": "1"} if on else {})}
+    assert client.post(f"{base}/settings", data=data).status_code == 302
+
+
 def _sub(who, base, main, name, definition="d"):
     r = who.post(f"{base}/categories/new", data={"kind": "sub", "parent": main, "name": name, "definition": definition, "anyway": "1"})
     assert r.status_code == 302
@@ -74,11 +80,9 @@ def test_merge_answers_and_taking_back(app, client):
     # overlapping passages in two categories make them a blurring pair
     _code(client, base, rid, "Abends", exhausted, 29)
     page = client.get(f"{base}/overview").data.decode()
-    assert "Müdigkeit" in page and "1 Stelle in beiden" in page
-    # a merge needs a reason and takes effect at once
-    client.post(f"{base}/merge", data={"source": tired, "target": exhausted, "reason": ""})
-    with app.app_context():
-        assert db.session.get(CodingCategory, tired).merged_into is None
+    assert "Müdigkeit" in page and "1 Stelle mit beiden kodiert" in page
+    # a merge takes effect at once
+    _decide(client, base)
     client.post(f"{base}/merge", data={"source": tired, "target": exhausted, "reason": "gleiche Definition"})
     with app.app_context():
         assert db.session.get(CodingCategory, tired).merged_into == exhausted
@@ -108,6 +112,7 @@ def test_merge_answers_and_taking_back(app, client):
 def test_fits_and_rename(app, client):
     code, pid, rid, base, main, bea = _setup(app, client)
     cat = _sub(client, base, main, "Angst vor später")
+    _decide(client, base)
     _code(bea, base, rid, "Manchmal", cat)
     client.post(f"{base}/categories/{cat}", data={"name": "Zukunftssorgen", "definition": "d", "delimitation": ""})
     page = bea.get(f"{base}/overview").data.decode()
@@ -126,6 +131,7 @@ def test_notices_read_the_interviews_once(app, client, monkeypatch):
     from app.interview import data as interview_data
 
     code, pid, rid, base, main, bea = _setup(app, client)
+    _decide(client, base)
     cats = [_sub(client, base, main, f"Kategorie {k}") for k in range(3)]
     _code(bea, base, rid, "Manchmal", cats[0])
     _code(bea, base, rid, "Abends", cats[1])

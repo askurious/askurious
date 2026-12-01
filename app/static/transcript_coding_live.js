@@ -104,6 +104,11 @@
       .then(function () { asking = false; });
   }
 
+  // after a step of one's own without a reload (removing a category, "Passt so"): at once, else with the next round
+  window.tcLiveRefresh = function () {
+    return drawing ? Promise.resolve(false) : redrawPage();
+  };
+
   setInterval(ask, every);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) ask(); });
 })();

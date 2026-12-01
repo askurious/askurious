@@ -5,7 +5,7 @@ import csv
 import io
 
 from flask import Response as HttpResponse
-from flask import abort, flash, redirect, render_template, request, send_file, url_for
+from flask import abort, flash, jsonify, redirect, render_template, request, send_file, url_for
 
 from app import autosave, heavy
 from app.extensions import db
@@ -144,7 +144,8 @@ def overview(code, pid):
                            nums=numbers(mains), may_export=may_export(project, who),
                            memo_rows=memo_rows, memos=[transcript_coding_memos.as_json(m, who) for m in all_memos],
                            memo_kind=transcript_coding_memos.kind_name,
-                           probes=probes, pairs=pairs[:12], blurred=transcript_coding_review.blurred(project, who, pairs, probes), ov=ov, ov_cell=cell,
+                           probes=probes, pairs=pairs[:12], hidden_pairs=transcript_coding_review.hidden_pairs(project),
+                           reasons=transcript_coding_review.reasons, blurred=transcript_coding_review.blurred(project, who, pairs, probes), ov=ov, ov_cell=cell,
                            history=history(project, 8),
                            notices=transcript_coding_review.notices(project, who), n_interviews=len(interviews(project, who)),
                            **transcript_coding_review._context(survey, project, who))
@@ -221,8 +222,6 @@ def category_passages_json(code, pid, cid):
     """The passages of one category for its dialog in the diagram (Ralf 2026-11-18), loaded only on a click and a page
     at a time: the definition of the clicked category (shown fixed above the list), quote, interview and place, the subcategory below the clicked one it was coded with, who coded and a
     link to the place in the transcript."""
-    from flask import jsonify
-
     survey, project, who = _in(code, pid)
     cats = {c.id: c for c in live(project)}
     if cid not in cats:
@@ -287,33 +286,70 @@ def merge_categories(code, pid):
     if (source is None or target is None or source.removed_at or target.removed_at
             or source.project_id != project.id or target.project_id != project.id):
         abort(404)
+    from app.transcript_coding.base import beside, coders_decide
+
+    near = beside(project, source)
     values = {k: request.form.get(k) for k in ("name", "definition", "delimitation", "anchor") if k in request.form}
     names = (source.name, target.name)  # as they were, for the message
     if transcript_coding_review.may_propose_merge(project, source, target, who):  # setting "only team and author" (Ralf 2026-10-29)
         from app.transcript_coding.base import propose_merge
 
         problem = propose_merge(project, source, target, who, request.form.get("reason"), values)
-        if problem:
-            db.session.rollback()
-            flash(problem, "error")
-        else:
-            db.session.commit()
-            flash(de_en("Vorschlag gesendet: „{a}“ mit „{b}“ zusammenführen. Team und Autor entscheiden.",
-                        "Proposal sent: merge “{a}” with “{b}”. The team and the author decide.", a=names[0], b=names[1]), "success")
-        return redirect(local_path(request.form.get("back"))
-                        or url_for("transcript_coding.overview", code=survey.code, pid=project.id))
-    problem = transcript_coding_review.merge(project, source, target, who, request.form.get("reason"), values)
+        message = de_en("Vorschlag gesendet: „{a}“ mit „{b}“ zusammenführen.", "Proposal sent: merge “{a}” with “{b}”.",
+                        a=names[0], b=names[1])
+        proposed = True
+    else:
+        problem = transcript_coding_review.merge(project, source, target, who, request.form.get("reason"), values)
+        message = (de_en("„{a}“ ist mit „{b}“ zusammengeführt.", "“{a}” is merged with “{b}”.", a=names[0], b=names[1])
+                   + (de_en(" Wer Stellen darin hat, sieht das und kann seine herauslösen.",
+                            " Whoever has passages in it sees this and can take theirs out.") if coders_decide(project) else "")
+                   + (de_en(" Neuer Name: „{c}“.", " New name: “{c}”.", c=target.name) if target.name != names[1] else ""))
+        proposed = False
     if problem:
         db.session.rollback()
-        flash(problem, "error")
     else:
         db.session.commit()
-        flash(de_en("„{a}“ ist mit „{b}“ zusammengeführt. Wer Stellen darin hat, sieht das und kann seine herauslösen.",
-                    "“{a}” is merged with “{b}”. Whoever has passages in it sees this and can take theirs out.",
-                    a=names[0], b=names[1])
-              + (de_en(" Neuer Name: „{c}“.", " New name: “{c}”.", c=target.name) if target.name != names[1] else ""), "success")
+    if request.form.get("json"):  # "Stellen nach … verschieben" of removing a category (transcript_coding.js)
+        return jsonify(ok=not problem, error=str(problem or ""), message=problem or message, removed=not problem and not proposed,
+                       beside=near)
+    flash(problem or message, "error" if problem else "success")
     return redirect(local_path(request.form.get("back"))
                     or url_for("transcript_coding.overview", code=survey.code, pid=project.id))
+
+
+@bp.route("/<code>/interviews/coding/<int:pid>/pairs", methods=["POST"])
+@signed_in_or_coder
+def pair(code, pid):
+    """"Passt so" hides a blurring pair (`ok=1`), "Wieder zeigen" brings it back; `json=1` for the diagram's script."""
+    survey, project, who = _in(code, pid)
+    cats = {c.id: c for c in live(project)}
+    a, b = (cats.get(request.form.get(k, type=int)) for k in ("a", "b"))
+    if a is None or b is None or a.id == b.id:
+        abort(404)
+    ok = request.form.get("ok") == "1"
+    transcript_coding_review.set_pair_ok(project, who, a, b, ok)
+    db.session.commit()
+    message = (de_en("Paar ausgeblendet: „{a}“ und „{b}“.", "Pair hidden: “{a}” and “{b}”.", a=a.name, b=b.name) if ok else
+               de_en("Paar wieder gezeigt: „{a}“ und „{b}“.", "Pair shown again: “{a}” and “{b}”.", a=a.name, b=b.name))
+    if request.form.get("json"):
+        return jsonify(ok=True, message=message)
+    flash(message, "success")
+    return redirect(url_for("transcript_coding.overview", code=survey.code, pid=project.id) + "#unscharf")
+
+
+@bp.route("/<code>/interviews/coding/<int:pid>/seen", methods=["POST"])
+@signed_in_or_coder
+def seen(code, pid):
+    """"Gesehen" for all changes the page showed (`upto`: the newest of them)."""
+    survey, project, who = _in(code, pid)
+    transcript_coding_review.mark_seen(project, who, request.form.get("upto", type=int) or 0)
+    db.session.commit()
+    return _to_where_it_was(survey, project)
+
+
+def _to_where_it_was(survey, project):
+    return redirect(request.referrer if request.referrer and request.referrer.startswith(request.host_url)
+                    else url_for("transcript_coding.overview", code=survey.code, pid=project.id))
 
 
 @bp.route("/<code>/interviews/coding/<int:pid>/events/<int:eid>/<answer>", methods=["POST"])
@@ -344,8 +380,13 @@ def answer(code, pid, eid, answer):
             db.session.commit()
             flash(done, "success")
         return redirect(url_for("transcript_coding.overview", code=survey.code, pid=project.id))
-    if event.kind not in ("merged", "changed", "moved", "recoded") or transcript_coding_review._answered(project, event.id, who.key):
+    if event.kind not in transcript_coding_review.ANSWERED or transcript_coding_review._answered(project, event.id, who.key) or (
+            event.kind == "removed" and (event.data or {}).get("undone")):
         abort(404)
+    from app.transcript_coding.base import coders_decide
+
+    if answer == "split_off" and not (who.team or coders_decide(project)):
+        abort(403)  # the changes are information: the team decides
     if event.kind == "recoded" and answer == "split_off":  # "Zurück nach …": the own passage back where it was
         from app.transcript_coding.view import recode_back
 
@@ -357,8 +398,7 @@ def answer(code, pid, eid, answer):
             db.session.commit()
             flash(de_en("Die Stelle steht wieder in „{name}“.", "The passage is back in “{name}”.",
                         name=(event.data or {}).get("from_name", "")), "success")
-        return redirect(request.referrer if request.referrer and request.referrer.startswith(request.host_url)
-                        else url_for("transcript_coding.overview", code=survey.code, pid=project.id))
+        return _to_where_it_was(survey, project)
     if answer == "fits":
         _event(project, who, "fits", db.session.get(CodingCategory, event.category_id), reply_to=event.id)
         db.session.commit()
@@ -371,8 +411,7 @@ def answer(code, pid, eid, answer):
         else:
             db.session.commit()
             flash(de_en("Ihre Stellen stehen jetzt in „{name}“.", "Your passages are now in “{name}”.", name=result.name), "success")
-    return redirect(request.referrer if request.referrer and request.referrer.startswith(request.host_url)
-                    else url_for("transcript_coding.overview", code=survey.code, pid=project.id))
+    return _to_where_it_was(survey, project)
 
 
 @bp.route("/<code>/interviews/coding/<int:pid>/check", methods=["GET", "POST"])

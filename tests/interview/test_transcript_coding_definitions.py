@@ -42,3 +42,33 @@ def test_long_texts_are_cut(app, client):
     _page, data = _data(client, base, rid)
     cat = next(c for c in data["categories"] if c["name"] == "Lang")
     assert len(cat["definition"]) == 600 and len(cat["delimitation"]) == 600
+
+
+def test_a_definition_is_optional_for_everyone(app, client):
+    """Ralf 2026-12-01: create, change and the quick dialog of the coding view take an empty definition; the list says
+    "noch ohne Definition", the coding guide, the exports and the AI's category list run without one."""
+    from app.extensions import db
+    from app.models import CodingCategory, CodingProject
+    from app.transcript_coding import ai
+
+    code, pid, rid, base, main, bea = _setup(app, client)
+    bea.post(f"{base}/categories/new", data={"kind": "sub", "parent": main, "name": "Müdigkeit"})
+    r = bea.post(f"{base}/categories/quick", json={"name": "Sorgen", "parent": main, "kind": "sub"})
+    assert r.json["ok"], r.json
+    with app.app_context():
+        ids = dict(db.session.execute(db.select(CodingCategory.name, CodingCategory.id).filter_by(project_id=pid)).all())
+    for definition in ("Angst", ""):
+        bea.post(f"{base}/categories/{ids['Sorgen']}", data={"name": "Sorgen", "definition": definition, "delimitation": ""})
+        with app.app_context():
+            assert db.session.get(CodingCategory, ids["Sorgen"]).definition == definition
+    _code(bea, base, rid, "Abends", ids["Müdigkeit"])
+    page = bea.get(f"{base}?view=categories").data.decode()
+    assert page.count("noch ohne Definition") == 2 and "Pflicht" not in page and "Wann gehört eine Stelle hierher?" in page
+    quick = bea.get(f"{base}/i/{rid}").data.decode().split('data-tc-quick>', 1)[1].split("</form>", 1)[0]
+    assert "required" not in quick.split("<textarea", 1)[1] and "Pflicht" not in quick
+    assert client.get(f"{base}/kodierleitfaden.docx").data[:2] == b"PK"
+    for url in ("categories.xlsx", "categories.csv", "categories.qdc", "analysis.qdpx"):
+        assert client.get(f"{base}/{url}").status_code == 200, url
+    with app.app_context():
+        listed = {c["name"]: c for c in ai._categories(db.session.get(CodingProject, pid))}
+        assert "definition" not in listed["Müdigkeit"]
