@@ -178,7 +178,10 @@ diary_pages` and `from app.diary import api as diary_api` (architecture review 2
 `app/admin/` is the package of Administration (`base` with what its pages need, `pages` with the blueprint, `stats` with the dashboard
 of Administration > Befragungen, `background` with Administration > Hintergrundarbeiten, which shows what
 `app/background.py` reads from each kind of background work): other code writes `from app.admin import base as admin`; a new group of admin
-pages gets a module of its own there (architecture review 2026-11-29, E4).
+pages gets a module of its own there (architecture review 2026-11-29, E4). What a list of Administration reads from the
+database (columns, filters, rows) stands in a module without pages (`people`, `survey_list`, `org_list`; for the
+organisation's management in `app/org_admin.py`): the page names the filters of its address, builds the `Listing`
+(app/tables.py) from those columns and shows the rows.
 
 `app/static/app.js` holds what every page of the researchers needs (the helpers `de_en`, `flash`, `csrfToken`,
 `pointerDrag`, dialogs, forms that save by themselves) and what several pages share. What only one page needs is a
