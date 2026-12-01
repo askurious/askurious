@@ -628,16 +628,7 @@ def _stored(item):
 
 
 def _state(item, out, stored, lang):
-    if stored:
-        out["state"] = "current" if out.get("input_key") and stored["key"] == out["input_key"] else "stale"
-        if out["state"] == "current":
-            out["result"] = summary(item, stored, lang)
-        else:  # an estimate for other data is not shown: after "Neu berechnen" the page starts afresh
-            out["stale_created"] = maxdiff_hb.created_local(stored)
-    marker = out["marker"]
-    if marker and marker["state"] == "running":
-        out["state"] = "running"
-    return out
+    return maxdiff_hb.settle_state(out, stored, lambda: summary(item, stored, lang))
 
 
 SCALE_KEY = "hb_scale"  # item.config: "diffs" shows the part-worths rescaled per person; absent: raw logit values (a

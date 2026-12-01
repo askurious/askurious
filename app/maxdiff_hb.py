@@ -870,13 +870,20 @@ def revisit(item, before, labels):
 
 
 def _state(item, out, stored, labels):
-    if out.get("disconnected"):  # no estimate for this design, an earlier one is not shown either (H-1)
-        stored = None
-    if stored and stored.get("format") == FORMAT:
+    if out.get("disconnected") or (stored and stored.get("format") != FORMAT):  # no estimate for this design, an
+        stored = None  # earlier one is not shown either (H-1); nor one of another format
+    return settle_state(out, stored, lambda: summary(stored, labels))
+
+
+def settle_state(out, stored, result):
+    """The state of a stored estimation for the page (MaxDiff, paired, CVA, CBC, segments): "current" with result()
+    when it was made for the data as they are now, "stale" with its time otherwise (an estimate for other data is
+    not shown: after "Neu berechnen" the page starts afresh), "running" while a new one runs."""
+    if stored:
         out["state"] = "current" if out.get("input_key") and stored["key"] == out["input_key"] else "stale"
         if out["state"] == "current":
-            out["result"] = summary(stored, labels)
-        else:  # an estimate for other data is not shown: after "Neu berechnen" the page starts afresh
+            out["result"] = result()
+        else:
             out["stale_created"] = created_local(stored)
     marker = out["marker"]
     if marker and marker["state"] == "running":

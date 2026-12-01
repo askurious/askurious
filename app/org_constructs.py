@@ -29,6 +29,7 @@ from flask import current_app
 from app import construct_catalog as catalog
 from app.extensions import db
 from app.lang import de_en, english
+from app import text_tools
 from app.models import Construct, ConstructSubmission, utcnow
 
 VISIBILITY = "org"
@@ -168,9 +169,7 @@ def read(form, need_name=True):
 
 def slug(text):
     """A name for the key from `text`: lower-case letters, digits and _ (umlauts spelled out)."""
-    text = (text or "").lower()
-    for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
-        text = text.replace(a, b)
+    text = (text or "").lower().translate(text_tools.UMLAUTS)
     text = re.sub(r"[^a-z0-9]+", "_", text).strip("_")
     text = text if text[:1].isalpha() else "k_" + text
     return text[:30].rstrip("_") or "konstrukt"

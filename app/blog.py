@@ -34,6 +34,7 @@ from sqlalchemy.orm import defer, selectinload
 from app import autosave, brand
 from app.extensions import db
 from app.lang import de_en, english
+from app import text_tools
 from app.models import BlogImage, BlogPost, BlogSlug, utcnow
 from app.timeutil import fmt, local_to_utc, to_local
 from app import storage
@@ -55,7 +56,6 @@ MAX_SIDE = 2400
 MAIN_KEY = brand.NAME.lower()  # the key of the main brand in BlogPost.brands
 SLUG_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 NAME_RE = re.compile(r"[A-Za-z0-9_-]{16}\.webp\Z")
-_UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "Ä": "ae", "Ö": "oe", "Ü": "ue"})
 
 
 def category_label(key):
@@ -281,7 +281,7 @@ def view(post, en=None):
 # --- addresses -------------------------------------------------------------------------------------------------
 
 def slugify(text):
-    text = unicodedata.normalize("NFKD", (text or "").translate(_UMLAUTS).lower()).encode("ascii", "ignore").decode()
+    text = unicodedata.normalize("NFKD", (text or "").translate(text_tools.UMLAUTS).lower()).encode("ascii", "ignore").decode()
     text = re.sub(r"[^a-z0-9]+", "-", text).strip("-")[:80].rstrip("-")
     return text or "eintrag"
 

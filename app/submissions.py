@@ -16,6 +16,7 @@ import re
 from app import brand
 from app import linked
 from app.extensions import db
+from app import text_tools
 from app.lang import de_en, english
 from app.models import Construct, ConstructSubmission, utcnow
 
@@ -122,7 +123,7 @@ def proposal(s):
     c, f = s.construct, s.fields or {}
     first = next(iter(bibliography.split(f.get("citation", ""))), "")
     entry = bibliography.parse(first) if first else {}
-    name = c.name.lower().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}))
+    name = c.name.lower().translate(text_tools.UMLAUTS)
     base = re.sub(r"[^a-z0-9_]+", "_", name).strip("_")[:30]
     base = base if len(base) > 1 and base[0].isalpha() else "k_" + base if base else "konstrukt"
     key, n = base, 2

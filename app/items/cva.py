@@ -385,15 +385,6 @@ class Cva(AttributeLevels, ItemType):
                                 {"v": state["version"]})
         return state, pages
 
-    def balanced_version(self, survey, item, rng):
-        from app import balance
-
-        n_versions = len(item.config["design"]["versions"])
-        used = balance.counts(survey)["version"].get(str(item.id), {})
-        counts = [used.get(v, 0) for v in range(n_versions)]
-        least = min(counts)
-        return rng.choice([v for v, c in enumerate(counts) if c == least])
-
     def version_tasks(self, item, version):
         versions = (item.config.get("design") or {}).get("versions") or []
         return versions[version] if isinstance(version, int) and 0 <= version < len(versions) else []

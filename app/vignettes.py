@@ -33,9 +33,9 @@ import secrets
 from app.items.attributes import AttributeLevels
 from app.items.base import new_id as _nid
 from app.lang import de_en
+from app import text_tools
 
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,40}\Z")  # placeholder names (app/loops.py)
-UMLAUT = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue"})
 FIELDS = ("source", "attributes", "prohibitions", "texts", "plan")
 RESERVED = {"lang", "survey", "pid", "branch"}
 
@@ -219,7 +219,7 @@ def factors(survey, node):
 
 
 def _slug(text):
-    s = re.sub(r"[^A-Za-z0-9_]+", "_", str(text or "").translate(UMLAUT)).strip("_").lower()
+    s = re.sub(r"[^A-Za-z0-9_]+", "_", str(text or "").translate(text_tools.UMLAUTS)).strip("_").lower()
     if not s or not s[0].isalpha():
         s = "f_" + s if s else "f"
     return s[:30]
@@ -659,23 +659,12 @@ def preview(survey, node, blocks, n, lang=None):
     out = []
     for block in blocks:
         for item in block.items:
-            texts = [s for s in _strings(item.t(lang)) if placeholders(s) & names]
+            texts = [s for s in text_tools.strings(item.t(lang)) if placeholders(s) & names]
             if texts:
                 text = max(texts, key=len)
                 out.append((item.code, re.sub(r"\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*(\|[^}]*)?\}\}",
                                               lambda m: values.get(m.group(1), m.group(0)), text)))
     return out
-
-
-def _strings(obj):
-    if isinstance(obj, str):
-        yield obj
-    elif isinstance(obj, dict):
-        for v in obj.values():
-            yield from _strings(v)
-    elif isinstance(obj, list):
-        for v in obj:
-            yield from _strings(v)
 
 
 def deck_table(survey, node, lang=None):
