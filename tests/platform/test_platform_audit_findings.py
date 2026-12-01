@@ -5,6 +5,7 @@ from app.models import RateHit  # noqa: E402
 from tests.helpers.audit_audit_2026_10_06_b import _fresh_limits, Response, _running, _start as _start__audit_2026_10_06_b, db, limits  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_c import _fresh_count, WEBM, _participant, _send, _start as _start__audit_2026_10_06_c, _voice  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_d import _no_failures_from_other_tests, ME as ME__audit_2026_10_06_d, OTHER, SimpleNamespace, User, _as, login_user, notify, twofactor  # noqa: F401
+from app import twofactor_web
 from tests.helpers.audit_audit_2026_10_06_reste import ME as ME__audit_2026_10_06_reste, UserLogin, _may, _uid  # noqa: F401
 from tests.helpers.audit_cr8_a import app  # noqa: F401
 from tests.helpers.audit_cr8_b import _config, migrations, needs_sqlite, os, pytest, sqlite3  # noqa: F401
@@ -75,13 +76,13 @@ def test_admin_rights_outside_the_administration_ask_for_the_code(app, client):
     with app.test_request_context():
         admin = db.session.scalar(db.select(User).filter_by(orcid=ME__audit_2026_10_06_d))
         login_user(admin)
-        assert not twofactor.admin_rights(admin)                             # no code given in this browser
+        assert not twofactor_web.admin_rights(admin)                             # no code given in this browser
         assert links.label_error("abc", admin)                               # short labels need the code too
         app.config["ADMIN_TOTP"] = False
         from flask import session
 
         session[twofactor.SIGNED_IN_VIA] = twofactor.VIA_ORCID
-        assert twofactor.admin_rights(admin) and links.label_error("abc", admin) is None
+        assert twofactor_web.admin_rights(admin) and links.label_error("abc", admin) is None
 
 
 def test_slack_links_use_the_configured_address(app, monkeypatch):

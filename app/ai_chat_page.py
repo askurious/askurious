@@ -22,12 +22,13 @@ def page(survey_id):
     survey = ai_chat._survey(survey_id, need="admin" if request.method == "POST" else "viewer")
     row = ai_chat.access(survey)
     if request.method == "POST":
-        from app import accounts, ai_access
+        from app import ai_access
+        from app import accounts_web
 
         # a key and the address the participants' messages go to: as for the personal access (app/ai_access.py), only
         # after a fresh sign-in, only with generative AI switched on, and a limited number of checks per hour (each
         # one asks the provider)
-        again = accounts.need_fresh(url_for("ai_chat.page", survey_id=survey.id))
+        again = accounts_web.need_fresh(url_for("ai_chat.page", survey_id=survey.id))
         if again is not None:
             return again
         if not ai_access.ai_on():

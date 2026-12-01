@@ -4,6 +4,7 @@ once; a site admin gives a group its lead with a lead link used once."""
 import re
 
 from app import joinlinks
+from app import joinlinks_web
 from app.auth import _may_sign_in, may_create_surveys
 from app.extensions import db
 from app.models import GroupJoinLink, MemberInvite, User, WorkGroup, WorkGroupMember
@@ -72,7 +73,7 @@ def test_lead_makes_a_link_and_people_join(app, client):
         from flask import session
 
         session[joinlinks.SESSION_KEY] = held
-        assert joinlinks.accept_after_orcid(FOURTH, "Vierte").endswith(f"/groups/{gid}")
+        assert joinlinks_web.accept_after_orcid(FOURTH, "Vierte").endswith(f"/groups/{gid}")
     assert _may_sign_in_ctx(app, FOURTH)
     # two of two used: the link is dead
     assert "gilt nicht mehr" in app.test_client().get(f"/join/{token}", follow_redirects=True).data.decode()

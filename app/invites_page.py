@@ -83,10 +83,11 @@ def accept(token):
             # an address the person types becomes a sign-in name only after a mail to it was opened, and the page
             # says the same whether the address has an account or not (as signup_links._create_with_password)
             from app import accounts, signup_links
+            from app import signup_links_web
 
             limits.allow_invite_try()  # each try counts: whoever holds the link cannot ask address after address
             if limits._take_shared("invite_confirm", email, 3, 3600):
-                _mail_confirmation(token, name, email, password) if accounts.email_free(email) else signup_links._mail_taken(email)
+                _mail_confirmation(token, name, email, password) if accounts.email_free(email) else signup_links_web._mail_taken(email)
             flash(signup_links._check_mail(email), "info")
             return redirect(url_for("public.index"))
         else:
@@ -223,9 +224,10 @@ def to_survey(survey_id):
 @bp.route("/group/<int:group_id>", methods=["POST"])
 @login_required
 def to_group(group_id):
-    from app import groups, mail, passwords
+    from app import mail, passwords
+    from app import groups_web
 
-    group = groups._group(group_id, lead=True)
+    group = groups_web._group(group_id, lead=True)
     email = passwords.normal_email(request.form.get("email"))
     role = request.form.get("role", "member")
     if not mail.enabled() or email is None or role not in WorkGroupMember.ROLES:
@@ -238,7 +240,7 @@ def to_group(group_id):
 @bp.route("/withdraw/<int:invite_id>", methods=["POST"])
 @login_required
 def withdraw(invite_id):
-    from app import groups
+    from app import groups_web
     from app.surveys import get_survey
 
     invite = db.session.get(MemberInvite, invite_id)
@@ -248,7 +250,7 @@ def withdraw(invite_id):
         get_survey(invite.survey_id, need="admin")
         goal = url_for("surveys.detail", survey_id=invite.survey_id)
     else:
-        groups._group(invite.group_id, lead=True)
+        groups_web._group(invite.group_id, lead=True)
         goal = url_for("groups.detail", group_id=invite.group_id)
     db.session.delete(invite)
     db.session.commit()

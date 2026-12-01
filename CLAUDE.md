@@ -230,6 +230,16 @@ in a part of the route (`return _linked_rename(c)`, `return _take_step(...)`). T
 listed with their length and only become shorter: after shortening one, `python tests/platform/test_route_length.py
 --update`; never raise a number or add a route by hand.
 
+`tests/platform/test_web_access.py` keeps the request out of the logic, by the same kind of ratchet
+(`tests/web_rest.json`): `request`, `session`, `flash`, `redirect` and `abort` of flask stand in the web layer, that is
+in modules with routes, in the steps of `app/factory/` and in `<name>_web.py`: what a field needs of the request
+without being a page (guards, the session, the way back) stands there, beside the logic in `<name>.py`
+(`accounts_web.need_fresh`, `twofactor_web.gate`, `participate_web.leave`, `report_jobs_web.background`,
+`live/audience_web.py`, `editor/preview_web.py`). Logic gets what it needs as arguments. Other code writes `from app
+import accounts_web`, and a test replaces a name in the module that holds it. The uses elsewhere are counted per
+module and only become fewer: after moving one, `python tests/platform/test_web_access.py --update`; never raise a
+count by hand.
+
 `tests/platform/test_threads.py` keeps threads out of the web process, by the same kind of ratchet
 (`tests/threads_rest.json`; architecture review 2026-11-29, E7): work that has to survive a restart goes through one
 of the durable ways (`app/jobs.py`, `app/report_jobs.py`, `mail_outbox` with `mail.send` for a single mail,

@@ -4,6 +4,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 from flask_login import current_user, login_required, logout_user
 
 from app import accounts, audit, autosave
+from app import accounts_web
 from app.extensions import db
 from app.lang import de_en
 from app.models import SurveyMember, User
@@ -26,7 +27,7 @@ def not_confirmed(user, purpose, back, field="current", wrong=None):
         return back
     if passwords.confirm(user, request.form.get(field, "")):
         return None
-    ended = accounts._too_many_wrong(user)
+    ended = accounts_web._too_many_wrong(user)
     if ended:
         return ended
     if ended is None:
@@ -68,8 +69,8 @@ def index():
                            my_requests=account_types.requests_of(current_user),
                            my_contact=account_types.contact_of(current_user) if my_period["until"] else "",
                            supervised=account_types.supervised_by(current_user), login=passwords.login_row(current_user),
-                           has_password=passwords.has_password(current_user), fresh=accounts._fresh(),
-                           password_fresh=accounts.fresh_for_password(),
+                           has_password=passwords.has_password(current_user), fresh=accounts_web._fresh(),
+                           password_fresh=accounts_web.fresh_for_password(),
                            config_admin=accounts.managed_by_config(current_user),
                            totp=twofactor.enabled(current_user),
                            passkeys=passkeys.of(current_user), passkeys_max=passkeys.MAX_PER_ACCOUNT,
@@ -78,7 +79,7 @@ def index():
                            totp_on=True, backup_left=twofactor.backup_left(current_user),
                            sessions=sessions.active(current_user), this_sid=sessions.current_sid(),
                            session_label=sessions.shown_label,
-                           minutes=accounts.FRESH_SECONDS // 60, min_length=passwords.MIN_LENGTH, orcid_fresh=accounts.orcid_fresh,
+                           minutes=accounts.FRESH_SECONDS // 60, min_length=passwords.MIN_LENGTH, orcid_fresh=accounts_web.orcid_fresh,
                            experimental_features=experimental_mod.features(on_account=True),
                            experimental_sources=experimental_mod.source_groups)
 
@@ -236,14 +237,14 @@ def password():
         # a forgotten password of an account with ORCID: a fresh sign-in with ORCID proves the person instead of the
         # current password (Ralf 2026-10-18, also for site admins, who get no admin link: AU-6)
         email = passwords.login_row(user).email
-        if not accounts.orcid_fresh(user):
+        if not accounts_web.orcid_fresh(user):
             flash(de_en("Bitte erst neu mit ORCID anmelden; danach können Sie hier ein neues Passwort setzen.",
                         "Please sign in again with ORCID first; then you can set a new password here."), "error")
             return back
     elif had_password:
         email = passwords.login_row(user).email
         if not passwords.confirm(user, request.form.get("current", "")):
-            ended = accounts._too_many_wrong(user)
+            ended = accounts_web._too_many_wrong(user)
             if ended:
                 return ended
             if ended is None:
@@ -251,7 +252,7 @@ def password():
             return back
     else:
         email = passwords.normal_email(request.form.get("email"))
-        if not accounts.fresh_for_password():
+        if not accounts_web.fresh_for_password():
             flash(de_en("Die Anmeldung liegt zu lange zurück. Bitte melden Sie sich neu an und versuchen Sie es dann erneut.",
                         "The sign-in was too long ago. Please sign in again and then try once more."), "error")
             return back
@@ -343,7 +344,7 @@ def verify_email():
 
     user = _me()
     row = passwords.login_row(user)
-    if row is None or not row.email or not row.password_hash or not accounts.fresh_for_password():
+    if row is None or not row.email or not row.password_hash or not accounts_web.fresh_for_password():
         abort(403)
     error = email_confirmation.begin(user, row.email)
     flash(error or de_en("Bestätigen Sie Ihre bestehende Anmeldeadresse über den Link in der E-Mail.",
@@ -369,7 +370,7 @@ def confirm_email(token):
     except (ValueError, TypeError):
         abort(404)
     if request.method == "POST":
-        if not accounts.fresh_for_password():
+        if not accounts_web.fresh_for_password():
             flash(de_en("Melden Sie sich vor der Bestätigung erneut an.",
                         "Sign in again before confirming."), "error")
         elif email_confirmation.accept(user, token):
@@ -436,7 +437,7 @@ def delete_own():
                                          "The password is not correct. Nothing was deleted.")) if by_password else None
         if stop is not None:
             return stop
-        if not by_password and not accounts._fresh():
+        if not by_password and not accounts_web._fresh():
             flash(de_en("Die Anmeldung liegt zu lange zurück. Bitte melden Sie sich neu an und löschen Sie das Konto dann.",
                         "The sign-in was too long ago. Please sign in again and then delete the account."), "error")
         elif not by_password and not accounts._name_matches(current_user, request.form.get("name")):
@@ -456,5 +457,5 @@ def delete_own():
                 return redirect(url_for("public.index"))
         return redirect(url_for("accounts.delete_own"))
     return render_template("accounts/delete.html", user=current_user, plan=accounts.plan(current_user), admin=False,
-                           fresh=accounts._fresh(), minutes=accounts.FRESH_SECONDS // 60, role_names=SurveyMember.roles(),
+                           fresh=accounts_web._fresh(), minutes=accounts.FRESH_SECONDS // 60, role_names=SurveyMember.roles(),
                            by_password=by_password, passkey=passkeys.offered())

@@ -48,9 +48,9 @@ def install(app):
 
     account_setup.init_app(app)  # the setup assistant after the first sign-in, after the terms (konto-einrichtung-konzept.md)
     app.jinja_env.globals["terms_pending"] = terms.needs_acceptance  # base.html: no areas in the header until then (X69)
-    from app import accounts as accounts_mod
+    from app import accounts_web as accounts_mod_web
 
-    app.jinja_env.globals["fresh_refill"] = accounts_mod.refill  # base.html: entries back after a fresh sign-in
+    app.jinja_env.globals["fresh_refill"] = accounts_mod_web.refill  # base.html: entries back after a fresh sign-in
     from app import errors
 
     errors.register(app)  # 403/404/500 in the frame of every page (UI/UX audit 2026-10-09, X68)

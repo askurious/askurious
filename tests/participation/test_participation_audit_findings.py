@@ -30,7 +30,6 @@ from tests.helpers.audit_s9_one_source import E as E__s9_one_source, OWN_GERMAN,
 
 
 def test_e3_paired_not_shown_is_missing(app, client, survey):
-    from app import export
     from app import export_spss
 
     add(client, "paired")
@@ -540,7 +539,6 @@ def test_a_step_works_the_signature_out_once(app, client, survey, monkeypatch):
 
 
 def test_the_readme_counts_without_loading_the_answers(app, client, survey):
-    from app import export
     from app import export_documents
 
     with app.app_context():
@@ -1463,13 +1461,13 @@ def test_last_page_sent_twice_counts_one_completion(app, client, survey):
 
 
 def test_stale_request_of_a_participant_shows_the_current_page(app, client, survey):
-    from app import participate
+    from app import participate_web
 
     test_participate.build(client)
     client.post("/surveys/1/start", data={"use_end": "1", "field_end": "2031-01-01"})
     url = f"/s/{test_participate.uid(app)}"
     with app.test_request_context(url, method="POST"):
-        answer = participate._sent_twice(StaleDataError())
+        answer = participate_web._sent_twice(StaleDataError())
     assert answer.status_code == 303 and answer.headers["Location"].endswith(url)
 
 
@@ -1514,7 +1512,7 @@ def test_the_preview_renders_the_pages_of_the_participation(app, client, survey)
     the comments and the summary of the test run."""
     left = sorted(os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "app/templates/participant/preview*.html")))
     assert left == ["preview_device.html"]  # the frame of the phone view around the page, not a page of its own
-    editor = open(os.path.join(ROOT, "app/editor/preview.py"), encoding="utf-8").read()
+    editor = open(os.path.join(ROOT, "app/editor/preview_web.py"), encoding="utf-8").read()
     for name in ("page", "end", "external"):
         assert f'"participant/{name}.html"' in editor
     add(client, "text_input")

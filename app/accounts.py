@@ -12,11 +12,9 @@ out is "sperren" (UserLogin.status), which leaves everything as it is.
 """
 import glob
 import re
-import time
-from urllib.parse import urlsplit
 
-from flask import abort, current_app, flash, redirect, render_template, request, session, url_for
-from flask_login import current_user, logout_user
+from flask import current_app, render_template
+from flask_login import current_user
 
 from app.lang import de_en
 from app.extensions import db
@@ -281,7 +279,6 @@ def unlink_orcid(user):
     """Disconnect the ORCID iD (konto-schluessel-plan.md B5): the account keeps everything and signs in with e-mail
     and password only; the key columns and the keys stored in consents and AInstein projects take a new internal key.
     The caller made sure a password is set and commits."""
-    from app import people_keys
 
     old, new = user.orcid, None  # without ORCID the column stays empty (2b, E3 A)
     del old  # consents and AInstein projects name the account by its number: nothing to change there
@@ -651,112 +648,13 @@ def delete(user, by, choices=None, admin=None, heirs=None):
 # --- pages ------------------------------------------------------------------------------------------------
 
 
-def _fresh():
-    return time.time() - session.get("signed_in_at", 0) <= FRESH_SECONDS
-
-
-def fresh_for_password():
-    """_fresh() for setting a password: a passkey never counts here, neither a sign-in with one nor a proof with one
-    (passkeys.confirm), so a passkey cannot make a password (Ralf 2026-11-27)."""
-    from app import passkeys, twofactor
-
-    return (_fresh() and session.get(passkeys.FRESH_BY) != "passkey"
-            and session.get(twofactor.SIGNED_IN_VIA) != twofactor.VIA_PASSKEY)
-
-
 PROOF_GONE = ("Die Bestätigung mit Passkey gilt nicht mehr. Bitte erneut bestätigen.",
               "The confirmation with the passkey no longer holds. Please confirm again.")
-
-
-def need_fresh(back):
-    """None if this browser signed in within FRESH_SECONDS; else the way to sign in again, back to `back` (a path
-    of this site) afterwards. For actions that hand out or remove everything at once (security audit 2026-10-04,
-    N3): a computer left signed in must not be enough for them. What the form held is kept for the way back
-    (keep_entries), so nothing has to be typed twice."""
-    if _fresh():
-        return None
-    from flask import g
-
-    g.audit_skip = True  # nothing was done: no entry in the access log
-    from app import autosave
-
-    if autosave.wanted():  # a form that saves by itself cannot follow the way to the sign-in: it says "not saved"
-        flash(de_en("Nicht gespeichert: Die letzte Anmeldung ist älter als {n} Minuten. Bitte die Seite neu laden, neu "
-                    "anmelden und die Änderung wiederholen.",
-                    "Not saved: the last sign-in is older than {n} minutes. Please reload the page, sign in again and "
-                    "repeat the change.", n=FRESH_SECONDS // 60), "error")
-        return redirect(back)
-    from app import passkeys
-
-    if passkeys.offered():
-        # an account with a passkey confirms with it and goes on, or signs in again from that page
-        keep_entries(back)
-        return redirect(url_for("passkeys.confirm_page", next=back))
-    if keep_entries(back):
-        flash(de_en("Für diese Aktion bitte neu anmelden: Die letzte Anmeldung ist älter als {n} Minuten. "
-                    "Danach geht es hier weiter, Ihre Eingaben stehen wieder im Formular; die Aktion bitte noch einmal "
-                    "auslösen.",
-                    "Please sign in again for this action: the last sign-in is older than {n} minutes. "
-                    "You will come back here afterwards with your entries filled in again; please start the action "
-                    "once more.", n=FRESH_SECONDS // 60), "warning")
-    else:
-        flash(de_en("Für diese Aktion bitte neu anmelden: Die letzte Anmeldung ist älter als {n} Minuten. "
-                    "Danach geht es hier weiter; die Aktion bitte noch einmal auslösen.",
-                    "Please sign in again for this action: the last sign-in is older than {n} minutes. "
-                    "You will come back here afterwards; please start the action once more.", n=FRESH_SECONDS // 60),
-              "warning")
-    if current_user.has_orcid:
-        return redirect(url_for("auth.login", fresh=1, next=back))
-    return redirect(url_for("auth.sign_in", next=back))
 
 
 REFILL_KEY = "fresh_refill"  # in the session, encrypted: the entries of a form sent without a fresh sign-in
 REFILL_MAX = 2000           # characters of the kept entries; a longer form is not kept (the session is a cookie)
 _NOT_KEPT = re.compile(r"csrf|password|passwort|code|token|secret|key", re.I)  # never in the cookie, never refilled
-
-
-def keep_entries(back):
-    """need_fresh sends to the sign-in: keep what the sent form held, encrypted in this browser's session, for
-    the page `back` the sign-in returns to (refill). Passwords, codes and tokens are left out. True if kept."""
-    import json
-
-    from app import secrets_box
-
-    session.pop(REFILL_KEY, None)
-    if request.method != "POST" or not current_user.is_authenticated:
-        return False
-    fields = [[k, v] for k, v in request.form.items(multi=True) if not _NOT_KEPT.search(k)]
-    if not any(v.strip() for k, v in fields if k != "action"):
-        return False  # nothing typed or chosen: nothing to keep
-    entry = json.dumps({"user": current_user.get_id(), "at": time.time(), "action": request.path,
-                        "page": urlsplit(back).path, "fields": fields}, ensure_ascii=False)
-    if len(entry) > REFILL_MAX:
-        return False
-    session[REFILL_KEY] = secrets_box.encrypt(entry)
-    return True
-
-
-def refill():
-    """For base.html: the entries keep_entries kept, once, on the page they belong to and only after the fresh
-    sign-in; app.js puts them back into the form that sent them. None otherwise."""
-    import json
-
-    from app import secrets_box
-
-    box = session.get(REFILL_KEY)
-    if not box or request.method != "GET" or not current_user.is_authenticated:
-        return None
-    try:
-        entry = json.loads(secrets_box.decrypt(box) or "{}")
-    except ValueError:
-        entry = {}
-    if entry.get("user") != current_user.get_id() or time.time() - float(entry.get("at") or 0) > 2 * FRESH_SECONDS:
-        session.pop(REFILL_KEY, None)  # another account, or left for too long
-        return None
-    if request.path != entry.get("page") or not _fresh():
-        return None  # on the way back (the sign-in, its callback): stays for the page it belongs to
-    session.pop(REFILL_KEY, None)
-    return {"action": entry.get("action"), "fields": entry.get("fields") or []}
 
 
 def _name_matches(user, typed):
@@ -792,57 +690,11 @@ def connections_page(new_agent_token=None):
                            coscine_tokens=coscine.TOKEN_PAGE)
 
 
-def orcid_fresh(user=None):
-    """True if this browser signed in with ORCID within FRESH_SECONDS, ORCID asking for the password (auth.remember
-    with fresh=True after such a round trip): it may set a new password without the forgotten one."""
-    from app import twofactor
-
-    user = current_user if user is None else user
-    return bool(user.has_orcid and fresh_for_password() and session.get(twofactor.SIGNED_IN_VIA) == "orcid")
-
-
-def _too_many_wrong(user):
-    """After MAX_FAILURES wrong current passwords (per sender, as at the sign-in) this session ends: whoever guesses
-    at an open computer has to sign in, which pauses as well (security audit 2026-10-06, S14). None while it may
-    go on, False if the account pauses because of wrong passwords from elsewhere: then the session stays and the
-    message says so, so whoever only knows the address cannot sign its owner out (code review 2026-10-15, H3)."""
-    from app import passwords, sessions
-
-    if not passwords.paused_here(user):
-        if not passwords.paused(user):
-            return None
-        flash(de_en("Die Anmeldung mit Passwort pausiert gerade wegen zu vieler falscher Passwörter von anderswo. "
-                    "Sie bleiben angemeldet; versuchen Sie es in 15 Minuten erneut.",
-                    "Signing in with a password is paused because of too many wrong passwords from elsewhere. "
-                    "You stay signed in; try again in 15 minutes."), "error")
-        return False
-    sessions.end(user.id, sessions.current_sid())
-    logout_user()
-    session.pop("signed_in_at", None)
-    flash(de_en("Das Passwort war {n}-mal falsch. Sie wurden abgemeldet; die Anmeldung mit Passwort pausiert für 15 Minuten.",
-                "The password was wrong {n} times. You were signed out; signing in with a password is paused for 15 minutes.",
-                n=passwords.MAX_FAILURES), "error")
-    return redirect(url_for("auth.sign_in"))
-
-
 # for site admins (app/admin/base.py registers the routes under /admin, behind its admins-only check)
 
 
 def name_matches(user, typed):
     return _name_matches(user, typed)
-
-
-def admin_target(user_id):
-    user = db.session.get(User, user_id)
-    if user is None:
-        abort(404)
-    if managed_by_config(user):
-        flash(de_en("Admins der Plattform werden in der Konfiguration des Servers verwaltet (ADMIN_ORCIDS) und lassen sich "
-                    "hier weder sperren noch löschen.",
-                    "Platform admins are managed in the server configuration (ADMIN_ORCIDS) and can be neither blocked "
-                    "nor deleted here."), "error")
-        abort(redirect(url_for("admin.researchers")))
-    return user
 
 
 def _org_of(user):

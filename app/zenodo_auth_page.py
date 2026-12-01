@@ -24,9 +24,9 @@ def _redirect_uri():
 def connect(target):
     """Start the round trip to Zenodo: only as a POST with the page's CSRF token, so another site cannot start it
     (audit 2026-10-22, A-05)."""
-    from app import accounts
+    from app import accounts_web
 
-    again = accounts.need_fresh(url_for("accounts.connections") + "#zenodo")
+    again = accounts_web.need_fresh(url_for("accounts.connections") + "#zenodo")
     if again:
         return again
     if target not in zenodo_auth.BASES or not zenodo_auth.available(target):

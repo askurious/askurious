@@ -497,9 +497,9 @@ def detail(key):
 @login_required
 def pool_csv(key):
     """Pooled data across closed surveys for meta-analyses (operator only, licence.md section 4)."""
-    from app import twofactor
+    from app import twofactor_web
 
-    again = twofactor.admin_page()
+    again = twofactor_web.admin_page()
     if again:
         return again
     if not constructs.get(key) or not constructs.pooled(key):  # the RatSWD standard questions have no pool

@@ -330,9 +330,9 @@ def test_every_place_that_locks_a_secret_is_known_to_the_rotation():
         "monitoring_feed.py": "site_settings", "panel/entry.py": "surveys", "shared_tokens.py": "dashboard_links, quota_links",
         "twofactor_page.py": "totp", "webservice.py": "surveys", "zenodo_auth.py": "zenodo",
     }
-    session_only = {"accounts.py", "admin/pages.py", "interviewer_page.py", "invites_page.py", "joinlinks.py",
-                    "joinlinks_page.py", "org_admin_page.py", "org_links.py", "org_links_page.py", "signup_links.py",
-                    "signup_links_page.py"}
+    session_only = {"accounts_web.py", "admin/pages.py", "interviewer_page.py", "invites_page.py", "joinlinks_web.py",
+                    "joinlinks_page.py", "org_admin_page.py", "org_links_web.py", "org_links_page.py",
+                    "signup_links_web.py", "signup_links_page.py"}
     found = set()
     for folder, _dirs, files in os.walk(root):
         for name in files:

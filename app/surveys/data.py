@@ -2,7 +2,8 @@
 from flask import abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import heavy, report_jobs
+from app import heavy
+from app import report_jobs_web
 from app.extensions import db
 from app.lang import de_en
 from app.surveys.base import bp, data_pool, get_survey, pool_counts
@@ -334,7 +335,6 @@ def csv_body(survey, kind, pool, sep, scales, standard=False):
 
 def rds_body(survey, pool, scales, standard=False):
     """The data as an R file (.rds) for a data pool: the button of the export page and a read token."""
-    from app import export
     from app import export_spss
 
     return export_spss.r_rds(survey, include_incomplete=pool["all"], sources=pool["sources"],
@@ -349,7 +349,7 @@ def _codebook_ready(survey, kind=None, **_):
 
 @bp.route("/<sid:survey_id>/export/<kind>.csv")
 @login_required
-@report_jobs.background(ready=_codebook_ready)
+@report_jobs_web.background(ready=_codebook_ready)
 @heavy.limited
 def export_csv(survey_id, kind):
     from flask import Response as FlaskResponse
@@ -434,7 +434,7 @@ def _counts_ready(survey, **_):
 
 @bp.route("/<sid:survey_id>/data-counts")
 @login_required
-@report_jobs.background(ready=_counts_ready)
+@report_jobs_web.background(ready=_counts_ready)
 def export_counts(survey_id):
     from flask import jsonify
 

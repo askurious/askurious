@@ -54,9 +54,9 @@ def normalize(label):
 
 
 def _admin(user):
-    from app import twofactor
+    from app import twofactor_web
 
-    return twofactor.admin_rights(user)  # with the code of the second factor while ADMIN_TOTP is on (audit 2026-10-06, H2)
+    return twofactor_web.admin_rights(user)  # with the code of the second factor while ADMIN_TOTP is on (audit 2026-10-06, H2)
 
 
 def label_error(label, user):

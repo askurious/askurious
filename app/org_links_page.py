@@ -7,6 +7,7 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from flask_login import current_user
 
 from app import brand, org_links, orgs
+from app import org_links_web
 from app.lang import de_en
 
 
@@ -23,7 +24,7 @@ def page(token):
     link = org_links.valid(token)
     if link is None:
         limits.allow_invite_try()
-        org_links._invalid()
+        org_links_web._invalid()
         return redirect(url_for("public.index"))
     if current_user.is_authenticated:
         flash(org_links._have_account(), "info")

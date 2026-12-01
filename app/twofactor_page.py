@@ -4,6 +4,7 @@ from flask import Blueprint, current_app, flash, redirect, render_template, requ
 from flask_login import current_user, login_required
 
 from app import twofactor
+from app import twofactor_web
 from app.extensions import db
 from app.lang import de_en
 from app.links import local_path
@@ -28,18 +29,19 @@ def setup():
     nxt = local_path(request.values.get("next", "")) or url_for("accounts.index")
     if twofactor.enabled(current_user):
         return redirect(nxt)
-    if getattr(current_user, "orcid", None) in current_app.config["ADMIN_ORCIDS"] and twofactor.via() == twofactor.VIA_PASSWORD:
+    if getattr(current_user, "orcid", None) in current_app.config["ADMIN_ORCIDS"] and twofactor_web.via() == twofactor.VIA_PASSWORD:
         # a password alone never sets the factor up: only a session an ORCID sign-in or a one-time link opened (T3)
         flash(de_en("Den zweiten Faktor richten Admins der Plattform nach einer Anmeldung mit ORCID ein. Bitte abmelden "
                     "und mit ORCID anmelden.",
                     "Platform admins set up the second factor after signing in with ORCID. Please sign out and sign "
                     "in with ORCID."), "error")
         return redirect(url_for("accounts.index"))
-    from app import accounts, secrets_box
+    from app import secrets_box
+    from app import accounts_web
 
     # a changed factor of sign-in only after a fresh sign-in: a session left open or taken over must not lock the
     # owner out with a factor of its own (ASVS V7.5.1; access audit 2026-11-11)
-    again = accounts.need_fresh(url_for("twofactor.setup", next=nxt))
+    again = accounts_web.need_fresh(url_for("twofactor.setup", next=nxt))
     if again is not None:
         return again
     # in the session cookie only encrypted: it is signed, not encrypted (audit 2026-10-09, A6)
@@ -55,11 +57,11 @@ def setup():
             _event("second_factor_on")
             twofactor._mail_factor_on(current_user)
             session.pop("totp_setup", None)
-            if twofactor.via() not in (twofactor.VIA_ORCID, twofactor.VIA_PASSKEY):
+            if twofactor_web.via() not in (twofactor.VIA_ORCID, twofactor.VIA_PASSKEY):
                 from app import auth
 
                 auth.remember(current_user._get_current_object(), fresh=False, via=twofactor.VIA_CODE)
-            twofactor._passed()
+            twofactor_web._passed()
             flash(de_en("Zweiter Faktor eingerichtet. Künftig fragt die App nach einem Code aus der Authenticator-App.",
                         "Second factor set up. From now on the app asks for a code from the authenticator app."), "success")
             return _show_backup(codes, nxt)
@@ -92,7 +94,7 @@ def ask():
         backups = twofactor.backup_left(current_user)
         if twofactor.check_any(current_user, request.form.get("code")):
             db.session.commit()
-            twofactor._passed()
+            twofactor_web._passed()
             if twofactor.required_at_signin(current_user) and twofactor.backup_left(current_user) < backups:
                 twofactor.tell("backup_code_used", current_user)
             return redirect(nxt)

@@ -36,13 +36,11 @@ from collections import deque
 from datetime import timedelta
 from urllib.parse import quote
 
-from flask import current_app, flash, redirect, request, session, url_for
-from flask_login import current_user
+from flask import current_app
 from markupsafe import Markup
 
 from app.extensions import db
 from app.lang import de_en
-from app.links import local_path
 
 STEP = 30
 DIGITS = 6
@@ -380,124 +378,10 @@ def tell(what, user):
         return None
 
 
-def via():
-    """How this browser signed in (SIGNED_IN_VIA), or None for a session from before it was kept."""
-    return session.get(SIGNED_IN_VIA)
-
-
-def _passed(by=None):
-    """Mark this browser as having given a code, for this account and its sign-in version. by: VIA_PASSKEY when a
-    passkey of the account confirmed in place of the code (passkeys.confirm)."""
-    session["totp_ok"] = {"user": current_user.get_id(), "at": time.time(), **({"by": by} if by else {})}
-
-
-def passkey_proved():
-    """verified() by a passkey of the account in place of the code: enough also without a factor set up."""
-    entry = session.get("totp_ok")
-    return verified() and isinstance(entry, dict) and entry.get("by") == VIA_PASSKEY
-
-
 def _passkey_offered():
     from app import passkeys
 
     return passkeys.offered()
-
-
-def verified():
-    entry = session.get("totp_ok")
-    hours = current_app.config.get("ADMIN_TOTP_HOURS", 12)
-    return (isinstance(entry, dict) and entry.get("user") == current_user.get_id()
-            and time.time() - float(entry.get("at") or 0) <= hours * 3600)
-
-
-def by_passkey():
-    """Whether this browser signed in with a passkey: as good as password and code (VIA_PASSKEY), so the pages of the
-    administration ask for no code and no factor has to be set up for them."""
-    return via() == VIA_PASSKEY
-
-
-def orcid_exempt(user=None):
-    """Whether this browser's ORCID sign-in spares the account the code: never a site admin while
-    ADMIN_CODE_AFTER_ORCID is on (Ralf 2026-11-20), everyone else as before (Ralf 2026-10-13)."""
-    if via() != VIA_ORCID:
-        return False
-    user = current_user if user is None else user
-    return not (current_app.config.get("ADMIN_CODE_AFTER_ORCID", True)
-                and (_site_admin(user) or getattr(user, "is_admin", False)))
-
-
-def gate():
-    """For pages of the administration: None if the admin may go on; else the way to the setup or to the code,
-    back to this page afterwards."""
-    if not current_user.is_authenticated or orcid_exempt() or by_passkey():
-        return None
-    if not active() and not required_at_signin(current_user) and not getattr(current_user, "is_admin", False):
-        return None
-    back = local_path(request.full_path.rstrip("?")) if request.method == "GET" else None
-    if passkey_proved():
-        return None  # a passkey of the account confirmed in place of the code
-    if not enabled(current_user) and _passkey_offered():
-        return redirect(url_for("twofactor.ask", next=back))  # no factor set up, but a passkey to confirm with
-    if not enabled(current_user):
-        flash(de_en("Für die Administration braucht Ihr Konto einen zweiten Faktor (Code aus einer Authenticator-App). "
-                    "Bitte jetzt einrichten.",
-                    "For the administration your account needs a second factor (a code from an authenticator app). "
-                    "Please set it up now."), "warning")
-        return redirect(url_for("twofactor.setup", next=back))
-    if not verified():
-        return redirect(url_for("twofactor.ask", next=back))
-    return None
-
-
-def org_gate():
-    """For the pages of an organisation's admins (app/org_admin.py, A20): as for the administration, after a sign-in
-    with a password a code from the authenticator app, set up first if need be; an ORCID sign-in is enough, except
-    for a site admin while ADMIN_CODE_AFTER_ORCID is on (orcid_exempt)."""
-    if not current_user.is_authenticated or orcid_exempt() or by_passkey():
-        return None
-    back = local_path(request.full_path.rstrip("?")) if request.method == "GET" else None
-    if passkey_proved():
-        return None
-    if not enabled(current_user) and _passkey_offered():
-        return redirect(url_for("twofactor.ask", next=back))
-    if not enabled(current_user):
-        flash(de_en("Für die Verwaltung einer Organisation braucht Ihr Konto einen zweiten Faktor (Code aus einer "
-                    "Authenticator-App). Bitte jetzt einrichten.",
-                    "To manage an organisation your account needs a second factor (a code from an authenticator app). "
-                    "Please set it up now."), "warning")
-        return redirect(url_for("twofactor.setup", next=back))
-    if not verified():
-        return redirect(url_for("twofactor.ask", next=back))
-    return None
-
-
-def admin_page():
-    """For a page or action of site admins outside the administration (complaints, pooled construct data): 403 for
-    everyone else, else as gate(): None if the admin may go on, or the way to the code (security audit 2026-10-06,
-    H2)."""
-    from flask import abort
-
-    if not current_user.is_authenticated or not current_user.is_admin:
-        abort(403)
-    return gate()
-
-
-def admin_rights(user):
-    """Whether `user` acts with the rights of a site admin on an ordinary page (linked elements, short labels): only
-    with a code given in this browser, like the administration (after an ORCID sign-in without one only while
-    ADMIN_CODE_AFTER_ORCID is off) (H2 of the audit
-    2026-10-06; ADMIN_TOTP plays no part since #984, Abgleich 2026-10-15 T01-N4). Without the code the account acts
-    like any other; nothing is asked on the way."""
-    if not getattr(user, "is_admin", False):
-        return False
-    from flask import has_request_context
-
-    own = has_request_context() and current_user.is_authenticated and current_user.id == user.id
-    if own and via() == VIA_PASSWORD:
-        return False  # a password without a code is never enough for a site admin (T3; auth.load_user ends it too)
-    if own and (orcid_exempt(user) or by_passkey()):
-        return True
-    return own and (passkey_proved() or (enabled(user) and verified()))
 
 
 # --- pages -----------------------------------------------------------------------------------------------------

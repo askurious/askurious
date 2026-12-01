@@ -20,9 +20,9 @@ bp = Blueprint("admin", __name__, url_prefix="/admin")
 def _admins_only():
     if not current_user.is_admin:
         abort(403)
-    from app import twofactor
+    from app import twofactor_web
 
-    return twofactor.gate()  # a code from the authenticator app first (security audit 2026-10-04, H5)
+    return twofactor_web.gate()  # a code from the authenticator app first (security audit 2026-10-04, H5)
 
 
 @bp.route("/ai", methods=["GET", "POST"])
@@ -476,9 +476,9 @@ def database():
         return redirect(url_for("admin.database") + "#mailserver")
     if request.method == "POST" and request.form.get("action") == "remove_old":
         # the SQLite file from before the move to PostgreSQL (audit 2026-10-05, L-5): asked twice, after a fresh sign-in
-        from app import accounts
+        from app import accounts_web
 
-        again = accounts.need_fresh(url_for("admin.database"))
+        again = accounts_web.need_fresh(url_for("admin.database"))
         if again:
             return again
         try:
@@ -490,11 +490,11 @@ def database():
             flash(de_en("Die alte SQLite-Datei ist gelöscht.", "The old SQLite file has been deleted."), "success")
         return redirect(url_for("admin.database") + "#sicherungen")
     if request.method == "POST":
-        from app import accounts
+        from app import accounts_web
 
         # "Prüfen" connects from the server to any host and port, "Kopieren" sends the whole database there: both
         # after a fresh sign-in (audit 2026-10-11, AU9), a computer left signed in is not enough
-        again = accounts.need_fresh(url_for("admin.database"))
+        again = accounts_web.need_fresh(url_for("admin.database"))
         if again:
             return again
         try:
@@ -688,10 +688,12 @@ def researchers():
 @bp.route("/signup-links", methods=["POST"])
 def signup_links_action():
     """Make or revoke a registration link of the platform (app/signup_links.py)."""
-    from app import accounts, account_types, orgs, security_log, signup_links
+    from app import account_types, orgs, security_log, signup_links
+    from app import signup_links_web
+    from app import accounts_web
 
     back = url_for("admin.researchers") + "#einladungslinks"
-    again = accounts.need_fresh(back)
+    again = accounts_web.need_fresh(back)
     if again:
         return again
     if request.form.get("action") == "revoke":
@@ -724,7 +726,7 @@ def signup_links_action():
     if problem:
         flash(problem, "error")
     else:
-        signup_links.show_once(link)
+        signup_links_web.show_once(link)
     return redirect(back)
 
 
@@ -819,7 +821,8 @@ def platform_erase(survey_id):
 
     from flask import g
 
-    from app import accounts, audit, platform_erase as pe, seal
+    from app import audit, platform_erase as pe, seal
+    from app import accounts_web
     from app.models import Survey
 
     survey = db.session.get(Survey, survey_id) or abort(404)
@@ -842,7 +845,7 @@ def platform_erase(survey_id):
                 found = {"responses": len(responses), "entries": len(entries), "missing": missing,
                          "terms": terms, "reason": reason}
             else:
-                again = accounts.need_fresh(here)
+                again = accounts_web.need_fresh(here)
                 if again:
                     return again
                 people, title, code = pe.recipients(survey), survey.title, survey.code
@@ -860,7 +863,7 @@ def platform_erase(survey_id):
                 flash(de_en("Der eingegebene Code stimmt nicht. Es wurde nichts gelöscht.",
                             "The code entered does not match. Nothing was deleted."), "error")
             else:
-                again = accounts.need_fresh(here)
+                again = accounts_web.need_fresh(here)
                 if again:
                     return again
                 people, title, code, sid = pe.recipients(survey), survey.title, survey.code, survey.id
@@ -971,9 +974,11 @@ def _kinds_of_form(t):
 def new_link():
     """The one-time link of "Person hinzufügen": the same choices as the two other ways; the person picks ORCID or an
     email address with a new password (app/signup_links.py)."""
-    from app import account_types, accounts, orgs, signup_links
+    from app import account_types, orgs, signup_links
+    from app import signup_links_web
+    from app import accounts_web
 
-    again = accounts.need_fresh(url_for("admin.researchers") + "#person-hinzufuegen")
+    again = accounts_web.need_fresh(url_for("admin.researchers") + "#person-hinzufuegen")
     if again:
         return again
     if _period_problem():
@@ -996,7 +1001,7 @@ def new_link():
         kinds=_kinds_of_form(t), may_create=request.form.get("may_create") == "1")
     if problem:
         return _refused("new-link", problem, "note")
-    signup_links.show_once(link)
+    signup_links_web.show_once(link)
     return redirect(url_for("admin.researchers") + "#einladungslinks")
 
 
@@ -1004,8 +1009,9 @@ def new_link():
 def new_account():
     """An account without ORCID: the admin enters name and address and passes the one-time link on."""
     from app import accounts, passwords
+    from app import accounts_web
 
-    again = accounts.need_fresh(url_for("admin.researchers") + "#person-hinzufuegen")
+    again = accounts_web.need_fresh(url_for("admin.researchers") + "#person-hinzufuegen")
     if again:
         return again
     name = " ".join(request.form.get("name", "").split())[:200]
@@ -1078,9 +1084,9 @@ def _refused(key, message, field):
 def account(user_id):
     """One account: may it create surveys, its sign-in address, a new one-time link (also for a forgotten
     password)."""
-    from app import accounts, passwords
+    from app import accounts, accounts_web, passwords
 
-    user = accounts.admin_target(user_id)
+    user = accounts_web.admin_target(user_id)
     if request.method == "POST":
         action = request.form.get("action")
         row = passwords.login_row(user, create=True)
@@ -1109,7 +1115,7 @@ def account(user_id):
         elif action == "email" and row.email:
             # the address decides who gets a one-time link after "Passwort vergessen?": as fresh a sign-in as for
             # the link itself (audit 2026-10-09, A4)
-            again = accounts.need_fresh(url_for("admin.account", user_id=user.id))
+            again = accounts_web.need_fresh(url_for("admin.account", user_id=user.id))
             if again:
                 return again
             email = passwords.normal_email(request.form.get("email"))
@@ -1175,7 +1181,7 @@ def account(user_id):
         elif action == "passkeys_remove":
             # every passkey of the person goes (a lost device, a key store taken over); ORCID or the password stay
             # as the way in. As fresh a sign-in as for a one-time link
-            again = accounts.need_fresh(url_for("admin.account", user_id=user.id) + "#passkeys")
+            again = accounts_web.need_fresh(url_for("admin.account", user_id=user.id) + "#passkeys")
             if again:
                 return again
             from app import passkeys
@@ -1197,7 +1203,7 @@ def account(user_id):
             if request.form.get("back") == "list":
                 return redirect(url_for("admin.researchers"))
         elif action in ("link", "link_mail") and row.email:
-            again = accounts.need_fresh(url_for("admin.account", user_id=user.id))  # the link signs in as the person
+            again = accounts_web.need_fresh(url_for("admin.account", user_id=user.id))  # the link signs in as the person
             if again:
                 return again
             from app import mail
@@ -1229,10 +1235,11 @@ def account(user_id):
 
 def _home_action(user):
     """Another home organisation for the account (app/orgs.py, move_home; Ralf 2026-10-18)."""
-    from app import account_types, accounts, orgs
+    from app import account_types, orgs
+    from app import accounts_web
 
     back = redirect(url_for("admin.account", user_id=user.id, _anchor="heimat"))
-    again = accounts.need_fresh(url_for("admin.account", user_id=user.id) + "#heimat")  # rights follow the home
+    again = accounts_web.need_fresh(url_for("admin.account", user_id=user.id) + "#heimat")  # rights follow the home
     if again:
         return again
     org = orgs.get(request.form.get("org"))
@@ -1316,9 +1323,10 @@ def block_account(user_id):
     """Keep someone out without touching anything of theirs (and let them in again). The account is signed out
     with its next request (auth.load_user)."""
     from app import accounts
+    from app import accounts_web
 
-    user = accounts.admin_target(user_id)
-    again = accounts.need_fresh(url_for("admin.researchers"))
+    user = accounts_web.admin_target(user_id)
+    again = accounts_web.need_fresh(url_for("admin.researchers"))
     if again:
         return again
     block = request.form.get("action") == "block"
@@ -1346,13 +1354,14 @@ def sign_in_orcids():
     """"Person hinzufügen" with an ORCID iD (app/signin.py: the sign-in list), the switch "only with an invitation /
     every person" and the survey types for new accounts. Until 2026-10-06 the list was ALLOWED_ORCIDS in the server's
     configuration; the limit and waiting list of open sign-up went on 2026-10-29."""
-    from app import accounts, signin
+    from app import signin
+    from app import accounts_web
 
     action = request.form.get("action")
     opening = action == "everyone" and request.form.get("value") == "1"
     if action == "add" or opening:
         # as making an account: a computer left signed in must not be enough; back at the form the person came from
-        again = accounts.need_fresh(url_for("admin.researchers") + ("#person-hinzufuegen" if action == "add" else "#anmeldung"))
+        again = accounts_web.need_fresh(url_for("admin.researchers") + ("#person-hinzufuegen" if action == "add" else "#anmeldung"))
         if again:
             return again
     if action == "add":
@@ -1405,11 +1414,12 @@ def delete_account(user_id):
     """Delete someone's account: the same page the person would see (app/accounts.py), from the admin's side.
     Surveys with real participations that belong to nobody else go to this admin unless they say otherwise."""
     from app import accounts
+    from app import accounts_web
     from app.models import SurveyMember
 
-    user = accounts.admin_target(user_id)
+    user = accounts_web.admin_target(user_id)
     if request.method == "POST":
-        again = accounts.need_fresh(url_for("admin.delete_account", user_id=user.id))
+        again = accounts_web.need_fresh(url_for("admin.delete_account", user_id=user.id))
         if again:
             return again
         name = user.display_name
@@ -1453,10 +1463,11 @@ def _groups_part():
     from flask import session
 
     from app import joinlinks
+    from app import joinlinks_web
 
     held = session.get(joinlinks.SHOW_KEY)
     shown = db.session.get(WorkGroup, held.get("group")) if isinstance(held, dict) else None
-    new_link = {"group": shown, "link": joinlinks.take_shown(shown)} if shown is not None else None
+    new_link = {"group": shown, "link": joinlinks_web.take_shown(shown)} if shown is not None else None
     return {"groups": [by_id[i] for i in ids], "listing": listing, "new_link": new_link,
             "lead_links": joinlinks.open_lead_links(ids), "org": org,
             "org_options": [(o.id, orgs.label(o)) for o in orgs.all_orgs(guests=False)] if orgs.several() else [],
@@ -1574,9 +1585,10 @@ def group_new():
     """The dialog "Neue Gruppe" on Administration > Gruppen, the same as on every page (groups.create, Ralf
     2026-10-24): a site admin leads the group or names its first lead and is then no member
     (gruppen-freischaltung-konzept.md, E1 and E2); the group goes into the site admin's home organisation."""
-    from app import groups as groups_mod, orgs
+    from app import orgs
+    from app import groups_web as groups_mod_web
 
-    return groups_mod.create(orgs.get(orgs.for_new(current_user)), url_for("admin.groups", _anchor="gruppen"))
+    return groups_mod_web.create(orgs.get(orgs.for_new(current_user)), url_for("admin.groups", _anchor="gruppen"))
 
 
 @bp.route("/groups/<int:group_id>/lead", methods=["POST"])
@@ -1585,13 +1597,13 @@ def group_lead(group_id):
     H7), or a person from outside does, by ORCID iD or the address of an account (gruppen-freischaltung-konzept.md,
     E3). Only leads: site admins do not add or remove members, that stays with the group (Ralf, 2026-10-09). A lead
     hands out the group's rights: as fresh a sign-in as the other rights actions (audit 2026-10-09b, V5)."""
-    from app import accounts
+    from app import accounts_web
     from app.models import WorkGroup
 
     group = db.session.get(WorkGroup, group_id)
     if group is None:
         abort(404)
-    again = accounts.need_fresh(url_for("admin.groups", _anchor="gruppen"))
+    again = accounts_web.need_fresh(url_for("admin.groups", _anchor="gruppen"))
     if again:
         return again
     if request.form.get("action") == "revoke_links":  # a lead link sent to the wrong person (audit 2026-10-10, A5)
@@ -1795,6 +1807,7 @@ def organisations():
     rows = [{"org": o, "counts": orgs.counts(o), "admins": [m for m in o.members if m.role == "admin" and orgs.valid(m)]}
             for o in (known[i] for i in ids)]
     from app import org_links
+    from app import org_links_web
 
     found_links = [(link, org_links.is_open(link), orgs.get(link.org_id) if link.org_id else None)
                    for link in org_links.listed()]
@@ -1804,7 +1817,7 @@ def organisations():
     return render_template("admin/orgs.html", rows=rows, t=listing, main_key=orgs.MAIN, guest=guest,
                            seat_requests=org_seats.all_open(),
                            guest_counts=orgs.counts(guest) if guest is not None else None, found_links=found_links,
-                           found_new=org_links.take_shown(), found_days=org_links.DAYS,
+                           found_new=org_links_web.take_shown(), found_days=org_links.DAYS,
                            found_default_days=org_links.DEFAULT_DAYS, found_default_accounts=org_links.DEFAULT_ACCOUNTS,
                            found_max_accounts=org_links.MAX_ACCOUNTS)
 
@@ -1813,6 +1826,7 @@ def organisations():
 def organisation_links():
     """Make or revoke a founding link (app/org_links.py), with a fresh sign-in as the other rights actions."""
     from app import org_links, security_log
+    from app import org_links_web
 
     back = url_for("admin.organisations", _anchor="gruendungslinks")
     again = admin.accounts_need_fresh(back)
@@ -1832,7 +1846,7 @@ def organisation_links():
     if problem:
         flash(problem, "error")
     else:
-        org_links.show_once(address)
+        org_links_web.show_once(address)
     return redirect(back)
 
 
@@ -1958,7 +1972,6 @@ def organisation_action(org_id):
         again = admin.accounts_need_fresh(page)
         if again:
             return again
-        from app import account_types
 
         org.kinds_cap = kind_access.cap_from_form(request.form)
         org.may_create = False if request.form.get("no_create") == "1" else None

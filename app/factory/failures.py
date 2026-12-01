@@ -21,12 +21,12 @@ def _stale(e):
     from flask import flash, jsonify, redirect, url_for
     from urllib.parse import urlsplit
 
-    from app import participate
+    from app import participate_web
     from app.extensions import db
     from app.lang import de_en
 
     if _participant_side():
-        return participate._sent_twice(e)
+        return participate_web._sent_twice(e)
     db.session.rollback()
     message = de_en("Die Daten wurden gleichzeitig an anderer Stelle geändert; Ihre Änderung wurde nicht gespeichert. "
                     "Bitte versuchen Sie es noch einmal.",
@@ -61,8 +61,6 @@ def install(app):
     from app import timeutil, wizard, zenodo_auth  # noqa: F401
     from app.interview import audio  # noqa: F401  removes the recordings of a deleted interview (its listeners)
     from app import participate_page
-    from app.admin import base as admin
-    from app import translations
     from app import seal  # noqa: F401  its after_flush listener writes the seal chains (experimental)
     from sqlalchemy.orm.exc import StaleDataError
 

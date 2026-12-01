@@ -329,10 +329,10 @@ def set_showcase(survey_id):
     """Beispielbefragung on or off: every signed-in researcher may then view the survey (app/access.py). Only site
     admins who are admins of the survey decide it, so nobody can put something into everyone's list
     (demo-befragungen-konzept.md, 4a); the access log writes it down."""
-    from app import twofactor
+    from app import twofactor_web
 
     survey = get_survey(survey_id, need="admin")
-    if not twofactor.admin_rights(current_user):  # with the second factor while ADMIN_TOTP is on (audit 2026-10-11, M7)
+    if not twofactor_web.admin_rights(current_user):  # with the second factor while ADMIN_TOTP is on (audit 2026-10-11, M7)
         abort(403)
     from app import constructs
 

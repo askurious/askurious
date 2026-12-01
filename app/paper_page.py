@@ -317,7 +317,8 @@ def sheet_erase(survey_id, sheet_id):
     """A deletion request without a code, by the sheet's number: its participation, scans and typed values go; a sheet
     not yet scanned is refused when it comes. As a deletion online (surveys.erase_request): only admins of the survey,
     with a fresh sign-in and, for a participation, a reason for the seal chain (audit 2026-10-10, P-S4)."""
-    from app import accounts, erasure, seal
+    from app import erasure, seal
+    from app import accounts_web
     from app.surveys import get_survey
 
     get_survey(survey_id, need="admin")
@@ -330,7 +331,7 @@ def sheet_erase(survey_id, sheet_id):
                     "Please pick a reason; “another legal ground” needs {a} to {b} characters.",
                     a=seal.WHY_MIN, b=seal.WHY_MAX), "error")
         return redirect(page)
-    again = accounts.need_fresh(page)
+    again = accounts_web.need_fresh(page)
     if again:
         return again
     with paper._LOCK:

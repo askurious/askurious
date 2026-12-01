@@ -95,9 +95,9 @@ def _branded(text):
 def is_admin():
     """A site admin who may see drafts on the public pages: with ADMIN_TOTP on only after the code in this browser,
     as for the administration (audit 2026-10-10, A8/R3)."""
-    from app import twofactor
+    from app import twofactor_web
 
-    return current_user.is_authenticated and twofactor.admin_rights(current_user)
+    return current_user.is_authenticated and twofactor_web.admin_rights(current_user)
 
 
 def public(post, now=None):

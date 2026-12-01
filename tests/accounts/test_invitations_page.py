@@ -7,6 +7,7 @@ from datetime import timedelta
 from flask import session
 
 from app import kind_access, log_mask, orgs, signup_links
+from app import signup_links_web
 from app.auth import _sign_in, may_create_surveys
 from app.extensions import db
 from app.models import (AccountType, GroupJoinLink, MemberInvite, Organisation, OrganisationMember, SignInOrcid, SignUpLink, User,
@@ -95,7 +96,7 @@ def test_the_choices_of_a_link_reach_the_list_for_orcid(app, client):
         held = s[signup_links.SESSION_KEY]
     with app.test_request_context():
         session[signup_links.SESSION_KEY] = held
-        assert signup_links.accept_after_orcid("0000-0000-0000-0124", "Kim")
+        assert signup_links_web.accept_after_orcid("0000-0000-0000-0124", "Kim")
         row = db.session.get(SignInOrcid, "0000-0000-0000-0124")
         assert row.may_create is False and row.kinds["interview"] == "view"
 

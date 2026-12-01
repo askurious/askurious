@@ -3,6 +3,7 @@ Datenspeicherung und Berechnungen 2026-10-21, F8: a second tab or a script with 
 participations, a double vote)."""
 from app.extensions import db
 from app.live import audience
+from app.live import audience_web
 from app.models import Response
 from tests.live.test_live import add, make, send, steer
 
@@ -19,7 +20,7 @@ def test_two_first_answers_of_one_device_at_once_make_one_participation(app, cli
     def meanwhile(survey, st, dev):
         # the other tab's first answer stored its participation after this request looked and found nothing (in one
         # session here: SQLite lets no second writer in while this request holds its write lock)
-        done.append(audience._new_response(survey, st, device=dev).id)
+        done.append(audience_web._new_response(survey, st, device=dev).id)
         return lock(survey, st, dev)
 
     monkeypatch.setattr(audience, "_lock_device", meanwhile)

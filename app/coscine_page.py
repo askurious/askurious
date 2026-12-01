@@ -24,9 +24,9 @@ def _back(survey):
 @bp.route("/connect", methods=["POST"])
 @login_required
 def connect():
-    from app import accounts
+    from app import accounts_web
 
-    again = accounts.need_fresh(url_for("accounts.connections") + "#coscine")
+    again = accounts_web.need_fresh(url_for("accounts.connections") + "#coscine")
     if again:
         return again
 

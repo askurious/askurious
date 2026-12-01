@@ -7,6 +7,8 @@ import time
 import pytest
 
 from app import accounts, limits, passkeys, passwords, twofactor
+from app import twofactor_web
+from app import accounts_web
 from app.extensions import db
 from app.models import User
 from tests.conftest import may_sign_in
@@ -91,7 +93,7 @@ def test_an_admin_after_orcid_confirms_with_a_passkey_instead_of_the_code(strict
         client.get("/")
         from flask_login import current_user
 
-        assert twofactor.passkey_proved() and twofactor.admin_rights(current_user) is True
+        assert twofactor_web.passkey_proved() and twofactor_web.admin_rights(current_user) is True
     with client.session_transaction() as s:
         s["totp_ok"]["at"] -= 13 * 3600                                   # the hours are over: asked again
         s.modified = True
@@ -147,7 +149,7 @@ def test_a_one_time_value_of_one_place_counts_at_no_other(app, client, caplog):
     assert '"reason":"purpose"' in caplog.text
     with client:
         client.get("/")
-        assert not twofactor.passkey_proved()
+        assert not twofactor_web.passkey_proved()
     assert client.post("/account/passkeys/confirm/options", json={"purpose": "erfunden"}).get_json()["ok"] is False
 
 
@@ -226,7 +228,7 @@ def test_a_passkey_never_makes_a_password(app):
     assert confirm(other, key, "fresh").get_json()["ok"]                  # fresh by a passkey
     with other:
         other.get("/")
-        assert accounts._fresh() and not accounts.fresh_for_password() and not accounts.orcid_fresh()
+        assert accounts_web._fresh() and not accounts_web.fresh_for_password() and not accounts_web.orcid_fresh()
     page = other.post("/account/password", data={"email": "neu@example.org", "password": PASSWORD, "repeat": PASSWORD},
                       follow_redirects=True).data.decode()
     assert "liegt zu lange zurück" in page
@@ -248,7 +250,7 @@ def test_a_sign_in_with_orcid_forgets_what_a_passkey_made_fresh(app):
     other.get(f"/auth/dev-login?orcid={OTHER}&name=Andere")
     with other:
         other.get("/")
-        assert accounts.fresh_for_password()
+        assert accounts_web.fresh_for_password()
 
 
 # --- the forms that ask for the current password -----------------------------------------------------------------------

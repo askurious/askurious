@@ -19,9 +19,9 @@ def export_contacts(survey_id):
     from app import contact, export
 
     survey = get_survey(survey_id)
-    from app import accounts
+    from app import accounts_web
 
-    again = accounts.need_fresh(url_for("surveys.data", survey_id=survey.id) + "#contact-data")
+    again = accounts_web.need_fresh(url_for("surveys.data", survey_id=survey.id) + "#contact-data")
     if again:
         return again
     if not contact.can_download(survey):
@@ -40,9 +40,9 @@ def draw_contacts(survey_id):
     from app import contact
 
     survey = get_survey(survey_id)
-    from app import accounts
+    from app import accounts_web
 
-    again = accounts.need_fresh(url_for("surveys.data", survey_id=survey.id) + "#contact-data")
+    again = accounts_web.need_fresh(url_for("surveys.data", survey_id=survey.id) + "#contact-data")
     if again:
         return again
     if not contact.can_download(survey):
@@ -93,9 +93,9 @@ def erase_request(survey_id):
                                                "responses": [{"started": fmt(r.started_at), "status": r.status,
                                                               "source": r.source} for r in responses]})
     elif request.form.get("confirm", type=int) == found:
-        from app import accounts
+        from app import accounts_web
 
-        again = accounts.need_fresh(url_for("surveys.data", survey_id=survey.id) + "#erasure")
+        again = accounts_web.need_fresh(url_for("surveys.data", survey_id=survey.id) + "#erasure")
         if again:
             return again
         erasure.erase(survey, responses, "request", entries,

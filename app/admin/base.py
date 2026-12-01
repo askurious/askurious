@@ -46,12 +46,13 @@ def _signup_links():
     """The block "Einladungslinks" (app/signup_links.py): the links, the one made just now, and the choices of the
     dialog: organisations (not the guests) with their user types."""
     from app import account_types, orgs, signup_links
+    from app import signup_links_web
 
     links = signup_links.listed()
     choices = [(o, account_types.all_types(hidden=False, org_id=o.id)) for o in orgs.all_orgs(guests=False)]
     return {"links": [(link, orgs.get(link.org_id), account_types.get(link.account_type_id),
                        signup_links.came_by(link), signup_links.is_open(link)) for link in links],
-            "new": signup_links.take_shown(), "orgs": choices, "uses": signup_links.USES, "days": signup_links.DAYS,
+            "new": signup_links_web.take_shown(), "orgs": choices, "uses": signup_links.USES, "days": signup_links.DAYS,
             "default_uses": signup_links.DEFAULT_USES, "default_days": signup_links.DEFAULT_DAYS,
             "one_person_days": signup_links.ONE_PERSON_DAYS,
             "no_limit": signup_links.NO_LIMIT, "no_end": signup_links.NO_END,
@@ -194,11 +195,12 @@ def _lead_link(group):
     """A lead link for this group (app/joinlinks.py, E2): used once, LEAD_DAYS days; shown once on the next view of
     the panel. Returns a message if it could not be made."""
     from app import joinlinks
+    from app import joinlinks_web
 
     link, said = joinlinks.create(group, current_user, days=joinlinks.LEAD_DAYS, max_uses=1, role="lead")
     if said:
         return said
-    joinlinks.show_once(group, link)
+    joinlinks_web.show_once(group, link)
     return None
 
 
@@ -220,6 +222,6 @@ def _template_sides(org):
 
 
 def accounts_need_fresh(back):
-    from app import accounts
+    from app import accounts_web
 
-    return accounts.need_fresh(back)
+    return accounts_web.need_fresh(back)

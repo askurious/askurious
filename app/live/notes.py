@@ -21,9 +21,9 @@ from flask import abort, jsonify, request, send_file
 from app import pdf_fonts
 from app.extensions import db
 from app.live import ink
-from app.live.audience import _public
+from app.live.audience_web import _public
 from app.live.base import notes_on, notes_slides, public_bp, state
-from app.live.devices import _device
+from app.live.devices_web import _device
 from app.ui_i18n import german, tr
 from app import storage
 

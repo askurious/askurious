@@ -180,6 +180,7 @@ def test_async_machine_poll_reuses_job_and_rechecks_token(app, client, survey, m
 
 def test_machine_wait_slots_refuse_immediately_and_release_on_error(app, client, survey, monkeypatch):
     from app import heavy, report_jobs
+    from app import report_jobs_web
     from app.models import DataToken
     from tests.privacy.test_data_access import _create, _get
 
@@ -203,7 +204,7 @@ def test_machine_wait_slots_refuse_immediately_and_release_on_error(app, client,
         assert _get(machine, "/api/v1/surveys/1/data.csv", token).status_code == 503
     finally:
         slot.close()
-    monkeypatch.setattr(report_jobs, "_api_poll", lambda *args: (_ for _ in ()).throw(RuntimeError("failed poll")))
+    monkeypatch.setattr(report_jobs_web, "_api_poll", lambda *args: (_ for _ in ()).throw(RuntimeError("failed poll")))
     with pytest.raises(RuntimeError, match="failed poll"):
         _get(machine, "/api/v1/surveys/1/data.csv", token)
     with app.app_context():

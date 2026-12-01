@@ -368,6 +368,6 @@ def _entry_url(survey, response):
 
 
 def participate_lang(survey):
-    from app import participate
+    from app import participate_web
 
-    return participate._pick_language(survey)
+    return participate_web._pick_language(survey)

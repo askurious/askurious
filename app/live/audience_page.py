@@ -6,6 +6,7 @@ import unicodedata
 from flask import jsonify, redirect, render_template, request, session, url_for
 from app.extensions import db
 from app.live import devices
+from app.live import devices_web
 from app.live.base import (CONTENT, LEAVE_GRACE, POLL_SECONDS, QA_PER_DEVICE, REACTION_BURST, REACTION_GAP,
                            _forget_responses, _in_run, blocks, by_blocks, notes_on,
                            notes_slides, options, pages, public_bp, questions, reaction_set, state)
@@ -14,6 +15,7 @@ from app.live.scores import (_bad, _current, _key, _slide_image, deadline, leade
 from app.models import Response, Survey, utcnow
 from app.ui_i18n import tr
 from app.live import audience
+from app.live import audience_web
 
 
 def _busy(survey):
@@ -87,7 +89,7 @@ def _nick(survey, st, response):
         return name, (response.layout or {}).get("live_team") or ""
     kept = session.get(audience._nick_key(survey, st))
     if not isinstance(kept, dict) and any(quiz_of(st, i) for i in questions(survey)):
-        audience._drop_old_runs(survey, st)
+        audience_web._drop_old_runs(survey, st)
         kept = session[audience._nick_key(survey, st)] = {"name": audience.random_nick(survey.default_language), "team": ""}
     return (kept.get("name", ""), kept.get("team", "")) if isinstance(kept, dict) else ("", "")
 
@@ -112,7 +114,7 @@ def _block_answer(survey, st):
     left out, as in "Frage für Frage" (T-22)."""
     from app.items.base import AnswerError
 
-    response = audience._response(survey, st)
+    response = audience_web._response(survey, st)
     ref, sent = request.form.get("ref", ""), request.form.get("page")
     key, _, items = audience._block_phone(survey, st, response)
     block_id = st.get("block")
@@ -156,7 +158,7 @@ def _block_answer(survey, st):
     new_page = response is None or any(str(i.id) not in (response.answers or {}) for i in items)
     if new_page and not devices.allow_sender(survey, st, "p-" + audience._page_ids(items)):  # BIZ-02: per network and page
         return _busy(survey)
-    response = response or audience._response(survey, st, create=True)
+    response = response or audience_web._response(survey, st, create=True)
     _keep_nick(survey, st, response)
     # a page sent again (after _rejoin it shows what was given): an answer emptied there is gone, not the old one
     # kept (audit 2026-10-10, T-5); a question whose countdown ran out is not in `values` and keeps its answer
@@ -218,11 +220,11 @@ def enter_code():
 def join(code):
     from app.participate import end_text
 
-    survey = audience._public(code)
+    survey = audience_web._public(code)
     lang = survey.default_language
     st = state(survey)
-    audience.device_token()
-    response = audience._response(survey, st)
+    audience_web.device_token()
+    response = audience_web._response(survey, st)
     if request.args.get("weiter") is None and request.args.get("aendern") is None:
         audience._rejoin(survey, st, response)
     key, item = audience._phone(survey, st, response)
@@ -266,7 +268,7 @@ def join(code):
                                full=key.startswith("full-"),
                                words=[(r.id, t) for r, t in _my_words(survey, st, response, item)] if audience._multi(survey, item) else []))
     return render_template("live/join.html", survey=survey, lang=lang, assets=assets, poll=POLL_SECONDS, end=end_text(survey, lang, "thanks"),
-                           key=key, form=form, device=audience.device_token(), run=st["run"]["id"], quiz=any(quiz_of(st, i) for i in questions(survey)),
+                           key=key, form=form, device=audience_web.device_token(), run=st["run"]["id"], quiz=any(quiz_of(st, i) for i in questions(survey)),
                            emojis=reaction_set(survey) if options(survey)["reactions"] and key != "ended" else (),
                            talk=options(survey)["qa"] and not questions(survey),
                            nick=_nick(survey, st, response)[0], teams=st.get("teams") or [], team=_nick(survey, st, response)[1],
@@ -276,9 +278,9 @@ def join(code):
 @public_bp.route("/<code>/state")
 def where(code):
     """What the phone shows now, as a key that changes whenever the page has to change."""
-    survey = audience._public(code)
+    survey = audience_web._public(code)
     st = state(survey)
-    response = audience._response(survey, st)
+    response = audience_web._response(survey, st)
     key, item = audience._phone(survey, st, response)
     out = {"key": key, "at": st.get("at", 0)}
     if notes_on(survey):  # the slides reached so far, for the strip of the audience's notes (E3)
@@ -311,7 +313,7 @@ def where(code):
 def nickname(code):
     """A voluntary nickname for the leaderboard of the quiz (decision L3): kept with this device's participation
     in its layout, never in the export."""
-    survey = audience._public(code)
+    survey = audience_web._public(code)
     st = state(survey)
     stale = _stale_run(st)
     if stale is not None:
@@ -319,11 +321,11 @@ def nickname(code):
     name, team = _nick_form(survey, st, "name", "team")
     if name is None:
         return jsonify(ok=False, error="name"), 400
-    response = audience._response(survey, st)
+    response = audience_web._response(survey, st)
     if response is None:
         # no answer yet: the name waits in the session for the first one (_new_response). A device that only sets
         # a name is no participation (it would count as a completed one without answers)
-        audience._drop_old_runs(survey, st)
+        audience_web._drop_old_runs(survey, st)
         session[audience._nick_key(survey, st)] = {"name": name, "team": team}
         return jsonify(ok=True, name=name)
     response.layout = {**(response.layout or {}), "live_nick": name, "live_team": team}
@@ -339,7 +341,7 @@ def react(code):
 
     from app.models import LiveFeedback, LiveReaction
 
-    survey = audience._public(code)
+    survey = audience_web._public(code)
     stale = _stale_run(state(survey))
     if stale is not None:
         return stale
@@ -347,13 +349,13 @@ def react(code):
     if not options(survey)["reactions"] or not emojis or any(e not in reaction_set(survey) for e in emojis):
         return jsonify(ok=False), 400
     now = time.time()
-    if now - (devices.read(survey, state(survey), "reaction", 0) or 0) < REACTION_GAP:
+    if now - (devices_web.read(survey, state(survey), "reaction", 0) or 0) < REACTION_GAP:
         return jsonify(ok=False, error="slow"), 429
     from app import limits
 
     if not limits.allow_live("react"):
         return jsonify(ok=False, error="slow"), 429
-    devices.write(survey, state(survey), "reaction", now)
+    devices_web.write(survey, state(survey), "reaction", now)
     db.session.add_all([LiveReaction(survey_id=survey.id, emoji=e) for e in emojis])
     # counted for the slide on the screen, for the presenter view and the review (no device named, like "Unklar" was)
     st = state(survey)
@@ -368,11 +370,11 @@ def react(code):
 @public_bp.route("/<code>/qa.json")
 def qa_list(code):
     """Q&A on the phone: the questions so far and which of them this device voted for."""
-    survey = audience._public(code)
+    survey = audience_web._public(code)
     st = state(survey)
     if not options(survey)["qa"]:
         return jsonify(enabled=False)
-    voted = set(devices.read(survey, st, "votes", []) or [])
+    voted = set(devices_web.read(survey, st, "votes", []) or [])
     rows = [{**r, "voted": r["id"] in voted} for r in qa_rows(survey, st["run"]["id"], public=True)]
     return jsonify(enabled=True, questions=rows)
 
@@ -382,7 +384,7 @@ def qa_ask(code):
     """A question from the audience; with "premod" or a swear word it waits for the presenter."""
     from app.models import LiveQuestion
 
-    survey = audience._public(code)
+    survey = audience_web._public(code)
     st = state(survey)
     stale = _stale_run(st)
     if stale is not None:
@@ -393,7 +395,7 @@ def qa_ask(code):
     text = " ".join(request.form.get("text", "").split())[:280]
     if not text:
         return jsonify(ok=False, error="empty"), 400
-    if (devices.read(survey, st, "asked", 0) or 0) >= QA_PER_DEVICE:
+    if (devices_web.read(survey, st, "asked", 0) or 0) >= QA_PER_DEVICE:
         return jsonify(ok=False, error="many"), 429
     from datetime import timedelta
 
@@ -414,7 +416,7 @@ def qa_ask(code):
         LiveQuestion.created_at >= utcnow() - timedelta(minutes=1))) >= cfg["LIVE_QA_FLOOD"]
     status = "pending" if opts["premod"] or flood or (opts["filter"] and _bad(text)) else "open"
     db.session.add(LiveQuestion(survey_id=survey.id, run_id=st["run"]["id"], text=text, status=status, item_id=st["screen"]))
-    devices.write(survey, st, "asked", (devices.read(survey, st, "asked", 0) or 0) + 1)
+    devices_web.write(survey, st, "asked", (devices_web.read(survey, st, "asked", 0) or 0) + 1)
     db.session.commit()
     return jsonify(ok=True, pending=status == "pending")
 
@@ -424,7 +426,7 @@ def qa_vote(code, qid):
     """Vote a question up, or take the vote back: once per device (its server receipt)."""
     from app.models import LiveQuestion
 
-    survey = audience._public(code)
+    survey = audience_web._public(code)
     st = state(survey)
     stale = _stale_run(st)
     if stale is not None:
@@ -432,7 +434,7 @@ def qa_vote(code, qid):
     row = db.session.get(LiveQuestion, qid)
     if row is None or row.survey_id != survey.id or row.run_id != st["run"]["id"] or row.status not in ("open", "answered"):
         return jsonify(ok=False), 404
-    voted = list(devices.read(survey, st, "votes", []) or [])
+    voted = list(devices_web.read(survey, st, "votes", []) or [])
     from app import limits
 
     if qid not in voted and not limits.allow_live("vote"):  # taking a vote back is always possible
@@ -449,7 +451,7 @@ def qa_vote(code, qid):
         change = LiveQuestion.votes + 1
     db.session.execute(db.update(LiveQuestion).where(LiveQuestion.id == row.id).values(votes=change)
                        .execution_options(synchronize_session=False))
-    devices.write(survey, st, "votes", voted)
+    devices_web.write(survey, st, "votes", voted)
     db.session.commit()  # also expires the row: its count is read again below
     return jsonify(ok=True, votes=row.votes, voted=qid in voted)
 
@@ -460,7 +462,7 @@ def answer(code):
     except for a short text where several are allowed: each further one is a participation of its own."""
     from app.items.base import AnswerError
 
-    survey = audience._public(code)
+    survey = audience_web._public(code)
     st = state(survey)
     stale = _stale_run(st)
     if stale is not None:
@@ -484,7 +486,7 @@ def answer(code):
     sent = audience._sent(survey, st, item) if multi else 0
     if multi and audience._word_limit(item) and sent >= audience._word_limit(item):  # as many as allowed per device were sent
         return jsonify(ok=False, error="full", key=f"full-{item.id}"), 409
-    response = audience._response(survey, st)
+    response = audience_web._response(survey, st)
     if multi and any(_key(text) == _key(value) for _, text in _my_words(survey, st, response, item)):
         # the same word again from the same device does not push it up the cloud (Ralf, 2026-10-16)
         return jsonify(ok=False, error="invalid", errors={str(item.id): tr(
@@ -496,10 +498,10 @@ def answer(code):
     if first and not devices.allow_sender(survey, st, f"q-{item.id}"):  # one more device on it from this network
         return _busy(survey)
     if response is None:
-        response = audience._response(survey, st, create=True)
+        response = audience_web._response(survey, st, create=True)
     _keep_nick(survey, st, response)  # with the participation, not with a further word
     if extra:
-        response = audience._new_response(survey, st, extra=True, main=response)
+        response = audience_web._new_response(survey, st, extra=True, main=response)
     before = (response.answers or {}).get(str(item.id))
     response.answers = {**(response.answers or {}), str(item.id): value}
     response.completed_at = utcnow()
@@ -513,7 +515,7 @@ def answer(code):
         layout["live_times"] = {**(layout.get("live_times") or {}), str(item.id): round(time.time() - opened, 2)}
         response.layout = layout
     if multi:
-        devices.write(survey, st, "sent", {**(devices.read(survey, st, "sent", {}) or {}), str(item.id): sent + 1})
+        devices_web.write(survey, st, "sent", {**(devices_web.read(survey, st, "sent", {}) or {}), str(item.id): sent + 1})
     db.session.commit()
     if multi:  # the phone empties the field and keeps the cursor in it, without loading the page anew
         limit = audience._word_limit(item)
@@ -527,7 +529,7 @@ def withdraw(code):
     """Take back one of this device's words to the word cloud on the screen while voting on it is open (Ralf,
     2026-10-16): a further word goes with its row, the first one leaves the participation without this answer; the
     word no longer counts towards the limit per device."""
-    survey = audience._public(code)
+    survey = audience_web._public(code)
     st = state(survey)
     stale = _stale_run(st)
     if stale is not None:
@@ -536,7 +538,7 @@ def withdraw(code):
     if (item is None or by_blocks(survey) or request.form.get("ref") != f"q-{item.id}" or not audience._multi(survey, item)
             or item.id in st["closed"] or (deadline(st, item) and time.time() > deadline(st, item) + 1)):
         return jsonify(ok=False, error="closed"), 409
-    mine = {r.id: r for r, _ in _my_words(survey, st, audience._response(survey, st), item)}
+    mine = {r.id: r for r, _ in _my_words(survey, st, audience_web._response(survey, st), item)}
     row = mine.get(request.form.get("word", type=int))
     if row is None:
         return jsonify(ok=False, error="gone"), 404
@@ -554,7 +556,7 @@ def withdraw(code):
         row.answers = {k: v for k, v in (row.answers or {}).items() if k != str(item.id)}
     _forget_responses()
     sent = max(0, audience._sent(survey, st, item) - 1)
-    devices.write(survey, st, "sent", {**(devices.read(survey, st, "sent", {}) or {}), str(item.id): sent})
+    devices_web.write(survey, st, "sent", {**(devices_web.read(survey, st, "sent", {}) or {}), str(item.id): sent})
     db.session.commit()
     if pid:  # kept results and states of the dashboards counted it too (as for a deleted run)
         from app import erasure
