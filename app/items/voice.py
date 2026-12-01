@@ -22,7 +22,6 @@ survey's folder (app/retention.py); `run` sweeps folders whose participation is 
 import os
 import re
 import secrets
-import shutil
 import time
 
 from flask import current_app, g, has_request_context, request
@@ -85,10 +84,10 @@ def path(survey_uid, pid, answer):
     if not where or not isinstance(audio, dict) or not FILE_RE.match(str(audio.get("file") or "")):
         return None
     full = os.path.join(where, audio["file"])
-    if os.path.isfile(full):
+    if storage.isfile(full):
         return full
     pending = os.path.join(where, ".pending", audio["file"])
-    return pending if os.path.isfile(pending) else None
+    return pending if storage.isfile(pending) else None
 
 
 def sniff(head):
@@ -123,10 +122,10 @@ def used_bytes(survey_uid):
     if seen and now - seen[0] < USED_SECONDS:
         return seen[1]
     total = 0
-    for top, _, files in os.walk(os.path.join(root(), survey_uid)):
+    for top, _, files in storage.walk(os.path.join(root(), survey_uid)):
         for name in files:
             try:
-                total += os.path.getsize(os.path.join(top, name))
+                total += storage.getsize(os.path.join(top, name))
             except OSError:
                 pass
     _used[survey_uid] = (now, total)
@@ -142,7 +141,7 @@ def closed(survey_uid, size=0):
     if used_bytes(survey_uid) + max(size, 1) > cap:  # at least one byte must still fit
         return "survey"
     try:
-        free = shutil.disk_usage(storage.root()).free
+        free = storage.disk_usage(storage.root()).free
     except OSError:
         return None
     if free - size < int(current_app.config.get("INTERVIEW_AUDIO_MIN_FREE", MIN_FREE)):
@@ -153,18 +152,18 @@ def closed(survey_uid, size=0):
 def _store(survey_uid, pid, item_id, data, mime):
     """Write a recording that was read and accepted; returns the file name."""
     where = folder(survey_uid, pid)
-    os.makedirs(where, exist_ok=True)
+    storage.makedirs(where, exist_ok=True)
     name = f"{item_id}.{MIMES[mime]}"
     for ext in MIMES.values():  # a new recording in another format replaces the old one
         if ext != MIMES[mime]:
             try:
-                os.remove(os.path.join(where, f"{item_id}.{ext}"))
+                storage.remove(os.path.join(where, f"{item_id}.{ext}"))
             except FileNotFoundError:
                 pass
     tmp = os.path.join(where, f".{name}.{os.getpid()}.tmp")
-    with open(tmp, "wb") as f:
+    with storage.open(tmp, "wb") as f:
         f.write(data)
-    os.replace(tmp, os.path.join(where, name))
+    storage.replace(tmp, os.path.join(where, name))
     seen = _used.get(survey_uid)
     if seen:
         _used[survey_uid] = (seen[0], seen[1] + len(data))
@@ -194,8 +193,8 @@ def commit():
         # optional: downloads can read the pending file, and the regular sweep retries its move after a restart.
         name = f"{p['item']}-{secrets.token_hex(16)}.{MIMES[p['mime']]}"
         where = os.path.join(folder(response.survey.uid, response.pid), ".pending")
-        os.makedirs(where, exist_ok=True)
-        with open(os.path.join(where, name), "xb") as output:
+        storage.makedirs(where, exist_ok=True)
+        with storage.open(os.path.join(where, name), "xb") as output:
             output.write(p["data"])
             output.flush()
             os.fsync(output.fileno())
@@ -247,16 +246,16 @@ def discard(response):
 def _remove_file(survey_uid, pid, item_id):
     where = folder(survey_uid, pid)
     for base in (where, os.path.join(where, ".pending")) if where else ():
-        if not os.path.isdir(base):
+        if not storage.isdir(base):
             continue
-        for name in os.listdir(base):
+        for name in storage.listdir(base):
             if FILE_RE.fullmatch(name) and (name.startswith(f"{item_id}.") or name.startswith(f"{item_id}-")):
-                os.remove(os.path.join(base, name))
+                storage.remove(os.path.join(base, name))
 
 
 def remove_survey(survey_uid):
     """Every recording of a survey (the period "answers", deleting the survey)."""
-    shutil.rmtree(os.path.join(root(), survey_uid), ignore_errors=True)
+    storage.rmtree(os.path.join(root(), survey_uid), ignore_errors=True)
 
 
 def used(survey):
@@ -304,7 +303,7 @@ def _remove_doomed(session):
     for uid, pid in session.info.pop(_DOOMED, []):
         where = folder(uid, pid)
         if where:
-            shutil.rmtree(where, ignore_errors=True)
+            storage.rmtree(where, ignore_errors=True)
             gone.add((uid, pid))
     _write_staged(session, gone)
     for uid, pid, name in session.info.pop(_CLEAR, []):
@@ -312,7 +311,7 @@ def _remove_doomed(session):
             continue
         for base in (folder(uid, pid), os.path.join(folder(uid, pid), ".pending")):
             try:
-                os.remove(os.path.join(base, name))
+                storage.remove(os.path.join(base, name))
             except FileNotFoundError:
                 pass
             except OSError as e:
@@ -334,23 +333,19 @@ def _write_staged(session, gone=()):
 def _finalize(uid, pid, name):
     where = folder(uid, pid)
     pending = os.path.join(where, ".pending", name)
-    if os.path.isfile(pending):
-        os.replace(pending, os.path.join(where, name))
+    if storage.isfile(pending):
+        storage.replace(pending, os.path.join(where, name))
         if os.name != "nt":
             _sync_directory(where)
             _sync_directory(os.path.join(where, ".pending"))
     try:
-        os.rmdir(os.path.join(where, ".pending"))
+        storage.rmdir(os.path.join(where, ".pending"))
     except OSError:
         pass
 
 
 def _sync_directory(where):
-    directory = os.open(where, os.O_RDONLY)
-    try:
-        os.fsync(directory)
-    finally:
-        os.close(directory)
+    storage.sync_folder(where)
 
 
 @event.listens_for(Session, "after_rollback")
@@ -370,12 +365,12 @@ def run(now=None):
     from app.models import Response, Survey
 
     base = root()
-    if not os.path.isdir(base):
+    if not storage.isdir(base):
         return 0
     cutoff = (now.timestamp() if now else time.time()) - STALE_HOURS * 3600
     gone = 0
     try:
-        for uid in os.listdir(base):
+        for uid in storage.listdir(base):
             survey = db.session.scalar(db.select(Survey).filter_by(uid=uid))
             if survey is None:
                 remove_survey(uid)
@@ -383,7 +378,7 @@ def run(now=None):
                 continue
             # only the participations that have a folder here, not every answer of the survey (code review
             # 2026-10-15, E3)
-            folders = os.listdir(os.path.join(base, uid))
+            folders = storage.listdir(os.path.join(base, uid))
             references = {}
             for start in range(0, len(folders), 500):
                 rows = db.session.execute(db.select(Response.pid, Response.answers).filter(
@@ -394,24 +389,24 @@ def run(now=None):
             pids = set(references)
             for pid in folders:
                 where = os.path.join(base, uid, pid)
-                if pid not in pids and os.path.getmtime(where) < cutoff:
-                    shutil.rmtree(where, ignore_errors=True)
+                if pid not in pids and storage.getmtime(where) < cutoff:
+                    storage.rmtree(where, ignore_errors=True)
                     gone += 1
                 elif pid in pids:
-                    for name in os.listdir(where):
+                    for name in storage.listdir(where):
                         full = os.path.join(where, name)
-                        if FILE_RE.fullmatch(name) and name not in references[pid] and os.path.getmtime(full) < cutoff:
-                            os.remove(full)
+                        if FILE_RE.fullmatch(name) and name not in references[pid] and storage.getmtime(full) < cutoff:
+                            storage.remove(full)
                             _used.pop(uid, None)
                     pending = os.path.join(where, ".pending")
-                    for name in os.listdir(pending) if os.path.isdir(pending) else ():
+                    for name in storage.listdir(pending) if storage.isdir(pending) else ():
                         if name in references[pid]:
                             try:
                                 _finalize(uid, pid, name)
                             except OSError:
                                 pass  # the durable file remains downloadable; another sweep retries
-                        elif os.path.getmtime(os.path.join(pending, name)) < cutoff:
-                            os.remove(os.path.join(pending, name))
+                        elif storage.getmtime(os.path.join(pending, name)) < cutoff:
+                            storage.remove(os.path.join(pending, name))
     except OSError as e:
         current_app.logger.error("Voice recordings not swept: %s", e)
     return gone

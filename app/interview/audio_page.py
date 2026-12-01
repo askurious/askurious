@@ -1,6 +1,5 @@
 """The pages of the recordings of an interview: upload, listening, the network check and deleting. Storing and naming
 the parts stands in app/interview/audio.py, which has no pages (architecture review 2026-11-29, E5)."""
-import os
 import re
 
 from flask import Blueprint, abort, current_app, jsonify, make_response, request, send_file
@@ -12,6 +11,7 @@ from app.interview import audio as interview_audio
 from app.interviewer import interviewer_or_signed_in
 from app.lang import de_en
 from app.models import utcnow
+from app import storage
 
 
 bp = Blueprint("interview_audio", __name__, url_prefix="/guide")
@@ -183,7 +183,7 @@ def listen(code, rid, part):
     joined = webm_duration.Joined(plan[0], full, plan[1], plan[3])  # jumps in the timestamps closed (M-04)
     response = current_app.response_class(wrap_file(request.environ, joined), mimetype=found["mime"], direct_passthrough=True)
     response.headers.set("Content-Disposition", "attachment" if download else "inline", filename=name)
-    stat = os.stat(full)
+    stat = storage.stat(full)
     response.last_modified = int(stat.st_mtime)
     response.set_etag(f"wd2-{stat.st_size}-{stat.st_mtime_ns}")  # wd2: jumps closed since 2026-11-09
     response.content_length = joined.length

@@ -28,11 +28,11 @@ _OPERATOR = re.compile(r"<!-- operator -->(.*?)<!-- /operator -->", re.S)
 
 
 def source():
-    with open(_path(), encoding="utf-8") as f:
+    with open(_path(), encoding="utf-8") as f:  # storage: local (the code and the installation's terms)
         text = f.read()
     own = os.path.join(current_app.config.get("INSTANCE_OVERLAY") or "", "templates", "terms", "_operator.md")
-    if current_app.config.get("INSTANCE_OVERLAY") and os.path.isfile(own):
-        with open(own, encoding="utf-8") as f:
+    if current_app.config.get("INSTANCE_OVERLAY") and os.path.isfile(own):  # storage: local (the code and the installation's terms)
+        with open(own, encoding="utf-8") as f:  # storage: local (the code and the installation's terms)
             sentence = f.read().strip()
         return _OPERATOR.sub(lambda m: sentence, text)
     return _OPERATOR.sub(lambda m: m.group(1), text)
@@ -46,7 +46,7 @@ def version():
     before every request of a signed-in person (code review 2026-10-07, K9)."""
     path = _path()
     try:
-        st = os.stat(path)
+        st = os.stat(path)  # storage: local (the code and the installation's terms)
         stamp = (st.st_mtime_ns, st.st_size)
     except OSError:
         stamp = None

@@ -76,7 +76,7 @@ def main(payload):
     if hasattr(os, "nice"):
         os.nice(10)
     limit()
-    slot = os.fdopen(payload["slot_fd"], "ab") if payload.get("slot_fd") is not None else None
+    slot = os.fdopen(payload["slot_fd"], "ab") if payload.get("slot_fd") is not None else None  # storage: local (the CPU place inherited from the page (app/heavy.py))
     try:
         app = create_app(type("PaperConfig", (Config,), payload["config"]))
         with app.test_request_context():

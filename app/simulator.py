@@ -57,6 +57,7 @@ import numpy as np
 from app import choice_predict, units
 from app.lang import de_en
 from app.units import number
+from app import storage
 
 # the language the shown numbers are written in (Mathe-Audit 2026-10-06, Z-1): the page's (1,299.5 and 33.3 in English,
 # 1.299,5 and 33,3 in German); the Word tables set German and convert themselves (word_tables, add_to_docx)
@@ -1181,13 +1182,12 @@ def _opening_marker(item, part, lang, weighting):
     of their files), the language and the weighting."""
     import hashlib
     import json
-    import os
 
     from app import maxdiff_hb, segments
 
     def stamp(path):
         try:
-            st = os.stat(path)
+            st = storage.stat(path)
         except OSError:
             return None
         return [st.st_mtime_ns, st.st_size]

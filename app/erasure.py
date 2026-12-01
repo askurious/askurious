@@ -386,29 +386,29 @@ def _forget_in_files(survey, pids, results=True):
     # every running estimation has them in its input (HB, LC, the bootstraps of SEM and omega): stopped, writes nothing,
     # its job files with the answers go (review C3; code review 2026-10-08, S6)
     jobs.forget(base, prefix="")
-    if os.path.isdir(base):
-        for name in os.listdir(base):
+    if storage.isdir(base):
+        for name in storage.listdir(base):
             path = os.path.join(base, name)
             if name.startswith("board-") and name.endswith(".json"):
                 if results:
-                    os.remove(path)  # the states of the dashboards and their step (app/boards/) count them too
+                    storage.remove(path)  # the states of the dashboards and their step (app/boards/) count them too
             elif results and name.startswith(jobs.BOOTSTRAP_FILES) and name.endswith(".json"):
-                os.remove(path)  # a finished bootstrap of SEM or omega not yet taken over: computed anew
+                storage.remove(path)  # a finished bootstrap of SEM or omega not yet taken over: computed anew
             elif name.startswith("item_") and name.endswith(".json") and not name.endswith(".run.json"):
                 try:
-                    with open(path, encoding="utf-8") as f:
+                    with storage.open(path, encoding="utf-8") as f:
                         known = set(json.load(f).get("pids") or [])
                 except (OSError, ValueError):
                     known = pids  # unreadable: better estimated anew than kept with someone in it
                 if known & pids:
-                    os.remove(path)
+                    storage.remove(path)
     for name, _, _ in snapshots.listing(survey):
         folder = os.path.join(snapshots.folder(survey), name)
         numbers = _drop_rows(os.path.join(folder, "data.csv"), "pid", pids)
         # a diary study: the rows of prompts nobody answered carry only the person id (audit 2026-10-12, D-3)
         _drop_rows(os.path.join(folder, "data.csv"), "person", pids)
         if numbers:  # the long formats know a participation by its number in the data file
-            for fname in os.listdir(folder):
+            for fname in storage.listdir(folder):
                 if fname != "data.csv" and snapshots.is_data_file(fname):
                     _drop_rows(os.path.join(folder, fname), "resp_id", numbers)
 
@@ -417,7 +417,7 @@ def _drop_rows(path, column, values):
     """Rewrite a saved CSV file without the rows whose `column` is one of `values`. Returns the resp_id of the
     rows that went. The other rows keep their numbers, so data file and long formats still fit together."""
     try:
-        with open(path, encoding="utf-8-sig", newline="") as f:
+        with storage.open(path, encoding="utf-8-sig", newline="") as f:
             rows = list(csv.reader(f))
     except OSError:
         return set()
@@ -433,9 +433,9 @@ def _drop_rows(path, column, values):
     writer = csv.writer(buf, lineterminator="\r\n")
     writer.writerows([rows[0]] + [r for r in rows[1:] if not (len(r) > at and r[at] in values)])
     tmp = f"{path}.{os.getpid()}.tmp"
-    with open(tmp, "w", encoding="utf-8", newline="") as f:
+    with storage.open(tmp, "w", encoding="utf-8", newline="") as f:
         f.write(buf.getvalue())
-    os.replace(tmp, path)  # readers never see half a file
+    storage.replace(tmp, path)  # readers never see half a file
     return {r[number] for r in gone} if number is not None else set()
 
 

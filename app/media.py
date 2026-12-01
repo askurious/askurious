@@ -99,7 +99,7 @@ def upload_folder(uid):
 
 def _folder(survey):
     path = upload_folder(survey.uid)
-    os.makedirs(path, exist_ok=True)
+    storage.makedirs(path, exist_ok=True)
     return path
 
 
@@ -109,10 +109,10 @@ MB = 1024 * 1024
 def _tree_bytes(path):
     """Bytes of all files below `path` (0 if it does not exist)."""
     total = 0
-    for folder, _dirs, files in os.walk(path):
+    for folder, _dirs, files in storage.walk(path):
         for name in files:
             try:
-                total += os.path.getsize(os.path.join(folder, name))
+                total += storage.getsize(os.path.join(folder, name))
             except OSError:
                 pass
     return total
@@ -164,13 +164,12 @@ def check_room(survey, size):
     all surveys the signed-in person runs as admin (security audit 2026-10-13, DA-5: images, video and audio, paper
     scans and interview recordings had no limit per survey or account, and only voice messages and recordings looked
     at the free space). 0 switches a limit off."""
-    import shutil
 
     cfg = current_app.config
     floor = int(cfg.get("STORAGE_MIN_FREE_MB", 0) or 0) * MB
     if floor:
         try:
-            free = shutil.disk_usage(storage.root()).free
+            free = storage.disk_usage(storage.root()).free
         except OSError:
             free = None
         if free is not None and free - size < floor:
@@ -230,7 +229,7 @@ def save_bytes(survey, data, check=True):
     path = os.path.join(_folder(survey), name)
     with writing(survey, len(data), check=check):
         try:
-            with open(path, "xb") as f:
+            with storage.open(path, "xb") as f:
                 f.write(data)
         except OSError:
             _remove(path)
@@ -247,7 +246,7 @@ def save_media(survey, data, ext):
     path = os.path.join(_folder(survey), name)
     with writing(survey, len(data)):
         try:
-            with open(path, "xb") as f:
+            with storage.open(path, "xb") as f:
                 f.write(data)
         except OSError:
             _remove(path)
@@ -261,11 +260,11 @@ def copy_file(source, target, uid):
 
     survey = SimpleNamespace(uid=uid)
     with writing(survey, 0, check=False):
-        size = os.path.getsize(source)
+        size = storage.getsize(source)
         check_room(survey, size)
         total = 0
         try:
-            with open(source, "rb") as input_file, open(target, "xb") as output:
+            with storage.open(source, "rb") as input_file, storage.open(target, "xb") as output:
                 while chunk := input_file.read(64 * 1024):
                     total += len(chunk)
                     if total > size:
@@ -287,7 +286,7 @@ PART_SECONDS = 3600  # an upload not continued for an hour is given up (tab clos
 
 def _parts(survey):
     path = os.path.join(_folder(survey), ".parts")  # "." and no served extension: never sent by serve()
-    os.makedirs(path, exist_ok=True)
+    storage.makedirs(path, exist_ok=True)
     return path
 
 
@@ -312,7 +311,7 @@ def _parts_bytes(uid, but=None):
     """Bytes the unfinished uploads of a survey take (`but`: the file name of one left out)."""
     total = 0
     try:
-        with os.scandir(os.path.join(upload_folder(uid), ".parts")) as entries:
+        with storage.scandir(os.path.join(upload_folder(uid), ".parts")) as entries:
             for entry in entries:
                 if entry.name != but:
                     try:
@@ -335,7 +334,7 @@ def media_bytes(survey, but=None, but_part=None):
             for asset in item.assets:
                 if asset.filename != but and asset.filename.rsplit(".", 1)[-1] in EXTENSIONS:
                     try:
-                        total += os.path.getsize(os.path.join(upload_folder(survey.uid), asset.filename))
+                        total += storage.getsize(os.path.join(upload_folder(survey.uid), asset.filename))
                     except OSError:
                         pass
     return total + _parts_bytes(survey.uid, but_part)
@@ -360,8 +359,8 @@ class _PartLock:
                 return self
             except FileExistsError:
                 try:
-                    if time.time() - os.path.getmtime(self.path) > 60:
-                        os.remove(self.path)
+                    if time.time() - storage.getmtime(self.path) > 60:
+                        storage.remove(self.path)
                         continue
                 except OSError:
                     continue
@@ -390,10 +389,10 @@ def add_media_part(survey, slot, upload, index, data, replaced=None):
     path = os.path.join(folder, name)
     with _PartLock(folder, slot), writing(survey, 0, check=False):
         if index == 0:
-            for other in os.listdir(folder):
+            for other in storage.listdir(folder):
                 if other.startswith(slot + ".") and other != name and not other.endswith(".lock"):
                     _remove(os.path.join(folder, other))
-        have = os.path.getsize(path) if os.path.exists(path) else 0
+        have = storage.getsize(path) if storage.exists(path) else 0
         if index * CHUNK_BYTES != have or len(data) > CHUNK_BYTES:
             raise ValueError(de_en("Teil der Datei in falscher Reihenfolge, bitte neu hochladen.",
                                    "Part of the file out of order, please upload again."))
@@ -415,10 +414,10 @@ def add_media_part(survey, slot, upload, index, data, replaced=None):
                                    "The survey has no room left for video and audio ({mb} MB together).",
                                    mb=current_app.config["MEDIA_SURVEY_MAX_MB"]))
         try:
-            with open(path, "ab") as f:
+            with storage.open(path, "ab") as f:
                 f.write(data)
         except OSError:
-            if os.path.exists(path):
+            if storage.exists(path):
                 os.truncate(path, have)  # a partial piece must not break the next retry's index
             raise
     return have + len(data)
@@ -427,7 +426,7 @@ def add_media_part(survey, slot, upload, index, data, replaced=None):
 @tracked
 def _remove(path):
     try:
-        os.remove(path)
+        storage.remove(path)
     except OSError:
         pass
 
@@ -444,7 +443,7 @@ def finish_media(survey, slot, upload):
     # count. Share admission, and serialize finalization with another piece of the same upload as well.
     with _PartLock(folder, slot), writing(survey, 0, check=False):
         try:
-            with open(path, "rb") as f:
+            with storage.open(path, "rb") as f:
                 head = f.read(16)
         except FileNotFoundError:
             raise ValueError(de_en("Der Upload ist abgelaufen oder unvollständig. Bitte die Datei noch einmal hochladen.",
@@ -455,8 +454,8 @@ def finish_media(survey, slot, upload):
             raise ValueError(de_en("Nur MP4 oder WebM (Video) und MP3, M4A, OGG oder WAV (Audio).",
                                    "Only MP4 or WebM (video) and MP3, M4A, OGG or WAV (audio)."))
         name = f"{secrets.token_urlsafe(12)}.{MIMES[mime][1]}"
-        size = os.path.getsize(path)
-        os.replace(path, os.path.join(_folder(survey), name))
+        size = storage.getsize(path)
+        storage.replace(path, os.path.join(_folder(survey), name))
     return name, mime, size
 
 
@@ -469,13 +468,13 @@ def sweep_parts(now=None):
     now = time.time() if now is None else now
     gone = 0
     try:
-        with os.scandir(storage.uploads()) as folders:
+        with storage.scandir(storage.uploads()) as folders:
             parts = [os.path.join(f.path, ".parts") for f in folders if f.is_dir(follow_symlinks=False)]
     except OSError:
         return 0
     for folder in parts:
         try:
-            with os.scandir(folder) as entries:
+            with storage.scandir(folder) as entries:
                 for entry in entries:
                     try:
                         if now - entry.stat().st_mtime > PART_SECONDS:
@@ -680,7 +679,7 @@ def _save_logo(survey, data):
         path = os.path.join(_folder(survey), name)
         with writing(survey, len(clean)):
             try:
-                with open(path, "xb") as f:
+                with storage.open(path, "xb") as f:
                     f.write(clean)
             except OSError:
                 _remove(path)
@@ -726,7 +725,7 @@ def save_icon(survey, logo_file):
     if logo_file.lower().endswith(".svg"):
         from app import svg_safe
 
-        with open(path, "rb") as f:
+        with storage.open(path, "rb") as f:
             _, width, height = svg_safe.clean(f.read())
         return logo_file if max(width, height) / max(1, min(width, height)) <= ICON_MAX_ASPECT else None
     import io
@@ -754,7 +753,7 @@ def logo_colours(survey, logo_file, limit=5):
     path = os.path.join(_folder(survey), logo_file)
     counts = {}
     if logo_file.lower().endswith(".svg"):
-        with open(path, encoding="utf-8") as f:
+        with storage.open(path, encoding="utf-8") as f:
             text = f.read()
         for value in re.findall(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b", text):
             value = value.lower()
@@ -848,7 +847,7 @@ def size(survey_uid, filename):
     per file and version (mtime); (None, None) if the file is not there or not an image."""
     path = storage.media(survey_uid, filename or "")
     try:
-        key = (path, os.path.getmtime(path))
+        key = (path, storage.getmtime(path))
     except OSError:
         return None, None
     if key not in _SIZES:
@@ -863,13 +862,13 @@ def size(survey_uid, filename):
 
 
 def exists(survey, filename):
-    return bool(filename) and os.path.isfile(os.path.join(upload_folder(survey.uid), filename))
+    return bool(filename) and storage.isfile(os.path.join(upload_folder(survey.uid), filename))
 
 
 def _delete_image_path(path):
     from app import report_jobs
 
-    if not os.path.isdir(os.path.dirname(path)):
+    if not storage.isdir(os.path.dirname(path)):
         return
     raster = os.path.splitext(path)[1].lower() in {".png", ".jpg", ".jpeg", ".webp"}
     if raster:
@@ -886,7 +885,7 @@ def _delete_image_path(path):
 def _delete_paths(paths):
     for path in paths:
         try:
-            os.remove(path)
+            storage.remove(path)
         except FileNotFoundError:
             pass
 
@@ -901,7 +900,7 @@ MEDIA_MAX_AGE = 86400  # seconds a browser keeps an image of /media (private, ne
 def thumbnail_name(uid, filename):
     """A precomputed small raster, otherwise the original; never generate files from a public GET."""
     small = os.path.splitext(filename)[0] + "-400.webp"
-    return small if os.path.isfile(storage.media(uid, small)) else filename
+    return small if storage.isfile(storage.media(uid, small)) else filename
 
 
 def make_thumbnail(survey, filename):
@@ -924,10 +923,10 @@ def _make_thumbnail(survey, filename):
 
     path = os.path.join(_folder(survey), filename)
     small = os.path.splitext(filename)[0] + "-400.webp"
-    if os.path.isfile(os.path.join(_folder(survey), small)):
+    if storage.isfile(os.path.join(_folder(survey), small)):
         return small
     try:
-        with decoding(), open(path, "rb") as source, open_image(source.read(), ["PNG", "JPEG", "WEBP"]) as image:
+        with decoding(), storage.open(path, "rb") as source, open_image(source.read(), ["PNG", "JPEG", "WEBP"]) as image:
             if getattr(image, "is_animated", False) or max(image.size) <= 400:
                 return None
             profile = image.info.get("icc_profile")
@@ -944,15 +943,15 @@ def _make_thumbnail(survey, filename):
         temporary = target + ".tmp-" + secrets.token_hex(8)
         try:
             with writing(survey, 0, check=False):
-                if os.path.isfile(target):
+                if storage.isfile(target):
                     return small
                 check_room(survey, len(value))
-                with open(temporary, "wb") as output:
+                with storage.open(temporary, "wb") as output:
                     output.write(value)
-                os.replace(temporary, target)  # never cache a partially written image under its immutable URL
+                storage.replace(temporary, target)  # never cache a partially written image under its immutable URL
         finally:
             try:
-                os.remove(temporary)
+                storage.remove(temporary)
             except FileNotFoundError:
                 pass
         return small
@@ -964,7 +963,7 @@ def size_static(filename):
     """Dimensions of our static screenshots; source is a fixed local basename, never a network URL."""
     path = os.path.join(current_app.static_folder, filename)
     try:
-        key = (path, os.path.getmtime(path))
+        key = (path, os.path.getmtime(path))  # storage: local (the code)
         if key not in _SIZES:
             from PIL import Image
 

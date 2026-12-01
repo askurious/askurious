@@ -123,7 +123,7 @@ def seal_chain(survey_id):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("seal.json", json.dumps(data, ensure_ascii=False, indent=1))
-        with open(os.path.join(current_app.root_path, "seal_verify.py"), "rb") as f:
+        with open(os.path.join(current_app.root_path, "seal_verify.py"), "rb") as f:  # storage: local (the code)
             z.writestr("seal_verify.py", f.read())
         z.writestr("LIESMICH.txt" if ui_lang.current() != "en" else "README.txt", seal.readme(survey, data))
     buf.seek(0)

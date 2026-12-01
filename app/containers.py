@@ -75,7 +75,7 @@ def _peaks(path, since):
     """The highest CPU of each service since `since`, from the history file (one line per minute)."""
     peaks = {}
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:  # storage: local (this container: /proc, cgroup)
             for line in f:
                 try:
                     row = json.loads(line)
@@ -102,7 +102,7 @@ def _local_host():
     except (AttributeError, OSError):  # Windows
         pass
     try:
-        with open("/proc/meminfo", encoding="ascii") as f:
+        with open("/proc/meminfo", encoding="ascii") as f:  # storage: local (this container: /proc, cgroup)
             info = {k: int(v.split()[0]) * 1024 for k, v in (line.split(":", 1) for line in f if ":" in line)}
         host["mem_total"], host["mem_available"] = info.get("MemTotal"), info.get("MemAvailable")
     except (OSError, ValueError):
@@ -124,7 +124,7 @@ def overview(path, now=None, only=None):
     data = None
     if path:
         try:
-            with open(path, encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:  # storage: local (this container: /proc, cgroup)
                 data = json.load(f)
         except (OSError, ValueError):
             data = None

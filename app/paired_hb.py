@@ -24,6 +24,7 @@ from app.lang import de_en
 from app.maxdiff_hb import (FORMAT, _matrices, created_local, load, pool_table, restamp, running, settings,  # noqa: F401
                             stamp)
 from app.units import fixed
+from app import storage
 
 
 def _prepare(item, table, config=None):
@@ -172,13 +173,12 @@ def summary(res, labels):
 
 def current(item):
     """The stored result if it still fits the data of its own data pool, else None (as maxdiff_hb.current)."""
-    import os
 
     from flask import g, has_request_context
 
     path = maxdiff_hb._paths(item)[0]
     try:
-        stamp_ = os.path.getmtime(path)
+        stamp_ = storage.getmtime(path)
     except OSError:
         return None
     cache = g.setdefault("_hb_current", {}) if has_request_context() else {}

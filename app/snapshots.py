@@ -47,18 +47,18 @@ def _adopt_old_folder(survey):
     left by a deleted survey that had the same number stays where it is: its snapshots are older than this
     survey."""
     old = storage.uploads("snapshots", f"survey_{survey.id}")
-    if not os.path.isdir(old):
+    if not storage.isdir(old):
         return
     from app.timeutil import to_local
 
     # names hold local time (to_local, as save() names them); an hour of leeway
     created = to_local(survey.created_at).replace(tzinfo=None) - timedelta(hours=1)
-    for name in os.listdir(old):
+    for name in storage.listdir(old):
         m = NAME_RE.fullmatch(name)
         if m and datetime.strptime(m.group(2), "%Y%m%d-%H%M%S") >= created:
-            os.makedirs(folder(survey), exist_ok=True)
+            storage.makedirs(folder(survey), exist_ok=True)
             try:
-                os.replace(os.path.join(old, name), os.path.join(folder(survey), name))
+                storage.replace(os.path.join(old, name), os.path.join(folder(survey), name))
             except OSError:
                 pass
 
@@ -74,7 +74,7 @@ def save(survey):
     # runs in UTC in a container (audit 2026-10-12, E-5); older names stay as they are
     name = f"v{survey.qversion or 1}_{to_local(utcnow()):%Y%m%d-%H%M%S}"
     path = os.path.join(folder(survey), name)
-    os.makedirs(path, exist_ok=True)
+    storage.makedirs(path, exist_ok=True)
     from app import packages, transfer
 
     contents = {
@@ -94,7 +94,7 @@ def save(survey):
              "texts": {lang: item.t(lang) for lang in survey.languages}},
             ensure_ascii=False, indent=1)
     for fname, text in contents.items():
-        with open(os.path.join(path, fname), "w", encoding="utf-8", newline="") as f:  # the texts bring their line ends
+        with storage.open(os.path.join(path, fname), "w", encoding="utf-8", newline="") as f:  # the texts bring their line ends
             f.write(text)
     return name
 
@@ -103,10 +103,10 @@ def listing(survey):
     """[(name, version, datetime)] newest first."""
     _adopt_old_folder(survey)
     base = folder(survey)
-    if not os.path.isdir(base):
+    if not storage.isdir(base):
         return []
     out = []
-    for name in os.listdir(base):
+    for name in storage.listdir(base):
         m = NAME_RE.fullmatch(name)
         if m:
             out.append((name, int(m.group(1)), datetime.strptime(m.group(2), "%Y%m%d-%H%M%S")))
@@ -117,13 +117,13 @@ def extra_files(survey, name):
     """Long formats and designs of the choice items (and, in snapshots before E4, the look: theme, logo) in one
     snapshot, sorted by name."""
     base = os.path.join(folder(survey), name)
-    if not os.path.isdir(base):
+    if not storage.isdir(base):
         return []
-    return sorted(f for f in os.listdir(base) if EXTRA_RE.fullmatch(f))
+    return sorted(f for f in storage.listdir(base) if EXTRA_RE.fullmatch(f))
 
 
 def path(survey, name, fname):
     if not (fname in FILES or EXTRA_RE.fullmatch(fname)) or name not in {n for n, _, _ in listing(survey)}:
         return None
     full = os.path.join(folder(survey), name, fname)
-    return full if os.path.isfile(full) else None
+    return full if storage.isfile(full) else None

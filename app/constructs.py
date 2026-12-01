@@ -241,23 +241,23 @@ def _folder_wordings():
     import time
 
     folder = current_app.config.get("INSTRUMENT_WORDINGS_DIR") or ""
-    if not folder or not os.path.isdir(folder):
+    if not folder or not os.path.isdir(folder):  # storage: local (the instruments of the code)
         return {}
     cached = _FOLDER.get(folder)
     if cached is not None and time.monotonic() - cached[0] < FOLDER_SECONDS:
         return cached[1]
     out = {}
-    for key in sorted(os.listdir(folder)):
+    for key in sorted(os.listdir(folder)):  # storage: local (the instruments of the code)
         sub = os.path.join(folder, key)
-        if not os.path.isdir(sub) or not re.fullmatch(r"[a-z][a-z0-9_]*", key):
+        if not os.path.isdir(sub) or not re.fullmatch(r"[a-z][a-z0-9_]*", key):  # storage: local (the instruments of the code)
             continue
         found = {}
-        for name in sorted(os.listdir(sub)):
+        for name in sorted(os.listdir(sub)):  # storage: local (the instruments of the code)
             lang, ext = os.path.splitext(name)
             if ext != ".json":
                 continue
             try:
-                with open(os.path.join(sub, name), encoding="utf-8") as f:
+                with open(os.path.join(sub, name), encoding="utf-8") as f:  # storage: local (the instruments of the code)
                     wording = json.load(f)
             except (OSError, ValueError):
                 current_app.logger.warning("instrument wording %s/%s unreadable; left out", key, name)
@@ -273,13 +273,13 @@ def _folder_wordings():
 def _file_wordings():
     path = current_app.config.get("INSTRUMENT_WORDINGS") or ""
     try:
-        mtime = os.path.getmtime(path)
+        mtime = os.path.getmtime(path)  # storage: local (the instruments of the code)
     except OSError:
         return {}
     cached = _WORDINGS.get(path)
     if cached is None or cached[0] != mtime:
         try:
-            with open(path, encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:  # storage: local (the instruments of the code)
                 data = json.load(f)
             wordings = data.get("instruments") if isinstance(data, dict) else None
         except (OSError, ValueError):

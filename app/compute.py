@@ -83,7 +83,7 @@ def version():
         h = hashlib.sha256()
         h.update(f"numpy {numpy.__version__}\0python {sys.version_info[0]}.{sys.version_info[1]}\0".encode())
         for name in CODE:
-            with open(os.path.join(root, name), "rb") as f:
+            with open(os.path.join(root, name), "rb") as f:  # storage: local (the code)
                 h.update(name.encode() + b"\0" + f.read() + b"\0")
         _version = h.hexdigest()[:16]
     return _version
@@ -316,7 +316,7 @@ def submit(app, kind, paths, inp, pool):
 
 def _remove(path):
     try:
-        os.remove(path)
+        storage.remove(path)
     except OSError:
         pass
 
@@ -328,7 +328,7 @@ def _take(app, job):
     index = _index(app, job)
     taken = f"{index}.{os.getpid()}.{threading.get_ident()}.taken"
     try:
-        os.rename(index, taken)
+        storage.rename(index, taken)
     except OSError:
         return None
     data = maxdiff_hb._read(taken)
@@ -455,7 +455,7 @@ def status(app=None):
     except Exception as e:
         out["error"] = type(e).__name__
     folder = _folder(app)
-    out["waiting"] = len([n for n in os.listdir(folder) if n.endswith(".json")]) if os.path.isdir(folder) else 0
+    out["waiting"] = len([n for n in storage.listdir(folder) if n.endswith(".json")]) if storage.isdir(folder) else 0
     return out
 
 

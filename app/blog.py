@@ -20,7 +20,6 @@ personal data (decision 1a of 2026-10-06); the admin list shows who changed an e
 import os
 import re
 import secrets
-import shutil
 import unicodedata
 from datetime import date
 from xml.sax.saxutils import escape as xml_escape
@@ -347,12 +346,12 @@ def store_image(post, upload):
     img.info.clear()
     img.save(out, "WEBP", quality=80, method=4, **image_rights.save_options(rights, "WEBP"))
     folder = os.path.join(image_root(), str(post.id))
-    os.makedirs(folder, exist_ok=True)
+    storage.makedirs(folder, exist_ok=True)
     name = f"{secrets.token_urlsafe(12)}.webp"
     tmp = os.path.join(folder, f".{name}.{os.getpid()}.tmp")
-    with open(tmp, "wb") as f:
+    with storage.open(tmp, "wb") as f:
         f.write(out.getvalue())
-    os.replace(tmp, os.path.join(folder, name))
+    storage.replace(tmp, os.path.join(folder, name))
     row = BlogImage(post_id=post.id, filename=name, width=img.width, height=img.height)
     db.session.add(row)
     return row
@@ -360,7 +359,7 @@ def store_image(post, upload):
 
 def _remove_file(img):
     try:
-        os.remove(os.path.join(image_root(), str(img.post_id), img.filename))
+        storage.remove(os.path.join(image_root(), str(img.post_id), img.filename))
     except OSError:
         pass
 
@@ -614,7 +613,7 @@ def admin_delete(post_id):
     title = entry.title_de or de_en("(ohne Titel)", "(untitled)")
     db.session.delete(entry)
     db.session.commit()
-    shutil.rmtree(os.path.join(image_root(), str(post_id)), ignore_errors=True)
+    storage.rmtree(os.path.join(image_root(), str(post_id)), ignore_errors=True)
     flash(de_en("„{title}“ gelöscht.", "“{title}” deleted.", title=title), "success")
     return redirect(url_for("blog.admin_list"))
 
@@ -804,7 +803,7 @@ def log_since(day):
     """The sections of log.md from `day` on, as one text (at most LOG_LIMIT characters, the newest whole sections);
     "" when the installation has no log.md."""
     try:
-        with open(log_path(), encoding="utf-8") as f:
+        with storage.open(log_path(), encoding="utf-8") as f:
             text = f.read()
     except OSError:
         return ""
@@ -840,7 +839,7 @@ def admin_draft():
         except ValueError:
             since = draft_start()
         return render_template("admin/blog_draft.html", since=since.isoformat(), source=log_since(since),
-                               has_log=os.path.exists(log_path()), ai_ready=ai_ready(), focus="")
+                               has_log=storage.exists(log_path()), ai_ready=ai_ready(), focus="")
     source =_clean(request.form.get("source"), LOG_LIMIT).strip()
     focus = _clean(request.form.get("focus"), FOCUS_LIMIT).strip()
     if not source:

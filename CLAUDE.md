@@ -218,6 +218,14 @@ beside it (each named in `storage.AREAS`) and `storage.root()` for the folder it
 `UPLOAD_FOLDER` (only `storage_guard.py`, which the backup runs on its own); `tests/platform/test_storage.py` refuses
 it and an area missing from `AREAS`. Which folders belong to a survey (removed with it, counted against its storage)
 says `storage.survey_folders`; a new area with a folder per survey goes into `SURVEY_AREAS`.
+Files there are also read, written, listed and deleted through the layer: `storage.open`, `storage.exists`,
+`storage.listdir`, `storage.remove`, `storage.rmtree` and the others named like those of os, os.path and shutil, plus
+`storage.open_private` (a new file only its owner may read) and `storage.sync_folder`. They go to the kind of storage
+set by `STORAGE_BACKEND` (`storage.BACKENDS`; today only "local", an unknown kind stops the start), so another kind
+(a second server, an object store) is one class in storage.py. A direct call of os, shutil, `open()` or a pathlib
+method that means this computer on purpose (a file of the code, a temporary file, /proc, the status service) carries
+`# storage: local` on its line; the rest is counted per module in `tests/storage_rest.json`, which only shrinks
+(`python tests/platform/test_storage.py --update`; never raise a count by hand).
 
 ## Where tests go
 

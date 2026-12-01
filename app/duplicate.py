@@ -29,13 +29,13 @@ on (app/experimental.py), as when a survey file is read in (code audit 2026-10-0
 import copy as _copy
 import os
 import secrets
-import shutil
 
 from app import answer_lock, asset_rights, transfer
 from app.extensions import db
 from app.lang import de_en, de_en_n
 from app.media import upload_folder
 from app.models import Asset, Block, EditMark, Item, Quota, QuotaCell, Survey, SurveyGroup, SurveyMember, TranslationMark
+from app import storage
 
 TITLE_SUFFIX = " (Kopie)"
 # copied as they are; everything else of Survey is either new (ids, dates, status) or handled below
@@ -83,9 +83,9 @@ def title_error(survey, title):
 def _copy_file(name, from_uid, to_uid):
     """The file under a new random name in the other folder; None if it is gone."""
     source = os.path.join(upload_folder(from_uid), name)
-    if not os.path.isfile(source):
+    if not storage.isfile(source):
         return None
-    os.makedirs(upload_folder(to_uid), exist_ok=True)
+    storage.makedirs(upload_folder(to_uid), exist_ok=True)
     new = f"{secrets.token_urlsafe(12)}{os.path.splitext(name)[1]}"
     from app import media
 
@@ -114,7 +114,7 @@ class _MediaRoom:
         if asset.filename.rsplit(".", 1)[-1] not in EXTENSIONS:
             return True
         try:
-            size = os.path.getsize(os.path.join(upload_folder(from_uid), asset.filename))
+            size = storage.getsize(os.path.join(upload_folder(from_uid), asset.filename))
         except OSError:
             return True  # gone: _copy_file leaves it out anyway
         if size <= self.left:
@@ -531,7 +531,7 @@ def create(source, user, title, with_people=True, link=False):
         db.session.commit()
     except Exception:
         db.session.rollback()
-        shutil.rmtree(upload_folder(new.uid), ignore_errors=True)
+        storage.rmtree(upload_folder(new.uid), ignore_errors=True)
         raise
     return new, notes
 

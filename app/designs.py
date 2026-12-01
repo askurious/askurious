@@ -21,6 +21,7 @@ from app.extensions import db
 from app.lang import de_en
 from app.media import upload_folder
 from app.models import Design, DesignGroupShare, DesignShare
+from app import storage
 MAX_NAME = 80
 MAX_DESIGNS = 100  # per researcher
 
@@ -34,7 +35,7 @@ def copy_logo(logo, from_uid, to_uid):
     if not logo:
         return None
     out = dict(logo)
-    os.makedirs(upload_folder(to_uid), exist_ok=True)
+    storage.makedirs(upload_folder(to_uid), exist_ok=True)
     for key in ("file", "file_dark", "icon"):
         name = logo.get(key)
         if not name:
@@ -43,7 +44,7 @@ def copy_logo(logo, from_uid, to_uid):
             out["icon"] = out["file"]
             continue
         source = os.path.join(upload_folder(from_uid), name)
-        if not os.path.isfile(source):
+        if not storage.isfile(source):
             if key == "file":
                 return None  # the file is gone: a design or survey without a logo, not one with a broken image
             for k in {"file_dark": ("file_dark", "w_dark", "h_dark"), "icon": ("icon",)}[key]:
@@ -59,10 +60,10 @@ def copy_logo(logo, from_uid, to_uid):
 def copy_partners(partners, from_uid, to_uid):
     """The partner logos of a theme with their files copied into another upload folder."""
     out = []
-    os.makedirs(upload_folder(to_uid), exist_ok=True)
+    storage.makedirs(upload_folder(to_uid), exist_ok=True)
     for p in partners or []:
         source = os.path.join(upload_folder(from_uid), p["file"])
-        if os.path.isfile(source):
+        if storage.isfile(source):
             name = f"{secrets.token_urlsafe(12)}{os.path.splitext(p['file'])[1]}"
             from app import media
 

@@ -1412,34 +1412,31 @@ def _paste_path(user_id, survey_id):
 
 
 def keep_paste(user_id, survey_id, text):
-    import os
 
-    os.makedirs(_paste_folder(), exist_ok=True)
+    storage.makedirs(_paste_folder(), exist_ok=True)
     sweep_pastes()
-    with open(_paste_path(user_id, survey_id), "w", encoding="utf-8") as f:
+    with storage.open(_paste_path(user_id, survey_id), "w", encoding="utf-8") as f:
         f.write(text)
 
 
 def pasted(user_id, survey_id):
     """The list this person pasted for this survey and has not taken over or cancelled yet, else ""."""
-    import os
     import time
 
     path = _paste_path(user_id, survey_id)
     try:
-        if time.time() - os.path.getmtime(path) > PASTE_SECONDS:
+        if time.time() - storage.getmtime(path) > PASTE_SECONDS:
             return ""
-        with open(path, encoding="utf-8") as f:
+        with storage.open(path, encoding="utf-8") as f:
             return f.read()
     except (OSError, ValueError):
         return ""
 
 
 def forget_paste(user_id, survey_id):
-    import os
 
     try:
-        os.remove(_paste_path(user_id, survey_id))
+        storage.remove(_paste_path(user_id, survey_id))
     except OSError:
         pass
 
@@ -1451,13 +1448,13 @@ def sweep_pastes(user_id=None):
 
     folder = _paste_folder()
     try:
-        names = os.listdir(folder)
+        names = storage.listdir(folder)
     except OSError:
         return
     for name in names:
         path = os.path.join(folder, name)
         try:
-            if (user_id is not None and name.startswith(f"{user_id}-")) or time.time() - os.path.getmtime(path) > PASTE_SECONDS:
-                os.remove(path)
+            if (user_id is not None and name.startswith(f"{user_id}-")) or time.time() - storage.getmtime(path) > PASTE_SECONDS:
+                storage.remove(path)
         except OSError:
             pass

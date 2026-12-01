@@ -36,7 +36,6 @@ An upload of a file that is there already goes on where it broke off, or is refu
 2026-11-05: the same recording uploaded twice made every transcription fail on the broken first copy)."""
 import os
 import re
-import shutil
 import time
 from datetime import timedelta
 
@@ -109,10 +108,10 @@ def folder(survey, row):
     if not row.pid:
         return _legacy(survey, row)
     where = os.path.join(root(), survey.uid, row.pid)
-    if not os.path.isdir(where) and parts(row) and os.path.isdir(_legacy(survey, row)):
+    if not storage.isdir(where) and parts(row) and storage.isdir(_legacy(survey, row)):
         try:
             with writing(survey, 0, check=False):
-                os.rename(_legacy(survey, row), where)
+                storage.rename(_legacy(survey, row), where)
         except OSError:
             return _legacy(survey, row)
     return where
@@ -137,7 +136,7 @@ def skipped(p):
 def _same_start(a, b, size):
     """Whether file a holds the same first `size` bytes as file b."""
     try:
-        with open(a, "rb") as fa, open(b, "rb") as fb:
+        with storage.open(a, "rb") as fa, storage.open(b, "rb") as fb:
             left = size
             while left > 0:
                 chunk = fa.read(min(left, 1024 * 1024))
@@ -156,7 +155,7 @@ HEAD_SLACK = 4096    # bytes a download may differ in length: the head that name
 def _same_end(a, b, size):
     """Whether files a and b end in the same `size` bytes."""
     try:
-        with open(a, "rb") as fa, open(b, "rb") as fb:
+        with storage.open(a, "rb") as fa, storage.open(b, "rb") as fb:
             fa.seek(-size, os.SEEK_END)
             fb.seek(-size, os.SEEK_END)
             return fa.read(size) == fb.read(size)
@@ -221,7 +220,7 @@ def _upload_twin(survey, row, audio, data, size):
             continue
         n = min(len(data), p["bytes"])
         try:
-            with open(os.path.join(where, p["file"]), "rb") as f:
+            with storage.open(os.path.join(where, p["file"]), "rb") as f:
                 head = f.read(n)
         except OSError:
             continue
@@ -240,7 +239,7 @@ def path(survey, row, part):
     if found is None or not FILE_RE.fullmatch(found["file"]):
         return None, None
     full = os.path.join(folder(survey, row), found["file"])
-    return (full, found) if os.path.isfile(full) else (None, None)
+    return (full, found) if storage.isfile(full) else (None, None)
 
 
 def _taken(audio):
@@ -251,7 +250,7 @@ def _taken(audio):
 def _room(where, size):
     """507 when the disk is nearly full: the browser keeps the piece and sends it again later."""
     try:
-        free = shutil.disk_usage(where).free
+        free = storage.disk_usage(where).free
     except OSError:
         return
     if free - size < int(current_app.config.get("INTERVIEW_AUDIO_MIN_FREE", MIN_FREE)):
@@ -301,16 +300,16 @@ def append(survey, row, part, seq, mime, data, start, rec="", meta=None):
     if seq > current["pieces"]:
         abort(make_response(jsonify(ok=False, error="gap"), 409))
     where = folder(survey, row)
-    os.makedirs(where, exist_ok=True)
+    storage.makedirs(where, exist_ok=True)
     from app import media
 
     full = os.path.join(where, current["file"])
     try:
         with media.writing(survey, 0, check=False):
             _room(where, len(data))
-            existing = os.path.getsize(full) if os.path.exists(full) else 0
+            existing = storage.getsize(full) if storage.exists(full) else 0
             media.check_room(survey, max(0, current["bytes"] + len(data) - existing))
-            with open(full, "r+b" if os.path.exists(full) else "wb") as f:
+            with storage.open(full, "r+b" if storage.exists(full) else "wb") as f:
                 # Retry overwrites bytes whose database commit failed rather than counting them twice.
                 f.seek(current["bytes"])
                 f.write(data)
@@ -546,12 +545,12 @@ def sweep(now=None):
     from app.models import Survey
 
     base = root()
-    if not os.path.isdir(base):
+    if not storage.isdir(base):
         return 0
     cutoff = (now.timestamp() if now else time.time()) - SWEEP_AGE
     gone = 0
     try:
-        for uid in os.listdir(base):
+        for uid in storage.listdir(base):
             survey = db.session.scalar(db.select(Survey).filter_by(uid=uid))
             if survey is None:
                 remove_tree(os.path.join(base, uid), ignore_errors=True)
@@ -565,16 +564,16 @@ def sweep(now=None):
                     held[os.path.basename(folder(survey, row))] = {p["file"] for p in parts(row)}
                 elif row.pid:
                     held[row.pid] = set()
-            for name in os.listdir(os.path.join(base, uid)):
+            for name in storage.listdir(os.path.join(base, uid)):
                 where = os.path.join(base, uid, name)
                 if name not in held:
-                    if os.path.getmtime(where) < cutoff:
+                    if storage.getmtime(where) < cutoff:
                         remove_tree(where, ignore_errors=True)
                         gone += 1
                     continue
-                for fname in os.listdir(where):
+                for fname in storage.listdir(where):
                     full = os.path.join(where, fname)
-                    if fname not in held[name] and os.path.getmtime(full) < cutoff:
+                    if fname not in held[name] and storage.getmtime(full) < cutoff:
                         remove_file(full)
                         gone += 1
     except OSError as e:

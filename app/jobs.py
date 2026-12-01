@@ -16,6 +16,7 @@ marker), the input and the data pool.
 import glob
 import os
 import threading
+from app import storage
 from datetime import datetime
 
 # the kinds a person starts by a button; the omega bootstrap starts by itself with the results page and is not counted
@@ -163,7 +164,7 @@ def identity(pid=None):
 
 def _read_text(path):
     try:
-        with open(path, encoding="ascii", errors="replace") as f:
+        with open(path, encoding="ascii", errors="replace") as f:  # storage: local (/proc)
             return f.read().strip() or None
     except OSError:
         return None
@@ -199,7 +200,7 @@ def pid_alive(pid, holder=None):
     except OSError:
         return False
     try:
-        with open(f"/proc/{pid}/stat", encoding="ascii", errors="replace") as f:
+        with open(f"/proc/{pid}/stat", encoding="ascii", errors="replace") as f:  # storage: local
             return f.read().rsplit(")", 1)[1].split()[0] != "Z"
     except (OSError, IndexError):
         return True  # no /proc (macOS): the signal test has to do
@@ -251,14 +252,14 @@ def forget(folder, prefix="item_"):
     gone stops and writes no result (maxdiff_hb._estimate_and_store, compute.deliver)."""
     from app import maxdiff_hb
 
-    if os.path.isdir(folder):
-        for name in os.listdir(folder):
+    if storage.isdir(folder):
+        for name in storage.listdir(folder):
             if name.startswith(prefix) and is_job_file(name):
                 _remove(os.path.join(folder, name))
     remote = os.path.join(os.path.dirname(os.path.abspath(folder)), "_remote")
-    if os.path.isdir(remote):
+    if storage.isdir(remote):
         inside = os.path.normcase(os.path.abspath(folder)) + os.sep
-        for name in os.listdir(remote):
+        for name in storage.listdir(remote):
             path = os.path.join(remote, name)
             index = maxdiff_hb._read(path) if name.endswith(".json") else None
             target = (index or {}).get("paths") or [""]
@@ -269,6 +270,6 @@ def forget(folder, prefix="item_"):
 
 def _remove(path):
     try:
-        os.remove(path)
+        storage.remove(path)
     except OSError:
         pass

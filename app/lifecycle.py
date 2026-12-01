@@ -15,6 +15,7 @@ from sqlalchemy.orm.exc import StaleDataError
 from app.extensions import db
 from app.lang import de_en
 from app.models import Survey, utcnow
+from app import storage
 
 DEFAULT_FIELD_DAYS = 30
 _DOOMED = "folders_to_remove"  # session.info: folders of deleted surveys, removed after the commit
@@ -617,7 +618,6 @@ def survey_folders(uid):
 def remove_folders(folders):
     """Remove these folders with all they hold; True when none is left. A folder that resists is logged."""
     import os
-    import shutil
 
     from flask import current_app
 
@@ -632,13 +632,13 @@ def remove_folders(folders):
             except OSError as e:
                 current_app.logger.warning("Report jobs of a deleted survey not stopped: %s", e)
         try:
-            shutil.rmtree(folder)
+            storage.rmtree(folder)
         except FileNotFoundError:
             pass
         except OSError as e:
             clean = False
             current_app.logger.error("Folder of a deleted survey not removed (tried again later): %s: %s", folder, e)
-        if os.path.exists(folder):
+        if storage.exists(folder):
             clean = False
     return clean
 

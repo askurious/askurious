@@ -154,10 +154,10 @@ def check(kind, target):
             ok, detail = True, ""
         elif kind == "age":  # path:hours (audit 2026-10-09, BT6)
             path, _, hours = target.rpartition(":")
-            age = max(0.0, (time.time() - os.path.getmtime(path)) / 3600)  # a file a moment newer than now: 0, not -0
+            age = max(0.0, (time.time() - os.path.getmtime(path)) / 3600)  # a file a moment newer than now: 0, not -0 (storage: local, the status service)
             ok, detail = age <= float(hours), f"{age:.0f}"
         elif kind == "absent":  # the maintenance page's switches (deploy/docker/wartung.sh); no folder: none on
-            on = sorted(name[:-3] for name in (os.listdir(target) if os.path.isdir(target) else [])
+            on = sorted(name[:-3] for name in (os.listdir(target) if os.path.isdir(target) else [])  # storage: local (the status service)
                         if name.endswith(".an") and name[:-3] in ("forschende", "teilnahme"))
             ok, detail = not on, " ".join(on)
         else:  # tls: host[|host…]:port, the fewest days left of their certificates; one a browser would not trust
@@ -263,7 +263,7 @@ def participant_host(checks, main):
 
 class Store:
     def __init__(self, path):
-        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)  # storage: local (the status service)
         self.path = path
         with self._db() as db:
             db.execute("CREATE TABLE IF NOT EXISTS result (at INTEGER, key TEXT, ok INTEGER, ms INTEGER, detail TEXT)")

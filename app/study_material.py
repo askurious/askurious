@@ -31,6 +31,7 @@ import re
 import zipfile
 from app import pdf_fonts, variants
 from app.items.base import plain
+from app import storage
 
 # The notes of part 2 take the colours of the researcher pages (app/static/app.css, read below, so the two never drift
 # apart): conditions in the blue of conditions there (.badge-cond), instruments in the green of constructs
@@ -74,7 +75,7 @@ def tokens():
     Docker image serves the style sheet minified, so comments are removed before reading."""
     path = os.path.join(os.path.dirname(__file__), "static", "app.css")
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:  # storage: local (the code)
             text = re.sub(r"/\*.*?\*/", "", f.read(), flags=re.S)
         block = re.search(r":root\s*\{([^}]*)\}", text).group(1)
         found = {k: v.strip() for k, v in re.findall(r"(--[a-z0-9-]+)\s*:\s*([^;]+)", block)}
@@ -222,7 +223,7 @@ def _look(survey):
     logo = look.get("logo") or {}
     name = logo.get("file") or ""
     path = os.path.join(media.upload_folder(survey.uid), name) if name and not name.endswith(".svg") else ""
-    if not path or not os.path.isfile(path):
+    if not path or not storage.isfile(path):
         return accent, None
     height = LOGO_MM.get(logo.get("size"), LOGO_MM["m"])
     width = min(80, height * max(1, logo.get("w", 1)) / max(1, logo.get("h", 1)))
@@ -443,7 +444,7 @@ def _picture(doc, item):
         return doc.pictures[path]
     found = None, doc.say("Bilddatei fehlt", "Image file missing")
     try:
-        with open(path, "rb") as source:
+        with storage.open(path, "rb") as source:
             raw = source.read()
         with media.decoding(), media.open_image(raw, ["PNG", "JPEG", "GIF", "WEBP"]) as img:
             img.thumbnail((PICTURE_PX, PICTURE_PX))

@@ -30,7 +30,6 @@ import functools
 import hashlib
 import json
 import math
-import os
 from datetime import datetime
 
 import numpy as np
@@ -41,6 +40,7 @@ from app.units import fixed, number, page_lang
 from app.choice_model import ChoiceSet, Coding, charts, once, price_unit, responses_for, undetermined
 from app.maxdiff_hb import RLH_FACTOR, load, rlh_chart, running, settings  # noqa: F401 (shared)
 from app.simulator import without_sim
+from app import storage
 
 FORMAT = 7  # 2: price centred on the mean price shown; 3: proper prior on mu, importance from posterior means;
             # 4: thinned log-likelihood trace, split-R-hat and ESS (app/hb_convergence.py); 5: the sampler of the audit of
@@ -413,7 +413,7 @@ def current(item):
 
     path = maxdiff_hb._paths(item)[0]
     try:
-        stamp = os.path.getmtime(path)
+        stamp = storage.getmtime(path)
     except OSError:
         return None
     cache = g.setdefault("_hb_current", {}) if has_request_context() else {}

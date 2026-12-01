@@ -427,7 +427,7 @@ def topics():
         import json
         import os
 
-        with open(os.path.join(os.path.dirname(__file__), "data", "cessda_topics.json"), encoding="utf-8") as f:
+        with open(os.path.join(os.path.dirname(__file__), "data", "cessda_topics.json"), encoding="utf-8") as f:  # storage: local (data of the code)
             _TOPICS = [tuple(t) for t in json.load(f)["topics"]]
     return _TOPICS
 

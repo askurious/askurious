@@ -37,7 +37,7 @@ def _path(uid):
 def read(uid):
     """{"pids": [...], "periods": [...]} still owed for this survey folder ({} if nothing)."""
     try:
-        with open(_path(uid), encoding="utf-8") as f:
+        with storage.open(_path(uid), encoding="utf-8") as f:
             data = json.load(f)
     except (OSError, ValueError):
         return {}
@@ -49,15 +49,15 @@ def _write(uid, data):
     data = {k: sorted(set(v)) for k, v in data.items() if v}
     if not data:
         try:
-            os.remove(path)
+            storage.remove(path)
         except FileNotFoundError:
             pass
         return
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    storage.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
+    with storage.open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f)
-    os.replace(tmp, path)
+    storage.replace(tmp, path)
 
 
 def _held(uid):
@@ -67,7 +67,7 @@ def _held(uid):
     from app import report_jobs
 
     path = _path(uid)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    storage.makedirs(os.path.dirname(path), exist_ok=True)
     return report_jobs._claim(path + ".claim")
 
 
@@ -100,7 +100,7 @@ def owed():
     """The uids of all survey folders with a note."""
     folder = storage.uploads(FOLDER)
     try:
-        names = os.listdir(folder)
+        names = storage.listdir(folder)
     except OSError:
         return []
     return sorted(n[:-len(".json")] for n in names if n.endswith(".json"))
@@ -109,7 +109,7 @@ def owed():
 def _age(uid):
     """Seconds since the note was last written."""
     try:
-        return time.time() - os.path.getmtime(_path(uid))
+        return time.time() - storage.getmtime(_path(uid))
     except OSError:
         return 0
 

@@ -54,17 +54,17 @@ def _account():
 def _shared_slot(n, wait, namespace=None):
     """OS file locks limit all web/child processes of this container together (PF-2)."""
     folder = storage.results("_heavy")
-    os.makedirs(folder, exist_ok=True)
+    storage.makedirs(folder, exist_ok=True)
     deadline = time.monotonic() + wait
     while True:
         for i in range(n):
             path = os.path.join(folder, f"{namespace or socket.gethostname()}-{i}.lock")
-            file = open(path, "a+b")
+            file = storage.open(path, "a+b")
             try:
                 if os.name == "nt":
                     import msvcrt
 
-                    if os.path.getsize(path) == 0:
+                    if storage.getsize(path) == 0:
                         file.write(b"0")
                         file.flush()
                     file.seek(0)

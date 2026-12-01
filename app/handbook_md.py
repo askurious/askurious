@@ -59,7 +59,7 @@ def shot(src):
 
     name = src.rsplit("/", 1)[-1]
     own = f"handbook/{current()}/{name}"
-    return own if os.path.exists(os.path.join(current_app.static_folder, own)) else "handbook/" + name
+    return own if os.path.exists(os.path.join(current_app.static_folder, own)) else "handbook/" + name  # storage: local (the code)
 
 
 def _svg(filename):
@@ -68,7 +68,7 @@ def _svg(filename):
 
     from flask import current_app
 
-    with open(os.path.join(current_app.static_folder, filename), encoding="utf-8") as f:
+    with open(os.path.join(current_app.static_folder, filename), encoding="utf-8") as f:  # storage: local (the code)
         return f.read()
 
 

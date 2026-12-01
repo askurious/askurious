@@ -15,6 +15,7 @@ from markupsafe import escape
 from app import bounded, brand
 from app.lang import de_en
 from app.links import participant_url
+from app import storage
 
 URLS = {"sandbox": "https://sandbox.zenodo.org/api", "zenodo": "https://zenodo.org/api"}
 # one call to Zenodo (app/bounded.py; audit 2026-10-13, IN-7): its answers are JSON of some kilobytes; an upload of
@@ -226,7 +227,7 @@ def seal_files(survey, files, completed=True):
     data = seal.chain(survey, url=seal.chain_url(survey))  # where seal_verify.py finds the chain to compare (S2)
     stamped = data["anchors"][-1]["seq"] if data["anchors"] else None
     code = seal.cite_code(survey, stamped) if stamped else None
-    with open(os.path.join(current_app.root_path, "seal_verify.py"), "rb") as f:
+    with open(os.path.join(current_app.root_path, "seal_verify.py"), "rb") as f:  # storage: local
         checker = f.read()
     note = ("\n\n## Seal chain\n\n`seal.json` is the seal chain of this survey: every case that ended has a case number and "
             "a hash (columns `seal_seq` and `seal_hash` in `data.csv`), every deletion a deletion record; the chain is "
@@ -285,11 +286,11 @@ def images(survey, require_public_rights=False):
             n = 0
             for asset in item.assets:
                 path = os.path.join(folder, asset.filename)
-                if asset.status != Asset.APPROVED or not os.path.isfile(path):
+                if asset.status != Asset.APPROVED or not storage.isfile(path):
                     continue
                 n += 1
                 ext = os.path.splitext(asset.filename)[1].lower()
-                with open(path, "rb") as f:
+                with storage.open(path, "rb") as f:
                     data = f.read()
                 if require_public_rights:
                     import hashlib
@@ -423,7 +424,7 @@ def upload_guide(survey, client, version, path):
     client.request("PUT", f"/deposit/depositions/{dep['id']}", json={"metadata": meta})
     for f in dep.get("files", []):
         client.request("DELETE", f["links"]["self"])
-    with open(path, "rb") as f:
+    with storage.open(path, "rb") as f:
         client.request("PUT", f"{dep['links']['bucket']}/{version['name']}", data=f.read(),
                        headers={"Content-Type": "application/octet-stream"})
     return _state(client.request("GET", f"/deposit/depositions/{dep['id']}"), client.target)

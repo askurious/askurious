@@ -39,6 +39,7 @@ from werkzeug.exceptions import HTTPException
 
 from app.extensions import db
 from app.lang import de_en
+from app import storage
 
 FEATURE = "agent"  # app/experimental.py
 READ, EDIT, CREATE = "read", "edit", "create"  # scope of a token: reading; and changing drafts; and new drafts
@@ -1264,9 +1265,9 @@ def get_image(agent, args):
                               "No generated image with this number in this survey."))
     path = os.path.join(media.upload_folder(survey.uid), os.path.basename(asset.filename))
     kind = PICTURE_TYPES.get(os.path.splitext(path)[1].lower())
-    if kind is None or not os.path.isfile(path) or os.path.getsize(path) > MAX_PICTURE:
+    if kind is None or not storage.isfile(path) or storage.getsize(path) > MAX_PICTURE:
         raise ToolError(de_en("Dieses Bild lässt sich hier nicht zeigen.", "This image cannot be shown here."))
-    with open(path, "rb") as f:
+    with storage.open(path, "rb") as f:
         data = base64.b64encode(f.read()).decode("ascii")
     return {"asset_id": asset.id, "item_id": asset.item_id, "status": asset.status, "prompt": asset.prompt,
             "_picture": {"data": data, "mimeType": kind}}  # app/mcp.py hands it on as an image

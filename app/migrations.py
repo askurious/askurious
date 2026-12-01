@@ -290,10 +290,10 @@ def backup(app):
     """SQLite: a copy of the database under instance/backups/ before a pending migration (sqlite3's backup, consistent
     also with WAL). Returns the path, or None (PostgreSQL, in memory, empty)."""
     path = _sqlite_path()
-    if db.engine.dialect.name != "sqlite" or path is None or not os.path.exists(path):
+    if db.engine.dialect.name != "sqlite" or path is None or not os.path.exists(path):  # storage: local (copies of a SQLite database)
         return None
     folder = os.path.join(app.instance_path, "backups")
-    os.makedirs(folder, exist_ok=True)
+    os.makedirs(folder, exist_ok=True)  # storage: local (copies of a SQLite database)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     target = os.path.join(folder, f"{os.path.splitext(os.path.basename(path))[0]}-{stamp}-vor-migration.db")
     source, copy = sqlite3.connect(path), sqlite3.connect(target)
@@ -328,17 +328,17 @@ def _backup_once(app, before, after):
 
     marker = os.path.join(app.instance_path, "backups", f".schritt-{before}-{after}")
     try:
-        if time.time() - os.path.getmtime(marker) < BACKUP_STEP_SECONDS:
-            with open(marker, encoding="utf-8") as f:
+        if time.time() - os.path.getmtime(marker) < BACKUP_STEP_SECONDS:  # storage: local (copies of a SQLite database)
+            with open(marker, encoding="utf-8") as f:  # storage: local (copies of a SQLite database)
                 earlier = f.read().strip()
-            if earlier and os.path.exists(earlier):
+            if earlier and os.path.exists(earlier):  # storage: local (copies of a SQLite database)
                 return earlier
     except OSError:
         pass
     copy = backup(app)
     if copy:
         try:
-            with open(marker, "w", encoding="utf-8") as f:
+            with open(marker, "w", encoding="utf-8") as f:  # storage: local (copies of a SQLite database)
                 f.write(copy)
         except OSError as e:
             app.logger.error("Note of the copy before migration not written: %s", e)
@@ -358,14 +358,14 @@ def backups(app):
 
     folder = os.path.join(app.instance_path, "backups")
     try:
-        names = [n for n in os.listdir(folder) if n.endswith(_BACKUP_END)]
+        names = [n for n in os.listdir(folder) if n.endswith(_BACKUP_END)]  # storage: local (copies of a SQLite database)
     except OSError:
         return []
     out = []
     for name in names:
         path = os.path.join(folder, name)
         try:
-            st = os.stat(path)
+            st = os.stat(path)  # storage: local (copies of a SQLite database)
         except OSError:
             continue
         stamp = name[:-len(_BACKUP_END)].rsplit("-", 2)[-2:]  # <database>-YYYYmmdd-HHMMSS-vor-migration.db
@@ -387,7 +387,7 @@ def sweep_backups(app, now=None):
     for b in backups(app):
         if b["until"] is not None and b["until"] <= now:
             try:
-                os.remove(b["path"])
+                os.remove(b["path"])  # storage: local (copies of a SQLite database)
             except OSError as e:
                 app.logger.error("Copy before migration %s not removed: %s", b["name"], e)
                 continue

@@ -21,7 +21,6 @@ Storage, background run, status and staleness as for MaxDiff (app/maxdiff_hb.py:
 import hashlib
 import json
 import math
-import os
 import time
 from datetime import datetime
 
@@ -30,6 +29,7 @@ import numpy as np
 from app import hb, hb_convergence, maxdiff_hb
 from app.lang import de_en
 from app.maxdiff_hb import load, running, settings  # noqa: F401 (shared)
+from app import storage
 
 FORMAT = 1
 MU_PRIOR_SD = 5.0
@@ -248,7 +248,7 @@ def current(item):
 
     path = maxdiff_hb._paths(item)[0]
     try:
-        stamp = os.path.getmtime(path)
+        stamp = storage.getmtime(path)
     except OSError:
         return None
     cache = g.setdefault("_hb_current", {}) if has_request_context() else {}

@@ -16,6 +16,7 @@ import os
 import json
 import re
 import shutil
+from app import storage
 from pathlib import Path
 
 from flask import current_app
@@ -197,7 +198,7 @@ def freeze(survey, note, text, person, *, licence="", confirmed=False, third_par
     if db.inspect(survey).persistent:
         db.session.refresh(survey, ["interview"], with_for_update=True)
     st = interview.state(survey)
-    os.makedirs(folder(survey), exist_ok=True)
+    storage.makedirs(folder(survey), exist_ok=True)
     st["versions"] = sorted(st["versions"] + _orphans(survey, {v.get("n") or 0 for v in st["versions"]}),
                             key=lambda v: v.get("n") or 0)
     listed = {v.get("n") or 0 for v in st["versions"]}
@@ -235,7 +236,7 @@ def freeze(survey, note, text, person, *, licence="", confirmed=False, third_par
         name = f"fassung-{n}.zip"
         try:
             with survey_files.snapshot_zip([(packages.README, readme.encode("utf-8"))] + content + packages.checksums(content),
-                                           stamp) as buf, open(os.path.join(folder(survey), name), "xb") as f:
+                                           stamp) as buf, storage.open(os.path.join(folder(survey), name), "xb") as f:
                 shutil.copyfileobj(buf, f, 65536)
             break
         except FileExistsError:  # a request at the same moment (a double click) took this number
@@ -252,7 +253,7 @@ def freeze(survey, note, text, person, *, licence="", confirmed=False, third_par
 def _on_disk(survey, listed):
     """The numbers of the version files on the disk, also those the list does not know yet (their request may still be
     at work, or its commit failed)."""
-    return {int(m.group(1)) for m in map(NAME_RE.fullmatch, os.listdir(folder(survey))) if m}
+    return {int(m.group(1)) for m in map(NAME_RE.fullmatch, storage.listdir(folder(survey))) if m}
 
 
 README_BY = re.compile(r"(?:festgehalten am .+? von|recorded on .+? by) (.+?) \((.*)\)\.\s*$", re.M)
@@ -272,10 +273,10 @@ def _orphans(survey, listed):
     from app.timeutil import to_local
 
     found = []
-    for fname in sorted(os.listdir(folder(survey))):
+    for fname in sorted(storage.listdir(folder(survey))):
         m = NAME_RE.fullmatch(fname)
         full = os.path.join(folder(survey), fname)
-        if not m or int(m.group(1)) in listed or os.path.getmtime(full) >= time.time() - ORPHAN_AGE:
+        if not m or int(m.group(1)) in listed or storage.getmtime(full) >= time.time() - ORPHAN_AGE:
             continue
         by, grant = "", None
         try:
@@ -292,7 +293,7 @@ def _orphans(survey, listed):
             by = hit.group(1)
         found.append({"n": int(m.group(1)), "name": fname, "by": by, "note": "andere",
                       "text": de_en("aus der Datei wiederhergestellt", "restored from the file"),
-                      "at": to_local(datetime.fromtimestamp(os.path.getmtime(full), timezone.utc)).isoformat(
+                      "at": to_local(datetime.fromtimestamp(storage.getmtime(full), timezone.utc)).isoformat(
                           timespec="seconds"),
                       "sha256": survey_files.content_hash(Path(full)), "material_license": grant})
         current_app.logger.warning("interview guide %s: version file %s taken back into the list", survey.id, fname)
@@ -310,4 +311,4 @@ def path(survey, name):
     if not NAME_RE.fullmatch(name or ""):
         return None
     full = os.path.join(folder(survey), name)
-    return full if os.path.isfile(full) else None
+    return full if storage.isfile(full) else None

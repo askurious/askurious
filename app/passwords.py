@@ -88,7 +88,7 @@ def _common():
 
         path = os.path.join(os.path.dirname(__file__), "data", "common_passwords.txt")
         try:
-            with open(path, encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:  # storage: local (data of the code)
                 _LIST = frozenset(line.strip() for line in f if line.strip() and not line.startswith("#"))
         except OSError:  # pragma: no cover - the file comes with the code
             _LIST = frozenset()

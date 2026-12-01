@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 from app import image_rights
 from app.lang import de_en
+from app import storage
 
 BASES = ("own", "license", "permission", "ai")
 FIELDS = (*image_rights.FIELDS, "basis", "permission")
@@ -129,7 +130,7 @@ def path(survey, asset):
 def file_hash(survey, asset):
     digest = hashlib.sha256()
     try:
-        with open(path(survey, asset), "rb") as stream:
+        with storage.open(path(survey, asset), "rb") as stream:
             while chunk := stream.read(128 * 1024):
                 digest.update(chunk)
     except OSError:
@@ -190,7 +191,7 @@ def suggested(survey, asset):
     """Unconfirmed editable suggestions; metadata itself never authorizes public distribution."""
     result = details(asset.rights)
     try:
-        with open(path(survey, asset), "rb") as stream:
+        with storage.open(path(survey, asset), "rb") as stream:
             blob = stream.read()
             embedded = image_rights.extract_xmp(blob) if asset.filename.lower().endswith(".svg") else image_rights.from_bytes(blob)
     except OSError:

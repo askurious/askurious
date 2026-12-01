@@ -31,7 +31,6 @@ import math
 import os
 import re
 import secrets
-import shutil
 
 from flask import current_app
 
@@ -170,13 +169,13 @@ def dump(survey, with_files=True, raw=None, public=False, media=False):
             return None
         if name not in files:
             path = os.path.join(upload_folder(survey.uid), name)
-            if not os.path.isfile(path):
+            if not storage.isfile(path):
                 return None
             if raw is not None:
                 files[name] = path
             else:
                 # A size check alone races a growing file: never read more than the remaining budget.
-                with open(path, "rb") as f:
+                with storage.open(path, "rb") as f:
                     blob = f.read(remaining + 1)
                 remaining -= len(blob)
                 if remaining < 0:
@@ -1631,10 +1630,10 @@ def keep(user, raw):
     filled in again).
     One file per person, gone after an hour; returns the token that names it for this person."""
     folder = _pending()
-    os.makedirs(folder, exist_ok=True)
+    storage.makedirs(folder, exist_ok=True)
     sweep_pending(user_id=user.id)
     token = secrets.token_urlsafe(18)
-    with open(os.path.join(folder, f"{user.id}-{token}.upload"), "wb") as f:
+    with storage.open(os.path.join(folder, f"{user.id}-{token}.upload"), "wb") as f:
         f.write(raw)
     return token
 
@@ -1646,14 +1645,14 @@ def sweep_pending(user_id=None):
 
     folder = _pending()
     try:
-        names = os.listdir(folder)
+        names = storage.listdir(folder)
     except OSError:
         return
     for name in names:
         path = os.path.join(folder, name)
         try:
-            if (user_id is not None and name.startswith(f"{user_id}-")) or time.time() - os.path.getmtime(path) > PENDING_SECONDS:
-                os.remove(path)
+            if (user_id is not None and name.startswith(f"{user_id}-")) or time.time() - storage.getmtime(path) > PENDING_SECONDS:
+                storage.remove(path)
         except OSError:
             pass
 
@@ -1663,7 +1662,7 @@ def kept(user, token):
     if not isinstance(token, str) or not TOKEN.match(token):
         return None
     try:
-        with open(os.path.join(_pending(), f"{user.id}-{token}.upload"), "rb") as f:
+        with storage.open(os.path.join(_pending(), f"{user.id}-{token}.upload"), "rb") as f:
             return f.read()
     except OSError:
         return None
@@ -1672,7 +1671,7 @@ def kept(user, token):
 def forget(user, token):
     if isinstance(token, str) and TOKEN.match(token):
         try:
-            os.remove(os.path.join(_pending(), f"{user.id}-{token}.upload"))
+            storage.remove(os.path.join(_pending(), f"{user.id}-{token}.upload"))
         except OSError:
             pass
 
@@ -1797,7 +1796,7 @@ def create(data, user, title="", fetch=None, budget=None):
         db.session.commit()
     except Exception as e:
         db.session.rollback()
-        shutil.rmtree(upload_folder(uid), ignore_errors=True)
+        storage.rmtree(upload_folder(uid), ignore_errors=True)
         if isinstance(e, Refused) or not isinstance(e, (TypeError, ValueError, LookupError, AttributeError, ArithmeticError,
                                                         RecursionError, IntegrityError)):
             raise

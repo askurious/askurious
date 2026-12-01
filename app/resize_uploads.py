@@ -6,6 +6,7 @@ python -m app.resize_uploads --apply   write new files and update assets; origin
 import io
 import os
 import sys
+from app import storage
 
 from PIL import Image
 
@@ -21,9 +22,9 @@ def run(apply=False, report=print):
     for asset in assets:
         survey = asset.item.survey
         path = os.path.join(media.upload_folder(survey.uid), asset.filename)
-        if not os.path.isfile(path):
+        if not storage.isfile(path):
             continue
-        with open(path, "rb") as source:
+        with storage.open(path, "rb") as source:
             original = source.read()
         with Image.open(io.BytesIO(original)) as image:
             if getattr(image, "is_animated", False) or (image.format == "WEBP" and max(image.size) <= 1600):

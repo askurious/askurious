@@ -91,7 +91,7 @@ def _status():
             path = engine.url.database
             out["url"] = path or de_en("(im Arbeitsspeicher)", "(in memory)")
             # with the write-ahead log the newest changes are still in app.db-wal next to the file
-            out["size"] = sum(os.path.getsize(p) for p in (path, f"{path}-wal") if p and os.path.exists(p)) or None
+            out["size"] = sum(os.path.getsize(p) for p in (path, f"{path}-wal") if p and os.path.exists(p)) or None  # storage: local (the SQLite file and the temp folder)
         elif out["dialect"] == "postgresql":
             out["size"] = connection.exec_driver_sql("select pg_database_size(current_database())").scalar()
         have = set(inspect(connection).get_table_names())
@@ -233,13 +233,13 @@ def stale_copies(now=None):
     folder, now = tempfile.gettempdir(), now or time.time()
     out = []
     try:
-        names = [n for n in os.listdir(folder) if n.startswith((COPY_PREFIX, OLD_COPY_PREFIX)) and n.endswith(".db")]
+        names = [n for n in os.listdir(folder) if n.startswith((COPY_PREFIX, OLD_COPY_PREFIX)) and n.endswith(".db")]  # storage: local (the SQLite file and the temp folder)
     except OSError:
         return []
     for name in names:
         path = os.path.join(folder, name)
         try:
-            st = os.stat(path)
+            st = os.stat(path)  # storage: local (the SQLite file and the temp folder)
         except OSError:
             continue
         if now - st.st_mtime > STALE_COPY_SECONDS:
@@ -252,7 +252,7 @@ def sweep_copies(now=None):
     gone = 0
     for c in stale_copies(now):
         try:
-            os.remove(c["path"])
+            os.remove(c["path"])  # storage: local (the SQLite file and the temp folder)
             gone += 1
         except OSError:
             pass
@@ -266,10 +266,10 @@ def old_sqlite(app):
     if _on_sqlite():
         return None
     path = os.path.join(app.instance_path, "app.db")
-    parts = [p for p in (path, f"{path}-wal", f"{path}-shm") if os.path.exists(p)]
+    parts = [p for p in (path, f"{path}-wal", f"{path}-shm") if os.path.exists(p)]  # storage: local (the SQLite file and the temp folder)
     if path not in parts:
         return None
-    return {"path": path, "size": sum(os.path.getsize(p) for p in parts), "at": _utc(os.path.getmtime(path))}
+    return {"path": path, "size": sum(os.path.getsize(p) for p in parts), "at": _utc(os.path.getmtime(path))}  # storage: local (the SQLite file and the temp folder)
 
 
 def _on_sqlite():
@@ -290,7 +290,7 @@ def remove_old_sqlite(app):
                               "There is no old SQLite file, or the app is still working on it."))
     for path in (f"{old['path']}-wal", f"{old['path']}-shm", old["path"]):
         try:
-            os.remove(path)
+            os.remove(path)  # storage: local (the SQLite file and the temp folder)
         except FileNotFoundError:
             pass
         except OSError as e:
@@ -381,7 +381,7 @@ def copy(url, report=None):
         if snapshot:
             source.dispose()
             try:
-                os.remove(snapshot)
+                os.remove(snapshot)  # storage: local (the SQLite file and the temp folder)
             except OSError:
                 pass
     return {"rows": done, "tables": len([t for t in tables if t.name in have]),
