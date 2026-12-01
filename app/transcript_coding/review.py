@@ -472,7 +472,7 @@ def changed_since(project, event):
         return False
     later = db.session.scalar(db.select(CodingEvent.id).where(
         CodingEvent.project_id == project.id, CodingEvent.category_id == event.category_id, CodingEvent.id > event.id,
-        CodingEvent.kind.in_(("changed", "moved", "merged", "removed", "ordered", "undone", "unmerged"))).limit(1))
+        CodingEvent.kind.in_(("changed", "moved", "merged", "removed", "ordered", "undone", "unmerged", "restored"))).limit(1))
     return later is not None
 
 
@@ -487,6 +487,16 @@ def may_take_back_move(project, event, who):
     from app.transcript_coding.base import own_or_team
 
     return own_or_team(cat, who) or event.actor_key == who.key
+
+
+def may_put_back(event, who):
+    """"Zurücknehmen" of a removal with passages in the history (Ralf 2026-12-01): the team and whoever removed it,
+    while the category is gone."""
+    data = event.data or {}
+    if event.kind != "removed" or not data.get("passages") or data.get("undone") or who.reads:
+        return False
+    cat = db.session.get(CodingCategory, event.category_id) if event.category_id else None
+    return cat is not None and cat.removed_at is not None and bool(who.team or event.actor_key == who.key)
 
 
 # --- the mutual check --------------------------------------------------------------------------------------------------
@@ -1391,7 +1401,8 @@ def _context(survey, project, who):
     from app.transcript_coding.base import event_text
 
     return dict(survey=survey, project=project, who=who, event_text=lambda e: event_text(e, names),
-                move_back=lambda e: may_take_back_move(project, e, who), changed_since=lambda e: changed_since(project, e))
+                move_back=lambda e: may_take_back_move(project, e, who), changed_since=lambda e: changed_since(project, e),
+                put_back=lambda e: may_put_back(e, who))
 
 
 def map_pdf(project, who, survey, **opts):

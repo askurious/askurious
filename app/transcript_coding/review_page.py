@@ -65,6 +65,23 @@ def undo_merge(project, event, who):
     return None
 
 
+def undo_remove(project, event, who):
+    """A category removed with its passages, back with them."""
+    from app.transcript_coding.base import _state, may_edit, put_back
+
+    if not transcript_coding_review.may_put_back(event, who):
+        abort(403)
+    cat = db.session.get(CodingCategory, event.category_id)
+    if not may_edit(project, cat, who):  # e.g. the main categories were fixed since
+        return de_en("Diese Kategorie ändern inzwischen nur die Forschenden.", "Only the researchers change this category now.")
+    problem = put_back(project, cat)
+    if problem:
+        return problem
+    event.data = {**(event.data or {}), "undone": True}
+    _event(project, who, "restored", cat, {"after": _state(cat)}, reply_to=event.id)
+    return None
+
+
 def set_plan_row(project, survey, key, rids, block_ids):
     """Put the row of `key` into the plan: `rids` and `block_ids` the ticked ones, None for all (also those added
     later). Unknown interviews and blocks are left out. Returns False if nothing is left to check."""
@@ -370,6 +387,9 @@ def answer(code, pid, eid, answer):
         if event.kind == "moved":  # a move, taken back from the history (Ralf 2026-10-29)
             problem = undo_move(project, event, who, force=bool(request.form.get("force")))
             done = de_en("Verschieben zurückgenommen.", "Move taken back.")
+        elif event.kind == "removed":
+            problem = undo_remove(project, event, who)
+            done = de_en("Entfernen zurückgenommen.", "Removal taken back.")
         else:
             problem = undo_merge(project, event, who)
             done = de_en("Zusammenführen zurückgenommen.", "Merge taken back.")
