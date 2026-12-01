@@ -1142,3 +1142,37 @@ def delete(org):
     db.session.delete(org)
     forget()
     return None
+
+
+def rename(org, name, long_name=None, description=None):
+    """The names and the description of an organisation, cut to their lengths. Returns the short name, or "" when
+    none was given (then nothing changes)."""
+    name = " ".join((name or "").split())[:MAX_NAME]
+    if not name:
+        return ""
+    org.name = name
+    org.long_name = " ".join((long_name or "").split())[:200]
+    org.description = (description or "").strip()[:500]
+    return name
+
+
+def set_limits(org, kinds_cap, no_create, max_accounts, invite_scope, invite_in, names_mode, basis):
+    """The limits the admins of an organisation work within and the switches for invitations across the fence (A10,
+    A16, A17). A value that is none of the known ones leaves what stands."""
+    from app import names
+
+    org.kinds_cap = kinds_cap
+    org.may_create = False if no_create else None
+    try:
+        n = int(max_accounts or 0)
+    except ValueError:
+        n = 0
+    org.max_accounts = n if n > 0 else None
+    if invite_scope in SCOPES:
+        org.invite_scope = invite_scope
+        org.invite_out = invite_scope == "create"  # the former switch, kept in step for code that still reads it
+    org.invite_in = bool(invite_in)
+    if names_mode in names.MODES:  # names of members among each other (app/names.py)
+        org.names_mode = names_mode
+    org.basis = (basis or "").strip()[:300]
+

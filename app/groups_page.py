@@ -8,7 +8,7 @@ from app import groups_web
 from app.auth import ORCID_RE, may_admit, may_create_surveys, not_admitted
 from app.extensions import db
 from app.lang import de_en
-from app.models import Construct, ConstructGroupShare, Design, DesignGroupShare, Survey, SurveyGroup, SurveyMember, User, UserLogin, WorkGroupMember
+from app.models import Construct, ConstructGroupShare, Design, DesignGroupShare, Survey, SurveyGroup, SurveyMember, WorkGroupMember
 
 
 bp = Blueprint("groups", __name__, url_prefix="/groups")
@@ -38,10 +38,7 @@ def detail(group_id):
     lead = group.led_by(current_user)
     q = request.args.get("q", "").strip()
     results = search_people(q, people_keys_of(group.members)) if q and lead else None
-    designs = list(db.session.scalars(
-        db.select(Design).join(DesignGroupShare).filter(DesignGroupShare.group_id == group.id).order_by(Design.name)))
-    linked = list(db.session.scalars(
-        db.select(Construct).join(ConstructGroupShare).filter(ConstructGroupShare.group_id == group.id).order_by(Construct.name)))
+    designs, linked = groups.shared_designs(group), groups.shared_constructs(group)
     from app import joinlinks
     from app import joinlinks_web
 
@@ -58,8 +55,7 @@ def detail(group_id):
     # a course (app/account_types.py): its type and end, each member's end, who the lead may give a one-time link
     course = None
     if group.account_type_id is not None:
-        ids = [m.user_id for m in group.members if m.user_id]
-        rows = {r.user_id: r for r in db.session.scalars(db.select(UserLogin).where(UserLogin.user_id.in_(ids)))}
+        rows = groups.sign_in_rows(group)
         course = {"type": account_types.get(group.account_type_id), "spec": account_types.course_spec(group),
                   "ends": {uid: account_types.summary(r) for uid, r in rows.items()} if lead else {},
                   "links": {u.id for u in bulk_invites.course_accounts(group)} if lead else set(),
@@ -68,8 +64,7 @@ def detail(group_id):
     return render_template("groups/detail.html", group=group, lead=lead, me=group.member_of(current_user), q=q, join=join,
                            course=course,
                            results=results, designs=designs, linked=linked, offer=_offer(group),
-                           makers={u.id: u.display_name for u in db.session.scalars(
-                               db.select(User).filter(User.id.in_({c.created_by_id for c in linked})))},
+                           makers=groups.makers_of(linked),
                            roles=WorkGroupMember.roles(), max_members=groups.MAX_MEMBERS)
 
 
