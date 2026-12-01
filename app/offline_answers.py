@@ -151,6 +151,28 @@ def review(response, data, receipt, reason, errors=None):
                                     **({} if receipt else {"version": data.get("version")})}}
 
 
+def keep(response, data, receipt, reason, result, uid, started, completed, received):
+    """Store an offline entry on its participation: the answers when they fit the questionnaire (no reason), else
+    the original for review. The times are the phone's; received is the server's arrival time."""
+    from app import runtime
+
+    if reason:
+        review(response, data, receipt, reason, result.errors)
+    else:
+        runtime.store_answers(response, result.answers)
+    if receipt:
+        response.layout = receipt["layout"]
+        response.qversion = receipt["qversion"]
+        response.language = receipt["language"]
+    response.occasion = {**(response.occasion or {}), "offline": True}
+    response.started_at, response.last_active_at = started, completed
+    response.completed_at = None if reason else completed
+    response.received_at = received
+    if uid and not response.uuid:
+        response.uuid = uid
+    response.status = REVIEW if reason else Response.COMPLETED
+
+
 def review_page(survey, response):
     """The page a review case is read and accepted against: its kept page, or, for an entry of an older app sent
     without one, the current items of its part while the questionnaire is still the one the entry was read against

@@ -331,21 +331,7 @@ def _keep_offline(survey, person, data, receipt, response, part, fields, uid, st
     if refusal:  # too large or too many open review cases (audit 2026-10-15, NB-3): nothing stored, the app keeps it
         db.session.rollback()
         return diary_api._refuse(refusal, 422 if refusal == "invalid" else 429)
-    if reason:
-        offline_answers.review(response, data, receipt, reason, result.errors)
-    else:
-        runtime.store_answers(response, result.answers)
-    if receipt:
-        response.layout = receipt["layout"]
-        response.qversion = receipt["qversion"]
-        response.language = receipt["language"]
-    response.occasion = {**(response.occasion or {}), "offline": True}
-    response.started_at, response.last_active_at = started, completed
-    response.completed_at = None if reason else completed
-    response.received_at = received
-    if uid and not response.uuid:
-        response.uuid = uid
-    response.status = offline_answers.REVIEW if reason else Response.COMPLETED
+    offline_answers.keep(response, data, receipt, reason, result, uid, started, completed, received)
     db.session.commit()
     return diary_api._ok(status="review" if reason else "stored", errors={str(k): str(v) for k, v in result.errors.items()})
 

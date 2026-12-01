@@ -401,6 +401,11 @@ def note_failure(row):
             twofactor.tell("hard_locked", user)
 
 
+def request_done(row):
+    """The request "Passwort vergessen?" needs no link: the person remembered it, or it was not theirs."""
+    row.reset_requested_at = None
+
+
 def release(row):
     """A site admin lifts the lock (Administration > Personen > account): the counts start again."""
     row.failed_streak, row.hard_locked_at, row.failed_count, row.locked_until = 0, None, 0, None
