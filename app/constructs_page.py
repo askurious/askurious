@@ -174,148 +174,193 @@ def linked_element(key):
     if c is None or not linked.usable(current_user, c):
         abort(404)
     info = linked.overview(c, current_user)
-    from app import submissions
-
     if request.method == "POST":
         if not info["owner"]:
             abort(403)
-        if request.form.get("action") == "submit":  # for the construct toolbox (app/submissions.py)
-            fields, errors = submissions.read_form(request.form)
-            if errors:
-                flash(de_en("Bitte ausfüllen: {fields}.", "Please fill in: {fields}.", fields=", ".join(errors)), "error")
-                return redirect(url_for("constructs.linked", key=c.key, **{k: v[:300] for k, v in fields.items()}) + "#toolbox")
-            try:
-                s = submissions.submit(c, current_user, fields)
-            except ValueError as e:
-                flash(str(e), "error")
-                return redirect(url_for("constructs.linked", key=c.key) + "#toolbox")
-            db.session.commit()
-            submissions.notify(s)
-            flash(de_en("Eingereicht. Ein Admin der Plattform prüft das Element; die Antwort steht hier und auf Ihrer Startseite.",
-                        "Submitted. A platform admin checks the element; the answer appears here and on your start page."),
-                  "success")
-            return redirect(url_for("constructs.linked", key=c.key) + "#toolbox")
-        if request.form.get("action") == "propose_org":  # for the organisation's constructs (app/org_constructs.py)
-            from app import org_constructs
-
-            fields, errors = org_constructs.read(request.form, need_name=False)
-            if errors:
-                flash(de_en("Bitte ausfüllen: {fields}.", "Please fill in: {fields}.", fields=", ".join(errors)), "error")
-                return redirect(url_for("constructs.linked", key=c.key) + "#organisation")
-            try:
-                org_constructs.propose(c, current_user, org_constructs.home_org_id(current_user), fields)
-            except ValueError as e:
-                flash(str(e), "error")
-                return redirect(url_for("constructs.linked", key=c.key) + "#organisation")
-            db.session.commit()
-            flash(de_en("Der Organisation vorgeschlagen. Ihre Admins übernehmen es unter Verwaltung › Konstrukte.",
-                        "Proposed to the organisation. Its admins accept it under Management › Constructs."), "success")
-            return redirect(url_for("constructs.linked", key=c.key) + "#organisation")
-        if request.form.get("action") == "answer":
-            s = submissions.latest(c)
-            if s is None or s.user_id != current_user.id or not (request.form.get("answer") or "").strip():
-                flash(de_en("Bitte eine Antwort schreiben.", "Please write an answer."), "error")
-                return redirect(url_for("constructs.linked", key=c.key) + "#toolbox")
-            submissions.answer(s, current_user, request.form["answer"])
-            db.session.commit()
-            submissions.notify(s)
-            flash(de_en("Antwort gesendet.", "Answer sent."), "success")
-            return redirect(url_for("constructs.linked", key=c.key) + "#toolbox")
-        if request.form.get("action") == "rename":
-            if linked.rename(c, request.form.get("name", "")):
-                db.session.commit()
-                flash(de_en("Name gespeichert.", "Name saved."), "success")
-            else:
-                flash(de_en("Bitte einen Namen eingeben.", "Please enter a name."), "error")
-            return redirect(url_for("constructs.linked", key=c.key))
-        if request.form.get("action") in ("share_person", "unshare_person"):
-            from app import accounts, orgs as orgs_mod
-            from app.auth import ORCID_RE
-            from app.models import ConstructShare
-
-            from app import people_keys
-
-            orcid = (request.form.get("orcid") or "").strip()
-            known = people_keys.account(orcid, create=False)
-            shared = known is not None and any(s.user_id == known.id for s in c.person_shares)
-            if request.form["action"] == "unshare_person":
-                # the account by its id (field "user"), from a page of before by its key
-                uid = request.form.get("user", type=int) or (known.id if known is not None else None)
-                c.person_shares = [s for s in c.person_shares if s.user_id != uid]
-                db.session.commit()
-                flash(de_en("Freigabe beendet. Befragungen, die das Element schon verwenden, behalten es.",
-                            "Sharing ended. Surveys that already use the element keep it."), "success")
-            elif not ORCID_RE.match(orcid) and accounts.local_account(orcid) is None:
-                flash(de_en("Bitte eine ORCID iD angeben (0000-0000-0000-0000) oder eine Person aus den Kontakten wählen.",
-                            "Please enter an ORCID iD (0000-0000-0000-0000) or choose a person from your contacts."), "error")
-            elif known is not None and known.id == current_user.id:
-                flash(de_en("Das Element gehört Ihnen bereits.", "The element is already yours."), "error")
-            elif not shared and orgs_mod.sharing_refused(current_user, c, orcid):
-                flash(orgs_mod.sharing_refused(current_user, c, orcid), "error")
-            elif not shared:
-                from app.surveys import _remember_contact
-
-                name = (request.form.get("name") or "").strip()[:200]
-                user = people_keys.account(orcid, name)  # a pending account for an iD that never signed in
-                c.person_shares.append(ConstructShare(user=user))
-                _remember_contact(user, name)  # the name stays next to the account
-                db.session.commit()
-                flash(de_en("Geteilt: Die Person findet das Element im Fragebogen unter „Verknüpfte Elemente“ und kann es "
-                            "einfügen, aber nicht ändern.",
-                            "Shared: the person finds the element in the questionnaire under “Linked elements” and can "
-                            "insert it, but not change it."), "success")
-            return redirect(url_for("constructs.linked", key=c.key) + "#teilen")
-        if request.form.get("action") in ("share", "unshare"):
-            from app import orgs
-            from app.models import ConstructGroupShare, WorkGroup
-
-            group = db.session.get(WorkGroup, request.form.get("group", type=db_id) or 0)
-            if request.form["action"] == "unshare":
-                c.group_shares = [s for s in c.group_shares if group is None or s.group_id != group.id]
-                db.session.commit()
-                flash(de_en("Freigabe beendet. Befragungen, die das Element schon verwenden, behalten es.",
-                            "Sharing ended. Surveys that already use the element keep it."), "success")
-            elif group is None or group.member_of(current_user) is None:
-                flash(de_en("Bitte eine Ihrer Gruppen wählen.", "Please choose one of your groups."), "error")
-            elif not orgs.same(group, c):  # only within the element's organisation (app/orgs.py, A8)
-                flash(orgs.fenced_out(), "error")
-            elif not any(s.group_id == group.id for s in c.group_shares):
-                c.group_shares.append(ConstructGroupShare(group_id=group.id))
-                db.session.commit()
-                flash(de_en("Mit der Gruppe „{group}“ geteilt: Alle Mitglieder, auch künftige, können das Element "
-                            "einfügen, aber nicht ändern.",
-                            "Shared with the group “{group}”: all members, future ones too, can insert the element, but "
-                            "not change it.", group=group.name), "success")
-            return redirect(url_for("constructs.linked", key=c.key) + "#teilen")
-        if request.form.get("action") == "dissolve":
-            name, mine = c.name, [i for i, _ in linked.dissolvable(current_user, c)]
-            n = len(mine)
-            if not linked.dissolve(c, only=mine):
-                db.session.commit()
-                if n == 1:
-                    flash(de_en("Ihre Verwendung von „{name}“ ist jetzt gewöhnliche Kopien; die Verwendungen in "
-                                "Befragungen, die Sie nicht bearbeiten können, bleiben verknüpft.",
-                                "Your use of “{name}” is now an ordinary copy; the uses in surveys you cannot edit stay "
-                                "linked.", name=name), "success")
-                else:
-                    flash(de_en("Ihre {n} Verwendungen von „{name}“ sind jetzt gewöhnliche Kopien; die Verwendungen in "
-                                "Befragungen, die Sie nicht bearbeiten können, bleiben verknüpft.",
-                                "Your {n} uses of “{name}” are now ordinary copies; the uses in surveys you cannot edit "
-                                "stay linked.", n=n, name=name), "success")
-                return redirect(url_for("constructs.index"))
-            db.session.commit()
-            if n == 1:
-                flash(de_en("„{name}“ ist aufgelöst: Die Frage ist jetzt gewöhnliche Kopien; ihre Antworten bleiben in "
-                            "den Befragungen.",
-                            "“{name}” is dissolved: the question is now an ordinary copy; its answers stay in the "
-                            "surveys.", name=name), "success")
-            else:
-                flash(de_en("„{name}“ ist aufgelöst: Alle {n} Fragen sind jetzt gewöhnliche Kopien; ihre Antworten "
-                            "bleiben in den Befragungen.",
-                            "“{name}” is dissolved: all {n} questions are now ordinary copies; their answers stay in the "
-                            "surveys.", n=n, name=name), "success")
-            return redirect(url_for("constructs.index"))
+        action = request.form.get("action")
+        if action == "submit":
+            return _linked_submit(c)
+        if action == "propose_org":
+            return _linked_propose(c)
+        if action == "answer":
+            return _linked_answer(c)
+        if action == "rename":
+            return _linked_rename(c)
+        if action in ("share_person", "unshare_person"):
+            return _linked_share_person(c)
+        if action in ("share", "unshare"):
+            return _linked_share_group(c)
+        if action == "dissolve":
+            return _linked_dissolve(c)
         abort(400)
+    return _linked_page(c, info)
+
+
+def _linked_submit(c):
+    """Part of linked_element(): for the construct toolbox (app/submissions.py)."""
+    from app import submissions
+
+    fields, errors = submissions.read_form(request.form)
+    if errors:
+        flash(de_en("Bitte ausfüllen: {fields}.", "Please fill in: {fields}.", fields=", ".join(errors)), "error")
+        return redirect(url_for("constructs.linked", key=c.key, **{k: v[:300] for k, v in fields.items()}) + "#toolbox")
+    try:
+        s = submissions.submit(c, current_user, fields)
+    except ValueError as e:
+        flash(str(e), "error")
+        return redirect(url_for("constructs.linked", key=c.key) + "#toolbox")
+    db.session.commit()
+    submissions.notify(s)
+    flash(de_en("Eingereicht. Ein Admin der Plattform prüft das Element; die Antwort steht hier und auf Ihrer Startseite.",
+                "Submitted. A platform admin checks the element; the answer appears here and on your start page."),
+          "success")
+    return redirect(url_for("constructs.linked", key=c.key) + "#toolbox")
+
+
+def _linked_propose(c):
+    """Part of linked_element(): for the organisation's constructs (app/org_constructs.py)."""
+    from app import org_constructs
+
+    fields, errors = org_constructs.read(request.form, need_name=False)
+    if errors:
+        flash(de_en("Bitte ausfüllen: {fields}.", "Please fill in: {fields}.", fields=", ".join(errors)), "error")
+        return redirect(url_for("constructs.linked", key=c.key) + "#organisation")
+    try:
+        org_constructs.propose(c, current_user, org_constructs.home_org_id(current_user), fields)
+    except ValueError as e:
+        flash(str(e), "error")
+        return redirect(url_for("constructs.linked", key=c.key) + "#organisation")
+    db.session.commit()
+    flash(de_en("Der Organisation vorgeschlagen. Ihre Admins übernehmen es unter Verwaltung › Konstrukte.",
+                "Proposed to the organisation. Its admins accept it under Management › Constructs."), "success")
+    return redirect(url_for("constructs.linked", key=c.key) + "#organisation")
+
+
+def _linked_answer(c):
+    """Part of linked_element(): the answer to a question about a submission."""
+    from app import submissions
+
+    s = submissions.latest(c)
+    if s is None or s.user_id != current_user.id or not (request.form.get("answer") or "").strip():
+        flash(de_en("Bitte eine Antwort schreiben.", "Please write an answer."), "error")
+        return redirect(url_for("constructs.linked", key=c.key) + "#toolbox")
+    submissions.answer(s, current_user, request.form["answer"])
+    db.session.commit()
+    submissions.notify(s)
+    flash(de_en("Antwort gesendet.", "Answer sent."), "success")
+    return redirect(url_for("constructs.linked", key=c.key) + "#toolbox")
+
+
+def _linked_rename(c):
+    """Part of linked_element(): the name."""
+    if linked.rename(c, request.form.get("name", "")):
+        db.session.commit()
+        flash(de_en("Name gespeichert.", "Name saved."), "success")
+    else:
+        flash(de_en("Bitte einen Namen eingeben.", "Please enter a name."), "error")
+    return redirect(url_for("constructs.linked", key=c.key))
+
+
+def _linked_share_person(c):
+    """Part of linked_element(): shared with a person, or no longer."""
+    from app import accounts, orgs as orgs_mod
+    from app.auth import ORCID_RE
+    from app.models import ConstructShare
+
+    from app import people_keys
+
+    orcid = (request.form.get("orcid") or "").strip()
+    known = people_keys.account(orcid, create=False)
+    shared = known is not None and any(s.user_id == known.id for s in c.person_shares)
+    if request.form["action"] == "unshare_person":
+        # the account by its id (field "user"), from a page of before by its key
+        uid = request.form.get("user", type=int) or (known.id if known is not None else None)
+        c.person_shares = [s for s in c.person_shares if s.user_id != uid]
+        db.session.commit()
+        flash(de_en("Freigabe beendet. Befragungen, die das Element schon verwenden, behalten es.",
+                    "Sharing ended. Surveys that already use the element keep it."), "success")
+    elif not ORCID_RE.match(orcid) and accounts.local_account(orcid) is None:
+        flash(de_en("Bitte eine ORCID iD angeben (0000-0000-0000-0000) oder eine Person aus den Kontakten wählen.",
+                    "Please enter an ORCID iD (0000-0000-0000-0000) or choose a person from your contacts."), "error")
+    elif known is not None and known.id == current_user.id:
+        flash(de_en("Das Element gehört Ihnen bereits.", "The element is already yours."), "error")
+    elif not shared and orgs_mod.sharing_refused(current_user, c, orcid):
+        flash(orgs_mod.sharing_refused(current_user, c, orcid), "error")
+    elif not shared:
+        from app.surveys import _remember_contact
+
+        name = (request.form.get("name") or "").strip()[:200]
+        user = people_keys.account(orcid, name)  # a pending account for an iD that never signed in
+        c.person_shares.append(ConstructShare(user=user))
+        _remember_contact(user, name)  # the name stays next to the account
+        db.session.commit()
+        flash(de_en("Geteilt: Die Person findet das Element im Fragebogen unter „Verknüpfte Elemente“ und kann es "
+                    "einfügen, aber nicht ändern.",
+                    "Shared: the person finds the element in the questionnaire under “Linked elements” and can "
+                    "insert it, but not change it."), "success")
+    return redirect(url_for("constructs.linked", key=c.key) + "#teilen")
+
+
+def _linked_share_group(c):
+    """Part of linked_element(): shared with a group, or no longer."""
+    from app import orgs
+    from app.models import ConstructGroupShare, WorkGroup
+
+    group = db.session.get(WorkGroup, request.form.get("group", type=db_id) or 0)
+    if request.form["action"] == "unshare":
+        c.group_shares = [s for s in c.group_shares if group is None or s.group_id != group.id]
+        db.session.commit()
+        flash(de_en("Freigabe beendet. Befragungen, die das Element schon verwenden, behalten es.",
+                    "Sharing ended. Surveys that already use the element keep it."), "success")
+    elif group is None or group.member_of(current_user) is None:
+        flash(de_en("Bitte eine Ihrer Gruppen wählen.", "Please choose one of your groups."), "error")
+    elif not orgs.same(group, c):  # only within the element's organisation (app/orgs.py, A8)
+        flash(orgs.fenced_out(), "error")
+    elif not any(s.group_id == group.id for s in c.group_shares):
+        c.group_shares.append(ConstructGroupShare(group_id=group.id))
+        db.session.commit()
+        flash(de_en("Mit der Gruppe „{group}“ geteilt: Alle Mitglieder, auch künftige, können das Element "
+                    "einfügen, aber nicht ändern.",
+                    "Shared with the group “{group}”: all members, future ones too, can insert the element, but "
+                    "not change it.", group=group.name), "success")
+    return redirect(url_for("constructs.linked", key=c.key) + "#teilen")
+
+
+def _linked_dissolve(c):
+    """Part of linked_element(): dissolved into ordinary copies."""
+    name, mine = c.name, [i for i, _ in linked.dissolvable(current_user, c)]
+    n = len(mine)
+    if not linked.dissolve(c, only=mine):
+        db.session.commit()
+        if n == 1:
+            flash(de_en("Ihre Verwendung von „{name}“ ist jetzt gewöhnliche Kopien; die Verwendungen in "
+                        "Befragungen, die Sie nicht bearbeiten können, bleiben verknüpft.",
+                        "Your use of “{name}” is now an ordinary copy; the uses in surveys you cannot edit stay "
+                        "linked.", name=name), "success")
+        else:
+            flash(de_en("Ihre {n} Verwendungen von „{name}“ sind jetzt gewöhnliche Kopien; die Verwendungen in "
+                        "Befragungen, die Sie nicht bearbeiten können, bleiben verknüpft.",
+                        "Your {n} uses of “{name}” are now ordinary copies; the uses in surveys you cannot edit "
+                        "stay linked.", n=n, name=name), "success")
+        return redirect(url_for("constructs.index"))
+    db.session.commit()
+    if n == 1:
+        flash(de_en("„{name}“ ist aufgelöst: Die Frage ist jetzt gewöhnliche Kopien; ihre Antworten bleiben in "
+                    "den Befragungen.",
+                    "“{name}” is dissolved: the question is now an ordinary copy; its answers stay in the "
+                    "surveys.", name=name), "success")
+    else:
+        flash(de_en("„{name}“ ist aufgelöst: Alle {n} Fragen sind jetzt gewöhnliche Kopien; ihre Antworten "
+                    "bleiben in den Befragungen.",
+                    "“{name}” is dissolved: all {n} questions are now ordinary copies; their answers stay in the "
+                    "surveys.", n=n, name=name), "success")
+    return redirect(url_for("constructs.index"))
+
+
+def _linked_page(c, info):
+    """Part of linked_element(): the page of the element."""
+    from app import submissions
+
     spec = c.spec or {}
     lang = request.args.get("lang") if request.args.get("lang") in spec.get("texts", {}) else _first_lang(list(spec.get("texts") or {"de": {}}))
     from app import linked_pool

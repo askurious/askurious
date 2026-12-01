@@ -372,10 +372,7 @@ def scales(code):
 @login_required
 def make_survey(code):
     """A draft survey from the plan, then on to the editor."""
-    from app import constructs, ai_scales, duplicate, flow, items, study_plan, surveys, wizard
-    from app.items.base import new_id
-    from app.items.consent import ensure_consent_block
-    from app.models import Block, Item, Survey
+    from app import constructs
 
     project = _get(code)
     from app import kind_access
@@ -405,150 +402,8 @@ def make_survey(code):
         flash_ai(e, de_en("Die Fragen konnten nicht entworfen werden: ", "The questions could not be drafted: "))
         return redirect(url_for("ainstein.finish", code=project.code) + "#befragung")
 
-    # the study plan of the survey (app/study_plan.py): goal, design, sample and the hypotheses; which questions
-    # measure them is chosen there or in the element editor
-    hyps = [{"id": f"a{n}", "text": h["text"], "kind": ainstein.PLAN_KINDS.get(h.get("kind"), h.get("kind"))}
-            for n, h in enumerate(plan["hypotheses"], 1)]
-    survey = Survey(title=project.name[:300], created_by_id=current_user.id, languages=langs, default_language=langs[0],
-                    description=project.idea, research_question=ainstein.research_question(project, plan),
-                    study_plan=study_plan.clean({"goal": plan["goal"], "design": plan["design"], "hypotheses": hyps,
-                                                 "sample": plan["sample"]}))
-    db.session.add(survey)
-    surveys._add_member(survey, current_user, current_user.name)
-    ensure_consent_block(survey, current_user)
-    if survey.consent_item is not None:  # as in the setup wizard: ethics vote ticked
-        survey.consent_item.config = {**survey.consent_item.config, "ethics": True}
-    chosen = request.form.get("demografie")  # age and sex, or the bundle "Demografie kurz (RatSWD)"
-    wizard.add_demographics(survey, chosen if chosen in wizard.DEMOGRAPHIC_CHOICES else "basis")
-    missing, used = [], {i.code for b in survey.blocks for i in b.items}
-    codes_of = {}  # construct name -> [variable names], for the study plan (also <code>_pre and <code>_post)
-
-    def build(n, c, code):
-        """The questions measuring construct c (number n), under the variable name `code`; [] if there are none."""
-        if c["measure"] in ainstein.METHODS and n in choices:
-            item = ainstein._choice_item(c["measure"], choices[n], langs, code)
-        elif c["measure"] == "iat":
-            item = ainstein._iat_item(c, langs, code)
-        elif c["measure"] in ainstein.METHODS:
-            kind = items.get(c["measure"])
-            item = Item(type=c["measure"], answer_mode="optional", code=code, config=kind.default_config(),
-                        texts={l: kind.default_texts(l) for l in langs})
-        elif c["measure"] not in ("", "ai", "agreed") and constructs.get(c["measure"]) is not None:
-            kind_key, base, config, texts = constructs.build(c["measure"], langs)
-            if code != base:  # _pre, _post or a second copy: its rows take their own variable names
-                duplicate.number_rows(kind_key, config, code)
-            item = Item(type=kind_key, answer_mode="nudge", config=config, texts=texts, code=code)
-        elif c["measure"] == "agreed" and n in agreed:
-            made = ainstein._agreed_items(survey, c, agreed[n], code)
-            used.update(i.code for i in made)
-            return made
-        elif c["measure"] == "ai" and c["items"]:
-            kind = items.get("likert")
-            item = ai_scales.likert_item(survey, f"{c['name']}: {c['definition']}",
-                                         [{"reverse": i["reverse"], "text": {l: i["text"] for l in langs}} for i in c["items"]],
-                                         code)
-            item.config = {**item.config, "points": c["points"], "randomize": c["reverse"] != "none" or item.config["randomize"]}
-            for l in langs:
-                item.texts[l]["labels"] = kind.default_labels(l, c["points"])
-        else:
-            return []
-        return [item]
-
-    def base_code(c):
-        if c["measure"] not in ("", "ai", "agreed", "iat", *ainstein.METHODS) and constructs.get(c["measure"]) is not None:
-            return constructs.get(c["measure"]).spec.get("code") or ainstein._code(c["name"], set())
-        return ainstein._code(c["name"], set())
-
-    def block(de, en, rows):
-        for position, item in enumerate(rows):
-            item.position = position
-        survey.blocks.append(Block(position=len(survey.blocks), items=rows,
-                                   titles={l: de if l.startswith("de") else en for l in langs}))
-
-    order = {role: k for k, (role, *_r) in enumerate(ainstein.BLOCKS)}
-    chosen = sorted(enumerate(plan["constructs"]), key=lambda nc: order.get(nc[1]["role"], len(order)))
-    # a manipulation is no question: its conditions become blocks, of which each person gets one (a randomization)
-    manipulations = [c for _n, c in chosen if c["measure"] == "manipulation" and len(ainstein.conditions_of(c["spec"])) >= 2]
-    chosen = [(n, c) for n, c in chosen if c["measure"] != "manipulation"]
-    condition_blocks = []  # [(construct, [Block])], wrapped into randomizations after the flush
-
-    def conditions():
-        info = items.get("info")
-        for c in manipulations:
-            made = []
-            for name, text in ainstein.conditions_of(c["spec"]):
-                note = {l: (f"Bedingung „{name}“: {text}\n\nHier steht, was die Teilnehmenden in dieser Bedingung sehen, "
-                            "lesen oder tun (Text, Bild, Video, Link). Bitte ausformulieren." if l.startswith("de") else
-                            f"Condition “{name}”: {text}\n\nWhat participants see, read or do in this condition (text, "
-                            "image, video, link). Please write it out.") for l in langs}
-                block(name, name, [Item(type="info", answer_mode="optional", code=ainstein._unique("stimulus", used),
-                                        config=info.default_config(),
-                                        texts={l: {**info.default_texts(l), "question": note[l]} for l in langs})])
-                made.append(survey.blocks[-1])
-            condition_blocks.append((c, made))
-
-    phased = bool(plan["intervention"]) or any(c["when"] == "both" for _n, c in chosen)
-    if phased:  # before, the intervention, after: a measure in both gets <code>_pre and <code>_post
-        before, after = [], []
-        for n, c in chosen:
-            base = base_code(c)
-            for phase, rows, suffix in (("before", before, "_pre"), ("after", after, "_post")):
-                if c["when"] not in (phase, "both"):
-                    continue
-                made = build(n, c, ainstein._unique(base + suffix if c["when"] == "both" else base, used))
-                codes_of.setdefault(c["name"].casefold(), []).extend(i.code for i in made)
-                if not made and c["name"] not in missing:
-                    missing.append(c["name"])
-                rows.extend(made)
-        if before:
-            block("Vorher", "Before", before)
-        if manipulations:  # the conditions take the place of the intervention between the measurements
-            conditions()
-        kind = items.get("info")
-        note = {l: (f"Intervention: {plan['intervention']}\n\n" if plan["intervention"] else "")
-                + ("Hier steht, was die Teilnehmenden zwischen den Messungen tun (Anleitung, Link, Hinweis an die "
-                   "Versuchsleitung). Bitte ausformulieren." if l.startswith("de") else
-                   "Describe here what participants do between the measurements (instructions, link, note for the "
-                   "experimenter). Please write it out.") for l in langs}
-        if not manipulations:
-            block("Intervention", "Intervention",
-                  [Item(type="info", answer_mode="optional", code=ainstein._unique("intervention", used), config=kind.default_config(),
-                        texts={l: {**kind.default_texts(l), "question": note[l]} for l in langs})])
-        if after:
-            block("Nachher", "After", after)
-    else:  # one block per role; the conditions of a manipulation before the outcomes
-        for role, de, en in ainstein.BLOCKS:
-            if role == "dv" and manipulations:
-                conditions()
-            rows = []
-            for n, c in chosen:
-                if c["role"] != role:
-                    continue
-                made = build(n, c, ainstein._unique(base_code(c), used))
-                codes_of.setdefault(c["name"].casefold(), []).extend(i.code for i in made)
-                if not made:
-                    missing.append(c["name"])
-                rows.extend(made)
-            if rows:
-                block(de, en, rows)
-        if manipulations and not condition_blocks:  # no outcome block came
-            conditions()
-    if len(survey.blocks) <= 2:  # only consent and demographics: an empty block for the questions, as in the wizard
-        survey.blocks.append(Block(position=len(survey.blocks), titles={l: survey.next_block_title() for l in langs}))
-    db.session.flush()
-    root = flow.normalize(survey)
-    rand_codes = {}
-    for c, blocks in condition_blocks:  # each person gets one of the conditions, balanced
-        ids = {b.id for b in blocks}
-        at = next(k for k, child in enumerate(root["children"]) if child.get("block") in ids)
-        rand_codes[c["name"].casefold()] = code = ainstein._unique(ainstein._code(c["name"], set()), used)
-        node = {"t": "rand", "id": new_id("r"), "code": code, "name": c["name"], "k": 1, "balanced": True,
-                "shuffle": False, "children": [{"t": "block", "block": b.id} for b in blocks]}
-        root["children"] = [child for child in root["children"] if child.get("block") not in ids]
-        root["children"].insert(at, node)
-        survey.flow = root
-        root = flow.normalize(survey)
-    survey.study_plan = ainstein.linked_plan(survey, plan, codes_of, rand_codes)
+    survey, missing, with_conditions = ainstein.build_survey(project, plan, langs, agreed, choices,
+                                                             request.form.get("demografie"))
     survey.setup_step = "sprachen"  # "Einrichtung fortsetzen": languages, team, consent … as for every new survey
     project.survey_id = survey.id
     project.updated_at = utcnow()
@@ -568,7 +423,7 @@ def make_survey(code):
                     "(Aufgaben, Versionen, verbotene Kombinationen) prüfen und erzeugen Sie im Editor.",
                     "Choice experiments: attributes and levels (for MaxDiff the statements) are taken from AInstein. You check "
                     "and generate the experimental design (tasks, versions, prohibited combinations) in the editor."), "warning")
-    if condition_blocks:
+    if with_conditions:
         flash(de_en("Experiment: Je Bedingung ein Block mit einem Platzhalter für den Stimulus; jede Person bekommt per Zufall eine "
                     "Bedingung (Reiter „Ablauf“). Bitte die Stimuli ausformulieren.",
                     "Experiment: one block per condition with a placeholder for the stimulus; each person gets one condition "

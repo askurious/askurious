@@ -223,6 +223,13 @@ its caller. The commits in helpers today
 are counted per module and only become fewer: after moving one, `python tests/platform/test_transactions.py
 --update`; never raise a count by hand.
 
+`tests/platform/test_route_length.py` keeps routes short, by the same kind of ratchet (`tests/routes_rest.json`): a route
+reads the request, asks the logic and answers, in at most 100 lines from its `def`. What it needs beyond that stands
+in functions it calls: logic in the module without routes (`ainstein.build_survey`), the answer to one kind of request
+in a part of the route (`return _linked_rename(c)`, `return _take_step(...)`). The routes that are longer today are
+listed with their length and only become shorter: after shortening one, `python tests/platform/test_route_length.py
+--update`; never raise a number or add a route by hand.
+
 `tests/platform/test_threads.py` keeps threads out of the web process, by the same kind of ratchet
 (`tests/threads_rest.json`; architecture review 2026-11-29, E7): work that has to survive a restart goes through one
 of the durable ways (`app/jobs.py`, `app/report_jobs.py`, `mail_outbox` with `mail.send` for a single mail,

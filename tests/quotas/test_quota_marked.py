@@ -5,6 +5,7 @@ from datetime import timedelta
 from app import duplicate, quotas, transfer
 from app.extensions import db
 from app.models import QuotaCell, Response, Survey, utcnow
+from tests.helpers import durations
 from tests.helpers.report_page import report_page
 from tests.quotas.test_quotas import Q, build, screen, start
 
@@ -58,6 +59,7 @@ def test_on_a_marked_completion_gives_its_place_back(app, client, survey):
     second = screen(app, uid)                                                               # the place is free again
     assert "Hauptteil" in second.get(f"/s/{uid}").data.decode()
     finish(uid, second)                                                                     # not marked: fills it
+    durations.level(app)                                                                    # no speeder by the test's own pace
     assert counters(app) == {"running": 0, "done": 1, "freed": 1}
     with app.app_context():
         s = db.session.get(Survey, 1)

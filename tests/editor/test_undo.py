@@ -410,13 +410,13 @@ NO_STEP = {
 
 
 def test_every_writing_route_of_the_editor_leaves_a_step_or_says_why_not(app):
-    import inspect
+    from tests.helpers import route_source
 
     missing, stale = [], []
     for rule in app.url_map.iter_rules():
         if "POST" not in rule.methods or rule.endpoint.split(".")[0] not in ("editor", "flow_page", "translations"):
             continue
-        steps = "undo.begin" in inspect.getsource(app.view_functions[rule.endpoint])
+        steps = "undo.begin" in route_source.source(app.view_functions[rule.endpoint])
         if not steps and rule.endpoint not in NO_STEP:
             missing.append(rule.endpoint)
         if steps and rule.endpoint in NO_STEP:
