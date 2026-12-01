@@ -97,6 +97,7 @@ def _data_page(survey, erase_found=None, new_token=None):
 
     pool = data_pool(survey)
     from app import waves
+    from app import waves_web
 
     from app.live.base import is_slide
 
@@ -110,7 +111,7 @@ def _data_page(survey, erase_found=None, new_token=None):
                            variants_warn=__import__("app.study_material", fromlist=["VARIANTS_WARN"]).VARIANTS_WARN,
                            variants_max=__import__("app.study_material", fromlist=["VARIANTS_MAX"]).VARIANTS_MAX,
                            waves_view=waves.view(current_user, survey) if waves.of(survey) else None,
-                           waves_report=waves.page_report(current_user, survey), waves_sources=waves.SOURCES, citations=__import__("app.citations", fromlist=["listing"]), counts=counts, by_source=by_source, contact=contact_mod,
+                           waves_report=waves_web.page_report(current_user, survey), waves_sources=waves.SOURCES, citations=__import__("app.citations", fromlist=["listing"]), counts=counts, by_source=by_source, contact=contact_mod,
                            erased=erasure.summary(survey), erase_found=erase_found, erase_ways=erasure.ways(),
                            comment_shots=__import__("app.comments", fromlist=["any_shots"]).any_shots(survey),
                            keeping=__import__("app.retention", fromlist=["view"]).view(survey),

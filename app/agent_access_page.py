@@ -6,7 +6,8 @@ from datetime import timedelta
 from flask import Blueprint, abort, flash, redirect, request, url_for
 from flask_login import current_user, login_required
 
-from app import agent_access, audit, experimental
+from app import agent_access, audit
+from app import experimental_web
 from app.extensions import db
 from app.lang import de_en
 from app.models import AgentToken, utcnow
@@ -24,7 +25,7 @@ def _back():
 def create():
     """A new token for the person signed in, shown once on the page "Verbindungen" (drawn as the answer, so the token is
     never in a session cookie or an address)."""
-    experimental.require(agent_access.FEATURE)
+    experimental_web.require(agent_access.FEATURE)
     from app import accounts_web
 
     again = accounts_web.need_fresh(url_for("accounts.connections") + "#ki-agenten")

@@ -8,6 +8,7 @@ from datetime import timedelta
 import pytest
 
 from app import quality, report_jobs, results_store
+from app import quality_web
 from app.extensions import db
 from app.models import Response, Survey, utcnow
 from tests.conftest import add
@@ -43,7 +44,7 @@ def computed(monkeypatch):
 
 def _page(app):
     with app.test_request_context():
-        return quality.page(db.session.get(Survey, 1), POOL)
+        return quality_web.page(db.session.get(Survey, 1), POOL)
 
 
 def _other_process():

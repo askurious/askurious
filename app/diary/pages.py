@@ -30,12 +30,13 @@ def _survey(survey_id, need="viewer"):
 @login_required
 def new():
     """A new diary study: the consent and the demographics as entry part, one module "Moment" with one question."""
-    from app import flow, kind_access, surveys
+    from app import flow, surveys
+    from app import kind_access_web
     from app.items.consent import ensure_consent_block
     from app.lang import current
     from app.wizard import add_demographics
 
-    refused = kind_access.creation_refused(current_user, "diary")
+    refused = kind_access_web.creation_refused(current_user, "diary")
     if refused:
         return refused
     if request.method == "POST":
@@ -90,9 +91,10 @@ def new():
 
         return redirect(url_for("wizard.step", survey_id=survey.id, key="studienplan"))
     from app import wizard
+    from app import wizard_web
 
     return render_template("diary/new.html", languages=surveys.LANGUAGE_NAMES, starts=wizard.starts("tagebuch"),
-                           start=wizard.start_of(), templates=diary.diary_templates(), bolger=diary.BOLGER,
+                           start=wizard_web.start_of(), templates=diary.diary_templates(), bolger=diary.BOLGER,
                            steps=wizard.steps("diary"), index=0, survey=None, form=request.form)
 
 
@@ -159,7 +161,6 @@ REVIEW_PAGE = 20  # offline review cases shown on one page
 def offline_review(survey_id):
     """Preserved originals, visible to data editors only; correct compatible cases before accepting them."""
     from app import offline_answers, runtime
-    from app.models import Item
 
     survey = _survey(survey_id, need="editor")
     pending, validation_errors = {}, {}
@@ -219,6 +220,18 @@ def offline_review(survey_id):
     page_no = min(max(1, request.args.get("page", 1, type=int)), pages)
     rows = list(db.session.scalars(open_cases.order_by(Response.received_at, Response.id)
                                    .offset((page_no - 1) * REVIEW_PAGE).limit(REVIEW_PAGE)))
+    labels, fields, definitions, unpageable = _review_cases(survey, rows, pending)
+    return render_template("diary/offline_review.html", survey=survey, rows=rows, labels=labels, fields=fields,
+                           definitions=definitions, validation_errors=validation_errors, part_label=diary.part_label,
+                           unpageable=unpageable,
+                           page_no=page_no, pages=pages, total=total)
+
+
+def _review_cases(survey, rows, pending):
+    """What the page shows of each open case: the names of its fields, their values and the questions as they were."""
+    from app import offline_answers
+    from app.models import Item
+
     labels, fields, definitions, unpageable = {}, {}, {}, set()
     for row in rows:
         receipt = offline_answers.review_page(survey, row)
@@ -260,10 +273,7 @@ def offline_review(survey_id):
             fields[row.id].setdefault(key, [""])
         if row.id in pending:
             fields[row.id].update(pending[row.id])
-    return render_template("diary/offline_review.html", survey=survey, rows=rows, labels=labels, fields=fields,
-                           definitions=definitions, validation_errors=validation_errors, part_label=diary.part_label,
-                           unpageable=unpageable,
-                           page_no=page_no, pages=pages, total=total)
+    return labels, fields, definitions, unpageable
 
 
 @bp.route("/<sid:survey_id>/schedule/module", methods=["POST"])
@@ -498,7 +508,8 @@ def persons_context(survey):
     page read every person with every entry and its answers, 1.5 s and 1.4 MB at 1240 persons, and stored the status
     of persons whose entry part had been completed (performance audit 2026-10-18, PERF-05). That status is shown as
     it is now and stored where it changes: by the app's requests and the housekeeping (sweep)."""
-    from app.tables import ROW_SIZES, Listing
+    from app.tables import ROW_SIZES
+    from app.tables_web import Listing
 
     review_count = db.session.scalar(db.select(db.func.count(Response.id)).filter_by(
         survey_id=survey.id, status="review")) or 0

@@ -8,6 +8,7 @@ from flask import Blueprint, abort, flash, redirect, request, url_for
 from flask_login import current_user, login_required
 
 from app import autosave, study_plan
+from app import study_plan_web
 from app.extensions import db
 from app.ids import db_id
 from app.lang import de_en
@@ -49,7 +50,7 @@ def update(survey_id):
     # 2026-10-15, I3); after the start the change would also be a deviation from the pre-registration nobody noticed
     edit_guard.lock(survey)  # overlapping saves one after the other (audit 2026-10-23, S-02)
     conflict = edit_guard.check(survey, "settings:plan", edit_guard.settings_state(survey, "plan"), request.form)
-    study_plan.apply(survey, request.form)
+    study_plan_web.apply(survey, request.form)
     if conflict:
         return edit_guard.show_again(lambda: page(survey.id))
     edit_guard.saved(survey, "settings:plan")
@@ -258,7 +259,6 @@ def sem_power(survey_id):
     from flask import current_app
 
     from app import surveys
-    from app.sem import model as sem_model
     from app.sem import planning as sem_planning
 
     survey = surveys.get_survey(survey_id)

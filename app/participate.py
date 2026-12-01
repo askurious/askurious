@@ -331,10 +331,11 @@ def _new_response(survey, lang, pending, stored=False):
 
     from app import balance
     from app.panel import entry as panel
+    from app.panel import entry_web as panel_web
 
     # column defaults only apply on insert, so an unsaved participation needs them set explicitly
     response = Response(survey_id=survey.id, language=lang, answers={}, qversion=survey.qversion,
-                        params=panel.stored_values(survey, panel.values(survey)) or None, pid=pending["pid"],
+                        params=panel.stored_values(survey, panel_web.values(survey)) or None, pid=pending["pid"],
                         started_at=datetime.fromisoformat(pending["at"]), status=Response.ACTIVE, position=0,
                         source="real", is_preview=False)
     from app import browser_receipts
@@ -430,9 +431,9 @@ def _mark(survey, response, page):
     """The page with the cookie that marks this browser, once a stored participation has ended. The cookie says
     only "took part": no identifier, nothing of the answers. A session cookie lasts 7 days, this one MARKER_DAYS."""
     if response.id is not None and not response.is_preview and response.status != Response.ACTIVE:
-        from app import survey_invites
+        from app import survey_invites_web
 
-        survey_invites.ended(survey)  # the entry of an invitation list: "teilgenommen", no more reminders
+        survey_invites_web.ended(survey)  # the entry of an invitation list: "teilgenommen", no more reminders
     if response.id is None or response.is_preview or response.status == Response.ACTIVE or not _marker_on(survey):
         return page
     page = make_response(page)
@@ -509,7 +510,8 @@ COMPLAINT_KINDS = {  # key: (German, English); the German name is kept as the ta
 def _external_values(survey, response):
     """What the address of an external section may be filled with: as for a completion link."""
     from app.panel import entry as panel
+    from app.panel import entry_web as panel_web
 
-    return {**panel.values(survey), **runtime.builtin_variables(response, survey), **panel.extra_values(survey, response)}
+    return {**panel_web.values(survey), **runtime.builtin_variables(response, survey), **panel.extra_values(survey, response)}
 
 

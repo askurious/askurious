@@ -36,13 +36,14 @@ def install(app):
     from app import feedback
     from app import lifecycle
     from app import terms
+    from app import terms_web
 
     @app.before_request
     def _auto_close():
         if app.config.get("LIFECYCLE_IN_REQUEST", True):
             lifecycle.maybe_close_due_surveys()
 
-    app.before_request(terms.gate)
+    app.before_request(terms_web.gate)
     from app import people_keys  # noqa: F401 - members and shares kept in step with their accounts (before_flush)
     from app import account_setup
 

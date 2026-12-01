@@ -28,12 +28,12 @@ import bisect
 import re
 import secrets
 
-from flask import abort, g, has_request_context
+from flask import g, has_request_context
 
 from app.extensions import db
 from app.lang import de_en
 from app.models import CodingCategory, CodingProject, Response, utcnow
-from app.transcript_coding.base import has_transcript, interviews, live, may_edit, tree
+from app.transcript_coding.base import has_transcript, interviews, live, may_edit, tree  # noqa: F401 (has_transcript: for the parts that take it from here)
 
 MAX_PER_INTERVIEW = 3000  # codings of one interview over all analyses
 QUOTE_MAX = 2000
@@ -256,17 +256,6 @@ def may_change(project, who, coding):
     return who.team or coding.get("by") == who.key
 
 
-def _row(project, who, rid):
-    row = db.session.get(Response, rid)
-    if row is None or row.survey_id != project.survey_id or row.interview is None:
-        abort(404)
-    from app.transcript_coding.base import sees
-
-    if not sees(project, who, row) or not has_transcript(row):  # this row only, not the list of all (sees)
-        abort(404)
-    return row
-
-
 def _store(row, change):
     """change(list of codings) -> new list, stored with a retry when the interview was saved meanwhile."""
     from app.interview import audio as interview_audio
@@ -321,25 +310,6 @@ def add(project, who, row, start, end, cat_id):
     return (None, problem[0]) if problem else (coding, None)
 
 
-def remove(project, who, row, coding_id):
-    """Remove a coding: its author or the team. The category's anchor goes with it."""
-    found = next((c for c in codings(row, project.id) if c.get("id") == coding_id), None)
-    if found is None:
-        abort(404)
-    if not may_change(project, who, found):
-        abort(403)
-    _store(row, lambda items: [c for c in items if c.get("id") != coding_id])
-    from app.transcript_coding import memos as transcript_coding_memos
-
-    transcript_coding_memos.forget_coding(project, row, coding_id)  # its memos go with it
-    forget_moves([project.id], coding=coding_id)
-    for cat in live(project):
-        if (cat.anchor or {}).get("coding") == coding_id:
-            cat.anchor = None
-        if any(isinstance(e, dict) and e.get("coding") == coding_id for e in cat.examples or []):
-            cat.examples = [e for e in cat.examples if e.get("coding") != coding_id] or None
-
-
 def _target(project, cat_id):
     cat = db.session.get(CodingCategory, cat_id) if isinstance(cat_id, int) else None
     if cat is None or cat.project_id != project.id or cat.removed_at is not None or cat.merged_into is not None:
@@ -352,39 +322,6 @@ def _examples_of(project, coding_id):
     cats = live(project)
     return ([c for c in cats if (c.anchor or {}).get("coding") == coding_id],
             [c for c in cats if any(isinstance(e, dict) and e.get("coding") == coding_id for e in c.examples or [])])
-
-
-def recode_back(project, who, event):
-    """Take back a passage moved (`recode`): it goes back to its old category while that still stands and the passage
-    is still where it was moved to; an anchor or example slot it had comes back when it is still free. Its mover (from
-    the status line), the author of the passage (from the notices) or the team. Returns (coding, problem)."""
-    from app.transcript_coding.base import resolver
-
-    data = event.data or {}
-    if event.kind != "recoded" or event.project_id != project.id:
-        abort(404)
-    if data.get("undone"):
-        return None, de_en("Schon zurückgenommen.", "Already taken back.")
-    if not (who.team or who.key in (event.actor_key, data.get("author"))):
-        abort(403)
-    row = db.session.get(Response, data.get("interview") or 0)
-    found = next((c for c in codings(row, project.id) if c.get("id") == data.get("coding")), None) if row is not None else None
-    if found is None or found.get("cat") != data.get("to"):
-        return None, de_en("Die Stelle wurde seither geändert.", "The passage was changed since.")
-    back = _target(project, resolver(project)(data.get("from")))
-    if back is None:
-        return None, de_en("Die alte Kategorie gibt es nicht mehr.", "The old category no longer exists.")
-    moved = {**{k: v for k, v in found.items() if k != "recoded"}, "cat": back.id}
-    _store(row, lambda items: [moved if c.get("id") == found["id"] and c.get("project") == project.id else c for c in items])
-    quote = {"interview": row.id, "coding": found["id"], "quote": (found.get("quote") or "")[:QUOTE_MAX],
-             "label": (row.interview or {}).get("label", "")}
-    if back.id in (data.get("anchor") or []) and not back.anchor:
-        back.anchor = quote
-    if back.id in (data.get("examples") or []) and len(back.examples or []) < EXAMPLES:
-        back.examples = list(back.examples or []) + [quote]
-    event.data = {**data, "undone": True}
-    db.session.commit()
-    return moved, None
 
 
 # --- passages printed bold (Ralf 2026-11-07, "A + B") --------------------------------------------------------------

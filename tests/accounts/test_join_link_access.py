@@ -167,6 +167,7 @@ def test_token_download_and_waves_wait_for_a_heavy_place(app, client, survey):
     assert "in mehreren Wellen verknüpft" in page
     # the report reads the codes only, and finds what the merged file finds
     from app import waves
+    from app import waves_web
 
     with app.test_request_context("/surveys/1/data?waves=report"):
         me, s1 = _user(ME), db.session.get(Survey, 1)
@@ -174,7 +175,7 @@ def test_token_download_and_waves_wait_for_a_heavy_place(app, client, survey):
         assert [waves._codes(t[0]["survey"]) for t in tables] == [t[4] for t in tables]
         for tolerant in ("", "1"):
             with app.test_request_context(f"/surveys/1/data?waves=report&tolerant={tolerant}"):
-                assert waves.page_report(me, s1)["report"] == waves.merged(me, s1, "long", tolerant == "1")[3]
+                assert waves_web.page_report(me, s1)["report"] == waves.merged(me, s1, "long", tolerant == "1")[3]
 
 
 # --- A3/T2: waves name a survey only to who may open it -------------------------------------------------------------

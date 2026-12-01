@@ -4,7 +4,8 @@ what they return stand in app/coding_ai.py, which has no pages (architecture rev
 from flask import flash, redirect, request, url_for
 from flask_login import current_user, login_required
 
-from app import ai, coding, coding_ai, experimental, heavy
+from app import ai, coding, coding_ai, heavy
+from app import experimental_web
 from app.coding_page import bp
 from app.extensions import db
 from app.lang import de_en
@@ -17,7 +18,7 @@ def _open(survey_id, key):
     from app import coding_check, surveys
 
     survey = surveys.get_survey(survey_id, need="editor")
-    experimental.require("coding", survey)
+    experimental_web.require("coding", survey)
     found = coding.find(survey, key)
     if found is None or coding_check.blind_for(survey, key, current_user):
         from flask import abort

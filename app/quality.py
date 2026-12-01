@@ -1154,34 +1154,6 @@ def stamp(survey):
     return hashlib.sha256(json.dumps(basis, sort_keys=True, default=str).encode()).hexdigest()
 
 
-def page(survey, pool):
-    """What the page "Qualitätssicherung" computes from the participations: {"speed": export.speed_data, "tempo_pages":
-    tempo.calibration (with page times), "patterns": summary()}. Kept per server process under stamp(): a page shown
-    again with nothing changed reads no participation (before: every one decoded on every request, 1.5 s at 2000;
-    audit 2026-10-10, Q-Rest). Kept also on the server for every process (results_store, file "quality"), under
-    stamp() and the program: another process, the report process and the next one after a restart read it instead of
-    computing it anew (4.6 s at 5000, 8.4 s at 10 000 participations; performance audit 2026-10-18, PERF rest).
-    Computed, the participations are read once for all three. The result is shared: callers must not change it."""
-    key = _page_key(survey, pool)
-    found = _PAGE.get(key) or _from_store(survey, pool, key)
-    if found is None:
-        from app import heavy
-
-        from flask import g
-
-        already_held = g.get("_heavy_place") is not None
-        if not heavy.hold():
-            from flask import abort
-
-            abort(heavy.busy())
-        try:
-            return _build_page(survey, pool, key)
-        finally:
-            if not already_held:
-                heavy.release()
-    return found
-
-
 def _page_key(survey, pool):
     return (survey.id, stamp(survey), tuple(pool["sources"]), bool(pool["all"]))
 

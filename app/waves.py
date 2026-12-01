@@ -33,9 +33,7 @@ import io
 import sys
 import zipfile
 
-from flask import request
 
-from app import heavy
 from app.extensions import db
 from app.items import personal_code
 from app.lang import de_en
@@ -295,7 +293,6 @@ def report(persons, n_waves):
 
 def _wave_tables(user, survey):
     """[(view row, cols, data, meta, codes)] of the waves that can be merged, each with its stored data pool."""
-    from app import export
     from app.surveys import stored_pool
     from app import export_spss
 
@@ -492,21 +489,6 @@ def _codes(survey):
         value = item.kind.export_values(item, (answers or {}).get(str(item.id))).get(item.code)
         out.append("".join(str(value or "").split()).upper() or None)
     return out
-
-
-def page_report(user, survey):
-    """The matching report for the Export page (?waves=report), or None. Counted from the codes alone, in a place for
-    heavy evaluations (audit 2026-10-10, A2 and P3); {"busy": True} when none became free."""
-    if request.args.get("waves") != "report" or not of(survey) or not may_download(user, survey):
-        return None
-    rows = [r for r in view(user, survey)["rows"] if not r["problem"]]
-    if len(rows) < 2:
-        return None
-    if not heavy.hold():
-        return {"busy": True}
-    tolerant = request.args.get("tolerant") == "1"
-    persons = link([_codes(r["survey"]) for r in rows], list(scheme(rows[0]["survey"])), tolerant)
-    return {"report": report(persons, len(rows)), "waves": rows, "tolerant": tolerant}
 
 
 def form_context(user, survey):

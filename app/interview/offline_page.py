@@ -68,6 +68,7 @@ def sync(survey, access, data):
     from app.interview import base as interview
     from app.interview import audio as interview_audio
     from app.interview import data as interview_data
+    from app.interview import data_web as interview_data_web
 
     if not isinstance(data, dict):
         return 400, {"ok": False, "error": "bad"}
@@ -108,7 +109,7 @@ def sync(survey, access, data):
         return 404, {"ok": False, "error": "unknown"}
     if row.status != Response.COMPLETED:
         if isinstance(data.get("state"), dict):
-            interview_data.save(survey, row, data["state"])
+            interview_data_web.save(survey, row, data["state"])
         for form in data.get("forms") or []:
             if isinstance(form, list):
                 from werkzeug.datastructures import MultiDict

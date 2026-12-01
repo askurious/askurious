@@ -10,6 +10,7 @@ from app import secrets_box
 from app.diary import base as diary
 from app.diary import access as diary_access
 from app.diary import api as diary_api
+from app.diary import api_web as diary_api_web
 from app.extensions import db
 from app.models import Block, BrowserReceipt, Enrolment, Response, Survey, utcnow
 from tests.conftest import CONSENT_OK
@@ -176,7 +177,7 @@ def test_inflight_answer_commits_before_leave_and_cannot_write_afterwards(app, c
 
     phone, code, _, joined, form = pending(app, client)
     entered, release, leaving = Event(), Event(), Event()
-    original_step, original_person = runtime.step, diary_api._person
+    original_step, original_person = runtime.step, diary_api_web._person
 
     def hold_answer(survey, response, fields, lang, method, **kwargs):
         if method == "POST":
@@ -189,7 +190,7 @@ def test_inflight_answer_commits_before_leave_and_cannot_write_afterwards(app, c
         return original_person()
 
     monkeypatch.setattr(runtime, "step", hold_answer)
-    monkeypatch.setattr(diary_api, "_person", started_leave)
+    monkeypatch.setattr(diary_api_web, "_person", started_leave)
     with ThreadPoolExecutor(max_workers=2) as pool:
         answer = pool.submit(phone.post, f"/s/{code}", data=form)
         assert entered.wait(WAIT)
@@ -256,7 +257,7 @@ def test_sync_cannot_overwrite_withdrawal_revision(app, client, monkeypatch):
 
     phone, code, _, joined, form = pending(app, client)
     synced, release, leaving = Event(), Event(), Event()
-    original = diary_api._person
+    original = diary_api_web._person
 
     def hold_sync():
         if request.path.endswith("/leave"):
@@ -267,7 +268,7 @@ def test_sync_cannot_overwrite_withdrawal_revision(app, client, monkeypatch):
             assert release.wait(WAIT)
         return result
 
-    monkeypatch.setattr(diary_api, "_person", hold_sync)
+    monkeypatch.setattr(diary_api_web, "_person", hold_sync)
     with ThreadPoolExecutor(max_workers=2) as pool:
         sync = pool.submit(app.test_client().post, API + "/study", json={"tz": "UTC"}, headers=_bearer(joined["secret"]))
         assert synced.wait(WAIT)

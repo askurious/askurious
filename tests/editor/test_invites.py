@@ -3,6 +3,7 @@ with mail on, accepting with a new password account, with ORCID or signed in, wi
 import re
 
 from app import invites
+from app import invites_web
 from app.extensions import db
 from app.models import MemberInvite, SurveyMember, User, UserLogin, WorkGroup, WorkGroupMember
 from tests.conftest import mail_on
@@ -78,7 +79,7 @@ def test_orcid_way_makes_the_member_before_the_sign_in_check(app, client, survey
         from flask import session
 
         session[invites.SESSION_KEY] = held
-        goal = invites.accept_after_orcid("0000-0000-0000-0124", "Dritte")
+        goal = invites_web.accept_after_orcid("0000-0000-0000-0124", "Dritte")
         assert goal.endswith(f"/surveys/{survey}")
         assert invites.SESSION_KEY not in session                               # used once, then gone
     with app.app_context():

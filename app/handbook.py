@@ -8,7 +8,7 @@ in the other one."""
 import os
 import re
 
-from flask import current_app, g, request, url_for
+from flask import current_app, g
 
 from app import brand
 from app.handbook_md import PAGES, slug
@@ -73,16 +73,6 @@ def note_tab(survey, tab):
     """Called by surveys/_tabs.html: remembers the open tab for the header, which base.html draws after the page."""
     g.help_tab = (survey_kind(survey), tab)
     return ""
-
-
-def help_url():
-    """The address of the handbook section on the page being shown, or None when there is none."""
-    kind, tab = g.get("help_tab") or (None, None)
-    pair = TAB_ANCHORS.get(kind, {}).get(tab) if kind else PAGE_ANCHORS.get(request.blueprint)
-    if not pair:
-        return None
-    anchor = pair[0] if current() == "de" else pair[1]
-    return url_for("handbook.page", name=page_of(anchor) or "dialogs") + "#" + anchor
 
 
 def anchors(lang):

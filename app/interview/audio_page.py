@@ -179,6 +179,6 @@ def delete(code, rid):
     interview_audio.remove(survey, row)
     db.session.commit()
     flash(de_en("Aufnahme von {label} gelöscht.", "Recording of {label} deleted.", label=(row.interview or {}).get("label", "")), "success")
-    from app.interview.data import back_url
+    from app.interview.data_web import back_url
 
     return redirect(back_url(survey, row.id))

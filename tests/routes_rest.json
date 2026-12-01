@@ -1,11 +1,1 @@
-{
-  "app.admin.pages.account": 150,
-  "app.admin.pages.database": 106,
-  "app.admin.pages.organisation_action": 117,
-  "app.auth_page.orcid_callback": 101,
-  "app.diary.api_page.offline_entry": 105,
-  "app.diary.pages.offline_review": 108,
-  "app.editor.elements.add_item": 115,
-  "app.org_admin_page.people_action": 111,
-  "app.wizard_page.import_file": 102
-}
+{}

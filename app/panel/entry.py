@@ -22,7 +22,6 @@ import hmac
 import re
 from urllib.parse import quote
 
-from flask import session
 
 from app.conditions import ByLanguage
 from app.lang import de_en, english
@@ -369,28 +368,6 @@ def clean_value(value):
     return _CONTROL.sub("", value or "").strip()[:100]
 
 
-def capture(survey, args, entry=False):
-    """Read declared parameters from the entry URL. Returns (values, error message or None). entry: args are those
-    of the link as it was opened (request.args); with signed entry links its signature is checked (BIZ-05)."""
-    values, problems = {}, []
-    if entry and entry_signed(survey):
-        from flask import request
-
-        if not entry_ok(survey, request.query_string.decode("latin-1"), request.base_url):
-            problems.append(sign_config(survey)["entry_param"])
-    for p in config(survey)["params"]:
-        raw = clean_value(args.get(p["name"]))
-        if not raw:
-            if p.get("required"):
-                problems.append(p["name"])
-            continue
-        if p.get("allowed") and raw not in p["allowed"]:
-            problems.append(p["name"])
-            continue
-        values[p["name"]] = raw
-    return values, (", ".join(problems) if problems else None)
-
-
 def once_names(survey):
     """The stored parameters whose value may take part only once (a panel ID)."""
     return [p["name"] for p in config(survey)["params"] if p.get("mode") == "store" and p.get("once")]
@@ -527,14 +504,6 @@ def resumable(survey, values, pid=None):
     rid, status = found.pop()
     response = db.session.get(Response, rid) if status == Response.ACTIVE else None
     return response if response is not None and response.pid == pid else None
-
-
-def remember(survey, values):
-    session[_key(survey)] = values
-
-
-def values(survey):
-    return dict(session.get(_key(survey)) or {})
 
 
 def stored_values(survey, all_values):

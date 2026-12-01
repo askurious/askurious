@@ -34,7 +34,7 @@ import secrets
 import time
 from urllib.parse import urlsplit
 
-from flask import jsonify, session
+from flask import jsonify
 from flask_login import current_user
 
 from app.extensions import db
@@ -264,15 +264,6 @@ def offered(user=None):
     """Whether pages offer "Mit Passkey bestätigen" to this account (the signed-in one): it has a passkey."""
     user = current_user if user is None else user
     return bool(getattr(user, "is_authenticated", False) and count(user))
-
-
-def proved(purpose, user=None):
-    """True once: the signed-in account has just confirmed this purpose with a passkey (confirm). The proof is
-    taken with the look, whatever it says: for another purpose, another account or too old it counts nowhere."""
-    user = current_user if user is None else user
-    kept = session.pop(PROOF_KEY, None)
-    return bool(isinstance(kept, dict) and kept.get("purpose") == purpose and kept.get("user") == user.id
-                and time.time() - float(kept.get("at") or 0) <= PROOF_SECONDS)
 
 
 def _full():

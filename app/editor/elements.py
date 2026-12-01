@@ -4,7 +4,8 @@ import copy
 from flask import abort, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import answer_lock, constructs, edit_guard, experimental, heavy, item_condition, item_jump, item_source, item_texts, items, linked, undo
+from app import answer_lock, constructs, edit_guard, heavy, item_condition, item_jump, item_source, item_texts, items, linked, undo
+from app import experimental_web
 from app.editor.arrange import _draft_consent
 from app.editor.base import (PRESETS, _CONSENT_BLOCK_ONLY, _admin_step, _back, _block_beside, _consent_admin,
                              _consent_to_flow_start, _embed, _get_block, _get_item, _hold, _is_consent_block, _lang,
@@ -58,27 +59,13 @@ def add_item(survey_id, block_id):
     if construct is None and kind_key not in items.REGISTRY:
         abort(400)
     if construct is None and getattr(items.get(kind_key), "experimental", None):
-        experimental.require(items.get(kind_key).experimental)  # an element type of an experimental feature
+        experimental_web.require(items.get(kind_key).experimental)  # an element type of an experimental feature
     from app.interview import base as interview
 
     if not interview.may_add(survey, block, construct and "construct" or kind_key):  # what a guide's part offers
         abort(400)
     if kind_key == "consent":
-        from app.items.consent import ensure_consent_block
-
-        if survey.consent_item is not None:
-            flash(de_en("Es gibt bereits eine Einwilligung.", "There already is a consent."), "warning")
-            return _back(survey, lang)
-        if not _consent_admin(survey):
-            return _back(survey, lang)
-        step = undo.begin(survey)
-        ensure_consent_block(survey, current_user)
-        _consent_to_flow_start(survey)
-        _admin_step(step.done(undo.both("Einwilligung hinzugefügt", "Consent added"), item=survey.consent_item.id))
-        db.session.commit()
-        flash(de_en("Einwilligung als eigener Block am Anfang eingefügt; der Block lässt sich verschieben.",
-                    "Consent inserted as a block of its own at the start; the block can be moved."), "success")
-        return redirect(url_for("editor.edit_item", survey_id=survey.id, item_id=survey.consent_item.id, lang=lang))
+        return _add_consent(survey, lang)
     step = undo.begin(survey)  # a new block for the element (drop between two blocks) is part of the same step
     if request.form.get("new_block") in ("before", "after"):
         block = _block_beside(survey, block, request.form["new_block"], lang)
@@ -116,6 +103,30 @@ def add_item(survey_id, block_id):
               else undo.both("„{code}“ hinzugefügt ({kind})", "“{code}” added ({kind})", code=item.code, kind=undo.named(item.kind)),
               item=item.id)
     db.session.commit()
+    return _item_added(survey, block, item, kind_key, construct, source, preset, lang)
+
+
+def _add_consent(survey, lang):
+    """The consent comes as a block of its own at the start."""
+    from app.items.consent import ensure_consent_block
+
+    if survey.consent_item is not None:
+        flash(de_en("Es gibt bereits eine Einwilligung.", "There already is a consent."), "warning")
+        return _back(survey, lang)
+    if not _consent_admin(survey):
+        return _back(survey, lang)
+    step = undo.begin(survey)
+    ensure_consent_block(survey, current_user)
+    _consent_to_flow_start(survey)
+    _admin_step(step.done(undo.both("Einwilligung hinzugefügt", "Consent added"), item=survey.consent_item.id))
+    db.session.commit()
+    flash(de_en("Einwilligung als eigener Block am Anfang eingefügt; der Block lässt sich verschieben.",
+                "Consent inserted as a block of its own at the start; the block can be moved."), "success")
+    return redirect(url_for("editor.edit_item", survey_id=survey.id, item_id=survey.consent_item.id, lang=lang))
+
+
+def _item_added(survey, block, item, kind_key, construct, source, preset, lang):
+    """Say what was added and go where the new element is edited."""
     block_name = (block.titles or {}).get(lang) or de_en("Block {n}", "Block {n}", n=block.position + survey.block_start)
     note = ""
     if construct and not constructs.is_linked_key(construct) and constructs.non_commercial(source):
@@ -265,7 +276,7 @@ def edit_item(survey_id, item_id):
     survey = get_survey(survey_id)
     item = _get_item(survey, item_id)
     if getattr(item.kind, "experimental", None):  # feature off: the item stays, its editor does not open
-        experimental.require(item.kind.experimental, survey=survey)
+        experimental_web.require(item.kind.experimental, survey=survey)
     lang = _lang(survey)
     # Structure (codes, options, points) only changes in draft and in the default language;
     # other languages are pure translation views. Validated constructs keep their structure
@@ -974,7 +985,7 @@ def copy_item_to(survey_id, item_id):
     if item.type in ("consent", "page_break"):  # never copied (the page offers it for neither)
         abort(400)
     if getattr(item.kind, "experimental", None):  # only for whoever has the feature (security audit 2026-10-06, S12)
-        experimental.require(item.kind.experimental)
+        experimental_web.require(item.kind.experimental)
     code = request.form.get("target", "")
     target = db.session.scalar(db.select(Survey).filter_by(code=code)) if code else None
     if request.form.get("mode") == "link" and linked.element(item) is None:

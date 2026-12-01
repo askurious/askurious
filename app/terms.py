@@ -6,8 +6,7 @@ version is the "Version:" line of licence.md."""
 import os
 import re
 
-from flask import current_app, redirect, request, url_for
-from flask_login import current_user
+from flask import current_app
 from markupsafe import Markup, escape
 
 
@@ -335,9 +334,3 @@ def needs_acceptance(user):
     return user.is_authenticated and user.terms_version != version()
 
 
-def gate():
-    """before_request: logged-in researchers must accept the current terms first."""
-    endpoint = request.endpoint or ""
-    if not needs_acceptance(current_user) or any(endpoint == e or endpoint.startswith(e) for e in OPEN_ENDPOINTS):
-        return None
-    return redirect(url_for("terms.show", next=request.full_path.rstrip("?") if request.method == "GET" else None))

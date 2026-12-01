@@ -202,6 +202,7 @@ def set_password_hash(user, password_hash, first=False):
     from app import sessions
 
     from app import account_access
+    from app import account_access_web
 
     if first:
         # adding a first password keeps the data access tokens, invitations, join links and connections: no earlier
@@ -210,7 +211,7 @@ def set_password_hash(user, password_hash, first=False):
     else:
         gone = account_access.revoke(user.id)
         if _by_themselves(user):
-            account_access.tell(gone)
+            account_access_web.tell(gone)
     sessions.end_all(user.id)  # the list on the page "Konto" says so too
     _event("password_set", account=user.id, kind="first" if first else "change")
 

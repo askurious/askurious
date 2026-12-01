@@ -104,7 +104,8 @@ def marker(survey, project, who, row=None):
 def changes(code, pid):
     """`v` the version the page shows; 204 when it is still the same, else {"v": new} (with `rid`, the coding view:
     and "data", what the page draws). The same checks as the pages: the analysis, the interview, blind coding."""
-    from app.transcript_coding.view import _row, page_data
+    from app.transcript_coding.view import page_data
+    from app.transcript_coding.view_web import _row
 
     survey, project, who = _in(code, pid)
     rid = request.args.get("rid", type=int)

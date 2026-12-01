@@ -7,6 +7,7 @@ import time
 import pytest
 
 from app import invites, passwords, twofactor
+from app import invites_web
 from app import twofactor_web
 from app import twofactor_page
 from app.extensions import db
@@ -220,10 +221,10 @@ def test_t6_the_invitation_goes_into_the_session_only_for_the_orcid_way(app, cli
         from flask import session
 
         session[invites.SESSION_KEY] = {"box": secrets_box.encrypt(token), "at": time.time() - invites.SESSION_SECONDS - 1}
-        assert invites.accept_after_orcid("0000-0000-0000-0124", "Dritte") is None     # too old
+        assert invites_web.accept_after_orcid("0000-0000-0000-0124", "Dritte") is None     # too old
         assert invites.SESSION_KEY not in session
         session[invites.SESSION_KEY] = token                                           # the form of before: not taken
-        assert invites.accept_after_orcid("0000-0000-0000-0124", "Dritte") is None
+        assert invites_web.accept_after_orcid("0000-0000-0000-0124", "Dritte") is None
 
 
 def test_t9_backup_code_and_switching_off_are_reported(app, client, slack):

@@ -5,7 +5,9 @@ and the deletions read it from there (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, coding, coding_ai, coding_check, experimental
+from app import autosave, coding, coding_ai, coding_check
+from app import experimental_web
+from app import coding_web
 from app.extensions import db
 from app.lang import de_en
 
@@ -39,8 +41,8 @@ def page(survey_id, key):
     from app import ai_access, surveys
 
     survey = surveys.get_survey(survey_id, need="editor")
-    experimental.require("coding", survey)
-    item, column, label = coding._target(survey, key)
+    experimental_web.require("coding", survey)
+    item, column, label = coding_web._target(survey, key)
     if coding_check.blind_for(survey, key, current_user):  # the second coder does not see the first coding
         return redirect(url_for("coding.second_page", survey_id=survey.id, key=key))
     found = coding.scheme(survey, key)
@@ -70,8 +72,8 @@ def update_scheme(survey_id, key):
     from flask import g
 
     survey = surveys.get_survey(survey_id, need="editor")
-    experimental.require("coding", survey)
-    item, column, _ = coding._target(survey, key)
+    experimental_web.require("coding", survey)
+    item, column, _ = coding_web._target(survey, key)
     _not_blind(survey, key)
     try:
         coding.check_base(survey, request.form)
@@ -98,8 +100,8 @@ def add(survey_id, key):
     from app import surveys
 
     survey = surveys.get_survey(survey_id, need="editor")
-    experimental.require("coding", survey)
-    item, column, _ = coding._target(survey, key)
+    experimental_web.require("coding", survey)
+    item, column, _ = coding_web._target(survey, key)
     _not_blind(survey, key)
     coding.check_base(survey, request.form)
     problem = coding.add_category(survey, key, request.form.get("name", ""))
@@ -116,8 +118,8 @@ def remove(survey_id, key, cat_id):
     from app import surveys
 
     survey = surveys.get_survey(survey_id, need="editor")
-    experimental.require("coding", survey)
-    item, column, _ = coding._target(survey, key)
+    experimental_web.require("coding", survey)
+    item, column, _ = coding_web._target(survey, key)
     _not_blind(survey, key)
     coding.check_base(survey, request.form)
     problem = coding.remove_category(survey, key, cat_id)
@@ -137,8 +139,8 @@ def merge(survey_id, key):
     from app import surveys
 
     survey = surveys.get_survey(survey_id, need="editor")
-    experimental.require("coding", survey)
-    item, column, _ = coding._target(survey, key)
+    experimental_web.require("coding", survey)
+    item, column, _ = coding_web._target(survey, key)
     _not_blind(survey, key)
     coding.check_base(survey, request.form)
     try:
@@ -162,8 +164,8 @@ def split(survey_id, key, cat_id):
     from app import surveys
 
     survey = surveys.get_survey(survey_id, need="editor")
-    experimental.require("coding", survey)
-    item, column, _ = coding._target(survey, key)
+    experimental_web.require("coding", survey)
+    item, column, _ = coding_web._target(survey, key)
     _not_blind(survey, key)
     coding.check_base(survey, request.form)
     problem = coding.split_category(survey, key, cat_id, request.form.get("name", ""))
@@ -184,8 +186,8 @@ def assign_route(survey_id, key):
     from app import surveys
 
     survey = surveys.get_survey(survey_id, need="editor")
-    experimental.require("coding", survey)
-    item, column, _ = coding._target(survey, key)
+    experimental_web.require("coding", survey)
+    item, column, _ = coding_web._target(survey, key)
     cats = []
     for value in request.form.getlist("cat"):
         try:
@@ -222,7 +224,7 @@ def guide(survey_id):
     from app import export, surveys
 
     survey = surveys.get_survey(survey_id, need="editor")
-    experimental.require("coding", survey)
+    experimental_web.require("coding", survey)
     return FlaskResponse(coding.guide_md(survey), mimetype="text/markdown; charset=utf-8", headers={
         "Content-Disposition": f'attachment; filename="{export.filename(survey, "kodierleitfaden")[:-4]}.md"',
         "Cache-Control": "no-store"})

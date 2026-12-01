@@ -18,10 +18,11 @@ def not_confirmed(user, purpose, back, field="current", wrong=None):
     (the button "Mit Passkey bestätigen", passkeys.proved), else with the password typed (passwords.confirm). Else
     what to answer: back to the page with a message, or signed out after too many wrong passwords (_too_many_wrong).
     A proof that no longer holds is no wrong password and counts as none."""
-    from app import passkeys, passwords
+    from app import passwords
+    from app import passkeys_web
 
     if request.form.get("passkey_proof"):
-        if passkeys.proved(purpose, user):
+        if passkeys_web.proved(purpose, user):
             return None
         flash(de_en(*accounts.PROOF_GONE), "error")
         return back
@@ -414,6 +415,7 @@ def sign_out_everywhere():
     row.session_version = (row.session_version or 0) + 1
     sessions.end_all(user.id)
     from app import account_access
+    from app import account_access_web
 
     gone = account_access.revoke(user.id)
     db.session.commit()
@@ -421,7 +423,7 @@ def sign_out_everywhere():
     passwords._event("signed_out_everywhere", account=user.id)  # Abgleich 2026-10-15, AU-7
     flash(de_en("Alle anderen Sitzungen und Datenzugänge sowie offene Einladungs-, Beitritts- und Pretest-Links wurden widerrufen. In diesem Browser bleiben Sie angemeldet.",
                 "All other sessions and data access tokens, pending invitations, join links and pretest links were revoked. You stay signed in in this browser."), "success")
-    account_access.tell(gone)
+    account_access_web.tell(gone)
     return redirect(url_for("accounts.index"))
 
 

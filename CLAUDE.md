@@ -229,13 +229,15 @@ are counted per module and only become fewer: after moving one, `python tests/pl
 `tests/platform/test_route_length.py` keeps routes short, by the same kind of ratchet (`tests/routes_rest.json`): a route
 reads the request, asks the logic and answers, in at most 100 lines from its `def`. What it needs beyond that stands
 in functions it calls: logic in the module without routes (`ainstein.build_survey`), the answer to one kind of request
-in a part of the route (`return _linked_rename(c)`, `return _take_step(...)`). The routes that are longer today are
-listed with their length and only become shorter: after shortening one, `python tests/platform/test_route_length.py
---update`; never raise a number or add a route by hand.
+in a part of the route (`return _linked_rename(c)`, `return _take_step(...)`). The list is empty since 2026-12-01 and
+stays so: never add a route by hand.
 
 `tests/platform/test_web_access.py` keeps the request out of the logic, by the same kind of ratchet
 (`tests/web_rest.json`): `request`, `session`, `flash`, `redirect` and `abort` of flask stand in the web layer, that is
-in modules with routes, in the steps of `app/factory/` and in `<name>_web.py`: what a field needs of the request
+in modules with routes, in the module that makes a blueprint (`base.py` of `app/surveys`, `app/editor`, `app/live`,
+`app/boards`), in the steps of `app/factory/`, in the few modules that stand around every page (`AROUND` in the test,
+each with its reason: `hosts`, `url_names`, `errors`, `cookies`, `sessions`, `autosave`, `ai_fetch`) and in
+`<name>_web.py`: what a field needs of the request
 without being a page (guards, the session, the way back) stands there, beside the logic in `<name>.py`
 (`accounts_web.need_fresh`, `twofactor_web.gate`, `participate_web.leave`, `report_jobs_web.background`,
 `live/audience_web.py`, `editor/preview_web.py`). Logic gets what it needs as arguments. Other code writes `from app

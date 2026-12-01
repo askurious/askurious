@@ -7,6 +7,7 @@ from flask_login import current_user, login_required
 from app import whisper_jobs
 from app.extensions import db
 from app.interview import data as interview_data
+from app.interview import data_web as interview_data_web
 from app.interviewer import interviewer_or_signed_in
 from app.lang import de_en
 from app.models import Response, new_pid, utcnow
@@ -24,7 +25,7 @@ def index(code):
     from app.interview import transcribe as interview_transcribe
 
     survey = interview_data._survey(code, need="editor")
-    from app.tables import ListPage
+    from app.tables_web import ListPage
 
     every = interview_data.interviews(survey)
     chosen = {name: request.args.get(f"iv_{name}", "") for name in interview_data.FILTERS}
@@ -102,7 +103,7 @@ def save_view(code, rid):
     from app.timeutil import to_local
 
     payload = request.get_json(silent=True)
-    interview_audio.retried(lambda: interview_data.save(survey, row, payload))  # a piece of the recording stored meanwhile
+    interview_audio.retried(lambda: interview_data_web.save(survey, row, payload))  # a piece of the recording stored meanwhile
 
     return jsonify(ok=True, saved=f"{to_local(utcnow()):%H:%M:%S}")
 
@@ -166,12 +167,12 @@ def delete(code, rid):
     from app import erasure
 
     survey = interview_data._survey(code, need="admin")
-    row = interview_data._interview(survey, rid)
+    row = interview_data_web._interview(survey, rid)
     label = (row.interview or {}).get("label", "")
     erasure.erase(survey, [row], "request")
     flash(de_en("Interview {label} gelöscht. Eine Tonaufnahme außerhalb von Askurious bitte ebenfalls löschen.",
                 "Interview {label} deleted. Please also delete any audio recording outside Askurious.", label=label), "success")
-    return redirect(interview_data.back_url(survey))
+    return redirect(interview_data_web.back_url(survey))
 
 
 @bp.route("/<code>/interviews/deletion-code", methods=["POST"])

@@ -31,7 +31,7 @@ network since 2026-10-27: app/diary/base.py, app/diary/ai.py, app/interview/offl
 A new experimental feature: one entry in FEATURES, then gate its parts with its key; it is on for nobody until an
 admin switches it on. A feature that leaves the experimental group: remove its entry and its checks; switches and
 grants stored for it are ignored from then on."""
-from flask import abort, g, has_app_context
+from flask import g, has_app_context
 from flask_login import current_user
 
 from app.lang import de_en, english
@@ -298,12 +298,6 @@ def enabled(feature=None, user=None, survey=None):
         return True
     # a survey that uses the feature opens it for its people, but not for someone an admin kept out (AU-15)
     return in_use(feature, survey) and not kept_out(user, feature)
-
-
-def require(feature=None, survey=None):
-    """Answer 404 to whoever does not have the feature and is not in a survey that uses it."""
-    if not enabled(feature, survey=survey):
-        abort(404)
 
 
 # --- what site admins change (app/admin/base.py) ---

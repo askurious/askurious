@@ -42,11 +42,11 @@ def register(bp, survey_of):
     def suggest_summary(code, rid):
         from app import ai
         from app.transcript_coding import ai as transcript_coding_ai
-        from app.interview import data as interview_data
+        from app.interview import data_web as interview_data_web
         from app.models import CodingCategory
 
         survey = survey_of(code)
-        row = interview_data._interview(survey, rid)
+        row = interview_data_web._interview(survey, rid)
         key = request.form.get("key", "")
         if not cases.valid_key(survey, key):
             return jsonify(ok=False, error=de_en("Diese Zelle gibt es nicht.", "This cell does not exist.")), 400

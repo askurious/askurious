@@ -17,7 +17,6 @@ import math
 import re
 import secrets
 
-from flask import flash
 from flask_login import current_user
 
 from app.extensions import db
@@ -36,7 +35,6 @@ DESIGNS = {"cross": "Querschnittsbefragung", "experiment": "Experiment mit Zufal
            # the same questions to new people at several times (DDI TimeMethod Longitudinal.TrendRepeatedCrossSection)
            "trend": "Wiederholter Querschnitt (Trend)"}
 FORMER_DESIGNS = {"conjoint": "cross", "maxdiff": "cross", "psm": "cross"}
-
 
 
 def _today():
@@ -1103,7 +1101,6 @@ def power_of(survey, h):
     alpha = alpha_for(survey)
     n = power.needed(analysis, effect, level, alpha, groups, df) if m and effect is not None else None
     if analysis == "sem" and effect is not None and power.valid_effect(analysis, effect):
-        from app.sem import model as sem_model  # the path(s) in the planned model (Satorra & Saris, 1985)
         from app.sem import planning as sem_planning
 
         if h.get("kind") == "correlation":  # a relation without a direction (F4): planned as a correlation r
@@ -1652,28 +1649,6 @@ def apply_aims(survey, form):
             "at": _today(), "what": "Erkenntnisziele", "by": getattr(current_user, "name", "") or "",
             "by_id": getattr(current_user, "id", None)}]
     survey.study_plan = plan
-
-
-def apply(survey, form):
-    """Store what the form sent; after the start, note the change as a deviation (S7)."""
-    if "research_question" in form:
-        survey.research_question = (form.get("research_question") or "").strip()[:2000]
-    before = plan_of(survey)
-    after = from_form(survey, form)
-    after["deviations"] = before["deviations"]
-    if survey.status != "draft":
-        changed = _changes(before, after)
-        if changed:
-            after["deviations"] = before["deviations"] + [{
-                "at": _today(), "what": ", ".join(changed),
-                "by": getattr(current_user, "name", "") or "", "by_id": getattr(current_user, "id", None)}]
-    survey.study_plan = after
-    # the design lays out the questionnaire once: conditions in a randomisation, a vignette loop (user test 2026-10-27)
-    from app import design_layout
-
-    laid_out = design_layout.lay_out(survey, before["design"], after["design"])
-    if laid_out:
-        flash(laid_out, "info")
 
 
 def clean(raw):

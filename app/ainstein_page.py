@@ -5,7 +5,8 @@ E5)."""
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 from markupsafe import Markup, escape
-from app import ai, experimental, people_keys
+from app import ai, people_keys
+from app import experimental_web
 from app.extensions import db
 from app.lang import de_en
 from app.models import ResearchProject, User, utcnow
@@ -19,7 +20,7 @@ def _get(code, need="edit"):
     """The project, if the signed-in researcher may do `need` with it ("view": open and comment, "edit": talk and
     change, "owner": share and delete); 404 otherwise (also with the feature switched off), so a shared project is
     not given away by a different answer."""
-    experimental.require("ainstein")
+    experimental_web.require("ainstein")
     project = db.session.scalar(db.select(ResearchProject).filter_by(code=code))
     role = ainstein.role_of(project, current_user) if project is not None else None
     if role is None or (need == "edit" and role == "view") or (need == "owner" and role != "owner"):
@@ -51,7 +52,7 @@ def _fetch():
 @bp.route("/")
 @login_required
 def index():
-    experimental.require("ainstein")
+    experimental_web.require("ainstein")
     return render_template("ainstein/index.html", projects=ainstein.visible_projects(current_user), form={})
 
 
@@ -60,7 +61,7 @@ def index():
 def create():
     """A new project from a rough idea; the AI opens the conversation right away and gives it a working title (a name
     typed in, e.g. by a script, is kept)."""
-    experimental.require("ainstein")
+    experimental_web.require("ainstein")
     name, idea = ainstein._line(request.form.get("name"), ainstein.MAX_NAME) or de_en(ainstein.UNTITLED, ainstein.UNTITLED_EN), ainstein._t(request.form.get("idea"), ainstein.MAX_IDEA)
     if len(idea.split()) < ainstein.MIN_IDEA_WORDS:  # a few words give AInstein nothing to work with (Philipp, 2026-10-06)
         flash(de_en("Bitte beschreiben Sie Ihre Projektidee mit mindestens {n} Wörtern; ideal sind über 100.",

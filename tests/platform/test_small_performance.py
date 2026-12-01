@@ -15,6 +15,7 @@ from datetime import datetime
 import pytest
 
 from app import compare, export, methods_text, quality, results_store, status_node, tempo
+from app import quality_web
 from app.extensions import db
 from app.models import Item, Response, Survey
 from tests.analysis.test_paired import setup as paired_setup, simulate
@@ -152,7 +153,7 @@ def test_q_quality_page_kept_while_nothing_changed(app, client, survey, monkeypa
     with app.test_request_context():
         s = db.session.get(Survey, 1)
         pool = _pool(s)
-        kept = quality.page(s, pool)
+        kept = quality_web.page(s, pool)
         assert len(reads) == 1
         # the same as the three computed the old way, each reading the participations itself
         assert kept["speed"] == export.speed_data(s, pool["sources"])
@@ -168,7 +169,7 @@ def test_q_quality_page_kept_while_nothing_changed(app, client, survey, monkeypa
     with app.test_request_context():
         s = db.session.get(Survey, 1)
         pool = _pool(s)
-        fresh = quality.page(s, pool)
+        fresh = quality_web.page(s, pool)
         assert len(reads) == before + 1
         assert fresh["patterns"] == quality.summary(s, pool["sources"], pool["all"])
     # another marking rule: another stamp

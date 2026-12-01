@@ -7,7 +7,10 @@ called from a page, a job or a test alike. The request (`request`, `session`) an
 - modules with routes (`<name>_page.py`, `pages.py`, the parts of the packages with one module per tab),
 - `<name>_web.py`: what a field needs of the request without being a page: guards, the session, the way back
   (`accounts_web.need_fresh`, `twofactor_web.gate`), next to the logic in `<name>.py`,
-- the steps of `app/factory/`, which build the app around the request.
+- the steps of `app/factory/`, which build the app around the request,
+- a module that makes a blueprint (`base.py` of a package with one module per tab): its helpers are those of the
+  pages themselves (load the survey or answer 404, the way back),
+- the few modules that stand around every page and have no logic to call from elsewhere (AROUND, each with its reason).
 
 Every other module is counted: how often it names one of the five, taken from flask (a parameter or variable of the
 same name does not count). The counts of today stand in tests/web_rest.json and only become fewer: one more in a
@@ -30,12 +33,25 @@ from tests.platform.test_layers import _is_route, modules  # noqa: E402
 
 REST = os.path.join(ROOT, "tests", "web_rest.json")
 NAMES = {"request", "session", "flash", "redirect", "abort"}
+# what stands around every page: it is the request's side by its task, a job or a test has nothing to call there
+AROUND = {
+    "app.hosts": "which address a request came to (researchers, participants, interviewers) and the way across",
+    "app.url_names": "an address of before leads to its English one",
+    "app.errors": "the error pages 403, 404 and 500",
+    "app.cookies": "the session cookie under its name",
+    "app.sessions": "the sign-in sessions kept on the server, bound to the browser's session",
+    "app.autosave": "forms that save by themselves: what the page's script sent with the form",
+    "app.ai_fetch": "AI calls sent by the page's own script: their messages go back with the answer",
+}
 
 
 def web_layer(name, tree):
     """Whether the module belongs to the web layer: by its name, or because it has a route."""
     last = name.rpartition(".")[2]
-    if last.endswith(("_web", "_page")) or last == "pages" or name.startswith("app.factory."):
+    if last.endswith(("_web", "_page")) or last == "pages" or name.startswith("app.factory.") or name in AROUND:
+        return True
+    if any(isinstance(n, ast.Call) and getattr(n.func, "id", getattr(n.func, "attr", "")) == "Blueprint"
+           for n in ast.walk(tree)):
         return True
     return any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(_is_route(d) for d in n.decorator_list)
                for n in ast.walk(tree))
@@ -125,6 +141,13 @@ def test_the_rule_sees_what_it_should():
     assert uses("def f(request):\n    return request.args\n") == 0
     assert web_layer("app.accounts_web", ast.parse("")) and web_layer("app.diary.pages", ast.parse(""))
     assert web_layer("app.x", ast.parse("@bp.route('/a')\ndef a():\n    pass\n")) and not web_layer("app.x", ast.parse(""))
+    assert web_layer("app.x.base", ast.parse("bp = Blueprint('x', __name__)\n")) and web_layer("app.hosts", ast.parse(""))
+
+
+def test_what_stands_around_every_page_is_there():
+    known = modules()
+    gone = sorted(name for name in AROUND if name not in known)
+    assert not gone, "in AROUND, aber kein Modul mehr: " + ", ".join(gone)
 
 
 if __name__ == "__main__":

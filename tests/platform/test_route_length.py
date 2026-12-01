@@ -5,12 +5,8 @@ itself is hard to read and cannot be tested without a request. So no route is lo
 `def` to its last line; what it needs beyond that stands in functions it calls: logic in a module without routes,
 the answer to one kind of request in a part of the route (`return _part(...)`, tests/platform/test_transactions.py).
 
-The routes longer than that today stand in tests/routes_rest.json with their length. The list only shrinks: a route
-on it does not grow, a new one does not come onto it, and after shortening one
-
-    python tests/platform/test_route_length.py --update
-
-lowers its number or takes it off. Never raise a number or add a route by hand.
+tests/routes_rest.json held the routes that were longer when the rule came; it is empty since 2026-12-01 and stays
+so (python tests/platform/test_route_length.py --update only ever lowers it). Never add a route by hand.
 """
 import ast
 import json

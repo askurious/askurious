@@ -123,6 +123,7 @@ def comment(token):
     from itsdangerous import BadSignature
 
     from app import comments
+    from app import comments_web
 
     try:
         survey = _shared_survey(token)
@@ -137,7 +138,7 @@ def comment(token):
     from app import comment_shots
 
     try:
-        comment, error = comments.add(survey, request.form, request.form.get("name") or "Testperson (Pretest-Link)",
+        comment, error = comments_web.add(survey, request.form, request.form.get("name") or "Testperson (Pretest-Link)",
                                       "phone", page=request.form.get("page", type=int), files=request.files)
     except comment_shots.Refused as e:
         return {"error": str(e)}, e.status
@@ -149,13 +150,13 @@ def comment_shot(token, comment_id):
     """The image of an own comment of this test run; images of others stay with the members of the survey."""
     from itsdangerous import BadSignature
 
-    from app import comments
+    from app import comments_web
 
     try:
         survey = _shared_survey(token, check_member=False)
     except BadSignature:
         abort(404)
-    if survey is None or comment_id not in comments.mine(survey):
+    if survey is None or comment_id not in comments_web.mine(survey):
         abort(404)
     return _comment_shot(survey, comment_id)
 
@@ -164,7 +165,7 @@ def comment_shot(token, comment_id):
 def comment_delete(token, comment_id):
     from itsdangerous import BadSignature
 
-    from app import comments
+    from app import comments_web
 
     try:
         survey = _shared_survey(token, check_member=False)
@@ -172,4 +173,4 @@ def comment_delete(token, comment_id):
         abort(404)
     if survey is None:
         abort(404)
-    return ({"ok": True}) if comments.delete_own(survey, comment_id) else ({"error": "nicht möglich"}, 403)
+    return ({"ok": True}) if comments_web.delete_own(survey, comment_id) else ({"error": "nicht möglich"}, 403)

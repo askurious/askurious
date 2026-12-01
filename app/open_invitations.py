@@ -13,7 +13,8 @@ from app import org_invites, org_links, orgs, signup_links
 from app.extensions import db
 from app.lang import de_en
 from app.models import GroupJoinLink, MemberInvite, SignUpLink, Survey, User, WorkGroup, utcnow
-from app.tables import ROW_SIZES, Listing
+from app.tables import ROW_SIZES
+from app.tables_web import Listing
 
 PREFIXES = {"organisationen": "io", "gruppen": "ig", "personen": "ip"}  # one pager per part (10/20/50 rows)
 

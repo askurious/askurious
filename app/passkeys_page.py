@@ -6,6 +6,7 @@ from flask import Blueprint, current_app, flash, redirect, request, session, url
 from flask_login import current_user, login_required
 
 from app import passkeys
+from app import passkeys_web
 from app.extensions import db
 from app.lang import de_en
 from app.links import local_path
@@ -169,7 +170,7 @@ def _proof_refused(user, data):
     from app import accounts_web
 
     if data.get("proof") is True:
-        if passkeys.proved("add", user):
+        if passkeys_web.proved("add", user):
             return None  # confirmed with a passkey the account has already: it stands for the password and the code
         return passkeys._refused(de_en(*accounts.PROOF_GONE))
     if passwords.has_password(user):

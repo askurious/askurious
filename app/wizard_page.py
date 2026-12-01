@@ -4,6 +4,7 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from flask_login import current_user, login_required
 
 from app import autosave, wizard
+from app import wizard_web
 from app.extensions import db
 from app.lang import current, de_en
 
@@ -51,9 +52,10 @@ def ai_way(survey):
 @login_required
 def new():
     """Step 1 before the survey exists."""
-    from app import kind_access, surveys
+    from app import surveys
+    from app import kind_access_web
 
-    refused = kind_access.creation_refused(current_user, "survey")  # "Anlegen" for questionnaires (app/kind_access.py)
+    refused = kind_access_web.creation_refused(current_user, "survey")  # "Anlegen" for questionnaires (app/kind_access.py)
     if refused:
         return refused
 
@@ -90,19 +92,19 @@ def import_file():
             raw = coscine.survey_file(request.form)
         except coscine.CoscineError as e:
             flash(str(e), "error")
-            return redirect(wizard._import_back())
+            return redirect(wizard_web._import_back())
         upload = None
     if token:  # the answer of the preview: the file was put aside
         raw = transfer.kept(current_user, token)
         if raw is None:
             flash(de_en("Die Datei liegt nicht mehr vor (nach einer Stunde wird sie verworfen). Bitte noch einmal auswählen.",
                         "The file is no longer there (it is discarded after an hour). Please choose it again."), "error")
-            return redirect(wizard._import_back())
+            return redirect(wizard_web._import_back())
     elif request.form.get("coscine_pfad"):
         pass  # read from Coscine above
     elif upload is None or not upload.filename:
         flash(de_en("Bitte eine Befragungsdatei auswählen.", "Please choose a survey file."), "error")
-        return redirect(wizard._import_back())
+        return redirect(wizard_web._import_back())
     elif not upload.filename.lower().endswith((".json", ".zip")):
         # pre-test 2026-10-16: a questionnaire from Word could not be chosen, and nothing said why
         flash(de_en("„{name}“ ist keine Befragungsdatei von Askurious. Eingelesen werden nur Dateien, die Askurious unter "
@@ -111,7 +113,7 @@ def import_file():
                     "“{name}” is not an Askurious survey file. Only files that Askurious writes under “Export as file” "
                     "(.json or .zip) can be read in. Askurious does not read a questionnaire from Word, PDF or Excel; "
                     "its questions can be created in the questionnaire.", name=upload.filename[:80]), "error")
-        return redirect(wizard._import_back())
+        return redirect(wizard_web._import_back())
     else:
         raw = upload.read()
     try:
@@ -121,10 +123,10 @@ def import_file():
     except transfer.Refused as e:
         transfer.forget(current_user, token)
         flash(str(e), "error")
-        return redirect(wizard._import_back())
+        return redirect(wizard_web._import_back())
     if not token:
         return render_template("wizard/import_preview.html", rows=rows, token=transfer.keep(current_user, raw),
-                               form={}, errors={}, **wizard._import_origin())
+                               form={}, errors={}, **wizard_web._import_origin())
 
     chosen, errors, seen = [], {}, set()
     for n, (part, row) in enumerate(zip(parts, rows)):
@@ -144,7 +146,14 @@ def import_file():
         errors[-1] = de_en("Bitte mindestens eine Befragung zum Einlesen auswählen.", "Please choose at least one survey to read in.")
     if errors:
         return render_template("wizard/import_preview.html", rows=rows, token=token, form=request.form, errors=errors,
-                               **wizard._import_origin())
+                               **wizard_web._import_origin())
+
+    return _read_in(chosen, token, parts, rows)
+
+
+def _read_in(chosen, token, parts, rows):
+    """Make the chosen surveys of the file drafts and say what came of it."""
+    from app import transfer
 
     made, budget = [], transfer.Budget()  # the images of all surveys of the upload together (transfer._Files)
     for part, title in chosen:
@@ -155,7 +164,7 @@ def import_file():
                   if len(parts) > 1 else str(e), "error")
     transfer.forget(current_user, token)
     if not made:
-        return redirect(wizard._import_back())
+        return redirect(wizard_web._import_back())
     if len(made) == 1:
         flash(de_en("„{title}“ ist als Entwurf angelegt: Fragebogen und Einstellungen aus der Datei. Sie sind Admin der "
                     "Befragung; weitere Forschende und Gruppen fügen Sie in den Einstellungen hinzu.",
@@ -188,7 +197,7 @@ def _too_large(error):
                 "The file is larger than {limit} MB. A survey with many images can be exported as a ZIP file (about a "
                 "quarter smaller) or without images (untick “Include images and logos”); several surveys one by one.",
                 limit=limit), "error")
-    return redirect(wizard._import_back())
+    return redirect(wizard_web._import_back())
 
 
 @bp.route("/<sid:survey_id>/setup/<step:key>", methods=["GET", "POST"])

@@ -89,7 +89,7 @@ def test_healthz_shows_versions_to_site_admins_only(app, client):
 
 def test_going_back_after_a_form_never_leaves_the_site(app, client, survey):
     """The page a form came from (the Referer) is taken as the way back only when it is a page of this host."""
-    from app.links import same_site_path
+    from app.links_web import same_site_path
 
     with app.test_request_context("/", base_url="https://askurious.example"):
         assert same_site_path("https://askurious.example/surveys/1/editor?lang=en") == "/surveys/1/editor?lang=en"
