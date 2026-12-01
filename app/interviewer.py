@@ -51,9 +51,10 @@ def _revision():
 def link(survey, key):
     """The link of an access: the key after "#", so that it reaches no log (the configured address, as the
     recorder's QR code, security audit 2026-10-06, H3)."""
-    from app import brand
+    from app import brand, hosts
 
-    return brand.public_base() + url_for("interviewer.start", code=survey.code) + "#" + key
+    # on the interviewers' own address where the installation has one (INTERVIEWER_BASE_URL, app/hosts.py)
+    return (hosts.interviewer_base() or brand.public_base()) + url_for("interviewer.start", code=survey.code) + "#" + key
 
 
 def short(name):
@@ -155,8 +156,24 @@ def interview_count(survey):
 
 
 def _entries():
+    """The link sessions of this browser, where this address takes them (hosts.link_sessions_here: not the main
+    address once the interviewers have their own and its time of transition is over)."""
+    from app import hosts
+
     entries = session.get(SESSION_KEY)
-    return entries if isinstance(entries, dict) else {}
+    return entries if isinstance(entries, dict) and hosts.link_sessions_here() else {}
+
+
+def stays_on_main(code):
+    """For hosts._link_moved, during the transition to the interviewers' address: the page of this guide's links
+    stays on the main address for a browser whose session of the guide still runs here, and while a device holds an
+    offline pack it took here (it hands its interviews in under the address it took them from)."""
+    from app.interview import offline as interview_offline
+
+    survey = db.session.scalar(db.select(Survey).filter_by(code=code)) if code else None
+    if survey is None or survey.interview is None:
+        return False
+    return isinstance(_entries().get(str(survey.id)), dict) or interview_offline.open_on_main(survey)
 
 
 def usable(access, survey, now=None):
@@ -288,6 +305,7 @@ def interviewer_or_signed_in(view):
             abort(make_response(jsonify(ok=False, error="signin"), 401))
         return current_app.login_manager.unauthorized()
 
+    wrapper.link_page = True  # the interviewers' address answers it (hosts.link_page)
     return wrapper
 
 

@@ -189,6 +189,14 @@ class Config:
     # Own address for participants (app/hosts.py), e.g. https://ask.askurious.de: participants' links, QR codes and
     # return links lead there, and the participants' paths on PUBLIC_BASE_URL move there. Empty: one address for all.
     PARTICIPANT_BASE_URL = os.environ.get("PARTICIPANT_BASE_URL", "").strip().rstrip("/")
+    # Own address for interviewers without an account (app/hosts.py, concept "Interviewende ohne Konto in eigenem
+    # Container", option C), e.g. https://interview.askurious.de: their links lead there, and only the pages a link may
+    # open answer there; nobody signs in on it. Empty: they work on PUBLIC_BASE_URL as before. A link opened on
+    # PUBLIC_BASE_URL moves there (the key after "#" stays), and until INTERVIEWER_MAIN_UNTIL (a day, YYYY-MM-DD)
+    # PUBLIC_BASE_URL still takes the sessions of links opened before and the devices with an offline pack; empty:
+    # it takes none from the day the address is set.
+    INTERVIEWER_BASE_URL = os.environ.get("INTERVIEWER_BASE_URL", "").strip().rstrip("/")
+    INTERVIEWER_MAIN_UNTIL = os.environ.get("INTERVIEWER_MAIN_UNTIL", "").strip()
     # Diary studies on the main address (app/hosts.py, diary_on_main): the app's API, the join link of the QR code, the
     # entry addresses and the questionnaire pages of a diary study are answered by the researchers' containers and not
     # sent on to PARTICIPANT_BASE_URL. On while the participants' containers and their nginx paths do not carry the

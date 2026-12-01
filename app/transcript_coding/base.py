@@ -166,6 +166,7 @@ def signed_in_or_coder(view):
             return view(*args, **kwargs)
         return current_app.login_manager.unauthorized()
 
+    wrapper.link_page = True  # the interviewers' address answers it (hosts.link_page)
     return wrapper
 
 

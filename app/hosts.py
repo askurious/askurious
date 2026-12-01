@@ -40,6 +40,19 @@ from app.timeutil import local_today
 from config import url_host
 
 PARTICIPANT, RESEARCHER, SHARED = "participant", "researcher", "shared"
+# The interviewers without an account (app/interviewer.py) on an address of their own (INTERVIEWER_BASE_URL, concept
+# "Interviewende ohne Konto in eigenem Container", option C, Ralf 2026-10-28 and 2026-12-01): not a third side of the
+# blueprints, since they ask the researchers' paths of one interview. Their address answers the pages a link may open
+# (link_page) and nothing else, takes no sign-in and has a cookie of its own (app/cookies.py); a container with
+# SIDE=interviewer answers only that address and loads only the blueprints below (app/factory/pages.py). Everywhere
+# else such a container counts as one of the researchers' side (current_side).
+INTERVIEWER = "interviewer"
+# the blueprints with a page a link may open (tests/interview/test_interviewer_address.py: exactly those)
+LINK_BLUEPRINTS = frozenset({
+    "interviewer", "interview", "interview_data", "interview_results", "interview_audio", "interview_transcribe",
+    "interview_summaries", "interview_remote", "interview_screen", "interview_offline", "transcript_coding"})
+# the page of a link itself: on the main address it moves to the interviewers' address
+LINK_START = "interviewer.start"
 
 # the side of every blueprint (tests/participation/test_hosts.py: a new blueprint has to be entered here)
 BLUEPRINT_SIDES = {
@@ -149,16 +162,71 @@ def participant_base():
     return brand.participant_base_url() or brand.public_base()
 
 
+def link_page(view):
+    """Marks a view a browser that holds only an interviewer link may ask: the interviewers' address answers these
+    and no other page. interviewer.interviewer_or_signed_in and transcript_coding.signed_in_or_coder mark theirs;
+    functools.wraps carries the mark through further decorators."""
+    view.link_page = True
+    return view
+
+
+def link_endpoint(endpoint):
+    return bool(getattr(current_app.view_functions.get(endpoint), "link_page", False))
+
+
+def interviewer_base():
+    """The address the interviewers' links begin with (INTERVIEWER_BASE_URL, no slash at the end); "" when the
+    installation has none, and under a further brand, whose interviewers stay on its main address (E6)."""
+    url = current_app.config.get("INTERVIEWER_BASE_URL") or ""
+    if not url:
+        return ""
+    here = brand.current()
+    return "" if here and here != brand._site() else url
+
+
+def on_interviewer_side():
+    """This request came to the interviewers' address (or this container answers only that one)."""
+    side = current_app.config.get("SIDE")
+    if side:
+        return side == INTERVIEWER
+    base = interviewer_base()
+    return bool(base) and has_request_context() and url_host("//" + request.host) == url_host(base)
+
+
+def own_base():
+    """The address of this request for a link to one of its own pages that another device opens (the recorder's QR
+    code): the interviewers' address there, else the main address."""
+    return (interviewer_base() if on_interviewer_side() else "") or brand.public_base()
+
+
+def _main_still_open():
+    try:
+        until = day_setting(current_app.config.get("INTERVIEWER_MAIN_UNTIL"))
+    except ValueError:  # create_app refuses such a value
+        return False
+    return until is not None and local_today() <= until
+
+
+def link_sessions_here():
+    """Whether this address takes the sessions of interviewer links: the interviewers' address always; the main
+    address while the installation has no such address, and after that until INTERVIEWER_MAIN_UNTIL (links opened
+    before the change and devices with an offline pack go on there)."""
+    return on_interviewer_side() or not interviewer_base() or _main_still_open()
+
+
 def split():
     """The two sides are apart (PARTICIPANT_BASE_URL or SIDE in .env)."""
     return bool(current_app.config.get("PARTICIPANT_BASE_URL") or current_app.config.get("SIDE"))
 
 
 def current_side():
-    """PARTICIPANT or RESEARCHER for this request; None while one address answers everything."""
+    """PARTICIPANT or RESEARCHER for this request; None while one address answers everything. A container of the
+    interviewers (SIDE=interviewer) is one of the researchers' side here: on_interviewer_side tells it apart."""
     if not split():
         return None
     side = current_app.config.get("SIDE")
+    if side == INTERVIEWER:
+        return RESEARCHER
     if side in (PARTICIPANT, RESEARCHER):
         return side
     if not has_request_context():
@@ -213,6 +281,12 @@ def url_for(endpoint, **values):
     url = flask_url_for(endpoint, **values)
     side = current_side()
     target = side_of(endpoint)
+    if on_interviewer_side():  # its own pages stay, everything else carries the address that answers it
+        if target == SHARED or link_endpoint(endpoint):
+            return interviewer_base() + url if external else url
+        return (participant_base() if target == PARTICIPANT else brand.public_base()) + url
+    if external and endpoint == LINK_START and interviewer_base():
+        return interviewer_base() + url
     if target == PARTICIPANT and endpoint.startswith("diary_api.") and diary_on_main():
         # the join link and the entry addresses of a diary study lead to the main address (DIARY_ON_MAIN_ADDRESS)
         return brand.public_base() + url if external or side == PARTICIPANT else url
@@ -359,11 +433,52 @@ def _without_handover():
     return request.path + ("?" + urlencode(args) if args else "")
 
 
+def _interviewer_guard():
+    """The interviewers' address: the pages a link may open and the shared files. Nobody is signed in here (a
+    sign-in found in the session is dropped; app/auth.py loads no user). The other pages live elsewhere: a GET moves
+    to the address that answers it (the main address asks for the sign-in there, as it did for an interviewer
+    before), anything else is 404."""
+    from flask import abort
+
+    session.pop("_user_id", None)
+    target = side_of(request.endpoint)
+    if target == SHARED or link_endpoint(request.endpoint):
+        return None
+    if request.method in ("GET", "HEAD"):
+        base = participant_base() if target == PARTICIPANT else brand.public_base()
+        if url_host(base) != url_host(interviewer_base()):
+            return redirect(base + request.full_path.rstrip("?"), code=302)
+    abort(404)
+
+
+def _link_moved():
+    """The main address of an installation with an address for interviewers: the page of a link moves there, and the
+    browser keeps the key after "#" (302 and 303, not kept by the browser: the address is a setting). It stays here
+    until INTERVIEWER_MAIN_UNTIL for a browser whose session of this guide still runs here, and for a guide with an
+    offline pack taken here that is not handed in yet: its device holds the interviews under this address."""
+    if request.endpoint != LINK_START or not interviewer_base():
+        return None
+    if _main_still_open():
+        from app import interviewer
+
+        if interviewer.stays_on_main((request.view_args or {}).get("code")):
+            return None
+    code = 302 if request.method in ("GET", "HEAD") else 303  # a sent key is asked again by the page there
+    return redirect(interviewer_base() + request.full_path.rstrip("?"), code=code)
+
+
 def guard():
     """before_request: each side answers its own paths (registered before the CSRF check, which needs the token a
     handover brings)."""
+    if request.endpoint is None:  # no route: the 404 of Flask
+        return None
+    if on_interviewer_side():
+        return _interviewer_guard()
+    away = _link_moved()
+    if away is not None:
+        return away
     side = current_side()
-    if side is None or request.endpoint is None:  # one address for all; or no route: the 404 of Flask
+    if side is None:  # one address for all
         return None
     target = side_of(request.endpoint)
     moved = 308 if request.method not in ("GET", "HEAD") else 301

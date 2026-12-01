@@ -22,8 +22,10 @@ def load_user(user_id):
     request) and the session is of the account's current version (User.get_id)."""
     from flask import g
 
-    from app import sessions, twofactor
+    from app import hosts, sessions, twofactor
 
+    if hosts.on_interviewer_side():
+        return None  # nobody is signed in on the interviewers' address (app/hosts.py)
     parts = str(user_id).split(".") + ["", "", ""]
     uid, version, sid = parts[:3]
     if not uid.isdigit() or not (version or "0").isdigit() or not sid:

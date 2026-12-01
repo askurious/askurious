@@ -1,7 +1,7 @@
 """What an app built by create_app holds, as JSON on stdout (tests/platform/test_participant_side.py; architecture
 review 2026-11-29, E8): run in a process of its own, since modules and their listeners are global to a process.
 
-    python -m tests.helpers.app_inventory <folder> [participant]
+    python -m tests.helpers.app_inventory <folder> [participant|interviewer]
 """
 import json
 import os
@@ -40,6 +40,8 @@ def inventory(app):
                          r.strict_slashes, r.redirect_to if isinstance(r.redirect_to, str) else None]
                         for r in app.url_map.iter_rules()),
         "blueprints": sorted(app.blueprints),
+        # the pages a browser with an interviewer link may ask (hosts.link_page)
+        "link_pages": sorted(e for e, view in app.view_functions.items() if getattr(view, "link_page", False)),
     }
 
 
@@ -59,6 +61,8 @@ def main(folder, side=""):
         TSA_URL = ""
         SIDE = side
         PARTICIPANT_BASE_URL = "https://ask.example.org" if side else ""
+        PUBLIC_BASE_URL = "https://www.example.org" if side == "interviewer" else Config.PUBLIC_BASE_URL
+        INTERVIEWER_BASE_URL = "https://interview.example.org" if side == "interviewer" else ""
 
     app = create_app(InventoryConfig)
     print(json.dumps(inventory(app)))

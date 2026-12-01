@@ -21,7 +21,7 @@ from datetime import datetime
 
 from flask import Blueprint, abort, g, jsonify, render_template, request, url_for
 
-from app import brand
+from app import hosts
 from app.interviewer import interviewer_or_signed_in
 from app.models import utcnow
 
@@ -104,7 +104,7 @@ def qr(code, rid):
 
     survey, row = _row(code, rid)
     # the configured address, not the host the request named (security audit 2026-10-06, H3)
-    link = brand.public_base() + url_for("interview_remote.page", code=survey.code, rid=row.id)
+    link = hosts.own_base() + url_for("interview_remote.page", code=survey.code, rid=row.id)
     return FlaskResponse(make(link),
                          mimetype="image/svg+xml", headers={"Cache-Control": "private, no-store"})
 

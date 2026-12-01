@@ -105,14 +105,15 @@ def install(app):
         "img-src 'self' data: blob:", "img-src 'self' data: blob:{images}", 1)
 
     def _researcher_policy():
-        from app import brand, zenodo_auth
+        from app import brand, hosts, zenodo_auth
 
         images = [o for o in (_origin(brand.status_url()),) if o and o not in tiles]
         # "Mit Zenodo verbinden" is a POST form that redirects to Zenodo's sign-in: without its address here the
         # browser stops that redirect and the button does nothing (only targets this server has an application for)
         zenodo = [zenodo_auth.BASES[t] for t in zenodo_auth.BASES if zenodo_auth.available(t)]
         forms = [o for o in dict.fromkeys((_origin(app.config.get("ORCID_BASE_URL")), _origin(brand.public_base()),
-                                           _origin(brand.participant_base_url()), *zenodo)) if o]
+                                           _origin(brand.participant_base_url()), _origin(hosts.interviewer_base()),
+                                           *zenodo)) if o]
         return researcher_policy.format(images="".join(" " + o for o in images), forms="".join(" " + o for o in forms))
 
     from app import audit
