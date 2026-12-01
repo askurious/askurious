@@ -481,6 +481,19 @@ def _item(ctx, item):
                               + (f"      ○ {_dk_label(ctx.lang)}" if dont_know(item) else ""))
     elif kind.questionnaire_lines(item, ctx.lang):
         _lines(ctx, kind.questionnaire_lines(item, ctx.lang))
+    _jumps(ctx, item)
+
+
+def _jumps(ctx, item):
+    """Where a filter question goes on (app/item_jump.py), with the wording of the target."""
+    from app import item_jump
+
+    def name(target):
+        words = ctx.text(target.t(ctx.lang).get("question") or "").strip()[:80]
+        return f"„{words}“" if words else target.code
+
+    for rule in item_jump.rule_texts(item, ctx.lang, "de" if ctx.lang in ("de", "de-du") else "en", name=name):
+        _note(ctx.doc, rule)
 
 
 # --- blocks and the document ------------------------------------------------------------------

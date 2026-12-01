@@ -1,0 +1,45 @@
+{# "Sprung": where the survey goes on after an answer to this question (app/item_jump.py). The answers are ticked as in
+   a condition (_condition.html; app.js shows the ticks for what is asked), the target is picked from the later pages
+   of the block; item_editor.js adds and removes rules. Needs: ij = item_jump.editor_view(...), meta_editable. #}
+{% from "_icons.html" import icon %}
+{% macro jump_line(n, rule, ij, editable) -%}
+{% set v = rule.view if rule else none %}
+{% set off = "" if editable else "disabled" %}
+<div class="cond-line jump-line" data-cond data-prefix="jump_{{ n }}">
+  <input type="hidden" name="jump" value="{{ n }}" {{ off }}><input type="hidden" data-cond-item value="{{ ij.ref }}" disabled>
+  <select name="jump_{{ n }}_mode" data-cond-mode aria-label="{{ de_en('Vergleich', 'Comparison') }}" {{ off }}>
+    {% for key, label in ij.modes %}<option value="{{ key }}" {% if v and v.mode == key %}selected{% endif %}>{{ de_en("Antwort {mode}", "answer {mode}", mode=label) }}</option>{% endfor %}
+  </select>
+  <span class="cond-value" data-cond-value>{% if not v or v.mode not in ("answered", "empty") %}<span class="quota-options">{% for code, label in ij.options %}<label class="check"><input type="checkbox" name="jump_{{ n }}_codes" value="{{ code }}" {% if v and code in v.codes %}checked{% endif %} {{ off }}> {{ label }}</label>{% endfor %}</span>{% endif %}</span>
+  <label class="jump-to">{{ de_en("weiter mit", "continue with") }}
+    <select name="jump_{{ n }}_to" {{ off }}>
+      <option value="">{{ de_en("– Ziel wählen –", "– choose a target –") }}</option>
+      {% if rule and rule.gone %}<option value="{{ rule.to }}" selected>{{ de_en("{name} (ohne Wirkung)", "{name} (no effect)", name=rule.name) }}</option>{% endif %}
+      {% for id, label in ij.targets %}<option value="{{ id }}" {% if rule and rule.to == id %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      <option value="{{ ij.end }}" {% if rule and rule.to == ij.end %}selected{% endif %}>{{ de_en("Ende des Blocks", "end of the block") }}</option>
+    </select></label>
+  {% if editable %}<button type="button" class="icon-btn danger" data-jump-remove title="{{ de_en('Regel entfernen', 'Remove rule') }}" aria-label="{{ de_en('Regel entfernen', 'Remove rule') }}">{{ icon("x", 16) }}</button>{% endif %}
+</div>
+{%- endmacro %}
+{% if ij %}
+<fieldset class="row-conds item-jump" data-cond-page data-jumps data-jumps-max="{{ ij.max }}">
+  <legend>{{ de_en("Sprung", "Jump") }} <span class="hint">{{ de_en("nach einer Antwort direkt zu einer späteren Frage dieses Blocks", "after an answer straight to a later question of this block") }}</span></legend>
+  <script type="application/json" data-cond-items>{{ ij.data|tojson }}</script>
+  <details {% if ij.rules %}open{% endif %}>
+    <summary>{% if ij.text %}{{ ij.text }}{% elif ij.rules %}{{ de_en("noch ohne Wirkung", "no effect yet") }}{% else %}{{ de_en("kein Sprung", "no jump") }}{% endif %}</summary>
+    {% if not meta_editable %}
+    <p class="muted small">{{ de_en("Der Sprung gehört zur Logik der Befragung und lässt sich nur im Entwurf und in der Ausgangssprache ändern.", "The jump belongs to the logic of the survey and can only be changed in the draft and in the source language.") }}</p>
+    {% else %}<input type="hidden" name="jump_shown" value="1">{% endif %}
+    {% if ij.targets or ij.rules %}
+    <div data-jump-rules>{% for rule in ij.rules %}{{ jump_line(loop.index0, rule, ij, meta_editable) }}{% endfor %}</div>
+    {% if meta_editable %}
+    <template data-jump-template>{{ jump_line("__N__", none, ij, true) }}</template>
+    <button type="button" class="button button-small button-secondary" data-jump-add {% if ij.rules|length >= ij.max %}hidden{% endif %}>{{ de_en("+ Regel", "+ Rule") }}</button>
+    {% endif %}
+    {% else %}
+    <p class="muted small">{{ de_en("In diesem Block steht auf einer späteren Seite noch nichts, wohin ein Sprung gehen kann: einen Seitenumbruch hinter die Frage setzen.", "There is nothing on a later page of this block yet that a jump can go to: put a page break after the question.") }}</p>
+    {% endif %}
+    <p class="muted small">{{ de_en("Trifft eine Regel zu, entfällt alles zwischen dieser Seite und dem Ziel (mehrere Antworten angekreuzt: Eine davon genügt). Für entfallene Fragen gilt dasselbe wie bei „Nur zeigen, wenn …“: keine Pflicht, leere Seiten werden übersprungen, die Spalten im Export bleiben leer. In einen anderen Block führt eine Bedingung im Ablauf.", "If a rule holds, everything between this page and the target is left out (several answers ticked: one of them is enough). What “Show only if …” does to a question not shown holds here too: not required, empty pages are skipped, the columns in the export stay empty. A condition in the flow leads into another block.") }}</p>
+  </details>
+</fieldset>
+{% endif %}

@@ -129,3 +129,10 @@ tr.hot-target td { background: color-mix(in srgb, var(--accent) 10%, transparent
 .use-elsewhere-locked { display: flex; align-items: flex-start; gap: 4px; margin-top: 2px; }  /* why "Als Kopie" is locked (pre-test 2026-10-20, 17) */
 .use-elsewhere-name { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .use-elsewhere-name[hidden] { display: none; }
+
+/* "Sprung": the answers, where they lead and the x of the rule (items/_item_jump.html) */
+.row-conds .jump-line { position: relative; padding: 6px 40px 8px 0; }
+.jump-line > [data-jump-remove] { position: absolute; top: 6px; right: 0; }
+.jump-to, .stack label.jump-to { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-weight: 400; flex: 1 1 100%; }
+.jump-to select { flex: 0 1 380px; min-width: 0; height: 42px; width: auto; }
+.item-jump [data-jump-add] { margin: 8px 0; }

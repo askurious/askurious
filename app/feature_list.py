@@ -142,6 +142,8 @@ def groups():
                    "Blocks and pages; randomisation, balanced or random, with the assignment stored"), None),
             (de_en("Bedingungen (dann / sonst), auch je Frage und je Aussage, und nach URL-Parametern",
                    "Conditions (if / else), also per question and per statement, and by URL parameters"), None),
+            (de_en("Sprung an einer Filterfrage: je Antwort weiter mit einer späteren Frage",
+                   "Jump at a filter question: per answer, continue with a later question"), None),
             (de_en("Schleifen über eine Tabelle, mit Platzhaltern in Texten und Bildern",
                    "Loops over a table, with placeholders in texts and images"), None),
             (de_en("Faktorielle Vignetten mit D-optimalen Versuchsplänen; Stimulus-Sampling",

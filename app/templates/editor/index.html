@@ -357,6 +357,8 @@
               {% endif %}
               {% if item.id in by_item %}<span class="badge badge-error" title="{{ by_item[item.id]|map(attribute='message')|join('; ') }}">{{ de_en("unvollständig", "incomplete") }}</span>{% endif %}
               {% if cond_items.get(item.id) %}<span class="badge badge-cond" title="{{ de_en('Nur zeigen, wenn {cond}', 'Show only if {cond}', cond=cond_items[item.id]) }}">{{ de_en("bedingt", "conditional") }}</span>{% endif %}
+              {% if item.id in jump_labels[0] %}<span class="badge badge-cond" title="{{ de_en('Übersprungen, wenn {cond}', 'Skipped if {cond}', cond=jump_labels[0][item.id][1]) }}">{{ de_en("übersprungen bei {code}", "skipped at {code}", code=jump_labels[0][item.id][0]) }}</span>{% endif %}
+              {% if item.id in jump_labels[1] %}<span class="badge badge-cond" title="{{ jump_labels[1][item.id] }}">{{ de_en("Sprung", "jump") }}</span>{% endif %}
               {% if comment_items.get(item.id) %}<a class="badge badge-comment" href="{{ url_for('editor.comments_page', survey_id=survey.id) }}" title="{{ de_en('Offene Kommentare aus Testdurchläufen', 'Open comments from test runs') }}">💬 {{ comment_items[item.id] }}</a>{% endif %}
               {% if (item.config or {}).get("ai") %}<span class="badge badge-ai" title="{{ de_en('Items von einer KI entworfen: nicht validiert', 'Items drafted by an AI: not validated') if item.kind.ai_scale else de_en('Texte von einer KI entworfen: bitte prüfen', 'Texts drafted by an AI: please check') }}">✨ {{ de_en("KI-generiert", "AI-generated") }}</span>{% endif %}
               {% set cb = construct_badge(item) %}

@@ -15203,6 +15203,32 @@
   "ar": "أجب فقط إذا {cond}.",
   "de-du": "Nur beantworten, wenn {cond}."
  },
+ "If {what}: continue with question {n}.": {
+  "es": "Si {what}: continúe con la pregunta {n}.",
+  "fr": "Si {what} : passez à la question {n}.",
+  "it": "Se {what}: prosegua con la domanda {n}.",
+  "pl": "Jeśli {what}: proszę przejść do pytania {n}.",
+  "ru": "Если {what}: перейдите к вопросу {n}.",
+  "tr": "{what} ise: {n}. soruyla devam edin.",
+  "zh-Hans": "如果{what}：请继续回答第 {n} 题。",
+  "nl": "Als {what}: ga verder met vraag {n}.",
+  "pt": "Se {what}: continue com a pergunta {n}.",
+  "ar": "إذا {what}: تابع مع السؤال {n}.",
+  "de-du": "Bei {what}: weiter mit Frage {n}."
+ },
+ "If {what}: continue at the end.": {
+  "es": "Si {what}: continúe al final.",
+  "fr": "Si {what} : passez à la fin.",
+  "it": "Se {what}: prosegua alla fine.",
+  "pl": "Jeśli {what}: proszę przejść na koniec.",
+  "ru": "Если {what}: перейдите в конец.",
+  "tr": "{what} ise: sondan devam edin.",
+  "zh-Hans": "如果{what}：请直接跳到末尾。",
+  "nl": "Als {what}: ga verder aan het einde.",
+  "pt": "Se {what}: continue no fim.",
+  "ar": "إذا {what}: تابع في النهاية.",
+  "de-du": "Bei {what}: weiter am Ende."
+ },
  "If {cond}: the questionnaire ends here for you. Please hand in the sheet all the same.": {
   "es": "Si {cond}: el cuestionario termina aquí para usted. Por favor, entregue la hoja de todos modos.",
   "fr": "Si {cond} : le questionnaire s'arrête ici pour vous. Veuillez tout de même rendre la feuille.",

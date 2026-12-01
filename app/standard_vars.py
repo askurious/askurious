@@ -107,15 +107,15 @@ def columns(survey):
 
 
 def _shown(item, answers, survey):
-    """False if the question has a condition ("Nur zeigen, wenn …") that does not hold for these answers."""
-    from app import item_condition
+    """False if the question has a condition ("Nur zeigen, wenn …") that does not hold for these answers, or a jump
+    left it out."""
+    from app import item_condition, item_jump
 
-    cond = item_condition.of(item)
-    if cond is None:
+    if item_condition.of(item) is None and not item_jump.over(item):
         return True
-    from app import flow
+    from app import runtime
 
-    return flow.holds(cond, {int(k): v for k, v in answers.items() if str(k).isdigit()}, survey)
+    return runtime.shown(item, {int(k): v for k, v in answers.items() if str(k).isdigit()})
 
 
 def _plain(answer):

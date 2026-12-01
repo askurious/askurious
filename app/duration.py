@@ -81,14 +81,22 @@ def item_seconds(item, lang):
     return read + ANSWER_SECONDS.get(t, 3)
 
 
+def _for_some(item):
+    """A question shown only to some: its own condition, or a jump that can leave it out."""
+    from app import item_condition, item_jump
+
+    return bool(item_condition.of(item) or item_jump.over(item))
+
+
 def block_seconds(block, lang, shown_to_all=False):
-    """Seconds of the block; shown_to_all: without the questions with "Nur zeigen, wenn …" (app/item_condition.py),
-    and without a page of which nothing else is left (the shortest way through it)."""
-    from app import item_condition, loops
+    """Seconds of the block; shown_to_all: without the questions with "Nur zeigen, wenn …" (app/item_condition.py) or
+    that a jump can leave out (app/item_jump.py), and without a page of which nothing else is left (the shortest way
+    through it)."""
+    from app import loops
 
     pages = block.pages()
     if shown_to_all:
-        pages = [kept for kept in ([i for i in page if not item_condition.of(i)] for page in pages) if kept]
+        pages = [kept for kept in ([i for i in page if not _for_some(i)] for page in pages) if kept]
     once = sum(item_seconds(i, lang) for page in pages for i in page) + PAGE_SECONDS * len(pages)
     if loops.active(block):
         loop = loops.config(block)
@@ -143,9 +151,7 @@ def _node(node, blocks, lang, per_block):
             per_block[block.id] = s
         # questions shown only to some count like a branch that may or may not apply: minimum without them,
         # typical and maximum with them
-        from app import item_condition
-
-        some = block is not None and any(item_condition.of(i) for i in getattr(block, "items", ()))
+        some = block is not None and any(_for_some(i) for i in getattr(block, "items", ()))
         return (block_seconds(block, lang, shown_to_all=True) if some else s), s, s
     if t == "rand":
         parts = [_node(ch, blocks, lang, per_block) for ch in node.get("children", [])]
@@ -176,7 +182,7 @@ def estimate(survey, lang=None, part=None):
     A diary study (app/diary/base.py) is asked in parts: `part` ("entry", a module key or "exit") estimates one of them,
     and without it the entry survey is meant, the part a person answers in one go after joining (what the consent
     names as the duration; Ralf, 2026-10-11)."""
-    from app import flow
+    from app import flow, item_jump
 
     lang = lang or survey.default_language
     blocks = {b.id: b for b in survey.blocks}
@@ -212,7 +218,7 @@ def estimate(survey, lang=None, part=None):
             low, typ, high = low * PHONE_FACTOR, typ * PHONE_FACTOR, high * PHONE_FACTOR
     nodes = [n for n, _, _ in flow.walk(root)]
     return {"low": low, "typical": typ, "high": high, "per_block": per_block,
-            "has_branches": any(n["t"] == "branch" for n in nodes),
+            "has_branches": any(n["t"] == "branch" for n in nodes) or item_jump.any_in(survey),
             "has_random": any(n["t"] == "rand" for n in nodes)}
 
 

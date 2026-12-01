@@ -49,6 +49,7 @@ Begriffe, die die Oberfläche für Forschende einheitlich verwendet. Entstanden 
 | **Startprüfung** | die Liste im Editor, was vor dem Start der Befragung behoben sein muss oder geprüft werden sollte | Design-Check |
 | **Kurzname im Link** | der sprechende Teil eines Teilnahmelinks (`/s/mensa-studie`) | Label (für den Kurznamen), Link-Label |
 | **Bedingung** | das Ablauf-Element, das Blöcke nur bei bestimmten Antworten zeigt („dann“ / „sonst“); die Kennzahl, die sie zählt, heißt „Verzweigungen“ | |
+| **Sprung** | die Regel an einer Filterfrage, mit welcher späteren Frage desselben Blocks es nach einer Antwort weitergeht; was dazwischen liegt, wird **übersprungen** | Filterführung |
 | **Auslöser** | was ein Ende auslöst (Screen-out, Quote voll, …) | |
 | **Regel** | ein anderer Abschlusslink für einen Panelanbieter oder eine Teilquote | |
 | **Neuigkeiten**, **Eintrag** | die öffentliche Seite /blog über Neuerungen der Plattform und ein Beitrag darauf; der Reiter der Administration heißt „Blog“ | Changelog, Versionshinweise |
@@ -196,6 +197,7 @@ Die Oberfläche für Forschende und Admins gibt es auch auf Englisch (Konto › 
 | Planen, Erheben, Analyse; Personen und Organisationen, Inhalte, Betrieb | plan, collect, analysis; people and organisations, contents, operation | evaluate (als Name der Gruppe) |
 | Folie | slide | question (for a text slide) |
 | Ablauf, Block, Bedingung | flow, block, condition | routing |
+| Sprung, weiter mit, übersprungen | jump, continue with, skipped | skip logic |
 | Datenerhebung, Feldphase, Feldende | data collection, fieldwork, end of fieldwork | fieldwork (als Name des Reiters) |
 | KI-Nutzung, KI-Nutzung aller Konten | AI usage, AI usage of all accounts | |
 | Änderung der anderen Person laden, Meine Änderung behalten | Load the other person’s version, Keep my version | Load their version |

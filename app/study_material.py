@@ -377,7 +377,7 @@ def _element(doc, styles, item, annotated=False, picture_mm=PICTURE_MM):
 
 def _notes(doc, item):
     """[(colour key, text)] beside an element in part 2."""
-    from app import constructs, export, item_condition
+    from app import constructs, export, item_condition, item_jump
     from app import rows as row_logic
 
     out = []
@@ -391,6 +391,10 @@ def _notes(doc, item):
     cond = item_condition.text(item, doc.lang, doc.ui)
     if cond:
         out.append(("logic", doc.say("Nur gezeigt, wenn ", "Shown only if ") + plain(cond)))
+    skipped = item_jump.skip_text(item, doc.lang, doc.ui)
+    if skipped:
+        out.append(("logic", doc.say("Übersprungen, wenn ", "Skipped if ") + plain(skipped)))
+    out += [("logic", plain(rule)) for rule in item_jump.rule_texts(item, doc.lang, doc.ui)]
     if item.type == "likert":
         for s in item.kind.statements(item, doc.lang):
             if s.get("when"):

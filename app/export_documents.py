@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from app import constructs
 from app import export
 from app import export_long
-from app import item_condition
+from app import item_condition, item_jump
 from app import item_source
 from app import rows as row_logic
 from app import theme
@@ -85,6 +85,9 @@ def questionnaire_md(survey, public=False):
                 out.append(head + (f": {question}" if question else ""))
                 if item_condition.of(item):  # as the conditions of the flow above ("*Flow:*")
                     out.append(f"  - *Shown only if:* {item_condition.text(item, lang, 'en')}")
+                if item_jump.over(item):  # left out by the jump of a filter question (app/item_jump.py)
+                    out.append(f"  - *Skipped if:* {item_jump.skip_text(item, lang, 'en')}")
+                out += [f"  - *Jump:* {rule}" for rule in item_jump.rule_texts(item, lang, "en")]
                 if item.type in ("single_choice", "multiple_choice"):
                     out += [f"  - `{o['code']}` {o['label']}"
                             + (f" (with a text field: `{kind.text_column(item, o)}`)" if o.get("text") else "")

@@ -2,7 +2,7 @@
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import (access, answer_lock, constructs, design, duplicate, edit_guard, item_condition, linked, orgs,
+from app import (access, answer_lock, constructs, design, duplicate, edit_guard, item_condition, item_jump, linked, orgs,
                  shortlist, trash, undo)
 from app.editor.base import (_CANNOT_PLACE, _back, _block_name, _drop_nid, _ensure_content_block, _get_block,
                              _get_item, _hold, _is_consent_block, _lang, _refuse_consent, _require_draft, bp, palette_types)
@@ -65,6 +65,8 @@ def index(survey_id):
         # questions with "Nur zeigen, wenn …" (app/item_condition.py): {item id: the condition in words}
         cond_items={i.id: item_condition.text(i, survey.default_language, shown=True) for b in survey.blocks for i in b.items
                     if item_condition.of(i)},
+        # jumps of filter questions (app/item_jump.py): what they can leave out, and the filter questions themselves
+        jump_labels=item_jump.labels(survey, survey.default_language),
         survey=survey,
         # "Als eigene Kopie übernehmen" for someone who may only look: only where duplicating is allowed, i.e. with the
         # right to create surveys (app/duplicate.py; UI/UX audit 2026-10-17, W-S01)

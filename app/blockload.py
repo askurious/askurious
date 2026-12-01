@@ -9,7 +9,7 @@ obstacle: those answers are fixed when the block is drawn.
 What makes a block not simple (reasons(), in the editor per block):
   - only one page: nothing to gain, the block is shown as always;
   - a question that reads an answer of an earlier page of the same block: its own condition ("Nur zeigen, wenn …",
-    app/item_condition.py), conditions of its statements, rows or options (app/rows.py), options carried from it
+    app/item_condition.py), a jump over it (app/item_jump.py), conditions of its statements, rows or options (app/rows.py), options carried from it
     (app/carry.py), a total taken from it (constant sum), a placeholder {{code}} of it in a text (app/piping.py), and
     each of these through a Rechenwert (app/items/calc.py) that reads such an answer;
   - pages whose logic runs on the server page by page: the consent, tasks with pages of their own (choice tasks,
@@ -60,11 +60,11 @@ def _pages(block):
 def _refs(item, sources, items):
     """The ids of the questions whose answers `item` reads: through its conditions, carried options, totals and
     placeholders, and through Rechenwerte (followed to what they read)."""
-    from app import flow, item_condition
+    from app import flow, item_condition, item_jump
     from app.items.base import placeholders
     from app.text_tools import strings
 
-    found = set()
+    found = {source.id for source, _ in item_jump.over(item)}  # a jump that can leave it out
 
     def twin(old):  # the copy hooks of the types name every question a setting reads (ItemType.remap_config)
         if isinstance(old, int) and not isinstance(old, bool):
