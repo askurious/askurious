@@ -97,7 +97,7 @@ def install(app):
 
     _blueprint(app, "public", "app.public")
 
-    _blueprint(app, "blog", "app.blog")  # the news page /blog and its administration (blog-konzept.md)
+    _blueprint(app, "blog", "app.blog_page")  # the news page /blog and its administration (blog-konzept.md)
     _blueprint(app, "auth", "app.auth_page")
     _blueprint(app, "dashboard", "app.dashboard")
     _blueprint(app, "constructs", "app.constructs_page")
@@ -129,7 +129,7 @@ def install(app):
     app.jinja_env.globals.update(groups_in_nav=groups.in_nav, groups_of=groups.of, group_label=groups.label)
     from app import names, orgs
 
-    _blueprint(app, "org", "app.org_admin")  # "Verwaltung" of an organisation's admins (stage 3)
+    _blueprint(app, "org", "app.org_admin_page")  # "Verwaltung" of an organisation's admins (stage 3)
     # organisations (app/orgs.py): shown only once there is more than one (A24)
     app.jinja_env.globals.update(org_several=orgs.several, org_get=orgs.get, org_of=orgs.of, org_label=orgs.label,
                                  orgs_creatable=orgs.creatable, org_is_admin=orgs.is_admin_of,
@@ -297,9 +297,9 @@ def install(app):
     _blueprint(app, "ai_chat", "app.ai_chat_page")  # the model access of a survey with the element "KI-Chat"
     ai_chat.keep_with_responses()
 
-    _blueprint(app, "interview_ai", "app.interview.ai")
+    _blueprint(app, "interview_ai", "app.interview.ai_page")
 
-    _blueprint(app, "diary_ai", "app.diary.ai")  # the AI assistant of a diary survey (design, moment questions, check)
+    _blueprint(app, "diary_ai", "app.diary.ai_page")  # the AI assistant of a diary survey (design, moment questions, check)
 
     _blueprint(app, "interview_data", "app.interview.data_page")
 
@@ -324,9 +324,9 @@ def install(app):
 
     _blueprint(app, "transcript_coding", "app.transcript_coding.pages",  # coding transcripts, experimental
                joins=tuple(f"app.transcript_coding.{part}" for part in (
-                   "ai_page", "double_page", "export", "links", "live", "memos_page", "review_page", "search", "view_page")))
+                   "ai_page", "double_page", "export_page", "links", "live", "memos_page", "review_page", "search", "view_page")))
 
-    _blueprint(app, "ainstein", "app.ainstein")  # experimental (app/experimental.py)
+    _blueprint(app, "ainstein", "app.ainstein_page")  # experimental (app/experimental.py)
     from app import learning
 
     _blueprint(app, "learning", "app.learning_page")

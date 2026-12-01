@@ -5,7 +5,8 @@ has started, the same forms accept text corrections only. The blueprints stay "e
 and "flow_page", so URLs and endpoint names are the same as before the split.
 """
 from app.editor import base  # noqa: F401  (first: the blueprint)
-from app.editor import ai_help, arrange, assets, duplicating, elements, flow, images, pages, preview, review, share  # noqa: F401
+from app.editor import (ai_help, arrange, assets, duplicating, elements, flow, images, pages, preview, preview_page,  # noqa: F401
+                        review, share)
 from app.editor.arrange import _draft_consent  # noqa: F401
 from app.editor.base import (_is_consent_block, _lang, _renumber, _require_draft, _unique_code, bp,  # noqa: F401
                              column_head, palette_counts, preview_answer, soft_hyphens, type_counts)

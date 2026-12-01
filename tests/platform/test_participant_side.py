@@ -42,7 +42,7 @@ RESEARCHER_ONLY = {
         "ainstein_box": "app/ainstein.py: the AI assistant's pages",
     },
     "context": {
-        "app.blog._blog_globals": "the news page and the landing page (main address)",
+        "app.blog_page._blog_globals": "the news page and the landing page (main address)",
     },
     "before": {
         "app.interview.pages._guard": "pages of a survey that an interview guide has not (editor, flow, results)",

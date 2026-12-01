@@ -35,7 +35,7 @@ REVIEWED = {
     "app.account_setup.gate": "GET of pages only",
     # blueprints editor_call never reaches
     "app.admin.pages._admins_only": "blueprint admin",
-    "app.org_admin._org_admins_only": "blueprint org",
+    "app.org_admin_page._org_admins_only": "blueprint org",
     "app.participate_page._remember_session": "blueprint participate",
 }
 ENDPOINT_HOOKS = {"app.factory.routing.install.<locals>._small_forms_for_participants", "app.live.control._redirect_pages",
