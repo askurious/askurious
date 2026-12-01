@@ -2,7 +2,6 @@
 team confirmations and the switch for generative AI. What an access is, who it sends to and the guarded calls stand in
 app/ai_access.py, which has no pages (architecture review 2026-11-29, E5)."""
 import sys
-from datetime import timedelta
 
 from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
@@ -36,9 +35,6 @@ def _limited():
 @login_required
 def save():
     """Provider, address, key and "gültig bis"; reads the models at once (E5)."""
-    from app.models import AiAccess, utcnow
-    from app.timeutil import to_local
-
     from app import accounts_web
 
     from app import account_setup
@@ -73,25 +69,8 @@ def save():
         current_app.logger.info("AI access: key refused on save: %s", type(e).__name__)
         flash(ai_access.error_text(ai_access.error_code(e)), "error")
         return _back()
-    if r is None:
-        r = AiAccess(user_id=current_user.id, text_model="")
-        db.session.add(r)
-    if r.provider != provider:
-        r.text_model = ""
-    r.provider, r.base_url = provider, base
-    if key:
-        ai_access.lock_key(r, key)
-    r.models = ids
-    if r.text_model and ids and r.text_model not in ids:
-        r.text_model = ""
-    if not r.text_model and len(ids) == 1:
-        r.text_model = ids[0]
-    until = ai_access._valid_until(request.form.get("valid_until"))
-    if until is None and key and provider == "kiconnect":
-        until = to_local(utcnow()).date() + timedelta(days=ai_access.KICONNECT_DAYS)
-    if key or "valid_until" in request.form:
-        r.valid_until = until
-    r.last_error, r.checked_at = None, utcnow()
+    r = ai_access.store(current_user, r, provider, base, key, ids, request.form.get("valid_until"),
+                        "valid_until" in request.form)
     db.session.commit()
     if ids and not r.text_model:
         flash(de_en("Gespeichert. Bitte jetzt das Modell wählen.", "Saved. Please choose the model now."), "success")

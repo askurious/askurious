@@ -3,7 +3,7 @@ JSON column is stored as the text 'null', not as SQL NULL. `IS NOT NULL` counted
 interview or diary study while Survey.kind (Python) read None and called it a questionnaire."""
 import pytest
 
-from app import dashboard, kind_access
+from app import kind_access, my_surveys
 from app.extensions import db, json_given, json_missing
 from app.models import Survey
 
@@ -32,7 +32,7 @@ def test_json_null_is_empty_for_every_filter_of_the_kinds(app, client, survey, c
             assert 1 not in ids(kind_access.kind_clause(kind)), kind
         assert 1 in ids(kind_access.kind_clause("survey"))
         for kind, wanted in (("live", False), ("leitfaden", False), ("tagebuch", False), ("fragebogen", True)):
-            found = db.session.scalars(dashboard._of_kind(db.select(Survey.id), kind)).all()
+            found = db.session.scalars(my_surveys.of_kind(db.select(Survey.id), kind)).all()
             assert (1 in found) is wanted, kind
 
 

@@ -230,7 +230,19 @@ are counted per module and only become fewer: after moving one, `python tests/pl
 reads the request, asks the logic and answers, in at most 100 lines from its `def`. What it needs beyond that stands
 in functions it calls: logic in the module without routes (`ainstein.build_survey`), the answer to one kind of request
 in a part of the route (`return _linked_rename(c)`, `return _take_step(...)`). The list is empty since 2026-12-01 and
-stays so: never add a route by hand.
+stays so: never add a route by hand. The length is only an alarm; what counts is what a route does:
+
+`tests/platform/test_route_content.py` keeps the content of routes and their parts, by the same kind of ratchet
+(`tests/route_content_rest.json`; Ralf 2026-12-01: argue by content, not by the number of lines). Three rules: a
+route makes no query (`db.select`, `db.session.execute`, `.scalar`, `.scalars`; loading the one row the address
+names with `db.session.get` is its own), a function handles one action (a chain over a form's button with more than
+three branches that do their work themselves is several routes in one; a branch that only hands on, `return
+_account_email(...)`, does not count), and a route changes no row itself (`row.x = ...`, `db.session.add`,
+`db.session.delete` stand in the logic: `orgs.rename`, `orgs.set_limits`, `accounts.change_email`,
+`offline_answers.keep`). The questions a page asks the database stand in a module without routes (`app/my_surveys.py`
+for the start page, `groups.shared_designs`). What does not keep to a rule today is counted per function and only
+becomes fewer: after moving something, `python tests/platform/test_route_content.py --update`; never raise a count
+or add a function by hand. New routes keep to all three from the start.
 
 `tests/platform/test_web_access.py` keeps the request out of the logic, by the same kind of ratchet
 (`tests/web_rest.json`): `request`, `session`, `flash`, `redirect` and `abort` of flask stand in the web layer, that is

@@ -305,6 +305,37 @@ def lock_key(r, key):
     r.key_enc, r.key_hint = secrets_box.encrypt(key), key[-4:]
 
 
+def store(user, r, provider, base, key, ids, valid_until, until_given):
+    """Keep the person's AI access: provider and address, the key when a new one came, the models the service named
+    and "gültig bis". r: the row so far or None; returns the row. A model that the service no longer names is let
+    go of, the only one is chosen; a new key at KI:connect runs KICONNECT_DAYS unless a day was given."""
+    from datetime import timedelta
+
+    from app.models import AiAccess, utcnow
+    from app.timeutil import to_local
+
+    if r is None:
+        r = AiAccess(user_id=user.id, text_model="")
+        db.session.add(r)
+    if r.provider != provider:
+        r.text_model = ""
+    r.provider, r.base_url = provider, base
+    if key:
+        lock_key(r, key)
+    r.models = ids
+    if r.text_model and ids and r.text_model not in ids:
+        r.text_model = ""
+    if not r.text_model and len(ids) == 1:
+        r.text_model = ids[0]
+    until = _valid_until(valid_until)
+    if until is None and key and provider == "kiconnect":
+        until = to_local(utcnow()).date() + timedelta(days=KICONNECT_DAYS)
+    if key or until_given:
+        r.valid_until = until
+    r.last_error, r.checked_at = None, utcnow()
+    return r
+
+
 def base_url_of(r):
     """The address to call for the access `r`: the fixed one of a preset, a typed one checked again."""
     if r.provider in PROVIDERS and PROVIDERS[r.provider]:

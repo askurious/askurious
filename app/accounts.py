@@ -91,6 +91,20 @@ def email_free(email, user=None):
     return owner is None or (user is not None and owner == user.id)
 
 
+def change_email(user, row, email):
+    """An admin gives the account a new sign-in address. What was under way for the old one goes: an open
+    confirmation, its mail not yet sent, and a request "Passwort vergessen?" (audit 2026-10-09, A4)."""
+    from app.models import AuthToken, MailOutbox
+
+    db.session.execute(db.delete(AuthToken).where(AuthToken.user_id == user.id, AuthToken.purpose == "email_confirm"))
+    db.session.execute(db.delete(MailOutbox).where(MailOutbox.sender_id == user.id, MailOutbox.kind == "emailcheck",
+                                                   MailOutbox.sent_at.is_(None)))
+    row.email = email
+    row.email_verified_at = None
+    row.email_self_chosen = None  # entered by an admin now
+    row.reset_requested_at = None
+
+
 def create_local(name, email, affiliation, may_create, by, self_chosen=False):
     """An account without ORCID, made by a site admin: that is the admin's yes to this person. It signs in with
     this address once the password is set over the one-time link (app/passwords.py). may_create: "create" for every

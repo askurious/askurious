@@ -151,3 +151,34 @@ def _course_end(form):
     return until if until >= local_today() else None
 
 
+def shared_designs(group):
+    """The designs shared with the group, by name."""
+    from app.models import Design, DesignGroupShare
+
+    return list(db.session.scalars(
+        db.select(Design).join(DesignGroupShare).filter(DesignGroupShare.group_id == group.id).order_by(Design.name)))
+
+
+def shared_constructs(group):
+    """The linked elements shared with the group, by name."""
+    from app.models import Construct, ConstructGroupShare
+
+    return list(db.session.scalars(db.select(Construct).join(ConstructGroupShare)
+                                   .filter(ConstructGroupShare.group_id == group.id).order_by(Construct.name)))
+
+
+def makers_of(things):
+    """{account: name} of those who made the things (linked elements) of a list."""
+    from app.models import User
+
+    return {u.id: u.display_name for u in db.session.scalars(
+        db.select(User).filter(User.id.in_({thing.created_by_id for thing in things})))}
+
+
+def sign_in_rows(group):
+    """{account: its sign-in row} of the members with an account: the end of each one's time in a course."""
+    from app.models import UserLogin
+
+    ids = [m.user_id for m in group.members if m.user_id]
+    return {r.user_id: r for r in db.session.scalars(db.select(UserLogin).where(UserLogin.user_id.in_(ids)))}
+
