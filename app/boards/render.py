@@ -98,12 +98,13 @@ def _stand(state):
 
 
 def render_tiles(board, state):
+    from app.boards import geometry
     from app.items import federal_state
 
     lang = state.get("lang") or board.survey.default_language
     with speaking(lang):  # num and pct write numbers as the language does
         return render_template("boards/_tiles.html", board=board, survey=board.survey, state=state, palette=palette(board.survey), seg_ink=seg_ink,
-                               state_map=federal_state.outline(), lang=lang, donut=donut, num=_num, pct=_pct, signed=_signed,
+                               state_map=federal_state.outline(), lang=lang, donut=donut, geo=geometry, num=_num, pct=_pct, signed=_signed,
                                MIN_CELL=cell_min_of(board))
 
 

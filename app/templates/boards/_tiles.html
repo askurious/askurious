@@ -31,11 +31,11 @@
 </div>
 {% endmacro %}
 {% macro columns(t, rows, show) %}
-{% set top = (rows|map(attribute="share")|select("number")|list + [0])|max %}
+{% set top = geo.top_share(rows) %}
 <div class="b-cols{% if rows|length > 14 %} b-cols-many{% endif %}">
   {% for r in rows %}
   <div class="b-col">
-    <span class="b-col-space"><span class="b-col-value">{{ show(t, r) }}</span><span class="b-col-bar" data-k="{{ t.key }}:c{{ loop.index }}" style="--v: {{ ((r.share or 0) / top * 100)|round(1) if top else 0 }}%"></span></span>
+    <span class="b-col-space"><span class="b-col-value">{{ show(t, r) }}</span><span class="b-col-bar" data-k="{{ t.key }}:c{{ loop.index }}" style="--v: {{ geo.bar(r.share, top) }}%"></span></span>
     <span class="b-col-label">{{ r.label }}</span></div>
   {% endfor %}
 </div>
@@ -48,11 +48,9 @@
   {% for r in rows %}
   <li{% if not r.label %} class="b-nolabel"{% endif %}>{% if r.label %}<span class="b-label">{{ r.label }}{% if r.reverse %} {{ reversed_note(t.levels) }}{% endif %}</span>{% endif %}
     {% if r.few %}<span class="b-few-row">{{ ui("noch zu wenige Antworten", "too few answers yet") }}</span>{% else %}
-    {% set span = (hi - lo) or 1 %}
-    {% set at = ([[ (r.mean - lo) / span, 0]|max, 1]|min) * 100 %}
-    {% set sd = (r.sd or 0) / span * 100 %}
-    <span class="b-scale"><span class="b-axis"></span><span class="b-whisker" style="left: {{ [at - sd, 0]|max|round(1) }}%; right: {{ [100 - at - sd, 0]|max|round(1) }}%"></span>
-      <span class="b-dot" data-k="{{ t.key }}:m{{ loop.index }}" style="--v: {{ at|round(1) }}%"></span></span>
+    {% set dot = geo.dot(r.mean, r.sd, lo, hi) %}
+    <span class="b-scale"><span class="b-axis"></span><span class="b-whisker" style="left: {{ dot.left }}%; right: {{ dot.right }}%"></span>
+      <span class="b-dot" data-k="{{ t.key }}:m{{ loop.index }}" style="--v: {{ dot.at }}%"></span></span>
     <span class="b-value">M {{ num(r.mean, places) }}{% if r.sd is not none %} · SD {{ num(r.sd, places) }}{% endif %}{% if t.n %} · n {{ r.n }}{% endif %}</span>
     {% endif %}</li>
   {% endfor %}
@@ -192,9 +190,8 @@
   {% elif t.shape == "states" %}
     {% set listed = t.rows + ([{"label": ui("Weitere Länder", "Other states"), "count": t.rest.count, "share": t.rest.share, "rest": true}] if t.rest else []) %}
     {% if t.view == "map" and state_map %}
-    {% set top = (t.rows|map(attribute="share")|list + [0])|max %}
-    {% set low = (t.rows|selectattr("count")|map(attribute="share")|list + [top])|min %}
-    {% set by = {} %}{% for r in t.rows %}{% set _ = by.update({r.code: r}) %}{% endfor %}
+    {% set low, top = geo.share_range(t.rows) %}
+    {% set by = geo.by_code(t.rows) %}
     <div class="b-map">
       <svg viewBox="0 0 {{ state_map.width }} {{ state_map.height }}" role="img" aria-label="{{ t.title }}">
         {% for code, d in state_map.paths.items() %}{% set r = by.get(code) %}
@@ -278,7 +275,7 @@
         {% if r.few %}<span class="b-few-row">{{ ui("noch zu wenige Antworten", "too few answers yet") }}</span>{% else %}
         <span class="b-stack">{% for s in r.segs if s.count %}<span class="b-seg" data-k="{{ t.key }}:s{{ row }}-{{ s.a }}" style="--v: {{ (s.share * 100)|round(2) }}%; background: {{ level_colour(s.a, s.b, k) }}" title="{{ t.levels[s.a] or (t.first + s.a) }}{% if s.b != s.a %} {{ ui("bis", "to") }} {{ t.levels[s.b] or (t.first + s.b) }}{% endif %}: {{ pct(s.share) }}">{% if s.share >= 0.09 %}{{ pct(s.share) }}{% endif %}</span>{% endfor %}</span>
         {# segments too narrow for their number name it beside the row (V78) #}
-        {% set narrow = r.segs|selectattr("count")|selectattr("share", "lt", 0.09)|list %}
+        {% set narrow = geo.narrow(r.segs) %}
         {% if t.n or narrow %}<span class="b-value">{% if t.n %}n {{ r.n }}{% endif %}{% for s in narrow %}{{ "<br>"|safe if loop.first and t.n else " · " if not loop.first }}{{ t.first + s.a }}{% if s.b != s.a %}–{{ t.first + s.b }}{% endif %}: {{ pct(s.share) }}{% endfor %}</span>{% endif %}
         {% endif %}</li>
       {% endfor %}
@@ -292,8 +289,7 @@
     <table class="b-table"><thead><tr><th></th><th class="b-num">n</th><th class="b-num">M</th><th class="b-num">Md</th><th class="b-num">SD</th></tr></thead>
       <tbody>{% for r in t.rows %}<tr><td>{{ r.label or t.title }}</td>{% if r.few %}<td class="b-num" colspan="4">{{ ui("noch zu wenige Antworten", "too few answers yet") }}</td>{% else %}<td class="b-num">{{ r.n }}</td><td class="b-num">{{ num(r.mean, r.places|default(2)) }}{{ unit }}</td><td class="b-num">{{ num(r.median, r.md_places|default(2)) }}{{ unit }}</td><td class="b-num">{{ num(r.sd, r.places|default(2)) }}</td>{% endif %}</tr>{% endfor %}</tbody></table>
     {% elif t.view == "means" %}
-    {% set lo = t.bounds[0] if t.bounds else 0 %}
-    {% set hi = t.bounds[1] if t.bounds else ((t.rows|rejectattr("few")|map(attribute="mean")|list + [1])|max * 1.2) %}
+    {% set lo, hi = geo.mean_bounds(t) %}
     <p class="b-ends{% if not t.rows[0].label %} b-ends-flush{% endif %}"><span>{{ num(lo, 0) }}{{ unit }}</span><span>{{ num(hi, 0) }}{{ unit }}</span></p>
     {{ means(t, t.rows, lo, hi, 2) }}
     {% if t.note %}<p class="b-foot">{{ t.note }}</p>{% endif %}
@@ -311,7 +307,7 @@
     {{ ring(t.sum.share, pct(t.sum.share), ui("{a} von {b} erreicht", "{a} of {b} reached", a=t.sum.done, b=t.sum.target) if t.n else "") }}
     {% elif t.view == "compare" %}
     {# how the sample is spread over the groups, next to how the targets spread it #}
-    {% set top = (t.rows|map(attribute="target_share")|list + t.rows|map(attribute="done_share")|list + [0.0001])|max %}
+    {% set top = geo.pair_top(t.rows) %}
     <ul class="b-legend b-legend-row"><li><span class="b-swatch b-swatch-target"></span>{{ ui("Soll", "Target") }}</li><li><span class="b-swatch" style="background: var(--accent)"></span>{{ ui("erreicht", "reached") }}</li></ul>
     <ul class="b-bars b-pairs">
       {% for r in t.rows %}

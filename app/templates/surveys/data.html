@@ -100,12 +100,11 @@
   </form>
 </section>
 
-{# element types with a stored model per person (HB, latent class): app/export.py hb_module, app/segments.py TYPES #}
-{% set model_types = survey.blocks|map(attribute="items")|sum(start=[])|selectattr("type", "in", ("conjoint", "acbc", "maxdiff", "paired", "cva"))|list if can_data and not live else [] %}
-{% set long_items = survey.blocks|map(attribute="items")|sum(start=[])|selectattr("kind.long_export")|list if can_data else [] %}
+{% set model_types = data_view.model_items(survey) if can_data and not live else [] %}
+{% set long_items = data_view.long_items(survey) if can_data else [] %}
 {% set vignette_loops = vignettes_of(survey) if can_data else [] %}
 {% set long_loops = loop_long_of(survey) if can_data else [] %}
-{% set has_voice = survey.blocks|map(attribute="items")|sum(start=[])|selectattr("type", "equalto", "voice")|list %}
+{% set has_voice = data_view.has_voice(survey) %}
 {% set drawn = get_flashed_messages(category_filter=["inline"]) %}
 
 <div class="xp-grid">
@@ -347,8 +346,7 @@
 
 {# ---- Archivieren und veröffentlichen: Zenodo, Coscine, image rights, publications ---- #}
 {% set z = survey.zenodo or {} %}
-{% set offered = zen|dictsort|selectattr("1.available")|map(attribute="0")|list %}
-{% set linked = [("zenodo", "Zenodo"), ("sandbox", de_en("Zenodo-Sandbox (Test)", "Zenodo sandbox (test)"))]|selectattr("0", "in", zen|dictsort|selectattr("1.available")|selectattr("1.connected")|map(attribute="0")|list)|list %}
+{% set offered, linked = data_view.archives(zen) %}
 {% set cite_keys = citations.survey_keys(survey) %}
 {% if not outside %}
 <section class="panel xp-card" id="archive">

@@ -155,8 +155,7 @@
 {% set finder_pages = {"editor": url_for('editor.index', survey_id=survey.id) if survey.id else "",
                        "flow": url_for('flow_page.index', survey_id=survey.id) if survey.id else "",
                        "results": url_for('surveys.results', survey_id=survey.id) if survey.id else ""} %}
-{% set finder_data = {} %}
-{% for goal, f in study_plan.finder().items() %}{% set _ = finder_data.update({goal: {"design": f[0], "name": study_plan.designs()[f[0]], "text": f[1], "where": f[2], "url": finder_pages[study_plan.FINDER_PAGE[goal]]}}) %}{% endfor %}
+{% set finder_data = study_plan.finder_data(finder_pages) %}
 <script type="application/json" data-plan-finder-data>{{ finder_data|tojson }}</script>
 <div class="plan-finder" data-plan-finder>
   {% for g in plan.goals %}{% set f = finder_data[g] %}
@@ -243,7 +242,7 @@
   {% endif %}
   {% if sem_on %}
   {# only while a hypothesis uses the model: the method or the kind "Vermittlung" (UI/UX audit 2026-10-07, W10; app.js) #}
-  {% set sem_used = plan.hypotheses|selectattr("kind", "in", ("mediation", "effect", "moderation"))|list or plan.hypotheses|selectattr("analysis", "equalto", "sem")|list %}
+  {% set sem_used = study_plan.uses_sem(plan) %}
   <div class="plan-sem" data-plan-sem {% if not sem_used %}hidden{% endif %}>
   <div class="row-fields">
     <label>{{ de_en("Strukturgleichungsmodell schätzen", "Estimate the structural equation model") }} <span class="hint">{{ de_en("für die Hypothesen mit diesem Verfahren und jede Vermittlung", "for the hypotheses with this method and every mediation") }}</span>
