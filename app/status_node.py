@@ -70,8 +70,9 @@ SLOT = 24 * 3600 // SLOTS
 TIMEOUT = 5
 BERLIN = ZoneInfo("Europe/Berlin")
 
-# what each key is called on the page; unknown keys show as they are. {ask} and {main}: the participants' and the
-# researchers' name of the brand of the page (M2), "web@polltergeist.de" is called as "web"
+# what each key is called on the page; unknown keys show as they are. One pattern (Ralf, 2026-12-01): what it is
+# for, then in brackets its address or what it does. {ask} and {main}: the participants' and the researchers' name
+# of the brand of the page (M2), "web@polltergeist.de" is called as "web"; {iv}: the interviewers' name
 NAMES = {
     "whisper": ("WhisperX (Transkription)", "WhisperX (transcription)"),
     "participant": ("Teilnahme ({ask})", "Participation ({ask})"),
@@ -79,15 +80,15 @@ NAMES = {
     "participant-b": ("Teilnahme ({ask}), Container B", "Participation ({ask}), container B"),
     # the interviewers' own name and its two containers (INTERVIEWER_HOST in the server's .env, app/hosts.py); only
     # the main brand has one, so no brand gets a copy of these checks (brand_checks)
-    "interviewer-a": ("Interviewende, Container A", "Interviewers, container A"),
-    "interviewer-b": ("Interviewende, Container B", "Interviewers, container B"),
-    "interviewer-web": ("Webserver (nginx) für Interviewende", "Web server (nginx) for interviewers"),
+    "interviewer-a": ("Interviewende ({iv}), Container A", "Interviewers ({iv}), container A"),
+    "interviewer-b": ("Interviewende ({iv}), Container B", "Interviewers ({iv}), container B"),
+    "interviewer-web": ("Webserver für Interviewende ({iv})", "Web server for interviewers ({iv})"),
     "researcher": ("Forschende ({main})", "Researchers ({main})"),
     "db": ("Datenbank", "Database"),
     "compute": ("Rechenknecht (Schätzungen)", "Rechenknecht (estimations)"),
     "jobs": ("Hintergrundaufträge (Nachrichten, Ablagen, Siegel)", "Background jobs (messages, uploads, seals)"),
-    "web": ("Webserver (nginx) für {ask}", "Web server (nginx) for {ask}"),
-    "cert": ("Zugang über HTTPS (nginx, Zertifikat)", "Access over HTTPS (nginx, certificate)"),
+    "web": ("Webserver für die Teilnahme ({ask})", "Web server for participation ({ask})"),
+    "cert": ("Zertifikate (HTTPS, alle Adressen)", "Certificates (HTTPS, all addresses)"),
     "backup": ("Datensicherung", "Backup"),
     "wartung": ("Wartungsseite (an während eines Deploys)", "Maintenance page (on during a deploy)"),
     # a further brand's own containers (STATUS_STACK); its own name stands in the page's head
@@ -275,6 +276,16 @@ def participant_host(checks, main):
     return "ask." + main if main else ""
 
 
+def interviewer_host(checks):
+    """The interviewers' name: the host of the https check "interviewer-web"; "" without it (no such name)."""
+    from config import url_host
+
+    for key, kind, target in checks:
+        if key == "interviewer-web" and kind == "https":
+            return url_host(target)
+    return ""
+
+
 class Store:
     def __init__(self, path):
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)  # storage: local (the status service)
@@ -436,6 +447,7 @@ def create():
     brands = parse(app.config["BRANDS"])
     plain = parse_checks(os.environ.get("STATUS_CHECKS"))
     ask = participant_host(plain, main)
+    iv = interviewer_host(plain)
     checks = brand_checks(plain, main, brands, sorted(_names(os.environ.get("STATUS_CERT_NAMES"))))
     redundant = parse_redundant(os.environ.get("STATUS_REDUNDANT"))
     info = {k.strip() for k in (os.environ.get("STATUS_INFO") or "").split(",") if k.strip()}
@@ -468,7 +480,7 @@ def create():
         if base not in NAMES:
             return key
         domain = brand.domain()
-        return de_en(*NAMES[base], ask=brand.rehost(ask, domain, main), main=brand.rehost(main, domain, main))
+        return de_en(*NAMES[base], ask=brand.rehost(ask, domain, main), main=brand.rehost(main, domain, main), iv=iv)
 
     app.add_template_filter(name, "status_name")
 

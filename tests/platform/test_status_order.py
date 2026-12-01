@@ -47,5 +47,28 @@ def test_the_page_uses_the_order(tmp_path, monkeypatch):
     monkeypatch.setenv("STATUS_DB", str(tmp_path / "status.db"))
     monkeypatch.setattr(status_node.threading, "Thread", lambda *a, **k: type("T", (), {"start": lambda self: None})())
     page = status_node.create().test_client().get("/", headers={"Accept-Language": "de"}).get_data(as_text=True)
-    at = [page.index(text) for text in ("Forschende (", "Datenbank", "Webserver (nginx)", "Datensicherung")]
+    at = [page.index(text) for text in ("Forschende (", "Datenbank", "Webserver für die Teilnahme (", "Datensicherung")]
     assert at == sorted(at)
+
+
+def test_names_follow_one_pattern(tmp_path, monkeypatch):
+    """What it is for, then in brackets the address or what it does: the two web servers were called once by their
+    address and once by their users (Ralf, 2026-12-01)."""
+    monkeypatch.setenv("PUBLIC_BASE_URL", "https://askurious.de")
+    monkeypatch.setenv("STATUS_CHECKS", "web=https:https://ask.askurious.de/healthz,cert=tls:ask.askurious.de:443,"
+                                         "interviewer-a=http:http://interviewer-a:8000/healthz,"
+                                         "interviewer-web=https:https://interview.askurious.de/healthz")
+    monkeypatch.setenv("STATUS_DB", str(tmp_path / "status.db"))
+    monkeypatch.setattr(status_node.threading, "Thread", lambda *a, **k: type("T", (), {"start": lambda self: None})())
+    client = status_node.create().test_client()
+    page = client.get("/", headers={"Accept-Language": "de"}).get_data(as_text=True)
+    for text in ("Interviewende (interview.askurious.de), Container A", "Webserver für die Teilnahme (ask.askurious.de)",
+                 "Webserver für Interviewende (interview.askurious.de)", "Zertifikate (HTTPS, alle Adressen)"):
+        assert text in page, text
+    assert "nginx" not in page
+    page = client.get("/", headers={"Accept-Language": "en"}).get_data(as_text=True)
+    for text in ("Interviewers (interview.askurious.de), container A", "Web server for participation (ask.askurious.de)",
+                 "Web server for interviewers (interview.askurious.de)", "Certificates (HTTPS, all addresses)"):
+        assert text in page, text
+    for de, en in status_node.NAMES.values():   # every name with a detail carries it in brackets at its end or before ", Container"
+        assert ("(" in de) == ("(" in en)
