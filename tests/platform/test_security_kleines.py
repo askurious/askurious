@@ -10,7 +10,7 @@ from tests.conftest import add
 
 
 def test_sps_quote_cuts_before_doubling_and_drops_control_characters():
-    from app.export import _sps_quote
+    from app.export_spss import _sps_quote
 
     text = "a" * 249 + "'" + "b" * 10
     out = _sps_quote(text)

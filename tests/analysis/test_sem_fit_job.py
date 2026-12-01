@@ -103,9 +103,10 @@ def test_status_and_a_run_for_another_page(app, client, survey):
     _survey(app, client, n=150)
     with app.app_context():
         from app.sem import model as sem_model
+        from app.sem import bootstrap as sem_bootstrap
 
         s = db.session.get(Survey, 1)
-        paths = sem_model.fit_paths(s)
+        paths = sem_bootstrap.fit_paths(s)
         os.makedirs(os.path.dirname(paths[1]), exist_ok=True)
         now = maxdiff_hb._now().isoformat()
         maxdiff_hb._write(paths[1], {"state": "running", "started": now, "beat": now, "progress": 0.5, "key": "a"})

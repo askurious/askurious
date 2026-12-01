@@ -236,6 +236,9 @@ def results(survey_id):
         # plan, or the measurement model of all scales; kept like the hypotheses, on the whole data pool
         sem_result = sem_boot = None
         from app.sem import model as sem_model
+        from app.sem import verdicts as sem_verdicts
+        from app.sem import diagram as sem_diagram
+        from app.sem import bootstrap as sem_bootstrap
 
         # not in a diary study: its entries are no independent cases; the scales come as two-level models with the
         # course of the study (_diary_scales) and the paths as multilevel models of the hypotheses (app/diary/model.py)
@@ -244,7 +247,7 @@ def results(survey_id):
             if sem_result is not None:
                 from app import study_plan as plan_mod
 
-                sem_boot = sem_model.boot_state(survey, sem_result)
+                sem_boot = sem_bootstrap.boot_state(survey, sem_result)
                 # the estimate shown is a version of the model (model versions 2026-10-26); not the weighted page
                 if not f.get("weighted") and not sem_result.get("error"):
                     from app.sem import versions as sem_versions
@@ -255,7 +258,7 @@ def results(survey_id):
                         db.session.rollback()
                         current_app.logger.exception("version of the model of survey %s not kept", survey.id)
                 if hyps:  # the sentences in the language of the page like the other hypotheses
-                    sem_model.apply(hyps, sem_result, plan_mod.plan_of(survey)["hypotheses"],
+                    sem_verdicts.apply(hyps, sem_result, plan_mod.plan_of(survey)["hypotheses"],
                                     (sem_boot or {}).get("result"), lang=hyp_lang)
         from app.panel import models as panel_models
 
@@ -305,7 +308,7 @@ def results(survey_id):
 
         shown_cmp = panel_mod.named_compare(survey, cmp)  # names instead of codes for links per person, at display (X56)
         cited = res.with_sampling_note(res.page_sources(data) + simulator.sources(sims) + compare.sources(cmp)
-                                       + hypotheses_mod.sources(hyps) + sem_model.sources(sem_result)
+                                       + hypotheses_mod.sources(hyps) + sem_diagram.sources(sem_result)
                                        + panel_models.sources(longitudinal))
         # a diary study (app/diary/base.py): its modules over the days and hours, and ICC(1)
         diary_time = _diary_time(survey, f, key if keep else None, table) \
@@ -401,8 +404,9 @@ def _sem_job(survey, f, key, sem_key, table):
     from app import jobs, maxdiff_hb, results_store
     from app.sem import fit_job as sem_fit_job
     from app.sem import model as sem_model
+    from app.sem import bootstrap as sem_bootstrap
 
-    paths = sem_model.fit_paths(survey)
+    paths = sem_bootstrap.fit_paths(survey)
     stored = maxdiff_hb._read(paths[0])
     if stored and stored.get("key") == sem_key:
         prep = results_store.load(survey, sem_key, f, name="sem_prep")
@@ -411,7 +415,7 @@ def _sem_job(survey, f, key, sem_key, table):
             results_store.save(survey, sem_key, found, f, name="sem", basis=key)
             maxdiff_hb._remove(paths[0])
             return found, None
-    state = sem_model.fit_state(survey, sem_key)
+    state = sem_bootstrap.fit_state(survey, sem_key)
     if state["state"] == "running":
         return None, {**state, "key": sem_key}
     out, job = sem_model.prepare(survey, _sem_rows(survey, f, table), weighted=bool(f.get("weighted")))
@@ -422,7 +426,7 @@ def _sem_job(survey, f, key, sem_key, table):
     results_store.save(survey, sem_key, out, f, name="sem_prep", basis=key)
     pool = {k: f.get(k) for k in ("sources", "all", "drop", "speeder")}
     app = current_app._get_current_object()
-    started = jobs.start(app, "sem_fit", sem_model.fit_paths(survey, app), {"key": sem_key, "job": sem_fit_job.pack(job)},
+    started = jobs.start(app, "sem_fit", sem_bootstrap.fit_paths(survey, app), {"key": sem_key, "job": sem_fit_job.pack(job)},
                          pool, True, name=f"sem-fit-{survey.id}")
     return None, {"state": "running", "progress": 0.0, "queued": not started, "key": sem_key}
 
@@ -495,9 +499,10 @@ def results_sem_fit_status(survey_id):
     from flask import jsonify
 
     from app.sem import model as sem_model
+    from app.sem import bootstrap as sem_bootstrap
 
     survey = get_survey(survey_id)
-    state = sem_model.fit_state(survey, request.args.get("key", ""))
+    state = sem_bootstrap.fit_state(survey, request.args.get("key", ""))
     response = jsonify(state=state["state"], progress=state.get("progress") or 0.0, queued=bool(state.get("queued")))
     response.headers["Cache-Control"] = "no-store"
     return response
@@ -571,13 +576,14 @@ def results_sem_bootstrap(survey_id):
     """Start the bootstrap of the structural equation model (intervals of the indirect effects, PLS tests) in the
     background, like HB (app/sem/model.start_bootstrap)."""
     from app.sem import model as sem_model
+    from app.sem import bootstrap as sem_bootstrap
 
     survey = get_survey(survey_id)
     result, f = _sem_of_page(survey)
     pool = {k: f[k] for k in ("sources", "all", "drop", "speeder")}
     # "final": the final version with BOOT_DRAWS_FINAL draws for a report (formative check 2026-10-26, E5)
     draws = sem_model.BOOT_DRAWS_FINAL if request.form.get("draws") == "final" else sem_model.BOOT_DRAWS
-    state = sem_model.start_bootstrap(survey, result, pool, background=not current_app.config.get("HB_SYNC"),
+    state = sem_bootstrap.start_bootstrap(survey, result, pool, background=not current_app.config.get("HB_SYNC"),
                                       draws=draws)
     if state == "started":
         flash(de_en("Bootstrap gestartet; er läuft im Hintergrund, die Seite zeigt den Stand.",
@@ -667,6 +673,7 @@ def results_sem_docx(survey_id):
     survey = get_survey(survey_id)
     try:
         from app.sem import docx as sem_docx
+        from app.sem import bootstrap as sem_bootstrap
     except ImportError:  # python-docx is missing on a server whose vendor/ was built before it was needed
         current_app.logger.exception("Word export without python-docx")
         flash(de_en("Der Word-Export geht auf diesem Server gerade nicht. Bitte über „Rückmeldung“ (oben rechts) melden; "
@@ -677,7 +684,7 @@ def results_sem_docx(survey_id):
     result, _ = _sem_of_page(survey)
     if not result or result.get("error") or not result.get("fit"):
         abort(404)
-    boot = (sem_model.boot_state(survey, result) or {}).get("result")
+    boot = (sem_bootstrap.boot_state(survey, result) or {}).get("result")
     lang = "en" if request.args.get("lang") == "en" else "de"
     return FlaskResponse(sem_docx.build(survey, result, boot, lang), headers={
         "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -722,10 +729,11 @@ def results_sem_status(survey_id):
     from flask import jsonify
 
     from app.sem import model as sem_model
+    from app.sem import bootstrap as sem_bootstrap
 
     survey = get_survey(survey_id)
     result, _ = _sem_of_page(survey)
-    state = sem_model.boot_state(survey, result) or {"state": "none"}
+    state = sem_bootstrap.boot_state(survey, result) or {"state": "none"}
     response = jsonify(state=state["state"], progress=state.get("progress") or 0.0, queued=bool(state.get("queued")))
     response.headers["Cache-Control"] = "no-store"
     return response

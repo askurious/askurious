@@ -136,9 +136,10 @@ view as transcript_coding_view` (architecture review 2026-11-29, E4).
 `app/sem/` is the package of the structural equation models (`base` with the mathematics, `means`, `ordinal`,
 `table`, `twolevel`, `model` for the models of a survey with its parts `bootstrap`, `planning`, `verdicts`, `tables`,
 `r_script` and `diagram`, `versions`, `docx` and the estimation jobs `job`, `fit_job`, `power_job`): other code writes
-`from app.sem import base as sem` and `from app.sem import model as sem_model`; a name that moved into a part stays
-reachable as `sem_model.<name>` (`_MOVED` at the end of model.py), and a test replaces it in the part that uses it
-(architecture review 2026-11-29, E4; parts 2026-12-01).
+`from app.sem import base as sem` and `from app.sem import model as sem_model`, and a part under its own name
+(`from app.sem import diagram as sem_diagram`); a test replaces a name in the part that uses it (architecture review
+2026-11-29, E4; parts 2026-12-01). The same for the parts of the export (`export_spss`, `export_documents`,
+`export_long`): code imports the part, there is no forwarding from `app.export`.
 
 `app/panel/` holds two fields of the same name: `entry` (persons from a panel provider: URL parameters and
 redirects) and the models over the waves of a panel study (`models`, `tables`, `power`, `docx`, `job`): other code

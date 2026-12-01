@@ -1088,11 +1088,12 @@ def power_of(survey, h):
     n = power.needed(analysis, effect, level, alpha, groups, df) if m and effect is not None else None
     if analysis == "sem" and effect is not None and power.valid_effect(analysis, effect):
         from app.sem import model as sem_model  # the path(s) in the planned model (Satorra & Saris, 1985)
+        from app.sem import planning as sem_planning
 
         if h.get("kind") == "correlation":  # a relation without a direction (F4): planned as a correlation r
             n = power.needed("r", effect, level, alpha)
         else:
-            n = sem_model.planned_n(survey, h, level, alpha)
+            n = sem_planning.planned_n(survey, h, level, alpha)
     return {"analysis": analysis, "measure": m, "effect": effect, "level": level, "basis": (h or {}).get("basis", ""),
             "note": (h or {}).get("basis_note", ""), "groups": groups, "df": df, "alpha": alpha, "n": n,
             "valid": m is not None and effect is not None and power.valid_effect(analysis, effect)}
@@ -1180,7 +1181,7 @@ def power_cohen():
 
 def calculator_args(survey, p):
     """The query of the sample size calculator that opens the planner of a hypothesis with its values."""
-    if p["analysis"] == "sem":  # a path of the model: the calculator has the model test only (sem_model.rmsea_plan)
+    if p["analysis"] == "sem":  # a path of the model: the calculator has the model test only (sem_planning.rmsea_plan)
         return None
     design = {"r": "corr", "rho": "corr", "t": "groups", "u": "groups", "anova": "anova", "kw": "anova",
               "chi2": "chi2"}.get(p["analysis"])

@@ -81,6 +81,7 @@ def test_shown_only_to_smokers_and_skipped_otherwise(app, client, survey):
     q.post(f"/s/{uid}", data={"nav": "next", "i6": "2"})
     with app.app_context():
         from app import export
+        from app import export_documents
 
         s = db.session.get(Survey, 1)
         done = db.session.scalars(db.select(Response).filter_by(is_preview=False).order_by(Response.id)).all()
@@ -91,7 +92,7 @@ def test_shown_only_to_smokers_and_skipped_otherwise(app, client, survey):
         assert rows[0]["qc_missing"] == 0                           # not shown is not left out
         book = {r[0]: r for r in export.codebook(s)}
         assert "nur gezeigt, wenn raucher: Ja" in book["wieoft"][4] and "-77" not in book["wieoft"][3]
-        assert "*Shown only if:* raucher: Ja" in export.questionnaire_md(s)
+        assert "*Shown only if:* raucher: Ja" in export_documents.questionnaire_md(s)
         assert export.paths_differ(s)
         from app import results
 

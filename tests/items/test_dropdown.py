@@ -3,6 +3,7 @@ import pytest
 from werkzeug.datastructures import MultiDict
 
 from app import export, runtime
+from app import export_documents
 from app.extensions import db
 from app.items.base import AnswerError
 from app.models import Item, Survey
@@ -81,7 +82,7 @@ def test_answers_are_read_as_with_radio_buttons(app, client, survey):
         with pytest.raises(AnswerError, match="Bitte wählen"):
             parse({"i2": ""})
         assert item.kind.export_columns(item)[0][0] == "sc" and item.kind.export_values(item, "2")["sc"] == "2"
-        assert "- `sc` (Einfachauswahl, required, drop-down list): Womit?" in export.questionnaire_md(db.session.get(Survey, 1))
+        assert "- `sc` (Einfachauswahl, required, drop-down list): Womit?" in export_documents.questionnaire_md(db.session.get(Survey, 1))
 
 
 def test_chosen_answer_and_text_come_back(app, client, survey):

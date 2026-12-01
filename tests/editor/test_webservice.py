@@ -188,9 +188,10 @@ def test_a_web_service_runs_every_pass_of_a_loop(app, client, survey, monkeypatc
     assert {"ws1_ok_2", "ws1_temp_1"} <= book and "ws1_ok" not in book
     with app.app_context():
         from app import export
+        from app import export_long
 
         s = db.session.get(Survey, 1)
-        long = list(csv.DictReader(io.StringIO(export.loop_long_csv(s, flow.find(flow.tree(s), "l1")[0]).lstrip("\ufeff"))))
+        long = list(csv.DictReader(io.StringIO(export_long.loop_long_csv(s, flow.find(flow.tree(s), "l1")[0]).lstrip("\ufeff"))))
     assert [(r["distance"], r["ws1_ok"], r["ws1_temp"]) for r in long] == [("nah", "1", "11"), ("fern", "0", "")]
 
 
@@ -223,12 +224,13 @@ def test_a_web_service_runs_every_vignette_of_a_deck(app, client, survey, answer
     assert sorted(a[1].split("&", 1)[1].split("&current")[0] for a in answers) == ["d=fern&n=2", "d=nah&n=1"]
     with app.app_context():
         from app import export
+        from app import export_long
 
         r = db.session.scalar(db.select(Response).filter_by(source="real"))
         assert sorted(k.split("#")[1] for k in r.external[webservice.KEY]) == sorted(rows)
         assert nid in next(iter(r.external[webservice.KEY]))
         s = db.session.get(Survey, 1)
-        long = list(csv.DictReader(io.StringIO(export.vignettes_long_csv(s, flow.find(flow.tree(s), "l1")[0]).lstrip("\ufeff"))))
+        long = list(csv.DictReader(io.StringIO(export_long.vignettes_long_csv(s, flow.find(flow.tree(s), "l1")[0]).lstrip("\ufeff"))))
     assert [row["ws1_ok"] for row in long] == ["1", "1"]
 
 

@@ -9,6 +9,7 @@ from werkzeug.datastructures import MultiDict
 from app import study_plan
 from app.sem import base as sem
 from app.sem import model as sem_model
+from app.sem import r_script as sem_r_script
 from app.extensions import db
 from app.models import Response, Survey
 from tests.analysis.test_sem_survey import E, _scale, _survey
@@ -69,7 +70,7 @@ def test_several_scales_as_one_construct_from_the_plan(app, client, survey, monk
         assert model["spec"]["formative"] == ["hoc1"]
         assert "Haltung = tb + einst (formativ)" in study_plan.markdown(s, "de")
         assert 'higher_composite("F_hoc1", c("F_tb", "F_einst"), method = two_stage, weights = mode_B)' in \
-            sem_model.r_script(s, "d.rds")
+            sem_r_script.r_script(s, "d.rds")
         study_plan.rename_codes(s, {"einst": "einstellung"})
         assert study_plan.plan_of(s)["sem"]["hoc"][0]["parts"] == ["tb", "einstellung"]
         study_plan.rename_codes(s, {"einstellung": "einst"})

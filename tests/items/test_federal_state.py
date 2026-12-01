@@ -111,6 +111,8 @@ def test_results_export_and_spss(app, client, survey):
     setup(client, abroad="1", no_answer="1")
     with app.app_context():
         from app import export
+        from app import export_spss
+        from app import export_documents
 
         s = db.session.get(Survey, 1)
         t0 = datetime(2026, 9, 1, 10)
@@ -133,9 +135,9 @@ def test_results_export_and_spss(app, client, survey):
         assert rows["5"]["label"] == "Nordrhein-Westfalen" and rows["5"]["count"] == 3
         book = {row[0]: row for row in export.codebook(s)}
         assert book["land"][2] == "Bundesland" and "9 = Bayern" in book["land"][3] and "als fehlend gewertet: 99" in book["land"][4]
-        _, _, meta = export._spss_dictionary(s, False, ("real",), export.DEFAULT_SPEEDER_PCT, True, None)
+        _, _, meta = export_spss._spss_dictionary(s, False, ("real",), export.DEFAULT_SPEEDER_PCT, True, None)
         assert meta["land"]["kind"] != "str"
-        assert "`9` Bayern" in export.questionnaire_md(s)
+        assert "`9` Bayern" in export_documents.questionnaire_md(s)
     html = client.get("/surveys/1/results").data.decode()
     assert "res-state-map" in html and "Antworten je Bundesland" in html          # outline map, no tiles (V58)
     assert "<strong>1</strong> nicht in Deutschland" in html and "<strong>1</strong> ohne Angabe" in html

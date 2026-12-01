@@ -8,6 +8,7 @@ from docx import Document
 from werkzeug.datastructures import MultiDict
 
 from app import design, export, methods, questionnaire_docx
+from app import export_documents
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import add
@@ -37,7 +38,7 @@ def test_dont_know_in_word_and_markdown_questionnaire(app, client, survey):
     with app.app_context():
         s = db.session.get(Survey, 1)
         paper = _text(Document(io.BytesIO(questionnaire_docx.build(s, "print"))))
-        md = export.questionnaire_md(s)
+        md = export_documents.questionnaire_md(s)
     assert paper.count("weiß nicht") == 3 and "-98" not in paper                # a column, two ticks; no codes
     assert md.count('Plus "don\'t know" (exported as -98, counts as missing)') == 2 and "`D_dk` = 1" in md
 

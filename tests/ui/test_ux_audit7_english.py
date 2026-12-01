@@ -89,10 +89,11 @@ def test_w106_w107_hypotheses_in_the_language_of_the_page(app, client, survey):
 
 def test_w106_sem_fit_sentence_in_english():
     from app.sem import model as sem_model
+    from app.sem import verdicts as sem_verdicts
 
     fit = {"method": "ml", "chi2": 10.25, "df": 5, "p": 0.07, "cfi": 0.951, "tli": 0.9, "rmsea": 0.05,
            "rmsea_ci": (0.0, 0.1), "srmr": 0.04}
-    assert "CFI = 0.95" in sem_model.fit_sentence(fit, "en") and "CFI = 0,95" in sem_model.fit_sentence(fit, "de")
+    assert "CFI = 0.95" in sem_verdicts.fit_sentence(fit, "en") and "CFI = 0,95" in sem_verdicts.fit_sentence(fit, "de")
     with open(os.path.join(ROOT, "app", "templates", "surveys", "_sem.html"), encoding="utf-8") as f:
         assert 'fit_sentence(fit, "de")' not in f.read()
 

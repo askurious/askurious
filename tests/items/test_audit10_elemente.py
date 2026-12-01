@@ -7,6 +7,7 @@ import pytest
 from werkzeug.datastructures import MultiDict
 
 from app import answer_lock, export, results
+from app import export_spss
 from app.extensions import db
 from app.items.base import DONT_KNOW, AnswerError
 from app.models import Item, Response, Survey
@@ -27,7 +28,7 @@ def _real(app, answers, n=1):
 
 def _meta(app):
     with app.app_context():
-        return export._spss_dictionary(db.session.get(Survey, 1), False, ("real",), None, True, None)
+        return export_spss._spss_dictionary(db.session.get(Survey, 1), False, ("real",), None, True, None)
 
 
 # --- N-2: open data, licence and repository fixed after the first real consent ------------------------------------
@@ -225,7 +226,7 @@ def test_code_with_leading_zero_stays_text_in_sav(app, client, survey):
     _real(app, {2: "07337047"})
     cols, data, meta = _meta(app)
     assert meta["beruf"]["kind"] == "str" and ("07337047", "Neustadt a.d. Weinstr.") in meta["beruf"]["text_pairs"]
-    raw = export.sav_file(cols, data, meta)
+    raw = export_spss.sav_file(cols, data, meta)
     path = os.path.join(tempfile.mkdtemp(), "x.sav")
     with open(path, "wb") as fh:
         fh.write(raw if isinstance(raw, bytes) else raw.getvalue())

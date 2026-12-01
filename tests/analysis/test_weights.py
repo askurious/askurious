@@ -8,6 +8,7 @@ import numpy as np
 from werkzeug.datastructures import MultiDict
 
 from app import duplicate, export, results, transfer, weights
+from app import export_spss
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import fill_consent
@@ -218,7 +219,7 @@ def test_export_has_the_weight_column_with_codebook_entry(app, client, survey):
     line = next(l for l in book.splitlines() if l.startswith("weight,"))
     assert "Raking" in line and "Frauen 75,0 %" in line and "gekappt auf 0,2 bis 5,0" in line
     with app.app_context():
-        cols, data, meta = export._spss_dictionary(db.session.get(Survey, 1), False, ("real",), None, True, None)
+        cols, data, meta = export_spss._spss_dictionary(db.session.get(Survey, 1), False, ("real",), None, True, None)
         assert meta["weight"]["kind"] == "num" and meta["weight"]["level"] == "SCALE"
         from app import methods
 

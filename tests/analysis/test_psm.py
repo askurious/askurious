@@ -152,6 +152,7 @@ def test_consistency_warn_and_off(app, client, survey):
 
 def test_export_and_codebook(app, client, survey):
     from app import export
+    from app import export_documents
 
     setup(client, max="500")
     with app.app_context():
@@ -165,7 +166,7 @@ def test_export_and_codebook(app, client, survey):
         survey_ = db.session.get(Survey, 1)
         book = {row[0]: row for row in export.codebook(survey_)}
         assert book["wtp_te"][2] == "Zahl" and "0 bis 500 €" in book["wtp_te"][3] and "erzwungen" in book["wtp_te"][4]
-        md = export.questionnaire_md(survey_)
+        md = export_documents.questionnaire_md(survey_)
         assert "`wtp_tc` Zu billig?" in md and "E-Bike" in md
 
 
@@ -176,6 +177,7 @@ def test_preview_roundtrip_and_spss(app, client, survey):
     assert html.index('name="i2_tc"') < html.index('name="i2_te"')
     with app.app_context():
         from app import dummy, export
+        from app import export_spss
 
         s = db.session.get(Survey, 1)
         dummy.generate(s, 5, seed=3)
@@ -184,7 +186,7 @@ def test_preview_roundtrip_and_spss(app, client, survey):
 
         answers = [r.answers.get("2") for r in db.session.scalars(db.select(Response).filter_by(source="dummy"))]
         assert answers and all(a["tc"] < a["c"] < a["e"] < a["te"] for a in answers)
-        cols, data, meta = export._spss_dictionary(s, False, ("dummy",), 30, True, None)
+        cols, data, meta = export_spss._spss_dictionary(s, False, ("dummy",), 30, True, None)
         assert meta["wtp_c"]["kind"] in ("int", "num") and meta["wtp_c"]["level"] == "SCALE"
         assert "wtp_tc" in export.to_csv(s, sources=("dummy",)).splitlines()[0]
 
@@ -218,6 +220,7 @@ def test_participation_roundtrip(app, client, survey):
 
 def test_not_in_construct_toolbox_but_cited(app, client, survey):
     from app import constructs, export
+    from app import export_documents
 
     with app.app_context():
         assert constructs.get("psm") is None and constructs.search("westendorp") == []
@@ -229,7 +232,7 @@ def test_not_in_construct_toolbox_but_cited(app, client, survey):
         book = {row[0]: row for row in export.codebook(s)}
         assert "Van Westendorp, 1976" in book["wtp_tc"][4] and "Wortlaut vom Standard abweichend (DE: TC, C, E, TE)" in book["wtp_tc"][4]
         assert "Newton et al., 1993" in book["wtp_nms_c"][4]  # three authors: et al. (math audit 2026-10-06, N-3)
-        readme = export.readme_md(s)
+        readme = export_documents.readme_md(s)
         assert "## Methods" in readme and "Van Westendorp, P. (1976)" in readme and "Newton, D., Miller, J." in readme
         assert "## Instruments" not in readme
     add(client, "psm")                                              # 3: standard wording untouched

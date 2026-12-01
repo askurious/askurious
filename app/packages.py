@@ -44,8 +44,9 @@ def survey_file(survey, public=False):
 
 def questionnaire(survey, public=False):
     from app import export
+    from app import export_documents
 
-    return [(QUESTIONNAIRE, export.questionnaire_md(survey, public=public).encode("utf-8"))]
+    return [(QUESTIONNAIRE, export_documents.questionnaire_md(survey, public=public).encode("utf-8"))]
 
 
 def codebook(survey, public=False, open_answers=True):
@@ -60,9 +61,10 @@ def codebook(survey, public=False, open_answers=True):
 def loop_tables(survey):
     """The table of each loop (its stimuli), no answers."""
     from app import export
+    from app import export_long
 
-    return [(export.loop_table_name(node), export.loop_table_csv(survey, node).encode("utf-8"))
-            for node in export.loop_tables(survey)]
+    return [(export_long.loop_table_name(node), export_long.loop_table_csv(survey, node).encode("utf-8"))
+            for node in export_long.loop_tables(survey)]
 
 
 def study_plan(survey, lang):
@@ -119,17 +121,18 @@ def long_files(survey, include_incomplete=False, sources=("real",), open_answers
     open_answers=False (a deposit without the tick): choice items whose long format holds what a person wrote
     (kind.long_private) are left out, and the loops keep their open answers out as in data.csv."""
     from app import export, vignettes
+    from app import export_long
 
     out = []
     for item in (i for b in survey.blocks for i in b.items if i.kind.long_export):
         if open_answers or not item.kind.long_private:
-            out.append((long_name(item), export.long_csv(survey, item, include_incomplete=include_incomplete,
+            out.append((long_name(item), export_long.long_csv(survey, item, include_incomplete=include_incomplete,
                                                          sources=sources)))
     for node in vignettes.nodes(survey):  # one row per person and vignette
-        out.append((long_name(node=node, vignettes=True), export.vignettes_long_csv(
+        out.append((long_name(node=node, vignettes=True), export_long.vignettes_long_csv(
             survey, node, include_incomplete=include_incomplete, sources=sources, open_answers=open_answers)))
-    for node in export.loop_long_nodes(survey):  # every other loop with a table: one row per person and pass
-        out.append((long_name(node=node), export.loop_long_csv(
+    for node in export_long.loop_long_nodes(survey):  # every other loop with a table: one row per person and pass
+        out.append((long_name(node=node), export_long.loop_long_csv(
             survey, node, include_incomplete=include_incomplete, sources=sources, open_answers=open_answers)))
     return out
 

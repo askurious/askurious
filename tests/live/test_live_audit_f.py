@@ -202,6 +202,7 @@ def test_older_progress_as_a_number_of_pages_still_counts(app, client):
 
 def test_further_words_are_marked_in_export_codebook_and_readme(app, client):
     from app import export
+    from app import export_documents
 
     code, sid, block = make(app, client)
     q1 = add(app, client, sid, block, "single_choice", question="A?", options=["x", "y"])
@@ -220,7 +221,7 @@ def test_further_words_are_marked_in_export_codebook_and_readme(app, client):
     assert "weiteres_wort" in book and "keine weitere Person" in book and "hauptteilnahme" in book
     assert export.is_public_column("weiteres_wort") and not export.is_public_column("hauptteilnahme")
     with app.app_context():
-        readme = export.readme_md(db.session.get(Survey, sid))
+        readme = export_documents.readme_md(db.session.get(Survey, sid))
     assert "Completed participations: 1" in readme and "2 rows of `data.csv` are further words" in readme
     page = client.get(f"/presenter/{code}/present").data.decode()
     assert "1 Teilnahme" in page                                              # the counts of the runs: persons

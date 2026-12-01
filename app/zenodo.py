@@ -160,6 +160,8 @@ def package(survey, open_answers=False, include_incomplete=False, require_public
     "Abgebrochene Teilnahmen mitnehmen"): data.csv and every long format with the unfinished participations, so
     resp_id is the same person in all of them."""
     from app import asset_rights, export, transfer
+    from app import export_long
+    from app import export_documents
 
     if require_public_image_rights:
         asset_rights.require_public(survey)
@@ -168,8 +170,8 @@ def package(survey, open_answers=False, include_incomplete=False, require_public
         ("data.csv", export.to_csv(survey, include_incomplete=include_incomplete, sources=("real",), public=True,
                                    open_answers=open_answers).encode("utf-8")),
         ("codebook.csv", export.codebook_csv(survey, public=True, open_answers=open_answers).encode("utf-8")),
-        ("questionnaire.md", export.questionnaire_md(survey, public=True).encode("utf-8")),
-        ("README.md", export.readme_md(survey, open_answers, include_incomplete).encode("utf-8")),
+        ("questionnaire.md", export_documents.questionnaire_md(survey, public=True).encode("utf-8")),
+        ("README.md", export_documents.readme_md(survey, open_answers, include_incomplete).encode("utf-8")),
         # the questionnaire as a survey file that can be read in again (E3): without the wording of instruments that
         # may not be passed on, without images (they are in images.zip)
         ("survey.json", transfer.dumps(survey, with_files=False, public=True).encode("utf-8")),
@@ -197,8 +199,8 @@ def package(survey, open_answers=False, include_incomplete=False, require_public
 
     files += [(name, text.encode("utf-8")) for name, text in packages.long_files(
         survey, include_incomplete=include_incomplete, open_answers=open_answers)]
-    for node in export.loop_tables(survey):  # the table of each loop, no answers
-        files.append((export.loop_table_name(node), export.loop_table_csv(survey, node).encode("utf-8")))
+    for node in export_long.loop_tables(survey):  # the table of each loop, no answers
+        files.append((export_long.loop_table_name(node), export_long.loop_table_csv(survey, node).encode("utf-8")))
     return files + seal_files(survey, files, completed=not include_incomplete) + images(survey, require_public_image_rights)
 
 

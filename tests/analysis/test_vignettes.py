@@ -434,6 +434,7 @@ def test_data_files_have_vignette_columns_by_position(app, client, survey):
     import io
 
     from app import export
+    from app import export_spss
 
     node, code = _with_answers(app, client)
     with app.app_context():
@@ -450,7 +451,7 @@ def test_data_files_have_vignette_columns_by_position(app, client, survey):
             assert row[f"{code}_p2"] == str(raw[f"{code}_{shown[1]}"])
         book = export.codebook_csv(s)
         assert f"{code}_p1," in book and "vig_p1_aussehen" in book and f"{code}_1," not in book
-        cols, data, meta = export._spss_dictionary(s, False, ("real",), None, True, None)
+        cols, data, meta = export_spss._spss_dictionary(s, False, ("real",), None, True, None)
         names = [c for c, _ in cols]
         assert "vig_p1" in names and f"{code}_3" not in names
 def test_dashboard_tile_with_the_mean_per_level(app, client, survey):

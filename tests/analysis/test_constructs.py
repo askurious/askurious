@@ -528,10 +528,11 @@ def test_gdms_five_styles_english_only(app, client, survey):
     # PsycTests: the wording goes only to participants, so a public deposit leaves it out (rights review 2026-10-08)
     with app.app_context():
         from app import export, zenodo
+        from app import export_documents
 
         s = db.session.get(Survey, 1)
         wording = [t for texts in item.texts.values() for t in (texts.get("statements") or {}).values() if t]
-        assert wording and wording[0] in export.constructs_md(s) and wording[0] in export.questionnaire_md(s)
+        assert wording and wording[0] in export.constructs_md(s) and wording[0] in export_documents.questionnaire_md(s)
         files = dict(zenodo.package(s))
         for name in ("questionnaire.md", "codebook.csv", "constructs.md"):
             text = files[name].decode()

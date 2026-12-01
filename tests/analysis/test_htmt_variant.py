@@ -5,6 +5,7 @@ import numpy as np
 from app import methods_text
 from app.sem import base as sem
 from app.sem import model as sem_model
+from app.sem import tables as sem_tables
 
 
 def _quality(corr):
@@ -20,8 +21,8 @@ def test_original_htmt_and_mixed_signs():
     mixed = _quality([[1, .6, .5, -.4], [.6, 1, .5, -.4], [.5, .5, 1, .5], [-.4, -.4, .5, 1]])
     assert mixed["htmt_mixed"] == [["A", "B"]]
     result = {"fit": {"quality": mixed}, "nodes": {"A": ("A", "Alpha"), "B": ("B", "Beta")}, "spec": {}}
-    assert sem_model.htmt_mixed(result) == [("Alpha", "Beta")]
-    assert sem_model.htmt_mixed({"fit": {"quality": {"htmt": {}}}}) == []
+    assert sem_tables.htmt_mixed(result) == [("Alpha", "Beta")]
+    assert sem_tables.htmt_mixed({"fit": {"quality": {"htmt": {}}}}) == []
 
 
 def test_methods_text_names_the_variant():

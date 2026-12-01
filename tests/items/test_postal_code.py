@@ -134,6 +134,7 @@ def test_results_export_and_spss(app, client, survey):
     setup(client)
     with app.app_context():
         from app import export
+        from app import export_spss
 
         s = db.session.get(Survey, 1)
         t0 = datetime(2026, 9, 1, 10)
@@ -156,7 +157,7 @@ def test_results_export_and_spss(app, client, survey):
         assert [(c["lo"], c["hi"]) for c in p["classes"]] == [(1, 1), (2, 2)]
         book = {row[0]: row for row in export.codebook(s)}
         assert book["plz"][2] == "Postleitzahl" and book["plz_ort"][2] == "Text"
-        _, _, meta = export._spss_dictionary(s, False, ("real",), export.DEFAULT_SPEEDER_PCT, True, None)
+        _, _, meta = export_spss._spss_dictionary(s, False, ("real",), export.DEFAULT_SPEEDER_PCT, True, None)
         assert meta["plz"]["kind"] == "str"                          # 01067 must not become 1067
         csv = export.to_csv(s)
         assert "01067" in csv and "Dresden Innere Altstadt" in csv and "plz_ort" in csv.splitlines()[0]

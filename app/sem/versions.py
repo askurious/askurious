@@ -58,6 +58,8 @@ def _bic(r2, k, n):
 def figures_of(result, boot=None):
     """The figures of an estimate to keep with its version (plain JSON)."""
     from app.sem import model as sem_model
+    from app.sem import verdicts as sem_verdicts
+    from app.sem import tables as sem_tables
 
     fit = result.get("fit") or {}
     names = result.get("nodes") or {}
@@ -65,9 +67,9 @@ def figures_of(result, boot=None):
     n = result.get("n")
     paths = []
     for r in fit.get("paths") or []:
-        row = sem_model.path_row(result, r["from"], r["to"], boot) or r
+        row = sem_verdicts.path_row(result, r["from"], r["to"], boot) or r
         paths.append([r["from"], r["to"], row.get("std"), row.get("p")])
-    mtable, _ = sem_model.measurement_table(result)
+    mtable, _ = sem_tables.measurement_table(result)
     measure = {c["name"]: {"alpha": c.get("alpha"), "cr": c.get("cr"), "ave": c.get("ave")} for c in mtable}
     redundancy = {r["lv"]: r.get("path") for r in result.get("redundancy") or [] if r.get("path") is not None}
     out = {"n": n, "method": result.get("method"), "boot_key": result.get("boot_key"),
@@ -79,7 +81,7 @@ def figures_of(result, boot=None):
         for a, b in spec.get("paths") or ():
             preds[b] = preds.get(b, 0) + 1
         out["bic"] = {v: _bic(r2, preds.get(v, 0), n) for v, r2 in out["r2"].items()}
-        pred = sem_model.predict_table(result)
+        pred = sem_tables.predict_table(result)
         if pred and pred.get("items"):
             out["predict"] = [sum(1 for i in pred["items"] if i["better"]), len(pred["items"])]
     else:

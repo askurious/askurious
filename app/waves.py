@@ -297,6 +297,7 @@ def _wave_tables(user, survey):
     """[(view row, cols, data, meta, codes)] of the waves that can be merged, each with its stored data pool."""
     from app import export
     from app.surveys import stored_pool
+    from app import export_spss
 
     out = []
     for row in view(user, survey)["rows"]:
@@ -304,7 +305,7 @@ def _wave_tables(user, survey):
             continue
         s = row["survey"]
         pool = stored_pool(s)
-        cols, data, meta = export._spss_dictionary(s, pool["all"], pool["sources"], None, True, pool["sources"])
+        cols, data, meta = export_spss._spss_dictionary(s, pool["all"], pool["sources"], None, True, pool["sources"])
         code = code_item(s).code
         codes = [("".join(str(r.get(code) or "").split()).upper() or None) for r in data]
         out.append((row, cols, data, meta, codes))
@@ -445,6 +446,7 @@ def data_csv(cols, rows):
 def zip_file(user, survey, layout, fmt, tolerant):
     """The ZIP of the merge: wellen-<name>-<layout>.<fmt> and abgleich.csv; None if fewer than two waves can be merged."""
     from app import export
+    from app import export_spss
 
     found = merged(user, survey, layout, tolerant)
     if found is None:
@@ -452,9 +454,9 @@ def zip_file(user, survey, layout, fmt, tolerant):
     cols, rows, meta, rep, waves = found
     base = f"wellen-{export.slug(survey.title)}-{'breit' if layout == 'wide' else 'lang'}"
     if fmt == "sav":
-        body = export.sav_file(cols, rows, meta, survey.title)
+        body = export_spss.sav_file(cols, rows, meta, survey.title)
     elif fmt == "rds":
-        body = export.rds_file(cols, rows, meta)
+        body = export_spss.rds_file(cols, rows, meta)
     else:
         body = data_csv(cols, rows).encode("utf-8")
     out = io.BytesIO()

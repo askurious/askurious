@@ -4,6 +4,7 @@ by itself with "Rückgängig", p in APA style everywhere, validity before the re
 from app import units
 from app.panel import entry as panel
 from app.sem import model as sem_model
+from app.sem import tables as sem_tables
 from app.extensions import db
 from app.models import EditStep, Response, Survey, utcnow
 from tests.participation.test_panel_returns import MAXIMILES
@@ -38,10 +39,10 @@ def test_a_construct_with_low_cr_or_a_negative_loading_is_named():
               "items": [{"code": "z_1", "std": 0.6}, {"code": "z_4", "std": -0.34}]},
              {"label": "Nutzen", "cr": 0.85, "flags": [], "items": [{"code": "n_1", "std": 0.8}]},
              {"label": "Preis", "cr": 0.75, "flags": [], "items": [{"code": "p_2", "std": -0.1}, {"code": "p_3", "std": None}]}]
-    weak = sem_model.weak_measurement(table)
+    weak = sem_tables.weak_measurement(table)
     assert weak == [{"label": "Zufriedenheit", "cr": 0.29, "low": True, "negative": ["z_4"]},
                     {"label": "Preis", "cr": 0.75, "low": False, "negative": ["p_2"]}]
-    assert sem_model.weak_measurement(table[1:2]) == []
+    assert sem_tables.weak_measurement(table[1:2]) == []
 
 
 # --- X56, X57, X58, X59: links per person --------------------------------------------------------------------------

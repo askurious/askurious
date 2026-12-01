@@ -1,6 +1,6 @@
 """Moving the variables of the path diagram on the results page (static/sem_drag.js, Ralf 2026-10-12): the places go
 into the drawing of the study plan, one step for "Rückgängig", only for "Bearbeiten"; the lines drawn in the browser
-are those of sem_model.diagram."""
+are those of sem_diagram.diagram."""
 import json
 import shutil
 import subprocess
@@ -10,6 +10,7 @@ import pytest
 
 from app import study_plan
 from app.sem import model as sem_model
+from app.sem import diagram as sem_diagram
 from app.extensions import db
 from app.models import Survey, SurveyMember, User
 from tests.analysis.test_sem_survey import _survey
@@ -116,7 +117,7 @@ process.stdout.write(JSON.stringify(cases.map(c => api(c.data, c.centres))));
 
 @pytest.mark.skipif(NODE is None, reason="needs Node")
 def test_the_browser_draws_the_lines_of_the_server(tmp_path):
-    """semGeometry (sem_drag.js) and sem_model.diagram give the same picture for a drawing: paths that bend around a
+    """semGeometry (sem_drag.js) and sem_diagram.diagram give the same picture for a drawing: paths that bend around a
     variable, a relation without a direction, a moderation onto a path, subscales of one instrument."""
     nodes = {"a": ("a", "a"), "b": ("b", "b"), "c": ("c", "c"), "w": ("w", "w"), "s1": ("s", "S · eins"),
              "s2": ("s", "S · zwei"), "a:w": ("a:w", "a:w")}
@@ -129,8 +130,8 @@ def test_the_browser_draws_the_lines_of_the_server(tmp_path):
     for layout in ({"a": [100, 100], "b": [400, 100], "c": [700, 100], "w": [400, 300], "s": [120, 400]},
                    {"a": [104, 96], "b": [104, 400], "c": [704, 248], "w": [400, 40], "s": [400, 600]}):
         result = {"nodes": nodes, "labels": {}, "spec": spec, "fit": fit, "layout": layout}
-        d = sem_model.diagram(result)
-        data = sem_model.drag_data(d)
+        d = sem_diagram.diagram(result)
+        data = sem_diagram.drag_data(d)
         centres = {code: [x - data["shift"][0], y - data["shift"][1]] for code, (x, y) in layout.items()}
         cases.append({"data": data, "centres": centres})
         expected.append(d)
@@ -163,10 +164,10 @@ def test_values_keep_off_the_variables_and_long_names_take_two_lines(tmp_path):
     pos = {"a": (0.0, 0.0), "b": (400.0, 0.0), "m": (220.0, 20.0)}
     edges = [{"_q": (200.0, 32.0, 300.0, 32.0, 400.0, 32.0), "lx": 300.0, "ly": 26.0},
              {"_q": (200.0, 32.0, 300.0, 32.0, 400.0, 32.0), "lx": 300.0, "ly": 26.0}]
-    sem_model._free_labels(pos, edges)
+    sem_diagram._free_labels(pos, edges)
     def hits(e):
-        return any(vx - 4 < e["lx"] + sem_model.LABEL_W / 2 and e["lx"] - sem_model.LABEL_W / 2 < vx + sem_model.NODE_W + 4
-                   and vy - 4 < e["ly"] + 4 and e["ly"] - 12 < vy + sem_model.NODE_H + 4 for vx, vy in pos.values())
+        return any(vx - 4 < e["lx"] + sem_diagram.LABEL_W / 2 and e["lx"] - sem_diagram.LABEL_W / 2 < vx + sem_diagram.NODE_W + 4
+                   and vy - 4 < e["ly"] + 4 and e["ly"] - 12 < vy + sem_diagram.NODE_H + 4 for vx, vy in pos.values())
     assert not hits(edges[0]) and not hits(edges[1]) and (edges[0]["lx"], edges[0]["ly"]) != (edges[1]["lx"], edges[1]["ly"])
     script = tmp_path / "free.js"
     script.write_text("""const fs = require("fs"); eval(fs.readFileSync(process.argv[2], "utf-8").split("(function () {")[0]);
@@ -176,5 +177,5 @@ semFreeLabels(pos, edges); console.log(JSON.stringify(edges.map(e => [e.lx, e.ly
     done = subprocess.run([NODE, str(script), str(ROOT / "app" / "static" / "sem_drag.js")], capture_output=True, check=True, timeout=60)
     got = json.loads(done.stdout.decode("utf-8"))
     assert all(abs(g[0] - e["lx"]) < 1e-9 and abs(g[1] - e["ly"]) < 1e-9 for g, e in zip(got, edges))
-    assert sem_model._name_lines("Technikbereitschaft") == ["Technikbereitschaft"]
-    assert sem_model._name_lines("Wahrgenommene Nützlichkeit im Studium und Beruf") == ["Wahrgenommene", "Nützlichkeit im Studium…"]
+    assert sem_diagram._name_lines("Technikbereitschaft") == ["Technikbereitschaft"]
+    assert sem_diagram._name_lines("Wahrgenommene Nützlichkeit im Studium und Beruf") == ["Wahrgenommene", "Nützlichkeit im Studium…"]

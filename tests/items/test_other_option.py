@@ -5,6 +5,8 @@ import pytest
 from werkzeug.datastructures import MultiDict
 
 from app import design, dummy, export, flow, results
+from app import export_spss
+from app import export_documents
 from app.extensions import db
 from app.items.base import AnswerError
 from app.models import Item, Response, Survey
@@ -109,8 +111,8 @@ def test_export_codebook_and_results(app, client, survey):
         public = export.to_csv(s, public=True)
         assert "E-Scooter" not in public and "sc_3_text" not in public and ",sc," in public
         assert "E-Scooter" in export.to_csv(s, public=True, open_answers=True)
-        assert "with a text field: `sc_3_text`" in export.questionnaire_md(s)
-        export.spss_zip(s), export.spss_sav(s)                        # both build with the text columns
+        assert "with a text field: `sc_3_text`" in export_documents.questionnaire_md(s)
+        export_spss.spss_zip(s), export_spss.spss_sav(s)                        # both build with the text columns
         # results: the option is counted as before, the texts are listed
         sc, mc = results.compute(s)["items"]
         main, text = sc["columns"]

@@ -5,6 +5,7 @@ import io
 from werkzeug.datastructures import MultiDict
 
 from app import export
+from app import export_documents
 from app.extensions import db
 from app.items.base import AnswerError
 from app.models import Item, Response, SplitSession, Survey
@@ -157,7 +158,7 @@ def test_postal_codes_only_published_with_confirmation(app, client, survey):
         db.session.commit()
         assert "01067" not in export.to_csv(s, public=True)
         assert "01067" in export.to_csv(s, public=True, open_answers=True)
-        assert "postal codes and exact dates are not included" in export.readme_md(s)
+        assert "postal codes and exact dates are not included" in export_documents.readme_md(s)
 
 
 def test_unfinished_separated_section_counts_with_what_was_entered(app, client, survey):

@@ -9,6 +9,7 @@ from PIL import Image
 from tests.conftest import CONSENT_OK, add, fill_consent
 
 from app import export, methods, snapshots, theme
+from app import export_documents
 from app.extensions import db
 from app.models import Survey
 
@@ -35,8 +36,8 @@ def test_readme_questionnaire_and_method_section_name_the_look(app, client, surv
     add(client, "info")
     with app.app_context():
         s = db.session.get(Survey, 1)
-        assert '- Look of the survey pages: colour scheme "Askurious"' in export.readme_md(s)
-        assert 'Look of the pages (questionnaire version 1): colour scheme "Askurious"' in export.questionnaire_md(s)
+        assert '- Look of the survey pages: colour scheme "Askurious"' in export_documents.readme_md(s)
+        assert 'Look of the pages (questionnaire version 1): colour scheme "Askurious"' in export_documents.questionnaire_md(s)
         f = methods.facts(s)
         assert f["look_plain"] and "Look of the survey pages" not in methods.facts_text(f)   # the standard: not worth a sentence
     client.post("/surveys/1/design", data={**BASE, "preset": "papier", **PAPIER, "scheme": "auto"})
@@ -50,7 +51,7 @@ def test_readme_questionnaire_and_method_section_name_the_look(app, client, surv
         p.post(f"/s/{code}", data={"nav": "next", "_scheme": scheme})
     with app.app_context():
         s = db.session.get(Survey, 1)
-        readme = export.readme_md(s)
+        readme = export_documents.readme_md(s)
         assert '- Look of the survey pages: colour scheme "Paper" (accent #a4442a, background #f4eee2, text #2a241c)' in readme
         assert "light or dark after the setting of the participant's device" in readme and "shown: light 2, dark 1" in readme
         f = methods.facts(s)
