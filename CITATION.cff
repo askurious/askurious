@@ -4,7 +4,7 @@
 cff-version: 1.2.0
 message: >-
   If you use Askurious in your research, please cite it as below and name the release you used
-  (for example 2026.10.0). RWTH Aachen University holds the rights in the software.
+  (for example 2026.12.0). RWTH Aachen University holds the rights in the software.
 type: software
 title: Askurious
 abstract: >-
@@ -34,6 +34,9 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.23612929
     description: Release 2026.10.0
+  - type: doi
+    value: 10.5281/zenodo.24719934
+    description: Release 2026.12.0
 repository-code: "https://github.com/askurious/askurious"
 url: "https://askurious.de"
 license: EUPL-1.2

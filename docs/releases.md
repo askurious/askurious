@@ -41,10 +41,17 @@ The GitHub release carries the notes; they come from `log.md`, the entries since
 
 ```bash
 git fetch origin main --tags
-git log --oneline 2026.10.0..<commit>     # what came since the previous release
+git log --oneline 2026.12.0..<commit>     # what came since the previous release
 gh release create 2026.11.0 --target <commit> --title "Askurious 2026.11.0" --notes-file notes.md --draft
 ```
 
 Check the draft on GitHub, then publish it there; publishing creates the tag. Zenodo archives every published release and gives it a DOI of its own within minutes;
-the DOI for all versions (10.5281/zenodo.23612928) stays the same. `CITATION.cff` names no version, so it
-needs no change for a release.
+the DOI for all versions (10.5281/zenodo.23612928) stays the same. `CITATION.cff` names no version of its own;
+after publishing, a small pull request adds the new DOI there, in the README's example and in the table below.
+
+## Releases
+
+| Version | Published | Commit | Migration | DOI |
+|---|---|---|---|---|
+| [2026.12.0](https://github.com/askurious/askurious/releases/tag/2026.12.0) | 2026-12-01 | a7295ce | 0132 | [10.5281/zenodo.24719934](https://doi.org/10.5281/zenodo.24719934) |
+| [2026.10.0](https://github.com/askurious/askurious/releases/tag/2026.10.0) | 2026-10-24 | de677a7 | 0099 | [10.5281/zenodo.23612929](https://doi.org/10.5281/zenodo.23612929) |

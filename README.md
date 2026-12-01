@@ -217,11 +217,11 @@ Storage accounting: `STORAGE_USAGE_ENABLED=1` uses a shared durable file invento
 
 If you use Askurious in your research, please cite the software and name the release you used. [CITATION.cff](CITATION.cff) holds the details; GitHub turns it into APA and BibTeX under "Cite this repository". In APA style:
 
-Brauner, P., & Philipsen, R. (2026). *Askurious* (Version 2026.10.0) [Computer software]. RWTH Aachen University. https://doi.org/10.5281/zenodo.23612929
+Brauner, P., & Philipsen, R. (2026). *Askurious* (Version 2026.12.0) [Computer software]. RWTH Aachen University. https://doi.org/10.5281/zenodo.24719934
 
 Every release is archived on Zenodo. [10.5281/zenodo.23612928](https://doi.org/10.5281/zenodo.23612928) stands for all versions and leads to the latest; each release has a DOI of its own, shown on its Zenodo page.
 
-Releases are named by year and month (`2026.10.0`, see [docs/releases.md](docs/releases.md)); each one lists its changes on the [releases page](https://github.com/askurious/askurious/releases).
+Releases are named by year and month (`2026.12.0`, see [docs/releases.md](docs/releases.md)); each one lists its changes on the [releases page](https://github.com/askurious/askurious/releases).
 
 ## Licence
 
