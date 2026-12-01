@@ -11,6 +11,7 @@ from app.models import Item, Survey
 from tests.conftest import add
 from tests.editor.test_linked import _linked_question
 from tests.live.test_live import add as live_add, make, send, steer
+from tests.helpers.styles import researcher_css
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = ROOT / "app" / "static"
@@ -20,6 +21,8 @@ TEMPLATES = ROOT / "app" / "templates"
 def read(name):
     if name == "participant.js":
         return participant_js()
+    if name == "app.css":
+        return researcher_css()
     return (STATIC / name).read_text(encoding="utf-8")
 
 

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/transcript_coding.css') }}">{% endblock %}
 {# The address of a coding link of before (app/transcript_coding/links.py): these links are gone; whoever codes
    without an account gets an interviewer link from the researchers. #}
 {% block title %}{{ de_en("Interviews kodieren", "Code interviews") }} · {{ survey.title }}{% endblock %}

@@ -1,0 +1,25 @@
+/* the small "Konto" above the title of the four account pages, so that one sees where the page belongs; a line
+   of text, no navigation row (Konto-Seiten B2, Ralf 2026-10-20) */
+.page-group { margin: 0 0 2px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.page-group + h1 { margin-top: 0; }
+/* a field with its buttons in one row (Coscine token on "Verbindungen"); on a phone the buttons go under it */
+.token-row { align-items: center; padding-top: 0; }
+.token-row input { flex: 1 1 18rem; min-width: 0; }
+.account-data { margin-top: 16px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--danger) 22%, transparent); border-radius: var(--radius); background: var(--danger-soft); }
+.account-data h3 { margin-top: 0; }
+.setup-ways li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
+.setup-actions { margin: 16px 0; }
+.zenodo-connections { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 14px; }
+/* two classes, so the row rule of ul.plain li (padding 8px 0, its own bottom line) does not take the inner space away (Ralf) */
+.zenodo-connections > .zenodo-conn { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); font-size: 0.95rem; }
+/* the panel itself: one row per question, the answers as a segmented choice */
+.display-form fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.display-form legend { float: left; width: 10rem; padding: 0; font-weight: 600; font-size: 0.95rem; }
+/* the language, a form of its own under the display rows (Konto-Seiten B2, E8): the same distance as between the rows */
+.display-form + .display-form { margin-top: 16px; }
+/* the state of the own AI access on "Konto": a line, no banner */
+.ai-status { color: var(--danger); margin: 0 0 8px; display: flex; gap: 6px; align-items: baseline; }
+/* the model and "Verbindung prüfen" in one row; the button goes below the field on a phone (Ralf, 2026-10-18) */
+.ai-model-row > select, .ai-model-row > input { flex: 1 1 260px; min-width: 0; }
+/* "Konto": the experimental features a site admin switched on, as a list without ticks (app/experimental.py) */
+.feature-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

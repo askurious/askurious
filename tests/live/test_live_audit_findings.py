@@ -9,6 +9,7 @@ from tests.helpers.audit_cr8_g import STATIC, _js, live_add, live_make  # noqa: 
 from tests.helpers.audit_cr8_h import _fake, ai, pytest  # noqa: F401
 from tests.helpers.audit_cr8_j import read  # noqa: F401
 from tests.helpers.audit_review2_reste import ROOT, re  # noqa: F401
+from tests.helpers.styles import researcher_css
 
 
 # --- from tests/audits/test_audit_2026_10_06_b.py: Package B of the security and performance audit of 2026-10-06: limits for the public pages. ---
@@ -218,7 +219,7 @@ def test_g8_dead_live_selectors_and_classes_are_gone():
 
 
 def test_dead_live_css_is_gone():
-    css = open(os.path.join(ROOT, "app/static/app.css"), encoding="utf-8").read()
+    css = researcher_css()
     for name in ("live-questions", "live-move", "live-section-panel", "live-section-head", "live-add-section",
                  "live-rename", "live-end-text", "live-container", "live-settings", "is-on-screen"):
         assert "." + name not in css, name

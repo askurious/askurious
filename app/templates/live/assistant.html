@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/live.css') }}">{% endblock %}
 {% from "_macros.html" import csrf, ai_access_line %}
 {% from "_icons.html" import icon %}
 {# AI assistant of a live vote (app/live_ai.py): a description in, five questions out; the ticked ones are added. #}

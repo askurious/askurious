@@ -1,0 +1,93 @@
+/* the QR code of an interviewer link, shown once (app/interviewer.py) */
+.interviewer-qr { width: min(220px, 100%); height: auto; display: block; margin: 12px 0; background: #fff; }
+.guide-total { margin: 0; }
+.interview-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.interview-template { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border);
+  border-radius: var(--radius); cursor: pointer; }
+.interview-template:has(input:checked) { border-color: var(--interview); box-shadow: inset 3px 0 0 var(--interview); }
+.interview-template span { display: flex; flex-direction: column; gap: 2px; }
+.export-rows { list-style: none; margin: 0 0 16px; padding: 0; }
+.export-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--border); }
+@media (max-width: 600px) { .export-row { flex-wrap: wrap; gap: 8px; } }
+.export-row:first-child { border-top: 0; }
+/* the guide's export page: a heading right above its rows, more room before the next group, no gaps of a flex column
+   between them (Ralf, 2026-10-18) */
+.guide-export > h2 { margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--border-strong); }
+/* the headings set apart from the rows: a line under the heading, the export names in medium weight (Ralf, 2026-10-18) */
+.guide-export .export-row strong { font-weight: 500; }
+.guide-export > .export-rows { margin: 0; }
+.guide-export > .export-rows + h2 { margin-top: 32px; }
+.guide-export > .export-rows + p { margin-top: 16px; }
+.guide-sub-mark { flex: none; width: 16px; text-align: center; color: var(--muted); font-weight: 600; }
+.guide-when { font-style: italic; }
+.guide-print-table tr.guide-print-sub td { border-top-style: dotted; }
+.guide-print-table tr.guide-print-sub td:first-child { padding-left: 24px; }
+.guide-print-when { display: block; font-style: italic; color: #66665f; font-size: 0.85rem; }
+.ai-suggest-row .ai-suggest-when { flex: 0 0 150px; font-style: italic; }
+/* tasks of an interview guide (app/interview/tasks.py, concept konzept-interview-formate A): indented under their
+   Leitfrage in the guide's list, a card beneath the Unterfragen in the interview view. "Zum Zeigen": only the task's
+   own area stays visible, full screen, the rest of the view (guide, notes, clock, the card's head) is hidden and out
+   of reach of screen readers and the tab key (visibility), until "Zurück" is held down (interview.js) */
+.guide-task-tag { font-weight: 600; color: var(--interview); }
+.guide-task-add { margin-top: 6px; }
+.ivs-view-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.guide-block-gate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; }
+.guide-block-gate select { max-width: 100%; }
+.guide-gate-mark { color: var(--interview); white-space: nowrap; }
+.guide-gate-warn { color: var(--danger); }
+.guide-print-probe-sub { padding-left: 14px; }
+.guide-print-table td > div + div { margin-top: 3px; }
+body.guide-print { background: #fff; color: #1c1c1a; margin: 0; }
+.guide-print-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 24px; border-bottom: 1px solid #e3e2dc; }
+.guide-print-page { max-width: 1050px; margin: 0 auto; padding: 24px; font-size: 0.95rem; }
+.guide-print-page h1 { font-size: 1.55rem; margin: 0 0 6px; }
+.guide-print-page h2 { font-size: 1.05rem; margin: 22px 0 8px; break-after: avoid; }
+.guide-print-note, .guide-print-hint, .guide-print-min { color: #66665f; font-size: 0.85rem; }
+.guide-print-hint { font-style: italic; margin-top: 6px; }
+.guide-print-table { width: 100%; border-collapse: collapse; margin: 0 0 10px; table-layout: fixed; }
+.guide-print-table th, .guide-print-table td { border: 1px solid #b8b6ae; padding: 6px 8px; text-align: left; vertical-align: top; }
+.guide-print-table th { background: #efeee9; font-size: 0.85rem; }
+.guide-print-table th:nth-child(1) { width: 36%; }
+.guide-print-table th:nth-child(2) { width: 24%; }
+.guide-print-table th:nth-child(3), .guide-print-table th:nth-child(4) { width: 20%; }
+.guide-print-table tr { break-inside: avoid; }
+.guide-print-item { margin: 8px 0; }
+.guide-print-sources { font-size: 0.85rem; color: #66665f; padding-left: 1.2em; }
+.guide-ai-icon { color: var(--ai); }
+.ai-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.ai-suggest { align-items: flex-start; }
+.ai-checks { display: flex; flex-direction: column; gap: 8px; }
+.ai-check-q span { display: block; }
+.ai-check-c { display: flex; flex-direction: column; gap: 4px; }
+.ai-group { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px 14px; margin: 0; }
+.ai-group legend { display: flex; gap: 10px; align-items: center; padding: 0 6px; }
+.ai-group-row { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); }
+.ai-group-row:first-of-type { border-top: 0; }
+.ai-suggest-row { display: flex; gap: 10px; align-items: center; margin: 6px 0; }
+.ai-suggest-row input[type=text], .ai-suggest-row input:not([type]) { flex: 1; }
+.ai-review-row { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--border); }
+.erase-code-box { border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 14px 18px; margin: 14px 0; }
+.erase-code code { font-size: 1.55rem; letter-spacing: 0.08em; }
+.notes-fold { border-top: 1px solid var(--border); padding: 8px 0; }
+.notes-fold summary { cursor: pointer; }
+.notes-entry { padding: 6px 0 6px 14px; }
+.notes-general-text { white-space: pre-line; overflow-wrap: anywhere; }
+/* listening while correcting (transcript_player.js): the paragraph at the cursor, play from there, tempo */
+.tp-bar { align-items: center; gap: 8px; margin: 4px 0 8px; }
+.tp-rates { display: inline-flex; gap: 4px; }
+.tp-rate { min-width: 30px; height: 30px; padding: 0 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface);
+  color: inherit; font-size: 0.85rem; cursor: pointer; }
+.tp-rate[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.upload-pending { flex-basis: 100%; margin: 0; font-weight: 600; }  /* a file chosen but not sent yet (app.js) */
+.upload-pending::before { content: "⚠ "; color: var(--danger); }
+.transcript-upload { margin-bottom: 20px; }  /* the upload row keeps its distance from the transcript below it */
+.transcript-text { width: 100%; font-family: var(--font-serif); font-size: 1.05rem; line-height: 1.6; }
+/* the head of the Word/PDF export (app/transcript_export.py): its fields two by two, the export row under the form */
+.transcript-head summary { cursor: pointer; }
+.transcript-head-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 16px; margin-top: 10px; }
+.transcript-head-fields input { width: 100%; }
+/* search over the transcripts (interview/search.html) */
+.kwic-text mark { background: var(--warn-soft); color: inherit; padding: 0 2px; border-radius: 3px; }
+.kwic td { vertical-align: top; }
+.word-freq { display: flex; flex-wrap: wrap; gap: 6px; }
+.word-freq small { color: var(--muted); margin-left: 3px; }

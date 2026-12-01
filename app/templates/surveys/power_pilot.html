@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
 {# The expected effect of a hypothesis from an earlier survey (PA6, app/power_pilot.py, study_plan.pilot). Needs:
    survey, h, number, p, found [(survey, estimate)], sources. #}
 {% from "_icons.html" import icon %}

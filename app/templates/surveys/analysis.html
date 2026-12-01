@@ -5,6 +5,7 @@
    for part by part with "an"); static/hb.js, segments.js, simulator.js and ww.js fetch their parts from this page
    (part_url). Needs: survey, r, e (entry), kind, item, method, f, sims, notes, cited, back_args. #}
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
 {% from "_icons.html" import icon %}
 {% from "_macros.html" import num, share_bar, share_n, content_lang %}
 {% from "_learn.html" import why, term %}

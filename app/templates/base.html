@@ -11,6 +11,8 @@
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icon/' ~ icon_prefix ~ 'apple-touch-icon.png') }}">
   <script src="{{ url_for('static', filename='theme-init.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  {# the styles only the pages of one folder need (app/static/css/<folder>.css) #}
+  {% block page_css %}{% endblock %}
   {% if request.blueprint in ('editor', 'live', 'surveys', 'interview') %}<link rel="stylesheet" href="{{ url_for('static', filename='participant.css') }}">{% endif %}
   {% if request.blueprint == 'live' %}<link rel="stylesheet" href="{{ url_for('static', filename='live.css') }}">{% endif %}
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>

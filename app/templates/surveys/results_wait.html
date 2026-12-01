@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
 {% from "_icons.html" import icon %}
 {# Results that have to be computed first: this page opens at once, shows the progress bar and asks for the
    results by itself (app.js sends the form at once; without JavaScript the button does). #}

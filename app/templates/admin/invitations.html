@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {# Administration > Einladungen (app/open_invitations.py): what is still open, by organisations, groups and people. Only
    a list; "Verwalten" leads to the page where an invitation is withdrawn. Context: parts [(key, heading, hint, rows of the page, Listing)]. #}
 {% from "_macros.html" import list_table %}

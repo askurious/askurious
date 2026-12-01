@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {% from "_macros.html" import list_table %}
 {# Needs: rows (construct_pool.overview). #}
 {% block title %}{{ de_en("Konstrukte", "Constructs") }} · Administration{% endblock %}

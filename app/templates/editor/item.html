@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/editor.css') }}">{% endblock %}
 {% set rich_text = true %}{# richtext.js for the formatted texts (base.html) #}
 {% from "_macros.html" import autosave_bar, csrf, edit_guard_fields, ai_access_line %}
 {% from "_icons.html" import icon %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {# Administration > Gruppen: all groups, a tab of its own again (out of "Personen", Ralf 2026-10-10). #}
 {% block title %}{{ de_en("Gruppen", "Groups") }} · Administration{% endblock %}
 {% block container_class %}container admin-page{% endblock %}

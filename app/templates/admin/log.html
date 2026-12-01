@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {% from "_macros.html" import list_table %}
 {# Needs: rows (AccessLog, one page), log (app/tables.Listing: sort, search, pages), keep (days kept). #}
 {% from "_listing.html" import sort_th, search, pager %}

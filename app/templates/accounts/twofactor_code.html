@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/accounts.css') }}">{% endblock %}
 {% from "_macros.html" import csrf, passkey_confirm %}
 {# Needs: nxt (where to go afterwards); code (the account has a factor: the code field), passkey (it has a passkey:
    "Mit Passkey bestätigen" counts like the code, twofactor.passkey_proved). At least one of the two. #}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/ainstein.css') }}">{% endblock %}
 {% from "_macros.html" import csrf, ai_access_line %}
 {% from "_icons.html" import icon %}
 {# Step 2: what AInstein derives from canvas and conversation (goal, design, sample, hypotheses, constructs, sample size and length) and the own scales #}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">{% endblock %}
 {% from "_icons.html" import icon %}
 {# Needs: v (blog.view), body (rendered text), newer/older (views or None), is_public (false: a draft or a later
    date, seen by an admin), cover_url (absolute, for the preview when shared). One entry of the news page. #}

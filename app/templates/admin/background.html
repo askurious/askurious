@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {% from "_macros.html" import csrf, list_table %}
 {# The tab "Hintergrundarbeiten" (architecture review 2026-11-29, E7, step 1; Ralf, 2026-11-30): what runs in the
    background right now, in one place and only to read. Each kind of work keeps its own state and its own rescue

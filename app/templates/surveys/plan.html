@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
 {% from "_macros.html" import autosave_bar, csrf, edit_guard_fields with context %}
 {# The study plan as a page of its own between "Einstellungen" and "Fragebogen" (Ralf, 2026-10-06; it was a group of
    the settings, decision S1 of 2026-10-05). Editors and admins change it; after the start every change is noted as

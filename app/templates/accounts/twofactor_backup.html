@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/accounts.css') }}">{% endblock %}
 {# Needs: codes (eight backup codes, shown only here), nxt (where to go afterwards). #}
 {% block title %}{{ de_en("Ersatzcodes", "Backup codes") }}{% endblock %}
 {% block content %}

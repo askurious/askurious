@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
 {% from "_macros.html" import orcid_link, status_badge, csrf %}
 {% from "_icons.html" import icon %}
 {% from "_listing.html" import pager %}

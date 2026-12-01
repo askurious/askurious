@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/accounts.css') }}">{% endblock %}
 {# the setup assistant after the first sign-in (app/account_setup.py, konto-einrichtung-konzept.md): four steps, each
    with "Überspringen"; "Einrichtung beenden" ends it. Needs: step, steps, number, total, login, has_password, fresh,
    minutes, min_length, ui_languages, ai_access, ai_access_days, ai_mod, here. #}

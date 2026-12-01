@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">{% endblock %}
 {% block title %}{% if ui_language() == "en" %}Legal notice and privacy{% else %}Impressum und Datenschutz{% endif %}{% endblock %}
 {% block content %}
 {% if ui_language() == "en" %}{% include "public/privacy_en.html" %}{% else %}

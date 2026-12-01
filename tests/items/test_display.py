@@ -6,6 +6,7 @@ import re
 from app import display, theme
 from app.extensions import db
 from app.models import User
+from tests.helpers.styles import researcher_css
 
 OTHER = "0000-0002-1825-0097"
 CSS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "app", "static", "app.css")
@@ -94,7 +95,7 @@ def _block(css, selector):
 
 
 def _palettes():
-    css = open(CSS, encoding="utf-8").read()
+    css = researcher_css()
     light, dark = _block(css, ":root"), _block(css, ':root[data-theme="dark"]')
     dark = {**light, **dark}
     out = {"askurious hell": light, "askurious dunkel": dark}
@@ -194,7 +195,7 @@ def test_chart_colours_are_no_meaning_colours():
 
 def test_segment_keys_have_a_shape_each():
     """Where colour alone marked a segment, its key also has a shape of its own (W120)."""
-    css = open(CSS, encoding="utf-8").read()
+    css = researcher_css()
     for k in range(2, 7):
         assert re.search(r"\.lc-key\.lc-c%d \{[^}]*(clip-path|border-radius: 1px)" % k, css), k
 
@@ -297,7 +298,7 @@ def test_dashboards_take_the_same_scale_palettes():
 def test_figures_take_the_tokens_not_mixes_of_their_own():
     """Bars, maps, heat maps and stacked levels use the tokens; the accent, the caution colour and hex values of their
     own no longer stand in for data colours (S11)."""
-    css = open(CSS, encoding="utf-8").read()
+    css = researcher_css()
     for selector, token in ((".res-bar span {", "--data-fill"), (".res-hist-bar {", "--data-fill"), (".speed-bar {", "--data-fill"),
                             (".pw-pos {", "--data-fill"), (".pw-neg {", "--data-neg"), (".res-bar-zero span.is-neg {", "--data-neg"),
                             (".res-terms-bar {", "--data-fill"), (".res-stack > span {", "--div-ink")):

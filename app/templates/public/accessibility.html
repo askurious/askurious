@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">{% endblock %}
 {# Accessibility of the platform (app/public.py, accessibility), linked from the footer of the researchers' pages, from the landing page ("Barrierefrei, wo möglich") and from the
    section "Barrierefreiheit" of the page "Impressum & Datenschutz" (public/privacy.html). The pages of a survey have their own statement
    (participant/accessibility.html), reached from their privacy page.

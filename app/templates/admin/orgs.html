@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {# Administration > Organisationen (app/orgs.py, konzept-abteilungen-2026-10-15.md) as a table (variant A of the concept
    of 2026-10-18, Ralf): a row per organisation with accounts, invited iDs, homes, groups, surveys and admins; search,
    sort and 10/20/50 rows (app/tables.py). Names, admins, the template of the organisation design, limits and deleting

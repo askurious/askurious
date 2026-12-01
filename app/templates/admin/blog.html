@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {% from "_macros.html" import csrf, list_table %}
 {% from "_icons.html" import icon %}
 {# Needs: drafts, published (BlogPost), now (utcnow), brands ({key: name}). The entries of the public page /blog

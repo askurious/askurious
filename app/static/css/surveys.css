@@ -1,0 +1,165 @@
+.dummy-n { display: inline-flex; align-items: center; gap: 8px; flex: none; font-weight: 400; }  /* „[50] simulierte Personen“ (W23) */
+.style-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.style-frame-custom { display: grid; place-items: center; font-size: 2rem; color: var(--subtle); }
+.style-label { font-weight: 650; font-size: 0.85rem; }
+.style-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.35; }
+.tl-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85rem; color: var(--muted); }
+.tl-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.timeline-caption { margin: 0; }
+.tl-key { display: inline-block; width: 14px; height: 10px; border-radius: 2px; }
+.run-box { margin: 14px 0; }
+.run-box ul { margin: 4px 0 8px; }
+.run-box details summary { cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }  /* "Neuer Durchgang", _status.html */
+.start-plan label { display: inline-flex; gap: 6px; align-items: center; }
+.start-planned { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 12px; }
+.start-planned p { margin: 0; }
+.start-check ul { margin: 6px 0; padding-left: 18px; }
+.start-check p { margin: 0; }
+p.start-check { margin: 0 0 12px; }
+.role-note { grid-column: 1 / -1; }
+/* Export: completion times and speeder threshold */
+/* the histogram on the left, threshold, result and explanation on the right (one above the other when narrow):
+   the slider is no time axis of the chart, so it does not sit under it */
+.speed-body { display: grid; grid-template-columns: minmax(0, 600px) minmax(240px, 420px); gap: 20px 28px; align-items: start;
+  justify-content: start; }  /* the filter right next to the histogram, no gap in between */
+.speed-body[hidden] { display: none; }
+.speed-chart { max-width: 600px; }
+.speed-side { min-width: 0; }
+@media (max-width: 760px) { .speed-body { grid-template-columns: 1fr; } }
+.speed-chart svg { width: 100%; height: auto; display: block; }
+.speed-grid { stroke: var(--border); stroke-dasharray: 3 3; }  /* flagged, to check: not an error (R78) */
+.speed-zone { fill: color-mix(in srgb, var(--caution) 10%, transparent); }
+.speed-median { stroke: var(--fg); stroke-dasharray: 3 3; }
+.speed-cut { stroke: var(--caution); stroke-width: 2; }
+.speed-axis { stroke: var(--border); }
+.speed-tick, .speed-label { font-size: 11px; fill: var(--muted); }
+.speed-slider { display: flex; flex-direction: column; gap: 6px; margin-top: 0; }
+.speed-slider input { width: 100%; margin: 0; accent-color: var(--accent); }  /* a control, not a warning (U48) */
+.speed-summary { margin: 6px 0 0; }
+.speed-rule { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.link-tools { margin-top: 12px; }
+.links-subhead { font-size: 0.95rem; margin: 16px 0 6px; }
+.links-head-first { margin-top: 4px; }
+.value-for { display: flex; gap: 6px; align-items: center; }
+.value-links-steps { margin: 4px 0 12px; padding-left: 20px; }
+.value-links-add-fields textarea { min-height: 0; }
+.geo-counts-pair { display: flex; flex-wrap: wrap; gap: 12px 40px; align-items: flex-start; margin-bottom: 10px; }
+.value-links-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 4px; }
+.value-links-add { margin-top: 10px; }
+.value-links-add input[type=number] { max-width: 120px; }
+.value-links-add input[name=param] { max-width: 240px; }
+.value-card-status { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
+.value-card-status code { overflow-wrap: anywhere; word-break: normal; font-size: inherit; }
+/* label box in the settings and on creation */
+.label-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+.label-row .label-prefix { color: var(--muted); font-size: 0.95rem; }
+.label-row input { max-width: 240px; }
+/* Feld page: who is in the survey right now */
+.live-strip { margin: 10px 0 14px; }
+.live-strip svg { display: block; width: 100%; height: 124px; overflow: visible; }
+.live-axis-title { font-weight: 600; fill: var(--fg); }
+.live-axis { stroke: var(--border-strong); stroke-width: 2; }
+.live-tick { stroke: var(--border-strong); stroke-width: 1.5; }
+.live-label { font: 12px system-ui, -apple-system, 'Segoe UI', sans-serif; fill: var(--muted); text-anchor: middle; }
+.live-label-start { text-anchor: start; }  /* not .live-start/.live-end: participant.css styles the live vote's end */
+.live-label-end { text-anchor: end; }
+.live-legend { margin: 2px 0 0; }
+.live-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.live-key { display: inline-flex; align-items: center; }
+.mfacts-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.mfacts h2 { margin-top: 0; }
+.mfacts-list dd { margin: 0; font-variant-numeric: tabular-nums; }
+.mfacts-instrument { padding: 6px 0; border-top: 1px solid var(--surface-3); }
+.mfacts-instrument:first-of-type { border-top: 0; }
+.mgen { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.methods-text { width: 100%; font: inherit; line-height: 1.5; }
+.theme-choice { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.settings-fold > summary { cursor: pointer; font-weight: 600; width: fit-content; }
+.settings-fold[open] > summary { margin-bottom: 10px; }
+.consent-mentions { background: var(--surface-2); border-radius: var(--radius); padding: 12px 14px; font-size: 0.95rem; }
+.consent-mentions ul { margin: 6px 0 0; padding-left: 18px; }
+.consent-mentions li { margin: 2px 0; }
+/* Translation page (surveys/translation.html): source left, translation right, status per text */
+.tr-head-row { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; justify-content: space-between; }
+.tr-head-row h2 { margin: 0; }
+.tr-filters { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.tr-chip span { color: var(--muted); margin-left: 2px; }
+.tr-actions { margin-top: 14px; align-items: center; }
+.tr-ai-status { margin: 0; }
+.tr-group-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.tr-group-head h2 { margin: 0; }
+.tr-unit { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--surface-3); scroll-margin-top: 90px; }
+.tr-unit h3 { font-size: 0.95rem; margin: 0 0 6px; display: flex; gap: 8px; align-items: center; }
+.tr-unit h3 a { color: var(--fg); }
+.tr-role { color: var(--muted); font-size: 0.85rem; padding-top: 6px; }
+.tr-source { white-space: pre-wrap; padding: 6px 0; line-height: 1.5; }
+.tr-target { display: flex; flex-direction: column; gap: 4px; }
+.tr-target textarea { width: 100%; min-height: 0; resize: vertical; line-height: 1.5; }
+.tr-validated { white-space: pre-wrap; padding: 6px 0; line-height: 1.5; }
+.tr-fixed { white-space: pre-wrap; padding: 6px 8px; border-radius: 6px; background: var(--surface-2, var(--surface-3)); line-height: 1.5; }
+.tr-diff { padding: 6px 8px; border-left: 3px solid var(--warn-bar); background: var(--warn-soft); border-radius: 0 6px 6px 0; }
+.tr-diff-label { display: block; font-size: 0.85rem; color: var(--warn); margin-bottom: 2px; white-space: normal; }
+.tr-n { font-weight: inherit; margin: 0; }
+.tr-diff del { color: var(--danger); text-decoration: line-through; }
+.tr-diff ins { text-decoration: none; background: var(--ok-soft); border-radius: 3px; }
+@media (max-width: 900px) { .tr-row { grid-template-columns: minmax(0, 1fr); } .tr-role { padding-top: 0; } }
+.link-rules-head { margin: 14px 0 4px; font-size: 0.95rem; }
+.link-rule { padding: 8px 0 4px; border-top: 1px solid var(--border); }
+.link-rule-word { flex: 0 0 2.6em; color: var(--muted); font-size: 0.85rem; }
+.diary-join { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+/* the two test codes of the block "Beitreten" side by side, one below the other on a narrow screen */
+.diary-tests { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+@media (max-width: 760px) { .diary-tests { grid-template-columns: 1fr; } }
+/* the course of a diary study on the results page: by day and by hour side by side, below each other on a phone */
+.diary-time { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.diary-qr svg { display: block; width: 100%; height: auto; }
+.pretest-link { display: grid; gap: 8px; margin-bottom: 10px; max-width: 720px; }
+.pretest-qr { width: 160px; margin: 0; }
+.basis-zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; margin: 0 0 4px; }
+.basis-zone-view { background: var(--surface); border-style: dashed; border-color: var(--border-strong); }
+/* the frame drawn on the empty area to select several variables (Ralf, 2026-10-17) */
+.pm-marquee { fill: var(--accent-soft); fill-opacity: 0.5; stroke: var(--accent); stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
+/* the measurement models: a construct's statements as small numbered boxes (view only; Ralf, 2026-10-17) */
+.pm-indicator rect { fill: var(--surface); stroke: var(--border-strong); }
+.pm-indicator text { fill: var(--fg); font-size: 11px; font-weight: 600; }
+.pm-indicator-line { fill: none; stroke: var(--muted); stroke-width: 1; }
+.pm-svg { display: block; }
+.pm-bg { fill: transparent; }
+.pm-node:hover .pm-handle.pm-handle-hit { opacity: 1; }
+.pm-edge-hit { fill: none; stroke: transparent; stroke-width: 14; }
+.pm-edge-direct { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 5; }
+.pm-edge-base { fill: none; stroke: var(--muted); stroke-width: 1.4; }  /* the path a moderation changes, without a hypothesis of its own */
+.pm-arrowhead-hot { fill: var(--accent); }
+.pm-guide { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 3; }
+.pm-rubber { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; }
+.pm-tip rect { fill: var(--accent); }
+.pm-tip text { fill: var(--on-accent); font-size: 11.5px; font-weight: 650; }
+.pm-empty { fill: var(--muted); font-size: 14px; }
+.pm-ghost { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; padding: 6px 12px; border: 1.5px dashed var(--accent);
+  border-radius: var(--radius); background: var(--surface); color: var(--fg); font-size: 0.85rem; font-weight: 600; box-shadow: var(--shadow-pop); }
+.pm-pop { position: absolute; z-index: 30; width: 340px; max-width: calc(100% - 16px); padding: 14px 16px; display: flex; flex-direction: column;
+  gap: 8px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-panel); box-shadow: var(--shadow-pop); }
+.pm-pop h3 { margin: 0; font-size: 0.95rem; }
+.pm-pop p { margin: 0; }
+.pm-pop-row { display: flex; gap: 8px; }
+.pm-pop-row label, .pm-pop-text, .pm-pop > label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 0; min-width: 0; font-size: 0.85rem; }
+.pm-danger { color: var(--danger) !important; }
+.pm-statements { margin: 4px 0 8px; padding-left: 18px; }
+.hyp-vars { overflow-wrap: anywhere; }
+/* the data collection against the power analysis (PA4) */
+.power-progress { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); }
+.power-progress p { margin: 6px 0; }
+/* results per hypothesis (app/hypotheses.py) */
+.hyp-results { margin: 0; padding: 0; list-style: none; }
+.hyp-more { margin: 0 0 6px; }
+.hyp-more > summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; width: fit-content; }
+.hyp-more[open] > summary { margin-bottom: 6px; }
+.analysis-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+.analysis-list > li:first-child { border-top: 0; padding-top: 0; }
+.analysis-list > li:last-child { padding-bottom: 0; }
+.analysis-name { flex: 1 1 320px; min-width: 0; }
+.analysis-badges { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.seal-status { margin-bottom: 12px; }
+.erase-why { border: 0; padding: 0; margin: 8px 0; display: grid; gap: 4px; flex-basis: 100%; }
+.erase-why legend { font-weight: 600; margin-bottom: 4px; }
+.erase-why input[type="text"] { max-width: 520px; }

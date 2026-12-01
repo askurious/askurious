@@ -1,5 +1,6 @@
 {% from "_learn.html" import why %}
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
 {% from "_macros.html" import status_badge, csrf, computing %}
 {% from "_icons.html" import icon %}
 {% import "surveys/_export_rows.html" as xp %}

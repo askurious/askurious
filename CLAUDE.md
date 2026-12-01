@@ -167,6 +167,13 @@ New page code goes into the script of its page, not into app.js. `tests/ui/test_
 with the attribute that starts it and refuses a template that carries the attribute without loading the script
 (architecture review 2026-11-29, E9).
 
+The same holds for the styles: `app/static/app.css` keeps the tokens and what pages of several template folders
+use; a rule only the pages of one folder use goes into `app/static/css/<folder>.css` (`editor`, `surveys`,
+`interview`, `transcript_coding` and others), which every page of that folder loads after app.css (`{% block page_css
+%}` of base.html; pages with a head of their own put the link right after app.css). A new page of such a folder takes
+that block; `tests/ui/test_page_styles.py` refuses a page without it. Tests that look for a rule read every sheet
+with `tests/helpers/styles.researcher_css()`.
+
 `tests/platform/test_layers.py` keeps two rules by a ratchet (`tests/layers_rest.json`; architecture review 2026-11-29,
 E2), reading every import, also those inside functions. The computing core (list "core": estimations, designs,
 statistics, file formats) imports neither Flask nor SQLAlchemy, neither `app.models` nor `app.extensions`; a module

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/transcript_coding.css') }}">{% endblock %}
 {# The analyses a member (role "Kodieren", not on the guide's team) works in (app/transcript_coding/base.py, index). #}
 {% block title %}{{ de_en("Kodieren", "Code") }} · {{ survey.title }}{% endblock %}
 {% block content %}

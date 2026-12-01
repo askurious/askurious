@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
 {% block title %}{{ de_en("Auswertung vorbereiten", "Prepare report") }} · {{ survey.title }}{% endblock %}
 {% block content %}
 <section class="panel" data-report-wait data-url="{{ poll }}" data-title="{{ survey.title }}" data-download="{{ '1' if download else '0' }}">

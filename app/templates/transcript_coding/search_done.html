@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/transcript_coding.css') }}">{% endblock %}
 {% from "_macros.html" import csrf %}
 {% from "transcript_coding/_parts.html" import head with context %}
 {# After "Treffer kodieren als …" (app/transcript_coding/search.py, code_hits): how many were coded, "Rückgängig"

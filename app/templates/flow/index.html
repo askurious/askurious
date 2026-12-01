@@ -1,5 +1,6 @@
 {% from "_learn.html" import why %}
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/flow.css') }}">{% endblock %}
 {% set rich_text = true %}{# richtext.js for the formatted texts (base.html) #}
 {% from "_macros.html" import autosave_bar, csrf, content_lang %}
 {% from "_icons.html" import icon %}

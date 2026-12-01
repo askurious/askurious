@@ -1,5 +1,6 @@
 {# Check a state of a seal chain cited in a paper (public.verify, Philipp 2026-10-08): for anyone, without an account #}
 {% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css') }}">{% endblock %}
 {% block title %}{{ de_en("Siegelkette prüfen", "Check a seal chain") }}{% endblock %}
 {% block head %}<script src="{{ url_for('static', filename='seal_check.js') }}" defer></script>{% endblock %}
 {% block content %}

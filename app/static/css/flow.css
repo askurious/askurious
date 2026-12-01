@@ -1,0 +1,20 @@
+.flow-add-grid { display: grid; gap: 6px; }
+/* an end: its triggers as cards, checked from the top; each with what holds it and what it does */
+/* an external section in the flow: its fields in one grid, all of one height */
+.ext-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 20px; align-items: end; }
+.ext-grid > label { min-width: 0; }
+.ext-grid > .ext-wide { grid-column: 1 / -1; }
+.ext-grid input, .ext-grid select, .ext-values input, .ext-values select { width: 100%; height: 42px; }
+.ext-values td:last-child { width: 30%; }
+.ext-help > summary { cursor: pointer; font-weight: 600; }
+.ext-help ol { margin: 8px 0; padding-left: 22px; }
+@media (max-width: 720px) { .ext-grid { grid-template-columns: minmax(0, 1fr); } }
+.end-cases { display: flex; flex-direction: column; gap: 12px; counter-reset: end-case; }
+.end-case-head { align-items: flex-end; }
+.end-case-tools { display: flex; align-items: center; gap: 10px; padding-bottom: 6px; }
+.end-case-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 14px; max-height: 260px; overflow: auto; }
+.ws-running { display: inline-flex; align-items: center; gap: 8px; margin-inline-start: 8px; }
+.ws-running[hidden] { display: none; }
+.ws-spinner { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--fg); border-radius: 50%; animation: ws-spin .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .ws-spinner { animation: none; } }
+.ws-snippet { max-height: 260px; overflow: auto; font-size: 0.75rem; margin: 6px 0 0; white-space: pre; }
