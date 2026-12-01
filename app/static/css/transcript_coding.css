@@ -147,3 +147,5 @@ body.tc-dragging { cursor: grabbing; user-select: none; }
 .tc-map-pair-hit { pointer-events: stroke; }
 .tc-map-pair:hover > path:first-of-type, .tc-map-pair:focus-visible > path:first-of-type { stroke-width: 3; }
 .tc-map-pair:focus-visible { outline: none; }
+[data-tc-pair-dialog] .tc-info-actions + .tc-info-actions { margin-top: 8px; }
+[data-tc-pair-dialog] .form-actions, [data-tc-remove-dialog] .form-actions { margin-top: 12px; }
