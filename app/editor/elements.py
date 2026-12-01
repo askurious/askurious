@@ -276,178 +276,201 @@ def edit_item(survey_id, item_id):
     structural = (meta_editable and not constructs.locked(item)
                   and not item.kind.design_locked(item))
     if request.method == "POST":
-        too_long = _question_too_long(request.form)
-        if too_long:
-            if request.form.get("autosave") == "1":
-                return jsonify(status="invalid", message=too_long)
-            flash(too_long, "error")
-            return redirect(url_for("editor.edit_item", survey_id=survey.id, item_id=item.id, lang=lang, **_embed()))
-        key = f"item:{item.id}"
-        # A new variable name changes more than this row: the names of the other questions are checked, the study
-        # plan and the texts that show this answer follow. The survey's row is held first (always survey, then
-        # questions, as undo/redo does), so two renamings run one after the other.
-        renaming = meta_editable and request.form.get("code", "").strip() != item.code
-        if renaming:
-            edit_guard.lock(survey)
-            db.session.expire_all()  # the questionnaire read anew under it (undo's "before", other questions' texts)
-        # the row held and read anew before the fingerprint: an overlapping save of the same base waits and then
-        # gets a conflict (audit 2026-10-23, S-02)
-        item = edit_guard.lock(item) or abort(404)  # deleted meanwhile
-        state_before = edit_guard.item_state(item)
-        conflict = edit_guard.check(survey, key, state_before, request.form)
-        # The page saves by itself in a draft (app.js, "Element editor: saving by itself"): the same form, sent
-        # after every change, answered with JSON instead of a new page. What a message would say goes into `notes`.
-        # A page opened in draft may still send by itself after the start: it gets JSON too (only the text
-        # corrections are kept, as for "Speichern"), and a note to load the page anew.
-        auto = request.form.get("autosave") == "1"
-        notes = []
-        say = (lambda text, kind="success": notes.append(text)) if auto else flash
-        if auto and not survey.is_editable and not request.form.get("opened_running"):
-            say(de_en("Die Befragung ist inzwischen gestartet: Gespeichert werden nur noch Textkorrekturen. "
-                      "Bitte die Seite neu laden.",
-                      "The survey has started in the meantime: only text corrections are saved now. Please reload the page."),
-                "warning")
-        step = undo.begin(survey)
-        if meta_editable:
-            code_problem = _rename(survey, item, request.form.get("code", "").strip(), lang, say, held=renaming)
-            mode = request.form.get("answer_mode", "optional")
-            item.answer_mode = mode if mode in Item.ANSWER_MODES else "optional"
-            if item.type == "consent":
-                item.answer_mode = "required"
-        before = item.kind.answer_structure(item) if item.kind.design_lock and structural else None
-        texts_before = dict((item.texts or {}).get(lang) or {})
-        # a frozen linked element keeps its wording in the languages it has (app/linked.py)
-        kept_texts = copy.deepcopy(item.texts) if linked.text_locked(item, lang) else None
-        shape_before, config_before = answer_lock.shape(item), copy.deepcopy(item.config)
-        all_texts_before = copy.deepcopy(item.texts)
-        item.kind.update_from_form(item, request.form, lang, structural)
-        _read_lock(item, request.form, structural)
-        _read_running(item, request.form, can_edit and lang == survey.default_language)
-        item_source.from_form(item, request.form)  # where the items of a scale come from (user test 2026-10-27)
+        return _save_item(survey, item, lang, can_edit, meta_editable, structural)
+    return _item_page_html(survey, item, lang, structural, meta_editable)
+
+
+def _save_item(survey, item, lang, can_edit, meta_editable, structural):
+    """Part of edit_item(): the form of the element editor, sent by "Speichern" or by itself (autosave)."""
+    too_long = _question_too_long(request.form)
+    if too_long:
+        if request.form.get("autosave") == "1":
+            return jsonify(status="invalid", message=too_long)
+        flash(too_long, "error")
+        return redirect(url_for("editor.edit_item", survey_id=survey.id, item_id=item.id, lang=lang, **_embed()))
+    key = f"item:{item.id}"
+    # A new variable name changes more than this row: the names of the other questions are checked, the study
+    # plan and the texts that show this answer follow. The survey's row is held first (always survey, then
+    # questions, as undo/redo does), so two renamings run one after the other.
+    renaming = meta_editable and request.form.get("code", "").strip() != item.code
+    if renaming:
+        edit_guard.lock(survey)
+        db.session.expire_all()  # the questionnaire read anew under it (undo's "before", other questions' texts)
+    # the row held and read anew before the fingerprint: an overlapping save of the same base waits and then
+    # gets a conflict (audit 2026-10-23, S-02)
+    item = edit_guard.lock(item) or abort(404)  # deleted meanwhile
+    state_before = edit_guard.item_state(item)
+    conflict = edit_guard.check(survey, key, state_before, request.form)
+    # The page saves by itself in a draft (app.js, "Element editor: saving by itself"): the same form, sent
+    # after every change, answered with JSON instead of a new page. What a message would say goes into `notes`.
+    # A page opened in draft may still send by itself after the start: it gets JSON too (only the text
+    # corrections are kept, as for "Speichern"), and a note to load the page anew.
+    auto = request.form.get("autosave") == "1"
+    notes = []
+    say = (lambda text, kind="success": notes.append(text)) if auto else flash
+    if auto and not survey.is_editable and not request.form.get("opened_running"):
+        say(de_en("Die Befragung ist inzwischen gestartet: Gespeichert werden nur noch Textkorrekturen. "
+                  "Bitte die Seite neu laden.",
+                  "The survey has started in the meantime: only text corrections are saved now. Please reload the page."),
+            "warning")
+    step = undo.begin(survey)
+    if meta_editable:
+        code_problem = _rename(survey, item, request.form.get("code", "").strip(), lang, say, held=renaming)
+        mode = request.form.get("answer_mode", "optional")
+        item.answer_mode = mode if mode in Item.ANSWER_MODES else "optional"
+        if item.type == "consent":
+            item.answer_mode = "required"
+    changed_parts, config_before, all_texts_before = _apply_structure(survey, item, lang, can_edit, structural, say)
+    _apply_settings(survey, item, lang, can_edit, meta_editable, structural, say, changed_parts, config_before)
+    item_texts.tidy(item)  # a draft keeps only what was changed, not copies of standard wordings (S9)
+    long_text = too_long_text(item.texts, all_texts_before)
+    if long_text:  # every text of the element, not only the question (audit 2026-10-10, T1): nothing is saved
+        db.session.rollback()
+        message = _text_too_long(long_text)
+        if auto:
+            return jsonify(status="invalid", message=message)
+        flash(message, "error")
+        return redirect(url_for("editor.edit_item", survey_id=survey.id, item_id=item.id, lang=lang, **_embed()))
+    if conflict and auto:  # someone saved in between: nothing is saved, the page offers their version or this one
+        db.session.rollback()
+        return jsonify(status="conflict", who=conflict["who"], when=conflict["when"], base=conflict["base"])
+    if conflict:  # someone saved in between: show the inputs again, keep their version
+        return edit_guard.show_again(lambda: _item_page_html(survey, item, lang, structural, meta_editable))
+    if survey.is_editable and can_edit:  # an open linked element: the other uses in drafts take the change
+        spread = linked.save_template(item, current_user)
+        if spread:
+            say(de_en("Das verknüpfte Element ist noch offen: Eine weitere Verwendung hat die Änderung übernommen.",
+                      "The linked element is still open: the change now applies to one more use.") if spread == 1 else
+                de_en("Das verknüpfte Element ist noch offen: {n} weitere Verwendungen haben die Änderung übernommen.",
+                      "The linked element is still open: the change now applies to {n} more uses.", n=spread),
+                "success")
+    return _item_saved(survey, item, lang, key, state_before, auto, notes, step, meta_editable,
+                       code_problem if meta_editable else None)
+
+
+def _apply_structure(survey, item, lang, can_edit, structural, say):
+    """The texts and the structure of the form go into the element; what real answers forbid is refused (say tells).
+    Gives the refused parts and the config and texts of before."""
+    before = item.kind.answer_structure(item) if item.kind.design_lock and structural else None
+    texts_before = dict((item.texts or {}).get(lang) or {})
+    # a frozen linked element keeps its wording in the languages it has (app/linked.py)
+    kept_texts = copy.deepcopy(item.texts) if linked.text_locked(item, lang) else None
+    shape_before, config_before = answer_lock.shape(item), copy.deepcopy(item.config)
+    all_texts_before = copy.deepcopy(item.texts)
+    item.kind.update_from_form(item, request.form, lang, structural)
+    _read_lock(item, request.form, structural)
+    _read_running(item, request.form, can_edit and lang == survey.default_language)
+    item_source.from_form(item, request.form)  # where the items of a scale come from (user test 2026-10-27)
+    if kept_texts is not None:
+        item.texts = kept_texts
+    from app import carry, units
+
+    for note in units.entry_notes():  # a number typed that cannot be read for sure ("1,000" in German)
+        say(note, "warning")
+
+    if structural:  # a question carried from now: its rows come before the check (another source, none)
+        carry.sync(item, check=False)
+    changed_parts = answer_lock.refused(survey, item, shape_before) if structural else []
+    if structural and not changed_parts:  # an option or area added from now: -77 for earlier versions (N-5)
+        answer_lock.stamp_added(survey, item, config_before)
+    if changed_parts:
+        # real answers in a survey opened for editing again: what they mean stays (codes, points, reversal). The
+        # form counts as text corrections only, as in a running survey (scale labels resized to other points go too)
+        item.config, item.texts = config_before, all_texts_before
+        item.kind.update_from_form(item, request.form, lang, False)
         if kept_texts is not None:
             item.texts = kept_texts
-        from app import carry, units
+        say(answer_lock.message(item, changed_parts), "error")
+    elif structural and item.kind.computed and item.config != config_before:
+        changed_values = _recomputed(survey, item, config_before)
+        if changed_values:
+            say((de_en("Der Rechenwert „{code}“ ergibt mit der neuen Formel für {n} echte Teilnahme einen anderen Wert "
+                       "als bisher;", "With the new formula the computed value “{code}” gives a different value than "
+                       "before for {n} real participation;", code=item.code, n=changed_values)
+                 if changed_values == 1 else
+                 de_en("Der Rechenwert „{code}“ ergibt mit der neuen Formel für {n} echte Teilnahmen einen anderen Wert "
+                       "als bisher;", "With the new formula the computed value “{code}” gives a different value than "
+                       "before for {n} real participations;", code=item.code, n=changed_values))
+                + de_en(" Datensatz und Ergebnisse zeigen auch für sie den neuen Wert.",
+                        " data set and results show the new value for them too."), "warning")
+    carry.sync_survey(survey)  # questions that show the options of this one take them anew (app/carry.py)
+    if lang != survey.default_language:  # a translation typed here counts as checked (Übersetzung page)
+        from app import translations
 
-        for note in units.entry_notes():  # a number typed that cannot be read for sure ("1,000" in German)
-            say(note, "warning")
+        translations.stamp_changes(survey, f"item:{item.id}", lang, texts_before, (item.texts or {}).get(lang) or {})
+    if before is not None and item.kind.answer_structure(item) != before and item.kind.forget_trial_answers(item):
+        say(_trial_answers_gone(), "warning")
+    return changed_parts, config_before, all_texts_before
 
-        if structural:  # a question carried from now: its rows come before the check (another source, none)
-            carry.sync(item, check=False)
-        changed_parts = answer_lock.refused(survey, item, shape_before) if structural else []
-        if structural and not changed_parts:  # an option or area added from now: -77 for earlier versions (N-5)
-            answer_lock.stamp_added(survey, item, config_before)
-        if changed_parts:
-            # real answers in a survey opened for editing again: what they mean stays (codes, points, reversal). The
-            # form counts as text corrections only, as in a running survey (scale labels resized to other points go too)
-            item.config, item.texts = config_before, all_texts_before
-            item.kind.update_from_form(item, request.form, lang, False)
-            if kept_texts is not None:
-                item.texts = kept_texts
-            say(answer_lock.message(item, changed_parts), "error")
-        elif structural and item.kind.computed and item.config != config_before:
-            changed_values = _recomputed(survey, item, config_before)
-            if changed_values:
-                say((de_en("Der Rechenwert „{code}“ ergibt mit der neuen Formel für {n} echte Teilnahme einen anderen Wert "
-                           "als bisher;", "With the new formula the computed value “{code}” gives a different value than "
-                           "before for {n} real participation;", code=item.code, n=changed_values)
-                     if changed_values == 1 else
-                     de_en("Der Rechenwert „{code}“ ergibt mit der neuen Formel für {n} echte Teilnahmen einen anderen Wert "
-                           "als bisher;", "With the new formula the computed value “{code}” gives a different value than "
-                           "before for {n} real participations;", code=item.code, n=changed_values))
-                    + de_en(" Datensatz und Ergebnisse zeigen auch für sie den neuen Wert.",
-                            " data set and results show the new value for them too."), "warning")
-        carry.sync_survey(survey)  # questions that show the options of this one take them anew (app/carry.py)
-        if lang != survey.default_language:  # a translation typed here counts as checked (Übersetzung page)
-            from app import translations
 
-            translations.stamp_changes(survey, f"item:{item.id}", lang, texts_before, (item.texts or {}).get(lang) or {})
-        if before is not None and item.kind.answer_structure(item) != before and item.kind.forget_trial_answers(item):
-            say(_trial_answers_gone(), "warning")
-        if meta_editable and item.kind.supports_dropdown:
-            item.kind.set_display(item, request.form)  # presentation only: also on locked constructs
-        if meta_editable:  # options a construct allows to leave out (self-description of gender): also when locked
-            shape_before, kept = answer_lock.shape(item), (item.config, item.texts)
-            item.kind.set_optional_options(item, request.form)
-            dropped = answer_lock.refused(survey, item, shape_before)  # one taken out with real answers stays
-            if dropped:
-                item.config, item.texts = kept
-                if not changed_parts:
-                    say(answer_lock.message(item, dropped), "error")
-        if meta_editable and item.kind.supports_auto_next:
-            item.config = {**item.config, "auto_next": bool(request.form.get("auto_next"))}
-        # "Nur zeigen, wenn …" (app/item_condition.py): logic, so only in a draft and in the source language; also on
-        # locked constructs, whose items stay as they are. Kept as it was where the type built its config anew
-        item_condition.from_form(item, request.form, (config_before or {}).get(item_condition.KEY), meta_editable, lang)
-        # "Sprung" (app/item_jump.py): logic like the condition
-        item_jump.from_form(item, request.form, (config_before or {}).get(item_jump.KEY), meta_editable, lang)
-        level = request.form.get("level")
-        if can_edit and lang == survey.default_language and level in item.kind.level_choices(item):
-            # an analysis choice, not part of the instrument: stays switchable while running and on
-            # locked constructs; the collected data do not change (results page, SPSS export)
-            item.config = {**item.config, "level": level}
-        if meta_editable and not structural and item.type == "likert":
-            # random order stays switchable on locked constructs (the order is exported per response)
-            item.config = {**item.config, "randomize": bool(request.form.get("randomize"))}
-        item_texts.tidy(item)  # a draft keeps only what was changed, not copies of standard wordings (S9)
-        long_text = too_long_text(item.texts, all_texts_before)
-        if long_text:  # every text of the element, not only the question (audit 2026-10-10, T1): nothing is saved
-            db.session.rollback()
-            message = _text_too_long(long_text)
-            if auto:
-                return jsonify(status="invalid", message=message)
-            flash(message, "error")
-            return redirect(url_for("editor.edit_item", survey_id=survey.id, item_id=item.id, lang=lang, **_embed()))
-        if conflict and auto:  # someone saved in between: nothing is saved, the page offers their version or this one
-            db.session.rollback()
-            return jsonify(status="conflict", who=conflict["who"], when=conflict["when"], base=conflict["base"])
-        if conflict:  # someone saved in between: show the inputs again, keep their version
-            return edit_guard.show_again(lambda: _item_page_html(survey, item, lang, structural, meta_editable))
-        if survey.is_editable and can_edit:  # an open linked element: the other uses in drafts take the change
-            spread = linked.save_template(item, current_user)
-            if spread:
-                say(de_en("Das verknüpfte Element ist noch offen: Eine weitere Verwendung hat die Änderung übernommen.",
-                          "The linked element is still open: the change now applies to one more use.") if spread == 1 else
-                    de_en("Das verknüpfte Element ist noch offen: {n} weitere Verwendungen haben die Änderung übernommen.",
-                          "The linked element is still open: the change now applies to {n} more uses.", n=spread),
-                    "success")
-        changed = edit_guard.item_state(item) != state_before
-        if changed or not auto:
-            edit_guard.saved(survey, key)
-        # saving by itself: one step per click and per visit to a text field (`merge` joins what was typed in one
-        # visit), named after the field (`what`, its label on the page)
-        what = " ".join(request.form.get("what", "").split())[:50] if auto else ""
-        merge = f"item:{item.id}:{request.form['merge'][:60]}" if auto and request.form.get("merge") else None
-        # a button that names its step in full ("Spalte 2 entfernt", app.js data-undo-what) is taken as it is
-        if what and request.form.get("what_done"):
-            label = undo.both("„{code}“: {what}", "“{code}”: {what}", code=item.code, what=what)
-        elif what:
-            label = undo.both("„{code}“: {what} geändert", "“{code}”: {what} changed", code=item.code, what=what)
-        else:
-            label = undo.both("„{code}“ bearbeitet", "“{code}” edited", code=item.code)
-        step.done(label, page="item", item=item.id, merge=merge)
-        db.session.commit()
-        if auto:
-            steps = undo.history(survey, current_user)
-            return jsonify(
-                status="saved", base=edit_guard.item_state(item), at=to_local(utcnow()).strftime("%H:%M"), code=item.code,
-                code_problem=(code_problem if meta_editable else None), problems=item.kind.validate(item) + item_condition.problems(item), notes=notes,
-                # panels below the form (design, images) were drawn from the state before: the page loads them anew
-                stale=bool(changed and (item.kind.panel_template or item.kind.editor_tabs)),
-                undo=undo.label(steps["undo"][0]) if steps["undo"] else "", redo=undo.label(steps["redo"][0]) if steps["redo"] else "")
-        if item.type == "consent" and request.form.get("draft") in ("template", "ai"):
-            _draft_consent(item, lang, request.form["draft"])
-            return redirect(url_for("editor.edit_item", survey_id=survey.id, item_id=item.id, lang=lang) + "#body")
-        if meta_editable and code_problem:
-            # one message that says both: what was refused and what happened to the rest
-            flash(code_problem + de_en(" Der bisherige Name „{code}“ bleibt; alles andere wurde gespeichert.",
-                                       " The previous name “{code}” stays; everything else was saved.", code=item.code),
-                  "error")
-            return redirect(url_for("editor.edit_item", survey_id=survey.id, item_id=item.id, lang=lang, **_embed()))
-        flash(de_en("Gespeichert.", "Saved."), "success")
-        if request.form.get("after") == "back":
-            return _back(survey, lang, f"#item-{item.id}")
+def _apply_settings(survey, item, lang, can_edit, meta_editable, structural, say, changed_parts, config_before):
+    """The settings beside the structure: display, options to leave out, condition, jump, level, random order."""
+    if meta_editable and item.kind.supports_dropdown:
+        item.kind.set_display(item, request.form)  # presentation only: also on locked constructs
+    if meta_editable:  # options a construct allows to leave out (self-description of gender): also when locked
+        shape_before, kept = answer_lock.shape(item), (item.config, item.texts)
+        item.kind.set_optional_options(item, request.form)
+        dropped = answer_lock.refused(survey, item, shape_before)  # one taken out with real answers stays
+        if dropped:
+            item.config, item.texts = kept
+            if not changed_parts:
+                say(answer_lock.message(item, dropped), "error")
+    if meta_editable and item.kind.supports_auto_next:
+        item.config = {**item.config, "auto_next": bool(request.form.get("auto_next"))}
+    # "Nur zeigen, wenn …" (app/item_condition.py): logic, so only in a draft and in the source language; also on
+    # locked constructs, whose items stay as they are. Kept as it was where the type built its config anew
+    item_condition.from_form(item, request.form, (config_before or {}).get(item_condition.KEY), meta_editable, lang)
+    # "Sprung" (app/item_jump.py): logic like the condition
+    item_jump.from_form(item, request.form, (config_before or {}).get(item_jump.KEY), meta_editable, lang)
+    level = request.form.get("level")
+    if can_edit and lang == survey.default_language and level in item.kind.level_choices(item):
+        # an analysis choice, not part of the instrument: stays switchable while running and on
+        # locked constructs; the collected data do not change (results page, SPSS export)
+        item.config = {**item.config, "level": level}
+    if meta_editable and not structural and item.type == "likert":
+        # random order stays switchable on locked constructs (the order is exported per response)
+        item.config = {**item.config, "randomize": bool(request.form.get("randomize"))}
+
+
+def _item_saved(survey, item, lang, key, state_before, auto, notes, step, meta_editable, code_problem):
+    """Part of edit_item(): the undo step, the commit and the answer to a saved form."""
+    changed = edit_guard.item_state(item) != state_before
+    if changed or not auto:
+        edit_guard.saved(survey, key)
+    # saving by itself: one step per click and per visit to a text field (`merge` joins what was typed in one
+    # visit), named after the field (`what`, its label on the page)
+    what = " ".join(request.form.get("what", "").split())[:50] if auto else ""
+    merge = f"item:{item.id}:{request.form['merge'][:60]}" if auto and request.form.get("merge") else None
+    # a button that names its step in full ("Spalte 2 entfernt", app.js data-undo-what) is taken as it is
+    if what and request.form.get("what_done"):
+        label = undo.both("„{code}“: {what}", "“{code}”: {what}", code=item.code, what=what)
+    elif what:
+        label = undo.both("„{code}“: {what} geändert", "“{code}”: {what} changed", code=item.code, what=what)
+    else:
+        label = undo.both("„{code}“ bearbeitet", "“{code}” edited", code=item.code)
+    step.done(label, page="item", item=item.id, merge=merge)
+    db.session.commit()
+    if auto:
+        steps = undo.history(survey, current_user)
+        return jsonify(
+            status="saved", base=edit_guard.item_state(item), at=to_local(utcnow()).strftime("%H:%M"), code=item.code,
+            code_problem=(code_problem if meta_editable else None), problems=item.kind.validate(item) + item_condition.problems(item), notes=notes,
+            # panels below the form (design, images) were drawn from the state before: the page loads them anew
+            stale=bool(changed and (item.kind.panel_template or item.kind.editor_tabs)),
+            undo=undo.label(steps["undo"][0]) if steps["undo"] else "", redo=undo.label(steps["redo"][0]) if steps["redo"] else "")
+    if item.type == "consent" and request.form.get("draft") in ("template", "ai"):
+        _draft_consent(item, lang, request.form["draft"])
+        return redirect(url_for("editor.edit_item", survey_id=survey.id, item_id=item.id, lang=lang) + "#body")
+    if meta_editable and code_problem:
+        # one message that says both: what was refused and what happened to the rest
+        flash(code_problem + de_en(" Der bisherige Name „{code}“ bleibt; alles andere wurde gespeichert.",
+                                   " The previous name “{code}” stays; everything else was saved.", code=item.code),
+              "error")
         return redirect(url_for("editor.edit_item", survey_id=survey.id, item_id=item.id, lang=lang, **_embed()))
-    return _item_page_html(survey, item, lang, structural, meta_editable)
+    flash(de_en("Gespeichert.", "Saved."), "success")
+    if request.form.get("after") == "back":
+        return _back(survey, lang, f"#item-{item.id}")
+    return redirect(url_for("editor.edit_item", survey_id=survey.id, item_id=item.id, lang=lang, **_embed()))
 
 
 QUESTION_MAX = TEXT_MAX  # characters of a question text: generous, but keeps every page that shows it quick (O2)

@@ -2,7 +2,7 @@
 changes in place, with the check and the followers of the element's page (elements._rename is the one code for both),
 under the same conditions (a draft, its source language, the right to edit), as one step that undo takes back."""
 from pathlib import Path
-import inspect
+from tests.helpers import route_source
 
 from app.editor import elements
 from app.extensions import db
@@ -70,7 +70,7 @@ def test_what_speaks_against_a_name_comes_back_for_the_field(app, client, survey
 def test_the_check_is_the_one_of_the_elements_page(app, client, survey):
     """Both ways call elements._rename, and neither checks a name by itself."""
     for view in (elements.edit_item, elements.rename_item):
-        source = inspect.getsource(view)
+        source = route_source.source(view)
         assert "_rename(survey, item, " in source and "CODE_RE" not in source and "taken_codes" not in source
     add(client, "text_input")
     add(client, "text_input")

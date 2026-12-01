@@ -180,6 +180,37 @@ def control(code):
         st["block"] = started[0] if started else None
     if action == "start" and survey.setup_step:  # "Präsentieren" at the end of the short wizard: the set-up is done
         survey.setup_step = None
+    _move(survey, st, action, ids, first, started)
+    _change_blocks(survey, action)
+    _switch(survey, st, action)
+    _moderate(survey, st, action, ids)
+    _set_question(survey, st, action)
+    _change_runs(survey, st, action, first, gone_pids)
+    _follow_up(survey, st, action, ids, was_screen, was_block)
+    st["at"] = time.time()  # the participants' pages notice every change
+    survey.live = st
+    db.session.commit()
+    if gone_pids:  # kept results and states of the dashboards counted them too (audit 2026-10-05, I-16)
+        from app import erasure
+
+        try:
+            erasure._forget_in_files(survey, {p for p in gone_pids if p})
+        except OSError as e:
+            from flask import current_app
+
+            current_app.logger.error("Live vote %s: files of deleted answers not cleaned: %s", survey.code, e)
+    if request.headers.get("X-Requested-With") == "fetch":
+        return jsonify(ok=True, state=st)
+    if action == "start":  # "Präsentieren": the presenter view on the own laptop; it opens the screen for the projector
+        return redirect(url_for("live.presenter", code=survey.code))
+    if action in ("quiz_set", "notes_set"):
+        return redirect(url_for("live.manage", code=survey.code, item=request.form.get("item", type=int)))
+    return redirect(url_for("live.present" if action in ("new_run", "run_delete", "run_merge", "restart", "run_test", "end") else "live.manage",
+                            code=survey.code))
+
+
+def _move(survey, st, action, ids, first, started):
+    """Part of control(): what the screen shows and which block runs."""
     if action == "start":  # "Präsentieren": from the beginning: the first question, voting open
         st.update(screen=first, closed=[])
     elif action == "release":  # "In Blöcken": this block runs, the one before closes
@@ -202,7 +233,18 @@ def control(code):
             first_of_block = block_questions(block)[0].id if block is not None and block_questions(block) else None
             if first_of_block:
                 st["screen"] = first_of_block
-    elif action == "add_block":
+    elif action == "screen":
+        wanted = request.form.get("item", type=int)
+        st["screen"] = wanted if wanted in ids else None
+    elif action in ("next", "prev"):  # the screen's buttons (and a presenter's clicker)
+        if ids:
+            at = ids.index(st["screen"]) if st["screen"] in ids else (-1 if action == "next" else len(ids))
+            st["screen"] = ids[max(0, min(len(ids) - 1, at + (1 if action == "next" else -1)))]
+
+
+def _change_blocks(survey, action):
+    """Part of control(): a new block, a block renamed."""
+    if action == "add_block":
         survey.blocks.append(Block(position=len(survey.blocks), titles={survey.default_language: f"Block {len(survey.blocks) + 1}"}))
         db.session.flush()
         from app import flow
@@ -213,14 +255,11 @@ def control(code):
         title = " ".join(request.form.get("title", "").split())[:200]
         if block is not None and title:
             block.titles = {**(block.titles or {}), survey.default_language: title}
-    elif action == "screen":
-        wanted = request.form.get("item", type=int)
-        st["screen"] = wanted if wanted in ids else None
-    elif action in ("next", "prev"):  # the screen's buttons (and a presenter's clicker)
-        if ids:
-            at = ids.index(st["screen"]) if st["screen"] in ids else (-1 if action == "next" else len(ids))
-            st["screen"] = ids[max(0, min(len(ids) - 1, at + (1 if action == "next" else -1)))]
-    elif action in ("results_on", "results_off"):
+
+
+def _switch(survey, st, action):
+    """Part of control(): what is switched on or off (results, pen notes, QR code, voting, the views of the screen)."""
+    if action in ("results_on", "results_off"):
         st["show"] = action == "results_on"
     elif action in ("ink_on", "ink_off"):  # the pen notes shown on the audience view or only in the presenter view
         st["ink_off"] = action == "ink_off"
@@ -232,7 +271,25 @@ def control(code):
         item = next((i for i in questions(survey) if i.id == st["screen"]), None)
         if action == "reopen" and item is not None and deadline(st, item) and time.time() > deadline(st, item):
             st["opened"] = {**(st.get("opened") or {}), str(item.id): time.time()}  # its countdown runs out: anew
-    elif action in ("hide", "approve", "unhide"):  # moderation of a short text (key: as texts() gives it)
+    elif action in ("qa_screen_on", "qa_screen_off"):  # the screen shows the questions from the audience
+        st["qa_screen"], st["board_screen"], st["review_screen"] = action == "qa_screen_on", False, False
+    elif action in ("board_on", "board_off"):  # the screen shows the leaderboard of the quiz
+        st["board_screen"], st["qa_screen"], st["review_screen"] = action == "board_on", False, False
+    elif action in ("review_on", "review_off"):  # the review at the end: questions and emojis per slide (review())
+        st["review_screen"], st["qa_screen"], st["board_screen"] = action == "review_on", False, False
+    elif action in ("corner_off", "corner_on"):  # the small QR code in the corner of the presentation slide on the screen
+        off = [i for i in st.get("corner_off", []) if i != st["screen"]]
+        st["corner_off"] = off + ([st["screen"]] if action == "corner_off" and st["screen"] else [])
+    elif action == "review_sort":  # the review in the order of the slides, or the most "Unklar" first
+        st["review_sort"] = "unclear" if request.form.get("by") == "unclear" else "slides"
+    elif action in ("wall_on", "wall_off"):  # a short-text question as a wall of posts or as a word cloud
+        wall = [i for i in st.get("wall", []) if i != st["screen"]]
+        st["wall"] = wall + ([st["screen"]] if action == "wall_on" and st["screen"] else [])
+
+
+def _moderate(survey, st, action, ids):
+    """Part of control(): moderation of short texts and of the questions from the audience."""
+    if action in ("hide", "approve", "unhide"):  # moderation of a short text (key: as texts() gives it)
         iid, key = str(request.form.get("item", type=int) or st["screen"] or ""), _key(request.form.get("key", ""))
         if iid in {str(i) for i in ids} and key:
             where = moderation_key(st["run"]["id"], iid)  # per run: a new run starts with nothing hidden
@@ -247,18 +304,11 @@ def control(code):
         row = db.session.get(LiveQuestion, request.form.get("qa", type=db_id) or 0)
         if row is not None and row.survey_id == survey.id:
             row.status = {"qa_answer": "answered", "qa_hide": "hidden", "qa_open": "open"}[action]
-    elif action in ("qa_screen_on", "qa_screen_off"):  # the screen shows the questions from the audience
-        st["qa_screen"], st["board_screen"], st["review_screen"] = action == "qa_screen_on", False, False
-    elif action in ("board_on", "board_off"):  # the screen shows the leaderboard of the quiz
-        st["board_screen"], st["qa_screen"], st["review_screen"] = action == "board_on", False, False
-    elif action in ("review_on", "review_off"):  # the review at the end: questions and emojis per slide (review())
-        st["review_screen"], st["qa_screen"], st["board_screen"] = action == "review_on", False, False
-    elif action in ("corner_off", "corner_on"):  # the small QR code in the corner of the presentation slide on the screen
-        off = [i for i in st.get("corner_off", []) if i != st["screen"]]
-        st["corner_off"] = off + ([st["screen"]] if action == "corner_off" and st["screen"] else [])
-    elif action == "review_sort":  # the review in the order of the slides, or the most "Unklar" first
-        st["review_sort"] = "unclear" if request.form.get("by") == "unclear" else "slides"
-    elif action == "notes_set":  # the presenter's notes of a question (only the presenter view shows them)
+
+
+def _set_question(survey, st, action):
+    """Part of control(): the presenter's notes and the quiz settings of a question."""
+    if action == "notes_set":  # the presenter's notes of a question (only the presenter view shows them)
         item = next((i for i in questions(survey) if i.id == request.form.get("item", type=int)), None)
         if item is not None:
             notes = {k: v for k, v in (st.get("notes") or {}).items() if k != str(item.id)}
@@ -278,10 +328,12 @@ def control(code):
                     entry["correct"] = [c for c in request.form.getlist("correct") if c in codes]
                 quiz[str(item.id)] = entry
             st["quiz"] = quiz
-    elif action in ("wall_on", "wall_off"):  # a short-text question as a wall of posts or as a word cloud
-        wall = [i for i in st.get("wall", []) if i != st["screen"]]
-        st["wall"] = wall + ([st["screen"]] if action == "wall_on" and st["screen"] else [])
-    elif action == "run_delete":  # an earlier run with its answers and its questions from the audience (admins)
+
+
+def _change_runs(survey, st, action, first, gone_pids):
+    """Part of control(): runs deleted, merged, started anew, begun or marked as a trial. gone_pids takes the
+    participations deleted."""
+    if action == "run_delete":  # an earlier run with its answers and its questions from the audience (admins)
         run_id = request.form.get("run", type=int)
         if survey.can(current_user, "admin") and run_id in {r["id"] for r in st["runs"]}:
             from app.models import BrowserReceipt, LiveQuestion
@@ -336,6 +388,10 @@ def control(code):
         if run_id is not None:
             for r in _responses(survey, run_id):
                 r.source = "test" if on else "real"
+
+
+def _follow_up(survey, st, action, ids, was_screen, was_block):
+    """Part of control(): what follows from the change for clocks, late answers, the results and the notes."""
     # an answer on its way while the presenter moves on is still taken for a few seconds (T-16): the question (or
     # block) just left, unless voting on it was ended on purpose (close, unrelease) or everything starts anew
     now = time.time()
@@ -370,26 +426,6 @@ def control(code):
         st["notes_at"] = st["screen"]
     elif action in ("new_run", "restart"):  # a new audience sees nothing before it is shown
         st.pop("notes_at", None)
-    st["at"] = time.time()  # the participants' pages notice every change
-    survey.live = st
-    db.session.commit()
-    if gone_pids:  # kept results and states of the dashboards counted them too (audit 2026-10-05, I-16)
-        from app import erasure
-
-        try:
-            erasure._forget_in_files(survey, {p for p in gone_pids if p})
-        except OSError as e:
-            from flask import current_app
-
-            current_app.logger.error("Live vote %s: files of deleted answers not cleaned: %s", survey.code, e)
-    if request.headers.get("X-Requested-With") == "fetch":
-        return jsonify(ok=True, state=st)
-    if action == "start":  # "Präsentieren": the presenter view on the own laptop; it opens the screen for the projector
-        return redirect(url_for("live.presenter", code=survey.code))
-    if action in ("quiz_set", "notes_set"):
-        return redirect(url_for("live.manage", code=survey.code, item=request.form.get("item", type=int)))
-    return redirect(url_for("live.present" if action in ("new_run", "run_delete", "run_merge", "restart", "run_test", "end") else "live.manage",
-                            code=survey.code))
 
 
 def _merge_ink(survey, run_id, into):

@@ -59,7 +59,7 @@ def results(survey_id):
     """Descriptive results (work in progress) for the survey's data pool. They are computed when what they
     rest on has changed since the last computation (new participations in the pool, pool or quality assurance
     changed, the questionnaire changed, see app/results_store.py) and shown from the kept ones otherwise."""
-    from app import progress, results as res, results_store
+    from app import results as res, results_store
 
     survey = get_survey(survey_id)  # access is checked on every request, kept results or not
     first = not any(key in request.args for key in ("source", "all", "drop"))  # the survey's saved data pool
@@ -128,199 +128,256 @@ def results(survey_id):
     # vote, which draws its omega intervals at once (code review 2026-10-15, A5)
     if kept is None and not heavy.hold():
         return heavy.busy()
+    return _results_page(survey, f, first, run, keep, key, kept, by, by_key, cmp_kept, only, only_codes)
+
+
+def _computed(survey, f, run, keep, key, kept, only, only_codes, token):
+    """The results of the page: the kept ones, or computed now (and kept for the survey's own pool). Gives them
+    with when they were computed, the rows read for them (None: none read), the rows before a filter "Nur zeigen"
+    and that filter as it holds for these rows."""
+    from app import compare, progress, results as res, results_store, weights
+
+    full_table = None
+    table = None
+    if kept is not None:
+        data, computed_at = kept
+    elif run:  # live votes are small: computed on the spot, not kept
+        from app import export
+
+        table = export.rows(survey, f["all"], f["sources"], f["speeder"], f["speed_real"], speed_sources=f["sources"],
+                            with_hb=False, with_quality=False).keep(
+            lambda r: str(r.get("durchgang_id")) == run if run.isdigit() else r.get("durchgang") == run)
+        data = res.compute(survey, f["sources"], f["all"], f["drop"], f["speeder"], f["speed_real"], table=table,
+                           weighted=f["weighted"], omega_ci=True)  # nothing kept: the intervals at once
+        computed_at = utcnow()
+    else:
+        # read once for the results, the comparison, the hypotheses and the structural equation model (code
+        # review 2026-10-07, R3: without a grouping the hypotheses and the model read the pool again)
+        report = progress.reporter(token, current_user.id) or (lambda share, text: None)
+        table = compare.table_of(survey, {**f, "drop": False}, progress=lambda n, total: report(
+            0.5 * n / total, de_en("Antworten lesen: Teilnahme {n} von {total}", "Reading answers: participation {n} of {total}",
+                                   n=n, total=total)))
+        if only is not None:
+            full_table = table
+            only.prepare(table)
+            only_codes = [c for c in only_codes if c in {g for g, _ in only.groups}]
+            if only_codes:
+                table = table.keep(lambda r: only.member(r) in only_codes)
+                if f["weighted"]:  # the group keeps the weights of the whole pool (audit 2026-10-06, E-2)
+                    weights.domain(survey, full_table, table)
+            else:  # none of its groups: no filter
+                only = None
+        data = res.compute(survey, f["sources"], f["all"], f["drop"], f["speeder"], f["speed_real"],
+                           progress=progress.reporter(token, current_user.id), table=table, weighted=f["weighted"],
+                           omega_ci=only is not None)  # a filtered view is not kept: the intervals at once
+        if only is not None:
+            _without_estimates(data)
+        computed_at = utcnow()
+        if keep:
+            results_store.save(survey, key, data, f, basis=key)
+    if keep and res.omega_waiting(data):  # the omega intervals, if drawn for this state already (omega_part)
+        drawn = results_store.load(survey, key, f, name="omega")
+        if drawn is not None:
+            res.apply_omega(data, drawn[0])
+    return data, computed_at, table, full_table, only, only_codes
+
+
+def _comparison(survey, f, by, by_key, cmp_kept, key, data, table):
+    """ "Nach Gruppen aufteilen" (app/compare.py): the kept comparison or a new one, and the rows read."""
+    from app import compare, results_store, weights
+
+    cmp = None
+    if by is not None:
+        if cmp_kept is not None:
+            cmp = dict(cmp_kept[0])
+            if by.experiment and not cmp.get("blocked"):
+                from app import groupvars
+
+                cmp["assignment"] = groupvars.assignment_check(by, survey, f["sources"])
+        else:
+            if table is None:
+                table = compare.table_of(survey, {**f, "drop": False})
+            rows, cmp_weights = table, None
+            if f["weighted"]:
+                # the weights of the results above (results.compute): only the weighted participations, so the
+                # marked ones stay out here too, also with "Markierte einbeziehen" (audit 2026-10-05, I-1)
+                found = weights.compute(survey, table)
+                if found is not None:
+                    rows = table.keep(lambda r: r.get("resp_id") in found["weights"])
+                    cmp_weights = [found["weights"][r["resp_id"]] for r in rows]
+            if f["drop"] and cmp_weights is None:  # the weighted rows are without the marked already
+                rows = rows.keep(lambda r: r.get("qc_marked") != 1)
+            diary_study = survey.sampling is not None
+            if diary_study and cmp_weights is None:
+                # a diary study: every person counts once in every part, as the results above (results.compute);
+                # with weights there are shares and means but no test, which would take entries as independent
+                # cases (code review 2026-10-15, C4)
+                from app.diary import base as diary
+
+                person = diary.person_weights(rows, getattr(rows, "numbered", {}) or {})
+                cmp_weights = [person.get(r.get("resp_id"), 1.0) for r in rows]
+            cmp = compare.compute(survey, by, data, rows, cmp_weights, sources=f["sources"], diary=diary_study)
+            if by_key:
+                results_store.save(survey, by_key, cmp, f, name="compare", basis=key)
+    return cmp, table
+
+
+def _hypotheses(survey, f, key, run, only, table, full_table, hyp_lang):
+    """The results per hypothesis of the study plan (uncorrected), over how many participations under "Nur zeigen"
+    (None: the pool of the page), and the rows read."""
+    from app import compare, results_store
+
+    hyps = None
+    hyp_pool = None  # under "Nur zeigen": the participations the hypotheses are tested on (W61)
+    if not run and survey.study_plan and survey.study_plan.get("hypotheses"):
+        from app import hypotheses
+
+        hyp_key = _hyp_key(survey, key, hyp_lang)
+        hyp_kept = results_store.load(survey, hyp_key, f, name="hypotheses") if hyp_key else None
+        if hyp_kept is not None:
+            hyps = hyp_kept[0]
+        else:
+            # the hypotheses are tested on the whole data pool, also under "Nur zeigen": a filter on the condition
+            # would leave one group of the test
+            if only is None and table is None:  # the results were kept: read once for the hypotheses and the model
+                table = compare.table_of(survey, {**f, "drop": False})
+            rows = full_table if only is not None else table
+            if f["drop"]:
+                rows = rows.keep(lambda r: r.get("qc_marked") != 1)
+            # uncorrected: Holm's correction comes after the structural equation model below (hypotheses.with_holm)
+            hyps = hypotheses.evaluate(survey, rows, hyp_lang, correct=False)
+            if only is not None:
+                hyp_pool = len(rows)
+            if hyp_key:
+                results_store.save(survey, hyp_key, hyps, f, name="hypotheses", basis=key)
+    return hyps, hyp_pool, table
+
+
+def _model(survey, f, key, run, only, table, full_table, hyps, hyp_lang):
+    """The structural equation model of the page with the state of its bootstrap; its verdicts go into hyps."""
+    from app.sem import bootstrap as sem_bootstrap
+    from app.sem import verdicts as sem_verdicts
+
+    sem_result = sem_boot = None
+    # not in a diary study: its entries are no independent cases; the scales come as two-level models with the
+    # course of the study (_diary_scales) and the paths as multilevel models of the hypotheses (app/diary/model.py)
+    if not run and survey.sampling is None:
+        sem_result = _sem_result(survey, f, key, lambda: full_table if only is not None else table, wait=False)
+        if sem_result is not None:
+            from app import study_plan as plan_mod
+
+            sem_boot = sem_bootstrap.boot_state(survey, sem_result)
+            # the estimate shown is a version of the model (model versions 2026-10-26); not the weighted page
+            if not f.get("weighted") and not sem_result.get("error"):
+                from app.sem import versions as sem_versions
+
+                try:  # keeping a version never costs the page (a failed save is logged, the page shows)
+                    sem_versions.record(survey, sem_result, (sem_boot or {}).get("result"))
+                except Exception:
+                    db.session.rollback()
+                    current_app.logger.exception("version of the model of survey %s not kept", survey.id)
+            if hyps:  # the sentences in the language of the page like the other hypotheses
+                sem_verdicts.apply(hyps, sem_result, plan_mod.plan_of(survey)["hypotheses"],
+                                (sem_boot or {}).get("result"), lang=hyp_lang)
+    return sem_result, sem_boot
+
+
+def _over_time(survey, run, only, hyps, hyp_lang):
+    """The models over the waves of a panel; they judge "Wirkung über die Zeit", then Holm's correction of hyps."""
+    from app.panel import models as panel_models
+
+    # the models over the waves of a panel (app/panel/models.py): kept ones only, computed on their button; they
+    # judge the hypotheses "Wirkung über die Zeit" before Holm's correction
+    longitudinal = None if run or only is not None else panel_models.page(current_user, survey)
+    if hyps:
+        from app import hypotheses as hyp_mod
+        from app import study_plan as plan_mod
+
+        if any(h.get("kind") == "lagged" for h in plan_mod.plan_of(survey)["hypotheses"]):
+            panel_models.apply(hyps, plan_mod.plan_of(survey)["hypotheses"], longitudinal, lang=hyp_lang)
+        hyp_mod.with_holm(survey, hyps, hyp_lang)
+    return longitudinal
+
+
+def _for_reader(survey, data, run):
+    """What the results show to this person: the word clouds of a live vote, no single answers for "Ansehen"."""
+    from app import results as res
+
+    if survey.live is not None:  # a live vote: its word clouds beside the lists, as moderated on the screen
+        from app import live
+
+        live.result_clouds(survey, data, viewer=not survey.can(current_user, "editor"), run_id=run or None)
+    if not survey.can(current_user, "editor"):
+        # "Ansehen" reads aggregated results; answers of single participations need "Bearbeiten", as the data export
+        res.for_viewers(data)
+
+
+def _live_runs(survey, run):
+    """The runs of a live vote to choose from, the questions from the audience and the name of the chosen run."""
+    runs, asked, chosen = [], [], ""
+    if survey.live is not None:
+        from app import live
+
+        st = live.state(survey)
+        every = st["runs"] + [st["run"]]
+        names = [r["name"] for r in every]
+        # runs named alike before names were made unique: told apart by their start
+        from datetime import datetime
+
+        runs = [(str(r["id"]), r["name"] + (f" ({fmt(datetime.fromisoformat(r['started']))})"
+                                            if names.count(r["name"]) > 1 and r.get("started") else "")) for r in every]
+        # the questions from the audience, under the results (of the chosen run: by its name, as they are kept)
+        chosen = next((r["name"] for r in every if str(r["id"]) == run), run) if run else ""
+        asked = live.audience_questions(survey, chosen, shown_only=not survey.can(current_user, "editor"))
+    return runs, asked, chosen
+
+
+def _cited_sources(data, sims, cmp, hyps, sem_result, longitudinal, diary_scales):
+    """The sources the page cites, in the order of its parts."""
+    from app import compare, hypotheses as hypotheses_mod, results as res, simulator
+    from app.panel import models as panel_models
+    from app.sem import diagram as sem_diagram
+
+    cited = res.with_sampling_note(res.page_sources(data) + simulator.sources(sims) + compare.sources(cmp)
+                                   + hypotheses_mod.sources(hyps) + sem_diagram.sources(sem_result)
+                                   + panel_models.sources(longitudinal))
+    if diary_scales or any((h or {}).get("analysis") == "mixed" for h in hyps or ()):
+        from app import mixed
+        from app.sem import twolevel as sem_twolevel
+
+        cited = cited + [(de_en("Mehrebenenmodelle der Tagebuchstudie", "Multilevel models of the diary survey"),
+                          list(mixed.SOURCES) + (list(sem_twolevel.SOURCES) if diary_scales else []))]
+    return cited
+
+
+def _results_page(survey, f, first, run, keep, key, kept, by, by_key, cmp_kept, only, only_codes):
+    """Part of results(): computes what is not kept and shows the page."""
+    from app import compare, lang as ui_lang, progress, quotas, results as res, weights
+    from app.panel import entry as panel_mod
+
     # while the results are computed a bar shows how far: the page names its token in a cookie (app/progress.py)
     token = request.cookies.get(PROGRESS_COOKIE)
     try:
-        table = None
-        if kept is not None:
-            data, computed_at = kept
-        elif run:  # live votes are small: computed on the spot, not kept
-            from app import export
-
-            table = export.rows(survey, f["all"], f["sources"], f["speeder"], f["speed_real"], speed_sources=f["sources"],
-                                with_hb=False, with_quality=False).keep(
-                lambda r: str(r.get("durchgang_id")) == run if run.isdigit() else r.get("durchgang") == run)
-            data = res.compute(survey, f["sources"], f["all"], f["drop"], f["speeder"], f["speed_real"], table=table,
-                               weighted=f["weighted"], omega_ci=True)  # nothing kept: the intervals at once
-            computed_at = utcnow()
-        else:
-            # read once for the results, the comparison, the hypotheses and the structural equation model (code
-            # review 2026-10-07, R3: without a grouping the hypotheses and the model read the pool again)
-            report = progress.reporter(token, current_user.id) or (lambda share, text: None)
-            table = compare.table_of(survey, {**f, "drop": False}, progress=lambda n, total: report(
-                0.5 * n / total, de_en("Antworten lesen: Teilnahme {n} von {total}", "Reading answers: participation {n} of {total}",
-                                       n=n, total=total)))
-            if only is not None:
-                full_table = table
-                only.prepare(table)
-                only_codes = [c for c in only_codes if c in {g for g, _ in only.groups}]
-                if only_codes:
-                    table = table.keep(lambda r: only.member(r) in only_codes)
-                    if f["weighted"]:  # the group keeps the weights of the whole pool (audit 2026-10-06, E-2)
-                        weights.domain(survey, full_table, table)
-                else:  # none of its groups: no filter
-                    only = None
-            data = res.compute(survey, f["sources"], f["all"], f["drop"], f["speeder"], f["speed_real"],
-                               progress=progress.reporter(token, current_user.id), table=table, weighted=f["weighted"],
-                               omega_ci=only is not None)  # a filtered view is not kept: the intervals at once
-            if only is not None:
-                _without_estimates(data)
-            computed_at = utcnow()
-            if keep:
-                results_store.save(survey, key, data, f, basis=key)
-        if keep and res.omega_waiting(data):  # the omega intervals, if drawn for this state already (omega_part)
-            drawn = results_store.load(survey, key, f, name="omega")
-            if drawn is not None:
-                res.apply_omega(data, drawn[0])
-        cmp = None
-        if by is not None:
-            if cmp_kept is not None:
-                cmp = dict(cmp_kept[0])
-                if by.experiment and not cmp.get("blocked"):
-                    from app import groupvars
-
-                    cmp["assignment"] = groupvars.assignment_check(by, survey, f["sources"])
-            else:
-                if table is None:
-                    table = compare.table_of(survey, {**f, "drop": False})
-                rows, cmp_weights = table, None
-                if f["weighted"]:
-                    # the weights of the results above (results.compute): only the weighted participations, so the
-                    # marked ones stay out here too, also with "Markierte einbeziehen" (audit 2026-10-05, I-1)
-                    found = weights.compute(survey, table)
-                    if found is not None:
-                        rows = table.keep(lambda r: r.get("resp_id") in found["weights"])
-                        cmp_weights = [found["weights"][r["resp_id"]] for r in rows]
-                if f["drop"] and cmp_weights is None:  # the weighted rows are without the marked already
-                    rows = rows.keep(lambda r: r.get("qc_marked") != 1)
-                diary_study = survey.sampling is not None
-                if diary_study and cmp_weights is None:
-                    # a diary study: every person counts once in every part, as the results above (results.compute);
-                    # with weights there are shares and means but no test, which would take entries as independent
-                    # cases (code review 2026-10-15, C4)
-                    from app.diary import base as diary
-
-                    person = diary.person_weights(rows, getattr(rows, "numbered", {}) or {})
-                    cmp_weights = [person.get(r.get("resp_id"), 1.0) for r in rows]
-                cmp = compare.compute(survey, by, data, rows, cmp_weights, sources=f["sources"], diary=diary_study)
-                if by_key:
-                    results_store.save(survey, by_key, cmp, f, name="compare", basis=key)
-        # results per hypothesis of the study plan (app/hypotheses.py): kept with the results, under their
-        # fingerprint and the plan, so a changed plan is evaluated anew
-        from app import lang as ui_lang
-
-        hyps, hyp_lang = None, ui_lang.current()
-        hyp_pool = None  # under "Nur zeigen": the participations the hypotheses are tested on (W61)
-        if not run and survey.study_plan and survey.study_plan.get("hypotheses"):
-            from app import hypotheses
-
-            hyp_key = _hyp_key(survey, key, hyp_lang)
-            hyp_kept = results_store.load(survey, hyp_key, f, name="hypotheses") if hyp_key else None
-            if hyp_kept is not None:
-                hyps = hyp_kept[0]
-            else:
-                # the hypotheses are tested on the whole data pool, also under "Nur zeigen": a filter on the condition
-                # would leave one group of the test
-                if only is None and table is None:  # the results were kept: read once for the hypotheses and the model
-                    table = compare.table_of(survey, {**f, "drop": False})
-                rows = full_table if only is not None else table
-                if f["drop"]:
-                    rows = rows.keep(lambda r: r.get("qc_marked") != 1)
-                # uncorrected: Holm's correction comes after the structural equation model below (hypotheses.with_holm)
-                hyps = hypotheses.evaluate(survey, rows, hyp_lang, correct=False)
-                if only is not None:
-                    hyp_pool = len(rows)
-                if hyp_key:
-                    results_store.save(survey, hyp_key, hyps, f, name="hypotheses", basis=key)
-        # the structural equation model (app/sem/model.py; for everyone since 2026-10-11): from the hypotheses of the
-        # plan, or the measurement model of all scales; kept like the hypotheses, on the whole data pool
-        sem_result = sem_boot = None
-        from app.sem import model as sem_model
-        from app.sem import verdicts as sem_verdicts
-        from app.sem import diagram as sem_diagram
-        from app.sem import bootstrap as sem_bootstrap
-
-        # not in a diary study: its entries are no independent cases; the scales come as two-level models with the
-        # course of the study (_diary_scales) and the paths as multilevel models of the hypotheses (app/diary/model.py)
-        if not run and survey.sampling is None:
-            sem_result = _sem_result(survey, f, key, lambda: full_table if only is not None else table, wait=False)
-            if sem_result is not None:
-                from app import study_plan as plan_mod
-
-                sem_boot = sem_bootstrap.boot_state(survey, sem_result)
-                # the estimate shown is a version of the model (model versions 2026-10-26); not the weighted page
-                if not f.get("weighted") and not sem_result.get("error"):
-                    from app.sem import versions as sem_versions
-
-                    try:  # keeping a version never costs the page (a failed save is logged, the page shows)
-                        sem_versions.record(survey, sem_result, (sem_boot or {}).get("result"))
-                    except Exception:
-                        db.session.rollback()
-                        current_app.logger.exception("version of the model of survey %s not kept", survey.id)
-                if hyps:  # the sentences in the language of the page like the other hypotheses
-                    sem_verdicts.apply(hyps, sem_result, plan_mod.plan_of(survey)["hypotheses"],
-                                    (sem_boot or {}).get("result"), lang=hyp_lang)
-        from app.panel import models as panel_models
-
-        # the models over the waves of a panel (app/panel/models.py): kept ones only, computed on their button; they
-        # judge the hypotheses "Wirkung über die Zeit" before Holm's correction
-        longitudinal = None if run or only is not None else panel_models.page(current_user, survey)
-        if hyps:
-            from app import hypotheses as hyp_mod
-            from app import study_plan as plan_mod
-
-            if any(h.get("kind") == "lagged" for h in plan_mod.plan_of(survey)["hypotheses"]):
-                panel_models.apply(hyps, plan_mod.plan_of(survey)["hypotheses"], longitudinal, lang=hyp_lang)
-            hyp_mod.with_holm(survey, hyps, hyp_lang)
-        if survey.live is not None:  # a live vote: its word clouds beside the lists, as moderated on the screen
-            from app import live
-
-            live.result_clouds(survey, data, viewer=not survey.can(current_user, "editor"), run_id=run or None)
-        if not survey.can(current_user, "editor"):
-            # "Ansehen" reads aggregated results; answers of single participations need "Bearbeiten", as the data export
-            res.for_viewers(data)
-        from app import quotas
-
-        runs, asked, chosen = [], [], ""
-        if survey.live is not None:
-            from app import live
-
-            st = live.state(survey)
-            every = st["runs"] + [st["run"]]
-            names = [r["name"] for r in every]
-            # runs named alike before names were made unique: told apart by their start
-            from datetime import datetime
-
-            runs = [(str(r["id"]), r["name"] + (f" ({fmt(datetime.fromisoformat(r['started']))})"
-                                                if names.count(r["name"]) > 1 and r.get("started") else "")) for r in every]
-            # the questions from the audience, under the results (of the chosen run: by its name, as they are kept)
-            chosen = next((r["name"] for r in every if str(r["id"]) == run), run) if run else ""
-            asked = live.audience_questions(survey, chosen, shown_only=not survey.can(current_user, "editor"))
-        from app import simulator
-
+        data, computed_at, table, full_table, only, only_codes = _computed(
+            survey, f, run, keep, key, kept, only, only_codes, token)
+        cmp, table = _comparison(survey, f, by, by_key, cmp_kept, key, data, table)
+        hyp_lang = ui_lang.current()
+        hyps, hyp_pool, table = _hypotheses(survey, f, key, run, only, table, full_table, hyp_lang)
+        sem_result, sem_boot = _model(survey, f, key, run, only, table, full_table, hyps, hyp_lang)
+        longitudinal = _over_time(survey, run, only, hyps, hyp_lang)
+        _for_reader(survey, data, run)
+        runs, asked, chosen = _live_runs(survey, run)
         # the market simulator (CBC) and "Auswahl aus Aussagen" (MaxDiff): computed from the scenario in the address;
         # the scenarios the page opens with are kept under the fingerprint of the results (simulator.page)
         # since the analyses have pages of their own (surveys/analysis.py) the simulator is computed and kept there
         sims = {}
-        from app import hypotheses as hypotheses_mod
-
-        from app.panel import entry as panel_mod
-
         shown_cmp = panel_mod.named_compare(survey, cmp)  # names instead of codes for links per person, at display (X56)
-        cited = res.with_sampling_note(res.page_sources(data) + simulator.sources(sims) + compare.sources(cmp)
-                                       + hypotheses_mod.sources(hyps) + sem_diagram.sources(sem_result)
-                                       + panel_models.sources(longitudinal))
         # a diary study (app/diary/base.py): its modules over the days and hours, and ICC(1)
         diary_time = _diary_time(survey, f, key if keep else None, table) \
             if survey.sampling is not None and only is None and not run else None
         diary_scales = _diary_scales(survey, f, key if keep else None, table) \
             if survey.sampling is not None and only is None and not run else None
-        if diary_scales or any((h or {}).get("analysis") == "mixed" for h in hyps or ()):
-            from app import mixed
-            from app.sem import twolevel as sem_twolevel
-
-            cited = cited + [(de_en("Mehrebenenmodelle der Tagebuchstudie", "Multilevel models of the diary survey"),
-                              list(mixed.SOURCES) + (list(sem_twolevel.SOURCES) if diary_scales else []))]
+        cited = _cited_sources(data, sims, cmp, hyps, sem_result, longitudinal, diary_scales)
         return render_template("surveys/results.html", survey=survey, r=data, f=f, pool=f, first=first, runs=runs, run=run, asked=asked, run_name=chosen,
                                clear_subgroup_url=request.path + ("?" + urlencode([(k, v) for k, vs in request.args.lists() if k not in ("nur_var", "nur") for v in vs]) if any(k not in ("nur_var", "nur") for k in request.args) else ""),
                                diary_time=diary_time, diary_scales=diary_scales, sources_twolevel=list(__import__("app.sem.twolevel", fromlist=["SOURCES"]).SOURCES), shrout=__import__("app.diary.base", fromlist=["SHROUT"]).SHROUT,

@@ -6,6 +6,7 @@ from werkzeug.datastructures import MultiDict
 from app import apa, quality
 from app.extensions import db
 from app.models import Response, Survey
+from tests.helpers import durations
 from tests.conftest import CONSENT_OK, add, fill_consent, fill_questions
 
 E = "/surveys/1/editor"
@@ -755,6 +756,7 @@ def test_note_to_ai_systems_marks_agents_that_follow_it(app, client, survey):
         p.get(f"/s/{uid}")
         p.post(f"/s/{uid}", data={**CONSENT_OK, **extra})
         p.post(f"/s/{uid}", data={"nav": "next", "i2_s1": "5", "i2_s2": "1", "i2_s3": "4", "i3": "1"})
+    durations.level(app)  # no speeder by the test's own pace
     rows = list(csv.DictReader(io.StringIO(client.get("/surveys/1/export/data.csv").data.decode("utf-8-sig"))))
     assert [(r["qc_ai"], r["qc_flags"], r["qc_marked"]) for r in rows] == [("0", "0", "0"), ("1", "0", "0")]  # not ticked by itself
     client.post("/surveys/1/quality", data={"source": "real", "qc_min": "1", "qc_flag": ["ai"]})
