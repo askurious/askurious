@@ -161,8 +161,9 @@ def test_isolation_checks_look_at_single_tables_only_once_the_schema_holds_any()
     assert text.count("CASE WHEN {EMPTY_SCHEMA} THEN TRUE ELSE") == 4
     for check in ("has_table_privilege('{runtime}','public.alembic_version','SELECT')",
                   "NOT has_table_privilege('{runtime}','public.alembic_version','INSERT,UPDATE,DELETE')",
-                  "has_table_privilege('{role}','public.survey','SELECT')",
-                  "NOT has_table_privilege('{role}','public.user_login','SELECT,INSERT,UPDATE,DELETE')"):
+                  "has_table_privilege('{role}','public.{t}','{p}')",
+                  "NOT has_table_privilege('{role}','public.{t}','SELECT,INSERT,UPDATE,DELETE')",
+                  'PARTICIPANT_SAMPLE = ((("survey", "SELECT"), ("response", "INSERT")), ("user_login", "login_session"))'):
         assert check in text, check
     sql = Path(DOCKER, "isolation", "runtime-role.sql").read_text("utf-8")
     assert "IF to_regclass('public.alembic_version') IS NOT NULL THEN" in sql

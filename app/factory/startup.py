@@ -24,6 +24,14 @@ def install(app):
         with db.engine.connect() as connection:
             validate(connection)
         if app.config["SIDE"] == hosts.INTERVIEWER:
+            # with a role of its own (app/interviewer_grants.py) the container stops when it came up with another
+            if app.config.get("INTERVIEWER_ROLE_CHECK") and db.engine.dialect.name == "postgresql":
+                from app.interviewer_grants import role_problem
+
+                with db.engine.connect() as connection:
+                    problem = role_problem(connection)
+                if problem:
+                    raise RuntimeError(f"SIDE=interviewer with INTERVIEWER_ROLE_CHECK: {problem}")
             return app  # the data steps below are the researchers' container's, as for the participants' side
         if app.config["SIDE"] == hosts.PARTICIPANT:
             # participations are deleted through the function that checks the proof (app/participant_erase.py)

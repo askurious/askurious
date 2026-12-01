@@ -12,6 +12,14 @@ x-participant-runtime: &participant-runtime
   DATABASE_SCHEMA_MODE: check
   PARTICIPANT_ROLE_CHECK: ${PARTICIPANT_DB_USER:+1}
 
+# the interviewers' containers (profile "interviewer") the same way: their own role with the rights of
+# app/interviewer_grants.py once INTERVIEWER_DB_USER and INTERVIEWER_DB_PASSWORD are in the .env
+# (participant-db-role.sh --interviewer); without them the runtime role
+x-interviewer-runtime: &interviewer-runtime
+  DATABASE_URL: postgresql://${INTERVIEWER_DB_USER:-${DB_RUN_USER:?runtime role missing}}:${INTERVIEWER_DB_PASSWORD:-${DB_RUN_PASSWORD:?runtime password missing}}@db/askurious
+  DATABASE_SCHEMA_MODE: check
+  INTERVIEWER_ROLE_CHECK: ${INTERVIEWER_DB_USER:+1}
+
 x-migration: &migration
   image: askurious:latest
   pull_policy: never
@@ -31,11 +39,10 @@ services:
     environment: *participant-runtime
   participant-b:
     environment: *participant-runtime
-  # the interviewers' containers (profile "interviewer"): the runtime role, as the researchers' container
   interviewer-a:
-    environment: *runtime
+    environment: *interviewer-runtime
   interviewer-b:
-    environment: *runtime
+    environment: *interviewer-runtime
   researcher:
     environment: *runtime
   housekeeping:
@@ -62,6 +69,8 @@ services:
       RUNTIME_ROLE: ${DB_RUN_USER:?runtime role missing}
       # empty: no participant role; set: its rights after every migration (app/schema_migrate.py grant_participant)
       PARTICIPANT_ROLE: ${PARTICIPANT_DB_USER:-}
+      # the same for the interviewers' role (grant_interviewer)
+      INTERVIEWER_ROLE: ${INTERVIEWER_DB_USER:-}
   brand-migrate:
     <<: *migration
     profiles: [brand-migration]

@@ -55,7 +55,8 @@ APP_FIXED = _block(COMPOSE, "x-app-fixed: &app-fixed")
 EXPLICIT = {"DATABASE_URL", "PROXY_COUNT", "COMPUTE_URL", "STATUS_URL", "PARTICIPANT_BASE_URL", "SIDE", "CONTAINER_STATS", "LIFECYCLE_IN_REQUEST", "MEDIA_X_ACCEL",
             "BACKGROUND_QUEUE", "WORKER_ONLY",  # WORKER_ONLY: housekeeping and jobs only (key_strength)
             "PARTICIPANT_ROLE_CHECK",  # PARTICIPANT_ROLE_CHECK: the participants' containers only (role_problem)
-            "INTERVIEWER_BASE_URL"}  # from INTERVIEWER_HOST, the one line of the .env (x-app-fixed)
+            "INTERVIEWER_BASE_URL",  # from INTERVIEWER_HOST, the one line of the .env (x-app-fixed)
+            "INTERVIEWER_ROLE_CHECK"}  # the interviewers' containers only, with their own role (isolation/roles.yaml)
 NOT_PASSED = {"DEV_LOGIN", "DEV_TRUST_BRIDGE", "BACKUP_DAYS"}  # local development only; BACKUP_DAYS: the Dockerfile
 
 
@@ -80,7 +81,7 @@ def test_every_setting_of_config_reaches_the_app_containers():
     every = SETTINGS + SECRETS + MAIL_SECRETS + RESEARCHER_SECRETS
     assert len(every) == len(set(every))
     assert "<<: [*app-settings, *app-secrets, *mail-secrets, *app-fixed]" in APP_ENV
-    for name in EXPLICIT - {"SIDE", "CONTAINER_STATS", "PARTICIPANT_ROLE_CHECK", "WORKER_ONLY"}:
+    for name in EXPLICIT - {"SIDE", "CONTAINER_STATS", "PARTICIPANT_ROLE_CHECK", "INTERVIEWER_ROLE_CHECK", "WORKER_ONLY"}:
         assert re.search(rf"^\s+{name}: \S", APP_FIXED, re.M), name
 
 

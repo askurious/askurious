@@ -289,6 +289,19 @@ check_participant_role() {
   [ "$ISOLATION_ACTIVE" = 1 ] || { echo "PARTICIPANT_DB_USER needs DB_ISOLATION=1 (its rights come from the migration job). Nothing started." >&2; exit 1; }
 }
 check_participant_role
+# the interviewers' own role (participant-db-role.sh --interviewer) the same way: both lines or neither, only with
+# DB_ISOLATION=1 and only with their containers (the profile "interviewer")
+check_interviewer_role() {
+  local user pass
+  user=$(env_value INTERVIEWER_DB_USER); pass=$(env_value INTERVIEWER_DB_PASSWORD)
+  [ -n "$user$pass" ] || return 0
+  if [ -z "$user" ] || [ -z "$pass" ]; then
+    echo "INTERVIEWER_DB_USER and INTERVIEWER_DB_PASSWORD: both or neither in .env. Nothing started." >&2; exit 1
+  fi
+  [ "$ISOLATION_ACTIVE" = 1 ] || { echo "INTERVIEWER_DB_USER needs DB_ISOLATION=1 (its rights come from the migration job). Nothing started." >&2; exit 1; }
+  has_service interviewer-a 2>/dev/null || { echo "INTERVIEWER_DB_USER is set, but the profile \"interviewer\" is off: its containers do not run. Nothing started." >&2; exit 1; }
+}
+check_interviewer_role
 
 # No app container may sign in to the database as a role that may hand out rights or step past them (superuser,
 # CREATEROLE, CREATEDB, REPLICATION, BYPASSRLS): every role named in a DATABASE_URL of the configuration (Askurious,

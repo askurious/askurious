@@ -666,6 +666,34 @@ def _participant_sql(request):
                     + "; ".join(f"{t} {p} ({', '.join(w[:3])})" for (t, p), w in sorted(wrong.items())))
 
 
+# The interviewers' side likewise (app/interviewer_grants.py): in tests/interview every statement of a page a link
+# may open is checked against that list (tests/helpers/interviewer_sql.py); INTERVIEWER_SQL_RECORD=<file> records.
+INTERVIEWER_SQL_FOLDERS = ("interview",)
+
+
+@pytest.fixture(autouse=True)
+def _interviewer_sql(request):
+    record = os.environ.get("INTERVIEWER_SQL_RECORD")
+    folder = request.node.path.parent.name
+    if not record and folder not in INTERVIEWER_SQL_FOLDERS:
+        yield
+        return
+    from tests.helpers import interviewer_sql
+
+    interviewer_sql.start()
+    try:
+        yield
+    finally:
+        seen = interviewer_sql.stop()
+    if record:
+        interviewer_sql.write(seen, record)
+        return
+    wrong = interviewer_sql.violations(seen)
+    if wrong:
+        pytest.fail("The interviewers' side needs rights outside app/interviewer_grants.py: "
+                    + "; ".join(f"{t} {p} ({', '.join(w[:3])})" for (t, p), w in sorted(wrong.items())))
+
+
 def own_ai(app, orcid="0000-0000-0000-001X", base_url="https://llm.example.org/v1"):
     """An own AI access for this account (app/ai_access.py): the AI coding help runs only over one (Ralf, 2026-10-21)."""
     from app import secrets_box
