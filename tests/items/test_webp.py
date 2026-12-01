@@ -1,5 +1,5 @@
-"""Generated images as WebP at quality 80 (Philipp, 2026-10-08): stored so, older JPEGs converted once
-(app/convert_webp.py), the Zenodo package with JPEG again."""
+"""Generated images as WebP at quality 80 (Philipp, 2026-10-08): stored so, the Zenodo package with JPEG again.
+The older JPEGs were converted once on the server (2026-12-01)."""
 import io
 import os
 
@@ -26,22 +26,15 @@ def test_generated_images_are_stored_as_webp_at_their_resolution(app):
     assert media._sniff(out) == "webp"
 
 
-def test_old_jpegs_are_converted_once_and_zenodo_gets_jpeg(app, client, survey):
-    from app import convert_webp, media, zenodo
+def test_zenodo_gets_jpeg_of_a_webp_image(app, client, survey):
+    from app import media, zenodo
 
     with app.app_context():
         s = db.session.get(Item, 1).block.survey
-        name = media.save_bytes(s, _jpeg())
+        name = media.save_bytes(s, media.optimize(_jpeg()))
+        assert name.endswith(".webp")
         db.session.add(Asset(item_id=1, filename=name, source="ai", status=Asset.APPROVED))
-        db.session.add(Asset(item_id=1, filename=media.save_bytes(s, _jpeg((300, 200))), source="upload"))
         db.session.commit()
-        lines = []
-        assert convert_webp.run(report=lines.append) == 1 and "not applied" in lines[0]
-        assert convert_webp.run(apply=True, report=lines.append) == 1
-        asset = db.session.scalar(db.select(Asset).filter_by(source="ai"))
-        assert asset.filename.endswith(".webp") and not media.exists(s, name) and media.exists(s, asset.filename)
-        assert db.session.scalar(db.select(Asset).filter_by(source="upload")).filename.endswith(".jpg")  # stays
-        assert convert_webp.run(apply=True, report=lines.append) == 0                                    # once
         packed = zenodo.images(s)[0][1]
     import zipfile
 
