@@ -12,6 +12,7 @@
   {% elif nudge_msg %}{% set item_msg.text = nudge_msg %}{% set item_msg.cls = "p-nudge" %}{% set item_msg.role = "status" %}{% endif %}
   {# the preview only: this question is shown because its condition holds (app/item_condition.py) #}
   {% if item_conds is defined and item_conds.get(item.id) %}<p class="p-preview-note p-cond-note"{{ tool_attrs() }}>{{ tool("Bedingt: nur gezeigt, wenn {cond}", "Conditional: shown only if {cond}", cond=item_conds[item.id]) }}</p>{% endif %}
+  {% if item_skips is defined and item_skips.get(item.id) %}<p class="p-preview-note p-cond-note"{{ tool_attrs() }}>{{ tool("Sprung: übersprungen, wenn {cond}", "Jump: skipped if {cond}", cond=item_skips[item.id]) }}</p>{% endif %}
   {# an answer fixed by feedback already seen (app/feedback_lock.py): shown, not changeable; the server keeps it #}
   {% set fixed = locked_items is defined and item.id in locked_items %}
   {% if fixed %}<div class="p-fixed">

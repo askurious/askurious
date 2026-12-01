@@ -164,21 +164,30 @@ def _note_shown_version(response, answers):
         response.layout = {**response.layout, "item_qv": seen}
 
 
-def conditional(item):
+def conditional(item, jumps=True):
     """True if whether the question is shown depends on the person: a condition of its own ("Nur zeigen, wenn …",
-    app/item_condition.py) or a type that decides it (ItemType.applies)."""
-    from app import item_condition
+    app/item_condition.py), a jump that can leave it out (app/item_jump.py) or a type that decides it
+    (ItemType.applies). jumps: False for a caller that knows that no jump can leave it out (quality.shown asks for
+    every question of every participation)."""
+    from app import item_condition, item_jump
     from app.items.base import ItemType
 
-    return item_condition.of(item) is not None or type(item.kind).applies is not ItemType.applies
+    return item_condition.of(item) is not None or type(item.kind).applies is not ItemType.applies \
+        or (jumps and bool(item_jump.over(item)))
 
 
-def applies(item, answers):
-    """Is the question shown to a person with these answers so far: its own condition holds (app/item_condition.py)
-    and its type shows it (ItemType.applies). Every place that asks goes through here, so both always count."""
-    from app import item_condition
+def shown(item, answers, jumps=True):
+    """Is the question shown as far as its survey decides it: its own condition holds (app/item_condition.py) and no
+    jump leaves it out (app/item_jump.py)."""
+    from app import item_condition, item_jump
 
-    return item_condition.holds(item, answers) and item.kind.applies(item, answers)
+    return item_condition.holds(item, answers) and not (jumps and item_jump.skips(item, answers))
+
+
+def applies(item, answers, jumps=True):
+    """Is the question shown to a person with these answers so far: its own condition holds and no jump leaves it out
+    (shown) and its type shows it (ItemType.applies). Every place that asks goes through here, so all always count."""
+    return shown(item, answers, jumps) and item.kind.applies(item, answers)
 
 
 def row_view(answers, row=None):
@@ -587,10 +596,9 @@ def applicable(survey, layout, index, answers, ahead=False, conds=None):
         from app.models import Item
 
         item = db.session.get(Item, spec["items"][0])
-        # a question with pages of its own (adaptive tasks) and a condition of its own: none of them without it
-        from app import item_condition
-
-        return item is None or (item_condition.holds(item, row_view(answers, spec.get("row")))
+        # a question with pages of its own (adaptive tasks) and a condition of its own, or left out by a jump: none
+        # of them without it
+        return item is None or (shown(item, row_view(answers, spec.get("row")))
                                 and item.kind.page_applies(item, spec, answers))
     from app.extensions import db
     from app.models import Item

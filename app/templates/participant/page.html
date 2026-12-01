@@ -17,6 +17,8 @@
   <span style="width: {{ ((page - 1) / page_count * 100)|round(1) }}%"></span>
 </div>{% endif %}
 {# the page sent before was not the current one (sent twice, an older tab): it was dropped, this is where the person is #}
+{# the preview only: elements a jump left out right before (app/item_jump.py) #}
+{% for why, codes in (jumped if jumped is defined else []) %}<p class="p-preview-note p-cond-note"{{ tool_attrs() }}>{{ tool("Übersprungen: {codes} (Sprung von {why})", "Skipped: {codes} (jump of {why})", codes=codes, why=why) }}</p>{% endfor %}
 {% if stale_note %}<p class="p-tempo-note" role="status">{{ stale_note }}</p>{% endif %}
 {# a time that is part of the experiment cannot be extended: said before the page is read (accessibility concept D4;
    shown by participant.js, without it no time runs out) #}

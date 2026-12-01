@@ -5,7 +5,7 @@ M5 extends this with the randomization planner (asset space, coverage per row).
 import re
 from dataclasses import dataclass
 
-from app import item_condition, item_source, scale_default
+from app import item_condition, item_jump, item_source, scale_default
 from app.lang import de_en
 from app import text_tools
 from app.units import fixed
@@ -540,7 +540,7 @@ def check(survey, start=False):
     from app import piping, rows
 
     for severity, message, item_id, block_id in (loops.check(survey) + piping.check(survey) + rows.check(survey)
-                                                 + item_condition.check(survey)):
+                                                 + item_condition.check(survey) + item_jump.check(survey)):
         findings.append(Finding(severity, message, item_id=item_id, block_id=block_id))
     from app.panel import entry as panel
     from app.items.base import BUILTIN_VARIABLES
@@ -777,7 +777,9 @@ def stats(survey):
     figures = _flow_figures(survey)
     # paths: randomizers and branches only; loops (micro-scenarios) run for everyone, so their row
     # selection and order would inflate the number without saying anything about the design
-    paths = figures["conditions"] * 2 ** figures["branches"]
+    jumps, ways = item_jump.ways(survey)  # jumps of filter questions branch within a block (app/item_jump.py)
+    paths = figures["conditions"] * 2 ** figures["branches"] * ways
+    figures = {**figures, "branches": figures["branches"] + jumps}
     return {
         "duration": duration.estimate(survey),
         "blocks": len(blocks),

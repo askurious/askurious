@@ -50,6 +50,7 @@
   "app.interview.search",
   "app.interview.tasks",
   "app.item_condition",
+  "app.item_jump",
   "app.item_paste",
   "app.item_source",
   "app.item_texts",

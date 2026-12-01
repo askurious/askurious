@@ -34,7 +34,7 @@ import secrets
 
 from flask import current_app
 
-from app import item_condition, item_texts
+from app import item_condition, item_jump, item_texts
 from app.interview import gate as interview_gate
 from app.extensions import db
 from app.items.base import TEXT_MAX, too_long_text
@@ -1758,6 +1758,10 @@ def create(data, user, title="", fetch=None, budget=None):
                 notes.append(de_en("{code}: ohne „Nur zeigen, wenn …“, die Frage der Bedingung ist nicht in der Datei.",
                                    "{code}: without “Show only if …”, the question of the condition is not in the file.",
                                    code=item.code))
+            config, gone = item_jump.remap(config, lambda old: _twin(item_ids, old))
+            if gone:
+                notes.append(de_en("{code}: ohne einen Sprung, sein Ziel ist nicht in der Datei.",
+                                   "{code}: without a jump, its target is not in the file.", code=item.code))
             if config != item.config:
                 item.config = config
         for block in new.blocks:  # the filter of a Themenblock: on the Leitfrage of the new guide, else dropped

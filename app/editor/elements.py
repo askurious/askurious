@@ -4,7 +4,7 @@ import copy
 from flask import abort, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import answer_lock, constructs, edit_guard, experimental, heavy, item_condition, item_source, item_texts, items, linked, undo
+from app import answer_lock, constructs, edit_guard, experimental, heavy, item_condition, item_jump, item_source, item_texts, items, linked, undo
 from app.editor.arrange import _draft_consent
 from app.editor.base import (PRESETS, _CONSENT_BLOCK_ONLY, _admin_step, _back, _block_beside, _consent_admin,
                              _consent_to_flow_start, _embed, _get_block, _get_item, _hold, _is_consent_block, _lang,
@@ -378,6 +378,8 @@ def edit_item(survey_id, item_id):
         # "Nur zeigen, wenn …" (app/item_condition.py): logic, so only in a draft and in the source language; also on
         # locked constructs, whose items stay as they are. Kept as it was where the type built its config anew
         item_condition.from_form(item, request.form, (config_before or {}).get(item_condition.KEY), meta_editable, lang)
+        # "Sprung" (app/item_jump.py): logic like the condition
+        item_jump.from_form(item, request.form, (config_before or {}).get(item_jump.KEY), meta_editable, lang)
         level = request.form.get("level")
         if can_edit and lang == survey.default_language and level in item.kind.level_choices(item):
             # an analysis choice, not part of the instrument: stays switchable while running and on
@@ -533,6 +535,8 @@ def _item_page_html(survey, item, lang, structural, meta_editable):
         linked=_linked_box(survey, item, lang),
         # "Nur zeigen, wenn …" (app/item_condition.py)
         item_cond=item_condition.editor_view(item, lang) if item_condition.supported(item) else None,
+        # "Sprung" (app/item_jump.py)
+        item_jump=item_jump.editor_view(item, lang) if item_jump.supported(item) else None,
     )
 
 

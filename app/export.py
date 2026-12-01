@@ -11,7 +11,7 @@ import re
 from datetime import datetime, timezone
 
 from app import constructs, theme, units
-from app import item_condition
+from app import item_condition, item_jump
 from app import rows as row_logic
 from app.extensions import db
 from app.items.base import DONT_KNOW_CODE, LEVEL_LABELS
@@ -391,9 +391,7 @@ def paths_differ(survey):
             return True
         if node["t"] == "loop" and (node.get("mode") or "all") != "all":
             return True
-    from app import item_condition
-
-    return item_condition.any_in(survey) or any(
+    return item_condition.any_in(survey) or item_jump.any_in(survey) or any(
         isinstance(found := (item.config or {}).get(field), list) and rows.conditional(found)
         for block in survey.blocks for item in block.items for field in ("statements", "pairs", "options"))
 
@@ -1717,6 +1715,12 @@ def codebook(survey, speeder=None, speed_real=True, speed_sources=None, drop_spe
         shown_if_item = (t("Frage nur gezeigt, wenn {cond}; leer = nicht gezeigt oder nicht beantwortet",
                            "question shown only if {cond}; empty = not shown or not answered",
                            cond=item_condition.text(item, lang, ui)) if item_condition.of(item) else "")
+        # a jump (app/item_jump.py): at the filter question where it goes on, at the questions it leaves out when
+        skipped_if = item_jump.skip_text(item, lang, ui)
+        jump_notes = item_jump.rule_texts(item, lang, ui)
+        if skipped_if:
+            jump_notes.append(t("durch einen Sprung übersprungen, wenn {cond}; leer = nicht gezeigt oder nicht beantwortet",
+                                "skipped by a jump if {cond}; empty = not shown or not answered", cond=skipped_if))
         for col, label in _plain_columns(item):
             values, notes, typ = "", [], item.type
             info = kind.codebook_info(item, col, lang, ui)
@@ -1827,6 +1831,7 @@ def codebook(survey, speeder=None, speed_real=True, speed_sources=None, drop_spe
                     notes.append(t("Wortlaut vom Standard abweichend (", "wording differs from the standard (") + "; ".join(changes) + ")")
             if shown_if_item:  # "Nur zeigen, wenn …" (app/item_condition.py): empty as behind a condition of the flow
                 notes.append(shown_if_item)
+            notes += jump_notes
             level = kind.column_level(item, col)
             if level:
                 notes.append(t("Messniveau ", "level of measurement ") + levels[level])

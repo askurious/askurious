@@ -46,6 +46,27 @@ document.querySelectorAll("[data-regex-test]").forEach(function (input) {
   form.elements.pattern.addEventListener("input", test);
 });
 
+// "Sprung" (items/_item_jump.html): add and remove rules; the ticks of a rule are drawn by app.js (conditions), and the
+// autosave hears the click
+document.querySelectorAll("[data-jumps]").forEach(function (box) {
+  var rules = box.querySelector("[data-jump-rules]"), add = box.querySelector("[data-jump-add]"), tpl = box.querySelector("[data-jump-template]");
+  if (!rules || !add || !tpl) return;
+  var next = rules.children.length, max = parseInt(box.dataset.jumpsMax, 10) || 20;
+  function count() { add.hidden = rules.children.length >= max; }
+  add.addEventListener("click", function () {
+    rules.insertAdjacentHTML("beforeend", tpl.innerHTML.split("__N__").join(String(next++)));
+    rules.lastElementChild.querySelector("select").focus();
+    count();
+  });
+  rules.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-jump-remove]");
+    if (!b) return;
+    b.closest("[data-cond]").remove();
+    add.focus();
+    count();
+  });
+});
+
 // MaxDiff editor: add, remove and move statements before saving (new ids are created here)
 (function () {
   var editor = document.querySelector("[data-md-editor]");

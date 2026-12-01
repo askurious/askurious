@@ -1173,13 +1173,18 @@ def condition_text(survey, cond):
         return ""
 
 
-def _condition(parent, survey, cond, tag, prefix=""):
-    """<tag> (CommandCodeType): the condition in words and as an expression."""
+def _condition(parent, survey, cond, tag, prefix="", unless=()):
+    """<tag> (CommandCodeType): the condition in words and as an expression. unless: conditions that must not hold
+    beside it (the jumps that leave a question out); cond may then be None."""
     el = _sub(parent, tag)
-    words = condition_text(survey, cond)
+    words = condition_text(survey, cond) if cond else ""
+    expression = condition_expression(survey, cond) if cond else ""
+    for other in unless:
+        said, read = condition_text(survey, other), condition_expression(survey, other)
+        words = " and ".join(w for w in (words, f"not ({said})" if said else "") if w)
+        expression = " and ".join(e for e in (expression, f"not ({read})" if read else "") if e)
     if words:
         _lang(el, "Description", {"en": prefix + words})
-    expression = condition_expression(survey, cond)
     if expression:
         command = _sub(el, "Command")
         _sub(_sub(command, "ProgramLanguage"), "StringValue", PROGRAM_LANGUAGE)
@@ -1189,8 +1194,8 @@ def _condition(parent, survey, cond, tag, prefix=""):
 
 def shown_if(survey):
     """{item id: [(words, expression)]}: under which conditions each element is asked: the branches around its block
-    (an "else" as the negation of its branch) and its own condition."""
-    from app import flow, item_condition
+    (an "else" as the negation of its branch), its own condition and the jumps that leave it out (negated)."""
+    from app import flow, item_condition, item_jump
 
     out, conds_of_block = {}, {}
 
@@ -1218,6 +1223,9 @@ def shown_if(survey):
             own = item_condition.of(item)
             if own:
                 found.append((condition_text(survey, own), condition_expression(survey, own)))
+            for cond in item_jump.conds(item):
+                words, expr = condition_text(survey, cond), condition_expression(survey, cond)
+                found.append((f"not ({words})" if words else "", f"not ({expr})" if expr else ""))
             found = [(w, e) for w, e in found if w or e]
             if found:
                 out[item.id] = found
@@ -1390,7 +1398,7 @@ def _kind(row, item, col):
 def _item_constructs(doc, survey, item, langs, withheld, public, book, question_of, questions, constructs_, response_domain,
                      column_item):
     """The constructs of one element: [(kind, id)] for its block's sequence."""
-    from app import item_condition
+    from app import item_condition, item_jump
 
     rows = {r[0]: r for r in book}
     cols = [c for c, _ in item.kind.export_columns(item)]
@@ -1434,9 +1442,10 @@ def _item_constructs(doc, survey, item, langs, withheld, public, book, question_
             doc.ref(qc, "QuestionReference", "QuestionItem", q_id)
             constructs_.append(("QuestionConstruct", qc_id, qc))
             out.append(("QuestionConstruct", qc_id))
-    if item_condition.of(item) and out and not hidden:
+    jumps = item_jump.conds(item)
+    if (item_condition.of(item) or jumps) and out and not hidden:
         ite, ite_id = doc.item("IfThenElse", f"item-{item.id}")
-        _condition(ite, survey, item_condition.of(item), "IfCondition", prefix="Shown only if: ")
+        _condition(ite, survey, item_condition.of(item), "IfCondition", prefix="Shown only if: ", unless=jumps)
         # the element's constructs as the "then" branch: one sequence around them
         then, then_id = doc.item("Sequence", f"then-{item.id}")
         for kind, ident in out:

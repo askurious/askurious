@@ -188,13 +188,13 @@ def _questionnaire(source, new, user=None, locked=None, room=None, keep_links=Fa
 
 def _ids(source, new, pairs, notes=None):
     """Writes the copy and returns ({old block id: new}, {old item id: new}). notes: what the researcher is told
-    (a condition "Nur zeigen, wenn …" on a question left out)."""
-    from app import item_condition
+    (a condition "Nur zeigen, wenn …" on a question left out, a jump to one)."""
+    from app import item_condition, item_jump
 
     db.session.flush()  # the new ids
     blocks = {old.id: twin.id for old, twin in zip(source.blocks, new.blocks)}
     items = {old.id: twin.id for old, twin in pairs}
-    dropped = []
+    dropped, jumpless = [], []
     for old, twin in pairs:
         # feedback elements name the questions they show by id (items/sample_compare.py and its relatives)
         if "sources" in (twin.config or {}) and callable(getattr(twin.kind, "sources", None)):
@@ -205,6 +205,9 @@ def _ids(source, new, pairs, notes=None):
         config, gone = item_condition.remap(config, items.get)
         if gone:
             dropped.append(twin.code)
+        config, gone = item_jump.remap(config, items.get)  # ... and where its jumps go (app/item_jump.py)
+        if gone:
+            jumpless.append(twin.code)
         if config != twin.config:
             twin.config = config
     # the filter of a Themenblock of an interview guide names a Leitfrage or a Kurzfragebogen question by id
@@ -218,6 +221,9 @@ def _ids(source, new, pairs, notes=None):
         notes.append(de_en("Ohne „Nur zeigen, wenn …“, weil die Frage der Bedingung nicht übernommen wurde: {codes}.",
                            "Without “Show only if …”, as the question of the condition was not copied: {codes}.",
                            codes=", ".join(dropped)))
+    if jumpless and notes is not None:
+        notes.append(de_en("Ohne einen Sprung, weil sein Ziel nicht übernommen wurde: {codes}.",
+                           "Without a jump, as its target was not copied: {codes}.", codes=", ".join(jumpless)))
     return blocks, items
 
 
@@ -638,9 +644,10 @@ def item_copy(item, target, used, user=None):
         config["sources"] = []
         config.pop("subscales", None)
     config = item.kind.remap_config(config, lambda old: None)  # other questions do not come along
-    from app import item_condition
+    from app import item_condition, item_jump
 
     config, cond_gone = item_condition.remap(config, lambda old: None)  # ... nor the one of "Nur zeigen, wenn …"
+    config, jump_gone = item_jump.without(config)  # ... nor what a jump goes over
     if code != item.code:
         number_rows(item.type, config, code)
     lang = target.default_language
@@ -664,6 +671,10 @@ def item_copy(item, target, used, user=None):
     other.cond_note = (de_en("Die Bedingung „Nur zeigen, wenn …“ wurde nicht übernommen: Die Frage, auf die sie sich "
                              "bezieht, gibt es in dieser Befragung nicht.", "The condition “Show only if …” was not taken "
                              "over: the question it refers to does not exist in this survey.") if cond_gone else None)
+    if jump_gone:
+        other.cond_note = " ".join(n for n in (other.cond_note, de_en(
+            "Der Sprung wurde nicht übernommen: Sein Ziel steht nicht in dieser Befragung.",
+            "The jump was not copied: its target is not in this survey.")) if n)
     return other
 
 
@@ -710,10 +721,10 @@ def twins(items, user=None):
 
 def rewire(pairs):
     """After the copies have ids (flush): what pointed from one copied question at another copied one points at
-    its copy (E5): conditions "Nur zeigen, wenn …", settings that name a question by id (a total from an earlier
+    its copy (E5): conditions "Nur zeigen, wenn …", the targets of jumps, settings that name a question by id (a total from an earlier
     answer, the questions a feedback element shows) and {{code}} in the texts. References to questions that did not
     come along stay as they are."""
-    from app import item_condition
+    from app import item_condition, item_jump
     from app.items.base import rename_placeholder
 
     ids = {old.id: new.id for old, new in pairs}
@@ -732,6 +743,7 @@ def rewire(pairs):
             config["sources"] = [ids.get(s, s) for s in config.get("sources") or []]
         config = new.kind.remap_config(config, lambda o: ids.get(o, o))
         config, _ = item_condition.remap(config, lambda o: ids.get(o, o))
+        config, _ = item_jump.remap(config, lambda o: ids.get(o, o))
         if config != new.config:
             new.config = config
         texts = new.texts or {}

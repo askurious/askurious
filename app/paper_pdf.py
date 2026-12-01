@@ -229,6 +229,8 @@ class Ctx:
         self.survey, self.lang, self.layout = survey, lang, layout
         self.groups, self.number, self.variables = {}, 0, {}
         self.numbers = {}  # item id: the number it was printed with (the latest, in a loop)
+        self.printed = []  # [(page of the layout, row, item id, number)], in order
+        self.before = []  # the same of a first pass over the sheet: the numbers jumps go to (_jump_notes)
 
     def fill(self, text):
         """Loop values put in; an answer to an earlier question (piping) as its text for an empty answer, or a gap."""
@@ -1203,19 +1205,43 @@ def keep_lines(lang, code, number, url):
 
 def build_sheet(survey, lang, layout, size="large"):
     """The pages and the plan of one sheet: (pages of drawing operations, plan); size: a key of SCALES."""
+    from app import item_jump
+
     token = _SCALE.set(SCALES.get(size, SCALES["large"]))
     try:
-        return _build_sheet(survey, lang, layout)
+        printed = []
+        if item_jump.any_in(survey):  # a jump names the number of a later question: known after a first pass
+            _build_sheet(survey, lang, layout, printed=printed)
+        return _build_sheet(survey, lang, layout, before=printed)
     finally:
         _SCALE.reset(token)
 
 
-def _build_sheet(survey, lang, layout):
+def _jump_notes(ctx, item, pos, row):
+    """Where a filter question goes on (app/item_jump.py), with the number of the next question printed."""
+    from app import conditions, item_jump
+
+    out = []
+    for source, rule, covered in item_jump.spans(item.block):
+        if source.id != item.id:
+            continue
+        following = next((number for at, of_row, item_id, number in ctx.before if at > pos
+                          and not (of_row == row and item_id in covered)), None)
+        what = plain(conditions.text(ctx.survey, item_jump.condition(item, rule), ctx.lang, short=True,
+                                     ui="de" if ctx.lang in ("de", "de-du") else "en"))
+        out.append(_note(ctx.tr("Bei {what}: weiter mit Frage {n}.", "If {what}: continue with question {n}.")
+                         .format(what=what, n=following) if following is not None
+                         else ctx.tr("Bei {what}: weiter am Ende.", "If {what}: continue at the end.").format(what=what)))
+    return out
+
+
+def _build_sheet(survey, lang, layout, printed=None, before=()):
     from app import item_condition, loops
     from app.models import Block, Item
     from app.extensions import db
 
     ctx = Ctx(survey, lang, layout)
+    ctx.before, ctx.printed = before, [] if printed is None else printed
     out = Layout()
     out.place(_intro(ctx, plain(survey.title_in(lang))))
     blocks = {b.id: b for b in survey.blocks}
@@ -1234,6 +1260,7 @@ def _build_sheet(survey, lang, layout):
             item = items.get((spec.get("items") or [None])[0]) or db.session.get(Item, (spec.get("items") or [0])[0])
             if item is None or item.type not in TASKS or spec.get("anchor"):
                 continue
+            number = ctx.number
             if spec.get("explain"):
                 units = _task_explain(ctx, item)
             elif item.type == "conjoint":
@@ -1244,6 +1271,8 @@ def _build_sheet(survey, lang, layout):
                 units = _cva_task(ctx, item, pos, spec.get("row"), spec)
             else:
                 units = _maxdiff_task(ctx, item, pos, spec.get("row"), spec)
+            if ctx.number > number:
+                ctx.printed.append((pos, spec.get("row"), item.id, number + 1))
             for unit in units:
                 out.place(unit, gap=4)
             continue
@@ -1276,7 +1305,12 @@ def _build_sheet(survey, lang, layout):
                 continue  # also a choice experiment without a current design: it stays online only
             own = item_condition.of(item)
             words = _cond_words(ctx, own) if own else None  # before rendering: the item's own number is not yet set
+            number = ctx.number
             units = RENDER[item.type](ctx, item, pos, row)
+            if ctx.number > number:
+                ctx.printed.append((pos, row, item.id, number + 1))
+            if units:
+                units = units + _jump_notes(ctx, item, pos, row)
             if words and units:  # "Nur zeigen, wenn …" of the question itself
                 units = [_note(ctx.tr("Nur beantworten, wenn {cond}.", "Answer only if {cond}.").format(cond=words))] + units
             for n, unit in enumerate(units):

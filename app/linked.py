@@ -31,8 +31,9 @@ from app.models import Block, Construct, ConstructPick, Item, Response, Survey, 
 PREFIX = "v-"
 STATUS = "linked"
 # presentation and analysis choices of one survey: not part of the element, never taken over from another use
-# "when": "Nur zeigen, wenn …" names a question of this survey (app/item_condition.py), never part of the element
-LOCAL_KEYS = ("construct", "level", "display", "auto_next", "randomize", "when")
+# "when": "Nur zeigen, wenn …" names a question of this survey (app/item_condition.py), never part of the element;
+# "jump": nor does where it goes on (app/item_jump.py)
+LOCAL_KEYS = ("construct", "level", "display", "auto_next", "randomize", "when", "jump")
 NAME_MAX = 120
 
 
@@ -86,8 +87,8 @@ def linkable(item):
         return de_en("Der Text zeigt Antworten anderer Fragen oder Werte einer Schleife; in einer anderen Befragung gibt es "
                      "sie nicht.",
                      "The text shows answers to other questions or values of a loop; another survey does not have them.")
-    # (the condition of the question itself stays in its survey: LOCAL_KEYS)
-    config = {k: v for k, v in config.items() if k != "when"}
+    # (the condition of the question itself and its jumps stay in their survey: LOCAL_KEYS)
+    config = {k: v for k, v in config.items() if k not in ("when", "jump")}
     if config.get("carry") or '"when"' in json.dumps(config) or kind.remap_config(copy.deepcopy(config), lambda old: None) != config:
         return de_en("Das Element hängt von anderen Fragen ab (Bedingungen, übernommene Optionen oder Werte).",
                      "The element depends on other questions (conditions, options or values carried over).")

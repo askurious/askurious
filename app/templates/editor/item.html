@@ -240,6 +240,8 @@
   {% if kind.supports_auto_next and not kind.auto_next_inline %}{% include "items/_auto_next.html" %}{% endif %}
   {# a condition of the question itself (app/item_condition.py) #}
   {% set ic = item_cond %}{% include "items/_item_condition.html" %}
+  {# jumps of a filter question (app/item_jump.py) #}
+  {% set ij = item_jump %}{% include "items/_item_jump.html" %}
   {% if autosave %}
   <div class="form-actions autosave-bar" data-autosave-bar>
     <a class="button" data-autosave-done href="{{ url_for('editor.index', survey_id=survey.id, lang=lang) }}#item-{{ item.id }}">{{ de_en("Fertig", "Done") }}</a>

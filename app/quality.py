@@ -751,7 +751,7 @@ def _counts(item):
 def context(survey, items, responses=None):
     """What values() needs once per survey. responses: the participations of the data pool, for the open answers
     that several of them gave word for word (text_index); without them qc_text_same stays empty."""
-    from app import flow, tempo
+    from app import flow, item_jump, tempo
 
     units = {i.id: scale_units(i) for i in items if scale_units(i)}
     conds = flow.conditions_by_id(survey)
@@ -762,6 +762,7 @@ def context(survey, items, responses=None):
            # whether the question counts as one that can be left out
            "rows": {i.id: content_rows(i) for i in items if content_rows(i)},
            "counted": {i.id for i in items if _counts(i)},
+           "jumped": {i.id for i in items if item_jump.over(i)},  # a jump can leave it out (app/item_jump.py)
            "checks": {i.id: checks_of(i) for i in items if checks_of(i)},
            "self": [i for i in items if is_self_report(i)], "rules": rules(survey),
            "long": any(len(content_rows(i)) >= MIN_ROWS for i in items),  # a matrix that can count as clicked through
@@ -819,7 +820,9 @@ def shown(survey, response, ctx):
                 continue
             if spec.get("dyn") and key not in stored and not item.kind.page_applies(item, spec, answers()):
                 continue
-            if runtime.conditional(item) and not runtime.applies(item, runtime.row_view(answers(), spec.get("row"))):
+            jumped = item_id in ctx["jumped"]
+            if (jumped or runtime.conditional(item, jumps=False)) \
+                    and not runtime.applies(item, runtime.row_view(answers(), spec.get("row")), jumps=jumped):
                 continue  # not shown to this person: nothing was left out
             if n == open_page and key not in stored:
                 continue

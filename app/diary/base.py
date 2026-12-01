@@ -1247,9 +1247,9 @@ def offline_ok(survey, part):
     items = blocks[0].items
     if any(i.type not in OFFLINE_TYPES for i in items) or any(i.type == "page_break" for i in items):
         return False
-    from app import item_condition, rows
+    from app import item_condition, item_jump, rows
 
-    return not any(item_condition.of(i) is not None or "{{" in str(i.texts or "") or any(
+    return not any(item_condition.of(i) is not None or item_jump.stored(i) or "{{" in str(i.texts or "") or any(
         isinstance(value, list) and any(isinstance(row, dict) and (rows.partial(row) or row.get("src"))
                                        for row in value) for value in (i.config or {}).values()) for i in items)
 
