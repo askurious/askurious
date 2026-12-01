@@ -340,6 +340,21 @@ def measures():
                    "messages are deleted at once. New "
                    "tables stay closed until they are classified explicitly"),
              "app/participant_grants.py, app/participant_erase.py, deploy/docker/participant-db-role.sh"),
+            (de_en("Vorbereitet, aber aus: eine eigene Datenbankrolle für die Container der Interviewenden ohne Konto "
+                   "(eigene Adresse, siehe oben), die nur die Tabellen lesen und schreiben darf, die die Seiten eines "
+                   "Interviewlinks brauchen (Leitfaden, Interviews mit Aufnahmen und Transkripten, der Link selbst, "
+                   "„Interviews kodieren“; von den Konten die Kontozeile mit dem Namen); Anmeldedaten, Sitzungen, "
+                   "Organisationen, Protokolle, KI-Zugänge und alle anderen Befragungsarten bleiben ihr verschlossen. "
+                   "Vom Leitfaden ändert sie nur seine Interview-Einstellungen und den Löschcode, vom Link nur Geräte "
+                   "und letzte Nutzung. Neue Tabellen bleiben zu, bis sie ausdrücklich eingeordnet sind",
+                   "Prepared but off: a database role of its own for the containers of the interviewers without an "
+                   "account (own address, see above), which may read and write only the tables the pages of an "
+                   "interviewer link need (guide, interviews with recordings and transcripts, the link itself, "
+                   "coding interviews; of the accounts the account row with the name); sign-in data, sessions, "
+                   "organisations, logs, AI accesses and all other survey types stay closed to it. Of the guide it "
+                   "changes only its interview settings and the deletion code, of the link only devices and last use. "
+                   "New tables stay closed until they are classified explicitly"),
+             "app/interviewer_grants.py, deploy/docker/participant-db-role.sh"),
             (de_en("Jeder Container erhält nur die Geheimnisse, die er braucht (die Teilnahme-Container keine Zugänge zu "
                    "ORCID, Zenodo, KI-Diensten, kein Passwort des Mailservers und kein Datenbank-Superuser; ihre E-Mails, "
                    "etwa die Eingangsbestätigung einer Beschwerde, warten in der Mail-Warteschlange, bis die Wartung sie "

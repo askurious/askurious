@@ -57,8 +57,9 @@ def known_tables():
     return state["known"]
 
 
-def pairs(statement, compiled=None):
-    """The (table, privilege) pairs PostgreSQL checks for one statement."""
+def pairs(statement, compiled=None, columns=None):
+    """The (table, privilege) pairs PostgreSQL checks for one statement. `columns`: the column rights of another
+    list than the participants' (tests/helpers/interviewer_sql.py)."""
     known = known_tables()
     found = set()
     text = statement or ""
@@ -79,7 +80,8 @@ def pairs(statement, compiled=None):
         if name in known:
             found.add((name, "SELECT"))
     # tables whose SELECT is granted for some columns only: every column the statement names must be one of them
-    from app.participant_grants import columns
+    if columns is None:
+        from app.participant_grants import columns
 
     for table, _ in list(found):
         allowed_columns = columns(table)

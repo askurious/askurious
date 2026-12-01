@@ -23,6 +23,10 @@ class Refused(RuntimeError):
 # look at; the migration job's preflight right after checks them in full. Any object in the schema means the full checks.
 EMPTY_SCHEMA = """NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
                 WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','S'))"""
+# a sample of what a restricted role has and what stays closed to it: ((table, privilege)...), (table...)
+PARTICIPANT_SAMPLE = ((("survey", "SELECT"), ("response", "INSERT")), ("user_login", "login_session"))
+INTERVIEWER_SAMPLE = ((("survey", "SELECT"), ("response", "UPDATE"), ("coding_event", "INSERT")),
+                      ("user_login", "login_session", "organisation", "access_log"))
 
 
 def command(args, env=None, optional=False):
@@ -134,11 +138,13 @@ class Transition:
         used_roles = set()
         runtime_urls = set()
         participant_roles = {}  # "" or "brand-": (participant role, database), audit 2026-10-18, CFG-04
+        interviewer_role = None  # (the interviewers' role, database): the main brand only (app/interviewer_grants.py)
         for service, job in self.pairs():
             runtime_env = self.services[service].get("environment", {})
             owner_env = self.jobs[job].get("environment", {})
-            # PARTICIPANT_ROLE may be there, empty while the participants share the runtime role
-            if not {"DATABASE_URL", "RUNTIME_ROLE"} <= set(owner_env) <= {"DATABASE_URL", "RUNTIME_ROLE", "PARTICIPANT_ROLE"} \
+            # PARTICIPANT_ROLE and INTERVIEWER_ROLE may be there, empty while those containers share the runtime role
+            if not {"DATABASE_URL", "RUNTIME_ROLE"} <= set(owner_env) \
+                    <= {"DATABASE_URL", "RUNTIME_ROLE", "PARTICIPANT_ROLE", "INTERVIEWER_ROLE"} \
                     or runtime_env.get("DATABASE_SCHEMA_MODE") != "check":
                 raise Refused("Migration credentials or runtime schema mode are incomplete")
             runtime, database = connection(runtime_env.get("DATABASE_URL"))
@@ -158,6 +164,13 @@ class Transition:
                     raise Refused("Participant role is not separated from the runtime/owner roles")
                 used_roles.add(participant)
                 participant_roles["brand-" if service.startswith("brand-") else ""] = (participant, database)
+            interviewer = owner_env.get("INTERVIEWER_ROLE") or ""
+            if interviewer:
+                if service != "researcher" or not re.fullmatch(r"[a-z][a-z0-9_]{0,62}", interviewer) \
+                        or interviewer in ("askurious", "postgres") or interviewer in used_roles:
+                    raise Refused("Interviewer role is not separated from the other roles")
+                used_roles.add(interviewer)
+                interviewer_role = (interviewer, database)
             # Names are strictly validated; passwords are never passed to psql or printed.
             sql = f"""SELECT json_build_object(
               'role', EXISTS (SELECT 1 FROM pg_roles WHERE rolname='{runtime}' AND rolcanlogin
@@ -189,6 +202,8 @@ class Transition:
                 raise Refused(f"Runtime rights check failed for {service}; nothing restarted")
             if participant:
                 self.check_participant_rights(service, participant, database)
+            if interviewer:
+                self.check_participant_rights(service, interviewer, database, INTERVIEWER_SAMPLE)
         # All permanent main/brand workers must use the same restricted connection as their researcher; the
         # participants' containers instead their own participant role, when the migration job grants one.
         participant_urls = set()
@@ -206,16 +221,34 @@ class Transition:
                         participant_urls.add(env["DATABASE_URL"])
                     elif env.get("DATABASE_URL") != reference["environment"].get("DATABASE_URL"):
                         raise Refused(f"Runtime credentials differ for {service}")
+        # the interviewers' containers (profile "interviewer"): their own role when the migration job grants one,
+        # else the runtime connection of the researchers' container
+        for service in ("interviewer-a", "interviewer-b"):
+            if service not in self.services:
+                continue
+            env = self.services[service]["environment"]
+            if env.get("DATABASE_SCHEMA_MODE") != "check":
+                raise Refused(f"Runtime credentials differ for {service}")
+            if interviewer_role:
+                if connection(env.get("DATABASE_URL")) != interviewer_role:
+                    raise Refused(f"{service} must use the interviewer role the migration job grants")
+                participant_urls.add(env["DATABASE_URL"])
+            elif env.get("DATABASE_URL") != self.services["researcher"]["environment"].get("DATABASE_URL"):
+                raise Refused(f"Runtime credentials differ for {service}")
         for service, spec in self.services.items():
             env = spec.get("environment", {})
             if "DATABASE_URL" in env and (env["DATABASE_URL"] not in runtime_urls | participant_urls
                                           or env.get("DATABASE_SCHEMA_MODE") != "check"):
                 raise Refused("Every permanent database client must use a configured restricted runtime connection")
 
-    def check_participant_rights(self, service, role, database):
+    def check_participant_rights(self, service, role, database, sample=None):
         """The participants' role (audit 2026-10-18, CFG-04): may sign in, owns nothing, inherits nothing, may not
         create anything, has no right beyond SELECT/INSERT/UPDATE/DELETE, reads the migration marker only, and has the
-        rights of app/participant_grants.py (two as a sample; sign-in data and sessions stay closed to it)."""
+        rights of app/participant_grants.py (two as a sample; sign-in data and sessions stay closed to it). With
+        `sample` the same for the interviewers' role and app/interviewer_grants.py."""
+        granted, closed = sample or PARTICIPANT_SAMPLE
+        granted = " AND ".join(f"has_table_privilege('{role}','public.{t}','{p}')" for t, p in granted)
+        closed = " AND ".join(f"NOT has_table_privilege('{role}','public.{t}','SELECT,INSERT,UPDATE,DELETE')" for t in closed)
         sql = f"""SELECT json_build_object(
           'role', EXISTS (SELECT 1 FROM pg_roles WHERE rolname='{role}' AND rolcanlogin
             AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolreplication AND NOT rolbypassrls
@@ -231,11 +264,8 @@ class Transition:
           'marker', CASE WHEN {EMPTY_SCHEMA} THEN TRUE ELSE
             has_table_privilege('{role}','public.alembic_version','SELECT') AND
             NOT has_table_privilege('{role}','public.alembic_version','INSERT,UPDATE,DELETE') END,
-          'granted', CASE WHEN {EMPTY_SCHEMA} THEN TRUE ELSE has_table_privilege('{role}','public.survey','SELECT')
-            AND has_table_privilege('{role}','public.response','INSERT') END,
-          'closed', CASE WHEN {EMPTY_SCHEMA} THEN TRUE ELSE
-            NOT has_table_privilege('{role}','public.user_login','SELECT,INSERT,UPDATE,DELETE')
-            AND NOT has_table_privilege('{role}','public.login_session','SELECT,INSERT,UPDATE,DELETE') END)"""
+          'granted', CASE WHEN {EMPTY_SCHEMA} THEN TRUE ELSE {granted} END,
+          'closed', CASE WHEN {EMPTY_SCHEMA} THEN TRUE ELSE {closed} END)"""
         result = json.loads(self.compose("exec", "-T", "db", "psql", "-U", "askurious", "-d", database,
                                          "-AtX", "-v", "ON_ERROR_STOP=1", "-c", sql))
         if not all(result.values()):

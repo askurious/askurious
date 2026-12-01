@@ -170,13 +170,14 @@ def test_nobody_is_signed_in_on_the_own_address(app, client):
     app.config["INTERVIEWER_MAIN_UNTIL"] = (date.today() + timedelta(days=5)).isoformat()   # not during the transition either
     assert other.get(f"/i/{code}/interviews").status_code == 302
     # even a session that says "signed in" loads no user there
-    with app.test_request_context(f"/i/{code}", base_url=IV):
-        from app.auth import load_user
-        from app.models import User
-        from app.extensions import db
+    from app.auth import load_user
+    from app.models import User
+    from app.extensions import db
 
-        user = db.session.scalar(db.select(User))
-        assert load_user(user.get_id()) is None
+    with app.app_context():  # the account's own value, read outside the interviewers' address (it reads user_login)
+        token = db.session.scalar(db.select(User)).get_id()
+    with app.test_request_context(f"/i/{code}", base_url=IV):
+        assert load_user(token) is None
 
 
 def test_sessions_opened_before_go_on_during_the_transition(app, client):

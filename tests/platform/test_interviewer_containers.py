@@ -62,7 +62,8 @@ def test_isolated_they_share_no_network_with_the_researchers_container():
     assert "  interviewer-whisper: {internal: true}" in text
     assert "  whisper:\n    networks: !override {whisper-net: {}, interviewer-whisper: {}}" in text
     roles = _read("deploy", "docker", "isolation", "roles.yaml")
-    assert re.search(r"  interviewer-a:\n    environment: \*runtime\n  interviewer-b:\n    environment: \*runtime", roles)
+    assert re.search(r"  interviewer-a:\n    environment: \*interviewer-runtime\n  interviewer-b:\n"
+                     r"    environment: \*interviewer-runtime", roles)
 
 
 # --- nginx -------------------------------------------------------------------------------------------------------

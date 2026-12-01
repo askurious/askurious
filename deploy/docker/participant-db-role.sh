@@ -18,15 +18,25 @@
 #                                     the same for the brand with its own database (profile "brand"): role
 #                                     "<database>_participant", DATABASE_URL in ~/askurious-env/.env.brand-participant,
 #                                     PARTICIPANT_ROLE in .env.brand-migration
+#   ./participant-db-role.sh --interviewer [--off|--drop]
+#                                     the same for the interviewers' containers (profile "interviewer", interviewer-a
+#                                     and -b): role "askurious_interviewer" with exactly the rights of
+#                                     app/interviewer_grants.py; INTERVIEWER_DB_USER and INTERVIEWER_DB_PASSWORD in
+#                                     the .env. Not for a brand (it has no interviewers' containers)
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
 C="docker compose"
 
 brand=""
+KIND=participant; VAR=PARTICIPANT; WHO="participants"; FLAG=""
 if [ "${1:-}" = --brand ]; then brand=1; shift; fi
+if [ "${1:-}" = --interviewer ]; then
+  [ -z "$brand" ] || { echo "usage: $0 [--brand|--interviewer] [--off|--drop]" >&2; exit 2; }
+  KIND=interviewer; VAR=INTERVIEWER; WHO="interviewers"; FLAG="--interviewer "; shift
+fi
 action=${1:-on}
-case "$action" in on|--off|--drop) ;; *) echo "usage: $0 [--brand] [--off|--drop]" >&2; exit 2 ;; esac
+case "$action" in on|--off|--drop) ;; *) echo "usage: $0 [--brand|--interviewer] [--off|--drop]" >&2; exit 2 ;; esac
 
 [ -f .env ] || { echo "No .env here (a link to ~/askurious-env/.env): deploy first." >&2; exit 1; }
 . ./compose-env.sh
@@ -49,7 +59,7 @@ else
   JOB=migrate
 fi
 [[ "$database" =~ ^[a-z][a-z0-9_]{0,40}$ ]] || { echo "Unexpected database name." >&2; exit 1; }
-ROLE=${database}_participant
+ROLE=${database}_$KIND
 psql_su() { $C exec -T db psql -U askurious -d "$database" -v ON_ERROR_STOP=1 -q -X; }
 
 case "$action" in
@@ -58,15 +68,15 @@ case "$action" in
       rm -f "$OWN_ENV" .env.brand-participant
       sed -i '/^PARTICIPANT_ROLE=/d' "$JOB_ENV"
     else
-      sed -i '/^PARTICIPANT_DB_USER=/d; /^PARTICIPANT_DB_PASSWORD=/d' "$ENV_FILE"
+      sed -i "/^${VAR}_DB_USER=/d; /^${VAR}_DB_PASSWORD=/d" "$ENV_FILE"
     fi
-    echo "Switched off in the settings. Next: ./restart.sh --no-build (participants one after the other), then $0 ${brand:+--brand }--drop."
+    echo "Switched off in the settings. Next: ./restart.sh --no-build ($WHO one after the other), then $0 ${brand:+--brand }$FLAG--drop."
     exit 0 ;;
   --drop)
     if [ -n "$brand" ]; then
       [ ! -e "$OWN_ENV" ] && ! grep -q '^PARTICIPANT_ROLE=.' "$JOB_ENV" || { echo "Still switched on: $0 --brand --off first." >&2; exit 1; }
     else
-      [ -z "$(value "$ENV_FILE" PARTICIPANT_DB_USER)" ] || { echo "Still in the .env: $0 --off and ./restart.sh --no-build first." >&2; exit 1; }
+      [ -z "$(value "$ENV_FILE" "${VAR}_DB_USER")" ] || { echo "Still in the .env: $0 $FLAG--off and ./restart.sh --no-build first." >&2; exit 1; }
     fi
     running=$($C exec -T db psql -U askurious -d "$database" -AtX -c \
       "SELECT count(*) FROM pg_stat_activity WHERE usename = '$ROLE'")
@@ -88,15 +98,15 @@ if [ -n "$brand" ]; then
   pw=""
   [ ! -r "$OWN_ENV" ] || { pw=$(value "$OWN_ENV" DATABASE_URL); pw=${pw#*://*:}; pw=${pw%%@*}; }
 else
-  pw=$(value "$ENV_FILE" PARTICIPANT_DB_PASSWORD)
-  user=$(value "$ENV_FILE" PARTICIPANT_DB_USER)
+  pw=$(value "$ENV_FILE" "${VAR}_DB_PASSWORD")
+  user=$(value "$ENV_FILE" "${VAR}_DB_USER")
   if [ -n "$pw" ] && [ "$user" != "$ROLE" ]; then
-    echo "The .env has PARTICIPANT_DB_PASSWORD but PARTICIPANT_DB_USER is not $ROLE: correct it by hand." >&2; exit 1
+    echo "The .env has ${VAR}_DB_PASSWORD but ${VAR}_DB_USER is not $ROLE: correct it by hand." >&2; exit 1
   fi
 fi
 fresh=""
 if [ -z "$pw" ]; then pw=$(openssl rand -hex 24); fresh=1; fi
-[[ "$pw" =~ ^[A-Za-z0-9]+$ ]] || { echo "The participant password is not letters and digits." >&2; exit 1; }
+[[ "$pw" =~ ^[A-Za-z0-9]+$ ]] || { echo "The $KIND password is not letters and digits." >&2; exit 1; }
 
 # through stdin, so that the password shows in no process list
 psql_su <<SQL
@@ -118,8 +128,8 @@ if [ -n "$fresh" ]; then
     ln -sfn "$OWN_ENV" .env.brand-participant
     echo "$OWN_ENV written and linked here"
   else
-    append "$ENV_FILE" "PARTICIPANT_DB_USER=$ROLE" "PARTICIPANT_DB_PASSWORD=$pw"
-    echo "PARTICIPANT_DB_USER and PARTICIPANT_DB_PASSWORD written to $ENV_FILE"
+    append "$ENV_FILE" "${VAR}_DB_USER=$ROLE" "${VAR}_DB_PASSWORD=$pw"
+    echo "${VAR}_DB_USER and ${VAR}_DB_PASSWORD written to $ENV_FILE"
   fi
 fi
 if [ -n "$brand" ] && ! grep -q "^PARTICIPANT_ROLE=$ROLE\$" "$JOB_ENV"; then
@@ -127,7 +137,8 @@ if [ -n "$brand" ] && ! grep -q "^PARTICIPANT_ROLE=$ROLE\$" "$JOB_ENV"; then
   append "$JOB_ENV" "PARTICIPANT_ROLE=$ROLE"
 fi
 
-# the rights of app/participant_grants.py, given by the migration job as after every migration
+# the rights of app/participant_grants.py (or app/interviewer_grants.py), given by the migration job as after every
+# migration. The line just written is not in this shell's environment yet: compose reads it from the .env
 $C run --rm --no-deps "$JOB" python -m app.schema_migrate --grants-only
 python3 isolation/transition.py preflight
-echo "$ROLE has its rights. Next: ./restart.sh --no-build (participants one after the other), then the logs (BETRIEB.md)."
+echo "$ROLE has its rights. Next: ./restart.sh --no-build ($WHO one after the other), then the logs (BETRIEB.md)."

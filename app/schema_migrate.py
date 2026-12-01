@@ -37,18 +37,23 @@ def grant_runtime(role):
         conn.execute(text(f'REVOKE INSERT, UPDATE, DELETE ON public.alembic_version FROM "{role}"'))
 
 
-def grant_participant(role, runtime_role=None):
+def grant_participant(role, runtime_role=None, grants=None, functions=None, other=None):
     """The participants' own role (audit 2026-10-18, CFG-04; off until PARTICIPANT_DB_USER is in the .env): exactly the
     rights of app/participant_grants.py, nothing by default privileges. Run after every migration, so that a table
     entered there gets its rights before the new code starts, and everything else stays closed. One transaction:
-    the rights are taken and given at the same moment, a running participant never sees a gap."""
+    the rights are taken and given at the same moment, a running participant never sees a gap.
+    The interviewers' own role gets its rights the same way (grant_interviewer): `grants` and `functions` are then
+    those of app/interviewer_grants.py, and `other` the participants' role, from which it must differ."""
     from sqlalchemy import text
 
-    from app.participant_grants import GRANTS
+    if grants is None:
+        from app.participant_grants import FUNCTIONS, GRANTS
 
+        grants, functions = GRANTS, FUNCTIONS
+    GRANTS, FUNCTIONS = grants, functions or {}
     if not re.fullmatch(r"[a-z][a-z0-9_]{0,62}", role or ""):
         raise ValueError("Invalid participant role identifier")
-    if role == runtime_role:
+    if role == runtime_role or (other and role == other):
         raise ValueError("The participant role must differ from the runtime role")
     with db.engine.begin() as conn:
         safe = conn.execute(text("""SELECT NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole
@@ -76,8 +81,6 @@ def grant_participant(role, runtime_role=None):
             if "INSERT" in privileges:
                 inserting.append(table)
         # the sequences that number new rows of the tables it may insert into (serial and identity columns)
-        from app.participant_grants import FUNCTIONS
-
         # the functions it may call; every other function stays as PostgreSQL made it (built-ins for PUBLIC, ours
         # closed by app/participant_erase.install)
         for function in sorted(FUNCTIONS):
@@ -91,6 +94,14 @@ def grant_participant(role, runtime_role=None):
                 WHERE s.relkind = 'S' AND n.nspname = 'public' AND t.relname = ANY(:tables)"""),
                                      {"tables": inserting}).scalars():
             conn.execute(text(f'GRANT USAGE, SELECT ON SEQUENCE public.{quote(sequence)} TO "{role}"'))
+
+
+def grant_interviewer(role, runtime_role=None, participant_role=None):
+    """The interviewers' own role (the containers with SIDE=interviewer; off until INTERVIEWER_DB_USER is in the
+    .env): exactly the rights of app/interviewer_grants.py, given like the participants'."""
+    from app.interviewer_grants import FUNCTIONS, GRANTS
+
+    grant_participant(role, runtime_role, GRANTS, FUNCTIONS, participant_role)
 
 
 # The keys of app/secrets_box.py: a migration may lock stored values (0056 the dashboard and quota links of an old
@@ -111,7 +122,7 @@ def secret_settings(environ=None):
     return out
 
 
-def run(url, runtime_role=None, grants_only=False, participant_role=None):
+def run(url, runtime_role=None, grants_only=False, participant_role=None, interviewer_role=None):
     if not url or not database_url(url).startswith("postgresql+psycopg://"):
         raise ValueError("The deployment migration job requires a PostgreSQL DATABASE_URL")
     if grants_only and not runtime_role:
@@ -135,6 +146,8 @@ def run(url, runtime_role=None, grants_only=False, participant_role=None):
             grant_runtime(runtime_role)
         if participant_role:
             grant_participant(participant_role, runtime_role)
+        if interviewer_role:
+            grant_interviewer(interviewer_role, runtime_role, participant_role)
         with db.engine.connect() as connection:
             validate(connection)
         db.engine.dispose()
@@ -147,4 +160,4 @@ if __name__ == "__main__":
     parser.add_argument("--grants-only", action="store_true")
     args = parser.parse_args()
     run(os.environ.get("DATABASE_URL"), os.environ.get("RUNTIME_ROLE"), args.grants_only,
-        os.environ.get("PARTICIPANT_ROLE") or None)
+        os.environ.get("PARTICIPANT_ROLE") or None, os.environ.get("INTERVIEWER_ROLE") or None)

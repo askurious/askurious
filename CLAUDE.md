@@ -231,6 +231,12 @@ test (`KEPT`); the rest list is empty since 2026-11-30 and stays so: never add a
 run in the page's own process without the queue (the checks and timestamps of the seal chains) is left with
 `enqueue(..., inline=False)`, and `single=True` leaves a sweep only once while one is open.
 
+`app/interviewer_grants.py` lists what the database role of the interviewers' containers may do (`GRANTS`, off until
+`INTERVIEWER_DB_USER` is set; the participants' list is `app/participant_grants.py`). A page under a link
+(`hosts.LINK_BLUEPRINTS`) that reads or writes a further table or column gets it there with its reason;
+`tests/conftest.py` checks every statement the tests of `tests/interview` send from such a page against the list
+(tests/helpers/interviewer_sql.py), and `tests/platform/test_interviewer_grants.py` keeps what must stay closed.
+
 `tests/platform/test_instance_overlay.py` holds the template names an installation replaces
 (`instance_overlay/README.md`): each stays a template of the code that is included by exactly that name, and a new
 `_operator*` template is named in the README (architecture review 2026-11-29, E12).
