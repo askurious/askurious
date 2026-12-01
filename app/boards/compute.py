@@ -17,7 +17,7 @@ from app.boards.tiles import (SPLIT_SHAPES, _cats, _compare, _conjoint, _dates, 
 from app.extensions import db
 from app.models import Response, Survey, utcnow
 from app.ui_i18n import tr
-from app import storage
+from app import locks, storage
 
 
 def build(board, lang=None, only=None, until=None):
@@ -337,7 +337,6 @@ def _read(board, lang=None, only=None, live=False):
     return kept if isinstance(kept, dict) and kept.get("format") == FORMAT and isinstance(kept.get("tiles"), list) else None
 
 
-LOCK_SECONDS = 120  # a lock older than this was left behind by a request that died
 LOCK_WAIT, LOCK_STEP = 2.0, 0.2  # how long a request waits for the first state another one computes, and how often it looks
 _checked = {}  # (board id, language, provider, newest) -> when this process last compared the fingerprint
 
@@ -430,27 +429,21 @@ def step_cutoff(survey):
     at = valid()
     if at is not None:
         return at
-    lock = path + ".lock"
     try:
         storage.makedirs(os.path.dirname(path), exist_ok=True)
-        try:
-            if time.time() - storage.getmtime(lock) > LOCK_SECONDS:
-                storage.remove(lock)
-        except OSError:
-            pass
-        os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-    except FileExistsError:
-        # another request makes the new step right now: take its moment instead of one of our own
-        waited = 0.0
-        while waited < LOCK_WAIT and storage.exists(lock):
-            time.sleep(LOCK_STEP)
-            waited += LOCK_STEP
-        kept = _read_step(path)
-        if kept is not None and kept[2] == pool:
-            return kept[0]  # the new step, or the one before if the other request died: both are steps
-        lock = None
+        lock = locks.take(_lock(path), wait=0)
     except OSError:
         lock = None
+    else:
+        if lock is None:
+            # another request makes the new step right now: take its moment instead of one of our own
+            waited = 0.0
+            while waited < LOCK_WAIT and not locks.free(_lock(path), 0):
+                time.sleep(LOCK_STEP)
+                waited += LOCK_STEP
+            kept = _read_step(path)
+            if kept is not None and kept[2] == pool:
+                return kept[0]  # the new step, or the one before if the other request died: both are steps
     try:
         at = valid() if lock else None  # made by another request between our look and the lock
         if at is not None:
@@ -468,10 +461,12 @@ def step_cutoff(survey):
         return at
     finally:
         if lock:
-            try:
-                storage.remove(lock)
-            except OSError:
-                pass
+            lock.release()
+
+
+def _lock(path):
+    """The name of the lock (app/locks.py) of one who computes the file at path."""
+    return "board:" + locks.named(path)
 
 
 def _age(path):
@@ -530,32 +525,27 @@ def state(board, fresh=False, lang=None, only=None, steps=False, live=False):
         if kept is not None and kept.get("key") == key:
             return kept
     path = _path(board, lang, only, live)
-    lock = path + ".lock"
     try:
         storage.makedirs(os.path.dirname(path), exist_ok=True)
-        try:
-            if time.time() - storage.getmtime(lock) > LOCK_SECONDS:
-                storage.remove(lock)
-        except OSError:
-            pass
-        os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-    except FileExistsError:
-        if kept is not None:
-            return kept  # someone computes it right now
-        # the first state: wait a moment for it instead of computing it a second time (a lecture hall opens the link
-        # at once). If it does not come, the page says that it is being computed and asks again (board.js) instead
-        # of computing it in parallel (performance audit 2026-10-06, P10: a hall full of new requests each built
-        # the state); a lock left by a request that died is cleared after LOCK_SECONDS, then one computes anew
-        waited = 0.0
-        while waited < LOCK_WAIT:
-            time.sleep(LOCK_STEP)
-            waited += LOCK_STEP
-            kept = _read(board, lang, only, live)
-            if kept is not None:
-                return kept
-        return pending(lang, only)
+        lock = locks.take(_lock(path), wait=0)
     except OSError:
         lock = None
+    else:
+        if lock is None:
+            if kept is not None:
+                return kept  # someone computes it right now
+            # the first state: wait a moment for it instead of computing it a second time (a lecture hall opens the
+            # link at once). If it does not come, the page says that it is being computed and asks again (board.js)
+            # instead of computing it in parallel (performance audit 2026-10-06, P10: a hall full of new requests each
+            # built the state); the lock of a request that died is freed with it, then one computes anew
+            waited = 0.0
+            while waited < LOCK_WAIT:
+                time.sleep(LOCK_STEP)
+                waited += LOCK_STEP
+                kept = _read(board, lang, only, live)
+                if kept is not None:
+                    return kept
+            return pending(lang, only)
     try:
         new = {"format": FORMAT, "key": key, "at": utcnow().strftime("%Y-%m-%dT%H:%M:%S"),
                "until": until.isoformat() if until is not None else None, "frame": _frame(board, lang, only),
@@ -571,10 +561,7 @@ def state(board, fresh=False, lang=None, only=None, steps=False, live=False):
         return new
     finally:
         if lock:
-            try:
-                storage.remove(lock)
-            except OSError:
-                pass
+            lock.release()
 
 
 PENDING = "pending"  # the key of a state that another request is still computing (pending())

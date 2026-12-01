@@ -342,34 +342,26 @@ def media_bytes(survey, but=None, but_part=None):
 
 class _PartLock:
     """One piece of a slot at a time: two requests with the same index both passed the check of the order and both
-    appended (audit 2026-10-09, D1). A lock file made with O_EXCL; one left by a process that died goes after a
-    minute (writing a piece takes milliseconds)."""
+    appended (audit 2026-10-09, D1). A lock of app/locks.py, freed also when its holder dies."""
 
     def __init__(self, folder, slot):
-        self.path = os.path.join(folder, slot + ".lock")
+        from app import locks
+
+        self.name = "media-part:" + locks.named(os.path.join(folder, slot))
+        self.held = None
 
     def __enter__(self):
-        import time
-
+        from app import locks
         from app.lang import de_en
 
-        for _ in range(2):
-            try:
-                os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-                return self
-            except FileExistsError:
-                try:
-                    if time.time() - storage.getmtime(self.path) > 60:
-                        storage.remove(self.path)
-                        continue
-                except OSError:
-                    continue
-                break
+        self.held = locks.take(self.name, wait=0)
+        if self.held is not None:
+            return self
         raise ValueError(de_en("Teil der Datei in falscher Reihenfolge, bitte neu hochladen.",
                                "Part of the file out of order, please upload again."))
 
     def __exit__(self, *exc):
-        _remove(self.path)
+        self.held.release()
 
 
 def add_media_part(survey, slot, upload, index, data, replaced=None):

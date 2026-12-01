@@ -43,7 +43,6 @@ FORMAT = 5  # 2: proper prior on mu, separated statements named; 3: log-likeliho
             # 4: the sampler of the audit of 2026-10-05 (W-2), kept draws per person for the simulator (W-1), convergence
             # also of the shown mean scores; 5: every monitored quantity needs finite convergence diagnostics
 STALE_HEARTBEAT = 300   # seconds without a sign of life: the run is taken as aborted
-LOCK_STALE = 60         # seconds: a start lock this old is left over from a killed process (claim)
 RLH_FACTOR = 1.2        # RLH below this times the chance level: possibly random clicking (Festlegung von Askurious)
 TOP = 3                 # "in the personal top 3"
 MAX_DOTS = 400          # above this many persons the distribution chart shows boxes only
@@ -535,23 +534,16 @@ def _remove(path):
 
 
 def claim(paths, inp, pool):
-    """Write the marker of a new run unless one is running: True if this request may start it. A lock file made
-    with O_EXCL around reading and writing the marker keeps two clicks at the same moment from starting two runs
-    (audit 2026-10-05, W-9); a lock older than LOCK_STALE seconds is left over from a killed process."""
-    lock = paths[1] + ".lock"
-    storage.makedirs(os.path.dirname(lock), exist_ok=True)
-    try:
-        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    except FileExistsError:
-        try:
-            if _now().timestamp() - storage.getmtime(lock) > LOCK_STALE:
-                storage.remove(lock)
-                return claim(paths, inp, pool)
-        except OSError:
-            pass
+    """Write the marker of a new run unless one is running: True if this request may start it. A lock of
+    app/locks.py around reading and writing the marker keeps two clicks at the same moment from starting two runs
+    (audit 2026-10-05, W-9); the lock of a process that was killed is freed with it."""
+    from app import locks
+
+    storage.makedirs(os.path.dirname(paths[1]), exist_ok=True)
+    lock = locks.take("estimation:" + locks.named(paths[1]), wait=0)
+    if lock is None:
         return False
     try:
-        os.close(fd)
         marker = _read(paths[1])
         if marker and marker.get("state") == "running":
             from app import jobs
@@ -563,10 +555,7 @@ def claim(paths, inp, pool):
                           "pool": pool})
         return True
     finally:
-        try:
-            storage.remove(lock)
-        except OSError:
-            pass
+        lock.release()
 
 
 def start(item, table, pool, background=True, config=None):

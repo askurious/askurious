@@ -130,29 +130,16 @@ def _failed(base, job):
 
 @contextmanager
 def _claim(path):
+    from app import locks
     from app.storage_room import writing
 
     # Create the coordination byte under accounting, then release admission before
     # waiting for the claim: thumbnail users take claim -> admission, never the reverse.
-    with ExitStack() as stack:
-        with writing(None, 0, check=False) if has_app_context() else nullcontext():
-            file = stack.enter_context(storage.open(path, "a+b"))
-            if os.name == "nt":
-                if storage.getsize(path) == 0:
-                    file.write(b"0")
-                    file.flush()
-        if os.name == "nt":
-            import msvcrt
-
-            file.seek(0)
-            msvcrt.locking(file.fileno(), msvcrt.LK_LOCK, 1)
-            from app.storage_room import _unlock
-
-            stack.callback(_unlock, file)  # runs before the file is closed (the stack unwinds in reverse)
-        else:
-            import fcntl
-
-            fcntl.flock(file.fileno(), fcntl.LOCK_EX)
+    with writing(None, 0, check=False) if has_app_context() else nullcontext():
+        with storage.open(path, "a+b") as file:
+            if storage.getsize(path) == 0:
+                file.write(b"0")
+    with locks.hold("claim:" + locks.named(path), file=path):
         yield
 
 
@@ -400,13 +387,13 @@ def _response_locked(survey, pairs, uri, base, machine=False, job_override=None,
         if storage.exists(marker):
             _remove(marker)
         try:
-            fd = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            f = storage.open_private(marker, "x", encoding="utf-8")
         except FileExistsError:
             info = _read(marker)
             if info is None:
                 return render_template("surveys/report_failed.html", survey=survey, retry=uri), 503
         else:
-            with os.fdopen(fd, "w", encoding="utf-8") as f:
+            with f:
                 json.dump(info, f)
             config = {}
             for name, value in current_app.config.items():
