@@ -580,6 +580,22 @@ def finder():
     if not english():
         return FINDER
     return {goal: (f[0],) + FINDER_EN[goal] for goal, f in FINDER.items()}
+
+
+def finder_data(pages):
+    """What the method finder of the plan draws in the browser: {goal: {design, its name, text, where, url}}.
+    pages: {"editor", "flow", "results": the address of that page of the survey}."""
+    names = designs()
+    return {goal: {"design": f[0], "name": names[f[0]], "text": f[1], "where": f[2], "url": pages[FINDER_PAGE[goal]]}
+            for goal, f in finder().items()}
+
+
+def uses_sem(plan):
+    """Whether a hypothesis of the plan is tested by the structural equation model: by its kind, or chosen."""
+    return any(h.get("kind") in ("mediation", "effect", "moderation") or h.get("analysis") == "sem"
+               for h in plan["hypotheses"])
+
+
 MAX_HYPOTHESES = 20
 SEM_METHODS = ("cb", "pls")
 LANG_GROUPS = "_lang"  # the language of the survey as the groups of the test of invariance (point 4)

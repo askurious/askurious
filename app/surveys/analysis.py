@@ -241,7 +241,10 @@ def results_model(survey_id):
                 current_app.logger.exception("version of the model of survey %s not kept", survey.id)
     cited = sem_diagram.sources(sem)
     measurement = bool(sem and sem.get("mode") == "measurement")
+    from app.sem import page as sem_page
+
     return render_template("surveys/analysis_model.html", survey=survey, what="sem", sem=sem, sem_boot=boot, sem_job=job,
+                           sv=sem_page.View(survey, sem, boot) if sem is not None else None,
                            f=f, cited=cited, notes=res.footnotes(cited),
                            title=de_en("Messmodell aller Skalen", "Measurement model of all scales") if measurement
                            else de_en("Strukturgleichungsmodell", "Structural equation model"),

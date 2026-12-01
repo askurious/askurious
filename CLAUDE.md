@@ -243,6 +243,14 @@ import accounts_web`, and a test replaces a name in the module that holds it. Th
 module and only become fewer: after moving one, `python tests/platform/test_web_access.py --update`; never raise a
 count by hand.
 
+A template shows; it does not compute. What a page has to work out before it draws (which rows there are, sums,
+shares, positions of a chart, which of several results counts) stands in Python beside the logic and reaches the
+template as one name: `app/sem/page.py` (`sv` in surveys/_sem.html), `app/boards/geometry.py` (`geo` in
+boards/_tiles.html), `app/flow_view.py` (`flow_view` in flow/index.html), `app/data_view.py` (`data_view` in
+surveys/data.html), `study_plan.finder_data`. Such a module knows no request, so a test calls it directly
+(tests/dashboards/test_tile_geometry.py, tests/editor/test_flow_view.py, tests/exports/test_data_view.py). Wording and
+formatting stay in the template.
+
 `tests/platform/test_threads.py` keeps threads out of the web process, by the same kind of ratchet
 (`tests/threads_rest.json`; architecture review 2026-11-29, E7): work that has to survive a restart goes through one
 of the durable ways (`app/jobs.py`, `app/report_jobs.py`, `mail_outbox` with `mail.send` for a single mail,

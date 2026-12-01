@@ -31,7 +31,7 @@
     <span class="fl-icon">{% if b and b.items|selectattr("type", "equalto", "consent")|list %}{{ icon("consent", 16) }}{% else %}▭{% endif %}</span>
     <a class="fl-title" href="{{ url_for('editor.index', survey_id=survey.id, lang=lang) }}#block-{{ node.block }}"{% if b and b.title() %}{{ content_lang(survey.default_language) }}{% endif %}>{{ (b.title() if b else "") or de_en("Block", "Block") }}</a>
     {% if b and survey.sampling is not none %}<span class="badge badge-diary" title="{{ de_en('Teil der Tagebuchstudie; ändern im Reiter „Fragebogen“', 'Part of the diary survey; change it on the tab “Questionnaire”') }}">{{ diary_part_label(b) }}</span>{% endif %}
-    {% if b %}{% set n_items = b.items|rejectattr("type", "equalto", "page_break")|list|length %}{% set n_pages = b.pages()|length %}<span class="hint">{{ de_en("{n} Seite", "{n} page", n=n_pages) if n_pages == 1 else de_en("{n} Seiten", "{n} pages", n=n_pages) }} · {{ de_en("{n} Element", "{n} element", n=n_items) if n_items == 1 else de_en("{n} Elemente", "{n} elements", n=n_items) }} · {{ de_en("ca. {d}", "approx. {d}", d=duration_estimate_short(stats.duration.per_block.get(b.id, 0))) }}</span>{% endif %}
+    {% if b %}{% set n_pages, n_items = flow_view.block_size(b) %}<span class="hint">{{ de_en("{n} Seite", "{n} page", n=n_pages) if n_pages == 1 else de_en("{n} Seiten", "{n} pages", n=n_pages) }} · {{ de_en("{n} Element", "{n} element", n=n_items) if n_items == 1 else de_en("{n} Elemente", "{n} elements", n=n_items) }} · {{ de_en("ca. {d}", "approx. {d}", d=duration_estimate_short(stats.duration.per_block.get(b.id, 0))) }}</span>{% endif %}
 
     {{ tools(node, can) }}
   </div>
@@ -66,7 +66,7 @@
   {% set p = "case" ~ k %}
   {% set when = case.when if case else "quotafull" %}
   {% set off = "disabled" if not editable else "" %}
-  {% set chosen = (quotas|selectattr("id", "equalto", case.quota)|first) if case and case.quota else none %}
+  {% set chosen = flow_view.quota_of(quotas, case.quota) if case else none %}
   <details class="end-case" {% if not compact %}open {% endif %}data-case>
     <summary{% if case and case.id %} data-live="case-{{ case.id }}"{% endif %}>{% if case %}{{ trig(when) }}{% if when == "cellfull" and chosen %}: {{ chosen.name }}{% for c in chosen.cells if c.code in (case.cells or []) %}{{ " · " if loop.first else ", " }}{{ c.name }}{% endfor %}{% elif when in ("quotafull", "nocell") %}{% for q in quotas if q.id in (case.quotas or []) %}{{ ": " if loop.first else (de_en(" und ", " and ") if case.rule == "all" else de_en(" oder ", " or ")) }}{{ q.name }}{% endfor %}{% endif %}{% if case.link %} <span class="hint">→ {{ link_host(case.link) }}</span>{% endif %}{% else %}{{ de_en("Neuer Auslöser", "New trigger") }}{% endif %}</summary>
     <input type="hidden" name="case" value="{{ k }}"><input type="hidden" name="{{ p }}_id" value="{{ case.id if case else '' }}">
@@ -160,8 +160,7 @@
         <input name="name" value="{{ node.name or '' }}" maxlength="100" placeholder="{{ de_en('Bedingung', 'Condition') }}" {% if not editable %}disabled{% endif %}></label>
       {# the conditions are picked, not typed (_condition.html, app/conditions.py): one or several, all or one of
          them must hold; the script builds the fields when another question is chosen and adds or removes lines #}
-      {% set parts = flow_parts(node.cond) %}
-      {% set lines = parts if parts and parts[0].item is not none else [none] %}
+      {% set lines = flow_view.condition_lines(node.cond) %}
       <div class="cond-list" data-conds>
         <span class="label-title">{{ de_en("Wenn", "If") }}</span>
         {% for c in lines %}{{ cond_line("c" ~ loop.index0, conditions.view(c, described) if c else none, described, cond_data.order, cond_modes,
@@ -279,8 +278,7 @@
   {# a diary study has no separated section (app/diary/base.py, decision of 2026-10-11) #}
   {% for node in children if node.t != "else" and not (node.t == "split" and survey.sampling is not none) %}
   {% set nid = "k" ~ node.block if node.t == "block" else node.id %}
-  {% set can = {"up": not loop.first, "down": not loop.last, "out": not at_root,
-                "in": (not loop.first) and loop.previtem.t in ("rand", "loop", "branch")} %}
+  {% set can = flow_view.moves(loop.first, loop.last, at_root, loop.previtem if not loop.first else none) %}
   <li class="fl-node fl-{{ node.t }}" id="node-{{ nid }}" data-nid="{{ nid }}" data-group="{{ 1 if node.t in ('rand', 'loop') else 0 }}" {% if editable and node.t != "split" %}draggable="true"{% endif %}{% if editable and node.t == "block" and not (survey.consent_item and survey.consent_item.block_id == node.block) %} data-wrap{% endif %}>
     {% if node.t == "block" %}
       {{ block_row(node, can) }}
@@ -303,7 +301,7 @@
         {% elif node.t == "branch" %}
           <span class="fl-icon">↳</span><strong>{{ node.name or de_en("Bedingung", "Condition") }}</strong>{% if node.name %}<span class="hint">{{ de_en("Bedingung", "Condition") }}</span>{% endif %}
         {% elif node.t == "quota" %}
-          {% set checked = quotas|selectattr("id", "in", node.quotas or [])|list %}
+          {% set checked = flow_view.quotas_named(quotas, node.quotas) %}
           <span class="fl-icon">⚖</span><strong>{{ de_en("Quotenberechnung", "Quota calculation") }}</strong>
           <span class="hint">{% if checked %}{% for q in checked %}{{ q.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% if "full" in node %} · {{ de_en("wenn voll:", "if full:") }} {{ de_en("weiter", "continue") if node.full == "continue" else de_en("Ende „Quote voll“", "end “Quota full”") }}{% endif %}{% else %}{{ de_en("noch keine Quote gewählt", "no quota chosen yet") }}{% endif %}</span>
           <a class="button button-small button-secondary" href="{{ url_for('flow_page.quotas', survey_id=survey.id, lang=lang) }}">{{ de_en("Quoten", "Quotas") }}</a>
@@ -324,10 +322,9 @@
           {% if found|length > 4 %}
           <span class="hint">{% for group in found|groupby("when") %}{{ group.list|length }} × {{ trig(group.grouper) }}{% if not loop.last %} · {% endif %}{% endfor %}</span>
           {% elif found|length > 1 or found[0].when not in ("screenout", "excluded") %}
-          <span class="hint">{% for c in found %}{{ trig(c.when) if found|length > 1 else de_en("wenn voll", "if full") if c.when == "quotafull" else trig(c.when) }}{% if c.when in ("quotafull", "nocell") %}{% set named = quotas|selectattr("id", "in", c.quotas or [])|list %}{% if named %}: {% for q in named %}{{ q.name }}{% if not loop.last %}{{ de_en(" und ", " and ") if c.rule == "all" else de_en(" oder ", " or ") }}{% endif %}{% endfor %}{% elif "quotas" in c %}: {{ de_en("noch keine Quote gewählt", "no quota chosen yet") }}{% endif %}{% elif c.when == "cellfull" %}{% set q = quotas|selectattr("id", "equalto", c.quota)|first %}: {{ q.name if q else de_en("noch keine Quote gewählt", "no quota chosen yet") }}, {{ n_cells((c.cells or [])|length) }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</span>
+          <span class="hint">{% for c in found %}{{ trig(c.when) if found|length > 1 else de_en("wenn voll", "if full") if c.when == "quotafull" else trig(c.when) }}{% if c.when in ("quotafull", "nocell") %}{% set named = flow_view.quotas_named(quotas, c.quotas) %}{% if named %}: {% for q in named %}{{ q.name }}{% if not loop.last %}{{ de_en(" und ", " and ") if c.rule == "all" else de_en(" oder ", " or ") }}{% endif %}{% endfor %}{% elif "quotas" in c %}: {{ de_en("noch keine Quote gewählt", "no quota chosen yet") }}{% endif %}{% elif c.when == "cellfull" %}{% set q = quotas|selectattr("id", "equalto", c.quota)|first %}: {{ q.name if q else de_en("noch keine Quote gewählt", "no quota chosen yet") }}, {{ n_cells((c.cells or [])|length) }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</span>
           {% endif %}
-          {% set hosts = [] %}
-          {% for c in found if c.link and link_host(c.link) not in hosts %}{% set _ = hosts.append(link_host(c.link)) %}{% endfor %}
+          {% set hosts = flow_view.link_hosts(found, link_host) %}
           {% if hosts %}<span class="hint">{{ de_en("eigener Abschlusslink: {hosts}", "own completion link: {hosts}", hosts=hosts|join(", ")) }}</span>{% endif %}
         {% endif %}
         </span>

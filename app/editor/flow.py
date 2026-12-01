@@ -450,6 +450,7 @@ def flow_index(survey_id):
         described=described, cond_data=conditions.page_data(described), cond_modes=conditions.MODES, conditions=conditions,
         end_kinds=flow.END_KINDS, end_triggers=flow.END_TRIGGERS, end_cases=flow.cases, end_label=flow.end_label,
         quota_rules=quota_rules, link_modes=panel.LINK_MODES, link_host=panel.link_host, external=external,
+        flow_view=__import__("app.flow_view", fromlist=["moves"]),
         webservice=__import__("app.webservice", fromlist=["nodes"]),
         ws_test=session.pop("ws_test", None) if session.get("ws_test", {}).get("survey") == survey.id else None,
         ws_allowed=__import__("app.experimental", fromlist=["enabled"]).enabled("webservice", user=current_user),

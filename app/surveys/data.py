@@ -102,7 +102,9 @@ def _data_page(survey, erase_found=None, new_token=None):
 
     # a live vote with presentation slides offers them with the presenter's pen notes as PDF (app/live/ink.py)
     live_slides = survey.live is not None and any(is_slide(i) for b in survey.blocks for i in b.items)
-    return render_template("surveys/data.html", survey=survey, live_slides=live_slides,
+    from app import data_view
+
+    return render_template("surveys/data.html", survey=survey, live_slides=live_slides, data_view=data_view,
                            randomised=bool(__import__("app.study_material", fromlist=["randomisations"]).randomisations(survey)),
                            variant_count=__import__("app.study_material", fromlist=["variants_of"]).variants_of(survey),
                            variants_warn=__import__("app.study_material", fromlist=["VARIANTS_WARN"]).VARIANTS_WARN,
