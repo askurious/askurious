@@ -8,7 +8,7 @@ from app.items import register
 from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
 from app.lang import Both, de_en, english
 from app.items.base import r_flag, r_id, r_num, r_one, r_rows  # rules for survey files, see base.py
-from app.items.base import MAX_NUMBER, whole  # noqa: F401  (AnswerError kept for symmetry with other item types)
+from app.items.base import MAX_NUMBER, AnswerError, whole  # noqa: F401  (AnswerError kept for symmetry with other item types)
 from app.items.base import in_lang
 from app.items.base import form_ids, new_id as _nid
 from app.items.sample_compare import MIN_N, NUMERIC, SampleCompare

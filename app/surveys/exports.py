@@ -2,6 +2,7 @@
 from flask import abort, current_app, flash, redirect, request, url_for
 from flask_login import current_user, login_required
 
+from app import export_spss as spss_files  # the module (export_spss is the route below)
 from app import heavy, report_jobs
 from app.extensions import db
 from app.lang import de_en
@@ -21,7 +22,7 @@ def export_spss(survey_id):
 
     survey = get_survey(survey_id)
     pool = data_pool(survey)
-    body = export_spss.spss_zip(survey, include_incomplete=pool["all"], sources=pool["sources"],
+    body = spss_files.spss_zip(survey, include_incomplete=pool["all"], sources=pool["sources"],
                            speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=with_scales(),
                            standard=with_standard())
     return FlaskResponse(body, mimetype="application/zip", headers={
@@ -98,7 +99,7 @@ def export_sav(survey_id):
 
     survey = get_survey(survey_id)
     pool = data_pool(survey)
-    body = export_spss.spss_sav(survey, include_incomplete=pool["all"], sources=pool["sources"],
+    body = spss_files.spss_sav(survey, include_incomplete=pool["all"], sources=pool["sources"],
                            speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=with_scales(),
                            standard=with_standard())
     return FlaskResponse(body, mimetype="application/x-spss-sav", headers={
@@ -116,11 +117,10 @@ def export_omv(survey_id):
     from flask import Response as FlaskResponse
 
     from app import export
-    from app import export_spss
 
     survey = get_survey(survey_id)
     pool = data_pool(survey)
-    body = export_spss.jamovi_omv(survey, include_incomplete=pool["all"], sources=pool["sources"],
+    body = spss_files.jamovi_omv(survey, include_incomplete=pool["all"], sources=pool["sources"],
                              speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=with_scales(),
                            standard=with_standard())
     return FlaskResponse(body, mimetype="application/octet-stream", headers={

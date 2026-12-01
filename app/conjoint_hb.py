@@ -38,7 +38,7 @@ from app import hb, hb_chains, hb_convergence, maxdiff_hb
 from app.lang import de_en
 from app.units import fixed, number, page_lang
 from app.choice_model import ChoiceSet, Coding, charts, once, price_unit, responses_for, undetermined
-from app.maxdiff_hb import RLH_FACTOR, load, rlh_chart, running, settings  # noqa: F401 (shared)
+from app.maxdiff_hb import RLH_FACTOR, load, pool_table, rlh_chart, running, settings  # noqa: F401 (shared)
 from app.simulator import without_sim
 from app import storage
 

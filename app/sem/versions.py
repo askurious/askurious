@@ -192,7 +192,7 @@ def page(survey):
     for k, v in enumerate(every):
         before = every[k - 1] if k else None
         rows.append({"v": v, "main": v.id == main.id, "changes": changes(before.settings if before else None, v.settings,
-                                                                          v.figures, before.figures if before else None),
+                                                                          v.figures),
                      "r2": _first_r2(v.figures), "n": (v.figures or {}).get("n"), "score": _score(v.figures)})
     return {"versions": rows, "main": main, "current": current,
             "exploratory": bool(current and main and current.id != main.id and current.key != main.key),
