@@ -43,9 +43,6 @@ def _interview_right():
     return bool(request.form.get("may_interview")) if request.form.get("has_interview") else True
 
 
-@bp.app_context_processor
-def _helpers():
-    return {"interviews_url": interviewer.list_url, "interviewer_of": interviewer.actor, "interviewer_batch": interviewer.batch_token}
 
 
 def _back(survey):

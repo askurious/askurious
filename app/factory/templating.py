@@ -19,6 +19,9 @@ def _round_filter(value, precision=0, method="common"):
 
 
 def install(app):
+    from app import page_helpers
+
+    page_helpers.install(app)  # the names and filters the pages of both sides use (E8)
     from app import handbook
     from app import lang
     from app import study_plan

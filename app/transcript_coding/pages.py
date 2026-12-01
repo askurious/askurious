@@ -561,6 +561,3 @@ def interviewers(code, pid):
     return redirect(transcript_coding._project_url(survey, project, "mitglieder"))
 
 
-@bp.app_context_processor
-def _helpers():
-    return {"coding_projects_of_interviewer": transcript_coding.interviewer_projects}

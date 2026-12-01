@@ -21,15 +21,6 @@ LANGUAGE_NAMES = {"de": "Deutsch (Sie)", "de-du": "Deutsch (du)", "en": "English
 ORCID_IN_TEXT = re.compile(r"(\d{4}-\d{4}-\d{4}-\d{3}[\dX])")
 
 
-@bp.app_context_processor
-def _roles():
-    from app import access
-
-    return {"role_names": SurveyMember.roles(), "role_names_for": SurveyMember.roles_for,
-            # whether the current person may take the questionnaire out (survey file; AUTHZ-05)
-            "may_copy_out": lambda survey: access.may_copy_out(current_user, survey)}
-
-
 def _back_to(survey, default):
     """Redirect target from a hidden "next" field (only pages of this survey)."""
     target = request.form.get("next", "")
