@@ -13,12 +13,8 @@ next to the ones per Themenblock, which stay as they are.
 The rows can also be grouped by whether an interview has a subcategory (mit / ohne), and a table "Fälle ×
 Unterkategorien" (number of passages per interview and subcategory, sortable and filterable, as CSV) is a first step of
 building types by comparing and contrasting cases (Kelle & Kluge, 2010)."""
-import csv
-import io
-import json
 import re
 
-from flask import jsonify, request, send_file
 
 from app.extensions import db
 from app.lang import de_en
@@ -271,72 +267,14 @@ SUMMARY_INSTRUCTIONS = (
     "the given quotes. Do not quote verbatim, do not add names, places or details that are not in the quotes.")
 
 
-def register(bp, survey_of):
-    """The routes of this module on the blueprint of app/interview/summaries.py."""
+def _when(iso):
+    """The time of a cell's last change as the pages show it."""
+    from datetime import datetime
 
-    from flask_login import login_required
+    from app.lang import english
+    from app.timeutil import fmt
 
-    @bp.route("/<code>/interviews/summaries/types.csv")
-    @login_required
-    def types_csv(code):
-        survey = survey_of(code)
-        project = chosen(survey, request.args.get("auswertung", type=int))
-        if project is None:
-            from flask import abort
-
-            abort(404)
-        from app.export import safe_text
-        from app.interview.summaries import rows as interview_rows
-
-        rows = interview_rows(survey)
-        pairs, counts = types(project, rows)
-        buf = io.StringIO()
-        w = csv.writer(buf, delimiter=";")
-        w.writerow([safe_text(x) for x in ["kennung"] + [f"{m.name} / {s.name}" for m, s in pairs]])
-        for r in rows:
-            w.writerow([safe_text((r.interview or {}).get("label", ""))] + [counts.get((r.id, s.id), 0) for _m, s in pairs])
-        return send_file(io.BytesIO(("﻿" + buf.getvalue()).encode("utf-8")), as_attachment=True, mimetype="text/csv",
-                         download_name=f"faelle-unterkategorien-{survey.code}-{project.id}.csv")
-
-    @bp.route("/<code>/interviews/<int:rid>/summary/suggest", methods=["POST"])
-    @login_required
-    def suggest_summary(code, rid):
-        from app import ai, ai_privacy
-        from app.transcript_coding import ai as transcript_coding_ai
-        from app.interview import data as interview_data
-        from app.models import CodingCategory
-
-        survey = survey_of(code)
-        row = interview_data._interview(survey, rid)
-        key = request.form.get("key", "")
-        if not valid_key(survey, key):
-            return jsonify(ok=False, error=de_en("Diese Zelle gibt es nicht.", "This cell does not exist.")), 400
-        pid, cid = (int(x) for x in KEY.match(key).groups())
-        project = chosen(survey, pid)
-        if transcript_coding_ai.state(project, team_actor()) != "on":
-            return jsonify(ok=False, error=de_en("KI-Vorschläge laufen nur über einen eigenen KI-Zugang und nur, wenn die "
-                                                 "Auswertung sie erlaubt.", "AI suggestions run only over an own AI access and "
-                                                 "only when the analysis allows them.")), 400
-        if not transcript_coding_ai.checked(row):
-            # as "Stellen vorschlagen": nothing of a transcript goes to an AI before it is checked (audit 2026-11-20:
-            # the quotes of a draft went with this button)
-            return jsonify(ok=False, error=de_en("KI-Vorschläge gibt es erst, wenn das Transkript geprüft ist.",
-                                                 "AI suggestions come only once the transcript is checked.")), 409
-        items = cells(project, [row]).get((row.id, cid)) or []
-        if not items:
-            return jsonify(ok=False, error=de_en("In dieser Zelle gibt es noch keine Stellen.", "There are no passages in this cell yet.")), 400
-        cat = db.session.get(CodingCategory, cid)
-        prompt = {"category": cat.name, "definition": cat.definition,
-                  "quotes": [{"subcategory": it["sub"], "quote": transcript_coding_ai.mask(project, row, it["quote"][:600])}
-                             for it in items[:40]]}
-        schema = {"type": "object", "additionalProperties": False, "required": ["summary"],
-                  "properties": {"summary": {"type": "string"}}}
-        try:
-            data = ai.json_answer(ai.generate_text(
-                SUMMARY_INSTRUCTIONS.format(language="German" if survey.default_language == "de" else "English"),
-                json.dumps(prompt, ensure_ascii=False), purpose="transcript_coding_summary", item_type="transcript", schema=schema))
-        except ai.AIError as e:
-            return jsonify(ok=False, error=str(e)), 400
-        return jsonify(ok=True, text=transcript_coding_ai.mask(project, row, str(data.get("summary") or ""))[:4000])
-
-    return types_csv, suggest_summary
+    try:
+        return fmt(datetime.fromisoformat(iso), lang="en" if english() else "de") if iso else ""
+    except ValueError:
+        return ""

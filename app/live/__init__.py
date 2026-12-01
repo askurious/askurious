@@ -5,7 +5,7 @@ The blueprints stay "live" (/presenter) and "live_public" (/live), so URLs and e
 same as before the split.
 """
 from app.live import base  # noqa: F401  (first: the blueprint)
-from app.live import audience, control, ink, manage, notes, scores, screen, setup  # noqa: F401
+from app.live import audience, audience_page, control, ink, manage, notes, scores, screen, screen_page, setup  # noqa: F401
 from app.live.audience import NICK_ANIMALS, _response, random_nick  # noqa: F401
 from app.live.base import (BINS, OPTIONS, REACTION_CHOICES, TYPES, _flatten, _responses, _run, as_wall,  # noqa: F401
                            bp, clean_teams, contact_email, copied_state, live_now, mine, public_bp,

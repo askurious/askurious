@@ -532,7 +532,7 @@ def test_quiz_points_countdown_and_leaderboard(app, client, monkeypatch):
     import time
 
     clock = SimpleNamespace(time=lambda: now[0], monotonic=time.monotonic)
-    for module in (live.base, live.control, live.audience, live.screen, live.scores):
+    for module in (live.base, live.control, live.audience, live.audience_page, live.screen_page, live.scores):
         monkeypatch.setattr(module, "time", clock)
     fast, slow, wrong = (app.test_client() for _ in range(3))
     for p in (fast, slow, wrong):
@@ -584,7 +584,7 @@ def test_reactions_float_over_the_screen(app, client, monkeypatch):
     import time
 
     clock = SimpleNamespace(time=lambda: now[0], monotonic=time.monotonic)
-    for module in (live.base, live.control, live.audience, live.screen, live.scores):
+    for module in (live.base, live.control, live.audience, live.audience_page, live.screen_page, live.scores):
         monkeypatch.setattr(module, "time", clock)
     assert p.post(f"/live/{code}/reaction", data={"e": "👍"}).json["ok"]
     assert p.post(f"/live/{code}/reaction", data={"e": "👏"}).status_code == 429          # too fast

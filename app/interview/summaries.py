@@ -214,17 +214,7 @@ def undo_cell(code, rid):
                    undo=transcript_coding_cases.undoable(row, key, who) is not None)
 
 
-def _when(iso):
-    """The time of a cell's last change as the pages show it."""
-    from datetime import datetime
-
-    from app.lang import english
-    from app.timeutil import fmt
-
-    try:
-        return fmt(datetime.fromisoformat(iso), lang="en" if english() else "de") if iso else ""
-    except ValueError:
-        return ""
+from app.transcript_coding.cases import _when  # noqa: E402,F401  the time of a cell's last change
 
 
 def author_line(row, key):
@@ -257,6 +247,6 @@ def file_docx(code):
                      download_name=f"fallzusammenfassungen-{survey.code}.docx")
 
 
-from app.transcript_coding import cases as _cases  # noqa: E402  the routes of the case comparison from codings
+from app.transcript_coding import cases_page as _cases  # noqa: E402  the routes of the case comparison from codings
 
 _cases.register(bp, _survey)

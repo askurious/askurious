@@ -17,7 +17,7 @@ def _clock(monkeypatch, start=500.0):
 
     now = [start]
     clock = SimpleNamespace(time=lambda: now[0], monotonic=time.monotonic)
-    for module in (live.base, live.control, live.audience, live.screen, live.scores):
+    for module in (live.base, live.control, live.audience, live.audience_page, live.screen_page, live.scores):
         monkeypatch.setattr(module, "time", clock)
     return now
 

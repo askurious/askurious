@@ -209,7 +209,10 @@ mixed both keeps the logic under its name and gets its pages in `<name>_page.py`
 (first: `app/study_plan.py` and `app/study_plan_page.py`), so every `from app import <name>` stays as it is (E5).
 In a package the pages of `base` are in `pages.py` (`app/diary`, `app/interview`, `app/transcript_coding`,
 `app/admin`) and those of another part in `<part>_page.py`; a part that adds routes to that blueprint imports `bp` from
-there (`from app.transcript_coding.pages import bp`), and create_app registers the page modules.
+there (`from app.transcript_coding.pages import bp`), and create_app registers the page modules. The same holds
+in the packages with one module per tab (`app/live`, `app/editor`): a part with much logic keeps it and has its routes
+in `<part>_page.py` (`live/audience_page.py`, `live/screen_page.py`, `editor/preview_page.py`), which the package's
+`__init__.py` loads; a test that replaces a name a route uses replaces it in the page module.
 
 `tests/platform/test_transactions.py` keeps where a transaction ends, by the same kind of ratchet
 (`tests/commits_rest.json`; architecture review 2026-11-29, E6): `db.session.commit()` stands in a function with a
