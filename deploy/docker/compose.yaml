@@ -441,7 +441,7 @@ services:
       # with the participants' own role: the start refuses any other (app/participant_grants.py, role_problem)
       PARTICIPANT_ROLE_CHECK: ${PARTICIPANT_DB_USER:+1}
     command: ["gunicorn", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "12", "--threads", "4",
-              "--timeout", "60", "--graceful-timeout", "60", "--keep-alive", "75", "passenger_wsgi:application"]
+              "--timeout", "60", "--graceful-timeout", "60", "--keep-alive", "75", "wsgi:application"]
 
   participant-b: *participant
 
@@ -466,7 +466,7 @@ services:
     # thousand requests it gives it back (audit 2026-10-22, G-02)
     command: ["gunicorn", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "4", "--threads", "8",
               "--timeout", "300", "--graceful-timeout", "30", "--keep-alive", "75", "--max-requests", "1000",
-              "--max-requests-jitter", "100", "passenger_wsgi:application"]
+              "--max-requests-jitter", "100", "wsgi:application"]
 
   # Local CPU transcription: opt-in, prepared models, private queue, no public port or runtime downloads.
   whisper:
@@ -724,7 +724,7 @@ services:
     volumes:
       - instance-brand:/app/instance
     command: ["gunicorn", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "6", "--threads", "4",
-              "--timeout", "60", "--graceful-timeout", "60", "--keep-alive", "75", "passenger_wsgi:application"]
+              "--timeout", "60", "--graceful-timeout", "60", "--keep-alive", "75", "wsgi:application"]
 
   brand-researcher: &brand-researcher
     <<: *app
@@ -751,7 +751,7 @@ services:
       - instance-brand:/app/instance
       - ${HOME}/askurious-status:/stamps:ro
     command: ["gunicorn", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "2", "--threads", "8",
-              "--timeout", "300", "--graceful-timeout", "30", "--keep-alive", "75", "passenger_wsgi:application"]
+              "--timeout", "300", "--graceful-timeout", "30", "--keep-alive", "75", "wsgi:application"]
 
   brand-housekeeping:
     <<: *brand-researcher

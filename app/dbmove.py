@@ -151,9 +151,9 @@ def target_url(url):
         raise MoveError(de_en("Unterstützt werden PostgreSQL und SQLite.", "PostgreSQL and SQLite are supported."))
     if parsed.get_backend_name() == "postgresql" and not driver_ready():
         raise MoveError(de_en("Der PostgreSQL-Treiber fehlt auf diesem Server: psycopg aus requirements-postgres.txt "
-                              "installieren (bei Plesk in vendor.zip aufnehmen) und die App neu starten.",
+                              "installieren und die App neu starten.",
                               "The PostgreSQL driver is missing on this server: install psycopg from "
-                              "requirements-postgres.txt (on Plesk, add it to vendor.zip) and restart the app."))
+                              "requirements-postgres.txt and restart the app."))
     if parsed.get_backend_name() == "sqlite" and not parsed.database:
         raise MoveError(de_en("Für SQLite eine Datei angeben: sqlite:////pfad/zur/datei.db",
                               "For SQLite, give a file: sqlite:////path/to/file.db"))

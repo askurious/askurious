@@ -8,7 +8,7 @@ never reads a researcher's session.
 Three ways to run, chosen in .env:
 - neither PARTICIPANT_BASE_URL nor SIDE (the standard, the test server, local development): one address answers
   everything, as before;
-- PARTICIPANT_BASE_URL only (one process behind two names, e.g. a second sub-domain in Plesk): the name a request
+- PARTICIPANT_BASE_URL only (one process behind two names, e.g. a second sub-domain): the name a request
   came to decides its side;
 - SIDE=participant or SIDE=researcher as well (deploy/docker: one container per side): each process answers its
   own side only, whatever the name.

@@ -74,7 +74,7 @@ def install(app):
     app.jinja_env.globals["feedback_capture"] = _feedback_capture
     app.jinja_env.globals["slack_full"] = notify.full  # what goes to Slack, for the privacy texts (app/notify.py)
 
-    # PROXY_COUNT is the number of proxies in front of the app (Plesk with nginx in front: 1; no proxy: no line),
+    # PROXY_COUNT is the number of proxies in front of the app (one nginx in front: 1; no proxy: no line),
     # checked on Administration -> IP-Region. ProxyFix takes the client address and the scheme from the entries
     # those proxies appended. X-Forwarded-Host is not taken (x_host=0): every absolute address is built from
     # PUBLIC_BASE_URL, and the host name only serves the local checks above (is_local_request) and the redirect of

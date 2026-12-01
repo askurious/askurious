@@ -15,7 +15,7 @@ HB takes seconds to minutes, so it runs on request ("Individuelle Nutzen schätz
 and the result is a JSON file in the instance folder (UPLOAD_FOLDER/hb/survey_<id>/item_<id>.json, no
 database change). The key is a hash over the design, the included persons' answers and the settings: a
 result whose key differs from the current data is stale. A marker file shows a running estimation; it
-carries a heartbeat, so a run killed with its process (Passenger) is shown as aborted after a while.
+carries a heartbeat, so a run killed with its process is shown as aborted after a while.
 Settings from the app config: HB_BURN, HB_DRAWS, HB_THIN, HB_SEED; HB_SYNC runs in the request (tests). The prior on
 the spread between persons is chosen per question on the results page (item.config["hb_prior"], PRIOR_KEY): the fixed
 inverse Wishart (default, nothing stored), the hierarchical prior of Huang & Wand (2013), "hw", or the wide one (scale
@@ -380,7 +380,7 @@ def _take_slot(app):
     """A free place among the HB_PARALLEL estimations of the whole server (security audit 2026-10-04, H3), or None:
     every one keeps a processor core busy for up to minutes, and the web requests of all surveys run in the same
     processes. The places are the files hb/_slots/<n>.lock under an exclusive lock of the operating system, so they
-    count over every server process (Passenger runs several; a semaphore of one process let each of them start
+    count over every server process (gunicorn runs several; a semaphore of one process let each of them start
     HB_PARALLEL; audit 2026-10-06, P7), and a process that dies gives its place back by itself. HB, LC and the
     conjoint estimation share them. Returns the open file that holds the place (_free_slot)."""
     limit = max(1, int(app.config.get("HB_PARALLEL", 2) or 1))

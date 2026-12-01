@@ -1,7 +1,7 @@
 """Survey state transitions and automatic closing.
 
-netcup web hosting has no background workers, so closing is checked lazily on requests
-(throttled) and additionally via /cron/close for a Plesk scheduled task.
+A server without the housekeeping process (without Docker) checks closing lazily on requests (throttled) and
+additionally via /cron/close for a scheduled task.
 """
 import time
 from datetime import timedelta

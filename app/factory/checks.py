@@ -32,7 +32,7 @@ def install(app, server):
             and (app.config["SECRET_KEY"] in ("", DEV_SECRET_KEY) or app.config["DEV_LOGIN"])):
         # a server whose .env lacks the line PUBLIC_BASE_URL has the local default there, and the checks above let
         # the development key or DEV_LOGIN through (audit 2026-10-18, CFG-01 b). On the developer's computer the app
-        # starts through run.py or create_app() itself, never through passenger_wsgi.py
+        # starts through run.py or create_app() itself, never through wsgi.py
         raise RuntimeError("PUBLIC_BASE_URL is not set, and the server would start with "
                            + ("DEV_LOGIN" if app.config["DEV_LOGIN"] else "the development SECRET_KEY")
                            + "; set PUBLIC_BASE_URL and a random SECRET_KEY in .env")

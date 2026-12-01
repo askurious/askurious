@@ -6,7 +6,7 @@ The standard fonts of PDF (Helvetica, Times, Courier) print only Western Europea
 - Noto Sans (Regular, Bold, Italic) lies in the repository (app/data/fonts, SIL Open Font License 1.1, OFL.txt next to
   it): Latin with all its accents, Greek and Cyrillic, in every installation.
 - Arabic (Noto Sans Arabic) and Chinese (Noto Sans SC) are large and come with the Docker image
-  (deploy/docker/Dockerfile) into PDF_FONT_DIR (default /usr/share/fonts/askurious). Where they are missing (a Plesk
+  (deploy/docker/Dockerfile) into PDF_FONT_DIR (default /usr/share/fonts/askurious). Where they are missing (a server without Docker
   server, a development machine), their characters stay "?" as before, without an error.
 
 reportlab sets a whole string in one font, so a text is split into runs, each in the first font of the chain that has

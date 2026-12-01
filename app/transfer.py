@@ -1555,7 +1555,7 @@ def _proof_items(new):
 
 def _proof_researcher_pages(item):
     """What the pages of the researchers do with a question: the Word questionnaire in both versions, the
-    comparison with its construct, an empty table of results. Without python-docx on the server (vendor.zip
+    comparison with its construct, an empty table of results. Without python-docx on the server (an installation built
     without it) the Word questionnaire is not tried: that is no fault of the file."""
     from app import constructs
 

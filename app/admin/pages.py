@@ -86,7 +86,7 @@ def _ip_part():
     except ValueError:
         local = True
     # How many addresses arrived in X-Forwarded-For (ProxyFix reads the header but leaves it in place): each proxy
-    # appends one, so behind Plesk's nginx a plain browser request brings 1. Only the count is shown, no address.
+    # appends one, so behind one nginx a plain browser request brings 1. Only the count is shown, no address.
     hops = len([a for a in request.headers.get("X-Forwarded-For", "").split(",") if a.strip()])
     return {"geoip": geoip, "month": geoip.month(), "country": country, "local": local,
             "state": next((de_en(de, en) for code, de, en in STATES if code == state), ""),

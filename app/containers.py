@@ -3,7 +3,7 @@
 On the Docker server deploy/docker/container-stats.sh writes every minute (crontab) what `docker stats` and
 `docker inspect` say into ~/askurious-status/containers.json, plus one line per minute of the last 24 hours in
 containers-history.jsonl next to it. The researchers' container sees that folder read-only (CONTAINER_STATS in
-compose.yaml); no container gets the Docker socket for this. Without the file (Plesk, a laptop) the section shows
+compose.yaml); no container gets the Docker socket for this. Without the file (a server without Docker, a laptop) the section shows
 only the load of the machine the app runs on.
 
 CPU is counted in cores, as docker does (100 % = one core), against the container's own ceiling (`cpus:` in

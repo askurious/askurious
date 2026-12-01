@@ -252,7 +252,7 @@ def described(found):
 
 @contextmanager
 def _lock(app):
-    """One server process at a time (Passenger starts several after a deploy). PostgreSQL: an advisory lock on a
+    """One server process at a time (several start together after a deploy). PostgreSQL: an advisory lock on a
     connection of its own. SQLite: an exclusive transaction on a small lock file next to the database (the database
     itself must stay free for the migration's own connection)."""
     if db.engine.dialect.name == "postgresql":
@@ -538,7 +538,7 @@ def upgrade(app):
             return "stamped"
         if not known(now):
             # a version the code does not know (newer code ran here, then the deploy was rolled back): no copy, as
-            # every start attempt made one and Passenger tries with every request (code review 2026-10-07, K4)
+            # every start attempt made one and a server process tries with every request (code review 2026-10-07, K4)
             app.logger.error("The database is at version %s, which this code does not know (newest: %s): start "
                              "the code that made it, or move the database back", now, newest)
             raise SchemaMismatch(f"Die Datenbank steht auf der Version {now}, die dieser Code nicht kennt (neueste: "

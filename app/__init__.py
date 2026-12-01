@@ -95,7 +95,7 @@ def _overlay_templates(app):
 
 
 def create_app(config_class=Config, server=False):
-    """The app. server=True for the entry point of a real server (passenger_wsgi.py: Plesk and gunicorn in Docker),
+    """The app. server=True for the entry point of a real server (wsgi.py: gunicorn in Docker or another WSGI server),
     which may not take the local default of PUBLIC_BASE_URL for granted (app/factory/checks.py)."""
     app = Flask(__name__)
     app.config.from_object(config_class)
