@@ -48,8 +48,18 @@ def _stale(e):
 def install(app):
     from app import storage_guard
 
-    # imported here and in this order as before the steps were split: some register listeners when first loaded
-    from app import auth, constructs_page, dashboard, element_types, feedback, terms, editor, lifecycle, media, participate, public, samplesize, surveys, timeutil, wizard, zenodo_auth
+    from app.factory.pages import participant_only
+
+    # imported here and in this order as before the steps were split: some register listeners when first loaded; the
+    # researchers' pages not in a container of the participants (E8), which never loads them
+    from app import auth  # noqa: F401
+    if not participant_only(app):
+        from app import constructs_page, dashboard  # noqa: F401
+    from app import element_types, feedback, terms, editor, lifecycle, media, participate, public, samplesize  # noqa: F401
+    if not participant_only(app):
+        from app import surveys  # noqa: F401
+    from app import timeutil, wizard, zenodo_auth  # noqa: F401
+    from app.interview import audio  # noqa: F401  removes the recordings of a deleted interview (its listeners)
     from app import participate_page
     from app.admin import base as admin
     from app import translations

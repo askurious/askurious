@@ -1,61 +1,98 @@
 """Every blueprint, with the names its templates use (Jinja globals), and the add-on modules.
 
 One step of create_app (app/__init__.py), which calls the steps in their order."""
+import os
+
 from flask import g
 
 from app.extensions import db
 
 
+# the stand-ins of the researchers' paths in a container of the participants (E8), written by
+# `python tests/platform/test_participant_side.py --update`
+RESEARCHER_RULES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "researcher_rules.json")
+
+
+def participant_only(app):
+    """A container of the participants (SIDE=participant) loads the blueprints of its side only (architecture review
+    2026-11-29, E8): the researchers' pages are neither imported nor answered there, which hosts.guard already made
+    sure of (404, the landing and legal pages move to the main address)."""
+    from app import hosts
+
+    return app.config.get("SIDE") == hosts.PARTICIPANT
+
+
+def _blueprint(app, name, module, attr="bp", joins=()):
+    """Register the blueprint `name` (module.attr), after the modules whose routes join it; in a container of the
+    participants a blueprint of the researchers only gets stand-ins of its paths (_stand_ins)."""
+    import importlib
+
+    from app import hosts
+
+    if participant_only(app) and name != "public" and hosts.BLUEPRINT_SIDES.get(name) == hosts.RESEARCHER:
+        _stand_ins(app, name)
+        return
+    for part in joins:
+        importlib.import_module(part)
+    blueprint = getattr(importlib.import_module(module), attr)
+    if blueprint.name != name:
+        raise RuntimeError(f"{module}.{attr} is the blueprint {blueprint.name!r}, not {name!r}")
+    app.register_blueprint(blueprint)
+
+
+def _away(**values):
+    """The view of a researchers' path in a container of the participants: never reached, hosts.guard answers first."""
+    from flask import abort
+
+    abort(404)
+
+
+_RULES = {}
+
+
+def _stand_ins(app, name):
+    """The paths of a researchers' blueprint, so that url_for builds a link to the main address (hosts.url_for) and
+    hosts.guard sees which side a path belongs to, without the blueprint's code."""
+    import json
+
+    if not _RULES:
+        with open(RESEARCHER_RULES, encoding="utf-8") as f:  # storage: local (a file of the code)
+            _RULES.update(json.load(f))
+    for rule, endpoint, methods, defaults, strict, redirect_to in _RULES.get(name, ()):
+        app.add_url_rule(rule, endpoint=endpoint, view_func=_away, methods=methods, defaults=defaults or None,
+                         strict_slashes=strict, redirect_to=redirect_to)
+
+
 def install(app):
-    from app.admin import pages as admin_pages
-    from app.admin import background as admin_background  # noqa: F401 - its page joins the blueprint of base
-    from app import auth_page
-    from app import constructs_page
-    from app import dashboard
-    from app import editor
     from app import element_types
-    from app import element_types_page
     from app import feedback
-    from app import feedback_page
     from app import media
     from app import participate
-    from app import participate_page
-    from app import public
     from app import samplesize
-    from app import samplesize_page
     from app import seal
-    from app import surveys
     from app import terms
-    from app import terms_page
     from app import translations
-    from app import translations_page
     from app import wizard
-    from app import wizard_page
     from app import zenodo_auth
-    from app import zenodo_auth_page
 
-    app.register_blueprint(public.bp)
-    from app import blog
+    _blueprint(app, "public", "app.public")
 
-    app.register_blueprint(blog.bp)  # the news page /blog and its administration (blog-konzept.md)
-    app.register_blueprint(auth_page.bp)
-    app.register_blueprint(dashboard.bp)
-    app.register_blueprint(constructs_page.bp)
-    app.register_blueprint(element_types_page.bp)  # the overview of all element types (concept of 2026-10-08)
-    app.register_blueprint(terms_page.bp)
-    app.register_blueprint(feedback_page.bp)
-    app.register_blueprint(admin_pages.bp)
+    _blueprint(app, "blog", "app.blog")  # the news page /blog and its administration (blog-konzept.md)
+    _blueprint(app, "auth", "app.auth_page")
+    _blueprint(app, "dashboard", "app.dashboard")
+    _blueprint(app, "constructs", "app.constructs_page")
+    _blueprint(app, "element_types", "app.element_types_page")  # the overview of all element types (concept of 2026-10-08)
+    _blueprint(app, "terms", "app.terms_page")
+    _blueprint(app, "feedback", "app.feedback_page")
+    _blueprint(app, "admin", "app.admin.pages", joins=("app.admin.background",))
     from app import designs
-    from app import designs_page
 
-    app.register_blueprint(designs_page.bp)
-    from app import geo
+    _blueprint(app, "designs", "app.designs_page")
 
-    app.register_blueprint(geo.bp)
+    _blueprint(app, "geo", "app.geo")
     from app import compute
-    from app import compute_page
 
-    app.register_blueprint(compute_page.bp)  # Rechenknecht reports (off without COMPUTE_URL and COMPUTE_SECRET)
+    _blueprint(app, "compute", "app.compute_page")  # Rechenknecht reports (off without COMPUTE_URL and COMPUTE_SECRET)
     app.jinja_env.globals.update(designs_for=designs.available, design_may_edit=designs.may_edit)
     from app.variable_names import VARIABLE_PATTERN
 
@@ -66,13 +103,13 @@ def install(app):
     from app.panel import entry as panel_mod
 
     app.jinja_env.globals.update(panel_outcome_help=panel_mod.outcome_help)  # "Was bedeuten die Status?"
-    from app import groups, groups_page
+    from app import groups
 
-    app.register_blueprint(groups_page.bp)
+    _blueprint(app, "groups", "app.groups_page")
     app.jinja_env.globals.update(groups_in_nav=groups.in_nav, groups_of=groups.of, group_label=groups.label)
-    from app import names, org_admin, orgs
+    from app import names, orgs
 
-    app.register_blueprint(org_admin.bp)  # "Verwaltung" of an organisation's admins (stage 3)
+    _blueprint(app, "org", "app.org_admin")  # "Verwaltung" of an organisation's admins (stage 3)
     # organisations (app/orgs.py): shown only once there is more than one (A24)
     app.jinja_env.globals.update(org_several=orgs.several, org_get=orgs.get, org_of=orgs.of, org_label=orgs.label,
                                  orgs_creatable=orgs.creatable, org_is_admin=orgs.is_admin_of,
@@ -124,51 +161,41 @@ def install(app):
 
     # a site admin's rights on an ordinary page: with the second factor while ADMIN_TOTP is on (twofactor.admin_rights)
     app.jinja_env.globals.update(admin_rights=twofactor_rules.admin_rights)
-    from app import accounts_page
 
     from app.models import is_orcid
 
-    app.register_blueprint(accounts_page.bp)
+    _blueprint(app, "accounts", "app.accounts_page")
     from app import twofactor
-    from app import twofactor_page
 
-    app.register_blueprint(twofactor_page.bp)
+    _blueprint(app, "twofactor", "app.twofactor_page")
     from app import passkeys
-    from app import passkeys_page
 
-    app.register_blueprint(passkeys_page.bp)  # signing in with a passkey (WebAuthn), a third way besides ORCID and password
+    _blueprint(app, "passkeys", "app.passkeys_page")  # signing in with a passkey (WebAuthn), a third way besides ORCID and password
     app.jinja_env.globals.update(passkey_offered=passkeys.offered)  # pages offer "Mit Passkey bestätigen"
     from app import invites
-    from app import invites_page
 
-    app.register_blueprint(invites_page.bp)  # invitations by e-mail address (mail on only)
+    _blueprint(app, "invites", "app.invites_page")  # invitations by e-mail address (mail on only)
     app.jinja_env.globals["open_invites"] = invites.open_for
     app.jinja_env.globals["invite_refusal"] = invites.invite_refusal  # "Per E-Mail einladen" or why not (_people.html)
     app.jinja_env.globals["invite_days"] = invites.INVITE_DAYS
     from app import invite_links
-    from app import invite_links_page
 
-    app.register_blueprint(invite_links_page.bp)  # personal links for several people at once (Ralf 2026-11-20)
+    _blueprint(app, "invite_links", "app.invite_links_page")  # personal links for several people at once (Ralf 2026-11-20)
     app.jinja_env.globals["invite_links"] = invite_links
     from app import joinlinks
-    from app import joinlinks_page
 
-    app.register_blueprint(joinlinks_page.bp)  # links to join a group (gruppen-freischaltung-konzept.md)
+    _blueprint(app, "joinlinks", "app.joinlinks_page")  # links to join a group (gruppen-freischaltung-konzept.md)
     from app import signup_links
-    from app import signup_links_page
 
-    app.register_blueprint(signup_links_page.bp)  # registration links of the platform (app/signup_links.py)
+    _blueprint(app, "signup_links", "app.signup_links_page")  # registration links of the platform (app/signup_links.py)
     from app import org_links
-    from app import org_links_page
 
-    app.register_blueprint(org_links_page.bp)  # founding links of new organisations (app/org_links.py)
-    from app import bulk_invites
+    _blueprint(app, "org_links", "app.org_links_page")  # founding links of new organisations (app/org_links.py)
 
-    app.register_blueprint(bulk_invites.bp)  # lists of addresses for a course (konzept-nutzertypen-2026-10-15.md)
+    _blueprint(app, "bulk_invites", "app.bulk_invites")  # lists of addresses for a course (konzept-nutzertypen-2026-10-15.md)
     from app import survey_invites
-    from app import survey_invites_page
 
-    app.register_blueprint(survey_invites_page.bp)  # invitation mails to participants (mail on only)
+    _blueprint(app, "survey_invites", "app.survey_invites_page")  # invitation mails to participants (mail on only)
     app.jinja_env.globals.update(invitations_on=survey_invites.may_use, invitation_state=survey_invites.state)
     app.jinja_env.globals["is_orcid"] = is_orcid
     from app import mail
@@ -201,123 +228,88 @@ def install(app):
         return True
 
     app.jinja_env.globals["once"] = once
-    app.register_blueprint(samplesize_page.bp)
-    app.register_blueprint(wizard_page.bp)
-    app.register_blueprint(surveys.bp)
-    app.register_blueprint(surveys.cron_bp)
+    _blueprint(app, "samplesize", "app.samplesize_page")
+    _blueprint(app, "wizard", "app.wizard_page")
+    _blueprint(app, "surveys", "app.surveys")
+    _blueprint(app, "cron", "app.surveys", "cron_bp")
     from app import data_access
-    from app import data_access_page
 
-    app.register_blueprint(data_access_page.bp)  # read tokens for R and Python (export page)
-    from app import agent_access, mcp
-    from app import agent_access_page
+    _blueprint(app, "data_access", "app.data_access_page")  # read tokens for R and Python (export page)
+    from app import agent_access
 
-    app.register_blueprint(agent_access_page.bp)  # tokens of the AI agent interface (page "Konto")
-    app.register_blueprint(mcp.bp)  # the MCP endpoint for AI agents (experimental "agent")
-    app.register_blueprint(editor.bp)
-    app.register_blueprint(editor.share_bp)
-    from app import quota_views  # its routes hang on the flow blueprint; the share links have their own
+    _blueprint(app, "agent_access", "app.agent_access_page")  # tokens of the AI agent interface (page "Konto")
+    _blueprint(app, "mcp", "app.mcp")  # the MCP endpoint for AI agents (experimental "agent")
+    _blueprint(app, "editor", "app.editor")
+    _blueprint(app, "preview_share", "app.editor", "share_bp")
 
-    app.register_blueprint(editor.flow_bp)
-    app.register_blueprint(quota_views.share_bp)
-    from app import boards
+    _blueprint(app, "flow_page", "app.editor", "flow_bp", joins=("app.quota_views",))  # quota_views: its routes hang on it
+    _blueprint(app, "quota_share", "app.quota_views", "share_bp")
 
-    app.register_blueprint(boards.bp)
-    app.register_blueprint(boards.share_bp)
+    _blueprint(app, "boards", "app.boards")
+    _blueprint(app, "board_share", "app.boards", "share_bp")
     from app import monitoring_feed
-    from app import monitoring_feed_page
 
-    app.register_blueprint(monitoring_feed_page.bp)  # counts of the last seven days for the operators' monitoring, by token
-    app.register_blueprint(translations_page.bp)
-    from app import media_page
+    _blueprint(app, "monitoring_feed", "app.monitoring_feed_page")  # counts of the last seven days for the operators' monitoring, by token
+    _blueprint(app, "translations", "app.translations_page")
 
-    app.register_blueprint(media_page.bp)  # /media: the files of a survey (app/media.py stores them)
-    app.register_blueprint(participate_page.bp)
-    app.register_blueprint(zenodo_auth_page.bp)
+    _blueprint(app, "media", "app.media_page")  # /media: the files of a survey (app/media.py stores them)
+    _blueprint(app, "participate", "app.participate_page")
+    _blueprint(app, "zenodo_auth", "app.zenodo_auth_page")
     from app import coscine
-    from app import coscine_page
 
-    app.register_blueprint(coscine_page.bp)  # experimental (app/experimental.py)
+    _blueprint(app, "coscine", "app.coscine_page")  # experimental (app/experimental.py)
     app.jinja_env.globals.update(coscine_connected=lambda user: coscine.connection(user) is not None,
                                  coscine_handle=coscine.handle_url, coscine_auto_label=coscine.auto_label,
                                  coscine_space_warn=coscine.SPACE_WARN, coscine_day=coscine.day_of)
-    from app import slack_actions
 
-    app.register_blueprint(slack_actions.bp)
-    from app import live
+    _blueprint(app, "slack", "app.slack_actions")
 
-    app.register_blueprint(live.bp)
-    app.register_blueprint(live.public_bp)
-    from app.interview import pages as interview_pages
+    _blueprint(app, "live", "app.live")
+    _blueprint(app, "live_public", "app.live", "public_bp")
 
-    app.register_blueprint(interview_pages.bp)
+    _blueprint(app, "interview", "app.interview.pages")
     from app.diary import api as diary_api
-    from app.diary import api_page as diary_api_page
-    from app.diary import pages as diary_pages
 
-    app.register_blueprint(diary_pages.bp)
-    app.register_blueprint(diary_api_page.bp)
+    _blueprint(app, "diary", "app.diary.pages")
+    _blueprint(app, "diary_api", "app.diary.api_page")
     from app import ai_chat
-    from app import ai_chat_page
 
-    app.register_blueprint(ai_chat_page.bp)  # the model access of a survey with the element "KI-Chat"
+    _blueprint(app, "ai_chat", "app.ai_chat_page")  # the model access of a survey with the element "KI-Chat"
     ai_chat.keep_with_responses()
-    from app.interview import ai as interview_ai
 
-    app.register_blueprint(interview_ai.bp)
-    from app.diary import ai as diary_ai
+    _blueprint(app, "interview_ai", "app.interview.ai")
 
-    app.register_blueprint(diary_ai.bp)  # the AI assistant of a diary survey (design, moment questions, check)
-    from app.interview import data_page as interview_data_page
+    _blueprint(app, "diary_ai", "app.diary.ai")  # the AI assistant of a diary survey (design, moment questions, check)
 
-    app.register_blueprint(interview_data_page.bp)
-    from app.interview import results_page as interview_results_page
+    _blueprint(app, "interview_data", "app.interview.data_page")
 
-    app.register_blueprint(interview_results_page.bp)
-    from app.interview import audio_page as interview_audio_page
+    _blueprint(app, "interview_results", "app.interview.results_page")
 
-    app.register_blueprint(interview_audio_page.bp)
-    from app.interview import transcribe_page as interview_transcribe_page
+    _blueprint(app, "interview_audio", "app.interview.audio_page")
 
-    app.register_blueprint(interview_transcribe_page.bp)
-    from app.interview import search_page as interview_search_page
+    _blueprint(app, "interview_transcribe", "app.interview.transcribe_page")
 
-    app.register_blueprint(interview_search_page.bp)
-    from app.interview import summaries as interview_summaries
+    _blueprint(app, "interview_search", "app.interview.search_page")
 
-    app.register_blueprint(interview_summaries.bp)
-    from app.interview import remote as interview_remote
+    _blueprint(app, "interview_summaries", "app.interview.summaries")
 
-    app.register_blueprint(interview_remote.bp)
-    from app.interview import screen_page as interview_screen_page  # the interviewee's own screen for tasks, experimental
+    _blueprint(app, "interview_remote", "app.interview.remote")
 
-    app.register_blueprint(interview_screen_page.bp)
-    app.register_blueprint(interview_screen_page.public_bp)
-    from app.interview import offline_page as interview_offline_page  # interviews without a network
+    _blueprint(app, "interview_screen", "app.interview.screen_page")
+    _blueprint(app, "interview_screen_public", "app.interview.screen_page", "public_bp")
 
-    app.register_blueprint(interview_offline_page.bp)
-    from app import interviewer_page
+    _blueprint(app, "interview_offline", "app.interview.offline_page")
 
-    app.register_blueprint(interviewer_page.bp)  # links for interviewers without an account
-    from app.transcript_coding import pages as transcript_coding_pages
-    from app.transcript_coding import ai_page as transcript_coding_ai_page
-    from app.transcript_coding import double_page as transcript_coding_double_page
-    from app.transcript_coding import export as transcript_coding_export
-    from app.transcript_coding import links as transcript_coding_links
-    from app.transcript_coding import live as transcript_coding_live
-    from app.transcript_coding import memos_page as transcript_coding_memos_page
-    from app.transcript_coding import review_page as transcript_coding_review_page
-    from app.transcript_coding import search as transcript_coding_search
-    from app.transcript_coding import view_page as transcript_coding_view_page  # noqa: F401  coding transcripts, experimental; the links' and the view's routes join its blueprint
+    _blueprint(app, "interviewer", "app.interviewer_page")  # links for interviewers without an account
 
-    app.register_blueprint(transcript_coding_pages.bp)
-    from app import ainstein
+    _blueprint(app, "transcript_coding", "app.transcript_coding.pages",  # coding transcripts, experimental
+               joins=tuple(f"app.transcript_coding.{part}" for part in (
+                   "ai_page", "double_page", "export", "links", "live", "memos_page", "review_page", "search", "view_page")))
 
-    app.register_blueprint(ainstein.bp)  # experimental (app/experimental.py)
+    _blueprint(app, "ainstein", "app.ainstein")  # experimental (app/experimental.py)
     from app import learning
-    from app import learning_page
 
-    app.register_blueprint(learning_page.bp)
+    _blueprint(app, "learning", "app.learning_page")
     app.jinja_env.globals["learning"] = learning  # Lernhilfen: templates/_learn.html
     app.jinja_env.globals["learning_on"] = learning.on
     from app import apa
@@ -348,27 +340,24 @@ def install(app):
     # the language of these pages per person (German or English): de_en("Konto", "Account"), base.html's <html lang>
     app.jinja_env.globals.update(de_en=lang.de_en, de_en_n=lang.de_en_n, de_en_pick=lang.pick, ui_language=lang.current)
     app.jinja_env.globals["seal_problem"] = seal.problem_text  # a problem of the seal chain as a sentence (E10)
-    from app import study_plan_page, study_templates  # the templates add their route to the plan's blueprint
 
-    app.register_blueprint(study_plan_page.bp)
+    _blueprint(app, "study_plan", "app.study_plan_page", joins=("app.study_templates",))  # the templates add their route
     from app import waves
-    from app import waves_page
 
-    app.register_blueprint(waves_page.bp)  # waves of a longitudinal design: set on the plan's page, merged on the Export page
-    from app import coding, coding_page
+    _blueprint(app, "waves", "app.waves_page")  # waves of a longitudinal design: set on the plan's page, merged on the Export page
+    from app import coding
 
-    app.register_blueprint(coding_page.bp)  # categorising open answers: opened from the results page
+    _blueprint(app, "coding", "app.coding_page")  # categorising open answers: opened from the results page
     from app import paper
-    from app import paper_page
 
-    app.register_blueprint(paper_page.bp)  # paper questionnaires: print, scan, take over (experimental)
+    _blueprint(app, "paper", "app.paper_page")  # paper questionnaires: print, scan, take over (experimental)
     app.jinja_env.globals.update(paper_review_choices=paper.review_choices, paper_keep_choices=paper.keep_choices,
                                  paper_why=paper.why_label)
     app.jinja_env.globals["coding_check"] = coding.coding_check  # the second coder does not see the categories
     app.jinja_env.globals["coding"] = coding  # the button "Kategorisieren" and the categories on the results page
-    from app import ai_access, ai_access_page
+    from app import ai_access
 
-    app.register_blueprint(ai_access_page.bp)  # the page "KI-Nutzung" with the own AI key
+    _blueprint(app, "ai_access", "app.ai_access_page")  # the page "KI-Nutzung" with the own AI key
     ai_access.init_app(app)  # generative AI off: the pages that are AI as a whole say so
     app.jinja_env.globals["ai_access_shown"] = ai_access.shown  # "KI: eigener Zugang (…)" at the AI functions
     app.jinja_env.globals["ai_recipient"] = ai_access.recipient  # "… geht an OpenAI" or the own provider
@@ -376,13 +365,11 @@ def install(app):
     from app import ai_fetch
 
     ai_fetch.init_app(app)  # AI calls of the page's script: limit dialog and errors at the button, no banner
-    from app import demo_webapp
 
-    app.register_blueprint(demo_webapp.bp)  # weather demo of an external section
+    _blueprint(app, "demo_webapp", "app.demo_webapp")  # weather demo of an external section
     from app import handbook
-    from app import handbook_page
 
-    app.register_blueprint(handbook_page.bp)  # the handbook under /docs/, reached by the book in the header
+    _blueprint(app, "handbook", "app.handbook_page")  # the handbook under /docs/, reached by the book in the header
     from app import plugins
 
     plugins.load(app)  # installed add-on modules (app/plugins.py): their pages, features and buttons
