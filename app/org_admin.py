@@ -1087,7 +1087,6 @@ def construct_file(org_id, key):
     from flask import Response as FlaskResponse
 
     from app import brand, org_constructs
-    from app.models import Construct
 
     c = org_constructs.get(g.org.id, key)
     if c is None:

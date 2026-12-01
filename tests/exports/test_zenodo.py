@@ -112,12 +112,13 @@ def test_guard_without_open_data_and_missing_token(app, client, survey, fake):
 
 def test_questionnaire_markdown_covers_all_types(app, client, survey):
     from app import export, items
+    from app import export_documents
 
     for t in items.REGISTRY:
         if t != "consent" and not getattr(items.REGISTRY[t], "interview_only", False):
             add(client, t)
     with app.app_context():
-        md = export.questionnaire_md(db.session.get(Survey, 1))
+        md = export_documents.questionnaire_md(db.session.get(Survey, 1))
     assert md.startswith("# Test") and "## Block 0: " in md and "## Block 1: " in md and "`Q" in md
 
 

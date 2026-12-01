@@ -1,6 +1,7 @@
 """Editor: the tests of the earlier audit and review files about this area (sorted by area,
 architecture concept 2026-10-12, G). Each block names the file it came from; its helpers are in
 tests/helpers/audit_<file>.py."""
+from app.sem import bootstrap as sem_bootstrap, verdicts as sem_verdicts
 from tests.helpers.audit_audit13_rest import MultiDict, Survey, User, add, db, json  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_a import Board, ConstructShare, D, Item, OTHER as OTHER__audit_2026_10_06_a, _editor, _insert, _linked_question as _linked_question__audit_2026_10_06_a, _member as _member__audit_2026_10_06_a, _own_survey, _person, choice, experiments_on, flow, linked  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_b import _fresh_limits, time  # noqa: F401
@@ -196,7 +197,7 @@ def test_h5_computed_value_only_from_the_own_survey(app, client, survey):
 
 def test_a_quiz_in_blocks_counts_from_the_start_of_the_block(app, client):
     from tests.live.test_live import add as live_add, steer
-    from tests.live.test_live_audit_f import _blocks, _patch_live, _rows
+    from tests.live.test_live_answers_in_transit import _blocks, _patch_live, _rows
 
     code, sid, block = _blocks(app, client, "Quiz")
     q = live_add(app, client, sid, block, "single_choice", question="2+2?", options=["3", "4"])
@@ -380,10 +381,10 @@ def test_simple_slopes_and_conditional_effects_from_the_model_implied_sds():
             "modmed": [("a", "X", "M", "Y", "X×W")]}
     result = _fit(XP, cols + ["x1×w1", "x2×w2", "x3×w3"], spec)
     mod = {"x": "X", "w": "W", "y": "M", "xw": "X×W"}
-    slopes = sem_model.simple_slopes(result, mod)
+    slopes = sem_verdicts.simple_slopes(result, mod)
     assert [k for k, _, _ in slopes] == ["low", "high"]
     assert abs(slopes[0][2] - 0.098268) < 2e-5 and abs(slopes[1][2] - 0.631506) < 2e-5
-    idx = sem_model.modmed_index(result, {"modmed": ("a", "X", "M", "Y", "X×W"), "moderation": mod})
+    idx = sem_bootstrap.modmed_index(result, {"modmed": ("a", "X", "M", "Y", "X×W"), "moderation": mod})
     low, high = (v for _, _, v in idx["conditional"])
     assert abs(low - 0.050468) < 2e-5 and abs(high - 0.324325) < 2e-5
     assert abs(idx["value"] - 0.154) < 5e-4  # the index stays the standardised a3·b (reference 0.154)

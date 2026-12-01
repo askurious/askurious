@@ -528,10 +528,11 @@ def test_gdms_five_styles_english_only(app, client, survey):
     # PsycTests: the wording goes only to participants, so a public deposit leaves it out (rights review 2026-10-08)
     with app.app_context():
         from app import export, zenodo
+        from app import export_documents
 
         s = db.session.get(Survey, 1)
         wording = [t for texts in item.texts.values() for t in (texts.get("statements") or {}).values() if t]
-        assert wording and wording[0] in export.constructs_md(s) and wording[0] in export.questionnaire_md(s)
+        assert wording and wording[0] in export.constructs_md(s) and wording[0] in export_documents.questionnaire_md(s)
         files = dict(zenodo.package(s))
         for name in ("questionnaire.md", "codebook.csv", "constructs.md"):
             text = files[name].decode()
@@ -720,9 +721,9 @@ def test_scales_of_others_need_the_installations_wording(app):
         before = app.config["INSTRUMENT_WORDINGS"]
         app.config["INSTRUMENT_WORDINGS"] = ""
         try:
-            assert constructs._instrument_spec("asku") is None and not constructs.instrument_available("bfi10")
-            assert constructs.instrument_available("kamb")  # an own wording, in the code
-            assert not constructs.instrument_available("kuk")  # wording only in the installation (Ralf, 2026-10-24)
+            assert constructs._instrument_spec("asku") is None and not _available(constructs, "bfi10")
+            assert _available(constructs, "kamb")  # an own wording, in the code
+            assert not _available(constructs, "kuk")  # wording only in the installation (Ralf, 2026-10-24)
             Construct = type(constructs.get("asku"))
             db.session.execute(db.delete(constructs.construct_tag))
             db.session.execute(db.delete(Construct))
@@ -756,3 +757,8 @@ def test_ati_structure_as_in_the_source(app):
         assert spec["texts"]["de"]["labels"][0] == "stimmt gar nicht" and spec["texts"]["de"]["labels"][-1] == "stimmt völlig"
         assert spec["texts"]["en"]["labels"][2] == "slightly disagree"
         assert keys(constructs.search("Franke Attig")) == ["ati"]
+
+
+def _available(constructs, key):
+    """Whether the wording of `key` can be shown: an own one in the code, or one the installation provides."""
+    return key not in constructs.INSTRUMENTS or constructs._instrument_spec(key) is not None

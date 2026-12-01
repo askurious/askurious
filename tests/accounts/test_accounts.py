@@ -211,7 +211,7 @@ def test_in_a_survey_with_real_answers_the_name_stays(app, client, other):
 
 
 def test_the_last_admin_names_a_successor(app, client, other):
-    _as(app.test_client(), THIRD, "Dritte")  # only accounts that signed in can take over (tests/accounts/test_audit_b_accounts.py)
+    _as(app.test_client(), THIRD, "Dritte")  # only accounts that signed in can take over (tests/accounts/test_accounts_coowners_coscine.py)
     first, second = _survey(other, "Eins"), _survey(other, "Zwei")
     for sid in (first, second):
         other.post(f"/surveys/{sid}/members", data={"orcid": ME, "name": "Philipp", "role": "viewer"})

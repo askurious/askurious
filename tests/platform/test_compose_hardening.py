@@ -11,7 +11,7 @@ import re
 import pytest
 
 from tests.helpers.internal_docs import internal_text
-from tests.platform.test_audit8_b_deploy import needs_bash
+from tests.platform.test_deploy_backup_logs import needs_bash
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOCKER = os.path.join(HERE, "deploy", "docker")
@@ -247,7 +247,7 @@ def test_deploy_says_when_it_skips_a_check():
 def test_skipped_checks_land_in_deployed_at(tmp_path):
     """Audit 2026-10-13, SV-5: a deploy with SKIP_TESTS=1 SKIP_OSV=1 writes a third line into app/deployed_at.txt, which
     Administration > Server shows; one with all checks writes none."""
-    from tests.platform.test_audit8_b_deploy import World, _write
+    from tests.platform.test_deploy_backup_logs import World, _write
 
     world = World(tmp_path)
     _write(str(world.path("askurious-env", ".env")), "SECRET_KEY=alt\nCOMPUTE_SECRET=c\n", 0o600)
@@ -499,7 +499,7 @@ def test_a_skipped_check_needs_a_reason_and_github_is_not_asked(tmp_path):
     """CFG-06: SKIP_TESTS/SKIP_OSV/ALLOW_UNMERGED went up with a warning only; now each needs SKIP_REASON, which lands
     in ~/askurious-deploys.log on the server. Since 2026-10-19 the deploy asks no CI on GitHub (Ralf: none for now,
     the local checks decide): a gh that would report a failed run is never called."""
-    from tests.platform.test_audit8_b_deploy import World, _write
+    from tests.platform.test_deploy_backup_logs import World, _write
 
     world = World(tmp_path)
     _write(str(world.path("askurious-env", ".env")), "SECRET_KEY=alt\nCOMPUTE_SECRET=c\n", 0o600)

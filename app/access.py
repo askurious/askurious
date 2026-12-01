@@ -123,15 +123,6 @@ def roles_of_user(user, surveys):
     return {s.id: role_of_user(user, s, groups) for s in surveys}
 
 
-def role_of_orcid(key, survey):
-    """role_of_user for the account with this key (ORCID iD or "q-..."), e.g. who made a stored link."""
-    return role_of_user(_account(key), survey)
-
-
-def own_role_of_orcid(key, survey):
-    return own_role_of_user(_account(key), survey)
-
-
 def role(user, survey):
     return role_of_user(user, survey)
 

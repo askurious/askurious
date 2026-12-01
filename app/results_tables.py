@@ -25,6 +25,7 @@ import re
 import zipfile
 
 from app.items.base import plain
+from app import text_tools
 
 NAME = "ergebnistabellen.zip"
 SHOWN = "wie_angezeigt"
@@ -461,8 +462,7 @@ def core(data):
 # --- the tables of the results page as they stand there ------------------------------------------------------------
 
 def _slug(text, most=48):
-    text = re.sub(r"[^a-z0-9]+", "-", (text or "").lower().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue")
-                  .replace("ß", "ss")).strip("-")
+    text = re.sub(r"[^a-z0-9]+", "-", (text or "").lower().translate(text_tools.UMLAUTS)).strip("-")
     return text[:most].rstrip("-") or "tabelle"
 
 

@@ -3,10 +3,8 @@ operator (admins) reads and closes them on /feedback/. Suggestions for new scale
 the Konstrukte page and are filed with the tag "Scale suggestion"."""
 import re
 
-from flask import abort, flash, request
 
 from app.extensions import db
-from app.lang import de_en
 from app.models import Feedback, utcnow
 
 

@@ -1,7 +1,6 @@
 """UI/UX audit of 2026-10-07, package F (frame, header, account and administration): W76 to W104, one test per
 finding where a test can say something."""
 import re
-from datetime import datetime
 from pathlib import Path
 
 from app.extensions import db
@@ -172,12 +171,8 @@ def test_w96_w102_adding_a_person_has_a_visible_label(client, survey):
 
 
 def test_w97_the_footer_says_whose_surveys_and_today_is_local(client):
-    from app.timeutil import start_of_local_day_utc
-
-    # the counts left the footer (Ralf, 2026-10-17); the local day stays for other pages
+    # the counts left the footer (Ralf, 2026-10-17)
     assert "laufende Befragung" not in client.get("/dashboard/").data.decode()
-    assert start_of_local_day_utc(datetime(2026, 10, 7, 22, 30)) == datetime(2026, 10, 7, 22, 0)  # after midnight in Berlin
-    assert start_of_local_day_utc(datetime(2026, 10, 7, 10, 0)) == datetime(2026, 10, 6, 22, 0)
 
 
 def test_w98_the_buttons_of_a_card_keep_their_order(client, survey):

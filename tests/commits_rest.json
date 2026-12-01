@@ -55,7 +55,6 @@
  "app.passwords": 4,
  "app.preview_state": 1,
  "app.quotas": 1,
- "app.resize_uploads": 1,
  "app.seal": 7,
  "app.sem.versions": 2,
  "app.sessions": 4,

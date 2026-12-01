@@ -9,7 +9,7 @@ from datetime import timedelta
 from app import account_access, limits, passwords, twofactor
 from app.extensions import db
 from app.models import (AiAccess, CoscineConnection, DataToken, User, UserLogin, ZenodoConnection, utcnow)
-from tests.accounts.test_audit12_v7_anmeldung import GOOD, MAIL, guest, told  # noqa: F401 (fixtures)
+from tests.accounts.test_sign_in_mail_addresses import GOOD, MAIL, guest, told  # noqa: F401 (fixtures)
 from tests.conftest import mail_on
 
 

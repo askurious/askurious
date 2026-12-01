@@ -3,6 +3,7 @@ package F): a code per condition, 0/1 columns where several are drawn, fixed at 
 import json
 
 from app import export, flow, lifecycle, transfer
+from app import export_spss
 from app.extensions import db
 from app.models import Block, Item, Survey
 from tests.conftest import fill_consent
@@ -180,7 +181,7 @@ def test_the_data_hold_the_code_and_spss_its_labels(app, client, survey, tmp_pat
         rows = export.rows(s, include_incomplete=True)
         assert len(rows) == 4
         assert {(r["framing_level"], r["framing"]) for r in rows} == {(1, "Fassung; 1"), (2, "Fassung; 2")}
-        body = export.spss_sav(s, include_incomplete=True)
+        body = export_spss.spss_sav(s, include_incomplete=True)
     path = tmp_path / "data.sav"
     path.write_bytes(body)
     frame, meta = pyreadstat.read_sav(str(path))

@@ -4,6 +4,7 @@ import pytest
 from werkzeug.datastructures import MultiDict
 
 from app import export
+from app import export_spss
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import add
@@ -31,7 +32,7 @@ def test_codes_keep_their_values(app, client, survey, codes, kind):
         for n, code in enumerate(codes):
             s.responses.append(Response(status=Response.COMPLETED, source="real", answers={"2": code}, pid=f"p{n}"))
         db.session.commit()
-        _cols, data, meta = export._spss_dictionary(s, False, ("real",), None, True, None)
+        _cols, data, meta = export_spss._spss_dictionary(s, False, ("real",), None, True, None)
         assert meta["sc"]["kind"] == kind
         if kind == "str":
             assert sorted(str(r["sc"]) for r in data) == sorted(codes)

@@ -8,6 +8,7 @@ import secrets
 from markupsafe import Markup, escape
 
 from app.lang import Both, de_en, english
+from app import text_tools
 from app.variable_names import CODE_RE  # noqa: F401 - the elements take the rule from here
 
 # {{name}}, or {{name|text}} with a text for an empty value (piping: an earlier question left unanswered)
@@ -354,23 +355,12 @@ def rename_placeholder(value, old, new):
 TEXT_MAX = 20_000  # characters of one text of an element (question, instruction, info text, an option, ...): editor and file
 
 
-def _strings(value):
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, dict):
-        for v in value.values():
-            yield from _strings(v)
-    elif isinstance(value, list):
-        for v in value:
-            yield from _strings(v)
-
-
 def too_long_text(texts, before=None):
     """The length of the longest text in `texts` (an element's texts: by language, then by name, dicts and lists
     inside) above TEXT_MAX, or None. A text that `before` already held as it is does not count: an element saved
     before the limit can still be edited (audit 2026-10-10, T1)."""
-    kept = {s for s in _strings(before) if len(s) > TEXT_MAX}
-    longest = max((len(s) for s in _strings(texts) if len(s) > TEXT_MAX and s not in kept), default=0)
+    kept = {s for s in text_tools.strings(before) if len(s) > TEXT_MAX}
+    longest = max((len(s) for s in text_tools.strings(texts) if len(s) > TEXT_MAX and s not in kept), default=0)
     return longest or None
 
 
@@ -638,7 +628,7 @@ class ItemType:
     # Measurement level of the answer columns ("nominal" | "ordinal" | "metric"): decides which statistics
     # the results page shows and the SPSS measurement level. The first entry is the default; with more
     # than one the editor offers a switch (config "level"). None: follows from the data (see
-    # export._spss_dictionary), e.g. feedback elements; types with mixed columns override column_level.
+    # export_spss._spss_dictionary), e.g. feedback elements; types with mixed columns override column_level.
     levels = None
 
     def level_choices(self, item):
@@ -967,7 +957,7 @@ class ItemType:
     def used_placeholders(self, item):
         found = set()
         for lang_texts in (item.texts or {}).values():
-            for v in _walk_strings(lang_texts):
+            for v in text_tools.strings(lang_texts):
                 found |= placeholders(v)
         return found
 
@@ -975,7 +965,7 @@ class ItemType:
         """The placeholders that stand somewhere without a text for an empty value."""
         found = set()
         for lang_texts in (item.texts or {}).values():
-            for v in _walk_strings(lang_texts):
+            for v in text_tools.strings(lang_texts):
                 found |= bare_placeholders(v)
         return found
 
@@ -997,6 +987,17 @@ class ItemType:
     def merge_answer(self, old, new):
         """How a new answer for this item combines with a stored one (conjoint: per task)."""
         return new
+
+    def balanced_version(self, survey, item, rng):
+        """For a type with design versions (MaxDiff, paired comparison, CVA): the version used least so far by real
+        participants (random among ties)."""
+        from app import balance
+
+        n_versions = len(item.config["design"]["versions"])
+        used = balance.counts(survey)["version"].get(str(item.id), {})
+        counts = [used.get(v, 0) for v in range(n_versions)]
+        least = min(counts)
+        return rng.choice([v for v, c in enumerate(counts) if c == least])
 
     def is_missing(self, item, answer):
         """True if the participant skipped (part of) the item. Drives nudges and required checks."""
@@ -1171,17 +1172,6 @@ class ItemType:
 
     def image_size(self, item):
         return item.config.get("size", "1536x1024")
-
-
-def _walk_strings(obj):
-    if isinstance(obj, str):
-        yield obj
-    elif isinstance(obj, dict):
-        for v in obj.values():
-            yield from _walk_strings(v)
-    elif isinstance(obj, list):
-        for v in obj:
-            yield from _walk_strings(v)
 
 
 def shape_changes(before, after):

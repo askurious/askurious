@@ -2,7 +2,7 @@
 CF-5): unmarked, they ran in the everyday run under -n 4 and failed on Windows only by their time limits."""
 import pytest
 
-from tests.platform.test_audit8_b_deploy import BASH_SLOW, needs_bash
+from tests.platform.test_deploy_backup_logs import BASH_SLOW, needs_bash
 
 
 def test_needs_bash_marks_deploy_and_skips_without_bash():
@@ -20,8 +20,8 @@ def test_time_limits_stretch_on_windows():
     assert BASH_SLOW == (4 if os.name == "nt" else 1)
 
 
-@pytest.mark.parametrize("path", ["tests/nginx_conf.py", "tests/platform/test_audit11_betrieb.py",
-                                  "tests/platform/test_brand_database.py", "tests/platform/test_audit8_b_deploy.py"])
+@pytest.mark.parametrize("path", ["tests/nginx_conf.py", "tests/platform/test_restore_operation.py",
+                                  "tests/platform/test_brand_database.py", "tests/platform/test_deploy_backup_logs.py"])
 def test_script_time_limits_stretch_on_windows(path):
     import pathlib
     import re

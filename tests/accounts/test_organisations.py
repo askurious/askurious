@@ -7,7 +7,7 @@ from datetime import date, timedelta
 
 from flask_login import login_user
 
-from app import access, orgs
+from app import access, orgs, people_keys
 from app.extensions import db
 from app.models import (AccountType, Organisation, OrganisationMember, Survey, SurveyGroup, SurveyMember, User, UserLogin,
                         WorkGroup, WorkGroupMember)
@@ -74,11 +74,11 @@ def test_a_group_becomes_an_organisation_with_a_preview(app, client, survey):
     with app.app_context():
         assert db.session.get(Survey, 1).org_id == org_id       # its only admin is in the group
         assert db.session.get(WorkGroup, gid).org_id == org_id
-        assert orgs.home_id_of_orcid(ME) == org_id and orgs.home_id_of_orcid(OTHER) == org_id
+        assert orgs.home_id(ME) == org_id and orgs.home_id(OTHER) == org_id
         assert orgs.is_admin_of(db.session.scalar(db.select(User).filter_by(orcid=ME)), org_id)  # the lead
         main = orgs.default_id()
-        assert {main, org_id} <= orgs.ids_of_orcid(ME)          # stays a member where it was
-        assert access.role_of_orcid(OTHER, db.session.get(Survey, 1)) == "editor"   # nothing lost
+        assert {main, org_id} <= orgs.ids_of(ME)          # stays a member where it was
+        assert access.role_of_user(people_keys.account(OTHER, create=False), db.session.get(Survey, 1)) == "editor"   # nothing lost
         orgs.forget()
         assert orgs.several()
     assert "Lehrstuhl X" in client.get("/admin/orgs").data.decode()          # a row of the table (variant A)
@@ -101,7 +101,7 @@ def test_shares_that_would_cross_the_fence_become_personal(app, client, survey):
         assert s.org_id is None                                  # stays in "main"
         assert not s.group_links                                 # the group share is gone ...
         assert {m.orcid: m.role for m in s.members}[OTHER] == "editor"   # ... and personal now
-        assert access.role_of_orcid(OTHER, s) == "editor"
+        assert access.role_of_user(people_keys.account(OTHER, create=False), s) == "editor"
 
 
 def test_a_group_shares_only_within_its_organisation(app, client, survey):
@@ -127,7 +127,7 @@ def test_a_group_shares_only_within_its_organisation(app, client, survey):
         db.session.add(SurveyGroup(survey_id=1, group_id=old_gid, role="editor"))
         db.session.commit()
         s = db.session.get(Survey, 1)
-        assert access.role_of_orcid(FOURTH, s) is None
+        assert access.role_of_user(people_keys.account(FOURTH, create=False), s) is None
         assert 1 not in set(db.session.scalars(access.survey_ids(db.session.scalar(db.select(User).filter_by(orcid=FOURTH)))))
 
 
@@ -170,7 +170,7 @@ def test_a_lead_adds_no_account_of_another_organisation(app, client, survey):
     client.post(f"/groups/{gid}/members", data={"orcid": FIFTH, "name": "Fünfte"})
     _as(app, FIFTH, "Fünfte")
     with app.app_context():
-        assert orgs.home_id_of_orcid(FIFTH) == _new_org(app)
+        assert orgs.home_id(FIFTH) == _new_org(app)
 
 
 def test_new_things_go_into_the_home_organisation(app, client, survey):
@@ -190,7 +190,7 @@ def test_a_group_made_for_main_stays_in_main_whatever_the_makers_home(app, clien
     org_id = _new_org(app)
     with app.app_context():
         main = orgs.default_id()
-        assert orgs.home_id_of_orcid(ME) == org_id                    # the maker's home is the other organisation
+        assert orgs.home_id(ME) == org_id                    # the maker's home is the other organisation
     client.post(f"/org/{main}/groups", data={"action": "new", "name": "Für Main", "lead": ME})
     client.post(f"/org/{org_id}/groups", data={"action": "new", "name": "Für Org", "lead": ME})
     client.post("/groups/new", data={"name": "Ohne Wahl"})                 # no choice: still the home
@@ -412,14 +412,14 @@ def test_an_account_invited_only_to_a_survey_is_a_guest(app, client, survey):
     other.post(f"/org/{org_id}/people", data={"action": "add", "orcid": FIFTH})
     with app.app_context():
         orgs.forget()
-        assert orgs.home_id_of_orcid(FIFTH) == orgs.guest_id()
+        assert orgs.home_id(FIFTH) == orgs.guest_id()
     import re
 
     link = re.search(r"/org/join/[A-Za-z0-9_.-]+", other.get(f"/org/{org_id}/people").data.decode()).group(0)
     guest.post(link, data={"answer": "join"})
     with app.app_context():
         orgs.forget()
-        assert orgs.home_id_of_orcid(FIFTH) == org_id
+        assert orgs.home_id(FIFTH) == org_id
 
 
 def test_examples_and_designs_of_an_organisation(app, client, survey):
@@ -715,7 +715,7 @@ def test_a_site_admin_creates_an_organisation_without_a_group(app, client, surve
         org = db.session.get(Organisation, org_id)
         assert (org.name, org.long_name, org.description) == ("Institut Y", "Institut Y, RWTH", "Test")
         assert orgs.is_admin_of(db.session.scalar(db.select(User).filter_by(orcid=OTHER)), org_id)
-        assert orgs.home_id_of_orcid(OTHER) == orgs.default_id()   # the home stays where it was
+        assert orgs.home_id(OTHER) == orgs.default_id()   # the home stays where it was
         assert db.session.scalar(db.select(db.func.count(AccountType.id)).filter_by(org_id=org_id)) == 1
     assert "Institut Y" in client.get("/admin/orgs").data.decode()
 

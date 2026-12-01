@@ -105,17 +105,6 @@ def _is_site_admin(orcid):
     return bool(orcid) and orcid in current_app.config["ADMIN_ORCIDS"]
 
 
-def levels_of_orcid(orcid):
-    """{type: level} of the account with this key (an iD, "u<id>" or "q-…"); all "edit" for a key without an
-    account. See levels_of_user."""
-    from app import people_keys
-
-    user = people_keys.account(orcid, create=False) if orcid else None
-    if user is None:
-        return {k: CREATE for k in KINDS} if _is_site_admin(orcid) else full(None)
-    return levels_of_user(user)
-
-
 def levels_of_user(user):
     """{type: level} of the account; all "create" for site admins, all "edit" for an account without an entry. Read
     once per request and account (also an account without ORCID iD, since 2b)."""

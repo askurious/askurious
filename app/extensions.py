@@ -128,7 +128,7 @@ def sqlite_settings(app):
         # SELECT ... FOR UPDATE locks nothing on SQLite, and Python's sqlite3 begins the transaction only at the first
         # write: two processes may read the same row and both write, one change lost without an error. SQLite is
         # therefore run with one server process (README, "Running a server"; audit 2026-10-21, B4)
-        app.logger.info("SQLite: run this app with one server process only (Passenger: one instance); "
+        app.logger.info("SQLite: run this app with one server process only (one worker); "
                         "row locks have no effect on SQLite")
 
 

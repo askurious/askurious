@@ -168,8 +168,8 @@ def test_someone_who_also_belongs_elsewhere_is_removed_with_groups_and_home(app,
     assert "gehört nicht mehr zur Organisation" in text and "Die Heimat ist jetzt Zweite Org" in text
     with app.app_context():
         orgs.forget()
-        assert orgs.home_id_of_orcid(FOURTH) == second
-        assert ids["org"] not in orgs.ids_of_orcid(FOURTH)
+        assert orgs.home_id(FOURTH) == second
+        assert ids["org"] not in orgs.ids_of(FOURTH)
         assert db.session.scalar(db.select(WorkGroupMember).filter_by(group_id=gid, orcid=FOURTH)) is None
         assert db.session.get(User, ids["fourth"]) is not None
 
@@ -181,7 +181,7 @@ def test_someone_at_home_here_only_is_not_removed(app, client):
     assert "gehört nur zu dieser Organisation" in r.data.decode()
     with app.app_context():
         orgs.forget()
-        assert orgs.home_id_of_orcid(THIRD) == ids["org"]
+        assert orgs.home_id(THIRD) == ids["org"]
         assert db.session.scalar(db.select(SurveyMember).filter_by(orcid=THIRD)) is not None
 
 

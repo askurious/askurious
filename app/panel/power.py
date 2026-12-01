@@ -15,7 +15,6 @@ another effect (audit 2026-10-21, E5).
 
 Input: {"key", "panel": {"vars": [names], "waves", "betas": [[from, to, beta]], "hyps": [{"number", "from", "to",
 "direction"}]}, "n", "reps", "seed"}. Output: {"key", "n", "reps", "failed", "power": [[number, share]], "kind"}."""
-import math
 
 import numpy as np
 
@@ -124,9 +123,3 @@ def run(inp, progress=None):
             "power": [[number, hits[number] / reps] for number in hits]}
 
 
-def check_population(names, waves, betas):
-    """Whether the planned population is a valid covariance matrix (positive definite) with variance 1 everywhere."""
-    if too_large(names, waves, betas):
-        return False
-    sigma, _ = population(names, waves, betas)
-    return bool(np.all(np.isfinite(sigma)) and np.linalg.eigvalsh(sigma)[0] > 1e-8 and not math.isnan(sigma.sum()))

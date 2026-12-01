@@ -1,6 +1,6 @@
 """UI/UX audit 2026-10-05, rests: "weiß nicht" in the questionnaire documents (V41), the quotas of the methods
 section on the pool of the results page, the link of the quota gap message to the quota page (V15); the staged
-contact check (V13) is in test_ux_audit5_check.py."""
+contact check (V13) is in test_start_check.py."""
 import io
 from datetime import datetime, timedelta
 
@@ -8,10 +8,11 @@ from docx import Document
 from werkzeug.datastructures import MultiDict
 
 from app import design, export, methods, questionnaire_docx
+from app import export_documents
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import add
-from tests.participation.test_audit_g_concurrency import _coverage
+from tests.participation.test_concurrent_writers import _coverage
 from tests.quotas.test_quotas import build
 
 
@@ -37,7 +38,7 @@ def test_dont_know_in_word_and_markdown_questionnaire(app, client, survey):
     with app.app_context():
         s = db.session.get(Survey, 1)
         paper = _text(Document(io.BytesIO(questionnaire_docx.build(s, "print"))))
-        md = export.questionnaire_md(s)
+        md = export_documents.questionnaire_md(s)
     assert paper.count("weiß nicht") == 3 and "-98" not in paper                # a column, two ticks; no codes
     assert md.count('Plus "don\'t know" (exported as -98, counts as missing)') == 2 and "`D_dk` = 1" in md
 

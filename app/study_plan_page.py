@@ -259,9 +259,10 @@ def sem_power(survey_id):
 
     from app import surveys
     from app.sem import model as sem_model
+    from app.sem import planning as sem_planning
 
     survey = surveys.get_survey(survey_id)
-    state = sem_model.start_power(survey, background=not current_app.config.get("HB_SYNC"))
+    state = sem_planning.start_power(survey, background=not current_app.config.get("HB_SYNC"))
     if state == "started":
         flash(de_en("Simulation gestartet; sie läuft im Hintergrund, die Seite zeigt das Ergebnis beim nächsten Laden.",
                     "Simulation started; it runs in the background, the page shows the result when loaded again."),

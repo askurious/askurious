@@ -63,6 +63,7 @@ from sqlalchemy.orm.util import identity_key
 from app.conditions import ByLanguage
 from app.extensions import db
 from app.lang import de_en, english
+from app import text_tools
 from app.models import Quota, QuotaCell, Response
 
 CODE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,39}\Z")
@@ -1236,7 +1237,6 @@ def door_view(survey, node, params):
 
 _SHARE = re.compile(r"\[\s*(\d+(?:[.,]\d+)?)\s*%?\s*\]\s*$")
 _COMPARE = re.compile(r"^(<=|>=|≤|≥|<|>|!=|≠)\s*(.+)$")
-_SLUG = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "Ä": "ae", "Ö": "oe", "Ü": "ue"})
 
 
 def _value_cond(text):
@@ -1324,7 +1324,7 @@ def parse_attributes(survey, spec):
 def _slug(text, taken, add=True):
     """A code made from a name: lower case, umlauts written out, a letter first; a number behind it where the
     code is taken."""
-    base = re.sub(r"[^a-z0-9]+", "_", text.translate(_SLUG).lower()).strip("_") or "z"
+    base = re.sub(r"[^a-z0-9]+", "_", text.translate(text_tools.UMLAUTS).lower()).strip("_") or "z"
     if not base[0].isalpha():
         base = "z" + base
     base = base[:36]

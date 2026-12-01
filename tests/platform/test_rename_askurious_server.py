@@ -21,4 +21,4 @@ def test_new_names_are_the_default():
     assert "queryous.de" not in re.sub(r"OLD_\w+: \$\{OLD_\w+:-[\w.]+\}", "", compose)
 
 
-# the old names' redirects in nginx: tests/platform/test_audit9b_q7_betrieb.py (one server block per name, B1 and B4)
+# the old names' redirects in nginx: tests/platform/test_operation_nginx.py (one server block per name, B1 and B4)

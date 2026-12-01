@@ -77,7 +77,7 @@ def apply_ops(strokes, ops):
     return strokes
 
 
-def _run_id(survey, st, raw, need_edit=False):
+def _run_id(survey, st, raw):
     """The run asked for (?durchgang=), the current one without; an earlier run only with the right to edit, as on the
     page "Alle Folien" (AZ-1)."""
     current = st["run"]["id"]

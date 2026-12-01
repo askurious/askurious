@@ -152,6 +152,7 @@ def test_csv_and_spss_with_a_response(app, client, survey):
     with app.app_context():
         from app import export
         from app.models import Response
+        from app import export_spss
 
         s = db.session.get(Survey, 1)
         s.responses.append(Response(answers={"2": [{"lat": 50.5, "lon": 6.25, "q": {"a1": "Bahnhof", "b2": 5}}]},
@@ -160,7 +161,7 @@ def test_csv_and_spss_with_a_response(app, client, survey):
         csv = export.to_csv(s, include_incomplete=True)
         head, row = csv.lstrip("﻿").splitlines()[:2]
         assert "site_1_lat" in head and "50.5" in row and "Bahnhof" in row
-        assert export.spss_sav(s, include_incomplete=True)[:4] == b"$FL2"
+        assert export_spss.spss_sav(s, include_incomplete=True)[:4] == b"$FL2"
 
 
 def test_results_page_map(app, client, survey):
@@ -208,6 +209,7 @@ def test_spread_in_export_codebook_spss_and_results(app, client, survey):
     with app.app_context():
         from app import export, results
         from app.models import Response
+        from app import export_spss
 
         item = db.session.get(Item, 2)
         cols = [c for c, _ in item.kind.export_columns(item)]
@@ -228,7 +230,7 @@ def test_spread_in_export_codebook_spss_and_results(app, client, survey):
         book = {row[0]: row for row in export.codebook(s)}
         assert book["site_spread_m"][2] == "Zahl" and "Haversine" in book["site_spread_m"][4]
         assert "weniger als 2" in book["site_maxdist_m"][4]
-        _, _, meta = export._spss_dictionary(s, False, ("real",), export.DEFAULT_SPEEDER_PCT, True, None)
+        _, _, meta = export_spss._spss_dictionary(s, False, ("real",), export.DEFAULT_SPEEDER_PCT, True, None)
         assert meta["site_spread_m"]["kind"] == "int" and meta["site_spread_m"]["level"] == "SCALE"
         entry = next(e for e in results.compute(s)["items"] if e["item"].id == 2)
         col = next(c for c in entry["columns"] if c["code"] == "site_spread_m")
@@ -285,6 +287,8 @@ def test_long_format_one_row_per_marker(app, client, survey):
     choice_setup(client)
     with app.app_context():
         from app import export, zenodo
+        from app import export_long
+        from app import export_documents
         from app.models import Response
 
         s = db.session.get(Survey, 1)
@@ -293,13 +297,13 @@ def test_long_format_one_row_per_marker(app, client, survey):
         s.responses.append(Response(answers={}, status=Response.COMPLETED))     # no marker: no row
         db.session.commit()
         item = db.session.get(Item, 2)
-        lines = export.long_csv(s, item).lstrip("\ufeff").splitlines()
+        lines = export_long.long_csv(s, item).lstrip("\ufeff").splitlines()
         assert lines == ["resp_id,source,marker,lat,lon,why,weg,weg_label",
                          "1,real,1,50.5,6.25,Bahnhof,3,Auto", "1,real,2,50.6,6.3,,1,Zu Fuß"]
         # a public data package holds the exact positions only when they are wanted
         assert not [n for n, _ in zenodo.package(s) if n.startswith("map_")]
         assert "map_site_long.csv" in [n for n, _ in zenodo.package(s, open_answers=True)]
-        assert "map_*_long.csv" not in export.readme_md(s) and "map_*_long.csv" in export.readme_md(s, True)
+        assert "map_*_long.csv" not in export_documents.readme_md(s) and "map_*_long.csv" in export_documents.readme_md(s, True)
         results = __import__("app.results", fromlist=["compute"]).compute(s)
         m = next(e for e in results["items"] if e["item"].id == 2)["map"]
         assert m["points"][0]["a"] == [["Warum hier?", "Bahnhof"], ["Womit kommen Sie hin?", "Auto"]]
@@ -354,6 +358,7 @@ def test_network_in_export_codebook_editor_and_results(app, client, survey):
     setup(client, density_m="200000")
     with app.app_context():
         from app import export, results
+        from app import export_spss
         from app.models import Response
 
         item = db.session.get(Item, 2)
@@ -370,7 +375,7 @@ def test_network_in_export_codebook_editor_and_results(app, client, survey):
         book = {row[0]: row for row in export.codebook(s)}
         assert "200000 m" in book["site_density"][4] and book["site_density"][3] == "0 bis 1"
         assert "Held & Karp" in book["site_path_m"][4] and "Prim" in book["site_mst_m"][4]
-        _, _, meta = export._spss_dictionary(s, False, ("real",), export.DEFAULT_SPEEDER_PCT, True, None)
+        _, _, meta = export_spss._spss_dictionary(s, False, ("real",), export.DEFAULT_SPEEDER_PCT, True, None)
         assert meta["site_path_m"]["level"] == meta["site_density"]["level"] == "SCALE"
         assert meta["site_density"]["kind"] in ("int", "num") and not meta["site_density"]["pairs"]  # by the data, no labels
         data = results.compute(s)

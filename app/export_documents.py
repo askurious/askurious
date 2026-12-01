@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 from app import constructs
 from app import export
+from app import export_long
 from app import item_condition
 from app import item_source
 from app import rows as row_logic
@@ -208,7 +209,7 @@ def readme_md(survey, open_answers=False, include_incomplete=False):
         lines.append("- `kodierleitfaden.md`: the coding guide of the open answers: per coded answer column its "
                      "categories with definitions and how far it is coded" + ("" if open_answers else
                      " (without anchor examples, which may quote answers)") + ".")
-    if export.loop_tables(survey):
+    if export_long.loop_tables(survey):
         lines.append("- `*_table.csv`: the table of a loop, one row per pass: `zeile` (the number in the suffix `_n` of "
                      "the answers and in `<loop>_order`), then every column of the table in the default language, "
                      "translations as `<column>_<language>`; with a design also `deck`.")
@@ -216,7 +217,7 @@ def readme_md(survey, open_answers=False, include_incomplete=False):
         lines.append("- `vignettes_*_long.csv`: long format of a vignette loop (participant × vignette shown): deck, "
                      "position, the level of every factor, then the answers to the questions of the loop, what its "
                      "external sections handed back and what its web services gave.")
-    if export.loop_long_nodes(survey):
+    if export_long.loop_long_nodes(survey):
         lines.append("- `loop_*_long.csv`: long format of a loop (participant × pass): `position` (order of the "
                      "pass), `zeile` (the table row, as in the suffix `_n` of `data.csv`), the values of that row, then "
                      "the answers given in that pass.")

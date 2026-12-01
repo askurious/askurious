@@ -31,6 +31,7 @@ from tests.helpers.audit_s9_one_source import E as E__s9_one_source, OWN_GERMAN,
 
 def test_e3_paired_not_shown_is_missing(app, client, survey):
     from app import export
+    from app import export_spss
 
     add(client, "paired")
     with app.test_request_context():
@@ -46,7 +47,7 @@ def test_e3_paired_not_shown_is_missing(app, client, survey):
         db.session.add(Response(survey_id=1, source="real", status="completed", pid="p1", language="de",
                                 answers={str(item.id): ans}))
         db.session.commit()
-        cols, data, meta = export._spss_dictionary(s, False, ("real",), None, True, None)
+        cols, data, meta = export_spss._spss_dictionary(s, False, ("real",), None, True, None)
         shown77 = [c for c, _ in cols if c.startswith(item.code + "_") and data[0].get(c) == -77]
         assert any(c.endswith("_st") for c in shown77) and any(not c.endswith("_st") for c in shown77)
         assert all(-77.0 in meta[c]["missing_all"] for c in shown77)
@@ -540,6 +541,7 @@ def test_a_step_works_the_signature_out_once(app, client, survey, monkeypatch):
 
 def test_the_readme_counts_without_loading_the_answers(app, client, survey):
     from app import export
+    from app import export_documents
 
     with app.app_context():
         s = db.session.get(Survey, 1)
@@ -550,7 +552,7 @@ def test_the_readme_counts_without_loading_the_answers(app, client, survey):
         s = db.session.get(Survey, 1)
         seen, stop = _statements(app)
         try:
-            text = export.readme_md(s)
+            text = export_documents.readme_md(s)
         finally:
             stop()
     assert "- Completed participations: 2" in text
@@ -734,6 +736,7 @@ def test_acbc_has_a_winner_only_after_a_judgement_on_every_concept(app, client, 
 
 
 def test_spss_takes_text_and_ids_as_text_whatever_the_answers_are(app, client, survey):
+    from app import export_spss
     add(client, "text_input"), add(client, "text_input")
     client.post(E__audit_rest + "/items/2", data={"code": "code4", "question": "Code"})
     client.post(E__audit_rest + "/items/3", data={"code": "zahl", "question": "Zahl", "validation": "integer"})
@@ -743,7 +746,7 @@ def test_spss_takes_text_and_ids_as_text_whatever_the_answers_are(app, client, s
         s.responses.append(Response(source="real", status=Response.COMPLETED, pid="1-x", params={"tic": "00123"},
                                     answers={"2": "0042", "3": 7}))
         db.session.commit()
-        _, _, meta = export._spss_dictionary(s, False, ("real",), 50, True, None)
+        _, _, meta = export_spss._spss_dictionary(s, False, ("real",), 50, True, None)
         assert meta["code4"]["kind"] == "str" and meta["url_tic"]["kind"] == "str" and meta["pid"]["kind"] == "str"
         assert meta["zahl"]["kind"] == "int"
 
@@ -784,6 +787,7 @@ def test_sav_leaves_long_json_empty_instead_of_cutting_it(app, client, survey, m
 
     from app import sav as sav_module
     from tests.items.test_map_marker import setup
+    from app import export_spss
 
     setup(client, max="8")
     markers = [{"lat": 50.7 + n / 100, "lon": 6.08, "q": {"a1": "Begründung Nummer %d" % n, "b2": 3}} for n in range(8)]
@@ -795,12 +799,12 @@ def test_sav_leaves_long_json_empty_instead_of_cutting_it(app, client, survey, m
         whole = export.rows(s)[0]["site_json"]
         assert len(whole) > 255 and json.loads(whole)
         # over 255 bytes the JSON is kept whole now (very long string, audit 2026-10-05 S33) ...
-        (tmp_path / "a.sav").write_bytes(export.spss_sav(s))
+        (tmp_path / "a.sav").write_bytes(export_spss.spss_sav(s))
         df, _ = pyreadstat.read_sav(str(tmp_path / "a.sav"))
         assert df["site_json"][0] == whole
         # ... and only over what a .sav holds left empty, never cut
         monkeypatch.setattr(sav_module, "MAX_LONG", 300)
-        sav = export.spss_sav(s)
+        sav = export_spss.spss_sav(s)
         assert b'[{"lat"' not in sav and "vollständig in der CSV".encode() in sav
         assert "Begründung Nummer 3".encode() in sav               # the per-marker columns are complete
 

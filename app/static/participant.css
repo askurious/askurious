@@ -100,8 +100,6 @@ body.participant > main { flex: 1 0 auto; width: 100%; }
 .leaflet-container .leaflet-control-attribution a:hover, .leaflet-container .leaflet-control-attribution a:focus { text-decoration: none; }
 .p-footer a { color: var(--muted); }
 .p-footer .p-footer-legal { margin-inline-start: auto; }  /* privacy and legal notice at the right end */
-.p-footer:has(.p-footer-a11y) { justify-content: flex-end; }  /* the links wrap to the right end on a phone (D9) */
-.p-footer:has(.p-footer-a11y) .p-brand { margin-inline-end: auto; }
 /* Logo of the survey's theme, above the page: shown as it is (no filter, no opacity, proportions kept) */
 .p-logo { display: flex; margin: 0 0 22px; }
 .p-logo-center { justify-content: center; }
@@ -478,7 +476,7 @@ label.p-question { display: block; }
 .p-button { font: inherit; font-weight: 600; padding: 12px 28px; border-radius: var(--radius); border: 1px solid transparent; background: var(--accent); color: var(--on-accent); cursor: pointer; min-width: 140px; }
 a.p-button { text-decoration: none; text-align: center; }
 .p-button-secondary { background: var(--surface); color: var(--accent); border: 1px solid var(--accent); }
-.p-button-disabled, .p-button:disabled { background: var(--line); color: var(--muted); cursor: default; }
+.p-button:disabled { background: var(--line); color: var(--muted); cursor: default; }
 /* minimum or maximum time of a page: the seconds left, next to "Next" */
 .p-hold { margin-inline-start: auto; color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 .p-hold:not([hidden]) + .p-next { margin-inline-start: 0; }

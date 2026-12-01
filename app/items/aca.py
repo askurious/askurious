@@ -26,7 +26,7 @@ from app import aca_design
 from app.items import register
 from app.items.attributes import ATTRIBUTE_RULES, AttributeLevels
 from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import r_any, r_flag, r_int, r_one  # rules for survey files
+from app.items.base import r_any, r_int, r_one  # rules for survey files
 from app.items.base import AnswerError, ItemType, in_lang, plain, read_cfg, whole
 from app.lang import Both, de_en
 from app.ui_i18n import pick, tr

@@ -5,7 +5,7 @@ alarm.sh (operations audit 2026-11-11: no alarm on the disk before)."""
 import os
 
 from tests.helpers import bounded_run
-from tests.platform.test_audit8_b_deploy import BASH, BASH_SLOW, _read, needs_bash
+from tests.platform.test_deploy_backup_logs import BASH, BASH_SLOW, _read, needs_bash
 
 
 def _run(tmp_path, free_percent, env=None, dotenv=""):

@@ -8,10 +8,10 @@ in the other one."""
 import os
 import re
 
-from flask import abort, current_app, g, request, url_for
+from flask import current_app, g, request, url_for
 
 from app import brand
-from app.handbook_md import PAGES, render, slug
+from app.handbook_md import PAGES, slug
 from app.lang import current, de_en
 
 TITLES = {"index": ("Das Konzept", "The concept"), "guides": ("Anleitungen", "Guides"),

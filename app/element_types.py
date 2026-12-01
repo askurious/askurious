@@ -13,7 +13,6 @@ not, the study designs it serves and examples we wrote. facts() adds what its cl
 
 Experimental types appear only for whom they are switched on (app/experimental.py); in the file, all of them.
 """
-from flask import request
 
 from app import access, experimental, items
 from app.ainstein_designs import DESIGN_NAMES

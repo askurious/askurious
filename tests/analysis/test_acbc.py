@@ -187,12 +187,13 @@ def test_dummy_data_and_questionnaire(app, client, survey):
     setup(client, price=True)
     with app.app_context():
         from app import dummy, export
+        from app import export_documents
 
         s = db.session.get(Survey, 1)
         assert dummy.generate(s, 5, seed=3) == 5
         rows = db.session.scalars(db.select(Response).filter_by(source="dummy")).all()
         assert all(isinstance(r.answers.get("2"), dict) and len(r.answers["2"]["concepts"]) == 9 for r in rows)
-        md = export.questionnaire_md(s)
+        md = export_documents.questionnaire_md(s)
         assert "Adaptive: build your own" in md and "Summed price" in md
 
 
@@ -441,9 +442,10 @@ def test_byo_left_open_is_filled_and_flagged(app, client, survey):
     assert "robo_byo_filled" in book and "zufällig gefüllt" in book
     with app.app_context():
         from app import export
+        from app import export_spss
 
         s = db.session.get(Survey, 1)
-        cols, _, meta = export._spss_dictionary(s, True, ("real",), export.DEFAULT_SPEEDER_PCT, True, None)
+        cols, _, meta = export_spss._spss_dictionary(s, True, ("real",), export.DEFAULT_SPEEDER_PCT, True, None)
         assert "robo_byo_filled" in dict(cols) and meta["robo_byo_filled"]["level"] == "SCALE"
 
 

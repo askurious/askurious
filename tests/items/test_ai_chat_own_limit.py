@@ -8,7 +8,7 @@ import re
 import pytest
 
 from app import ai_access, ai_chat
-from tests.platform.test_audit8_b_deploy import _read
+from tests.platform.test_deploy_backup_logs import _read
 
 
 def _threads(service):

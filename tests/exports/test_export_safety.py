@@ -3,6 +3,7 @@ import io
 import re
 
 from app import export
+from app import export_documents
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import CONSENT_OK
@@ -31,7 +32,7 @@ def test_public_export_leaves_out_identifiers(app, client, survey):
         full = _rows(export.to_csv(s))[0]
         public = _rows(export.to_csv(s, public=True))[0]
         book = {row["variable"]: row for row in _rows(export.codebook_csv(s, public=True))}
-        readme = export.readme_md(s)
+        readme = export_documents.readme_md(s)
     assert full["url_PID"] == "prolific-123" and full["pid"] and full["device"] == "mobile"
     assert not {"pid", "url_PID", "device", "os", "browser"} & set(public)
     assert not {"pid", "url_PID", "device"} & set(book)
@@ -44,7 +45,7 @@ def test_public_export_leaves_out_identifiers(app, client, survey):
     with app.app_context():
         s = db.session.get(Survey, 1)
         assert _rows(export.to_csv(s, public=True, open_answers=True))[0]["mail"] == "ich@example.org"
-        assert "Free-text answers" not in export.readme_md(s, open_answers=True)
+        assert "Free-text answers" not in export_documents.readme_md(s, open_answers=True)
 
 
 def test_zenodo_upload_open_answers_checkbox(app, client, survey, monkeypatch):

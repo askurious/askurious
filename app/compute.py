@@ -39,7 +39,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from flask import abort, current_app, request
+from flask import current_app
 from app import storage
 
 

@@ -7,7 +7,7 @@ import os
 import re
 
 from tests.nginx_conf import NGINX, _read, render, server_blocks
-from tests.platform.test_audit8_b_deploy import needs_bash
+from tests.platform.test_deploy_backup_logs import needs_bash
 
 TEMPLATE = _read(os.path.join(NGINX, "askurious.conf.template"))
 

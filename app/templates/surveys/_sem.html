@@ -1,6 +1,6 @@
 {# The structural equation model of the results page (app/sem/model.py): fit, path
    diagram, paths with the hypotheses that named them, indirect effects, the bootstrap, the measurement model.
-   Needs: sem (sem_model.estimate), sem_boot (sem_model.boot_state), survey. #}
+   Needs: sem (sem_model.estimate), sem_boot (sem_bootstrap.boot_state), survey. #}
 {% from "_icons.html" import icon %}
 {% from "_macros.html" import num %}
 {% from "_learn.html" import why, term %}
@@ -65,7 +65,7 @@
   {% if vhead and vhead.current %}<p class="small sem-version-line">{% if vhead.exploratory %}<span class="badge">{{ de_en("Version {k} · explorativ", "Version {k} · exploratory", k=vhead.current.number) }}</span> {{ de_en("Abweichend vom Hauptmodell (Version {m}); Methodenteil und Word-Tabellen sagen das.", "Differs from the main model (version {m}); the methods draft and the Word tables say so.", m=vhead.main.number) }}{% else %}<span class="badge badge-approved">{{ de_en("Hauptmodell · Version {k}", "Main model · version {k}", k=vhead.current.number) }}</span>{% endif %} <a href="#sem-versions">{{ de_en("Versionen", "Versions") }}</a></p>{% endif %}
   {% if sem.skipped %}<p class="muted small">{{ de_en("Ohne die Subskalen mit nur einer Aussage (ein Konstrukt braucht mindestens zwei): {names}.", "Without the subscales with only one statement (a construct needs at least two): {names}.", names=sem.skipped|join(", ")) }}</p>{% endif %}
   {% if sem.error %}
-  <p class="flash flash-warning small">{{ icon("alert", 16) }} <span>{{ sem_model.error_text(sem) }}</span></p>
+  <p class="flash flash-warning small">{{ icon("alert", 16) }} <span>{{ sem_tables.error_text(sem) }}</span></p>
   {# what helps to find the cause when there is no solution (Ralf, 2026-10-07) #}
   {% if sem.diag %}
   <div class="sem-diag">
@@ -91,7 +91,7 @@
   {% endfor %}
 
   {% if cb and fit.df %}
-  {% set marks = sem_model.fit_marks(fit) %}
+  {% set marks = sem_tables.fit_marks(fit) %}
   <div class="sem-fit">
     {% if fit.estimator == "wlsmv" %}<span class="sem-pill">χ²<sub>WLSMV</sub>({{ fit.df }}) = <b>{{ num(fit.scaled.chi2) }}</b>, {{ pval(fit.scaled.p) }}</span>{% else %}
     <span class="sem-pill">χ²({{ fit.df }}) = <b>{{ num(fit.chi2) }}</b>, {{ pval(fit.p) }}</span>{% endif %}
@@ -114,7 +114,7 @@
   </div>
   {% endif %}
   <p class="muted small">{{ de_en("Orientierung nach", "Orientation after") }} {{ apa.cite([S.HU_BENTLER], narrative=true) }}{{ de_en(": CFI und TLI ab 0,95, RMSEA bis 0,06, SRMR bis 0,08 (✓, grün; sonst ⚠ mit dem Grund). Das sind Konventionen, kein Test; ein signifikantes χ² ist bei großen Stichproben die Regel. RMSEA mit 90-%-Intervall.", ": CFI and TLI from 0.95, RMSEA up to 0.06, SRMR up to 0.08 (✓, green; otherwise ⚠ with the reason). These are conventions, not a test; a significant χ² is the rule with large samples. RMSEA with its 90% interval.") }} {{ de_en("Die obere Zeile ist normaltheoretisch: aus dem ML-χ². Die untere ist mit den Satorra-Bentler-Faktoren des Modells und des Nullmodells korrigiert; bei schiefen oder gipfligen Antworten, wie oft bei Likert-Aussagen, ist sie die genauere.", "The upper row is normal-theory: from the ML χ². The lower one is corrected with the Satorra-Bentler factors of the model and of the null model; with skewed or peaked answers, as often with Likert statements, it is the more precise one.") }} {{ apa.cite([S.BROSSEAU_LIARD, S.BROSSEAU_SAVALEI]) }}.</p>
-  {% set resid = sem_model.residual_table(sem) %}
+  {% set resid = sem_tables.residual_table(sem) %}
   {% if resid %}
   <details class="res-dist" id="sem-residuals"{% if resid|selectattr("large")|list %} open{% endif %}><summary>{{ term("residual_cor", de_en("Größte Residuen (Diagnose)", "Largest residuals (diagnosis)")) }}</summary>
     <div class="res-scroll"><table class="res-table">
@@ -132,11 +132,11 @@
 
   {# validity before the result (UI/UX audit 2026-10-09, X54): a construct whose measurement does not carry (CR under
      0.70, a negative loading) is named above the diagram, and "Messmodell" below stands open with the loading marked #}
-  {% set mtable, htmt = sem_model.measurement_table(sem) %}
-  {% set weak = sem_model.weak_measurement(mtable) %}
+  {% set mtable, htmt = sem_tables.measurement_table(sem) %}
+  {% set weak = sem_tables.weak_measurement(mtable) %}
   {# the two steps of the evaluation: the measurement model first, then the structural model (two-step check
      2026-10-26, E1, E2) #}
-  {% set steps = sem_model.step_checks(sem, boot) if sem.mode != "measurement" else none %}
+  {% set steps = sem_tables.step_checks(sem, boot) if sem.mode != "measurement" else none %}
   {% if steps %}</section>
 <section class="panel" id="sem-step1"><h2>{{ de_en("Schritt 1 · Messmodell", "Step 1 · Measurement model") }}</h2>
   {{ why("sem_two_steps") }}{{ checks(steps.one) }}{% endif %}
@@ -152,30 +152,30 @@
       <tbody>
       {% for c in mtable %}
         <tr class="sem-construct"><td><strong>{{ c.label }}</strong>{% if c.flags %} <span class="hint">{% for f in c.flags %}{% if f == "ave" %}{{ de_en("AVE unter 0,50", "AVE below 0.50") }}{% elif f == "cr" %}{{ de_en("CR unter 0,70", "CR below 0.70") }}{% elif f == "alpha" %}{{ de_en("α unter 0,70", "α below 0.70") }}{% elif f == "rel_high" %}{{ de_en("α oder CR über 0,95: Aussagen fast gleich", "α or CR above 0.95: statements almost the same") }}{% else %}{{ de_en("HTMT über 0,85", "HTMT above 0.85") }}{% endif %}{{ " · " if not loop.last }}{% endfor %}</span>{% endif %}</td><td></td>{% if not cb %}<td></td>{% endif %}
-          <td class="num{% if 'alpha' in c.flags or (c.alpha is not none and c.alpha > sem_model.REL_MAX) %} is-warn{% endif %}">{{ num(c.alpha) }}</td>{% if not cb %}<td class="num">{{ num(c.rho_a) }}</td>{% endif %}
-          <td class="num{% if 'ave' in c.flags %} is-warn{% endif %}">{{ num(c.ave) }}</td><td class="num{% if 'cr' in c.flags or (c.cr is not none and c.cr > sem_model.REL_MAX) %} is-warn{% endif %}">{{ num(c.cr) }}</td><td class="num{% if 'htmt' in c.flags %} is-warn{% endif %}">{{ num(c.htmt_max) }}</td></tr>
+          <td class="num{% if 'alpha' in c.flags or (c.alpha is not none and c.alpha > sem_tables.REL_MAX) %} is-warn{% endif %}">{{ num(c.alpha) }}</td>{% if not cb %}<td class="num">{{ num(c.rho_a) }}</td>{% endif %}
+          <td class="num{% if 'ave' in c.flags %} is-warn{% endif %}">{{ num(c.ave) }}</td><td class="num{% if 'cr' in c.flags or (c.cr is not none and c.cr > sem_tables.REL_MAX) %} is-warn{% endif %}">{{ num(c.cr) }}</td><td class="num{% if 'htmt' in c.flags %} is-warn{% endif %}">{{ num(c.htmt_max) }}</td></tr>
         {% for i in c["items"] %}<tr><td class="sem-item"><code>{{ i.code }}</code> {{ i.text }}{% if i.level and c.name in (sem.spec or {}).get("latent", {}) %} {{ drop_form(i.code) }}{% endif %}</td><td class="num{% if (i.std is not none and i.std < 0) or i.level %} is-warn{% endif %}">{{ num(i.std) }}{% if i.std is not none and i.std < 0 %} <span class="sem-mark" title="{{ de_en('negative Ladung: vielleicht nicht umgepolt', 'negative loading: perhaps not reversed') }}">⚠</span>{% elif i.level == "low" %} <span class="sem-mark" title="{{ de_en('unter 0,40: weglassen', 'below 0.40: leave out') }}">⚠</span>{% elif i.level == "mid" %} <span class="sem-mark" title="{{ de_en('0,40 bis 0,70: nur weglassen, wenn CR und AVE dadurch steigen', '0.40 to 0.70: leave out only if CR and AVE rise') }}">△</span>{% endif %}</td>{% if not cb %}<td class="num">{{ num(i.weight) }}</td>{% endif %}<td></td>{% if not cb %}<td></td>{% endif %}<td></td><td></td><td></td></tr>{% endfor %}
       {% endfor %}
       </tbody>
     </table></div>
     <p class="muted small">{{ de_en("λ: standardisierte Ladung. AVE: durchschnittlich erfasste Varianz, ab 0,50 erklärt das Konstrukt mehr als der Messfehler", "λ: standardised loading. AVE: average variance extracted, from 0.50 the construct explains more than the measurement error") }} {{ apa.cite([S.FORNELL]) }}. {{ de_en("CR: Composite Reliability aus den Ladungen, ab 0,70. HTMT (ursprüngliche Form, nicht HTMT+): Verhältnis der Korrelationen zwischen zu innerhalb der Konstrukte, über 0,85 trennen sich zwei Konstrukte kaum", "CR: composite reliability from the loadings, from 0.70. HTMT (original form, not HTMT+): ratio of the correlations between to within the constructs, above 0.85 two constructs hardly separate") }} {{ apa.cite([S.HENSELER]) }}. {{ de_en("α: Cronbachs Alpha, die untere Grenze der Reliabilität; CR die obere", "α: Cronbach's alpha, the lower bound of the reliability; CR the upper") }}{% if not cb %}, ρ<sub>A</sub> {{ de_en("liegt dazwischen", "lies between them") }} {{ apa.cite([S.DIJKSTRA]) }}{% endif %}{{ de_en(". α und CR zwischen 0,70 und 0,95; darüber sagen die Aussagen fast dasselbe. Ladungen ab 0,70; unter 0,40 (⚠) weglassen, zwischen 0,40 und 0,70 (△) nur, wenn CR und AVE dadurch steigen", ". α and CR between 0.70 and 0.95; above, the statements say almost the same. Loadings from 0.70; below 0.40 (⚠) leave out, between 0.40 and 0.70 (△) only if CR and AVE rise") }} {{ apa.cite([S.HAIR, S.HAIR_2019]) }}. {{ de_en("Orientierungswerte, keine Tests.", "Orientation values, not tests.") }}</p>
-    {% set upper = sem_model.htmt_interval(sem, boot) %}
+    {% set upper = sem_tables.htmt_interval(sem, boot) %}
     {% if htmt|length > 1 or upper %}
     <div class="res-scroll"><table class="res-table">
       <thead><tr><th>{{ term("htmt") }}</th><th></th><th class="num">{{ de_en("Wert", "Value") }}</th>{% if upper %}<th class="num">{{ de_en("obere Grenze (95 %, einseitig)", "upper bound (95%, one-sided)") }}</th>{% endif %}</tr></thead>
-      <tbody>{% for a, b, v in htmt %}<tr><td>{{ a }}</td><td>{{ b }}</td><td class="num{% if v is not none and v > sem_model.HTMT_MAX %} is-warn{% endif %}">{{ num(v) }}</td>{% if upper %}{% set u = upper.get((a, b)) %}<td class="num{% if u is not none and u >= sem_model.HTMT_MAX %} is-warn{% endif %}">{{ num(u) }}</td>{% endif %}</tr>{% endfor %}</tbody>
+      <tbody>{% for a, b, v in htmt %}<tr><td>{{ a }}</td><td>{{ b }}</td><td class="num{% if v is not none and v > sem_tables.HTMT_MAX %} is-warn{% endif %}">{{ num(v) }}</td>{% if upper %}{% set u = upper.get((a, b)) %}<td class="num{% if u is not none and u >= sem_tables.HTMT_MAX %} is-warn{% endif %}">{{ num(u) }}</td>{% endif %}</tr>{% endfor %}</tbody>
     </table></div>
     {% if upper %}<p class="muted small">{{ de_en("Die obere Grenze kommt aus dem Bootstrap; liegt sie unter 0,85, trennen sich die beiden Konstrukte auch unter Berücksichtigung der Stichprobe", "The upper bound comes from the bootstrap; below 0.85 the two constructs are told apart also taking the sample into account") }} {{ apa.cite([S.FRANKE_SARSTEDT]) }}.</p>{% elif htmt|length > 1 %}<p class="muted small">{{ de_en("Mit dem Bootstrap kommt eine obere Grenze je HTMT dazu.", "With the bootstrap an upper bound per HTMT is added.") }}</p>{% endif %}
     {% endif %}
-    {% for a, b in sem_model.htmt_mixed(sem) %}<p class="flash flash-warning small">{{ icon("alert", 16) }} <span>{{ de_en("HTMT von {a} und {b}: Die Korrelationen zwischen ihren Aussagen haben gemischte Vorzeichen und heben sich im Mittel teilweise auf, der Wert kann daher zu günstig ausfallen. Umgepolte Aussagen prüfen.", "HTMT of {a} and {b}: the correlations between their statements have mixed signs and partly cancel in the mean, so the value may be too favourable. Check reversed statements.", a=a, b=b) }}</span></p>{% endfor %}
-    {% set ftable = sem_model.formative_table(sem, boot) %}
+    {% for a, b in sem_tables.htmt_mixed(sem) %}<p class="flash flash-warning small">{{ icon("alert", 16) }} <span>{{ de_en("HTMT von {a} und {b}: Die Korrelationen zwischen ihren Aussagen haben gemischte Vorzeichen und heben sich im Mittel teilweise auf, der Wert kann daher zu günstig ausfallen. Umgepolte Aussagen prüfen.", "HTMT of {a} and {b}: the correlations between their statements have mixed signs and partly cancel in the mean, so the value may be too favourable. Check reversed statements.", a=a, b=b) }}</span></p>{% endfor %}
+    {% set ftable = sem_tables.formative_table(sem, boot) %}
     {% if ftable %}
     {# the check of formative constructs in the order of the literature: redundancy, VIF, weights and loadings
        (formative check 2026-10-26, E1-E4, E7) #}
     <h4 class="sem-sub">{{ term("formative", de_en("Formative Konstrukte", "Formative constructs")) }}</h4>
-    {% set words = sem_model.formative_words() %}
-    {% set rtable = sem_model.redundancy_table(sem, boot) %}
-    {% set rmissing = sem_model.redundancy_missing(sem) %}
+    {% set words = sem_tables.formative_words() %}
+    {% set rtable = sem_tables.redundancy_table(sem, boot) %}
+    {% set rmissing = sem_tables.redundancy_missing(sem) %}
     <h5 class="sem-sub">{{ term("redundancy", de_en("1 Redundanzanalyse (Konvergenzvalidität)", "1 Redundancy analysis (convergent validity)")) }}</h5>
     {% if rtable %}
     <div class="res-scroll"><table class="res-table">
@@ -212,7 +212,7 @@
 <section class="panel" id="sem-step2"><h2>{{ de_en("Schritt 2 · Strukturmodell", "Step 2 · Structural model") }}</h2>
   {% if steps.one_warn %}<p class="flash flash-warning small">{{ icon("alert", 16) }} <span>{{ de_en("Schritt 1 hat Hinweise (⚠). Pfade auf und von den betroffenen Konstrukten erst deuten, wenn das Messmodell geklärt ist.", "Step 1 has notes (⚠). Interpret paths to and from the constructs concerned only once the measurement model is settled.") }}</span></p>{% endif %}
   {{ checks(steps.two) }}{% endif %}
-  {% set d = sem_model.diagram(sem, boot) %}
+  {% set d = sem_diagram.diagram(sem, boot) %}
   {% if d %}
   {# moving the variables (static/sem_drag.js, Ralf 2026-10-12): people with "Bearbeiten" drag them here as in the
      drawing of the study plan, and it is that same arrangement that changes; the others see the picture fixed #}
@@ -222,7 +222,7 @@
     data-on="{{ de_en('Messmodell zeigen', 'Show measurement model') }}" data-off="{{ de_en('Messmodell ausblenden', 'Hide measurement model') }}">{{ de_en("Messmodell zeigen", "Show measurement model") }}</button>
     <span class="hint">{{ de_en("die Aussagen jedes Konstrukts: reflektiv mit Pfeil zur Aussage und Ladung λ, formativ mit Pfeil zum Konstrukt und Gewicht w; rot unter der Schwelle (λ unter 0,70, formativ „nur mit inhaltlichem Grund“ oder „Weglassen prüfen“)", "the statements of each construct: reflective with the arrow to the statement and loading λ, formative with the arrow to the construct and weight w; red below the threshold (λ below 0.70, formative “keep only for a reason of content” or “consider leaving out”)") }}</span></p>{% endif %}
   <div id="sem-diagram" class="res-scroll sem-diagram{% if movable %} is-movable{% endif %}"{% if movable %} data-sem-drag data-url="{{ url_for('surveys.results_sem_layout', survey_id=survey.id) }}"{% endif %}>
-  {% if movable %}<script type="application/json" data-sem-drag-data>{{ sem_model.drag_data(d)|tojson }}</script>{% endif %}
+  {% if movable %}<script type="application/json" data-sem-drag-data>{{ sem_diagram.drag_data(d)|tojson }}</script>{% endif %}
   <svg viewBox="0 {{ (d.top or 0)|round|int }} {{ d.width|round|int }} {{ d.height|round|int }}" width="{{ d.width|round|int }}" role="{{ 'group' if movable else 'img' }}" aria-label="{{ de_en('Pfaddiagramm', 'Path diagram') }}">
     <defs><marker id="sem-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="sem-arrowhead"/></marker></defs>
     {% for e in d.edges %}
@@ -250,22 +250,22 @@
   {% if sem.mode != "measurement" %}<p class="muted small">{{ de_en("Standardisierte Pfade (β); * und durchgezogen: p < ,05, gestrichelt: nicht signifikant oder (PLS) noch ohne Bootstrap. Ovale sind Konstrukte aus mehreren Aussagen, Kästen einzelne Fragen; die Aussagen stehen unter „Messmodell“.", "Standardised paths (β); * and solid: p < .05, dashed: not significant or (PLS) without bootstrap yet. Ovals are constructs of several statements, boxes single questions; the statements are under “Measurement model”.") }}{% if d.edges|selectattr("cov")|list %} {{ de_en("Bogen mit zwei Spitzen: Zusammenhang ohne Richtung (r).", "Arc with two heads: relationship without a direction (r).") }}{% endif %}{% if d.edges|selectattr("moderation")|list %} {{ de_en("Pfeil auf einen Pfad: Moderation, der Wert ist die Wechselwirkung (β).", "Arrow onto a path: moderation, the value is the interaction (β).") }}{% endif %}{% for code, coded in sem.coded.items() %} {{ code }}: {{ coded }}.{% endfor %}{% if movable %} {{ de_en("Ovale und Kästen lassen sich verschieben (ziehen, oder Pfeiltasten); das ändert auch die Zeichnung im Studienplan.", "Ovals and boxes can be moved (drag them, or use the arrow keys); this also changes the drawing in the research plan.") }}{% endif %}</p>{% endif %}
   {% endif %}
 
-  {% for line in sem_model.control_notes(sem) %}<p class="muted small">{{ line }}</p>{% endfor %}
+  {% for line in sem_verdicts.control_notes(sem) %}<p class="muted small">{{ line }}</p>{% endfor %}
   {% if sem.mode != "measurement" and not cb %}{{ boot_part(boot, cb) }}{% endif %}
-  {% set paths = sem_model.path_table(sem, boot) %}
+  {% set paths = sem_tables.path_table(sem, boot) %}
   {% if paths %}
   <div class="res-scroll"><table class="res-table sem-paths">
     <thead><tr><th>{{ de_en("Pfad", "Path") }}</th><th>{{ de_en("Hypothese", "Hypothesis") }}</th><th class="num">{{ term("beta") }}</th><th class="num">{{ de_en("95-%-KI", "95% CI") }}</th><th class="num">{{ term("p") }}</th>{% if not cb %}<th class="num">{{ term("f2", "f²") }}</th><th class="num">{{ term("vif", "VIF") }}</th>{% endif %}</tr></thead>
     <tbody>
     {% for r in paths %}
       <tr{% if r.sig %} class="is-sig"{% endif %}><td>{{ r.from }} {{ "↔" if r.cov else "→" }} {{ r.to }}{% if r.cov %} <span class="hint">r{% if r.residual and cb %}, {{ de_en("Residuen", "residuals") }}{% endif %}</span>{% endif %}</td><td>{% for n in r.hyps %}H{{ n }}{{ ", " if not loop.last }}{% else %}<span class="hint">{% if r.control %}{{ de_en("Kontrollvariable", "control variable") }}{% else %}{{ de_en("direkter Effekt", "direct effect") }}{% endif %}</span>{% endfor %}</td>
-        <td class="num">{{ num(r.std) }}</td>{% if not cb and not boot %}<td class="num" colspan="2"><span class="hint">{{ de_en("Bootstrap fehlt", "no bootstrap yet") }}</span></td>{% else %}<td class="num">{{ ci(r.ci) }}</td><td class="num"{% if r.get("t") is not none %} title="{{ ('t' if not cb else 'z') }} = {{ num(r.get("t")) }}"{% endif %}>{{ p_text(r.p) }}</td>{% endif %}{% if not cb %}<td class="num">{% if r.f2 is not none %}{{ num(r.f2) }} <span class="hint">{{ sem_model.f2_word(r.f2) }}</span>{% endif %}</td><td class="num{% if r.vif is not none and r.vif >= sem_model.VIF_MAX %} is-warn{% endif %}">{{ num(r.vif) }}</td>{% endif %}</tr>
+        <td class="num">{{ num(r.std) }}</td>{% if not cb and not boot %}<td class="num" colspan="2"><span class="hint">{{ de_en("Bootstrap fehlt", "no bootstrap yet") }}</span></td>{% else %}<td class="num">{{ ci(r.ci) }}</td><td class="num"{% if r.get("t") is not none %} title="{{ ('t' if not cb else 'z') }} = {{ num(r.get("t")) }}"{% endif %}>{{ p_text(r.p) }}</td>{% endif %}{% if not cb %}<td class="num">{% if r.f2 is not none %}{{ num(r.f2) }} <span class="hint">{{ sem_tables.f2_word(r.f2) }}</span>{% endif %}</td><td class="num{% if r.vif is not none and r.vif >= sem_tables.VIF_MAX %} is-warn{% endif %}">{{ num(r.vif) }}</td>{% endif %}</tr>
     {% endfor %}
     </tbody>
   </table></div>
   {% if cb %}<p class="muted small">{{ de_en("Intervall und p aus robusten Standardfehlern (Sandwich-Schätzer; Satorra & Bentler, 1994); p zweiseitig, ohne Korrektur für mehrere Pfade. R² der Zielgrößen im Diagramm.", "Interval and p from robust standard errors (sandwich estimator; Satorra & Bentler, 1994); p two-sided, without correction for several paths. R² of the outcomes in the diagram.") }}</p>
   {% else %}<p class="muted small">{{ de_en("Intervall (Perzentil) und p (aus dem Bootstrap-Standardfehler, zweiseitig) aus dem Bootstrap. f²: wie viel R² der Zielgröße ohne den Pfad fehlt, ab 0,02 klein, 0,15 mittel, 0,35 groß", "Interval (percentile) and p (from the bootstrap standard error, two-sided) from the bootstrap. f²: how much R² of the outcome is lost without the path, from 0.02 small, 0.15 medium, 0.35 large") }} {{ apa.cite([S.COHEN_1988]) }}{{ de_en("; VIF: wie stark die Einflussgrößen eines Ziels zusammenhängen, ab 5 (⚠) kritisch", "; VIF: how strongly the predictors of one target are related, from 5 (⚠) critical") }} {{ apa.cite([S.HAIR]) }}.</p>
-  {% set r2s = sem_model.r2_table(sem) %}
+  {% set r2s = sem_tables.r2_table(sem) %}
   {% if r2s %}
   <div class="res-scroll"><table class="res-table">
     <thead><tr><th>{{ de_en("Erklärte Größe", "Explained variable") }}</th><th class="num">{{ term("r2", "R²") }}</th><th class="num">{{ de_en("R² korrigiert", "Adjusted R²") }}</th><th>{{ de_en("Größe", "Size") }}</th></tr></thead>
@@ -278,7 +278,7 @@
 
   {# moderations (stage 2 of the drawing, modell-zeichnen-konzept.md F2): the interaction term with its simple slopes,
      or the path in two groups and their difference; a small picture of the slopes beside each #}
-  {% set mods = sem_model.moderation_table(sem, boot) %}
+  {% set mods = sem_tables.moderation_table(sem, boot) %}
   {% if mods %}
   <h3 class="sem-sub">{{ term("interaction", de_en("Moderationen", "Moderations")) }}</h3>
   <div class="sem-mods">
@@ -308,7 +308,7 @@
   <p class="muted small">{{ de_en("Interaktion aus Produktindikatoren (doppelt zentriert) bzw. bei PLS zweistufig; einfache Steigungen: der Pfad, wo der Moderator eine Standardabweichung unter und über seinem Mittel liegt (Standardabweichungen aus dem geschätzten Modell), bei einem Moderator aus zwei Gruppen in jeder Gruppe; ebenso die bedingten indirekten Effekte einer moderierten Vermittlung. Zwei Gruppen als Moderator eines Pfads außerhalb einer Vermittlung: dasselbe Modell in beiden Gruppen mit gleichen Ladungen, der Unterschied des Pfads mit Wald-Test (Δb in den Einheiten der Daten). Die Linien zeigen die Steigung von −1 bis +1 SD der Einflussgröße.", "Interaction from product indicators (double mean centred), with PLS in two stages; simple slopes: the path where the moderator lies one standard deviation below and above its mean (standard deviations from the estimated model), for a moderator with two groups in each group; the same for the conditional indirect effects of a moderated mediation. Two groups as moderator of a path outside a mediation: the same model in both groups with equal loadings, the difference of the path with a Wald test (Δb in the units of the data). The lines show the slope from −1 to +1 SD of the predictor.") }}</p>
   {% endif %}
 
-  {% set ind = sem_model.indirect_table(sem, boot) %}
+  {% set ind = sem_tables.indirect_table(sem, boot) %}
   {% if ind %}
   <h3 class="sem-sub">{{ term("indirect", de_en("Indirekte Effekte (Vermittlung)", "Indirect effects (mediation)")) }}</h3>
   <div class="res-scroll"><table class="res-table">
@@ -321,13 +321,13 @@
   {% if sem.mode != "measurement" and cb and ind %}{{ boot_part(boot, cb) }}{% endif %}
 
   {% if cb and fit.df and sem.mode != "measurement" %}
-  <p class="hyp-apa"><span class="label-title">{{ de_en("Modellfit für den Bericht", "Model fit for the report") }}</span> <code data-copy-text>{{ sem_model.fit_sentence(fit, ui_language()) }}</code></p>
+  <p class="hyp-apa"><span class="label-title">{{ de_en("Modellfit für den Bericht", "Model fit for the report") }}</span> <code data-copy-text>{{ sem_verdicts.fit_sentence(fit, ui_language()) }}</code></p>
   {% elif cb and fit.df %}
-  <p class="hyp-apa"><span class="label-title">{{ de_en("Für den Bericht", "For the report") }}</span> <code data-copy-text>{{ sem_model.fit_sentence(fit, ui_language()) }}</code></p>
+  <p class="hyp-apa"><span class="label-title">{{ de_en("Für den Bericht", "For the report") }}</span> <code data-copy-text>{{ sem_verdicts.fit_sentence(fit, ui_language()) }}</code></p>
   {% endif %}
 
   {# total effects: direct + indirect (two-step check 2026-10-26, E8) #}
-  {% set totals = sem_model.total_table(sem, boot) if sem.mode != "measurement" else [] %}
+  {% set totals = sem_tables.total_table(sem, boot) if sem.mode != "measurement" else [] %}
   {% if totals %}
   <h3 class="sem-sub">{{ term("total_effect", de_en("Gesamteffekte", "Total effects")) }}</h3>
   <div class="res-scroll"><table class="res-table">
@@ -391,7 +391,7 @@
   {% set vpage = sem_versions.page(survey) if fit and not sem.error and not sem.weighted else none %}
   {% if vpage %}{% include "surveys/_sem_versions.html" %}{% endif %}
   {# the "Rechenweg": how the estimate came about, step by step (trace 2026-10-26) #}
-  {% if fit and not sem.error %}{% set tr = sem_model.trace_view(sem, boot) %}
+  {% if fit and not sem.error %}{% set tr = sem_tables.trace_view(sem, boot) %}
   <details class="res-dist" id="sem-trace"><summary>{{ de_en("Rechenweg dieser Schätzung", "How this estimate was computed") }}</summary>
     <ol class="sem-trace">{% for st in tr.steps %}<li class="is-{{ st.state or 'info' }}">{% if st.state == "ok" %}<span aria-hidden="true">✓</span> {% elif st.state == "warn" %}<span aria-hidden="true">⚠</span> {% endif %}{% if st.anchor %}<a href="#{{ st.anchor }}">{{ st.text }}</a>{% else %}{{ st.text }}{% endif %}
       {% if loop.index == 2 and tr.spark %} <svg class="sem-spark" width="120" height="24" viewBox="0 0 120 24" role="img" aria-label="{{ de_en('Änderung der Gewichte je Iteration, logarithmisch', 'change of the weights per iteration, logarithmic') }}"><polyline points="{{ tr.spark }}"/></svg>{% endif %}</li>{% endfor %}</ol>
@@ -399,7 +399,7 @@
   {% endif %}
   {# for the manuscript and other programs (SEM extensions 2026-10-17, points 15 and 18) #}
   {% if fit and not sem.error %}
-  {% set syntax = sem_model.lavaan_syntax(survey) if sem.mode != "measurement" else none %}
+  {% set syntax = sem_r_script.lavaan_syntax(survey) if sem.mode != "measurement" else none %}
   {% if syntax %}
   <details class="res-dist" id="sem-syntax"><summary>{{ de_en("Modell als lavaan-Syntax", "Model as lavaan syntax") }} <span class="hint">{{ de_en("für R, JASP und jamovi (SEMLj)", "for R, JASP and jamovi (SEMLj)") }}</span></summary>
     <pre class="sem-syntax"><code data-copy-text="{{ syntax }}" role="button" tabindex="0" title="{{ de_en('Kopieren', 'Copy') }}">{{ syntax }}</code></pre>
@@ -407,7 +407,7 @@
   </details>
   {% endif %}
   {% endif %}
-  {% set pred = sem_model.predict_table(sem) %}
+  {% set pred = sem_tables.predict_table(sem) %}
   {% if pred %}
   <details class="res-dist" id="sem-predict"><summary>{{ term("plspredict", de_en("Vorhersagekraft (PLSpredict)", "Predictive power (PLSpredict)")) }} <span class="hint">{% for label, word in pred.constructs %}{{ label }}: {{ word }}{{ " · " if not loop.last }}{% endfor %}</span></summary>
     <div class="res-scroll"><table class="res-table">

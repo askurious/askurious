@@ -372,6 +372,8 @@ def test_moderated_mediation_by_two_groups_in_plan_page_and_r_script(app, client
     """SEM-5, SEM-6, SEM-9, SEM-10 a, SEM-3 and decision 8 on a survey: two groups moderating a leg of a mediation is
     an interaction term (planned and named so), the effect field says "je Pfad" for the mediation, the R script centres
     the products over the complete cases of the model, writes the index and the conditional effects per group."""
+    from app.sem import r_script as sem_r_script
+    from app.sem import planning as sem_planning
     _groups_survey(app, client)
     client.post("/surveys/1/researchdesign", data=MultiDict({
         "research_question": "x", "goal": "correlation", "design": "cross", "h_id": ["", ""],
@@ -381,8 +383,8 @@ def test_moderated_mediation_by_two_groups_in_plan_page_and_r_script(app, client
     with app.app_context():
         s = db.session.get(Survey, 1)
         hs = study_plan.plan_of(s)["hypotheses"]
-        assert not sem_model.moderation_by_groups(s, hs[1]) and sem_model.moderation_groups(s, hs[1]) == 0
-        text = sem_model.r_script(s, "d.rds")
+        assert not sem_planning.moderation_by_groups(s, hs[1]) and sem_planning.moderation_groups(s, hs[1]) == 0
+        text = sem_r_script.r_script(s, "d.rds")
         assert 'daten_m <- daten[complete.cases(daten[, c("tb_1"' in text and '"grp_01")]), ]' in text
         assert "daten_m <- indProd(daten_m" in text and "data = daten_m" in text
         assert "imm1 := p" in text and "stellen <- c(0, 1) - mean(daten_m$grp_01)" in text
@@ -399,9 +401,10 @@ def test_moderated_mediation_by_two_groups_in_plan_page_and_r_script(app, client
 def test_r_names_unique_and_pls_without_paths():
     """SEM-10 b and c: names that differ only in umlauts get a number; PLS without paths writes no empty seminr
     model."""
-    found = sem_model._r_unique(["tb:Größe", "tb:Grüße", "tb:x"], lambda v: "F_" + sem_model._r_name(v))
+    from app.sem import r_script as sem_r_script
+    found = sem_r_script._r_unique(["tb:Größe", "tb:Grüße", "tb:x"], lambda v: "F_" + sem_r_script._r_name(v))
     assert found == {"tb:Größe": "F_tb_Gr__e", "tb:Grüße": "F_tb_Gr__e_2", "tb:x": "F_tb_x"}
-    assert sem_model._r_unique(["a:b"], sem_model._r_name, used={"a_b"}) == {"a:b": "a_b_2"}
+    assert sem_r_script._r_unique(["a:b"], sem_r_script._r_name, used={"a_b"}) == {"a:b": "a_b_2"}
 
 
 def test_moderation_direction_names_the_sign():
@@ -695,15 +698,16 @@ def test_rechenknecht_result_after_a_cleanup_is_dropped(app, paths):
 
 def test_sem_bootstrap_state_follows_the_rechenknecht(app, client, survey, monkeypatch):
     from app.sem import model as sem_model
+    from app.sem import bootstrap as sem_bootstrap
 
     followed = []
     monkeypatch.setattr(compute, "follow", lambda paths, marker: followed.append(paths) or None)
     with app.app_context():
         s = db.session.get(Survey, 1)
-        paths = sem_model._paths(s)
+        paths = sem_bootstrap._paths(s)
         now = datetime.now(timezone.utc).isoformat()
         maxdiff_hb._write(paths[1], {"state": "running", "started": now, "beat": now, "key": "b", "remote": "x" * 24})
-        assert sem_model.boot_state(s, {"boot_key": "b"}) == {"state": "none"}
+        assert sem_bootstrap.boot_state(s, {"boot_key": "b"}) == {"state": "none"}
     assert followed
 
 

@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 from app import export, export_tables, results_store
+from app import export_spss
 from app.extensions import db
 from app.models import Response, Survey
 
@@ -20,9 +21,9 @@ def test_formats_reuse_rows_and_bulk_edit_and_forget_remove_the_old_state(app, c
             return original(*args, **kwargs)
         monkeypatch.setattr(export, "_rows", counted)
         export.to_csv(study)
-        export.spss_sav(study)
-        export.r_rds(study)
-        export.jamovi_omv(study)
+        export_spss.spss_sav(study)
+        export_spss.r_rds(study)
+        export_spss.jamovi_omv(study)
         assert len(calls) == 1
         path = Path(results_store._path(study, name="export-table"))
         assert path.is_file()

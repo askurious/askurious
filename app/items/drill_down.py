@@ -26,6 +26,7 @@ import re
 from app.items import register
 from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
 from app.items.base import r_flag, r_id, r_int, r_maybe, r_rows, r_text  # rules for survey files, see base.py
+from app import text_tools
 from app.items.base import CODE_RE, AnswerError, FormRefused, ItemType, in_lang, new_id, plain, prepared
 from app.items.base import is_place_list, read_places  # lists of places count like postal codes
 from app.lang import Both, de_en, english
@@ -36,7 +37,6 @@ MAX_ENTRIES = 10000  # all levels together: the 400 districts or 11,000 municipa
 MAX_LABEL = 200
 LIST_RULES = r_rows(MAX_LISTS, id=r_id, code=r_text(30, 1))
 ENTRY_RULES = r_rows(MAX_ENTRIES, id=r_id, code=r_text(64, 1), list=r_int(0, MAX_LISTS - 1), parent=r_maybe(r_id))
-UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "Ä": "ae", "Ö": "oe", "Ü": "ue"})
 
 
 def read_table(text):
@@ -93,7 +93,7 @@ def write_table(names, paths):
 
 def list_code(name, n, taken):
     """The end of a list's column name, made from its name ("Marke" -> marke, "Baujahr (ab)" -> baujahr_ab)."""
-    code = re.sub(r"[^a-z0-9]+", "_", (name or "").translate(UMLAUTS).lower()).strip("_")[:20].rstrip("_")
+    code = re.sub(r"[^a-z0-9]+", "_", (name or "").translate(text_tools.UMLAUTS).lower()).strip("_")[:20].rstrip("_")
     if not code or not code[0].isalpha():
         code = f"l{n + 1}"
     base, k = code, 2

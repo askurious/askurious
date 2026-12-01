@@ -58,6 +58,8 @@ def _bic(r2, k, n):
 def figures_of(result, boot=None):
     """The figures of an estimate to keep with its version (plain JSON)."""
     from app.sem import model as sem_model
+    from app.sem import verdicts as sem_verdicts
+    from app.sem import tables as sem_tables
 
     fit = result.get("fit") or {}
     names = result.get("nodes") or {}
@@ -65,9 +67,9 @@ def figures_of(result, boot=None):
     n = result.get("n")
     paths = []
     for r in fit.get("paths") or []:
-        row = sem_model.path_row(result, r["from"], r["to"], boot) or r
+        row = sem_verdicts.path_row(result, r["from"], r["to"], boot) or r
         paths.append([r["from"], r["to"], row.get("std"), row.get("p")])
-    mtable, _ = sem_model.measurement_table(result)
+    mtable, _ = sem_tables.measurement_table(result)
     measure = {c["name"]: {"alpha": c.get("alpha"), "cr": c.get("cr"), "ave": c.get("ave")} for c in mtable}
     redundancy = {r["lv"]: r.get("path") for r in result.get("redundancy") or [] if r.get("path") is not None}
     out = {"n": n, "method": result.get("method"), "boot_key": result.get("boot_key"),
@@ -79,7 +81,7 @@ def figures_of(result, boot=None):
         for a, b in spec.get("paths") or ():
             preds[b] = preds.get(b, 0) + 1
         out["bic"] = {v: _bic(r2, preds.get(v, 0), n) for v, r2 in out["r2"].items()}
-        pred = sem_model.predict_table(result)
+        pred = sem_tables.predict_table(result)
         if pred and pred.get("items"):
             out["predict"] = [sum(1 for i in pred["items"] if i["better"]), len(pred["items"])]
     else:
@@ -190,7 +192,7 @@ def page(survey):
     for k, v in enumerate(every):
         before = every[k - 1] if k else None
         rows.append({"v": v, "main": v.id == main.id, "changes": changes(before.settings if before else None, v.settings,
-                                                                          v.figures, before.figures if before else None),
+                                                                          v.figures),
                      "r2": _first_r2(v.figures), "n": (v.figures or {}).get("n"), "score": _score(v.figures)})
     return {"versions": rows, "main": main, "current": current,
             "exploratory": bool(current and main and current.id != main.id and current.key != main.key),
@@ -216,7 +218,7 @@ def _names(codes):
     return ", ".join(codes) if codes else "–"
 
 
-def changes(old, new, figures=None, old_figures=None):
+def changes(old, new, figures=None):
     """[sentence] of what the settings `new` change against `old` (None: the first version)."""
     if old is None:
         return [de_en("erste Version", "first version")]
@@ -297,7 +299,7 @@ def compare(a, b):
         r.setdefault("pb", None)
         r["diff"] = r["b"] - r["a"] if r.get("a") is not None and r.get("b") is not None else None
     pred = [fa.get("predict"), fb.get("predict")]
-    return {"changes": changes(a.settings, b.settings, fb, fa), "rows": rows, "weights": weights, "predict": pred,
+    return {"changes": changes(a.settings, b.settings, fb), "rows": rows, "weights": weights, "predict": pred,
             "n": [fa.get("n"), fb.get("n")]}
 
 

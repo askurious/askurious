@@ -11,6 +11,7 @@ import pyreadstat
 from werkzeug.datastructures import MultiDict
 
 from app import design, export, sav
+from app import export_spss
 from app.extensions import db
 from app.models import ContactEntry, Item, Response, SplitSession, Survey
 from tests.conftest import CONSENT_OK, add, fill_consent, split_node
@@ -57,7 +58,7 @@ def _sav(body, tmp_path):
 
 
 def _sps(survey):
-    z = zipfile.ZipFile(io.BytesIO(export.spss_zip(survey)))
+    z = zipfile.ZipFile(io.BytesIO(export_spss.spss_zip(survey)))
     names = sorted(z.namelist())
     return z.read(names[0]).decode("utf-8-sig"), z.read(names[1]).decode("utf-8-sig")
 
@@ -77,7 +78,7 @@ def test_spss_names_for_reserved_words_and_long_names_agree_with_the_codebook(ap
         assert "    v_TO F8.0" in syntax and "\n    TO " not in syntax and "/TO " not in syntax
         assert "*   TO -> v_TO." in syntax and f"*   {long_col} -> {names[long_col]}." in syntax
         assert f"    {names[long_col]} F8.0" in syntax
-        df, meta = _sav(export.spss_sav(s), tmp_path)
+        df, meta = _sav(export_spss.spss_sav(s), tmp_path)
         assert "v_TO" in df.columns and names[long_col] in df.columns
         book = {r[0]: r for r in csv.reader(io.StringIO(export.codebook_csv(s).lstrip("﻿")))}
         assert "in SPSS (.sav, .sps) als „v_TO“ (SPSS-Schlüsselwort)" in book["TO"][4]
@@ -122,16 +123,16 @@ def test_long_texts_and_letter_codes_in_sav_rds_omv(app, client, survey, tmp_pat
     _edges(app, client)
     with app.test_request_context():
         s = db.session.get(Survey, 1)
-        df, meta = _sav(export.spss_sav(s), tmp_path)
+        df, meta = _sav(export_spss.spss_sav(s), tmp_path)
         assert df["frei"][0] == LONG
         assert meta.variable_value_labels["geschl"] == {"w": "weiblich", "m": "männlich", "d": "divers"}
         assert list(df["geschl"]) == ["w", "d", "m"]
         _, syntax = _sps(s)
         assert "/geschl 'w' 'weiblich' 'm' 'männlich' 'd' 'divers'" in syntax
-        values, attrs = read_rds(export.r_rds(s))["geschl"]
+        values, attrs = read_rds(export_spss.r_rds(s))["geschl"]
         assert values == ["w", "d", "m"] and attrs["class"][0] == ["haven_labelled", "vctrs_vctr", "character"]
         assert attrs["labels"][0] == ["w", "m", "d"] and attrs["labels"][1]["names"][0] == ["weiblich", "männlich", "divers"]
-        fields, _, omv_values = read_omv(export.jamovi_omv(s))
+        fields, _, omv_values = read_omv(export_spss.jamovi_omv(s))
         assert omv_values["geschl"] == ["weiblich", "divers", "männlich"] and fields["geschl"]["measureType"] == "Nominal"
         book = {r[0]: r for r in export.codebook(s)}
         assert export.OMV_TEXT_NOTE in book["frei"][4]
@@ -139,7 +140,7 @@ def test_long_texts_and_letter_codes_in_sav_rds_omv(app, client, survey, tmp_pat
         r = db.session.scalar(db.select(Response).filter_by(pid="1-p2"))
         r.answers = {**r.answers, "2": "x" * 600}
         db.session.commit()
-        fields, _, omv_values = read_omv(export.jamovi_omv(s))
+        fields, _, omv_values = read_omv(export_spss.jamovi_omv(s))
         assert len(omv_values["frei"][2]) == 511 and "gekürzt (Grenze von jamovi)" in fields["frei"]["description"]
 
 

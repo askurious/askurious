@@ -217,37 +217,40 @@ def test_seal_verify_has_a_mode_for_files_of_completes(app, client, survey, tsa,
 
 def test_readme_names_what_was_stored(app, client, survey):
     from app import export
+    from app import export_documents
 
     with app.app_context():
         s = db.session.get(Survey, 1)
-        text = export.readme_md(s)
+        text = export_documents.readme_md(s)
         assert "no IP addresses were stored. No identifiers from the link were stored." in text
         assert "no IP addresses or identifiers were stored" not in text
         s.panel = {"params": [{"name": "PROLIFIC_PID", "mode": "store"}]}
         db.session.commit()
-        text = export.readme_md(s)
+        text = export_documents.readme_md(s)
         assert "Identifiers from the link were stored" in text and "`PROLIFIC_PID`" in text
 
 
 def test_readme_instrument_without_a_source(app, client, survey, monkeypatch):
     from app import constructs, export
     from tests.conftest import add
+    from app import export_documents
 
     add(client, "text_input")
     monkeypatch.setattr(constructs, "info", lambda item: {"citation": "", "label": "Alter", "modifications": []})
     with app.app_context():
-        text = export.readme_md(db.session.get(Survey, 1))
+        text = export_documents.readme_md(db.session.get(Survey, 1))
     assert "-  Variables" not in text and "- Alter (no published source). Variables: `" in text
 
 
 def test_readme_names_the_coding_guide_and_the_category_columns(app, client, survey):
     from app import export
+    from app import export_documents
     from tests.interview.test_coding import _add, _survey
 
     _survey(app, client)
     _add(client, "Lieferzeit")
     with app.app_context():
-        text = export.readme_md(db.session.get(Survey, 1))
+        text = export_documents.readme_md(db.session.get(Survey, 1))
     assert "- `kodierleitfaden.md`:" in text and "`<column>_k<n>`" in text and "`<column>_kat`" in text
 
 

@@ -11,6 +11,7 @@ import pytest
 from werkzeug.datastructures import MultiDict
 
 from app import export, sav
+from app import export_spss
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import add
@@ -87,16 +88,16 @@ def test_more_than_three_negative_codes_become_a_range(app, client, survey, tmp_
 
 
 def test_spss_missing_rules():
-    assert export.spss_missing([9.0], [1.0, 2.0]) == ([9.0], None)
-    assert export.spss_missing([-1.0, -2.0, -3.0, -4.0], [1.0, 5.0]) == ([], (None, -1.0))
+    assert export_spss.spss_missing([9.0], [1.0, 2.0]) == ([9.0], None)
+    assert export_spss.spss_missing([-1.0, -2.0, -3.0, -4.0], [1.0, 5.0]) == ([], (None, -1.0))
     # a valid value below the codes: the range starts at the lowest code
-    assert export.spss_missing([-1.0, -2.0, -3.0, -4.0], [-10.0, 1.0]) == ([], (-4.0, -1.0))
+    assert export_spss.spss_missing([-1.0, -2.0, -3.0, -4.0], [-10.0, 1.0]) == ([], (-4.0, -1.0))
     # a valid value inside: a range over the rest and one discrete code
-    assert export.spss_missing([-1.0, -3.0, -4.0, -5.0], [-2.0, 1.0]) == ([-1.0], (None, -3.0))
+    assert export_spss.spss_missing([-1.0, -3.0, -4.0, -5.0], [-2.0, 1.0]) == ([-1.0], (None, -3.0))
     # mixed codes: the first three, and the codebook says so
-    assert export.spss_missing([96.0, 97.0, 98.0, 99.0], [1.0]) == ([96.0, 97.0, 98.0], None)
-    assert export.spss_short(["96", "97", "98", "99"]) and not export.spss_short(["-1", "-2", "-3", "-4"])
-    assert export.spss_short(["keine_angabe"]) and not export.spss_short(["k", "9"])
+    assert export_spss.spss_missing([96.0, 97.0, 98.0, 99.0], [1.0]) == ([96.0, 97.0, 98.0], None)
+    assert export_spss.spss_short(["96", "97", "98", "99"]) and not export_spss.spss_short(["-1", "-2", "-3", "-4"])
+    assert export_spss.spss_short(["keine_angabe"]) and not export_spss.spss_short(["k", "9"])
 
 
 def test_sav_writer_range_and_one_discrete_value(tmp_path):

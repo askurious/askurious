@@ -28,7 +28,7 @@ import bisect
 import re
 import secrets
 
-from flask import abort, g, has_request_context, url_for
+from flask import abort, g, has_request_context
 
 from app.extensions import db
 from app.lang import de_en
@@ -643,5 +643,3 @@ def page_data(project, who, row):
             "readonly": who.reads}  # the role "Lesen": the script offers no step (and the server takes none, _in)
 
 
-def interview_url(survey, project, row):
-    return url_for("transcript_coding.page", code=survey.code, pid=project.id, rid=row.id)

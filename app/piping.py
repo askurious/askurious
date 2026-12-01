@@ -131,12 +131,13 @@ def live(page_items, answers, lang, row=None):
 def live_only(item):
     """The placeholders that stand only in the question or info text of `item` (in every language): there a
     same-page answer can go in live; statements, options and labels are plain texts."""
-    from app.items.base import _walk_strings, placeholders
+    from app.items.base import placeholders
+    from app.text_tools import strings
 
     inside, elsewhere = set(), set()
     for per in (item.texts or {}).values():
         for key, value in (per or {}).items():
-            found = set().union(*[placeholders(v) for v in _walk_strings(value)] or [set()])
+            found = set().union(*[placeholders(v) for v in strings(value)] or [set()])
             (inside if key == "question" else elsewhere).update(found)
     return inside - elsewhere
 

@@ -2,13 +2,13 @@
 deploy-docker.sh NEW_ENV=1 writes the roles and DB_ISOLATION=1,
 restart.sh sets them up on the empty database (db-app-role.sh --new-install) and refuses a role in a DATABASE_URL that
 is missing, a superuser or may create roles; compose.yaml has no fallback to the superuser any more. The scripts run
-with the stand-ins of test_audit8_b_deploy."""
+with the stand-ins of test_deploy_backup_logs."""
 from pathlib import Path
 import re
 
 import pytest
 
-from tests.platform.test_audit8_b_deploy import DOCKER, World, _write, needs_bash
+from tests.platform.test_deploy_backup_logs import DOCKER, World, _write, needs_bash
 
 PASSWORDS = {"DB_APP_PASSWORD": "apppw1", "DB_RUN_PASSWORD": "runpw2", "PARTICIPANT_DB_PASSWORD": "partpw3"}
 NEW_ENV = ("SECRET_KEY=s\nPOSTGRES_PASSWORD=supw0\nDB_ISOLATION=1\n"

@@ -195,11 +195,6 @@ def home_id_of(user_id):
     return cache[user_id]
 
 
-def home_id_of_orcid(orcid):
-    """Old form by key; use home_id(user) or home_id_of(user_id)."""
-    return home_id_of(_uid(orcid))
-
-
 def home_id(user):
     return home_id_of(_uid(user))
 
@@ -219,11 +214,6 @@ def ids_of_user_id(user_id):
         found.discard(None)
         cache[user_id] = found
     return cache[user_id]
-
-
-def ids_of_orcid(orcid):
-    """Old form by key; use ids_of(user) or ids_of_user_id(user_id)."""
-    return ids_of_user_id(_uid(orcid))
 
 
 def ids_of(user):
@@ -298,11 +288,6 @@ def kinds_cap_of(user):
     """The survey types the home organisation allows at most (stored form, as UserLogin.kinds) or None."""
     org = _home_org(user)
     return org.kinds_cap if org is not None and org.kinds_cap else None
-
-
-def kinds_cap_of_orcid(orcid):
-    """Old form by key; use kinds_cap_of(user)."""
-    return kinds_cap_of(orcid)
 
 
 def allowed_types(org):
@@ -654,11 +639,6 @@ def user_ids_in(org_ids):
     return parts[0].union(*parts[1:])
 
 
-def orcids_in(org_ids):
-    """Old form by key: SQL of the account keys of everyone in these organisations; use user_ids_in."""
-    return db.select(User.orcid).where(User.id.in_(user_ids_in(org_ids)))
-
-
 def members_of(org):
     """Everyone in the organisation, as users with an account: [(user, row or None)] by name."""
     rows = {m.user_id: m for m in org.members if m.user_id is not None}
@@ -693,11 +673,6 @@ def row_of(org_id, user_id):
     if not user_id:
         return None
     return db.session.scalar(db.select(OrganisationMember).filter_by(org_id=org_id, user_id=user_id))
-
-
-def row(org_id, person):
-    """Old form by key (a User works too); use row_of(org_id, user_id)."""
-    return row_of(org_id, _uid(person))
 
 
 def add(org, person, role="member", by=None, home=False):

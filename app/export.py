@@ -2318,28 +2318,3 @@ from app.export_tables import file_format as _file_format  # noqa: E402
 
 to_csv = _file_format(to_csv)
 csv_file = _file_format(csv_file)
-
-
-# names moved to other modules of the package (architecture review 2026-11-29): reachable here as before
-_MOVED = {}
-_MOVED.update(dict.fromkeys((
-    'MAX_DECIMALS', 'OMV_FACTOR_LEVELS', '_SPS_BREAKS', '_SPS_LINE_BREAKS', '_sps_quote',
-    '_spss_dictionary', 'jamovi_omv', 'r_rds', 'rds_file', 'sav_file', 'spss_missing',
-    'spss_missing_line', 'spss_sav', 'spss_short', 'spss_zip',
-), "app.export_spss"))
-_MOVED.update(dict.fromkeys((
-    '_consent_history', '_identifiers_sentence', '_look', 'questionnaire_md', 'readme_md',
-), "app.export_documents"))
-_MOVED.update(dict.fromkeys((
-    '_long', '_loop_answer_items', 'long_csv', 'long_pool', 'loop_long_columns', 'loop_long_csv',
-    'loop_long_nodes', 'loop_long_rows', 'loop_table_csv', 'loop_table_name', 'loop_table_rows',
-    'loop_table_tsv', 'loop_tables', 'vignettes_long_csv',
-), "app.export_long"))
-
-
-def __getattr__(name):
-    if name in _MOVED:
-        import importlib
-
-        return getattr(importlib.import_module(_MOVED[name]), name)
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

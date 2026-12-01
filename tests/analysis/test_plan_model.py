@@ -11,6 +11,9 @@ from werkzeug.datastructures import MultiDict
 from app import plan_model, power, study_plan
 from app.sem import base as sem
 from app.sem import model as sem_model
+from app.sem import verdicts as sem_verdicts
+from app.sem import r_script as sem_r_script
+from app.sem import diagram as sem_diagram
 from app.extensions import db
 from app.models import Survey
 from tests.conftest import experiments_on
@@ -105,7 +108,7 @@ def test_a_relationship_in_the_model_is_a_covariance_with_its_verdict(app, clien
         # planned like a correlation r
         h["effect"] = 0.3
         assert study_plan.power_of(s, h)["n"] == power.needed("r", 0.3, 0.8, 0.05)
-        text = sem_model.r_script(s, "daten.rds")
+        text = sem_r_script.r_script(s, "daten.rds")
         assert "F_einst ~~ F_absicht" in text
     md = client.get("/surveys/1/export/methods-section.md").data.decode()
     assert "Kovarianz der Residuen" in md
@@ -123,7 +126,7 @@ def test_a_relationship_beside_a_path_between_the_same_two_gets_no_result(app, c
     with app.app_context():
         model = sem_model.build(db.session.get(Survey, 1))
         assert model["hyps"][2]["errors"] == ["both"] and "cov" not in model["spec"]
-        note = sem_model._error_note(model["hyps"][2]["errors"])
+        note = sem_verdicts._error_note(model["hyps"][2]["errors"])
         assert "schon ein Pfad" in note
 
 
@@ -133,18 +136,18 @@ def test_the_results_draw_the_arrangement_of_the_plan():
               "fit": {"admissible": True, "r2": {}, "paths": [{"from": "a", "to": "c", "std": 0.3, "p": 0.01}],
                       "covariances": [{"a": "a", "b": "b", "std": 0.2, "p": 0.04}]},
               "layout": {"a": [100, 100], "b": [100, 400], "c": [700, 100]}}
-    d = sem_model.diagram(result)
+    d = sem_diagram.diagram(result)
     pos = {n["name"]: (n["x"], n["y"]) for n in d["nodes"]}
     assert pos["a"][0] == pos["b"][0] and pos["a"][1] == pos["c"][1] and pos["b"][1] - pos["a"][1] == 300
     assert [e.get("cov", False) for e in d["edges"]] == [False, True] and d["edges"][1]["d"].count("Q") == 1
     # a path that would run through a variable bends around it
     result["layout"] = {"a": [100, 100], "b": [400, 100], "c": [700, 100]}
     result["spec"]["cov"], result["fit"]["covariances"] = [], []
-    d = sem_model.diagram(result)
+    d = sem_diagram.diagram(result)
     assert "Q" in d["edges"][0]["d"]
     # one variable without a place: the automatic arrangement
     result["layout"] = {"a": [100, 100]}
-    assert sem_model._drawn(result, ["a", "b", "c"], 200, 64) is None
+    assert sem_diagram._drawn(result, ["a", "b", "c"], 200, 64) is None
 
 
 def test_the_page_shows_the_drawing_to_everyone(app, client, survey):

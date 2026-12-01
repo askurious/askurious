@@ -41,7 +41,7 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from flask import abort, jsonify, request
+from flask import jsonify, request
 
 from app.diary import base as diary
 from app.extensions import db

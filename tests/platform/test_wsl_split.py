@@ -8,19 +8,19 @@ from tools import slow_tests
 def test_the_halves_end_about_together_and_node_files_stay_here(tmp_path):
     files = {f"tests/a/test_{i}.py": "def test_x(): pass\n" for i in range(10)}
     files["tests/a/test_node.py"] = 'NODE = shutil.which("node")\n'
-    files["tests/platform/test_audit8_b_deploy.py"] = "def test_x(): pass\n"
+    files["tests/platform/test_deploy_backup_logs.py"] = "def test_x(): pass\n"
     for name, text in files.items():
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, "utf-8")
     seconds = {f"tests/a/test_{i}.py": 100.0 * (i + 1) for i in range(10)}
     seconds["tests/a/test_node.py"] = 300.0
-    seconds["tests/platform/test_audit8_b_deploy.py"] = 50.0
+    seconds["tests/platform/test_deploy_backup_logs.py"] = 50.0
     (tmp_path / "tests" / "file_durations.txt").write_text(
         "# head\n" + "".join(f"{took} {name}\n" for name, took in seconds.items()), "utf-8")
 
     part = wsl_deploy.share(tmp_path)
-    assert "tests/a/test_node.py" not in part and "tests/platform/test_audit8_b_deploy.py" not in part
+    assert "tests/a/test_node.py" not in part and "tests/platform/test_deploy_backup_logs.py" not in part
     wsl = wsl_deploy.DEPLOY_SECONDS + sum(seconds[n] for n in part) * wsl_deploy.WSL_SPEED
     windows = sum(took for name, took in seconds.items() if name not in part)
     assert abs(wsl - windows) <= 1000 * wsl_deploy.WSL_SPEED  # within the biggest file
