@@ -21,6 +21,8 @@ STALE = timedelta(minutes=5)  # the cron writes every minute: older means it sto
 SERVICES = {
     "participant-a": ("Teilnahme A", "Participants A"),
     "participant-b": ("Teilnahme B", "Participants B"),
+    "interviewer-a": ("Interviewende A", "Interviewers A"),
+    "interviewer-b": ("Interviewende B", "Interviewers B"),
     "researcher": ("Forschende", "Researchers"),
     "housekeeping": ("Haushaltung", "Housekeeping"),
     "jobs": ("Hintergrundaufträge", "Background jobs"),

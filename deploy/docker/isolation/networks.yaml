@@ -9,6 +9,16 @@ services:
     networks: !override {frontend: {}, backend: {}}
   participant-b:
     networks: !override {frontend: {}, backend: {}}
+  # the interviewers' containers (profile "interviewer"): as the participants', no network with the researchers'
+  # container and none with the Rechenknecht; nginx and the status page reach them on "frontend", which is also their
+  # way out (the own AI access of whoever asks for suggestions when coding). WhisperX on a network of their own: on
+  # whisper-net they would reach researcher:8000 past nginx
+  interviewer-a:
+    networks: !override {frontend: {}, backend: {}, interviewer-whisper: {}}
+  interviewer-b:
+    networks: !override {frontend: {}, backend: {}, interviewer-whisper: {}}
+  whisper:
+    networks: !override {whisper-net: {}, interviewer-whisper: {}}
   researcher:
     networks: !override {researcher-front: {}, researcher-back: {}, compute-net: {}, whisper-net: {}}
   housekeeping:
@@ -25,9 +35,9 @@ services:
   nginx:
     networks: !override
       frontend:
-        aliases: ["${RESEARCHER_HOST:-askurious.de}", "${PARTICIPANT_HOST:-ask.askurious.de}", "${STATUS_HOST:-status.askurious.de}"]
+        aliases: ["${RESEARCHER_HOST:-askurious.de}", "${PARTICIPANT_HOST:-ask.askurious.de}", "${STATUS_HOST:-status.askurious.de}", "${INTERVIEWER_HOST:-interview.invalid}"]
       researcher-front:
-        aliases: ["${RESEARCHER_HOST:-askurious.de}", "${PARTICIPANT_HOST:-ask.askurious.de}", "${STATUS_HOST:-status.askurious.de}"]
+        aliases: ["${RESEARCHER_HOST:-askurious.de}", "${PARTICIPANT_HOST:-ask.askurious.de}", "${STATUS_HOST:-status.askurious.de}", "${INTERVIEWER_HOST:-interview.invalid}"]
       brand-frontend: {}
       brand-researcher-front: {}
   status:
@@ -44,6 +54,7 @@ services:
         web=https:https://${PARTICIPANT_HOST:-ask.askurious.de}/healthz,
         cert=tls:${PARTICIPANT_HOST:-ask.askurious.de}:443,
         backup=age:/stamps/backup-ok:9,
+        ${INTERVIEWER_HOST:+interviewer-a=http:http://interviewer-a:8000/healthz,interviewer-b=http:http://interviewer-b:8000/healthz,interviewer-web=https:https://${INTERVIEWER_HOST}/healthz,}
         ${BRAND_STATUS_CHECKS:-}
   certbot:
     networks: !override {certificate-outbound: {}}
@@ -74,3 +85,4 @@ networks:
   outbound: {}
   brand-outbound: {}
   certificate-outbound: {}
+  interviewer-whisper: {internal: true}

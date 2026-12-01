@@ -163,7 +163,7 @@ chmod 600 "$HOME"/backups/*.dump "$HOME"/backups/*.dump.gpg "$HOME"/backups/*.du
 running=$(docker compose ps --services --status running 2>/dev/null || true)
 if [ -z "$kind" ]; then
   # During a rolling rollout, older containers do not yet participate in the gate: never claim a consistent set.
-  for service in researcher participant-a participant-b housekeeping jobs compute brand-researcher brand-participant brand-housekeeping brand-jobs brand-compute; do
+  for service in researcher participant-a participant-b interviewer-a interviewer-b housekeeping jobs compute brand-researcher brand-participant brand-housekeeping brand-jobs brand-compute; do
     case $'\n'"$running"$'\n' in *$'\n'"$service"$'\n'*) ;; *) continue ;; esac
     if ! docker compose exec -T "$service" test -f /app/app/storage_guard.py < /dev/null; then
       echo "Storage backup gate is not installed in running service: $service" >&2

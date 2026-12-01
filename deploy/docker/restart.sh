@@ -5,6 +5,8 @@
 #      if a migration goes wrong (audit 2026-10-09, BT3; SKIP_BACKUP=1 when the caller has just made one)
 #   1. the researchers' container first; it runs the migrations at its start (app/migrations.py)
 #   2. participant-a out of nginx, restarted, healthy, back in; then participant-b the same way
+#   2b. the interviewers' own containers the same way (interviewer-a, then interviewer-b), when the profile
+#      "interviewer" is on (INTERVIEWER_HOST and COMPOSE_PROFILES=interviewer in the .env; app/hosts.py)
 #   3. a further brand's own containers, when the profile "brand" is on (COMPOSE_PROFILES=brand in the .env;
 #      datenbank-je-marke-konzept.md): its researchers' container migrates its own database, then its one
 #      participants' container follows (a short gap for that brand's participants only)
@@ -20,6 +22,7 @@ cd "$(dirname "$0")"
 export COMPOSE_BAKE=false
 C="docker compose"
 PARTICIPANTS="participant-a participant-b"
+INTERVIEWERS="interviewer-a interviewer-b"
 NGINX_FILES="nginx/askurious.conf.template nginx/servers.sh nginx/locations/*.conf nginx/self-signed.sh nginx/participant-upstream.sh nginx/brand-stack.sh"
 
 # the migrations after the database's version that do not declare ROLLING = True; "?" when the version is unknown.
@@ -208,6 +211,31 @@ check_brand() {
   [ -n "$listed" ] || brand_refuse "BRAND_STACK_DOMAIN=$stack is not in BRAND_RESEARCHER_HOSTS (a typo?)"
 }
 check_brand
+
+# The interviewers' own name half switched on stops here as well, before anything is built or started:
+#  - INTERVIEWER_HOST without the profile "interviewer": every interviewer's link would lead to a name whose
+#    containers do not run (502), and nginx would not start (it cannot find them)
+#  - the profile without INTERVIEWER_HOST: the containers would refuse to start (SIDE=interviewer needs its address)
+#  - a name that is one of the others: nginx would answer it as that side
+check_interviewer() {
+  local host profile="" other
+  host=$(env_value INTERVIEWER_HOST | tr 'A-Z' 'a-z'); host=${host%.}
+  if has_service interviewer-a 2>/dev/null; then profile=1; fi
+  if [ -n "$host" ] && [ -z "$profile" ]; then
+    echo "Interviewers' own name half switched on: INTERVIEWER_HOST=$host is set, but the profile \"interviewer\" is off (COMPOSE_PROFILES in .env); either both or neither. Nothing started." >&2; exit 1
+  fi
+  [ -n "$profile" ] || return 0
+  [ -n "$host" ] || { echo "Interviewers' own name half switched on: the profile \"interviewer\" is on, but INTERVIEWER_HOST is empty; either both or neither. Nothing started." >&2; exit 1; }
+  [[ "$host" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || { echo "INTERVIEWER_HOST is not a host name. Nothing started." >&2; exit 1; }
+  other=$(env_value RESEARCHER_HOST); other=${other:-askurious.de}
+  for other in "$other" "$(env_value PARTICIPANT_HOST)" "$(env_value STATUS_HOST)" $(env_value BRAND_RESEARCHER_HOSTS) $(env_value BRAND_PARTICIPANT_HOSTS); do
+    other=$(echo "$other" | tr 'A-Z' 'a-z'); other=${other%.}
+    if [ -n "$other" ] && [ "$other" = "$host" ]; then
+      echo "INTERVIEWER_HOST=$host is the name of another side. Nothing started." >&2; exit 1
+    fi
+  done
+}
+check_interviewer
 
 # the database container that "up" will recreate: it runs another image than the one named (DB_IMAGE). Unknown
 # counts as recreated (the page a few seconds too many rather than errors); none running is a first start
@@ -502,6 +530,40 @@ start_brand() {
 
 }
 
+# The interviewers' own containers (profile "interviewer"): one after the other like the participants', so that an
+# interview under way always finds one of them. $1 = first: none of them runs yet and nginx does not know them, so
+# they only start (nginx's group "interviewer" must resolve before nginx is created anew with their name).
+roll_interviewers() {
+  local p other known=""
+  has_service interviewer-a 2>/dev/null || return 0
+  if [ "${1:-}" != first ] && $C exec -T nginx test -e /etc/nginx/upstream/interviewer-a.conf >/dev/null 2>&1; then known=1; fi
+  echo "    interviewers one after the other"
+  for p in $INTERVIEWERS; do
+    if [ -n "$known" ]; then
+      other=interviewer-a; [ "$p" != interviewer-a ] || other=interviewer-b
+      healthy "$other" || { ./alarm.sh "Deploy stopped: $other is not healthy; $p stays running" || true; exit 1; }
+      upstream "$p" down
+      sleep 3
+    fi
+    $C up -d --no-deps "$p"
+    healthy "$p" || { ./alarm.sh "Deploy stopped: $p did not start; the other interviewers' container stays running" || true; exit 1; }
+    if [ "$ISOLATION_ACTIVE" = 1 ]; then
+      $C exec -T nginx wget -q -T 5 -O /dev/null "http://$p:8000/healthz" \
+        || { ./alarm.sh "Deploy stopped: nginx cannot reach $p; the other interviewers' container stays running" || true; exit 1; }
+    fi
+    if [ -n "$known" ]; then
+      if [ "$p" = interviewer-a ]; then upstream "$p" up --handoff; else upstream "$p" up; fi
+    fi
+  done
+}
+INTERVIEWERS_FIRST=""
+if has_service interviewer-a 2>/dev/null; then
+  if [ -z "$($C ps -q interviewer-a 2>/dev/null || true)" ] || [ -z "$($C ps -q interviewer-b 2>/dev/null || true)" ]; then
+    INTERVIEWERS_FIRST=1
+    roll_interviewers first
+  fi
+fi
+
 # First activation: nginx's brand upstreams must resolve before nginx is recreated.
 if has_service brand-researcher; then
   if [ -z "$($C ps -q brand-researcher)" ] || [ -z "$($C ps -q brand-participant)" ]; then start_brand; fi
@@ -541,6 +603,8 @@ for p in $PARTICIPANTS; do
     fi
   fi
  done
+
+if [ -z "$INTERVIEWERS_FIRST" ]; then roll_interviewers; fi
 
 start_brand
 

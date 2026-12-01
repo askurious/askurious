@@ -284,7 +284,8 @@ class Transition:
                 actual_env = dict(v.split("=", 1) for v in data["Config"]["Env"] if "=" in v)
                 if any(actual_env.get(k) != expected_env.get(k) for k in ("DATABASE_URL", "DATABASE_SCHEMA_MODE")):
                     raise Refused(f"Old credentials on {service}; legacy endpoints retained")
-        for service in ("participant-a", "participant-b", "researcher", "brand-participant", "brand-researcher"):
+        for service in ("participant-a", "participant-b", "interviewer-a", "interviewer-b", "researcher",
+                        "brand-participant", "brand-researcher"):
             if service in self.services:
                 self.compose("exec", "-T", "nginx", "wget", "-q", "-T", "5", "-O", "/dev/null", f"http://{service}:8000/healthz")
         data = self.container("db")

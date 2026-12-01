@@ -70,6 +70,11 @@ done
 for h in "$PARTICIPANT_HOST" $BRAND_PARTICIPANT_HOSTS; do
   server "$h" "set \$wartung_name \"$(brand_name "$h")\";" "include /etc/nginx/locations/participant.conf;"
 done
+# the interviewers' own name (interview.askurious.de; only Askurious, a further brand has none): the pages of people
+# with an interviewer or coder link, in containers of their own. Left out when INTERVIEWER_HOST is empty
+for h in ${INTERVIEWER_HOST:-}; do
+  server "$h" "set \$wartung_name \"$(brand_name "$h")\";" "include /etc/nginx/locations/interviewer.conf;"
+done
 # the status page (app/status_node.py): status.askurious.de and status.<brand> of each further brand
 for h in "$STATUS_HOST" $(for b in $BRAND_RESEARCHER_HOSTS; do echo "status.$(clean "$b")"; done); do
   server "$h" "include /etc/nginx/locations/status.conf;"

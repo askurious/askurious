@@ -17,7 +17,7 @@ from tests.platform.test_deploy_backup_logs import BASH, BASH_SLOW, World, _serv
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOCKER = os.path.join(HERE, "deploy", "docker")
 PAGES = os.path.join(DOCKER, "nginx-image", "wartung")
-SIDES, LANGS = ("forschende", "teilnahme"), ("de", "en")
+SIDES, LANGS = ("forschende", "teilnahme", "interviews"), ("de", "en")
 
 
 def _read(*parts):
@@ -104,6 +104,7 @@ def test_only_the_researchers_page_reloads_itself():
     """A participant's page of answers was a POST: reloading would send it again unasked; they choose."""
     for lang in LANGS:
         assert 'data-selbst="1"' in _read("deploy", "docker", "nginx-image", "wartung", f"forschende.{lang}.html")
+        assert 'data-selbst="1"' in _read("deploy", "docker", "nginx-image", "wartung", f"interviews.{lang}.html")
         participant = _read("deploy", "docker", "nginx-image", "wartung", f"teilnahme.{lang}.html")
         assert 'data-selbst="0"' in participant and 'id="zurueck"' in participant
 
@@ -133,7 +134,7 @@ def test_switch_on_and_off_with_an_end_time(tmp_path):
         assert 4 * 60 < int(end) - time.time() <= 5 * 60 and reason.strip() == "Restore"
     assert "until" in _wartung(tmp_path, "status").stdout
     assert _wartung(tmp_path, "aus", "forschende").returncode == 0
-    assert sorted(p.name for p in (tmp_path / "w").iterdir()) == ["teilnahme.an"]
+    assert sorted(p.name for p in (tmp_path / "w").iterdir()) == ["interviews.an", "teilnahme.an"]
 
 
 @needs_bash

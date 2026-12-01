@@ -110,7 +110,6 @@ x-app-settings: &app-settings
   IMPRINT_EMAIL:
   IMPRINT_NAME:
   INSTANCE_OVERLAY:
-  INTERVIEWER_BASE_URL:                      # the interviewers' own address (app/hosts.py); empty: the main address, as before
   INTERVIEWER_MAIN_UNTIL:
   INSTRUMENT_WORDINGS:
   INSTRUMENT_WORDINGS_DIR:
@@ -246,6 +245,23 @@ x-participant-secrets: &participant-secrets
   DIARY_KEY:
   SLACK_WEBHOOK_URL:
 
+# the interviewers' containers (interviewer-a, interviewer-b; Ralf 2026-10-28, E5): sessions, the stored secrets
+# (TOKEN_KEY: the own AI access of whoever asks for suggestions when coding; the names of transcription jobs,
+# app/whisper_jobs.py), what a participant screen needs (PARTICIPANT_TOKEN_KEY), WhisperX, and the address of the
+# operators' channel, without which a page there would report nothing. Not the researchers' session key
+# (RESEARCHER_SESSION_KEY: nobody signs in there, app/cookies.py), no ORCID, Zenodo, platform AI key, mail password,
+# Slack signing secret, cron key, Rechenknecht secret or diary key
+x-interviewer-secrets: &interviewer-secrets
+  SECRET_KEY:
+  SECRET_KEY_FALLBACKS:
+  TOKEN_KEY:
+  TOKEN_KEY_FALLBACKS:
+  PARTICIPANT_TOKEN_KEY:
+  PARTICIPANT_TOKEN_KEY_FALLBACKS:
+  POOL_KEY:
+  WHISPER_TOKEN:
+  SLACK_WEBHOOK_URL:
+
 # the mail server's password: only where mail is sent (the researchers' container and the housekeeping, which sends
 # what waits in the queue, app/mailqueue.py). The participants' containers leave their mails in the queue
 # (app/mail.py, queued_here) and never get it (audit 2026-10-18, CFG-04)
@@ -268,6 +284,9 @@ x-app-fixed: &app-fixed
   BACKGROUND_QUEUE: "1"
   STATUS_URL: https://${STATUS_HOST:-status.askurious.de}/   # linked in the footer
   PARTICIPANT_BASE_URL: https://${PARTICIPANT_HOST:-ask.askurious.de}   # participants' links (app/hosts.py)
+  # the interviewers' own address (app/hosts.py; the containers interviewer-a and -b below): with INTERVIEWER_HOST
+  # in the .env their links lead there; without it this stays empty and they work on the main address, as before
+  INTERVIEWER_BASE_URL: ${INTERVIEWER_HOST:+https://}${INTERVIEWER_HOST:-}
 
 # only the researchers' container: sign-in (ORCID), Zenodo, AI, Whisper, the buttons of the Slack messages and /cron.
 # The participants' containers answer none of these paths (app/hosts.py) and never call these services.
@@ -448,6 +467,35 @@ services:
 
   participant-b: *participant
 
+  # Interviewers without an account on their own address (INTERVIEWER_HOST, e.g. interview.askurious.de; concept
+  # "Interviewende ohne Konto in eigenem Container", option C, Ralf 2026-10-28 and 2026-12-01). They start only with
+  # INTERVIEWER_HOST and COMPOSE_PROFILES=interviewer in the .env (restart.sh refuses one without the other); without
+  # them everything runs as before and the interviewers work in the researchers' container. Two containers, restarted
+  # one after the other like the participants' (restart.sh), so a running interview sees no gap in a deploy. Each
+  # answers only the pages a link may open and loads only those blueprints (SIDE=interviewer, app/hosts.py,
+  # app/factory/pages.py): about 160 MB per process at its start (2026-12-01), two processes of 8 threads each. No
+  # compute network (no estimations there); WhisperX for "Transkribieren".
+  interviewer-a: &interviewer
+    <<: *app
+    profiles: ["interviewer"]
+    networks: {default: {}, whisper-net: {}}
+    mem_limit: 1g
+    pids_limit: 256
+    cpu_shares: 512                          # as the researchers' container
+    tmpfs:
+      - /tmp:size=256m,mode=1777             # pieces of a recording (4 MB each) and gunicorn's heartbeat files
+    # a piece of a recording or a long save gets up to --graceful-timeout 60 to finish when the container stops
+    stop_grace_period: 65s
+    environment:
+      # without the mail password (app/mail.py, queued_here) and without the researchers' secrets
+      <<: [*app-settings, *interviewer-secrets, *app-fixed]
+      SIDE: interviewer                      # answers only what an interviewer link may open (app/hosts.py)
+    command: ["gunicorn", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "2", "--threads", "8",
+              "--timeout", "300", "--graceful-timeout", "60", "--keep-alive", "75", "--max-requests", "1000",
+              "--max-requests-jitter", "100", "wsgi:application"]
+
+  interviewer-b: *interviewer
+
   researcher:
     <<: *app
     networks: {default: {}, whisper-net: {}}
@@ -573,12 +621,15 @@ services:
     environment:
       STATUS_BIND: 0.0.0.0:8070
       STATUS_DB: /status/status.db
-      STATUS_REDUNDANT: "participant-a|participant-b"  # one of them answering is enough (restarted one by one)
+      # one of each pair answering is enough (restarted one by one)
+      STATUS_REDUNDANT: "participant-a|participant-b,interviewer-a|interviewer-b"
       # shown, but no disruption (audit 2026-10-09, BT6; the maintenance switch; the jobs pages leave behind)
       STATUS_INFO: backup,wartung,jobs
       # names whose certificate may be self-signed for a while (a new name before its Let's Encrypt certificate);
       # every other untrusted certificate is a disruption (app/status_node.py, audit 2026-10-18, CFG-13)
       STATUS_TLS_UNTRUSTED_OK: ${STATUS_TLS_UNTRUSTED_OK:-}
+      # the interviewers' name: its certificate is watched by the check "cert" as well (app/status_node.py)
+      STATUS_CERT_NAMES: ${INTERVIEWER_HOST:-}
       # the token in /status/<token>.json for the operators' monitoring; empty or short: no such address (app/status_node.py)
       STATUS_JSON_TOKEN: ${STATUS_JSON_TOKEN:-}
       # the name and look of a further brand under its own status name (status.polltergeist.de, app/brand.py)
@@ -596,6 +647,7 @@ services:
         cert=tls:${PARTICIPANT_HOST:-ask.askurious.de}:443,
         backup=age:/stamps/backup-ok:9,
         wartung=absent:/stamps/wartung,
+        ${INTERVIEWER_HOST:+interviewer-a=http:http://interviewer-a:8000/healthz,interviewer-b=http:http://interviewer-b:8000/healthz,interviewer-web=https:https://${INTERVIEWER_HOST}/healthz,}
         ${BRAND_STATUS_CHECKS:-}
       # a further brand with its own containers (profile "brand" below): its status name shows only its checks
       # ("brand-…", BRAND_STATUS_CHECKS) and the database; the main one only the others (app/status_node.py)
@@ -659,6 +711,8 @@ services:
       BRANDS: ${BRANDS:-}
       PARTICIPANT_HOST: ${PARTICIPANT_HOST:-ask.askurious.de}
       STATUS_HOST: ${STATUS_HOST:-status.askurious.de}
+      # the interviewers' own name (interviewer-a and -b above); empty: no such name, nginx knows nothing of them
+      INTERVIEWER_HOST: ${INTERVIEWER_HOST:-}
       # further domains with a name of their own (BRANDS in .env, app/brand.py), space-separated; empty: none
       BRAND_RESEARCHER_HOSTS: ${BRAND_RESEARCHER_HOSTS:-}
       BRAND_PARTICIPANT_HOSTS: ${BRAND_PARTICIPANT_HOSTS:-}
@@ -676,10 +730,11 @@ services:
     # picks up renewed certificates (self-signed.sh copies them to the fixed paths, which the master reads at the reload)
     command: ["/bin/sh", "-c", "(while sleep 6h; do sh /docker-entrypoint.d/05-self-signed.sh >/dev/null; nginx -s reload; done) & exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
     depends_on: [participant-a, participant-b, researcher, status]
-    # inside the network the public names lead to nginx too: the status page checks them as a browser would
+    # inside the network the public names lead to nginx too: the status page checks them as a browser would (the
+    # interviewers' name too; without one a name nobody asks)
     networks:
       default:
-        aliases: ["${RESEARCHER_HOST:-askurious.de}", "${PARTICIPANT_HOST:-ask.askurious.de}", "${STATUS_HOST:-status.askurious.de}"]
+        aliases: ["${RESEARCHER_HOST:-askurious.de}", "${PARTICIPANT_HOST:-ask.askurious.de}", "${STATUS_HOST:-status.askurious.de}", "${INTERVIEWER_HOST:-interview.invalid}"]
 
   # A further brand with its own database (datenbank-je-marke-konzept.md, prepared 2026-10-09, not in use yet). These
   # services start only with COMPOSE_PROFILES=brand in the .env (BETRIEB.md, "Eigene Datenbank für eine Marke"); without

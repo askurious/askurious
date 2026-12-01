@@ -54,7 +54,8 @@ APP_FIXED = _block(COMPOSE, "x-app-fixed: &app-fixed")
 # what compose.yaml sets itself in the app containers (x-app and the services), and what never goes to a server
 EXPLICIT = {"DATABASE_URL", "PROXY_COUNT", "COMPUTE_URL", "STATUS_URL", "PARTICIPANT_BASE_URL", "SIDE", "CONTAINER_STATS", "LIFECYCLE_IN_REQUEST", "MEDIA_X_ACCEL",
             "BACKGROUND_QUEUE", "WORKER_ONLY",  # WORKER_ONLY: housekeeping and jobs only (key_strength)
-            "PARTICIPANT_ROLE_CHECK"}  # PARTICIPANT_ROLE_CHECK: the participants' containers only (role_problem)
+            "PARTICIPANT_ROLE_CHECK",  # PARTICIPANT_ROLE_CHECK: the participants' containers only (role_problem)
+            "INTERVIEWER_BASE_URL"}  # from INTERVIEWER_HOST, the one line of the .env (x-app-fixed)
 NOT_PASSED = {"DEV_LOGIN", "DEV_TRUST_BRIDGE", "BACKUP_DAYS"}  # local development only; BACKUP_DAYS: the Dockerfile
 
 
@@ -144,8 +145,8 @@ def test_every_service_has_memory_and_process_limits_and_no_new_privileges():
     services = _services_list()
     assert {"db", "participant-a", "participant-b", "researcher", "compute", "status", "nginx", "certbot"} <= set(services)
     for name in services:
-        if name == "participant-b":
-            continue                                                               # a copy of participant-a
+        if name in ("participant-b", "interviewer-b"):
+            continue                                                               # copies of participant-a, interviewer-a
         block = _service(name)
         from_app = "<<: *app" in block or "<<: *brand-researcher" in block
         assert from_app or re.search(r"^    mem_limit: \d+[mg]$", block, re.M), name
@@ -268,7 +269,7 @@ def test_memory_limits_with_whisperx_stay_below_the_host():
     app = re.search(r"^  mem_limit: (\d+[mg])$", APP, re.M).group(1)
     limits = {}
     for name in _services_list():
-        if name == "participant-b":                                                # a copy of participant-a
+        if name in ("participant-b", "interviewer-b"):                             # copies of participant-a, interviewer-a
             continue
         block = _service(name)
         if 'profiles: ["brand"]' in block or "<<: *brand-researcher" in block:
@@ -276,13 +277,16 @@ def test_memory_limits_with_whisperx_stay_below_the_host():
         own = re.search(r"^    mem_limit: (\d+[mg])$", block, re.M)
         limits[name] = own.group(1) if own else app
     limits["participant-b"] = limits["participant-a"]
+    limits["interviewer-b"] = limits["interviewer-a"]
     total = sum(_bytes(v) for v in limits.values())
     # the RWTH server has 56.5 GiB usable since 2026-11-24 (27 vCPU; 22.9 GiB until then) plus 4 GiB swap: the limits
-    # (50.25 GiB with the container "jobs" of 768 MB, 2026-11-30) leave some 6 GiB to the host system and its file
+    # (52.25 GiB with the container "jobs" of 768 MB, 2026-11-30, and the interviewers' two of 1 GiB each, 2026-12-01,
+    # which run only with the profile "interviewer") leave some 4 GiB to the host system and its file
     # cache; WhisperX has 18 GiB for three slots with
     # large-v3-turbo kept loaded (one slot peaked at 3.27 GiB with German alignment on 2026-10-24, plus diarization)
-    assert "whisper" in limits and total <= 50.25 * 1024 ** 3, limits
-    assert total - _bytes(limits["whisper"]) <= 32.25 * 1024 ** 3
+    assert "whisper" in limits and total <= 52.25 * 1024 ** 3, limits
+    assert total - _bytes(limits["whisper"]) <= 34.25 * 1024 ** 3
+    assert limits["interviewer-a"] == "1g"
     # the table in BETRIEB.md names what compose.yaml sets
     betrieb = internal_text("deploy", "docker", "BETRIEB.md")
     if betrieb is None:  # only in the private instance repository

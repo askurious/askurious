@@ -9,7 +9,7 @@
 #                                                 migration, reapply_erasures.py runs with that code first (BETRIEB.md)
 #        deploy/docker/deploy-docker.sh cert      Let's Encrypt for both names (once DNS points here and 80 is open)
 #        deploy/docker/deploy-docker.sh status    containers and the last lines of their logs
-#        deploy/docker/deploy-docker.sh wartung an|aus|status [forschende|teilnahme|alle] [minutes]
+#        deploy/docker/deploy-docker.sh wartung an|aus|status [forschende|teilnahme|interviews|alle] [minutes]
 #                                                 the maintenance page by hand (wartung.sh; 30 minutes, at most 240)
 #        deploy/docker/deploy-docker.sh rename    once, on a server from before the rename to Askurious (2026-10-09):
 #                                                 ~/queryous with database "queryous" becomes ~/askurious with
@@ -79,13 +79,13 @@ case "${1:-}" in
   wartung)
     # by hand (a restore, a longer piece of work): wartung.sh on the server; only words and numbers go there
     for a in "${2:-}" "${3:-}" "${4:-}"; do
-      [[ "$a" =~ ^[a-z0-9]*$ ]] || { echo "wartung: only an|aus|status, forschende|teilnahme|alle and minutes" >&2; exit 2; }
+      [[ "$a" =~ ^[a-z0-9]*$ ]] || { echo "wartung: only an|aus|status, forschende|teilnahme|interviews|alle and minutes" >&2; exit 2; }
     done
     case "${2:-}" in
       an) "${SSH[@]}" "bash ~/$DIR/deploy/docker/wartung.sh an ${3:-alle} ${4:-30} 'von Hand'" ;;
       aus) "${SSH[@]}" "bash ~/$DIR/deploy/docker/wartung.sh aus ${3:-alle} 'von Hand'" ;;
       status) "${SSH[@]}" "bash ~/$DIR/deploy/docker/wartung.sh status" ;;
-      *) echo "usage: deploy-docker.sh wartung an|aus|status [forschende|teilnahme|alle] [minutes]" >&2; exit 2 ;;
+      *) echo "usage: deploy-docker.sh wartung an|aus|status [forschende|teilnahme|interviews|alle] [minutes]" >&2; exit 2 ;;
     esac
     exit 0 ;;
   cert)
@@ -99,7 +99,11 @@ case "${1:-}" in
       www=$("${SSH[@]}" "sed -n 's/^BRAND_RESEARCHER_HOSTS=//p' ~/$ENV_DIR/.env" | tr -d '\r' | xargs -rn1 printf 'www.%s ')
       www="www.$RESEARCHER_HOST $www"
     fi
-    for host in "$RESEARCHER_HOST" "$PARTICIPANT_HOST" "$STATUS_HOST" $brands $statuses $www; do
+    # the interviewers' own name (INTERVIEWER_HOST in the server's .env, nginx/servers.sh); none without the line.
+    # The certificate can be fetched before the name is switched on: port 80 answers the proof for every name
+    interviewer=$("${SSH[@]}" "sed -n 's/^INTERVIEWER_HOST=//p' ~/$ENV_DIR/.env | tail -n 1" | tr -d '\r"'"'"' ')
+    [[ "$interviewer" =~ ^[A-Za-z0-9.-]*$ ]] || { echo "INTERVIEWER_HOST in the server's .env is not a host name." >&2; exit 1; }
+    for host in "$RESEARCHER_HOST" "$PARTICIPANT_HOST" "$STATUS_HOST" $interviewer $brands $statuses $www; do
       "${SSH[@]}" "$COMPOSE run --rm --entrypoint certbot certbot certonly --webroot -w /var/www/acme \
         -d $host --cert-name $host --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring"
     done
