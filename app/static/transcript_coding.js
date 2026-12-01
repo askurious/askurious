@@ -51,7 +51,6 @@ window.tcAfterOptions = function (select, rows, preset) {
   var name = form.querySelector("[data-tc-name]"), box = form.querySelector("[data-tc-similar]");
   var list = form.querySelector("[data-tc-similar-list]"), submit = form.querySelector("[data-tc-submit]");
   var anyway = form.querySelector("[data-tc-anyway]"), where = form.querySelector("[data-tc-where]");
-  var definition = form.querySelector("[data-tc-definition]");
   var timer = null, asked = 0, shown = false;
   // the categories of each level for "Einordnen nach …" (read anew: the page may have been redrawn meanwhile)
   function siblings() {
@@ -178,12 +177,15 @@ window.tcAfterOptions = function (select, rows, preset) {
   document.addEventListener("pointercancel", function () { end(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") end(false); });
 
-  // the dialog after a drop onto a category: both side by side, "unter B hängen", or merge and harmonise
+  // the dialog after a drop onto a category: both side by side, "unter B hängen", or merge and harmonise; without
+  // `moveUrl` (from "Zusammenführen mit …", a blurring pair) only merging
   function openDrop(aid, bid, moveUrl) {
     var a = catOf(aid), b = catOf(bid);
     if (!dialogDrop || !a || !b) return;
     var f = dialogDrop.querySelector("[data-tc-drop-merge]"), hangForm = dialogDrop.querySelector("[data-tc-drop-hang]");
-    dialogDrop.querySelector("[data-tc-drop-title]").textContent = de_en("„{a}“ auf „{b}“ abgelegt", "“{a}” dropped onto “{b}”").replace("{a}", a.name).replace("{b}", b.name);
+    dialogDrop.querySelector("[data-tc-drop-title]").textContent = (moveUrl ? de_en("„{a}“ auf „{b}“ abgelegt", "“{a}” dropped onto “{b}”")
+      : de_en("„{a}“ und „{b}“", "“{a}” and “{b}”")).replace("{a}", a.name).replace("{b}", b.name);
+    hangForm.hidden = !moveUrl;
     [["a", a], ["b", b]].forEach(function (pair) {
       var box = dialogDrop.querySelector("[data-tc-drop-" + pair[0] + "]");
       box.querySelector("[data-f=name]").textContent = pair[1].name;
@@ -225,11 +227,153 @@ window.tcAfterOptions = function (select, rows, preset) {
       dialogDrop.querySelector("[data-tc-drop-merge]").elements[field].value = a[field] || "";
     });
     var wanted = /[?&]merge=(\d+),(\d+)/.exec(location.search);  // from merging a blurring pair on the overview
-    if (wanted && data) {
-      var a0 = catOf(wanted[1]);
-      openDrop(wanted[1], wanted[2], a0 && document.querySelector('[data-tc-grab="' + wanted[1] + '"]')
-        ? document.querySelector('[data-tc-grab="' + wanted[1] + '"]').getAttribute("data-tc-move-url") : "");
+    if (wanted && data) openDrop(wanted[1], wanted[2], "");
+    // "Zusammenführen mit …" at a category of the list
+    document.addEventListener("submit", function (e) {
+      var f = e.target.closest("[data-tc-merge-with]"), target = f && f.querySelector("select").value;
+      if (target) openDrop(f.getAttribute("data-tc-merge-with"), target, "");
+    });
+  }
+
+  // a step without a reload: the answer of the server as a message, with "Rückgängig" where `undo` (a function) is given
+  function ask(url, fields) {
+    var body = new FormData();
+    body.append("csrf_token", area.getAttribute("data-tc-csrf"));
+    body.append("json", "1");
+    Object.keys(fields).forEach(function (k) { body.append(k, fields[k]); });
+    return fetch(url, { method: "POST", body: body, credentials: "same-origin", headers: { "X-Requested-With": "fetch" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  function failed() { flash(de_en("Nicht gespeichert. Bitte die Seite neu laden.", "Not saved. Please reload the page."), "error"); }
+  function say(d, undo) {
+    document.querySelectorAll("[data-tc-said]").forEach(function (n) { n.remove(); });  // only the last step can be taken back
+    var text = flash(d.message || d.error, d.ok ? "success" : "error");
+    if (!text) return;
+    text.parentNode.setAttribute("data-tc-said", "");
+    if (!d.ok || !undo) return;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "button button-small button-secondary flash-undo";
+    b.textContent = de_en("Rückgängig", "Undo");
+    b.addEventListener("click", function () { b.disabled = true; undo(); });
+    text.after(b);
+  }
+  function refresh() { return window.tcLiveRefresh ? window.tcLiveRefresh() : Promise.resolve(false); }
+  function takenBack(d) { say(d); if (d.ok) refresh(); }
+
+  // removing a category: at once, the row goes and the page stays where it is; with passages a dialog asks first
+  var removeDialog = document.querySelector("[data-tc-remove-dialog]"), removing = null;
+  function gone(id, d, undo) {
+    if (removeDialog && removeDialog.open) removeDialog.close();
+    say(d, undo);
+    if (!d.ok) return;
+    var card = document.getElementById("k" + id), row = card && (card.closest(".tc-level") || (card.matches(".tc-main") ? card.closest(".tc-branch") : card));
+    if (d.removed && row) row.remove();
+    refresh().then(function () {  // the focus goes on beside the category that is gone
+      var next = d.removed && d.beside && document.querySelector("#k" + d.beside + " [data-tc-remove] button, #k" + d.beside + " summary");
+      if (next) next.focus({ preventScroll: true });
+    });
+  }
+  function removed(id, d) {
+    var undo = document.querySelector("[data-tc-undo-url]");
+    gone(id, d, d.removed && d.step && undo ? function () {
+      ask(undo.getAttribute("data-tc-undo-url"), { step: d.step }).then(takenBack, failed);
+    } : null);
+  }
+  function askRemove(form, why) {
+    removing = { id: form.getAttribute("data-tc-remove"), url: form.action };
+    var into = removeDialog.querySelector("[data-tc-remove-into]"), sel = into.querySelector("[data-tc-remove-target]");
+    var fresh = sel.cloneNode(false), old = sel.parentNode.querySelector(".tc-pick");  // the targets of this category
+    fresh.className = "";
+    fresh.removeAttribute("tabindex");
+    fresh.removeAttribute("aria-hidden");
+    if (old) old.remove();
+    fresh.setAttribute("data-tc-merge-of", removing.id);
+    sel.replaceWith(fresh);
+    if (window.tcPicker) window.tcPicker(fresh);
+    into.hidden = !fresh.options.length;
+    removeDialog.querySelector("[data-tc-remove-text]").textContent = why.text;
+    removeDialog.querySelector("[data-tc-remove-all]").hidden = !why.may;
+    removeDialog.querySelector("[data-tc-remove-propose]").hidden = why.may || why.open;
+    removeDialog.querySelector("[data-tc-remove-open]").hidden = why.may || !why.open;
+    removeDialog.querySelector("[name=reason]").value = "";
+    if (removeDialog.showModal && !removeDialog.open) removeDialog.showModal();
+  }
+  document.addEventListener("submit", function (e) {
+    var f = e.target.closest("[data-tc-remove]");
+    if (!f || !removeDialog || !area || !window.fetch) return;
+    e.preventDefault();
+    ask(f.action, {}).then(function (d) {
+      if (d.ask) askRemove(f, d.ask);
+      else removed(f.getAttribute("data-tc-remove"), d);
+    }, failed);
+  });
+  if (removeDialog) removeDialog.addEventListener("submit", function (e) {
+    var f = e.target, mine = removing;
+    if (!mine) return;
+    e.preventDefault();
+    if (f.matches("[data-tc-remove-into]")) {
+      ask(f.getAttribute("data-url"), { source: mine.id, target: f.querySelector("select").value }).then(function (d) { gone(mine.id, d); }, failed);
+    } else {
+      ask(mine.url, f.matches("[data-tc-remove-propose]") ? { propose: "1", reason: f.elements.reason.value } : { passages: "1" })
+        .then(function (d) { removed(mine.id, d); }, failed);
     }
+  });
+
+  // the diagram: a click on a dashed line (or Enter) says why the two blur and offers what to do; "Passt so" hides it
+  var pairDialog = document.querySelector("[data-tc-pair-dialog]"), pair = null;
+  function openPair(line) {
+    var ids = line.getAttribute("data-tc-pair").split(",");
+    pair = { a: ids[0], b: ids[1] };
+    var an = line.getAttribute("data-a-name"), bn = line.getAttribute("data-b-name");
+    pairDialog.querySelector("#tc-pair-title").textContent = de_en("„{a}“ und „{b}“", "“{a}” and “{b}”").replace("{a}", an).replace("{b}", bn);
+    var why = pairDialog.querySelector("[data-tc-pair-why]");
+    why.textContent = "";
+    line.getAttribute("data-why").split("|").forEach(function (t) {
+      var li = document.createElement("li");
+      li.textContent = t;
+      why.appendChild(li);
+    });
+    var passages = pairDialog.querySelector("[data-tc-pair-passages]"), delimit = pairDialog.querySelector("[data-tc-pair-delimit]");
+    passages.href = passages.href.split("?")[0] + "?cat=" + pair.a + "&cat=" + pair.b;
+    if (delimit) delimit.href = delimit.href.split("#")[0] + "#k" + pair.a;
+    pairDialog.querySelectorAll("[data-tc-pair-merge]").forEach(function (b) {
+      var ab = b.getAttribute("data-tc-pair-merge") === "ab", x = catOf(ab ? pair.a : pair.b), y = catOf(ab ? pair.b : pair.a);
+      var m = x && y ? window.tcDrop.merge(data, x, y) : { ok: false, why: "" };
+      b.textContent = de_en("„{a}“ in „{b}“ zusammenführen …", "Merge “{a}” into “{b}” …").replace("{a}", ab ? an : bn).replace("{b}", ab ? bn : an);
+      b.disabled = !m.ok;
+      b.title = m.why;
+    });
+    if (pairDialog.showModal && !pairDialog.open) pairDialog.showModal();
+  }
+  if (pairDialog) {
+    document.addEventListener("click", function (e) {
+      var line = e.target.closest && e.target.closest(".tc-map [data-tc-pair]");
+      if (line && Date.now() - (window.tcDraggedAt || 0) >= 500) openPair(line);
+    });
+    document.addEventListener("keydown", function (e) {
+      var line = e.target.closest && e.target.closest(".tc-map [data-tc-pair]");
+      if (!line || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      openPair(line);
+    });
+    pairDialog.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-tc-pair-merge]");
+      if (!b) return;
+      pairDialog.close();
+      if (b.getAttribute("data-tc-pair-merge") === "ab") openDrop(pair.a, pair.b, "");
+      else openDrop(pair.b, pair.a, "");
+    });
+    pairDialog.addEventListener("submit", function (e) {
+      var f = e.target.closest("[data-tc-pair-ok]"), p = pair;
+      if (!f) return;
+      e.preventDefault();
+      pairDialog.close();
+      ask(f.getAttribute("data-url"), { a: p.a, b: p.b, ok: "1" }).then(function (d) {
+        say(d, function () { ask(f.getAttribute("data-url"), { a: p.a, b: p.b, ok: "" }).then(takenBack, failed); });
+        refresh();
+      }, failed);
+    });
   }
 
   // the list of the category system: fold what stands below a category (data-tc-anc names the ids above each one)
@@ -324,7 +468,6 @@ window.tcAfterOptions = function (select, rows, preset) {
     where.textContent = kind === "sub" ? de_en("Unterkategorie unter „", "Subcategory under “") + opener.getAttribute("data-parent-name") + de_en("“", "”")
       : kind === "candidate" ? de_en("Kandidat für eine neue Hauptkategorie: Die Forschenden entscheiden, ob er eine wird.", "Candidate for a new main category: the researchers decide whether it becomes one.")
       : de_en("Neue Hauptkategorie", "New main category");
-    definition.required = kind !== "main";
     var parentId = opener.getAttribute("data-parent") || "";
     window.tcAfterOptions(form.querySelector("[data-tc-after]"), siblings()[kind === "sub" ? parentId : kind] || [],
                           opener.getAttribute("data-after"));

@@ -108,8 +108,6 @@ def test_categories_rights_similar_names_proposals_and_undo(app, client):
     assert bea.get(base).status_code == 404
     client.post(f"{base}/members", data={"kind": "person", "person": BEA})
     assert bea.get(base).status_code == 200
-    r = bea.post(f"{base}/categories/new", data={"kind": "sub", "parent": main, "name": "Erschöpfung", "definition": ""})
-    assert _cats(app, pid, "sub") == []                                            # the definition is required
     bea.post(f"{base}/categories/new", data={"kind": "sub", "parent": main, "name": "Erschöpfung", "definition": "Müde durch die Pflege"})
     sub = _cats(app, pid, "sub")[0]
     assert sub[2] == "Erschöpfung" and sub[4] == f"u:{bea_id}"
@@ -129,6 +127,9 @@ def test_categories_rights_similar_names_proposals_and_undo(app, client):
     with app.app_context():
         proposal = db.session.scalar(db.select(CodingEvent).filter_by(kind="proposal", status="open"))
         assert proposal.data["proposed"] == {"name": "Müdigkeit"}
+    # the team decides; with "Kodierende entscheiden über Änderungen mit" the author too
+    assert bea.post(f"{base}/proposals/{proposal.id}/accept").status_code == 403
+    client.post(f"{base}/settings", data={"name": "Seminar", "question": "", "visibility": "all", "has_coders_decide": "1", "coders_decide": "1"})
     bea.post(f"{base}/proposals/{proposal.id}/accept")
     assert _cats(app, pid, "sub")[0][2] == "Müdigkeit"
     # undo: Bea's last step was taking on the proposal ("changed" by her): taken back

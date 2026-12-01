@@ -7,6 +7,18 @@
 {%- if tid is none -%}{% if allow_none %}<option value="" data-main="1">{{ tpath }}</option>{% endif %}
 {%- else -%}<option value="{{ tid }}" data-num="{{ nums.get(tid, '') if nums else '' }}" data-level="{{ levels.get(tid, 1) if levels else 1 }}"{% if levels and levels.get(tid, 1) == 1 %} data-main="1"{% endif %} data-path="{{ tpath }}">{{ tpath.rsplit(' › ', 1)[-1] }}</option>{%- endif -%}
 {%- endmacro %}
+{# "Zusammenführen mit …": the targets come from the page's one list (tc_picker.js, data-tc-merge-of), then the dialog
+   that merges and harmonises #}
+{% macro merge_with(cat) -%}
+{% if may_merge_some(cat) %}
+  <details class="tc-propose"><summary>{{ de_en("Zusammenführen mit …", "Merge with …") }}</summary>
+  <form class="row-fields" data-inert data-tc-merge-with="{{ cat.id }}">
+    <label>{{ de_en("Mit", "With") }} <select data-tc-pick data-tc-merge-of="{{ cat.id }}"></select></label>
+    <div><button class="button button-small">{{ de_en("Weiter: vereinheitlichen", "Next: harmonise") }}</button></div>
+  </form>
+  </details>
+{% endif %}
+{%- endmacro %}
 {% macro category(cat, kind_class) -%}
 {% set editable = may_edit(cat) %}
 <div class="tc-cat {{ kind_class }}" id="k{{ cat.id }}" data-tc-cat="{{ cat.id }}" data-tc-anc-of="{{ (cat.anc or [])|join(' ') }}"
@@ -27,8 +39,8 @@
     {{ memo_button("category", memo_counts.get("category:" ~ cat.id, 0), cat=cat.id, title=cat.name) }}
     <span class="spacer"></span>
     {% if cat.kind == "candidate" and who.team %}<form method="post" action="{{ url_for('transcript_coding.promote_category', code=survey.code, pid=project.id, cid=cat.id) }}" class="inline">{{ csrf() }}<button class="button button-small button-secondary">{{ de_en("Als Hauptkategorie übernehmen", "Take on as main category") }}</button></form>{% endif %}
-    {% if editable %}<form method="post" action="{{ url_for('transcript_coding.remove_category', code=survey.code, pid=project.id, cid=cat.id) }}" class="inline"
-          data-confirm="{{ de_en('„{name}“ entfernen?', 'Remove “{name}”?', name=cat.name) }}" data-confirm-note="{{ de_en('„Rückgängig“ holt sie zurück.', '“Undo” brings it back.') }}" data-confirm-ok="{{ de_en('Entfernen', 'Remove') }}" data-confirm-danger>
+    {# without passages removed at once, "Rückgängig" in the message; with passages a dialog asks (transcript_coding.js) #}
+    {% if editable %}<form method="post" action="{{ url_for('transcript_coding.remove_category', code=survey.code, pid=project.id, cid=cat.id) }}" class="inline" data-tc-remove="{{ cat.id }}">
       {{ csrf() }}<button class="icon-btn danger" title="{{ de_en('Entfernen', 'Remove') }}" aria-label="{{ de_en('„{name}“ entfernen', 'Remove “{name}”', name=cat.name) }}">{{ icon("trash", 14) }}</button></form>{% endif %}
   </div>
   {# data-live: drawn anew after a save of the fields below (app.js) #}
@@ -36,6 +48,7 @@
   {% if cat.delimitation %}<p class="tc-text muted small">{{ de_en("Abgrenzung:", "Delimitation:") }} {{ cat.delimitation }}</p>{% endif %}
   {% if cat.anchor and cat.anchor.quote %}<p class="tc-text small">{{ de_en("Ankerbeispiel:", "Anchor example:") }} <em>„{{ cat.anchor.quote|truncate(300, true, "…") }}“</em>{% if cat.anchor.label and cat.id not in (anchor_hidden or []) %} <span class="muted">({{ cat.anchor.label }})</span>{% endif %}</p>{% endif %}</div>
   {% if editable %}
+  {% if own_proposal(cat) %}<p class="muted small">{{ de_en("Ihr Vorschlag wartet auf eine Entscheidung.", "Your proposal is waiting for a decision.") }}</p>{% endif %}
   {% if may_move(cat) %}{% set targets = move_ids(cat) %}{% if targets %}
   <details class="tc-propose"><summary>{{ de_en("Verschieben nach …", "Move to …") }}</summary>
   <form method="post" action="{{ url_for('transcript_coding.move_category', code=survey.code, pid=project.id, cid=cat.id) }}" class="row-fields">
@@ -43,14 +56,15 @@
     <label>{{ de_en("Unter", "Under") }} <select name="parent" data-tc-pick data-tc-targets="{{ targets }}"></select></label>
     <div><button class="button button-small">{{ de_en("Verschieben", "Move") }}</button></div>
   </form>
-  <p class="muted small">{{ de_en("Alles darunter geht mit; wer Stellen darin hat, wird gefragt. Rückgängig oben im Kategoriensystem.", "Everything below goes along; whoever has passages in it is asked. Undo at the top of the category system.") }}</p>
+  <p class="muted small">{{ de_en("Alles darunter geht mit. Rückgängig oben im Kategoriensystem.", "Everything below goes along. Undo at the top of the category system.") }}</p>
   </details>{% endif %}{% endif %}
+  {{ merge_with(cat) }}
   {# folded, so that the tree stays readable at a glance; the fields save by themselves #}
   <details class="tc-propose"><summary>{{ de_en("Bearbeiten", "Edit") }}</summary>
   <form method="post" action="{{ url_for('transcript_coding.edit', code=survey.code, pid=project.id, cid=cat.id) }}" class="stack tc-fields" data-autosave-form>
     {{ csrf() }}
     <label>{{ de_en("Name", "Name") }} <input name="name" value="{{ cat.name }}" maxlength="120" required></label>
-    <label>{{ de_en("Definition", "Definition") }}{% if cat.kind != "main" %} <span class="hint">{{ de_en("Pflicht: Wann gehört eine Stelle hierher?", "required: when does a passage belong here?") }}</span>{% endif %}
+    <label>{{ de_en("Definition", "Definition") }} <span class="hint">{{ de_en("Wann gehört eine Stelle hierher?", "When does a passage belong here?") }}</span>
       <textarea name="definition" rows="2" maxlength="4000">{{ cat.definition }}</textarea></label>
     <label>{{ de_en("Abgrenzung", "Delimitation") }} <span class="hint">{{ de_en("Wann gehört eine Stelle nicht hierher, sondern woanders hin?", "When does a passage not belong here but elsewhere?") }}</span>
       <textarea name="delimitation" rows="2" maxlength="4000">{{ cat.delimitation }}</textarea></label>
@@ -89,16 +103,18 @@
     </form>
   </details>
   {% endif %}
+  {{ merge_with(cat) }}
   {% endif %}
-  {% if editable %}{% for e in proposals_of(cat) %}
+  {% for e in proposals_of(cat) %}
   <div class="tc-proposal">
     <p class="small"><strong>{{ de_en("Vorschlag von {who}", "Proposal by {who}", who=e.actor_name) }}</strong>{% if e.reason %}: {{ e.reason }}{% endif %}</p>
+    {% if e.data.remove %}<p class="small">{{ de_en("mit Stellen entfernen", "remove with its passages") }}</p>{% endif %}
     {% if e.data.move %}<p class="small">{{ de_en("unter „{where}“ hängen", "put under “{where}”", where=e.data.move.where) }}</p>{% endif %}
     {% if e.data.merge %}<p class="small">{{ de_en("mit „{target}“ zusammenführen", "merge with “{target}”", target=e.data.merge.target_name) }}{% if e.data.merge.get("values", {}).get("name") %} · {{ de_en("Name danach: {name}", "name afterwards: {name}", name=e.data.merge["values"]["name"]) }}{% endif %}</p>{% endif %}
     {% for field, value in (e.data.proposed or {}).items() %}<p class="small">{{ {"name": de_en("Name", "Name"), "definition": de_en("Definition", "Definition"), "delimitation": de_en("Abgrenzung", "Delimitation")}[field] }}: {{ value }}</p>{% endfor %}
-    <form method="post" action="{{ url_for('transcript_coding.answer_proposal', code=survey.code, pid=project.id, eid=e.id, answer='accept') }}" class="inline">{{ csrf() }}<button class="button button-small">{{ de_en("Übernehmen", "Take on") }}</button></form>
+    <form method="post" action="{{ url_for('transcript_coding.answer_proposal', code=survey.code, pid=project.id, eid=e.id, answer='accept') }}" class="inline">{{ csrf() }}<button class="button button-small{{ ' button-danger' if e.data.remove else '' }}">{{ de_en("Mit Stellen entfernen", "Remove with its passages") if e.data.remove else de_en("Übernehmen", "Take on") }}</button></form>
     <form method="post" action="{{ url_for('transcript_coding.answer_proposal', code=survey.code, pid=project.id, eid=e.id, answer='decline') }}" class="inline">{{ csrf() }}<button class="button button-small button-secondary">{{ de_en("Ablehnen", "Decline") }}</button></form>
   </div>
-  {% endfor %}{% endif %}
+  {% endfor %}
 </div>
 {%- endmacro %}

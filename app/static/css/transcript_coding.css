@@ -139,3 +139,13 @@ body.tc-dragging { cursor: grabbing; user-select: none; }
 .tc-diff p { margin: 4px 0 0; }
 .tc-diff-form { display: grid; gap: 6px; margin-top: 6px; }
 @media (max-width: 800px) { .tc-diff { grid-template-columns: minmax(0, 1fr); } }
+/* removing a category with passages: the two ways apart; "Gesehen" under the changes */
+.tc-remove-all { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
+.tc-seen { margin-top: 8px; }
+/* a dashed line of the diagram: the wider line nobody sees takes the click */
+.tc-map-pair { cursor: pointer; }
+.tc-map-pair-hit { pointer-events: stroke; }
+.tc-map-pair:hover > path:first-of-type, .tc-map-pair:focus-visible > path:first-of-type { stroke-width: 3; }
+.tc-map-pair:focus-visible { outline: none; }
+[data-tc-pair-dialog] .tc-info-actions + .tc-info-actions { margin-top: 8px; }
+[data-tc-pair-dialog] .form-actions, [data-tc-remove-dialog] .form-actions { margin-top: 12px; }

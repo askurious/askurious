@@ -7,15 +7,19 @@ category, categories × interviews (also as CSV), the whole history.
 
 "Unscharf": two categories whose borders blur, found three ways: passages coded with both (overlapping by at least
 half of the shorter one), passages the mutual check put into the other one, and names alike. Each pair offers
-"Stellen ansehen", "Abgrenzung schreiben" and "Zusammenführen".
+"Stellen ansehen", "Abgrenzung schreiben" and "Zusammenführen"; "Passt so" hides it for the analysis
+(CodingProject.settings["pairs_ok"], `set_pair_ok`), in the overview, the diagram and its downloads, until it is shown
+again.
 
 Merging takes effect at once (`merge`): the source category points to the target (merged_into), the target keeps the
 source's name as a former name, and the codings keep the id they were made with, so that nothing in the interviews is
 rewritten (transcript_coding.resolver). Everyone whose own passages are affected finds the change on top of the
-category system ("Änderungen betreffen Ihre Stellen", no banner) and answers it: "Passt" (for themselves), or "Meine
-Stellen herauslösen", which puts their own passages back into a category of their own with the old name and leaves the
-others merged. The same two answers follow a rename ("Alten Namen behalten"). Whoever merged, or the team, takes a merge
-back. Every change has a name, a time and a reason and can be commented.
+category system (a fold, no banner) as information, with one button "Gesehen" for all ("seen", up to an entry of the
+history). With "Kodierende entscheiden über Änderungen mit" (base.coders_decide) they answer each change instead:
+"Passt" (for themselves), or "Meine Stellen herauslösen", which puts their own passages back into a category of their
+own with the old name and leaves the others merged. The same two answers follow a rename ("Alten Namen behalten") and
+the removal of a category with passages. Whoever merged, or the team, takes a merge back. Every change has a name and a
+time, may have a reason and can be commented.
 
 The mutual check ("gegenseitige Probe"): a coder gets passages others coded, without their category, and chooses one;
 per category the share of the same choice is shown ("Probe"). The checks belong to the interview
@@ -35,7 +39,7 @@ from flask import abort, redirect
 from markupsafe import escape as _escape
 
 from app.extensions import db
-from app.lang import de_en
+from app.lang import de_en, de_en_n
 from app.models import CodingCategory, CodingEvent, utcnow
 from app.transcript_coding.base import _add, _event, _key, interviews, live, numbers, resolver, tree
 from app.transcript_coding.view import anchor_spots, clean_quote, codings, example_spots, has_transcript, placed
@@ -53,6 +57,7 @@ PROBE_LOW = 0.7  # below this share of agreement (with at least PROBE_MIN checks
 PROBE_MIN = 3
 CONTEXT = 220  # characters before and after a passage in the mutual check
 ANSWERS = ("fits", "split_off", "comment", "undo")
+ANSWERED = ("merged", "changed", "moved", "recoded", "removed")  # the changes whoever has passages in them sees
 
 
 # --- what was coded --------------------------------------------------------------------------------------------------
@@ -104,12 +109,13 @@ def checks(project, who):
     return out
 
 
-def probe(project, who):
-    """{category id: (agreeing checks, all checks)} by the category of the checked passage."""
+def probe(project, who, without=()):
+    """{category id: (agreeing checks, all checks)} by the category of the checked passage; `without`: pairs of
+    categories whose checks of one instead of the other are left out (pairs_ok)."""
     out = {}
     for coding, chk in checks(project, who):
         cid = coding.get("cat")
-        if cid is None:
+        if cid is None or (without and chk.get("cat") is not None and tuple(sorted((cid, chk["cat"]))) in without):
             continue
         same, n = out.get(cid, (0, 0))
         out[cid] = (same + (chk.get("cat") == cid), n + 1)
@@ -134,8 +140,48 @@ def _overlapping(items):
     return found
 
 
+def pairs_ok(project):
+    """The pairs "Passt so" hides: {(smaller category id, larger one)}."""
+    return {tuple(sorted(p)) for p in (project.settings or {}).get("pairs_ok") or [] if isinstance(p, list) and len(p) == 2}
+
+
+def set_pair_ok(project, who, a, b, ok):
+    """Hide the pair of categories `a` and `b` ("Passt so") or show it again; an entry of the history. Returns whether
+    something changed."""
+    db.session.refresh(project, with_for_update=True)  # one writer of the settings at a time
+    pairs, key = pairs_ok(project), tuple(sorted((a.id, b.id)))
+    if (key in pairs) == ok:
+        return False
+    pairs = pairs | {key} if ok else pairs - {key}
+    project.settings = {**(project.settings or {}), "pairs_ok": [list(p) for p in sorted(pairs)]}
+    _event(project, who, "pair_ok" if ok else "pair_open", None, {"a": a.id, "b": b.id, "a_name": a.name, "b_name": b.name})
+    return True
+
+
+def hidden_pairs(project):
+    """[(category, category)] of the pairs hidden by "Passt so" that still stand, by name."""
+    cats = {c.id: c for c in live(project)}
+    return sorted(((cats[a], cats[b]) for a, b in pairs_ok(project) if a in cats and b in cats), key=lambda p: (_key(p[0].name), _key(p[1].name)))
+
+
+def reasons(pair):
+    """Why the two blur, in words: for the overview and the dialog of a line in the diagram."""
+    out = []
+    if pair["overlap"]:
+        out.append(de_en_n(pair["overlap"], ("{n} Stelle mit beiden kodiert", "{n} Stellen mit beiden kodiert"),
+                           ("{n} passage coded with both", "{n} passages coded with both")))
+    if pair["checks"]:
+        out.append(de_en_n(pair["checks"], ("{n}-mal in der Probe verwechselt", "{n}-mal in der Probe verwechselt"),
+                           ("confused once in the check", "confused {n} times in the check")))
+    if pair["names"]:
+        out.append(de_en("Namen ähnlich", "similar names"))
+    return out
+
+
 def fuzzy(project, who):
-    """The pairs of categories whose borders blur: [{"a", "b", "overlap", "checks", "names"}], strongest first."""
+    """The pairs of categories whose borders blur, without those hidden by "Passt so" (pairs_ok): [{"a", "b",
+    "overlap", "checks", "names"}], strongest first."""
+    hidden = pairs_ok(project)
     cats = {c.id: c for c in live(project)}
     pairs = {}
 
@@ -163,12 +209,13 @@ def fuzzy(project, who):
         for y in subs[i + 1:]:
             if difflib.SequenceMatcher(None, _key(x.name), _key(y.name)).ratio() >= 0.75:
                 pair(x.id, y.id)["names"] = True
-    return sorted(pairs.values(), key=lambda p: -(p["overlap"] * 2 + p["checks"] * 2 + p["names"]))
+    return sorted((p for key, p in pairs.items() if key not in hidden), key=lambda p: -(p["overlap"] * 2 + p["checks"] * 2 + p["names"]))
 
 
 def blurred(project, who, fuzzy_pairs=None, probes=None):
     """The categories marked "unscharf": in a pair with two shared passages or a disagreeing check, or a low check."""
-    probes = probe(project, who) if probes is None else probes
+    hidden = pairs_ok(project)
+    probes = probe(project, who, hidden) if hidden or probes is None else probes
     out = {cid for cid, (same, n) in probes.items() if n >= PROBE_MIN and same / n < PROBE_LOW}
     for p in fuzzy(project, who) if fuzzy_pairs is None else fuzzy_pairs:
         if p["overlap"] >= 2 or p["checks"]:
@@ -256,8 +303,6 @@ def merge(project, source, target, who, reason, values=None):
     if target.removed_at is not None or target.merged_into is not None or source.merged_into is not None:
         abort(404)
     reason = " ".join(str(reason or "").split())[:1000]
-    if not reason:
-        return de_en("Bitte kurz begründen, warum die beiden zusammengehören.", "Please say briefly why the two belong together.")
     from app.transcript_coding.base import MAX_DEPTH, height, level_of
 
     kids = [c for c in live(project) if c.parent_id == source.id]
@@ -306,9 +351,23 @@ def _answered(project, event_id, key):
                              .where(CodingEvent.kind.in_(("fits", "split_off"))).limit(1)) is not None
 
 
+def _seen_up_to(project, key):
+    """The last entry of the history the actor has seen with "Gesehen" (0: none)."""
+    last = db.session.scalar(db.select(CodingEvent).filter_by(project_id=project.id, kind="seen", actor_key=key)
+                             .order_by(CodingEvent.id.desc()).limit(1))
+    return int((last.data or {}).get("upto") or 0) if last is not None else 0
+
+
+def mark_seen(project, who, upto):
+    """"Gesehen": the changes up to the entry `upto` (as the page showed them) need no more notice."""
+    upto = min([upto] + [max([e.id for e, _n in notices(project, who)] or [0])])
+    if upto > _seen_up_to(project, who.key):
+        _event(project, who, "seen", None, {"upto": upto})
+
+
 def notices(project, who):
-    """The merges, renames and moves by others that carry own passages of the actor, and own passages others moved to
-    another category, that the actor has not answered: [(event, own passages)].
+    """The merges, renames, moves and removals by others that carry own passages of the actor, and own passages others
+    moved to another category, that the actor has not seen or answered: [(event, own passages)].
     The interviews are read once and the answers in one query, not once per event: on every opening of the page of an
     analysis this ran up to 200 times over all interviews with all their passages (Ralf 2026-11-20, "Seiten öffnen
     langsam")."""
@@ -316,7 +375,7 @@ def notices(project, who):
     if not who.key:  # a reader has no passages
         return out
     events = list(db.session.scalars(db.select(CodingEvent).filter_by(project_id=project.id)
-                                     .where(CodingEvent.kind.in_(("merged", "changed", "moved", "recoded")))
+                                     .where(CodingEvent.kind.in_(ANSWERED), CodingEvent.id > _seen_up_to(project, who.key))
                                      .order_by(CodingEvent.id.desc()).limit(200)))
     events = [e for e in events if e.actor_key != who.key]
     if not events:
@@ -342,6 +401,8 @@ def notices(project, who):
                 continue  # taken back meanwhile
         elif e.kind == "moved":
             ids = set(data.get("ids") or [e.category_id])
+        elif e.kind == "removed":
+            ids = set(data.get("ids") or ()) if data.get("passages") else set()
         else:
             before, after = (data.get("before") or {}).get("name"), (data.get("after") or {}).get("name")
             if not before or before == after:
@@ -372,6 +433,11 @@ def split_off(project, event, who):
         name, definition, delimitation = cat.name, cat.definition, cat.delimitation
         parent = (data.get("before") or {}).get("parent")
         kind = CodingCategory.SUB if parent else (CodingCategory.MAIN if who.team else CodingCategory.CANDIDATE)
+    elif event.kind == "removed":  # the own passages back into a category of the old name where it stood
+        cat = db.session.get(CodingCategory, event.category_id)
+        ids = set(data.get("ids") or [cat.id])
+        name, definition, delimitation, parent = cat.name, cat.definition, cat.delimitation, cat.parent_id
+        kind = cat.kind if cat.kind != CodingCategory.MAIN else CodingCategory.SUB
     else:
         cat = db.session.get(CodingCategory, event.category_id)
         before = data.get("before") or {}
@@ -406,7 +472,7 @@ def changed_since(project, event):
         return False
     later = db.session.scalar(db.select(CodingEvent.id).where(
         CodingEvent.project_id == project.id, CodingEvent.category_id == event.category_id, CodingEvent.id > event.id,
-        CodingEvent.kind.in_(("changed", "moved", "merged", "removed", "ordered", "undone", "unmerged"))).limit(1))
+        CodingEvent.kind.in_(("changed", "moved", "merged", "removed", "ordered", "undone", "unmerged", "restored"))).limit(1))
     return later is not None
 
 
@@ -421,6 +487,16 @@ def may_take_back_move(project, event, who):
     from app.transcript_coding.base import own_or_team
 
     return own_or_team(cat, who) or event.actor_key == who.key
+
+
+def may_put_back(event, who):
+    """"Zurücknehmen" of a removal with passages in the history (Ralf 2026-12-01): the team and whoever removed it,
+    while the category is gone."""
+    data = event.data or {}
+    if event.kind != "removed" or not data.get("passages") or data.get("undone") or who.reads:
+        return False
+    cat = db.session.get(CodingCategory, event.category_id) if event.category_id else None
+    return cat is not None and cat.removed_at is not None and bool(who.team or event.actor_key == who.key)
 
 
 # --- the mutual check --------------------------------------------------------------------------------------------------
@@ -819,6 +895,7 @@ def map_svg(project, who, survey, interactive=False, counts=True, pairs=True, by
     from app.transcript_coding.base import colour_of
 
     direction = direction if direction in MAP_DIRS else "h"
+    clickable = interactive and not who.reads  # the lines of the pairs
     mains, candidates = tree(project)
     grouping = map_grouping(project, who, survey, by) if by else None
     every = {c.id: c for m, ss in mains for c in [m] + ss}  # for the colour of what stands above
@@ -995,7 +1072,8 @@ def map_svg(project, who, survey, interactive=False, counts=True, pairs=True, by
         [("pair", _wrap(de_en("Gestrichelt: unscharfes Paar, also zwei Unterkategorien, mit denen dieselben Stellen kodiert "
                               "sind, oder mit einer Probe, die die eine statt der anderen wählt.", "Dashed: blurring pair, two "
                               "subcategories that code the same passages, or with a check that chose one instead of the "
-                              "other."), room, size=11), None)] if pairs else [])
+                              "other.") + (de_en(" Ein Klick auf die Linie nennt den Grund.", " A click on the line gives "
+                              "the reason.") if clickable else ""), room, size=11), None)] if pairs else [])
     n_groups = len(grouping["groups"]) if grouping else 0
     if grouping is not None:  # the groups first, so that the colours are explained at once (E9)
         groups = grouping["groups"]
@@ -1125,6 +1203,9 @@ def map_svg(project, who, survey, interactive=False, counts=True, pairs=True, by
     by_id = {d[1].id: (d[2], d[3]) for d in drawn if d[0] == "sub"}
     for d in drawn:
         (main_node if d[0] == "main" else sub_node)(*d[1:])
+    def pair_line(p, *points):
+        lines.append(_pair_path(*points, pair=p if clickable else None))
+
     for p in pairs:
         a, b = p["a"].id, p["b"].id
         if a not in by_id or b not in by_id:
@@ -1132,21 +1213,21 @@ def map_svg(project, who, survey, interactive=False, counts=True, pairs=True, by
         if direction == "h":
             (xa, ya), (xb, yb) = anchors[a], anchors[b]
             bend = max(xa, xb) + min(col - end - 10, 8 + abs(ya - yb) / 4)
-            lines.append(_pair_path(xa, ya, bend, ya, bend, yb, xb, yb))
+            pair_line(p, xa, ya, bend, ya, bend, yb, xb, yb)
             continue
         (xa, ya), (xb, yb) = by_id[a], by_id[b]
         if direction == "v" and col_of[a] == col_of[b]:  # in one column: a bow to the right, into the gap
             bend = col_of[a][1] + min(32, 8 + abs(ya - yb) / 4)
-            lines.append(_pair_path(xa + end - 2, ya, bend, ya, bend, yb, xb + end - 2, yb))
+            pair_line(p, xa + end - 2, ya, bend, ya, bend, yb, xb + end - 2, yb)
         elif direction == "t" and ya == yb:  # side by side in a tree: a bow below them
             low = ya + max(tall(p["a"]), tall(p["b"])) / 2 + 8 + min(abs(xa - xb) / 12, 20)
-            lines.append(_pair_path(xa + 131, ya, xa + 131, low, xb + 131, low, xb + 131, yb))
+            pair_line(p, xa + 131, ya, xa + 131, low, xb + 131, low, xb + 131, yb)
         else:  # from the right end of the one on the left to the left end of the other
             if xb < xa:
                 (xa, ya), (xb, yb) = (xb, yb), (xa, ya)
             xa, xb = xa + end - 2, xb - 4
             reach = max(40, (xb - xa) / 2)
-            lines.append(_pair_path(xa, ya, xa + reach, ya, xb - reach, yb, xb, yb))
+            pair_line(p, xa, ya, xa + reach, ya, xb - reach, yb, xb, yb)
     parts.extend(lines + nodes)
     if rest:
         parts.append(_lines(x0, height - 12 - legend_h - (len(rest) - 1) * 13, rest, 13, ' fill="#5f5e59" font-size="11"'))
@@ -1177,10 +1258,19 @@ def map_svg(project, who, survey, interactive=False, counts=True, pairs=True, by
     return "".join(parts)
 
 
-def _pair_path(xa, ya, c1x, c1y, c2x, c2y, xb, yb):
-    """The dashed line of a blurring pair, one cubic curve."""
-    return (f'<path d="M{xa:g} {ya:g} C {c1x:g} {c1y:g}, {c2x:g} {c2y:g}, {xb:g} {yb:g}" fill="none" stroke="#b35c00" '
-            f'stroke-width="1.5" stroke-dasharray="6 5"/>')
+def _pair_path(xa, ya, c1x, c1y, c2x, c2y, xb, yb, pair=None):
+    """The dashed line of a blurring pair, one cubic curve. With `pair` (only on the page) it opens the dialog with the
+    reason (app/static/transcript_coding.js), by a click on a wider line nobody sees or with Enter."""
+    d = f"M{xa:g} {ya:g} C {c1x:g} {c1y:g}, {c2x:g} {c2y:g}, {xb:g} {yb:g}"
+    line = f'<path d="{d}" fill="none" stroke="#b35c00" stroke-width="1.5" stroke-dasharray="6 5"/>'
+    if pair is None:
+        return line
+    label = de_en("Unscharfes Paar: „{a}“ und „{b}“ ({why})", "Blurring pair: “{a}” and “{b}” ({why})", a=pair["a"].name,
+                  b=pair["b"].name, why="; ".join(reasons(pair)))
+    return (f'<g class="tc-map-pair" data-tc-pair="{pair["a"].id},{pair["b"].id}" data-a-name="{escape(pair["a"].name)}" '
+            f'data-b-name="{escape(pair["b"].name)}" data-why="{escape("|".join(reasons(pair)))}" tabindex="0" role="button" '
+            f'aria-label="{escape(label)}"><title>{escape(label)}</title>{line}'
+            f'<path class="tc-map-pair-hit" d="{d}" fill="none" stroke="transparent" stroke-width="14"/></g>')
 
 
 # --- the coding guide ------------------------------------------------------------------------------------------------
@@ -1311,7 +1401,8 @@ def _context(survey, project, who):
     from app.transcript_coding.base import event_text
 
     return dict(survey=survey, project=project, who=who, event_text=lambda e: event_text(e, names),
-                move_back=lambda e: may_take_back_move(project, e, who), changed_since=lambda e: changed_since(project, e))
+                move_back=lambda e: may_take_back_move(project, e, who), changed_since=lambda e: changed_since(project, e),
+                put_back=lambda e: may_put_back(e, who))
 
 
 def map_pdf(project, who, survey, **opts):

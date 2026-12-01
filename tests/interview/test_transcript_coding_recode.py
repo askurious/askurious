@@ -5,6 +5,7 @@ from app.extensions import db
 from app.models import CodingCategory, Response
 from tests.interview.test_interviewer import add, begin, open_link
 from tests.interview.test_transcript_coding import _guide, _new, _transcript
+from tests.interview.test_transcript_coding_review import _decide
 
 FETCH = {"X-Requested-With": "fetch"}
 
@@ -22,6 +23,7 @@ def test_move_a_passage_ask_notice_and_back(app, client):
     _transcript(app, rid, text)
     pid = _new(client, code, start="empty")
     base = f"/guide/{code}/interviews/coding/{pid}"
+    _decide(client, base)
     client.post(f"{base}/categories/new", data={"kind": "main", "name": "Belastung"})
     with app.app_context():
         main = db.session.scalar(db.select(CodingCategory.id).filter_by(project_id=pid, kind="main"))
