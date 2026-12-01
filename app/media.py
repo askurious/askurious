@@ -221,7 +221,7 @@ def check_room(survey, size):
 
 def save_bytes(survey, data, check=True):
     """Store image bytes; return the filename or raise ValueError if not an image or there is no room for it
-    (check_room; check=False only where a file is replaced by a smaller one, convert_webp)."""
+    (check_room; check=False only where a file is replaced by a smaller one)."""
     ext = _sniff(data)
     if ext is None:
         raise ValueError(de_en("Nur PNG, JPEG, GIF oder WebP.", "Only PNG, JPEG, GIF or WebP."))
