@@ -116,7 +116,7 @@ def test_unfinished_participation_counts_up_to_the_page_reached(app, client, sur
     p = app.test_client()
     p.get(f"/s/{uid}")
     p.post(f"/s/{uid}", data=CONSENT_OK)                                  # on the page with the matrix, nothing sent
-    # the open page is not left out yet: it counts once it was sent (tests/analysis/test_review_small_results.py, K22)
+    # the open page is not left out yet: it counts once it was sent (tests/analysis/test_results_small_fixes.py, K22)
     assert indicators(app) == [{"qc_longstring": None, "qc_straight": None, "qc_irv": None, "qc_bot": 0, "qc_flags": 0}]
 
 

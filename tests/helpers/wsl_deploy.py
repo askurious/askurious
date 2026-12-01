@@ -33,11 +33,11 @@ SKIPPED = "WSL-SKIPPED "  # a line of the WSL output naming a skipped test
 WSL_SPEED = 0.8  # seconds in WSL for one second on Windows (measured 2026-10-22)
 DEPLOY_SECONDS = 100.0  # worker seconds of the deploy tests in WSL
 # files with deploy tests (WSL runs those anyway, Windows the rest of the file)
-DEPLOY_HINT = re.compile(r"needs_bash|mark[.]deploy|audit8_b_deploy|audit9_p3_deploy")
+DEPLOY_HINT = re.compile(r"needs_bash|mark[.]deploy|test_deploy_backup_logs|test_deploy_safety")
 # files that need a tool WSL lacks (Node, a Chromium browser), git and the checkout's history (the copy in WSL has no
 # .git), or that skip on Windows and were never run here: they stay on Windows, as before the split
 KEEP_HERE = re.compile(r'which\("node"\)|\bNODE\b|needs_browser|audit_cr8_g|public_export|.git"|skipif\(os\.name ?== ?.nt')
-DEPLOY_FILES = ("test_audit8_b_deploy.py", "test_audit9_p3_deploy.py")
+DEPLOY_FILES = ("test_deploy_backup_logs.py", "test_deploy_safety.py")
 
 
 def wanted():

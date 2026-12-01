@@ -1,14 +1,14 @@
 """The run of the whole suite against PostgreSQL before a deploy with a new migration (tools/pg_suite.py, the step
 in deploy/docker/deploy-docker.sh; architecture review 2026-11-29, E10): when it is needed, which image the container
 takes, how it is started, and that the deploy runs it only then and stops when it is red. The deploy script is played
-through with the stand-ins of test_audit8_b_deploy.py."""
+through with the stand-ins of test_deploy_backup_logs.py."""
 import importlib.util
 import os
 
 import pytest
 
 from tests.helpers import green_runs
-from tests.platform.test_audit8_b_deploy import FAKE_DOCKER, _server_from_before, _write, needs_bash, world  # noqa: F401
+from tests.platform.test_deploy_backup_logs import FAKE_DOCKER, _server_from_before, _write, needs_bash, world  # noqa: F401
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

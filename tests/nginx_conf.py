@@ -6,7 +6,7 @@ import re
 
 from tests.helpers import bounded_run
 
-from tests.platform.test_audit8_b_deploy import BASH, BASH_SLOW
+from tests.platform.test_deploy_backup_logs import BASH, BASH_SLOW
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NGINX = os.path.join(HERE, "deploy", "docker", "nginx")

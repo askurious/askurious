@@ -1,6 +1,6 @@
 """UI/UX audit 2026-10-05, rests: "weiß nicht" in the questionnaire documents (V41), the quotas of the methods
 section on the pool of the results page, the link of the quota gap message to the quota page (V15); the staged
-contact check (V13) is in test_ux_audit5_check.py."""
+contact check (V13) is in test_start_check.py."""
 import io
 from datetime import datetime, timedelta
 
@@ -12,7 +12,7 @@ from app import export_documents
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import add
-from tests.participation.test_audit_g_concurrency import _coverage
+from tests.participation.test_concurrent_writers import _coverage
 from tests.quotas.test_quotas import build
 
 

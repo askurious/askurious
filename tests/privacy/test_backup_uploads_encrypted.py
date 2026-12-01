@@ -8,7 +8,7 @@ import runpy
 import tarfile
 import time
 
-from tests.platform.test_audit8_b_deploy import World, _read, _write, needs_bash
+from tests.platform.test_deploy_backup_logs import World, _read, _write, needs_bash
 
 DEPLOY = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "deploy", "docker")
 # a stand-in for gpg: "encrypts" by writing ENC: before the content, so that the tests can read what went in

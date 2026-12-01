@@ -25,7 +25,7 @@ def english(client):
 
 
 def test_w105_quota_gap_and_overlap_in_english_with_their_link(app, client, survey):
-    from tests.participation.test_audit_g_concurrency import _coverage
+    from tests.participation.test_concurrent_writers import _coverage
 
     _coverage(app, client, [("Jung", "j", 1, [(3, "between", "18..29")]), ("Alt", "a", 1, [(3, "between", "29..45")])])
     with app.test_request_context(**EN):
@@ -41,7 +41,7 @@ def test_w105_quota_gap_and_overlap_in_english_with_their_link(app, client, surv
 
 
 def test_w105_the_gap_carries_its_page_not_its_words(app, client, survey):
-    from tests.participation.test_audit_g_concurrency import _coverage
+    from tests.participation.test_concurrent_writers import _coverage
 
     _coverage(app, client, [("Jung", "j", 1, [(3, "between", "18..29")]), ("Alt", "a", 1, [(3, "between", "31..45")])])
     with app.test_request_context(**EN):

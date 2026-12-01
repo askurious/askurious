@@ -12,7 +12,7 @@ import pytest
 
 from tests import nginx_conf
 from tests.helpers import bounded_run
-from tests.platform.test_audit8_b_deploy import BASH, BASH_SLOW, World, _server_from_before, _write, needs_bash
+from tests.platform.test_deploy_backup_logs import BASH, BASH_SLOW, World, _server_from_before, _write, needs_bash
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOCKER = os.path.join(HERE, "deploy", "docker")

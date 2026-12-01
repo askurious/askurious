@@ -196,7 +196,7 @@ def test_h5_computed_value_only_from_the_own_survey(app, client, survey):
 
 def test_a_quiz_in_blocks_counts_from_the_start_of_the_block(app, client):
     from tests.live.test_live import add as live_add, steer
-    from tests.live.test_live_audit_f import _blocks, _patch_live, _rows
+    from tests.live.test_live_answers_in_transit import _blocks, _patch_live, _rows
 
     code, sid, block = _blocks(app, client, "Quiz")
     q = live_add(app, client, sid, block, "single_choice", question="2+2?", options=["3", "4"])

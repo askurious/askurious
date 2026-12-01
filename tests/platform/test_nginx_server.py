@@ -6,7 +6,7 @@ import re
 
 from tests.nginx_conf import render, server_blocks
 from tests.helpers.internal_docs import internal_text
-from tests.platform.test_audit8_b_deploy import needs_bash
+from tests.platform.test_deploy_backup_logs import needs_bash
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

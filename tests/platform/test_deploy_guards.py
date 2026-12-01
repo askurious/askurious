@@ -1,9 +1,9 @@
 """Guards of deploy/docker/deploy-docker.sh from the failed deploy of 2026-10-13: a HEAD behind origin/main (or
 without what the server runs) took back a migration others had deployed and the researchers' container did not
 start; a missing SSH alias showed up as "still runs as ~/queryous". Played through with the stand-ins of
-test_audit8_b_deploy.py."""
-from tests.platform.test_audit8_b_deploy import _server_from_before, _write, needs_bash, world  # noqa: F401
-from tests.platform.test_audit8_b_deploy import _read
+test_deploy_backup_logs.py."""
+from tests.platform.test_deploy_backup_logs import _server_from_before, _write, needs_bash, world  # noqa: F401
+from tests.platform.test_deploy_backup_logs import _read
 
 
 @needs_bash

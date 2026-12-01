@@ -141,7 +141,7 @@ def _config(folder, url=None):
         SQLITE_BUSY_SECONDS = 60
         BALANCE_SECONDS = 0  # counts and comparison pools always fresh; tests/quotas/test_balance.py covers the keeping
         SIGN_IN_SECONDS = 0  # a changed sign-in list holds at once; tests/accounts/test_sign_in_list.py covers the keeping
-        BOARD_PUBLIC_SECONDS = 0  # a link sees every new state at once; tests/dashboards/test_review_small_dashboards.py covers the keeping
+        BOARD_PUBLIC_SECONDS = 0  # a link sees every new state at once; tests/dashboards/test_dashboards_small_fixes.py covers the keeping
         BOARD_STEP_MARGIN = 0  # a step of the links counts what was just stored; tests/platform/test_security_links.py covers the margin
         DEV_LOGIN = True
         INSTANCE_OVERLAY = ""  # the code's own templates, never those of an installation in instance_overlay/
@@ -409,8 +409,8 @@ def split_node(survey):
 # `--full` runs everything (always before a PR is ready); a file named on the command line, -k or -m run what they pick.
 SLOW_TESTS = {line.strip() for line in open(os.path.join(os.path.dirname(__file__), "slow_tests.txt"), encoding="utf-8")
               if line.strip() and not line.startswith("#")}
-DEPLOY_FILES = {"test_audit8_b_deploy.py", "test_audit9_p3_deploy.py"}
-DEPLOY_PATHS = ("deploy/", "migrations/", "tests/platform/test_audit8_b_deploy.py", "tests/platform/test_audit9_p3_deploy.py")
+DEPLOY_FILES = {"test_deploy_backup_logs.py", "test_deploy_safety.py"}
+DEPLOY_PATHS = ("deploy/", "migrations/", "tests/platform/test_deploy_backup_logs.py", "tests/platform/test_deploy_safety.py")
 
 
 def pytest_addoption(parser):

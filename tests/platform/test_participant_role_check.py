@@ -60,7 +60,7 @@ def test_a_wider_role_is_named(granted, word):
 
 
 def test_compose_switches_the_check_on_with_the_participants_role():
-    from tests.platform.test_audit8_b_deploy import _read
+    from tests.platform.test_deploy_backup_logs import _read
 
     compose = _read("deploy", "docker", "compose.yaml")
     assert "PARTICIPANT_ROLE_CHECK: ${PARTICIPANT_DB_USER:+1}" in compose

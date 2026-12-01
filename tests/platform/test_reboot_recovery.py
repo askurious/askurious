@@ -6,7 +6,7 @@ import re
 import time
 
 from tests.helpers import bounded_run
-from tests.platform.test_audit8_b_deploy import BASH, BASH_SLOW, _read, needs_bash
+from tests.platform.test_deploy_backup_logs import BASH, BASH_SLOW, _read, needs_bash
 
 
 def test_every_service_restarts_by_itself():

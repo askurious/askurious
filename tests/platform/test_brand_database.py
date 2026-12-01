@@ -7,7 +7,7 @@ from app import brand, containers
 from app.extensions import db
 from app.models import Survey, User
 from app.status_node import shown
-from tests.platform.test_audit8_b_deploy import BASH, BASH_SLOW, World, _read, _write, needs_bash
+from tests.platform.test_deploy_backup_logs import BASH, BASH_SLOW, World, _read, _write, needs_bash
 from tests.platform.test_containers import NOW, _write as _stats
 from tests.helpers import bounded_run
 
