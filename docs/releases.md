@@ -42,7 +42,7 @@ The GitHub release carries the notes; they come from `log.md`, the entries since
 ```bash
 git fetch origin main --tags
 git log --oneline 2026.12.0..<commit>     # what came since the previous release
-gh release create 2026.11.0 --target <commit> --title "Askurious 2026.11.0" --notes-file notes.md --draft
+gh release create 2026.12.1 --target <commit> --title "Askurious 2026.11.0" --notes-file notes.md --draft
 ```
 
 Check the draft on GitHub, then publish it there; publishing creates the tag. Zenodo archives every published release and gives it a DOI of its own within minutes;
