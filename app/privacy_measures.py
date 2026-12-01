@@ -170,12 +170,17 @@ def measures():
             (de_en("Eigene Adresse für Interviewende ohne Konto (wo eingerichtet): Interviewlinks öffnen sich dort; die "
                    "Adresse beantwortet nur die Seiten, die ein Link öffnen darf, nimmt keine Anmeldung an und hat ein "
                    "eigenes, getrennt signiertes Cookie; ihre Container laden die übrigen Seiten der Forschenden nicht "
-                   "und erhalten den Schlüssel der Sitzungen der Forschenden nicht; Links auf der Hauptadresse leiten "
+                   "und erhalten den Schlüssel der Sitzungen der Forschenden nicht; auf dem Server laufen sie in zwei "
+                   "eigenen Containern ohne Netz zum Container der Forschenden und ohne die Zugangsdaten für "
+                   "Anmeldung, E-Mail, Archiv und den KI-Dienst der Plattform; Links auf der Hauptadresse leiten "
                    "dorthin weiter",
                    "Own address for interviewers without an account (where set up): interviewer links open there; the "
                    "address answers only the pages a link may open, takes no sign-in and has a cookie of its own, "
                    "signed separately; its containers do not load the researchers' other pages and do not get the key "
-                   "of the researchers' sessions; links on the main address move there"), "app/hosts.py, app/cookies.py"),
+                   "of the researchers' sessions; on the server they run in two containers of their own with no network "
+                   "to the researchers' container and without the credentials for sign-in, e-mail, the archive and "
+                   "the platform's AI service; links on the main address move there"),
+             "app/hosts.py, app/cookies.py, deploy/docker/compose.yaml"),
             (de_en("Interviews kodieren: Personen ohne Konto kodieren nur über einen Interviewlink (dessen Schutz "
                    "oben); Interviewende kodieren nur mit dem Recht am Link (aus, bis es gesetzt wird) und Zuweisung je Auswertung, "
                    "eigene oder alle Interviews (fremde nur lesend zum Kodieren); der Server prüft Rechte bei jedem "

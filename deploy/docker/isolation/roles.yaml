@@ -31,6 +31,11 @@ services:
     environment: *participant-runtime
   participant-b:
     environment: *participant-runtime
+  # the interviewers' containers (profile "interviewer"): the runtime role, as the researchers' container
+  interviewer-a:
+    environment: *runtime
+  interviewer-b:
+    environment: *runtime
   researcher:
     environment: *runtime
   housekeeping:

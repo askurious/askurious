@@ -132,6 +132,12 @@ may ask is marked: `interviewer_or_signed_in` and `transcript_coding.signed_in_o
 the link itself takes `@hosts.link_page` right below its `@bp.route`. Existing links keep working: their page on the
 main address moves there. `tests/interview/test_interviewer_address.py` refuses a blueprint with such a page that
 `LINK_BLUEPRINTS` does not name and a page of a link that asks an address the interviewers' side does not answer.
+On the Docker server the address is one line of the .env, `INTERVIEWER_HOST`, together with the profile
+`interviewer` (`COMPOSE_PROFILES`): two containers `interviewer-a` and `-b` behind a server block of their own
+(`nginx/locations/interviewer.conf`), restarted one after the other like the participants' (restart.sh refuses the
+name without the profile and the other way round), with a maintenance switch of their own (`interviews`) and their
+rows on the status page. They run old code against the new schema for a moment as well: the rules for migrations
+below hold for them too (`tests/platform/test_interviewer_containers.py`).
 
 `app/models/` is a package with one module per area (`users`, `signin`, `organisations`, `surveys`, `questionnaire`,
 `constructs`, `platform` and others); `base.py` has the clock and the codes, `events.py` the listeners that keep rows

@@ -2,8 +2,8 @@
 # The maintenance page's switch (Ralf, 2026-10-22; nginx/locations/wartung.conf). A file <side>.an in
 # ~/askurious-status/wartung, which nginx reads (compose.yaml, read-only), makes every request of that side 503 with
 # the page; the status page shows it for information (STATUS_INFO). The file holds its end time: it never stays on.
-#   ./wartung.sh an forschende|teilnahme|alle [minutes] [reason]   on, 30 minutes by default, at most 240
-#   ./wartung.sh aus forschende|teilnahme|alle [reason]            off
+#   ./wartung.sh an forschende|teilnahme|interviews|alle [minutes] [reason]   on, 30 minutes by default, at most 240
+#   ./wartung.sh aus forschende|teilnahme|interviews|alle [reason]            off
 #   ./wartung.sh status                                            what is on, and until when
 #   ./wartung.sh pruefen                                           off what has run out (crontab, every minute)
 # Who switches it on, switches it off: restart.sh around the restart of the researchers' container (a trap removes
@@ -18,8 +18,8 @@ umask 022
 DIR=${WARTUNG_DIR:-$HOME/askurious-status/wartung}
 MAX=240
 
-usage() { echo "usage: $0 an forschende|teilnahme|alle [minutes] [reason] | aus forschende|teilnahme|alle | status | pruefen" >&2; exit 2; }
-sides() { case "${1:-}" in forschende|teilnahme) echo "$1" ;; alle) echo "forschende teilnahme" ;; *) usage ;; esac; }
+usage() { echo "usage: $0 an forschende|teilnahme|interviews|alle [minutes] [reason] | aus forschende|teilnahme|interviews|alle | status | pruefen" >&2; exit 2; }
+sides() { case "${1:-}" in forschende|teilnahme|interviews) echo "$1" ;; alle) echo "forschende teilnahme interviews" ;; *) usage ;; esac; }
 clean() { printf '%s' "$*" | tr -cd 'A-Za-z0-9 ._,:()-' | cut -c1-100; }
 tell() { [ "${WARTUNG_STILL:-}" = 1 ] || ./alarm.sh "$1" || true; }
 until_text() { date -u -d "@$1" +%H:%M 2>/dev/null || echo "$1"; }

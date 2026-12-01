@@ -137,7 +137,7 @@ class World:
                     "db-app-role.sh",
                     "nginx/askurious.conf.template", "nginx/self-signed.sh", "nginx/participant-upstream.sh",
                     "nginx/brand-stack.sh", "nginx/servers.sh", "nginx/locations/researcher.conf",
-                    "nginx/locations/participant.conf", "nginx/locations/status.conf",
+                    "nginx/locations/participant.conf", "nginx/locations/status.conf", "nginx/locations/interviewer.conf",
                     "nginx/locations/wartung.conf"):
             os.makedirs(os.path.dirname(os.path.join(r, "deploy", "docker", rel)), exist_ok=True)
             shutil.copy(os.path.join(DOCKER, rel), os.path.join(r, "deploy", "docker", rel))
@@ -278,7 +278,7 @@ def test_b8_docker_waits_for_gunicorn_before_it_kills():
     compose = _read("deploy", "docker", "compose.yaml")
     anchor = compose[compose.index("x-app: &app"):compose.index("services:")]
     assert "stop_grace_period: 35s" in anchor                                    # participant and researcher
-    assert compose.count("<<: *app\n") == 6          # participant-a, researcher, housekeeping, jobs, the brand's two
+    assert compose.count("<<: *app\n") == 7          # participant-a, interviewer-a, researcher, housekeeping, jobs, the brand's two
     assert re.search(r'"--graceful-timeout", "30"', compose)
 
 

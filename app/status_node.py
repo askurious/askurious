@@ -77,6 +77,11 @@ NAMES = {
     "participant": ("Teilnahme ({ask})", "Participation ({ask})"),
     "participant-a": ("Teilnahme ({ask}), Container A", "Participation ({ask}), container A"),
     "participant-b": ("Teilnahme ({ask}), Container B", "Participation ({ask}), container B"),
+    # the interviewers' own name and its two containers (INTERVIEWER_HOST in the server's .env, app/hosts.py); only
+    # the main brand has one, so no brand gets a copy of these checks (brand_checks)
+    "interviewer-a": ("Interviewende, Container A", "Interviewers, container A"),
+    "interviewer-b": ("Interviewende, Container B", "Interviewers, container B"),
+    "interviewer-web": ("Webserver (nginx) für Interviewende", "Web server (nginx) for interviewers"),
     "researcher": ("Forschende ({main})", "Researchers ({main})"),
     "db": ("Datenbank", "Database"),
     "compute": ("Rechenknecht (Schätzungen)", "Rechenknecht (estimations)"),
@@ -93,6 +98,7 @@ NAMES = {
 }
 
 STACK_PREFIX = "brand-"
+MAIN_ONLY_PREFIX = "interviewer-"  # the interviewers' name: a further brand has none
 BRAND_SEP = "@"  # "cert@polltergeist.de": a check of that brand's own names, derived from "cert" (brand_checks)
 STATUS_PREFIX = "status."  # the status name of a domain, as nginx (server_name ~^status\.) and certbot know it
 
@@ -158,7 +164,7 @@ def check(kind, target):
             ok, detail = age <= float(hours), f"{age:.0f}"
         elif kind == "absent":  # the maintenance page's switches (deploy/docker/wartung.sh); no folder: none on
             on = sorted(name[:-3] for name in (os.listdir(target) if os.path.isdir(target) else [])  # storage: local (the status service)
-                        if name.endswith(".an") and name[:-3] in ("forschende", "teilnahme"))
+                        if name.endswith(".an") and name[:-3] in ("forschende", "teilnahme", "interviews"))
             ok, detail = not on, " ".join(on)
         else:  # tls: host[|host…]:port, the fewest days left of their certificates; one a browser would not trust
             # (self-signed, unknown issuer, another name) is a disruption unless named in STATUS_TLS_UNTRUSTED_OK
@@ -234,7 +240,7 @@ def brand_checks(checks, main, brands, extra=()):
             out.append((key, kind, target))
     for domain, _name in brands:
         for key, kind, target in checks:
-            if BRAND_SEP in key or key.startswith(STACK_PREFIX):
+            if BRAND_SEP in key or key.startswith(STACK_PREFIX) or key.startswith(MAIN_ONLY_PREFIX):
                 continue
             if kind == "https" and url_host(target) != url_host(rehost(target, domain, main)):
                 out.append((key + BRAND_SEP + domain, kind, rehost(target, domain, main)))

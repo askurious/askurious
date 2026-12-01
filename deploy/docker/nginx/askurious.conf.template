@@ -17,6 +17,11 @@ upstream participant {
     keepalive 32;
 }
 
+# The interviewers' own name (INTERVIEWER_HOST; app/hosts.py, the pages of people with an interviewer or coder link):
+# two containers of their own, switched like the participants' during a deploy. nginx/participant-upstream.sh writes
+# the group "interviewer" into this file at the start; without the name it is empty.
+include /etc/nginx/upstream/groups/*.conf;
+
 # A further brand with its own containers and database (datenbank-je-marke-konzept.md, prepared 2026-10-09):
 # nginx/brand-stack.sh writes these files at the start. With BRAND_STACK_DOMAIN its names go to brand-researcher and
 # brand-participant; without it the files are empty and every name goes to the containers above, as before.
