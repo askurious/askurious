@@ -17,27 +17,6 @@ from app import storage
 bp = Blueprint("interview_audio", __name__, url_prefix="/guide")
 
 
-@bp.app_template_global()
-def part_label(p):
-    """Where an uploaded part comes from and, if it holds one voice, whose: "Zoom, lokale Aufzeichnung · nur I"."""
-    return " · ".join(t for t in (interview_audio.label(p.get("origin"), interview_audio.ORIGINS), interview_audio.label(p.get("speaker"), interview_audio.SPEAKERS) if p.get("speaker") else "") if t)
-
-
-@bp.app_template_global()
-def skip_note(p):
-    """The note in the draft and in the list for a part the transcription leaves out."""
-    why = interview_audio.skipped(p)
-    if why == "copy":
-        return de_en("Teil {n} ist eine abgebrochene oder doppelte Kopie von Teil {m} und wird nicht transkribiert.",
-                     "Part {n} is a broken-off or repeated copy of part {m} and is not transcribed.",
-                     n=p.get("part"), m=p.get("copy_of"))
-    if why == "incomplete":
-        return de_en("Teil {n} ist nicht vollständig hochgeladen und wird nicht transkribiert. Dieselbe Datei noch einmal hochladen: Das Hochladen geht dann dort weiter, wo es abgebrochen ist.",
-                     "Part {n} has not been uploaded in full and is not transcribed. Upload the same file again: the upload then continues where it broke off.",
-                     n=p.get("part"))
-    return ""
-
-
 @bp.after_app_request
 def _private(response):
     """Recordings, transcripts, notes and their exports never stay in the browser's cache (a shared tablet of the

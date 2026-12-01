@@ -115,6 +115,16 @@ use), `templating` (filters and further names), `responses` (headers, content se
 `startup` (migrations and data steps). A new blueprint goes into `pages`, a new filter into `templating`. The order
 counts: Flask runs `before_request` functions in the order they were registered (architecture review 2026-11-29, E1).
 
+A container of the participants (`SIDE=participant`) loads only the blueprints of its side (architecture review
+2026-11-29, E8): `pages` registers each blueprint with `_blueprint(app, name, module, ...)`, and one of the researchers
+gets only stand-ins of its paths there (`app/factory/researcher_rules.json`), so links to the main address are still
+built. A new blueprint goes in with `_blueprint`; after a change of the researchers' paths run `python
+tests/platform/test_participant_side.py --update`. A name or filter the templates of both sides use lives in
+`app/page_helpers.py`, not on a blueprint (`bp.app_template_global` holds only on the researchers' side), and a module
+that brings database listeners or kinds of background work is imported by a step, not only by a page.
+`tests/platform/test_participant_side.py` builds both apps and refuses a listener, job, name or path the participants'
+side lacks.
+
 `app/models/` is a package with one module per area (`users`, `signin`, `organisations`, `surveys`, `questionnaire`,
 `constructs`, `platform` and others); `base.py` has the clock and the codes, `events.py` the listeners that keep rows
 in step. Other code imports from the package (`from app.models import Survey`), and `__init__.py` names every model

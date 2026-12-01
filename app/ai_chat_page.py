@@ -13,9 +13,6 @@ bp = Blueprint("ai_chat", __name__, url_prefix="/surveys")
 # --- the page of the access (researchers) ----------------------------------------------------------------------
 
 
-@bp.app_context_processor
-def _template_globals():
-    return {"ai_chat_access": ai_chat.access_info}
 
 
 @bp.route("/<sid:survey_id>/ai-chat", methods=["GET", "POST"])
