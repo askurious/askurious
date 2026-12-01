@@ -61,24 +61,28 @@
 </details>
 {%- endmacro %}
 
-{# the changes by others that carry the reader's own passages: a fold, open while there are any; gone once answered #}
+{# the changes by others that carry the reader's own passages: a fold, open while there are any. Information with one
+   "Gesehen" for all; with "Kodierende entscheiden über Änderungen mit" (coders_decide) each is answered instead #}
 {% macro notices_fold(survey, project, notices) -%}
-{% if notices %}
+{% if notices %}{% set decide = (project.settings or {}).get("coders_decide") %}
 <details class="tc-notices" open>
-  <summary><strong>{{ de_en("{n} Änderungen betreffen Ihre Stellen", "{n} changes concern your passages", n=notices|length) if notices|length != 1 else de_en("1 Änderung betrifft Ihre Stellen", "1 change concerns your passages") }}</strong></summary>
+  <summary><strong>{% if decide %}{{ de_en_n(notices|length, ("{n} Änderung betrifft Ihre Stellen", "{n} Änderungen betreffen Ihre Stellen"), ("{n} change concerns your passages", "{n} changes concern your passages")) }}
+    {%- else %}{{ de_en("Änderungen an Kategorien mit Ihren Stellen ({n})", "Changes to categories with your passages ({n})", n=notices|length) }}{% endif %}</strong></summary>
   {% for e, n in notices %}{% set d = e.data or {} %}
   <div class="tc-notice">
     {% if e.kind == "merged" %}<p class="small"><strong>{{ e.actor_name }}</strong> {{ de_en("hat „{a}“ mit „{b}“ zusammengeführt", "merged “{a}” with “{b}”", a=d.source_name, b=d.target_name) }}</p>
     {% elif e.kind == "moved" %}<p class="small"><strong>{{ e.actor_name }}</strong> {{ de_en("hat „{a}“ unter „{b}“ gehängt", "put “{a}” under “{b}”", a=d.after.name, b=d.after.where) if d.after.where else de_en("hat „{a}“ zur Hauptkategorie gemacht", "made “{a}” a main category", a=d.after.name) }}</p>
+    {% elif e.kind == "removed" %}<p class="small"><strong>{{ e.actor_name }}</strong> {{ de_en("hat „{a}“ mit den Stellen darin entfernt", "removed “{a}” with the passages in it", a=d.before.name) }}</p>
     {% elif e.kind == "recoded" %}<p class="small"><strong>{{ e.actor_name }}</strong> {{ de_en("hat Ihre Stelle „{q}“ ({where}) von „{a}“ nach „{b}“ verschoben", "moved your passage “{q}” ({where}) from “{a}” to “{b}”", q=d.quote|truncate(80, true, "…"), where=d.where, a=d.from_name, b=d.to_name) }}</p>
     {% else %}<p class="small"><strong>{{ e.actor_name }}</strong> {{ de_en("hat „{a}“ in „{b}“ umbenannt", "renamed “{a}” to “{b}”", a=d.before.name, b=d.after.name) }}</p>{% endif %}
     <p class="muted small">{{ e.at|localdt }}{% if e.reason %} · „{{ e.reason }}“{% endif %}{% if e.kind != "recoded" %} · {{ de_en("Ihre Stellen darin: {n}", "Your passages in it: {n}", n=n) }}{% endif %}</p>
-    <div class="tc-info-actions">
+    {% if decide %}<div class="tc-info-actions">
       <form method="post" action="{{ url_for('transcript_coding.answer', code=survey.code, pid=project.id, eid=e.id, answer='fits') }}" class="inline">{{ csrf() }}<button class="button button-small">{{ de_en("Passt", "Fits") }}</button></form>
-      <form method="post" action="{{ url_for('transcript_coding.answer', code=survey.code, pid=project.id, eid=e.id, answer='split_off') }}" class="inline">{{ csrf() }}<button class="button button-small button-secondary">{{ de_en("Meine Stellen herauslösen", "Take my passages out") if e.kind in ("merged", "moved") else de_en("Zurück nach „{a}“", "Back to “{a}”", a=d.from_name) if e.kind == "recoded" else de_en("Alten Namen behalten", "Keep the old name") }}</button></form>
-    </div>
+      <form method="post" action="{{ url_for('transcript_coding.answer', code=survey.code, pid=project.id, eid=e.id, answer='split_off') }}" class="inline">{{ csrf() }}<button class="button button-small button-secondary">{{ de_en("Meine Stellen herauslösen", "Take my passages out") if e.kind in ("merged", "moved", "removed") else de_en("Zurück nach „{a}“", "Back to “{a}”", a=d.from_name) if e.kind == "recoded" else de_en("Alten Namen behalten", "Keep the old name") }}</button></form>
+    </div>{% endif %}
   </div>
   {% endfor %}
+  {% if not decide %}<form method="post" action="{{ url_for('transcript_coding.seen', code=survey.code, pid=project.id) }}" class="tc-seen">{{ csrf() }}<input type="hidden" name="upto" value="{{ notices[0][0].id }}"><button class="button button-small button-secondary">{{ de_en("Gesehen", "Seen") }}</button></form>{% endif %}
 </details>
 {% endif %}
 {%- endmacro %}

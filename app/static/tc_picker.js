@@ -3,7 +3,7 @@
 // stays in the form (hidden) and keeps the value, so the forms post as before (the lists of "Verschieben nach …" are
 // filled by this script, see fill()). Options carry
 // data-num, data-level, data-main ("1": a main category), data-path (searched as well) and data-n (passages).
-// Used by "Verschieben nach …" (transcript_coding/_category.html), "Zwei Kategorien zusammenführen"
+// Used by "Verschieben nach …" and "Zusammenführen mit …" (transcript_coding/_category.html), "Zwei Kategorien zusammenführen"
 // (transcript_coding/overview.html) and "Unter" in "Neue Kategorie" (transcript_coding/code.html).
 (function () {
   var NUMBER = /^\d+(\.\d*)*$/;
@@ -20,10 +20,18 @@
   // "Verschieben nach …": the select names its targets by id (data-tc-targets, "main": as a main category) and takes
   // the options from the page's one list (template data-tc-move-options) instead of carrying them all itself
   function fill(sel) {
-    var ids = sel.getAttribute("data-tc-targets");
-    if (ids === null || sel.options.length) return;
+    var ids = sel.getAttribute("data-tc-targets"), of = sel.getAttribute("data-tc-merge-of");
+    if ((ids === null && of === null) || sel.options.length) return;
     var tpl = document.querySelector("template[data-tc-move-options]");
     if (!tpl) return;
+    if (of !== null) {  // "Zusammenführen mit …": whatever the rules of merging let `of` go into (transcript_coding_drop.js)
+      var info = document.getElementById("tc-drop-data"), data = info && window.tcDrop ? JSON.parse(info.textContent) : null;
+      tpl.content.querySelectorAll("option").forEach(function (o) {
+        var a = data && data.cats[of], b = data && data.cats[o.value];
+        if (a && b && window.tcDrop.merge(data, a, b).ok) sel.appendChild(o.cloneNode(true));
+      });
+      return;
+    }
     ids.split(" ").forEach(function (id) {
       if (!id) return;
       var o = tpl.content.querySelector('option[value="' + (id === "main" ? "" : id) + '"]');

@@ -22,6 +22,7 @@
 {% endcall %}
 
 {# drawn anew in place when something changed (transcript_coding_live.js) #}
+{% macro pair_form(a, b, ok, label) %}<form method="post" action="{{ url_for('transcript_coding.pair', code=survey.code, pid=project.id) }}" class="tc-info-actions">{{ csrf() }}<input type="hidden" name="a" value="{{ a.id }}"><input type="hidden" name="b" value="{{ b.id }}"><input type="hidden" name="ok" value="{{ ok }}"><button class="button button-small button-secondary">{{ label }}</button></form>{% endmacro %}
 <div data-tc-live="overview">
 {% if notices %}<section class="panel">{{ notices_fold(survey, project, notices) }}</section>{% endif %}
 
@@ -51,13 +52,13 @@
 </section>
 
 <aside class="tc-overview-side">
-  <section class="panel">
+  <section class="panel" id="unscharf">
     <h2>{{ de_en("Unscharf", "Blurred") }}</h2>
     {% if pairs %}
     {% for p in pairs %}
     <div class="tc-pair">
       <p class="small"><strong>{{ p.a.name }}</strong> {{ de_en("und", "and") }} <strong>{{ p.b.name }}</strong></p>
-      <p class="muted small">{% set bits = [] %}{% if p.overlap %}{% set _ = bits.append(de_en_n(p.overlap, ("{n} Stelle in beiden", "{n} Stellen in beiden"), ("{n} passage in both", "{n} passages in both"))) %}{% endif %}{% if p.checks %}{% set _ = bits.append(de_en_n(p.checks, ("Probe {n}-mal abweichend", "Probe {n}-mal abweichend"), ("check differed once", "check differed {n} times"))) %}{% endif %}{% if p.names %}{% set _ = bits.append(de_en("ähnliche Namen", "similar names")) %}{% endif %}{{ bits|join(" · ") }}</p>
+      <p class="muted small">{{ reasons(p)|join(" · ") }}</p>
       <div class="tc-info-actions">
         <a class="button button-small button-secondary" href="{{ url_for('transcript_coding.passages', code=survey.code, pid=project.id, cat=[p.a.id, p.b.id]) }}">{{ de_en("Stellen ansehen", "View passages") }}</a>
         {% if not who.reads %}<a class="button button-small button-secondary" href="{{ url_for('transcript_coding.project', code=survey.code, pid=project.id, view='categories') }}#k{{ p.a.id }}">{{ de_en("Abgrenzung schreiben", "Write a delimitation") }}</a>{% endif %}
@@ -68,10 +69,17 @@
         <a class="button button-small" href="{{ url_for('transcript_coding.project', code=survey.code, pid=project.id, view='categories', merge=p.a.id ~ ',' ~ p.b.id) }}">{{ de_en("„{a}“ in „{b}“ zusammenführen …", "Merge “{a}” into “{b}” …", a=p.a.name, b=p.b.name) }}</a>
         <a class="button button-small button-secondary" href="{{ url_for('transcript_coding.project', code=survey.code, pid=project.id, view='categories', merge=p.b.id ~ ',' ~ p.a.id) }}">{{ de_en("„{a}“ in „{b}“ zusammenführen …", "Merge “{a}” into “{b}” …", a=p.b.name, b=p.a.name) }}</a>
       </div>
+      {{ pair_form(p.a, p.b, "1", de_en("Passt so", "Fine as is")) }}
       {% endif %}
     </div>
     {% endfor %}
     {% else %}<p class="muted small">{{ de_en("Keine unscharfen Paare: keine Stellen in zwei Kategorien, keine abweichende Probe, keine ähnlichen Namen.", "No blurring pairs: no passages in two categories, no differing check, no similar names.") }}</p>{% endif %}
+    {% if hidden_pairs and not who.reads %}
+    <details class="tc-propose"><summary>{{ de_en("Ausgeblendet: „Passt so“ ({n})", "Hidden: “Fine as is” ({n})", n=hidden_pairs|length) }}</summary>
+      {% for a, b in hidden_pairs %}<div class="tc-pair"><p class="small"><strong>{{ a.name }}</strong> {{ de_en("und", "and") }} <strong>{{ b.name }}</strong></p>
+      {{ pair_form(a, b, "", de_en("Wieder zeigen", "Show again")) }}</div>{% endfor %}
+    </details>
+    {% endif %}
     {% if not who.reads %}
     {# two categories picked from the tree with search and numbers, then merged and harmonised in the dialog of the
        category system (feedback 2026-11-06: the flat lists were hard to read) #}
@@ -89,7 +97,7 @@
           {% endfor %}
         </div>
         <p class="small" data-tc-merge-what aria-live="polite"></p>
-        <p class="muted small">{{ de_en("Unterkategorien führen alle zusammen, Hauptkategorien nur die Forschenden. Im nächsten Schritt vereinheitlichen Sie Name, Definition, Abgrenzung und Ankerbeispiel und nennen die Begründung; wer eigene Stellen darin hat, sieht es danach und kann sie herauslösen.", "Anyone merges subcategories, only the researchers main categories. In the next step you harmonise name, definition, delimitation and anchor example and give the reason; whoever has passages in it sees it afterwards and can take them out.") }}</p>
+        <p class="muted small">{{ de_en("Unterkategorien führen alle zusammen, Hauptkategorien nur die Forschenden. Im nächsten Schritt vereinheitlichen Sie Name, Definition, Abgrenzung und Ankerbeispiel.", "Anyone merges subcategories, only the researchers main categories. In the next step you harmonise name, definition, delimitation and anchor example.") }}</p>
         <div class="form-actions"><button type="button" class="button button-small button-secondary" data-tc-merge-close>{{ de_en("Abbrechen", "Cancel") }}</button>
           <button class="button button-small">{{ de_en("Weiter: vereinheitlichen", "Next: harmonise") }}</button></div>
       </form>

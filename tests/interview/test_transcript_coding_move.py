@@ -1,13 +1,13 @@
 """Interviews kodieren: moving categories (app/transcript_coding/base.py, move; Ralf 2026-10-28): "Verschieben nach …" and
 drag & drop in the list post the same route; everything below goes along; not under itself or below, not deeper than
 MAX_DEPTH, no second name at the new place; subcategories anyone moves, also under another main category; the main
-level only the team while the main categories are fixed; one step in the history to take back; whoever has passages
-in it answers "Passt" or takes them out to the old place."""
+level only the team while the main categories are fixed; one step in the history to take back; with "Kodierende entscheiden
+über Änderungen mit" whoever has passages in it answers "Passt" or takes them out to the old place."""
 from app.transcript_coding import base as tc
 from app.extensions import db
 from app.models import CodingCategory, CodingEvent
 from tests.interview.test_transcript_coding_depth import _chain
-from tests.interview.test_transcript_coding_review import _code, _setup, _sub
+from tests.interview.test_transcript_coding_review import _code, _decide, _setup, _sub
 
 
 def _parent(app, cid):
@@ -65,6 +65,7 @@ def test_passages_go_along_and_can_be_taken_out(app, client):
     with app.app_context():
         other = db.session.scalar(db.select(CodingCategory.id).filter_by(name="Entlastung"))
     tired = _sub(bea, base, main, "Müdigkeit")
+    _decide(client, base)
     _code(bea, base, rid, "Abends", tired, 29)
     _move(client, base, tired, other)
     page = bea.get(f"{base}?view=categories").data.decode()

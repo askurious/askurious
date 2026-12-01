@@ -32,9 +32,11 @@ links the team assigned to it; the team always sees all.
 The category system: main categories, subcategories and candidates (proposed main categories, drawn dashed). With
 "Hauptkategorien festgelegt" (E4) only the team changes main categories; everyone may add candidates and propose a
 new name or a sharper definition, which the team takes on or declines. Without it main categories follow the rules of
-subcategories: every member adds them (name and definition required, delimitation optional; the anchor example, a
+subcategories: every member adds them (the name required, definition and delimitation optional; the anchor example, a
 coded passage, comes with stage 2), with author and time; the author and the team change them, everyone else
-proposes. Before a new one is made, categories with a similar name are shown first (`similar`). Every change is an
+proposes. The team decides on proposals and the others see changes that carry their passages as information, unless the
+analysis lets the coders decide too (`coders_decide`). A category with passages is removed by the team, or by its author
+while all of them are the author's own; the passages stay stored, hidden, and come back with it ("Rückgängig"). Before a new one is made, categories with a similar name are shown first (`similar`). Every change is an
 entry of the history (CodingEvent) with the state before and after, so that "Rückgängig" takes back one's own last
 step as long as nobody changed that category since."""
 import difflib
@@ -47,7 +49,7 @@ from flask_login import current_user
 
 from app import qdc
 from app.extensions import db
-from app.lang import de_en
+from app.lang import de_en, de_en_n
 from app.models import CodingCategory, CodingEvent, CodingMember, CodingProject, InterviewerAccess, Survey, utcnow
 
 NAME_MAX = 120
@@ -652,6 +654,13 @@ def guarded(project):
     return bool((project.settings or {}).get("guarded"))
 
 
+def coders_decide(project):
+    """"Kodierende entscheiden über Änderungen mit" (a setting of the analysis, off by default; Ralf 2026-12-01): then
+    the author of a category decides on proposals for it, and whoever has passages in a changed one answers "Passt" or
+    takes them out. Off: the team decides, the others see what changed as information."""
+    return bool((project.settings or {}).get("coders_decide"))
+
+
 def coder_exports(project):
     """"Interviewende dürfen auch Excel, CSV, .qdc und .qdpx herunterladen" (a setting of the analysis, off by default;
     Ralf 2026-11-19): then interviewer links with the right to code get the downloads the team has, holding only the
@@ -691,6 +700,12 @@ def may_edit(project, cat, who):
     return bool(cat.author_key) and cat.author_key == who.key
 
 
+def may_decide(project, cat, who, event):
+    """Whether `who` takes on or declines the proposal `event`: the team; with `coders_decide` also whoever may change
+    the category, but not its removal with the passages of others, which is the team's."""
+    return who.team or (coders_decide(project) and may_edit(project, cat, who) and not (event.data or {}).get("remove"))
+
+
 def resolver(project):
     """category id -> the live category its codings count for now: itself, or, after merging, the category it was
     merged into (followed along a chain); None for a removed one. The codings keep the id they were made with
@@ -711,14 +726,20 @@ def resolver(project):
     return resolve
 
 
-def uses(project, cat_id):
-    """How many coded passages count for the category (Response.interview["codings"]), merged ones included."""
+def passages_in(project, cat_id, key=""):
+    """(coded passages that count for the category, of them by someone else than the actor `key`), over all interviews
+    (Response.interview["codings"]), merged ones included."""
     survey = db.session.get(Survey, project.survey_id)
     from app.interview import data as interview_data
 
     resolve = resolver(project)
-    return sum(1 for r in interview_data.interviews(survey) for c in ((r.interview or {}).get("codings") or [])
-               if c.get("project") == project.id and resolve(c.get("cat")) == cat_id)
+    by = [c.get("by") for r in interview_data.interviews(survey) for c in ((r.interview or {}).get("codings") or [])
+          if c.get("project") == project.id and resolve(c.get("cat")) == cat_id]
+    return len(by), sum(1 for b in by if not key or b != key)
+
+
+def uses(project, cat_id):
+    return passages_in(project, cat_id)[0]
 
 
 def _state(cat):
@@ -807,9 +828,6 @@ def create(project, who, kind, name, definition="", delimitation="", parent_id=N
             return None, de_en("Bitte die übergeordnete Kategorie wählen.", "Please choose the category above.")
         if level_of(parent, {c.id: c for c in live(project)}) >= MAX_DEPTH:
             return None, de_en("Tiefer als {n} Ebenen geht es nicht.", "It does not go deeper than {n} levels.", n=MAX_DEPTH)
-    if not definition and (kind != CodingCategory.MAIN or not who.team):
-        return None, de_en("Bitte eine Definition angeben: Wann gehört eine Stelle hierher?",
-                           "Please enter a definition: when does a passage belong here?")
     siblings = [c for c in live(project) if (c.parent_id == getattr(parent, "id", None)) and
                 (c.kind == CodingCategory.SUB) == (kind == CodingCategory.SUB)]
     if any(_key(c.name) == _key(name) for c in siblings):
@@ -856,8 +874,6 @@ def change(project, cat, who, values, merge=None):
         return de_en("Diese Farbe gibt es nicht.", "There is no such colour.")
     if "name" in values and not values["name"]:
         return de_en("Bitte einen Namen angeben.", "Please enter a name.")
-    if "definition" in values and not values["definition"] and (cat.kind != CodingCategory.MAIN or not who.team):
-        return de_en("Die Definition bleibt Pflicht.", "The definition stays required.")
     if "name" in values and _key(values["name"]) != _key(cat.name):
         siblings = [c for c in live(project) if c.id != cat.id and c.parent_id == cat.parent_id
                     and (c.kind == CodingCategory.SUB) == (cat.kind == CodingCategory.SUB)]
@@ -902,26 +918,62 @@ def colour_of(project, cat, cats=None):
 
 
 def _last(project, cat_id):
-    # the answers to a proposal change nothing themselves, nor does a passage moved to the category ("recoded")
+    # the answers to a proposal change nothing themselves, nor do "Passt", a comment or a passage moved to the category
     return db.session.scalar(db.select(CodingEvent).filter_by(project_id=project.id, category_id=cat_id)
-                             .where(CodingEvent.kind.not_in(("proposal", "accepted", "declined", "recoded")))
+                             .where(CodingEvent.kind.not_in(("proposal", "accepted", "declined", "recoded", "fits", "comment")))
                              .order_by(CodingEvent.id.desc()).limit(1))
 
 
-def remove(project, cat, who):
-    """Remove a category nobody coded with; a main category only without subcategories. Returns a problem or None."""
+def _has_kids(project, cat):
+    return any(c.parent_id == cat.id for c in live(project))
+
+
+def _kids_first():
+    return de_en("Erst die Unterkategorien entfernen oder verschieben.", "Remove or move the subcategories first.")
+
+
+def remove(project, cat, who, passages=False):
+    """Remove a category without subcategories; one with coded passages only with `passages` (the dialog asks first).
+    The passages stay stored with the category's id, hidden (resolver), and come back with it. With passages of others
+    only the team removes; the author proposes it (propose_remove). Returns a problem or None."""
     if not may_edit(project, cat, who):
         return de_en("Diese Kategorie entfernen nur die Forschenden oder wer sie angelegt hat.",
                      "Only the researchers or whoever created it remove this category.")
-    if any(c.parent_id == cat.id for c in live(project)):
-        return de_en("Erst die Unterkategorien entfernen oder verschieben.", "Remove or move the subcategories first.")
-    if uses(project, cat.id):
-        return de_en("Mit dieser Kategorie ist schon kodiert; sie lässt sich zusammenführen, nicht entfernen.",
-                     "Passages are already coded with this category; it can be merged, not removed.")
+    if _has_kids(project, cat):
+        return _kids_first()
+    n, others = passages_in(project, cat.id, who.key)
+    if n and not passages:
+        return de_en("Mit „{name}“ sind Stellen kodiert: erst zusammenführen oder verschieben.",
+                     "Passages are coded with “{name}”: merge or move them first.", name=cat.name)
+    if others and not who.team:
+        return de_en("Darin stehen Stellen anderer: Nur das Team entfernt sie.",
+                     "It holds passages of others: only the team removes it.")
+    from app.transcript_coding.review import _merged_ids
+
+    ids = _merged_ids(project, cat.id)  # before it is removed: the category and all merged into it, as made
     before = _state(cat)
-    cat.removed_at = utcnow()
-    _event(project, who, "removed", cat, {"before": before, "after": _state(cat)})
+    cat.removed_at = cat.updated_at = utcnow()
+    _event(project, who, "removed", cat, {"before": before, "after": _state(cat), "ids": sorted(ids), "passages": n})
     return None
+
+
+def propose_remove(project, cat, who, reason=""):
+    """The author of a category with passages of others proposes to remove it; the team decides."""
+    if who.team or not may_edit(project, cat, who):
+        abort(403)
+    if _has_kids(project, cat):
+        return _kids_first()
+    if open_proposals(project, cat.id, who.key):
+        return de_en("Sie haben hier schon einen offenen Vorschlag.", "You already have an open proposal here.")
+    _event(project, who, "proposal", cat, {"remove": True}, reason=" ".join(str(reason or "").split()), status="open")
+    return None
+
+
+def beside(project, cat):
+    """The id to show once `cat` is gone: the sibling before it, else the category above it, else None."""
+    ids = [c.id for c in siblings_of(project, cat.parent_id, cat.kind == CodingCategory.SUB)]
+    at = ids.index(cat.id) if cat.id in ids else 0
+    return ids[at - 1] if at else cat.parent_id
 
 
 def may_move(project, cat, who):
@@ -975,7 +1027,7 @@ def move_targets(project, cat, who, mains):
 
 def move(project, cat, who, parent_id):
     """Hang `cat` with everything below it under the category `parent_id` (None: as a main category). One step in the
-    history ("moved"), to be taken back; whoever has passages in it is asked "Passt / Meine Stellen herauslösen".
+    history ("moved"), to be taken back; whoever has passages in it sees it (review.notices).
     Returns a problem or None."""
     cats = {c.id: c for c in live(project)}
     if cat.id not in cats:
@@ -1066,14 +1118,12 @@ def propose_move(project, cat, who, parent_id, reason=""):
 
 
 def propose_merge(project, source, target, who, reason="", values=None):
-    """A proposed merge of someone else's subcategory into another one (setting `guarded`)."""
+    """A proposed merge of someone else's subcategory into another one (setting `guarded`); the reason is optional."""
     if open_proposals(project, source.id, who.key):
         return de_en("Sie haben hier schon einen offenen Vorschlag.", "You already have an open proposal here.")
-    if not " ".join(str(reason or "").split()):
-        return de_en("Bitte eine Begründung angeben.", "Please give a reason.")
     keep = {k: str(v)[:4000] for k, v in (values or {}).items() if k in ("name", "definition", "delimitation", "anchor") and v}
     _event(project, who, "proposal", source, {"merge": {"target": target.id, "target_name": target.name, "values": keep}},
-           reason=" ".join(str(reason).split())[:1000], status="open")
+           reason=" ".join(str(reason or "").split())[:1000], status="open")
     return None
 
 
@@ -1082,6 +1132,16 @@ def move_ids(project, cat, who, mains, main=True):
     lists the categories once (template data-tc-move-options) and tc_picker.js fills each list from it."""
     return " ".join("main" if t is None else str(t) for t, _path in move_targets(project, cat, who, mains)
                     if t is not None or main)
+
+
+def may_merge_some(cat, who, mains):
+    """Whether "Zusammenführen mit …" has a target for `cat`: another subcategory not below it, or, for the team,
+    another main category (which ones says the page's script, transcript_coding_drop.js; review.may_merge decides)."""
+    if who.reads:
+        return False
+    if cat.kind == CodingCategory.SUB:
+        return any(s.id != cat.id and cat.id not in s.anc for _m, subs in mains for s in subs)
+    return who.team and any(m.id != cat.id for m, _subs in mains)
 
 
 def open_proposals(project, cat_id=None, actor_key=None):
@@ -1107,9 +1167,12 @@ def undoable(project, who):
     return None
 
 
-def undo(project, who):
-    """Take back the own last step (`undoable`); returns a problem or None."""
+def undo(project, who, event_id=None):
+    """Take back the own last step (`undoable`; with `event_id` only if that is the one meant); returns a problem or
+    None."""
     event = undoable(project, who)
+    if event is not None and event_id is not None and event.id != event_id:
+        return de_en("Seither gab es einen weiteren Schritt.", "There was another step since.")
     cat = db.session.get(CodingCategory, event.category_id) if event is not None and event.category_id else None
     if cat is None:
         return de_en("Nichts zum Zurücknehmen.", "Nothing to take back.")
@@ -1144,6 +1207,16 @@ def undo(project, who):
             return de_en("Die Kategorie wird schon genutzt.", "The category is already in use.")
         cat.removed_at = utcnow()
     else:
+        if event.kind == "removed":  # back where it stood, with its passages; under what its place was merged into
+            above = resolver(project)(cat.parent_id) if cat.parent_id else None
+            parent = db.session.get(CodingCategory, above) if above else None
+            if cat.parent_id and (parent is None or parent.kind == CodingCategory.CANDIDATE
+                                  or level_of(parent, {c.id: c for c in live(project)}) >= MAX_DEPTH):
+                return de_en("Der alte Platz ist nicht mehr frei.", "The old place is no longer free.")
+            if any(_key(c.name) == _key(before.get("name") or cat.name)
+                   for c in siblings_of(project, above, cat.kind == CodingCategory.SUB)):
+                return de_en("„{name}“ gibt es hier schon.", "“{name}” already exists here.", name=before.get("name") or cat.name)
+            cat.parent_id = above
         for k in FIELDS + ("kind", "colour"):
             if k in before:  # entries from before 2026-11-20 have no colour
                 setattr(cat, k, before[k])
@@ -1171,7 +1244,8 @@ def undo_label(event):
 
 
 def history(project, limit=30):
-    return list(db.session.scalars(db.select(CodingEvent).filter_by(project_id=project.id)
+    # "seen" only says what a person has read of the changes: nothing of the category system
+    return list(db.session.scalars(db.select(CodingEvent).filter_by(project_id=project.id).where(CodingEvent.kind != "seen")
                                    .order_by(CodingEvent.id.desc()).limit(limit)))
 
 
@@ -1181,13 +1255,21 @@ def event_text(event, names):
     name = (data.get("after") or data.get("before") or {}).get("name") or names.get(event.category_id, "")
     return {"created": de_en("legt „{name}“ an", "creates “{name}”", name=name),
             "changed": de_en("ändert „{name}“", "changes “{name}”", name=name),
-            "removed": de_en("entfernt „{name}“", "removes “{name}”", name=name),
+            "removed": (de_en_n(data["passages"], ("entfernt „{name}“ mit {n} Stelle", "entfernt „{name}“ mit {n} Stellen"),
+                                ("removes “{name}” with {n} passage", "removes “{name}” with {n} passages"), name=name)
+                        if data.get("passages") else de_en("entfernt „{name}“", "removes “{name}”", name=name)),
+            "pair_ok": de_en("lässt „{a}“ und „{b}“ nebeneinander stehen („Passt so“)", "keeps “{a}” and “{b}” side by side (“Fine as is”)",
+                             a=data.get("a_name") or "", b=data.get("b_name") or ""),
+            "pair_open": de_en("zeigt „{a}“ und „{b}“ wieder als unscharfes Paar", "shows “{a}” and “{b}” as a blurring pair again",
+                               a=data.get("a_name") or "", b=data.get("b_name") or ""),
             "restored": de_en("holt „{name}“ zurück", "restores “{name}”", name=name),
             "promoted": de_en("übernimmt „{name}“ als Hauptkategorie", "takes “{name}” on as a main category", name=name),
             "proposal": (de_en("schlägt vor, „{name}“ unter „{where}“ zu hängen", "proposes to put “{name}” under “{where}”",
                                name=name, where=(data.get("move") or {}).get("where", "")) if data.get("move") else
                          de_en("schlägt vor, „{name}“ mit „{target}“ zusammenzuführen", "proposes to merge “{name}” with “{target}”",
                                name=name, target=(data.get("merge") or {}).get("target_name", "")) if data.get("merge") else
+                         de_en("schlägt vor, „{name}“ mit Stellen zu entfernen", "proposes to remove “{name}” with its passages", name=name)
+                         if data.get("remove") else
                          de_en("schlägt eine Änderung an „{name}“ vor", "proposes a change to “{name}”", name=name)),
             "accepted": de_en("übernimmt den Vorschlag zu „{name}“", "takes on the proposal for “{name}”", name=name),
             "declined": de_en("lehnt den Vorschlag zu „{name}“ ab", "declines the proposal for “{name}”", name=name),

@@ -31,7 +31,7 @@
   {% if not who.team and view == "categories" %}
   {% if project.question %}<p><strong>{{ de_en("Forschungsfrage:", "Research question:") }}</strong> {{ project.question }}</p>{% endif %}
   {% if not who.reads %}
-  <p class="muted small">{{ de_en("Sie ergänzen das Kategoriensystem: Unterkategorien mit Name und Definition, auf Wunsch mit Abgrenzung. Ihre eigenen Einträge ändern Sie selbst, bei den anderen schlagen Sie eine Änderung vor. Ähnliche Namen erscheinen beim Anlegen zuerst.", "You add to the category system: subcategories with a name and definition, if you like with a delimitation. You change your own entries yourself; for the others you propose a change. Similar names show first when you create one.") }}
+  <p class="muted small">{{ de_en("Sie ergänzen das Kategoriensystem: Unterkategorien mit Name, auf Wunsch mit Definition und Abgrenzung. Ihre eigenen Einträge ändern Sie selbst, bei den anderen schlagen Sie eine Änderung vor. Ähnliche Namen erscheinen beim Anlegen zuerst.", "You add to the category system: subcategories with a name, if you like with a definition and delimitation. You change your own entries yourself; for the others you propose a change. Similar names show first when you create one.") }}
     {% if project.mains_fixed %}{{ de_en("Die Hauptkategorien sind festgelegt: Neue schlagen Sie als Kandidaten vor.", "The main categories are fixed: you propose new ones as candidates.") }}{% endif %}</p>
   <p class="muted small"><span class="autosave-status autosave-page" data-autosave-page role="status" hidden>{{ de_en("Änderungen werden automatisch gespeichert.", "Changes are saved automatically.") }}</span></p>
   {% endif %}
@@ -53,7 +53,9 @@
     <label class="check"><input type="checkbox" name="mains_fixed" value="1" {% if project.mains_fixed %}checked{% endif %}> {{ de_en("Hauptkategorien festgelegt", "Main categories fixed") }} <span class="hint">{{ de_en("dann ändern nur Sie die Hauptkategorien; die Mitglieder legen Kandidaten an und schlagen Umbenennen oder eine schärfere Definition vor", "then only you change the main categories; the members add candidates and propose renaming or a sharper definition") }}</span></label>
     {{ why("mains_fixed") }}
     <input type="hidden" name="has_guarded" value="1">
-    <label class="check"><input type="checkbox" name="guarded" value="1" {% if guarded %}checked{% endif %}> {{ de_en("Fremde Kategorien verschieben und zusammenführen nur Team und Autor", "Only the team and the author move and merge others' categories") }} <span class="hint">{{ de_en("dann schlagen die anderen Mitglieder Verschieben und Zusammenführen vor, wie eine Änderung; Sie oder wer die Kategorie angelegt hat, entscheiden", "then the other members propose moving and merging, like a change; you or whoever created the category decide") }}</span></label>
+    <label class="check"><input type="checkbox" name="guarded" value="1" {% if guarded %}checked{% endif %}> {{ de_en("Fremde Kategorien verschieben und zusammenführen nur Team und Autor", "Only the team and the author move and merge others' categories") }} <span class="hint">{{ de_en("dann schlagen die anderen Mitglieder Verschieben und Zusammenführen vor, wie eine Änderung", "then the other members propose moving and merging, like a change") }}</span></label>
+    <input type="hidden" name="has_coders_decide" value="1">
+    <label class="check"><input type="checkbox" name="coders_decide" value="1" {% if coders_decide %}checked{% endif %}> {{ de_en("Kodierende entscheiden über Änderungen mit", "Coders decide on changes too") }} <span class="hint">{{ de_en("dann entscheidet über einen Vorschlag auch, wer die Kategorie angelegt hat, und wer Stellen in einer geänderten Kategorie hat, antwortet „Passt“ oder löst sie heraus; sonst entscheiden Sie, und die anderen sehen die Änderungen", "then whoever created the category decides on a proposal too, and whoever has passages in a changed category answers “Fits” or takes them out; otherwise you decide and the others see the changes") }}</span></label>
     <input type="hidden" name="has_coder_exports" value="1">
     <label class="check"><input type="checkbox" name="coder_exports" value="1" {% if coder_exports %}checked{% endif %}> {{ de_en("Interviewende dürfen auch Excel, CSV, .qdc und .qdpx herunterladen", "Interviewers may also download Excel, CSV, .qdc and .qdpx") }} <span class="hint">{{ de_en("sonst nur den Kodierleitfaden; die Dateien enthalten nur die Interviews und Stellen, die die Person auch sieht", "otherwise only the coding guide; the files hold only the interviews and passages the person sees") }}</span></label>
     <label class="check tc-sub-check"><input type="checkbox" name="coder_names_hidden" value="1" {% if coder_names_hidden %}checked{% endif %}> {{ de_en("Namen der Kodierenden in diesen Downloads ausblenden", "Hide the coders' names in these downloads") }} <span class="hint">{{ de_en("dann steht dort „Kodierende 1“, „Kodierende 2“ …; Ihre eigenen Downloads nennen die Namen weiter", "then they read “Coder 1”, “Coder 2” …; your own downloads still name them") }}</span></label>
@@ -189,6 +191,23 @@
     <button type="button" class="button button-small button-secondary" data-tc-passages-go="1">{{ de_en("Weiter", "Next") }}</button>
   </div>
 </dialog>
+{% if not who.reads %}
+{# a click on a dashed line: why the two blur, and what to do about it #}
+<dialog class="person-dialog xp-dialog is-narrow" data-tc-pair-dialog aria-labelledby="tc-pair-title">
+  <div class="xp-dialog-head"><h2 id="tc-pair-title"></h2>
+    <button type="button" class="xp-close" data-dialog-close aria-label="{{ de_en('Schließen', 'Close') }}">{{ icon("x", 18) }}</button></div>
+  <ul class="small" data-tc-pair-why></ul>
+  <div class="tc-info-actions">
+    <a class="button button-small button-secondary" data-tc-pair-passages href="{{ url_for('transcript_coding.passages', code=survey.code, pid=project.id) }}">{{ de_en("Stellen ansehen", "View passages") }}</a>
+    <a class="button button-small button-secondary" data-tc-pair-delimit href="{{ url_for('transcript_coding.project', code=survey.code, pid=project.id, view='categories') }}">{{ de_en("Abgrenzung schreiben", "Write a delimitation") }}</a>
+  </div>
+  <div class="tc-info-actions">
+    <button type="button" class="button button-small button-secondary" data-tc-pair-merge="ab"></button>
+    <button type="button" class="button button-small button-secondary" data-tc-pair-merge="ba"></button>
+  </div>
+  <form class="form-actions" data-inert data-tc-pair-ok data-url="{{ url_for('transcript_coding.pair', code=survey.code, pid=project.id) }}"><button class="button">{{ de_en("Passt so", "Fine as is") }}</button></form>
+</dialog>
+{% endif %}
 {% endif %}
 
 {% endif %}
@@ -401,7 +420,7 @@
     <p class="small"><strong>{{ de_en("Gibt es schon ähnlich", "Already exists in a similar form") }}</strong></p>
     <ul data-tc-similar-list></ul>
   </div>
-  <label>{{ de_en("Definition", "Definition") }} <span class="hint">{{ de_en("Pflicht: Wann gehört eine Stelle hierher?", "required: when does a passage belong here?") }}</span>
+  <label>{{ de_en("Definition", "Definition") }} <span class="hint">{{ de_en("Wann gehört eine Stelle hierher?", "When does a passage belong here?") }}</span>
     <textarea name="definition" rows="2" maxlength="4000" data-tc-definition></textarea></label>
   <label>{{ de_en("Abgrenzung", "Delimitation") }} <span class="hint">{{ de_en("freiwillig", "optional") }}</span> <textarea name="delimitation" rows="2" maxlength="4000"></textarea></label>
   <p class="muted small">{{ de_en("Das Ankerbeispiel wählen Sie in der Kodieransicht: Klick auf eine kodierte Stelle, „Als Ankerbeispiel“.", "You choose the anchor example in the coding view: click a coded passage, “As anchor example”.") }}</p>
@@ -422,7 +441,7 @@
   <div class="xp-dialog-head"><h2 id="tc-drop-title" data-tc-drop-title></h2>
     <button type="button" class="xp-close" data-dialog-close aria-label="{{ de_en('Schließen', 'Close') }}">{{ icon("x", 18) }}</button></div>
   <div class="tc-drop-compare">
-    {% for side, label in [("a", de_en("gezogen", "dragged")), ("b", de_en("Ziel", "target"))] %}
+    {% for side, label in [("a", de_en("geht auf", "goes into it")), ("b", de_en("Ziel", "target"))] %}
     <div class="tc-drop-side" data-tc-drop-{{ side }}>
       <p class="muted small">{{ label }}</p>
       <p><strong data-f="name"></strong> <span class="muted small">(<span data-f="n"></span> {{ de_en("Stellen", "passages") }})</span></p>
@@ -440,19 +459,39 @@
     <h3 data-tc-drop-merge-title></h3>
     {{ csrf() }}<input type="hidden" name="source"><input type="hidden" name="target"><input type="hidden" name="back">
     <label>{{ de_en("Name", "Name") }} <input name="name" maxlength="120" required></label>
-    <div><button type="button" class="button button-small button-secondary" data-take="name">{{ de_en("Name des Gezogenen übernehmen", "Take the dragged one's name") }}</button></div>
+    <div><button type="button" class="button button-small button-secondary" data-take="name">{{ de_en("Anderen Namen übernehmen", "Take the other name") }}</button></div>
     <label>{{ de_en("Definition", "Definition") }} <textarea name="definition" rows="3" maxlength="4000"></textarea></label>
-    <div><button type="button" class="button button-small button-secondary" data-take="definition">{{ de_en("Definition des Gezogenen übernehmen", "Take the dragged one's definition") }}</button></div>
+    <div><button type="button" class="button button-small button-secondary" data-take="definition">{{ de_en("Andere Definition übernehmen", "Take the other definition") }}</button></div>
     <label>{{ de_en("Abgrenzung", "Delimitation") }} <textarea name="delimitation" rows="2" maxlength="4000"></textarea></label>
-    <div><button type="button" class="button button-small button-secondary" data-take="delimitation">{{ de_en("Abgrenzung des Gezogenen übernehmen", "Take the dragged one's delimitation") }}</button></div>
+    <div><button type="button" class="button button-small button-secondary" data-take="delimitation">{{ de_en("Andere Abgrenzung übernehmen", "Take the other delimitation") }}</button></div>
     <fieldset class="stack"><legend>{{ de_en("Ankerbeispiel", "Anchor example") }}</legend>
       <label class="check"><input type="radio" name="anchor" value="target" checked> {{ de_en("das des Ziels", "the target's") }}</label>
-      <label class="check"><input type="radio" name="anchor" value="source"> {{ de_en("das des Gezogenen", "the dragged one's") }}</label></fieldset>
-    <label>{{ de_en("Begründung", "Reason") }} <input name="reason" maxlength="1000" required></label>
-    <p class="muted small">{{ de_en("Alte Namen stehen danach unter „früher auch“. Wer Stellen darin hat, wird gefragt; „Rückgängig“ im Verlauf stellt beide wieder her.", "Old names then show under “formerly also”. Whoever has passages in it is asked; “Undo” in the history restores both.") }}</p>
+      <label class="check"><input type="radio" name="anchor" value="source"> {{ de_en("das der anderen", "the other one's") }}</label></fieldset>
+    <label>{{ de_en("Begründung", "Reason") }} <span class="hint">{{ de_en("freiwillig", "optional") }}</span> <input name="reason" maxlength="1000"></label>
+    <p class="muted small">{{ de_en("Alte Namen stehen danach unter „früher auch“. „Zurücknehmen“ im Verlauf stellt beide wieder her.", "Old names then show under “formerly also”. “Take back” in the history restores both.") }}</p>
     <div class="row-fields"><button class="button">{{ de_en("Zusammenführen", "Merge") }}</button><span class="hint" data-why></span></div>
   </form>
   <div><button type="button" class="button button-secondary" data-dialog-close data-keep>{{ de_en("Abbrechen", "Cancel") }}</button></div>
+</dialog>
+<span hidden data-tc-undo-url="{{ url_for('transcript_coding.undo_step', code=survey.code, pid=project.id) }}"></span>
+{# removing a category with passages: its passages go into another one, or stay hidden with it (transcript_coding.js) #}
+<dialog class="person-dialog xp-dialog is-narrow" data-tc-remove-dialog aria-labelledby="tc-remove-title">
+  <div class="xp-dialog-head"><h2 id="tc-remove-title">{{ de_en("Kategorie entfernen", "Remove category") }}</h2>
+    <button type="button" class="xp-close" data-dialog-close aria-label="{{ de_en('Schließen', 'Close') }}">{{ icon("x", 18) }}</button></div>
+  <p data-tc-remove-text></p>
+  <form class="stack" data-inert data-tc-remove-into data-url="{{ url_for('transcript_coding.merge_categories', code=survey.code, pid=project.id) }}">
+    <label>{{ de_en("Stellen verschieben nach …", "Move the passages to …") }} <select data-tc-remove-target></select></label>
+    <div><button class="button">{{ de_en("Verschieben und entfernen", "Move and remove") }}</button></div>
+  </form>
+  <form class="stack tc-remove-all" data-inert data-tc-remove-all>
+    <div><button class="button button-danger">{{ de_en("Mit Stellen entfernen", "Remove with its passages") }}</button></div>
+  </form>
+  <form class="stack tc-remove-all" data-inert data-tc-remove-propose>
+    <label>{{ de_en("Begründung", "Reason") }} <span class="hint">{{ de_en("freiwillig", "optional") }}</span> <input name="reason" maxlength="1000"></label>
+    <div><button class="button button-danger">{{ de_en("Entfernen vorschlagen", "Propose removing it") }}</button></div>
+  </form>
+  <p class="muted small" data-tc-remove-open hidden>{{ de_en("Ihr Vorschlag wartet auf eine Entscheidung.", "Your proposal is waiting for a decision.") }}</p>
+  <div class="form-actions"><button type="button" class="button button-secondary" data-dialog-close>{{ de_en("Abbrechen", "Cancel") }}</button></div>
 </dialog>
 <script src="{{ url_for('static', filename='transcript_coding_drop.js') }}" defer></script>
 {% endif %}
