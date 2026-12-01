@@ -125,6 +125,14 @@ that brings database listeners or kinds of background work is imported by a step
 `tests/platform/test_participant_side.py` builds both apps and refuses a listener, job, name or path the participants'
 side lacks.
 
+Interviewers without an account can have an address of their own (`INTERVIEWER_BASE_URL`, `app/hosts.py`; Ralf
+2026-12-01): it answers only the pages a link may open, takes no sign-in and has a cookie of its own, and a container
+with `SIDE=interviewer` loads, of the researchers' blueprints, only those in `hosts.LINK_BLUEPRINTS`. A route a link
+may ask is marked: `interviewer_or_signed_in` and `transcript_coding.signed_in_or_coder` do it, a route that checks
+the link itself takes `@hosts.link_page` right below its `@bp.route`. Existing links keep working: their page on the
+main address moves there. `tests/interview/test_interviewer_address.py` refuses a blueprint with such a page that
+`LINK_BLUEPRINTS` does not name and a page of a link that asks an address the interviewers' side does not answer.
+
 `app/models/` is a package with one module per area (`users`, `signin`, `organisations`, `surveys`, `questionnaire`,
 `constructs`, `platform` and others); `base.py` has the clock and the codes, `events.py` the listeners that keep rows
 in step. Other code imports from the package (`from app.models import Survey`), and `__init__.py` names every model

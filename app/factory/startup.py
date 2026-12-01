@@ -23,6 +23,8 @@ def install(app):
 
         with db.engine.connect() as connection:
             validate(connection)
+        if app.config["SIDE"] == hosts.INTERVIEWER:
+            return app  # the data steps below are the researchers' container's, as for the participants' side
         if app.config["SIDE"] == hosts.PARTICIPANT:
             # participations are deleted through the function that checks the proof (app/participant_erase.py)
             from app import participant_erase

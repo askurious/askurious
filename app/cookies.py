@@ -24,6 +24,10 @@ from app.timeutil import local_today
 
 LEGACY = "session"
 PARTICIPANT_SALT = "cookie-session-participant"
+# the interviewers' own address (INTERVIEWER_BASE_URL, app/hosts.py): its cookie is worth nothing on the main address
+# and the other way round, and it is signed with SECRET_KEY, never with RESEARCHER_SESSION_KEY, which its containers
+# do not get
+INTERVIEWER_SALT = "cookie-session-interviewer"
 
 
 def researcher_key(app=None):
@@ -40,7 +44,7 @@ def researcher_key(app=None):
     if has_request_context():
         from app import hosts
 
-        if hosts.on_participant_side():
+        if hosts.on_participant_side() or hosts.on_interviewer_side():
             return None
     return key
 
@@ -76,7 +80,7 @@ class SessionInterface(SecureCookieSessionInterface):
 
         participant = hosts.on_participant_side()
         if salt is None:
-            salt = PARTICIPANT_SALT if participant else self.salt
+            salt = PARTICIPANT_SALT if participant else INTERVIEWER_SALT if hosts.on_interviewer_side() else self.salt
         own = None if participant else researcher_key(app)
         if own:  # the researchers' sessions under a key the participants' containers do not have (CFG-04)
             keys = [*(app.config.get("RESEARCHER_SESSION_KEY_FALLBACKS") or []), own]

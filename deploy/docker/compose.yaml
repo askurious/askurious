@@ -110,6 +110,8 @@ x-app-settings: &app-settings
   IMPRINT_EMAIL:
   IMPRINT_NAME:
   INSTANCE_OVERLAY:
+  INTERVIEWER_BASE_URL:                      # the interviewers' own address (app/hosts.py); empty: the main address, as before
+  INTERVIEWER_MAIN_UNTIL:
   INSTRUMENT_WORDINGS:
   INSTRUMENT_WORDINGS_DIR:
   INSTRUMENT_WORDING_CHECK:

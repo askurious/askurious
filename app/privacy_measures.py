@@ -167,6 +167,15 @@ def measures():
                    "Interviewer links stored as hashes only, key after “#” (not in logs); per access only own interviews "
                    "until handed over, otherwise 404; limited in time and devices, blocking, a new link and signing out "
                    "devices end every session at once; no researcher interface without an account"), "app/interviewer.py"),
+            (de_en("Eigene Adresse für Interviewende ohne Konto (wo eingerichtet): Interviewlinks öffnen sich dort; die "
+                   "Adresse beantwortet nur die Seiten, die ein Link öffnen darf, nimmt keine Anmeldung an und hat ein "
+                   "eigenes, getrennt signiertes Cookie; ihre Container laden die übrigen Seiten der Forschenden nicht "
+                   "und erhalten den Schlüssel der Sitzungen der Forschenden nicht; Links auf der Hauptadresse leiten "
+                   "dorthin weiter",
+                   "Own address for interviewers without an account (where set up): interviewer links open there; the "
+                   "address answers only the pages a link may open, takes no sign-in and has a cookie of its own, "
+                   "signed separately; its containers do not load the researchers' other pages and do not get the key "
+                   "of the researchers' sessions; links on the main address move there"), "app/hosts.py, app/cookies.py"),
             (de_en("Interviews kodieren: Personen ohne Konto kodieren nur über einen Interviewlink (dessen Schutz "
                    "oben); Interviewende kodieren nur mit dem Recht am Link (aus, bis es gesetzt wird) und Zuweisung je Auswertung, "
                    "eigene oder alle Interviews (fremde nur lesend zum Kodieren); der Server prüft Rechte bei jedem "

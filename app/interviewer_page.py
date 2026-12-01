@@ -8,7 +8,7 @@ from flask import (Blueprint, abort, current_app, flash, redirect, render_templa
                    url_for)
 from flask_login import current_user, login_required
 
-from app import autosave, interviewer
+from app import autosave, hosts, interviewer
 from app.extensions import db
 from app.lang import de_en
 from app.models import InterviewerAccess, Response, new_pid, utcnow
@@ -250,6 +250,7 @@ def _refused(survey, text, status=400):
 
 
 @bp.route("/i/<code>", methods=["GET", "POST"])
+@hosts.link_page
 def start(code):
     """The link's page: the hints to confirm; the key comes from the address's "#" (interviewer.js)."""
     from app import limits, security_log
@@ -318,6 +319,7 @@ def readable(survey, access, rid):
 
 
 @bp.route("/i/<code>/interviews")
+@hosts.link_page
 def home(code):
     from app.interview import base as interview
     from app.interview import audio as interview_audio
@@ -345,6 +347,7 @@ def home(code):
 
 
 @bp.route("/i/<code>/interviews/new", methods=["POST"])
+@hosts.link_page
 def new(code):
     """A new interview after the consent step, as the researchers start one (interview_data.new), held by this access."""
     from app.interview import base as interview
@@ -382,6 +385,7 @@ def new(code):
 
 
 @bp.route("/i/<code>/interviews/<int:rid>/delete", methods=["POST"])
+@hosts.link_page
 def delete(code, rid):
     """Only an own trial interview (decision D); real interviews are deleted by the researchers."""
     from app import erasure
@@ -399,6 +403,7 @@ def delete(code, rid):
 
 
 @bp.route("/i/<code>/interviews/<int:rid>/read")
+@hosts.link_page
 def read(code, rid):
     """One interview to read only (Sichtrecht "alle Interviews", Ralf 2026-11-05): meta data, per Leitfrage stand,
     aspects, notes and time marks, the forms, the transcript. A page of text without a form: nothing of it is saved,
@@ -418,6 +423,7 @@ def read(code, rid):
 
 
 @bp.route("/i/<code>/logout", methods=["POST"])
+@hosts.link_page
 def logout(code):
     survey = interviewer._guide_for_interviewer(code)
     entry = interviewer._entries().get(str(survey.id))

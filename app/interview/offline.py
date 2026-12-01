@@ -95,6 +95,14 @@ def live(pack, now=None):
     return not pack.get("withdrawn") and until is not None and until > (now or utcnow())
 
 
+def open_on_main(survey, now=None):
+    """Whether a device of an interviewer link holds a pack of this guide that it took on the main address and has
+    not handed in whole (hosts._link_moved: until then the links of the guide open there, so the device reaches
+    its interviews)."""
+    return any(p.get("access") and p.get("side") != "interviewer" and live(p, now)
+               and any(not s.get("rid") for s in p.get("slots") or []) for p in packs(survey))
+
+
 def reserved_labels(survey):
     """The identifiers of places not synced yet: no new interview takes them."""
     return {s.get("label") for p in packs(survey) if live(p) for s in p.get("slots") or [] if not s.get("rid")}

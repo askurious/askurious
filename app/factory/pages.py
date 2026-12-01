@@ -22,14 +22,34 @@ def participant_only(app):
     return app.config.get("SIDE") == hosts.PARTICIPANT
 
 
-def _blueprint(app, name, module, attr="bp", joins=()):
-    """Register the blueprint `name` (module.attr), after the modules whose routes join it; in a container of the
-    participants a blueprint of the researchers only gets stand-ins of its paths (_stand_ins)."""
-    import importlib
-
+def interviewer_only(app):
+    """A container of the interviewers without an account (SIDE=interviewer, app/hosts.py) loads, of the researchers'
+    blueprints, only those with a page a link may open (hosts.LINK_BLUEPRINTS)."""
     from app import hosts
 
-    if participant_only(app) and name != "public" and hosts.BLUEPRINT_SIDES.get(name) == hosts.RESEARCHER:
+    return app.config.get("SIDE") == hosts.INTERVIEWER
+
+
+def one_side(app):
+    """This container does not load every page of the researchers (participant_only or interviewer_only)."""
+    return participant_only(app) or interviewer_only(app)
+
+
+def _stands_in(app, name):
+    from app import hosts
+
+    if name == "public" or hosts.BLUEPRINT_SIDES.get(name) != hosts.RESEARCHER:
+        return False
+    return participant_only(app) or (interviewer_only(app) and name not in hosts.LINK_BLUEPRINTS)
+
+
+def _blueprint(app, name, module, attr="bp", joins=()):
+    """Register the blueprint `name` (module.attr), after the modules whose routes join it; in a container of the
+    participants or of the interviewers a blueprint of the researchers it does not answer only gets stand-ins of its
+    paths (_stand_ins)."""
+    import importlib
+
+    if _stands_in(app, name):
         _stand_ins(app, name)
         return
     for part in joins:

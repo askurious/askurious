@@ -244,9 +244,10 @@ def send(to, subject, text, reply_to=None):
 
 
 def queued_here(app=None):
-    """True in a process of the participants' side alone (SIDE=participant): it never talks to the mail server itself
-    but leaves its mails in the queue for the housekeeping (CFG-04)."""
-    return ((app or current_app).config.get("SIDE") or "") == "participant"
+    """True in a process of the participants' side alone (SIDE=participant) and in one of the interviewers
+    (SIDE=interviewer): it never talks to the mail server itself but leaves its mails in the queue for the housekeeping
+    (CFG-04)."""
+    return ((app or current_app).config.get("SIDE") or "") in ("participant", "interviewer")
 
 
 def signature():

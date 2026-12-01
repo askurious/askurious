@@ -6,6 +6,7 @@ from datetime import timedelta
 from flask import Blueprint, abort, flash, jsonify, make_response, redirect, request, url_for
 from flask_login import current_user
 
+from app import hosts
 from app.extensions import db
 from app.interview import offline as interview_offline
 from app.interviewer import interviewer_or_signed_in
@@ -41,6 +42,8 @@ def make_pack(survey, access, n, device=None):
             "until": interview_offline._iso(now + timedelta(days=interview_offline.DAYS)), "by": None if access is not None else current_user.id,
             "access": access.id if access is not None else None,
             "by_name": access.name if access is not None else (current_user.name or ""), "withdrawn": False,
+            # taken on the interviewers' own address (interview_offline.open_on_main does not count it)
+            **({"side": hosts.INTERVIEWER} if hosts.on_interviewer_side() else {}),
             "slots": [{"pid": new_pid(survey.code), "label": label, "rid": None} for label in labels]}
     if not survey.erase_code:  # interviews get a deletion code to hand over (app/erasure.py)
         survey.erase_code = True

@@ -42,12 +42,20 @@ def install(app):
     app.before_request(redirect_german)  # German addresses of before -> English, before the side's guard
     from app import hosts
 
-    if app.config["SIDE"] not in ("", hosts.PARTICIPANT, hosts.RESEARCHER):
-        raise RuntimeError(f"SIDE is {app.config['SIDE']!r}; allowed: participant, researcher, or leave it out")
+    if app.config["SIDE"] not in ("", hosts.PARTICIPANT, hosts.RESEARCHER, hosts.INTERVIEWER):
+        raise RuntimeError(f"SIDE is {app.config['SIDE']!r}; allowed: participant, researcher, interviewer, or leave it out")
+    if app.config["SIDE"] == hosts.INTERVIEWER and not app.config.get("INTERVIEWER_BASE_URL"):
+        # its other pages move to PUBLIC_BASE_URL: without an own address that may be this very process
+        raise RuntimeError("SIDE=interviewer needs INTERVIEWER_BASE_URL (the interviewers' own address)")
+    from config import url_host
+
+    if app.config.get("INTERVIEWER_BASE_URL") and url_host(app.config["INTERVIEWER_BASE_URL"]) in (
+            url_host(app.config["PUBLIC_BASE_URL"]), url_host(app.config.get("PARTICIPANT_BASE_URL") or "")):
+        raise RuntimeError("INTERVIEWER_BASE_URL has to be a host name of its own (not PUBLIC_BASE_URL's or PARTICIPANT_BASE_URL's)")
     if app.config["SIDE"] == hosts.PARTICIPANT and not app.config.get("PARTICIPANT_BASE_URL"):
         # its public pages move to PUBLIC_BASE_URL: without an own address that may be this very process (H5)
         raise RuntimeError("SIDE=participant needs PARTICIPANT_BASE_URL (the participants' own address)")
-    for name in ("PARTICIPANT_HANDOVER_UNTIL", "PARTICIPANT_OLD_COOKIE_UNTIL"):
+    for name in ("PARTICIPANT_HANDOVER_UNTIL", "PARTICIPANT_OLD_COOKIE_UNTIL", "INTERVIEWER_MAIN_UNTIL"):
         try:
             hosts.day_setting(app.config.get(name))
         except ValueError:  # else every old participation link on the main address would answer 500 (H5)

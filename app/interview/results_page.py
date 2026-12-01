@@ -5,7 +5,7 @@ import io
 from flask import Blueprint, abort, current_app, render_template, request, send_file
 from flask_login import current_user, login_required
 
-from app import heavy
+from app import heavy, hosts
 from app.interview import base as interview
 from app.interview import results as interview_results
 from app.lang import de_en
@@ -35,6 +35,7 @@ def _results_survey(code):
 
 
 @bp.route("/<code>/interviews/analysis")
+@hosts.link_page
 def page(code):
     from app.items.guide_question import HELFFERICH
     from app.interview.ai import KRUSE

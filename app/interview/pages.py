@@ -4,7 +4,7 @@ has no pages: the other parts, the exports and the documents read it from there 
 from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, settings_page
+from app import autosave, hosts, settings_page
 from app.extensions import db
 from app.interview import base as interview
 from app.interviewer import interviewer_or_signed_in
@@ -559,6 +559,7 @@ def export_docx(code, kind):
 
 
 @bp.route("/interview-sw.js")
+@hosts.link_page
 def interview_sw():
     """The service worker of the interview view (app/static/interview-sw.js, offline G): served from /guide/ so that
     its scope may be the page of one interview (/guide/<code>/conversation); the browser asks for it again on every
