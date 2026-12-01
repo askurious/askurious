@@ -56,7 +56,7 @@ def sweep():
     gone = db.session.execute(db.delete(AgentToken).where(
         AgentToken.expires_at < utcnow() - timedelta(days=KEEP_EXPIRED_DAYS))).rowcount
     if gone:
-        db.session.commit()
+        db.session.commit()  # commit: job
 
 
 def listing(user):

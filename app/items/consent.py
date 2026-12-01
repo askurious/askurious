@@ -1498,7 +1498,7 @@ def upgrade_drafts():
                 item.texts = texts
                 changed += 1
         if changed:
-            db.session.commit()
+            db.session.commit()  # commit: job
     except Exception:
         db.session.rollback()
         current_app.logger.exception("consent.upgrade_drafts: the consent texts were left as they are")
@@ -1606,5 +1606,5 @@ def record_missing(now=None):
             item.kind.record_wording(item, now, found=True)
             done += 1
     if done:
-        db.session.commit()
+        db.session.commit()  # commit: job
     return done

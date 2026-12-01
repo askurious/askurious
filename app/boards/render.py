@@ -291,4 +291,4 @@ def settle_future():
         board.settings = {k: v for k, v in settings.items() if k not in ("future", "future_upto")}
         changed = True
     if changed:
-        db.session.commit()
+        db.session.commit()  # commit: job

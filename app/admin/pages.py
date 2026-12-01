@@ -7,6 +7,7 @@ from flask_login import current_user, login_required
 
 from app import autosave, brand, kind_access
 from app.admin import base as admin
+from app.extensions import db
 from app.lang import de_en
 from app.tables import ROW_SIZES
 
@@ -133,7 +134,6 @@ def construct_catalog_action():
             return back
         elif action in ("keep_local", "reset"):
             from app import constructs
-            from app.extensions import db
             from app.models import Construct
 
             c = db.session.scalar(db.select(Construct).filter_by(key=request.form.get("key", ""), source="catalog"))
@@ -155,6 +155,7 @@ def construct_catalog_action():
             return back
         elif action == "unpin":
             construct_sync.unpin()
+            db.session.commit()
             flash(de_en("Pin gelöst: Der nächste Abgleich nimmt wieder das neueste Release.",
                         "Pin released: the next sync takes the newest release again."), "success")
             return back
@@ -174,7 +175,6 @@ def construct_catalog_action():
 def construct_catalog_preview(sid):
     """What a fetched or uploaded manifest would change, before it is taken."""
     from app import construct_sync
-    from app.extensions import db
     from app.models import ConstructSync
 
     row = db.session.get(ConstructSync, sid) or abort(404)
@@ -197,7 +197,6 @@ def submission(sid):
     """A linked element submitted for the toolbox (app/submissions.py): ask back, reject, accept as a new toolbox
     construct; after accepting, mark its wording as checked against the source."""
     from app import constructs, submissions
-    from app.extensions import db
     from app.models import Construct, ConstructSubmission
 
     s = db.session.get(ConstructSubmission, sid) or abort(404)
@@ -254,7 +253,6 @@ def construct_pr_file(key):
     from flask import Response
 
     from app import brand, org_constructs
-    from app.extensions import db
     from app.models import Construct
 
     c = db.session.scalar(db.select(Construct).filter_by(key=key)) or abort(404)
@@ -302,7 +300,6 @@ def construct_compose_file():
 def construct_pool_detail(key):
     """N, Cronbach's alpha and McDonald's omega with their intervals per study, and the pooled values."""
     from app import construct_pool, constructs
-    from app.extensions import db
     from app.models import Construct
 
     c = db.session.scalar(db.select(Construct).filter(Construct.key == key))
@@ -323,7 +320,6 @@ def construct_family(key):
     """The family and version of a construct: short and long versions linked (app/construct_families.py; user test
     2026-10-27, point 13)."""
     from app import construct_families, constructs
-    from app.extensions import db
     from app.models import Construct
 
     c = db.session.scalar(db.select(Construct).filter(Construct.key == key))
@@ -341,7 +337,6 @@ def construct_family(key):
 def construct_citations(key):
     """The operator enters or removes a publication that used the construct (app/citations.py)."""
     from app import citations, constructs
-    from app.extensions import db
     from app.models import Construct
 
     c = db.session.scalar(db.select(Construct).filter(Construct.key == key))
@@ -375,7 +370,6 @@ def access_log():
     lists (app/tables.py; Ralf, 2026-10-05), newest first."""
     from app import audit
     from app.models import AccessLog
-    from app.extensions import db
     from app.tables import Listing, by_text
 
     log = Listing("p", {"at": ([AccessLog.at], "desc"), "who": by_text(AccessLog.who),
@@ -395,6 +389,7 @@ def privacy():
 
     if request.method == "POST":
         privacy_concept.save_org(request.form, current_user)
+        db.session.commit()
         flash(de_en("Gespeichert.", "Saved."), "success")
         return redirect(url_for("admin.privacy") + "#zweck")
     return render_template("admin/privacy.html", c=privacy_concept.build(), max_chars=privacy_concept.MAX_CHARS)
@@ -439,7 +434,6 @@ def database():
     if request.method == "POST" and "slack_content" in request.form:
         # what goes to Slack (app/notify.py): short unless a site admin chooses "full" (Ralf, 2026-10-21)
         from app import notify
-        from app.extensions import db
 
         notify.set_full(request.form.get("slack_content") == "full", current_user)
         db.session.commit()
@@ -520,7 +514,6 @@ def database():
     from app.table_notes import note
 
     from app import _deployed_at, backups, containers
-    from app.extensions import db
 
     on_pg = db.engine.dialect.name == "postgresql"
     from app import notify
@@ -584,7 +577,6 @@ def researchers():
 
     from app import signin
 
-    from app.extensions import db
     from app.models import Response, Survey, SurveyMember, User, UserLogin, WorkGroup, WorkGroupMember
     from app.tables import Listing, by_text
 
@@ -697,7 +689,6 @@ def researchers():
 def signup_links_action():
     """Make or revoke a registration link of the platform (app/signup_links.py)."""
     from app import accounts, account_types, orgs, security_log, signup_links
-    from app.extensions import db
 
     back = url_for("admin.researchers") + "#einladungslinks"
     again = accounts.need_fresh(back)
@@ -746,7 +737,7 @@ def surveys_page():
     from flask import current_app
 
     from app.admin import stats as admin_stats
-    from app.extensions import db, json_given
+    from app.extensions import json_given
     from app.models import Response, Survey, SurveyMember, User
     from app.tables import Listing, by_text
 
@@ -810,7 +801,6 @@ def surveys_page():
 @bp.route("/platform-erase")
 def platform_erase_find():
     """The form "Befragung per Code" of the tab "Befragungen": also a survey its researchers keep out of the list."""
-    from app.extensions import db
     from app.models import Survey
 
     code = "".join(request.args.get("code", "").split()).lower()[:20]
@@ -830,7 +820,6 @@ def platform_erase(survey_id):
     from flask import g
 
     from app import accounts, audit, platform_erase as pe, seal
-    from app.extensions import db
     from app.models import Survey
 
     survey = db.session.get(Survey, survey_id) or abort(404)
@@ -876,6 +865,7 @@ def platform_erase(survey_id):
                     return again
                 people, title, code, sid = pe.recipients(survey), survey.title, survey.code, survey.id
                 pe.take_down(survey, reason)
+                db.session.commit()
                 told, not_told = pe.tell(people, title, code, reason)
                 g.audit_survey = SimpleNamespace(id=sid, code=code)
                 audit.done(detail=f"Befragung gelöscht; Grund: {reason}")
@@ -930,7 +920,6 @@ def _show_link_once(user, link):
 def _new_link(user):
     """A fresh one-time link for this account. It is shown on the page that follows and nowhere else."""
     from app import passwords
-    from app.extensions import db
 
     if user.has_orcid:
         abort(403)  # ORCID accounts recover through ORCID, not an admin bearer link (AU-6)
@@ -945,7 +934,6 @@ def _new_link(user):
 def _listed_kinds(orcid):
     """The four survey types of "Person hinzufügen" with ORCID, kept with the iD for its first sign-in (F7); an iD that
     has an account already keeps what its page says."""
-    from app.extensions import db
     from app.models import SignInOrcid, User
 
     if db.session.scalar(db.select(User.id).filter_by(orcid=orcid, pending=False)) is not None:
@@ -1016,7 +1004,6 @@ def new_link():
 def new_account():
     """An account without ORCID: the admin enters name and address and passes the one-time link on."""
     from app import accounts, passwords
-    from app.extensions import db
 
     again = accounts.need_fresh(url_for("admin.researchers") + "#person-hinzufuegen")
     if again:
@@ -1092,7 +1079,6 @@ def account(user_id):
     """One account: may it create surveys, its sign-in address, a new one-time link (also for a forgotten
     password)."""
     from app import accounts, passwords
-    from app.extensions import db
 
     user = accounts.admin_target(user_id)
     if request.method == "POST":
@@ -1244,7 +1230,6 @@ def account(user_id):
 def _home_action(user):
     """Another home organisation for the account (app/orgs.py, move_home; Ralf 2026-10-18)."""
     from app import account_types, accounts, orgs
-    from app.extensions import db
 
     back = redirect(url_for("admin.account", user_id=user.id, _anchor="heimat"))
     again = accounts.need_fresh(url_for("admin.account", user_id=user.id) + "#heimat")  # rights follow the home
@@ -1269,7 +1254,6 @@ def _home_action(user):
 def _period_action(user, action):
     """The user type, the period and the supervisor on the account's page (app/account_types.py, N5, N10)."""
     from app import account_types
-    from app.extensions import db
     from app.models import User
 
     back = redirect(url_for("admin.account", user_id=user.id, _anchor="nutzertyp"))
@@ -1333,7 +1317,6 @@ def block_account(user_id):
     """Keep someone out without touching anything of theirs (and let them in again). The account is signed out
     with its next request (auth.load_user)."""
     from app import accounts
-    from app.extensions import db
 
     user = accounts.admin_target(user_id)
     again = accounts.need_fresh(url_for("admin.researchers"))
@@ -1383,9 +1366,11 @@ def sign_in_orcids():
             return _refused("allow-orcid", _period_problem(), "valid_n")
         if signin.listed(orcid):
             signin.add(orcid, request.form.get("note", ""), current_user)
+            db.session.commit()
             flash(de_en("Diese ORCID iD ist schon freigeschaltet.", "This ORCID iD is already cleared."), "success")
         else:
             ticked = signin.add(orcid, request.form.get("note", ""), current_user)
+            db.session.commit()
             if ticked:
                 flash(de_en("Freigeschaltet. {who} hat schon ein Konto und darf damit jetzt auch eigene Befragungen "
                             "anlegen (zurücknehmen unter „verwalten“).", "Cleared. {who} already has an account and may now "
@@ -1395,19 +1380,13 @@ def sign_in_orcids():
                 flash(de_en("Freigeschaltet. Die Person kann sich jetzt mit ORCID anmelden.",
                             "Cleared. The person can now sign in with ORCID."), "success")
         _listed_kinds(orcid)
-        from app.extensions import db
-
         db.session.commit()
     elif action == "kinds_default":
-        from app.extensions import db
-
         kind_access.set_default(kind_access.from_form(request.form), current_user)
         db.session.commit()
         flash(de_en("Befragungstypen für neue Konten übernommen.", "Survey types for new accounts applied."), "success")
         return redirect(url_for("admin.researchers", _anchor="neue-konten-typen"))
     elif action == "everyone":
-        from app.extensions import db
-
         on = request.form.get("value") == "1"
         signin.set_everyone(on, current_user)
         db.session.commit()
@@ -1455,7 +1434,6 @@ def groups():
 def _groups_part():
     """All groups (app/groups.py): to their members only they are visible otherwise. Names are free and not unique,
     so an admin can rename or delete a group. The tab "Gruppen" (admin/groups.html, admin/_groups.html)."""
-    from app.extensions import db
     from app.models import WorkGroup, WorkGroupMember
     from app.tables import Listing, by_text
 
@@ -1491,7 +1469,6 @@ def _groups_part():
 @autosave.aware
 def group_action(group_id):
     from app import groups as groups_mod
-    from app.extensions import db
     from app.models import WorkGroup
 
     group = db.session.get(WorkGroup, group_id)
@@ -1610,7 +1587,6 @@ def group_lead(group_id):
     E3). Only leads: site admins do not add or remove members, that stays with the group (Ralf, 2026-10-09). A lead
     hands out the group's rights: as fresh a sign-in as the other rights actions (audit 2026-10-09b, V5)."""
     from app import accounts
-    from app.extensions import db
     from app.models import WorkGroup
 
     group = db.session.get(WorkGroup, group_id)
@@ -1658,7 +1634,6 @@ def experiments():
     organisations it is switched on for, and the persons kept out; switched on and off here and on the admin page of an
     account."""
     from app import experimental, orgs
-    from app.extensions import db
     from app.models import User, WorkGroup
 
     people = sorted(db.session.scalars(db.select(User).where(User.pending.is_(False))), key=lambda u: (u.display_name.casefold(), u.id))
@@ -1674,7 +1649,6 @@ def experiments():
 def experiments_change():
     """On or off for everyone, a group, an organisation or a person, or a person kept out."""
     from app import experimental, orgs
-    from app.extensions import db
     from app.models import Organisation, User, WorkGroup
 
     feature, target, action = request.form.get("feature", ""), request.form.get("target", ""), request.form.get("action", "")
@@ -1754,7 +1728,6 @@ def organisation_template(org_id):
     organisation design, a starting point only. Where the organisation has no design of that side yet, the template
     becomes it; what its admins made is never replaced (they see "Vorlage übernehmen")."""
     from app import org_designs, orgs, security_log
-    from app.extensions import db
 
     org = orgs.get(org_id)
     if org is None or org.key == orgs.GUEST:
@@ -1800,7 +1773,6 @@ def organisations():
     of the organisation (organisation_page). The guests are a line under the table. Groups become organisations
     from the tab "Gruppen" (A23)."""
     from app import orgs
-    from app.extensions import db
     from app.models import Organisation, OrganisationMember, Survey, User, WorkGroup
     from app.tables import ROW_SIZES, Listing, by_text
 
@@ -1842,7 +1814,6 @@ def organisations():
 def organisation_links():
     """Make or revoke a founding link (app/org_links.py), with a fresh sign-in as the other rights actions."""
     from app import org_links, security_log
-    from app.extensions import db
 
     back = url_for("admin.organisations", _anchor="gruendungslinks")
     again = admin.accounts_need_fresh(back)
@@ -1892,7 +1863,6 @@ def organisation_page(org_id):
     removed = removed if isinstance(removed, dict) and removed.get("org") == org.id else None
     from app import org_seats
 
-    from app.extensions import db
     from app.models import User
 
     open_one = org_seats.open_request(org)
@@ -1908,7 +1878,6 @@ def organisation_page(org_id):
 @autosave.aware
 def organisation_action(org_id):
     from app import orgs
-    from app.extensions import db
     from app.models import User
 
     org = orgs.get(org_id)
@@ -2032,7 +2001,6 @@ def organisation_seats(org_id):
     """Decide a request for more places (app/org_seats.py): grant with a number (-1: no limit) or refuse; with a
     fresh sign-in, as the limits on the same page."""
     from app import org_seats, orgs, security_log
-    from app.extensions import db
     from app.models import OrgSeatRequest
 
     org = orgs.get(org_id)
@@ -2073,7 +2041,6 @@ def organisation_new():
     The admin becomes a member, the home stays where it is ("Heimat ändern" under Forschende moves it). Fresh
     sign-in, as for the other rights actions."""
     from app import orgs, security_log
-    from app.extensions import db
 
     back = redirect(url_for("admin.organisations", _anchor="organisationen"))
     again = admin.accounts_need_fresh(url_for("admin.organisations", _anchor="organisationen"))
@@ -2119,7 +2086,6 @@ def group_to_org(group_id):
     """Make a group an organisation (A23, Ralf 2026-10-15): a preview of who moves, what comes along and which shares
     become personal entries; then, with a fresh sign-in, the change."""
     from app import orgs
-    from app.extensions import db
     from app.models import WorkGroup
 
     group = db.session.get(WorkGroup, group_id)

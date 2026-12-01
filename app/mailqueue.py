@@ -407,12 +407,12 @@ def run(now):
 
     sweep(now)
     drop_old_notices(now)
-    db.session.commit()
+    db.session.commit()  # commit: job
     if once_a_day("invite_states_day", to_local(now).date().isoformat()):
         survey_invites.apply_states()  # "begonnen"/"teilgenommen" only once a day (Ralf, 2026-10-09; E7)
     if not mail.enabled():
         if drop_unsendable(now):
-            db.session.commit()
+            db.session.commit()  # commit: job
         return
     holder = uuid.uuid4().hex[:16]
     if hold("mail_due", holder, DUE_SECONDS):

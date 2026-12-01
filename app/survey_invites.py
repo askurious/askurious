@@ -522,7 +522,6 @@ def opt_out(invite):
     db.session.execute(db.update(SurveyInvite).where(SurveyInvite.id == invite.id)
                        .values(status=SurveyInvite.OPTOUT, email="", name="", pending_status=None)
                        .execution_options(synchronize_session=False))
-    db.session.commit()
 
 
 def may_use(survey):

@@ -101,7 +101,6 @@ def remove_mark(project, who, row, mark_id):
     if not (who.team or found.get("by") == who.key):
         abort(403)
     transcript_coding_view._store_marks(row, lambda items: [h for h in items if not (isinstance(h, dict) and h.get("id") == mark_id)])
-    db.session.commit()
 
 
 def set_anchor(project, who, row, coding_id):
@@ -233,6 +232,7 @@ def uncode(code, pid, rid, cid):
     survey, project, who = _in(code, pid)
     row = transcript_coding_view._row(project, who, rid)
     transcript_coding_view.remove(project, who, row, cid)
+    db.session.commit()
     return jsonify(ok=True)
 
 
@@ -296,6 +296,7 @@ def unbold_passage(code, pid, rid, hid):
     survey, project, who = _in(code, pid)
     row = transcript_coding_view._row(project, who, rid)
     remove_mark(project, who, row, hid)
+    db.session.commit()
     return jsonify(ok=True)
 
 

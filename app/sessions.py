@@ -161,5 +161,5 @@ def sweep(now):
         LoginSession.created_at < now - _max_age())).execution_options(
         synchronize_session=False)).rowcount
     if gone:
-        db.session.commit()
+        db.session.commit()  # commit: job
     return gone

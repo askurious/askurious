@@ -491,7 +491,7 @@ def _check_tokens():
                 auto["token"] = {**finding, "mailed": key if (mailed or _mail_token(user, finding, surveys)) else ""}
                 mailed = mailed or bool(auto["token"]["mailed"])
             s.coscine = {**s.coscine, "auto": auto}
-        db.session.commit()
+        db.session.commit()  # commit: job
     return checked_n
 
 

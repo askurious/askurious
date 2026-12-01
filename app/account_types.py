@@ -76,7 +76,7 @@ def ensure_seed():
     values = dict(SEED[0])
     values["kinds"] = kind_access.decode(signin.setting(kind_access.SETTING))
     db.session.add(AccountType(position=0, **values))
-    db.session.commit()
+    db.session.commit()  # commit: job
 
 
 def ensure_per_org():
@@ -96,7 +96,7 @@ def ensure_per_org():
                     org.default_type_id = None
                 db.session.delete(t)
         signin._set(PER_ORG_DONE, "1", None)
-        db.session.commit()
+        db.session.commit()  # commit: job
     start = default_type(None)
     for org in orgs.all_orgs(guests=False):
         if org.key == orgs.MAIN:
@@ -104,7 +104,7 @@ def ensure_per_org():
         if db.session.scalar(db.select(AccountType.id).where(AccountType.org_id == org.id).limit(1)) is None:
             db.session.add(_copy(start, org) if start is not None else AccountType(org_id=org.id, **{
                 k: v for k, v in SEED[0].items() if k != "key"}))
-    db.session.commit()
+    db.session.commit()  # commit: job
 
 
 def _copy(t, org, default=True):

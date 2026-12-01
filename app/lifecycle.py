@@ -774,7 +774,7 @@ def _step(name, fn, *args):
     the whole round as before: the next round tries again, and a request does not wait for a lock once per step."""
     try:
         result = fn(*args)
-        db.session.commit()
+        db.session.commit()  # commit: job
         return result
     except Exception as e:
         db.session.rollback()

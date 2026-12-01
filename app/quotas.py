@@ -438,7 +438,7 @@ def upgrade_drafts():
         try:
             survey = db.session.get(Survey, survey_id)
             if survey is not None and upgrade(survey):
-                db.session.commit()
+                db.session.commit()  # commit: job
                 changed += 1
         except Exception:
             db.session.rollback()

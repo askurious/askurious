@@ -582,7 +582,7 @@ def run(now=None):
         try:
             gone, changed = _run_one(survey, now)
             if changed:
-                db.session.commit()
+                db.session.commit()  # commit: job
         except Exception as e:
             db.session.rollback()
             del db.session.info.setdefault(_PENDING, [])[mark:]  # its files stay: its rows stayed too

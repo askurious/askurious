@@ -1181,10 +1181,10 @@ def check_due():
             if (kept is not None and kept.fingerprint and kept.checked_at >= full
                     and kept.fingerprint == fingerprint(survey)):
                 kept.looked_at = now  # nothing changed: the result stands
-                db.session.commit()
+                db.session.commit()  # commit: job
                 continue
             row = check_quick(survey)
-            db.session.commit()
+            db.session.commit()  # commit: job
             n += 1
             if not (row.chain_ok and row.data_ok):
                 tell_broken(survey, row)

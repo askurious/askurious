@@ -241,7 +241,7 @@ def run(now=None):
         if len(keep) != len(items):
             gone += len(items) - len(keep)
             _store(survey, keep)
-        db.session.commit()  # one survey at a time: its row is held only for this
+        db.session.commit()  # commit: job; one survey at a time: its row is held only for this
     return gone
 
 

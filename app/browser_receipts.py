@@ -56,7 +56,7 @@ def undo_decline(survey, token):
 
 def sweep(now):
     db.session.execute(db.delete(BrowserReceipt).where(BrowserReceipt.expires_at <= now))
-    db.session.commit()
+    db.session.commit()  # commit: job
 
 
 def _derived_seed(survey, pid):

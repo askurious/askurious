@@ -62,5 +62,5 @@ def sweep(now):
     gone = db.session.execute(db.delete(ResearcherActivity).where(
         ResearcherActivity.hour < now - timedelta(days=KEEP_DAYS)).execution_options(synchronize_session=False)).rowcount
     if gone:
-        db.session.commit()
+        db.session.commit()  # commit: job
     return gone

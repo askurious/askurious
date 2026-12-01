@@ -532,7 +532,7 @@ def run(now=None):
             elif not parts(row) and _drop_draft(row):  # the recording is gone (removed by hand): its draft too
                 gone += 1
     if gone:
-        db.session.commit()
+        db.session.commit()  # commit: job
     global _swept
     if time.time() - _swept > SWEEP_AGE:  # the housekeeping runs every few minutes; the sweep once an hour is enough
         _swept = time.time()

@@ -382,6 +382,7 @@ def no_mail(uid, token):
     if invite is None or invite.status == "optout" or request.method == "POST":
         if invite is not None and invite.status != "optout":
             survey_invites.opt_out(invite)
+            db.session.commit()
         text = tr(lang, "Sie bekommen zu dieser Befragung keine weiteren E-Mails.", "You will get no further emails about this survey.")
         return render_template("participant/end.html", survey=survey, lang=lang, text=text, status="closed")
     return render_template("participant/no_mail.html", survey=survey, lang=lang, token=token)

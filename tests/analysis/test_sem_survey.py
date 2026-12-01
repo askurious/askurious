@@ -749,7 +749,9 @@ def test_power_by_simulation_from_the_plan(app, client, survey, monkeypatch):
     client.post("/surveys/1/researchdesign", data=MultiDict(form))
     page = client.get("/surveys/1/researchdesign").data.decode()
     assert "Power per Simulation prüfen" in page and "N = 250" in page
-    monkeypatch.setattr(sem_model, "POWER_REPS", 40)
+    from app.sem import planning as sem_planning
+
+    monkeypatch.setattr(sem_planning, "POWER_REPS", 40)
     app.config["HB_SYNC"] = True
     client.post("/surveys/1/researchdesign/sem-power")
     page = client.get("/surveys/1/researchdesign").data.decode()

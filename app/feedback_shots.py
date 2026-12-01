@@ -89,7 +89,7 @@ def run(now=None):
         for item in old:
             drop(item)
             gone += 1
-        db.session.commit()
+        db.session.commit()  # commit: job
         base = root()
         if os.path.isdir(base):
             named = set(db.session.scalars(db.select(Feedback.shot).where(Feedback.shot.is_not(None))))
