@@ -7,7 +7,7 @@ from datetime import timedelta
 import pytest
 from werkzeug.datastructures import MultiDict
 
-from app import boards, transfer
+from app import boards, locks, transfer
 from app.extensions import db
 from app.models import Board, BoardShare, Response, Survey, SurveyMember, User, utcnow
 from tests.conftest import add, fill_table
@@ -388,10 +388,9 @@ def test_many_open_dashboards_cost_one_computation(app, study, monkeypatch):
     # while another request computes (its lock is there), the state from before is shown
     _answer(app, {"2": "1"})
     with app.app_context():
-        lock = boards._path(db.session.get(Board, 1)) + ".lock"
-    open(lock, "w").close()
+        lock = locks.take(boards.compute._lock(boards._path(db.session.get(Board, 1))))
     assert "12</span> Teilnahmen" in guest.get(f"/d/{token}").data.decode() and len(calls) == 1
-    os.remove(lock)
+    lock.release()
     assert "13</span> Teilnahmen" in guest.get(f"/d/{token}").data.decode() and len(calls) == 2
 
 

@@ -10,7 +10,7 @@ from datetime import timedelta
 import pytest
 from werkzeug.datastructures import MultiDict
 
-from app import boards
+from app import boards, locks
 from app.extensions import db
 from app.models import Board, BoardShare, Survey, utcnow
 from tests.dashboards import test_boards
@@ -53,15 +53,14 @@ def test_the_first_state_is_waited_for_not_computed_twice(app, study, monkeypatc
     test_boards._fill(app)
     calls = _counted(monkeypatch)
     with app.app_context():
-        lock = boards._path(db.session.get(Board, 1)) + ".lock"
-    os.makedirs(os.path.dirname(lock), exist_ok=True)
-    open(lock, "w").close()                                         # another request computes the first state
+        lock = locks.take(boards.compute._lock(boards._path(db.session.get(Board, 1))))
+    # (taken above: another request computes the first state)
     slept = []
 
     def sleep(seconds):
         slept.append(seconds)
         if len(slept) == 2:                                         # ... and is done after two looks
-            os.remove(lock)
+            lock.release()
             boards.state(db.session.get(Board, 1), fresh=True)
 
     monkeypatch.setattr(boards.compute.time, "sleep", sleep)
@@ -78,15 +77,15 @@ def test_a_first_state_that_does_not_come_shows_a_placeholder_after_a_short_wait
     test_boards._fill(app)
     calls = _counted(monkeypatch)
     with app.app_context():
-        lock = boards._path(db.session.get(Board, 1)) + ".lock"
-    os.makedirs(os.path.dirname(lock), exist_ok=True)
-    open(lock, "w").close()
+        lock = locks.take(boards.compute._lock(boards._path(db.session.get(Board, 1))))
     slept = []
     monkeypatch.setattr(boards.compute.time, "sleep", slept.append)
     page = test_boards._stranger(app).get(f"/d/{token}").data.decode()
     assert "Die Zahlen werden berechnet" in page and "12</span> Teilnahmen" not in page
     assert len(calls) == 0 and 1.5 <= sum(slept) <= 2.5 and max(slept) <= 0.5
-    assert os.path.exists(lock)                                     # the other request's lock stays its own
+    with app.app_context():                                         # the other request's lock stays its own
+        assert not locks.free(boards.compute._lock(boards._path(db.session.get(Board, 1))), 0)
+    lock.release()
 
 
 def test_the_state_of_a_link_has_a_minimum_age(app, study, monkeypatch):
