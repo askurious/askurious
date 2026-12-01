@@ -97,6 +97,14 @@ NAMES = {
     "brand-backup": ("Datensicherung", "Backup"),
 }
 
+# the page's order, by what a service is for and not by the order of STATUS_CHECKS (Ralf, 2026-12-01): first the
+# sides people work on (researchers, participants, interviewers), then what works behind them (background jobs,
+# estimations, transcription, database), then the way in (web servers, certificate) and the operation (backup,
+# maintenance page). A brand's own containers ("brand-…") and its copies ("web@…") stand where their check stands;
+# a key not named here follows at the end, in the order of STATUS_CHECKS
+ORDER = ("researcher", "participant", "participant-a", "participant-b", "interviewer-a", "interviewer-b",
+         "jobs", "compute", "whisper", "db", "web", "interviewer-web", "cert", "backup", "wartung")
+
 STACK_PREFIX = "brand-"
 MAIN_ONLY_PREFIX = "interviewer-"  # the interviewers' name: a further brand has none
 BRAND_SEP = "@"  # "cert@polltergeist.de": a check of that brand's own names, derived from "cert" (brand_checks)
@@ -398,6 +406,16 @@ def shown(keys, domain, stack, shared):
     return [mine.pop(k, k) for k in out] + list(mine.values())
 
 
+def ordered(keys):
+    """`keys` in the page's order (ORDER); the sort is stable, so keys of one place and unknown ones keep theirs."""
+    def place(key):
+        base = key.split(BRAND_SEP, 1)[0]
+        base = base[len(STACK_PREFIX):] if base.startswith(STACK_PREFIX) else base
+        return ORDER.index(base) if base in ORDER else len(ORDER)
+
+    return sorted(keys, key=place)
+
+
 def _names(text):
     return {n.strip().lower() for n in (text or "").split(",") if n.strip()}
 
@@ -471,7 +489,7 @@ def create():
         brand."""
         from app import brand
 
-        keys = shown([key for key, _, _ in checks], brand.domain(), stack, shared)
+        keys = ordered(shown([key for key, _, _ in checks], brand.domain(), stack, shared))
         services = [summary(store, key) for key in keys]
         down = disrupted(services, redundant, info)
         unknown = [s for s in services if not s["last"]]
