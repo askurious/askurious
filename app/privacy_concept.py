@@ -23,6 +23,7 @@ from flask import current_app
 
 from app.lang import de_en
 from app.timeutil import local_today
+from app import storage
 
 # the fields a site admin fills in (SiteSetting.key, at most 200 characters each): section 1, then appendix 1. The
 # second line after the RWTH forms (record of processing activities, TOM list after Art. 32; comparison 2026-10-20,
@@ -131,7 +132,7 @@ def _host(url):
 
 def _licence_text():
     try:
-        with open(os.path.join(os.path.dirname(current_app.root_path), "licence.md"), encoding="utf-8") as f:
+        with open(os.path.join(os.path.dirname(current_app.root_path), "licence.md"), encoding="utf-8") as f:  # storage: local
             return f.read()
     except OSError:
         return ""
@@ -435,10 +436,10 @@ def overlay():
 
     folder = current_app.config.get("INSTANCE_OVERLAY") or ""
     path = os.path.join(folder, "privacy_concept.json")
-    if not folder or not os.path.isfile(path):
+    if not folder or not storage.isfile(path):
         return {}
     try:
-        with open(path, encoding="utf-8") as f:
+        with storage.open(path, encoding="utf-8") as f:
             data = json.load(f)
     except (OSError, ValueError):
         current_app.logger.warning("privacy_concept: %s could not be read", path)

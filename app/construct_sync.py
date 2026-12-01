@@ -99,7 +99,7 @@ def _location():
         return "url", where.rstrip("/") + "/"
     if where.startswith("http://"):
         raise SyncError(de_en("Nur https-Adressen.", "https addresses only."))
-    path = os.path.join(where, "manifest.json") if os.path.isdir(where) else where
+    path = os.path.join(where, "manifest.json") if os.path.isdir(where) else where  # storage: local (a configured catalogue folder)
     return "file", path
 
 
@@ -130,9 +130,9 @@ def fetch():
         return _get(where + "manifest.json", MAX_MANIFEST), _get(where + "manifest.json.sig", MAX_SIGNATURE).decode(
             "utf-8", "replace"), where
     try:
-        with open(where, "rb") as f:
+        with open(where, "rb") as f:  # storage: local (a configured catalogue folder)
             data = f.read(MAX_MANIFEST + 1)
-        with open(where + ".sig", encoding="utf-8") as f:
+        with open(where + ".sig", encoding="utf-8") as f:  # storage: local (a configured catalogue folder)
             signature = f.read(MAX_SIGNATURE)
     except OSError as e:
         raise SyncError(de_en("Datei nicht lesbar: {e}", "File not readable: {e}", e=e)) from e

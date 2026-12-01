@@ -8,6 +8,13 @@ from app import storage
 from config import DEV_SECRET_KEY, is_local_host, url_host
 
 
+def _storage_backend(app):
+    """The kind of storage of the files (app/storage.py): an unknown one would fail only at the first upload."""
+    if (app.config.get("STORAGE_BACKEND") or "local") not in storage.BACKENDS:
+        raise RuntimeError(f"STORAGE_BACKEND is {app.config['STORAGE_BACKEND']!r}; allowed: "
+                           + ", ".join(sorted(storage.BACKENDS)))
+
+
 def install(app, server):
     from app.request_values import CleanRequest
 
@@ -55,4 +62,4 @@ def install(app, server):
                     "Bitte in .env einen zufälligen SECRET_KEY und die Adresse des Servers als PUBLIC_BASE_URL "
                     "eintragen.", 503, {"Content-Type": "text/plain; charset=utf-8"})
 
-    os.makedirs(storage.uploads(app=app), exist_ok=True)
+    storage.makedirs(storage.uploads(app=app), exist_ok=True)

@@ -32,15 +32,15 @@ def reporter(token, user_id):
         return None
     folder = os.path.dirname(path)
     try:
-        os.makedirs(folder, exist_ok=True)
-        names = os.listdir(folder)
+        storage.makedirs(folder, exist_ok=True)
+        names = storage.listdir(folder)
     except OSError:
         return None
     for name in names:  # notes of requests that never finished
         old = os.path.join(folder, name)
         try:
-            if time.time() - os.path.getmtime(old) > MAX_AGE:
-                os.remove(old)
+            if time.time() - storage.getmtime(old) > MAX_AGE:
+                storage.remove(old)
         except OSError:
             pass  # another request removed it in the same moment: no reason for this one to go without a bar
     last = [0.0]
@@ -52,9 +52,9 @@ def reporter(token, user_id):
         last[0] = now
         tmp = f"{path}.{os.getpid()}.tmp"
         try:
-            with open(tmp, "w", encoding="utf-8") as f:
+            with storage.open(tmp, "w", encoding="utf-8") as f:
                 json.dump({"share": round(max(0.0, min(share, 1.0)), 3), "text": text}, f)
-            os.replace(tmp, path)  # readers never see half a file
+            storage.replace(tmp, path)  # readers never see half a file
         except OSError:
             pass  # the bar then just waits; the work goes on
 
@@ -67,7 +67,7 @@ def read(token, user_id):
     if path is None:
         return {}
     try:
-        with open(path, encoding="utf-8") as f:
+        with storage.open(path, encoding="utf-8") as f:
             return json.load(f)
     except (OSError, ValueError):
         return {}
@@ -78,6 +78,6 @@ def clear(token, user_id):
     if path is None:
         return
     try:
-        os.remove(path)
+        storage.remove(path)
     except OSError:
         pass

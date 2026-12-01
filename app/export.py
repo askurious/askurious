@@ -18,6 +18,7 @@ from app.items.base import DONT_KNOW_CODE, LEVEL_LABELS
 from app.models import Response
 from app.request_values import drop_surrogates
 from app.timeutil import to_local
+from app import storage
 
 SOURCES = ("real", "test", "dummy")
 META = [
@@ -756,7 +757,6 @@ def model_state(survey, sources=None):
     <code>_lk... are in the data set), "stale" (estimated on other data than its pool holds now: no columns until it
     is estimated again), "other" (current, but for a pool with none of the export's sources, see _hb). A latent class
     result that shows one segment has no columns and is not listed."""
-    import os
 
     from app import maxdiff_hb, segments
 
@@ -769,9 +769,9 @@ def model_state(survey, sources=None):
     out = []
     for item in _items(survey):
         module = hb_module(item)
-        if module and os.path.exists(maxdiff_hb._paths(item)[0]):
+        if module and storage.exists(maxdiff_hb._paths(item)[0]):
             out.append({"code": item.code, "model": "hb", "state": state(module.current(item))})
-        if item.type in segments.TYPES and os.path.exists(segments._paths(item)[0]):
+        if item.type in segments.TYPES and storage.exists(segments._paths(item)[0]):
             result = segments.current(item)
             if not result or segments.shown_k(item, result) > 1:
                 out.append({"code": item.code, "model": "lc", "state": state(result)})

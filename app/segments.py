@@ -30,6 +30,7 @@ import numpy as np
 from app import latent_class as lc, maxdiff_hb
 from app.lang import de_en
 from app.units import fixed, number, page_lang
+from app import storage
 
 FORMAT = 2  # 2: dual response coded as one choice with "none" (audit 2026-10-06, W-1), results coded before are estimated anew
            # (audit 2026-10-10, W-1)
@@ -306,7 +307,7 @@ def run(inp, progress=None):
         finished = [_unpack(s) for s in stored.get("solutions") or []]
 
     def keep(sol):
-        if part and os.path.isdir(os.path.dirname(part)):  # not into a folder removed meanwhile (C3)
+        if part and storage.isdir(os.path.dirname(part)):  # not into a folder removed meanwhile (C3)
             done = maxdiff_hb._read(part) or {}
             rows = [x for x in (done.get("solutions") or []) if done.get("key") == inp["key"] and x["K"] < sol["K"]]
             maxdiff_hb._write(part, {"key": inp["key"], "solutions": rows + [_pack(sol)]})
@@ -330,7 +331,7 @@ def run(inp, progress=None):
         out.update(coding=inp["coding"], price_range=inp["price_range"])
     if part:
         try:
-            os.remove(part)
+            storage.remove(part)
         except OSError:
             pass
     return out
@@ -348,7 +349,7 @@ def _run_cva(inp, progress=None):
         finished = [_unpack(s) for s in stored.get("solutions") or []]
 
     def keep(sol):
-        if part and os.path.isdir(os.path.dirname(part)):  # not into a folder removed meanwhile (C3)
+        if part and storage.isdir(os.path.dirname(part)):  # not into a folder removed meanwhile (C3)
             done = maxdiff_hb._read(part) or {}
             rows = [x for x in (done.get("solutions") or []) if done.get("key") == inp["key"] and x["K"] < sol["K"]]
             maxdiff_hb._write(part, {"key": inp["key"], "solutions": rows + [_pack(sol)]})
@@ -363,7 +364,7 @@ def _run_cva(inp, progress=None):
            "solutions": [{**_pack(s), "separated": [[] for _ in range(s["K"])]} for s in r["solutions"]]}
     if part:
         try:
-            os.remove(part)
+            storage.remove(part)
         except OSError:
             pass
     return out
@@ -502,7 +503,7 @@ def current(item):
 
     path = _paths(item)[0]
     try:
-        stamp = os.path.getmtime(path)
+        stamp = storage.getmtime(path)
     except OSError:
         return None
     cache = g.setdefault("_lc_current", {}) if has_request_context() else {}

@@ -13,6 +13,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy.orm.exc import StaleDataError
 
+from app import storage
 from app.extensions import db
 from app.models import Response, Survey, utcnow
 from tests.interview.test_interview import make
@@ -153,13 +154,11 @@ def test_full_disk_refuses_the_piece_and_writes_nothing(app, client, monkeypatch
     """I-22: below the reserve the server answers 507; the browser keeps the piece and sends it later."""
     from collections import namedtuple
 
-    from app.interview import audio as interview_audio
-
     code, sid = make(app, client)
     rid = start(app, client, code)
     _send(client, code, rid, 1, 0, WEBM + b"HEAD")
     usage = namedtuple("usage", "total used free")
-    monkeypatch.setattr(interview_audio.shutil, "disk_usage", lambda where: usage(10, 10, 1000))
+    monkeypatch.setattr(storage.LocalFiles, "disk_usage", lambda self, where: usage(10, 10, 1000))
     r = _send(client, code, rid, 1, 1, b"PIECE1")
     assert r.status_code == 507 and r.json["error"] == "full"
     monkeypatch.undo()
@@ -241,7 +240,7 @@ def test_folders_by_pid_old_folders_move_and_left_ones_are_swept(app, client, mo
         survey, row = _rows(sid, rid)
         where, pid = interview_audio.folder(survey, row), row.pid
         assert os.path.basename(where) == pid
-    monkeypatch.setattr(interview_audio.shutil, "rmtree", lambda *a, **k: None)  # the removal fails silently
+    monkeypatch.setattr(storage.LocalFiles, "rmtree", lambda self, *a, **k: None)  # the removal fails silently
     client.post(f"/guide/{code}/interviews/{rid}/delete")
     monkeypatch.undo()
     new = start(app, client, code)

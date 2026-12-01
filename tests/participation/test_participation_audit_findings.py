@@ -243,13 +243,13 @@ def test_a_full_survey_offers_the_text_field(app, client, survey, caplog):
 def test_a_nearly_full_disk_refuses_the_recording(app, client, survey, monkeypatch, caplog):
     from collections import namedtuple
 
-    from app.items import voice
+    from app import storage
 
     _voice(app, client)
     url, uid = _start__audit_2026_10_06_c(app, client)
     p = _participant(app, url)
     usage = namedtuple("usage", "total used free")
-    monkeypatch.setattr(voice.shutil, "disk_usage", lambda where: usage(10**9, 10**9, 10 * 1024 * 1024))
+    monkeypatch.setattr(storage.LocalFiles, "disk_usage", lambda self, where: usage(10**9, 10**9, 10 * 1024 * 1024))
     r = _send(p, url, i2_text="")
     assert r.status_code == 200 and "Aufnahmen können gerade nicht gespeichert werden" in r.data.decode()
     assert "the disk is nearly full" in caplog.text

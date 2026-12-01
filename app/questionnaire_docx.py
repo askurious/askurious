@@ -291,13 +291,12 @@ def _semantic(ctx, item):
 def _picture(ctx, item, variables=None):
     """The approved image of an image item (for a loop row: the one for its values) at most 14 cm wide; Word takes
     PNG, JPEG and GIF, anything else (WebP) is converted. Returns False if there is none."""
-    import os
 
     from app import image_rights, media, transfer
 
     asset = item.kind.asset_for(item, variables)
     path = storage.media(item.block.survey.uid, asset.filename) if asset else ""
-    if not asset or not os.path.isfile(path):
+    if not asset or not storage.isfile(path):
         return False
     try:
         seen = getattr(ctx, "picture_paths", set())
@@ -305,7 +304,7 @@ def _picture(ctx, item, variables=None):
         if remaining <= 0:
             raise transfer.ExportTooLarge(ctx.say("Die Bilder sind für den Word-Export zu groß. Bitte den Fragebogen als ZIP exportieren.",
                                                  "The images are too large for Word export. Please export the questionnaire as ZIP."))
-        with open(path, "rb") as source:
+        with storage.open(path, "rb") as source:
             raw = source.read(remaining + 1)
         if len(raw) > remaining:
             raise transfer.ExportTooLarge(ctx.say("Die Bilder sind für den Word-Export zu groß. Bitte den Fragebogen als ZIP exportieren.",

@@ -11,9 +11,7 @@ Deleting is not a ban: who is still allowed to sign in comes back with an empty 
 out is "sperren" (UserLogin.status), which leaves everything as it is.
 """
 import glob
-import os
 import re
-import shutil
 import time
 from urllib.parse import urlsplit
 
@@ -632,14 +630,14 @@ def delete(user, by, choices=None, admin=None, heirs=None):
     db.session.commit()
 
     for folder in folders:
-        shutil.rmtree(folder, ignore_errors=True)
+        storage.rmtree(folder, ignore_errors=True)
     from app import feedback_shots
 
     for shot in feedback_shots_gone:
         feedback_shots.remove(shot)
     for path in glob.glob(storage.uploads("progress", f"{uid}_*.json")):
         try:
-            os.remove(path)
+            storage.remove(path)
         except OSError:
             pass
     from app import transfer

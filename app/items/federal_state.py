@@ -71,7 +71,7 @@ def areas():
     """Outlines of the 16 states (the server-drawn result maps and the participant's map), built by tools/build_states_de.py:
     {"arcs": [delta-encoded rings in 1e-5 degrees], "areas": {state code: {"type", "arcs"}}}, the format of
     the postal code areas. None while the file is missing: the results page then shows no map."""
-    if not os.path.exists(AREAS):
+    if not os.path.exists(AREAS):  # storage: local (data of the code)
         return None
     with gzip.open(AREAS, "rt", encoding="utf-8") as fh:
         return json.load(fh)

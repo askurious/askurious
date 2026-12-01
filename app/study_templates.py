@@ -78,7 +78,7 @@ TEMPLATES = _Templates()
 def load(key):
     if key not in TEMPLATES:
         abort(404)
-    return json.loads((FOLDER / f"{key}.json").read_text(encoding="utf-8"))
+    return json.loads((FOLDER / f"{key}.json").read_text(encoding="utf-8"))  # storage: local (data of the code)
 
 
 def fill_instrument(item, key):

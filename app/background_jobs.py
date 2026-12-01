@@ -268,7 +268,7 @@ def _work(app, quick_only, tend):
                     tended = time.monotonic()
                 taken = run_waiting(limit=20, quick_only=quick_only)
             if tend:
-                HEARTBEAT.touch()
+                HEARTBEAT.touch()  # storage: local (this container's heartbeat)
         except Exception:  # noqa: BLE001 - the database is away for a moment: the next round tries again
             app.logger.exception("Background jobs: a round failed")
             taken = 0

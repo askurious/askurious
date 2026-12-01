@@ -309,11 +309,11 @@ def _adopt_old_result(item, path, app=None):
     survey = item.block.survey
     old = storage.results(f"survey_{survey.id}", f"item_{item.id}.json", app=app)
     try:
-        if os.path.exists(path) or not os.path.isfile(old):
+        if storage.exists(path) or not storage.isfile(old):
             return
-        if datetime.fromtimestamp(os.path.getmtime(old), timezone.utc).replace(tzinfo=None) >= survey.created_at:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            os.replace(old, path)
+        if datetime.fromtimestamp(storage.getmtime(old), timezone.utc).replace(tzinfo=None) >= survey.created_at:
+            storage.makedirs(os.path.dirname(path), exist_ok=True)
+            storage.replace(old, path)
     except OSError:
         pass
 
@@ -322,16 +322,16 @@ def _write(path, data, make=True):
     """Write the JSON file at once for every reader; make=False: not into a folder that is gone (a run whose survey
     was deleted meanwhile, C3), FileNotFoundError then."""
     if make:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+        storage.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
+    with storage.open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f)
-    os.replace(tmp, path)  # readers never see half a file
+    storage.replace(tmp, path)  # readers never see half a file
 
 
 def _read(path):
     try:
-        with open(path, encoding="utf-8") as f:
+        with storage.open(path, encoding="utf-8") as f:
             return json.load(f)
     except (OSError, ValueError):
         return None
@@ -347,7 +347,7 @@ def load(item):
     if not has_request_context():
         return _read(path)
     try:
-        st = os.stat(path)
+        st = storage.stat(path)
     except OSError:
         return None
     cache = g.setdefault("_hb_load", {})
@@ -385,9 +385,9 @@ def _take_slot(app):
     conjoint estimation share them. Returns the open file that holds the place (_free_slot)."""
     limit = max(1, int(app.config.get("HB_PARALLEL", 2) or 1))
     folder = _slot_folder(app)
-    os.makedirs(folder, exist_ok=True)
+    storage.makedirs(folder, exist_ok=True)
     for n in range(limit):
-        f = open(os.path.join(folder, f"{n}.lock"), "a+b")
+        f = storage.open(os.path.join(folder, f"{n}.lock"), "a+b")
         if _lock_file(f):
             return f
         f.close()
@@ -450,7 +450,7 @@ def _estimate_and_store(app, item_ref, inp, pool, runner=None):
     def own():
         current = _read(marker_path)
         if current is None:
-            return os.path.exists(marker_path)  # there but not readable this moment: still taken as its own
+            return storage.exists(marker_path)  # there but not readable this moment: still taken as its own
         return current.get("run") == token or (not state["taken"] and "run" not in current)
 
     def put(**changes):
@@ -529,7 +529,7 @@ def _estimate_and_store(app, item_ref, inp, pool, runner=None):
 
 def _remove(path):
     try:
-        os.remove(path)
+        storage.remove(path)
     except OSError:
         pass
 
@@ -539,13 +539,13 @@ def claim(paths, inp, pool):
     with O_EXCL around reading and writing the marker keeps two clicks at the same moment from starting two runs
     (audit 2026-10-05, W-9); a lock older than LOCK_STALE seconds is left over from a killed process."""
     lock = paths[1] + ".lock"
-    os.makedirs(os.path.dirname(lock), exist_ok=True)
+    storage.makedirs(os.path.dirname(lock), exist_ok=True)
     try:
         fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:
         try:
-            if _now().timestamp() - os.path.getmtime(lock) > LOCK_STALE:
-                os.remove(lock)
+            if _now().timestamp() - storage.getmtime(lock) > LOCK_STALE:
+                storage.remove(lock)
                 return claim(paths, inp, pool)
         except OSError:
             pass
@@ -564,7 +564,7 @@ def claim(paths, inp, pool):
         return True
     finally:
         try:
-            os.remove(lock)
+            storage.remove(lock)
         except OSError:
             pass
 
@@ -691,7 +691,7 @@ def fits(item, path, result, build):
         if pool.get("setup") == setup:
             return pool["fingerprint"] == data
     try:
-        st = os.stat(path)
+        st = storage.stat(path)
         key = (item.id, path, st.st_mtime_ns, st.st_size, lang.current(), results_store.fingerprint(item.survey, {
             "sources": pool.get("sources") or ["real"], "all": bool(pool.get("all", False)),
             "drop": bool(pool.get("drop")), "speeder": pool.get("speeder", export.DEFAULT_SPEEDER_PCT)}))
@@ -715,7 +715,7 @@ def current(item):
 
     path = _paths(item)[0]
     try:
-        stamp = os.path.getmtime(path)
+        stamp = storage.getmtime(path)
     except OSError:
         return None
     # columns, rows and codebook of one download each ask: check once per request

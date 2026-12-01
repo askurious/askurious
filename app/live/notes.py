@@ -70,7 +70,7 @@ def notes_slide(code, item_id):
         abort(404)
     name = media.thumbnail_name(survey.uid, asset.filename) if request.args.get("klein") else asset.filename
     path = storage.media(survey.uid, name)
-    if not os.path.isfile(path):
+    if not storage.isfile(path):
         abort(404)
     ext = os.path.splitext(name)[1].lower()
     response = send_file(path, mimetype=media.MEDIA_TYPES.get(ext), conditional=True, max_age=media.MEDIA_MAX_AGE)

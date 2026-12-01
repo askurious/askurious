@@ -101,7 +101,7 @@ def _table():
     """({"month", "codes"}, {4: (starts, values), 6: (starts, values)}), or None while the file is missing or
     cannot be read (cut off by an upload, damaged): then nobody is looked up ("nicht ermittelt") and the log says
     why, instead of an error for everybody who agrees to take part. Read once per process: some 7 MB as arrays."""
-    if not os.path.exists(DATA):
+    if not os.path.exists(DATA):  # storage: local (data of the code)
         return None
     try:
         return _read(DATA)

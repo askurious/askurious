@@ -2,7 +2,6 @@
 import hashlib
 import hmac
 import json
-import os
 import random
 import re
 import secrets
@@ -12,6 +11,7 @@ import requests
 from flask import current_app
 
 from app.lang import de_en
+from app import storage
 
 JOB_ID = re.compile(r"[0-9a-f]{32}\Z")
 MODELS = ("small", "large-v3-turbo")
@@ -227,11 +227,11 @@ def _body(path, fields):
     prefix += (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="recording"\r\n'
                'Content-Type: application/octet-stream\r\n\r\n').encode()
     suffix = f"\r\n--{boundary}--\r\n".encode()
-    size = os.path.getsize(path)
+    size = storage.getsize(path)
 
     def chunks():
         yield prefix
-        with open(path, "rb") as source:
+        with storage.open(path, "rb") as source:
             remaining = size
             while remaining:
                 piece = source.read(min(64 * 1024, remaining))

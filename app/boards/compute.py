@@ -322,7 +322,7 @@ def _hb_stamps(board):
         item = items.get(item_ref(tile["key"])[0]) if tile["key"].startswith("item:") else None
         if item is not None:
             try:
-                stamps[item.id] = os.path.getmtime(maxdiff_hb._paths(item)[0])
+                stamps[item.id] = storage.getmtime(maxdiff_hb._paths(item)[0])
             except OSError:
                 stamps[item.id] = None
     return sorted(stamps.items())
@@ -330,7 +330,7 @@ def _hb_stamps(board):
 
 def _read(board, lang=None, only=None, live=False):
     try:
-        with open(_path(board, lang, only, live), encoding="utf-8") as f:
+        with storage.open(_path(board, lang, only, live), encoding="utf-8") as f:
             kept = json.load(f)
     except (OSError, ValueError):
         return None
@@ -403,7 +403,7 @@ def _step_path(survey):
 def _read_step(path):
     """(moment, count, pool) of the kept step of a survey, or None."""
     try:
-        with open(path, encoding="utf-8") as f:
+        with storage.open(path, encoding="utf-8") as f:
             kept = json.load(f)
         return datetime.fromisoformat(kept["at"]), int(kept["count"]), str(kept["pool"])
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
@@ -432,17 +432,17 @@ def step_cutoff(survey):
         return at
     lock = path + ".lock"
     try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+        storage.makedirs(os.path.dirname(path), exist_ok=True)
         try:
-            if time.time() - os.path.getmtime(lock) > LOCK_SECONDS:
-                os.remove(lock)
+            if time.time() - storage.getmtime(lock) > LOCK_SECONDS:
+                storage.remove(lock)
         except OSError:
             pass
         os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
     except FileExistsError:
         # another request makes the new step right now: take its moment instead of one of our own
         waited = 0.0
-        while waited < LOCK_WAIT and os.path.exists(lock):
+        while waited < LOCK_WAIT and storage.exists(lock):
             time.sleep(LOCK_STEP)
             waited += LOCK_STEP
         kept = _read_step(path)
@@ -459,17 +459,17 @@ def step_cutoff(survey):
         step = {"at": at.isoformat(), "count": _pool_count(survey), "pool": pool}
         tmp = f"{path}.{os.getpid()}.tmp"
         try:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(tmp, "w", encoding="utf-8") as f:
+            storage.makedirs(os.path.dirname(path), exist_ok=True)
+            with storage.open(tmp, "w", encoding="utf-8") as f:
                 json.dump(step, f)
-            os.replace(tmp, path)  # readers never see half a file
+            storage.replace(tmp, path)  # readers never see half a file
         except OSError as e:
             current_app.logger.warning("Step of the dashboards of survey %s not kept: %s", survey.id, e)
         return at
     finally:
         if lock:
             try:
-                os.remove(lock)
+                storage.remove(lock)
             except OSError:
                 pass
 
@@ -477,7 +477,7 @@ def step_cutoff(survey):
 def _age(path):
     """Seconds since the file was written; endless if it is not there."""
     try:
-        return max(time.time() - os.path.getmtime(path), 0)
+        return max(time.time() - storage.getmtime(path), 0)
     except OSError:
         return math.inf
 
@@ -532,10 +532,10 @@ def state(board, fresh=False, lang=None, only=None, steps=False, live=False):
     path = _path(board, lang, only, live)
     lock = path + ".lock"
     try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+        storage.makedirs(os.path.dirname(path), exist_ok=True)
         try:
-            if time.time() - os.path.getmtime(lock) > LOCK_SECONDS:
-                os.remove(lock)
+            if time.time() - storage.getmtime(lock) > LOCK_SECONDS:
+                storage.remove(lock)
         except OSError:
             pass
         os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
@@ -563,16 +563,16 @@ def state(board, fresh=False, lang=None, only=None, steps=False, live=False):
         if lock:
             tmp = f"{path}.{os.getpid()}.tmp"
             try:
-                with open(tmp, "w", encoding="utf-8") as f:
+                with storage.open(tmp, "w", encoding="utf-8") as f:
                     json.dump(new, f)
-                os.replace(tmp, path)  # readers never see half a file
+                storage.replace(tmp, path)  # readers never see half a file
             except OSError as e:
                 current_app.logger.warning("State of dashboard %s not kept: %s", board.id, e)
         return new
     finally:
         if lock:
             try:
-                os.remove(lock)
+                storage.remove(lock)
             except OSError:
                 pass
 
@@ -596,6 +596,6 @@ def forget(board):
     plain = _path(board)  # .../board-<id>.json
     for path in glob.glob(plain + "*") + glob.glob(plain[:-len(".json")] + "-*.json*"):
         try:
-            os.remove(path)
+            storage.remove(path)
         except OSError:
             pass

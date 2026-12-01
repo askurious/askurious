@@ -37,11 +37,11 @@ def _folders():
     """(uid, folder) of every survey folder with background files."""
     root = storage.results()
     try:
-        names = sorted(os.listdir(root))
+        names = sorted(storage.listdir(root))
     except OSError:
         return []
     return [(name, os.path.join(root, name)) for name in names
-            if name not in NOT_SURVEYS and os.path.isdir(os.path.join(root, name))]
+            if name not in NOT_SURVEYS and storage.isdir(os.path.join(root, name))]
 
 
 def _seconds_since(moment, now):
@@ -70,7 +70,7 @@ def estimations(now=None):
     rows = []
     for uid, folder in _folders():
         try:
-            names = sorted(os.listdir(folder))
+            names = sorted(storage.listdir(folder))
         except OSError:
             continue
         for name in names:
@@ -95,7 +95,7 @@ def reports(now=None):
     rows = []
     for uid, folder in _folders():
         try:
-            names = sorted(os.listdir(folder))
+            names = sorted(storage.listdir(folder))
         except OSError:
             continue
         for name in names:

@@ -551,7 +551,7 @@ def check_rows(chain, rows):
 
 def read_rows(path):
     """The rows of a data file of Askurious (comma, semicolon or tab, UTF-8 with or without BOM)."""
-    with open(path, encoding="utf-8-sig", newline="") as f:
+    with open(path, encoding="utf-8-sig", newline="") as f:  # storage: local (a script run on its own)
         text = f.read()
     first = text.split("\n", 1)[0]
     sep = max((";", ",", "\t"), key=first.count)
@@ -760,9 +760,9 @@ def own_url(url):
 
 def check_file(stamp_path, file_path):
     """A timestamp (.tsr, the reply of the service) against the file it should stamp."""
-    with open(stamp_path, "rb") as f:
+    with open(stamp_path, "rb") as f:  # storage: local (a script run on its own)
         reply = f.read()
-    with open(file_path, "rb") as f:
+    with open(file_path, "rb") as f:  # storage: local (a script run on its own)
         digest = hashlib.sha256(f.read()).digest()
     try:
         when = verify(token_from_reply(reply), digest)
@@ -793,7 +793,7 @@ def main(argv):
         return 2
     if argv[1].endswith(".tsr") and len(argv) > 2:
         return check_file(argv[1], argv[2])
-    with open(argv[1], encoding="utf-8") as f:
+    with open(argv[1], encoding="utf-8") as f:  # storage: local (a script run on its own)
         chain = json.load(f)
     if chain.get("format") != FORMAT:
         print(f"Not a seal chain of Askurious ({FORMAT}).")

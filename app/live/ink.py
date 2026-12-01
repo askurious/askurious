@@ -12,7 +12,6 @@ The rows are the presenter's own content, no data of participants (live_ink, app
 """
 import io
 import json
-import os
 import re
 import time
 from datetime import timedelta
@@ -196,7 +195,7 @@ def _image_path(survey, item):
     if asset is None:
         return None
     path = storage.media(survey.uid, asset.filename)
-    return path if os.path.isfile(path) else None
+    return path if storage.isfile(path) else None
 
 
 def stroke_width(stroke, pressure, page_w):

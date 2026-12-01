@@ -132,11 +132,10 @@ def tracked(function):
 
 @tracked
 def remove_file(path):
-    os.remove(path)
+    storage.remove(path)
 
 
 @tracked
 def remove_tree(path, **kwargs):
-    import shutil
 
-    shutil.rmtree(path, **kwargs)
+    storage.rmtree(path, **kwargs)

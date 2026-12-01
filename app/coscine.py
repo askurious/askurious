@@ -36,6 +36,7 @@ from app.extensions import db
 from app.lang import de_en, english
 from app.models import CoscineConnection, utcnow
 from app.timeutil import local_today
+from app import storage
 
 # the types Askurious uploads to, all through the documented API; S3 and WORM since stage 2 (C4)
 STORE_TYPES = ("dsNrwWeb", "dsNrwS3", "dsNrwS3Worm", "rds")
@@ -976,7 +977,7 @@ def files(survey, ticked, require_public_image_rights=True):
                     interview_versions.verify_material_license(version, path)
                 except zenodo.ZenodoError as exc:
                     raise CoscineError(str(exc)) from exc
-            with open(path, "rb") as fh:
+            with storage.open(path, "rb") as fh:
                 folder = "praeregistrierung" if kind == "prereg" else "fassungen"
                 content = fh.read()
                 if require_public_image_rights and kind == "prereg":

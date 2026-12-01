@@ -10,6 +10,7 @@ from flask import current_app
 
 from app.extensions import db
 from app.lang import de_en, english
+from app import storage
 
 PURPOSES = {
     "consent": "Einwilligungstext",
@@ -135,7 +136,7 @@ def _price_file():
 def prices():
     """{"text": {model: {"in": € per 1M tokens, "out": …}}, "image": {model: {size: € per image}}}"""
     try:
-        with open(_price_file()) as f:
+        with storage.open(_price_file()) as f:
             data = json.load(f)
     except (OSError, ValueError):
         data = {}
@@ -143,8 +144,8 @@ def prices():
 
 
 def save_prices(data):
-    os.makedirs(os.path.dirname(_price_file()), exist_ok=True)
-    with open(_price_file(), "w") as f:
+    storage.makedirs(os.path.dirname(_price_file()), exist_ok=True)
+    with storage.open(_price_file(), "w") as f:
         json.dump(data, f, indent=1, sort_keys=True)
 
 

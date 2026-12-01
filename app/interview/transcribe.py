@@ -181,13 +181,13 @@ def _sendable(path, mime):
     os.close(fd)
     try:
         if not webm_duration.write_served(path, closed):
-            os.unlink(closed)
+            os.unlink(closed)  # storage: local (a temporary copy)
             yield path
             return
         yield closed
     finally:
-        if os.path.exists(closed):
-            os.unlink(closed)
+        if os.path.exists(closed):  # storage: local (a temporary copy)
+            os.unlink(closed)  # storage: local (a temporary copy)
 
 
 def transcribe_file(path, mime, language, prompt="", previous=None, created=None, progress=None, model=None):
@@ -229,7 +229,7 @@ def _transcribe_file(path, mime, language, prompt="", previous=None, created=Non
     fields = {"model": config.get("WHISPER_MODEL") or "whisper-1", "language": language, "response_format": "verbose_json"}
 
     def ask(data):
-        with open(path, "rb") as f:
+        with open(path, "rb") as f:  # storage: local (a temporary copy)
             return requests.post(url, headers=headers, timeout=int(config.get("WHISPER_TIMEOUT") or 3600),
                                  files={"file": (os.path.basename(path), f, mime)}, data=data)
 

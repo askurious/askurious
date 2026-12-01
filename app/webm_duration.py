@@ -17,6 +17,7 @@ import mmap
 import os
 import struct
 import threading
+from app import storage
 from collections import OrderedDict
 
 EBML = 0x1A45DFA3
@@ -340,7 +341,7 @@ def head_plan(full):
     """(new head, byte offset in the file where the rest begins, seconds, patches of that rest) for a recorder WebM,
     or None. The patches [(byte offset in the file, bytes)] close jumps in the timestamps (_jump_patches)."""
     try:
-        stat = os.stat(full)
+        stat = storage.stat(full)
     except OSError:
         return None
     key = (full, stat.st_size, stat.st_mtime_ns)
@@ -351,7 +352,7 @@ def head_plan(full):
     plan = None
     if stat.st_size:
         try:
-            with open(full, "rb") as f, mmap.mmap(f.fileno(), stat.st_size, access=mmap.ACCESS_READ) as buf:
+            with storage.open(full, "rb") as f, mmap.mmap(f.fileno(), stat.st_size, access=mmap.ACCESS_READ) as buf:
                 found = _scan(buf)
                 if found:
                     info_start, info_end, scale, last, indexed = found
@@ -396,7 +397,7 @@ def write_served(full, target):
         return False
     joined = Joined(plan[0], full, plan[1], plan[3])
     try:
-        with open(target, "wb") as out:
+        with open(target, "wb") as out:  # storage: local (a temporary copy, interview/transcribe.py)
             while True:
                 chunk = joined.read(1024 * 1024)
                 if not chunk:
@@ -414,7 +415,7 @@ class Joined(io.RawIOBase):
     def __init__(self, head, full, offset, patches=()):
         super().__init__()
         self.head, self.offset, self.patches = head, offset, tuple(patches)
-        self.file = open(full, "rb")
+        self.file = storage.open(full, "rb")
         self.rest = os.fstat(self.file.fileno()).st_size - offset
         self.length = len(head) + self.rest
         self.pos = 0

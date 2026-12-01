@@ -39,7 +39,7 @@ _QUOTES = str.maketrans({
 
 @functools.lru_cache(maxsize=None)
 def manifest(path=PATH):
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:  # storage: local (the catalogue of the code)
         return json.load(f)
 
 

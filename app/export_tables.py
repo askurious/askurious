@@ -31,7 +31,7 @@ def forget(survey):
     for path in glob.glob(os.path.join(folder, "export-table*.bin")):
         with report_jobs._claim(path + ".claim"):
             try:
-                os.remove(path)
+                storage.remove(path)
             except FileNotFoundError:
                 pass
 
@@ -44,8 +44,8 @@ def sweep():
     for path in glob.glob(storage.results("*", "export-table*.bin")):
         with report_jobs._claim(path + ".claim"):
             try:
-                if time.time() - os.stat(path).st_mtime >= 3600:
-                    os.remove(path)
+                if time.time() - storage.stat(path).st_mtime >= 3600:
+                    storage.remove(path)
             except FileNotFoundError:
                 pass
 
@@ -62,19 +62,19 @@ def table(survey, options, build):
     def key():
         folder = os.path.dirname(results_store._path(survey))
         estimates = []
-        for root, _, files in os.walk(folder):
+        for root, _, files in storage.walk(folder):
             for name in files:
                 if name.endswith(".bin") or name.endswith(".claim") or ".tmp" in name:
                     continue
                 try:
-                    stat = os.stat(os.path.join(root, name))
+                    stat = storage.stat(os.path.join(root, name))
                     estimates.append((os.path.relpath(os.path.join(root, name), folder), stat.st_size, stat.st_mtime_ns))
                 except FileNotFoundError:
                     pass
         basis = [results_store.fingerprint(survey, pool), quality.stamp(survey), options, sorted(estimates)]
         return hashlib.sha256(json.dumps(basis, sort_keys=True, default=str).encode()).hexdigest()
     path = results_store._path(survey, name="export-table")
-    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    storage.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
     with report_jobs._claim(path + ".claim"):
         wanted = key()
         found = results_store.load(survey, wanted, name="export-table")
@@ -82,6 +82,6 @@ def table(survey, options, build):
             return export.Table(found[0])
         data = build()
         # kept only if nothing changed while building (results_store.save checks after writing)
-        if results_store.save(survey, wanted, list(data), name="export-table", basis=key) and os.path.isfile(path):
+        if results_store.save(survey, wanted, list(data), name="export-table", basis=key) and storage.isfile(path):
             os.chmod(path, 0o600)
         return data
