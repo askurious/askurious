@@ -296,7 +296,7 @@ def test_a_live_answer_tapped_twice_is_no_server_error(app, client, monkeypatch)
     def stale(*args, **kwargs):
         raise StaleDataError("tapped twice")
 
-    monkeypatch.setattr(live.audience, "_response", stale)
+    monkeypatch.setattr(live.audience_web, "_response", stale)
     app.config["PROPAGATE_EXCEPTIONS"] = False
     p = app.test_client()
     r = p.post(f"/live/{code}/answer", data={"ref": f"q-{q}", f"i{q}": "4"})

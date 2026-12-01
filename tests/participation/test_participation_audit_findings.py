@@ -1512,7 +1512,7 @@ def test_the_preview_renders_the_pages_of_the_participation(app, client, survey)
     the comments and the summary of the test run."""
     left = sorted(os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "app/templates/participant/preview*.html")))
     assert left == ["preview_device.html"]  # the frame of the phone view around the page, not a page of its own
-    editor = open(os.path.join(ROOT, "app/editor/preview.py"), encoding="utf-8").read()
+    editor = open(os.path.join(ROOT, "app/editor/preview_web.py"), encoding="utf-8").read()
     for name in ("page", "end", "external"):
         assert f'"participant/{name}.html"' in editor
     add(client, "text_input")
