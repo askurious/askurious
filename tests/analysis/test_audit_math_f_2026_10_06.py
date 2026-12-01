@@ -168,7 +168,8 @@ def test_n3_three_authors_as_et_al_on_the_pages():
     import pathlib
 
     root = pathlib.Path(__file__).resolve().parents[2]
-    shown = ["app/experimental.py", "app/export.py", "app/methods.py", "app/vignettes.py",
+    shown = ["app/experimental.py", "app/export.py", "app/export_spss.py", "app/export_documents.py", "app/export_long.py",
+             "app/methods.py", "app/vignettes.py",
              "app/templates/items/discounting/editor.html", "app/templates/items/iat/editor.html",
              "app/templates/items/psm/editor.html", "app/templates/samplesize/index.html", "docs/elementtypen.md"]
     long = re.compile(r"Greenwald, Nosek|Du, Green &|Myerson, Green &|MacCallum, Browne|Newton, Miller (&|und)|"

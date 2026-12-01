@@ -41,8 +41,8 @@ if so change it in the same PR:
 - In the app: the privacy page (`app/templates/public/privacy.html`, `privacy_en.html`), the participants' privacy
   texts (`app/templates/participant/privacy.html`, `privacy_info_text` in app/items/consent.py) and the terms of
   use (`app/templates/terms.html`, `terms_en.html`).
-- The privacy concept under Administration > Datenschutz (`app/privacy_concept.py`, Word file
-  app/privacy_concept_docx.py): it is built from the code, so a new kind of personal data, a new outside service,
+- The privacy concept under Administration > Datenschutz (`app/privacy_concept.py` with its parts
+  `app/privacy_activities.py` and `app/privacy_measures.py`, Word file app/privacy_concept_docx.py): it is built from the code, so a new kind of personal data, a new outside service,
   a new role or a new protective measure has to appear there.
 
 Typical triggers: new personal data or a new field about people, a new outside service or host, cookies, logging,
@@ -134,9 +134,11 @@ code writes `from app.transcript_coding import base as transcript_coding` and `f
 view as transcript_coding_view` (architecture review 2026-11-29, E4).
 
 `app/sem/` is the package of the structural equation models (`base` with the mathematics, `means`, `ordinal`,
-`table`, `twolevel`, `model` for the models of a survey, `versions`, `docx` and the estimation jobs `job`, `fit_job`,
-`power_job`): other code writes `from app.sem import base as sem` and `from app.sem import model as sem_model`
-(architecture review 2026-11-29, E4).
+`table`, `twolevel`, `model` for the models of a survey with its parts `bootstrap`, `planning`, `verdicts`, `tables`,
+`r_script` and `diagram`, `versions`, `docx` and the estimation jobs `job`, `fit_job`, `power_job`): other code writes
+`from app.sem import base as sem` and `from app.sem import model as sem_model`; a name that moved into a part stays
+reachable as `sem_model.<name>` (`_MOVED` at the end of model.py), and a test replaces it in the part that uses it
+(architecture review 2026-11-29, E4; parts 2026-12-01).
 
 `app/panel/` holds two fields of the same name: `entry` (persons from a panel provider: URL parameters and
 redirects) and the models over the waves of a panel study (`models`, `tables`, `power`, `docx`, `job`): other code
