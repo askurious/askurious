@@ -24,7 +24,8 @@
     if ((ids === null && of === null) || sel.options.length) return;
     var tpl = document.querySelector("template[data-tc-move-options]");
     if (!tpl) return;
-    if (of !== null) {  // "Zusammenführen mit …": whatever the rules of merging let `of` go into (transcript_coding_drop.js)
+    // "Zusammenführen mit …": whatever the rules of merging let `of` go into (transcript_coding_drop.js)
+    if (of !== null) {
       var info = document.getElementById("tc-drop-data"), data = info && window.tcDrop ? JSON.parse(info.textContent) : null;
       tpl.content.querySelectorAll("option").forEach(function (o) {
         var a = data && data.cats[of], b = data && data.cats[o.value];

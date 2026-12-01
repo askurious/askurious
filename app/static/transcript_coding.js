@@ -228,7 +228,8 @@ window.tcAfterOptions = function (select, rows, preset) {
     });
     var wanted = /[?&]merge=(\d+),(\d+)/.exec(location.search);  // from merging a blurring pair on the overview
     if (wanted && data) openDrop(wanted[1], wanted[2], "");
-    document.addEventListener("submit", function (e) {  // "Zusammenführen mit …" at a category of the list
+    // "Zusammenführen mit …" at a category of the list
+    document.addEventListener("submit", function (e) {
       var f = e.target.closest("[data-tc-merge-with]"), target = f && f.querySelector("select").value;
       if (target) openDrop(f.getAttribute("data-tc-merge-with"), target, "");
     });
