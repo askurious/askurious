@@ -27,10 +27,10 @@ from datetime import datetime
 
 import numpy as np
 
-from app import latent_class as lc, maxdiff_hb
+from app import latent_class as lc
+from app import maxdiff_hb, storage
 from app.lang import de_en
 from app.units import fixed, number, page_lang
-from app import storage
 
 FORMAT = 2  # 2: dual response coded as one choice with "none" (audit 2026-10-06, W-1), results coded before are estimated anew
            # (audit 2026-10-10, W-1)
@@ -195,10 +195,11 @@ def covariate_design(item, table, pids):
     (missing: the mean); a column for "keine Angabe" where someone has none. Columns without variance or adding no
     rank are left out, so Z has full column rank. (Z as lists, [{"item", "label", "question"}] per column but the
     intercept) or (None, None) without covariates."""
-    from app import compare, results as res
+    from app import compare
+    from app import results as res
+    from app.extensions import db
     from app.items.base import plain
     from app.models import Item
-    from app.extensions import db
 
     ids = box(item).get("covariates") or []
     if not ids:
@@ -1191,7 +1192,8 @@ def _blocks(entry, table, W, B=None):
     with W (rows x segments: the membership probabilities, proportional assignment, which understates the
     differences; audit 2026-10-05, S-1). The answer with a text field ("Anderes, und zwar") is a row and a category of
     its own (S-5)."""
-    from app import compare, results as res, scales
+    from app import compare, scales
+    from app import results as res
     from app.items.base import plain
 
     item = entry["item"]

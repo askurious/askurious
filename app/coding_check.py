@@ -20,7 +20,6 @@ import random
 import zlib
 from datetime import datetime, timezone
 
-
 from app import coding
 from app.extensions import db
 from app.lang import de_en

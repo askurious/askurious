@@ -1,7 +1,8 @@
 """The request's side of the long lists: a Listing reads sort column, direction, search and page from the address, checked against its own columns."""
 from flask import request, url_for
-from app.extensions import db
+
 from app import tables
+from app.extensions import db
 
 
 class Listing:

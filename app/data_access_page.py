@@ -14,7 +14,6 @@ from app.extensions import db
 from app.lang import de_en
 from app.models import Survey, utcnow
 
-
 bp = Blueprint("data_access", __name__)
 
 

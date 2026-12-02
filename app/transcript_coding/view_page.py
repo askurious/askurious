@@ -7,7 +7,16 @@ from app.lang import de_en
 from app.models import CodingCategory, Survey, utcnow
 from app.transcript_coding import view as transcript_coding_view
 from app.transcript_coding import view_web as transcript_coding_view_web
-from app.transcript_coding.base import _in, create, has_transcript, interviews, may_edit, signed_in_or_coder, similar, tree
+from app.transcript_coding.base import (
+    _in,
+    create,
+    has_transcript,
+    interviews,
+    may_edit,
+    signed_in_or_coder,
+    similar,
+    tree,
+)
 from app.transcript_coding.pages import bp
 
 

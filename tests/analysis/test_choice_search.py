@@ -2,8 +2,7 @@
 "Liste einfügen" that adds long lists of options at once (items/choice.py)."""
 from werkzeug.datastructures import MultiDict
 
-from app import export, runtime
-from app import export_documents
+from app import export_documents, runtime
 from app.extensions import db
 from app.items.choice import MAX_OPTIONS
 from app.models import Item, Survey

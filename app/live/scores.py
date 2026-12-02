@@ -6,11 +6,19 @@ from flask import url_for
 
 from app import units
 from app.extensions import db
-from app.live.base import (BAD_WORDS, CONTENT, POINTS, QUIZ_TYPES, REACTION_CHOICES, REACTION_SHOWN, UNCLEAR_EMOJI,
-                           _responses, questions)
+from app.live.base import (
+    BAD_WORDS,
+    CONTENT,
+    POINTS,
+    QUIZ_TYPES,
+    REACTION_CHOICES,
+    REACTION_SHOWN,
+    UNCLEAR_EMOJI,
+    _responses,
+    questions,
+)
 from app.models import utcnow
 from app.ui_i18n import tr
-
 
 # --- results --------------------------------------------------------------------------------------------------
 

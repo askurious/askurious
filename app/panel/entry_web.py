@@ -1,5 +1,6 @@
 """The request's side of the panel entry: the parameters a provider sent, kept for the participation."""
 from flask import session
+
 from app.panel import entry as panel_entry
 
 

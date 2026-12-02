@@ -6,9 +6,7 @@ import time
 
 import pytest
 
-from app import accounts, limits, passkeys, passwords, twofactor
-from app import twofactor_web
-from app import accounts_web
+from app import accounts, accounts_web, limits, passkeys, passwords, twofactor, twofactor_web
 from app.extensions import db
 from app.models import User
 from tests.conftest import may_sign_in

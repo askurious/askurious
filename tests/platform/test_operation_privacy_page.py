@@ -2,17 +2,16 @@
 import importlib.util
 import os
 import shutil
-from datetime import timedelta
 
 import pytest
 import sqlalchemy as sa
 
 from app.extensions import db
-from app.models import Erasure, Response, SealEntry, Survey, utcnow
-from tests.platform.test_deploy_backup_logs import _read, _write, needs_bash, server  # noqa: F401 (fixture)
-from tests.privacy.test_erasure import take
+from app.models import Erasure, Response, SealEntry, Survey
 from tests.exports.test_seal import sealed_survey
 from tests.helpers.internal_docs import internal_text_or_skip
+from tests.platform.test_deploy_backup_logs import _read, _write, needs_bash, server  # noqa: F401 (fixture)
+from tests.privacy.test_erasure import take
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

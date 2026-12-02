@@ -19,7 +19,6 @@ import re
 from app.items.base import CODE_RE, form_id, form_ids, r_flag, r_id, r_maybe, r_num, r_one, r_rows, r_text
 from app.lang import Both, de_en
 
-
 # a number inside a label: a minus ("-" or "−") right before it, digits joined by "." "," and apostrophes or
 # (thin) no-break spaces as thousands separators ("1'000"), a plain space only before a group of three digits
 NUMBER_IN_TEXT = re.compile(r"[-\u2212]?\d(?:\d|[.,'\u2019\u00a0\u202f](?=\d)| (?=\d{3}(?!\d)))*")

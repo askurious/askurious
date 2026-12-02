@@ -6,7 +6,6 @@ from app.extensions import db
 from app.lang import de_en
 from app.surveys.base import analysis_url, bp, data_pool, get_survey
 
-
 PRIOR_TYPES = ("maxdiff", "conjoint", "acbc", "paired")  # HB by app/hb.py, with the choice of the prior (as maxdiff_hb)
 
 
@@ -147,9 +146,11 @@ def _lc_part(survey, item_id, key, kept, run, f):
     (a run started or ended, another solution or other questions to describe them) brought up to date in place and
     kept again. Without kept results the whole page is computed here, while the page shows a bar where the
     segments are; a run of a live vote answers 409 (the script loads the page)."""
-    from flask import Response as FlaskResponse, make_response
+    from flask import Response as FlaskResponse
+    from flask import make_response
 
-    from app import compare, results as res, results_store, segments
+    from app import compare, results_store, segments
+    from app import results as res
 
     if run:
         return FlaskResponse("", status=409)
@@ -275,9 +276,11 @@ def _omega_part(survey, key, kept, run, f):
     else drawn now and kept (results.omega_intervals). With kept results only the scales that wait for them; without
     (another pool, or the results changed since the page was made) every scale of the survey. A run of a live vote
     answers 409 (its page draws them at once)."""
-    from flask import Response as FlaskResponse, make_response
+    from flask import Response as FlaskResponse
+    from flask import make_response
 
-    from app import results as res, results_store
+    from app import results as res
+    from app import results_store
 
     if run:
         return FlaskResponse("", status=409)
@@ -313,7 +316,8 @@ def _hb_part(survey, item_id, kept, run, f):
     """The HB block of one question alone, for static/hb.js: from the kept results (their HB views brought up to
     date by results.refresh_estimates), else this question alone computed. A run of a live vote answers 409 (the
     script loads the page)."""
-    from flask import Response as FlaskResponse, make_response
+    from flask import Response as FlaskResponse
+    from flask import make_response
 
     from app import results as res
 
@@ -335,9 +339,11 @@ def _hb_part(survey, item_id, kept, run, f):
 
 
 def _sim_part(survey, item_id, kept, run, f):
-    from flask import Response as FlaskResponse, make_response
+    from flask import Response as FlaskResponse
+    from flask import make_response
 
-    from app import results as res, simulator
+    from app import results as res
+    from app import simulator
 
     if run:
         return FlaskResponse("", status=409)

@@ -21,9 +21,9 @@ from urllib.parse import urlsplit
 
 from flask import current_app
 
+from app import storage
 from app.lang import de_en
 from app.timeutil import local_today
-from app import storage
 
 # the fields a site admin fills in (SiteSetting.key, at most 200 characters each): section 1, then appendix 1. The
 # second line after the RWTH forms (record of processing activities, TOM list after Art. 32; comparison 2026-10-20,
@@ -466,8 +466,8 @@ def _text(value):
 def activities():
     """The record of processing activities (Art. 30 (1) a-g): one entry per activity, numbered, with the dates of
     ACTIVITY_META and what the installation adds (catalogue name, its legal basis; overlay())."""
-    from app.privacy_activities import _activities
     from app import brand
+    from app.privacy_activities import _activities
 
     own = overlay().get("activities") or {}
     rows = _activities()
@@ -1330,8 +1330,8 @@ def controls():
 
 def build():
     """The whole concept as plain data, in the language of the page."""
-    from app.privacy_measures import measures
     from app import brand, terms
+    from app.privacy_measures import measures
 
     org_values = org()
     service_rows = services(org_values)

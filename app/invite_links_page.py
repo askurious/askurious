@@ -8,12 +8,10 @@ import secrets
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import invite_links
-from app import invite_links_web
+from app import invite_links, invite_links_web
 from app.extensions import db
 from app.lang import de_en
 from app.models import MemberInvite, SurveyMember, utcnow
-
 
 bp = Blueprint("invite_links", __name__, url_prefix="/invite/links")
 

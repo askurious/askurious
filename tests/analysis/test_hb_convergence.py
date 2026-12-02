@@ -212,8 +212,8 @@ def test_default_length_and_longest_run_fit_together(app):
 # --- CBC: stored trace, page, button, codebook, method text -------------------------------------------------
 
 def test_cbc_stores_trace_shows_line_and_runs_longer(app, client, survey, monkeypatch):
-    from tests.analysis.test_conjoint_hb import HB_FAST, simulate_segments
     from tests.analysis.test_cbc_results import setup
+    from tests.analysis.test_conjoint_hb import HB_FAST, simulate_segments
 
     setup(client, price_attr=True, none=True, tasks=12, versions=6)
     app.config.update(HB_FAST)                                   # 400 draws, every 2nd kept: 200 draws
@@ -293,8 +293,8 @@ def test_view_offers_a_longer_run_for_the_log_likelihood_hint():
 def test_button_for_a_passing_result_only_with_the_hint(app, client, survey, hint):
     """With the log-likelihood note and the rule passed, "Neu schätzen mit doppelter Länge" stands once, in
     "Konvergenz der Kette" (there is no convergence note at the top); without the note there is no button."""
-    from tests.analysis.test_conjoint_hb import HB_FAST, simulate_segments
     from tests.analysis.test_cbc_results import setup
+    from tests.analysis.test_conjoint_hb import HB_FAST, simulate_segments
 
     setup(client, price_attr=True, none=True, tasks=12, versions=6)
     app.config.update(HB_FAST)
@@ -323,8 +323,8 @@ def test_button_for_a_passing_result_only_with_the_hint(app, client, survey, hin
 
 
 def test_old_format_counts_as_stale_once(app, client, survey):
-    from tests.analysis.test_conjoint_hb import HB_FAST, simulate_segments
     from tests.analysis.test_cbc_results import setup
+    from tests.analysis.test_conjoint_hb import HB_FAST, simulate_segments
 
     setup(client, price_attr=True, none=True, tasks=12, versions=6)
     app.config.update(HB_FAST)

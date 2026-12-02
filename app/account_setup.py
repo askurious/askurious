@@ -152,9 +152,9 @@ def _save(name):
 
 
 def _context(name):
-    from app import accounts, ai_access, lang, passwords, twofactor
-    from app import accounts_web
     import sys
+
+    from app import accounts, accounts_web, ai_access, lang, passwords, twofactor
 
     r = ai_access.row(current_user)
     return dict(step=name, steps=STEPS, number=STEPS.index(name) + 1, total=len(STEPS),

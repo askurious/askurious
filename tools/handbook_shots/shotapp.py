@@ -30,7 +30,6 @@ def setup_env(work_dir):
 
 def make_app(work_dir):
     work_dir = setup_env(work_dir)
-    import flask
 
     import app as app_pkg
     from config import Config

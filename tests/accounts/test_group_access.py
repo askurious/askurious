@@ -3,7 +3,6 @@ becoming co-owners (authors); "admin" stays with persons named on the survey. An
 group: creating surveys, and the theme of an institution."""
 import re
 
-from app import theme
 from app.extensions import db
 from app.models import Survey, SurveyGroup, SurveyMember, User, WorkGroup, WorkGroupMember
 from tests.conftest import add, allow, fill_consent

@@ -6,11 +6,11 @@ No container is stopped/recreated here. Compose owns network creation; existing 
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 

@@ -17,26 +17,14 @@ F4  a POST of the editor and flow scripts (X-Navigate) gets {"location": ...} in
 F9  map scripts once per results page; participant.js not on the researchers' pages, richtext.js only where needed
 """
 import os
-
-
 import random
-
-
 import re
-
-
 from contextlib import nullcontext
-
 
 from sqlalchemy import event
 
-
 from app.extensions import db
-
-
 from app.models import Item, Response, Survey
-
-
 from tests.conftest import CONSENT_OK, add, fill_consent
 
 

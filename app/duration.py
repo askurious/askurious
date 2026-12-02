@@ -274,7 +274,6 @@ def estimate_short(seconds):
     "1,2 Min.", the same way of writing as label() (UI audit 2026-10-12, U14: "ca. 1:09 Min." beside "ca. 5 Min.").
     Measured times (medians, cut-offs) stay "3:18 Min." (short)."""
     from app import units
-
     from app.lang import de_en
 
     s = units.round_half_up(seconds)
@@ -284,7 +283,6 @@ def estimate_short(seconds):
 def short(seconds):
     """Compact per-block figure, e.g. "40 s" or "2:10 Min."."""
     from app import units
-
     from app.lang import de_en
 
     s = units.round_half_up(seconds)

@@ -12,6 +12,7 @@ import json
 import os
 import re
 import time
+
 from app import storage
 
 TOKEN = re.compile(r"^[A-Za-z0-9]{8,40}\Z")

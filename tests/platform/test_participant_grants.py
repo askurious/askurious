@@ -16,7 +16,6 @@ from tests.helpers import participant_sql
 from tests.platform.test_deploy_backup_logs import DOCKER, World, _write, needs_bash
 
 
-
 def _tables_of_the_database(app):
     from sqlalchemy import inspect
 

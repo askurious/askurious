@@ -2,16 +2,14 @@
 types, the design and the deletion. What these pages share without a request stands in app/org_admin.py, which has
 no pages (architecture review 2026-11-29, E5)."""
 from datetime import date
+
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
-from app import account_types, autosave, kind_access, orgs
-from app import account_types_web
+
+from app import account_types, account_types_web, autosave, kind_access, org_admin, org_admin_web, orgs
 from app.extensions import db
 from app.lang import de_en
 from app.models import SignInOrcid, Survey, SurveyMember, User, WorkGroup, utcnow
-from app import org_admin
-from app import org_admin_web
-
 
 bp = Blueprint("org", __name__, url_prefix="/org")
 
@@ -80,9 +78,7 @@ def people(org_id):
                       "days": org_admin.JOIN_DAYS}
     else:
         invitation = None
-    from app import signup_links, signup_links_web
-
-    from app import org_seats
+    from app import org_seats, signup_links, signup_links_web
 
     seat_info = {"seats": org_seats.seats(org), "open": org_seats.open_request(org),
                  "decided": org_seats.last_decided(org), "limit": org_seats.REASON_LIMIT}
@@ -442,8 +438,7 @@ def _target(org, user_id):
 def new_link(org_id):
     """"Nur Link": a link for one person who chooses ORCID or an email address with a new password
     (app/signup_links.py). It brings in someone nobody named, so the scope of the organisation decides."""
-    from app import security_log, signup_links
-    from app import signup_links_web
+    from app import security_log, signup_links, signup_links_web
 
     org = g.org
     again = _fresh_add(org)
@@ -877,10 +872,8 @@ def surveys(org_id):
 def constructs(org_id):
     """The constructs the organisation recommends: listed in the questionnaire editor of all its members after their
     own favourites (app/shortlist.py); without a list of its own the platform's list holds."""
-    from app import shortlist
     from app import constructs as toolbox
-
-    from app import linked, org_constructs
+    from app import linked, org_constructs, shortlist
 
     org = g.org
     own = shortlist.keys(org.id)

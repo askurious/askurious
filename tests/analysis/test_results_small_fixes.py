@@ -13,8 +13,8 @@ from werkzeug.datastructures import MultiDict
 from app import export, methods, progress, quality, results, runtime
 from app.extensions import db
 from app.models import Item, Response, Survey, SurveyMember, utcnow
-from tests.participation import test_participate
 from tests.conftest import CONSENT_OK, add, fill_consent
+from tests.participation import test_participate
 
 E = "/surveys/1/editor"
 OTHER = "0000-0002-1825-0097"

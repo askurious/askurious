@@ -1,9 +1,11 @@
 """The request's side of invites: an invitation opened before the ORCID sign-in."""
 import time
+
 from flask import flash, session
+
+from app import invites
 from app.extensions import db
 from app.models import User
-from app import invites
 
 
 def accept_after_orcid(orcid, name):

@@ -10,8 +10,13 @@ The answer of the element is worked out on the server from the stored messages w
 from flask import g, has_request_context
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import AnswerError, ItemType, r_int, whole
+from app.items.base import (
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    r_int,
+    whole,
+)
 from app.lang import Both, de_en
 from app.ui_i18n import tr
 

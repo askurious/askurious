@@ -1,9 +1,9 @@
 """Interviews kodieren: searching the material (app/transcript_coding/search.py; Ralf 2026-10-29): terms with ODER,
 upper and lower case, whole words, hits with place and context, pages, jumping to a hit, "Treffer kodieren als …"
 with preview, storing and "Rückgängig", and the fold "Warum Treffer einzeln prüfen?"."""
-from app.transcript_coding import search as search
 from app.extensions import db
 from app.models import Response
+from app.transcript_coding import search as search
 from tests.interview.test_transcript_coding import _transcript
 from tests.interview.test_transcript_coding_review import _setup, _sub
 

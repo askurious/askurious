@@ -1,21 +1,63 @@
 """Analysis: the tests of the earlier audit and review files about this area (sorted by area,
 architecture concept 2026-10-12, G). Each block names the file it came from; its helpers are in
 tests/helpers/audit_<file>.py."""
-from tests.helpers.audit_audit_2026_10_06_d import _no_failures_from_other_tests  # noqa: F401
 from tests.helpers.audit_audit13_rest import Survey, add, db, np  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_f import FETCH, Item, WAIT, _as_the_script_does, _body, _likert, _pool, _quiet, _scale_rows, draws, export, maxdiff_hb, number, os, psm_analysis, results, results_store, simulator  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_d import _no_failures_from_other_tests  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_f import (  # noqa: F401
+    FETCH,
+    WAIT,
+    Item,
+    _as_the_script_does,
+    _body,
+    _likert,
+    _pool,
+    _quiet,
+    _scale_rows,
+    draws,
+    export,
+    maxdiff_hb,
+    number,
+    os,
+    psm_analysis,
+    results,
+    results_store,
+    simulator,
+)
 from tests.helpers.audit_audit_2026_10_06_g import subprocess, sys, time  # noqa: F401
-from tests.helpers.audit_audit_2026_10_12_a import MultiDict, Response, _answers, _scale, _subscales, random, sem_model, vp  # noqa: F401
+from tests.helpers.audit_audit_2026_10_12_a import (  # noqa: F401
+    MultiDict,
+    Response,
+    _answers,
+    _scale,
+    _subscales,
+    random,
+    sem_model,
+    vp,
+)
 from tests.helpers.audit_audit_2026_10_12_c import SimpleNamespace, _new, diary  # noqa: F401
 from tests.helpers.audit_audit_2026_10_12_h import _groups_survey, math, sem, study_plan  # noqa: F401
-from tests.helpers.audit_audit_rest import E as E__audit_rest, kind_of, panel, psm, pytest, text  # noqa: F401
+from tests.helpers.audit_audit_rest import E as E__audit_rest  # noqa: F401
+from tests.helpers.audit_audit_rest import kind_of, panel, psm, pytest, text
 from tests.helpers.audit_cr8_a import _loops, _vignette_survey, app, client, flow, survey, vignettes  # noqa: F401
-from tests.helpers.audit_cr8_d import _dead_pid, _job_file, _stale_marker, _ticks_before, compute, datetime, estimate, jobs, json, paths, threading, timezone  # noqa: F401
+from tests.helpers.audit_cr8_d import (  # noqa: F401
+    _dead_pid,
+    _job_file,
+    _stale_marker,
+    _ticks_before,
+    compute,
+    datetime,
+    estimate,
+    jobs,
+    json,
+    paths,
+    threading,
+    timezone,
+)
 from tests.helpers.audit_cr8_e import _count_rows, _hypothesis  # noqa: F401
 from tests.helpers.audit_cr8_g import _js  # noqa: F401
 from tests.helpers.audit_cr8_j import attributes, inspect  # noqa: F401
-from tests.helpers.audit_review_medium import E as E__review_medium, boards  # noqa: F401
-
+from tests.helpers.audit_review_medium import E as E__review_medium  # noqa: F401
+from tests.helpers.audit_review_medium import boards
 
 # --- from tests/audits/test_audit13_rest.py: Audit Daten und Berechnungen 2026-10-12, package I (exports, choice models, elements, rest): E-3, E-4, E-5, E-6, ---
 
@@ -372,8 +414,8 @@ def test_moderated_mediation_by_two_groups_in_plan_page_and_r_script(app, client
     """SEM-5, SEM-6, SEM-9, SEM-10 a, SEM-3 and decision 8 on a survey: two groups moderating a leg of a mediation is
     an interaction term (planned and named so), the effect field says "je Pfad" for the mediation, the R script centres
     the products over the complete cases of the model, writes the index and the conditional effects per group."""
-    from app.sem import r_script as sem_r_script
     from app.sem import planning as sem_planning
+    from app.sem import r_script as sem_r_script
     _groups_survey(app, client)
     client.post("/surveys/1/researchdesign", data=MultiDict({
         "research_question": "x", "goal": "correlation", "design": "cross", "h_id": ["", ""],
@@ -697,7 +739,6 @@ def test_rechenknecht_result_after_a_cleanup_is_dropped(app, paths):
 
 
 def test_sem_bootstrap_state_follows_the_rechenknecht(app, client, survey, monkeypatch):
-    from app.sem import model as sem_model
     from app.sem import bootstrap as sem_bootstrap
 
     followed = []

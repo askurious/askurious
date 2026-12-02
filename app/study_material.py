@@ -29,9 +29,9 @@ import math
 import os
 import re
 import zipfile
-from app import pdf_fonts, variants
+
+from app import pdf_fonts, storage, variants
 from app.items.base import plain
-from app import storage
 
 # The notes of part 2 take the colours of the researcher pages (app/static/app.css, read below, so the two never drift
 # apart): conditions in the blue of conditions there (.badge-cond), instruments in the green of constructs

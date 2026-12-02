@@ -11,9 +11,9 @@ from datetime import date, timedelta
 import pytest
 
 from app import hosts
+from tests.interview.test_interview import make
 from tests.interview.test_interview_offline_mode import _on, _pack
 from tests.interview.test_interviewer import HINTS, add, begin, open_link
-from tests.interview.test_interview import make
 
 MAIN = "http://localhost"
 IV = "http://interview.localhost"
@@ -171,8 +171,8 @@ def test_nobody_is_signed_in_on_the_own_address(app, client):
     assert other.get(f"/i/{code}/interviews").status_code == 302
     # even a session that says "signed in" loads no user there
     from app.auth import load_user
-    from app.models import User
     from app.extensions import db
+    from app.models import User
 
     with app.app_context():  # the account's own value, read outside the interviewers' address (it reads user_login)
         token = db.session.scalar(db.select(User)).get_id()

@@ -8,8 +8,8 @@ from datetime import datetime
 
 from app.extensions import db
 from app.models import Item, Response, Survey
-from tests.conftest import add
 from tests.analysis.test_vignettes import FORM, _add, _node
+from tests.conftest import add
 
 TEXT = "Ich heisse Erika Mustermann aus Aachen"
 
@@ -59,7 +59,6 @@ def test_vignette_long_format_leaves_out_open_answers_without_the_tick(app, clie
         assert all(TEXT not in d.decode("utf-8", "ignore") for d in parts.values())
         assert TEXT in {n: d for n, d, _ in coscine.files(s, {"paket", "offen"})}[name].decode()
         # the download for the researchers keeps everything
-        from app import export
         from app import export_long
 
         assert TEXT in export_long.vignettes_long_csv(s, node)

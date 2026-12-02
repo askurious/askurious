@@ -78,7 +78,8 @@ def test_default_handover_is_closed_and_expired_receipts_are_removed(app, survey
 
 
 def test_shared_device_cannot_reveal_code_or_delete_after_fifteen_minutes(app, client, survey):
-    from tests.privacy.test_erasure import build as erase_build, take, CODE
+    from tests.privacy.test_erasure import CODE, take
+    from tests.privacy.test_erasure import build as erase_build
 
     code = erase_build(app, client)
     p = app.test_client()

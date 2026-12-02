@@ -13,7 +13,6 @@ from app.extensions import db
 from app.models import Construct, Response, Survey
 from tests.conftest import add
 
-
 # --- K-1: draws without an omega count as below every value ----------------------------------------------------
 
 

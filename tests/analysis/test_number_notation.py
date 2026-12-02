@@ -8,8 +8,8 @@ from werkzeug.datastructures import MultiDict
 from app import manuscript_tables, units
 from app.extensions import db
 from app.models import Survey
-from tests.conftest import add
 from tests.analysis.test_compare import ROWS, setup
+from tests.conftest import add
 
 
 def test_one_formatter_with_a_dot_between_thousands():

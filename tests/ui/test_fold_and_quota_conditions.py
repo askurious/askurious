@@ -6,10 +6,9 @@ import re
 from app import conditions, quotas
 from app.extensions import db
 from app.models import Item, Quota, QuotaCell, Survey
-from tests.conftest import add
 from tests.diary.test_diary import _new as new_diary
-from tests.quotas.test_quotas import Q, questionnaire
 from tests.exports.test_transfer import _file, _upload
+from tests.quotas.test_quotas import Q, questionnaire
 
 STATIC = os.path.join(os.path.dirname(os.path.dirname(__file__)), os.pardir, "app", "static")
 CHOICE = {"kind": "choice", "options": [("1", "weiblich"), ("2", "männlich"), ("3", "divers"), ("4", "keine Angabe")],

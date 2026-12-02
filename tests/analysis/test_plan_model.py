@@ -9,15 +9,15 @@ import numpy as np
 from werkzeug.datastructures import MultiDict
 
 from app import plan_model, power, study_plan
-from app.sem import base as sem
-from app.sem import model as sem_model
-from app.sem import verdicts as sem_verdicts
-from app.sem import r_script as sem_r_script
-from app.sem import diagram as sem_diagram
 from app.extensions import db
 from app.models import Survey
-from tests.conftest import experiments_on
+from app.sem import base as sem
+from app.sem import diagram as sem_diagram
+from app.sem import model as sem_model
+from app.sem import r_script as sem_r_script
+from app.sem import verdicts as sem_verdicts
 from tests.analysis.test_sem_survey import _survey
+from tests.conftest import experiments_on
 
 PLAN = "/surveys/1/researchdesign"
 
@@ -173,8 +173,8 @@ def test_the_page_shows_the_drawing_to_everyone(app, client, survey):
 
 
 def test_a_variable_that_cannot_enter_says_why(app, client, survey):
-    from tests.conftest import add
     from tests.analysis.test_sem_survey import E, _scale
+    from tests.conftest import add
 
     experiments_on(client, "sem")
     _scale(client, 2, "tb", 4)

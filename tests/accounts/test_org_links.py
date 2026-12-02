@@ -9,8 +9,18 @@ import requests
 from app import log_mask, notify, org_links, orgs
 from app.auth import _may_sign_in
 from app.extensions import db
-from app.models import (GroupJoinLink, MemberInvite, Organisation, OrganisationMember, OrgFoundLink, SignInOrcid, User,
-                        WorkGroup, WorkGroupMember, utcnow)
+from app.models import (
+    GroupJoinLink,
+    MemberInvite,
+    Organisation,
+    OrganisationMember,
+    OrgFoundLink,
+    SignInOrcid,
+    User,
+    WorkGroup,
+    WorkGroupMember,
+    utcnow,
+)
 from tests.conftest import allow
 
 NEW = "0000-0000-0000-0124"
@@ -46,7 +56,6 @@ def _make(client, **form):
 
 def _orcid(guest, monkeypatch, orcid):
     """Come back from ORCID as this iD."""
-    import app.auth as auth
 
     monkeypatch.setattr(requests, "post", lambda *a, **k: _Answer(orcid))
     with guest.session_transaction() as s:

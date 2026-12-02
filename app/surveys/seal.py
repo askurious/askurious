@@ -102,7 +102,8 @@ def seal_chain(survey_id):
 
     from flask import send_file
 
-    from app import export, lang as ui_lang, seal
+    from app import export, seal
+    from app import lang as ui_lang
 
     survey = get_survey(survey_id)
     if not seal.has_chain(survey):

@@ -6,28 +6,15 @@ I7). A change "at the same moment" is made by another connection while the reque
 begun to write itself.
 """
 import json
-
-
 import pathlib
 
-
 import pytest
-
-
 from sqlalchemy import event, text
 
-
 from app import ai, quotas
-
-
 from app.extensions import db
-
-
 from app.models import Block, ContactEntry, Item, LiveQuestion, PreviewComment, ResearchProject, SplitSession, Survey
-
-
 from tests.conftest import CONSENT_OK, PG_URL, add, experiments_on
-
 
 STATIC = pathlib.Path(__file__).resolve().parents[2] / "app" / "static"
 

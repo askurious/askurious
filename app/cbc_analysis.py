@@ -17,8 +17,8 @@ labels, which gives a willingness to pay per level.
 Input is the wide export table (export.rows), so the data pool and speeder filter of the results
 page apply; the choices and design versions are read from the responses of the persons in it (by pid).
 """
+from app.choice_model import ChoiceSet, Coding, charts, once, price_scale, responses_for, summarise
 from app.lang import de_en
-from app.choice_model import Coding, ChoiceSet, charts, once, price_scale, responses_for, summarise
 
 
 def tasks_of(item, response):

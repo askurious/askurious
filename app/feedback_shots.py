@@ -16,9 +16,8 @@ from datetime import timedelta
 
 from flask import current_app
 
-from app import comment_shots
+from app import comment_shots, storage
 from app.lang import de_en
-from app import storage
 
 KEEP_DAYS = 30
 STALE_SECONDS = comment_shots.STALE_SECONDS

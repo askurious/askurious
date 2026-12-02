@@ -56,7 +56,8 @@ def variance(values, weights, persons):
 
 
 def mean_ci(values, weights, persons):
-    from app import intervals, weights as weighting
+    from app import intervals
+    from app import weights as weighting
 
     var, size = variance(values, weights, persons)
     if var is None or size < intervals.MIN_N:
@@ -67,7 +68,8 @@ def mean_ci(values, weights, persons):
 
 
 def share_ci(values, weights, persons, key):
-    from app import intervals, weights as weighting
+    from app import intervals
+    from app import weights as weighting
 
     binary = [float(v == key) for v in values]
     var, size = variance(binary, weights, persons)

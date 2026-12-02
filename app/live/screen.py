@@ -1,12 +1,27 @@
 """The screen and speaker view: results, texts, audience questions, moderation."""
 from collections import Counter
 
-
 from app import units
 from app.extensions import db
-from app.live.base import (BINS, moderated, CONTENT, MAX_MARKS, MAX_WORDS, WALL_MAX, _responses,
-                           block_questions, blocks, by_blocks, is_slide, options, qa_status, questions, state, type_label)
-from app.live.scores import (_bad, _key, _slide_image, quiz_of)
+from app.live.base import (
+    BINS,
+    CONTENT,
+    MAX_MARKS,
+    MAX_WORDS,
+    WALL_MAX,
+    _responses,
+    block_questions,
+    blocks,
+    by_blocks,
+    is_slide,
+    moderated,
+    options,
+    qa_status,
+    questions,
+    state,
+    type_label,
+)
+from app.live.scores import _bad, _key, _slide_image, quiz_of
 
 
 def audience_questions(survey, run_name="", shown_only=False):

@@ -7,8 +7,7 @@ import time
 
 import pytest
 
-from app import factor_reset, limits, twofactor
-from app import twofactor_web
+from app import factor_reset, limits, twofactor, twofactor_web
 from app.extensions import db
 from app.models import User
 

@@ -5,15 +5,22 @@ waves name a survey only to who may open it (A3/T2), blog drafts only after the 
 are outside (A9), the blog loads no texts for lists (A7/P6) and the AI draft page works with AInstein on (C3)."""
 import re
 
-from app import heavy, joinlinks
-from app import joinlinks_web
+from app import heavy, joinlinks, joinlinks_web
 from app.auth import _may_sign_in
 from app.extensions import db
-from app.models import BlogImage, BlogPost, GroupJoinLink, Survey, SurveyMember, User, UserLogin, WorkGroup, WorkGroupMember
-from tests.conftest import experiments_on
+from app.models import (
+    BlogImage,
+    BlogPost,
+    GroupJoinLink,
+    Survey,
+    SurveyMember,
+    User,
+    UserLogin,
+    WorkGroup,
+    WorkGroupMember,
+)
+from tests.conftest import CREATE_ALL, experiments_on
 from tests.editor.test_join_links import FOURTH, ME, OTHER, THIRD, _admin_group, _as, _make
-from tests.conftest import CREATE_ALL
-
 
 # --- A1: a join link rests while its maker may not make it -------------------------------------------------------
 
@@ -144,8 +151,8 @@ def test_join_token_leaves_the_session(app, client):
 # --- A2 and P3: heavy places for token downloads and waves ----------------------------------------------------------
 
 def test_token_download_and_waves_wait_for_a_heavy_place(app, client, survey):
-    from tests.privacy.test_data_access import _create, _get
     from tests.editor.test_waves import _save, _two_waves
+    from tests.privacy.test_data_access import _create, _get
 
     two = _two_waves(app, client, ["M07K1A", "B12S0H", None], ["B12S0H", "M17K1A"])
     _save(client, (1, "vorher"), (two, "nachher"))
@@ -166,8 +173,7 @@ def test_token_download_and_waves_wait_for_a_heavy_place(app, client, survey):
     page = client.get("/surveys/1/data?waves=report").data.decode()
     assert "in mehreren Wellen verknüpft" in page
     # the report reads the codes only, and finds what the merged file finds
-    from app import waves
-    from app import waves_web
+    from app import waves, waves_web
 
     with app.test_request_context("/surveys/1/data?waves=report"):
         me, s1 = _user(ME), db.session.get(Survey, 1)

@@ -17,8 +17,13 @@ import statistics
 from markupsafe import Markup, escape
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import r_flag, r_int, r_list, whole  # rules for survey files, see base.py
+from app.items.base import (  # rules for survey files, see base.py
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    r_flag,
+    r_int,
+    r_list,
+    whole,
+)
 from app.items.sample_compare import MIN_N, NUMERIC, SampleCompare, _short, _subscale_rule, _ticks
 from app.lang import Both, de_en
 from app.ui_i18n import tr

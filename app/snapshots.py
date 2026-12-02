@@ -17,8 +17,8 @@ import os
 import re
 from datetime import datetime, timedelta
 
-from app.variable_names import VARIABLE_PATTERN
 from app import storage
+from app.variable_names import VARIABLE_PATTERN
 
 FILES = ("data.csv", "codebook.csv", "questionnaire.md", "survey.json")
 EXTRA_RE = re.compile(r"([A-Za-z][A-Za-z0-9_]{0,80}_long\.csv"                                          # long formats
@@ -64,9 +64,7 @@ def _adopt_old_folder(survey):
 
 
 def save(survey):
-    from app import export
-    from app import export_documents
-
+    from app import export, export_documents
     from app.models import utcnow
     from app.timeutil import to_local
 

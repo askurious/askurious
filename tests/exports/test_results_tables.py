@@ -125,9 +125,10 @@ def test_excel_file_with_a_sheet_per_table(app, client, survey):
 
 
 def test_excel_values_and_sheets_of_shown_tables(app, monkeypatch):
-    import lxml.html
     from datetime import datetime
     from xml.etree import ElementTree as ET
+
+    import lxml.html
 
     from app import results_pdf
 

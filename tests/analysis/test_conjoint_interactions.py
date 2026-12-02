@@ -1,10 +1,7 @@
 """Interactions between attributes of a CBC or ACBC (app/conjoint_interactions.py, 2026-11-24): the search with the
 simple and the HB-based test, Holm, the confirmation on held-out tasks, the fixed parameters of the HB sampler
 (app/hb.py `fixed`) and the pair taken into the HB model (app/conjoint_hb.py) with page, export and report."""
-import csv
-import io
 import math
-import random
 import time
 
 import numpy as np
@@ -13,8 +10,6 @@ import pytest
 from app import conjoint_interactions as ww
 from app import hb
 from app.choice_model import ChoiceSet, Coding
-from app.extensions import db
-from app.models import Item, Response, Survey, new_pid
 
 FAST = {"burn": 300, "draws": 600, "thin": 3, "seed": 1}
 

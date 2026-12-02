@@ -1,7 +1,6 @@
 """Power analysis (concept poweranalyse-konzept.md): app/power.py computes what the calculator in the browser computes
 (app/static/samplesize.js); the study plan keeps an expected effect per hypothesis and shows what it needs (PA1)."""
 import pytest
-from werkzeug.datastructures import MultiDict
 
 from app import design, methods_text, power, study_plan, study_plan_page
 from app.extensions import db
@@ -268,9 +267,9 @@ def test_expected_effect_from_an_earlier_survey(app, client, survey):
 
 def test_safeguard_values_by_hand():
     """The lower ends of the 60 % intervals: Fisher z for r; inverted noncentral t, F and chi-square."""
-    from app import power_pilot as pp
-
     import math
+
+    from app import power_pilot as pp
     r = pp._correlation([float(i) for i in range(50)], [float(i % 7 + i / 10) for i in range(50)], False)
     assert r["safeguard"] == pytest.approx(math.tanh(math.atanh(r["effect"]) - pp.Z20 / math.sqrt(47)))
     two = pp._two_groups({"a": [1.0, 2, 3, 4, 5] * 6, "b": [2.0, 3, 4, 5, 6] * 6})

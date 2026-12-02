@@ -8,11 +8,11 @@ import pytest
 from werkzeug.datastructures import MultiDict
 
 from app import flow
-from tests.participation.test_participate import _pos
 from app.extensions import db
 from app.models import Item, Response, Survey
 from tests.conftest import CONSENT_OK, add, fill_consent
 from tests.helpers.page_pos import page_pos
+from tests.participation.test_participate import _pos
 
 E = "/surveys/1/editor"
 

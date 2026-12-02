@@ -2,16 +2,13 @@
 document, method section, and the snapshot taken before a questionnaire is edited again."""
 import io
 import json
-import os
 
 from PIL import Image
 
-from tests.conftest import CONSENT_OK, add, fill_consent
-
-from app import export, methods, snapshots, theme
-from app import export_documents
+from app import export_documents, methods, snapshots, theme
 from app.extensions import db
 from app.models import Survey
+from tests.conftest import CONSENT_OK, add, fill_consent
 
 BASE = {**theme.STANDARD, "font": "system", "font_scale": "100", "radius": "soft"}
 PAPIER = theme.BUILTIN["papier"]["colors"]

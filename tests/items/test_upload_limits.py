@@ -13,8 +13,8 @@ import pytest
 from app import media
 from app.extensions import db
 from app.models import Item, Survey
+from tests.analysis.test_stimulus import MP4, E, _upload, switch_on
 from tests.conftest import add, fill_consent
-from tests.analysis.test_stimulus import E, MP4, _upload, switch_on
 
 MB = 1024 * 1024
 HEAD = b"\x00\x00\x00\x18ftypisom"

@@ -955,9 +955,7 @@ def test_legal_texts_read_in_english_but_the_german_version_binds(app, client):
     as they were."""
 
     from app import terms
-
     from app.extensions import db
-
     from app.models import User
 
 

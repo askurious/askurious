@@ -1,7 +1,6 @@
 """Sign-in with e-mail address and password (app/passwords.py, app/auth.py): accounts without ORCID made by a
 site admin, the one-time link, the password rules, the pause after wrong passwords, ending sessions, and such
 accounts as co-owners, group members and authors."""
-from tests.accounts.password_setup import confirmed_password
 import re
 from datetime import timedelta
 
@@ -10,8 +9,21 @@ import requests
 
 from app import limits, passwords, theme, zenodo
 from app.extensions import db
-from app.models import (AuthToken, Contact, Design, DesignShare, SignInGrant, Survey, SurveyMember, User, UserLogin,
-                        WorkGroup, WorkGroupMember, utcnow)
+from app.models import (
+    AuthToken,
+    Contact,
+    Design,
+    DesignShare,
+    SignInGrant,
+    Survey,
+    SurveyMember,
+    User,
+    UserLogin,
+    WorkGroup,
+    WorkGroupMember,
+    utcnow,
+)
+from tests.accounts.password_setup import confirmed_password
 from tests.conftest import allow
 
 ME = "0000-0000-0000-001X"       # site admin (tests/conftest.py)
@@ -339,7 +351,6 @@ NEW = "0000-0000-0000-0124"
 
 def _connect(app, c, monkeypatch, orcid=NEW, name="Dr. Gast (ORCID)"):
     """Go through "Mit ORCID verbinden" with ORCID answering for this iD."""
-    from app import auth, orcid_api
 
     class Answer:
         status_code = 200

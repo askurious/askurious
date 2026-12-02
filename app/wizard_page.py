@@ -3,11 +3,9 @@ can import it (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, wizard
-from app import wizard_web
+from app import autosave, wizard, wizard_web
 from app.extensions import db
 from app.lang import current, de_en
-
 
 bp = Blueprint("wizard", __name__, url_prefix="/surveys")
 
@@ -52,8 +50,7 @@ def ai_way(survey):
 @login_required
 def new():
     """Step 1 before the survey exists."""
-    from app import surveys
-    from app import kind_access_web
+    from app import kind_access_web, surveys
 
     refused = kind_access_web.creation_refused(current_user, "survey")  # "Anlegen" for questionnaires (app/kind_access.py)
     if refused:

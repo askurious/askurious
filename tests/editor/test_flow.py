@@ -2,7 +2,6 @@ import csv
 import io
 from collections import Counter
 
-
 from app import flow
 from app.extensions import db
 from app.models import Survey

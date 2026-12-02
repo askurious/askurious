@@ -33,9 +33,22 @@ import secrets
 from app import holdouts
 from app.items import register
 from app.items.attributes import ATTRIBUTE_RULES, MAX_ATTRIBUTES, AttributeLevels, display_from_form
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import r_any, r_flag, r_id, r_int, r_list, r_one, r_rows, r_text  # rules for survey files
-from app.items.base import AnswerError, ItemType, in_lang, plain, whole
+from app.items.base import (  # rules for survey files
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    in_lang,
+    plain,
+    r_any,
+    r_flag,
+    r_id,
+    r_int,
+    r_list,
+    r_one,
+    r_rows,
+    r_text,
+    whole,
+)
 from app.lang import Both, de_en
 from app.ui_i18n import pick, tr
 

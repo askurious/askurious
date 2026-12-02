@@ -23,8 +23,23 @@ import re
 
 from app import pdf_fonts, variants
 from app.items.base import plain
-from app.study_material import (Paragraph, _answers, _picture_origin, _safe, colours, level_colour, level_letter, level_name,
-                                level_tag, level_tint, page_table, picture_flowables, picture_prompt, tokens, tokens_markup)
+from app.study_material import (
+    Paragraph,
+    _answers,
+    _picture_origin,
+    _safe,
+    colours,
+    level_colour,
+    level_letter,
+    level_name,
+    level_tag,
+    level_tint,
+    page_table,
+    picture_flowables,
+    picture_prompt,
+    tokens,
+    tokens_markup,
+)
 
 MODES = ("columns", "inline", "full", "marked")
 DEFAULT = "full"  # what nobody chooses a view for

@@ -16,13 +16,11 @@ the Brown-Forsythe F* takes its place (Brown & Forsythe, 1974). Descriptive figu
 of the concept, weighting): weighted M and SD as on the results page (weights.mean, weights.sd) and the interval with
 the linearization standard error (weights.mean_se, t with the df of Kish's effective n); the tests are only defined without weights and return None with them."""
 import math
-import random
 
 from app import weights as weighting
 from app.intervals import Z as Z975
 from app.intervals import mean_ci, t_quantile  # noqa: F401 (t_quantile: one quantile function for the page)
 from app.scales import _betainc, _fraction
-
 
 # --- distributions ----------------------------------------------------------------------------------------------
 

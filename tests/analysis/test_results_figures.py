@@ -6,8 +6,8 @@ from werkzeug.datastructures import MultiDict
 from app import results
 from app.extensions import db
 from app.models import Response, Survey
-from tests.conftest import add
 from tests.analysis.test_compare import ROWS, setup
+from tests.conftest import add
 
 
 def test_histogram_on_one_axis_for_the_columns_of_a_question():

@@ -20,16 +20,28 @@ answer: {"t<task>": option 1..J (0 = none), "h<holdout>": the same for a holdout
 import hashlib
 import json
 
-from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.lang import Both, de_en, de_en_n, english
 from app import holdouts
-from app.items.base import r_any, r_flag, r_id, r_int, r_list, r_one, r_rows, r_text  # rules for survey files, see base.py
+from app.items import register
 from app.items.attributes import ATTRIBUTE_RULES, MAX_ATTRIBUTES, AttributeLevels, display_from_form
-from app.items.base import AnswerError, ItemType, in_lang, whole
-from app.ui_i18n import pick, tr
+from app.items.base import (  # rules for survey files, see base.py
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    in_lang,
+    r_any,
+    r_flag,
+    r_id,
+    r_int,
+    r_list,
+    r_one,
+    r_rows,
+    r_text,
+    whole,
+)
+from app.lang import Both, de_en, de_en_n, english
 from app.segments import clean as clean_segments  # shown latent class solution and segment names
 from app.simulator import clean as clean_scenarios  # saved scenarios of the market simulator
+from app.ui_i18n import pick, tr
 from app.units import fixed
 
 DISPLAYS = {"table": "Tabelle mit Text", "image": "Ein Bild je Option", "both": "Ein Bild je Option, Tabelle darunter"}

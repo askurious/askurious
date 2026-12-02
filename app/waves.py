@@ -33,7 +33,6 @@ import io
 import sys
 import zipfile
 
-
 from app.extensions import db
 from app.items import personal_code
 from app.lang import de_en
@@ -293,8 +292,8 @@ def report(persons, n_waves):
 
 def _wave_tables(user, survey):
     """[(view row, cols, data, meta, codes)] of the waves that can be merged, each with its stored data pool."""
-    from app.surveys import stored_pool
     from app import export_spss
+    from app.surveys import stored_pool
 
     out = []
     for row in view(user, survey)["rows"]:
@@ -442,8 +441,7 @@ def data_csv(cols, rows):
 
 def zip_file(user, survey, layout, fmt, tolerant):
     """The ZIP of the merge: wellen-<name>-<layout>.<fmt> and abgleich.csv; None if fewer than two waves can be merged."""
-    from app import export
-    from app import export_spss
+    from app import export, export_spss
 
     found = merged(user, survey, layout, tolerant)
     if found is None:

@@ -3,9 +3,8 @@
 font and corners fixed, the logo at the top right."""
 import re
 
-from tests.helpers import rwth_design
-
 from app import theme
+from tests.helpers import rwth_design
 
 # RWTH Farbwelt, 05/2023: the 13 full colours and the tints 75, 50, 25 and 10 %
 FARBWELT = set(rwth_design.file()["swatches"]) | {

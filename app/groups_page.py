@@ -3,13 +3,20 @@ group is and who is in it stands in app/groups.py, which has no pages (architect
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, groups, kind_access, orcid_api, orgs, people_keys
-from app import groups_web
+from app import autosave, groups, groups_web, kind_access, orcid_api, orgs, people_keys
 from app.auth import ORCID_RE, may_admit, may_create_surveys, not_admitted
 from app.extensions import db
 from app.lang import de_en
-from app.models import Construct, ConstructGroupShare, Design, DesignGroupShare, Survey, SurveyGroup, SurveyMember, WorkGroupMember
-
+from app.models import (
+    Construct,
+    ConstructGroupShare,
+    Design,
+    DesignGroupShare,
+    Survey,
+    SurveyGroup,
+    SurveyMember,
+    WorkGroupMember,
+)
 
 bp = Blueprint("groups", __name__, url_prefix="/groups")
 
@@ -39,8 +46,7 @@ def detail(group_id):
     q = request.args.get("q", "").strip()
     results = search_people(q, people_keys_of(group.members)) if q and lead else None
     designs, linked = groups.shared_designs(group), groups.shared_constructs(group)
-    from app import joinlinks
-    from app import joinlinks_web
+    from app import joinlinks, joinlinks_web
 
     links = joinlinks.open_for(group) if lead else []
     join = {"may": joinlinks.may_make(current_user, group), "links": links,
@@ -139,9 +145,8 @@ def edit(group_id):
 @bp.route("/<int:group_id>/members", methods=["POST"])
 @login_required
 def add_member(group_id):
-    from app.surveys import _remember_contact
-
     from app import accounts
+    from app.surveys import _remember_contact
 
     group = groups_web._group(group_id, lead=True)
     orcid = request.form.get("orcid", "")

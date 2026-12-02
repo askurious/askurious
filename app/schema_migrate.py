@@ -133,7 +133,7 @@ def run(url, runtime_role=None, grants_only=False, participant_role=None, interv
                       DATABASE_SCHEMA_MODE="auto", **secret_settings())
     db.init_app(app)
     with app.app_context():
-        from app import models, migrations, linked  # noqa: F401
+        from app import linked, migrations, models  # noqa: F401
         from app.data_revision import validate
 
         if grants_only:

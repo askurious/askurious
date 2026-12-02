@@ -357,9 +357,9 @@ def sections(survey, data, table, summary, lang="de", n=None, facts=None, sem=No
                 tests = tests.replace(" Für mehrere Hypothesen wurde nicht korrigiert.", " " + t["holm"].format(k=k))                              .replace(" No correction was applied for multiple hypotheses.", " " + t["holm"].format(k=k))
             analysis.append(tests)
         from app import wave_list
+        from app.sem import bootstrap as sem_bootstrap
         from app.sem import model as sem_model
         from app.sem import verdicts as sem_verdicts
-        from app.sem import bootstrap as sem_bootstrap
 
         linked = len(wave_list.of(survey))
         if linked >= 2:  # the models over the waves (app/panel/models.py)

@@ -27,9 +27,9 @@ import zipfile
 from flask import current_app
 
 from app import construct_catalog as catalog
+from app import text_tools
 from app.extensions import db
 from app.lang import de_en, english
-from app import text_tools
 from app.models import Construct, ConstructSubmission, utcnow
 
 VISIBILITY = "org"

@@ -13,7 +13,7 @@ some days, random prompts in two windows and over midnight, a change of the quie
 far from Berlin."""
 import json
 import sys
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 

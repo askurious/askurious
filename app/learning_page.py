@@ -7,7 +7,6 @@ from flask_login import current_user, login_required
 from app import learning
 from app.lang import de_en
 
-
 bp = Blueprint("learning", __name__, url_prefix="/learn")
 
 

@@ -13,9 +13,24 @@ by OWN_BASE + n (101, 102, ... in the order they were made), which is also their
 Export: <code>_<card> = the code of the card's group (empty = not sorted), with "rank" also <code>_<card>_rank
 (1 = top of its group), with own groups <code>_own<n> = the name of own group n."""
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import r_flag, r_id, r_int, r_one, r_rows, r_text  # rules for survey files, see base.py
-from app.items.base import ID_RE, AnswerError, in_lang, load_json, new_id, plain, prepared, typed_text, whole
+from app.items.base import (  # rules for survey files, see base.py
+    ID_RE,
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    in_lang,
+    load_json,
+    new_id,
+    plain,
+    prepared,
+    r_flag,
+    r_id,
+    r_int,
+    r_one,
+    r_rows,
+    r_text,
+    typed_text,
+    whole,
+)
 from app.items.choice import LAYOUT_RULE, OPTION_RULES, _Choice
 from app.lang import Both, de_en
 from app.ui_i18n import tr

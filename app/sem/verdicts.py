@@ -1,10 +1,8 @@
 """The hypotheses of a structural equation model (app/sem/model.py): their verdicts and the sentences for the report."""
 from app.lang import de_en, english
 from app.sem import base as sem
-
 from app.sem.bootstrap import joint_test, modmed_index
 from app.sem.model import GROUP_MIN, wanted
-
 
 # --- the hypotheses ---------------------------------------------------------------------------------------------
 

@@ -20,8 +20,8 @@ the message.
 """
 from datetime import datetime
 
-from markupsafe import Markup
 from flask import url_for
+from markupsafe import Markup
 
 from app.extensions import db
 from app.lang import de_en
