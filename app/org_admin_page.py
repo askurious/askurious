@@ -170,8 +170,8 @@ def _remove_person(org, back):
         # out by a platform admin only, and nobody takes out themself here (orgs.may_remove)
         refused = None
         if orgs.is_admin_of(user, org.id):
-            refused = de_en("Admins der Organisation entfernt ein Admin der Plattform.",
-                            "A platform admin removes admins of the organisation.")
+            refused = de_en("Bitte {n} zuerst die Adminrechte entziehen.", "Please take the admin rights of {n} "
+                            "back first.", n=user.display_name)
         elif not orgs.may_remove(current_user, user, org):
             refused = de_en("Dieses Konto verwalten Sie nicht.", "You do not manage this account.")
         if refused:
@@ -206,6 +206,33 @@ def _remove_person(org, back):
     if new_home is not None:
         said += " " + de_en("Die Heimat ist jetzt {o}.", "The home is now {o}.", o=orgs.label(new_home))
     flash(said, "success")
+    return back
+
+
+@bp.route("/<int:org_id>/people/admin", methods=["POST"])
+def admin_role(org_id):
+    """Make a person of the organisation its admin, or take the role back (Ralf 2026-12-02: no longer only platform
+    admins); the rules in orgs.admin_change_refusal. With a fresh sign-in and in the security log, as on the platform
+    (admin._organisation_admins)."""
+    from app.tables import back_args
+
+    org = g.org
+    back = redirect(url_for("org.people", org_id=org.id, **back_args(request.form.get("back")), _anchor="personen"))
+    again = _fresh("org.people", org_id=org.id)
+    if again:
+        return again
+    make = request.form.get("action") == "admin"
+    user = db.session.get(User, request.form.get("user_id", type=int) or 0)
+    refused = orgs.admin_change_refusal(current_user, user, org, make)
+    if refused:
+        flash(refused, "error")
+        return back
+    orgs.set_admin(org, user, make, current_user)
+    db.session.commit()
+    org_admin._log("organisation_admin", account=user.id, target=f"org {org.id}", role="admin" if make else "member")
+    flash(de_en("{n} ist jetzt Admin der Organisation.", "{n} is now an admin of the organisation.", n=user.display_name)
+          if make else de_en("{n} ist nicht mehr Admin der Organisation.", "{n} is no longer an admin of the organisation.",
+                             n=user.display_name), "success")
     return back
 
 
