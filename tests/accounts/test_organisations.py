@@ -86,6 +86,28 @@ def test_a_group_becomes_an_organisation_with_a_preview(app, client, survey):
     assert "Lehrstuhl X" in page and "aus der Gruppe „Lehrstuhl“" in page
 
 
+def test_members_let_in_by_the_group_alone_keep_their_way_in(app, client, survey):
+    """Without keeping the group, its members lost their only way in and were told at ORCID "nicht freigeschaltet"
+    (2026-12-02): who came in by the group alone gets an admin's yes; who is on the list gets none."""
+    from app import auth
+    from app.models import SignInGrant
+
+    _as(app, OTHER, "Kollegin")
+    _as(app, THIRD, "Dritte")
+    gid = _group(client, members=((OTHER, "Kollegin"), (THIRD, "Dritte")))
+    allow(app, ME, THIRD)                                        # OTHER only by the group, THIRD by the list too
+    with app.app_context():
+        assert auth._may_sign_in(OTHER)
+    _convert(client, gid, keep_group="0")
+    with app.app_context():
+        assert db.session.get(WorkGroup, gid) is None
+        other = people_keys.account(OTHER, create=False)
+        third = people_keys.account(THIRD, create=False)
+        assert auth._may_sign_in(OTHER) and auth._may_sign_in(THIRD)
+        assert db.session.get(SignInGrant, other.id) is not None
+        assert db.session.get(SignInGrant, third.id) is None       # the list lets it in already
+
+
 def test_shares_that_would_cross_the_fence_become_personal(app, client, survey):
     """A survey stays where it was (an admin outside the group), its group moves: the members keep their access
     as personal entries."""
