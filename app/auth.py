@@ -230,12 +230,15 @@ def _sign_in(orcid, name, fresh=True):
             # the account kept since someone added this iD (people_keys, B2) becomes whole: its number now
             user.pending, user.setup_due, user.created_at = False, True, utcnow()
             user.number = new_account_ids()["number"]
-            if lang.browser() != lang.STANDARD:
-                user.display = {"mode": brand.default_mode(), "lang": lang.browser()}
+            if lang.browser() != lang.STANDARD:  # kept beside it: what others added it to (app/join_notices.py)
+                user.display = dict(user.display or {}, mode=brand.default_mode(), lang=lang.browser())
+            from app import join_notices
+
+            join_notices.first_sign_in(user)  # an account kept from before the notice: it hears once of it too
         elif created:
             user = User(orcid=orcid, setup_due=True, **new_account_ids())  # the setup assistant (account_setup)
             if lang.browser() != lang.STANDARD:  # a new account takes the browser's language once (app/lang.py)
-                user.display = {"mode": brand.default_mode(), "lang": lang.browser()}  # the column's default
+                user.display = dict(user.display or {}, mode=brand.default_mode(), lang=lang.browser())  # the column's default
             db.session.add(user)
         if name:
             user.name = name[:200]  # the column's length; ORCID sets no limit

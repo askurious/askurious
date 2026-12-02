@@ -11,7 +11,7 @@ from app.models.base import (  # noqa: F401
     former_key, is_orcid, local_key, new_code, new_pid, random_code, utcnow, _default_mode, _forget_counts,
     _forget_counts_on_write, _watch_counts)
 from app.models.users import (  # noqa: F401
-    AgentToken, ApiToken, DataToken, GroupJoinLink, InterviewerAccess, MemberInvite, OAuthClient, OAuthCode, User)
+    AgentToken, ApiToken, GroupJoinLink, InterviewerAccess, MemberInvite, OAuthClient, OAuthCode, User)
 from app.models.transcripts import (  # noqa: F401
     CodingCategory, CodingEvent, CodingKey, CodingMember, CodingMemo, CodingProject)
 from app.models.mail import (  # noqa: F401

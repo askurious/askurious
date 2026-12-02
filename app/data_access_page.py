@@ -1,40 +1,21 @@
-"""The pages of app/data_access.py (the blueprint "data_access"). Its logic stays in app/data_access.py, which has no pages, so that modules without pages
-can import it (architecture review 2026-11-29, E5)."""
-from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, request, url_for
+"""The token downloads under /api/v1 (the blueprint "data_access"): the data set as CSV and .rds, the codebook and the
+results tables, the same files as the buttons of the export page (surveys.csv_body, surveys.rds_body), with the
+choices of the export page as parameters of the address (sep=semicolon, source=real|test|dummy, all=1, drop=1,
+scales=1, standard=1). They take a token of the programme access with the scope "data:read" (app/api_tokens.py); the
+read tokens of one survey that came before it went on 2026-12-02 (api-konzept.md E4). The token goes in the header
+"Authorization: Bearer …", never in the address; every download is in the access log with the token's name. The
+addresses keep their endpoint names, which the description of the interface names (app/api/registry.py)."""
+from flask import Blueprint, current_app, g, jsonify, request
 from flask import Response as FlaskResponse
-from flask_login import current_user, login_required
 
-from app import api_tokens, audit, data_access, heavy, limits
+from app import api_tokens, audit, heavy, limits
 from app.api.registry import POOL, SEP, SURVEY_ID, Param, doc
 from app.extensions import db
 from app.lang import de_en
-from app.models import DataToken, Survey, User, utcnow
+from app.models import Survey, utcnow
 
 
 bp = Blueprint("data_access", __name__)
-
-
-def _back(survey):
-    return redirect(url_for("surveys.data", survey_id=survey.id) + "#data-access")
-
-
-@bp.route("/surveys/<sid:survey_id>/data-access/<int:token_id>/revoke", methods=["POST"])
-@login_required
-def revoke(survey_id, token_id):
-    """Revoke a token: its person, or an admin of the survey (any token of it). It stops working at once."""
-    from app.surveys import get_survey
-
-    survey = get_survey(survey_id, need="viewer")  # a person who lost the right to the data still revokes their own
-    row = db.session.get(DataToken, token_id)
-    if row is None or row.survey_id != survey.id or (row.user_id != current_user.id and not survey.can(current_user, "admin")):
-        abort(404)
-    name = row.name
-    db.session.delete(row)
-    db.session.commit()
-    audit.done(detail=f"Token „{name}“")
-    flash(de_en("Token „{name}“ widerrufen; es funktioniert nicht mehr.", "Token “{name}” revoked; it no longer works.",
-                name=name), "success")
-    return _back(survey)
 
 
 # --- the downloads -----------------------------------------------------------------------------------------------
@@ -53,55 +34,19 @@ def _refuse(status, message):
 
 
 def _authorised(survey_id):
-    """(token row, its person, the survey) for the token of this request, or a response that refuses it."""
-    if any(name in request.args for name in data_access.QUERY_NAMES):
+    """(token row, its person, the survey, its key for the jobs) for the token of this request, or a response that
+    refuses it."""
+    if any(name in request.args for name in api_tokens.QUERY_NAMES):
         return _refuse(400, de_en("Das Token gehört in den Header „Authorization: Bearer …“, nie in die Adresse.",
                                   "The token belongs in the header “Authorization: Bearer …”, never in the address."))
     scheme, _, value = request.headers.get("Authorization", "").partition(" ")
-    value = value.strip()
-    if scheme.lower() == "bearer" and value.startswith(api_tokens.PREFIX):
-        return _programme_access(survey_id, value)  # a token of the programme access (app/api_tokens.py)
-    row = None
-    if scheme.lower() == "bearer" and value:
-        row = db.session.scalar(db.select(DataToken).filter_by(token_hash=data_access._hash(value)))
-    if row is None or row.survey_id != survey_id:
-        # only wrong tokens are counted and refused per sender: a valid token behind the same address (a shared
-        # network, NAT) goes through however many wrong ones others sent from there (as the diary app, diary_api)
-        if not limits.allow_token_try(count=False):
-            return _refuse(429, de_en("Zu viele falsche Token; bitte später erneut versuchen.",
-                                      "Too many wrong tokens; please try again later."))
-        limits.allow_token_try()
-        return _refuse(401, de_en("Kein gültiges Token für diese Befragung (Header „Authorization: Bearer …“).",
-                                  "No valid token for this survey (header “Authorization: Bearer …”)."))
-    owner = db.session.get(User, row.user_id)
-    if owner is not None:
-        from app.lang import of
-
-        g.ui_lang = of(owner)  # messages, labels and codebook in the language of its person, as at the button
-    if row.expires_at < utcnow():
-        return _refuse(401, de_en("Das Token ist abgelaufen; im Reiter „Export“ lässt sich ein neues anlegen.",
-                                  "The token has expired; a new one can be created on the tab “Export”."))
-    survey = db.session.get(Survey, survey_id)
-    if not data_access.owner_may(owner, survey):
-        return _refuse(403, de_en("Die Person dieses Tokens darf die Daten dieser Befragung nicht mehr herunterladen.",
-                                  "The person of this token may no longer download the data of this survey."))
-    from app import terms
-
-    if owner.terms_version != terms.version():  # as for agent tokens (agent_access.owner_may; code review 2026-10-15, H8)
-        return _refuse(403, de_en("Die Person dieses Tokens muss zuerst die geänderten Nutzungsbedingungen annehmen "
-                                  "(nach der nächsten Anmeldung); danach funktioniert das Token wieder.",
-                                  "The person of this token must first accept the changed terms of use (after the next "
-                                  "sign-in); then the token works again."))
-    g.token_known = True
-    if not limits.allow_token(row.id):
-        return _refuse(429, de_en("Zu viele Abrufe mit diesem Token; bitte später erneut versuchen.",
-                                  "Too many downloads with this token; please try again later."))
-    return row, owner, survey, row.id
+    return _programme_access(survey_id, value.strip() if scheme.lower() == "bearer" else "")
 
 
 def _programme_access(survey_id, value):
     """(token row, its person, the survey, its key for the jobs) for a token of the programme access with the scope
-    "data:read" (api-konzept.md E4: these addresses take both kinds), or a response that refuses it."""
+    "data:read", or a response that refuses it. Only wrong tokens are counted and refused per sender: a valid token
+    behind the same address (a shared network, NAT) goes through however many wrong ones others sent from there."""
     row = api_tokens.find(value)
     if row is None:
         if not limits.allow_token_try(count=False):
@@ -124,7 +69,7 @@ def _programme_access(survey_id, value):
     if "data:read" not in (row.scopes or ()):
         return _refuse(403, de_en("Diesem Token fehlt der Bereich „data:read“.", "This token lacks the scope “data:read”."))
     survey = db.session.get(Survey, survey_id)
-    if survey is None or not data_access.offered(survey):
+    if survey is None or survey.live is not None:  # a live vote has an export of its own
         return _refuse(404, de_en("Keine Befragung mit dieser Nummer, die dieses Token erreicht.",
                                   "No survey with this number that this token reaches."))
     found = api_tokens.reaches(row, owner, survey, "data:read")
@@ -161,6 +106,9 @@ def _file(survey_id, kind):
     if not isinstance(found, tuple):
         return found
     row, owner, survey, key = found
+    # the request counted against the token's limits (rate_count) is stored now: a large file runs as a job in a
+    # process of its own, which asks the same database while this request waits for it (SQLite has one writer)
+    db.session.commit()
     from app import report_jobs_web
 
     report = report_jobs_web.api_response(survey, key)

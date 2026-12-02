@@ -144,7 +144,7 @@ def test_machine_csv_keeps_its_200_download_contract(app, client, survey):
 
 def test_async_machine_poll_reuses_job_and_rechecks_token(app, client, survey, monkeypatch):
     from app import report_jobs
-    from app.models import DataToken
+    from app.models import ApiToken
     from tests.privacy.test_data_access import _create
 
     add(client, "single_choice")
@@ -173,7 +173,7 @@ def test_async_machine_poll_reuses_job_and_rechecks_token(app, client, survey, m
     assert machine.get(url, headers=headers).data == b"completed report"
     assert len(payloads) == 1
     with app.app_context():
-        db.session.delete(db.session.scalar(db.select(DataToken)))
+        db.session.delete(db.session.scalar(db.select(ApiToken)))
         db.session.commit()
     assert machine.get(url, headers=headers).status_code == 401
 
@@ -181,7 +181,7 @@ def test_async_machine_poll_reuses_job_and_rechecks_token(app, client, survey, m
 def test_machine_wait_slots_refuse_immediately_and_release_on_error(app, client, survey, monkeypatch):
     from app import heavy, report_jobs
     from app import report_jobs_web
-    from app.models import DataToken
+    from app.models import ApiToken
     from tests.privacy.test_data_access import _create, _get
 
     add(client, "single_choice")
@@ -198,8 +198,8 @@ def test_machine_wait_slots_refuse_immediately_and_release_on_error(app, client,
         slot.close()
     import hashlib
     with app.app_context():
-        token_id = db.session.scalar(db.select(DataToken.id))
-        slot = heavy._shared_slot(1, 0, namespace="report-api-token-" + hashlib.sha256(str(token_id).encode()).hexdigest())
+        token_id = db.session.scalar(db.select(ApiToken.id))
+        slot = heavy._shared_slot(1, 0, namespace="report-api-token-" + hashlib.sha256(f"p{token_id}".encode()).hexdigest())
     try:
         assert _get(machine, "/api/v1/surveys/1/data.csv", token).status_code == 503
     finally:
@@ -212,9 +212,9 @@ def test_machine_wait_slots_refuse_immediately_and_release_on_error(app, client,
         assert slot is not None
         slot.close()
 
-        token_id = db.session.scalar(db.select(DataToken.id))
+        token_id = db.session.scalar(db.select(ApiToken.id))
         import hashlib
-        slot = heavy._shared_slot(1, 0, namespace="report-api-token-" + hashlib.sha256(str(token_id).encode()).hexdigest())
+        slot = heavy._shared_slot(1, 0, namespace="report-api-token-" + hashlib.sha256(f"p{token_id}".encode()).hexdigest())
         assert slot is not None
         slot.close()
 

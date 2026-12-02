@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from app import accounts, auth, invites, passwords, sessions, twofactor
 from app.extensions import db
-from app.models import DataToken, MemberInvite, Survey, User, UserLogin, utcnow
+from app.models import ApiToken, MemberInvite, Survey, User, UserLogin, utcnow
 from tests.conftest import allow
 from tests.conftest import CREATE_ALL
 
@@ -12,24 +12,24 @@ from tests.conftest import CREATE_ALL
 def test_password_change_revokes_tokens_and_unused_recovery(app, client, survey):
     with app.app_context():
         user = db.session.get(User, 1)
-        db.session.add(DataToken(user_id=user.id, survey_id=1, name="Script", token_hash="a" * 64,
+        db.session.add(ApiToken(user_id=user.id, scopes=["data:read"], name="Script", token_hash="a" * 64,
                                  expires_at=utcnow() + timedelta(days=90)))
         token = passwords.new_link_token(user, None)
         db.session.commit()
         passwords.set_password(user, "A long unrelated sentence 7!")
         db.session.commit()
-        assert db.session.scalar(db.select(DataToken)) is None
+        assert db.session.scalar(db.select(ApiToken)) is None
         assert passwords.link_row(token) is None
 
 
 def test_emergency_sign_out_revokes_data_access(app, client, survey):
     with app.app_context():
-        db.session.add(DataToken(user_id=1, survey_id=1, name="Script", token_hash="b" * 64,
+        db.session.add(ApiToken(user_id=1, scopes=["data:read"], name="Script", token_hash="b" * 64,
                                  expires_at=utcnow() + timedelta(days=90)))
         db.session.commit()
     assert client.post("/account/sign-out-everywhere").status_code == 302
     with app.app_context():
-        assert db.session.scalar(db.select(DataToken)) is None
+        assert db.session.scalar(db.select(ApiToken)) is None
 
 
 def test_stale_session_cannot_create_data_access(app, client, survey):

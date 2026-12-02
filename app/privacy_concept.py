@@ -213,10 +213,12 @@ def roles():
          "sees": de_en("Wie die Rolle der Gruppe; Bearbeiten schließt Rohdaten ein.",
                        "As the group's role; Edit includes raw data.")},
         {"who": de_en("Admin einer Organisation", "Organisation admin"),
-         "how": de_en("von Plattform-Admins ernannt (Administration > Organisationen) oder bei „Gruppe zur Organisation "
+         "how": de_en("von Plattform-Admins ernannt (Administration > Organisationen), von Admins derselben Organisation "
+                      "aus ihren Personen (Verwaltung > Personen, mit frischer Anmeldung) oder bei „Gruppe zur Organisation "
                       "machen“ aus der Leitung der Gruppe oder als neue Person, die über einen Gründungslink eines Plattform-Admins "
                       "ihre eigene Organisation anlegt; im Sicherheitsprotokoll",
-                      "appointed by site admins (Administration > Organisations) or from the group's lead when a group "
+                      "appointed by site admins (Administration > Organisations), by admins of the same organisation "
+                      "among its people (Management > People, with a fresh sign-in) or from the group's lead when a group "
                       "is made an organisation, or as a new person who creates their own organisation through a site admin's "
                       "founding link; in the security log"),
          "sees": de_en("Unter „Verwaltung“ mit zweitem Faktor nach Passwort-Anmeldung: Personen der Organisation (Name, "
@@ -233,7 +235,9 @@ def roles():
                        "bekommt die Organisation dabei als Heimat). Konten, die nur zu dieser Organisation gehören, zur Löschung vormerken (sofort "
                        "gesperrt, nach 30 Tagen gelöscht, bis dahin zurücknehmbar), dabei Befragungen und Designs, die "
                        "nur der Person gehören, an eine Person der Organisation übergeben oder mitlöschen; Personen, die "
-                       "auch zu einer anderen Organisation gehören, aus Organisation und ihren Gruppen entfernen. Nie "
+                       "auch zu einer anderen Organisation gehören, aus Organisation und ihren Gruppen entfernen; Personen der "
+                       "Organisation zu Admins machen und anderen Admins die Rechte entziehen (nicht die eigenen, nie dem "
+                       "letzten Admin, nie einem Plattform-Admin). Nie "
                        "Inhalte oder Antworten von Befragungen und nie selbst übernehmen; Admins der Organisation löscht "
                        "ein Plattform-Admin.",
                        "Under “Management”, with a second factor after a password sign-in: the organisation's people "
@@ -251,7 +255,8 @@ def roles():
                        "accounts that belong to this organisation only for deletion (blocked at once, deleted after 30 days, until "
                        "then reversible), passing surveys and designs that belong to the person alone to a person of "
                        "the organisation or deleting them; remove people who also belong to another organisation from "
-                       "it and its groups. Never content or answers of surveys and never receiving anything "
+                       "it and its groups; make people of the organisation admins and take the rights of other admins back (not "
+                       "one's own, never from the last admin, never from a site admin). Never content or answers of surveys and never receiving anything "
                        "themselves; admins of the organisation are deleted by a site admin.")},
         {"who": de_en("Gast", "Guest"),
          "how": de_en("Konto, das nur über eine persönliche Einladung in eine Befragung entstand",
@@ -267,7 +272,8 @@ def roles():
                        "Mitglieder von Gruppen; Namen der Beteiligten; eigene Kopie ohne Daten.",
                        "As View, but without comments (nor their export and images) and without the members of "
                        "groups; names of those involved; a copy of their own without data.")},
-        {"who": de_en("Inhaber eines Lese-Tokens (R, Python)", "Holder of a read token (R, Python)"),
+        {"who": de_en("Programm mit einem Programmzugang (Bereich „data:read“)", "Program with a programme access "
+                      "token (scope “data:read”)"),
          "how": de_en("Token von Beteiligten mit Bearbeiten oder Verwalten, solange sie die aktuellen "
                       "Nutzungsbedingungen angenommen haben; gespeichert nur als Hash",
                       "token of a member with Edit or Manage, as long as they have accepted the current terms of use; "

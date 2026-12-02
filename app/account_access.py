@@ -1,7 +1,7 @@
 """Revoke credentials an account could leave behind (audit 2026-10-13, AU-2)."""
 from app.extensions import db
 from app.lang import de_en
-from app.models import AgentToken, AiAccess, ApiToken, AuthToken, CoscineConnection, DataToken, GroupJoinLink, MemberInvite, ZenodoConnection
+from app.models import AgentToken, AiAccess, ApiToken, AuthToken, CoscineConnection, GroupJoinLink, MemberInvite, ZenodoConnection
 
 
 def revoke(user_id):
@@ -9,7 +9,7 @@ def revoke(user_id):
     Zenodo, Coscine and its own AI access: whoever had the account could have put their own token or a base URL of
     their own there, which would go on receiving data (Abgleich 2026-10-15, AU-2 rest). Returns the names of the
     services it signed out of, for the note to the person (`tell`)."""
-    for model, column in ((DataToken, DataToken.user_id), (AgentToken, AgentToken.user_id), (ApiToken, ApiToken.user_id),
+    for model, column in ((AgentToken, AgentToken.user_id), (ApiToken, ApiToken.user_id),
                           (MemberInvite, MemberInvite.created_by_id),
                           (GroupJoinLink, GroupJoinLink.created_by_id), (AuthToken, AuthToken.user_id)):
         condition = column == user_id

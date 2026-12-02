@@ -74,7 +74,6 @@ def data(survey_id):
 def _data_page(survey, erase_found=None, new_webhook=None):
     """The Export page. erase_found: what a request for deletion found, waiting to be confirmed (erase_request);
     new_webhook: a webhook just made, its key shown this once (webhooks_page.create)."""
-    from app import data_access
     from app import contact as contact_mod
     from app.models import Response as R
 
@@ -118,7 +117,6 @@ def _data_page(survey, erase_found=None, new_webhook=None):
                            pool=pool, open_cols=sorted(export.open_columns(survey)),
                            scale_cols=[c for found in export.scale_defs(survey).values() for c, *_ in found],
                            standard_vars=standard_vars.available(survey),
-                           data_tokens=data_access.listing(survey, current_user),
                            webhooks=__import__("app.webhooks", fromlist=["listing"]), new_webhook=new_webhook,
                            zen=zen, used_constructs=used_constructs(survey), used_linked=used_constructs(survey, linked=True), tl=timeline.build(survey),
                            prereg=__import__("app.prereg", fromlist=["listing"]).listing(survey),
@@ -311,7 +309,7 @@ def with_standard():
 
 def csv_body(survey, kind, pool, sep, scales, standard=False):
     """The data set ("data") or the codebook ("codebook") as CSV for a data pool: the button of the export page and
-    a read token (app/data_access.py) get the same file."""
+    a token of the programme access (app/data_access_page.py) get the same file."""
     from app import export
 
     sources = pool["sources"]
