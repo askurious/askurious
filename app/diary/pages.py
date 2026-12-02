@@ -167,7 +167,6 @@ def offline_review(survey_id):
         row = db.session.get(Response, rid) if rid else None
         if row is None or row.survey_id != survey.id or row.status != offline_answers.REVIEW:
             abort(404)
-        original = (row.occasion or {}).get("review") or {}
         note = request.form.get("clarification", "").strip()
         pending[row.id] = {key: request.form.getlist(key) for key in request.form if key.startswith("i")}
         can_accept = (request.form.get("action") == "check" or bool(note)) and len(note) <= 2000
@@ -199,12 +198,7 @@ def offline_review(survey_id):
                 flash(de_en("Die vorgeschlagenen Werte sind gültig. Dokumentieren Sie die Klärung und übernehmen Sie die Werte.",
                             "The proposed values are valid. Document the clarification and accept the values."), "success")
             else:
-                row.answers = {str(k): v for k, v in result.answers.items()}
-                row.status = Response.COMPLETED
-                row.completed_at = row.last_active_at
-                row.occasion = {**row.occasion, "review": {**original, "resolved_at": utcnow().isoformat(),
-                                                          "resolved_by": current_user.id, "clarification": note,
-                                                          "accepted_form": fields.to_dict(flat=False)}}
+                offline_answers.accept_reviewed(row, result.answers, current_user, note, fields.to_dict(flat=False))
                 db.session.commit()
                 flash(de_en("Die geprüfte Antwort wurde übernommen.", "The reviewed answer has been accepted."), "success")
         if row.status == Response.COMPLETED:
@@ -212,12 +206,10 @@ def offline_review(survey_id):
                                     page=request.args.get("page", type=int) or None))
     # a page of REVIEW_PAGE cases at a time: the cases of a whole study at once could take the worker's memory and
     # time (audit 2026-10-15, NB-3)
-    open_cases = db.select(Response).filter_by(survey_id=survey.id, status=offline_answers.REVIEW)
-    total = db.session.scalar(db.select(db.func.count()).select_from(open_cases.subquery()))
+    total = offline_answers.review_count(survey)
     pages = max(1, -(-total // REVIEW_PAGE))
     page_no = min(max(1, request.args.get("page", 1, type=int)), pages)
-    rows = list(db.session.scalars(open_cases.order_by(Response.received_at, Response.id)
-                                   .offset((page_no - 1) * REVIEW_PAGE).limit(REVIEW_PAGE)))
+    rows = offline_answers.review_cases(survey, page_no, REVIEW_PAGE)
     labels, fields, definitions, unpageable = _review_cases(survey, rows, pending)
     return render_template("diary/offline_review.html", survey=survey, rows=rows, labels=labels, fields=fields,
                            definitions=definitions, validation_errors=validation_errors, part_label=diary.part_label,
@@ -399,14 +391,7 @@ def person_action(survey_id, person_id, action):
 def end_all(survey_id):
     """End the study for every person who is still in it (role "Admin": it cannot be taken back)."""
     survey = _survey(survey_id, need="admin")
-    n = 0
-    from app.diary import access as diary_access
-
-    for person in db.session.scalars(db.select(Enrolment).filter_by(survey_id=survey.id).order_by(Enrolment.id)).all():
-        if diary_access.lock_person(person) is None:
-            continue
-        diary.refresh(survey, person)
-        n += diary.end(person)
+    n = diary.end_all(survey)
     db.session.commit()
     flash(de_en("Die Tagebuchstudie ist für {n} Personen beendet. Neue Beitritte beenden Sie auf „Datenerhebung“.",
                 "The diary survey has ended for {n} people. You stop new joins on “Data collection”.", n=n), "success")

@@ -330,3 +330,10 @@ def sweep(now):
         db.session.commit()  # commit: job
     return gone
 
+
+
+def log_query():
+    """The query of the whole access log, for the paged list in Administration (sorted and searched there)."""
+    from app.models import AccessLog
+
+    return db.select(AccessLog)

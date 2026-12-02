@@ -119,7 +119,7 @@ def upload(survey_id):
 def find(survey_id):
     survey = _survey(survey_id)
     key = paper_pdf.parse_number(request.form.get("number"))
-    sheet = db.session.scalar(db.select(PaperSheet).filter_by(key=key, survey_id=survey.id)) if key else None
+    sheet = paper.sheet_of_number(survey, key)
     if sheet is None:
         flash(de_en("Keinen Bogen mit dieser Nummer gefunden.", "No sheet with this number found."), "error")
         return _back(survey)

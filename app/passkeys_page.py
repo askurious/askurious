@@ -250,7 +250,7 @@ def add():
     if passkeys.count(user) >= passkeys.MAX_PER_ACCOUNT:
         return passkeys._full()
     known = passkeys._refused(de_en("Dieser Passkey ist schon hinterlegt.", "This passkey has already been added."))
-    if db.session.scalar(db.select(Passkey.id).filter_by(credential_id=credential_id)) is not None:
+    if passkeys.known(credential_id):
         return known
     db.session.add(Passkey(user_id=user.id, credential_id=credential_id, public_key=key, user_handle=kept["handle"],
                            sign_count=found.counter, name=passkeys.clean_name(kept.get("name")),

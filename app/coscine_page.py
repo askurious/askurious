@@ -3,10 +3,9 @@ can import it (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, background_jobs, coscine, secrets_box
+from app import autosave, background_jobs, coscine
 from app.extensions import db
 from app.lang import de_en, english
-from app.models import CoscineConnection
 
 bp = Blueprint("coscine", __name__, url_prefix="/coscine")
 
@@ -39,11 +38,7 @@ def connect():
     except coscine.CoscineError as e:
         flash(str(e), "error")
         return back
-    conn = coscine.connection(current_user) or CoscineConnection(user_id=current_user.id)
-    conn.token, conn.expires_at = secrets_box.encrypt(token), coscine.token_expiry(token)
-    conn.name = " ".join(str(me.get("displayName") or "").split())[:300]
-    db.session.add(conn)
-    coscine.clear_token_warnings(current_user.id)
+    conn = coscine.connect(current_user, token, me.get("displayName"))
     db.session.commit()
     flash(de_en("Mit Coscine verbunden als {name}.", "Connected with Coscine as {name}.", name=conn.name) if conn.name
           else de_en("Mit Coscine verbunden.", "Connected with Coscine."), "success")
@@ -54,10 +49,7 @@ def connect():
 @login_required
 def disconnect():
     """Deletes the stored token; also when the feature is off, so nobody keeps a token they cannot see."""
-    conn = coscine.connection(current_user)
-    coscine._checked.pop(current_user.id, None)
-    if conn is not None:
-        db.session.delete(conn)
+    if coscine.disconnect(current_user):
         db.session.commit()
         flash(de_en("Coscine-Verbindung getrennt; das gespeicherte Token wurde gelöscht. In Coscine bleibt es gültig, "
                     "bis es dort widerrufen wird oder abläuft.",

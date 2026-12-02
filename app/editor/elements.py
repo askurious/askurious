@@ -1006,7 +1006,6 @@ def copy_item_to(survey_id, item_id):
     first makes the question a linked element (app/linked.py) and then inserts it, linked; linked without a survey
     it only makes the question linkable."""
     from app import duplicate
-    from app.models import Survey
 
     survey = get_survey(survey_id)
     item = _get_item(survey, item_id)
@@ -1015,7 +1014,7 @@ def copy_item_to(survey_id, item_id):
     if getattr(item.kind, "experimental", None):  # only for whoever has the feature (security audit 2026-10-06, S12)
         experimental_web.require(item.kind.experimental)
     code = request.form.get("target", "")
-    target = db.session.scalar(db.select(Survey).filter_by(code=code)) if code else None
+    target = duplicate.survey_of_code(code)
     if request.form.get("mode") == "link" and linked.element(item) is None:
         if not survey.can(current_user, "editor"):
             abort(403)

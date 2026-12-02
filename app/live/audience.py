@@ -232,3 +232,49 @@ def _just_left(survey, st, ref):
     return next((i for i in questions(survey) if i.id == left["id"]), None)
 
 
+
+
+def add_reactions(survey, st, emojis):
+    """Emojis for the screen and, counted per slide, for the presenter view and the review (no device named);
+    reactions older than two minutes go. The caller commits."""
+    from datetime import timedelta
+
+    from app.models import LiveFeedback, LiveReaction, utcnow
+
+    db.session.add_all([LiveReaction(survey_id=survey.id, emoji=e) for e in emojis])
+    db.session.add_all([LiveFeedback(survey_id=survey.id, run_id=st["run"]["id"], item_id=st.get("screen"), kind="e:" + e)
+                        for e in emojis])
+    db.session.execute(db.delete(LiveReaction).where(LiveReaction.survey_id == survey.id,
+                                                     LiveReaction.created_at < utcnow() - timedelta(minutes=2)))
+
+
+def questions_asked(survey, run_id, minutes=None):
+    """How many questions the audience asked in this run, or within the last `minutes`."""
+    from datetime import timedelta
+
+    from app.models import LiveQuestion, utcnow
+
+    stmt = db.select(db.func.count(LiveQuestion.id)).filter(LiveQuestion.survey_id == survey.id,
+                                                            LiveQuestion.run_id == run_id)
+    if minutes:
+        stmt = stmt.filter(LiveQuestion.created_at >= utcnow() - timedelta(minutes=minutes))
+    return db.session.scalar(stmt)
+
+
+def add_question(survey, st, text, status):
+    """A question from the audience for this run and slide. The caller commits."""
+    from app.models import LiveQuestion
+
+    db.session.add(LiveQuestion(survey_id=survey.id, run_id=st["run"]["id"], text=text, status=status,
+                                item_id=st["screen"]))
+
+
+def count_vote(row, up):
+    """One vote more or less for a question, counted by the database in one step: in a lecture hall many vote for the
+    same question within a second, and two requests that both read n wrote n + 1 (code review 2026-10-07, D3).
+    The caller commits, which also expires the row."""
+    from app.models import LiveQuestion
+
+    change = LiveQuestion.votes + 1 if up else db.case((LiveQuestion.votes > 0, LiveQuestion.votes - 1), else_=0)
+    db.session.execute(db.update(LiveQuestion).where(LiveQuestion.id == row.id).values(votes=change)
+                       .execution_options(synchronize_session=False))

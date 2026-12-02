@@ -64,9 +64,6 @@
  "app/blog.py": {
   "SIM105": 2
  },
- "app/blog_page.py": {
-  "B905": 1
- },
  "app/boards/base.py": {
   "B905": 1
  },

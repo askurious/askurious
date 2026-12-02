@@ -2177,3 +2177,17 @@ def _new_key(survey):
     while f"m{n}" in used:
         n += 1
     return f"m{n}"
+
+
+def end_all(survey):
+    """End the participation of every person of the study ("Alle beenden"), each under its lock. Returns how many
+    people it ended for; the caller commits."""
+    from app.diary import access as diary_access
+
+    n = 0
+    for person in db.session.scalars(db.select(Enrolment).filter_by(survey_id=survey.id).order_by(Enrolment.id)).all():
+        if diary_access.lock_person(person) is None:
+            continue
+        refresh(survey, person)
+        n += end(person)
+    return n

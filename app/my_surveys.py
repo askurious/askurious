@@ -108,3 +108,33 @@ def hide_examples(user):
     for survey_id in shown:
         get_or_create(SurveyHide, user_id=user.id, survey_id=survey_id)
     return len(shown)
+
+
+def toggle_pin(user, survey):
+    """Pin or unpin (star) `survey` for `user`; a double click pins once (audit 2026-10-10, C4). The caller commits."""
+    from app.extensions import get_or_create
+
+    row = db.session.scalar(db.select(SurveyPin).filter_by(user_id=user.id, survey_id=survey.id))
+    if row:
+        db.session.delete(row)
+    else:
+        get_or_create(SurveyPin, user_id=user.id, survey_id=survey.id)
+
+
+def set_hidden(user, survey, hidden):
+    """Take `survey` out of `user`'s own list or bring it back; a double click hides once. The caller commits."""
+    from app.extensions import get_or_create
+
+    if hidden:
+        get_or_create(SurveyHide, user_id=user.id, survey_id=survey.id)
+        return
+    row = db.session.scalar(db.select(SurveyHide).filter_by(user_id=user.id, survey_id=survey.id))
+    if row is not None:
+        db.session.delete(row)
+
+
+def copyable(user):
+    """Every survey `user` may take out as a file (access.may_copy_out), archived ones last."""
+    return [s for s in db.session.scalars(db.select(Survey).filter(Survey.id.in_(access.survey_ids(user)))
+                                          .order_by(Survey.archived, Survey.updated_at.desc()))
+            if access.may_copy_out(user, s)]

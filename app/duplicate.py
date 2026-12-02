@@ -762,3 +762,10 @@ def rewire(pairs):
             texts = rename_placeholder(texts, a, b)
         if texts != new.texts:
             new.texts = texts
+
+
+def survey_of_code(code):
+    """The survey with this code, or None (the target of a copy, checked against item_targets by the caller)."""
+    from app.models import Survey
+
+    return db.session.scalar(db.select(Survey).filter_by(code=code)) if code else None

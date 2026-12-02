@@ -184,10 +184,7 @@ def set_password(token):
         if error:
             flash(error, "error")
         else:
-            claimed = db.session.execute(db.update(type(row)).where(
-                type(row).id == row.id, type(row).used_at.is_(None), type(row).expires_at > utcnow()
-            ).values(used_at=utcnow()).execution_options(synchronize_session=False)).rowcount
-            if claimed != 1:
+            if not passwords.claim_link(row):
                 db.session.rollback()
                 return redirect(url_for("auth.sign_in"))
             used_at, created_by = utcnow(), row.created_by_id
@@ -323,13 +320,13 @@ def orcid_callback():
 
     joinlinks_web.reopen_expired(orcid)  # an ended account of a course's type joining a new course opens again (N8)
     if auth._blocked(orcid):
-        from app import accounts
+        from app import accounts, signin
 
-        flash(accounts.blocked_said(db.session.scalar(db.select(User).filter_by(orcid=orcid))), "error")
+        flash(accounts.blocked_said(signin.account_of(orcid, pending=None)), "error")
         return redirect(url_for("public.index"))
-    from app import invites_web
+    from app import invites_web, signin
 
-    new = db.session.scalar(db.select(User.id).filter_by(orcid=orcid, pending=False)) is None
+    new = signin.account_of(orcid) is None
     invited = invites_web.accept_after_orcid(orcid, data.get("name", ""))  # an invitation by mail opened before (M5)
     if invited:
         session["next"] = invited
@@ -435,7 +432,7 @@ def _link_refused(user):
 def _connect(link, orcid, name, fresh=False):
     """The signed-in account without ORCID proved this iD at ORCID: from now on it is the account's key. `link` is
     what login() kept after the account proved itself; the round trip must have begun within FRESH_SECONDS."""
-    from app import accounts
+    from app import accounts, signin
 
     back = redirect(url_for("accounts.index"))
     user_id = link.get("user") if isinstance(link, dict) else None
@@ -445,7 +442,7 @@ def _connect(link, orcid, name, fresh=False):
         flash(de_en("Das Verbinden mit ORCID wurde abgebrochen. Bitte erneut versuchen.",
                     "Connecting with ORCID was cancelled. Please try again."), "error")
         return back
-    if db.session.scalar(db.select(User.id).filter_by(orcid=orcid, pending=False)) is not None:
+    if signin.account_of(orcid) is not None:
         flash(de_en("Diese ORCID iD hat schon ein eigenes Konto bei Askurious. Zwei Konten lassen sich noch nicht "
                     "zusammenführen; bitte wenden Sie sich an einen Admin der Plattform.",
                     "This ORCID iD already has its own account at Askurious. Two accounts cannot be merged yet; please "

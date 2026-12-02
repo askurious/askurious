@@ -71,3 +71,39 @@ def forget_contacts(now=None):
             emptied += 1
     db.session.commit()  # commit: job
     return emptied
+
+
+def record_decision(item, by, measure_de, reason):
+    """Keep the decision on a complaint with its reasons and close it; the caller commits and tells."""
+    from app.timeutil import fmt
+
+    when = fmt(utcnow(), lang="de")
+    item.message = f"{item.message}\n\n--- Entscheidung {when} ({by.display_name}): {measure_de}\n{reason}"[:20000]
+    item.status = "done"
+    item.done_at = utcnow()
+
+
+def admin_addresses(survey):
+    """The addresses of the admins of a survey that have one (for a decision on a complaint)."""
+    from app.models import UserLogin
+
+    out = []
+    for m in survey.admins():
+        login = db.session.get(UserLogin, m.user_id) if m.user_id else None
+        if login is not None and login.email:
+            out.append(login.email)
+    return out
+
+
+def listed(show):
+    """The feedback for the admins' list: open ones only, or all with show="all"; open first, severe first."""
+    stmt = db.select(Feedback).order_by(Feedback.status, Feedback.severity.desc(), Feedback.created_at.desc())
+    if show != "all":
+        stmt = stmt.filter(Feedback.status == "new")
+    return list(db.session.scalars(stmt))
+
+
+def set_done(item, done):
+    """Mark `item` done or open again. The caller commits."""
+    item.status = "done" if done else "new"
+    item.done_at = utcnow() if done else None

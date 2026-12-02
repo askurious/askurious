@@ -1796,3 +1796,25 @@ def _media_broke(job):
 
 background_jobs.register("coscine_media", _media_job, stale=1800, failed=_media_broke)
 background_jobs.register("coscine_tokens", lambda job: _check_tokens(), stale=1800)
+
+
+def connect(user, token, name):
+    """Keep the access token of `user` (encrypted) with the name Coscine gave; the caller commits."""
+    from app.models import CoscineConnection
+
+    conn = connection(user) or CoscineConnection(user_id=user.id)
+    conn.token, conn.expires_at = secrets_box.encrypt(token), token_expiry(token)
+    conn.name = " ".join(str(name or "").split())[:300]
+    db.session.add(conn)
+    clear_token_warnings(user.id)
+    return conn
+
+
+def disconnect(user):
+    """Delete the stored token of `user`. True when there was one; the caller commits."""
+    conn = connection(user)
+    _checked.pop(user.id, None)
+    if conn is None:
+        return False
+    db.session.delete(conn)
+    return True

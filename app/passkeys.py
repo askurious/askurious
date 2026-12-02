@@ -269,3 +269,10 @@ def offered(user=None):
 def _full():
     return _refused(de_en("Ein Konto kann höchstens {n} Passkeys haben. Bitte entfernen Sie zuerst einen.",
                           "An account can have at most {n} passkeys. Please remove one first.", n=MAX_PER_ACCOUNT))
+
+
+def known(credential_id):
+    """Whether a passkey with this credential is already stored, for any account."""
+    from app.models import Passkey
+
+    return db.session.scalar(db.select(Passkey.id).filter_by(credential_id=credential_id)) is not None

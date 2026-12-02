@@ -3,9 +3,9 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 from flask_login import current_user, login_required
 
 from app import access, kind_access, my_surveys, tables, tables_web
-from app.extensions import db, get_or_create
+from app.extensions import db
 from app.lang import de_en
-from app.models import Survey, SurveyHide, SurveyPin
+from app.models import Survey
 
 bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")
 
@@ -186,9 +186,7 @@ def export():
     surveys.export_file (access.may_copy_out; audit 2026-10-18, AUTHZ-05)."""
     from app import survey_files
 
-    surveys = [s for s in db.session.scalars(db.select(Survey).filter(Survey.id.in_(access.survey_ids(current_user)))
-                                             .order_by(Survey.archived, Survey.updated_at.desc()))
-               if access.may_copy_out(current_user, s)]
+    surveys = my_surveys.copyable(current_user)
     wanted = set(request.args.getlist("survey"))
     if request.args.get("download"):
         from app import heavy
@@ -217,11 +215,7 @@ def pin(survey_id):
     survey = db.session.get(Survey, survey_id)
     if survey is None or survey.role_of(current_user) is None:
         abort(404)
-    row = db.session.scalar(db.select(SurveyPin).filter_by(user_id=current_user.id, survey_id=survey.id))
-    if row:
-        db.session.delete(row)
-    else:  # a double click pins once, not a 500 on the second (audit 2026-10-10, C4)
-        get_or_create(SurveyPin, user_id=current_user.id, survey_id=survey.id)
+    my_surveys.toggle_pin(current_user, survey)
     db.session.commit()
     return redirect(url_for("dashboard.index", **({"archived": "1"} if request.form.get("archived") else {}))
                     + f"#survey-{survey.id}")
@@ -242,14 +236,12 @@ def hide(survey_id):
                     "As an admin you archive the survey instead of hiding it; that then applies to everyone involved."),
               "error")
         return redirect(back)
-    row = db.session.scalar(db.select(SurveyHide).filter_by(user_id=current_user.id, survey_id=survey.id))
     if request.form.get("hidden") == "0":
-        if row is not None:
-            db.session.delete(row)
+        my_surveys.set_hidden(current_user, survey, False)
         flash(de_en("„{title}“ steht wieder in Ihrer Liste.", "“{title}” is back in your list.", title=survey.title),
               "success")
     else:
-        get_or_create(SurveyHide, user_id=current_user.id, survey_id=survey.id)  # a double click hides once
+        my_surveys.set_hidden(current_user, survey, True)
         flash(de_en("„{title}“ ist für Sie ausgeblendet; Sie finden sie unter „Ausgeblendet“ unten auf der Seite. Ihre "
                     "Rechte an der Befragung bleiben.",
                     "“{title}” is hidden for you; you find it under “Hidden” at the bottom of the page. Your rights to "

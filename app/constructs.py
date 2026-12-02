@@ -1313,3 +1313,8 @@ def reset_to_catalogue(c):
                                "The installation's wording is missing for this construct."))
     _write_seed(c, seed, spec)
     c.search_text = _search_text(c)
+
+
+def of_key(key):
+    """The construct with this key, or None."""
+    return db.session.scalar(db.select(Construct).filter_by(key=key))

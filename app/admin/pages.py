@@ -297,10 +297,9 @@ def construct_pr_file(key):
 
     from flask import Response
 
-    from app import brand, org_constructs
-    from app.models import Construct
+    from app import brand, constructs, org_constructs
 
-    c = db.session.scalar(db.select(Construct).filter_by(key=key)) or abort(404)
+    c = constructs.of_key(key) or abort(404)
     if c.source == "catalog" or c.key.startswith("v-"):
         abort(404)  # the catalogue's own constructs and linked elements are no contribution
     name, data = org_constructs.pr_zip(c, urlsplit(brand.public_base()).hostname or "")
@@ -345,9 +344,8 @@ def construct_compose_file():
 def construct_pool_detail(key):
     """N, Cronbach's alpha and McDonald's omega with their intervals per study, and the pooled values."""
     from app import construct_pool, constructs
-    from app.models import Construct
 
-    c = db.session.scalar(db.select(Construct).filter(Construct.key == key))
+    c = constructs.of_key(key)
     if c is None or constructs.is_linked_key(c.key):
         abort(404)
     from app import citations, construct_families
@@ -363,9 +361,8 @@ def construct_family(key):
     """The family and version of a construct: short and long versions linked (app/construct_families.py; user test
     2026-10-27, point 13)."""
     from app import construct_families, constructs
-    from app.models import Construct
 
-    c = db.session.scalar(db.select(Construct).filter(Construct.key == key))
+    c = constructs.of_key(key)
     if c is None or constructs.is_linked_key(c.key):
         abort(404)
     if construct_families.put(c.key, request.form.get("family"), request.form.get("version"), current_user):
@@ -380,9 +377,8 @@ def construct_family(key):
 def construct_citations(key):
     """The operator enters or removes a publication that used the construct (app/citations.py)."""
     from app import citations, constructs
-    from app.models import Construct
 
-    c = db.session.scalar(db.select(Construct).filter(Construct.key == key))
+    c = constructs.of_key(key)
     if c is None or constructs.is_linked_key(c.key):
         abort(404)
     back = redirect(url_for("admin.construct_pool_detail", key=key) + "#verwendet")
@@ -420,7 +416,7 @@ def access_log():
                         "survey": by_text(AccessLog.survey_code), "action": by_text(AccessLog.action)}, "at",
                   search=(AccessLog.who, AccessLog.survey_code, AccessLog.action, AccessLog.detail),
                   then=(AccessLog.id.desc(),), anchor="protokoll", per_page=50)
-    rows = [r[0] for r in log.rows(db.select(AccessLog))]
+    rows = [r[0] for r in log.rows(audit.log_query())]
     return render_template("admin/log.html", rows=rows, log=log, keep=audit.KEEP_DAYS)
 
 
@@ -782,10 +778,10 @@ def surveys_page():
 @bp.route("/platform-erase")
 def platform_erase_find():
     """The form "Befragung per Code" of the tab "Befragungen": also a survey its researchers keep out of the list."""
-    from app.models import Survey
+    from app import duplicate
 
     code = "".join(request.args.get("code", "").split()).lower()[:20]
-    survey = db.session.scalar(db.select(Survey).filter_by(code=code)) if code else None
+    survey = duplicate.survey_of_code(code)
     if survey is None:
         flash(de_en("Keine Befragung mit diesem Code.", "No survey with this code."), "error")
         return redirect(url_for("admin.surveys_page", _anchor="plattform-loeschung"))
@@ -1953,7 +1949,7 @@ def _organisation_admins(org, action, page, back):
     again = admin.accounts_need_fresh(page)
     if again:
         return again
-    from app import people_keys
+    from app import people_keys, signin
 
     person, shown = None, ""  # the account, a pending one too (an iD entered before its first sign-in)
     if action == "admin" and (request.form.get("who") or "").strip():
@@ -1965,7 +1961,7 @@ def _organisation_admins(org, action, page, back):
         person, shown = found[1] or people_keys.account(found[0], found[2]), found[2] or found[0]
     elif request.form.get("user_id", type=int) or request.form.get("orcid"):
         person = (db.session.get(User, request.form.get("user_id", type=int)) if request.form.get("user_id", type=int)
-                  else db.session.scalar(db.select(User).filter_by(orcid=request.form.get("orcid"))))
+                  else signin.account_of(request.form.get("orcid"), pending=None))
         if action == "admin" and (person is None or person.pending or not orgs.is_member(person, org.id)):
             flash(de_en("Bitte eine Person dieser Organisation wählen.",
                         "Please choose a person of this organisation."), "error")

@@ -198,3 +198,37 @@ def review_page(survey, response):
 def _forget_page_receipts(_mapper, connection, person):
     connection.execute(db.delete(BrowserReceipt).where(BrowserReceipt.survey_id == person.survey_id,
                                                        BrowserReceipt.scope == scope(person)))
+
+
+def accept_reviewed(row, answers, by, note, accepted_form):
+    """Take the checked values of an answer sent offline and complete it; the original stays in its review record
+    with who resolved it, when and why. The caller commits."""
+    original = (row.occasion or {}).get("review") or {}
+    row.answers = {str(k): v for k, v in answers.items()}
+    row.status = Response.COMPLETED
+    row.completed_at = row.last_active_at
+    row.occasion = {**row.occasion, "review": {**original, "resolved_at": utcnow().isoformat(), "resolved_by": by.id,
+                                              "clarification": note, "accepted_form": accepted_form}}
+
+
+def review_count(survey):
+    """How many answers sent offline wait for a review."""
+    return db.session.scalar(db.select(db.func.count()).select_from(
+        db.select(Response.id).filter_by(survey_id=survey.id, status=REVIEW).subquery()))
+
+
+def review_cases(survey, page_no, size):
+    """One page of the answers waiting for a review, the oldest first."""
+    return list(db.session.scalars(db.select(Response).filter_by(survey_id=survey.id, status=REVIEW)
+                                   .order_by(Response.received_at, Response.id)
+                                   .offset((page_no - 1) * size).limit(size)))
+
+
+def stored_before(person, part, started, completed):
+    """Whether a self-started offline entry with these two times of the phone is stored already: an older app without
+    uuid sends it again after a lost reply, and no prompt names it (audit 2026-10-12, D-6)."""
+    from app.diary import base as diary
+
+    return bool(db.session.scalar(db.select(db.exists().where(
+        Response.enrolment_id == person.id, diary.part_filter(part), Response.started_at == started,
+        Response.completed_at == completed, Response.occasion["offline"].as_boolean().is_(True)))))
