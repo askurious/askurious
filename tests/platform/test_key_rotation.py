@@ -328,7 +328,7 @@ def test_every_place_that_locks_a_secret_is_known_to_the_rotation():
         "account_jobs.py": "account_jobs", "ai_access.py": "ai_access", "ai_chat.py": "ai_chat_access",
         "coscine_page.py": "coscine", "email_confirmation.py": "email_confirmation", "external.py": "surveys",
         "monitoring_feed.py": "site_settings", "panel/entry.py": "surveys", "shared_tokens.py": "dashboard_links, quota_links",
-        "twofactor_page.py": "totp", "webservice.py": "surveys", "zenodo_auth.py": "zenodo",
+        "twofactor_page.py": "totp", "webhooks.py": "webhooks", "webservice.py": "surveys", "zenodo_auth.py": "zenodo",
     }
     session_only = {"accounts_web.py", "admin/pages.py", "interviewer_page.py", "invites_page.py", "joinlinks_web.py",
                     "joinlinks_page.py", "org_admin_page.py", "org_links_web.py", "org_links_page.py",
@@ -348,3 +348,20 @@ def test_every_place_that_locks_a_secret_is_known_to_the_rotation():
     for name, places in rotated.items():
         for place in places.split(", "):
             assert f'"{place}"' in rotation, (name, place)
+
+
+def test_rotation_reaches_the_keys_of_webhooks(app, survey):
+    """The key of a webhook's signature (app/webhooks.py) is locked anew with the current key and still opens."""
+    from app import key_rotation
+    from app.models import Webhook, utcnow
+
+    app.config.update(TOKEN_KEY=OLD, TOKEN_KEY_FALLBACKS=[])
+    with app.app_context():
+        db.session.add(Webhook(survey_id=survey, url="https://a.example/h", secret=secrets_box.encrypt("whsec_x"),
+                               events=["response.completed"], created_at=utcnow()))
+        db.session.commit()
+        app.config.update(TOKEN_KEY=NEW, TOKEN_KEY_FALLBACKS=[OLD])
+        assert key_rotation.rotate()["webhooks"] == 1
+        app.config["TOKEN_KEY_FALLBACKS"] = []
+        assert secrets_box.decrypt(db.session.scalar(db.select(Webhook.secret))) == "whsec_x"
+        assert key_rotation.unreadable()["webhooks"] == 0

@@ -85,7 +85,7 @@ def rotate():
     from app import secrets_box
     from app.extensions import db
     from app.models import (AccountJob, AiAccess, AiChatAccess, AuthToken, BoardShare, CoscineConnection, QuotaShare,
-                            UserLogin, ZenodoConnection)
+                            UserLogin, Webhook, ZenodoConnection)
 
     counts = {
         "account_jobs": _rotate_columns(AccountJob, "payload_box"),
@@ -98,6 +98,8 @@ def rotate():
         "ai_chat_access": _rotate_columns(AiChatAccess, "key_enc", box=secrets_box.PARTICIPANT),
         "dashboard_links": _rotate_columns(BoardShare, "token_box"),
         "quota_links": _rotate_columns(QuotaShare, "token_box"),
+        # the keys of the signatures of webhooks (app/webhooks.py): read by the container "jobs"
+        "webhooks": _rotate_columns(Webhook, "secret"),
         "site_settings": _rotate_settings(),
         "surveys": _rotate_surveys(),
     }
@@ -133,7 +135,8 @@ def unreadable():
     """How many stored secrets no key opens any more (they stay as they are): {place: number}."""
     from app import secrets_box
     from app.extensions import db
-    from app.models import AccountJob, AuthToken, AiAccess, BoardShare, CoscineConnection, QuotaShare, UserLogin, ZenodoConnection
+    from app.models import (AccountJob, AuthToken, AiAccess, BoardShare, CoscineConnection, QuotaShare, UserLogin, Webhook,
+                            ZenodoConnection)
 
     out = {}
     for label, model, names in (("account_jobs", AccountJob, ("payload_box",)),
@@ -141,7 +144,8 @@ def unreadable():
                                 ("totp", UserLogin, ("totp_box",)),
                                 ("zenodo", ZenodoConnection, ("access_token", "refresh_token")),
                                 ("coscine", CoscineConnection, ("token",)), ("ai_access", AiAccess, ("key_enc",)),
-                                ("dashboard_links", BoardShare, ("token_box",)), ("quota_links", QuotaShare, ("token_box",))):
+                                ("dashboard_links", BoardShare, ("token_box",)), ("quota_links", QuotaShare, ("token_box",)),
+                                ("webhooks", Webhook, ("secret",))):
         out[label] = sum(1 for row in db.session.scalars(db.select(model)) for name in names
                          if getattr(row, name) and not secrets_box.decrypt(getattr(row, name)))
     from app.models import SiteSetting
