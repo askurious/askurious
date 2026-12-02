@@ -109,7 +109,6 @@ def differences(connection):
     ("add_column", "add_fk", ...)."""
     from alembic.autogenerate import compare_metadata
     from alembic.migration import MigrationContext
-
     from sqlalchemy import ForeignKeyConstraint, UniqueConstraint, inspect
 
     context = MigrationContext.configure(connection, opts={"compare_type": True, "include_object": include_object})

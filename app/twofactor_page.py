@@ -3,12 +3,10 @@ can import it (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 
-from app import twofactor
-from app import twofactor_web
+from app import twofactor, twofactor_web
 from app.extensions import db
 from app.lang import de_en
 from app.links import local_path
-
 
 bp = Blueprint("twofactor", __name__, url_prefix="/account/second-factor")
 
@@ -36,8 +34,7 @@ def setup():
                     "Platform admins set up the second factor after signing in with ORCID. Please sign out and sign "
                     "in with ORCID."), "error")
         return redirect(url_for("accounts.index"))
-    from app import secrets_box
-    from app import accounts_web
+    from app import accounts_web, secrets_box
 
     # a changed factor of sign-in only after a fresh sign-in: a session left open or taken over must not lock the
     # owner out with a factor of its own (ASVS V7.5.1; access audit 2026-11-11)

@@ -160,8 +160,7 @@ def test_page_dummy_data_and_text_columns(app, client, survey):
     editor = client.get("/surveys/1/editor/items/2").data.decode()
     assert 'name="part"' in editor and "Direnga" in editor and "Kearney" in editor
     with app.app_context():
-        from app import dummy, export
-        from app import export_spss
+        from app import dummy, export_spss
 
         s = db.session.get(Survey, 1)
         dummy.generate(s, 10, seed=3)

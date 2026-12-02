@@ -4,6 +4,8 @@ All routes stay on the one blueprint "surveys" (base.bp), so URLs and endpoint n
 split. Importing the modules below registers their routes; the names other code takes from `app.surveys` are
 re-exported here.
 """
+# imports not sorted by ruff: base first (the blueprint), then the parts; re-exports kept as grouped
+# isort: skip_file
 from app.surveys import base  # noqa: F401  (first: the blueprint)
 from app.surveys import (analysis, contacts, cron, data, design, estimates, exports, field, links, people,  # noqa: F401
                          quality, results, seal, settings, status)

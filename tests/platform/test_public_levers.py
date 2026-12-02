@@ -12,7 +12,6 @@ from app.models import Board, BoardShare, Item, Quota, QuotaCell, QuotaShare, Su
 from tests.conftest import add
 from tests.editor.test_comment_shots import _phone_path, _png, _send, _setup
 
-
 # --- O2 ---------------------------------------------------------------------------------------------------------
 
 

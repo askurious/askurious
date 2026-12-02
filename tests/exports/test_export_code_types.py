@@ -3,7 +3,6 @@
 import pytest
 from werkzeug.datastructures import MultiDict
 
-from app import export
 from app import export_spss
 from app.extensions import db
 from app.models import Response, Survey

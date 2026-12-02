@@ -8,9 +8,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.extensions import db
 from app.models.base import utcnow
-from app.models.users import User
 from app.models.surveys import ConstructGroupShare, ConstructShare
-
+from app.models.users import User
 
 construct_tag = db.Table(
     "construct_tag",

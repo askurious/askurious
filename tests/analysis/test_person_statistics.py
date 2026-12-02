@@ -3,8 +3,8 @@ from app import export, results
 from app.diary import base as diary
 from app.extensions import db
 from app.models import Item, Response, Survey, utcnow
-from tests.diary.test_diary import _new
 from tests.conftest import add
+from tests.diary.test_diary import _new
 
 
 def test_calc_formula_cannot_reinterpret_old_answers(app, client, survey):
@@ -111,9 +111,11 @@ def test_diary_scale_mean_agrees_with_person_weighted_statement_means(app, clien
         assert data["diary"]["by_person"]
         assert abs(scale["columns"][0]["mean"] - 3) < 1e-10
         assert abs(scale["scale"]["mean"] - 3) < 1e-10
-        from app import manuscript_tables
-        from docx import Document
         import io
+
+        from docx import Document
+
+        from app import manuscript_tables
         doc = Document(io.BytesIO(manuscript_tables.build(s, data, "en")))
         text = " ".join(p.text for p in doc.paragraphs)
         assert "N = 2 people" in text and "between-person correlations" in text

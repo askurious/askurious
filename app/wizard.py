@@ -16,7 +16,6 @@ from "Weiter" only in a mark; a posted "skip" (an old page) still moves on witho
 from flask import current_app
 from flask_login import current_user
 
-
 from app.extensions import db
 from app.lang import current, de_en, english
 from app.models import Block, Survey
@@ -323,8 +322,7 @@ def _save(survey, key, form, lang):
         error = surveys.apply_project(survey, form)
         if error:
             return error
-        from app import study_plan
-        from app import study_plan_web
+        from app import study_plan, study_plan_web
 
         study_plan.apply_aims(survey, form)  # research question and aims, nothing else of the plan
         if form.getlist("languages") or "default_language" in form:
@@ -332,8 +330,7 @@ def _save(survey, key, form, lang):
         return None
     if key == "studienplan" and kind_of(survey) != "survey":
         # a diary survey or an interview guide: who takes part, as on its creating page before (_who_takes_part.html)
-        from app import study_plan
-        from app import study_plan_web
+        from app import study_plan, study_plan_web
 
         study_plan.apply_who(survey, form)
         if kind_of(survey) == "interview":
@@ -347,8 +344,7 @@ def _save(survey, key, form, lang):
             survey.interview = st
         return None
     if key == "studienplan":
-        from app import study_plan
-        from app import study_plan_web
+        from app import study_plan, study_plan_web
 
         study_plan_web.apply(survey, form)
         if form.get("demografie") in DEMOGRAPHIC_CHOICES + ("none",):

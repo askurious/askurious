@@ -2,8 +2,7 @@
 persons out (Ralf, 2026-10-05: no self-selection); the page "Konto" only lists what is on."""
 import pytest
 
-from app import experimental
-from app import experimental_web
+from app import experimental, experimental_web
 from app.extensions import db
 from app.models import AccessLog, ExperimentGrant, User, WorkGroup, WorkGroupMember
 from tests.conftest import experiments_on

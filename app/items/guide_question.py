@@ -35,10 +35,22 @@ only in interview guides; the editor offers it nowhere else.
   texts   {lang: {"question": prompt, "aspects": {id: text}, "keep": {id: text}, "probe": {id: text}, "hint": text,
                   "when": text, "probe_when": {id: text}}}
 """
-from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import ItemType, Unfit, form_ids, new_id, plain, r_dict, r_flag, r_id, r_list, r_maybe, r_text
 from app.interview import gate as interview_gate
+from app.items import register
+from app.items.base import (
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    Unfit,
+    form_ids,
+    new_id,
+    plain,
+    r_dict,
+    r_flag,
+    r_id,
+    r_list,
+    r_maybe,
+    r_text,
+)
 from app.lang import Both, de_en
 
 LISTS = (("aspects", "aspect", "Inhaltliche Aspekte (Check)"), ("keep", "keep", "Aufrechterhaltungsfragen"),

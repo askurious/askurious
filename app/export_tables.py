@@ -23,9 +23,9 @@ def file_format(function):
 
 
 def forget(survey):
-    from app import report_jobs, results_store
-
     import glob
+
+    from app import report_jobs, results_store
 
     folder = os.path.dirname(results_store._path(survey, name="export-table"))
     for path in glob.glob(os.path.join(folder, "export-table*.bin")):
@@ -39,6 +39,7 @@ def forget(survey):
 def sweep():
     import glob
     import time
+
     from app import report_jobs
 
     for path in glob.glob(storage.results("*", "export-table*.bin")):

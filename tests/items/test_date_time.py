@@ -8,13 +8,13 @@ import pytest
 from werkzeug.datastructures import MultiDict
 
 from app import results
-from tests.participation.test_participate import _pos
 from app.extensions import db
 from app.items import date_time
 from app.items.base import AnswerError
 from app.models import Item, Response, Survey
 from tests.conftest import CONSENT_OK, add, fill_consent
 from tests.helpers.page_pos import page_pos
+from tests.participation.test_participate import _pos
 
 NOW = datetime(2026, 10, 1, 12, 0)  # the clock of these tests (UTC)
 
@@ -215,9 +215,7 @@ def test_export_codebook_and_spss(app, client, survey):
     month, both = setup(client, "month"), setup(client, "datetime")
     answers(app, day, ["1987-05-23", "1970-01-01"])
     with app.app_context():
-        from app import export, sav
-        from app import export_documents
-        from app import export_spss
+        from app import export, export_documents, export_spss, sav
 
         s = db.session.get(Survey, 1)
         for r, y, t, m, b in zip(s.responses, (1987, 1970), ("07:15", "22:00"), ("1987-05", "1970-01"),
@@ -260,7 +258,6 @@ def test_sav_dates_as_spss_reads_them(app, client, survey, tmp_path):
     day, time, both = setup(client), setup(client, "time"), setup(client, "datetime")
     answers(app, day, ["1987-05-23", None])
     with app.app_context():
-        from app import export
         from app import export_spss
 
         s = db.session.get(Survey, 1)

@@ -167,7 +167,7 @@ def test_the_server_page_offers_a_token_and_then_the_address(app, client):
     assert f"/api/monitoring/{token}" in page                              # the address with the token, for the admin
     assert "JSON mit Token öffnen" not in page and "Adresse mit Token" not in page     # no icon nobody understands
     assert "Monitoring Feed" in page and "Statistik Teilnahmen und Befragungen" in page and "Zustand der Dienste" in page
-    assert 'value="monitoring_remove"' in page and f'data-copy-tsv="http' in page
+    assert 'value="monitoring_remove"' in page and 'data-copy-tsv="http' in page
     assert client.get(f"/api/monitoring/{token}").status_code == 200       # and it works
 
 

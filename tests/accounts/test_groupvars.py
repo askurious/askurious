@@ -177,6 +177,7 @@ def test_unknown_keys_are_ignored(app, client, survey):
 def with_number_and_choice(app, client, code="alter"):
     """The survey of test_compare plus a whole number (item 4) and a multiple choice question (item 5)."""
     from werkzeug.datastructures import MultiDict
+
     from tests.conftest import add
 
     setup(app, client, ROWS)

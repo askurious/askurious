@@ -5,9 +5,9 @@ import io
 import re
 import zipfile
 
-from app.transcript_coding import view as transcript_coding_view
 from app.extensions import db
 from app.models import CodingCategory
+from app.transcript_coding import view as transcript_coding_view
 from app.transcript_coding.view import clean_quote
 from tests.interview.test_transcript_coding import _transcript
 from tests.interview.test_transcript_coding_categories_xlsx import _sheets

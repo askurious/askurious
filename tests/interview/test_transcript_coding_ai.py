@@ -6,9 +6,9 @@ import json
 import pytest
 
 from app import ai
-from app.transcript_coding import ai as transcript_coding_ai
 from app.extensions import db
 from app.models import CodingProject, Response
+from app.transcript_coding import ai as transcript_coding_ai
 from tests.interview.test_transcript_coding import _transcript
 from tests.interview.test_transcript_coding_review import TEXT, _sub
 from tests.interview.test_transcript_coding_review import _setup as _unchecked_setup
@@ -137,7 +137,6 @@ def test_anchor_examples_go_only_from_checked_transcripts_and_masked(app, client
     transcript nobody had checked yet. Now only the anchor of a checked interview goes, its contact details masked."""
     from tests.interview.test_interviewer import add as add_interviewer
     from tests.interview.test_interviewer import begin, open_link
-    from tests.interview.test_transcript_coding_review import _code
 
     answer, calls = own
     code, pid, rid, base, main, bea = _unchecked_setup(app, client)
@@ -163,7 +162,6 @@ def test_listed_names_and_the_interviewers_name_are_replaced_before_sending(app,
     """Ralf 2026-11-20 (audit, "b as the next step"): the team lists names of people, places and employers in the
     settings of the analysis; they, and the name of whoever conducted the interview, go to the AI as [NAME], in the
     section, in an anchor example and in the reason that comes back. What is not listed stays."""
-    from tests.interview.test_transcript_coding_review import _code
 
     answer, calls = own
     code, pid, rid, base, main, bea = _unchecked_setup(app, client)

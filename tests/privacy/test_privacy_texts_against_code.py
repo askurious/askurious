@@ -4,9 +4,9 @@ import os
 
 from app.extensions import db
 from app.models import Survey
+from tests.items.test_map_marker import setup as map_setup
 from tests.live.test_live import add as live_add
 from tests.live.test_live import make as live_make
-from tests.items.test_map_marker import setup as map_setup
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

@@ -1,6 +1,5 @@
 """Hardening of the security audit 2026-10-04: H1 (kept results name allowed classes only), H2 (more security
 headers), H9 (contact and closing text of a live vote stay with its admins)."""
-import io
 import os
 import pickle
 

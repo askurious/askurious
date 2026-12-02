@@ -27,14 +27,13 @@ import io
 import os
 import re
 import secrets
-from app.storage_room import remove_file, remove_tree, tracked, writing
 import threading
 import time
 from datetime import datetime, timedelta
 
 from flask import current_app
 
-from app import paper_digits, paper_pdf, paper_scan
+from app import paper_digits, paper_pdf, paper_scan, storage
 from app.extensions import db
 from app.lang import de_en
 from app.models import (
@@ -46,7 +45,7 @@ from app.models import (
     new_pid,
     utcnow,
 )
-from app import storage
+from app.storage_room import remove_file, remove_tree, tracked, writing
 
 REVIEW = ("unsure", "all", "none", "four")  # "four": every sheet checked by two different people (E11 C)
 KEEP = ("0", "30", "answers")

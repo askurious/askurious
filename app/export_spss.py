@@ -5,9 +5,7 @@ import io
 import math
 import re
 
-from app import brand
-from app import export
-
+from app import brand, export
 
 # --- SPSS: the data as CSV plus a syntax file that reads it and sets labels --------------------
 

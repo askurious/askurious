@@ -9,8 +9,19 @@ from datetime import timedelta
 import pytest
 
 from app.extensions import db
-from app.models import (AgentToken, AiChatTurn, InterviewerAccess, MailOutbox, MemberInvite, Passkey, Response,
-                        SurveyInvite, User, UserLogin, utcnow)
+from app.models import (
+    AgentToken,
+    AiChatTurn,
+    InterviewerAccess,
+    MailOutbox,
+    MemberInvite,
+    Passkey,
+    Response,
+    SurveyInvite,
+    User,
+    UserLogin,
+    utcnow,
+)
 from tests.platform.test_operation_privacy_page import _close, _tool
 from tests.privacy.test_erasure import build, take
 

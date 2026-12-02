@@ -8,7 +8,7 @@ from werkzeug.datastructures import MultiDict
 
 from app import design, hypotheses, prereg, study_plan
 from app.extensions import db
-from app.models import Item, Survey
+from app.models import Survey
 from tests.conftest import add, fill_consent
 
 

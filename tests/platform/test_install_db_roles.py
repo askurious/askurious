@@ -3,8 +3,8 @@ deploy-docker.sh NEW_ENV=1 writes the roles and DB_ISOLATION=1,
 restart.sh sets them up on the empty database (db-app-role.sh --new-install) and refuses a role in a DATABASE_URL that
 is missing, a superuser or may create roles; compose.yaml has no fallback to the superuser any more. The scripts run
 with the stand-ins of test_deploy_backup_logs."""
-from pathlib import Path
 import re
+from pathlib import Path
 
 import pytest
 

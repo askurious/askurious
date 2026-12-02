@@ -1,7 +1,7 @@
 """Verwaltung > Personen, block "Offene Einladungen" (Ralf 2026-10-20, app/org_invites.py): every open invitation of
 the organisation with kind, date, who invited and end, sorted and in pages, and a red symbol that withdraws it."""
-from app.models import AuthToken, SignInOrcid, User, WorkGroupMember
 from app.extensions import db
+from app.models import AuthToken, SignInOrcid, User, WorkGroupMember
 from tests.accounts.test_organisations import OTHER, _as, _org_with_admin
 from tests.conftest import allow
 

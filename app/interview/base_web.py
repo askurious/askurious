@@ -1,8 +1,9 @@
 """The request's side of interview guides: the survey the request names and its guard."""
 from flask import abort, redirect, request, url_for
+
 from app.extensions import db
-from app.models import Survey
 from app.interview import base
+from app.models import Survey
 
 
 def _survey(code, need="viewer"):

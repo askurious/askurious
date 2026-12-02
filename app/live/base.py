@@ -7,7 +7,6 @@ from app.extensions import db, json_given
 from app.lang import de_en, english
 from app.models import Response, Survey, utcnow
 
-
 # the presenters' pages under /presenter/, the participants' under /live/ (the short address on the screen, with the
 # code page at /live/; Philipp, 2026-10-04)
 bp = Blueprint("live", __name__, url_prefix="/presenter")

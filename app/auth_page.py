@@ -14,7 +14,6 @@ from app.lang import de_en
 from app.links import local_path
 from app.models import ORCID_RE, User, utcnow
 
-
 bp = Blueprint("auth", __name__, url_prefix="/auth")
 
 
@@ -86,8 +85,7 @@ def sign_in():
 def sign_in_code():
     """Accounts with an enabled factor (and password admins): an authenticator code or backup code.
     Only then is the browser signed in."""
-    from app import accounts, twofactor
-    from app import twofactor_web
+    from app import accounts, twofactor, twofactor_web
 
     pending = session.get("pw2fa")
     user = db.session.get(User, pending.get("user")) if isinstance(pending, dict) and pending.get("user") else None
@@ -404,8 +402,7 @@ def _orcid_token(cfg, verifier):
 def _link_refused(user):
     """None if the account proved itself for connecting ORCID (A-01): the current password where it has one, else a
     fresh sign-in, and a code of the second factor where it is set up. Else the way back to "Konto" with a message."""
-    from app import accounts, passwords, twofactor
-    from app import accounts_web
+    from app import accounts, accounts_web, passwords, twofactor
 
     back = redirect(url_for("accounts.index") + "#anmeldung")
     if request.form.get("passkey_proof"):

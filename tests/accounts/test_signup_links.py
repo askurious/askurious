@@ -7,8 +7,7 @@ from datetime import timedelta
 
 from flask import session
 
-from app import account_types, orgs, signup_links
-from app import signup_links_web
+from app import account_types, orgs, signup_links, signup_links_web
 from app.auth import _may_sign_in, _sign_in
 from app.extensions import db
 from app.models import Organisation, SignInOrcid, SignUpLink, User, UserLogin, utcnow

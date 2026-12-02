@@ -7,12 +7,12 @@ import pytest
 from werkzeug.datastructures import MultiDict
 
 from app import export, results
-from tests.participation.test_participate import _pos
 from app.extensions import db
 from app.items.base import DONT_KNOW, DONT_KNOW_CODE, AnswerError
 from app.models import Item, Response, Survey
 from tests.conftest import CONSENT_OK, add, fill_consent
 from tests.helpers.page_pos import page_pos
+from tests.participation.test_participate import _pos
 
 
 def _new(client, type_, **form):

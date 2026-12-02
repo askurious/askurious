@@ -25,8 +25,15 @@ import math
 import re
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import AnswerError, ItemType, in_lang, r_int, r_one, r_text
+from app.items.base import (
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    in_lang,
+    r_int,
+    r_one,
+    r_text,
+)
 from app.lang import Both, de_en
 from app.ui_i18n import tr
 

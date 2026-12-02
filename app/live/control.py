@@ -9,10 +9,32 @@ from app.emails import is_email
 from app.extensions import db
 from app.ids import db_id
 from app.lang import de_en
-from app.live.base import (OPTIONS, moderation_key, QUIZ_TYPES, REACTION_CHOICES, SLIDES_OPTIONS, _flatten, _flush_deleted,
-                           _forget_responses, _responses, _run, _survey, answered_blocks, block_questions, blocks, bp,
-                           by_blocks, clean_teams, lock_state, options, questions, reaction_choices, reaction_set,
-                           standard_thanks, state)
+from app.live.base import (
+    OPTIONS,
+    QUIZ_TYPES,
+    REACTION_CHOICES,
+    SLIDES_OPTIONS,
+    _flatten,
+    _flush_deleted,
+    _forget_responses,
+    _responses,
+    _run,
+    _survey,
+    answered_blocks,
+    block_questions,
+    blocks,
+    bp,
+    by_blocks,
+    clean_teams,
+    lock_state,
+    moderation_key,
+    options,
+    questions,
+    reaction_choices,
+    reaction_set,
+    standard_thanks,
+    state,
+)
 from app.live.scores import _forget_feedback, _key, deadline
 from app.models import Block, Survey
 

@@ -1077,8 +1077,9 @@ def left_out(survey):
                                                                     "topic_profile", "iat_feedback"):
                 continue
             out.append((item, item.kind.label if isinstance(item.kind.label, str) else str(item.kind.label)))
-    from app import runtime
     import random
+
+    from app import runtime
 
     layout = runtime.build_layout(survey, random.Random(0), separate=True)
     if layout.get("after_split"):  # the separated section (contact data) is not printed
@@ -1237,8 +1238,8 @@ def _jump_notes(ctx, item, pos, row):
 
 def _build_sheet(survey, lang, layout, printed=None, before=()):
     from app import item_condition, loops
-    from app.models import Block, Item
     from app.extensions import db
+    from app.models import Block, Item
 
     ctx = Ctx(survey, lang, layout)
     ctx.before, ctx.printed = before, [] if printed is None else printed

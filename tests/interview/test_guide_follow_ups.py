@@ -111,7 +111,7 @@ def test_saving_trifft_zu_and_case_overview(app, client):
         row = db.session.get(Response, rid)
         assert row.answers[str(b)]["fits"] == {"k1": False, "k3": True}
         assert interview_data.record(db.session.get(Survey, sid), row)["fits"] == {f"{b}:k1": "no", f"{b}:k3": "yes"}
-    assert f'data-iv-record' in client.get(f"/guide/{code}/conversation?interview={rid}").data.decode()
+    assert 'data-iv-record' in client.get(f"/guide/{code}/conversation?interview={rid}").data.decode()
     csv_ = client.get(f"/guide/{code}/interviews/cases.csv?probe=1").data.decode("utf-8-sig")
     head, first_row = csv_.splitlines()[:2]
     with app.app_context():

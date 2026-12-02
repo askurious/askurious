@@ -6,10 +6,33 @@ from flask import abort, flash, redirect, render_template, request, session, url
 from flask_login import current_user, login_required
 
 from app import autosave
-from app.boards.base import (AFTER_FIELD, MAX_BOARDS, MAX_SHARES, MAX_TEXT, MAX_TILES, MAX_VALUE_SHARES, MIN_CELL,
-                             MIN_TILE, TEMPLATES, TILE_MINS, UNLIMITED, _question, _tile, bp, expiry, language,
-                             min_tile_of, share_bp, speaking, starts, template_notes, templates, text_kinds, validity,
-                             widths)
+from app.boards.base import (
+    AFTER_FIELD,
+    MAX_BOARDS,
+    MAX_SHARES,
+    MAX_TEXT,
+    MAX_TILES,
+    MAX_VALUE_SHARES,
+    MIN_CELL,
+    MIN_TILE,
+    TEMPLATES,
+    TILE_MINS,
+    UNLIMITED,
+    _question,
+    _tile,
+    bp,
+    expiry,
+    language,
+    min_tile_of,
+    share_bp,
+    speaking,
+    starts,
+    template_notes,
+    templates,
+    text_kinds,
+    validity,
+    widths,
+)
 from app.boards.compute import forget, sample, state
 from app.boards.render import _survey, embed_code, end_share, live_shares, share_url
 from app.boards.render_web import _board, _live, _page
@@ -336,8 +359,8 @@ def _public(board, state):
     cells are named after the codes of the links per person; whoever holds the link could build those links from
     them. The members see them in the app (audit 2026-10-09b, V2). Filtered here, not in _build: a lecture hall link
     shares its state file with the members' view."""
-    from app.panel.entry import CAP_PREFIX
     from app.boards.public_wording import without_wording
+    from app.panel.entry import CAP_PREFIX
 
     caps = {f"quota:{q.id}" for q in board.survey.quotas if (q.code or "").startswith(CAP_PREFIX)}
     return without_wording(board, {**state, "tiles": [t for t in state.get("tiles") or [] if t.get("key") not in caps]})

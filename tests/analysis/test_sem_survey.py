@@ -6,14 +6,14 @@ import random
 
 from werkzeug.datastructures import MultiDict
 
-from app import experimental, study_plan
-from app.sem import model as sem_model
-from app.sem import verdicts as sem_verdicts
-from app.sem import r_script as sem_r_script
-from app.sem import planning as sem_planning
-from app.sem import diagram as sem_diagram
+from app import study_plan
 from app.extensions import db
 from app.models import Response, Survey
+from app.sem import diagram as sem_diagram
+from app.sem import model as sem_model
+from app.sem import planning as sem_planning
+from app.sem import r_script as sem_r_script
+from app.sem import verdicts as sem_verdicts
 from tests.conftest import add, experiments_on
 
 E = "/surveys/1/editor"
@@ -263,7 +263,6 @@ def test_r_script_writes_the_exogenous_covariances(app, client, survey):
 
 
 def test_the_diagram_of_an_inadmissible_solution_shows_no_values():
-    from app.sem import model as sem_model
 
     result = {"nodes": {"a": ("a", "a"), "b": ("b", "b")}, "spec": {"paths": [("a", "b")], "latent": {}},
               "fit": {"admissible": False, "problems": ["extreme"], "r2": {"b": -0.01},
@@ -275,7 +274,6 @@ def test_the_diagram_of_an_inadmissible_solution_shows_no_values():
 def test_the_diagram_avoids_crossing_paths():
     """A source pointing only at the third column stands in the second (a straight path, no arc); the rows are
     ordered so that no paths cross where that is possible (Ralf, 2026-10-07)."""
-    from app.sem import model as sem_model
 
     cols = sem_diagram._layers(["hinweis", "bild", "vertrauen", "absicht", "nutzung"],
                              [("hinweis", "vertrauen"), ("hinweis", "absicht"), ("bild", "absicht"),
@@ -286,7 +284,6 @@ def test_the_diagram_avoids_crossing_paths():
 
 
 def test_a_randomisation_is_drawn_as_an_assignment():
-    from app.sem import model as sem_model
     from app.sem import diagram as sem_diagram
 
     result = {"nodes": {"hinweis": ("hinweis", "Datenschutzhinweis"), "b": ("b", "b")}, "conditions": ["hinweis"],

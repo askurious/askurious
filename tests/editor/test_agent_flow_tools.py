@@ -111,9 +111,8 @@ def test_a_refused_survey_is_not_counted(app, client, on, monkeypatch):
 
 
 def test_a_read_token_gets_no_images_tick(app, client, on):
-    from tests.privacy.test_agent_access import _create
-
     from app.models import ApiToken
+    from tests.privacy.test_agent_access import _create
 
     _create(client, scope="read", images="1")
     with app.app_context():

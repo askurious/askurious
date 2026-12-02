@@ -31,12 +31,11 @@ import requests
 from flask import current_app, has_request_context
 from flask_login import current_user
 
-from app import background_jobs, bounded, secrets_box
+from app import background_jobs, bounded, secrets_box, storage
 from app.extensions import db
 from app.lang import de_en, english
 from app.models import CoscineConnection, utcnow
 from app.timeutil import local_today
-from app import storage
 
 # the types Askurious uploads to, all through the documented API; S3 and WORM since stage 2 (C4)
 STORE_TYPES = ("dsNrwWeb", "dsNrwS3", "dsNrwS3Worm", "rds")

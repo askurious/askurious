@@ -7,7 +7,6 @@ import re
 import unicodedata
 from urllib.parse import parse_qsl
 
-
 from app.extensions import db
 
 PER_PAGE = 25

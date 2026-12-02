@@ -1,8 +1,9 @@
 """The request's side of interview data: the interview the request names, saving and the way back."""
 from flask import abort, request, url_for
+
 from app.extensions import db
-from app.models import Response, utcnow
 from app.interview import data
+from app.models import Response, utcnow
 
 
 def _interview(survey, rid):

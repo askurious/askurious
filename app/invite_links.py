@@ -21,7 +21,6 @@ account that existed already keeps its own period; only the membership ends.
 """
 from datetime import date
 
-
 from app.extensions import db
 from app.lang import de_en
 from app.models import SurveyMember, utcnow

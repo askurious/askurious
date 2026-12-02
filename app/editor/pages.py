@@ -2,10 +2,37 @@
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import (access, answer_lock, constructs, design, duplicate, edit_guard, item_condition, item_jump, linked, orgs,
-                 shortlist, trash, undo)
-from app.editor.base import (_CANNOT_PLACE, _back, _block_name, _drop_nid, _ensure_content_block, _get_block,
-                             _get_item, _hold, _is_consent_block, _lang, _refuse_consent, _require_draft, bp, palette_types)
+from app import (
+    access,
+    answer_lock,
+    constructs,
+    design,
+    duplicate,
+    edit_guard,
+    item_condition,
+    item_jump,
+    linked,
+    orgs,
+    shortlist,
+    trash,
+    undo,
+)
+from app.editor.base import (
+    _CANNOT_PLACE,
+    _back,
+    _block_name,
+    _drop_nid,
+    _ensure_content_block,
+    _get_block,
+    _get_item,
+    _hold,
+    _is_consent_block,
+    _lang,
+    _refuse_consent,
+    _require_draft,
+    bp,
+    palette_types,
+)
 from app.extensions import db
 from app.lang import de_en
 from app.models import Block

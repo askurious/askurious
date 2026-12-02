@@ -4,21 +4,12 @@ Code review 2026-10-07, package I "Kleinere Fehler": R6, E3, E5, E6, E12, K5, K6
 """
 import os
 
-
 import pytest
 
-
 from app import linked
-
-
 from app.extensions import db
-
-
 from app.models import Item, ResearchProject, Response, Survey, TrashedItem, User
-
-
 from tests.conftest import add, fill_questions
-
 
 ME = "0000-0000-0000-001X"
 

@@ -35,9 +35,8 @@ from datetime import timedelta
 
 from flask import current_app, request
 
-from app import brand
+from app import brand, storage
 from app.extensions import db
-from app import storage
 
 _SALT = secrets.token_bytes(16)
 _lock = threading.Lock()

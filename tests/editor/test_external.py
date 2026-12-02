@@ -439,7 +439,6 @@ def test_one_section_runs_every_pass_of_a_loop(app, client, survey):
     assert float(rows[0]["ext1_seconds_2"].replace(",", ".")) >= 0
     assert "ext1_time_ms_2" in {r[0] for r in csv.reader(io.StringIO(client.get("/surveys/1/export/codebook.csv").data.decode("utf-8-sig")))}
     with app.app_context():
-        from app import export
         from app import export_long
 
         s = db.session.get(Survey, 1)
@@ -493,7 +492,6 @@ def test_one_section_runs_every_vignette_of_a_deck(app, client, survey):
     wide = list(csv.DictReader(io.StringIO(client.get("/surveys/1/export/data.csv?all=1").data.decode("utf-8-sig"))))
     assert sorted(wide[0][f"ext1_time_ms_{n}"] for n in range(1, 5)) == ["100", "101", "102", "103"]
     with app.app_context():
-        from app import export
         from app import export_long
 
         s = db.session.get(Survey, 1)

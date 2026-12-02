@@ -2,7 +2,6 @@
 import csv
 import io
 import json
-import os
 from pathlib import Path
 from unittest.mock import Mock
 from zipfile import ZipFile
@@ -237,6 +236,7 @@ def test_theme_import_keeps_details_but_requires_fresh_declaration(app, client, 
 def test_nullable_rights_migration_does_not_grant_existing_images(app, client, survey):
     from alembic import command
     from sqlalchemy import text
+
     from app import migrations
 
     aid = uploaded(app, client)

@@ -5,7 +5,6 @@ import json
 
 import pytest
 
-from app import export
 from app import export_long
 from app.extensions import db
 from app.items.stimulus import CHUNK_BYTES, figures, read_log, sniff

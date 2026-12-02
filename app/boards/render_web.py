@@ -1,9 +1,10 @@
 """The request's side of the dashboards' rendering: the board the request names, its language and the page around the tiles."""
-from markupsafe import Markup
 from flask import abort, current_app, jsonify, render_template, request, url_for
+from markupsafe import Markup
+
+from app.boards import render
 from app.boards.base import expiry
 from app.models import Survey
-from app.boards import render
 
 
 def _live(board, state, public=False):

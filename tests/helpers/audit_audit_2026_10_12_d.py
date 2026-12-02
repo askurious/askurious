@@ -4,14 +4,7 @@ Audit data and calculations 2026-10-12, package D (deletion, quotas, kept result
 """
 import os
 
-
-from tests.conftest import add
-
-
 from app import erasure, lifecycle, quotas
-
-
 from app.extensions import db
-
-
 from app.models import Construct, ConstructCitation, Quota, QuotaCell, ResearchProject, Response, Survey, User
+from tests.conftest import add

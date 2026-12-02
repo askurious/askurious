@@ -25,11 +25,27 @@ import random
 import secrets
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import r_any, r_flag, r_id, r_int, r_maybe, r_one, r_rows, r_text  # rules for survey files
-from app.items.base import AnswerError, ItemType, form_ids, in_lang, new_id, plain, prepared, whole
-from app.rows import NOT_SHOWN
+from app.items.base import (  # rules for survey files
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    form_ids,
+    in_lang,
+    new_id,
+    plain,
+    prepared,
+    r_any,
+    r_flag,
+    r_id,
+    r_int,
+    r_maybe,
+    r_one,
+    r_rows,
+    r_text,
+    whole,
+)
 from app.lang import Both, de_en
+from app.rows import NOT_SHOWN
 from app.ui_i18n import pick, tr
 
 ANSWERS = ("choice", "tie", "strength")

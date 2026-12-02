@@ -16,7 +16,6 @@ They are standard questions, not scales: they stay out of the pooled analysis of
 
 from app import construct_catalog as _catalog
 
-
 ERW_EMPLOYED = ("1", "2")                           # main job, full or part time
 ERW_NOT_EMPLOYED = ("3", "4", "5", "6", "7", "8", "9")  # filter of ERW_2
 # filter of BER_1 and STE_1: their wording also asks those no longer employed about their former main job ("Wenn Sie

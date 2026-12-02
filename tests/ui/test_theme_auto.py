@@ -4,11 +4,10 @@ within one survey are a condition of the data collection, so every participation
 import csv
 import io
 
-from tests.conftest import CONSENT_OK, add, fill_consent
-
 from app import theme
 from app.extensions import db
 from app.models import Item, Response, Survey
+from tests.conftest import CONSENT_OK, add, fill_consent
 
 BASE = {**theme.STANDARD, "font": "system", "font_scale": "100", "radius": "soft"}
 RWTH = {"accent": "#00549f", "background": "#ffffff", "text": "#000000", "surface": "#ffffff"}

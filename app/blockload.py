@@ -286,8 +286,17 @@ def store(survey, response, positions, data, lang, params=None):
     from app import external, geoip, offline_answers, quality, tempo
     from app import quotas as quota_mod
     from app.models import utcnow
-    from app.runtime import (_AsOptional, _answer_meta, answer_key, evaluate, load_answers, page_at, present,
-                             row_view, store_answers)
+    from app.runtime import (
+        _answer_meta,
+        _AsOptional,
+        answer_key,
+        evaluate,
+        load_answers,
+        page_at,
+        present,
+        row_view,
+        store_answers,
+    )
 
     page, seq = _number(data.get("page")), _number(data.get("seq"), 1, 10 ** 15)  # the browser counts in ms
     if page is None or seq is None or page not in positions:
@@ -346,8 +355,18 @@ def keep_for_language(survey, response, positions, form, lang, params=None):
     from app import external, feedback_lock, geoip, quality, tempo
     from app import quotas as quota_mod
     from app.items.base import AnswerError
-    from app.runtime import (UNREADABLE, _AsOptional, _answer_meta, answer_key, evaluate, load_answers, page_at,
-                             present, row_view, store_answers)
+    from app.runtime import (
+        UNREADABLE,
+        _answer_meta,
+        _AsOptional,
+        answer_key,
+        evaluate,
+        load_answers,
+        page_at,
+        present,
+        row_view,
+        store_answers,
+    )
 
     layout = response.layout
     view = {**{f"p:{k}": v for k, v in (params or {}).items()}, **quota_mod.view(survey, response),

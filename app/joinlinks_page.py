@@ -5,12 +5,10 @@ import time
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 
-from app import joinlinks
-from app import joinlinks_web
+from app import joinlinks, joinlinks_web
 from app.extensions import db
 from app.lang import de_en
 from app.models import GroupJoinLink, User, WorkGroup, utcnow
-
 
 bp = Blueprint("joinlinks", __name__, url_prefix="/join")
 

@@ -99,9 +99,8 @@ def team(survey, user=None):
 
 def memberships(project, user):
     """The rows that make `user` a member of `project`: as a person or through one of their groups."""
-    from app.groups import ids_of
-
     from app import orgs
+    from app.groups import ids_of
     from app.models import WorkGroup
 
     if not getattr(user, "is_authenticated", False):

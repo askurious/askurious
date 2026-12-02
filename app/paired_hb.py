@@ -19,12 +19,10 @@ import json
 
 import numpy as np
 
-from app import hb, hb_chains, hb_convergence, maxdiff_hb
+from app import hb, hb_chains, hb_convergence, maxdiff_hb, storage
 from app.lang import de_en
-from app.maxdiff_hb import (FORMAT, _matrices, created_local, load, pool_table, restamp, running, settings,  # noqa: F401
-                            stamp)
+from app.maxdiff_hb import FORMAT, _matrices, created_local, load, pool_table, restamp, running, settings, stamp  # noqa: F401
 from app.units import fixed
-from app import storage
 
 
 def _prepare(item, table, config=None):

@@ -4,10 +4,9 @@ from werkzeug.datastructures import MultiDict
 from app import census, conditions, flow, loops, quotas
 from app.extensions import db
 from app.models import Block, Quota, QuotaCell, QuotaShare, Response, Survey
-from tests.editor import test_loops
-from tests.quotas import test_quota_cross
-from tests.quotas import test_quota_field
 from tests.conftest import CONSENT_OK, _config, add
+from tests.editor import test_loops
+from tests.quotas import test_quota_cross, test_quota_field
 from tests.quotas.test_quotas import E, Q, build, cells_form, counters, questionnaire, screen, set_flow, start
 
 SQUARED = "²"  # "²": str.isdigit() says yes, int() raises

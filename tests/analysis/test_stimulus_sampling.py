@@ -8,7 +8,7 @@ from app import duration, flow, loops
 from app.extensions import db
 from app.models import Block, Item, Response, Survey
 from tests.conftest import CONSENT_OK, add
-from tests.editor.test_loops import E, setup
+from tests.editor.test_loops import setup
 
 
 def _loop(app):

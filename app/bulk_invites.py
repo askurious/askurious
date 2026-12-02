@@ -129,7 +129,8 @@ def _too_many(group, sorted_):
 
 def _add_existing(group, user):
     """An account with an address of the list: a member at once; an ended one of the course's type opens again."""
-    from app import account_types, groups as groups_mod, invites
+    from app import account_types, invites
+    from app import groups as groups_mod
 
     if groups_mod.count_for(user.id) >= groups_mod.MAX_GROUPS:
         return False
@@ -148,8 +149,7 @@ def _add_existing(group, user):
 @login_required
 def invite_list(group_id):
     """Paste, preview, invite."""
-    from app import invites, mail, security_log
-    from app import accounts_web
+    from app import accounts_web, invites, mail, security_log
 
     group = _course(group_id)
     text = request.form.get("addresses", "")[:60000]
@@ -265,8 +265,7 @@ def beyond_course(user, group, ids=None):
 @bp.route("/<int:group_id>/link/<int:user_id>", methods=["POST"])
 @login_required
 def one_time_link(group_id, user_id):
-    from app import passwords, security_log
-    from app import accounts_web
+    from app import accounts_web, passwords, security_log
 
     group = db.session.get(WorkGroup, group_id)
     if group is None or group.account_type_id is None or not group.led_by(current_user):

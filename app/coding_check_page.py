@@ -4,12 +4,10 @@ app/coding_check.py, which has no pages (architecture review 2026-11-29, E5)."""
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import coding, coding_check
-from app import experimental_web
+from app import coding, coding_check, experimental_web
 from app.coding_page import bp
 from app.extensions import db
 from app.lang import de_en
-
 
 # --- routes ------------------------------------------------------------------------------------------------------
 

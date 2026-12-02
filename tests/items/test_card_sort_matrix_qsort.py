@@ -1,7 +1,5 @@
 """Code audit 2026-10-08, package E: card sorting, side-by-side matrix, Q sort (N2, N3, N8, N9, R1, R4) and the group
 sizes of the live sample comparison worked out by the server (as N7)."""
-from tests.static_sources import participant_js
-
 import pytest
 from flask import g
 from werkzeug.datastructures import MultiDict
@@ -14,7 +12,7 @@ from tests.conftest import add
 from tests.dashboards.test_boards import D, _answer, _board, study  # noqa: F401
 from tests.items.test_card_sort_qsort import sent, setup_cards, setup_q
 from tests.items.test_side_by_side import editor_form, setup
-
+from tests.static_sources import participant_js
 
 # --- N2: a tampered card sort is an invalid answer, never a 500 ------------------------------------------------------
 
@@ -71,7 +69,6 @@ def test_n3_own_group_beside_a_high_given_code_is_kept(app, client, survey):
 
 
 def test_n3_the_page_takes_the_smallest_free_own_number():
-    from pathlib import Path
 
     js = participant_js()
     start = js.index('make.addEventListener("click"')
@@ -109,7 +106,6 @@ def test_n8_side_by_side_row_and_column_ids_are_checked(app, client, survey):
 
         assert all(ID_RE.match(r["id"]) for r in item.config["rows"]) and len(item.config["rows"]) == 3
         assert [c["id"] for c in item.config["columns"]] == ["c1", "c2", "c3", "c4", "c5"]
-    from pathlib import Path
 
     js = participant_js()
     assert "'[data-sbs-col=\"' + CSS.escape(" in js

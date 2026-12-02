@@ -11,13 +11,13 @@ from tests.helpers.audit_cr8_j import read  # noqa: F401
 from tests.helpers.audit_review2_reste import ROOT, re  # noqa: F401
 from tests.helpers.styles import researcher_css
 
-
 # --- from tests/audits/test_audit_2026_10_06_b.py: Package B of the security and performance audit of 2026-10-06: limits for the public pages. ---
 
 
 def test_live_runs_limit_one_sender_and_report_the_cap(app, client, monkeypatch):
     from app import notify
-    from tests.live.test_live import add as live_add, make, send, steer
+    from tests.live.test_live import add as live_add
+    from tests.live.test_live import make, steer
 
     sent = []
     monkeypatch.setattr(notify, "slack", lambda text, blocks=None: sent.append(text))

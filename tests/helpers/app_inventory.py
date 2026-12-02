@@ -47,8 +47,8 @@ def inventory(app):
 
 def main(folder, side=""):
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
-    from config import Config
     from app import create_app
+    from config import Config
 
     class InventoryConfig(Config):
         TESTING = True

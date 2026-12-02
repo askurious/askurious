@@ -1,10 +1,10 @@
 """Add-on modules (app/plugins.py): an installed package adds a feature, a button and hides its own surveys."""
 import types
 
+from conftest import experiments_on
 from flask import Blueprint
 
 from app import experimental, plugins
-from conftest import experiments_on
 
 
 def _fake_module(app):

@@ -7,8 +7,7 @@ from datetime import datetime, timedelta
 import numpy as np
 from werkzeug.datastructures import MultiDict
 
-from app import duplicate, export, results, transfer, weights
-from app import export_spss
+from app import duplicate, export, export_spss, results, transfer, weights
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import fill_consent

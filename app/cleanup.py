@@ -22,6 +22,7 @@ import threading
 import time
 
 from flask import current_app
+
 from app import storage
 
 FOLDER = "cleanup"
@@ -116,11 +117,9 @@ def _age(uid):
 
 def retry(now):
     """Do what the notes still name (from retention.run). Returns the number of folders cleaned."""
-    from app import erasure, retention
+    from app import erasure, lifecycle, retention
     from app.extensions import db
     from app.models import Response, Survey
-
-    from app import lifecycle
 
     cleaned = 0
     for uid in owed():

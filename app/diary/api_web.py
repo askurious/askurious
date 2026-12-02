@@ -1,10 +1,12 @@
 """The request's side of the diary API: the person the request speaks for."""
 import secrets
+
 from flask import request
+
+from app.diary import api
 from app.diary import base as diary
 from app.extensions import db
 from app.models import Enrolment, Survey
-from app.diary import api
 
 
 def _person():

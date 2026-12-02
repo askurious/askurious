@@ -16,7 +16,6 @@ from flask import current_app
 
 from app.extensions import db
 
-
 DEVICE_RE = re.compile(r"[A-Za-z0-9_-]{16,64}")
 
 

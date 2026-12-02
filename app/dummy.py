@@ -157,9 +157,7 @@ class _Form(dict):
 def generate(survey, n, lang=None, seed=None, first=0):
     """Create n completed dummy responses. Returns the number created.
     first: how many dummies exist already; the simulated persons are numbered on from there."""
-    from app import duration
-
-    from app import quotas
+    from app import duration, quotas
 
     rng = random.Random(seed)
     lang = lang or survey.default_language

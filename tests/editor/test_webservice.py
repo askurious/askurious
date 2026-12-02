@@ -187,7 +187,6 @@ def test_a_web_service_runs_every_pass_of_a_loop(app, client, survey, monkeypatc
     book = {r[0] for r in csv.reader(io.StringIO(client.get("/surveys/1/export/codebook.csv").data.decode("utf-8-sig")))}
     assert {"ws1_ok_2", "ws1_temp_1"} <= book and "ws1_ok" not in book
     with app.app_context():
-        from app import export
         from app import export_long
 
         s = db.session.get(Survey, 1)
@@ -223,7 +222,6 @@ def test_a_web_service_runs_every_vignette_of_a_deck(app, client, survey, answer
         p.post(f"/s/{uid}", data={"nav": "next"}, follow_redirects=True)
     assert sorted(a[1].split("&", 1)[1].split("&current")[0] for a in answers) == ["d=fern&n=2", "d=nah&n=1"]
     with app.app_context():
-        from app import export
         from app import export_long
 
         r = db.session.scalar(db.select(Response).filter_by(source="real"))

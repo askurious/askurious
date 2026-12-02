@@ -7,7 +7,6 @@ from app import translations
 from app.extensions import db
 from app.lang import de_en
 
-
 bp = Blueprint("translations", __name__, url_prefix="/surveys/<sid:survey_id>/translation")
 
 
@@ -36,8 +35,7 @@ def _target(survey):
 @bp.route("/")
 @login_required
 def index(survey_id):
-    from app.surveys import LANGUAGE_NAMES
-    from app.surveys import get_survey
+    from app.surveys import LANGUAGE_NAMES, get_survey
 
     survey = get_survey(survey_id)
     lang, others = _target(survey)

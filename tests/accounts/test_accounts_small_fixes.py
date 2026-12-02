@@ -1,25 +1,24 @@
 """Code review of 2026-10-02, the small findings on accounts, start-up, files of surveys, AI and translations
 (K31 to K45 and D3 of the report)."""
-from tests.accounts.password_setup import confirmed_password
 import base64
 import copy
 import io
-import os
 import json
+import os
 import re
-import shutil
 import sqlite3
 
 import pytest
 import requests
 from werkzeug.datastructures import MultiDict
 
-from app import accounts, ai, auth, constructs, limits, media, orcid_api, passwords, svg_safe, transfer
+from app import accounts, ai, constructs, limits, media, passwords, svg_safe, transfer
 from app.extensions import db
 from app.models import AiUsage, Asset, Construct, Item, Survey, SurveyMember, TranslationMark, User
+from tests.accounts.password_setup import confirmed_password
+from tests.accounts.test_passwords import GOOD, MAIL, OTHER, _as, guest  # noqa: F401  (guest: fixture)
 from tests.conftest import add, allow, fill_consent, needs_sqlite
 from tests.editor.test_editor import PNG
-from tests.accounts.test_passwords import GOOD, MAIL, OTHER, _as, guest  # noqa: F401  (guest: fixture)
 from tests.exports.test_transfer import _file, _folders, _upload
 from tests.participation.test_translations import ask, choice, fields
 

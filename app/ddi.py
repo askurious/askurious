@@ -35,8 +35,8 @@ constructs without a general publication permission (export.withheld), as questi
 """
 import re
 import uuid
-from urllib.parse import quote
 import xml.etree.ElementTree as ET
+from urllib.parse import quote
 
 from app import brand
 

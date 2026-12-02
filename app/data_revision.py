@@ -1,8 +1,8 @@
 """Cheap, transactionally accurate cache revisions, also for bulk/legacy SQL (SP13 PF-1/PF-3/PF-5)."""
 from sqlalchemy import text
+
 from app.extensions import db
 from app.models import Survey
-
 
 SHARDS = 64  # rows per data pool: a participation counts in the row of its id modulo SHARDS (models.ResponseRevision)
 

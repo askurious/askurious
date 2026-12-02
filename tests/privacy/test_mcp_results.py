@@ -7,8 +7,8 @@ from datetime import datetime
 from app.extensions import db
 from app.models import Item, Response
 from tests.conftest import add, experiments_on
-from tests.privacy.test_mcp_survey_tools import _result, _token
 from tests.privacy.test_agent_access import _rpc, _tool
+from tests.privacy.test_mcp_survey_tools import _result, _token
 
 
 def _answers(app):

@@ -7,7 +7,6 @@ from app.lang import de_en
 from app.surveys.base import bp, get_survey
 from app.surveys.data import _data_page
 
-
 # --- separate contact form ------------------------------------------------------------
 
 

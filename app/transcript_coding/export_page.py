@@ -2,11 +2,13 @@
 of the category system. How the files are built stands in app/transcript_coding/export.py, which has no pages
 (architecture review 2026-11-29, E5)."""
 import io
+
 from flask import abort, send_file
+
 from app import heavy
+from app.transcript_coding import export
 from app.transcript_coding.base import _in, may_export, signed_in_or_coder
 from app.transcript_coding.pages import bp
-from app.transcript_coding import export
 
 
 def _exporting(code, pid):

@@ -1,11 +1,11 @@
 """Administration > Konstrukte: pooled construct data per study (app/construct_pool.py)."""
-from tests.instrument_permissions import grant_instrument
 import math
 import random
 
 from app import construct_pool, results
 from app.extensions import db
 from app.models import Construct, Item, Response, Survey, utcnow
+from tests.instrument_permissions import grant_instrument
 
 
 def test_meta_pools_on_the_bonett_scale():

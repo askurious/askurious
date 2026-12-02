@@ -93,8 +93,8 @@ def describe(survey, lang=None, everything=False):
     (answered or not), the Rechenwerte (numbers), what the quota calculations decided and what external sections
     handed back (the conditions of the flow; those of statements take a part of it, rows.offered)."""
     from app import flow
-    from app.panel import entry as panel
     from app.items.base import plain
+    from app.panel import entry as panel
 
     out = {}
     in_loop = flow.loop_blocks(survey)

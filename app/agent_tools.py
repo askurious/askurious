@@ -42,10 +42,10 @@ from flask import abort, current_app, g, has_request_context, request, session, 
 from werkzeug.datastructures import MultiDict
 from werkzeug.exceptions import HTTPException
 
+from app import storage
 from app.api_queries import UNTRUSTED_NOTE  # noqa: F401  (app/mcp.py names it here)
 from app.extensions import db
 from app.lang import de_en
-from app import storage
 
 FEATURE = "agent"  # app/experimental.py
 # scope of an agent token (askat_): reading; and changing drafts; and new drafts

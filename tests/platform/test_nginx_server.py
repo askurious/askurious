@@ -4,8 +4,8 @@ branch (BT1), TLS suites (BT7), no version (BT8), HSTS on every https name (BT9)
 import os
 import re
 
-from tests.nginx_conf import render, server_blocks
 from tests.helpers.internal_docs import internal_text
+from tests.nginx_conf import render, server_blocks
 from tests.platform.test_deploy_backup_logs import needs_bash
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
