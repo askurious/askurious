@@ -6,8 +6,6 @@ where the page stood before it became a tab), and saving needs the same role as 
 cell, recounting, links for providers) is for admins of the survey. The state itself holds numbers only, so
 every role may see and load it; a share link (/q/<token>) shows it without signing in.
 """
-import secrets
-from datetime import timedelta
 
 from flask import Blueprint
 from flask import Response as FlaskResponse
@@ -22,8 +20,7 @@ from app.models import QuotaShare, Survey, utcnow
 from app.surveys import LANGUAGE_NAMES, get_survey
 
 share_bp = Blueprint("quota_share", __name__, url_prefix="/q")
-SHARE_DAYS = 60       # how long a share link works when no field end is known
-SHARE_AFTER_FIELD = 14  # days a share link works beyond the field end
+SHARE_AFTER_FIELD = quotas.SHARE_AFTER_FIELD
 MAX_SHARES = 20
 
 
@@ -474,21 +471,8 @@ def quota_share_add(survey_id):
         flash(de_en("Für persönliche Links können keine öffentlichen Quotenlinks angelegt werden.",
                     "Public quota links cannot be created for personal links."), "error")
         return back
-    days, valid = request.form.get("days", ""), request.form.get("valid", "")
-    if valid == "never":  # the choices of a dashboard link (boards.VALIDITY): the same for both kinds of link
-        expires = None
-    elif valid in ("7", "30", "90"):
-        expires = utcnow() + timedelta(days=int(valid))
-    elif quotas._digits(days) and 1 <= int(days) <= 730:
-        expires = utcnow() + timedelta(days=int(days))
-    elif survey.field_end and survey.field_end > utcnow():
-        expires = survey.field_end + timedelta(days=SHARE_AFTER_FIELD)
-    else:
-        expires = utcnow() + timedelta(days=SHARE_DAYS)
-    share = QuotaShare(survey_id=survey.id, token=secrets.token_urlsafe(24), label=request.form.get("label", "").strip()[:100],
-                       param=only[0] if only else "", value=only[1] if only else "",
-                       show_conds=request.form.get("conds") == "1", expires_at=expires, revoked=False)
-    survey.quota_shares.append(share)
+    expires = quotas.share_expiry(survey, request.form.get("valid", ""), request.form.get("days", ""))
+    quotas.add_share(survey, only, request.form.get("label", ""), request.form.get("conds") == "1", expires)
     db.session.commit()
     flash(de_en("Link angelegt. Er zeigt nur zusammengefasste Zahlen und lässt sich jederzeit widerrufen.",
                 "Link created. It shows only summarised numbers and can be revoked at any time."), "success")

@@ -337,3 +337,19 @@ def _simulate_time(response, rng, typical):
         weights = {key: rng.uniform(0.5, 1.5) for key in times}
         total = sum(weights.values())
         response.paradata = {**response.paradata, "_t": {key: round(seconds * w / total, 1) for key, w in weights.items()}}
+
+
+def delete_of(survey, kind):
+    """Delete the dummy data ("dummy") or the test runs ("test") of a survey: the participations and the persons of
+    a diary study with their entries. Their invitation codes let go of them, and SQLite gives none of their ids to a
+    new person (audit 2026-10-23, S-01); no id is given twice (B1). The caller commits."""
+    from app.diary import base as diary
+    from app.extensions import db
+    from app.models import Enrolment, Response, keep_floor_before_bulk_delete
+
+    keep_floor_before_bulk_delete(Response, Response.survey_id == survey.id, Response.source == kind)
+    db.session.execute(db.delete(Response).where(Response.survey_id == survey.id, Response.source == kind))
+    persons = db.select(Enrolment.id).where(Enrolment.survey_id == survey.id, Enrolment.source == kind)
+    diary.detach_invites(survey.id, persons)
+    keep_floor_before_bulk_delete(Enrolment, Enrolment.survey_id == survey.id, Enrolment.source == kind)
+    db.session.execute(db.delete(Enrolment).where(Enrolment.survey_id == survey.id, Enrolment.source == kind))

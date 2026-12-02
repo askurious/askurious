@@ -531,6 +531,49 @@ def _add_block(survey, title, which, position):
     return block
 
 
+def add_guide_block(survey):
+    """A new Themenblock at the end of the guide, named with the next free number. Returns (block, number)."""
+    blocks = guide_blocks(survey)
+    n = len(blocks) + 1
+    names = {b.title() for b in blocks}
+    while f"Themenblock {n}" in names:
+        n += 1
+    new = _add_block(survey, f"Themenblock {n}", "guide", max((b.position for b in survey.blocks), default=-1) + 1)
+    reflow(survey, blocks + [new])
+    return new, n
+
+
+def rename_block(survey, block, title):
+    block.titles = {**(block.titles or {}), survey.default_language: title}
+
+
+def switch_off(survey, which):
+    """Take the Kurzfragebogen ("short") or the Postskript ("post") out of the guide; its block stays with its
+    questions."""
+    st = state(survey)
+    st.update(short="off") if which == "short" else st.update(post=False)
+    survey.interview = st
+
+
+def move_block(survey, block, up):
+    """Move a Themenblock one place up or down. False when it is at the end already."""
+    blocks = guide_blocks(survey)
+    at = blocks.index(block)
+    other = at - 1 if up else at + 1
+    if not 0 <= other < len(blocks):
+        return False
+    blocks[at], blocks[other] = blocks[other], blocks[at]
+    reflow(survey, blocks)
+    return True
+
+
+def place_block(survey, block, target, before):
+    """Put a Themenblock before or after another one."""
+    rest = [b for b in guide_blocks(survey) if b is not block]
+    at = rest.index(target) + (0 if before else 1)
+    reflow(survey, rest[:at] + [block] + rest[at:])
+
+
 def _fill_block(survey, block, elements):
     for n, spec in enumerate(elements):
         item = _guide_item(survey, spec) if part(block) == "guide" else _form_item(survey, *spec)

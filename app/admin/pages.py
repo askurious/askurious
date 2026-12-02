@@ -117,57 +117,87 @@ def construct_catalog_action():
     back = redirect(url_for("admin.construct_pool") + "#katalog")
     try:
         if action == "check":
-            row = construct_sync.check("manual")
-        elif action == "upload":
-            manifest, sig = request.files.get("manifest"), request.files.get("signature")
-            if not manifest or not sig:
-                raise construct_sync.SyncError(de_en("Bitte manifest.json und manifest.json.sig wählen.",
-                                                     "Please choose manifest.json and manifest.json.sig."))
-            data = manifest.read(admin.CATALOG_UPLOAD_MAX + 1)
-            row = construct_sync.prepare(data, sig.read(construct_sync.MAX_SIGNATURE).decode("utf-8", "replace"),
-                                         "upload", de_en("hochgeladen: {n}", "uploaded: {n}", n=manifest.filename or ""))
-        elif action == "undo":
-            row = construct_sync.undo()
-            flash(de_en("Zurück auf Release {r}; festgelegt, bis Sie den Pin lösen.",
-                        "Back to release {r}; pinned until you release the pin.", r=row.release), "success")
-            return back
-        elif action in ("keep_local", "reset"):
-            from app import constructs
-            from app.models import Construct
-
-            c = db.session.scalar(db.select(Construct).filter_by(key=request.form.get("key", ""), source="catalog"))
-            if c is None or not constructs.locally_changed(c):
-                abort(404)
-            if action == "keep_local":
-                kept = constructs.keep_local(c, current_user)
-                db.session.commit()
-                constructs.rebuild_index(force=True)
-                flash(de_en("Als eigenes Konstrukt behalten: {k}; {c} hat wieder die Katalogfassung.",
-                            "Kept as a construct of its own: {k}; {c} has the catalogue's version again.",
-                            k=kept.key, c=c.key), "success")
-            else:
-                constructs.reset_to_catalogue(c)
-                db.session.commit()
-                constructs.rebuild_index(force=True)
-                flash(de_en("{c} hat wieder die Katalogfassung.", "{c} has the catalogue's version again.", c=c.key),
-                      "success")
-            return back
-        elif action == "unpin":
-            construct_sync.unpin()
-            db.session.commit()
-            flash(de_en("Pin gelöst: Der nächste Abgleich nimmt wieder das neueste Release.",
-                        "Pin released: the next sync takes the newest release again."), "success")
-            return back
-        else:
-            abort(400)
+            return _catalog_fetched(construct_sync.check("manual"), back)
+        if action == "upload":
+            return _catalog_upload(back)
+        if action == "undo":
+            return _catalog_undo(back)
+        if action == "keep_local":
+            return _catalog_keep_local(back)
+        if action == "reset":
+            return _catalog_reset(back)
+        if action == "unpin":
+            return _catalog_unpin(back)
     except construct_sync.SyncError as e:
         flash(str(e), "error")
         return back
+    abort(400)
+
+
+def _catalog_fetched(row, back):
+    """After a look for a release or an upload: nothing new, or the preview of what it would change."""
     if row.status == row.UNCHANGED:
         flash(de_en("Keine Änderungen: Release {r} ist schon aktiv.", "No changes: release {r} is active already.",
                     r=row.release), "success")
         return back
     return redirect(url_for("admin.construct_catalog_preview", sid=row.id))
+
+
+def _catalog_upload(back):
+    from app import construct_sync
+
+    manifest, sig = request.files.get("manifest"), request.files.get("signature")
+    if not manifest or not sig:
+        raise construct_sync.SyncError(de_en("Bitte manifest.json und manifest.json.sig wählen.",
+                                             "Please choose manifest.json and manifest.json.sig."))
+    data = manifest.read(admin.CATALOG_UPLOAD_MAX + 1)
+    row = construct_sync.prepare(data, sig.read(construct_sync.MAX_SIGNATURE).decode("utf-8", "replace"),
+                                 "upload", de_en("hochgeladen: {n}", "uploaded: {n}", n=manifest.filename or ""))
+    return _catalog_fetched(row, back)
+
+
+def _catalog_undo(back):
+    from app import construct_sync
+
+    row = construct_sync.undo()
+    flash(de_en("Zurück auf Release {r}; festgelegt, bis Sie den Pin lösen.",
+                "Back to release {r}; pinned until you release the pin.", r=row.release), "success")
+    return back
+
+
+def _catalog_keep_local(back):
+    from app import constructs
+
+    c = constructs.changed_catalogue_one(request.form.get("key", "")) or abort(404)
+    kept = constructs.keep_local(c, current_user)
+    db.session.commit()
+    constructs.rebuild_index(force=True)
+    flash(de_en("Als eigenes Konstrukt behalten: {k}; {c} hat wieder die Katalogfassung.",
+                "Kept as a construct of its own: {k}; {c} has the catalogue's version again.",
+                k=kept.key, c=c.key), "success")
+    return back
+
+
+def _catalog_reset(back):
+    from app import constructs
+
+    c = constructs.changed_catalogue_one(request.form.get("key", "")) or abort(404)
+    constructs.reset_to_catalogue(c)
+    db.session.commit()
+    constructs.rebuild_index(force=True)
+    flash(de_en("{c} hat wieder die Katalogfassung.", "{c} has the catalogue's version again.", c=c.key),
+          "success")
+    return back
+
+
+def _catalog_unpin(back):
+    from app import construct_sync
+
+    construct_sync.unpin()
+    db.session.commit()
+    flash(de_en("Pin gelöst: Der nächste Abgleich nimmt wieder das neueste Release.",
+                "Pin released: the next sync takes the newest release again."), "success")
+    return back
 
 
 @bp.route("/constructs/catalog/<int:sid>", methods=["GET", "POST"])
@@ -195,40 +225,59 @@ def construct_catalog_preview(sid):
 def submission(sid):
     """A linked element submitted for the toolbox (app/submissions.py): ask back, reject, accept as a new toolbox
     construct; after accepting, mark its wording as checked against the source."""
-    from app import constructs, submissions
-    from app.models import Construct, ConstructSubmission
+    from app import submissions
+    from app.models import ConstructSubmission
 
     s = db.session.get(ConstructSubmission, sid) or abort(404)
-    here = url_for("admin.submission", sid=sid)
     if request.method == "POST":
         action = request.form.get("action")
         try:
-            if action in ("question", "reject"):
-                submissions.decide(s, ConstructSubmission.QUESTION if action == "question" else ConstructSubmission.REJECTED,
-                                   request.form.get("note"))
-                db.session.commit()
-                flash(de_en("Rückfrage gesendet.", "Query sent.") if action == "question" else de_en("Abgelehnt.", "Rejected."), "success")
-            elif action == "accept":
-                c = submissions.accept(s, request.form)
-                db.session.commit()
-                constructs.rebuild_index(force=True)
-                flash(de_en("Aufgenommen als „{name}“ ({key}), Status „ungeprüft“.", "Added as “{name}” ({key}), status “unchecked”.",
-                            name=c.name, key=c.key), "success")
-            elif action == "verify" and s.toolbox_key:
-                c = db.session.scalar(db.select(Construct).filter_by(key=s.toolbox_key)) or abort(404)
-                c.status = "verified" if c.status == "review" else "review"
-                db.session.commit()
-                flash(de_en("Wortlaut als geprüft markiert.", "Wording marked as checked.") if c.status == "verified"
-                      else de_en("Wieder als ungeprüft markiert.", "Marked as unchecked again."), "success")
-            else:
-                abort(400)
+            if action == "question":
+                return _submission_decided(s, ConstructSubmission.QUESTION, de_en("Rückfrage gesendet.", "Query sent."))
+            if action == "reject":
+                return _submission_decided(s, ConstructSubmission.REJECTED, de_en("Abgelehnt.", "Rejected."))
+            if action == "accept":
+                return _submission_accepted(s)
+            if action == "verify" and s.toolbox_key:
+                return _submission_verified(s)
         except ValueError as e:
             db.session.rollback()
             flash(str(e), "error")
-        return redirect(here)
-    toolbox = db.session.scalar(db.select(Construct).filter_by(key=s.toolbox_key)) if s.toolbox_key else None
+            return redirect(url_for("admin.submission", sid=sid))
+        abort(400)
     return render_template("admin/submission.html", s=s, f=s.fields or {}, labels=submissions.labels(),
-                           proposal=submissions.proposal(s) if s.state in ConstructSubmission.OPEN else None, toolbox=toolbox)
+                           proposal=submissions.proposal(s) if s.state in ConstructSubmission.OPEN else None,
+                           toolbox=submissions.toolbox_construct(s))
+
+
+def _submission_decided(s, state, said):
+    from app import submissions
+
+    submissions.decide(s, state, request.form.get("note"))
+    db.session.commit()
+    flash(said, "success")
+    return redirect(url_for("admin.submission", sid=s.id))
+
+
+def _submission_accepted(s):
+    from app import constructs, submissions
+
+    c = submissions.accept(s, request.form)
+    db.session.commit()
+    constructs.rebuild_index(force=True)
+    flash(de_en("Aufgenommen als „{name}“ ({key}), Status „ungeprüft“.", "Added as “{name}” ({key}), status “unchecked”.",
+                name=c.name, key=c.key), "success")
+    return redirect(url_for("admin.submission", sid=s.id))
+
+
+def _submission_verified(s):
+    from app import submissions
+
+    c = submissions.toggle_verified(s) or abort(404)
+    db.session.commit()
+    flash(de_en("Wortlaut als geprüft markiert.", "Wording marked as checked.") if c.status == "verified"
+          else de_en("Wieder als ungeprüft markiert.", "Marked as unchecked again."), "success")
+    return redirect(url_for("admin.submission", sid=s.id))
 
 
 @bp.route("/constructs/families.zip")
@@ -1439,11 +1488,11 @@ def group_action(group_id):
         from datetime import date
 
         from app import account_types
-        from app.timeutil import end_of_local_day_utc, local_today
+        from app.timeutil import local_today
 
         t = account_types.get(request.form.get("account_type"))
         if t is None:
-            group.account_type_id, group.course_until = None, None
+            groups_mod.set_course(group, None, None)
             flash(de_en("„{name}“ ist keine Lehrveranstaltung mehr; neue Konten bekommen den Standard.",
                         "“{name}” is no longer a course; new accounts get the default.", name=group.name), "success")
         else:
@@ -1457,8 +1506,7 @@ def group_action(group_id):
                 flash(de_en("Bitte ein Enddatum der Lehrveranstaltung ab heute angeben.",
                             "Please give an end date of the course from today on."), "error")
                 return _back("admin.groups", "gruppen")
-            group.account_type_id = t.id
-            group.course_until = end_of_local_day_utc(until) if until is not None else None
+            groups_mod.set_course(group, t, until)
             flash(de_en("„{name}“ ist eine Lehrveranstaltung: Neue Konten über die Gruppe bekommen den Nutzertyp „{t}“ ({d}).",
                         "“{name}” is a course: new accounts through the group get the user type “{t}” ({d}).",
                         name=group.name, t=account_types.name(t),
@@ -1471,7 +1519,8 @@ def group_action(group_id):
     elif request.form.get("action") == "kinds_preset":
         # the survey types new accounts take over once through this group (app/kind_access.py, F9); explicit, also
         # when all four are "edit"
-        group.kinds_preset = None if request.form.get("none") == "1" else kind_access.full(kind_access.from_form(request.form))
+        groups_mod.set_kinds_preset(group, None if request.form.get("none") == "1"
+                                    else kind_access.full(kind_access.from_form(request.form)))
         db.session.commit()
         from app import security_log
 
@@ -1483,8 +1532,7 @@ def group_action(group_id):
               de_en("Die Gruppe „{name}“ hat keine Vorgabe mehr; neue Konten bekommen den Standard.",
                     "The group “{name}” no longer has a preset; new accounts get the default.", name=group.name), "success")
     elif request.form.get("action") == "may_create":
-        group.may_create = request.form.get("value") == "1"
-        kind_access.group_allowed(group, current_user)
+        groups_mod.set_may_create(group, request.form.get("value") == "1", current_user)
         db.session.commit()
         from app import security_log
 
@@ -1585,10 +1633,9 @@ def experiments():
     organisations it is switched on for, and the persons kept out; switched on and off here and on the admin page of an
     account."""
     from app import experimental, orgs
-    from app.models import User, WorkGroup
+    from app.admin import people as admin_people
 
-    people = sorted(db.session.scalars(db.select(User).where(User.pending.is_(False))), key=lambda u: (u.display_name.casefold(), u.id))
-    groups = sorted(db.session.scalars(db.select(WorkGroup)), key=lambda w: (w.name.casefold(), w.id))
+    people, groups = admin_people.experiment_choices()
     organisations = [o for o in orgs.all_orgs(guests=False)]  # not "Gäste": people there belong to no organisation
     features = [{"key": key, "label": label, "text": text, **experimental.overview(key)}
                 for key, label, text in experimental.features()]

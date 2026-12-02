@@ -121,3 +121,10 @@ def reset_requests():
     return db.session.execute(
         db.select(User, UserLogin).join(UserLogin, UserLogin.user_id == User.id)
         .where(UserLogin.reset_requested_at.is_not(None)).order_by(UserLogin.reset_requested_at)).all()
+
+
+def experiment_choices():
+    """The persons (signed in at least once) and the groups an experimental feature can be switched on for, by name."""
+    people = sorted(db.session.scalars(db.select(User).where(User.pending.is_(False))), key=lambda u: (u.display_name.casefold(), u.id))
+    groups = sorted(db.session.scalars(db.select(WorkGroup)), key=lambda w: (w.name.casefold(), w.id))
+    return people, groups

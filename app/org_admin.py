@@ -327,3 +327,31 @@ def survey_members(sids):
             SurveyMember.survey_id.in_(sids)).order_by(SurveyMember.position, SurveyMember.id)):
         members.setdefault(sid, []).append(name)
     return members
+
+
+# ---- what the organisation's management sets on a group ----
+
+def group_may_create(group, wanted, by):
+    """Whether the members of a group may create surveys."""
+    from app import groups
+
+    groups.set_may_create(group, wanted, by)
+    _log("group_may_create", target=f"group {group.id}", kind=str(group.may_create))
+
+
+def group_kinds(group, preset):
+    """The survey types a group starts with (None: none of its own)."""
+    from app import groups
+
+    groups.set_kinds_preset(group, preset)
+    _log("kinds_changed", target=f"group {group.id}", kind=kind_access.encode(group.kinds_preset) or "none")
+
+
+def group_course(group, account_type, until):
+    """Make a group a course: its members get this user type until the end of that local day (None: no course, or
+    a type without an end)."""
+    from app import groups
+
+    groups.set_course(group, account_type, until)
+    _log("course_changed", target=f"group {group.id}",
+         kind=(account_type.key or str(account_type.id)) if account_type is not None else "none")

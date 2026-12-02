@@ -571,60 +571,101 @@ def results_sem_version(survey_id):
     """A version of the structural equation model (app/sem/versions.py): "name" (rename), "delete", "adopt" (take
     its settings into the plan), "refresh" (a new version of the current settings with the current data), "drop" /
     "undrop" a statement with its reason. "Bearbeiten" and "Admin" only."""
-    from app.sem import versions as sem_versions
     from app.models import SemVersion
 
     survey = get_survey(survey_id, need="editor")
     action = request.form.get("action", "")
-    back = url_for("surveys.results_model", survey_id=survey.id) + "#sem-versions"
     version = None
     if request.form.get("version", "").isdigit():
         version = db.session.get(SemVersion, int(request.form["version"]))
         if version is None or version.survey_id != survey.id:
             abort(404)
     if action == "name" and version:
-        version.name = " ".join(request.form.get("name", "").split())[:80]
-        flash(de_en("Version umbenannt.", "Version renamed."), "success")
-    elif action == "delete" and version:
-        if sem_versions.main_of(survey) and sem_versions.main_of(survey).id == version.id:
-            flash(de_en("Das Hauptmodell bleibt.", "The main model stays."), "error")
-            return redirect(back)
-        db.session.delete(version)
-        flash(de_en("Version gelöscht.", "Version deleted."), "success")
-    elif action == "adopt" and version:
-        sem_versions.adopt(survey, version)
-        flash(de_en("Die Einstellungen von Version {k} gelten jetzt im Studienplan.",
-                    "The settings of version {k} now apply in the research plan.", k=version.number), "success")
-    elif action == "refresh":
-        result, _ = _sem_of_page(survey)
-        if sem_versions.record(survey, result, None, force=True) is None:
-            flash(de_en("Für eine neue Version fehlt ein geschätztes Modell.", "A new version needs an estimated model."), "error")
-            return redirect(back)
-        flash(de_en("Neue Version mit den aktuellen Daten angelegt.", "New version with the current data made."), "success")
-    elif action in ("drop", "undrop"):
-        from app import study_plan
+        return _sem_version_named(survey, version)
+    if action == "delete" and version:
+        return _sem_version_deleted(survey, version)
+    if action == "adopt" and version:
+        return _sem_version_adopted(survey, version)
+    if action == "refresh":
+        return _sem_version_refreshed(survey)
+    if action == "drop":
+        return _sem_statement_dropped(survey)
+    if action == "undrop":
+        return _sem_statement_back(survey)
+    abort(400)
 
-        code = request.form.get("code", "")[:64]
-        reason = " ".join(request.form.get("reason", "").split())[:200]
-        plan = dict(survey.study_plan or {})
-        opts = study_plan.sem_options(plan.get("sem"))
-        if action == "drop":
-            if not code or not reason:
-                flash(de_en("Bitte einen Grund angeben, warum die Aussage wegfällt.",
-                            "Please give a reason why the statement is left out."), "error")
-                return redirect(back.replace("#sem-versions", "#sem-measure"))
-            opts["dropped"][code] = reason
-            flash(de_en("{c} fällt im Modell weg; die nächste Schätzung ist eine neue, explorative Version.",
-                        "{c} is left out of the model; the next estimate is a new, exploratory version.", c=code), "success")
-        else:
-            opts["dropped"].pop(code, None)
-            flash(de_en("{c} ist wieder im Modell.", "{c} is in the model again.", c=code), "success")
-        plan["sem"] = opts
-        survey.study_plan = plan
-    else:
-        abort(400)
+
+def _sem_versions(survey, anchor="sem-versions"):
+    return url_for("surveys.results_model", survey_id=survey.id) + "#" + anchor
+
+
+def _sem_version_named(survey, version):
+    from app.sem import versions as sem_versions
+
+    sem_versions.rename(version, request.form.get("name", ""))
+    flash(de_en("Version umbenannt.", "Version renamed."), "success")
     db.session.commit()
-    return redirect(back)
+    return redirect(_sem_versions(survey))
+
+
+def _sem_version_deleted(survey, version):
+    from app.sem import versions as sem_versions
+
+    if sem_versions.main_of(survey) and sem_versions.main_of(survey).id == version.id:
+        flash(de_en("Das Hauptmodell bleibt.", "The main model stays."), "error")
+        return redirect(_sem_versions(survey))
+    sem_versions.delete(version)
+    flash(de_en("Version gelöscht.", "Version deleted."), "success")
+    db.session.commit()
+    return redirect(_sem_versions(survey))
+
+
+def _sem_version_adopted(survey, version):
+    from app.sem import versions as sem_versions
+
+    sem_versions.adopt(survey, version)
+    flash(de_en("Die Einstellungen von Version {k} gelten jetzt im Studienplan.",
+                "The settings of version {k} now apply in the research plan.", k=version.number), "success")
+    db.session.commit()
+    return redirect(_sem_versions(survey))
+
+
+def _sem_version_refreshed(survey):
+    from app.sem import versions as sem_versions
+
+    result, _ = _sem_of_page(survey)
+    if sem_versions.record(survey, result, None, force=True) is None:
+        flash(de_en("Für eine neue Version fehlt ein geschätztes Modell.", "A new version needs an estimated model."), "error")
+        return redirect(_sem_versions(survey))
+    flash(de_en("Neue Version mit den aktuellen Daten angelegt.", "New version with the current data made."), "success")
+    db.session.commit()
+    return redirect(_sem_versions(survey))
+
+
+def _sem_statement_dropped(survey):
+    from app.sem import versions as sem_versions
+
+    code = request.form.get("code", "")[:64]
+    reason = " ".join(request.form.get("reason", "").split())[:200]
+    if not code or not reason:
+        flash(de_en("Bitte einen Grund angeben, warum die Aussage wegfällt.",
+                    "Please give a reason why the statement is left out."), "error")
+        return redirect(_sem_versions(survey, "sem-measure"))
+    sem_versions.drop_statement(survey, code, reason)
+    flash(de_en("{c} fällt im Modell weg; die nächste Schätzung ist eine neue, explorative Version.",
+                "{c} is left out of the model; the next estimate is a new, exploratory version.", c=code), "success")
+    db.session.commit()
+    return redirect(_sem_versions(survey))
+
+
+def _sem_statement_back(survey):
+    from app.sem import versions as sem_versions
+
+    code = request.form.get("code", "")[:64]
+    sem_versions.drop_statement(survey, code, None)
+    flash(de_en("{c} ist wieder im Modell.", "{c} is in the model again.", c=code), "success")
+    db.session.commit()
+    return redirect(_sem_versions(survey))
 
 
 @bp.route("/<sid:survey_id>/results/sem-bootstrap", methods=["POST"])

@@ -2045,3 +2045,40 @@ def report_text(survey, lang=None, separator="\t", conds=True, only=None, entrie
     for label, n in totals(survey, only) if sums is None else sums:
         writer.writerow([label, n])
     return out.getvalue()
+
+
+# ---- public links to the quotas of a survey (app/quota_views.py shows them) ----
+
+SHARE_DAYS = 60       # how long a share link works when no field end is known
+SHARE_AFTER_FIELD = 14  # days a share link works beyond the field end
+
+
+def share_expiry(survey, valid, days):
+    """When a new link ends: the choices of a dashboard link (boards.VALIDITY: "never", "7", "30", "90"), a number
+    of days of one's own, else some days after the field end or, without one, SHARE_DAYS from now."""
+    from datetime import timedelta
+
+    from app.models import utcnow
+
+    if valid == "never":
+        return None
+    if valid in ("7", "30", "90"):
+        return utcnow() + timedelta(days=int(valid))
+    if _digits(days) and 1 <= int(days) <= 730:
+        return utcnow() + timedelta(days=int(days))
+    if survey.field_end and survey.field_end > utcnow():
+        return survey.field_end + timedelta(days=SHARE_AFTER_FIELD)
+    return utcnow() + timedelta(days=SHARE_DAYS)
+
+
+def add_share(survey, only, label, show_conds, expires):
+    """A new public link to the quotas, for everyone or for one provider (`only`: its parameter and value)."""
+    import secrets
+
+    from app.models import QuotaShare
+
+    share = QuotaShare(survey_id=survey.id, token=secrets.token_urlsafe(24), label=label.strip()[:100],
+                       param=only[0] if only else "", value=only[1] if only else "",
+                       show_conds=show_conds, expires_at=expires, revoked=False)
+    survey.quota_shares.append(share)
+    return share

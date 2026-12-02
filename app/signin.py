@@ -108,3 +108,23 @@ def add(orcid, note, by):
         if not kind_access.said_no(user) and kind_access.give_create(user):
             ticked = user
     return ticked
+
+
+def account_of(orcid, pending=False):
+    """The account of an iD: one that has signed in (pending False) or one only named so far (pending True)."""
+    return db.session.scalar(db.select(User).filter_by(orcid=orcid, pending=pending))
+
+
+def note_for_org(orcid, org_id, note, by, account_type=None, spec=None, kinds=None, may_create=False):
+    """Let an iD without an account sign in, with its home in the organisation `org_id` and what it gets then
+    (user type and period, survey types, creating surveys). Returns the row of the list; the caller commits."""
+    row = db.session.get(SignInOrcid, orcid)
+    if row is None:
+        row = SignInOrcid(orcid=orcid, note=(note or "").strip()[:200], added_by_id=by.id)
+        db.session.add(row)
+    row.org_id = org_id
+    if account_type is not None:
+        row.account_type_id, row.valid_spec = account_type.id, spec
+    row.kinds = kinds
+    row.may_create = may_create
+    return row

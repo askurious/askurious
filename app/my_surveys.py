@@ -96,3 +96,15 @@ def hidden_count(user):
     return db.session.scalar(db.select(db.func.count(Survey.id)).filter(
         Survey.id.in_(_hidden(user)), Survey.archived.is_(False),
         db.or_(Survey.id.in_(access.survey_ids(user)), Survey.id.in_(access.showcase_ids(user)))))
+
+
+def hide_examples(user):
+    """Hide every example survey `user` sees only as one ("Alle ausblenden"). Returns how many; the caller commits."""
+    from app.extensions import get_or_create
+
+    shown = db.session.scalars(db.select(Survey.id).filter(
+        Survey.id.in_(access.showcase_ids(user)), Survey.id.not_in(access.survey_ids(user)),
+        Survey.id.not_in(db.select(SurveyHide.survey_id).filter(SurveyHide.user_id == user.id)))).all()
+    for survey_id in shown:
+        get_or_create(SurveyHide, user_id=user.id, survey_id=survey_id)
+    return len(shown)
