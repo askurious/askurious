@@ -97,7 +97,7 @@ The label "not validated" follows it into the codebook and the data package, so 
 
 **Keep people out of the prompt.**
 The consent draft replaces the researchers' names before sending; free text fields warn against personal data; interview material is never sent.
-Participants' answers only go to the AI when researchers have categories or an assignment suggested while categorising open answers: then only the answer texts of real participations, after confirming that the participants know about it.
+Participants' answers only go to the AI when researchers have categories or an assignment suggested while categorising open answers: then only the answer texts of real participations, after confirming that the participants know about it. The same holds for an AI agent of your own through the agent interface (experimental): with the scope “AI agent: code answer texts and transcripts” it reads open answers (masked, without participation numbers) only once it is confirmed under “Categorise” for the recipient “AI agent through MCP” that the participants were told, and transcripts only in analyses that allow AI suggestions; it only makes suggestions you take over. The admins of your organisation can switch this scope off.
 The one AI that touches recordings (transcription) runs on the institution's own server.
 
 **Learning, not shortcuts.**

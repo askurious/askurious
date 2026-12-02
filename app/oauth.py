@@ -111,7 +111,7 @@ def check_request(args, base):
     """(client, redirect_uri, scopes, state, challenge, resource) of an authorisation request. Raises Refused; with
     error "unsafe" when the program or the address is unknown, so the person must not be sent back there. A program
     named by its metadata document that asks no scope gets "surveys:read"."""
-    from app import oauth_clients
+    from app import api_tokens, oauth_clients
 
     try:
         found = client(args.get("client_id"))
@@ -127,7 +127,9 @@ def check_request(args, base):
     if args.get("code_challenge_method") != "S256" or not 43 <= len(challenge) <= 128:
         raise Refused("invalid_request", "PKCE with code_challenge_method=S256 is required")
     asked = (args.get("scope") or "").split() or (["surveys:read"] if found.metadata_url else [])
-    scopes = [s for s in found.scopes if s in asked] if asked else list(found.scopes)
+    # agent:data (answer texts for coding) only when asked by name, never as part of "everything the program may"
+    scopes = [s for s in found.scopes if s in asked] if asked else [s for s in found.scopes
+                                                                      if s != api_tokens.DATA_SCOPE]
     if not scopes or (asked and set(asked) - set(found.scopes)):
         raise Refused("invalid_scope", de_en("Dieser Bereich ist für das Programm nicht freigegeben.",
                                              "This scope is not allowed for the program."))
@@ -184,7 +186,8 @@ def exchange(form):
     if refused:
         raise Refused("invalid_grant", refused)
     try:
-        token_row, token = api_tokens.make(user, found.name, row.scopes, row.surveys, TOKEN_DAYS)
+        # agent:data was asked by name and shown highlighted on the consent page (check_request)
+        token_row, token = api_tokens.make(user, found.name, row.scopes, row.surveys, TOKEN_DAYS, data_understood=True)
     except api_tokens.Refused as e:
         raise Refused("invalid_grant", str(e)) from None
     token_row.client_id, token_row.resource = found.id, row.resource

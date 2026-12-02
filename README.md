@@ -160,7 +160,9 @@ service, as the button in the editor does, and counts against the person's AI al
 Set-up in Claude Code: create a token on the page “Account” › “Connections” › “Programme access” with “read surveys”
 (the tools that answer the same questions as `/api/v1`: `list_surveys`, `get_survey`, `get_codebook`, `get_field`,
 `check_survey`, `get_translation`; with “write drafts” also `set_translation`; with “read data” `get_results`, the
-results per question in numbers; `get_guide` for interview guides) or an
+results per question in numbers; `get_guide` for interview guides) or an agent scope; “AI agent: code answer texts and
+transcripts” (`agent:data`, a tick of its own, off per organisation) gives the coding help with masked open answers and
+checked transcripts, only where the participants were told, back only as suggestions; or an
 agent scope (“AI agent: read” for the editor's reading tools as well, “edit drafts” or also “create drafts”, optionally
 “generate images”; a token limited to some surveys cannot create; shown once) and add the server:
 

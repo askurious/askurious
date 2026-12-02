@@ -611,6 +611,7 @@
 ["/org/<int:org_id>/people/<int:user_id>", "org.account", ["GET", "POST"], {}, true, null],
 ["/org/<int:org_id>/people/<int:user_id>/delete", "org.delete_account", ["GET", "POST"], {}, true, null],
 ["/org/<int:org_id>/people/admin", "org.admin_role", ["POST"], {}, true, null],
+["/org/<int:org_id>/people/agent-data", "org.agent_data_choice", ["POST"], {}, true, null],
 ["/org/<int:org_id>/people/invitations", "org.withdraw_invitation", ["POST"], {}, true, null],
 ["/org/<int:org_id>/people/link", "org.new_link", ["POST"], {}, true, null],
 ["/org/<int:org_id>/people/names", "org.names_choice", ["POST"], {}, true, null],
