@@ -151,6 +151,8 @@ NOT_GRANTED = {
     "api_token": "tokens of the programme access (/api/v1, app/api_tokens.py)",
     "oauth_client": "programs registered for OAuth 2.1 (app/oauth.py)",
     "oauth_code": "codes of OAuth 2.1 (app/oauth.py)",
+    "oauth_domain": "domains whose programs may sign in through a metadata document, kept by site admins "
+                    "(app/oauth_clients.py)",
     "webhook": "notifications of programs; the participants' side leaves only the event (survey.webhooks_on)",
     "ai_access": "researchers' own AI keys",
     "ai_call": "AI requests of researchers",
