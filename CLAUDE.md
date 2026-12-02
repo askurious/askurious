@@ -318,6 +318,14 @@ re-exports a name or brings a fixture keeps `# noqa: F401` with the reason. What
 counted per file and rule and only becomes fewer: after removing findings, `python tests/platform/test_ruff.py
 --update`; never raise a count or add a file by hand. ruff is pinned in requirements-dev.txt.
 
+`tests/platform/test_complexity.py` keeps the functions of app/ readable, by the same kind of ratchet
+(`tests/complexity_rest.json`; code quality review 2026-12-02, E1): the cyclomatic complexity of McCabe as ruff counts
+it (C901, one plus every branch) is at most 20 per function. New functions keep to 20; a long one is split into named
+steps (a function per step, a table of handlers instead of a chain of elif), not into helpers that only move branches
+around. The functions above 20 today are listed as `module:qualified.name` with their value, and the list only
+shrinks: after splitting one, `python tests/platform/test_complexity.py --update`; a renamed or split function drops
+out by itself. Never raise a value or add a function by hand. C901 stays out of the `select` of ruff.toml.
+
 ## Where tests go
 
 The tests live in one folder per area: `tests/accounts`, `analysis`, `dashboards`, `diary`, `editor`, `exports`,
