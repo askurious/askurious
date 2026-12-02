@@ -79,7 +79,7 @@ NOT_TAKEN = {
     "close_reason": "field time", "start_at": "field time", "start_plan": "field time", "status_log": "field time",
     "qversion": "a new survey starts at version 1", "created_by_id": "whoever makes it",
     "created_at": "new", "updated_at": "new", "data_rev": "new", "structure_rev": "new", "data_nonce": "new",
-    "structure_nonce": "new",
+    "structure_nonce": "new", "webhooks_on": "the webhooks belong to the original (app/webhooks.py)",
 }
 # a duplicate also keeps these; the file leaves out where the wizard stood and writes the panel without its key (_panel_out)
 DUPLICATE_ONLY = ("panel", "setup_step")
