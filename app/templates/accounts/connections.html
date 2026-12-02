@@ -3,7 +3,7 @@
 {% from "_macros.html" import autosave_bar, csrf %}
 {% from "_icons.html" import icon %}
 {# The page "Verbindungen" (accounts.connections_page): everything with a stored key or token. Needs: api_tokens,
-   new_api_token, api_scopes, api_surveys, api_mod, api_off, data_tokens, zenodo, coscine, coscine_check,
+   new_api_token, api_scopes, api_surveys, api_mod, api_off, zenodo, coscine, coscine_check,
    coscine_days, coscine_docs, coscine_tokens, ai_access, ai_access_days, ai_mod, agent_on, agent_tokens, agent_url. #}
 {% block title %}{{ de_en("Verbindungen", "Connections") }} · {{ de_en("Konto", "Account") }}{% endblock %}
 {% block content %}
@@ -36,17 +36,13 @@
   {% else %}
   <div class="form-actions"><button type="button" class="button" data-dialog-open="dlg-api-token" aria-haspopup="dialog">{{ de_en("Token anlegen", "Create token") }}</button></div>
   {% endif %}
-  {% if api_tokens or data_tokens or agent_tokens %}
+  {% if api_tokens or agent_tokens %}
   <ul class="export-list">
     {% for t in api_tokens %}
     <li><div><strong>{{ t.row.name }}</strong><span class="desc">{{ t.scopes|join(", ") }} · {% if t.surveys is none %}{{ de_en("alle meine Befragungen", "all my surveys") }}{% else %}{{ t.surveys|join(", ") }}{% endif %} · {% if t.row.last_used_at %}{{ de_en("zuletzt benutzt am {d}", "last used on {d}", d=t.row.last_used_at|localdt) }}{% else %}{{ de_en("noch nie benutzt", "never used") }}{% endif %} · {% if t.state == "expired" %}<strong>{{ de_en("abgelaufen am {d}", "expired on {d}", d=t.row.expires_at|localdate) }}</strong>{% else %}{{ de_en("gültig bis {d}", "valid until {d}", d=t.row.expires_at|localdate) }}{% endif %}</span></div>
       <form method="post" action="{{ url_for('api_tokens.revoke', token_id=t.row.id) }}"
             data-confirm="{{ de_en('Token „{name}“ widerrufen?', 'Revoke token “{name}”?', name=t.row.name) }}" data-confirm-note="{{ de_en('Programme mit diesem Token erreichen Askurious danach nicht mehr.', 'Programs with this token no longer reach Askurious afterwards.') }}" data-confirm-ok="{{ de_en('Widerrufen', 'Revoke') }}" data-confirm-danger>
         {{ csrf() }}<button class="button button-danger">{{ de_en("Widerrufen", "Revoke") }}</button></form></li>
-    {% endfor %}
-    {% for token, survey in data_tokens %}
-    <li><div><strong>{{ token.name }}</strong><span class="desc">{{ de_en("früheres Lese-Token", "earlier read token") }} · {{ survey.title }} · {{ de_en("gültig bis {d}", "valid until {d}", d=token.expires_at|localdate) }}</span></div>
-      <a class="button button-secondary" href="{{ url_for('surveys.data', survey_id=survey.id) }}#data-access">{{ de_en("Ansehen und widerrufen", "View and revoke") }}</a></li>
     {% endfor %}
     {% for t in agent_tokens %}
     <li><div><strong>{{ t.row.name }}</strong><span class="desc">{{ de_en("früheres Agenten-Token", "earlier agent token") }} · {% if t.state == "expired" %}<strong>{{ de_en("abgelaufen am {d}", "expired on {d}", d=t.row.expires_at|localdate) }}</strong>{% else %}{{ de_en("gültig bis {d}", "valid until {d}", d=t.row.expires_at|localdate) }}{% endif %}</span></div>

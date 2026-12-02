@@ -305,10 +305,9 @@
     {% endif %}
     {% if not live %}
     {# programme access (app/api_tokens.py, api-konzept.md E14): tokens are made on Konto › Verbindungen; here only the
-       way there, and the read tokens of this survey made before, to see and revoke until they expire #}
+       way there #}
     {% call xp.row(de_en("Programmzugang", "Programme access"), de_en("Daten per Skript abrufen", "fetch data by script"), id="data-access") %}
       <a class="button button-secondary" href="{{ url_for('accounts.connections') }}#programmzugaenge">{{ de_en("Konto › Verbindungen", "Account › Connections") }}</a>
-      {% if data_tokens %}{{ xp.opens(de_en_n(data_tokens|length, ("{n} früheres Token", "{n} frühere Token"), ("{n} earlier token", "{n} earlier tokens")), "dlg-tokens") }}{% endif %}
     {% endcall %}
     {# notifications of programs (app/webhooks.py, api-konzept.md E10): made and removed by the survey's admins #}
     {% set hooks = webhooks.listing(survey) %}
@@ -530,20 +529,6 @@
     <div class="form-actions"><button class="button">{{ de_en("Webhook anlegen", "Create webhook") }}</button></div>
   </form>
   <p class="muted small">{{ de_en("Askurious meldet nur das Ereignis, nie Antworten; die Daten holt Ihr Programm mit einem Programmzugang.", "Askurious reports only the event, never answers; your program fetches the data with a programme access token.") }} <a href="{{ url_for('handbook.page', name='api') }}#6-webhooks">{{ de_en("Beschreibung", "Description") }}</a></p>
-{% endcall %}
-{% endif %}
-
-{% if data_tokens %}
-{% call xp.dialog("dlg-tokens", de_en("Frühere Token dieser Befragung", "Earlier tokens of this survey"), wide=true) %}
-  <p class="muted small">{{ de_en("Diese Lese-Token funktionieren bis zu ihrem Ablauf weiter. Neue Token legen Sie unter „Konto › Verbindungen“ an; sie gelten für alle Ihre Befragungen.", "These read tokens keep working until they expire. New tokens are created under “Account › Connections”; they work for all your surveys.") }}{% if is_admin %} {{ de_en("Admins der Befragung sehen und widerrufen alle.", "Admins of the survey see and revoke all of them.") }}{% endif %}</p>
-  <ul class="export-list">
-    {% for t in data_tokens %}
-    <li><div><strong>{{ t.row.name }}</strong><span class="desc">{% if t.owner %}{{ t.owner }} · {% endif %}{{ de_en("angelegt am {d}", "created on {d}", d=t.row.created_at|localdate) }} · {% if t.row.last_used_at %}{{ de_en("zuletzt benutzt am {d}", "last used on {d}", d=t.row.last_used_at|localdt) }}{% else %}{{ de_en("noch nie benutzt", "never used") }}{% endif %} · {% if t.state == "expired" %}<strong>{{ de_en("abgelaufen am {d}", "expired on {d}", d=t.row.expires_at|localdate) }}</strong>{% else %}{{ de_en("gültig bis {d}", "valid until {d}", d=t.row.expires_at|localdate) }}{% endif %}{% if t.state == "dormant" %} · <strong>{{ de_en("funktioniert nicht: Die Person darf die Daten derzeit nicht herunterladen", "does not work: the person may not download the data at present") }}</strong>{% endif %}</span></div>
-      <form method="post" action="{{ url_for('data_access.revoke', survey_id=survey.id, token_id=t.row.id) }}"
-            data-confirm="{{ de_en('Token „{name}“ widerrufen?', 'Revoke token “{name}”?', name=t.row.name) }}" data-confirm-note="{{ de_en('Skripte mit diesem Token bekommen danach keine Daten mehr.', 'Scripts with this token get no more data afterwards.') }}" data-confirm-ok="{{ de_en('Widerrufen', 'Revoke') }}" data-confirm-danger>
-        {{ csrf() }}<button class="button button-danger">{{ de_en("Widerrufen", "Revoke") }}</button></form></li>
-    {% endfor %}
-  </ul>
 {% endcall %}
 {% endif %}
 

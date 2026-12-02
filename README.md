@@ -134,9 +134,9 @@ large data sets run as report jobs (202 with `Prefer: respond-async`, see above)
 
 The description is generated from one registry (`app/api/registry.py`, `app/api_spec.py`): the OpenAPI 3.1 file at
 `/api/v1/openapi.json` (no token needed) and the reference on the handbook page `/docs/api`, with examples for R and
-Python. Version 1 only adds; `tests/platform/test_api_spec.py` holds the published requests. The read tokens `askdt_…`
-and agent tokens `askat_…` made before keep working until they expire; their addresses (`data.csv`, `data.rds`,
-`codebook.csv`, `results.zip`, `/mcp`) take the new tokens as well.
+Python. Version 1 only adds; `tests/platform/test_api_spec.py` holds the published requests. The agent tokens `askat_…`
+made before keep working until they expire; the read tokens `askdt_…` of one survey went on 2026-12-02. The addresses
+`data.csv`, `data.rds`, `codebook.csv`, `results.zip` and `/mcp` take the new tokens.
 
 Webhooks (`app/webhooks.py`): the admins of a survey enter an https address and events (`response.completed`,
 `survey.closed`, `transcript.done`) on the export page; the container “jobs” sends a POST without content (event,

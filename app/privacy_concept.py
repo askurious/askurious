@@ -267,7 +267,8 @@ def roles():
                        "Mitglieder von Gruppen; Namen der Beteiligten; eigene Kopie ohne Daten.",
                        "As View, but without comments (nor their export and images) and without the members of "
                        "groups; names of those involved; a copy of their own without data.")},
-        {"who": de_en("Inhaber eines Lese-Tokens (R, Python)", "Holder of a read token (R, Python)"),
+        {"who": de_en("Programm mit einem Programmzugang (Bereich „data:read“)", "Program with a programme access "
+                      "token (scope “data:read”)"),
          "how": de_en("Token von Beteiligten mit Bearbeiten oder Verwalten, solange sie die aktuellen "
                       "Nutzungsbedingungen angenommen haben; gespeichert nur als Hash",
                       "token of a member with Edit or Manage, as long as they have accepted the current terms of use; "
