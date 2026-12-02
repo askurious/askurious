@@ -52,16 +52,16 @@
   {% if ua.may %}
   <form method="post" action="{{ url_for('admin.update_check') }}" class="update-buttons">{{ csrf() }}
     {% if up.newest %}<input type="hidden" name="version" value="{{ up.newest.version }}">{% endif %}
-    <button type="submit" class="btn" {% if ua.pending %}disabled{% endif %}>{{ de_en("Erneut prüfen", "Check again") if st else de_en("Prüfen", "Check") }}</button>
+    <button type="submit" class="button" {% if ua.pending %}disabled{% endif %}>{{ de_en("Erneut prüfen", "Check again") if st else de_en("Prüfen", "Check") }}</button>
   </form>
   {% set nw = up.newest %}
   {% if nw and st and st.kind == "check" and st.ok and not st.running and st.version == nw.version and not ua.pending %}
-  {% set note %}{{ de_en("Vorher: Sicherung von Datenbank und Uploads, wenn angehakt.", "First: a backup of database and uploads, if ticked.") }} {% if up.migrations %}{{ de_en("Die Datenbank bekommt {n} Migration(en), rollend.", "The database gets {n} migration(s), rolling.", n=up.migrations) }} {% endif %}{{ de_en("Forschende sehen etwa eine Minute die Wartungsseite, Teilnehmende nichts.", "Researchers see the maintenance page for about a minute, participants nothing.") }} {{ de_en("Neue Nutzungsbedingungen: ja.", "New terms of use: yes.") if up.terms else de_en("Neue Nutzungsbedingungen: nein.", "New terms of use: no.") }} {{ de_en("Zurück geht es nur über die Sicherung, sobald eine Migration gelaufen ist.", "Once a migration has run, the only way back is the backup.") }}{% endset %}
+  {% set note %}{{ de_en("Vorher: Sicherung von Datenbank und Uploads, wenn angekreuzt.", "First: a backup of database and uploads, if checked.") }} {% if up.migrations %}{{ de_en("Die Datenbank bekommt {n} Migration(en), rollend.", "The database gets {n} migration(s), rolling.", n=up.migrations) }} {% endif %}{{ de_en("Forschende sehen etwa eine Minute die Wartungsseite, Teilnehmende nichts.", "Researchers see the maintenance page for about a minute, participants nothing.") }} {{ de_en("Neue Nutzungsbedingungen: ja.", "New terms of use: yes.") if up.terms else de_en("Neue Nutzungsbedingungen: nein.", "New terms of use: no.") }} {{ de_en("Zurück geht es nur über die Sicherung, sobald eine Migration gelaufen ist.", "Once a migration has run, the only way back is the backup.") }}{% endset %}
   <form method="post" action="{{ url_for('admin.update_start') }}" class="update-buttons"
         data-confirm="{{ de_en('Auf {v} aktualisieren?', 'Update to {v}?', v=nw.version) }}" data-confirm-note="{{ note|trim }}" data-confirm-ok="{{ de_en('Jetzt aktualisieren', 'Update now') }}" data-confirm-danger>{{ csrf() }}
     <input type="hidden" name="version" value="{{ nw.version }}">
     <label><input type="checkbox" name="backup" value="1" checked> {{ de_en("Vorher sichern (Datenbank und Uploads)", "Back up first (database and uploads)") }}</label>
-    <button type="submit" class="btn btn-primary">{{ de_en("Aktualisieren …", "Update …") }}</button>
+    <button type="submit" class="button button-danger">{{ de_en("Aktualisieren …", "Update …") }}</button>
   </form>
   {% endif %}
   {% if ua.pending %}<p class="muted small">{{ de_en("Auftrag wartet auf den Dienst oder läuft (Beginn innerhalb einer Minute) …", "Request waiting for the service or running (start within a minute) …") }}</p>{% endif %}

@@ -366,7 +366,8 @@ EOF
   # still opens it; once the new code runs for good, python -m app.key_rotation locks the survey keys with it (BETRIEB.md)
   grep -q '^PARTICIPANT_TOKEN_KEY=.' $ENV_DIR/.env || { echo PARTICIPANT_TOKEN_KEY=\$(openssl rand -hex 32) >> $ENV_DIR/.env; echo '    PARTICIPANT_TOKEN_KEY added'; }
   # the links to ~/$ENV_DIR, then the swap: the same script an update from Administration > Server runs
-  bash $DIR.new/deploy/docker/swap-code.sh"
+  # (read whole first, so that no open file holds the folder while it is renamed)
+  bash -c \"\$(cat $DIR.new/deploy/docker/swap-code.sh)\""
 
 echo "==> Building and starting the containers"
 # only the code: base images (python, postgres, nginx) stay as they are and are updated in the maintenance window

@@ -217,8 +217,8 @@ def step_text(step):
             return de_en("{v}: angehalten, die Datenbank ist schon auf {d} migriert; Rückweg nur über die Sicherung "
                          "vor dem Deploy", "{v}: halted, the database is already migrated to {d}; the way back is "
                          "only the backup before the deploy", v=v, d=step.get("database") or "?")
-        return de_en("{v}: Container neu gestartet, nacheinander ({n} Migration(en))", "{v}: containers restarted one "
-                     "after the other ({n} migration(s))", v=v, n=step.get("migrations") or 0)
+        return de_en("{v}: Container nacheinander neu gestartet, Migrationen: {n}",
+                     "{v}: containers restarted one after the other, migrations: {n}", v=v, n=step.get("migrations") or 0)
     if key == "rollback":
         return de_en("{v}: zurück auf den Stand davor", "{v}: back to the state before", v=v)
     return key or ""

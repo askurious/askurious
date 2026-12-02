@@ -75,6 +75,7 @@ class Server:
             return 0
 
         monkeypatch.setattr(svc, "script", script)
+        monkeypatch.setattr(svc, "swap", lambda: script("swap-code.sh"))
         monkeypatch.setattr(svc, "running_commit", lambda: self.current or "")
         real_run = subprocess.run
         monkeypatch.setattr(svc.subprocess, "run", lambda args, **kw: self.ran.append(" ".join(args)) or
@@ -162,7 +163,7 @@ def test_swap_code_links_the_env_and_keeps_the_folder_before(tmp_path):
     assert (home / "askurious" / "deploy" / "docker" / "compose.yaml").exists() and not (home / "askurious.new").exists()
     assert (home / "askurious-env" / "nginx" / "askurious.conf.template").exists()
     deploy = open(os.path.join(HERE, "deploy", "docker", "deploy-docker.sh"), encoding="utf-8").read()
-    assert "bash $DIR.new/deploy/docker/swap-code.sh" in deploy and 'rollback.sh"' in deploy
+    assert "cat $DIR.new/deploy/docker/swap-code.sh" in deploy and 'rollback.sh"' in deploy
 
 
 def test_update_start_takes_only_an_offered_version(app, client, tmp_path, monkeypatch):

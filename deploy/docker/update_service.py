@@ -694,6 +694,17 @@ def script(path, *args, env=None, timeout=3600):
         return 1
 
 
+def swap():
+    """swap-code.sh of the new code folder, read whole first: no open file holds the folder while it is renamed."""
+    with open(os.path.join(HOME, "askurious.new", "deploy", "docker", "swap-code.sh"), encoding="utf-8") as f:
+        text = f.read()
+    sys.stdout.flush()
+    try:
+        return subprocess.run([BASH, "-c", text], cwd=HOME, timeout=600, env=dict(os.environ, HOME=HOME)).returncode
+    except (OSError, subprocess.TimeoutExpired):
+        return 1
+
+
 def prepare(manifest, package):
     """~/askurious.new from a checked package, with the installation's files and add-on modules of ~/askurious-env
     (as deploy-docker.sh adds them from INSTANCE_OVERLAY_SRC and MODULES_SRC) and app/deployed_at.txt."""
@@ -810,7 +821,7 @@ def run_update(request):
             prepare(manifest, package)
             step("prepare", "done", version=version)
             db_before = database_version()
-            if script(os.path.join(HOME, "askurious.new", "deploy", "docker", "swap-code.sh")) != 0:
+            if swap() != 0:
                 step("prepare", "failed", version=version)
                 protocol(request, begun_at, label_from, version, request["backup"], "failed", time.time() - s0)
                 return end("failed")
