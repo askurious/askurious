@@ -32,21 +32,19 @@ def test_a_survey_file_becomes_a_new_draft(app, client, survey):
     assert _call(api, "post", "/surveys", token, data=b"kein JSON", content_type="application/json").status_code == 422
 
 
-def test_reading_in_needs_the_scope_the_right_and_no_list(app, client, survey):
+def test_reading_in_needs_the_scope_the_right_and_no_list(app, client, survey, monkeypatch):
+    from app import transfer
+
     body = client.get("/surveys/1/export/survey.json").data
     _, reader = _create(client, name="Lesen", scopes=("surveys:read",))
     _, limited = _create(client, name="Liste", scopes=("drafts:write",), limit="1", survey="1")
+    _, token = _create(client, name="Schreiben", scopes=("drafts:write",))
     api = app.test_client()
     assert _call(api, "post", "/surveys?title=X", reader, data=body).status_code == 403
     assert _call(api, "post", "/surveys?title=X", limited, data=body).status_code == 403
-    with app.app_context():
-        from app.models import User
-
-        db.session.get(User, 1).may_create = False
-        db.session.commit()
-    _, token = _create(client, name="Schreiben", scopes=("drafts:write",))
+    monkeypatch.setattr(transfer, "may", lambda user: False)                           # no right to create surveys
     r = _call(api, "post", "/surveys?title=X", token, data=body)
-    assert r.status_code in (403, 422)
+    assert r.status_code == 422 and "anlegen" in r.get_json()["detail"]
 
 
 def test_translations_of_a_draft(app, client, survey):
