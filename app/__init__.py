@@ -15,17 +15,19 @@ from app.factory.failures import _participant_side  # noqa: F401 - tests/platfor
 from app.factory.responses import _tile_source  # noqa: F401 - tests/platform/test_csp_sides.py
 
 
-def _deployed_at():
+def _deployed_at(path=None):
     """When the deploy script uploaded this code and which commit it was, for the status page (app/status_node.py):
-    {"at": local datetime, "id": "0bdef88f" or "", "skipped": ["tests", "osv"] or []}; None outside a deploy.
-    deployed_at.txt holds the UTC time, the commit on a second line and, when the deploy skipped checks
-    (SKIP_TESTS, SKIP_OSV), a third line "skipped=tests,osv" (audit 2026-10-13, SV-5/DP-9)."""
+    {"at": local datetime, "id": "0bdef88f" or "", "skipped": ["tests", "osv"] or [], "release": "2026.12.1" or
+    None}; None outside a deploy. deployed_at.txt holds the UTC time, the commit on a second line and, when the deploy
+    skipped checks (SKIP_TESTS, SKIP_OSV), a line "skipped=tests,osv" (audit 2026-10-13, SV-5/DP-9); a deploy of a
+    release's tag and an update from Administration > Server add a line "release=<version>" (deploy/docker/
+    update_service.py). Files without it (from before) read as before, with no release."""
     from datetime import datetime
 
     from app.timeutil import to_local
 
     try:
-        with open(os.path.join(os.path.dirname(__file__), "deployed_at.txt")) as f:  # storage: local (the code and the installation's templates)
+        with open(path or os.path.join(os.path.dirname(__file__), "deployed_at.txt")) as f:  # storage: local (the code and the installation's templates)
             lines = f.read().split()
         stamp = datetime.strptime(lines[0], "%Y-%m-%dT%H:%M:%SZ")
     except (OSError, ValueError, IndexError):
@@ -33,7 +35,9 @@ def _deployed_at():
     commit = lines[1] if len(lines) > 1 and re.fullmatch(r"[0-9a-f]{7,40}", lines[1]) else ""
     skipped = [s for line in lines[2:] if line.startswith("skipped=")
                for s in line[len("skipped="):].split(",") if s in ("tests", "osv", "unmerged")]
-    return {"at": to_local(stamp), "id": commit, "skipped": skipped}
+    release = next((line[len("release="):] for line in lines[2:] if re.fullmatch(r"release=\d{4}\.\d{2}\.\d+", line)),
+                   None)
+    return {"at": to_local(stamp), "id": commit, "skipped": skipped, "release": release}
 
 
 BRIDGE_NETS = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7", "fe80::/10")

@@ -45,6 +45,29 @@ git log --oneline 2026.12.0..<commit>     # what came since the previous release
 gh release create 2026.12.1 --target <commit> --title "Askurious 2026.11.0" --notes-file notes.md --draft
 ```
 
+Before publishing, the release gets its signed manifest and source package (`tools/release_manifest.py`): servers
+take updates from Administration > Server only from these three assets (`deploy/docker/update_service.py`).
+
+```bash
+git fetch origin --tags
+python tools/release_manifest.py 2026.12.1 --commit <commit> --key ~/.ssh/askurious-release --out dist
+gh release upload 2026.12.1 dist/askurious-2026.12.1.tar.gz dist/askurious-2026.12.1.manifest.json   dist/askurious-2026.12.1.manifest.json.sig
+```
+
+The manifest names the commit, the sha256 of the package (`git archive` of the commit with the files of
+deploy-docker.sh's archive), the newest migration and each migration since the previous release (rolling or not), the
+previous release, the interface of add-on modules, the tested PostgreSQL majors, the version of the terms of use,
+whether the WhisperX image changed and the address of the notes. `ssh-keygen -Y sign -n askurious-release` signs it
+with the release key, which stays with the people who publish releases (never on a server, never in this repository).
+A server trusts the public half of that key in `~/askurious-env/release-signers`, one line:
+
+```
+askurious-release namespaces="askurious-release" ssh-ed25519 AAAA...
+```
+
+Without that file a server lists releases but offers none. A release published without the three assets is listed
+there as "not signed" and is never offered.
+
 Check the draft on GitHub, then publish it there; publishing creates the tag. Zenodo archives every published release and gives it a DOI of its own within minutes;
 the DOI for all versions (10.5281/zenodo.23612928) stays the same. `CITATION.cff` names no version of its own;
 after publishing, a small pull request adds the new DOI there, in the README's example and in the table below.

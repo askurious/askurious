@@ -239,6 +239,12 @@ if [[ "${SKIP_OSV:-}" != "1" ]]; then
 fi
 
 COMMIT="$(git -C "$HERE" rev-parse --short=8 HEAD)"
+# a release (docs/releases.md): its tag on HEAD goes into app/deployed_at.txt as release=<version>, so that
+# Administration > Server says which release runs and offers only newer ones (update_service.py). The tags of
+# origin first; without them (no connection, a local tag in the way) the local ones count
+git -C "$HERE" fetch --quiet --tags origin 2>/dev/null || true
+RELEASE=$(git -C "$HERE" tag --points-at HEAD | sed -n '/^[0-9]\{4\}\.[0-9][0-9]\.[0-9]\{1,\}$/p' \
+  | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
 
 if [[ "${RENAME:-}" == 1 ]]; then
   echo "==> Rename: ~/$OLD -> ~/$DIR. From here participants see an error page until the end (a few minutes)."
@@ -340,7 +346,7 @@ SUM="$(sha256sum "$ARCHIVE" | cut -d' ' -f1)"
   echo '$SUM  $DIR.new.tar' | sha256sum -c --quiet - || { echo 'Upload damaged (checksum): live code untouched.' >&2; exit 1; }
   tar xf $DIR.new.tar -C $DIR.new; rm -f $DIR.new.tar
   [ -f $DIR.new/deploy/docker/compose.yaml ] || { echo 'Upload incomplete (no compose.yaml): live code untouched.' >&2; exit 1; }
-  { date -u +%Y-%m-%dT%H:%M:%SZ; echo $COMMIT; [ -z '$SKIPPED' ] || echo 'skipped=$SKIPPED'; } > $DIR.new/app/deployed_at.txt
+  { date -u +%Y-%m-%dT%H:%M:%SZ; echo $COMMIT; [ -z '$SKIPPED' ] || echo 'skipped=$SKIPPED'; [ -z '$RELEASE' ] || echo 'release=$RELEASE'; } > $DIR.new/app/deployed_at.txt
   [ -z '$SKIPPED' ] || echo \"\$(date -u +%Y-%m-%dT%H:%M:%SZ) $COMMIT skipped=$SKIPPED reason=$REASON\" >> ~/askurious-deploys.log" < "$ARCHIVE"
 
 echo "==> .env in ~/$ENV_DIR, then the new code folder goes live"
@@ -432,12 +438,14 @@ echo "==> Crontab: database dump and uploads every four hours from 02:30 (backup
 echo "    the containers' load every minute (container-stats.sh; when it stops, Administration > Server says so),"
 echo "    free disk space every ten minutes, Slack when below DISK_MIN_FREE_PERCENT (disk-check.sh, only reports),"
 echo "    after each boot a message to Slack on which containers came back (after-boot.sh),"
-echo "    the maintenance page off once its end time has passed, every minute (wartung.sh pruefen)"
+echo "    the maintenance page off once its end time has passed, every minute (wartung.sh pruefen),"
+echo "    the list of releases once a day for Administration > Server (update.sh tick; UPDATE_CHECK=0 in the .env: never)"
 "${SSH[@]}" "(crontab -l 2>/dev/null | grep -v -e 'askurious/deploy/docker/' -e '$OLD/deploy/docker/'; \
   echo '30 2-22/4 * * * \$HOME/askurious/deploy/docker/backup.sh >> \$HOME/askurious-backup.log 2>&1'; \
   echo '* * * * * \$HOME/askurious/deploy/docker/container-stats.sh > /dev/null 2>&1'; \
   echo '*/10 * * * * \$HOME/askurious/deploy/docker/disk-check.sh >> \$HOME/askurious-maintenance.log 2>&1'; \
   echo '* * * * * \$HOME/askurious/deploy/docker/wartung.sh pruefen >> \$HOME/askurious-maintenance.log 2>&1'; \
+  echo '* * * * * \$HOME/askurious/deploy/docker/update.sh tick >> \$HOME/askurious-update.log 2>&1'; \
   echo '30 4 * * 0 \$HOME/askurious/deploy/docker/maintenance.sh >> \$HOME/askurious-maintenance.log 2>&1'; \
   echo '@reboot \$HOME/askurious/deploy/docker/after-boot.sh >> \$HOME/askurious-boot.log 2>&1') | crontab -"
 "${SSH[@]}" "$COMPOSE ps"

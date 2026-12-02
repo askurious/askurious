@@ -187,6 +187,10 @@ Two ways are maintained:
   Separate runtime/migration roles and network segmentation are enabled and verified on askurious.de (2026-10-14).
   The staged deployment flow and provisioning for further servers are documented in
   [deploy/docker/isolation/README.md](deploy/docker/isolation/README.md).
+  Administration › Server shows which release runs and whether a newer signed release is out (section "Aktualisierung"):
+  a service on the server (`deploy/docker/update.sh`, in the server user's crontab) asks GitHub once a day for the
+  releases and checks their manifests against `~/askurious-env/release-signers` ([docs/releases.md](docs/releases.md));
+  `UPDATE_CHECK=0` in the `.env` switches the request off.
 - **One process without Docker** (any WSGI server loading `wsgi:application`), e.g. for a test server. With SQLite it must stay one process (one worker): SQLite ignores the row locks the app takes (`SELECT … FOR UPDATE`), so two processes could read the same row and both write it, and one change would be lost without an error. Several processes need PostgreSQL (a move under Administration › Datenbank). The log says so at every start with SQLite.
 
 The server reads its settings from `.env`; every setting is explained in [config.py](config.py). These need care:

@@ -749,6 +749,18 @@ def _services():
          "state": _on((c.get("CONSTRUCTS_SOURCE") or "").strip().lower() != "off",
                       (c.get("CONSTRUCTS_SOURCE") or "").strip() or "GitHub"),
          "where": usa},
+        # the update service on the Docker server asks for the platform's releases (deploy/docker/update_service.py)
+        {"name": de_en("Release-Abfrage der Plattform (GitHub)", "Release check of the platform (GitHub)"),
+         "words": ("Release", "Aktualisierung"),
+         "data": de_en("Der Dienst auf dem Server fragt einmal am Tag die Liste der Releases von Askurious ab und lädt "
+                       "deren signierte Manifeste; dabei sieht GitHub nur die IP-Adresse des Servers und den laufenden "
+                       "Commit (Vergleich der Stände). Es werden keine personenbezogenen Daten gesendet.",
+                       "Once a day the service on the server fetches the list of Askurious releases and their signed "
+                       "manifests; GitHub sees only the server's IP address and the running commit (comparison of "
+                       "states). No personal data is sent."),
+         "who": de_en("Server", "Server"), "switch": "UPDATE_CHECK",
+         "state": _on(c.get("UPDATE_CHECK", True), "GitHub"),
+         "where": usa},
     ]
     # recordings stay on this server; named so nobody looks for a service (for everyone since 2026-10-16)
     rows.append({"name": de_en("Sprachnachrichten", "Voice messages"), "words": (),

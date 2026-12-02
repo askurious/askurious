@@ -102,6 +102,10 @@ A catalogue of all 38 element types, filterable by study design (cross-sectional
 
 Admins of the platform see under Administration > Background work what the server is doing in the background right now: running estimations and large reports per survey (since when, last sign of life, progress, whether the compute node or this server computes), waiting emails and account requests, background jobs (messages to Slack, uploads to Coscine, media files from Coscine, checks and timestamps of the seal chains: what waits, runs or failed within the last 30 days), running transcriptions and whether housekeeping runs. What no longer gives a sign of life is shown in bold. The page only shows; surveys whose researchers hide them from the admins appear without a title. Below are the state of the compute node, the check whether the server lets processes of their own live, and the transcription server; these blocks used to be under Administration > Server.
 
+### Server: Update
+
+At the top of Administration > Server stands the section “Update” (Docker setup only). It says which release of the platform runs (“Running”: a release or a state after a release, with commit and time) and whether there is a newer one (“New”, with a link to the changes). With it come the path there (several skipped releases go step by step), what the database gets (migrations, whether they roll), the pause to expect and whether new terms of use or a new WhisperX image come. Only a signed release that is newer than the running state and contains it is offered, never an older one. A service on the server asks GitHub for the list once a day and reports a new release once in Slack; with `UPDATE_CHECK=0` in the .env it never asks. There is no banner and nothing goes in by itself.
+
 ---
 
 ## 21. Learning aids

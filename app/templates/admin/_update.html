@@ -1,0 +1,37 @@
+{# Administration > Server, section "Aktualisierung" (Ralf 2026-12-02): which release runs, which newer one is offered
+   and what it brings; read from what deploy/docker/update_service.py writes on the server (app/updates.py). No banner
+   anywhere else, nothing installed by itself. Needs: update (updates.overview), absent without CONTAINER_STATS. #}
+{% set up = update %}
+<section class="panel" id="aktualisierung">
+  <h2>{{ de_en("Aktualisierung", "Update") }} <span class="hint">{{ de_en("neue Releases der Plattform, signiert", "new releases of the platform, signed") }}</span></h2>
+  {% if up is none %}
+  <p class="muted small">{{ de_en("Dieser Server läuft nicht im Docker-Aufbau: Hier geht eine neue Fassung wie bisher von Hand auf den Server.", "This server does not run the Docker setup: a new version goes onto it by hand as before.") }}</p>
+  {% else %}
+  <dl class="account-facts update-facts">
+    <dt>{{ de_en("Läuft", "Running") }}</dt>
+    <dd>{% if up.release %}<span class="update-version">{{ up.release }}</span>{% elif up.after and up.current %}{{ de_en("ein Stand nach", "a state after") }} <span class="update-version">{{ up.after }}</span>{% else %}{{ de_en("kein Release", "no release") }}{% endif %}{% if up.commit %} · Commit <code>{{ up.commit }}</code>{% endif %}{% if up.at %} · {{ de_en("seit {d}", "since {d}", d=up.at|walldt) }}{% endif %}</dd>
+    {% if up.newest %}{% set nw = up.newest %}
+    <dt>{{ de_en("Neu", "New") }}</dt>
+    <dd><span class="update-version">{{ nw.version }}</span>{% if nw.published %} · {{ nw.published[:10] }}{% endif %} · <a href="{{ nw.notes_url }}" rel="noopener" target="_blank">{{ de_en("Änderungen", "Changes") }}</a></dd>
+    <dt>{{ de_en("Weg", "Path") }}</dt>
+    <dd>{{ up.path|join(" → ") }}{% if up.offers|length > 1 %} ({{ de_en("Schritt für Schritt", "step by step") }}){% endif %}</dd>
+    <dt>{{ de_en("Datenbank", "Database") }}</dt>
+    <dd>{% if not up.migrations %}{{ de_en("keine Migration", "no migration") }}{% elif up.not_rolling %}<strong>{{ de_en("{n} Migrationen, davon nicht rollend: {r}", "{n} migrations, not rolling: {r}", n=up.migrations, r=up.not_rolling|join(", ")) }}</strong>{% else %}{{ de_en("{n} Migration(en), rollend", "{n} migration(s), rolling", n=up.migrations) }}{% endif %}</dd>
+    <dt>{{ de_en("Pause", "Pause") }}</dt>
+    <dd>{% if up.not_rolling %}{{ de_en("nicht rollend: so nicht einzuspielen", "not rolling: cannot go in this way") }}{% else %}{{ de_en("Forschende etwa eine Minute (Wartungsseite), Teilnehmende keine", "researchers about one minute (maintenance page), participants none") }}{% endif %}</dd>
+    {% if up.terms %}<dt>{{ de_en("Nutzungsbedingungen", "Terms of use") }}</dt><dd>{{ de_en("neue Fassung: Forschende stimmen bei der nächsten Anmeldung neu zu", "new version: researchers accept again at their next sign-in") }}</dd>{% endif %}
+    {% if up.whisper %}<dt>WhisperX</dt><dd>{{ de_en("Image geändert: von Hand neu bauen (deploy/docker/whisper/README.md)", "image changed: rebuild by hand (deploy/docker/whisper/README.md)") }}</dd>{% endif %}
+    {% else %}
+    <dt>{{ de_en("Neu", "New") }}</dt>
+    <dd>{% if up.off %}{{ de_en("Abfrage abgeschaltet (UPDATE_CHECK=0 in der .env)", "check switched off (UPDATE_CHECK=0 in the .env)") }}{% elif not up.listed %}{{ de_en("noch keine Liste: Der Dienst update.sh hat noch nicht nachgesehen", "no list yet: the service update.sh has not looked yet") }}{% elif not up.current %}{{ de_en("wird nach dem letzten Deploy neu eingeordnet (innerhalb einer Stunde)", "being placed anew after the last deploy (within an hour)") }}{% elif not up.known %}{{ de_en("nichts angeboten: Der laufende Commit ist auf GitHub nicht bekannt", "nothing offered: the running commit is not known on GitHub") }}{% else %}{{ de_en("keine neuere Version", "no newer version") }}{% endif %}</dd>
+    {% endif %}
+  </dl>
+  {% if up.listed and not up.off %}
+  {% if up.error %}<p class="flash flash-warning">{{ de_en("Letzte Abfrage fehlgeschlagen: {e}. Der Dienst versucht es in einer Stunde wieder.", "Last check failed: {e}. The service tries again in an hour.", e=up.error) }}</p>
+  {% elif up.stale %}<p class="flash flash-warning">{{ de_en("Die Liste ist älter als zwei Tage: Der Dienst update.sh läuft wohl nicht (crontab -l auf dem Server).", "The list is older than two days: the service update.sh is probably not running (crontab -l on the server).") }}</p>{% endif %}
+  {% if not up.signers %}<p class="flash flash-warning">{{ de_en("Auf dem Server fehlt ~/askurious-env/release-signers: Ohne sie gilt keine Signatur, und nichts wird angeboten (docs/releases.md).", "~/askurious-env/release-signers is missing on the server: without it no signature holds and nothing is offered (docs/releases.md).") }}</p>{% endif %}
+  {% for r in up.held %}<p class="muted small">{{ de_en("{v} nicht angeboten: {why}", "{v} not offered: {why}", v=r.version, why=r.why) }}</p>{% endfor %}
+  <p class="muted small">{{ de_en("Zuletzt nachgesehen {t}; einmal am Tag, mit UPDATE_CHECK=0 in der .env nie. Angeboten wird nur ein Release, das neuer ist und den laufenden Stand enthält.", "Last looked {t}; once a day, never with UPDATE_CHECK=0 in the .env. Only a release that is newer and contains the running state is offered.", t=up.time|localdt if up.time else "–") }}</p>
+  {% endif %}
+  {% endif %}
+</section>
