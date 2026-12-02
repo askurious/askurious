@@ -12,8 +12,8 @@ DELETE, a session header is ignored). Both eras of the protocol are served on th
   Code speak them today; the server keeps no state between requests either way.
 Methods: server/discover, initialize, ping, tools/list, tools/call; notifications are taken (202) and ignored.
 
-Access only with a token in the header "Authorization: Bearer askpt_…" (app/api_tokens.py; a scope some tool needs,
-"surveys:read" or an agent scope) or one of app/agent_access.py made before, "askat_…" (never in the address;
+Access only with a token of the programme access (app/api_tokens.py) in the header "Authorization: Bearer askpt_…",
+with a scope some tool needs ("surveys:read" or an agent scope) (never in the address;
 no session cookie, no CSRF token: a cookie is never read for this address, so a page of another site cannot act
 with it, and an Origin header of another site is refused, as the transport demands against DNS rebinding). The
 token's person, scope, survey list and the feature are checked at every request; each tool checks the role in its
@@ -26,16 +26,17 @@ import json
 from flask import Blueprint, current_app, g, jsonify, request
 from flask import Response as FlaskResponse
 
-from app import agent_access, agent_tools, api_tokens, audit, limits
+from app import agent_tools, api_tokens, audit, limits
 from app.extensions import csrf, db
 from app.lang import de_en
-from app.models import AgentToken, User, utcnow
+from app.models import utcnow
 
 bp = Blueprint("mcp", __name__)
 
 MODERN = ("2026-07-28",)
 LEGACY = ("2025-11-25", "2025-06-18", "2025-03-26")
 SUPPORTED = MODERN + LEGACY
+OLD_PREFIX = "askat_"  # the agent tokens of before the programme access: no longer taken (MCP concept E15)
 SERVER_INFO = {"name": "askurious", "title": "Askurious", "version": "1"}
 MAX_BODY = 2_000_000  # bytes of one message: a questionnaire element with a few hundred options fits easily
 # JSON-RPC codes: the standard ones, the ones MCP defines, and ours outside the reserved range (-32768 to -32000)
@@ -83,60 +84,24 @@ def _same_origin(origin):
 
 
 def _authorised():
-    """(token row, its person, the agent) for this request, or a response that refuses it (as
-    data_access._authorised)."""
-    if any(name in request.args for name in agent_access.QUERY_NAMES):
+    """(token row, its person, the agent) for this request, or a response that refuses it (as api.base._guard). An
+    agent token of before ("askat_…") is refused with the way to a new one."""
+    if any(name in request.args for name in api_tokens.QUERY_NAMES):
         return _rpc_error(INVALID_REQUEST, de_en("Das Token gehört in den Header „Authorization: Bearer …“, nie in die "
                                                  "Adresse.", "The token belongs in the header “Authorization: "
                                                  "Bearer …”, never in the address."), status=400)
     scheme, _, value = request.headers.get("Authorization", "").partition(" ")
     value = value.strip()
-    programme = scheme.lower() == "bearer" and value.startswith(api_tokens.PREFIX)
-    found = _programme_access(value) if programme else _agent_token(scheme, value)
+    if scheme.lower() == "bearer" and value.startswith(OLD_PREFIX):
+        return _rpc_error(UNAUTHORISED, de_en("Tokens „askat_…“ gelten nicht mehr; unter „Konto › Verbindungen“ lässt sich "
+                                              "ein neues Token „askpt_…“ anlegen.", "Tokens “askat_…” no longer work; a new "
+                                              "token “askpt_…” can be created under “Account › Connections”."),
+                          status=401, headers={"WWW-Authenticate": 'Bearer realm="askurious", error="invalid_token"'})
+    found = _programme_access(value if scheme.lower() == "bearer" else "")
     if isinstance(found, tuple):
         found[0].last_used_at = utcnow()
         db.session.commit()
     return found
-
-
-def _agent_token(scheme, value):
-    """(token row, its person, the agent) for a token of the agent interface made before the programme access, or a
-    response that refuses it."""
-    row = None
-    if scheme.lower() == "bearer" and value.startswith(agent_access.PREFIX):
-        row = db.session.scalar(db.select(AgentToken).filter_by(token_hash=agent_access.hashed(value)))
-    if row is None:
-        # only wrong tokens are counted and refused per sender: a valid token behind a shared address goes through
-        if not limits.allow_token_try(count=False):
-            return _rpc_error(TOO_MANY, de_en("Zu viele falsche Token; bitte später erneut versuchen.",
-                                              "Too many wrong tokens; please try again later."), status=429,
-                              headers={"Retry-After": str(current_app.config["TOKEN_TRY_WINDOW"])})
-        limits.allow_token_try()
-        return _rpc_error(UNAUTHORISED, de_en("Kein gültiges Token (Header „Authorization: Bearer askat_…“).",
-                                              "No valid token (header “Authorization: Bearer askat_…”)."), status=401,
-                          headers={"WWW-Authenticate": 'Bearer realm="askurious"'})
-    owner = db.session.get(User, row.user_id)
-    if owner is not None:
-        from app.lang import of
-
-        g.ui_lang = of(owner)
-    if row.expires_at < utcnow():
-        return _rpc_error(UNAUTHORISED, de_en("Das Token ist abgelaufen; auf der Seite „Konto › Verbindungen“ lässt sich ein neues "
-                                              "anlegen.", "The token has expired; a new one can be created on the page "
-                                              "“Account › Connections”."), status=401,
-                          headers={"WWW-Authenticate": 'Bearer realm="askurious", error="invalid_token"'})
-    if not agent_access.owner_may(owner):
-        return _rpc_error(FORBIDDEN, de_en("Die Person dieses Tokens darf die Agenten-Schnittstelle derzeit nicht nutzen "
-                                           "(Funktion nicht freigeschaltet, Konto gesperrt oder neue "
-                                           "Nutzungsbedingungen noch nicht bestätigt).",
-                                           "The person of this token may not use the agent interface at present "
-                                           "(feature not switched on, account blocked or new terms of use not yet "
-                                           "accepted)."), status=403)
-    if not limits.allow_agent(row.id):
-        return _rpc_error(TOO_MANY, de_en("Zu viele Aufrufe mit diesem Token; bitte später erneut versuchen.",
-                                          "Too many calls with this token; please try again later."), status=429,
-                          headers={"Retry-After": str(current_app.config.get("AGENT_WINDOW", 3600))})
-    return row, owner, agent_tools.Agent(owner, row.id, row.name, row.scope, row.surveys, bool(row.images))
 
 
 def _programme_access(value):

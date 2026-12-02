@@ -534,7 +534,7 @@ def delete(survey, force=False, seal_reason=None, hide_title=False):
     belong to nobody else (app/accounts.py) and for the platform taking a survey down (app/platform_erase.py, whose
     reason goes into the last record of a seal chain as `seal_reason`). hide_title: the title no longer shows with a
     seal chain that stays (/verify/, seal.json; the platform's take-down and an account deleted, S7)."""
-    from app.models import (BoardEraseFloor, BrowserReceipt, ConstructCitation, ContactEntry, DataToken, EditMark, EditStep, Feedback,
+    from app.models import (BoardEraseFloor, BrowserReceipt, ConstructCitation, ContactEntry, EditMark, EditStep, Feedback,
                             InterviewerAccess,
                             LiveFeedback, LiveInk,
                             LiveQuestion, LiveReaction, MemberInvite, OnceValue, PreviewComment, ResearchProject,
@@ -559,7 +559,7 @@ def delete(survey, force=False, seal_reason=None, hide_title=False):
 
     for model in (ResponsePoolRevision, ResponseRevision, BrowserReceipt, ContactEntry, SplitSession, PreviewComment, EditMark, EditStep, LiveFeedback, LiveInk,
                   LiveQuestion, LiveReaction,
-                  OnceValue, MemberInvite, DataToken, SurveyHide, InterviewerAccess, SemVersion, BoardEraseFloor):  # not everywhere removed by the database itself
+                  OnceValue, MemberInvite, SurveyHide, InterviewerAccess, SemVersion, BoardEraseFloor):  # not everywhere removed by the database itself
         db.session.execute(db.delete(model).where(model.survey_id == survey.id))
     from app import paper
 
@@ -885,7 +885,7 @@ def _rare_sweeps(now):
     from app import org_links
 
     _step("org_links.sweep", org_links.sweep)  # founding links 30 days after they expired or were used (privacy page)
-    from app import data_access, invites, joinlinks
+    from app import invites, joinlinks
 
     # expired invitations of researchers (an e-mail address) and join links of groups, also when nobody opens the
     # list (the privacy page promises 14 days; audit 2026-10-10, L-7); expired data access tokens (commits by itself)
@@ -894,7 +894,6 @@ def _rare_sweeps(now):
 
     _step("people_keys.sweep", people_keys.sweep)  # pending accounts no row names any more (B2, data minimisation)
     _step("joinlinks.sweep", joinlinks.sweep)
-    _step("data_access.sweep", data_access.sweep)
     from app import agent_access
 
     _step("agent_access.sweep", agent_access.sweep)  # tokens of the AI agent interface expired more than 30 days ago

@@ -584,7 +584,7 @@ def delete(user, by, choices=None, admin=None, heirs=None):
     from app.models import OrgAlias
 
     db.session.execute(db.delete(OrgAlias).where(OrgAlias.user_id == uid))  # the number of the alias (app/names.py)
-    from app.models import AgentToken, ApiToken, OAuthCode, BlogPost, DataToken, InterviewerAccess, MailOutbox, MemberInvite, OrgDeletion
+    from app.models import AgentToken, ApiToken, OAuthCode, BlogPost, InterviewerAccess, MailOutbox, MemberInvite, OrgDeletion
     from app.models import CodingCategory, CodingEvent, CodingMember, CodingProject
 
     # coding transcripts (app/transcript_coding/base.py): the person leaves the analyses; the categories and the history
@@ -615,7 +615,7 @@ def delete(user, by, choices=None, admin=None, heirs=None):
     if login is not None and login.email:
         db.session.execute(db.delete(MemberInvite).where(MemberInvite.email == login.email))
     for model in (ZenodoConnection, CoscineConnection, AiAccess, AiUsage, SurveyPin, SurveyHide, EditMark, EditStep, UserLogin, AuthToken, SignInGrant, LoginSession, Passkey,
-                  ConstructPick, ResearchProject, ExperimentGrant, DataToken,  # DataToken: read tokens (app/data_access.py)
+                  ConstructPick, ResearchProject, ExperimentGrant,
                   AgentToken,  # tokens of the AI agent interface (app/agent_access.py)
                   ApiToken,  # tokens of the programme access (app/api_tokens.py)
                   OAuthCode,  # codes of OAuth 2.1 not yet exchanged (app/oauth.py)
@@ -682,20 +682,16 @@ def connections_page(new_api_token=None):
     AI access, the AI agent interface). new_api_token: a token of the programme access just made, shown this once
     (api_tokens_page.create)."""
     from app import agent_access, ai_access, api_tokens, coscine, zenodo_auth
-    from app.models import DataToken
 
     # the targets of this server, connected or not (a connection left from a target no longer set up still shows)
     zenodo = [(target, label, zenodo_auth.connection(current_user, target) is not None)
               for target, label in (("zenodo", "Zenodo"), ("sandbox", "Zenodo-Sandbox (Test)"))]
     zenodo = [z for z in zenodo if z[2] or zenodo_auth.available(z[0])]
-    # the read tokens made before the programme access (app/data_access.py): listed until they expire
-    data_tokens = db.session.execute(db.select(DataToken, Survey).join(Survey, Survey.id == DataToken.survey_id)
-        .where(DataToken.user_id == current_user.id, DataToken.expires_at > utcnow()).order_by(DataToken.created_at.desc())).all()
     agent_on = api_tokens.agent_feature(current_user)
     if new_api_token and new_api_token.get("agent"):
         new_api_token["command"] = agent_access.setup_command(new_api_token["value"])
     ai_row = ai_access.row(current_user)
-    return render_template("accounts/connections.html", data_tokens=data_tokens, zenodo=zenodo,
+    return render_template("accounts/connections.html", zenodo=zenodo,
                            api_tokens=api_tokens.listing(current_user), new_api_token=new_api_token,
                            api_scopes=[(s, api_tokens.scope_label(s), api_tokens.scope_hint(s))
                                        for s in api_tokens.offered(current_user)],

@@ -1,6 +1,6 @@
 """Tokens of the AI agent interface and the MCP endpoint /mcp (app/mcp.py), experimental "agent": since 2026-12-02 the
-tokens are tokens of the programme access with agent scopes (app/api_tokens.py), and those made before (app/agent_access.py)
-keep working until they expire. A token only in the header, only its hash stored, refused when expired, revoked or
+tokens are tokens of the programme access with agent scopes (app/api_tokens.py); those made before (app/agent_access.py,
+"askat_…") are refused with the way to a new one (MCP concept E15). A token only in the header, only its hash stored, refused when expired, revoked or
 without the feature; both eras of the protocol; every tool call in the access log; agents named in the undo history,
 the presence and the banner."""
 import json
@@ -54,8 +54,8 @@ def test_nothing_without_the_feature(app, client, survey):
     assert client.post("/account/agent-tokens/new", data={"name": "x", "understood": "1"}).status_code in (404, 405)
 
 
-def test_a_token_of_before_keeps_working(app, client, survey):
-    """api-konzept.md E4: agent tokens made before the programme access work until they expire."""
+def test_a_token_of_before_is_refused_with_the_way_to_a_new_one(app, client, survey):
+    """MCP concept E15: /mcp takes only tokens of the programme access; an agent token made before gets 401."""
     import secrets
 
     experiments_on(client, "agent")
@@ -66,11 +66,11 @@ def test_a_token_of_before_keeps_working(app, client, survey):
                                   expires_at=now + timedelta(days=5)))
         db.session.commit()
     api = app.test_client()
-    assert _tool(api, token, "list_surveys").get_json()["result"]["isError"] is False
-    page = client.get("/account/connections").get_data(as_text=True)
-    assert "früheres Agenten-Token" in page and "/account/agent-tokens/1/revoke" in page
-    client.post("/account/agent-tokens/1/revoke")
-    assert _rpc(api, token, "tools/list").status_code == 401
+    r = _tool(api, token, "list_surveys")
+    assert r.status_code == 401 and "askpt_" in r.get_json()["error"]["message"]
+    assert "invalid_token" in r.headers["WWW-Authenticate"]
+    with app.app_context():
+        assert db.session.scalar(db.select(AgentToken)).last_used_at is None
 
 
 def test_token_needs_the_tick_is_shown_once_and_only_its_hash_is_stored(app, client, survey):

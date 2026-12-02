@@ -48,6 +48,9 @@ def install(app):
     from app import account_setup
 
     account_setup.init_app(app)  # the setup assistant after the first sign-in, after the terms (konto-einrichtung-konzept.md)
+    from app import join_notices_web
+
+    app.before_request(join_notices_web.show)  # added by someone else: a notice once, after terms and assistant
     app.jinja_env.globals["terms_pending"] = terms.needs_acceptance  # base.html: no areas in the header until then (X69)
     from app import accounts_web as accounts_mod_web
 

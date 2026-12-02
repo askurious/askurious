@@ -435,7 +435,7 @@ _tokens = {}  # read token id -> times of its recent downloads
 
 
 def allow_token(token_id):
-    """Count a download with a read token (app/data_access.py); False once the token has TOKEN_LIMIT downloads within
+    """Count a download with a token of the programme access (app/data_access_page.py); False once the token has TOKEN_LIMIT downloads within
     TOKEN_WINDOW. Per token, not per sender: a script in a loop is slowed down wherever it runs, and each download
     builds the whole data set. In memory only, like the starts (against load)."""
     limit, window = current_app.config["TOKEN_LIMIT"], current_app.config["TOKEN_WINDOW"]

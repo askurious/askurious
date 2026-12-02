@@ -26,7 +26,8 @@ KEEP_DAYS = 365
 # name, scope and the survey; and the actions whose endpoint is gone, whose rows stay until KEEP_DAYS (their texts)
 API_ACTION = ("Programmzugang", "Programme access")
 FORMER = {"Datenzugang: Token angelegt": "Data access: token created",  # until 2026-12-02 (app/api_tokens.py since)
-          "KI-Agent: Token angelegt": "AI agent: token created"}
+          "KI-Agent: Token angelegt": "AI agent: token created",
+          "Datenzugang: Token widerrufen": "Data access: token revoked"}  # the read tokens went on 2026-12-02
 
 # endpoint: what the log says. Downloads count when the file went out (200); changes when they were answered
 # without an error (a redirect back counts: the page then says whether it worked).
@@ -90,7 +91,6 @@ ACTIONS = {
     "surveys.remove_group_access": "Gruppenfreigabe entfernt",
     "surveys.set_group_access": "Rolle einer Gruppe geändert",
     "surveys.set_showcase": "Beispielbefragung an/aus",
-    "data_access.revoke": "Datenzugang: Token widerrufen",
     "agent_access.revoke": "KI-Agent: Token widerrufen",
     "groups.add_member": "Gruppe: Person aufgenommen",
     "groups.remove_member": "Gruppe: Person entfernt",
@@ -174,7 +174,6 @@ ACTIONS_EN = {
     "surveys.remove_group_access": "Group access removed",
     "surveys.set_group_access": "Role of a group changed",
     "surveys.set_showcase": "Example survey on/off",
-    "data_access.revoke": "Data access: token revoked",
     "agent_access.revoke": "AI agent: token revoked",
     "groups.add_member": "Group: person added",
     "groups.remove_member": "Group: person removed",
@@ -226,10 +225,9 @@ def log_who(stored):
 # endpoints that are written down only when the view said it worked (done()): a wrong password also ends in a
 # redirect, and deleting the own account signs the person out before the log is written; the two admin endpoints do
 # more than the one thing that belongs in the log (audit 2026-10-09, A3); a download with a read token has nobody
-# signed in, the token names the person (app/data_access.py); a deletion by the platform is written with its reason
+# signed in, the token names the person (app/api_tokens.py); a deletion by the platform is written with its reason
 # (app/platform_erase.py) once it is done
 ON_SUCCESS = ("accounts.delete_own", "surveys.results_panel", "admin.account", "admin.group_action", "admin.platform_erase",
-              "data_access.revoke",
               "data_access.api_csv", "data_access.api_rds", "data_access.api_codebook", "data_access.api_results",
               "agent_access.revoke", "mcp.endpoint", "api_tokens.create", "api_tokens.revoke",
               "webhooks.create", "webhooks.delete", "oauth.approve")

@@ -156,7 +156,7 @@ def plan(survey, loops=False, hide=None):
 def hidden(survey, user=None):
     """The keys whose categories the person of this request may not see: those they code blind as the second coder
     (coding_check.blind_for). `user`: the person a request acts for without being signed in (a data access token:
-    data_access._file sets it, g.coding_user); otherwise the person signed in. A guest (a public dashboard link and
+    the interface /api/v1 sets it, g.coding_user); otherwise the person signed in. A guest (a public dashboard link and
     any other request without a person) sees no category of a column while a blind second coding of it runs, so the
     second coder cannot read the first coding through a link either (audit 2026-10-10, R1). [] outside a request."""
     from flask import g, has_request_context

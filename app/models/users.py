@@ -51,8 +51,10 @@ class User(UserMixin, db.Model):
     learning_hidden: Mapped[list | None] = mapped_column(JSON)
     # the look of the researchers' pages for this person (app/display.py): light/dark, colour style, text size;
     # empty = Askurious as it comes, light or dark after the device (migration 0005); new accounts start "Hell"
-    # (Ralf, 2026-10-05), accounts from before keep what they had
-    display: Mapped[dict | None] = mapped_column(JSON, default=lambda: {"mode": _default_mode()})
+    # (Ralf, 2026-10-05), accounts from before keep what they had. Beside the look it keeps the language ("lang"),
+    # the mail notices ("mail_notices") and when the person last heard that others added them to a group or survey
+    # ("joins_seen", app/join_notices.py: "" for a new account, so it hears once of what came before its first page)
+    display: Mapped[dict | None] = mapped_column(JSON, default=lambda: {"mode": _default_mode(), "joins_seen": ""})
     # the newest blog entry this person had seen, for the dashboard line "Neu in den Neuigkeiten" (migration 0038);
     # the line is gone (Ralf, 2026-10-10), the column stays unused so no migration is needed
     blog_seen_at: Mapped[datetime | None]
@@ -159,28 +161,6 @@ class GroupJoinLink(db.Model):
     expires_at: Mapped[datetime]
 
 
-class DataToken(db.Model):
-    """A read token for the data of one survey (app/data_access.py): R or Python fetch the CSV, the .rds file or the
-    codebook with it, as the buttons of the export page give them. Only the hash of the token is stored; the token
-    itself is shown once. It works while it has not expired and its person may download the data of the survey
-    (role "Bearbeiten" or "Admin", checked at every request) with an account that is not blocked. Revoking removes
-    the row."""
-
-    __tablename__ = "data_token"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    # no foreign keys, like member_invite: the rows go in code with the survey (lifecycle.delete) and the account
-    # (accounts.delete), and a process of the code before, still running during a rolling deploy, deletes either
-    # without a key it does not know standing in its way
-    survey_id: Mapped[int] = mapped_column(index=True)
-    user_id: Mapped[int] = mapped_column(index=True)
-    name: Mapped[str] = mapped_column(String(80))
-    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
-    created_at: Mapped[datetime] = mapped_column(default=utcnow)
-    expires_at: Mapped[datetime]
-    last_used_at: Mapped[datetime | None]
-
-
 class AgentToken(db.Model):
     """A personal token of the AI agent interface (app/agent_access.py, app/mcp.py; experimental "agent"): an agent
     such as Claude Code reads the questionnaires of its person, with the scope "edit" changes drafts and with "create"
@@ -192,7 +172,7 @@ class AgentToken(db.Model):
     READ, EDIT, CREATE = "read", "edit", "create"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    # no foreign key, like data_token: the rows go in code with the account (accounts.delete, account_access.revoke)
+    # no foreign key, like api_token: the rows go in code with the account (accounts.delete, account_access.revoke)
     user_id: Mapped[int] = mapped_column(index=True)
     name: Mapped[str] = mapped_column(String(80))
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
@@ -287,7 +267,7 @@ class InterviewerAccess(db.Model):
     SEE_OWN, SEE_ALL, SEE_RESULTS = "own", "all", "results"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    # no foreign keys, like data_token: the rows go in code with the guide (lifecycle.delete); the account that made
+    # no foreign keys, like api_token: the rows go in code with the guide (lifecycle.delete); the account that made
     # one only loses its name there (accounts.delete)
     survey_id: Mapped[int] = mapped_column(index=True)
     name: Mapped[str] = mapped_column(String(80))
