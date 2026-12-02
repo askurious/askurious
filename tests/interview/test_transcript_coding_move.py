@@ -3,9 +3,9 @@ drag & drop in the list post the same route; everything below goes along; not un
 MAX_DEPTH, no second name at the new place; subcategories anyone moves, also under another main category; the main
 level only the team while the main categories are fixed; one step in the history to take back; with "Kodierende entscheiden
 über Änderungen mit" whoever has passages in it answers "Passt" or takes them out to the old place."""
-from app.transcript_coding import base as tc
 from app.extensions import db
 from app.models import CodingCategory, CodingEvent
+from app.transcript_coding import base as tc
 from tests.interview.test_transcript_coding_depth import _chain
 from tests.interview.test_transcript_coding_review import _code, _decide, _setup, _sub
 

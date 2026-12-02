@@ -6,9 +6,9 @@ with its id, category, author, memos and anchor."""
 import json
 import re
 
-from app.transcript_coding import correction as correction
 from app.extensions import db
 from app.models import CodingCategory, Response
+from app.transcript_coding import correction as correction
 from app.transcript_coding.view import place
 from tests.interview.test_interviewer import add as add_interviewer
 from tests.interview.test_interviewer import begin, open_link

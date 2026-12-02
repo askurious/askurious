@@ -1,6 +1,5 @@
 """A survey as a file (app/transfer.py): the export holds the questionnaire and the settings and nothing collected
 and nobody named; a new survey from a file gets everything anew, and a file from a stranger does no harm."""
-from tests.instrument_permissions import grant_instrument
 import base64
 import copy
 import io
@@ -13,10 +12,10 @@ import pytest
 from app import flow, transfer, translations
 from app.extensions import db
 from app.models import Asset, Block, Item, Quota, QuotaCell, Survey, TranslationMark, User, UserLogin
-from tests.conftest import account_ref, add
+from tests.conftest import CREATE_ALL, account_ref, add
 from tests.editor.test_duplicate import ME, OTHER, _as, _folder, _rows, build
 from tests.editor.test_editor import PNG
-from tests.conftest import CREATE_ALL
+from tests.instrument_permissions import grant_instrument
 
 FILE = "/surveys/1/export/survey.json"
 

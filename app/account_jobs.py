@@ -23,8 +23,9 @@ def enqueue_reset(email, base):
 
 
 def run(limit=25):
-    from app import accounts, mail, mailqueue, notify, passwords, secrets_box
     from flask import url_for
+
+    from app import accounts, mail, mailqueue, notify, passwords, secrets_box
 
     holder = uuid.uuid4().hex
     if not mailqueue.hold("account_jobs", holder, 180):

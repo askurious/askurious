@@ -15,13 +15,12 @@ import os
 import secrets
 import types
 
-
-from app import theme
+from app import storage, theme
 from app.extensions import db
 from app.lang import de_en
 from app.media import upload_folder
 from app.models import Design, DesignGroupShare, DesignShare
-from app import storage
+
 MAX_NAME = 80
 MAX_DESIGNS = 100  # per researcher
 
@@ -78,9 +77,7 @@ def mine(user):
 
 def shared_with(user):
     """Designs of others this researcher can reach: shared with them in person or with one of their groups."""
-    from app import groups
-
-    from app import orgs
+    from app import groups, orgs
 
     personal = db.select(DesignShare.design_id).filter(DesignShare.user_id == user.id)
     by_group = db.select(DesignGroupShare.design_id).filter(DesignGroupShare.group_id.in_(groups.ids_of(user)))

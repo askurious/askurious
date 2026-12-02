@@ -8,7 +8,6 @@ from app.extensions import db
 from app.models import Survey
 from tests.conftest import fill_consent
 
-
 VERSION = {"n": 1, "name": "fassung-1.zip", "at": "2026-10-17T12:00:00", "sha256": "abc"}
 
 

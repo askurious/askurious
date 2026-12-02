@@ -3,6 +3,8 @@
 The blueprints stay "boards" and "board_share", so URLs and endpoint names are the same as before the
 split.
 """
+# imports not sorted by ruff: base first (the blueprint), then the parts; re-exports kept as grouped
+# isort: skip_file
 from app.boards import base  # noqa: F401  (first: the blueprint)
 from app.boards import compute, copying, pages, render, tiles  # noqa: F401
 from app.boards.base import (MAX_BOARDS, MAX_RING, MAX_TEXT, MAX_TILES, MIN_CELL, MIN_TILE, OTHERS,  # noqa: F401

@@ -6,8 +6,8 @@ from werkzeug.datastructures import MultiDict
 
 from app.extensions import db
 from app.models import Item, Response
-from tests.items.test_image_mark import setup as image_setup
 from tests.analysis.test_sample_crowd import setup as crowd_setup
+from tests.items.test_image_mark import setup as image_setup
 
 
 def test_line_budget_preserves_every_stroke_and_its_endpoints(app, client, survey):

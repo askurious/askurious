@@ -9,13 +9,11 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "deploy/docker/whisper"))
+from whisper_service import estimates, worker
 from whisper_service.api import create_app
-from whisper_service.pipeline import split_speakers
+from whisper_service.pipeline import ModelCache, split_speakers, with_prompt
 from whisper_service.queue import Queue, QueueFull
 from whisper_service.settings import Settings, options
-from whisper_service import worker
-from whisper_service import estimates
-from whisper_service.pipeline import ModelCache, with_prompt
 
 
 @pytest.fixture

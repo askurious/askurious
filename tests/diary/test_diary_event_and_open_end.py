@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 from app.diary import base as diary
 from app.extensions import db
-from app.models import Block, Enrolment, Response, Survey
+from app.models import Block, Enrolment, Survey
 from tests.diary.test_diary import API, _active_from_today, _bearer, _enrol, _new, _prompt
 
 FORM = {"period_days": "14", "start": "next_day", "m1_name": "Moment", "m1_trigger": "fixed", "m1_times": "09:00",

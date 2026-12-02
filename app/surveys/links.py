@@ -11,7 +11,6 @@ from app.models import Survey
 from app.surveys.base import _hide_names, _refused, _settings_conflict, _settings_saved, bp, get_survey
 from app.surveys.field import field
 
-
 # --- entry and exit via external systems ---------------------------------------------------
 
 

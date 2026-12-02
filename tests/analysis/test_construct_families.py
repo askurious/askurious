@@ -1,7 +1,6 @@
 """Short and long versions of a construct linked, and inserting a construct opened from the list (app/construct_families.py;
 user test 2026-10-27, point 13)."""
 from app import construct_families, constructs
-from app.extensions import db
 
 
 def _two(app):

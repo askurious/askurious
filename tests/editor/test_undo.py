@@ -346,8 +346,8 @@ def test_steps_that_belong_together_join(app, client, survey):
     """done(merge=...): the same key continues the last step; another key, or a step in between, starts a new one."""
     from flask_login import login_user
 
-    from app import undo as undo_mod
     from app import item_texts
+    from app import undo as undo_mod
     from app.models import User
 
     add(client, "text_input")

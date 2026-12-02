@@ -4,10 +4,10 @@ from xml.etree import ElementTree
 
 from flask import render_template_string
 
+from app.extensions import db
 from app.items import get
 from app.items.federal_state import outline
 from app.models import Item, Survey
-from app.extensions import db
 
 
 def test_two_maps_load_leaflet_and_helpers_once(app, client, survey):

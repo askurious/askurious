@@ -5,13 +5,11 @@ E5)."""
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 from markupsafe import Markup, escape
-from app import ai, people_keys
-from app import experimental_web
+
+from app import ai, ainstein, experimental_web, people_keys
 from app.extensions import db
 from app.lang import de_en
 from app.models import ResearchProject, User, utcnow
-from app import ainstein
-
 
 bp = Blueprint("ainstein", __name__, url_prefix="/ainstein")
 
@@ -444,9 +442,8 @@ def make_survey(code):
 def share(code):
     """Share the project (owner only): with a person ("orcid", "name") or a group of one's own ("group_id"), to read
     and comment ("view") or to work on it ("edit"); "remove" takes a share back by its number."""
-    from app.models import WorkGroup, WorkGroupMember
-
     from app import auth
+    from app.models import WorkGroup, WorkGroupMember
 
     project = _get(code, "owner")
     shares, f = list(project.shares or []), request.form

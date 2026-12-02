@@ -8,7 +8,6 @@ from app.extensions import db
 from app.lang import de_en, english
 from app.models import CoscineConnection
 
-
 bp = Blueprint("coscine", __name__, url_prefix="/coscine")
 
 

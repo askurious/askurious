@@ -4,23 +4,12 @@ Audit data and calculations 2026-10-12, package C (diary study): E-1, E-2, D-1 t
 decision 10 (pause until the resume; a broken-off entry is always "abgebrochen").
 """
 import os
-
-
 from datetime import date, datetime, timedelta, timezone
-
-
 from types import SimpleNamespace
 
-
 from app.diary import base as diary
-
-
 from app.extensions import db
-
-
 from app.models import Enrolment, Response, Survey, utcnow
-
-
 from tests.diary.test_diary import API, _active_from_today, _bearer, _enrol, _entries_of, _new, _path, _prompt
 
 

@@ -11,7 +11,6 @@ from app.interview import screen as interview_screen
 from app.interviewer import interviewer_or_signed_in
 from app.models import Response
 
-
 bp = Blueprint("interview_screen", __name__, url_prefix="/guide")  # the interview view (researchers' side)
 
 

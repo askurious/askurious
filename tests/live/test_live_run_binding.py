@@ -5,7 +5,7 @@ import re
 from types import SimpleNamespace
 
 from app.extensions import db
-from app.models import LiveFeedback, LiveQuestion, Response, Survey
+from app.models import LiveFeedback, LiveQuestion, Response
 from tests.live.test_live import add, make, steer
 
 

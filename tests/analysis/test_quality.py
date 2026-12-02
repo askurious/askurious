@@ -6,8 +6,8 @@ from werkzeug.datastructures import MultiDict
 from app import apa, quality
 from app.extensions import db
 from app.models import Response, Survey
-from tests.helpers import durations
 from tests.conftest import CONSENT_OK, add, fill_consent, fill_questions
+from tests.helpers import durations
 
 E = "/surveys/1/editor"
 

@@ -7,9 +7,9 @@ from sqlalchemy import JSON, BigInteger, ForeignKey, Index, String, Text, Unique
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.extensions import db
-from app.shared_tokens import SharedLinkToken
 from app.models.base import utcnow
 from app.models.surveys import Survey
+from app.shared_tokens import SharedLinkToken
 
 
 class Quota(db.Model):

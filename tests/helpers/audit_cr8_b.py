@@ -3,29 +3,15 @@
 Code review 2026-10-07, package B: SQLite write locks and housekeeping (K2/D1, K3/D2, K4, E4, K8, T8/D6, K9).
 """
 import os
-
-
 import sqlite3
-
-
 from datetime import timedelta
 
-
 import pytest
-
-
 from sqlalchemy import event
 
-
 from app import lifecycle, migrations, retention
-
-
 from app.extensions import db
-
-
 from app.models import ContactEntry, OnceValue, Response, Survey, utcnow
-
-
 from tests.conftest import CONSENT_OK, _config, add, fill_consent, fill_questions, needs_sqlite
 
 

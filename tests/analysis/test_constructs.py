@@ -1,10 +1,9 @@
-from tests.instrument_permissions import grant_instrument
 import re
 
 from app import constructs, ratswd
 from app.extensions import db
 from app.models import Item, Response, Survey, utcnow
-from tests.conftest import PG_URL
+from tests.instrument_permissions import grant_instrument
 
 
 def keys(rows):
@@ -527,8 +526,7 @@ def test_gdms_five_styles_english_only(app, client, survey):
 
     # PsycTests: the wording goes only to participants, so a public deposit leaves it out (rights review 2026-10-08)
     with app.app_context():
-        from app import export, zenodo
-        from app import export_documents
+        from app import export, export_documents, zenodo
 
         s = db.session.get(Survey, 1)
         wording = [t for texts in item.texts.values() for t in (texts.get("statements") or {}).values() if t]

@@ -1,9 +1,10 @@
 """The request's side of the review: merging and the way back."""
 from flask import abort, redirect
+
 from app.lang import de_en
 from app.models import CodingCategory, utcnow
-from app.transcript_coding.base import _event, live
 from app.transcript_coding import review
+from app.transcript_coding.base import _event, live
 
 
 def merge(project, source, target, who, reason, values=None):

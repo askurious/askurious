@@ -2,13 +2,12 @@
 S17 to S19). Names instead of codes for links per person, the package of each person (link, status link, QR), saving
 by itself with "Rückgängig", p in APA style everywhere, validity before the result of the SEM, dummies said."""
 from app import units
-from app.panel import entry as panel
-from app.sem import model as sem_model
-from app.sem import tables as sem_tables
 from app.extensions import db
 from app.models import EditStep, Response, Survey, utcnow
-from tests.participation.test_panel_returns import MAXIMILES
+from app.panel import entry as panel
+from app.sem import tables as sem_tables
 from tests.participation.test_end_links import build as build_end
+from tests.participation.test_panel_returns import MAXIMILES
 
 
 def _survey(app):

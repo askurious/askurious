@@ -1,8 +1,11 @@
 import json
-import pytest
 from pathlib import Path
+
+import pytest
+
 from app.extensions import db
-from app.models import Survey, Item, Asset
+from app.models import Asset, Item, Survey
+
 
 @pytest.mark.parametrize("rollback", [True, False])
 def test_asset_replacement_files_follow_transaction(app, client, survey, rollback):
@@ -32,7 +35,9 @@ def test_asset_replacement_files_follow_transaction(app, client, survey, rollbac
 
 def test_failed_upload_commit_keeps_original_file_and_removes_new_file(app, client, survey, monkeypatch):
     import io
+
     from PIL import Image
+
     from app import media
     from tests.conftest import add
     add(client, "image")

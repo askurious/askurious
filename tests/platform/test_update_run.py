@@ -8,8 +8,6 @@ import os
 import subprocess
 import tarfile
 
-import pytest
-
 from app.extensions import db
 from app.models import UpdateRequest
 from tests.platform.test_deploy_backup_logs import BASH, needs_bash

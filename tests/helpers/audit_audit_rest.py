@@ -3,34 +3,17 @@
 Remaining fixes from the audit of 2026-10-01 (S5, S9, S12 to S15, S17, S18, D-2, D-6, D-7, D-9, D-12 and small ones).
 """
 import re
-
-
 from types import SimpleNamespace
 
-
 import pytest
-
-
 from werkzeug.datastructures import MultiDict
 
-
 from app import accounts, export, loops, results, runtime
-from app.panel import entry as panel
-
-
 from app.extensions import db
-
-
 from app.items import get as kind_of
-
-
 from app.items import psm, text
-
-
 from app.models import Block, Item, Response, Survey
-
-
+from app.panel import entry as panel
 from tests.conftest import CONSENT_OK, add, fill_consent
-
 
 E = "/surveys/1/editor"

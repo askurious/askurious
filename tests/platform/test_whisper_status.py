@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 import requests
 
-from app import status_node, whisper_jobs
+from app import status_node
 
 
 def reply(data, code=200):

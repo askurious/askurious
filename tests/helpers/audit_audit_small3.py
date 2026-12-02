@@ -4,24 +4,13 @@ Small things from the audit of 2026-10-01 (package 7): patterns that keep a serv
 escaping in two places, a limit for feedback.
 """
 import re
-
-
 import time
 
-
 import pytest
-
-
 from werkzeug.datastructures import MultiDict
 
-
 from app.extensions import db
-
-
 from app.models import Feedback, Survey, User
-
-
 from tests.conftest import CONSENT_OK, add, fill_consent
-
 
 E = "/surveys/1/editor"

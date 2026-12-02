@@ -10,7 +10,6 @@ from app.lang import de_en, de_en_n
 from app.models import CodingCategory, CodingEvent, CodingMember, CodingMemo, CodingProject
 from app.transcript_coding import base as transcript_coding
 
-
 bp = Blueprint("transcript_coding", __name__, url_prefix="/guide")
 
 

@@ -10,7 +10,6 @@ from app.extensions import db
 from app.lang import de_en
 from app.models import Contact, Survey, SurveyMember, utcnow
 
-
 bp = Blueprint("surveys", __name__, url_prefix="/surveys")
 
 # languages a survey can use, named in their own language (as in the language switch for participants). The texts of
@@ -411,9 +410,7 @@ def _refused(survey, key, message, page=None):
     """A settings form with an error: nothing is saved, the page comes back with what was entered and the
     reason inside that form (macro form_error), like after an edit conflict. `page`: the view that shows the form
     (the settings page unless said otherwise)."""
-    from flask import g
-
-    from flask import current_app
+    from flask import current_app, g
 
     g.form_error = {"key": key, "message": message}
     detail = current_app.view_functions["surveys.detail"]  # the settings page (app/surveys/settings.py imports base)

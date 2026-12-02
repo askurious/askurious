@@ -8,12 +8,11 @@ import io
 import json
 import pathlib
 
-from tests.conftest import add
-from tests.helpers import rwth_design
-
 from app import org_designs, orgs, theme
 from app.extensions import db
 from app.models import Survey, User
+from tests.conftest import add
+from tests.helpers import rwth_design
 
 OTHER = "0000-0002-1825-0097"
 RWTH = rwth_design.COLOURS

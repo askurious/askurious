@@ -5,11 +5,11 @@ import json
 
 import pytest
 
-from tests.conftest import own_ai
 from app import ai
 from app.coding_check import alpha_nominal
 from app.extensions import db
-from app.models import Response, Survey, SurveyMember, User
+from app.models import Survey, SurveyMember, User
+from tests.conftest import own_ai
 from tests.interview.test_coding import _add, _assign, _codings, _survey
 
 OTHER = "0000-0002-1825-0097"

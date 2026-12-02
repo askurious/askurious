@@ -12,10 +12,10 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
+from app import storage
 from app.extensions import db
 from app.lang import de_en
 from app.models import Survey, utcnow
-from app import storage
 
 DEFAULT_FIELD_DAYS = 30
 _DOOMED = "folders_to_remove"  # session.info: folders of deleted surveys, removed after the commit
@@ -534,11 +534,28 @@ def delete(survey, force=False, seal_reason=None, hide_title=False):
     belong to nobody else (app/accounts.py) and for the platform taking a survey down (app/platform_erase.py, whose
     reason goes into the last record of a seal chain as `seal_reason`). hide_title: the title no longer shows with a
     seal chain that stays (/verify/, seal.json; the platform's take-down and an account deleted, S7)."""
-    from app.models import (BoardEraseFloor, BrowserReceipt, ConstructCitation, ContactEntry, EditMark, EditStep, Feedback,
-                            InterviewerAccess,
-                            LiveFeedback, LiveInk,
-                            LiveQuestion, LiveReaction, MemberInvite, OnceValue, PreviewComment, ResearchProject,
-                            SemVersion, SplitSession, SurveyHide, SurveyLabel)
+    from app.models import (
+        BoardEraseFloor,
+        BrowserReceipt,
+        ConstructCitation,
+        ContactEntry,
+        EditMark,
+        EditStep,
+        Feedback,
+        InterviewerAccess,
+        LiveFeedback,
+        LiveInk,
+        LiveQuestion,
+        LiveReaction,
+        MemberInvite,
+        OnceValue,
+        PreviewComment,
+        ResearchProject,
+        SemVersion,
+        SplitSession,
+        SurveyHide,
+        SurveyLabel,
+    )
 
     if not force and not deletable(survey):
         raise LifecycleError(de_en("Nur Entwürfe ohne echte Teilnahmen lassen sich löschen. Andere Befragungen können "
@@ -577,9 +594,8 @@ def delete(survey, force=False, seal_reason=None, hide_title=False):
     # the participations in one statement (their OnceValue rows went above), as retention.purge does: through the
     # cascade of the session every row was loaded with its answers first, all inside the write lock (code review
     # 2026-10-07, K8). Survey.responses has passive_deletes, so the session loads none of them again
-    from app.models import Response, keep_floor_before_bulk_delete
-
     from app import seal
+    from app.models import Response, keep_floor_before_bulk_delete
 
     seal.closed(survey, seal_reason, hide_title=hide_title)  # a seal chain stays, with a record that the survey went (app/seal.py)
     for obj in [o for o in db.session.identity_map.values() if isinstance(o, Response) and o.survey_id == survey.id]:

@@ -23,9 +23,30 @@ left empty is its number, a column's is s1, s2, ...
 
 from app import carry, rows
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import r_dict, r_flag, r_id, r_int, r_list, r_maybe, r_num, r_one, r_rows, r_text  # rules for survey files, see base.py
-from app.items.base import DONT_KNOW, DONT_KNOW_CODE, ID_RE, MAX_NUMBER, AnswerError, ItemType, in_lang, plain, prepared, read_cfg, whole
+from app.items.base import (  # rules for survey files, see base.py
+    DONT_KNOW,
+    DONT_KNOW_CODE,
+    ID_RE,
+    MAX_NUMBER,
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    in_lang,
+    plain,
+    prepared,
+    r_dict,
+    r_flag,
+    r_id,
+    r_int,
+    r_list,
+    r_maybe,
+    r_num,
+    r_one,
+    r_rows,
+    r_text,
+    read_cfg,
+    whole,
+)
 from app.items.base import new_id as _new_id
 from app.lang import Both, de_en, english
 from app.ui_i18n import tr

@@ -1,7 +1,7 @@
 """Audit 2026-10-13, AZ-10/11/13: examples and former editors cannot control other teams."""
 from app import duplicate, linked
 from app.extensions import db
-from app.models import Item, Survey, SurveyMember, User
+from app.models import Survey, SurveyMember, User
 from tests.conftest import allow
 from tests.editor.test_linked import _linked_question
 

@@ -14,6 +14,7 @@ WALL_SECONDS = 60 * 60
 
 def start(app, survey_id, names):
     from flask import g
+
     from app import heavy
     from app.lang import de_en
 

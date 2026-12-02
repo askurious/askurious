@@ -24,7 +24,6 @@ from app import account_types, kind_access, orgs
 from app.extensions import db
 from app.models import User, UserLogin, utcnow
 
-
 JOIN_DAYS = 14        # an invitation link to join (people_action, join) is valid this long
 JOIN_SALT = "org-join"
 

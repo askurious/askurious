@@ -10,7 +10,6 @@ from app.extensions import db
 from app.lang import de_en
 from app.models import MemberInvite, SurveyMember, User, WorkGroupMember, utcnow
 
-
 bp = Blueprint("invites", __name__, url_prefix="/invite")
 
 
@@ -82,8 +81,7 @@ def accept(token):
         elif ask_email and mail.enabled():
             # an address the person types becomes a sign-in name only after a mail to it was opened, and the page
             # says the same whether the address has an account or not (as signup_links._create_with_password)
-            from app import accounts, signup_links
-            from app import signup_links_web
+            from app import accounts, signup_links, signup_links_web
 
             limits.allow_invite_try()  # each try counts: whoever holds the link cannot ask address after address
             if limits._take_shared("invite_confirm", email, 3, 3600):
@@ -207,9 +205,7 @@ def confirm(held):
 @login_required
 def to_survey(survey_id):
     from app import mail, passwords
-    from app.surveys import get_survey
-
-    from app.surveys import _back_to
+    from app.surveys import _back_to, get_survey
 
     survey = get_survey(survey_id, need="admin")
     email = passwords.normal_email(request.form.get("email"))
@@ -224,8 +220,7 @@ def to_survey(survey_id):
 @bp.route("/group/<int:group_id>", methods=["POST"])
 @login_required
 def to_group(group_id):
-    from app import mail, passwords
-    from app import groups_web
+    from app import groups_web, mail, passwords
 
     group = groups_web._group(group_id, lead=True)
     email = passwords.normal_email(request.form.get("email"))

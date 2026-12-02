@@ -9,7 +9,8 @@ import re
 from flask_login import current_user
 
 from app import undo
-from app.items.base import fill, new_id as base_new_id
+from app.items.base import fill
+from app.items.base import new_id as base_new_id
 from app.lang import de_en
 
 

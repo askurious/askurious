@@ -2,8 +2,7 @@
 without what the server runs) took back a migration others had deployed and the researchers' container did not
 start; a missing SSH alias showed up as "still runs as ~/queryous". Played through with the stand-ins of
 test_deploy_backup_logs.py."""
-from tests.platform.test_deploy_backup_logs import _server_from_before, _write, needs_bash, world  # noqa: F401
-from tests.platform.test_deploy_backup_logs import _read
+from tests.platform.test_deploy_backup_logs import _read, _server_from_before, _write, needs_bash, world  # noqa: F401
 
 
 @needs_bash

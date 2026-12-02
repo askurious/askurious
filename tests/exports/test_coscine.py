@@ -1,7 +1,6 @@
 """Coscine (app/coscine.py, experimental): token on the page "Konto", the page "In Coscine ablegen", metadata after
 the resource's application profile, uploads into a new folder. Coscine's API is replaced by FakeCoscine (there is
 no sandbox); the profiles are shortened copies of the real ones."""
-from tests.instrument_permissions import grant_instrument
 import base64
 import json
 import re
@@ -13,6 +12,7 @@ import pytest
 from app import coscine, experimental
 from app.extensions import db
 from app.models import CoscineConnection, Survey
+from tests.instrument_permissions import grant_instrument
 
 BASE = "https://coscine.test/api/v2"
 RISK = "https://purl.org/coscine/ap/SocialSciencebyRISK"

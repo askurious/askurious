@@ -1,8 +1,8 @@
 """Answer options as images ("Bildauswahl", items/choice.py): the palette entry, the editor's tick and image
 descriptions, one image per option from the image pipeline (upload or AI, approval), and the participant view."""
 import base64
-import re
 import io
+import re
 
 from werkzeug.datastructures import MultiDict
 

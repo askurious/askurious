@@ -28,11 +28,10 @@ import re
 import statistics
 import threading
 
-from app import constructs, efa, export, intervals, psm_analysis, scales, units
+from app import constructs, efa, export, intervals, psm_analysis, scales, storage, units
 from app import rows as row_logic
 from app.items.base import DONT_KNOW_CODE, LEVEL_LABELS, MAX_NUMBER, plain
 from app.lang import de_en
-from app import storage
 
 GENDER_CODES = re.compile(r"gender|geschlecht|sex", re.I)
 
@@ -1638,7 +1637,8 @@ def page_sources(data):
     lc_logit = any(((e.get(k) or {}).get("lc") or {}).get("result") for e in entries for k in ("maxdiff", "cbc", "acbc"))
     lc_reg = any(((e.get("cva") or {}).get("lc") or {}).get("result") for e in entries)  # app/lc_regression.py
     if lc_logit or lc_reg:
-        from app import latent_class as lc, lc_regression
+        from app import latent_class as lc
+        from app import lc_regression
 
         if lc_logit:
             groups.append((de_en("Segmente: Latent-Class-Logit (Mischung von Logit-Modellen, Personen in genau einem "

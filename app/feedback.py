@@ -3,10 +3,8 @@ operator (admins) reads and closes them on /feedback/. Suggestions for new scale
 the Konstrukte page and are filed with the tag "Scale suggestion"."""
 import re
 
-
 from app.extensions import db
 from app.models import Feedback, utcnow
-
 
 PER_DAY = 50  # per person; the list is read by people
 

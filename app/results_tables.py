@@ -24,8 +24,8 @@ import io
 import re
 import zipfile
 
-from app.items.base import plain
 from app import text_tools
+from app.items.base import plain
 
 NAME = "ergebnistabellen.zip"
 SHOWN = "wie_angezeigt"

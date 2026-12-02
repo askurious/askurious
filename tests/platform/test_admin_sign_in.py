@@ -6,14 +6,11 @@ import time
 
 import pytest
 
-from app import invites, passwords, twofactor
-from app import invites_web
-from app import twofactor_web
-from app import twofactor_page
+from app import invites, invites_web, passwords, twofactor, twofactor_page, twofactor_web
 from app.extensions import db
 from app.models import User, UserLogin
-from tests.conftest import mail_on
 from tests.accounts.test_admin_2fa import ADMIN, GOOD, MAIL, _admin_with_password, _clean, _now, _setup  # noqa: F401
+from tests.conftest import mail_on
 
 WRONG = "000000"
 

@@ -60,10 +60,10 @@ import re
 
 from sqlalchemy.orm.util import identity_key
 
+from app import text_tools
 from app.conditions import ByLanguage
 from app.extensions import db
 from app.lang import de_en, english
-from app import text_tools
 from app.models import Quota, QuotaCell, Response
 
 CODE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,39}\Z")

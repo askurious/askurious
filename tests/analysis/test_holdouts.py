@@ -9,15 +9,14 @@ import re
 
 import numpy as np
 import pytest
-from werkzeug.datastructures import MultiDict
 
 from app import holdouts
 from app.choice_predict import concept_utility, shares
 from app.extensions import db
 from app.models import Item, Response, Survey
-from tests.conftest import CONSENT_OK
 from tests.analysis.test_conjoint import E, conjoint_form
 from tests.analysis.test_conjoint import setup as cbc_setup
+from tests.conftest import CONSENT_OK
 
 HB_FAST = {"HB_SYNC": True, "HB_BURN": 400, "HB_DRAWS": 400, "HB_THIN": 2}
 

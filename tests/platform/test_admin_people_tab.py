@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 from app.extensions import db
-from app.models import User, WorkGroup, WorkGroupMember
+from app.models import WorkGroup, WorkGroupMember
 
 ROOT = Path(__file__).resolve().parents[2]
 CSS = (ROOT / "app" / "static" / "app.css").read_text(encoding="utf-8")

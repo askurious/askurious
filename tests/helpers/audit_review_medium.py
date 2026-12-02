@@ -3,46 +3,21 @@
 The medium findings of the code review of 2026-10-02 (code-review-2026-10-02.md, M5 to M16).
 """
 import io
-
-
 import json
-
-
 from datetime import timedelta
 
-
 import pytest
-
-
 from sqlalchemy.orm.exc import StaleDataError
-
-
 from werkzeug.datastructures import MultiDict
 
-
 from app import boards, conditions, design, export, flow, runtime
-
-
 from app.extensions import db
-
-
 from app.models import Board, Item, Response, Survey, SurveyGroup, SurveyMember, WorkGroup, WorkGroupMember, utcnow
-
-
-from tests.dashboards import test_boards
-
-
-from tests.participation import test_participate
-
-
-from tests.quotas import test_quotas
-
-
 from tests.conftest import CONSENT_OK, add, fill_consent
-
-
+from tests.dashboards import test_boards
 from tests.exports.test_transfer import _upload as _read_in
-
+from tests.participation import test_participate
+from tests.quotas import test_quotas
 
 E = "/surveys/1/editor"
 

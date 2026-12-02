@@ -2,13 +2,8 @@
 the README of the data folder."""
 from types import SimpleNamespace
 
-from app import constructs
-from app import export
-from app import export_long
-from app import item_condition, item_jump
-from app import item_source
+from app import constructs, export, export_long, item_condition, item_jump, item_source, theme
 from app import rows as row_logic
-from app import theme
 from app.extensions import db
 from app.items.base import DONT_KNOW_CODE
 from app.models import Response

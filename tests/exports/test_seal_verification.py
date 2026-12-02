@@ -18,10 +18,10 @@ import pytest
 from app import limits, seal, seal_verify
 from app.extensions import db
 from app.models import Response, SealStatus, Survey, User
-from tests.privacy.test_erasure import take
 from tests.exports.test_seal import sealed_survey, tsa  # noqa: F401
 from tests.exports.test_seal_browser_check import NODE, STATIC, needs_node, sealed, to_csv  # noqa: F401
 from tests.exports.test_seal_data_check import cases, cite
+from tests.privacy.test_erasure import take
 
 HARNESS = """
 const api = require(process.argv[2]);

@@ -19,7 +19,6 @@ with a personal link (app/interviewer.py) sees and continues only the interviews
 import math
 from datetime import timedelta
 
-
 from app.extensions import db, json_given
 from app.lang import de_en, english
 from app.models import Response, utcnow
@@ -198,8 +197,8 @@ OPEN_DAYS = 3  # an interview not ended and untouched for this long is marked in
 def due(survey, row):
     """When the interview goes by the guide's period (data_keep, from the end of the interview), or None. An interview
     never ended (tab closed, battery empty, forgotten) counts from its last activity (data audit L-3)."""
-    from app.interview import base as interview
     from app.interview import audio as interview_audio
+    from app.interview import base as interview
     from app.retention import _add_months
 
     keep = interview.state(survey)["data_keep"]
@@ -218,9 +217,8 @@ def left_open(row, now=None):
 def run(now=None):
     """Delete the interviews whose period is over (lifecycle.close_due_surveys). Counted like a deletion on request."""
     from app import erasure
-    from app.models import Survey
-
     from app.interview import offline as interview_offline
+    from app.models import Survey
 
     now, gone = now or utcnow(), 0
     interview_offline.run(now)  # field packs past their seven days, with their places never synced

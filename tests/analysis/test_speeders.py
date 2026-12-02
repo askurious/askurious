@@ -180,7 +180,7 @@ def test_histogram_colours_the_speeders_of_a_bar_the_limit_cuts(app):
 def test_a_draft_pools_its_tests_and_the_start_turns_to_real_ones(app, client, survey):
     # UI audit 2026-10-04, question 9 and G3: the basis box of Ergebnisse saves the pool and leads back there
     from app.surveys import stored_pool
-    from tests.conftest import fill_consent, add
+    from tests.conftest import add, fill_consent
 
     with app.app_context():
         assert stored_pool(db.session.get(Survey, 1))["sources"] == ["real", "test", "dummy"]

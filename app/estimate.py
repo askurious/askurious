@@ -28,6 +28,7 @@ import sys
 import threading
 import time
 from datetime import datetime, timezone
+
 from app import storage
 
 PROBE_SECONDS = 900   # how long the probe process lives (long enough to see a deploy or Passenger's idle end)

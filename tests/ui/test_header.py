@@ -61,7 +61,7 @@ def test_header_of_an_admin(app, client):
 def test_header_marks_designs_and_groups_in_the_menu(client):
     for path, label in (("/designs/", "Designs"), ("/groups/", "Gruppen")):
         head = _header(client, path)
-        assert f'aria-current="page"><svg' in head and re.search(rf'aria-current="page"><svg[^>]*>.*?</svg> {label}</a>', head, re.S), path
+        assert 'aria-current="page"><svg' in head and re.search(rf'aria-current="page"><svg[^>]*>.*?</svg> {label}</a>', head, re.S), path
         assert "aria-current" not in _part(head, "nav-areas")
 
 

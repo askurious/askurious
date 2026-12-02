@@ -2,8 +2,7 @@
 from flask import abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import heavy
-from app import report_jobs_web
+from app import heavy, report_jobs_web
 from app.extensions import db
 from app.lang import de_en
 from app.surveys.base import bp, data_pool, get_survey, pool_counts
@@ -87,17 +86,11 @@ def _data_page(survey, erase_found=None, new_webhook=None):
 
     zen = {t: {"available": zenodo_auth.available(t), "connected": zenodo_auth.connection(current_user, t) is not None}
            for t in ("sandbox", "zenodo")}
-    from app import snapshots, timeline
+    from app import erasure, export, snapshots, standard_vars, timeline
     from app.export import used_constructs
 
-    from app import export, standard_vars
-
-    from app import erasure
-
     pool = data_pool(survey)
-    from app import waves
-    from app import waves_web
-
+    from app import waves, waves_web
     from app.live.base import is_slide
 
     # a live vote with presentation slides offers them with the presenter's pen notes as PDF (app/live/ink.py)
@@ -395,8 +388,7 @@ def _export_counts(survey, pool):
     the fingerprint of the data and of what marks: the page asks on every load and every change of the form, and
     each count read every participation and built the quality context anew, 1.9 s at 10 000 (performance audit
     2026-10-18, PERF-01). Computed only when something changed, in one of the places for heavy evaluations."""
-    from app import export, results_store
-    from app import export_long
+    from app import export, export_long, results_store
 
     basis, key = _counts_basis(survey, pool)
     kept = results_store.load(survey, key, basis, name="counts")

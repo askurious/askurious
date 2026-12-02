@@ -5,9 +5,8 @@ M5 extends this with the randomization planner (asset space, coverage per row).
 import re
 from dataclasses import dataclass
 
-from app import item_condition, item_jump, item_source, scale_default
+from app import item_condition, item_jump, item_source, scale_default, text_tools
 from app.lang import de_en
-from app import text_tools
 from app.units import fixed
 
 ERROR, WARNING = "error", "warning"
@@ -535,15 +534,13 @@ def check(survey, start=False):
                                                    "{named}: attribute {code} has an image for only {n} of {total} levels; "
                                                    "levels without an image stand out in the table.",
                                                    named=named(item), code=code, n=n, total=total), item_id=item.id))
-    from app import loops
-
-    from app import piping, rows
+    from app import loops, piping, rows
 
     for severity, message, item_id, block_id in (loops.check(survey) + piping.check(survey) + rows.check(survey)
                                                  + item_condition.check(survey) + item_jump.check(survey)):
         findings.append(Finding(severity, message, item_id=item_id, block_id=block_id))
-    from app.panel import entry as panel
     from app.items.base import BUILTIN_VARIABLES
+    from app.panel import entry as panel
 
     # {{pid}}, URL parameters, answers to other questions (piping.check looks at those)
     everywhere = (BUILTIN_VARIABLES | {p["name"] for p in panel.config(survey)["params"]} | piping.names(survey)

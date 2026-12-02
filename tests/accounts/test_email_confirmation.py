@@ -5,8 +5,8 @@ from datetime import timedelta
 from app import passwords
 from app.extensions import db
 from app.models import AuthToken, User, UserLogin, utcnow
-from tests.conftest import mail_on
 from tests.accounts.test_passwords import GOOD, ME, OTHER, _as
+from tests.conftest import mail_on
 
 
 def begin(app, client, email="new@example.org"):

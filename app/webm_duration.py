@@ -17,8 +17,9 @@ import mmap
 import os
 import struct
 import threading
-from app import storage
 from collections import OrderedDict
+
+from app import storage
 
 EBML = 0x1A45DFA3
 SEGMENT = 0x18538067

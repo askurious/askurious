@@ -3,12 +3,10 @@ can import it (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import feedback, notify
-from app import twofactor_web
+from app import feedback, notify, twofactor_web
 from app.extensions import db
 from app.lang import de_en
 from app.models import Feedback, utcnow
-
 
 bp = Blueprint("feedback", __name__, url_prefix="/feedback")
 
