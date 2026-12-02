@@ -1,5 +1,4 @@
 """Pages that got slower with every participation (performance audit of 2026-10-02)."""
-import re
 
 import pytest
 from sqlalchemy import event

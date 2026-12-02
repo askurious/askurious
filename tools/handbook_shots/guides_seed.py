@@ -140,7 +140,6 @@ def panel_study(app, client, uid, lang, out):
 
 
 def seminar(app, client, uid, lang):
-    from app import study_templates
     from app.extensions import db
     from app.models import Response, Survey
 
@@ -206,10 +205,11 @@ def waves(app, client, uid, lang):
     from flask_login import login_user
     from sqlalchemy.orm.attributes import flag_modified
 
-    from app import dummy, transfer, waves as waves_mod
-    from app.panel import models as panel_models
+    from app import dummy, transfer
+    from app import waves as waves_mod
     from app.extensions import db
     from app.models import Response, Survey, User
+    from app.panel import models as panel_models
 
     rng = random.Random(21)
     letters = "ABCDEFGHIJKLMNOPRSTW"
@@ -263,9 +263,9 @@ def compute_waves(app, uid, out):
     fingerprints of all waves, so it has to be the last change)."""
     from flask_login import login_user
 
-    from app.panel import models as panel_models
     from app.extensions import db
     from app.models import Survey, User
+    from app.panel import models as panel_models
 
     with app.test_request_context():
         user = db.session.get(User, uid)

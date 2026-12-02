@@ -4,9 +4,7 @@ from datetime import datetime, timedelta
 import pytest
 from werkzeug.datastructures import MultiDict
 
-from app import design, dummy, export, flow, results
-from app import export_spss
-from app import export_documents
+from app import design, dummy, export, export_documents, export_spss, flow, results
 from app.extensions import db
 from app.items.base import AnswerError
 from app.models import Item, Response, Survey

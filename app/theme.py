@@ -22,6 +22,7 @@ import math
 import os
 import re
 import secrets
+
 from app import storage
 
 HEX = re.compile(r"^#[0-9a-f]{6}\Z")

@@ -12,7 +12,7 @@ import pytest
 from app import ai, coscine
 from app.extensions import db
 from app.models import Response, Survey
-from tests.exports.test_coscine import _basis_form, BASIS, connect, fake, on  # noqa: F401 - fake is a fixture
+from tests.exports.test_coscine import BASIS, _basis_form, connect, fake, on  # noqa: F401 - fake is a fixture
 from tests.interview.test_interview import make
 from tests.interview.test_interview_data import start
 

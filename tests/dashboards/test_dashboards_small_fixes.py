@@ -14,9 +14,7 @@ from app import boards, locks
 from app.extensions import db
 from app.models import Board, BoardShare, Survey, utcnow
 from tests.dashboards import test_boards
-from tests.conftest import add
 from tests.dashboards.test_boards import D, study  # noqa: F401  (the fixture)
-
 
 # --- K1: percentages as on the results page ------------------------------------------------------------------
 

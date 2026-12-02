@@ -32,14 +32,14 @@ the product (audit 2026-10-06, SEM-1, Ralf's decision 2); the bootstrap interval
 reported beside it. Both p enter Holm's correction (hypotheses.with_holm). PLS paths only with the bootstrap. A model
 that is not admissible (Heywood case, constructs correlated beyond 1, not identified) gives no verdict."""
 import hashlib
-import math
 import json
+import math
 
+from app import efa  # noqa: F401 - the exploratory factor analysis of the scales, sem_model.efa in templates
+from app.lang import de_en, english
 from app.sem import base as sem
 from app.sem import means as sem_means
 from app.sem import ordinal as sem_ordinal
-from app import efa  # the exploratory factor analysis of the scales (results page), as S_EFA in its templates
-from app.lang import de_en, english
 
 MIN_N = 100
 SMALL_N = 200

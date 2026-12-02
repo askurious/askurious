@@ -1,6 +1,7 @@
 """The request's side of terms: the gate before every page until the terms are accepted."""
 from flask import redirect, request, url_for
 from flask_login import current_user
+
 from app import terms
 
 

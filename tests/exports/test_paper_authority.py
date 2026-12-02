@@ -1,8 +1,8 @@
 """Audit 2026-10-13 AZ-30: editors may discard unused paper, not recorded answers."""
 from app.extensions import db
-from app.models import PaperSheet, SurveyMember, AccessLog
+from app.models import AccessLog, PaperSheet, SurveyMember
 from tests.conftest import allow
-from tests.exports.test_paper import _setup, _run, _sheets
+from tests.exports.test_paper import _run, _setup, _sheets
 
 
 def test_editor_cannot_discard_a_scanned_sheet(app, client, survey):

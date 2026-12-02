@@ -9,9 +9,9 @@ import pytest
 from app import conditions, ddi, design, external, flow
 from app.extensions import db
 from app.models import Response, Survey
+from tests.conftest import CONSENT_OK
 from tests.editor.test_external import E, build, leave, node_form, start, the_response, to_the_section
 from tests.exports.test_transfer import _upload as _read_in
-from tests.conftest import CONSENT_OK
 
 
 def with_condition(app, nid, name, op, value="", keep_else=False):

@@ -9,8 +9,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
-from app.seal_verify import (MESSAGE_DIGEST_OID, SHA256_OID, TSTINFO_OID, _children, _der, _int, _oid_der, _only,
-                             _tlv)
+from app.seal_verify import MESSAGE_DIGEST_OID, SHA256_OID, TSTINFO_OID, _children, _der, _int, _oid_der, _only, _tlv
 
 NOW = datetime.now(timezone.utc)
 

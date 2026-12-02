@@ -85,9 +85,9 @@ def test_the_paper_child_limits_its_cpu_and_run_time(monkeypatch):
 
 def test_a_form_shared_by_every_page_is_walked_once():
     """J5: the forms of a PDF walked once per file, not again on every page (seen was per page)."""
-    from app import paper_scan
-
     import types
+
+    from app import paper_scan
 
     walked = []
 

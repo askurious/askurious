@@ -7,10 +7,10 @@ from werkzeug.datastructures import MultiDict
 from app import compare
 from app.extensions import db
 from app.models import Survey
-from tests.conftest import add
 from tests.analysis.test_cbc_results import setup as cbc_setup
 from tests.analysis.test_cbc_results import simulate as cbc_simulate
 from tests.analysis.test_compare import ROWS, setup
+from tests.conftest import add
 
 
 class _Item:

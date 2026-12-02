@@ -5,28 +5,14 @@ only as files (U-6); dead live CSS gone (D-8); the preview tools in the survey's
 go with the account by its id (K-8).
 """
 import glob
-
-
 import os
-
-
 import re
 
-
 from app import accounts
-
-
 from app.extensions import db
-
-
 from app.models import PreviewComment, Survey, User
-
-
 from tests.conftest import add
-
-
 from tests.editor.test_undo import colleague
-
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 

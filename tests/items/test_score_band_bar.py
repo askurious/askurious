@@ -34,7 +34,7 @@ def test_bar_shows_the_own_value_and_the_scale_values_not_the_category_numbers(a
     shown = f"{float(value):.1f}".replace(".", ",")
     bar = page[page.index('class="p-band-bar"'):page.index('class="p-band-legend"')]
     assert re.search(r'class="p-band-seg[^"]*"[^>]*></span>', bar)                       # no number in a category
-    assert f'class="p-band-value"' in bar and f">{shown}</span>" in bar                  # the own value at the marker
+    assert 'class="p-band-value"' in bar and f">{shown}</span>" in bar                  # the own value at the marker
     axis = re.findall(r"<span[^>]*>([^<]+)</span>", bar[bar.index('class="p-band-axis"'):])
     assert axis == ["1", "2,5", "3,5", "5"]                                                 # ends and bounds
     assert "<b>1</b>" not in page[page.index('class="p-band-legend"'):]

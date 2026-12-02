@@ -5,10 +5,10 @@ with an own access; the case summaries by Themenblock stay as they were."""
 import json
 
 from app import ai
-from app.transcript_coding import ai as transcript_coding_ai
-from app.transcript_coding import cases as cases
 from app.extensions import db
 from app.models import Response
+from app.transcript_coding import ai as transcript_coding_ai
+from app.transcript_coding import cases as cases
 from tests.interview.test_transcript_coding_review import TEXT, _code, _setup, _sub
 
 

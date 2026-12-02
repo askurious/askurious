@@ -4,19 +4,47 @@ import copy
 from flask import abort, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import answer_lock, constructs, edit_guard, heavy, item_condition, item_jump, item_source, item_texts, items, linked, undo
-from app import experimental_web
+from app import (
+    answer_lock,
+    constructs,
+    edit_guard,
+    experimental_web,
+    heavy,
+    item_condition,
+    item_jump,
+    item_source,
+    item_texts,
+    items,
+    linked,
+    undo,
+)
 from app.editor.arrange import _draft_consent
-from app.editor.base import (PRESETS, _CONSENT_BLOCK_ONLY, _admin_step, _back, _block_beside, _consent_admin,
-                             _consent_to_flow_start, _embed, _get_block, _get_item, _hold, _is_consent_block, _lang,
-                             _renumber, _require_draft, _unique_code, bp, not_draft_message)
+from app.editor.base import (
+    _CONSENT_BLOCK_ONLY,
+    PRESETS,
+    _admin_step,
+    _back,
+    _block_beside,
+    _consent_admin,
+    _consent_to_flow_start,
+    _embed,
+    _get_block,
+    _get_item,
+    _hold,
+    _is_consent_block,
+    _lang,
+    _renumber,
+    _require_draft,
+    _unique_code,
+    bp,
+    not_draft_message,
+)
 from app.extensions import db
 from app.items.base import CODE_RE, LEVEL_LABELS, TEXT_MAX, new_id, too_long_text
 from app.lang import de_en
 from app.models import Item, utcnow
 from app.surveys import LANGUAGE_NAMES, get_survey
 from app.timeutil import to_local
-
 
 # --- items --------------------------------------------------------------------------
 

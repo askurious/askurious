@@ -3,7 +3,8 @@ to their constructs, and the team's institutions as Organization items the Publi
 from app import ddi
 from app.extensions import db
 from app.models import Item, Survey
-from tests.exports.test_ddi import NS, build as build_items, schema, valid  # noqa: F401 - fixture
+from tests.exports.test_ddi import NS, schema, valid  # noqa: F401 - fixture
+from tests.exports.test_ddi import build as build_items
 
 ORCID = "0000-0002-0000-0001"
 

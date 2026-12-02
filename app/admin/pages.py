@@ -10,7 +10,6 @@ from app.extensions import db
 from app.lang import de_en
 from app.tables import ROW_SIZES
 
-
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 
@@ -96,9 +95,7 @@ def _ip_part():
 def construct_pool():
     """Pooled construct data (licence.md section 4, app/construct_pool.py): every toolbox construct in use, with its
     closed studies and their participations; one page per construct has the reliabilities."""
-    from app import construct_pool, submissions
-
-    from app import construct_sync, constructs, shortlist
+    from app import construct_pool, construct_sync, constructs, shortlist, submissions
 
     return render_template("admin/constructs.html", rows=construct_pool.overview(), submitted=submissions.open_ones(),
                            decided=submissions.decided_ones(), keep="platform", max=shortlist.MAX,
@@ -329,8 +326,8 @@ def construct_compose_file():
     from flask import Response
 
     from app import construct_compose
-    from app.timeutil import to_local
     from app.models import utcnow
+    from app.timeutil import to_local
 
     keys = request.args.getlist("k")
     if not keys:
@@ -353,9 +350,7 @@ def construct_pool_detail(key):
     c = db.session.scalar(db.select(Construct).filter(Construct.key == key))
     if c is None or constructs.is_linked_key(c.key):
         abort(404)
-    from app import citations
-
-    from app import construct_families
+    from app import citations, construct_families
 
     return render_template("admin/construct_pool.html", c=constructs.shown(c), r=construct_pool.report(c), sources=construct_pool.sources(),
                            cited=citations.listing(c), family=construct_families.of(c.key),
@@ -541,9 +536,8 @@ def database():
     app = current_app._get_current_object()
     leftovers = {"backups": migrations.backups(app), "days": migrations.BACKUP_DAYS, "temp": dbmove.stale_copies(),
                  "old": dbmove.old_sqlite(app)}
-    from app.table_notes import note
-
     from app import _deployed_at, backups, containers, updates
+    from app.table_notes import note
 
     on_pg = db.engine.dialect.name == "postgresql"
     from app import notify
@@ -715,9 +709,7 @@ def researchers():
 @bp.route("/signup-links", methods=["POST"])
 def signup_links_action():
     """Make or revoke a registration link of the platform (app/signup_links.py)."""
-    from app import account_types, orgs, security_log, signup_links
-    from app import signup_links_web
-    from app import accounts_web
+    from app import account_types, accounts_web, orgs, security_log, signup_links, signup_links_web
 
     back = url_for("admin.researchers") + "#einladungslinks"
     again = accounts_web.need_fresh(back)
@@ -808,8 +800,8 @@ def platform_erase(survey_id):
 
     from flask import g
 
-    from app import audit, platform_erase as pe, seal
-    from app import accounts_web
+    from app import accounts_web, audit, seal
+    from app import platform_erase as pe
     from app.models import Survey
 
     survey = db.session.get(Survey, survey_id) or abort(404)
@@ -880,9 +872,7 @@ def _told_flash(told, not_told):
 
 
 def _account_page(user, link=None):
-    from app import accounts, passkeys, passwords
-
-    from app import experimental
+    from app import accounts, experimental, passkeys, passwords
 
     return render_template("admin/account.html", user=user, login=passwords.login_row(user), link=link,
                            passkey_count=passkeys.count(user),
@@ -961,9 +951,7 @@ def _kinds_of_form(t):
 def new_link():
     """The one-time link of "Person hinzufügen": the same choices as the two other ways; the person picks ORCID or an
     email address with a new password (app/signup_links.py)."""
-    from app import account_types, orgs, signup_links
-    from app import signup_links_web
-    from app import accounts_web
+    from app import account_types, accounts_web, orgs, signup_links, signup_links_web
 
     again = accounts_web.need_fresh(url_for("admin.researchers") + "#person-hinzufuegen")
     if again:
@@ -995,8 +983,7 @@ def new_link():
 @bp.route("/accounts/new", methods=["POST"])
 def new_account():
     """An account without ORCID: the admin enters name and address and passes the one-time link on."""
-    from app import accounts, passwords
-    from app import accounts_web
+    from app import accounts, accounts_web, passwords
 
     again = accounts_web.need_fresh(url_for("admin.researchers") + "#person-hinzufuegen")
     if again:
@@ -1120,11 +1107,9 @@ def _account_change(user):
 
 def _account_may_create(user, row, action):
     """Both buttons over the table of types: "create" for every type at "edit", or back to "edit"."""
-    from app import passwords
-
     # both buttons over the table of types: "create" for every type at "edit", or back to "edit" (the former
     # "darf anlegen" / "darf nicht anlegen"; konzept-stufe-anlegen-2026-10-18.md)
-    from app import kind_access
+    from app import kind_access, passwords
 
     value = request.form.get("value")
     if value not in ("1", "0"):
@@ -1275,8 +1260,7 @@ def _account_link(user, row, action):
 
 def _home_action(user):
     """Another home organisation for the account (app/orgs.py, move_home; Ralf 2026-10-18)."""
-    from app import account_types, orgs
-    from app import accounts_web
+    from app import account_types, accounts_web, orgs
 
     back = redirect(url_for("admin.account", user_id=user.id, _anchor="heimat"))
     again = accounts_web.need_fresh(url_for("admin.account", user_id=user.id) + "#heimat")  # rights follow the home
@@ -1362,8 +1346,7 @@ def _period_action(user, action):
 def block_account(user_id):
     """Keep someone out without touching anything of theirs (and let them in again). The account is signed out
     with its next request (auth.load_user)."""
-    from app import accounts
-    from app import accounts_web
+    from app import accounts, accounts_web
 
     user = accounts_web.admin_target(user_id)
     again = accounts_web.need_fresh(url_for("admin.researchers"))
@@ -1394,8 +1377,7 @@ def sign_in_orcids():
     """"Person hinzufügen" with an ORCID iD (app/signin.py: the sign-in list), the switch "only with an invitation /
     every person" and the survey types for new accounts. Until 2026-10-06 the list was ALLOWED_ORCIDS in the server's
     configuration; the limit and waiting list of open sign-up went on 2026-10-29."""
-    from app import signin
-    from app import accounts_web
+    from app import accounts_web, signin
 
     action = request.form.get("action")
     opening = action == "everyone" and request.form.get("value") == "1"
@@ -1453,8 +1435,7 @@ def sign_in_orcids():
 def delete_account(user_id):
     """Delete someone's account: the same page the person would see (app/accounts.py), from the admin's side.
     Surveys with real participations that belong to nobody else go to this admin unless they say otherwise."""
-    from app import accounts
-    from app import accounts_web
+    from app import accounts, accounts_web
     from app.models import SurveyMember
 
     user = accounts_web.admin_target(user_id)
@@ -1503,8 +1484,7 @@ def _groups_part():
     by_id = {g.id: g for g in db.session.scalars(db.select(WorkGroup).where(WorkGroup.id.in_(ids)))}
     from flask import session
 
-    from app import joinlinks
-    from app import joinlinks_web
+    from app import joinlinks, joinlinks_web
 
     held = session.get(joinlinks.SHOW_KEY)
     shown = db.session.get(WorkGroup, held.get("group")) if isinstance(held, dict) else None
@@ -1615,7 +1595,8 @@ def group_action(group_id):
 
 
 def groups_new_form():
-    from app import groups as groups_mod, orgs
+    from app import groups as groups_mod
+    from app import orgs
 
     return groups_mod.new_form(orgs.get(orgs.for_new(current_user)))
 
@@ -1625,8 +1606,8 @@ def group_new():
     """The dialog "Neue Gruppe" on Administration > Gruppen, the same as on every page (groups.create, Ralf
     2026-10-24): a site admin leads the group or names its first lead and is then no member
     (gruppen-freischaltung-konzept.md, E1 and E2); the group goes into the site admin's home organisation."""
-    from app import orgs
     from app import groups_web as groups_mod_web
+    from app import orgs
 
     return groups_mod_web.create(orgs.get(orgs.for_new(current_user)), url_for("admin.groups", _anchor="gruppen"))
 
@@ -1835,8 +1816,7 @@ def organisations():
                       search=org_list.search())
     guest = orgs.get(orgs.guest_id())
     rows = org_list.rows([r[0] for r in listing.rows(org_list.listed(guest))])
-    from app import org_links
-    from app import org_links_web
+    from app import org_links, org_links_web
 
     found_links = [(link, org_links.is_open(link), orgs.get(link.org_id) if link.org_id else None)
                    for link in org_links.listed()]
@@ -1854,8 +1834,7 @@ def organisations():
 @bp.route("/orgs/links", methods=["POST"])
 def organisation_links():
     """Make or revoke a founding link (app/org_links.py), with a fresh sign-in as the other rights actions."""
-    from app import org_links, security_log
-    from app import org_links_web
+    from app import org_links, org_links_web, security_log
 
     back = url_for("admin.organisations", _anchor="gruendungslinks")
     again = admin.accounts_need_fresh(back)
@@ -1904,7 +1883,6 @@ def organisation_page(org_id):
     removed = session.pop("org_removed", None)  # an iD just taken out (organisation_action, "unadmin"), shown once
     removed = removed if isinstance(removed, dict) and removed.get("org") == org.id else None
     from app import org_seats
-
     from app.models import User
 
     open_one = org_seats.open_request(org)

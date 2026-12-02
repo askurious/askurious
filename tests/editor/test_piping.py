@@ -386,8 +386,8 @@ def test_same_page_span_only_in_formatted_texts():
 def test_builtin_placeholders_language_survey_and_randomizer(app, client, survey):
     """{{lang}}, {{survey}} and the variable name of a randomizer ({{cond1}}: what was drawn) in texts."""
     from app import flow, runtime
-    from app.panel import entry as panel
     from app.models import Block, Response
+    from app.panel import entry as panel
 
     fill_consent(client)
     add(client, "info")                                                # 2

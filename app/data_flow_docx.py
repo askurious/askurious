@@ -38,8 +38,8 @@ def _location(level):
 def steps(survey):
     """[{"step", "data", "measures", "who"}] for this survey."""
     from app import coding, external, flow, retention, webservice
-    from app.panel import entry as panel
     from app.items import geolocation, voice
+    from app.panel import entry as panel
 
     consent = survey.consent_item
     c = (consent.config or {}) if consent is not None else {}

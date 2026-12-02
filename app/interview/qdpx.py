@@ -18,8 +18,7 @@ import uuid
 import zipfile
 from xml.etree import ElementTree as ET
 
-from app import brand
-from app import qdc
+from app import brand, qdc
 from app.interview import base as interview
 from app.interview import data as interview_data
 from app.interview import results as interview_results

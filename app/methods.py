@@ -4,16 +4,14 @@ never individual answers."""
 import re
 from datetime import datetime, timedelta
 
-from app import brand
+from app import brand, export, storage, units
 from app import constructs as constructs_mod
-from app import export, units
 from app.choice_model import T_UNTIL
-from app.latent_class import MIN_CLASS, MIN_SHARE
 from app.extensions import db
 from app.lang import de_en
+from app.latent_class import MIN_CLASS, MIN_SHARE
 from app.models import Response
 from app.timeutil import to_local
-from app import storage
 
 SITE = "Askurious.de"
 # own questions that clearly ask for age or gender, by their variable name (see facts)
@@ -588,8 +586,8 @@ def _choice_de(c):
                      "Erwartungswert; bei kleinen Stichproben zieht sie die Streuung schwach bestimmter Parameter spürbar "
                      "zu diesem Wert.")
         if h.get("rhat_max") is not None and h.get("ess_min") is not None:
-            text += (f" Die Konvergenz der Kette wurde mit dem rang-normalisierten split-R̂ und der effektiven "
-                     f"Stichprobengröße (ESS) je Populationsmittel"
+            text += (" Die Konvergenz der Kette wurde mit dem rang-normalisierten split-R̂ und der effektiven "
+                     "Stichprobengröße (ESS) je Populationsmittel"
                      + (" und je Varianz zwischen den Personen (Diagonale der Kovarianzmatrix)" if h.get("sigma") else "")
                      + f" geprüft (Vehtari et al., 2021; Geyer, 1992): "
                      f"R̂ max. {units.number(h['rhat_max'], 3)}, ESS min. {units.number(h['ess_min'])} von {h['kept']} "

@@ -88,7 +88,6 @@ def test_w106_w107_hypotheses_in_the_language_of_the_page(app, client, survey):
 
 
 def test_w106_sem_fit_sentence_in_english():
-    from app.sem import model as sem_model
     from app.sem import verdicts as sem_verdicts
 
     fit = {"method": "ml", "chi2": 10.25, "df": 5, "p": 0.07, "cfi": 0.951, "tli": 0.9, "rmsea": 0.05,
@@ -205,8 +204,8 @@ def test_w111_pctsign_and_percent_follow_the_page(app, client):
 
 def test_w112_weighting_hints_in_english(app, client, survey):
     from app import results
-    from tests.quotas.test_quotas import build
     from tests.analysis.test_weights import W, people
+    from tests.quotas.test_quotas import build
 
     build(app, client, cells=[("Männer", "m", 25, [(2, "eq", "1")]), ("Frauen", "f", 75, [(2, "eq", "2")])])
     people(app, ["1", "1"])                                           # no woman: her target share goes to the men

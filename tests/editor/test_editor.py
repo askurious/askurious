@@ -1,4 +1,3 @@
-from tests.instrument_permissions import grant_instrument
 import base64
 import io
 import re
@@ -8,6 +7,7 @@ from werkzeug.datastructures import MultiDict
 from app.extensions import db
 from app.models import Block, Item, Survey
 from tests.conftest import CONSENT_OK, add, fill_consent
+from tests.instrument_permissions import grant_instrument
 
 E = "/surveys/1/editor"
 
@@ -220,6 +220,7 @@ def test_likert_label_display_once(app, client, survey):
 
 def test_text_validation(app, client, survey):
     import pytest
+
     from app.items.base import AnswerError
 
     add(client, "text_input")
@@ -258,6 +259,7 @@ def test_text_validation(app, client, survey):
 
 def test_rating_styles(app, client, survey):
     import pytest
+
     from app.items.base import AnswerError
 
     add(client, "rating")
@@ -511,6 +513,7 @@ def test_edited_preset_style_becomes_custom(app, client, survey):
 
 def test_semantic_differential(app, client, survey):
     import pytest
+
     from app.items.base import AnswerError
 
     add(client, "semantic")

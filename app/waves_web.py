@@ -1,8 +1,8 @@
 """The request's side of waves: the report of the page."""
 from flask import request
-from app import heavy
+
+from app import heavy, waves
 from app.wave_list import MAX_LABEL, of  # noqa: F401 - waves.of: the list of waves, kept apart from the pages
-from app import waves
 
 
 def page_report(user, survey):

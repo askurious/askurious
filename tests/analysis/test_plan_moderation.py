@@ -8,14 +8,14 @@ import numpy as np
 from werkzeug.datastructures import MultiDict
 
 from app import study_plan
-from app.sem import base as sem
-from app.sem import model as sem_model
-from app.sem import r_script as sem_r_script
-from app.sem import planning as sem_planning
 from app.extensions import db
 from app.models import Response, Survey
-from tests.conftest import add, experiments_on
+from app.sem import base as sem
+from app.sem import model as sem_model
+from app.sem import planning as sem_planning
+from app.sem import r_script as sem_r_script
 from tests.analysis.test_sem_survey import E, _scale
+from tests.conftest import add, experiments_on
 
 PLAN = "/surveys/1/researchdesign"
 

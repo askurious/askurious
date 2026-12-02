@@ -13,7 +13,6 @@ from app.diary import base as diary
 from app.extensions import csrf, db
 from app.models import Enrolment, Response, Survey, new_pid, utcnow
 
-
 bp = Blueprint("diary_api", __name__)
 
 

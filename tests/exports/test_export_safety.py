@@ -2,8 +2,7 @@ import csv
 import io
 import re
 
-from app import export
-from app import export_documents
+from app import export, export_documents
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import CONSENT_OK

@@ -16,7 +16,6 @@ from app.extensions import db
 from app.models import Item, Response, Survey
 from tests.conftest import CONSENT_OK, add, experiments_on, fill_consent
 
-
 # --- N-1 -------------------------------------------------------------------------------------------------------
 
 

@@ -21,8 +21,8 @@ block: they read the loop node that contains the block.
 """
 import re
 
-from app.items.base import CODE_RE
-from app.items.base import form_id, form_ids, new_id as _nid
+from app.items.base import CODE_RE, form_id, form_ids
+from app.items.base import new_id as _nid
 from app.lang import de_en
 
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,40}\Z")
@@ -443,12 +443,10 @@ def choose_rows(survey, node, rng):
 
 def check(survey):
     """[(severity, message, item_id, block_id)] for all loops of the survey."""
-    from app import flow
-    from app.panel import entry as panel
-    from app.items.base import BUILTIN_VARIABLES, placeholders
-
     # {{pid}}, URL parameters, answers to questions (app/piping.py checks those)
-    from app import piping
+    from app import flow, piping
+    from app.items.base import BUILTIN_VARIABLES, placeholders
+    from app.panel import entry as panel
 
     everywhere = (BUILTIN_VARIABLES | {p["name"] for p in panel.config(survey)["params"]} | piping.names(survey)
                   | set(flow.branch_names(survey)) | set(__import__("app.webservice", fromlist=["names"]).names(survey))

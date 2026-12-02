@@ -7,34 +7,17 @@ the rules of the completion links and the pre-launch check of the quotas (H5). R
 (TEST_DATABASE_URL).
 """
 import ast
-
-
 import inspect
-
-
 import pathlib
 
-
 from alembic import command
-
-
 from sqlalchemy import text
 
-
 from app import accounts, flow, migrations, rows, signin
-
-
 from app.auth import may_create_surveys
-
-
 from app.extensions import db
-
-
 from app.models import Item, Survey, User, UserLogin, WorkGroup, WorkGroupMember
-
-
 from tests.conftest import allow
-
 
 ME = "0000-0000-0000-001X"       # site admin (tests/conftest.py)
 

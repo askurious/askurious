@@ -4,13 +4,14 @@ study template, the Lifecycle 4.0 and the Codebook 2.5 file are valid against th
 has every mandatory path of the CESSDA profiles CDC 2.5 and EQB 2.5, as the download and as the file of a deposit.
 And the flow, derived columns, the sample and panel waves (app/ddi.py): conditions as expressions, else, random
 assignment, loops, Rechenwerte, reverse-coded statements, the weight, the target size, waves as a series."""
-import pytest
 
 from app import ddi, ddi_codebook
 from app.extensions import db
 from app.models import Block, Item, Survey
 from tests.conftest import add, experiments_on
-from tests.exports.test_ddi import NS as NS40, build as build_items, schema, valid  # noqa: F401 - fixture
+from tests.exports.test_ddi import NS as NS40  # noqa: F401 - fixture
+from tests.exports.test_ddi import build as build_items
+from tests.exports.test_ddi import schema, valid  # noqa: F401 - schema: a fixture
 from tests.exports.test_ddi_codebook import NS, profile, schema25, valid25  # noqa: F401 - fixture
 
 

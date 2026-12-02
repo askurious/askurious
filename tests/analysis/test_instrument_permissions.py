@@ -3,8 +3,7 @@ import json
 
 import pytest
 
-from app import access, constructs, export
-from app import export_documents
+from app import access, constructs, export, export_documents
 from app.extensions import db
 from app.models import Item, Survey, User
 from tests.instrument_permissions import grant_instrument

@@ -7,7 +7,6 @@ from app.models import Item, Survey
 
 
 def test_simple_page_has_no_rare_modules_and_voice_page_loads_it_once(app, client, survey):
-    from tests.conftest import add
 
     plain = client.get("/surveys/1/editor/items/1/frame").get_data(as_text=True)
     assert "participant.js" in plain and "participant-voice.js" not in plain and "participant-tasks.js" not in plain

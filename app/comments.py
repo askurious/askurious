@@ -11,7 +11,6 @@ A comment may carry one image of the page (app/comment_shots.py) and always the 
 import csv
 import io
 
-
 from app.extensions import db
 from app.models import PreviewComment, utcnow
 
@@ -54,9 +53,8 @@ def remove_shot(survey, comment):
 
 
 def as_dict(c, own=True):
-    from app.timeutil import to_local
-
     from app import names
+    from app.timeutil import to_local
 
     return {"id": c.id, "own": own, "text": c.text, "author": names.of_id(c.author_id, c.author or "Testperson"),
             "target": c.target,

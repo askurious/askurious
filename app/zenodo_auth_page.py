@@ -11,7 +11,6 @@ from app.extensions import db
 from app.lang import de_en
 from app.links import local_path
 
-
 bp = Blueprint("zenodo_auth", __name__, url_prefix="/zenodo")
 
 

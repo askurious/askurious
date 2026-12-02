@@ -45,11 +45,22 @@ import threading
 
 from app import acbc_design, units
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.lang import Both, de_en
-from app.items.base import r_dict, r_flag, r_int, r_num, r_one, r_text  # rules for survey files, see base.py
 from app.items.attributes import ATTRIBUTE_RULES, AttributeLevels, display_from_form
-from app.items.base import AnswerError, ItemType, in_lang, whole, read_cfg
+from app.items.base import (  # rules for survey files, see base.py
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    in_lang,
+    r_dict,
+    r_flag,
+    r_int,
+    r_num,
+    r_one,
+    r_text,
+    read_cfg,
+    whole,
+)
+from app.lang import Both, de_en
 from app.segments import clean as clean_segments  # shown latent class solution and segment names
 from app.simulator import clean as clean_scenarios  # saved scenarios of the market simulator
 from app.ui_i18n import pick, tr

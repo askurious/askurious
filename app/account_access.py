@@ -1,7 +1,16 @@
 """Revoke credentials an account could leave behind (audit 2026-10-13, AU-2)."""
 from app.extensions import db
 from app.lang import de_en
-from app.models import AgentToken, AiAccess, ApiToken, AuthToken, CoscineConnection, GroupJoinLink, MemberInvite, ZenodoConnection
+from app.models import (
+    AgentToken,
+    AiAccess,
+    ApiToken,
+    AuthToken,
+    CoscineConnection,
+    GroupJoinLink,
+    MemberInvite,
+    ZenodoConnection,
+)
 
 
 def revoke(user_id):

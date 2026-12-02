@@ -10,8 +10,8 @@ import re
 import unicodedata
 import xml.etree.ElementTree as ET
 import zlib
-from html.parser import HTMLParser
 from html import unescape
+from html.parser import HTMLParser
 from itertools import islice
 from urllib.parse import urlsplit
 

@@ -211,7 +211,6 @@ def erase():
         else:
             survey, target = erasure.anywhere(request.form.get("code"))
             from app import paper
-
             from app.interview import offline as interview_offline
 
             if target is None and paper.erase_unscanned(request.form.get("code")) is not None:
@@ -254,9 +253,7 @@ def verify(code=None):
     without an account. /verify?code=… (the form) leads to /verify/<code>, the address to cite."""
     from flask import redirect, url_for
 
-    from app import seal
-
-    from app import limits
+    from app import limits, seal
 
     if code is None and request.args.get("code"):
         return redirect(url_for("public.verify", code=request.args["code"].strip()))

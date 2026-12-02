@@ -10,9 +10,9 @@ import re
 from werkzeug.datastructures import MultiDict
 
 from app import jobs, maxdiff_hb, results_store
-from app.sem import fit_job as sem_fit_job
 from app.extensions import db
 from app.models import Response, Survey
+from app.sem import fit_job as sem_fit_job
 from tests.analysis.test_sem_survey import _answers, _survey
 
 MODEL = {"research_question": "TB", "goal": "correlation", "design": "cross",
@@ -102,7 +102,6 @@ def test_status_and_a_run_for_another_page(app, client, survey):
     """The bar asks for its own fingerprint; a run for another one (the weighted page) counts as queued."""
     _survey(app, client, n=150)
     with app.app_context():
-        from app.sem import model as sem_model
         from app.sem import bootstrap as sem_bootstrap
 
         s = db.session.get(Survey, 1)

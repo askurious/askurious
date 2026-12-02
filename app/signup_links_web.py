@@ -1,11 +1,13 @@
 """Sign-up links in the request: the link shown once, and accepting one after the sign-in. The links themselves:
 app/signup_links.py."""
 import time
+
 from flask import flash, redirect, request, session, url_for
+
+from app import signup_links
 from app.extensions import db
 from app.lang import de_en
 from app.models import SignInOrcid, User
-from app import signup_links
 
 
 def show_once(link):

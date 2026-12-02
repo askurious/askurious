@@ -12,9 +12,9 @@ import pytest
 from app.extensions import db
 from app.models import Response
 from app.transcript_coding.view import paragraphs
+from tests.interview.test_interviewer import add, begin, open_link
 from tests.interview.test_interviewer_rights import _urls
 from tests.interview.test_transcript_coding import _guide, _transcript
-from tests.interview.test_interviewer import add, begin, open_link
 
 NODE = shutil.which("node")
 TEXT = "I: Wie war das? #00:00:04-0#\n\nB: Anstrengend, jeden Abend. #00:14:32-0#\n\nI: Und dann?\n\nB: Weiter. #00:20:00-0#"

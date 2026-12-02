@@ -1,7 +1,9 @@
 """The request's side of passkeys: whether this browser proved itself with one."""
 import time
+
 from flask import session
 from flask_login import current_user
+
 from app import passkeys
 
 

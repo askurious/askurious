@@ -6,7 +6,6 @@ from flask_login import current_user, login_required
 from app import ai_chat
 from app.lang import de_en
 
-
 bp = Blueprint("ai_chat", __name__, url_prefix="/surveys")
 
 
@@ -22,8 +21,7 @@ def page(survey_id):
     survey = ai_chat._survey(survey_id, need="admin" if request.method == "POST" else "viewer")
     row = ai_chat.access(survey)
     if request.method == "POST":
-        from app import ai_access
-        from app import accounts_web
+        from app import accounts_web, ai_access
 
         # a key and the address the participants' messages go to: as for the personal access (app/ai_access.py), only
         # after a fresh sign-in, only with generative AI switched on, and a limited number of checks per hour (each

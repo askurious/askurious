@@ -9,9 +9,8 @@ from app import cbc_analysis, choice_predict
 from app.choice_model import summarise
 from app.extensions import db
 from app.models import Item
-from tests.conftest import CONSENT_OK
-from tests.analysis import test_acbc
 from tests.analysis import test_dual_response
+from tests.conftest import CONSENT_OK
 
 LEVELS = (3, 3, 2, 4)        # attribute 4 = price
 PRICES = [10.0, 20.0, 30.0, 40.0]

@@ -12,10 +12,10 @@ from types import SimpleNamespace as N
 
 import pytest
 
-from app.transcript_coding import base as tc
-from app.transcript_coding import review as review
 from app.extensions import db
 from app.models import CodingCategory, CodingEvent, CodingProject
+from app.transcript_coding import base as tc
+from app.transcript_coding import review as review
 from tests.interview.test_interviewer import add as add_interviewer
 from tests.interview.test_interviewer import begin, open_link
 from tests.interview.test_transcript_coding import _transcript

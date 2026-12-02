@@ -4,7 +4,7 @@ from datetime import timedelta
 from app import account_jobs, notify
 from app.extensions import db
 from app.models import AccountJob, UserLogin, utcnow
-from tests.accounts.test_passwords import MAIL, guest
+from tests.accounts.test_passwords import MAIL, guest  # noqa: F401 - guest: a fixture
 
 
 def test_known_and_unknown_requests_follow_the_same_durable_path(app, client, guest, monkeypatch):

@@ -28,9 +28,9 @@ import threading
 
 from flask import current_app
 
+from app import storage
 from app.extensions import db
 from app.models import Item, Response
-from app import storage
 
 FORMAT = 1
 
@@ -321,6 +321,7 @@ def forget_files(uid):
     and the retention periods (audit 2026-10-05, L-1), which only know the uid once the rows are gone; raises
     OSError if a file stays, so they can try again."""
     from types import SimpleNamespace
+
     from app import export_tables
 
     export_tables.forget(SimpleNamespace(uid=uid))  # serialise with a writer also for retention/restore paths

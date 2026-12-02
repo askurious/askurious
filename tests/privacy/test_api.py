@@ -9,7 +9,18 @@ from werkzeug.datastructures import MultiDict
 
 from app import limits
 from app.extensions import db
-from app.models import AccessLog, ApiToken, Organisation, Response, Survey, SurveyMember, User, UserLogin, once_hash, utcnow
+from app.models import (
+    AccessLog,
+    ApiToken,
+    Organisation,
+    Response,
+    Survey,
+    SurveyMember,
+    User,
+    UserLogin,
+    once_hash,
+    utcnow,
+)
 from tests.accounts.test_roles import OTHER, _join, _login_other
 from tests.conftest import add
 
@@ -200,7 +211,7 @@ def test_wrong_tokens_per_sender_are_limited(app, client, survey, monkeypatch):
 
 
 def test_the_token_ends_with_the_account(app, client, survey):
-    from app import accounts, account_access
+    from app import account_access, accounts
 
     _join(app, "editor")
     _login_other(app, client)

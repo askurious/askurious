@@ -547,7 +547,6 @@ def test_large_type_is_the_default(app, client, survey):
 
 
 def test_a_full_quota_does_not_stop_a_paper_sheet(app, client, survey):
-    from app import runtime
 
     _setup(app, client)
     with app.app_context():
@@ -631,8 +630,7 @@ def test_results_split_by_mode(app, client, survey):
 
 
 def _choice_setup(app, client, kind):
-    from tests.analysis import test_conjoint
-    from tests.analysis import test_maxdiff
+    from tests.analysis import test_conjoint, test_maxdiff
 
     _unchecked(client)
     if kind == "conjoint":

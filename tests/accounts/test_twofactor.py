@@ -4,10 +4,11 @@ import json
 import re
 import time
 
+import pytest
+
 from app import twofactor
 from app.extensions import db
 from app.models import User, UserLogin
-import pytest
 
 
 @pytest.fixture(autouse=True)

@@ -2,8 +2,7 @@
 from flask import flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, undo
-from app import report_jobs_web
+from app import autosave, report_jobs_web, undo
 from app.extensions import db
 from app.lang import de_en
 from app.surveys.base import bp, get_survey, pool_counts, pool_frozen, pool_frozen_note, stored_pool

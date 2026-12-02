@@ -251,11 +251,10 @@ def _linked_rename(c):
 
 def _linked_share_person(c):
     """Part of linked_element(): shared with a person, or no longer."""
-    from app import accounts, orgs as orgs_mod
+    from app import accounts, people_keys
+    from app import orgs as orgs_mod
     from app.auth import ORCID_RE
     from app.models import ConstructShare
-
-    from app import people_keys
 
     orcid = (request.form.get("orcid") or "").strip()
     known = people_keys.account(orcid, create=False)
@@ -367,9 +366,7 @@ def _linked_page(c, info):
     # "Person hinzufügen" (_people.html, S8): the same search as for the people of a survey
     q, people = request.args.get("q", "").strip(), None
     if info["owner"] and q:
-        from app.surveys import search_to_share
-
-        from app.surveys import people_keys_of
+        from app.surveys import people_keys_of, search_to_share
 
         people = search_to_share(q, people_keys_of(c.person_shares) | {current_user.orcid})
     submission = submissions.latest(c)

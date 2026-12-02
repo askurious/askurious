@@ -5,8 +5,8 @@ import json
 from datetime import datetime
 
 from app.extensions import db
-from app.models import Response, Survey, SurveyMember
-from tests.accounts.test_roles import OTHER, _join, _login_other
+from app.models import Response, Survey
+from tests.accounts.test_roles import _join, _login_other
 from tests.privacy.test_api import API, _create
 
 WEBM = b"\x1a\x45\xdf\xa3"  # the first bytes of a WebM recording

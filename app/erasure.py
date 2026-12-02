@@ -24,9 +24,9 @@ import os
 
 from flask import current_app
 
+from app import storage
 from app.extensions import db
 from app.models import ContactEntry, Erasure, Response, SplitSession
-from app import storage
 
 ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"  # 32 characters; none that are mistaken for another (0 O, 1 I)
 LENGTH, GROUP = 12, 4  # 60 bits, written XXXX-XXXX-XXXX
@@ -214,10 +214,9 @@ def erase(survey, responses, way, entries=(), reason=None):
     Quota places they held are free again; results and estimates they were part of are dropped. The quotas are
     counted anew only when a participation held a quota decision; the kept results go with every real
     participation (counted), as they may have been computed with an earlier pool (audit 2026-10-12, E-8)."""
-    from app.timeutil import to_local
-    from app.models import utcnow
-
     from app.diary import base as diary
+    from app.models import utcnow
+    from app.timeutil import to_local
 
     responses, entries = list(responses), list(entries)
     if not responses and not entries:
@@ -278,8 +277,8 @@ def _remove(survey, responses, entries, reason):
     in_quotas = any(r.quota for r in responses)
     in_results = any(counted(survey, r) for r in responses)
     if in_results:
-        from app.boards.compute import _pool_count
         from app.boards.base import MIN_CELL
+        from app.boards.compute import _pool_count
 
         # Record this in the same transaction as the deletion, before caches are removed.
         # Never publish the before/after difference of an erased person's answers (TN-30).
@@ -367,11 +366,7 @@ def _forget_in_files(survey, pids, results=True):
     results=False: only test or dummy data outside today's pool went (counted), so those stay; the HB estimates and the saved states are looked through by their participation IDs all the same."""
     import json
 
-    from app import results_store, snapshots
-
-    from app import report_jobs
-
-    from app import export_tables
+    from app import export_tables, report_jobs, results_store, snapshots
 
     export_tables.forget(survey)
     report_jobs.forget(survey)  # exports may contain unfinished or excluded responses as well

@@ -20,8 +20,8 @@ import time
 
 from flask import Response, current_app, g, request
 
-from app.lang import de_en
 from app import storage
+from app.lang import de_en
 
 _places = {}  # {number of places: semaphore}, per process
 _lock = threading.Lock()

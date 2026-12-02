@@ -21,9 +21,8 @@ statements a one-factor model is not identified: no omega."""
 import math
 import statistics
 
-from app import units
+from app import text_tools, units
 from app.lang import de_en
-from app import text_tools
 from app.rows import NOT_SHOWN
 
 CRONBACH = ("Cronbach, L. J. (1951). Coefficient alpha and the internal structure of tests. Psychometrika, 16(3), "

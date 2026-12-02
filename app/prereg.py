@@ -24,13 +24,14 @@ import json
 import os
 import re
 import shutil
-from app import storage
 from datetime import datetime
 from pathlib import Path
 
 from flask import current_app
 from sqlalchemy import event
 from sqlalchemy.orm import Session
+
+from app import storage
 
 NAME_RE = re.compile(r"v(\d+)_(\d{8}-\d{6})\.zip")
 

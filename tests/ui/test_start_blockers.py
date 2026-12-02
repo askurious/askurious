@@ -9,7 +9,8 @@ from app.items import geolocation
 from app.models import Survey
 from tests.conftest import add, fill_questions
 from tests.diary.test_diary import _new as new_diary
-from tests.live.test_live import add as live_add, make as make_live
+from tests.live.test_live import add as live_add
+from tests.live.test_live import make as make_live
 
 
 def _only_the_consent_contact_missing(app, client):

@@ -20,11 +20,15 @@ import hashlib
 
 from app import subkeys
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.lang import Both, de_en
-from app.items.base import r_flag, r_int  # rules for survey files, see base.py
-from app.items.base import plain, whole
+from app.items.base import (  # rules for survey files, see base.py
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    plain,
+    r_flag,
+    r_int,
+    whole,
+)
 from app.items.sample_compare import MIN_N, SampleCompare
+from app.lang import Both, de_en
 from app.ui_i18n import tr
 
 MAX_AVATARS = 150

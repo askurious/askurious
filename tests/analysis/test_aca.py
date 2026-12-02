@@ -140,8 +140,9 @@ def test_participation_export_results_and_simulator(app, client, survey):
     assert len(long) == 9 * 2 + 3 and long[0]["phase"] == "pair" and long[-1]["phase"] == "cal"
     assert sum(1 for c in ("akku", "farbe", "kamera", "gewicht") if long[0][c]) == 2      # two attributes in the first pairs
     with app.app_context():
-        from app import dummy, results, simulator
         from werkzeug.datastructures import ImmutableMultiDict
+
+        from app import dummy, results, simulator
 
         s = db.session.get(Survey, 1)
         assert dummy.generate(s, 20, seed=3) == 20

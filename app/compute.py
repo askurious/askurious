@@ -40,8 +40,8 @@ import time
 from datetime import datetime, timezone
 
 from flask import current_app
-from app import storage
 
+from app import storage
 
 # kind -> module with run(inp, progress); the kind travels with the job, the module is imported on both machines
 KINDS = {"maxdiff_hb": "app.maxdiff_hb", "conjoint_hb": "app.conjoint_hb",

@@ -151,8 +151,7 @@ def test_consistency_warn_and_off(app, client, survey):
 
 
 def test_export_and_codebook(app, client, survey):
-    from app import export
-    from app import export_documents
+    from app import export, export_documents
 
     setup(client, max="500")
     with app.app_context():
@@ -176,8 +175,7 @@ def test_preview_roundtrip_and_spss(app, client, survey):
     assert 'data-psm="2"' in html and 'name="i2_te"' in html and "<strong>E-Bike</strong>" in html
     assert html.index('name="i2_tc"') < html.index('name="i2_te"')
     with app.app_context():
-        from app import dummy, export
-        from app import export_spss
+        from app import dummy, export, export_spss
 
         s = db.session.get(Survey, 1)
         dummy.generate(s, 5, seed=3)
@@ -219,8 +217,7 @@ def test_participation_roundtrip(app, client, survey):
 
 
 def test_not_in_construct_toolbox_but_cited(app, client, survey):
-    from app import constructs, export
-    from app import export_documents
+    from app import constructs, export, export_documents
 
     with app.app_context():
         assert constructs.get("psm") is None and constructs.search("westendorp") == []

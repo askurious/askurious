@@ -14,9 +14,18 @@ import re
 from markupsafe import Markup, escape
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import r_one, r_rows  # rules for survey files, see base.py
-from app.items.base import AnswerError, ItemType, default_texts, in_lang, load_json, prepared, whole
+from app.items.base import (  # rules for survey files, see base.py
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    default_texts,
+    in_lang,
+    load_json,
+    prepared,
+    r_one,
+    r_rows,
+    whole,
+)
 from app.lang import Both, de_en
 from app.ui_i18n import tr
 

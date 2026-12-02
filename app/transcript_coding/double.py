@@ -21,7 +21,6 @@ least MIN_PASSAGES passages in that category; κ not where p_e = 1 (nobody or ev
 coding by two people and discussing the differences follows Kuckartz & Rädiker (2022)."""
 import re
 
-
 from app.extensions import db
 from app.lang import de_en
 from app.models import CodingMember, utcnow

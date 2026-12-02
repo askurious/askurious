@@ -3,12 +3,10 @@ can import it (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, logout_user
 
-from app import accounts, audit, autosave
-from app import accounts_web
+from app import accounts, accounts_web, audit, autosave
 from app.extensions import db
 from app.lang import de_en
 from app.models import SurveyMember, User
-
 
 bp = Blueprint("accounts", __name__, url_prefix="/account")
 
@@ -18,8 +16,7 @@ def not_confirmed(user, purpose, back, field="current", wrong=None):
     (the button "Mit Passkey bestätigen", passkeys.proved), else with the password typed (passwords.confirm). Else
     what to answer: back to the page with a message, or signed out after too many wrong passwords (_too_many_wrong).
     A proof that no longer holds is no wrong password and counts as none."""
-    from app import passwords
-    from app import passkeys_web
+    from app import passkeys_web, passwords
 
     if request.form.get("passkey_proof"):
         if passkeys_web.proved(purpose, user):
@@ -224,9 +221,7 @@ def language():
 def password():
     """Change the password (with the current one), or add the sign-in with e-mail and password to an ORCID
     account (with a fresh sign-in, so nobody does it at a computer left open)."""
-    from app import auth, passwords
-
-    from app import account_setup
+    from app import account_setup, auth, passwords
 
     user = _me()
     back = account_setup.back("sign_in") or redirect(url_for("accounts.index") + "#passwort")
@@ -363,8 +358,9 @@ def confirm_email(token):
     proof = email_confirmation.pending(user, token)
     if proof is None:
         abort(404)
-    from app import secrets_box
     import json
+
+    from app import secrets_box
 
     try:
         payload = json.loads(secrets_box.decrypt(proof.secret_box))
@@ -406,16 +402,13 @@ def end_session(sid):
 @bp.route("/sign-out-everywhere", methods=["POST"])
 @login_required
 def sign_out_everywhere():
-    from app import auth, passwords
-
-    from app import sessions
+    from app import auth, passwords, sessions
 
     user = _me()
     row = passwords.login_row(user, create=True)
     row.session_version = (row.session_version or 0) + 1
     sessions.end_all(user.id)
-    from app import account_access
-    from app import account_access_web
+    from app import account_access, account_access_web
 
     gone = account_access.revoke(user.id)
     db.session.commit()

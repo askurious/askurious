@@ -6,10 +6,10 @@ import io
 from werkzeug.datastructures import MultiDict
 
 from app import study_plan
-from app.sem import model as sem_model
-from app.sem import versions as sem_versions
 from app.extensions import db
 from app.models import SemVersion, Survey
+from app.sem import model as sem_model
+from app.sem import versions as sem_versions
 from tests.analysis.test_sem_formative_check import _survey
 
 

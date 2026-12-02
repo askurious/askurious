@@ -5,8 +5,20 @@ from datetime import timedelta
 
 from app import accounts, org_delete, orgs
 from app.extensions import db
-from app.models import (DeletedAccount, Design, OrgDeletion, Organisation, Response, Survey, SurveyMember, User,
-                        UserLogin, WorkGroup, WorkGroupMember, utcnow)
+from app.models import (
+    DeletedAccount,
+    Design,
+    Organisation,
+    OrgDeletion,
+    Response,
+    Survey,
+    SurveyMember,
+    User,
+    UserLogin,
+    WorkGroup,
+    WorkGroupMember,
+    utcnow,
+)
 from tests.accounts.test_organisations import FIFTH, FOURTH, OTHER, THIRD, _as, _group, _org_with_admin
 from tests.conftest import allow
 

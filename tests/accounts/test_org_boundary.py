@@ -7,7 +7,7 @@ import re
 
 from app import accounts, bulk_invites, orgs
 from app.extensions import db
-from app.models import OrgDeletion, Organisation, Survey, SurveyMember, User, UserLogin, WorkGroup, WorkGroupMember
+from app.models import Organisation, OrgDeletion, Survey, SurveyMember, User, UserLogin, WorkGroup, WorkGroupMember
 from tests.conftest import allow
 
 ADMIN_X = "0000-0002-1825-0097"   # admin of organisation X

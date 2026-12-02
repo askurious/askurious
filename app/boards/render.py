@@ -2,9 +2,9 @@
 import threading
 from collections import OrderedDict
 from datetime import datetime
-from markupsafe import Markup
 
 from flask import render_template, url_for
+from markupsafe import Markup
 
 from app.boards.base import MAX_TILES, _num, _pct, _point, _tile, cell_min_of, expiry, has_link, item_ref, speaking
 from app.boards.tiles import _known
@@ -12,7 +12,6 @@ from app.extensions import db
 from app.hosts import participant_base
 from app.models import Board, utcnow
 from app.ui_i18n import date_text, german, tr
-
 
 # --- showing --------------------------------------------------------------------------------------------
 

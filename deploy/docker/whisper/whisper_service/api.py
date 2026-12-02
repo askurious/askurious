@@ -1,8 +1,8 @@
 import hmac
 import json
 import re
-import time
 import threading
+import time
 
 from flask import Flask, g, jsonify, request
 from werkzeug.exceptions import RequestEntityTooLarge

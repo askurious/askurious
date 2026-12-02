@@ -3,11 +3,10 @@ that follows the device."""
 import json
 import re
 
-from tests.conftest import add, fill_consent
-
 from app import theme
 from app.extensions import db
 from app.models import Survey
+from tests.conftest import add, fill_consent
 
 BASE = {**theme.STANDARD, "font": "system", "font_scale": "100", "radius": "soft"}
 DARK = theme.BUILTIN["askurious-dark"]["colors"]

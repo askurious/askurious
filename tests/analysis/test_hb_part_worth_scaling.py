@@ -9,8 +9,8 @@ import pytest
 
 from app.extensions import db
 from app.models import Item
-from tests.analysis.test_conjoint_hb import HB_FAST, simulate_segments
 from tests.analysis.test_cbc_results import setup
+from tests.analysis.test_conjoint_hb import HB_FAST, simulate_segments
 
 
 def test_known_example():

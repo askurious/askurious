@@ -6,7 +6,6 @@ from flask import Blueprint, abort, current_app, jsonify
 
 from app import monitoring_feed
 
-
 bp = Blueprint("monitoring_feed", __name__, url_prefix="/api/monitoring")
 
 

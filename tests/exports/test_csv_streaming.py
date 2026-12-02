@@ -25,6 +25,7 @@ def test_streamed_file_equals_string_export_and_rolls_large_output(app, client, 
 
 def test_erasure_removes_the_cached_table_from_a_real_download(app, client, survey):
     from pathlib import Path
+
     from app import erasure, results_store
 
     with app.app_context():

@@ -4,9 +4,9 @@ close of the fieldwork goes to the researchers by mail (E8)."""
 from app import seal
 from app.extensions import db
 from app.models import Response, Survey
+from tests.exports.test_seal import chain, sealed_survey, tsa  # noqa: F401
 from tests.privacy.test_erasure import CODE, take
 from tests.privacy.test_platform_erase import mails
-from tests.exports.test_seal import chain, sealed_survey, tsa  # noqa: F401
 
 
 def real_count(app):
