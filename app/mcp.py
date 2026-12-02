@@ -229,11 +229,11 @@ def endpoint():
     if method == "tools/list":
         return _result(msg_id, {"tools": [t.describe() for t in agent_tools.available(agent)]})
     if method == "tools/call":
-        return _call(msg_id, params, agent, owner, row)
+        return _tool_call(msg_id, params, agent, owner, row)
     return _rpc_error(METHOD_NOT_FOUND, f"Method not found: {method}", msg_id, 404 if modern else 200)
 
 
-def _call(msg_id, params, agent, owner, row):
+def _tool_call(msg_id, params, agent, owner, row):
     name, arguments = params.get("name"), params.get("arguments")
     if not isinstance(name, str) or (arguments is not None and not isinstance(arguments, dict)):
         return _rpc_error(INVALID_PARAMS, "Invalid params: name and arguments", msg_id)
@@ -251,6 +251,8 @@ def _call(msg_id, params, agent, owner, row):
         current_app.logger.exception("MCP tool %s failed", name)
         audit.done(user=owner, detail=f"Token „{row.name}“, {name}, Fehler")
         return _rpc_error(INTERNAL, "Internal error", msg_id)
+    if refused is None:
+        db.session.commit()  # what a tool changed through the logic itself (set_translation); the editor's views commit
     note = f", {g.pop('agent_note')}" if "agent_note" in g else ""
     audit.done(user=owner, detail=f"Token „{row.name}“, {name}" + (", abgelehnt" if refused else note))
     if refused is not None:

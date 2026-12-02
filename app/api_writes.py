@@ -30,6 +30,31 @@ def read_in(raw, user, title=""):
     return made
 
 
+class Refused(Exception):
+    """A request the interface does not carry out: (status, text)."""
+
+    def __init__(self, status, detail):
+        super().__init__(detail)
+        self.status, self.detail = status, detail
+
+
+def write_translations(survey, lang, entries, user):
+    """Store translations of a draft as the field of the translation page does (translations.save_texts), for
+    /api/v1 and the MCP tool set_translation: [{"unit", "path", "state": "ok" | "missing" | "refused", "detail"?}].
+    Raises Refused (409 not a draft, 404 no such language). Part of the caller's transaction."""
+    from app import translations
+
+    if not is_draft(survey):
+        raise Refused(409, de_en("Übersetzungen schreibt die Schnittstelle nur in Entwürfe.",
+                                 "The interface writes translations into drafts only."))
+    if lang == survey.default_language or lang not in (survey.languages or []):
+        raise Refused(404, de_en("Diese Befragung hat keine Übersetzung in „{l}“.",
+                                 "This survey has no translation into “{l}”.", l=lang))
+    results = translations.save_texts(survey, lang, entries, user)
+    return [{"unit": k, "path": p, "state": s if s in ("ok", "missing") else "refused",
+             **({"detail": s} if s not in ("ok", "missing") else {})} for k, p, s in results]
+
+
 def is_draft(survey):
     from app.models import Survey
 

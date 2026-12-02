@@ -22,6 +22,31 @@ WITHHELD_NOTE = ("Wording not included: no general publication permission is doc
                  "See the source for the wording.")
 
 
+def cursor_text(position):
+    """The cursor of a page of a list that begins at `position` (the "next" of /api/v1 and of the MCP tools)."""
+    import base64
+    import json
+
+    return base64.urlsafe_b64encode(json.dumps({"p": position}).encode()).decode().rstrip("=")
+
+
+def cursor_position(raw):
+    """The position a cursor names (0 without one); ValueError for one that is not ours."""
+    import base64
+    import binascii
+    import json
+
+    if not raw:
+        return 0
+    try:
+        value = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+    except (binascii.Error, ValueError, UnicodeDecodeError):
+        raise ValueError(raw) from None
+    if isinstance(value, dict) and isinstance(value.get("p"), int) and value["p"] >= 0:
+        return value["p"]
+    raise ValueError(raw)
+
+
 def when(value):
     return value.isoformat() + ("Z" if isinstance(value, datetime) and value.tzinfo is None else "") if value else None
 
@@ -81,12 +106,44 @@ def counts(survey):
 
 
 def field(survey):
-    """The state of fieldwork in numbers: status, period, participations per origin and state, the target."""
+    """The state of fieldwork in numbers: status, period, participations per origin and state, the target, the quotas
+    (target, completed, running, open per cell; without their conditions) and where unfinished real participations
+    stopped (per page of the questionnaire, a number under MIN_CELL as "< 5")."""
     real = counts(survey).get("real", {})
     return {"status": survey.status, "opened_at": when(survey.opened_at), "closed_at": when(survey.closed_at),
             "close_reason": survey.close_reason or None, "field_end": when(survey.field_end),
             "max_responses": survey.max_responses, "completed": real.get(Response.COMPLETED, 0),
-            "counts": counts(survey)}
+            "counts": counts(survey), "quotas": quota_state(survey), "stopped_on_page": stopped_on_page(survey)}
+
+
+def quota_state(survey):
+    """The quotas in numbers, as the share link of the quota page shows them (no conditions of the cells, no quota of
+    "Höchstzahl je Link": quota_views.without_caps)."""
+    from app import quotas
+    from app.panel.entry import CAP_PREFIX
+
+    if not survey.quotas:
+        return []
+    out = []
+    for entry in quotas.report(survey, conds=False):
+        if (entry["quota"].code or "").startswith(CAP_PREFIX):
+            continue
+        out.append({"name": entry["quota"].name, "code": entry["quota"].code,
+                    "cells": [{"name": r["name"], "code": r["code"], "target": r["target"], "completed": r["done"],
+                               "running": r["running"], "open": r["open"],
+                               "state": {"geschlossen": "closed", "voll": "full"}.get(r["state"], "open")} for r in entry["cells"]]})
+    return out
+
+
+def stopped_on_page(survey):
+    """Unfinished real participations by the page they were on last ({"page": number from 1, "participations"}), the
+    number under MIN_CELL as "< 5" (app/small_cells.py)."""
+    from app.small_cells import small_cell
+
+    rows = db.session.execute(db.select(Response.position, db.func.count(Response.id)).where(
+        Response.survey_id == survey.id, Response.source == "real", Response.is_preview.is_(False),
+        Response.status == Response.ACTIVE).group_by(Response.position).order_by(Response.position))
+    return [{"page": (position or 0) + 1, "participations": small_cell(n)} for position, n in rows]
 
 
 def pool(survey, sources=None, include_all=None, drop=None, scales=False, standard=False):
@@ -146,6 +203,32 @@ def codebook(survey, pool, for_ai=False):
                                     standard=pool["standard"], with_rows=False)
     kept_back = export.withheld_columns(survey, scales=pool["scales"]) if for_ai else {}
     return [{"name": c, "label": c if c in kept_back else label} for c, label in cols]
+
+
+def translation(survey, lang, for_ai=False):
+    """The texts of the translation into `lang` (translations.listing); LookupError if the survey has none. for_ai:
+    without the texts of instruments whose wording may not go to third parties."""
+    from app import translations
+
+    if lang == survey.default_language or lang not in (survey.languages or []):
+        raise LookupError(lang)
+    rows = translations.listing(survey, lang)
+    if for_ai:
+        withheld = {u.key for u in translations.units(survey, lang, fill=False)
+                    if u.item is not None and withheld_key(u.item)}
+        rows = [r for r in rows if r["unit"] not in withheld]
+    return rows
+
+
+def check(survey):
+    """The check before the start (app/design.py, with the missing translations): whether something stops the start,
+    and every finding."""
+    from app import design
+
+    found = design.check(survey, start=survey.status == Survey.DRAFT)
+    return {"can_start": not design.blocking(found) if survey.status == Survey.DRAFT else None,
+            "findings": [{"severity": f.severity, "message": plain_message(f.message), "item_id": f.item_id,
+                          "block_id": f.block_id} for f in found]}
 
 
 # --- the questionnaire ---------------------------------------------------------------------------------------------

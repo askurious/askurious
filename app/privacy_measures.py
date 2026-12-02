@@ -180,12 +180,16 @@ def measures():
                    "gültig, widerrufbar; Umfang lesen oder Entwürfe bearbeiten, wahlweise auf Befragungen begrenzt; Rolle "
                    "in der Befragung bei jedem Aufruf geprüft; ändert nur Entwürfe über dieselben Prüfungen wie der "
                    "Editor, nichts an Feldphase, Daten, Links, Beteiligten und Einwilligung; keine Antworten, keine "
-                   "lizenzpflichtigen Wortlaute; Ratenbegrenzung je Token; jeder Aufruf im Protokoll",
+                   "lizenzpflichtigen Wortlaute; Zahlen von Teilnahmen in Aufschlüsselungen unter 5 als „< 5“; "
+                   "Ratenbegrenzung je Token und Änderungen je Befragung und Stunde; jeder Aufruf im Protokoll, die "
+                   "letzten 20 je Token für seine Person sichtbar",
                    "Agent interface: token as a hash only, only in the header (refused in the address), valid 90 days, "
                    "revocable; scope read or edit drafts, optionally limited to surveys; role in the survey checked at "
                    "every call; changes drafts only, through the same checks as the editor, nothing of fieldwork, data, "
-                   "links, people involved and consent; no answers, no licensed wordings; rate limit per token; every "
-                   "call in the log"), "app/agent_access.py, app/mcp.py, app/agent_tools.py"),
+                   "links, people involved and consent; no answers, no licensed wordings; numbers of participations in "
+                   "breakdowns under 5 as “< 5”; rate limit per token and changes per survey and hour; every call in "
+                   "the log, the last 20 per token visible to its person"),
+             "app/mcp.py, app/agent_tools.py, app/api_queries.py, app/small_cells.py"),
             (de_en("Interviewlinks nur als Hash gespeichert, Schlüssel nach „#“ (nicht in Protokollen); je Zugang nur "
                    "eigene Interviews bis zur Übergabe, sonst 404; befristet, Gerätezahl begrenzt, Sperren, neuer Link und "
                    "Geräte abmelden beenden alle Sitzungen sofort; keine Forschenden-Oberfläche ohne Konto",

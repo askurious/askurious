@@ -6,6 +6,8 @@ Mit einem Programmzugang lädt ein Skript oder Programm Befragungen, Datensätze
 
 Unter Konto › Verbindungen › **Programmzugänge** öffnet „Token anlegen“ einen Dialog: ein Name (wofür), die Laufzeit (Standard 90 Tage, höchstens 365), die **Bereiche** und die Befragungen (alle oder nur ausgewählte). Dazu bestätigen Sie, dass über das Token Daten die Plattform verlassen und Sie für das Programm verantwortlich sind. Das Anlegen verlangt eine frische Anmeldung.
 
+Unter jedem Token klappt **Letzte Aufrufe** die letzten 20 Abrufe und Werkzeugaufrufe aus dem Zugriffsprotokoll auf: Zeit, Art, Befragung und Bereich oder Werkzeug.
+
 Das Token (es beginnt mit `askpt_`) wird genau einmal angezeigt; Askurious speichert nur einen Prüfwert. Legen Sie es als Umgebungsvariable ab, etwa `ASKURIOUS_TOKEN` in der Datei `.Renviron`, nicht im Skript.
 
 Ein Token steht für Ihre Person: Es liest, was Sie lesen dürfen, und nie mehr. Die Rolle in jeder Befragung wird bei jedem Abruf geprüft. Das Token endet mit seinem Ablauf, beim Widerrufen, beim Ändern des Passworts, mit „Überall abmelden“, mit der Sperre oder dem Ende des Kontos, mit dem Löschen des Kontos und wenn die Admins Ihrer Organisation Programmzugänge ausschalten.
@@ -20,7 +22,7 @@ Ein Token steht für Ihre Person: Es liest, was Sie lesen dürfen, und nie mehr.
 | `audio:read` | Tonaufnahmen von Interviews | Bearbeiten |
 | `drafts:write` | Befragungsdateien und Leitfäden als neue Entwürfe einlesen, Übersetzungen von Entwürfen schreiben, Transkripte und Tonaufnahmen zu Interviews hochladen | Bearbeiten (Einlesen: das Recht, Befragungen anzulegen) |
 
-Für die KI-Agenten-Schnittstelle (MCP), solange sie für Ihr Konto eingeschaltet ist, gibt es eigene Bereiche (lesen, Entwürfe bearbeiten, Entwürfe anlegen, Bilder erzeugen).
+Die KI-Agenten-Schnittstelle (MCP) nimmt dieselben Tokens, solange sie für Ihr Konto eingeschaltet ist. Ihre Werkzeuge, die dieselbe Frage beantworten wie ein Abruf hier, brauchen dessen Bereich: `surveys:read` für Liste, Fragebogen, Codebuch, Stand der Datenerhebung, Prüfung und Übersetzung lesen, `drafts:write` für Übersetzung schreiben; die Referenz unten nennt das Werkzeug beim Abruf. Für die Werkzeuge des Editors gibt es eigene Bereiche (lesen, Entwürfe bearbeiten, Entwürfe anlegen, Bilder erzeugen); „KI-Agent: lesen“ gilt dort auch als `surveys:read`, „Entwürfe bearbeiten“ als `drafts:write`. Ein Agent liest den Wortlaut von Instrumenten ohne allgemeine Veröffentlichungserlaubnis nicht, und kleine Zahlen von Teilnahmen in Aufschlüsselungen sieht er als „< 5“. Ein Agent ändert eine Befragung höchstens 300-mal in der Stunde, über alle Tokens zusammen.
 
 Nie über die Schnittstelle: Kontaktdaten Teilnehmender, IP-Adressen, Schlüssel und Tokens, Löschcodes, die Personen hinter Interviewlinks. Feldphase starten oder beenden, Löschen, Einwilligung und Beteiligte gehen nur in der Oberfläche.
 

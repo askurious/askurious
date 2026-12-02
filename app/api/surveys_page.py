@@ -68,6 +68,14 @@ def field(survey_id):
     return _send_back(jsonify(api_queries.field(api.survey(survey_id))))
 
 
+@bp.get("/surveys/<sid:survey_id>/check")
+@doc("surveys", "surveys:read", "Die Prüfung vor dem Start: ob etwas den Start verhindert, und jeder Befund (auch fehlende "
+     "Übersetzungen)", "The check before the start: whether something stops the start, and every finding (missing "
+     "translations as well)", (SURVEY_ID,), mcp=Mcp("check_survey", "Befragung prüfen", "Check survey"))
+def check(survey_id):
+    return _send_back(jsonify(api_queries.check(api.survey(survey_id))))
+
+
 @bp.get("/surveys/<sid:survey_id>/link")
 @doc("surveys", "surveys:read", "Der allgemeine Teilnahmelink und die Adressen seines QR-Codes (null bei Leitfäden "
      "und Live-Abstimmungen)", "The general participation link and the addresses of its QR code (null for interview "

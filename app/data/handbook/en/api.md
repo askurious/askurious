@@ -6,6 +6,8 @@ With programme access a script or program loads surveys, data sets, interviews a
 
 Under Account › Connections › **Programme access**, “Create token” opens a dialog: a name (what for), the validity (90 days by default, at most 365), the **scopes** and the surveys (all or only chosen ones). You also confirm that data leave the platform through the token and that you are responsible for the program. Creating one needs a recent sign-in.
 
+Under each token, **Recent calls** unfolds the last 20 requests and tool calls from the access log: time, kind, survey and scope or tool.
+
 The token (it starts with `askpt_`) is shown exactly once; Askurious stores only a checksum. Keep it as an environment variable, for example `ASKURIOUS_TOKEN` in the file `.Renviron`, not in the script.
 
 A token stands for you: it reads what you may read, and never more. Your role in each survey is checked at every request. The token ends when it expires, when it is revoked, when you change your password, with “Sign out everywhere”, when the account is blocked or its period ends, when the account is deleted and when the admins of your organisation switch programme access off.
@@ -20,7 +22,7 @@ A token stands for you: it reads what you may read, and never more. Your role in
 | `audio:read` | audio recordings of interviews | Edit |
 | `drafts:write` | read in survey files and interview guides as new drafts, write translations of drafts, upload transcripts and audio recordings of interviews | Edit (reading in: the right to create surveys) |
 
-For the AI agent interface (MCP), while it is switched on for your account, there are scopes of their own (read, edit drafts, create drafts, generate images).
+The AI agent interface (MCP) takes the same tokens while it is switched on for your account. Its tools that answer the same question as a request here need that request's scope: `surveys:read` for the list, questionnaire, codebook, state of fieldwork, check and reading a translation, `drafts:write` for writing a translation; the reference below names the tool beside the request. The editor's tools have scopes of their own (read, edit drafts, create drafts, generate images); “AI agent: read” also counts as `surveys:read` there, “edit drafts” as `drafts:write`. An agent does not read the wording of instruments without a general publication permission, and it sees small numbers of participations in breakdowns as “< 5”. An agent changes a survey at most 300 times an hour, all tokens together.
 
 Never through the interface: contact data of participants, IP addresses, keys and tokens, deletion codes, the people behind interviewer links. Starting or ending fieldwork, deleting, the consent and the people involved stay in the user interface.
 

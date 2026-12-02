@@ -48,6 +48,9 @@ VERSIONS = {
         ("post", "/surveys/{survey_id}/interviews/{rid}/transcript"): ("transcript_upload", ('survey_id', 'rid')),
         ("post", "/surveys/{survey_id}/interviews/{rid}/audio"): ("audio_upload", ('survey_id', 'rid', 'part', 'seq', 'size', 'origin', 'speaker', 'consent')),
     },
+    (1, 2): {  # the check before the start, also an MCP tool (2026-12-02)
+        ("get", "/surveys/{survey_id}/check"): ("check", ('survey_id',)),
+    },
 }
 
 
