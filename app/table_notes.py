@@ -32,8 +32,8 @@ NOTES = {
     "mail_outbox": "E-Mails (Serien und einzelne), bis sie verschickt sind",
     "background_job": "Hintergrundaufträge (Slack, Coscine, Siegelketten): Art, Befragung, Konto; "
                       "erledigte 30 Tage",
-    "update_request": "Aufträge der Admins der Plattform an den Aktualisierungsdienst des Servers: prüfen oder "
-                      "einspielen, Version, Sicherung ja/nein, Konto",
+    "update_request": "Aufträge der Plattform-Admins an den Aktualisierungsdienst: prüfen oder einspielen, "
+                      "Version, Sicherung ja/nein, Konto",
     "update_run": "Protokoll der Aktualisierungen: wer, wann, von, nach, Sicherung, Ergebnis, Dauer",
     "data_token": "Lese-Token für den Datenzugang aus R und Python, nur als Prüfsumme",
     "agent_token": "Token der KI-Agenten-Schnittstelle (MCP) je Person, nur als Prüfsumme",
