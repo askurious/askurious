@@ -587,6 +587,32 @@ def update_check():
     return redirect(back)
 
 
+@bp.route("/database/update/start", methods=["POST"])
+def update_start():
+    """Administration > Server, "Aktualisierung": a request "update" now, for the service on the server
+    (app/updates.py). The same guards as update_check; the dialog before it says what will happen."""
+    from flask import current_app
+
+    from app import _deployed_at, accounts_web, updates
+
+    back = url_for("admin.database") + "#aktualisierung"
+    if not updates.may_request(current_app.config, current_user):
+        abort(403)
+    again = accounts_web.need_fresh(back)
+    if again:
+        return again
+    offered = updates.offered(current_app.config.get("CONTAINER_STATS"), _deployed_at())
+    problem = updates.request_update(current_user, request.form.get("version") or "",
+                                     request.form.get("backup") == "1", offered)
+    if problem:
+        flash(problem, "error")
+        return redirect(back)
+    db.session.commit()
+    flash(de_en("Der Dienst auf dem Server beginnt innerhalb einer Minute; die Schritte stehen dann hier.",
+                "The service on the server starts within a minute; the steps then stand here."), "success")
+    return redirect(back)
+
+
 def _database_mail_test():
     """A test mail, sent in the request, so the page can say what went wrong (the reason, never the password)."""
     # sent in the request, so the page can say what went wrong (the reason, never the password)

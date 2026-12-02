@@ -104,6 +104,24 @@ def request_check(user, version=None):
     return None
 
 
+def request_update(user, version, backup, offered):
+    """A request "update" to `version` now, with or without a backup first; the caller commits. `offered`: the
+    versions the page offers (overview); the service checks again against the signed manifests. An error text, or
+    None."""
+    from app.extensions import db
+    from app.models import UpdateRequest
+
+    if pending() is not None:
+        return de_en("Ein Auftrag läuft schon; bitte warten, bis er fertig ist.",
+                     "A request is already under way; please wait until it is done.")
+    if not version or version not in offered:
+        return de_en("Diese Version wird nicht angeboten.", "This version is not offered.")
+    db.session.add(UpdateRequest(kind=UpdateRequest.UPDATE, version=version, backup=bool(backup),
+                                 timing=UpdateRequest.NOW, user_id=user.id))
+    db.session.flush()
+    return None
+
+
 def last_runs(limit=10):
     """The protocol, newest first: (run, name of the account or "")."""
     from app.extensions import db
@@ -178,12 +196,43 @@ def item_text(item):
     return de_en("Prüfung unterbrochen ({w})", "Check interrupted ({w})", w=d.get("what") or key)
 
 
+def step_text(step):
+    """One step of an update under way (update.json "steps")."""
+    key, v = step.get("key"), step.get("version") or ""
+    status = step.get("status")
+    if key == "checks":
+        if status == "failed" and step.get("why") == "timing":
+            return de_en("Nur „jetzt“ wird hier eingespielt", "Only “now” is brought in here")
+        return de_en("Prüfungen vor dem Start", "Checks before the start")
+    if key == "lock":
+        return de_en("Ein anderer Neustart lief (restart.lock): nichts geändert", "Another restart was running "
+                     "(restart.lock): nothing changed")
+    if key == "backup":
+        return de_en("Sicherung von Datenbank und Uploads", "Backup of database and uploads")
+    if key == "prepare":
+        return de_en("{v}: geprüftes Paket ausgepackt, mit Einrichtungsdateien und Modulen", "{v}: checked package "
+                     "unpacked, with installation files and modules", v=v)
+    if key == "restart":
+        if status == "halted":
+            return de_en("{v}: angehalten, die Datenbank ist schon auf {d} migriert; Rückweg nur über die Sicherung "
+                         "vor dem Deploy", "{v}: halted, the database is already migrated to {d}; the way back is "
+                         "only the backup before the deploy", v=v, d=step.get("database") or "?")
+        return de_en("{v}: Container neu gestartet, nacheinander ({n} Migration(en))", "{v}: containers restarted one "
+                     "after the other ({n} migration(s))", v=v, n=step.get("migrations") or 0)
+    if key == "rollback":
+        return de_en("{v}: zurück auf den Stand davor", "{v}: back to the state before", v=v)
+    return key or ""
+
+
 def _state(raw):
     """update.json for the page: the checks with their texts."""
     if not raw:
         return None
     items = [{"ok": i.get("ok"), "text": item_text(i)} for i in raw.get("items") or [] if isinstance(i, dict)]
+    steps = [{"status": st.get("status"), "text": step_text(st), "time": _when(st.get("time"))}
+             for st in raw.get("steps") or [] if isinstance(st, dict)]
     return {"kind": raw.get("kind"), "version": raw.get("version"), "running": raw.get("state") == "running",
+            "steps": steps, "result": raw.get("result"), "backup": bool(raw.get("backup")),
             "ok": bool(raw.get("ok")), "time": _when(raw.get("time")), "checks": items,
             "path": [p for p in raw.get("path") or [] if VERSION.match(str(p))]}
 
@@ -245,3 +294,9 @@ def actions(config, user):
         return {"may": False, "off": True, "pending": None, "runs": []}
     may = may_request(config, user)
     return {"may": may, "off": not config.get("UPDATE_FROM_WEB"), "pending": pending(), "runs": last_runs()}
+
+
+def offered(stats_path, deployed):
+    """The versions the section offers now (for the route that takes a request "update")."""
+    up = overview(stats_path, deployed)
+    return [r["version"] for r in (up or {}).get("offers") or []]

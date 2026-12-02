@@ -113,6 +113,8 @@ Ganz oben unter Administration > Server steht der Abschnitt „Aktualisierung“
 
 Ist auf dem Server `UPDATE_FROM_WEB=1` gesetzt, können Admins der Plattform (aus der Konfiguration, nach frischer Anmeldung) mit „Prüfen“ einen Auftrag hinterlassen: Der Dienst prüft dann innerhalb einer Minute, ohne etwas zu ändern, Signatur und Prüfsumme jedes Pakets auf dem Weg, ob das Release den laufenden Stand enthält, den freien Platz, ob die Migrationen rollend einzuspielen sind, die Version von PostgreSQL, Zusatzmodule und Einrichtungsdateien, ob gerade ein Neustart läuft und wie viele Hintergrundarbeiten laufen. Die Liste steht danach im Abschnitt; darunter das Protokoll der letzten Läufe.
 
+Ist die Prüfung bestanden, erscheint „Aktualisieren …“ mit dem Häkchen „Vorher sichern (Datenbank und Uploads)“, voreingestellt an. Ein Dialog fasst zusammen, was geschieht (Sicherung, Migrationen, Pause, neue Nutzungsbedingungen, Rückweg); erst „Jetzt aktualisieren“ hinterlässt den Auftrag. Der Dienst prüft noch einmal, sichert, wenn gewünscht, und spielt dann Release für Release ein: neuer Code-Ordner mit den Einrichtungsdateien und Modulen des Servers, Neustart wie bei einem Deploy (Forschende etwa eine Minute Wartungsseite, die beiden Teilnahme-Container nacheinander), Prüfung, dass der neue Stand läuft. Die Schritte stehen während des Laufs im Abschnitt. Scheitert ein Schritt vor einer Migration, geht der Dienst von selbst auf den Stand davor zurück; ist eine Migration schon gelaufen, hält er an und meldet in Slack, welche Sicherung der Rückweg ist. Jeder Lauf steht im Protokoll (wer, wann, von, nach, Sicherung, Ergebnis, Dauer).
+
 ---
 
 ## 21. Lernhilfen
