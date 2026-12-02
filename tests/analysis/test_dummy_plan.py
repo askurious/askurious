@@ -1,13 +1,12 @@
 """Dummy answers drawn from the study plan (app/dummy_plan.py, Ralf 2026-10-07): the variables of its hypotheses
 hang together as planned, so a structural equation model of dummies does not collapse."""
-from werkzeug.datastructures import MultiDict
 
 from app import dummy, dummy_plan
-from app.sem import model as sem_model
 from app.extensions import db
 from app.models import Survey
-from tests.conftest import experiments_on
+from app.sem import model as sem_model
 from tests.analysis.test_sem_survey import _survey
+from tests.conftest import experiments_on
 
 
 def test_dummies_follow_the_plan_and_the_model_has_a_solution(app, client, survey):

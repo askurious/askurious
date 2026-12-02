@@ -407,7 +407,6 @@ def example_spots(project, pairs):
 def counts(project, who):
     """{category id: coded passages} over the interviews the actor sees."""
     from app.transcript_coding.base import resolver
-
     from app.transcript_coding.double import visible
 
     out, resolve = {}, resolver(project)

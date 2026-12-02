@@ -4,13 +4,21 @@ from urllib.parse import urlencode
 from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, heavy, undo
-from app import report_jobs_web
+from app import autosave, heavy, report_jobs_web, undo
 from app.extensions import db
 from app.lang import de_en
 from app.models import utcnow
 from app.surveys import analysis
-from app.surveys.base import bp, data_pool, get_survey, pool_counts, pool_frozen, pool_unfinished, pool_frozen_note, stored_pool
+from app.surveys.base import (
+    bp,
+    data_pool,
+    get_survey,
+    pool_counts,
+    pool_frozen,
+    pool_frozen_note,
+    pool_unfinished,
+    stored_pool,
+)
 from app.surveys.estimates import _hb_part, _lc_part, _omega_part, _sim_part
 from app.surveys.field import _board_tests, _diary_scales, _diary_time
 from app.timeutil import fmt, to_local
@@ -36,7 +44,9 @@ def _kept_page(survey, **_):
     kept hypotheses. Then the page answers in the request also from REPORT_JOB_THRESHOLD participations on, instead
     of a process of its own that took 3.8 to 4.3 s for what the request shows in 0.3 s (performance audit 2026-10-18,
     PERF-03)."""
-    from app import lang as ui_lang, results as res, results_store, weights
+    from app import lang as ui_lang
+    from app import results as res
+    from app import results_store, weights
 
     if any(key in request.args for key in ("source", "all", "drop")) or survey.sampling is not None:
         return False
@@ -60,7 +70,8 @@ def results(survey_id):
     """Descriptive results (work in progress) for the survey's data pool. They are computed when what they
     rest on has changed since the last computation (new participations in the pool, pool or quality assurance
     changed, the questionnaire changed, see app/results_store.py) and shown from the kept ones otherwise."""
-    from app import results as res, results_store
+    from app import results as res
+    from app import results_store
 
     survey = get_survey(survey_id)  # access is checked on every request, kept results or not
     first = not any(key in request.args for key in ("source", "all", "drop"))  # the survey's saved data pool
@@ -136,7 +147,8 @@ def _computed(survey, f, run, keep, key, kept, only, only_codes, token):
     """The results of the page: the kept ones, or computed now (and kept for the survey's own pool). Gives them
     with when they were computed, the rows read for them (None: none read), the rows before a filter "Nur zeigen"
     and that filter as it holds for these rows."""
-    from app import compare, progress, results as res, results_store, weights
+    from app import compare, progress, results_store, weights
+    from app import results as res
 
     full_table = None
     table = None
@@ -335,7 +347,9 @@ def _live_runs(survey, run):
 
 def _cited_sources(data, sims, cmp, hyps, sem_result, longitudinal, diary_scales):
     """The sources the page cites, in the order of its parts."""
-    from app import compare, hypotheses as hypotheses_mod, results as res, simulator
+    from app import compare, simulator
+    from app import hypotheses as hypotheses_mod
+    from app import results as res
     from app.panel import models as panel_models
     from app.sem import diagram as sem_diagram
 
@@ -353,7 +367,9 @@ def _cited_sources(data, sims, cmp, hyps, sem_result, longitudinal, diary_scales
 
 def _results_page(survey, f, first, run, keep, key, kept, by, by_key, cmp_kept, only, only_codes):
     """Part of results(): computes what is not kept and shows the page."""
-    from app import compare, lang as ui_lang, progress, quotas, results as res, weights
+    from app import compare, progress, quotas, weights
+    from app import lang as ui_lang
+    from app import results as res
     from app.panel import entry as panel_mod
 
     # while the results are computed a bar shows how far: the page names its token in a cookie (app/progress.py)
@@ -460,9 +476,9 @@ def _sem_job(survey, f, key, sem_key, table):
     there is nothing to estimate; else (None, its state) after starting it. The part read from the survey waits in
     the kept results ("sem_prep"), so participation numbers never go to the job."""
     from app import jobs, maxdiff_hb, results_store
+    from app.sem import bootstrap as sem_bootstrap
     from app.sem import fit_job as sem_fit_job
     from app.sem import model as sem_model
-    from app.sem import bootstrap as sem_bootstrap
 
     paths = sem_bootstrap.fit_paths(survey)
     stored = maxdiff_hb._read(paths[0])
@@ -539,9 +555,7 @@ def undo_tops(survey):
 
 def _sem_of_page(survey):
     """The model as the results page shows it with the survey's saved pool (for the bootstrap's start and state)."""
-    from app import results_store
-
-    from app import weights
+    from app import results_store, weights
 
     # weighted as the page that asks (SEM extensions 2026-10-17, point 5: its forms and links carry "gewichtet")
     weighted = request.values.get("gewichtet") == "1" and weights.active(survey)
@@ -673,8 +687,8 @@ def _sem_statement_back(survey):
 def results_sem_bootstrap(survey_id):
     """Start the bootstrap of the structural equation model (intervals of the indirect effects, PLS tests) in the
     background, like HB (app/sem/model.start_bootstrap)."""
-    from app.sem import model as sem_model
     from app.sem import bootstrap as sem_bootstrap
+    from app.sem import model as sem_model
 
     survey = get_survey(survey_id)
     result, f = _sem_of_page(survey)
@@ -769,8 +783,8 @@ def results_sem_docx(survey_id):
 
     survey = get_survey(survey_id)
     try:
-        from app.sem import docx as sem_docx
         from app.sem import bootstrap as sem_bootstrap
+        from app.sem import docx as sem_docx
     except ImportError:  # python-docx is missing on a server whose vendor/ was built before it was needed
         current_app.logger.exception("Word export without python-docx")
         flash(de_en("Der Word-Export geht auf diesem Server gerade nicht. Bitte über „Rückmeldung“ (oben rechts) melden; "
@@ -845,7 +859,8 @@ def export_methods(survey_id, fmt):
     English (?lang=en)."""
     from flask import Response as FlaskResponse
 
-    from app import compare, methods, methods_text, quality, results as res, results_store, study_plan
+    from app import compare, methods, methods_text, quality, results_store, study_plan
+    from app import results as res
 
     if fmt not in ("docx", "md"):
         abort(404)
@@ -902,7 +917,8 @@ def results_table(survey_id):
     A4)."""
     from flask import Response as FlaskResponse
 
-    from app import export, results as res, results_store
+    from app import export, results_store
+    from app import results as res
 
     survey = get_survey(survey_id)
     try:

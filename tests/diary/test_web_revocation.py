@@ -7,10 +7,10 @@ from urllib.parse import urlsplit
 import pytest
 
 from app import secrets_box
-from app.diary import base as diary
 from app.diary import access as diary_access
 from app.diary import api as diary_api
 from app.diary import api_web as diary_api_web
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Block, BrowserReceipt, Enrolment, Response, Survey, utcnow
 from tests.conftest import CONSENT_OK

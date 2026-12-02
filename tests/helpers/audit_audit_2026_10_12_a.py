@@ -4,32 +4,17 @@ Audit Daten und Berechnungen 2026-10-12, package A (crashes and wrong figures): 
 SEM-8. The repro tests of the audit, turned round: each checks the right behaviour.
 """
 import random
-
-
 from datetime import timedelta
-
 
 from werkzeug.datastructures import MultiDict
 
-
 from app import boards, export, loops, quality, results, study_plan
-from app.sem import model as sem_model
-
-
 from app import vignette_positions as vp
-
-
 from app.extensions import db
-
-
 from app.models import Block, Item, Response, Survey, User, utcnow
-
-
-from tests.conftest import CONSENT_OK, add, fill_consent, fill_questions, fill_table
-
-
+from app.sem import model as sem_model
 from tests.analysis.test_sem_survey import _answers, _scale
-
+from tests.conftest import CONSENT_OK, add, fill_consent, fill_questions, fill_table
 
 E = "/surveys/1/editor"
 

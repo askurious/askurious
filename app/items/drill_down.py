@@ -23,12 +23,27 @@ import csv
 import io
 import re
 
-from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import r_flag, r_id, r_int, r_maybe, r_rows, r_text  # rules for survey files, see base.py
 from app import text_tools
-from app.items.base import CODE_RE, AnswerError, FormRefused, ItemType, in_lang, new_id, plain, prepared
-from app.items.base import is_place_list, read_places  # lists of places count like postal codes
+from app.items import register
+from app.items.base import (  # rules for survey files, see base.py  # lists of places count like postal codes
+    CODE_RE,
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    FormRefused,
+    ItemType,
+    in_lang,
+    is_place_list,
+    new_id,
+    plain,
+    prepared,
+    r_flag,
+    r_id,
+    r_int,
+    r_maybe,
+    r_rows,
+    r_text,
+    read_places,
+)
 from app.lang import Both, de_en, english
 from app.ui_i18n import tr
 

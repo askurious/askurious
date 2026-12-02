@@ -13,11 +13,11 @@ from sqlalchemy.orm.exc import StaleDataError
 from app import balance, duration, flow, loops, runtime
 from app.extensions import db
 from app.models import Block, Response, Survey, utcnow
+from tests.conftest import CONSENT_OK, add, fill_consent
+from tests.helpers.page_pos import page_pos
 from tests.live import test_live
 from tests.participation import test_participate
 from tests.quotas import test_quotas
-from tests.conftest import CONSENT_OK, add, fill_consent
-from tests.helpers.page_pos import page_pos
 
 
 def _rows(app):

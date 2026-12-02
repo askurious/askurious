@@ -1,9 +1,28 @@
 """Diary: the tests of the earlier audit and review files about this area (sorted by area,
 architecture concept 2026-10-12, G). Each block names the file it came from; its helpers are in
 tests/helpers/audit_<file>.py."""
-from tests.helpers.audit_audit_2026_10_12_c import API, Enrolment, Response, SimpleNamespace, Survey, _activate, _active_from_today, _enrol, _new, _path, _prompt, date, datetime, db, diary, os, timedelta, timezone, utcnow  # noqa: F401
+from tests.helpers.audit_audit_2026_10_12_c import (  # noqa: F401
+    API,
+    Enrolment,
+    Response,
+    SimpleNamespace,
+    Survey,
+    _activate,
+    _active_from_today,
+    _enrol,
+    _new,
+    _path,
+    _prompt,
+    date,
+    datetime,
+    db,
+    diary,
+    os,
+    timedelta,
+    timezone,
+    utcnow,
+)
 from tests.helpers.audit_cr8_h import _fake, ai, pytest  # noqa: F401
-
 
 # --- from tests/audits/test_audit_2026_10_12_c.py: Audit data and calculations 2026-10-12, package C (diary study): E-1, E-2, D-1 to D-7, D-10, D-12 to D-15 and ---
 

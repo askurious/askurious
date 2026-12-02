@@ -33,3 +33,4 @@ modules/requirements.txt
 
 # release assets of tools/release_manifest.py (docs/releases.md): uploaded to GitHub, never committed
 dist/
+.ruff_cache/

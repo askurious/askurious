@@ -19,8 +19,8 @@ import requests
 
 from app import bounded, constructs
 from app.extensions import db
-from app.models import Construct, ConstructCitation, Item
 from app.lang import de_en
+from app.models import Construct, ConstructCitation, Item
 
 DOI_RE = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/\S+)\Z", re.I)
 TIMEOUT = 8

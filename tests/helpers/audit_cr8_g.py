@@ -4,40 +4,21 @@ Code review 2026-10-07, package G "Live, Editor-Skripte, Rechner": F1, F2, F7, F
 G3, G4, G5 and E7. The scripts run in the browser; where the server takes part the test goes through it, else it
 checks the script for the guard that fixes the finding (and runs it under Node where it can).
 """
-from tests.static_sources import participant_js
-
 import json
-
-
 import re
-
-
 import shutil
-
-
 import subprocess
-
-
 from pathlib import Path
-
 
 import pytest
 
-
 from app import study_plan
-
-
 from app.extensions import db
-
-
 from app.models import Survey
-
-
 from tests.helpers.audit_audit_2026_10_06_a import _member, _person
-
-
-from tests.live.test_live import add as live_add, make as live_make
-
+from tests.live.test_live import add as live_add
+from tests.live.test_live import make as live_make
+from tests.static_sources import participant_js
 
 STATIC = Path(__file__).resolve().parents[2] / "app" / "static"
 

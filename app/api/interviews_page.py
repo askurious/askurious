@@ -8,8 +8,8 @@ from flask import jsonify, send_file
 from app import api_queries
 from app.api import base as api
 from app.api.base import bp
-from app.extensions import db
 from app.api.registry import PAGING, SURVEY_ID, Param, doc
+from app.extensions import db
 
 RID = Param("rid", "path", "integer", "Nummer des Interviews", "number of the interview", required=True)
 PID = Param("pid", "path", "integer", "Nummer der Auswertung", "number of the analysis", required=True)

@@ -1,8 +1,8 @@
 """The formatting field over the text fields of the editor (app/static/richtext.js): it reads a text the way the
 server does, and what it writes back is read by the server as the same formatted text. The JavaScript runs
 under Node; without Node on the machine these tests are skipped."""
-import re
 import json
+import re
 import shutil
 import subprocess
 from html.parser import HTMLParser

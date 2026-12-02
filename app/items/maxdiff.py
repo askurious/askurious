@@ -21,13 +21,26 @@ import secrets
 
 from app import holdouts
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
+from app.items.base import (  # rules for survey files, see base.py
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    form_ids,
+    in_lang,
+    new_id,
+    prepared,
+    r_any,
+    r_flag,
+    r_id,
+    r_int,
+    r_list,
+    r_rows,
+    whole,
+)
 from app.lang import Both, de_en
-from app.items.base import r_any, r_flag, r_id, r_int, r_list, r_rows  # rules for survey files, see base.py
-from app.items.base import AnswerError, ItemType, form_ids, in_lang, new_id, prepared, whole
-from app.ui_i18n import pick
 from app.segments import clean as clean_segments  # shown latent class solution and segment names
 from app.simulator import clean as clean_scenarios  # "Auswahl aus Aussagen" of the results page
+from app.ui_i18n import pick
 
 DEFAULT_TEXTS = {
     "de": {"question": "Welche dieser Aussagen ist Ihnen am wichtigsten, welche am wenigsten wichtig?",

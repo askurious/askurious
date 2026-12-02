@@ -15,8 +15,8 @@ import zipfile
 from app.extensions import db
 from app.models import PreviewComment, Survey, SurveyMember
 from tests.conftest import add, allow
-from tests.editor.test_comment_shots import _png, _send
 from tests.dashboards.test_showcase import ME, OTHER, _as, _showcase
+from tests.editor.test_comment_shots import _png, _send
 
 MARK = "Interne-Notiz-Q7x"        # the text of the team's comment
 AUTHOR = "Olga Geheimname"         # who wrote it

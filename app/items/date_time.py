@@ -17,9 +17,19 @@ import re
 from datetime import date, datetime, timedelta, timezone
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import r_flag, r_int, r_one  # rules for survey files, see base.py
-from app.items.base import DONT_KNOW, AnswerError, ItemType, dont_know, in_lang, reader, whole
+from app.items.base import (  # rules for survey files, see base.py
+    DONT_KNOW,
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    dont_know,
+    in_lang,
+    r_flag,
+    r_int,
+    r_one,
+    reader,
+    whole,
+)
 from app.lang import Both, de_en, english
 from app.ui_i18n import tr
 

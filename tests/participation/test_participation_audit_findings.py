@@ -2,29 +2,81 @@
 architecture concept 2026-10-12, G). Each block names the file it came from; its helpers are in
 tests/helpers/audit_<file>.py."""
 from tests.helpers.audit_audit13_rest import Response, Survey, add, db  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_a import OTHER, _member, _person, _upload as _upload__audit_2026_10_06_a, experiments_on, json  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_b import _fresh_limits, _kept_files, _running as _running__audit_2026_10_06_b, _start as _start__audit_2026_10_06_b, fill_consent, limits, os, re, time  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_c import _fresh_count, WEBM, _Answer, _file as _file__audit_2026_10_06_c, _folder, _pack, _participant, _real_fetch, _row, _send, _start as _start__audit_2026_10_06_c, _voice, _with_required_text  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_e import CONSENT_OK, _start as _start__audit_2026_10_06_e  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_a import OTHER, _member, _person, experiments_on, json  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_a import _upload as _upload__audit_2026_10_06_a
+from tests.helpers.audit_audit_2026_10_06_b import _fresh_limits, _kept_files, fill_consent, limits, os, re, time  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_b import _running as _running__audit_2026_10_06_b
+from tests.helpers.audit_audit_2026_10_06_b import _start as _start__audit_2026_10_06_b
+from tests.helpers.audit_audit_2026_10_06_c import (  # noqa: F401
+    WEBM,
+    _Answer,
+    _folder,
+    _fresh_count,
+    _pack,
+    _participant,
+    _real_fetch,
+    _row,
+    _send,
+    _voice,
+    _with_required_text,
+)
+from tests.helpers.audit_audit_2026_10_06_c import _file as _file__audit_2026_10_06_c
+from tests.helpers.audit_audit_2026_10_06_c import _start as _start__audit_2026_10_06_c
+from tests.helpers.audit_audit_2026_10_06_e import CONSENT_OK  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_e import _start as _start__audit_2026_10_06_e
 from tests.helpers.audit_audit_2026_10_06_f import Board, MultiDict, boards, datetime  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_g import OnceValue, _rows, _statements, command, inspect, migrations, needs_sqlite, once_hash, once_survey, panel, runtime  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_g import (  # noqa: F401
+    OnceValue,
+    _rows,
+    _statements,
+    command,
+    inspect,
+    migrations,
+    needs_sqlite,
+    once_hash,
+    once_survey,
+    panel,
+    runtime,
+)
 from tests.helpers.audit_audit_2026_10_12_a import _likert, export, quality, timedelta, utcnow  # noqa: F401
 from tests.helpers.audit_audit_2026_10_12_c import _active_from_today, _enrol, _entries_of, _new  # noqa: F401
 from tests.helpers.audit_audit_2026_10_12_d import erasure  # noqa: F401
-from tests.helpers.audit_audit_rest import E as E__audit_rest, Item  # noqa: F401
-from tests.helpers.audit_audit_small3 import E as E__audit_small3, pytest  # noqa: F401
+from tests.helpers.audit_audit_rest import E as E__audit_rest  # noqa: F401
+from tests.helpers.audit_audit_rest import Item
+from tests.helpers.audit_audit_small3 import E as E__audit_small3  # noqa: F401
+from tests.helpers.audit_audit_small3 import pytest
 from tests.helpers.audit_cr8_a import _interview, app, client  # noqa: F401
 from tests.helpers.audit_cr8_b import Statements, _taken, lifecycle  # noqa: F401
-from tests.helpers.audit_cr8_c import ResearchProject, SplitSession, TURN, _entries, _fake as _fake__cr8_c, _new_project, ai, event  # noqa: F401
-from tests.helpers.audit_cr8_e import _count_rows, _hypothesis, _running as _running__cr8_e  # noqa: F401
+from tests.helpers.audit_cr8_c import TURN, ResearchProject, SplitSession, _entries, _new_project, ai, event  # noqa: F401
+from tests.helpers.audit_cr8_c import _fake as _fake__cr8_c
+from tests.helpers.audit_cr8_e import _count_rows, _hypothesis  # noqa: F401
+from tests.helpers.audit_cr8_e import _running as _running__cr8_e
 from tests.helpers.audit_cr8_g import _js  # noqa: F401
 from tests.helpers.audit_cr8_h import _fake as _fake__cr8_h  # noqa: F401
 from tests.helpers.audit_cr8_i import _linked_question, linked  # noqa: F401
-from tests.helpers.audit_review2_reste import E as E__review2_reste, QUOTA_STATE  # noqa: F401
-from tests.helpers.audit_review_fixes import Block, ContactEntry, E as E__review_fixes, _start as _start__review_fixes, _state, loops, test_flow, test_loops, test_split  # noqa: F401
-from tests.helpers.audit_review_medium import E as E__review_medium, StaleDataError, _file as _file__review_medium, _overlap, _upload as _upload__review_medium, test_participate, test_quotas  # noqa: F401
-from tests.helpers.audit_s9_one_source import E as E__s9_one_source, OWN_GERMAN, ROOT, _Ranges, _all_pages_in_arabic, _ltr_classes, _set, glob, html_mod, io, item_texts, items  # noqa: F401
-
+from tests.helpers.audit_review2_reste import QUOTA_STATE
+from tests.helpers.audit_review2_reste import E as E__review2_reste  # noqa: F401
+from tests.helpers.audit_review_fixes import Block, ContactEntry, _state, loops, test_flow, test_loops, test_split  # noqa: F401
+from tests.helpers.audit_review_fixes import E as E__review_fixes
+from tests.helpers.audit_review_fixes import _start as _start__review_fixes
+from tests.helpers.audit_review_medium import E as E__review_medium  # noqa: F401
+from tests.helpers.audit_review_medium import StaleDataError, _overlap, test_participate, test_quotas
+from tests.helpers.audit_review_medium import _file as _file__review_medium
+from tests.helpers.audit_review_medium import _upload as _upload__review_medium
+from tests.helpers.audit_s9_one_source import (
+    OWN_GERMAN,
+    ROOT,
+    _all_pages_in_arabic,
+    _ltr_classes,
+    _Ranges,
+    _set,
+    glob,
+    html_mod,
+    io,
+    item_texts,
+    items,
+)
+from tests.helpers.audit_s9_one_source import E as E__s9_one_source  # noqa: F401
 
 # --- from tests/audits/test_audit13_rest.py: Audit Daten und Berechnungen 2026-10-12, package I (exports, choice models, elements, rest): E-3, E-4, E-5, E-6, ---
 
@@ -783,9 +835,9 @@ def test_trial_answers_go_when_the_design_changes(app, client, survey):
 def test_sav_leaves_long_json_empty_instead_of_cutting_it(app, client, survey, monkeypatch, tmp_path):
     import pyreadstat
 
+    from app import export_spss
     from app import sav as sav_module
     from tests.items.test_map_marker import setup
-    from app import export_spss
 
     setup(client, max="8")
     markers = [{"lat": 50.7 + n / 100, "lon": 6.08, "q": {"a1": "Begründung Nummer %d" % n, "b2": 3}} for n in range(8)]

@@ -52,8 +52,8 @@ def test_new_preview_links_contain_no_orcid(app, client, survey):
 
 
 def test_diary_viewer_sees_no_enrolment_identifiers(app, client):
-    from tests.diary.test_diary import _enrol, _new
     from app.models import Enrolment
+    from tests.diary.test_diary import _enrol, _new
 
     code = _new(app, client)
     _enrol(app, code)
@@ -116,6 +116,7 @@ def test_shared_links_are_not_stored_as_plaintext(app, client, survey):
 @pytest.mark.sqlite_foreign_keys_off  # goes down and up again: SQLite's batch mode (tests/conftest.py, B8)
 def test_migration_preserves_existing_share_urls(app, client, survey):
     from alembic import command
+
     from app import migrations
     from app.shared_tokens import find
 

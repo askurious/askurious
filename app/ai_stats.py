@@ -8,9 +8,9 @@ from datetime import timedelta
 
 from flask import current_app
 
+from app import storage
 from app.extensions import db
 from app.lang import de_en, english
-from app import storage
 
 PURPOSES = {
     "consent": "Einwilligungstext",

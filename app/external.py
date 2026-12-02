@@ -433,7 +433,6 @@ def read_ref(value):
 
 def _spec(survey, value):
     """(node, its declared value) of a reference, each None if this survey does not have it."""
-    from app import flow
 
     found = read_ref(value)
     node = next((n for n in nodes(survey) if n["id"] == found[0]), None) if found and survey is not None else None

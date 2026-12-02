@@ -5,7 +5,6 @@ from flask import Blueprint, abort, current_app, jsonify, request
 from app import compute
 from app.extensions import csrf
 
-
 bp = Blueprint("compute", __name__, url_prefix="/rechenknecht")
 
 

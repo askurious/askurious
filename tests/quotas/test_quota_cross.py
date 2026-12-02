@@ -4,9 +4,9 @@ import pytest
 from werkzeug.datastructures import MultiDict
 
 from app import flow, quotas
-from app.panel import entry as panel
 from app.extensions import db
 from app.models import Quota, Response, Survey
+from app.panel import entry as panel
 from tests.helpers.report_page import report_page
 from tests.quotas.test_quotas import E, Q, build, counters, finish, questionnaire, screen, set_flow, start
 

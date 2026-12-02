@@ -28,12 +28,19 @@ from flask import current_app, g, has_request_context, request
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
+from app import storage
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import AnswerError, ItemType, in_lang, r_flag, r_int, whole
+from app.items.base import (
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    in_lang,
+    r_flag,
+    r_int,
+    whole,
+)
 from app.lang import Both
 from app.ui_i18n import pick, tr
-from app import storage
 
 MIMES = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a"}
 MAX_BYTES = 8 * 1024 * 1024    # one recording; a page takes the bounds of all recordings of its survey (records)

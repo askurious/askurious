@@ -1,28 +1,82 @@
 """Editor: the tests of the earlier audit and review files about this area (sorted by area,
 architecture concept 2026-10-12, G). Each block names the file it came from; its helpers are in
 tests/helpers/audit_<file>.py."""
-from app.sem import bootstrap as sem_bootstrap, verdicts as sem_verdicts
+from app.sem import bootstrap as sem_bootstrap
+from app.sem import verdicts as sem_verdicts
 from tests.helpers.audit_audit13_rest import MultiDict, Survey, User, add, db, json  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_a import Board, ConstructShare, D, Item, OTHER as OTHER__audit_2026_10_06_a, _editor, _insert, _linked_question as _linked_question__audit_2026_10_06_a, _member as _member__audit_2026_10_06_a, _own_survey, _person, choice, experiments_on, flow, linked  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_a import OTHER as OTHER__audit_2026_10_06_a
+from tests.helpers.audit_audit_2026_10_06_a import (  # noqa: F401
+    Board,
+    ConstructShare,
+    D,
+    Item,
+    _editor,
+    _insert,
+    _own_survey,
+    _person,
+    choice,
+    experiments_on,
+    flow,
+    linked,
+)
+from tests.helpers.audit_audit_2026_10_06_a import _linked_question as _linked_question__audit_2026_10_06_a
+from tests.helpers.audit_audit_2026_10_06_a import _member as _member__audit_2026_10_06_a
 from tests.helpers.audit_audit_2026_10_06_b import _fresh_limits, time  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_c import _fresh_count, _Answer, _real_fetch  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_d import _no_failures_from_other_tests, OTHER as OTHER__audit_2026_10_06_d, _as, _user  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_c import _Answer, _fresh_count, _real_fetch  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_d import OTHER as OTHER__audit_2026_10_06_d
+from tests.helpers.audit_audit_2026_10_06_d import _as, _no_failures_from_other_tests, _user  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_e import CONSENT_OK, ESCAPE, _dd, re  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_g import piping  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_reste import ast, inspect, pathlib, rows  # noqa: F401
-from tests.helpers.audit_audit_2026_10_12_a import Block, E as E__audit_2026_10_12_a, Response, _answers, _scale, fill_table, loops, random, sem_model, study_plan  # noqa: F401
+from tests.helpers.audit_audit_2026_10_12_a import (  # noqa: F401
+    Block,
+    Response,
+    _answers,
+    _scale,
+    fill_table,
+    loops,
+    random,
+    sem_model,
+    study_plan,
+)
+from tests.helpers.audit_audit_2026_10_12_a import E as E__audit_2026_10_12_a
 from tests.helpers.audit_audit_2026_10_12_h import _fit, _products, np  # noqa: F401
-from tests.helpers.audit_audit_rest import E as E__audit_rest, export  # noqa: F401
+from tests.helpers.audit_audit_rest import E as E__audit_rest  # noqa: F401
+from tests.helpers.audit_audit_rest import export
 from tests.helpers.audit_audit_small import ranking, runtime  # noqa: F401
-from tests.helpers.audit_cr8_a import OPTS, _attention_run, _linked_in_two, _loops, _question, _vignette_survey, app, client, survey, vignettes  # noqa: F401
+from tests.helpers.audit_cr8_a import (  # noqa: F401
+    OPTS,
+    _attention_run,
+    _linked_in_two,
+    _loops,
+    _question,
+    _vignette_survey,
+    app,
+    client,
+    survey,
+    vignettes,
+)
 from tests.helpers.audit_cr8_b import retention  # noqa: F401
 from tests.helpers.audit_cr8_c import PreviewComment  # noqa: F401
 from tests.helpers.audit_cr8_g import _js  # noqa: F401
-from tests.helpers.audit_cr8_i import TYPES, TrashedItem, _linked_question as _linked_question__cr8_i, fill_questions, os  # noqa: F401
-from tests.helpers.audit_review_fixes import E as E__review_fixes, OTHER as OTHER__review_fixes, _consent_and_two_blocks, _errors as _errors__review_fixes, _member as _member__review_fixes, fill_consent, split_node  # noqa: F401
-from tests.helpers.audit_review_medium import E as E__review_medium, _errors as _errors__review_medium, _file, _loop_around_block_2, _upload, _with_parameter, conditions, test_quotas  # noqa: F401
+from tests.helpers.audit_cr8_i import TYPES, TrashedItem, fill_questions, os  # noqa: F401
+from tests.helpers.audit_cr8_i import _linked_question as _linked_question__cr8_i
+from tests.helpers.audit_review_fixes import OTHER as OTHER__review_fixes
+from tests.helpers.audit_review_fixes import E as E__review_fixes  # noqa: F401
+from tests.helpers.audit_review_fixes import _consent_and_two_blocks, fill_consent, split_node
+from tests.helpers.audit_review_fixes import _errors as _errors__review_fixes
+from tests.helpers.audit_review_fixes import _member as _member__review_fixes
+from tests.helpers.audit_review_medium import E as E__review_medium  # noqa: F401
+from tests.helpers.audit_review_medium import _errors as _errors__review_medium
+from tests.helpers.audit_review_medium import (
+    _file,
+    _loop_around_block_2,
+    _upload,
+    _with_parameter,
+    conditions,
+    test_quotas,
+)
 from tests.helpers.page_pos import page_pos
-
 
 # --- from tests/audits/test_audit13_rest.py: Audit Daten und Berechnungen 2026-10-12, package I (exports, choice models, elements, rest): E-3, E-4, E-5, E-6, ---
 
@@ -196,7 +250,8 @@ def test_h5_computed_value_only_from_the_own_survey(app, client, survey):
 
 
 def test_a_quiz_in_blocks_counts_from_the_start_of_the_block(app, client):
-    from tests.live.test_live import add as live_add, steer
+    from tests.live.test_live import add as live_add
+    from tests.live.test_live import steer
     from tests.live.test_live_answers_in_transit import _blocks, _patch_live, _rows
 
     code, sid, block = _blocks(app, client, "Quiz")
@@ -698,7 +753,6 @@ def test_e6_undo_of_apply_design_with_deleted_logo_is_refused(app, client, surve
 
 def test_g11_pages_with_empty_configs(app, client, survey):
     from app import experimental
-
     from tests.conftest import experiments_on
 
     experiments_on(client, *[f[0] for f in experimental.FEATURES])

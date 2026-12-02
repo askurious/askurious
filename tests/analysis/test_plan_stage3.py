@@ -7,14 +7,13 @@ import random
 import numpy as np
 from werkzeug.datastructures import MultiDict
 
-from app import study_plan
+from app.extensions import db
+from app.models import Response, Survey
 from app.sem import base as sem
 from app.sem import model as sem_model
 from app.sem import r_script as sem_r_script
-from app.extensions import db
-from app.models import Response, Survey
-from tests.conftest import add
 from tests.analysis.test_sem_survey import E, _scale
+from tests.conftest import add
 
 PLAN = "/surveys/1/researchdesign"
 

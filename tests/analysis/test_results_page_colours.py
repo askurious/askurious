@@ -8,8 +8,8 @@ from app import choice_model, hb_convergence, results, timeutil
 from app.editor import column_head
 from app.extensions import db
 from app.models import Survey
-from tests.conftest import add
 from tests.analysis.test_compare import ROWS, setup
+from tests.conftest import add
 
 
 def test_w58_w59_part_worth_bars_in_the_order_of_the_levels_and_a_narrow_variant():

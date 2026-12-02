@@ -10,12 +10,12 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.extensions import db
 from app.models import base
 from app.models.base import utcnow
-from app.models.users import User
-from app.models.surveys import Response, Survey, WorkGroup
-from app.models.records import OnceValue
 from app.models.fieldwork import Board, Quota, QuotaCell
-from app.models.questionnaire import Block, Item, _random_id
 from app.models.platform import DiaryInvite, Enrolment, IdFloor, SurveyLabel
+from app.models.questionnaire import Block, Item, _random_id
+from app.models.records import OnceValue
+from app.models.surveys import Response, Survey, WorkGroup
+from app.models.users import User
 
 
 def _created_host():

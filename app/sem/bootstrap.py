@@ -3,9 +3,7 @@ import os
 
 from app import storage
 from app.sem import base as sem
-
 from app.sem.model import BOOT_DRAWS
-
 
 # --- the bootstrap (estimation process) -------------------------------------------------------------------------
 

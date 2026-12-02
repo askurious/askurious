@@ -3,9 +3,9 @@ to outside services.
 
 A part of app/models (its __init__.py names every model; other code imports from app.models)."""
 import copy
-from datetime import date, datetime
 import re
 import secrets
+from datetime import date, datetime
 
 from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship

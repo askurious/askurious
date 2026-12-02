@@ -4,12 +4,30 @@ import os
 
 import pytest
 
-from app import accounts, zenodo
+from app import accounts, theme, zenodo
 from app.extensions import db
-from app.models import (AiUsage, ConstructPick, Contact, DeletedAccount, Design, DesignEditor, DesignGroupShare, DesignShare,
-                        EditMark, Feedback, Response, Survey, SurveyMember, SurveyPin, User, UserLogin,
-                        WorkGroup, WorkGroupMember, ZenodoConnection, CoscineConnection)
-from app import theme
+from app.models import (
+    AiUsage,
+    ConstructPick,
+    Contact,
+    CoscineConnection,
+    DeletedAccount,
+    Design,
+    DesignEditor,
+    DesignGroupShare,
+    DesignShare,
+    EditMark,
+    Feedback,
+    Response,
+    Survey,
+    SurveyMember,
+    SurveyPin,
+    User,
+    UserLogin,
+    WorkGroup,
+    WorkGroupMember,
+    ZenodoConnection,
+)
 from tests.conftest import allow
 
 ME = "0000-0000-0000-001X"       # site admin (tests/conftest.py)

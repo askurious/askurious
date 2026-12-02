@@ -18,12 +18,29 @@ import math
 import re
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import Unfit, r_colour, r_id, r_int, r_one, r_rows, r_text  # rules for survey files, see base.py
-from app.items.base import CODE_RE, AnswerError, form_ids, in_lang, load_json, new_id, plain, since_note, unseen_since, whole
-from app.rows import NOT_SHOWN
+from app.items.base import (  # rules for survey files, see base.py
+    CODE_RE,
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    Unfit,
+    form_ids,
+    in_lang,
+    load_json,
+    new_id,
+    plain,
+    r_colour,
+    r_id,
+    r_int,
+    r_one,
+    r_rows,
+    r_text,
+    since_note,
+    unseen_since,
+    whole,
+)
 from app.items.image import Image
 from app.lang import Both, de_en, english
+from app.rows import NOT_SHOWN
 from app.ui_i18n import tr
 
 MODES = {"points": "Punkte setzen", "lines": "Linien zeichnen (Textmarker)",

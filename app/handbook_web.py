@@ -1,7 +1,8 @@
 """The request's side of the handbook: the help of the page shown."""
 from flask import g, request, url_for
-from app.lang import current
+
 from app import handbook
+from app.lang import current
 
 
 def help_url():

@@ -2,10 +2,8 @@
 Askurious (app/sem/model.py)."""
 from app import brand
 from app.sem import base as sem
-
 from app.sem import model as sem_model  # BOOT_DRAWS read when the script is written (tests set it)
 from app.sem.model import SINGLE, TIMES, build, method_of
-
 
 # --- the model as an R script (lavaan, seminr) -------------------------------------------------------------------
 

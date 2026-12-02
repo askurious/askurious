@@ -9,10 +9,10 @@ from pathlib import Path
 import pytest
 
 from app import study_plan
-from app.sem import model as sem_model
-from app.sem import diagram as sem_diagram
 from app.extensions import db
 from app.models import Survey, SurveyMember, User
+from app.sem import diagram as sem_diagram
+from app.sem import model as sem_model
 from tests.analysis.test_sem_survey import _survey
 
 ROOT = Path(__file__).resolve().parents[2]

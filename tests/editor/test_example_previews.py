@@ -1,15 +1,14 @@
 """SP13 AZ-12: example-only interactive previews never write owner Response rows or call their services."""
 from app.extensions import db
-from app.models import BrowserReceipt, Response, Survey
-from tests.conftest import add, allow, fill_consent
+from app.models import BrowserReceipt, Response
+from tests.conftest import allow
 from tests.dashboards.test_showcase import OTHER, _as, _showcase
 
 
 def test_example_preview_keeps_answers_separate_and_transient(app, client, survey, monkeypatch):
     from app import webservice
-
-    from tests.editor.test_webservice import build
     from tests.conftest import CONSENT_OK
+    from tests.editor.test_webservice import build
 
     build(app, client)
     allow(app, OTHER)

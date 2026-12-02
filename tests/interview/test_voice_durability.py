@@ -5,7 +5,7 @@ from app.models import Response
 
 def test_failed_final_move_retains_audio_and_sweep_recovers_it(app, client, survey, monkeypatch):
     from app.items import voice
-    from tests.interview.test_voice import _voice, _start, _participant, _send, _row
+    from tests.interview.test_voice import _participant, _row, _send, _start, _voice
     _voice(app, client)
     url, survey_uid = _start(app, client)
     phone = _participant(app, url)
@@ -33,8 +33,9 @@ def test_failed_final_move_retains_audio_and_sweep_recovers_it(app, client, surv
 
 def test_failed_durable_write_does_not_acknowledge_completed_answer(app, client, survey, monkeypatch):
     import pytest
+
     from app.items import voice
-    from tests.interview.test_voice import _voice, _start, _participant, _send, _row
+    from tests.interview.test_voice import _participant, _send, _start, _voice
     _voice(app, client)
     url, _ = _start(app, client)
     phone = _participant(app, url)

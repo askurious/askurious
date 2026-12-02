@@ -270,7 +270,6 @@ def test_results_page_and_sources(app, client, survey):
     setup(client, answer="tie")
     with app.app_context():
         from app import results
-
         from app.paired_design import generate
 
         s = db.session.get(Survey, 1)

@@ -3,8 +3,7 @@ from flask import abort, current_app, flash, redirect, request, url_for
 from flask_login import current_user, login_required
 
 from app import export_spss as spss_files  # the module (export_spss is the route below)
-from app import heavy
-from app import report_jobs_web
+from app import heavy, report_jobs_web
 from app.extensions import db
 from app.lang import de_en
 from app.surveys.base import bp, data_pool, get_survey
@@ -270,7 +269,8 @@ def export_cdif(survey_id):
 
 def _report_kept(survey, **_):
     """The report can answer in the request: the results of the saved pool are kept and current."""
-    from app import results as res, results_store
+    from app import results as res
+    from app import results_store
 
     f = {**data_pool(survey, values={}, drop=True), "drop": True, "speed_real": True, "weighted": False}
     kept = results_store.load(survey, results_store.fingerprint(survey, f), f)
@@ -342,8 +342,7 @@ def export_study_material(survey_id):
     logic, randomisation and checks; no answers in it, for every role, in the language of the person downloading."""
     from flask import Response as FlaskResponse
 
-    from app import export, study_conditions, study_material
-    from app import experimental_web
+    from app import experimental_web, export, study_conditions, study_material
 
     survey = get_survey(survey_id)
     wanted = request.args.get("compare")  # how part 3 shows the conditions; only a known one counts
@@ -426,9 +425,8 @@ def export_references(survey_id, fmt):
 def export_conjoint(survey_id, item_id):
     from flask import Response as FlaskResponse
 
-    from app import export
+    from app import export, export_long
     from app.models import Item
-    from app import export_long
 
     survey = get_survey(survey_id)
     item = db.session.get(Item, item_id)
@@ -449,8 +447,7 @@ def export_vignettes(survey_id, nid):
     """Long format of a vignette loop (app/vignettes.py)."""
     from flask import Response as FlaskResponse
 
-    from app import export, flow, vignettes
-    from app import export_long
+    from app import export, export_long, flow, vignettes
 
     survey = get_survey(survey_id)
     node, _ = flow.find(flow.tree(survey), nid)
@@ -472,8 +469,7 @@ def export_loop_long(survey_id, nid):
     """Long format of a loop with a table (export_long.loop_long_csv): one row per person and pass."""
     from flask import Response as FlaskResponse
 
-    from app import export, flow
-    from app import export_long
+    from app import export, export_long, flow
 
     survey = get_survey(survey_id)
     node, _ = flow.find(flow.tree(survey), nid)
@@ -496,8 +492,7 @@ def export_loop_table(survey_id, nid):
     answers, so every role may download it, like the codebook."""
     from flask import Response as FlaskResponse
 
-    from app import export, flow
-    from app import export_long
+    from app import export, export_long, flow
 
     survey = get_survey(survey_id)
     node, _ = flow.find(flow.tree(survey), nid)

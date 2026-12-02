@@ -4,7 +4,6 @@ from flask import Blueprint, abort, current_app, request
 from app import lifecycle
 from app.extensions import csrf
 
-
 # --- cron ------------------------------------------------------------------------
 
 cron_bp = Blueprint("cron", __name__, url_prefix="/cron")

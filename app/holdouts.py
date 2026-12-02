@@ -27,9 +27,16 @@ persons (Orme, 2009). MaxDiff: the choice "most important" of the holdout set.
 import numpy as np
 
 from app import intervals
+from app.choice_predict import (
+    draw_shares,
+    draw_utilities,
+    first_choice,
+    hb_models,
+    pooled_model,
+    shares,
+    task_utilities,
+)
 from app.lang import de_en
-from app.choice_predict import (draw_shares, draw_utilities, first_choice, hb_models, pooled_model, shares,
-                                task_utilities)
 
 MAX = 3      # holdouts per study (W5)
 AFTER = 3    # the first holdout comes after this task, the others at the end (W6)

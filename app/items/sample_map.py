@@ -2,10 +2,12 @@
 items), the own position highlighted. Split off the live sample comparison so each feedback
 element has one purpose."""
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.lang import Both, de_en
-from app.items.base import r_flag  # rules for survey files, see base.py
+from app.items.base import (
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    r_flag,  # rules for survey files, see base.py
+)
 from app.items.sample_compare import MIN_N, NUMERIC, SampleCompare
+from app.lang import Both, de_en
 from app.ui_i18n import tr
 
 

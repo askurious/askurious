@@ -4,12 +4,10 @@ what they return stand in app/coding_ai.py, which has no pages (architecture rev
 from flask import flash, redirect, request, url_for
 from flask_login import current_user, login_required
 
-from app import ai, coding, coding_ai, heavy
-from app import experimental_web
+from app import ai, coding, coding_ai, experimental_web, heavy
 from app.coding_page import bp
 from app.extensions import db
 from app.lang import de_en
-
 
 # --- routes ------------------------------------------------------------------------------------------------------
 

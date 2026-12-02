@@ -5,17 +5,15 @@ import os
 import secrets
 from datetime import date
 from xml.sax.saxutils import escape as xml_escape
-from flask import (Blueprint, Response, abort, flash, redirect, render_template, request,
-                   send_from_directory, url_for)
+
+from flask import Blueprint, Response, abort, flash, redirect, render_template, request, send_from_directory, url_for
 from flask_login import current_user, login_required
-from app import autosave, brand
+
+from app import autosave, blog, brand, storage
 from app.extensions import db
 from app.lang import de_en, english
 from app.models import BlogImage, BlogPost, BlogSlug, utcnow
 from app.timeutil import fmt, local_to_utc, to_local
-from app import storage
-from app import blog
-
 
 bp = Blueprint("blog", __name__)
 
@@ -24,7 +22,6 @@ def any_public():
     """Whether there is anything to read: the footer and the landing page link the blog only then. Once per
     request, and only the brands column (the footer of every page asks)."""
     from flask import g
-
     from sqlalchemy.exc import SQLAlchemyError
 
     if "blog_any" not in g:

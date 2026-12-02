@@ -45,7 +45,8 @@ def simulate(app, n, seed=3):
 
 
 def test_search_confirm_take_over_and_use_everywhere(app, client, survey):
-    from app import choice_predict, conjoint_hb, conjoint_interactions as ww
+    from app import choice_predict, conjoint_hb
+    from app import conjoint_interactions as ww
 
     setup(client, price_attr=True, tasks=10, versions=6)
     app.config.update(HB_FAST)

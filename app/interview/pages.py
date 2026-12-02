@@ -12,7 +12,6 @@ from app.interviewer import interviewer_or_signed_in
 from app.lang import de_en, english
 from app.models import Survey
 
-
 bp = Blueprint("interview", __name__, url_prefix="/guide")
 
 
@@ -23,8 +22,7 @@ bp = Blueprint("interview", __name__, url_prefix="/guide")
 @login_required
 def new():
     """One page: title, language, research question, target group, mode, template, order (concept 4.1)."""
-    from app import surveys
-    from app import kind_access_web
+    from app import kind_access_web, surveys
     from app.models import utcnow
 
     refused = kind_access_web.creation_refused(current_user, "interview")  # says why
@@ -63,8 +61,7 @@ def new():
         # on into the setup wizard; its overview offers the AI assistant (concept 7.3; Ralf 2026-10-27: no AI exit
         # halfway, so "then=ki" of an old page also continues in the wizard)
         return redirect(url_for("wizard.step", survey_id=survey.id, key="studienplan"))
-    from app import wizard
-    from app import wizard_web
+    from app import wizard, wizard_web
 
     return render_template("interview/new.html", templates=interview.template_names(), orders=interview.orders(), targets=interview.targets(), modes=interview.modes(),
                            languages=surveys.LANGUAGE_NAMES, sources=interview.template_sources(), starts=wizard.starts("leitfaden"),
@@ -437,9 +434,8 @@ def settings(code):
 @login_required
 def export(code):
     from app import qdc
-    from app.interview import versions as interview_versions
-
     from app.interview import tasks as interview_tasks
+    from app.interview import versions as interview_versions
 
     survey = interview_web._survey(code)
     trials = request.args.get("probe") == "1"  # the interviews' downloads with the trial interviews too
@@ -581,8 +577,8 @@ def version_file(code, name):
 @bp.route("/<code>/export/<kind>.docx")
 @login_required
 def export_docx(code, kind):
-    import re
     import io
+    import re
 
     from app.interview import docx as interview_docx
 

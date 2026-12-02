@@ -1,11 +1,13 @@
 """The request's side of invite_links: a new link from the form."""
 import secrets
 from datetime import timedelta
+
 from flask import abort
+
+from app import invite_links
 from app.extensions import db
 from app.lang import de_en
 from app.models import MemberInvite, utcnow
-from app import invite_links
 
 
 def make(survey, people, role, days, end_day, by):

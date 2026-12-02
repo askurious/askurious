@@ -4,8 +4,7 @@ import io
 
 from werkzeug.datastructures import MultiDict
 
-from app import export
-from app import export_documents
+from app import export, export_documents
 from app.extensions import db
 from app.items.base import AnswerError
 from app.models import Item, Response, SplitSession, Survey

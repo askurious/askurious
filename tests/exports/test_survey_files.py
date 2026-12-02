@@ -1,8 +1,6 @@
 """Survey files as ZIP, the preview before reading in and several surveys in one file (app/survey_files.py)."""
 import io
 import json
-import os
-import re
 import zipfile
 
 import pytest
@@ -10,9 +8,9 @@ import pytest
 from app import survey_files
 from app.extensions import db
 from app.models import Asset, Survey, User, UserLogin
-from tests.editor.test_duplicate import OTHER, _as, _folder, build
-from tests.exports.test_transfer import _count, _file, _pending, _preview, _upload, _media_names
 from tests.conftest import CREATE_ALL
+from tests.editor.test_duplicate import OTHER, _as, _folder, build
+from tests.exports.test_transfer import _count, _file, _media_names, _pending, _preview, _upload
 
 
 def _zip(client, url="/surveys/1/export/survey.zip", **args):

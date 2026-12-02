@@ -22,10 +22,9 @@ import hmac
 import re
 from urllib.parse import quote
 
-
+from app import storage
 from app.conditions import ByLanguage
 from app.lang import de_en, english
-from app import storage
 
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,40}\Z")
 # Response.params keys the program writes itself (live votes: live_run, live_run_name, live_extra, live_main,
@@ -1326,9 +1325,8 @@ def group_counts(survey, usable=True):
     import statistics
 
     from app import balance
-    from app.models import Response
-
     from app.extensions import db
+    from app.models import Response
 
     wanted = [p for p in config(survey)["params"] if p.get("mode") == "store" and p.get("allowed")]
     if not wanted:

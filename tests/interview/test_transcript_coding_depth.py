@@ -6,9 +6,9 @@ something below itself, copying a deep system, and an existing two-level system 
 import io
 import xml.etree.ElementTree as ET
 
-from app.transcript_coding import base as tc
 from app.extensions import db
 from app.models import CodingCategory, CodingProject
+from app.transcript_coding import base as tc
 from tests.interview.test_transcript_coding_review import _code, _setup, _sub
 
 
@@ -49,9 +49,9 @@ def test_numbers_view_map_exports_and_cases_on_every_level(app, client):
     _code(client, base, rid, "Manchmal", two)
     with app.app_context():
         project = db.session.get(CodingProject, pid)
-        from app.transcript_coding import review as review
-        from app.transcript_coding import export as export
         from app.models import Survey, User
+        from app.transcript_coding import export as export
+        from app.transcript_coding import review as review
 
         who = tc._user_actor("team", db.session.scalar(db.select(User).filter_by(orcid="0000-0000-0000-001X")))
         st = review.stats(project, who)

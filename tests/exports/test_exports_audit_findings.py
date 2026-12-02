@@ -2,9 +2,21 @@
 architecture concept 2026-10-12, G). Each block names the file it came from; its helpers are in
 tests/helpers/audit_<file>.py."""
 from app.sem import r_script as sem_r_script
-from tests.helpers.audit_audit_2026_10_06_a import OPEN, OTHER as OTHER__audit_2026_10_06_a, RAW, RAW_ELSEWHERE, RAW_MORE, _member, _person  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_c import _fresh_count, _docx, _file, _pack, _preview, _upload, io, json, pytest  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_d import _no_failures_from_other_tests, OTHER as OTHER__audit_2026_10_06_d, _as  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_a import OPEN, RAW, RAW_ELSEWHERE, RAW_MORE, _member, _person  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_a import OTHER as OTHER__audit_2026_10_06_a
+from tests.helpers.audit_audit_2026_10_06_c import (  # noqa: F401
+    _docx,
+    _file,
+    _fresh_count,
+    _pack,
+    _preview,
+    _upload,
+    io,
+    json,
+    pytest,
+)
+from tests.helpers.audit_audit_2026_10_06_d import OTHER as OTHER__audit_2026_10_06_d
+from tests.helpers.audit_audit_2026_10_06_d import _as, _no_failures_from_other_tests  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_e import Survey, _start, db, os  # noqa: F401
 from tests.helpers.audit_audit_2026_10_06_f import _likert, _scale_rows, export, quality  # noqa: F401
 from tests.helpers.audit_audit_2026_10_12_a import CONSENT_OK, E, Item, User, add, fill_consent, fill_questions  # noqa: F401
@@ -16,7 +28,6 @@ from tests.helpers.audit_cr8_a import app, client, survey  # noqa: F401
 from tests.helpers.audit_cr8_b import needs_sqlite, sqlite3  # noqa: F401
 from tests.helpers.audit_cr8_e import _every_type, nullcontext  # noqa: F401
 from tests.helpers.audit_review_fixes import flow, runtime, test_flow  # noqa: F401
-
 
 # --- from tests/audits/test_audit13_rest.py: Audit Daten und Berechnungen 2026-10-12, package I (exports, choice models, elements, rest): E-3, E-4, E-5, E-6, ---
 
@@ -98,9 +109,9 @@ def test_the_import_hands_one_budget_to_all_surveys(app, client, survey, monkeyp
 
 
 def test_a_docx_bomb_is_refused_before_it_is_parsed(app, monkeypatch):
-    from app.interview import transcribe as interview_transcribe
-
     import docx
+
+    from app.interview import transcribe as interview_transcribe
 
     bombs, opened = (_docx(60), _docx(3)), []                                    # too much; packed too tightly
     monkeypatch.setattr(docx, "Document", lambda *a: opened.append(1))

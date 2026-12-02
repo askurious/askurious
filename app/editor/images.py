@@ -2,7 +2,7 @@
 from flask import abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import ai, autosave, experimental, media, undo
+from app import ai, autosave, media, undo
 from app.editor.base import _get_item, _lang, _require_draft, bp
 from app.extensions import db
 from app.lang import de_en

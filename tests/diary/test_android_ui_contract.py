@@ -4,6 +4,7 @@ from app.diary import base as diary
 from app.extensions import db
 from app.models import Response, Survey, utcnow
 
+
 def test_app_overview_keeps_contact_and_confirmed_prompt_keys(app, client):
     client.post("/diary/new", data={"title": "App UI", "language": "de"})
     with app.app_context():

@@ -11,10 +11,23 @@ import math
 
 from app import units
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import r_flag, r_id, r_num, r_one, r_rows, r_text  # rules for survey files, see base.py
-from app.items.base import CODE_RE, AnswerError, ItemType, in_lang, reader, read_cfg
-from app.items.base import form_ids, new_id as _new_id
+from app.items.base import (  # rules for survey files, see base.py
+    CODE_RE,
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    form_ids,
+    in_lang,
+    r_flag,
+    r_id,
+    r_num,
+    r_one,
+    r_rows,
+    r_text,
+    read_cfg,
+    reader,
+)
+from app.items.base import new_id as _new_id
 from app.lang import Both, de_en, english
 from app.ui_i18n import tr
 

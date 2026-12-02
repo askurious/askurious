@@ -5,7 +5,6 @@ import os
 import re
 
 from tests.helpers import bounded_run
-
 from tests.platform.test_deploy_backup_logs import BASH, BASH_SLOW
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

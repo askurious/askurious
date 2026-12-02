@@ -9,10 +9,9 @@ from alembic import command
 from sqlalchemy import MetaData, create_engine
 from sqlalchemy import inspect as sqlalchemy_inspect
 
-from app import migrations, models  # noqa: F401; metadata tests must not depend on a preceding app fixture
+from app import migrations, models  # noqa: F401 -- metadata tests must not depend on a preceding app fixture
 from app.extensions import db
 from tests.conftest import PG_URL, _config, _pg_admin, _pg_name, _pg_url, needs_sqlite
-
 
 # SQLite's batch mode copies and drops referenced tables, and these tests build old schemas with rows a later step
 # repairs; PostgreSQL alters in place. They run without PRAGMA foreign_keys (tests/conftest.py, audit 2026-10-21, B8).

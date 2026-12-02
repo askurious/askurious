@@ -2,8 +2,7 @@
 import os
 from pathlib import Path
 
-from app import export, export_tables, results_store
-from app import export_spss
+from app import export, export_spss, export_tables, results_store
 from app.extensions import db
 from app.models import Response, Survey
 

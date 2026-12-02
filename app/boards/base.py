@@ -10,7 +10,6 @@ from app.lang import de_en, english
 from app.models import utcnow
 from app.ui_i18n import tr
 
-
 bp = Blueprint("boards", __name__, url_prefix="/surveys/<sid:survey_id>/dashboards")
 share_bp = Blueprint("board_share", __name__, url_prefix="/d")
 

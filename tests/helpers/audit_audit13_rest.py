@@ -4,32 +4,16 @@ Audit Daten und Berechnungen 2026-10-12, package I (exports, choice models, elem
 W-2, W-3, W-4, N-11, N-12, M-5, M-6, M-8, M-9, M-10, M-12.
 """
 import json
-
-
 import random
-
-
 from datetime import timedelta
-
-
 from types import SimpleNamespace
 
-
 import numpy as np
-
-
 from werkzeug.datastructures import MultiDict
 
-
 from app.extensions import db
-
-
 from app.items import get as kind_of
-
-
 from app.models import Response, Survey, User, utcnow
-
-
 from tests.conftest import add
 
 

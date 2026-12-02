@@ -16,7 +16,6 @@ import io
 import statistics
 import zipfile
 
-
 from app.interview import base as interview
 from app.interview import data as interview_data
 from app.items.base import in_lang, plain, reader
@@ -136,7 +135,6 @@ def answer_items(survey):
     """The elements whose answers the case overview shows as the type's export columns: the tasks of the
     Themenblöcke (app/interview/tasks.py), then the Kurzfragebogen and the Postskript."""
     from app.interview import tasks as interview_tasks
-    from app import results as res
 
     return [i for i in interview_tasks.tasks(survey) + interview_data.form_items(survey) if i.kind.collects_answer]
 

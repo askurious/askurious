@@ -7,9 +7,9 @@ from app.extensions import db
 from app.items.base import FormRefused
 from app.lang import de_en
 from app.models import Block, Item
+
 # the names its templates use live in app/page_helpers.py since E8; these stay reachable here
 from app.page_helpers import column_head, new_id, preview_answer, soft_hyphens  # noqa: F401
-
 
 bp = Blueprint("editor", __name__, url_prefix="/surveys/<sid:survey_id>/editor")
 

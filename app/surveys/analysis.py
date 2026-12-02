@@ -70,7 +70,8 @@ def results_analysis(survey_id, item_id):
     the results page (the same arguments in the address); the results come from the kept ones when they are current,
     else they are computed and kept as the results page does. The parts the scripts fetch (static/hb.js, segments.js,
     simulator.js: hb_part, lc_part, sim_part) are answered here too, so an estimation touches this page only."""
-    from app import progress, results as res, results_store, simulator, weights
+    from app import progress, results_store, simulator, weights
+    from app import results as res
     from app.models import Item
     from app.surveys.results import PROGRESS_COOKIE
 
@@ -217,9 +218,8 @@ def results_model(survey_id):
     from flask import g
 
     from app import results as res
-    from app.sem import model as sem_model
-    from app.sem import diagram as sem_diagram
     from app.sem import bootstrap as sem_bootstrap
+    from app.sem import diagram as sem_diagram
     from app.sem import versions as sem_versions
     from app.surveys import results as page
 
@@ -274,7 +274,8 @@ def results_longitudinal(survey_id):
 def results_vignettes(survey_id):
     """The page of the vignettes below "Ergebnisse" (app/vignettes.py): the effect of the factors per loop and
     question, from the results of the pool and view of the address, kept as the results page keeps them."""
-    from app import progress, results as res, results_store
+    from app import progress, results_store
+    from app import results as res
     from app.surveys.results import PROGRESS_COOKIE
 
     survey = get_survey(survey_id)

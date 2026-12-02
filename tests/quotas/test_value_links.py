@@ -7,9 +7,9 @@ from datetime import timedelta
 import pytest
 
 from app import boards, duplicate, edit_guard, transfer
-from app.panel import entry as panel
 from app.extensions import db
 from app.models import BoardShare, Response, Survey, User, utcnow
+from app.panel import entry as panel
 from tests.conftest import CONSENT_OK
 from tests.participation.test_participate import build
 
@@ -154,7 +154,7 @@ def test_a_dashboard_link_per_value_shows_only_its_participations(app, client, s
     page = app.test_client().get(f"/d/{token}").data.decode()
     assert "Anna" not in page and f"w = {a}" not in page                          # no name, no parameter on the public page
     # the person's own participation link to pass on, with its QR code (UI/UX audit 2026-10-09, X56, X57)
-    assert "über Ihren persönlichen Link" in page and f"/s/" in page and f"?w={a}" in page and "<svg" in page
+    assert "über Ihren persönlichen Link" in page and "/s/" in page and f"?w={a}" in page and "<svg" in page
     # per-value links do not use up the twenty ordinary links of a dashboard, and are folded in the designer
     assert "Links für einzelne Werte (2)" in client.get("/surveys/1/dashboards/1").data.decode()
     client.post("/surveys/1/dashboards/1/link", data={"valid": "30", "label": "alle"})
@@ -198,9 +198,8 @@ def test_names_stay_out_of_files_and_copies(app, client, survey):
 
 
 def test_only_admins_make_links(app, client, survey):
-    from tests.dashboards.test_boards import OTHER
-
     from app.models import SurveyMember
+    from tests.dashboards.test_boards import OTHER
 
     with app.app_context():
         db.session.add(SurveyMember(survey_id=1, orcid=OTHER, role="editor", position=1))
@@ -375,9 +374,8 @@ def test_names_of_the_links_only_from_edit_up(app, client, survey, monkeypatch, 
     """Security audit 2026-10-09, R3 (Ralf, 2026-10-09): whom a link per person is for and whether it looks
     conspicuous only from the role "Bearbeiten" up, also through a group; "Ansehen" sees links and counts only.
     The hint over the names says so."""
-    from tests.dashboards.test_boards import OTHER
-
     from app.models import SurveyGroup, SurveyMember, WorkGroup, WorkGroupMember
+    from tests.dashboards.test_boards import OTHER
 
     client.post("/surveys/1/value-links", data={"param": "w", "names": "Anna Muster\nBen Beispiel"})
     a, b = _param(app)["allowed"]

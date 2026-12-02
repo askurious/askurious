@@ -4,10 +4,10 @@ while nothing changed, with the same checks as the pages, and stays blind in bli
 import json
 import re
 
-from app.transcript_coding import base as tc
-from app.transcript_coding import live as live
 from app.extensions import db
 from app.models import CodingCategory, CodingProject, InterviewerAccess
+from app.transcript_coding import base as tc
+from app.transcript_coding import live as live
 from tests.interview.test_interviewer import add as add_interviewer
 from tests.interview.test_interviewer import begin, open_link
 from tests.interview.test_transcript_coding import _person, _transcript

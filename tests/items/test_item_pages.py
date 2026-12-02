@@ -3,8 +3,8 @@ if the item wants them, given the answers so far (the basis for adaptive conjoin
 from app.extensions import db
 from app.items.conjoint import Conjoint
 from app.models import Survey
-from tests.conftest import CONSENT_OK
 from tests.analysis.test_conjoint import setup
+from tests.conftest import CONSENT_OK
 
 
 def test_dynamic_pages_are_skipped_by_the_item(app, client, survey, monkeypatch):

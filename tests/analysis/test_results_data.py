@@ -1,6 +1,5 @@
 """Package I of the data audit of 2026-10-05 (audit-daten-und-berechnungen-2026-10-05.md, section 3; detailed report
 ergebnisse/befunde.md, R-x there = B-x here): figures, quality control and the method section."""
-from tests.instrument_permissions import grant_instrument
 from datetime import datetime, timedelta
 
 import numpy as np
@@ -10,6 +9,7 @@ from app import intervals, methods, results, scales
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import add
+from tests.instrument_permissions import grant_instrument
 
 # two statements running against each other, the second not reversed: r = -0.77 (audit script r07)
 OPPOSED = [[1, 5], [2, 4], [3, 3], [4, 2], [5, 2], [1, 4], [2, 5], [3, 2], [4, 1], [5, 1], [2, 3], [4, 4]]

@@ -6,26 +6,14 @@ bound per recording, per survey and for the disk (S6); a ZIP of several surveys 
 reads at most 1 MB (H6).
 """
 import io
-
-
 import json
-
-
 import os
-
-
 import zipfile
-
 
 import pytest
 
-
 from tests.conftest import add
-
-
 from tests.exports.test_transfer import _file, _preview, _upload
-
-
 from tests.interview.test_voice import WEBM, E, _folder, _participant, _row, _send, _start, _voice
 
 

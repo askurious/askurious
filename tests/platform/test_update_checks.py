@@ -15,7 +15,7 @@ import pytest
 from app.extensions import db
 from app.models import UpdateRequest
 from tests.platform.test_deploy_backup_logs import BASH, needs_bash
-from tests.platform.test_updates import A, B, C, _deployed, _service, _status, _listing, _write
+from tests.platform.test_updates import A, _deployed, _listing, _service, _status, _write
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

@@ -7977,3 +7977,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 ## 2026-12-02: Gruppe zur Organisation ohne Gruppe sperrt niemanden aus
 
 - „Gruppe zur Organisation machen“ ohne Haken „Die Gruppe bleibt“ löschte die Gruppe; wer nur über sie angemeldet werden durfte, bekam bei ORCID „nicht freigeschaltet“ (eine Organisations-Mitgliedschaft ist kein Anmeldegrund). `orgs._keep_way_in` gibt diesen Mitgliedern jetzt eine Admin-Freigabe (SignInGrant). Schon betroffene Konten schaltet ein Site-Admin über die Anmeldeliste frei.
+
+## 2026-12-02: ruff als festes Prüftor
+
+- `ruff.toml` (Regeln F, B, BLE, SIM, I, E9; Zeilenlänge 120; migrations/versions ausgenommen) und `tests/platform/test_ruff.py` als Sperrklinke mit `tests/ruff_rest.json` (Befunde je Datei und Regel, nur sinkend; `python tests/platform/test_ruff.py --update`). ruff 0.17.6 in requirements-dev.txt.
+- Einmalige Bereinigung: Importe sortiert, ungenutzte Importe und Variablen entfernt, tote Funktion `orgs.kinds_cap_of` gelöscht; Verhalten unverändert. Die `__init__.py` von app, app/models, surveys, editor, live und boards sowie die Schritte in app/factory behalten ihre Importreihenfolge.

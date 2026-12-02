@@ -10,7 +10,8 @@ import pytest
 from app.extensions import db
 from app.models import InterviewerAccess, Response, Survey, utcnow
 from tests.interview.test_interview import make
-from tests.interview.test_interview_data import WEBM, start as researcher_start
+from tests.interview.test_interview_data import WEBM
+from tests.interview.test_interview_data import start as researcher_start
 
 HINTS = "2026-10-15"
 
@@ -344,9 +345,8 @@ def test_several_interviewers_at_once(links, client):
 def test_an_interviewer_session_deletes_no_recording(links, client):
     """Audit 2026-10-22, B-02: deleting a recording needs "Admin" on the guide (S22). An account without that role that
     also held an interviewer's session got its own row from row_for and deleted the recording of a real interview."""
-    from tests.conftest import allow
-
     from app.interview import audio as interview_audio
+    from tests.conftest import allow
 
     app = links
     code, sid = make(app, client)

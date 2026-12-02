@@ -2,11 +2,9 @@
 import pytest
 from werkzeug.exceptions import HTTPException
 
-from app import heavy
-from app import quality_web
+from app import heavy, quality_web
 from app.extensions import db
 from app.models import Survey
-
 
 POOL = {"sources": ["real"], "all": False}
 
