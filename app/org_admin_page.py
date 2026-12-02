@@ -116,7 +116,7 @@ def people_action(org_id):
         return _refused("allow-orcid", de_en("Das ist keine gültige ORCID iD (0000-0000-0000-0000 oder die Adresse des "
                                              "Profils).", "This is not a valid ORCID iD (0000-0000-0000-0000 or the "
                                              "address of the profile)."), "orcid")
-    user = db.session.scalar(db.select(User).filter_by(orcid=orcid, pending=False))
+    user = signin.account_of(orcid)
     if user is not None:
         # an account that exists joins only by its own consent: the admin gets an invitation link to pass on, the
         # person accepts it signed in (join below); a guest's home moves only then (audit 2026-10-18, AUTHZ-01/02)
@@ -132,7 +132,7 @@ def people_action(org_id):
         session["org_join_link"] = {"org": org.id, "name": user.display_name, "link": secrets_box.encrypt(link)}
         org_admin._log("organisation_invitation", account=user.id, target=f"org {org.id}")
         return back
-    pending = db.session.scalar(db.select(User).filter_by(orcid=orcid, pending=True))
+    pending = signin.account_of(orcid, pending=True)
     if pending is not None and orgs.outside_roles(pending, org):
         # named elsewhere before its first sign-in (a group, a survey, an organisation): its home is not decided here
         return _refused("allow-orcid", de_en("Diese iD hat schon Rollen in einer anderen Organisation. Nach ihrer "
@@ -148,14 +148,8 @@ def people_action(org_id):
     if listed is not None and listed.org_id not in (None, org.id):
         return _refused("allow-orcid", de_en("Diese iD ist schon für eine andere Organisation vorgemerkt.",
                                              "This iD is already noted for another organisation."), "orcid")
-    if listed is None:
-        listed = SignInOrcid(orcid=orcid, note=(request.form.get("note") or "").strip()[:200], added_by_id=current_user.id)
-        db.session.add(listed)
-    listed.org_id = org.id
-    if t is not None:
-        listed.account_type_id, listed.valid_spec = t.id, spec
-    listed.kinds = kind_access.clean(_kinds_of_form(org, t))
-    listed.may_create = request.form.get("may_create") == "1"
+    signin.note_for_org(orcid, org.id, request.form.get("note"), current_user, t, spec,
+                        kind_access.clean(_kinds_of_form(org, t)), request.form.get("may_create") == "1")
     db.session.commit()
     org_admin._log("organisation_member_added", target=f"org {org.id}", kind=(t.key or str(t.id)) if t is not None else "default")
     flash(de_en("Die iD kann sich jetzt anmelden; ihre Heimat ist dann diese Organisation.",
@@ -440,67 +434,18 @@ def account(org_id, user_id):
             return again
         action = request.form.get("action")
         if action == "kind":
-            kind, lvl = request.form.get("kind"), request.form.get("level")
-            cap = kind_access.org_cap(org)
-            if kind not in kind_access.KINDS or lvl not in kind_access.LEVELS:
-                abort(400)
-            if kind_access._RANK[lvl] > kind_access._RANK[cap[kind]]:
-                flash(de_en("Höher, als die Organisation erlaubt.", "Higher than the organisation allows."), "error")
-            else:
-                kind_access.set_level(user, kind, lvl, current_user)
-                flash(de_en("{t}: {l}.", "{t}: {l}.", t=kind_access.label(kind), l=kind_access.level_label(lvl)), "success")
-        elif action == "account_type":
-            t = account_types.get(request.form.get("account_type"))
-            if t is not None and t not in orgs.allowed_types(org):
-                abort(400)
-            account_types.change_type(user, t, current_user)
-        elif action == "extend":
-            spec, error = account_types.spec_from_form(request.form, None)
-            if error:
-                flash(error, "error")
-                return redirect(url_for("org.account", org_id=org.id, user_id=user.id))
-            account_types.extend(user, spec, current_user)
-        elif action in ("supervisor", "supervisor_remove"):
+            return _account_kind(org, user)
+        if action == "account_type":
+            return _account_type(org, user)
+        if action == "extend":
+            return _account_extend(org, user)
+        if action in ("supervisor", "supervisor_remove"):
             return _supervisor_action(org, user, action)
-        elif action in ("block", "unblock"):
-            from app import accounts
-
-            from app import org_delete
-
-            if action == "unblock" and org_delete.marked(user) is not None:
-                flash(de_en("Das Konto ist zur Löschung vorgemerkt; zum Entsperren die Löschung zurücknehmen.",
-                            "The account is marked for deletion; take the deletion back to unblock it."), "error")
-                return redirect(url_for("org.account", org_id=org.id, user_id=user.id))
-            if action == "unblock" and account_types.is_expired(row):
-                flash(de_en("Die Laufzeit ist abgelaufen; bitte verlängern, das entsperrt das Konto.",
-                            "The period has ended; please extend it, that unblocks the account."), "error")
-                return redirect(url_for("org.account", org_id=org.id, user_id=user.id))
-            accounts.set_blocked(user, action == "block", current_user)
-            if request.form.get("back") is not None:  # the lock in the list of people: back to the same page of it
-                from app.tables import back_args
-
-                db.session.commit()
-                kind_access.forget()
-                flash(de_en("{n} ist gesperrt.", "{n} is blocked.", n=user.display_name) if action == "block" else
-                      de_en("{n} ist entsperrt.", "{n} is unblocked.", n=user.display_name), "success")
-                return redirect(url_for("org.people", org_id=org.id, **back_args(request.form.get("back")),
-                                        _anchor="personen"))
-        elif action == "link" and row.email and not user.has_orcid:
-            from app import brand, passwords
-
-            token = passwords.new_link_token(user, current_user)  # shown on the page that follows and nowhere else
-            row.reset_requested_at = None
-            db.session.commit()
-            link = brand.public_base() + url_for("auth.set_password", token=token)
-            org_admin._log("one_time_link", account=user.id, target=f"org {org.id}")
-            return render_template("org/account.html", org=org, user=user, row=row, link=link, **org_admin._account_context(org, user))
-        else:
-            abort(400)
-        db.session.commit()
-        kind_access.forget()
-        if action not in ("kind",):
-            flash(de_en("Gespeichert.", "Saved."), "success")
-        return redirect(url_for("org.account", org_id=org.id, user_id=user.id))
+        if action in ("block", "unblock"):
+            return _account_block(org, user, row, action == "block")
+        if action == "link" and row.email and not user.has_orcid:
+            return _account_link(org, user, row)
+        abort(400)
     from flask import session
 
     from app import secrets_box
@@ -510,6 +455,79 @@ def account(org_id, user_id):
     if waiting and waiting.get("user") == user.id:
         session.pop("org_link")
         link = secrets_box.decrypt(waiting.get("link"))
+    return render_template("org/account.html", org=org, user=user, row=row, link=link, **org_admin._account_context(org, user))
+
+
+def _account_saved(org, user, said=True):
+    db.session.commit()
+    kind_access.forget()
+    if said:
+        flash(de_en("Gespeichert.", "Saved."), "success")
+    return redirect(url_for("org.account", org_id=org.id, user_id=user.id))
+
+
+def _account_kind(org, user):
+    kind, lvl = request.form.get("kind"), request.form.get("level")
+    cap = kind_access.org_cap(org)
+    if kind not in kind_access.KINDS or lvl not in kind_access.LEVELS:
+        abort(400)
+    if kind_access._RANK[lvl] > kind_access._RANK[cap[kind]]:
+        flash(de_en("Höher, als die Organisation erlaubt.", "Higher than the organisation allows."), "error")
+    else:
+        kind_access.set_level(user, kind, lvl, current_user)
+        flash(de_en("{t}: {l}.", "{t}: {l}.", t=kind_access.label(kind), l=kind_access.level_label(lvl)), "success")
+    return _account_saved(org, user, said=False)
+
+
+def _account_type(org, user):
+    t = account_types.get(request.form.get("account_type"))
+    if t is not None and t not in orgs.allowed_types(org):
+        abort(400)
+    account_types.change_type(user, t, current_user)
+    return _account_saved(org, user)
+
+
+def _account_extend(org, user):
+    spec, error = account_types.spec_from_form(request.form, None)
+    if error:
+        flash(error, "error")
+        return redirect(url_for("org.account", org_id=org.id, user_id=user.id))
+    account_types.extend(user, spec, current_user)
+    return _account_saved(org, user)
+
+
+def _account_block(org, user, row, block):
+    from app import accounts, org_delete
+
+    if not block and org_delete.marked(user) is not None:
+        flash(de_en("Das Konto ist zur Löschung vorgemerkt; zum Entsperren die Löschung zurücknehmen.",
+                    "The account is marked for deletion; take the deletion back to unblock it."), "error")
+        return redirect(url_for("org.account", org_id=org.id, user_id=user.id))
+    if not block and account_types.is_expired(row):
+        flash(de_en("Die Laufzeit ist abgelaufen; bitte verlängern, das entsperrt das Konto.",
+                    "The period has ended; please extend it, that unblocks the account."), "error")
+        return redirect(url_for("org.account", org_id=org.id, user_id=user.id))
+    accounts.set_blocked(user, block, current_user)
+    if request.form.get("back") is not None:  # the lock in the list of people: back to the same page of it
+        from app.tables import back_args
+
+        db.session.commit()
+        kind_access.forget()
+        flash(de_en("{n} ist gesperrt.", "{n} is blocked.", n=user.display_name) if block else
+              de_en("{n} ist entsperrt.", "{n} is unblocked.", n=user.display_name), "success")
+        return redirect(url_for("org.people", org_id=org.id, **back_args(request.form.get("back")),
+                                _anchor="personen"))
+    return _account_saved(org, user)
+
+
+def _account_link(org, user, row):
+    from app import brand, passwords
+
+    token = passwords.new_link_token(user, current_user)  # shown on the page that follows and nowhere else
+    passwords.request_done(row)
+    db.session.commit()
+    link = brand.public_base() + url_for("auth.set_password", token=token)
+    org_admin._log("one_time_link", account=user.id, target=f"org {org.id}")
     return render_template("org/account.html", org=org, user=user, row=row, link=link, **org_admin._account_context(org, user))
 
 
@@ -678,7 +696,6 @@ def groups(org_id):
 @autosave.aware
 def groups_action(org_id):
     org = g.org
-    from app import groups as groups_mod
     from app import groups_web as groups_mod_web
 
     if request.form.get("action") == "new":  # the one dialog "Neue Gruppe" of every page (Ralf 2026-10-24)
@@ -693,58 +710,91 @@ def groups_action(org_id):
     if group is None or orgs.of(group) != org.id:
         abort(404)
     if action == "rename":
-        name = groups_mod._name(request.form.get("name"))
-        if name and orgs.group_name_taken(name, org.id, without=group.id):
-            flash(orgs.name_taken_said(name), "error")
-            return back
-        if name:
-            group.name = name
-    elif action == "delete":
-        groups_mod.remove(group)
-        org_admin._log("organisation_group_deleted", target=f"group {group.id}")
-    elif action == "lead":
-        member = next((m for m in group.members if m.id == request.form.get("member_id", type=int)), None)
-        if member is None:
-            abort(400)
-        member.role = "lead"
-    elif action == "may_create":
-        if request.form.get("value") == "1" and org.may_create is False:
-            flash(de_en("Die Organisation lässt niemanden Befragungen anlegen.",
-                        "The organisation lets nobody create surveys."), "error")
-            return back
-        group.may_create = request.form.get("value") == "1"
-        kind_access.group_allowed(group, current_user)
-        org_admin._log("group_may_create", target=f"group {group.id}", kind=str(group.may_create))
-    elif action == "kinds_preset":
-        wanted = kind_access.full(kind_access.from_form(request.form))
-        group.kinds_preset = None if request.form.get("none") == "1" else kind_access.capped(wanted, kind_access.org_cap(org))
-        org_admin._log("kinds_changed", target=f"group {group.id}", kind=kind_access.encode(group.kinds_preset) or "none")
-    elif action == "course":
-        from app.timeutil import end_of_local_day_utc, local_today
+        return _group_renamed(org, group, back)
+    if action == "delete":
+        return _group_deleted(group, back)
+    if action == "lead":
+        return _group_lead(group, back)
+    if action == "may_create":
+        return _group_may_create(org, group, back)
+    if action == "kinds_preset":
+        return _group_kinds(org, group, back)
+    if action == "course":
+        return _group_course(org, group, back)
+    abort(400)
 
-        t = account_types.get(request.form.get("account_type"))
-        if t is None:
-            group.account_type_id, group.course_until = None, None
-        else:
-            if t not in orgs.allowed_types(org):
-                abort(400)
-            try:
-                until = date.fromisoformat(request.form.get("course_until") or "")
-            except ValueError:
-                until = None
-            if until is not None and until < local_today():
-                until = None
-            if until is None and account_types.needs_input(t.duration):
-                flash(de_en("Bitte ein Enddatum ab heute angeben.", "Please give an end date from today on."), "error")
-                return back
-            group.account_type_id = t.id
-            group.course_until = end_of_local_day_utc(until) if until is not None else None
-        org_admin._log("course_changed", target=f"group {group.id}", kind=(t.key or str(t.id)) if t is not None else "none")
-    else:
-        abort(400)
+
+def _group_saved(back):
     db.session.commit()
     flash(de_en("Gespeichert.", "Saved."), "success")
     return back
+
+
+def _group_renamed(org, group, back):
+    from app import groups as groups_mod
+
+    name = groups_mod._name(request.form.get("name"))
+    if name and orgs.group_name_taken(name, org.id, without=group.id):
+        flash(orgs.name_taken_said(name), "error")
+        return back
+    if name:
+        groups_mod.rename(group, name)
+    return _group_saved(back)
+
+
+def _group_deleted(group, back):
+    from app import groups as groups_mod
+
+    groups_mod.remove(group)
+    org_admin._log("organisation_group_deleted", target=f"group {group.id}")
+    return _group_saved(back)
+
+
+def _group_lead(group, back):
+    from app import groups as groups_mod
+
+    member = next((m for m in group.members if m.id == request.form.get("member_id", type=int)), None)
+    if member is None:
+        abort(400)
+    groups_mod.make_lead(member)
+    return _group_saved(back)
+
+
+def _group_may_create(org, group, back):
+    wanted = request.form.get("value") == "1"
+    if wanted and org.may_create is False:
+        flash(de_en("Die Organisation lässt niemanden Befragungen anlegen.",
+                    "The organisation lets nobody create surveys."), "error")
+        return back
+    org_admin.group_may_create(group, wanted, current_user)
+    return _group_saved(back)
+
+
+def _group_kinds(org, group, back):
+    wanted = kind_access.full(kind_access.from_form(request.form))
+    org_admin.group_kinds(group, None if request.form.get("none") == "1" else kind_access.capped(wanted, kind_access.org_cap(org)))
+    return _group_saved(back)
+
+
+def _group_course(org, group, back):
+    from app.timeutil import local_today
+
+    t = account_types.get(request.form.get("account_type"))
+    until = None
+    if t is not None:
+        if t not in orgs.allowed_types(org):
+            abort(400)
+        try:
+            until = date.fromisoformat(request.form.get("course_until") or "")
+        except ValueError:
+            until = None
+        if until is not None and until < local_today():
+            until = None
+        if until is None and account_types.needs_input(t.duration):
+            flash(de_en("Bitte ein Enddatum ab heute angeben.", "Please give an end date from today on."), "error")
+            return back
+    org_admin.group_course(group, t, until)
+    return _group_saved(back)
 
 
 @bp.route("/<int:org_id>/surveys")
@@ -804,71 +854,110 @@ def constructs(org_id):
 def constructs_own(org_id):
     """Constructs of the organisation (app/org_constructs.py): make one from a linked element (the dialog "Konstrukt
     anlegen"), take over or reject a member's proposal."""
-    from app import constructs as toolbox
-    from app import linked, org_constructs, security_log
-    from app.models import ConstructSubmission
-
     org = g.org
     action = request.form.get("action")
     back = redirect(url_for("org.constructs", org_id=org.id) + "#eigene")
     try:
         if action == "create":
-            fields, errors = org_constructs.read(request.form)
-            if errors:
-                flash(de_en("Bitte ausfüllen: {fields}.", "Please fill in: {fields}.", fields=", ".join(errors)), "error")
-                return back
-            element = linked.get(request.form.get("element", ""))
-            if element is None or not linked.usable(current_user, element):
-                raise ValueError(de_en("Bitte ein verknüpftes Element als Grundlage wählen.",
-                                       "Please choose a linked element as the basis."))
-            c = org_constructs.create(org, current_user, element, fields)
-            security_log.event("org_construct", by=current_user.id, target=f"org {org.id}: {c.key}")
-            db.session.commit()
-            toolbox.rebuild_index(force=True)
-            flash(de_en("Angelegt: „{n}“ ({k}), für die Mitglieder der Organisation in „Konstrukte“.",
-                        "Created: “{n}” ({k}), in “Constructs” for the members of the organisation.", n=c.name, k=c.key),
-                  "success")
-        elif action in ("update", "hide", "show"):
-            c = org_constructs.get(org.id, request.form.get("key", ""))
-            if c is None:
-                abort(404)
-            if action == "update":
-                fields, errors = org_constructs.read(request.form)
-                if errors:
-                    flash(de_en("Bitte ausfüllen: {fields}.", "Please fill in: {fields}.", fields=", ".join(errors)), "error")
-                    return back
-                org_constructs.update(c, org, fields)
-                flash(de_en("Gespeichert: „{n}“.", "Saved: “{n}”.", n=c.name), "success")
-            elif action == "hide":
-                org_constructs.hide(c)
-                flash(de_en("„{n}“ steht nicht mehr in „Konstrukte“; Befragungen, die es nutzen, behalten es. Rückgängig: "
-                            "unter „Ausgeblendet“ „Wieder zeigen“.", "“{n}” is no longer listed in “Constructs”; surveys that "
-                            "use it keep it. To undo: “Show again” under “Hidden”.", n=c.name), "success")
-            else:
-                org_constructs.show(c)
-                flash(de_en("„{n}“ steht wieder in „Konstrukte“.", "“{n}” is listed in “Constructs” again.", n=c.name),
-                      "success")
-            security_log.event("org_construct", by=current_user.id, target=f"org {org.id}: {action} {c.key}")
-            db.session.commit()
-            toolbox.rebuild_index(force=True)
-        elif action in ("take", "reject"):
-            s = db.session.get(ConstructSubmission, request.form.get("sid", type=int) or 0)
-            if s is None or s.org_id != org.id:
-                abort(404)
-            if action == "take":  # the member confirmed the rights of use with the proposal
-                c = org_constructs.take_over(s, org, current_user, request.form)
-                security_log.event("org_construct", by=current_user.id, target=f"org {org.id}: {c.key}")
-                flash(de_en("Übernommen: „{n}“ ({k}).", "Accepted: “{n}” ({k}).", n=c.name, k=c.key), "success")
-            else:
-                org_constructs.reject(s, org, request.form.get("note"))
-                flash(de_en("Abgelehnt.", "Rejected."), "success")
-            db.session.commit()
-            toolbox.rebuild_index(force=True)
-        else:
-            abort(400)
+            return _own_construct_created(org, back)
+        if action == "update":
+            return _own_construct_updated(org, back)
+        if action in ("hide", "show"):
+            return _own_construct_shown(org, back, action)
+        if action == "take":
+            return _proposal_taken(org, back)
+        if action == "reject":
+            return _proposal_rejected(org, back)
     except ValueError as e:
         db.session.rollback()
         flash(str(e), "error")
+        return back
+    abort(400)
+
+
+def _own_construct_saved(org, back, logged):
+    from app import constructs as toolbox
+    from app import security_log
+
+    security_log.event("org_construct", by=current_user.id, target=f"org {org.id}: {logged}")
+    db.session.commit()
+    toolbox.rebuild_index(force=True)
+    return back
+
+
+def _own_construct_created(org, back):
+    from app import linked, org_constructs
+
+    fields, errors = org_constructs.read(request.form)
+    if errors:
+        flash(de_en("Bitte ausfüllen: {fields}.", "Please fill in: {fields}.", fields=", ".join(errors)), "error")
+        return back
+    element = linked.get(request.form.get("element", ""))
+    if element is None or not linked.usable(current_user, element):
+        raise ValueError(de_en("Bitte ein verknüpftes Element als Grundlage wählen.",
+                               "Please choose a linked element as the basis."))
+    c = org_constructs.create(org, current_user, element, fields)
+    flash(de_en("Angelegt: „{n}“ ({k}), für die Mitglieder der Organisation in „Konstrukte“.",
+                "Created: “{n}” ({k}), in “Constructs” for the members of the organisation.", n=c.name, k=c.key),
+          "success")
+    return _own_construct_saved(org, back, c.key)
+
+
+def _own_construct_updated(org, back):
+    from app import org_constructs
+
+    c = org_constructs.get(org.id, request.form.get("key", "")) or abort(404)
+    fields, errors = org_constructs.read(request.form)
+    if errors:
+        flash(de_en("Bitte ausfüllen: {fields}.", "Please fill in: {fields}.", fields=", ".join(errors)), "error")
+        return back
+    org_constructs.update(c, org, fields)
+    flash(de_en("Gespeichert: „{n}“.", "Saved: “{n}”.", n=c.name), "success")
+    return _own_construct_saved(org, back, f"update {c.key}")
+
+
+def _own_construct_shown(org, back, action):
+    from app import org_constructs
+
+    c = org_constructs.get(org.id, request.form.get("key", "")) or abort(404)
+    if action == "hide":
+        org_constructs.hide(c)
+        flash(de_en("„{n}“ steht nicht mehr in „Konstrukte“; Befragungen, die es nutzen, behalten es. Rückgängig: "
+                    "unter „Ausgeblendet“ „Wieder zeigen“.", "“{n}” is no longer listed in “Constructs”; surveys that "
+                    "use it keep it. To undo: “Show again” under “Hidden”.", n=c.name), "success")
+    else:
+        org_constructs.show(c)
+        flash(de_en("„{n}“ steht wieder in „Konstrukte“.", "“{n}” is listed in “Constructs” again.", n=c.name),
+              "success")
+    return _own_construct_saved(org, back, f"{action} {c.key}")
+
+
+def _proposal(org):
+    from app.models import ConstructSubmission
+
+    s = db.session.get(ConstructSubmission, request.form.get("sid", type=int) or 0)
+    if s is None or s.org_id != org.id:
+        abort(404)
+    return s
+
+
+def _proposal_taken(org, back):
+    """The member confirmed the rights of use with the proposal."""
+    from app import org_constructs
+
+    c = org_constructs.take_over(_proposal(org), org, current_user, request.form)
+    flash(de_en("Übernommen: „{n}“ ({k}).", "Accepted: “{n}” ({k}).", n=c.name, k=c.key), "success")
+    return _own_construct_saved(org, back, c.key)
+
+
+def _proposal_rejected(org, back):
+    from app import constructs as toolbox
+    from app import org_constructs
+
+    org_constructs.reject(_proposal(org), org, request.form.get("note"))
+    flash(de_en("Abgelehnt.", "Rejected."), "success")
+    db.session.commit()
+    toolbox.rebuild_index(force=True)
     return back
 
 

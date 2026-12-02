@@ -35,101 +35,146 @@ def subsume(survey, groups, questions):
 @login_required
 def develop(code):
     """A1: the four steps on one page, one after the other; the state goes along in the form."""
-    from app import undo
-
     survey = interview_ai_web._survey(code)
-    steps = (("sammeln", de_en("Sammeln", "Collect")), ("pruefen", de_en("Prüfen", "Check")),
-             ("sortieren", de_en("Sortieren", "Sort")), ("subsumieren", de_en("Subsumieren", "Subsume")))
+    if request.method == "GET":
+        return _develop_page(survey, "sammeln", questions=[], own="")
+    action = request.form.get("action", "")
+    st = interview_ai._state(request.form)
+    if action == "collect":
+        return _develop_collect(survey, st)
+    if action in ("to_check", "to_check_skip"):
+        return _develop_check(survey, st, by_ai=action == "to_check")
+    if action in ("to_sort", "to_sort_skip"):
+        return _develop_sort(survey, st, by_ai=action == "to_sort")
+    if action in ("to_subsume", "to_subsume_skip"):
+        return _develop_subsume(survey, st, by_ai=action == "to_subsume")
+    if action == "apply":
+        return _develop_apply(survey, st)
+    abort(400)
+
+
+def _develop_page(survey, step, **kw):
     from app.items.guide_question import MINUTES
 
-    page = lambda step, **kw: render_template("interview/ai_develop.html", survey=survey, step=step, issues=interview_ai.issues(),
-                                              sources=interview_ai._sources(), steps=steps, minute_choices=MINUTES, **kw)
-    if request.method == "GET":
-        return page("sammeln", questions=[], own="")
-    form, action = request.form, request.form.get("action", "")
-    st = interview_ai._state(form)
-    # an AI error shows the page that sent the action again, with what was sent on it (I4), not "Sammeln" anew
-    back = lambda: page("sammeln", questions=st["questions"],  # noqa: E731
-                        own="\n".join(q["text"] for q in st["questions"] if q["src"] == "own"))
-    try:
-        if action in ("collect", "to_check", "to_check_skip"):
-            own = [interview_ai._t(line) for line in form.get("own", "").splitlines() if interview_ai._t(line)][:interview_ai.MAX_QUESTIONS]
-            kept = [q for n, q in enumerate(st["questions"]) if q["src"] == "ai" and str(n) in form.getlist("keep_ai")]
-            questions = [{"text": q, "src": "own", "why": ""} for q in own] + kept
-            back = lambda: page("sammeln", questions=questions, own="\n".join(own))  # noqa: E731
-            if action == "collect":
-                added = interview_ai.collect(survey, [q["text"] for q in questions])
-                return page("sammeln", questions=questions + added, own="\n".join(own), fresh=len(added))
-            if not questions:
-                flash(de_en("Bitte zuerst Fragen eintragen oder von der KI vorschlagen lassen.",
-                            "Please first enter questions or let the AI suggest some."), "error")
-                return page("sammeln", questions=[], own="")
-            texts = [q["text"] for q in questions]
-            checks = interview_ai.check(survey, texts) if action == "to_check" else [{"issues": [], "suggestion": "", "why": ""} for _ in texts]
-            return page("pruefen", questions=questions, checks=checks)
-        if action in ("to_sort", "to_sort_skip"):
-            back = lambda: page("pruefen", questions=st["questions"], checks=interview_ai._checked_again(form, st))  # noqa: E731
-            texts = []
-            for n, q in enumerate(st["questions"]):
-                choice = form.get(f"c{n}", "keep")
-                if choice == "drop":
-                    continue
-                texts.append(interview_ai._t(form.get(f"s{n}")) if choice == "suggest" and interview_ai._t(form.get(f"s{n}")) else q["text"])
-            if not texts:
-                flash(de_en("Alle Fragen gestrichen; bitte mindestens eine behalten.", "All questions dropped; please keep at least one."), "error")
-                return page("sammeln", questions=[], own="")
-            questions = [{"text": t, "src": "own", "why": ""} for t in texts]
-            groups = interview_ai.sort(survey, texts) if action == "to_sort" else [{"title": "Themenblock 1", "questions": list(range(len(texts)))}]
-            return page("sortieren", questions=questions, groups=groups)
-        if action in ("to_subsume", "to_subsume_skip"):
-            texts = [q["text"] for q in st["questions"]]
-            titles = [interview_ai._t(t, 200) for t in form.getlist("title")][:20]
-            groups = [{"title": t or f"Themenblock {n + 1}", "questions": []} for n, t in enumerate(titles)]
-            for n in range(len(texts)):
-                g = form.get(f"g{n}", type=int)
-                if g is not None and 0 <= g < len(groups):
-                    groups[g]["questions"].append(n)
-            groups = [g for g in groups if g["questions"]]
-            back = lambda: page("sortieren", questions=st["questions"], groups=groups)  # noqa: E731
-            if not groups:
-                flash(de_en("Keine Frage ist einem Themenblock zugeordnet.", "No question is assigned to a topic block."), "error")
-                return page("sortieren", questions=st["questions"], groups=[{"title": "Themenblock 1", "questions": list(range(len(texts)))}])
-            blocks = subsume(survey, groups, texts) if action == "to_subsume" else [interview_ai.plain_block(g, texts) for g in groups]
-            return page("subsumieren", blocks=blocks)
-        if action == "apply":
-            from app.items.guide_question import round_minutes
+    steps = (("sammeln", de_en("Sammeln", "Collect")), ("pruefen", de_en("Prüfen", "Check")),
+             ("sortieren", de_en("Sortieren", "Sort")), ("subsumieren", de_en("Subsumieren", "Subsume")))
+    return render_template("interview/ai_develop.html", survey=survey, step=step, issues=interview_ai.issues(),
+                           sources=interview_ai._sources(), steps=steps, minute_choices=MINUTES, **kw)
 
-            blocks = []
-            for n in form.getlist("take"):
-                prompt = interview_ai._t(form.get(f"b{n}_prompt"), 1000)
-                if not prompt:
-                    continue
-                blocks.append({"title": interview_ai._t(form.get(f"b{n}_title"), 200), "prompt": prompt,
-                               "aspects": interview_ai._lines(form.get(f"b{n}_aspects", "").splitlines()),
-                               "keep": interview_ai._lines(form.get(f"b{n}_keep", "").splitlines(), 6),
-                               "probe": interview_ai._lines(form.get(f"b{n}_probe", "").splitlines()),
-                               "minutes": round_minutes(form.get(f"b{n}_minutes"))})
-            if not blocks:
-                flash(de_en("Kein Themenblock ausgewählt; nichts übernommen.", "No topic block selected; nothing accepted."), "warning")
-                return redirect(url_for("interview.guide", code=survey.code))
-            step = undo.begin(survey)
-            made = interview_ai.apply_blocks(survey, blocks)
-            if len(made) == 1:
-                step.done(undo.both("{n} Themenblock vom KI-Assistenten übernommen", "{n} topic block accepted from the AI assistant",
-                                    n=len(made)), block=made[0].id)
-            else:
-                step.done(undo.both("{n} Themenblöcke vom KI-Assistenten übernommen", "{n} topic blocks accepted from the AI assistant",
-                                    n=len(made)), block=made[0].id)
-            db.session.commit()
-            flash(de_en("{n} Themenblock mit Leitfragen übernommen.", "{n} topic block with guide questions accepted.", n=len(made))
-                  if len(made) == 1 else
-                  de_en("{n} Themenblöcke mit Leitfragen übernommen.", "{n} topic blocks with guide questions accepted.", n=len(made)),
-                  "success")
-            return redirect(url_for("interview.guide", code=survey.code) + f"#block-{made[0].id}")
+
+def _develop_failed(error, survey, step, **kw):
+    """An AI error shows the page that sent the action again, with what was sent on it (I4), not "Sammeln" anew."""
+    flash(str(error), "error")
+    return _develop_page(survey, step, **kw)
+
+
+def _collected(st):
+    """What the step "Sammeln" sent: the own questions and the AI's questions that were kept."""
+    form = request.form
+    own = [interview_ai._t(line) for line in form.get("own", "").splitlines() if interview_ai._t(line)][:interview_ai.MAX_QUESTIONS]
+    kept = [q for n, q in enumerate(st["questions"]) if q["src"] == "ai" and str(n) in form.getlist("keep_ai")]
+    return own, [{"text": q, "src": "own", "why": ""} for q in own] + kept
+
+
+def _develop_collect(survey, st):
+    own, questions = _collected(st)
+    try:
+        added = interview_ai.collect(survey, [q["text"] for q in questions])
     except ai.AIError as e:
-        flash(str(e), "error")
-        return back()
-    abort(400)
+        return _develop_failed(e, survey, "sammeln", questions=questions, own="\n".join(own))
+    return _develop_page(survey, "sammeln", questions=questions + added, own="\n".join(own), fresh=len(added))
+
+
+def _develop_check(survey, st, by_ai):
+    own, questions = _collected(st)
+    if not questions:
+        flash(de_en("Bitte zuerst Fragen eintragen oder von der KI vorschlagen lassen.",
+                    "Please first enter questions or let the AI suggest some."), "error")
+        return _develop_page(survey, "sammeln", questions=[], own="")
+    texts = [q["text"] for q in questions]
+    try:
+        checks = interview_ai.check(survey, texts) if by_ai else [{"issues": [], "suggestion": "", "why": ""} for _ in texts]
+    except ai.AIError as e:
+        return _develop_failed(e, survey, "sammeln", questions=questions, own="\n".join(own))
+    return _develop_page(survey, "pruefen", questions=questions, checks=checks)
+
+
+def _develop_sort(survey, st, by_ai):
+    form = request.form
+    texts = []
+    for n, q in enumerate(st["questions"]):
+        choice = form.get(f"c{n}", "keep")
+        if choice == "drop":
+            continue
+        texts.append(interview_ai._t(form.get(f"s{n}")) if choice == "suggest" and interview_ai._t(form.get(f"s{n}")) else q["text"])
+    if not texts:
+        flash(de_en("Alle Fragen gestrichen; bitte mindestens eine behalten.", "All questions dropped; please keep at least one."), "error")
+        return _develop_page(survey, "sammeln", questions=[], own="")
+    questions = [{"text": t, "src": "own", "why": ""} for t in texts]
+    try:
+        groups = interview_ai.sort(survey, texts) if by_ai else [{"title": "Themenblock 1", "questions": list(range(len(texts)))}]
+    except ai.AIError as e:
+        return _develop_failed(e, survey, "pruefen", questions=st["questions"], checks=interview_ai._checked_again(form, st))
+    return _develop_page(survey, "sortieren", questions=questions, groups=groups)
+
+
+def _develop_subsume(survey, st, by_ai):
+    form = request.form
+    texts = [q["text"] for q in st["questions"]]
+    titles = [interview_ai._t(t, 200) for t in form.getlist("title")][:20]
+    groups = [{"title": t or f"Themenblock {n + 1}", "questions": []} for n, t in enumerate(titles)]
+    for n in range(len(texts)):
+        g = form.get(f"g{n}", type=int)
+        if g is not None and 0 <= g < len(groups):
+            groups[g]["questions"].append(n)
+    groups = [g for g in groups if g["questions"]]
+    if not groups:
+        flash(de_en("Keine Frage ist einem Themenblock zugeordnet.", "No question is assigned to a topic block."), "error")
+        return _develop_page(survey, "sortieren", questions=st["questions"],
+                             groups=[{"title": "Themenblock 1", "questions": list(range(len(texts)))}])
+    try:
+        blocks = subsume(survey, groups, texts) if by_ai else [interview_ai.plain_block(g, texts) for g in groups]
+    except ai.AIError as e:
+        return _develop_failed(e, survey, "sortieren", questions=st["questions"], groups=groups)
+    return _develop_page(survey, "subsumieren", blocks=blocks)
+
+
+def _develop_apply(survey, st):
+    from app import undo
+    from app.items.guide_question import round_minutes
+
+    form = request.form
+    blocks = []
+    for n in form.getlist("take"):
+        prompt = interview_ai._t(form.get(f"b{n}_prompt"), 1000)
+        if not prompt:
+            continue
+        blocks.append({"title": interview_ai._t(form.get(f"b{n}_title"), 200), "prompt": prompt,
+                       "aspects": interview_ai._lines(form.get(f"b{n}_aspects", "").splitlines()),
+                       "keep": interview_ai._lines(form.get(f"b{n}_keep", "").splitlines(), 6),
+                       "probe": interview_ai._lines(form.get(f"b{n}_probe", "").splitlines()),
+                       "minutes": round_minutes(form.get(f"b{n}_minutes"))})
+    if not blocks:
+        flash(de_en("Kein Themenblock ausgewählt; nichts übernommen.", "No topic block selected; nothing accepted."), "warning")
+        return redirect(url_for("interview.guide", code=survey.code))
+    step = undo.begin(survey)
+    try:
+        made = interview_ai.apply_blocks(survey, blocks)
+    except ai.AIError as e:
+        return _develop_failed(e, survey, "sammeln", questions=st["questions"],
+                               own="\n".join(q["text"] for q in st["questions"] if q["src"] == "own"))
+    if len(made) == 1:
+        step.done(undo.both("{n} Themenblock vom KI-Assistenten übernommen", "{n} topic block accepted from the AI assistant",
+                            n=len(made)), block=made[0].id)
+    else:
+        step.done(undo.both("{n} Themenblöcke vom KI-Assistenten übernommen", "{n} topic blocks accepted from the AI assistant",
+                            n=len(made)), block=made[0].id)
+    db.session.commit()
+    flash(de_en("{n} Themenblock mit Leitfragen übernommen.", "{n} topic block with guide questions accepted.", n=len(made))
+          if len(made) == 1 else
+          de_en("{n} Themenblöcke mit Leitfragen übernommen.", "{n} topic blocks with guide questions accepted.", n=len(made)),
+          "success")
+    return redirect(url_for("interview.guide", code=survey.code) + f"#block-{made[0].id}")
 
 
 @bp.route("/<code>/ai/guide-question/<int:item_id>", methods=["POST"])

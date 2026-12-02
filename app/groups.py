@@ -105,6 +105,40 @@ def end_shares_of_user(group, owner):
     return kept
 
 
+def rename(group, name):
+    group.name = name
+
+
+def set_course(group, account_type, until):
+    """Make a group a course (Lehrveranstaltung, app/account_types.py, N7): new accounts that come in through it
+    take this user type, valid until the end of that local day (None: no course, or a type without an end)."""
+    from app.timeutil import end_of_local_day_utc
+
+    if account_type is None:
+        group.account_type_id, group.course_until = None, None
+    else:
+        group.account_type_id = account_type.id
+        group.course_until = end_of_local_day_utc(until) if until is not None else None
+
+
+def set_kinds_preset(group, preset):
+    """The survey types new accounts take over once through this group (app/kind_access.py, F9); None: none."""
+    group.kinds_preset = preset
+
+
+def set_may_create(group, wanted, by):
+    """Whether whoever newly joins the group may create surveys; the members get "Anlegen" with it."""
+    from app import kind_access
+
+    group.may_create = wanted
+    kind_access.group_allowed(group, by)
+
+
+def make_lead(member):
+    """Make a member of a group one of its leads."""
+    member.role = "lead"
+
+
 def remove(group):
     """Delete a group: memberships and shares go, the shared things stay with their owners. Research projects
     (AInstein) name the groups they are shared with in a list (ResearchProject.shares): the group goes from there too."""

@@ -66,6 +66,30 @@ def short(name):
 # --- the accesses, for the researchers ---------------------------------------------------------------------------
 
 
+def set_rights(access, interview, record, transcribe, learning=None, see=None, code=None):
+    """The rights of an interviewer link afterwards: the link stays as it is, the server reads them with the next
+    request. learning, see and code: None leaves them as they are (a form of before without the field)."""
+    access.may_interview = interview
+    access.may_record = interview and record
+    access.may_transcribe = interview and transcribe
+    if learning is not None:
+        access.show_learning = learning
+    if see is not None:
+        access.may_see = see
+    if code is not None:
+        access.may_code = code
+
+
+def rights_for_all(survey, source):
+    """The rights of the link `source` for every link of the guide."""
+    for access in accesses(survey):
+        access.may_interview, access.may_record = source.may_interview, source.may_record
+        access.may_transcribe = source.may_transcribe
+        access.show_learning = source.show_learning
+        access.may_see = source.may_see
+        access.may_code = source.may_code
+
+
 def accesses(survey):
     return db.session.scalars(db.select(InterviewerAccess).filter_by(survey_id=survey.id)
                               .order_by(InterviewerAccess.created_at, InterviewerAccess.id)).all()

@@ -178,3 +178,26 @@ def notify(s):
     # the configured address, not the host the request named (security audit 2026-10-06, H3)
     link = brand.public_base() + url_for("admin.submission", sid=s.id)
     return slack.slack(f":inbox_tray: *Konstrukt für „Konstrukte“*: {slack._plain(who)} {what} „{slack._plain(s.construct.name)}“ <{link}|prüfen>")
+
+
+def toolbox_construct(s):
+    """The toolbox construct a submission became, or None."""
+    return db.session.scalar(db.select(Construct).filter_by(key=s.toolbox_key)) if s.toolbox_key else None
+
+
+def toggle_verified(s):
+    """Mark the wording of the accepted construct as checked against the source, or as unchecked again. Returns the
+    construct, None when it is gone; the caller commits."""
+    c = toolbox_construct(s)
+    if c is not None:
+        c.status = "verified" if c.status == "review" else "review"
+    return c
+
+
+def seen_by(s, user):
+    """Mark the newest submission as seen by the person who sent it. True when that changed something; the caller
+    commits."""
+    if s is None or s.seen or s.user_id != user.id:
+        return False
+    s.seen = True
+    return True

@@ -1276,6 +1276,12 @@ def locally_changed_rows():
     return [(c, (by_key.get(c.key) or {}).get("version")) for c in rows if locally_changed(c)]
 
 
+def changed_catalogue_one(key):
+    """The construct of the catalogue with this key if it was changed on this installation, else None."""
+    c = db.session.scalar(db.select(Construct).filter_by(key=key, source="catalog"))
+    return c if c is not None and locally_changed(c) else None
+
+
 def keep_local(c, user=None):
     """Keep a changed construct of the catalogue as a construct of this installation (a copy under a key of its own,
     the uses keep the old key) and give the catalogue's key the catalogue's version again. Returns the copy; the

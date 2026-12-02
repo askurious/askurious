@@ -359,6 +359,19 @@ def _copy(cat, project, parent_id):
     return new.id
 
 
+def change_settings(project, name, question, own_only, mains_fixed, switches):
+    """The settings of an analysis: name, research question, whether members see only their own interviews,
+    "Hauptkategorien festgelegt", and the switches a form sent (`switches`: {"guarded": bool, ...}; a form of
+    before without a switch leaves it as it is)."""
+    project.name = name
+    project.question = question
+    project.visibility = CodingProject.OWN if own_only else CodingProject.ALL
+    project.mains_fixed = mains_fixed
+    if switches:
+        project.settings = {**(project.settings or {}), **switches}
+    project.updated_at = utcnow()
+
+
 def delete_project(project):
     """An analysis with its categories, history, members and memos (its codings in the interviews: stage 2)."""
     from app.models import CodingKey, CodingMemo

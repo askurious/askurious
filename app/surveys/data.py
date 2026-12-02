@@ -285,25 +285,12 @@ def make_dummy(survey_id):
 @bp.route("/<sid:survey_id>/dummy/delete", methods=["POST"])
 @login_required
 def delete_dummy(survey_id):
-    from app.models import Response as R
-
     survey = get_survey(survey_id)
     kind = request.form.get("source")
     if kind in ("dummy", "test"):
-        from app.models import keep_floor_before_bulk_delete
+        from app import dummy
 
-        keep_floor_before_bulk_delete(R, R.survey_id == survey.id, R.source == kind)  # no id given twice (B1)
-        db.session.execute(db.delete(R).where(R.survey_id == survey.id, R.source == kind))
-        from app.models import Enrolment
-
-        # the persons of a diary study go with their entries (dummy data or test persons); their invitation codes
-        # let go of them, and SQLite gives none of their ids to a new person (audit 2026-10-23, S-01)
-        from app.diary import base as diary
-
-        persons = db.select(Enrolment.id).where(Enrolment.survey_id == survey.id, Enrolment.source == kind)
-        diary.detach_invites(survey.id, persons)
-        keep_floor_before_bulk_delete(Enrolment, Enrolment.survey_id == survey.id, Enrolment.source == kind)
-        db.session.execute(db.delete(Enrolment).where(Enrolment.survey_id == survey.id, Enrolment.source == kind))
+        dummy.delete_of(survey, kind)
         db.session.commit()
         from app import results_store
 

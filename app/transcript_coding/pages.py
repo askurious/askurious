@@ -7,7 +7,7 @@ from flask_login import current_user
 from app import autosave
 from app.extensions import db
 from app.lang import de_en, de_en_n
-from app.models import CodingCategory, CodingEvent, CodingMember, CodingMemo, CodingProject, utcnow
+from app.models import CodingCategory, CodingEvent, CodingMember, CodingMemo, CodingProject
 from app.transcript_coding import base as transcript_coding
 
 
@@ -243,18 +243,15 @@ def settings(code, pid):
     if any(p.id != project.id and p.name.casefold() == name.casefold() for p in transcript_coding.projects(survey)):
         flash(de_en("Eine Auswertung „{name}“ gibt es schon.", "There is already an analysis “{name}”.", name=name), "error")
         return redirect(transcript_coding._project_url(survey, project))
-    project.name = name
-    project.question = transcript_coding._text(request.form.get("question"), transcript_coding.QUESTION_MAX)
-    project.visibility = CodingProject.OWN if request.form.get("visibility") == CodingProject.OWN else CodingProject.ALL
-    project.mains_fixed = bool(request.form.get("mains_fixed"))
-    if request.form.get("has_guarded"):  # a form of before without the field leaves the setting as it is
-        project.settings = {**(project.settings or {}), "guarded": bool(request.form.get("guarded"))}
-    if request.form.get("has_coders_decide"):
-        project.settings = {**(project.settings or {}), "coders_decide": bool(request.form.get("coders_decide"))}
-    if request.form.get("has_coder_exports"):  # likewise for the interviewers' downloads
-        project.settings = {**(project.settings or {}), "coder_exports": bool(request.form.get("coder_exports")),
-                            "coder_names_hidden": bool(request.form.get("coder_names_hidden"))}
-    project.updated_at = utcnow()
+    form, switches = request.form, {}
+    if form.get("has_guarded"):  # a form of before without the field leaves the setting as it is
+        switches["guarded"] = bool(form.get("guarded"))
+    if form.get("has_coders_decide"):
+        switches["coders_decide"] = bool(form.get("coders_decide"))
+    if form.get("has_coder_exports"):  # likewise for the interviewers' downloads
+        switches.update(coder_exports=bool(form.get("coder_exports")), coder_names_hidden=bool(form.get("coder_names_hidden")))
+    transcript_coding.change_settings(project, name, transcript_coding._text(form.get("question"), transcript_coding.QUESTION_MAX),
+                                      form.get("visibility") == CodingProject.OWN, bool(form.get("mains_fixed")), switches)
     db.session.commit()
     flash(de_en("Gespeichert.", "Saved."), "success")
     return redirect(transcript_coding._project_url(survey, project))

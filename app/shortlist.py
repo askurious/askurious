@@ -63,6 +63,30 @@ def order(org_id, new_keys):
     _renumber(rows)
 
 
+def move(org_id, key, up):
+    """Move one entry a place up or down; at the end of the list it stays."""
+    found = keys(org_id)
+    n = found.index(key)
+    m = n - 1 if up else n + 1
+    if 0 <= m < len(found):
+        found[n], found[m] = found[m], found[n]
+    order(org_id, found)
+
+
+def change(org_id, action, key):
+    """One change of a list: add, remove, up or down. True when it was done, False when an entry could not be
+    added (already there or the list is full), None for a change the list does not know."""
+    if action == "add":
+        return add(org_id, key)
+    if action == "remove":
+        remove(org_id, key)
+        return True
+    if action in ("up", "down") and key in keys(org_id):
+        move(org_id, key, action == "up")
+        return True
+    return None
+
+
 def _renumber(rows):
     for n, r in enumerate(rows):
         r.position = n

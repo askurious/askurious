@@ -10,7 +10,7 @@ from app.extensions import db
 from app.ids import db_id
 from app.lang import de_en
 from app.media import upload_folder
-from app.models import Contact, Design, DesignEditor, DesignGroupShare, DesignShare, User, WorkGroup
+from app.models import Design, DesignEditor, DesignGroupShare, DesignShare, WorkGroup
 from app import storage
 
 
@@ -184,12 +184,11 @@ def new():
 @bp.route("/")
 @login_required
 def index():
-    contacts = list(db.session.scalars(db.select(Contact).filter_by(owner_id=current_user.id).order_by(Contact.last_used_at.desc())))
+    from app import address_book
+
+    contacts = address_book.contacts_of(current_user)
     own = designs.mine(current_user)
-    shared_to = {s.user_id for d in own for s in d.shares if s.user_id}  # the names of these people only
-    names = {u.id: u.name for u in db.session.scalars(db.select(User).filter(User.id.in_(shared_to))) if u.name} \
-        if shared_to else {}
-    names.update({c.user_id: c.name for c in contacts if c.name and c.user_id and c.user_id not in names})
+    names = address_book.names({s.user_id for d in own for s in d.shares}, contacts)  # the names of these people only
     from app import groups
 
     # "Person hinzufügen" of one tile (_people.html, S8): the search for the design in ?share=

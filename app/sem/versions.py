@@ -310,3 +310,25 @@ def adopt(survey, version):
     plan["sem"] = dict(s.get("sem") or {})
     plan["sem_method"] = s.get("method") or plan.get("sem_method") or ""
     survey.study_plan = plan
+
+
+def rename(version, name):
+    version.name = " ".join((name or "").split())[:80]
+
+
+def delete(version):
+    db.session.delete(version)
+
+
+def drop_statement(survey, code, reason):
+    """Leave a statement out of the model, with the reason (None: take it in again)."""
+    from app import study_plan
+
+    plan = dict(survey.study_plan or {})
+    opts = study_plan.sem_options(plan.get("sem"))
+    if reason is None:
+        opts["dropped"].pop(code, None)
+    else:
+        opts["dropped"][code] = reason
+    plan["sem"] = opts
+    survey.study_plan = plan

@@ -197,6 +197,12 @@ def read(survey, target, value):
     return {"item": int(iid), "code": code}, False
 
 
+def keep(block, gate):
+    """Set the gate of a Themenblock as read() gave it, or take it off (no gate)."""
+    settings = {k: v for k, v in (block.settings or {}).items() if k != "gate"}
+    block.settings = {**settings, **({"gate": gate} if gate else {})}
+
+
 def refused_text():
     return de_en("Der Filter kann nur auf eine konkrete Frage einer früheren Leitfrage verweisen (oder auf den Kurzfragebogen, wenn er vor dem Gespräch steht).",
                  "The filter can only name a specific question of an earlier guide question (or the short questionnaire when it comes before the conversation).")

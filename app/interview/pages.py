@@ -104,84 +104,118 @@ def control(code):
     if not survey.is_editable:
         abort(400)
     action = request.form.get("action", "")
-    blocks = interview.guide_blocks(survey)
     block = next((b for b in survey.blocks if b.id == request.form.get("block", type=int)), None)
+    guide_block = block is not None and interview.part(block) == "guide"
     step = undo.begin(survey)
-    back = url_for("interview.guide", code=survey.code)
     if action == "add_block":
-        n = len(blocks) + 1
-        names = {b.title() for b in blocks}
-        while f"Themenblock {n}" in names:
-            n += 1
-        new = interview._add_block(survey, f"Themenblock {n}", "guide", max((b.position for b in survey.blocks), default=-1) + 1)
-        interview.reflow(survey, blocks + [new])
-        step.done(undo.both("Themenblock {n} hinzugefügt", "Topic block {n} added", n=n), block=new.id)
-        back += f"#block-{new.id}"
-    elif action == "rename_block" and block is not None:
-        title = " ".join(request.form.get("title", "").split())[:200]
-        if title:
-            block.titles = {**(block.titles or {}), survey.default_language: title}
-            step.done(undo.both("Block in „{title}“ umbenannt", "Block renamed to “{title}”", title=title), block=block.id)
-    elif action == "block_gate" and block is not None and interview.part(block) == "guide":
-        # "Nur stellen, wenn …" of a Themenblock (app/interview/gate.py): a concrete question of a Leitfrage of an
-        # earlier block or the Kurzfragebogen before the conversation; anything else is refused
-        from app.interview import gate as interview_gate
+        return _block_added(survey, step)
+    if action == "rename_block" and block is not None:
+        return _block_renamed(survey, block, step)
+    if action == "block_gate" and guide_block:
+        return _block_gate(survey, block, step)
+    if action == "remove_part" and request.form.get("part") in ("short", "post"):
+        return _part_removed(survey, request.form["part"], step)
+    if action in interview.SUB_ACTIONS:
+        return _item_of_guide(survey, action, step)
+    if action in ("up", "down") and guide_block:
+        return _block_moved(survey, block, action == "up", step)
+    if action == "place" and guide_block:
+        return _block_placed(survey, block, step)
+    abort(400)
 
-        gate, refused = interview_gate.read(survey, block, request.form.get("gate", ""))
-        if refused:
-            flash(interview_gate.refused_text(), "error")
-        else:
-            settings = {k: v for k, v in (block.settings or {}).items() if k != "gate"}
-            block.settings = {**settings, **({"gate": gate} if gate else {})}
-            step.done(undo.both("Filter von „{title}“ geändert", "Filter of “{title}” changed", title=block.title()), block=block.id)
-        back += f"#block-{block.id}"
-    elif action == "remove_part" and request.form.get("part") in ("short", "post"):
-        # the Kurzfragebogen or the Postskript removed from the guide as a whole (user feedback 2026-11-10: every
-        # template brings both, and only their questions could be deleted). The same as switching it off under
-        # "Einstellungen": its block stays hidden with its questions, switching it on again shows them again;
-        # "Rückgängig" takes it back at once
-        which = request.form["part"]
-        if interview.shown_form(survey, which) is not None:
-            st = interview.state(survey)
-            st.update(short="off") if which == "short" else st.update(post=False)
-            survey.interview = st
-            name = interview.parts()[which]
-            step.done(undo.both("{part} entfernt", "{part} removed", part=undo.Label(interview.PARTS[which], interview.PARTS_EN[which])))
-            db.session.commit()
-            flash(de_en("„{part}“ entfernt. Unter „Einstellungen“ lässt er sich wieder einschalten, mit seinen Fragen.",
-                        "“{part}” removed. It can be switched on again under “Settings”, with its questions.", part=name), "undo")
-            return redirect(back)
-    elif action in interview.SUB_ACTIONS:
-        item = next((i for b in survey.blocks for i in b.items if i.id == request.form.get("item", type=int)), None)
-        if item is None or interview.part(item.block) != "guide":
-            abort(400)
-        return _item_action(survey, item, action, step)
-    elif action in ("up", "down") and block is not None and interview.part(block) == "guide":
-        at = blocks.index(block)
-        other = at - 1 if action == "up" else at + 1
-        if 0 <= other < len(blocks):
-            blocks[at], blocks[other] = blocks[other], blocks[at]
-            interview.reflow(survey, blocks)
-            step.done(undo.both("Themenblock „{title}“ verschoben", "Topic block “{title}” moved", title=block.title()),
-                      block=block.id)
-        back += f"#block-{block.id}"
-    elif action == "place" and block is not None and interview.part(block) == "guide":
-        # dragged by its handle (live_manage.js): before or after another Themenblock. editor.place_block stays closed to a
-        # guide (CLOSED_EDITOR_PAGES); the drag went there and was refused with 404 (Ralf, 2026-10-20)
-        target = next((b for b in blocks if b.id == request.form.get("target", type=int)), None)
-        if target is None:
-            abort(400)
-        if target is not block:
-            rest = [b for b in blocks if b is not block]
-            at = rest.index(target) + (0 if request.form.get("mode") == "before" else 1)
-            interview.reflow(survey, rest[:at] + [block] + rest[at:])
-            step.done(undo.both("Themenblock „{title}“ verschoben", "Topic block “{title}” moved", title=block.title()),
-                      block=block.id)
-        back += f"#block-{block.id}"
-    else:
-        abort(400)
+
+def _guide(survey, block=None):
+    """Back to the guide, at a block if one is named."""
+    return url_for("interview.guide", code=survey.code) + (f"#block-{block.id}" if block is not None else "")
+
+
+def _block_added(survey, step):
+    from app import undo
+
+    new, n = interview.add_guide_block(survey)
+    step.done(undo.both("Themenblock {n} hinzugefügt", "Topic block {n} added", n=n), block=new.id)
     db.session.commit()
-    return redirect(back)
+    return redirect(_guide(survey, new))
+
+
+def _block_renamed(survey, block, step):
+    from app import undo
+
+    title = " ".join(request.form.get("title", "").split())[:200]
+    if title:
+        interview.rename_block(survey, block, title)
+        step.done(undo.both("Block in „{title}“ umbenannt", "Block renamed to “{title}”", title=title), block=block.id)
+    db.session.commit()
+    return redirect(_guide(survey))
+
+
+def _block_gate(survey, block, step):
+    """ "Nur stellen, wenn …" of a Themenblock (app/interview/gate.py): a concrete question of a Leitfrage of an
+    earlier block or the Kurzfragebogen before the conversation; anything else is refused."""
+    from app import undo
+    from app.interview import gate as interview_gate
+
+    gate, refused = interview_gate.read(survey, block, request.form.get("gate", ""))
+    if refused:
+        flash(interview_gate.refused_text(), "error")
+    else:
+        interview_gate.keep(block, gate)
+        step.done(undo.both("Filter von „{title}“ geändert", "Filter of “{title}” changed", title=block.title()), block=block.id)
+    db.session.commit()
+    return redirect(_guide(survey, block))
+
+
+def _part_removed(survey, which, step):
+    """The Kurzfragebogen or the Postskript removed from the guide as a whole (user feedback 2026-11-10: every
+    template brings both, and only their questions could be deleted). The same as switching it off under
+    "Einstellungen": its block stays hidden with its questions, switching it on again shows them again;
+    "Rückgängig" takes it back at once."""
+    from app import undo
+
+    if interview.shown_form(survey, which) is not None:
+        interview.switch_off(survey, which)
+        step.done(undo.both("{part} entfernt", "{part} removed", part=undo.Label(interview.PARTS[which], interview.PARTS_EN[which])))
+        db.session.commit()
+        flash(de_en("„{part}“ entfernt. Unter „Einstellungen“ lässt er sich wieder einschalten, mit seinen Fragen.",
+                    "“{part}” removed. It can be switched on again under “Settings”, with its questions.",
+                    part=interview.parts()[which]), "undo")
+        return redirect(_guide(survey))
+    db.session.commit()
+    return redirect(_guide(survey))
+
+
+def _item_of_guide(survey, action, step):
+    item = next((i for b in survey.blocks for i in b.items if i.id == request.form.get("item", type=int)), None)
+    if item is None or interview.part(item.block) != "guide":
+        abort(400)
+    return _item_action(survey, item, action, step)
+
+
+def _block_moved(survey, block, up, step):
+    from app import undo
+
+    if interview.move_block(survey, block, up):
+        step.done(undo.both("Themenblock „{title}“ verschoben", "Topic block “{title}” moved", title=block.title()),
+                  block=block.id)
+    db.session.commit()
+    return redirect(_guide(survey, block))
+
+
+def _block_placed(survey, block, step):
+    """Dragged by its handle (live_manage.js): before or after another Themenblock. editor.place_block stays closed
+    to a guide (CLOSED_EDITOR_PAGES); the drag went there and was refused with 404 (Ralf, 2026-10-20)."""
+    from app import undo
+
+    blocks = interview.guide_blocks(survey)
+    target = next((b for b in blocks if b.id == request.form.get("target", type=int)), None)
+    if target is None:
+        abort(400)
+    if target is not block:
+        interview.place_block(survey, block, target, before=request.form.get("mode") == "before")
+        step.done(undo.both("Themenblock „{title}“ verschoben", "Topic block “{title}” moved", title=block.title()),
+                  block=block.id)
+    db.session.commit()
+    return redirect(_guide(survey, block))
 
 
 def _item_action(survey, item, action, step):

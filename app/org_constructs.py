@@ -306,3 +306,11 @@ def pr_zip(c, host=""):
             "(CONTRIBUTING.md). Without Git: {contact}. Licensed wording is not included, only its hash.\n",
             repo=REPOSITORY, key=key, contact=contact()))
     return f"{key}-askurious-constructs.zip", out.getvalue()
+
+
+def latest_proposal(c, org_id):
+    """The newest proposal of a linked element to the organisation `org_id`, or None."""
+    from app.models import ConstructSubmission
+
+    return db.session.scalar(db.select(ConstructSubmission).filter_by(
+        construct_id=c.id, org_id=org_id).order_by(ConstructSubmission.id.desc()).limit(1))

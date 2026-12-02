@@ -4,7 +4,7 @@ from flask_login import current_user, login_required
 
 from app.extensions import db, get_or_create
 from app.lang import de_en
-from app import access, kind_access, tables
+from app import access, kind_access, my_surveys, tables
 from app import tables_web
 from app.models import Survey, SurveyHide, SurveyPin
 
@@ -263,11 +263,7 @@ def hide(survey_id):
 @login_required
 def hide_examples():
     """The button "Alle ausblenden" of the section "Beispielbefragungen": every example survey one sees only as one."""
-    shown = db.session.scalars(db.select(Survey.id).filter(
-        Survey.id.in_(access.showcase_ids(current_user)), Survey.id.not_in(access.survey_ids(current_user)),
-        Survey.id.not_in(db.select(SurveyHide.survey_id).filter(SurveyHide.user_id == current_user.id)))).all()
-    for survey_id in shown:
-        get_or_create(SurveyHide, user_id=current_user.id, survey_id=survey_id)
+    shown = my_surveys.hide_examples(current_user)
     db.session.commit()
     if shown:
         flash(de_en("Die Beispielbefragungen sind für Sie ausgeblendet; Sie finden sie unter „Ausgeblendet“. Neue "

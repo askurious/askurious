@@ -127,16 +127,10 @@ def rights(code, aid):
     if access is None or access.survey_id != survey.id:
         abort(404)
     step = undo.begin(survey)
-    access.may_interview = _interview_right()
-    access.may_record = access.may_interview and bool(request.form.get("may_record"))
-    access.may_transcribe = access.may_interview and bool(request.form.get("may_transcribe"))
-    if request.form.get("has_learning"):
-        access.show_learning = _learning_right()
-    if request.form.get("has_see"):
-        access.may_see = _see_right()
-    may_code = _code_right(survey)
-    if may_code is not None:
-        access.may_code = may_code
+    interviewer.set_rights(access, _interview_right(), bool(request.form.get("may_record")),
+                           bool(request.form.get("may_transcribe")),
+                           learning=_learning_right() if request.form.get("has_learning") else None,
+                           see=_see_right() if request.form.get("has_see") else None, code=_code_right(survey))
     step.done(undo.both("Rechte von „{name}“", "Rights of “{name}”", name=access.name), page="interviewers")
     db.session.commit()
     flash(de_en("Gespeichert.", "Saved."), "success")
@@ -155,12 +149,7 @@ def rights_all(code, aid):
     if source is None or source.survey_id != survey.id:
         abort(404)
     step = undo.begin(survey)
-    for access in interviewer.accesses(survey):
-        access.may_interview, access.may_record = source.may_interview, source.may_record
-        access.may_transcribe = source.may_transcribe
-        access.show_learning = source.show_learning
-        access.may_see = source.may_see
-        access.may_code = source.may_code
+    interviewer.rights_for_all(survey, source)
     step.done(undo.both("Rechte von „{name}“ für alle", "Rights of “{name}” for everyone", name=source.name), page="interviewers")
     db.session.commit()
     flash(de_en("Die Rechte von {name} gelten jetzt für alle Personen dieses Leitfadens.",

@@ -136,20 +136,8 @@ def shortlist_change(keep):
     if org_id == -1 or not shortlist.keeper_of(current_user, org_id):
         abort(404)
     action, key = request.form.get("action"), request.form.get("key", "")
-    found = shortlist.keys(org_id)
-    if action == "add":
-        ok = shortlist.add(org_id, key)
-    elif action == "remove":
-        shortlist.remove(org_id, key)
-        ok = True
-    elif action in ("up", "down") and key in found:
-        n = found.index(key)
-        m = n - 1 if action == "up" else n + 1
-        if 0 <= m < len(found):
-            found[n], found[m] = found[m], found[n]
-        shortlist.order(org_id, found)
-        ok = True
-    else:
+    ok = shortlist.change(org_id, action, key)
+    if ok is None:
         abort(400)
     db.session.commit()
     if ok and action in ("add", "remove"):
@@ -372,14 +360,10 @@ def _linked_page(c, info):
     mine = groups.of(current_user, c) if info["owner"] else []
     contacts, names = [], {}
     if info["owner"]:  # the address book for "Mit Personen teilen", and the names of the people shared with
-        from app.models import Contact, User
+        from app import address_book
 
-        contacts = list(db.session.scalars(db.select(Contact).filter_by(owner_id=current_user.id)
-                                           .order_by(Contact.last_used_at.desc())))
-        shared_to = [s.user_id for s in c.person_shares if s.user_id]
-        if shared_to:
-            names = {u.id: u.name for u in db.session.scalars(db.select(User).filter(User.id.in_(shared_to))) if u.name}
-        names.update({k.user_id: k.name for k in contacts if k.name and k.user_id and k.user_id not in names})
+        contacts = address_book.contacts_of(current_user)
+        names = address_book.names([s.user_id for s in c.person_shares], contacts)
     # "Person hinzufügen" (_people.html, S8): the same search as for the people of a survey
     q, people = request.args.get("q", "").strip(), None
     if info["owner"] and q:
@@ -389,16 +373,12 @@ def _linked_page(c, info):
 
         people = search_to_share(q, people_keys_of(c.person_shares) | {current_user.orcid})
     submission = submissions.latest(c)
-    if submission is not None and not submission.seen and submission.user_id == current_user.id:
-        submission.seen = True  # the start page no longer points to it
+    if submissions.seen_by(submission, current_user):  # the start page no longer points to it
         db.session.commit()
     from app import org_constructs, orgs
 
-    from app.models import ConstructSubmission
-
     home = org_constructs.home_org_id(current_user)
-    org_proposal = db.session.scalar(db.select(ConstructSubmission).filter_by(
-        construct_id=c.id, org_id=home).order_by(ConstructSubmission.id.desc()).limit(1))
+    org_proposal = org_constructs.latest_proposal(c, home)
     return render_template("constructs/linked.html", c=c, info=info, lang=lang, texts=(spec.get("texts") or {}).get(lang, {}),
                            submission=submission, submit_fields=submissions.FIELDS, prefill=request.args,
                            org_proposal=org_proposal, home_org=orgs.name(home),
