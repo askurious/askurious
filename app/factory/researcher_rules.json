@@ -129,6 +129,7 @@
 ["/api/v1/surveys/<sid:survey_id>/ddi-codebook.xml", "api.ddi_codebook", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/ddi-lifecycle.xml", "api.ddi_lifecycle", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/field", "api.field", ["GET"], {}, true, null],
+["/api/v1/surveys/<sid:survey_id>/guide", "api.guide", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/interviews", "api.interviews", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/interviews/<int:rid>/audio", "api.audio", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/interviews/<int:rid>/audio", "api.audio_upload", ["POST"], {}, true, null],

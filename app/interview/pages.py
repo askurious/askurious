@@ -221,7 +221,7 @@ def _block_placed(survey, block, step):
 def _item_action(survey, item, action, step):
     """An element of a Themenblock: indent as an Unterfrage or back, move with its Unterfragen, add an Unterfrage to
     it, delete it (its Unterfragen stand as Leitfragen then, E4). The list of the guide shows the buttons."""
-    from app import trash, undo
+    from app import undo
 
     block, back = item.block, url_for("interview.guide", code=survey.code, item=item.id)
     rows = [i for i in block.items if i.type != "page_break"]
@@ -262,17 +262,11 @@ def _item_action(survey, item, action, step):
         back = url_for("interview.guide", code=survey.code, item=new.id, neu=1)
         item = new
     elif action == "delete_item":
-        for sub in interview.subs_of(block).get(item.id, []):  # E4: they stand as Leitfragen of their own
-            interview._set_sub(sub, False)
-        kept = trash.put(item)
-        block.items.remove(item)
-        for n, row in enumerate(block.items):
-            row.position = n
+        kept = interview.delete_item(item)  # E4: its Unterfragen stand as Leitfragen of their own
         step.done(undo.both("„{code}“ gelöscht", "“{code}” deleted", code=item.code), item=item.id, block=block.id)
         if kept:
             flash(de_en("„{code}“ ist gelöscht; „Rückgängig“ bringt es zurück.", "“{code}” is deleted; “Undo” brings it back.",
                         code=item.code), "undo")
-        interview.settle(block)
         db.session.commit()
         return redirect(url_for("interview.guide", code=survey.code))
     interview.settle(block)

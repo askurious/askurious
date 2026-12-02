@@ -149,7 +149,8 @@ token through OAuth 2.1 (Authorization Code with PKCE S256, `/oauth/authorize`, 
 
 Experimental (feature `agent`, switched on per person by a site admin). An AI agent of the researcher's choice reads
 questionnaires (structure and texts), codebooks and fieldwork counts, never answers or data, and, with an edit token, changes drafts: blocks, elements,
-constructs of the toolbox, the flow with randomisers and conditions, image prompts, undo of its own last step. With the
+constructs of the toolbox, the flow with randomisers and conditions, image prompts, undo of its own last step; in a
+draft interview guide topic blocks, guiding questions and sub-questions, through the functions of the guide page. With the
 scope "create" it also makes new drafts. With the tick “generate images” it can generate images and look at them; a person approves them in the editor.
 Starting fieldwork, deleting surveys, data, participation links, members and the consent are not offered. Askurious sends
 nothing to a model on its own: the agent fetches the contents and passes them to the AI service the researcher chose
@@ -159,7 +160,7 @@ service, as the button in the editor does, and counts against the person's AI al
 Set-up in Claude Code: create a token on the page “Account” › “Connections” › “Programme access” with “read surveys”
 (the tools that answer the same questions as `/api/v1`: `list_surveys`, `get_survey`, `get_codebook`, `get_field`,
 `check_survey`, `get_translation`; with “write drafts” also `set_translation`; with “read data” `get_results`, the
-results per question in numbers) or an
+results per question in numbers; `get_guide` for interview guides) or an
 agent scope (“AI agent: read” for the editor's reading tools as well, “edit drafts” or also “create drafts”, optionally
 “generate images”; a token limited to some surveys cannot create; shown once) and add the server:
 

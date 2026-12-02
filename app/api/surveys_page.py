@@ -6,6 +6,7 @@ from app import api_queries
 from app.api import base as api
 from app.api.base import bp
 from app.extensions import db
+from app.lang import de_en
 from app.api.registry import PAGING, SURVEY_ID, Mcp, Param, doc
 
 
@@ -74,6 +75,19 @@ def field(survey_id):
      "translations as well)", (SURVEY_ID,), mcp=Mcp("check_survey", "Befragung prüfen", "Check survey"))
 def check(survey_id):
     return _send_back(jsonify(api_queries.check(api.survey(survey_id))))
+
+
+@bp.get("/surveys/<sid:survey_id>/guide")
+@doc("surveys", "surveys:read", "Ein Interviewleitfaden in der Reihenfolge eines Interviews: Kurzfragebogen, Themenblöcke "
+     "mit Leitfragen, Unterfragen, Aspekten und konkreten Fragen, Postskript", "An interview guide in the order of an "
+     "interview: short questionnaire, topic blocks with guiding questions, sub-questions, aspects and concrete "
+     "questions, postscript", (SURVEY_ID,), mcp=Mcp("get_guide", "Leitfaden lesen", "Read interview guide"))
+def guide(survey_id):
+    try:
+        return _send_back(jsonify(api_queries.guide(api.survey(survey_id))))
+    except LookupError:
+        raise api.Problem(404, de_en("Diese Befragung ist kein Interviewleitfaden.",
+                                     "This survey is not an interview guide.")) from None
 
 
 @bp.get("/surveys/<sid:survey_id>/link")

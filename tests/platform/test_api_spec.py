@@ -51,6 +51,7 @@ VERSIONS = {
     (1, 2): {  # the check before the start, also an MCP tool (2026-12-02)
         ("get", "/surveys/{survey_id}/check"): ("check", ('survey_id',)),
         ("get", "/surveys/{survey_id}/results/summary"): ("results_summary", ('survey_id',)),
+        ("get", "/surveys/{survey_id}/guide"): ("guide", ('survey_id',)),
     },
 }
 
