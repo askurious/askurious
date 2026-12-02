@@ -144,14 +144,14 @@ def item_text(item):
     if key == "modules":
         mods = d.get("modules") or []
         if not mods:
-            return de_en("Keine Zusatzmodule", "No add-on modules")
+            return de_en("Keine Zusatzmodule", "No add-ons")
         names = ", ".join(f"{m.get('name')} ({m.get('api') or '?'})" for m in mods)
         if not d.get("hashed"):
             return de_en("Zusatzmodule ohne passende Prüfsumme in requirements.txt: {m}",
-                         "Add-on modules without a matching checksum in requirements.txt: {m}", m=names)
-        return de_en("Zusatzmodule passen zur Schnittstelle {a}: {m}", "Add-on modules fit interface {a}: {m}",
+                         "Add-ons without a matching checksum in requirements.txt: {m}", m=names)
+        return de_en("Zusatzmodule passen zur Schnittstelle {a}: {m}", "Add-ons fit interface {a}: {m}",
                      a=d.get("api"), m=names) if ok else \
-            de_en("Zusatzmodule passen nicht zur Schnittstelle {a}: {m}", "Add-on modules do not fit interface {a}: {m}",
+            de_en("Zusatzmodule passen nicht zur Schnittstelle {a}: {m}", "Add-ons do not fit interface {a}: {m}",
                   a=d.get("api"), m=names)
     if key == "overlay":
         if not d.get("needed"):

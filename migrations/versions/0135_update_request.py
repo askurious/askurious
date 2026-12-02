@@ -22,8 +22,21 @@ depends_on = None
 ROLLING = True
 
 
+def _keys(table, wanted):
+    """A table made from the models already: an old schema repair (0014) may have removed its keys, as 0132 says."""
+    known = {tuple(fk['constrained_columns']) for fk in sa.inspect(op.get_bind()).get_foreign_keys(table)}
+    with op.batch_alter_table(table) as batch_op:
+        for column, target in wanted:
+            if (column,) not in known:
+                batch_op.create_foreign_key(f'{table}_{column}_fkey', target, [column], ['id'], ondelete='SET NULL')
+
+
 def upgrade():
     tables = sa.inspect(op.get_bind()).get_table_names()
+    if 'update_request' in tables:
+        _keys('update_request', (('user_id', 'user'),))
+    if 'update_run' in tables:
+        _keys('update_run', (('request_id', 'update_request'), ('user_id', 'user')))
     if 'update_request' not in tables:
         op.create_table(
             'update_request',
