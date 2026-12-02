@@ -626,7 +626,6 @@ def delete(user, by, choices=None, admin=None, heirs=None):
 
     db.session.execute(db.delete(OrgAlias).where(OrgAlias.user_id == uid))  # the number of the alias (app/names.py)
     from app.models import (
-        AgentToken,
         ApiToken,
         BlogPost,
         CodingCategory,
@@ -669,7 +668,6 @@ def delete(user, by, choices=None, admin=None, heirs=None):
         db.session.execute(db.delete(MemberInvite).where(MemberInvite.email == login.email))
     for model in (ZenodoConnection, CoscineConnection, AiAccess, AiUsage, SurveyPin, SurveyHide, EditMark, EditStep, UserLogin, AuthToken, SignInGrant, LoginSession, Passkey,
                   ConstructPick, ResearchProject, ExperimentGrant,
-                  AgentToken,  # tokens of the AI agent interface (app/agent_access.py)
                   ApiToken,  # tokens of the programme access (app/api_tokens.py)
                   OAuthCode,  # codes of OAuth 2.1 not yet exchanged (app/oauth.py)
                   OrgDeletion):  # a mark of an organisation admin (app/org_delete.py)
@@ -734,15 +732,15 @@ def connections_page(new_api_token=None):
     """The page "Verbindungen": everything with a stored key or token (the programme access, Zenodo, Coscine, the own
     AI access, the AI agent interface). new_api_token: a token of the programme access just made, shown this once
     (api_tokens_page.create)."""
-    from app import agent_access, ai_access, api_tokens, coscine, zenodo_auth
+    from app import ai_access, api_tokens, coscine, zenodo_auth
 
     # the targets of this server, connected or not (a connection left from a target no longer set up still shows)
     zenodo = [(target, label, zenodo_auth.connection(current_user, target) is not None)
               for target, label in (("zenodo", "Zenodo"), ("sandbox", "Zenodo-Sandbox (Test)"))]
     zenodo = [z for z in zenodo if z[2] or zenodo_auth.available(z[0])]
-    agent_on = api_tokens.agent_feature(current_user)
+    agent_on = True  # the agent interface is open to everyone since 2026-12-02 (MCP concept E14)
     if new_api_token and new_api_token.get("agent"):
-        new_api_token["command"] = agent_access.setup_command(new_api_token["value"])
+        new_api_token["command"] = api_tokens.setup_command(new_api_token["value"])
     ai_row = ai_access.row(current_user)
     return render_template("accounts/connections.html", zenodo=zenodo,
                            api_tokens=api_tokens.listing(current_user), new_api_token=new_api_token,
@@ -750,8 +748,7 @@ def connections_page(new_api_token=None):
                                        for s in api_tokens.offered(current_user)],
                            api_surveys=api_tokens.choosable(current_user), api_mod=api_tokens,
                            api_off=api_tokens.org_off(current_user),
-                           agent_on=agent_on, agent_tokens=agent_access.listing(current_user),
-                           agent_url=agent_access.endpoint_url() if agent_on else "",
+                           agent_on=agent_on, agent_url=api_tokens.endpoint_url() if agent_on else "",
                            ai_access=ai_row, ai_access_days=ai_access.days_left(ai_row), ai_mod=ai_access,
                            coscine=coscine.connection(current_user),
                            # asked first: an end Coscine lists differently replaces the stored one (K7)

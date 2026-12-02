@@ -562,7 +562,7 @@ def _activities():
          "basis": de_en("Art. 6 Abs. 1 lit. b DSGVO (Nutzungsbedingungen); für die Daten der Befragung die Grundlage der "
                         "Befragung", "Art. 6 (1) (b) GDPR (terms of use); for the data of the survey the basis of the "
                         "survey")},
-        {"name": de_en("Agenten-Schnittstelle (experimentell)", "Agent interface (experimental)"),
+        {"name": de_en("Agenten-Schnittstelle", "Agent interface"),
          "purpose": de_en("Forschende lassen einen selbst gewählten KI-Agenten (etwa einen Programmier-Assistenten) ihre "
                           "Fragebögen, Codebücher, Feldstände und mit „Daten lesen“ die Ergebnisse je Frage in Zahlen lesen, "
                           "Entwürfe und ihre Übersetzungen bearbeiten (MCP, app/mcp.py); mit dem eigenen Bereich "

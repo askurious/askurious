@@ -3,8 +3,8 @@ endpoint (app/mcp.py); concept api-konzept.md, E3 to E5 and E12 to E14 (Ralf, 20
 not experimental).
 
 One kind of token, "askpt_…", with scopes, replaced the read tokens "askdt_…" of one survey (gone since 2026-12-02,
-their table goes in the next deploy) and the agent tokens "askat_…" (app/agent_access.py), which keep working until
-they expire; new ones are made only here (page "Konto › Verbindungen", block "Programmzugänge").
+their table goes in the next deploy) and the agent tokens "askat_…" (gone as well, app/mcp.py refuses them); new ones
+are made only here (page "Konto › Verbindungen", block "Programmzugänge").
 
 A token belongs to one person and reads what that person may read, never more: each scope needs a role in the survey
 (SCOPES; "data:read" and "audio:read" from "Bearbeiten" on, like the download buttons), checked at every request, so
@@ -101,18 +101,18 @@ def hashed(token):
     return once_hash(token or "")
 
 
-def agent_feature(user):
-    """The MCP endpoint stays behind the experimental feature "agent" (Ralf 2026-12-02); its scopes are offered with it."""
+def data_feature(user):
+    """The coding help with answer texts and transcripts (agent:data, MCP concept E9) stays behind the experimental
+    feature "agent"; the agent interface itself is open to everyone since 2026-12-02 (E14)."""
     from app import experimental
 
     return experimental.enabled("agent", user=user)
 
 
 def offered(user):
-    """The scopes this person may give a new token: the agent scopes with the feature "agent", agent:data only while
-    the person's organisation has not switched it off."""
-    agent = agent_feature(user)
-    return [s for s in SCOPES if (agent or s not in AGENT_SCOPES) and (s != DATA_SCOPE or not org_data_off(user))]
+    """The scopes this person may give a new token: agent:data only with the feature "agent" and while the person's
+    organisation has not switched it off."""
+    return [s for s in SCOPES if s != DATA_SCOPE or (data_feature(user) and not org_data_off(user))]
 
 
 def org_data_off(user):
@@ -252,8 +252,8 @@ def mcp_scopes(scopes):
 
 
 def for_mcp(row):
-    """The token has a scope some MCP tool needs (agent_tools.TOOLS): it may use the endpoint while the feature
-    "agent" is on for its person (agent_feature)."""
+    """The token has a scope some MCP tool needs (agent_tools.TOOLS): it may use the endpoint (open to everyone since
+    2026-12-02; the tools of agent:data ask the feature "agent", data_feature)."""
     from app import agent_tools
 
     return bool(mcp_scopes(row.scopes) & {t.scope for t in agent_tools.TOOLS.values()})
@@ -329,3 +329,17 @@ def set_org_off(org, off):
     """The organisation's admins switch the programme access of its accounts off or on. Part of the caller's
     transaction."""
     org.api_off = bool(off)
+
+
+def endpoint_url():
+    """The address of the MCP endpoint for AI agents (app/mcp.py)."""
+    from flask import url_for
+
+    from app import brand
+
+    return brand.public_base() + url_for("mcp.endpoint")
+
+
+def setup_command(token):
+    """The line that adds the server to Claude Code (README, section "AI agent interface (MCP)")."""
+    return f'claude mcp add --transport http askurious {endpoint_url()} --header "Authorization: Bearer {token}"'

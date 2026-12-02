@@ -257,9 +257,7 @@ def others_here(survey, key):
     marks = db.session.scalars(
         db.select(EditMark).filter(EditMark.survey_id == survey.id, EditMark.key == key,
                                    EditMark.user_id != current_user.id, EditMark.seen_at >= since))
-    from app import experimental
-
-    agents = agents_here(survey) if experimental.enabled("agent", survey=survey) else []
+    agents = agents_here(survey)
     return sorted({m.user.display_name if m.user.name else "Eine andere Person" for m in marks}) + agents
 
 
@@ -296,10 +294,9 @@ def agents_here(survey, seconds=AGENT_PRESENT_SECONDS):
 def _agent_names(idents):
     """{ident: token name} for the agents' marks: "12" a token of the agent interface, "p12" a programme access
     token (app/api_tokens.py)."""
-    from app import agent_access, api_tokens
+    from app import api_tokens
 
-    found = {str(i): n for i, n in agent_access.names({int(i) for i in idents if i.isdigit()}).items()}
-    return {**found, **api_tokens.names(idents)}
+    return api_tokens.names(idents)
 
 
 def _last_agent(survey, after):

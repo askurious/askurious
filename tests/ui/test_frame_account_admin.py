@@ -174,7 +174,7 @@ def test_x76_the_features_themselves_may_change_and_coscine_without_pointing_at_
     experiments_on(client, "agent")  # Coscine left the group on 2026-10-20
     page = re.sub(r"\s+", " ", client.get("/account/").data.decode())
     assert "Die Funktionen selbst können sich noch ändern." in page
-    assert "Ein persönliches Token unter „Konto › Verbindungen“ verbindet" in page
+    assert "erscheint unter „Konto › Verbindungen“ beim Anlegen eines Programmzugangs" in page
     assert "auf ihrer Seite „Konto“" not in page
 
 

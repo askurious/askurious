@@ -162,31 +162,6 @@ class GroupJoinLink(db.Model):
     expires_at: Mapped[datetime]
 
 
-class AgentToken(db.Model):
-    """A personal token of the AI agent interface (app/agent_access.py, app/mcp.py; experimental "agent"): an agent
-    such as Claude Code reads the questionnaires of its person, with the scope "edit" changes drafts and with "create"
-    also makes new ones. Only the hash is stored; the token is shown once. It works while it has not expired, the feature is on for its person and
-    their account may sign in; the role in each survey is checked at every call. `surveys`: the survey ids it is
-    limited to, or None for all of the person's surveys. Revoking removes the row."""
-
-    __tablename__ = "agent_token"
-    READ, EDIT, CREATE = "read", "edit", "create"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    # no foreign key, like api_token: the rows go in code with the account (accounts.delete, account_access.revoke)
-    user_id: Mapped[int] = mapped_column(index=True)
-    name: Mapped[str] = mapped_column(String(80))
-    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
-    scope: Mapped[str] = mapped_column(String(10), default="read")
-    # whether its agent may generate images (generate_image): the only tool that sends something to a model of the
-    # platform, so its own tick, off unless chosen
-    images: Mapped[bool] = mapped_column(default=False, server_default="0")
-    surveys: Mapped[list | None] = mapped_column(JSON)
-    created_at: Mapped[datetime] = mapped_column(default=utcnow)
-    expires_at: Mapped[datetime]
-    last_used_at: Mapped[datetime | None]
-
-
 class ApiToken(db.Model):
     """A personal token of the programme access (app/api_tokens.py, app/api/; concept api-konzept.md, E3 to E5):
     a script or a program reads under /api/v1 what its person may read, within the token's scopes ("surveys:read",
@@ -198,7 +173,7 @@ class ApiToken(db.Model):
     __tablename__ = "api_token"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    # no foreign key, like agent_token: the rows go in code with the account (accounts.delete, account_access.revoke)
+    # no foreign key: the rows go in code with the account (accounts.delete, account_access.revoke)
     user_id: Mapped[int] = mapped_column(index=True)
     name: Mapped[str] = mapped_column(String(80))
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)

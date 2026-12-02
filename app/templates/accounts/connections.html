@@ -4,7 +4,7 @@
 {% from "_icons.html" import icon %}
 {# The page "Verbindungen" (accounts.connections_page): everything with a stored key or token. Needs: api_tokens,
    new_api_token, api_scopes, api_surveys, api_mod, api_off, zenodo, coscine, coscine_check,
-   coscine_days, coscine_docs, coscine_tokens, ai_access, ai_access_days, ai_mod, agent_on, agent_tokens, agent_url. #}
+   coscine_days, coscine_docs, coscine_tokens, ai_access, ai_access_days, ai_mod, agent_on, agent_url. #}
 {% block title %}{{ de_en("Verbindungen", "Connections") }} · {{ de_en("Konto", "Account") }}{% endblock %}
 {% block content %}
 <p class="page-group">{{ de_en("Konto", "Account") }}</p>
@@ -36,7 +36,7 @@
   {% else %}
   <div class="form-actions"><button type="button" class="button" data-dialog-open="dlg-api-token" aria-haspopup="dialog">{{ de_en("Token anlegen", "Create token") }}</button></div>
   {% endif %}
-  {% if api_tokens or agent_tokens %}
+  {% if api_tokens %}
   <ul class="export-list">
     {% for t in api_tokens %}
     <li><div><strong>{{ t.row.name }}</strong><span class="desc">{{ t.scopes|join(", ") }} · {% if t.surveys is none %}{{ de_en("alle meine Befragungen", "all my surveys") }}{% else %}{{ t.surveys|join(", ") }}{% endif %} · {% if t.row.last_used_at %}{{ de_en("zuletzt benutzt am {d}", "last used on {d}", d=t.row.last_used_at|localdt) }}{% else %}{{ de_en("noch nie benutzt", "never used") }}{% endif %} · {% if t.state == "expired" %}<strong>{{ de_en("abgelaufen am {d}", "expired on {d}", d=t.row.expires_at|localdate) }}</strong>{% else %}{{ de_en("gültig bis {d}", "valid until {d}", d=t.row.expires_at|localdate) }}{% endif %}</span>
@@ -46,12 +46,6 @@
         </tbody></table></details>{% endif %}</div>
       <form method="post" action="{{ url_for('api_tokens.revoke', token_id=t.row.id) }}"
             data-confirm="{{ de_en('Token „{name}“ widerrufen?', 'Revoke token “{name}”?', name=t.row.name) }}" data-confirm-note="{{ de_en('Programme mit diesem Token erreichen Askurious danach nicht mehr.', 'Programs with this token no longer reach Askurious afterwards.') }}" data-confirm-ok="{{ de_en('Widerrufen', 'Revoke') }}" data-confirm-danger>
-        {{ csrf() }}<button class="button button-danger">{{ de_en("Widerrufen", "Revoke") }}</button></form></li>
-    {% endfor %}
-    {% for t in agent_tokens %}
-    <li><div><strong>{{ t.row.name }}</strong><span class="desc">{{ de_en("früheres Agenten-Token", "earlier agent token") }} · {% if t.state == "expired" %}<strong>{{ de_en("abgelaufen am {d}", "expired on {d}", d=t.row.expires_at|localdate) }}</strong>{% else %}{{ de_en("gültig bis {d}", "valid until {d}", d=t.row.expires_at|localdate) }}{% endif %}</span></div>
-      <form method="post" action="{{ url_for('agent_access.revoke', token_id=t.row.id) }}"
-            data-confirm="{{ de_en('Token „{name}“ widerrufen?', 'Revoke token “{name}”?', name=t.row.name) }}" data-confirm-note="{{ de_en('Der Agent mit diesem Token erreicht Askurious danach nicht mehr.', 'The agent with this token no longer reaches Askurious afterwards.') }}" data-confirm-ok="{{ de_en('Widerrufen', 'Revoke') }}" data-confirm-danger>
         {{ csrf() }}<button class="button button-danger">{{ de_en("Widerrufen", "Revoke") }}</button></form></li>
     {% endfor %}
   </ul>
@@ -156,11 +150,11 @@
    switched off on "KI-Nutzung" it shows only while a key is still stored, so that it can be removed #}
 {% if ai_on() or ai_access %}{% include "accounts/_ai_access.html" %}{% endif %}
 
-{# the AI agent interface (app/mcp.py; experimental "agent"): its tokens are tokens of the programme access with an
+{# the AI agent interface (app/mcp.py; for everyone since 2026-12-02): its tokens are tokens of the programme access with an
    agent scope (block above); here what it does and its address #}
 {% if agent_on %}
 <section class="panel" id="ki-agenten">
-  <h2>{{ de_en("KI-Agenten-Schnittstelle (MCP)", "AI agent interface (MCP)") }} <span class="badge badge-exp">{{ de_en("experimentell", "experimental") }}</span> <span class="hint">{{ de_en("Fragebögen mit einem eigenen KI-Agenten lesen und Entwürfe bearbeiten", "read questionnaires and edit drafts with your own AI agent") }}</span></h2>
+  <h2>{{ de_en("KI-Agenten-Schnittstelle (MCP)", "AI agent interface (MCP)") }} <span class="hint">{{ de_en("Fragebögen mit einem eigenen KI-Agenten lesen und Entwürfe bearbeiten", "read questionnaires and edit drafts with your own AI agent") }}</span></h2>
   <p class="small">{{ de_en("Ein KI-Agent, etwa Claude Code oder Claude Desktop, verbindet sich mit einem persönlichen Token über das Model Context Protocol mit Askurious. Er liest Ihre Fragebögen (Aufbau und Texte, nie Antworten oder Daten) und kann in Entwürfen Blöcke und Elemente anlegen, ändern, verschieben, in den Papierkorb legen, Konstrukte einfügen, den Ablauf mit Randomisierungen und Bedingungen bauen, mit Ihrer Erlaubnis KI-Bilder erzeugen und eigene Schritte zurücknehmen. Erzeugte Bilder geben Sie selbst im Editor frei. Feldphase starten, Befragungen löschen, Daten, Teilnahmelinks, Beteiligte und die Einwilligung bleiben außen vor.",
     "An AI agent such as Claude Code or Claude Desktop connects with Askurious through the Model Context Protocol using a personal token. It reads your questionnaires (structure and texts, never answers or data) and, in drafts, can add, change and move blocks and elements, put them in the bin, insert constructs, build the flow with randomisations and conditions, generate AI images if you allow it, and take back its own steps. You approve generated images yourself in the editor. Starting fieldwork, deleting surveys, data, participation links, people involved and the consent stay out.") }}</p>
   <p class="muted small">{{ de_en("Das Token legen Sie unter „Programmzugänge“ mit einem Bereich „KI-Agent“ an. Inhalte Ihrer Fragebögen gehen dann an den KI-Dienst, den Ihr Agent nutzt; Askurious schickt von sich aus nichts an ein KI-Modell. Nur mit dem Bereich „Bilder erzeugen“ geht ein Bild-Prompt wie beim Knopf im Editor an das Bildmodell der Plattform. Schreiben Sie keine personenbezogenen Daten in Fragebogentexte und geben Sie lizenzierte Wortlaute nicht weiter (Nutzungsbedingungen, Abschnitt 6). Jede Änderung des Agenten ist ein Schritt im Verlauf unter „Rückgängig“, mit dem Namen des Tokens, und jeder Aufruf steht im Protokoll. Adresse der Schnittstelle: {url}",

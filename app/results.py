@@ -589,63 +589,16 @@ def _compute(survey, sources=("real",), include_incomplete=False, drop_speeders=
     marked), shares, M and SD weighted (K13: not alpha, omega, scale scores, choice models, PSM); out["weighting"].
     A diary study (app/diary/base.py) without that weighting weighs each entry, per question, 1 / the entries of its person
     in its part that answer it (diary.question_weights), so every person counts once in every question;
-    out["diary"]: persons, entries, by_person."""
+    out["diary"]: persons, entries, by_person.
+
+    In steps: the pool of participations with its weights (_Pool), then per element its entry (_item_entry: the
+    columns, the scales, what its type adds), then the order of a diary study, the segments, the overview and the
+    vignettes."""
     progress = progress or (lambda share, text: None)
-    if table is None:
-        # the median for the speeder flag comes from the chosen data pool
-        table = export.rows(survey, include_incomplete, sources, speeder, speed_real, speed_sources=sources, with_hb=False,
-                            with_quality=False, progress=lambda n, total: progress(0.5 * n / total, de_en("Antworten lesen: Teilnahme {n} von {total}",
-                                                                                         "Reading answers: participation {n} of {total}", n=n, total=total)))
-    speeders = sum(1 for r in table if r.get("speeder") == 1)
-    marked = sum(1 for r in table if r.get("qc_marked") == 1)  # speeders and other marked participations
-    from app import quotas
-
-    # the quota report beside the results leaves the marked out of what is reached, as the results do (real ones)
-    quota_marked = quotas.marked_done(table) if drop_speeders and survey.quotas and "real" in (sources or ("real",)) else None
-    weighting = _weighting(survey, table) if weighted else None
-    if drop_speeders:
-        table = table.keep(lambda r: r.get("qc_marked") != 1)
-    wts = None
-    # HB estimates are made unweighted from this table (surveys/estimates.py): whether one is current is judged here, before the
-    # weighting leaves out persons without a weight; the weights act in the market simulator only (audit 2026-10-05, W-6)
-    hb_table = table
-    if weighting is not None:
-        before = len(table)
-        # weights exist for the completed, unmarked participations only: with "Markierte einbeziehen" the marked
-        # ones stay out of the weighted view, and the page says so (audit 2026-10-05)
-        marked_out = sum(1 for r in table if r.get("qc_marked") == 1 and r.get("resp_id") not in weighting["weights"])
-        table = table.keep(lambda r: r.get("resp_id") in weighting["weights"])
-        wts = [weighting["weights"][r["resp_id"]] for r in table]
-        weighting = {k: v for k, v in weighting.items() if k != "weights"}
-        weighting["left_out"] = before - len(table) - marked_out  # unfinished ones in a pool "also unfinished": no weight
-        weighting["marked_out"] = marked_out
-        weighting["pids"] = {r.get("pid"): w for r, w in zip(table, wts)}  # the market simulator weights HB persons
-    diary_info, person_ids = None, None
-    if getattr(survey, "sampling", None) is not None:  # a diary study (app/diary/base.py): persons, not entries
-        from app.diary import base as diary
-
-        numbered = getattr(table, "numbered", {}) or {}
-        resps = [numbered.get(r.get("resp_id")) for r in table]
-        person_ids = [x.enrolment_id if x is not None and x.enrolment_id else ("row", n)
-                      for n, x in enumerate(resps)]
-        persons = {x.enrolment_id for x in resps if x is not None and x.enrolment_id}
-        entries = sum(1 for x in resps if x is not None and x.enrolment_id and (x.occasion or {}).get("part", "entry") != "entry")
-        if weighting is None:  # every person counts once in every part, however often they answered
-            person = diary.person_weights(table, numbered)
-            wts = [person.get(r.get("resp_id"), 1.0) for r in table]
-        diary_info = {"persons": len(persons), "entries": entries, "by_person": weighting is None}
-    book = {row[0]: row for row in export.codebook(survey, speeder, speed_real, sources)}
-    lang = survey.default_language
-    # a further word of a live vote ("Mehrere Antworten pro Gerät") is a row of its own but no other person (audit T-19)
-    people = sum(1 for r in table if r.get("weiteres_wort") != 1)
-    out = {"n_rows": people, "speeders": speeders, "marked": marked, "speed_rule": export.speeder_rule(survey), "quota_marked": quota_marked, "items": [], "gender": None,
-           "versions": sorted({r.get("qversion") or 1 for r in table}), "weighting": weighting,
-           "diary": diary_info}
+    pool = _Pool(survey, sources, include_incomplete, drop_speeders, speeder, speed_real, progress, only, table,
+                 weighted, omega_ci)
+    out = pool.out
     items = export._items(survey)
-    from app import coding
-
-    coded, coded_loops = coding.plan(survey), coding.plan(survey, loops=True)
-    person_scores = []  # (item, subscale, statistics, score per participation) of every scale outside loops
     for number, item in enumerate(items, start=1):
         kind = item.kind.result_kind
         cols = [c for c, _ in item.kind.export_columns(item)] if kind else []
@@ -653,387 +606,117 @@ def _compute(survey, sources=("real",), include_incomplete=False, drop_speeders=
             continue
         progress(0.5 + 0.45 * (number - 1) / len(items), de_en("Auswerten: Element {n} von {total}", "Analysing: element {n} of {total}",
                                                                  n=number, total=len(items)))
-        labels = {c: plain(label) for c, label in item.kind.export_columns(item)}
-        entry = {"item": item, "kind": kind, "question": plain(item.text("question", lang)) or item.kind.label,
-                 "columns": [], "scale": None}
-        # a question in a loop has one column per pass (code_1, code_2, ...), as in the export
-        loop_rows = export._loop_rows(item) or []
-        passes = [n for n, _ in loop_rows]
-        if loop_rows:
-            from app import lang as ui_lang
-            from app import loops
-
-            captions = {n: loops.row_caption(item.block, rid, n, lang=ui_lang.current()) for n, rid in loop_rows}
-            entry["pass_names"] = [(n, captions[n]) for n in passes]
-        if diary_info is not None and diary_info["by_person"]:
-            # every person once in this question: 1 / their entries with a valid value in it (decision 6, D-4)
-            gone_of = {c: {str(m) for m in item.kind.missing_codes(item, c)} for c in cols}
-            missing = {f"{c}_{n}": gone_of[c] for c in cols for n in passes} or gone_of
-            per_question = diary.question_weights(table, numbered, list(missing), missing)
-            wts = [per_question.get(r.get("resp_id"), 1.0) for r in table]
-        entry["level"] = item.kind.level(item)
-        unseen_cols = set()
-        hist_values = {}  # the numbers of each metric column, for the histograms (V54)
-        # named in the heading where the researcher chose it (types with a switch in the editor)
-        # German, as everything kept in the results store; the page shows it in its language (e.level is the key)
-        entry["level_label"] = LEVEL_LABELS[entry["level"]] if len(item.kind.level_choices(item)) > 1 else ""
-        # attention checks are no answer to the question: the page "Qualitätssicherung" evaluates them
-        checks = item.kind.check_codes(item) if hasattr(item.kind, "check_codes") else set()
-        rest_codes = other_codes(item)  # "Anderes, und zwar": last in a list sorted by frequency
-        entry["checks"] = len(checks)
-        for c in cols:
-            if c in checks:
-                continue
-            ckind, unit, own_labels = item.kind.result_column(item, c)
-            if not ckind:
-                continue
-            level = item.kind.column_level(item, c)
-            gone = {str(m) for m in item.kind.missing_codes(item, c)}  # "weiß nicht" etc.: not in the statistics
-            # amounts of a total that differs per person (constant sum from an earlier answer) are summarised as
-            # shares in percent: the amounts of people with a large total would decide every mean
-            share = getattr(item.kind, "share_of", None)
-            total_col = share(item, c) if share else None
-            if total_col:
-                unit = "%"
-            for col, n in ([(f"{c}_{n}", n) for n in passes] or [(c, None)]):
-                if diary_info is not None and diary_info["by_person"]:
-                    per_column = diary.question_weights(table, numbered, [col], {col: gone})
-                    wts = [per_column.get(r.get("resp_id"), 1.0) for r in table]
-                values = [r.get(col) for r in table]
-                amount = None
-                if total_col:
-                    totals = [_num(r.get(f"{total_col}_{n}" if n else total_col)) for r in table]
-                    # a code that counts as missing (-77: option not shown) is no amount; it stays as it is, so
-                    # the share statistics below leave it out and count it as not shown
-                    amounts = [valid_number(v, gone) for v in values]
-                    paid = [a for a, t in zip(amounts, totals) if a is not None and t]
-                    amount = statistics.fmean(paid) if paid else None
-                    values = [v if v not in (None, "") and _key(v) in gone else
-                              100 * a / t if a is not None and t else None  # unrounded: the page rounds M, SD, median (R-7)
-                              for v, a, t in zip(values, amounts, totals)]
-                nums = [_num(v) for v in values]
-                # nan/inf/1e300 from old data count as missing and are reported as invalid, instead of turning the
-                # whole column into text (D-17)
-                invalid = sum(1 for v in values if bad_number(v))
-                if invalid:
-                    values = [None if bad_number(v) else v for v in values]
-                unseen = str(row_logic.NOT_SHOWN) in gone
-  # a row only some people saw: -77 is no answer
-                if unseen:
-                    unseen_cols.add(col)
-                answered = sum(1 for v in values if v not in (None, "") and not (unseen and _key(v) == str(row_logic.NOT_SHOWN)))
-                valid = [n for v, n in zip(values, nums) if v not in (None, "") and _key(v) not in gone]
-                numeric = all(n is not None for n in valid)
-                vlabels = own_labels or _value_labels(book.get(col) or book.get(c))
-                every = item.kind.scale_values(item, c)
-                if every:  # also the levels nobody chose (stars, a row of numbers)
-                    vlabels = {**{str(v): "" for v in every}, **vlabels}
-                if not answered:
-                    stats = {"type": "empty", "n": 0}
-                elif getattr(item.kind, "lists_texts", None) and item.kind.lists_texts(item, c):
-                    stats = {"type": "text", "n": answered, "texts": typed_texts(values)}
-                elif level == "ordinal" and (numeric or own_labels) and valid:
-                    # answer options: their order in the question is the scale, whatever their codes (Hauptschule 1,
-                    # Realschule 3, Abitur 2 after an option was put in between); as frequencies they would be
-                    # sorted by count and lose it. Without labels of their own: the order of the numbers
-                    stats = {"type": "ord", **ordinal_stats(values, vlabels, gone, numeric_order=not own_labels,
-                                                            weights=wts, persons=person_ids)}
-                    if col in scales.reversed_codes(item) and stats.get("rows"):
-                        # a reverse statement is recoded (1 = the last label); shown in the order of its labels like
-                        # its neighbours, so agreement stays on the same side, the shares summed from that end (R51)
-                        stats["reversed"], whole = True, 0
-                        for r in reversed(stats["rows"]):
-                            whole += r["share"]
-                            r["cum_shown"] = whole
-                elif ckind == "categorical" or (level == "nominal" and numeric):
-                    stats = {"type": "freq", **nominal_stats(values, vlabels, gone, weights=wts, persons=person_ids)}
-                elif numeric:
-                    # without the codes that count as missing (-77: a row this person did not see)
-                    clean = [None if v not in (None, "") and _key(v) in gone else n for v, n in zip(values, nums)] if gone else nums
-                    stats = {"type": "num", **numeric_stats(clean, weights=wts, persons=person_ids)}
-                    hist_values[col] = [x for x in clean if x is not None]
-                else:
-                    # the answers to an open question, read on the page in a fold (V61); the role "Ansehen" does not
-                    # get them (for_viewers)
-                    stats = ({"type": "text", "n": answered, "texts": typed_texts(values, MAX_FREE_TEXTS), "free": True}
-                             if item.type == "text_input" else {"type": "text", "n": answered})
-                if invalid and stats.get("type") in ("num", "ord", "freq"):
-                    stats["invalid"] = invalid
-                if stats.get("type") == "num" and str(DONT_KNOW_CODE) in gone:
-                    # "weiß nicht" (V41): no number; the frequency tables list it as missing, the table of numbers here
-                    stats["dont_know"] = sum(1 for v in values if v not in (None, "") and _key(v) == str(DONT_KNOW_CODE))
-                # the Gini coefficient needs a true zero (amounts, counts, times, distances): on a rating scale it
-                # changes with the coding (1..5 or 0..4) and says nothing
-                ratio = bool(item.kind.is_ratio(item) or unit in ("ms", "m"))
-                if stats.get("type") == "num" and not ratio:
-                    stats["gini"] = None
-                label = labels.get(c, "") + (f" [{captions[n]}]" if n else "")
-                if total_col:
-                    label = label.replace("Betrag „", "Anteil „").replace(
-                        "(von der persönlichen Summe)", "(in % der persönlichen Summe"
-                        + (f"; mittlerer Betrag {item.kind.amount(item, units.round_half_up(amount), lang)})" if amount is not None else ")"))
-                if unseen:
-                    # the label of the export names the condition; here the line of the variable says how many
-                    # people did not see it (the table of numbers has no line for what counts as missing)
-                    label = re.sub(r" \[nur gezeigt, wenn [^\]]*\]", "", label)
-                    stats["not_shown"] = sum(1 for v in values if v not in (None, "") and _key(v) == str(row_logic.NOT_SHOWN))
-                if stats.get("type") == "freq" and rest_codes:
-                    for row in stats["rows"]:
-                        row["rest"] = row["value"] in rest_codes
-                entry["columns"].append({"code": col, "label": label, "unit": unit, "ratio": ratio, **stats})
-        # the distribution of every metric column, on one axis per unit within the question (small multiples)
-        by_unit = {}
-        for c in entry["columns"]:
-            if c.get("type") == "num" and hist_values.get(c["code"]):
-                by_unit.setdefault(c["unit"], []).append(c)
-        for group in by_unit.values():
-            for c, h in zip(group, histogram([hist_values[c["code"]] for c in group])):
-                c["hist"] = h
-        all_cols = [c["code"] for c in entry["columns"]]
-        entry["answered"] = sum(1 for r in table if any(
-            r.get(c) not in (None, "") and not (c in unseen_cols and _key(r.get(c)) == str(row_logic.NOT_SHOWN)) for c in all_cols))
-        entry["passes"] = len(passes)
-        if item.type == "multiple_choice":
-            column_weights = None
-            if diary_info is not None and diary_info["by_person"]:
-                wts = [per_question.get(r.get("resp_id"), 1.0) for r in table]
-                column_weights = {}
-                for col in missing:
-                    per_column = diary.question_weights(table, numbered, [col], {col: missing[col]})
-                    column_weights[col] = [per_column.get(r.get("resp_id"), 1.0) for r in table]
-            # one list of the options, not a 0/1 frequency per option: their columns leave the list of columns
-            # (the texts typed next to "Anderes, und zwar" stay)
-            entry["multi"] = multi_lists(item, table, passes, lang, weights=wts, owners=person_ids,
-                                        column_weights=column_weights)
-            options = {f"{item.code}_{o['code']}" for o in item.config.get("options", [])}
-            entry["columns"] = [c for c in entry["columns"] if c["code"] not in options
-                                and not any(c["code"] == f"{o}_{n}" for o in options for n in passes)]
-        # which statements form the scale(s), and how a person's score is taken: app/scales.py (also the export)
-        scored = scales.scored_codes(item) if kind == "scale" else cols
-        if kind == "scale" and len(scored) >= 2 and entry["level"] != "metric":
-            entry["scale_hidden"] = True  # alpha, omega and the scale mean assume metric answers
-        else:
-            found = scales.groups(item)
-
-            def scale_of(codes, name=None):
-                matrix = []  # in a loop every pass of a person is one case
-                # statements that only some people saw (app/rows.py): their -77 is no answer. Alpha and omega need
-                # the same statements for everyone, so they stay with the people who saw and answered all of them;
-                # the scale mean of a person is taken over the statements they saw (scales.score: all of them
-                # answered, at least scales.MIN_SHOWN)
-                hidden = {c: {str(m) for m in item.kind.missing_codes(item, c)} for c in codes}
-                partial = any(hidden.values())
-                seen, scores, means = [], [], []
-                # in a loop: per complete row its person (the omega bootstrap draws persons) and per person the
-                # scores of their passes (the interval of M is cluster-robust over persons, audit 2026-10-05, K-2/I-2)
-                owners, pass_scores, mean_owners = [], [], []
-                for number, r in enumerate(table):
-                    mine = []
-                    for suffix in ([f"_{n}" for n in passes] or [""]):
-                        row = scales.values(item, codes, r, suffix, hidden)
-                        if all(v is not None for v in row):
-                            matrix.append(row)
-                            owners.append(person_ids[number] if person_ids is not None else number)
-                        shown = scales.shown(item, codes, r, suffix, hidden)
-                        person = scales.score(row, shown)
-                        if person is not None:
-                            means.append(person)
-                            mean_owners.append(person_ids[number] if person_ids is not None else number)
-                            mine.append(person)
-                            seen.append(sum(shown))
-                    if mine:
-                        pass_scores.append(mine)
-                    if not passes:  # one score per participation, for the correlations of the overview
-                        scores.append(person)
-                if person_ids is not None:
-                    from app import person_statistics
-
-                    matrix = person_statistics.matrix_means(matrix, owners)
-                    means = list(person_statistics.collapse(means, mean_owners).values())
-                    pass_scores = [[mean] for mean in means]
-                bootstrap_owners = owners if passes and person_ids is None else None
-                alpha = cronbach_alpha(matrix)
-                out = {"k": len(codes), "n": len(matrix), "alpha": alpha,
-                       "omega": scales.mcdonald_omega(matrix),
-                       # two statements: alpha says little, the Spearman-Brown coefficient is the estimate to report
-                       **({"sb": scales.spearman_brown(matrix)} if len(codes) == 2 else {}),
-                       # in a loop the cases are passes: several of one person, not independent (Geldhof et al., 2014)
-                       "pooled": bool(passes), "by_person": person_ids is not None,
-                       **({"mean": statistics.fmean(means), "sd": statistics.stdev(means) if len(means) > 1 else None}
-                          if means else {})}
-                # 95 % intervals (app/intervals.py): the bootstrap of omega only when asked for (omega_ci); the
-                # results page marks it as waiting and fetches it apart (fill_omega), the method section (only=...)
-                # needs none of them
-                out["omega_small"] = out["omega"] is not None and scales.omega_small(len(matrix), len(codes))
-                # in a loop the cases are passes, several per person (audit 2026-10-05, K-2/I-2): no Feldt interval
-                # (it takes the passes as independent cases), the omega bootstrap draws persons with all their
-                # passes, the interval of M is cluster-robust over the persons around M (t with persons - 1)
-                out["alpha_ci"] = None if passes else intervals.feldt(alpha, len(matrix), len(codes))
-                out["omega_ci"] = None
-                if omega_ci == "collect" and out["omega"] is not None:  # for the bootstrap as a job (draw_omega)
-                    out["omega_input"] = {"matrix": matrix, "persons": bootstrap_owners}
-                elif omega_ci and omega_ci != "wait" and out["omega"] is not None:
-                    out["omega_ci"], failed = intervals.omega_boot(matrix, persons=bootstrap_owners)
-                    if failed:  # draws without an omega: below every value; the page names their share
-                        out["omega_failed"] = failed
-                elif (only is None or omega_ci == "wait") and out["omega"] is not None and intervals.omega_boot_runs(
-                        matrix, bootstrap_owners):
-                    out["omega_wait"] = True
-                if len(codes) == 2:
-                    out["sb_ci"] = None if passes else intervals.spearman_brown(matrix)
-                if means and passes:
-                    out["persons"] = len(pass_scores)
-                    out["mean_ci"] = intervals.cluster_mean_ci(pass_scores)
-                elif means:
-                    out["mean_ci"] = intervals.mean_ci(out["mean"], out["sd"], len(means))
-                # item analysis: per statement M, SD, difficulty, corrected item-total correlation, alpha without it, loading
-                rows = scales.item_analysis(matrix, [scales.item_range(item, c) for c in codes])
-                for c, row in zip(codes, rows):
-                    text = re.sub(r" \[[^\]]*\]", "", labels.get(c, "")).replace(" (rekodiert)", "")
-                    row.update(code=c, text=text, reverse=c in reverse,
-                               low_rit=row["rit"] is not None and row["rit"] < scales.ITEM_RIT_LOW,
-                               high_without=None not in (row["alpha_without"], alpha) and row["alpha_without"] > alpha)
-                out["item_stats"] = rows
-                if partial:
-                    out["partial"] = {"n": len(means) if person_ids is not None else len(seen),
-                                      "k": statistics.fmean(seen) if seen else None}
-                if not passes:
-                    person_scores.append((item, name, out, scores))
-                return out
-
-            # an instrument with subscales (BFI-10, IE-4, ...) measures several things: one alpha and one mean
-            # over all statements would mix them (alpha 0.53 where every subscale has about 0.8)
-            # reverse statements are recoded before every figure of the scale (constructs and own questions alike)
-            entry["recoded"] = any(s.get("reverse") for s in (item.config or {}).get(
-                "statements" if item.type == "likert" else "pairs", []) if "check" not in s)
-            reverse = scales.reversed_codes(item)
-            if found and found[0][0] is not None:
-                entry["subscales"] = [{"name": name, **scale_of(codes, name)} for name, codes in found]
-            elif found:
-                entry["scale"] = scale_of(found[0][1])
-            # the exploratory factor analysis of all statements (SEM extensions 2026-10-17, point 19): once per
-            # participation, not in a loop or over people's means
-            every = [c for _, codes in found for c in codes] if found else []
-            if len(every) >= efa.MIN_ITEMS and not passes and person_ids is None:
-                hidden = {c: {str(m) for m in item.kind.missing_codes(item, c)} for c in every}
-                rows_ = [scales.values(item, every, r, "", hidden) for r in table]
-                rows_ = [r for r in rows_ if all(v is not None for v in r)]
-                try:
-                    found_efa = efa.analyze(rows_) if rows_ else None
-                except (ValueError, ArithmeticError, efa.np.linalg.LinAlgError):
-                    found_efa = None
-                if found_efa:
-                    sub_of = {c: name for name, codes in found for c in codes}
-                    found_efa["items"] = [{"code": c, "text": re.sub(r" \[[^\]]*\]", "", labels.get(c, "")).replace(" (rekodiert)", ""),
-                                           "sub": sub_of.get(c)} for c in every]
-                    entry["efa"] = found_efa
-        if item.type == "semantic":  # a polarity profile in place of a list of frequencies per pair
-            entry["profile"] = item.kind.profile(item, entry["columns"], passes, captions if loop_rows else {}, lang)
-        if item.type == "psm":
-            entry["psm"] = psm_curves(table, item, passes, persons=person_ids)
-        if item.type == "position2d":
-            entry["pos2d"] = item.kind.map_points(item, table, lang, passes)
-        if item.type == "association":
-            entry["terms"] = item.kind.terms(item, table, passes=passes)
-        if item.type == "ranking":
-            entry["ranks_norm"] = item.kind.results(item, table, lang, passes)
-            if not entry["ranks_norm"]:
-                entry["ranks_mean"] = item.kind.summary(item, table, lang, passes, persons=person_ids)
-        if item.type == "card_sort":  # cards per group, pairs sorted together, names of own groups
-            entry["cardsort"] = item.kind.results(item, table, lang, passes)
-            entry["answered"] = entry["cardsort"]["persons"]
-        if item.type == "q_sort":  # every statement in one table, most agreed first
-            entry["qsort"] = item.kind.results(item, table, lang, passes)
-            entry["answered"] = entry["qsort"]["persons"]
-        if item.type == "image_mark" and item.kind.on_areas(item):  # hot spot: shares per area, on the image and as bars
-            entry["hotspot"] = item.kind.results(item, table, lang, passes)
-            entry["answered"] = entry["hotspot"]["persons"]
-        if item.type == "highlight":
-            entry["highlight"] = item.kind.results(item, table, lang)
-            entry["answered"] = entry["highlight"]["persons"]
-        if item.type == "cloze":
-            entry["cloze"] = item.kind.results(item, table, lang)
-            entry["answered"] = entry["cloze"]["persons"]
-        if item.type == "map_marker":
-            entry["map"] = item.kind.results(item, table, passes, lang)
-            entry["answered"] = entry["map"]["persons"]
-        if item.type == "geolocation":  # the shared positions on the map of the map with markers
-            entry["map"] = item.kind.results(item, table, passes, lang)
-        if item.type == "media":  # how many started and saw it to the end, the curve "up to where"
-            entry["media"] = item.kind.results(item, table, lang, passes)
-            entry["answered"] = entry["media"]["persons"]
-        if item.type in ("iat", "discounting"):  # one line under the figures: valid D scores, nonsystematic data
-            entry[item.type] = item.kind.results(item, table)
-        if kind == "maxdiff":
-            # choice models stay unweighted and rest on the persons of HB, holdouts and segments: in the weighted view
-            # the counts and the aggregate model would else change with the switch (math audit 2026-10-06, L-6)
-            entry["maxdiff"] = item.kind.results(item, hb_table, lang)
-            entry["answered"] = entry["maxdiff"]["persons"]
-            from app import maxdiff_hb
-
-            entry["maxdiff"]["hb"] = maxdiff_hb.view(item, hb_table, item.kind.labels(item, lang))
-            from app import holdouts
-
-            entry["maxdiff"]["holdout"] = holdouts.maxdiff_view(item, hb_table, entry["maxdiff"])
-            from app import segments
-
-            entry["maxdiff"]["lc"] = segments.view(item, hb_table, lang)
-        if kind == "paired":  # Bradley-Terry values, the table option x option, consistency (unweighted as MaxDiff, L-6)
-            entry["paired"] = item.kind.results(item, hb_table, lang)
-            entry["answered"] = entry["paired"]["persons"]
-            from app import paired_hb
-
-            entry["paired"]["hb"] = paired_hb.view(item, hb_table, [plain(x) for x in item.kind.labels(item, lang)])
-        if kind == "aca":  # adaptive conjoint: self-explicated and pairs per person, their means (app/aca_analysis.py)
-            entry["aca"] = item.kind.results(item, hb_table, lang)
-            entry["answered"] = entry["aca"]["persons"]
-        if kind == "cva":  # ratings-based conjoint: regressions per person, their means (unweighted as the choice models)
-            entry["cva"] = item.kind.results(item, hb_table, lang)
-            entry["answered"] = entry["cva"]["persons"]
-            from app import cva_hb
-
-            entry["cva"]["hb"] = cva_hb.view(item, hb_table, lang)  # HB regression (stage 2)
-            from app import segments
-
-            entry["cva"]["lc"] = segments.view(item, hb_table, lang)  # latent class regression (stage 4)
-        if kind in ("acbc", "cbc"):
-            entry[kind] = item.kind.results(item, hb_table, lang)  # as MaxDiff above (L-6)
-            entry["answered"] = entry[kind]["counts"]["persons"]
-            from app import conjoint_hb
-
-            entry[kind]["hb"] = conjoint_hb.view(item, hb_table, lang)
-            from app import conjoint_interactions
-
-            # interactions between attributes, below the HB block (2026-11-24)
-            entry[kind]["ww"] = conjoint_interactions.view(item, hb_table, entry[kind]["hb"], lang)
-            if kind == "cbc":  # holdout tasks: not for ACBC (W13)
-                from app import holdouts
-
-                entry[kind]["holdout"] = holdouts.cbc_view(item, hb_table, entry[kind])
-            from app import segments
-
-            if item.type in segments.TYPES:
-                entry[kind]["lc"] = segments.view(item, hb_table, lang)
-        if item.type == "postal_code":
-            entry["postal"] = item.kind.results(item, table, passes)
-            entry["answered"] = entry["postal"]["persons"]
-        if item.type == "federal_state":
-            entry["states"] = item.kind.results(item, table, passes, lang)
-        if item.type == "date_time" and not entry["columns"]:  # a year alone is a number, summarised above
-            entry["dates"] = item.kind.results(item, table, passes)
-            entry["answered"] = entry["dates"]["persons"]
-        if item.id in coded:  # categories of open answers (app/coding.py)
-            entry["codings"] = coding.results(item, coded[item.id], table, wts)
-        if item.id in coded_loops:  # in a loop: one list per pass (not in the group comparison)
-            entry["codings_loop"] = [cl for n in passes for cl in coding.results(item, coded_loops[item.id], table, wts, f"_{n}")]
+        entry = _item_entry(pool, item, kind, cols)
         out["items"].append(entry)
-        info = constructs.info(item)
-        # the construct after Spiel et al. or GES_1 of the RatSWD (app/ratswd.py)
-        is_gender = (info and ("gender" in (info.get("key") or "").lower() or info.get("key") == "ratswd_ges1")) \
-            or GENDER_CODES.search(item.code or "")
-        if out["gender"] is None and kind == "categorical" and is_gender and entry["columns"] \
-                and item.type != "multiple_choice":
+        if out["gender"] is None and _is_gender(item, kind, entry):
             out["gender"] = entry
+    _finish(pool)
+    progress(0.95, de_en("Seite aufbauen", "Building the page"))
+    return out
+
+
+class _Pool:
+    """The participations of one computation with what weighs them: the table (without the marked, the weighted only),
+    the table of the choice models (hb_table), the weights per row (wts), a diary study's person per row, the
+    codebook, the open answers coded; and `out`, the result being filled."""
+
+    def __init__(self, survey, sources, include_incomplete, drop_speeders, speeder, speed_real, progress, only, table,
+                 weighted, omega_ci):
+        from app import coding, quotas
+
+        self.survey, self.only, self.omega_ci = survey, only, omega_ci
+        if table is None:
+            # the median for the speeder flag comes from the chosen data pool
+            table = export.rows(survey, include_incomplete, sources, speeder, speed_real, speed_sources=sources, with_hb=False,
+                                with_quality=False, progress=lambda n, total: progress(0.5 * n / total, de_en("Antworten lesen: Teilnahme {n} von {total}",
+                                                                                             "Reading answers: participation {n} of {total}", n=n, total=total)))
+        speeders = sum(1 for r in table if r.get("speeder") == 1)
+        marked = sum(1 for r in table if r.get("qc_marked") == 1)  # speeders and other marked participations
+        # the quota report beside the results leaves the marked out of what is reached, as the results do (real ones)
+        quota_marked = quotas.marked_done(table) if drop_speeders and survey.quotas and "real" in (sources or ("real",)) else None
+        weighting = _weighting(survey, table) if weighted else None
+        if drop_speeders:
+            table = table.keep(lambda r: r.get("qc_marked") != 1)
+        # HB estimates are made unweighted from this table (surveys/estimates.py): whether one is current is judged here, before the
+        # weighting leaves out persons without a weight; the weights act in the market simulator only (audit 2026-10-05, W-6)
+        self.hb_table = table
+        self.table, self.wts = table, None
+        weighting = self._weigh(weighting)
+        self.diary_info, self.person_ids, self.numbered = None, None, None
+        if getattr(survey, "sampling", None) is not None:  # a diary study (app/diary/base.py): persons, not entries
+            self._diary(weighting)
+        self.book = {row[0]: row for row in export.codebook(survey, speeder, speed_real, sources)}
+        self.lang = survey.default_language
+        table = self.table
+        # a further word of a live vote ("Mehrere Antworten pro Gerät") is a row of its own but no other person (audit T-19)
+        people = sum(1 for r in table if r.get("weiteres_wort") != 1)
+        self.out = {"n_rows": people, "speeders": speeders, "marked": marked, "speed_rule": export.speeder_rule(survey), "quota_marked": quota_marked, "items": [], "gender": None,
+                    "versions": sorted({r.get("qversion") or 1 for r in table}), "weighting": weighting,
+                    "diary": self.diary_info}
+        self.coded, self.coded_loops = coding.plan(survey), coding.plan(survey, loops=True)
+        self.person_scores = []  # (item, subscale, statistics, score per participation) of every scale outside loops
+
+    @property
+    def by_person(self):
+        """A diary study that weighs each person once per question (no weighting of the survey)."""
+        return self.diary_info is not None and self.diary_info["by_person"]
+
+    def _weigh(self, weighting):
+        """Only the weighted participations, with their weights; the weighting as the page shows it."""
+        if weighting is None:
+            return None
+        table = self.table
+        before = len(table)
+        # weights exist for the completed, unmarked participations only: with "Markierte einbeziehen" the marked
+        # ones stay out of the weighted view, and the page says so (audit 2026-10-05)
+        marked_out = sum(1 for r in table if r.get("qc_marked") == 1 and r.get("resp_id") not in weighting["weights"])
+        table = table.keep(lambda r: r.get("resp_id") in weighting["weights"])
+        self.wts = wts = [weighting["weights"][r["resp_id"]] for r in table]
+        self.table = table
+        weighting = {k: v for k, v in weighting.items() if k != "weights"}
+        weighting["left_out"] = before - len(table) - marked_out  # unfinished ones in a pool "also unfinished": no weight
+        weighting["marked_out"] = marked_out
+        weighting["pids"] = {r.get("pid"): w for r, w in zip(table, wts)}  # the market simulator weights HB persons
+        return weighting
+
+    def _diary(self, weighting):
+        from app.diary import base as diary
+
+        table = self.table
+        self.numbered = numbered = getattr(table, "numbered", {}) or {}
+        resps = [numbered.get(r.get("resp_id")) for r in table]
+        self.person_ids = [x.enrolment_id if x is not None and x.enrolment_id else ("row", n)
+                           for n, x in enumerate(resps)]
+        persons = {x.enrolment_id for x in resps if x is not None and x.enrolment_id}
+        entries = sum(1 for x in resps if x is not None and x.enrolment_id and (x.occasion or {}).get("part", "entry") != "entry")
+        if weighting is None:  # every person counts once in every part, however often they answered
+            person = diary.person_weights(table, numbered)
+            self.wts = [person.get(r.get("resp_id"), 1.0) for r in table]
+        self.diary_info = {"persons": len(persons), "entries": entries, "by_person": weighting is None}
+
+    def question_weights(self, columns, missing):
+        """A diary study's weight per row for these columns: 1 / the person's entries with a valid value in them."""
+        from app.diary import base as diary
+
+        found = diary.question_weights(self.table, self.numbered, columns, missing)
+        return [found.get(r.get("resp_id"), 1.0) for r in self.table]
+
+
+def _is_gender(item, kind, entry):
+    """The question that asks for gender: the construct after Spiel et al. or GES_1 of the RatSWD (app/ratswd.py), or
+    a code like it; a single choice with columns."""
+    info = constructs.info(item)
+    is_gender = (info and ("gender" in (info.get("key") or "").lower() or info.get("key") == "ratswd_ges1")) \
+        or GENDER_CODES.search(item.code or "")
+    return bool(kind == "categorical" and is_gender and entry["columns"] and item.type != "multiple_choice")
+
+
+def _finish(pool):
+    """A diary study's questions by part, the segments with what they need of the answers, the overview of the
+    scales and the vignettes."""
+    from app import segments, vignettes
+
+    survey, out = pool.survey, pool.out
     if getattr(survey, "sampling", None) is not None:  # a diary study: the questions by part (Ralf, 2026-10-11)
         from app.diary import base as diary
 
@@ -1042,20 +725,532 @@ def _compute(survey, sources=("real",), include_incomplete=False, drop_speeders=
             part = diary.part_of(entry["item"].block)
             entry["part"], entry["part_label"] = part, diary.part_label(part, survey)
         out["items"].sort(key=lambda e: rank.get(e["part"], 0))  # stable: the order within a part stays
-    from app import segments
-
     for entry in out["items"]:  # segments: profiles over other questions, HB means and hit rates need the answers
         for kind in ("cbc", "acbc", "maxdiff", "cva"):
             lc_view = (entry.get(kind) or {}).get("lc")
             if lc_view and lc_view.get("result"):
-                segments.enrich(entry["item"], lc_view, out["items"], table, out.get("weighting"))
-    out["overview"] = overview(person_scores, lang, persons=person_ids)
-    from app import vignettes
-
+                segments.enrich(entry["item"], lc_view, out["items"], pool.table, out.get("weighting"))
+    out["overview"] = overview(pool.person_scores, pool.lang, persons=pool.person_ids)
     # vignettes: means per level and a regression
-    out["vignettes"] = vignettes.analysis(survey, table) if only is None and vignettes.nodes(survey) else []
-    progress(0.95, de_en("Seite aufbauen", "Building the page"))
+    out["vignettes"] = vignettes.analysis(survey, pool.table) if pool.only is None and vignettes.nodes(survey) else []
+
+
+class _Element:
+    """One element being summarised: its columns' labels, its passes in a loop, the missing codes per column of a
+    diary study's weights."""
+
+    def __init__(self, pool, item, kind, cols):
+        from app import lang as ui_lang
+        from app import loops
+
+        self.item, self.kind, self.cols = item, kind, cols
+        self.labels = {c: plain(label) for c, label in item.kind.export_columns(item)}
+        # a question in a loop has one column per pass (code_1, code_2, ...), as in the export
+        self.loop_rows = export._loop_rows(item) or []
+        self.passes = [n for n, _ in self.loop_rows]
+        self.captions = ({n: loops.row_caption(item.block, rid, n, lang=ui_lang.current()) for n, rid in self.loop_rows}
+                         if self.loop_rows else {})
+        self.missing, self.per_question = None, None
+        if pool.by_person:
+            # every person once in this question: 1 / their entries with a valid value in it (decision 6, D-4)
+            gone_of = {c: {str(m) for m in item.kind.missing_codes(item, c)} for c in cols}
+            self.missing = {f"{c}_{n}": gone_of[c] for c in cols for n in self.passes} or gone_of
+            self.per_question = pool.question_weights(list(self.missing), self.missing)
+            pool.wts = self.per_question
+        self.unseen_cols, self.hist_values = set(), {}  # the numbers of each metric column, for the histograms (V54)
+
+
+def _item_entry(pool, item, kind, cols):
+    """The summary of one element: its columns, the answered, the lists of a multiple choice, its scales and what
+    its type adds."""
+    el = _Element(pool, item, kind, cols)
+    entry = {"item": item, "kind": kind, "question": plain(item.text("question", pool.lang)) or item.kind.label,
+             "columns": [], "scale": None}
+    if el.loop_rows:
+        entry["pass_names"] = [(n, el.captions[n]) for n in el.passes]
+    entry["level"] = item.kind.level(item)
+    # named in the heading where the researcher chose it (types with a switch in the editor)
+    # German, as everything kept in the results store; the page shows it in its language (e.level is the key)
+    entry["level_label"] = LEVEL_LABELS[entry["level"]] if len(item.kind.level_choices(item)) > 1 else ""
+    # attention checks are no answer to the question: the page "Qualitätssicherung" evaluates them
+    checks = item.kind.check_codes(item) if hasattr(item.kind, "check_codes") else set()
+    entry["checks"] = len(checks)
+    for c in cols:
+        if c not in checks:
+            entry["columns"] += _columns_of(pool, el, c)
+    _histograms(entry, el.hist_values)
+    all_cols = [c["code"] for c in entry["columns"]]
+    entry["answered"] = sum(1 for r in pool.table if any(
+        r.get(c) not in (None, "") and not (c in el.unseen_cols and _key(r.get(c)) == str(row_logic.NOT_SHOWN)) for c in all_cols))
+    entry["passes"] = len(el.passes)
+    if item.type == "multiple_choice":
+        _multi(pool, el, entry)
+    _entry_scales(pool, el, entry)
+    _type_results(pool, el, entry)
+    if item.id in pool.coded:  # categories of open answers (app/coding.py)
+        from app import coding
+
+        entry["codings"] = coding.results(item, pool.coded[item.id], pool.table, pool.wts)
+    if item.id in pool.coded_loops:  # in a loop: one list per pass (not in the group comparison)
+        from app import coding
+
+        entry["codings_loop"] = [cl for n in el.passes
+                                 for cl in coding.results(item, pool.coded_loops[item.id], pool.table, pool.wts, f"_{n}")]
+    return entry
+
+
+def _columns_of(pool, el, c):
+    """The summaries of one answer column, one per pass in a loop."""
+    item = el.item
+    ckind, unit, own_labels = item.kind.result_column(item, c)
+    if not ckind:
+        return []
+    col_info = {"c": c, "ckind": ckind, "unit": unit, "own_labels": own_labels,
+                "level": item.kind.column_level(item, c),
+                "gone": {str(m) for m in item.kind.missing_codes(item, c)}}  # "weiß nicht" etc.: not in the statistics
+    # amounts of a total that differs per person (constant sum from an earlier answer) are summarised as
+    # shares in percent: the amounts of people with a large total would decide every mean
+    share = getattr(item.kind, "share_of", None)
+    col_info["total_col"] = share(item, c) if share else None
+    if col_info["total_col"]:
+        col_info["unit"] = "%"
+    return [_column(pool, el, col_info, col, n) for col, n in ([(f"{c}_{n}", n) for n in el.passes] or [(c, None)])]
+
+
+def _column(pool, el, info, col, n):
+    """The summary of one column (one pass): its kind of statistics, the label, the not shown."""
+    item, gone = el.item, info["gone"]
+    if pool.by_person:
+        pool.wts = pool.question_weights([col], {col: gone})
+    values = [r.get(col) for r in pool.table]
+    amount = None
+    if info["total_col"]:
+        values, amount = _shares(pool.table, values, info["total_col"], n, gone)
+    # nan/inf/1e300 from old data count as missing and are reported as invalid, instead of turning the
+    # whole column into text (D-17)
+    invalid = sum(1 for v in values if bad_number(v))
+    if invalid:
+        values = [None if bad_number(v) else v for v in values]
+    unseen = str(row_logic.NOT_SHOWN) in gone  # a row only some people saw: -77 is no answer
+    if unseen:
+        el.unseen_cols.add(col)
+    stats = _column_stats(pool, el, info, col, values, unseen)
+    if invalid and stats.get("type") in ("num", "ord", "freq"):
+        stats["invalid"] = invalid
+    if stats.get("type") == "num" and str(DONT_KNOW_CODE) in gone:
+        # "weiß nicht" (V41): no number; the frequency tables list it as missing, the table of numbers here
+        stats["dont_know"] = sum(1 for v in values if v not in (None, "") and _key(v) == str(DONT_KNOW_CODE))
+    # the Gini coefficient needs a true zero (amounts, counts, times, distances): on a rating scale it
+    # changes with the coding (1..5 or 0..4) and says nothing
+    ratio = bool(item.kind.is_ratio(item) or info["unit"] in ("ms", "m"))
+    if stats.get("type") == "num" and not ratio:
+        stats["gini"] = None
+    label = _column_label(pool, el, info, n, amount)
+    if unseen:
+        # the label of the export names the condition; here the line of the variable says how many
+        # people did not see it (the table of numbers has no line for what counts as missing)
+        label = re.sub(r" \[nur gezeigt, wenn [^\]]*\]", "", label)
+        stats["not_shown"] = sum(1 for v in values if v not in (None, "") and _key(v) == str(row_logic.NOT_SHOWN))
+    rest_codes = other_codes(item)  # "Anderes, und zwar": last in a list sorted by frequency
+    if stats.get("type") == "freq" and rest_codes:
+        for row in stats["rows"]:
+            row["rest"] = row["value"] in rest_codes
+    return {"code": col, "label": label, "unit": info["unit"], "ratio": ratio, **stats}
+
+
+def _shares(table, values, total_col, n, gone):
+    """(the amounts as shares in percent of each person's total, the mean amount of those with a total)"""
+    totals = [_num(r.get(f"{total_col}_{n}" if n else total_col)) for r in table]
+    # a code that counts as missing (-77: option not shown) is no amount; it stays as it is, so
+    # the share statistics below leave it out and count it as not shown
+    amounts = [valid_number(v, gone) for v in values]
+    paid = [a for a, t in zip(amounts, totals) if a is not None and t]
+    amount = statistics.fmean(paid) if paid else None
+    values = [v if v not in (None, "") and _key(v) in gone else
+              100 * a / t if a is not None and t else None  # unrounded: the page rounds M, SD, median (R-7)
+              for v, a, t in zip(values, amounts, totals)]
+    return values, amount
+
+
+def _column_label(pool, el, info, n, amount):
+    label = el.labels.get(info["c"], "") + (f" [{el.captions[n]}]" if n else "")
+    if info["total_col"]:
+        label = label.replace("Betrag „", "Anteil „").replace(
+            "(von der persönlichen Summe)", "(in % der persönlichen Summe"
+            + (f"; mittlerer Betrag {el.item.kind.amount(el.item, units.round_half_up(amount), pool.lang)})"
+               if amount is not None else ")"))
+    return label
+
+
+def _column_stats(pool, el, info, col, values, unseen):
+    """The statistics of a column by its kind: empty, typed texts, ordinal, frequencies, numbers or open answers."""
+    item, gone, c = el.item, info["gone"], info["c"]
+    nums = [_num(v) for v in values]
+    answered = sum(1 for v in values if v not in (None, "") and not (unseen and _key(v) == str(row_logic.NOT_SHOWN)))
+    valid = [n for v, n in zip(values, nums) if v not in (None, "") and _key(v) not in gone]
+    numeric = all(n is not None for n in valid)
+    own_labels = info["own_labels"]
+    vlabels = own_labels or _value_labels(pool.book.get(col) or pool.book.get(c))
+    every = item.kind.scale_values(item, c)
+    if every:  # also the levels nobody chose (stars, a row of numbers)
+        vlabels = {**{str(v): "" for v in every}, **vlabels}
+    if not answered:
+        return {"type": "empty", "n": 0}
+    if getattr(item.kind, "lists_texts", None) and item.kind.lists_texts(item, c):
+        return {"type": "text", "n": answered, "texts": typed_texts(values)}
+    if info["level"] == "ordinal" and (numeric or own_labels) and valid:
+        return _ordinal(pool, item, col, values, vlabels, gone, own_labels)
+    if info["ckind"] == "categorical" or (info["level"] == "nominal" and numeric):
+        return {"type": "freq", **nominal_stats(values, vlabels, gone, weights=pool.wts, persons=pool.person_ids)}
+    if numeric:
+        # without the codes that count as missing (-77: a row this person did not see)
+        clean = [None if v not in (None, "") and _key(v) in gone else n for v, n in zip(values, nums)] if gone else nums
+        el.hist_values[col] = [x for x in clean if x is not None]
+        return {"type": "num", **numeric_stats(clean, weights=pool.wts, persons=pool.person_ids)}
+    # the answers to an open question, read on the page in a fold (V61); the role "Ansehen" does not
+    # get them (for_viewers)
+    return ({"type": "text", "n": answered, "texts": typed_texts(values, MAX_FREE_TEXTS), "free": True}
+            if item.type == "text_input" else {"type": "text", "n": answered})
+
+
+def _ordinal(pool, item, col, values, vlabels, gone, own_labels):
+    """Answer options: their order in the question is the scale, whatever their codes (Hauptschule 1, Realschule 3,
+    Abitur 2 after an option was put in between); as frequencies they would be sorted by count and lose it. Without
+    labels of their own: the order of the numbers."""
+    stats = {"type": "ord", **ordinal_stats(values, vlabels, gone, numeric_order=not own_labels,
+                                            weights=pool.wts, persons=pool.person_ids)}
+    if col in scales.reversed_codes(item) and stats.get("rows"):
+        # a reverse statement is recoded (1 = the last label); shown in the order of its labels like
+        # its neighbours, so agreement stays on the same side, the shares summed from that end (R51)
+        stats["reversed"], whole = True, 0
+        for r in reversed(stats["rows"]):
+            whole += r["share"]
+            r["cum_shown"] = whole
+    return stats
+
+
+def _histograms(entry, hist_values):
+    """The distribution of every metric column, on one axis per unit within the question (small multiples)."""
+    by_unit = {}
+    for c in entry["columns"]:
+        if c.get("type") == "num" and hist_values.get(c["code"]):
+            by_unit.setdefault(c["unit"], []).append(c)
+    for group in by_unit.values():
+        for c, h in zip(group, histogram([hist_values[c["code"]] for c in group])):
+            c["hist"] = h
+
+
+def _multi(pool, el, entry):
+    """One list of the options, not a 0/1 frequency per option: their columns leave the list of columns (the texts
+    typed next to "Anderes, und zwar" stay)."""
+    item, passes = el.item, el.passes
+    column_weights = None
+    if pool.by_person:
+        pool.wts = el.per_question
+        column_weights = {col: pool.question_weights([col], {col: el.missing[col]}) for col in el.missing}
+    entry["multi"] = multi_lists(item, pool.table, passes, pool.lang, weights=pool.wts, owners=pool.person_ids,
+                                 column_weights=column_weights)
+    options = {f"{item.code}_{o['code']}" for o in item.config.get("options", [])}
+    entry["columns"] = [c for c in entry["columns"] if c["code"] not in options
+                        and not any(c["code"] == f"{o}_{n}" for o in options for n in passes)]
+
+
+def _entry_scales(pool, el, entry):
+    """Which statements form the scale(s), and how a person's score is taken: app/scales.py (also the export). An
+    instrument with subscales (BFI-10, IE-4, ...) measures several things: one alpha and one mean over all statements
+    would mix them (alpha 0.53 where every subscale has about 0.8)."""
+    item = el.item
+    scored = scales.scored_codes(item) if el.kind == "scale" else el.cols
+    if el.kind == "scale" and len(scored) >= 2 and entry["level"] != "metric":
+        entry["scale_hidden"] = True  # alpha, omega and the scale mean assume metric answers
+        return
+    found = scales.groups(item)
+    # reverse statements are recoded before every figure of the scale (constructs and own questions alike)
+    entry["recoded"] = any(s.get("reverse") for s in (item.config or {}).get(
+        "statements" if item.type == "likert" else "pairs", []) if "check" not in s)
+    if found and found[0][0] is not None:
+        entry["subscales"] = [{"name": name, **_scale(pool, el, codes, name)} for name, codes in found]
+    elif found:
+        entry["scale"] = _scale(pool, el, found[0][1])
+    _efa_of(pool, el, entry, found)
+
+
+def _scale_cases(pool, el, codes):
+    """The answers to a scale's statements: the complete rows (in a loop every pass of a person is one case) with
+    their persons, the score of each person (or pass) and the statements each saw.
+
+    Statements that only some people saw (app/rows.py): their -77 is no answer. Alpha and omega need the same
+    statements for everyone, so they stay with the people who saw and answered all of them; the scale mean of a
+    person is taken over the statements they saw (scales.score: all of them answered, at least scales.MIN_SHOWN).
+    In a loop: per complete row its person (the omega bootstrap draws persons) and per person the scores of their
+    passes (the interval of M is cluster-robust over persons, audit 2026-10-05, K-2/I-2)."""
+    item, passes, person_ids = el.item, el.passes, pool.person_ids
+    hidden = {c: {str(m) for m in item.kind.missing_codes(item, c)} for c in codes}
+    cases = {"matrix": [], "owners": [], "means": [], "mean_owners": [], "pass_scores": [], "scores": [], "seen": [],
+             "partial": any(hidden.values())}
+    for number, r in enumerate(pool.table):
+        mine, person = [], None
+        for suffix in ([f"_{n}" for n in passes] or [""]):
+            row = scales.values(item, codes, r, suffix, hidden)
+            if all(v is not None for v in row):
+                cases["matrix"].append(row)
+                cases["owners"].append(person_ids[number] if person_ids is not None else number)
+            shown = scales.shown(item, codes, r, suffix, hidden)
+            person = scales.score(row, shown)
+            if person is not None:
+                cases["means"].append(person)
+                cases["mean_owners"].append(person_ids[number] if person_ids is not None else number)
+                mine.append(person)
+                cases["seen"].append(sum(shown))
+        if mine:
+            cases["pass_scores"].append(mine)
+        if not passes:  # one score per participation, for the correlations of the overview
+            cases["scores"].append(person)
+    if person_ids is not None:
+        from app import person_statistics
+
+        cases["matrix"] = person_statistics.matrix_means(cases["matrix"], cases["owners"])
+        cases["means"] = list(person_statistics.collapse(cases["means"], cases["mean_owners"]).values())
+        cases["pass_scores"] = [[mean] for mean in cases["means"]]
+    return cases
+
+
+def _scale(pool, el, codes, name=None):
+    """Alpha, omega (and Spearman-Brown for two statements), the scale mean with their intervals and the item
+    analysis of one scale or subscale."""
+    passes, person_ids = el.passes, pool.person_ids
+    cases = _scale_cases(pool, el, codes)
+    matrix, means = cases["matrix"], cases["means"]
+    alpha = cronbach_alpha(matrix)
+    out = {"k": len(codes), "n": len(matrix), "alpha": alpha,
+           "omega": scales.mcdonald_omega(matrix),
+           # two statements: alpha says little, the Spearman-Brown coefficient is the estimate to report
+           **({"sb": scales.spearman_brown(matrix)} if len(codes) == 2 else {}),
+           # in a loop the cases are passes: several of one person, not independent (Geldhof et al., 2014)
+           "pooled": bool(passes), "by_person": person_ids is not None,
+           **({"mean": statistics.fmean(means), "sd": statistics.stdev(means) if len(means) > 1 else None}
+              if means else {})}
+    _scale_intervals(pool, el, out, cases, codes)
+    # item analysis: per statement M, SD, difficulty, corrected item-total correlation, alpha without it, loading
+    rows = scales.item_analysis(matrix, [scales.item_range(el.item, c) for c in codes])
+    reverse = scales.reversed_codes(el.item)
+    for c, row in zip(codes, rows):
+        text = re.sub(r" \[[^\]]*\]", "", el.labels.get(c, "")).replace(" (rekodiert)", "")
+        row.update(code=c, text=text, reverse=c in reverse,
+                   low_rit=row["rit"] is not None and row["rit"] < scales.ITEM_RIT_LOW,
+                   high_without=None not in (row["alpha_without"], alpha) and row["alpha_without"] > alpha)
+    out["item_stats"] = rows
+    if cases["partial"]:
+        seen = cases["seen"]
+        out["partial"] = {"n": len(means) if person_ids is not None else len(seen),
+                          "k": statistics.fmean(seen) if seen else None}
+    if not passes:
+        pool.person_scores.append((el.item, name, out, cases["scores"]))
     return out
+
+
+def _scale_intervals(pool, el, out, cases, codes):
+    """95 % intervals (app/intervals.py): the bootstrap of omega only when asked for (omega_ci); the results page
+    marks it as waiting and fetches it apart (fill_omega), the method section (only=...) needs none of them. In a
+    loop the cases are passes, several per person (audit 2026-10-05, K-2/I-2): no Feldt interval (it takes the
+    passes as independent cases), the omega bootstrap draws persons with all their passes, the interval of M is
+    cluster-robust over the persons around M (t with persons - 1)."""
+    passes, omega_ci, matrix, means = el.passes, pool.omega_ci, cases["matrix"], cases["means"]
+    bootstrap_owners = cases["owners"] if passes and pool.person_ids is None else None
+    out["omega_small"] = out["omega"] is not None and scales.omega_small(len(matrix), len(codes))
+    out["alpha_ci"] = None if passes else intervals.feldt(out["alpha"], len(matrix), len(codes))
+    out["omega_ci"] = None
+    if omega_ci == "collect" and out["omega"] is not None:  # for the bootstrap as a job (draw_omega)
+        out["omega_input"] = {"matrix": matrix, "persons": bootstrap_owners}
+    elif omega_ci and omega_ci != "wait" and out["omega"] is not None:
+        out["omega_ci"], failed = intervals.omega_boot(matrix, persons=bootstrap_owners)
+        if failed:  # draws without an omega: below every value; the page names their share
+            out["omega_failed"] = failed
+    elif (pool.only is None or omega_ci == "wait") and out["omega"] is not None and intervals.omega_boot_runs(
+            matrix, bootstrap_owners):
+        out["omega_wait"] = True
+    if len(codes) == 2:
+        out["sb_ci"] = None if passes else intervals.spearman_brown(matrix)
+    if means and passes:
+        out["persons"] = len(cases["pass_scores"])
+        out["mean_ci"] = intervals.cluster_mean_ci(cases["pass_scores"])
+    elif means:
+        out["mean_ci"] = intervals.mean_ci(out["mean"], out["sd"], len(means))
+
+
+def _efa_of(pool, el, entry, found):
+    """The exploratory factor analysis of all statements (SEM extensions 2026-10-17, point 19): once per
+    participation, not in a loop or over people's means."""
+    item = el.item
+    every = [c for _, codes in found for c in codes] if found else []
+    if len(every) < efa.MIN_ITEMS or el.passes or pool.person_ids is not None:
+        return
+    hidden = {c: {str(m) for m in item.kind.missing_codes(item, c)} for c in every}
+    rows_ = [scales.values(item, every, r, "", hidden) for r in pool.table]
+    rows_ = [r for r in rows_ if all(v is not None for v in r)]
+    try:
+        found_efa = efa.analyze(rows_) if rows_ else None
+    except (ValueError, ArithmeticError, efa.np.linalg.LinAlgError):
+        found_efa = None
+    if found_efa:
+        sub_of = {c: name for name, codes in found for c in codes}
+        found_efa["items"] = [{"code": c, "text": re.sub(r" \[[^\]]*\]", "", el.labels.get(c, "")).replace(" (rekodiert)", ""),
+                               "sub": sub_of.get(c)} for c in every]
+        entry["efa"] = found_efa
+
+
+# --- what a type of element adds to its entry ------------------------------------------------------------------------
+
+
+def _type_results(pool, el, entry):
+    """What the element's type adds (_TYPE_RESULTS, by item.type) and its choice model (_MODEL_RESULTS, by its kind
+    of result)."""
+    item = el.item
+    add = _TYPE_RESULTS.get(item.type)
+    if add:
+        add(pool, el, entry)
+    model = _MODEL_RESULTS.get(el.kind)
+    if model:
+        model(pool, el, entry)
+
+
+def _persons_of(key):
+    """A type whose results name the persons who answered: entry[key] = item.kind.results(item, table, lang, passes)."""
+    def add(pool, el, entry):
+        entry[key] = el.item.kind.results(el.item, pool.table, pool.lang, el.passes)
+        entry["answered"] = entry[key]["persons"]
+    return add
+
+
+def _semantic(pool, el, entry):  # a polarity profile in place of a list of frequencies per pair
+    entry["profile"] = el.item.kind.profile(el.item, entry["columns"], el.passes, el.captions if el.loop_rows else {},
+                                            pool.lang)
+
+
+def _psm(pool, el, entry):
+    entry["psm"] = psm_curves(pool.table, el.item, el.passes, persons=pool.person_ids)
+
+
+def _position2d(pool, el, entry):
+    entry["pos2d"] = el.item.kind.map_points(el.item, pool.table, pool.lang, el.passes)
+
+
+def _association(pool, el, entry):
+    entry["terms"] = el.item.kind.terms(el.item, pool.table, passes=el.passes)
+
+
+def _ranking(pool, el, entry):
+    item = el.item
+    entry["ranks_norm"] = item.kind.results(item, pool.table, pool.lang, el.passes)
+    if not entry["ranks_norm"]:
+        entry["ranks_mean"] = item.kind.summary(item, pool.table, pool.lang, el.passes, persons=pool.person_ids)
+
+
+def _image_mark(pool, el, entry):  # hot spot: shares per area, on the image and as bars
+    if el.item.kind.on_areas(el.item):
+        _persons_of("hotspot")(pool, el, entry)
+
+
+def _without_passes(key):
+    """A type whose results take no passes: entry[key] = item.kind.results(item, table, lang)."""
+    def add(pool, el, entry):
+        entry[key] = el.item.kind.results(el.item, pool.table, pool.lang)
+        entry["answered"] = entry[key]["persons"]
+    return add
+
+
+def _map(answered):
+    """The markers of a map (and the shared positions of a geolocation, which names no persons answered)."""
+    def add(pool, el, entry):
+        entry["map"] = el.item.kind.results(el.item, pool.table, el.passes, pool.lang)
+        if answered:
+            entry["answered"] = entry["map"]["persons"]
+    return add
+
+
+def _one_line(pool, el, entry):  # iat, discounting: one line under the figures (valid D scores, nonsystematic data)
+    entry[el.item.type] = el.item.kind.results(el.item, pool.table)
+
+
+def _postal(pool, el, entry):
+    entry["postal"] = el.item.kind.results(el.item, pool.table, el.passes)
+    entry["answered"] = entry["postal"]["persons"]
+
+
+def _states(pool, el, entry):
+    entry["states"] = el.item.kind.results(el.item, pool.table, el.passes, pool.lang)
+
+
+def _dates(pool, el, entry):
+    if not entry["columns"]:  # a year alone is a number, summarised above
+        entry["dates"] = el.item.kind.results(el.item, pool.table, el.passes)
+        entry["answered"] = entry["dates"]["persons"]
+
+
+_TYPE_RESULTS = {
+    "semantic": _semantic, "psm": _psm, "position2d": _position2d, "association": _association, "ranking": _ranking,
+    "card_sort": _persons_of("cardsort"),  # cards per group, pairs sorted together, names of own groups
+    "q_sort": _persons_of("qsort"),  # every statement in one table, most agreed first
+    "image_mark": _image_mark, "highlight": _without_passes("highlight"), "cloze": _without_passes("cloze"),
+    "map_marker": _map(answered=True), "geolocation": _map(answered=False),
+    "media": _persons_of("media"),  # how many started and saw it to the end, the curve "up to where"
+    "iat": _one_line, "discounting": _one_line, "postal_code": _postal, "federal_state": _states, "date_time": _dates,
+}
+
+
+# choice models stay unweighted and rest on the persons of HB, holdouts and segments: in the weighted view the
+# counts and the aggregate model would else change with the switch (math audit 2026-10-06, L-6)
+def _maxdiff(pool, el, entry):
+    from app import holdouts, maxdiff_hb, segments
+
+    item, hb_table, lang = el.item, pool.hb_table, pool.lang
+    entry["maxdiff"] = item.kind.results(item, hb_table, lang)
+    entry["answered"] = entry["maxdiff"]["persons"]
+    entry["maxdiff"]["hb"] = maxdiff_hb.view(item, hb_table, item.kind.labels(item, lang))
+    entry["maxdiff"]["holdout"] = holdouts.maxdiff_view(item, hb_table, entry["maxdiff"])
+    entry["maxdiff"]["lc"] = segments.view(item, hb_table, lang)
+
+
+def _paired(pool, el, entry):  # Bradley-Terry values, the table option x option, consistency
+    from app import paired_hb
+
+    item, hb_table, lang = el.item, pool.hb_table, pool.lang
+    entry["paired"] = item.kind.results(item, hb_table, lang)
+    entry["answered"] = entry["paired"]["persons"]
+    entry["paired"]["hb"] = paired_hb.view(item, hb_table, [plain(x) for x in item.kind.labels(item, lang)])
+
+
+def _aca(pool, el, entry):  # adaptive conjoint: self-explicated and pairs per person, their means (app/aca_analysis.py)
+    entry["aca"] = el.item.kind.results(el.item, pool.hb_table, pool.lang)
+    entry["answered"] = entry["aca"]["persons"]
+
+
+def _cva(pool, el, entry):  # ratings-based conjoint: regressions per person, their means
+    from app import cva_hb, segments
+
+    item, hb_table, lang = el.item, pool.hb_table, pool.lang
+    entry["cva"] = item.kind.results(item, hb_table, lang)
+    entry["answered"] = entry["cva"]["persons"]
+    entry["cva"]["hb"] = cva_hb.view(item, hb_table, lang)  # HB regression (stage 2)
+    entry["cva"]["lc"] = segments.view(item, hb_table, lang)  # latent class regression (stage 4)
+
+
+def _conjoint(pool, el, entry):  # ACBC and CBC
+    from app import conjoint_hb, conjoint_interactions, holdouts, segments
+
+    item, hb_table, lang, kind = el.item, pool.hb_table, pool.lang, el.kind
+    entry[kind] = item.kind.results(item, hb_table, lang)
+    entry["answered"] = entry[kind]["counts"]["persons"]
+    entry[kind]["hb"] = conjoint_hb.view(item, hb_table, lang)
+    # interactions between attributes, below the HB block (2026-11-24)
+    entry[kind]["ww"] = conjoint_interactions.view(item, hb_table, entry[kind]["hb"], lang)
+    if kind == "cbc":  # holdout tasks: not for ACBC (W13)
+        entry[kind]["holdout"] = holdouts.cbc_view(item, hb_table, entry[kind])
+    if item.type in segments.TYPES:
+        entry[kind]["lc"] = segments.view(item, hb_table, lang)
+
+
+_MODEL_RESULTS = {"maxdiff": _maxdiff, "paired": _paired, "aca": _aca, "cva": _cva, "acbc": _conjoint, "cbc": _conjoint}
 
 
 def _weighting(survey, table):

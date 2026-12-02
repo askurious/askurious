@@ -53,12 +53,13 @@ FEATURES = [  # (key, label, text): in this order on Administration > Experiment
      "mit Platzhaltern für frühere Antworten; Felder der Antwort werden als Werte gespeichert, stehen in späteren Texten "
      "({{ws1_temp}}) und im Export. Nur https, nur öffentliche Server, höchstens 5 Sekunden. Erscheint im Reiter "
      "„Ablauf“ unter „Hinzufügen“."),
-    ("agent", "KI-Agenten-Schnittstelle (MCP): Fragebögen mit einem eigenen KI-Agenten lesen und Entwürfe bearbeiten",
-     "Ein persönliches Token auf der Seite „Konto › Verbindungen“ verbindet einen KI-Agenten (etwa Claude Code oder Claude Desktop) "
-     "über das Model Context Protocol mit Askurious: Er liest Fragebögen (ohne Antworten und Daten) und legt in "
-     "Entwürfen Blöcke und Elemente an, ändert, verschiebt und löscht sie (in den Papierkorb), fügt Konstrukte ein und "
-     "nimmt eigene Schritte zurück. Starten, Löschen, Daten, Teilnahmelinks, Beteiligte und Einwilligung bleiben "
-     "außen vor. Die Inhalte gehen an den KI-Dienst, den der Agent nutzt."),
+    # since 2026-12-02 the agent interface itself is open to everyone (MCP concept E14); the key stays for the coding help
+    ("agent", "KI-Agent: Antworttexte und Transkripte kodieren",
+     "Der Bereich „KI-Agent: Antworttexte und Transkripte kodieren“ für Programmzugänge auf der Seite „Konto › "
+     "Verbindungen“: Ein eigener KI-Agent liest "
+     "offene Antworten und geprüfte Transkripte, geschwärzt und ohne Teilnahmenummern, und schlägt Kategorien und "
+     "kodierte Stellen vor, die Sie übernehmen. Nur bei Befragungen, deren Teilnehmende über die Übermittlung an einen "
+     "KI-Agenten informiert sind; die Texte gehen an den KI-Anbieter des Agenten, oft außerhalb der EU."),
     ("aca", "Adaptive Conjoint (ACA)",
      "Ein Element „Adaptive Conjoint (ACA)“ unter „Wahlexperimente“: Teilnehmende bewerten die Stufen und die Wichtigkeit "
      "der Merkmale, dann Paare aus Teilprodukten, die sich nach jeder Antwort anpassen (Johnson, 1987), optional eine "
@@ -101,12 +102,12 @@ FEATURES_EN = {  # key: (label, text), FEATURES in English; features() picks the
                    "placeholders for earlier answers; fields of the answer are stored as values, appear in later texts "
                    "({{ws1_temp}}) and in the export. https only, public servers only, at most 5 seconds. Appears in the "
                    "tab “Flow” under “Add”."),
-    "agent": ("AI agent interface (MCP): read questionnaires and edit drafts with your own AI agent",
-              "A personal token on the page “Account › Connections” connects an AI agent (such as Claude Code or Claude Desktop) with "
-              "Askurious through the Model Context Protocol: it reads questionnaires (without answers and data) and, in "
-              "drafts, adds, changes, moves and deletes blocks and elements (into the bin), inserts constructs and takes "
-              "back its own steps. Starting, deleting, data, participation links, people involved and the consent stay "
-              "out. The contents go to the AI service the agent uses."),
+    "agent": ("AI agent: code answer texts and transcripts",
+              "The scope “AI agent: code answer texts and transcripts” for programme access on the page “Account › "
+              "Connections”: your own AI agent reads "
+              "open answers and checked transcripts, masked and without participation numbers, and suggests categories "
+              "and coded passages you take over. Only for surveys whose participants were told about the transfer to an "
+              "AI agent; the texts go to the agent’s AI provider, often outside the EU."),
     "aca": ("Adaptive conjoint (ACA)",
             "An element “Adaptive conjoint (ACA)” under “Choice experiments”: participants rate the levels and the "
             "importance of the attributes, then pairs of partial offers that adapt after every answer (Johnson, 1987), "
@@ -130,12 +131,10 @@ FEATURES_EN = {  # key: (label, text), FEATURES in English; features() picks the
 # the texts that differ on the page "Profil und Anmeldung" (UI/UX audit 2026-10-09, X76; since Konto-Seiten B2 they
 # name the page "Verbindungen", where the tokens are): key: (German, English)
 ON_ACCOUNT = {
-    "agent": ("Ein persönliches Token unter „Konto › Verbindungen“ verbindet einen KI-Agenten (etwa Claude "
-              "Code oder Claude Desktop) über das Model Context Protocol mit Askurious: Er liest Fragebögen (ohne "
-              "Antworten und Daten) und bearbeitet Entwürfe. Die Inhalte gehen an den KI-Dienst, den der Agent nutzt.",
-              "A personal token under “Account › Connections” connects an AI agent (such as Claude Code or Claude "
-              "Desktop) with Askurious through the Model Context Protocol: it reads questionnaires (without answers "
-              "and data) and edits drafts. The contents go to the AI service the agent uses."),
+    "agent": ("Der Bereich „KI-Agent: Antworttexte und Transkripte kodieren“ erscheint unter „Konto › Verbindungen“ "
+              "beim Anlegen eines Programmzugangs.",
+              "The scope “AI agent: code answer texts and transcripts” appears under “Account › Connections” when you "
+              "create a programme access."),
 }
 
 
@@ -240,13 +239,6 @@ def in_use(feature, survey):
         from app import webservice
 
         return bool(webservice.nodes(survey))
-    if feature == "agent":  # an AI agent changed the survey (app/agent_tools.py): its team sees the banner and marks
-        from app.edit_guard import AGENT_KEY
-        from app.extensions import db
-        from app.models import EditMark
-
-        return db.session.scalar(db.select(EditMark.id).where(EditMark.survey_id == survey.id,
-                                                              EditMark.key.startswith(AGENT_KEY)).limit(1)) is not None
     return False
 
 
