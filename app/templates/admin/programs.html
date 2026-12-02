@@ -2,7 +2,7 @@
 {% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {% from "_macros.html" import csrf %}
 {# Administration > Server › Programme (admin/oauth_page.py): programs registered for OAuth 2.1 (app/oauth.py).
-   Needs: clients, scopes. #}
+   Needs: clients, domains, scopes. #}
 {% block title %}{{ de_en("Programme mit Anmeldung", "Programs with sign-in") }} · Administration{% endblock %}
 {% block container_class %}container admin-page{% endblock %}
 {% block content %}
@@ -13,7 +13,7 @@
   {% if clients %}
   <ul class="export-list">
     {% for c in clients %}
-    <li><div><strong>{{ c.name }}</strong><span class="desc"><code>{{ c.client_id }}</code> · {{ c.scopes|join(", ") }} · {{ c.redirect_uris|join(", ") }}{% if not c.active %} · <strong>{{ de_en("ausgeschaltet", "switched off") }}</strong>{% endif %}</span></div>
+    <li><div><strong>{{ c.name }}</strong><span class="desc">{% if c.metadata_url %}{{ de_en("über Metadaten-Dokument", "through metadata document") }} <code>{{ c.metadata_url }}</code>{% else %}<code>{{ c.client_id }}</code>{% endif %} · {{ c.scopes|join(", ") }} · {{ c.redirect_uris|join(", ") }}{% if not c.active %} · <strong>{{ de_en("ausgeschaltet", "switched off") }}</strong>{% endif %}</span></div>
       <form method="post" action="{{ url_for('admin.program_active', client_id=c.id) }}">{{ csrf() }}<input type="hidden" name="active" value="{{ '0' if c.active else '1' }}">
         <button class="button button-secondary">{{ de_en("Ausschalten", "Switch off") if c.active else de_en("Einschalten", "Switch on") }}</button></form></li>
     {% endfor %}
@@ -28,6 +28,23 @@
       {% for key, label in scopes %}<label class="check"><input type="checkbox" name="scope" value="{{ key }}"> {{ label }} <span class="hint">{{ key }}</span></label>{% endfor %}
     </fieldset>
     <div class="form-actions"><button class="button">{{ de_en("Programm registrieren", "Register program") }}</button></div>
+  </form>
+</section>
+<section class="panel" id="domains">
+  <h2>{{ de_en("Programme mit Metadaten-Dokument (MCP-Clients)", "Programs with a metadata document (MCP clients)") }}</h2>
+  <p class="muted small">{{ de_en("Ein Programm kann sich ohne Registrierung anmelden, indem es die https-Adresse eines Dokuments über sich als Kennung nennt. Zugelassen ist es nur, wenn das Dokument auf einer dieser Domains (oder darunter) liegt; die Rücksprungadressen stehen im Dokument.", "A program can sign in without registration by naming the https address of a document about itself as its identifier. It is let in only when the document lies on one of these domains (or below one); the redirect addresses are in the document.") }}</p>
+  {% if domains %}
+  <ul class="export-list">
+    {% for d in domains %}
+    <li><div><strong>{{ d.domain }}</strong><span class="desc">{{ de_en("seit {d}", "since {d}", d=d.created_at|localdate) }}</span></div>
+      <form method="post" action="{{ url_for('admin.program_domain_remove', domain_id=d.id) }}">{{ csrf() }}<button class="button button-secondary">{{ de_en("Entfernen", "Remove") }}</button></form></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <form method="post" action="{{ url_for('admin.program_domain_add') }}" class="stack" autocomplete="off">
+    {{ csrf() }}
+    <label>{{ de_en("Domain", "Domain") }} <input type="text" name="domain" maxlength="253" placeholder="example.org" required></label>
+    <div class="form-actions"><button class="button">{{ de_en("Domain zulassen", "Allow domain") }}</button></div>
   </form>
 </section>
 {% endblock %}

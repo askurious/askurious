@@ -24,44 +24,63 @@ def server_metadata():
     return _plain(oauth.metadata(brand.public_base()))
 
 
+@bp.route("/.well-known/oauth-protected-resource")
+@bp.route("/.well-known/oauth-protected-resource/mcp")
+def resource_metadata_mcp():
+    """RFC 9728 for /mcp (also at the address without a path, which the MCP clients ask first)."""
+    from app import brand
+
+    return _plain(oauth.resource_metadata(brand.public_base(), "/mcp"))
+
+
+@bp.route("/.well-known/oauth-protected-resource/api/v1")
+def resource_metadata_api():
+    from app import brand
+
+    return _plain(oauth.resource_metadata(brand.public_base(), "/api/v1"))
+
+
 @bp.route("/oauth/authorize", methods=["GET"])
 @login_required
 def authorize():
     """The page on which the person agrees (or not) that the program reads in their name."""
-    from app import accounts_web, api_tokens
+    from app import accounts_web, api_tokens, brand
 
     again = accounts_web.need_fresh(request.full_path)
     if again:
         return again
     try:
-        found, uri, scopes, state, _challenge = oauth.check_request(request.args)
+        found, uri, scopes, state, _challenge, resource = oauth.check_request(request.args, brand.public_base())
     except oauth.Refused as e:
         if e.error == "unsafe":
             return render_template("oauth/refused.html", reason=str(e)), 400
         return redirect(oauth.back(request.args.get("redirect_uri"), error=e.error, state=request.args.get("state")))
     if api_tokens.org_off(current_user):
         return redirect(oauth.back(uri, error="access_denied", state=state))
-    return render_template("oauth/consent.html", client=found, scopes=[(s, api_tokens.scope_label(s)) for s in scopes],
-                           surveys=api_tokens.choosable(current_user), days=oauth.TOKEN_DAYS)
+    db.session.commit()  # a program named by its metadata document is kept as a row (oauth_clients.client_for)
+    return render_template("oauth/consent.html", client=found, scopes=[(s, api_tokens.scope_label(s)) for s in scopes
+                                                                      if s in api_tokens.offered(current_user)],
+                           surveys=api_tokens.choosable(current_user), days=oauth.TOKEN_DAYS, resource=resource,
+                           origin=oauth.origin_of(found))
 
 
 @bp.route("/oauth/authorize", methods=["POST"])
 @login_required
 def approve():
     """The person's answer: the code for the program, or "access_denied"."""
-    from app import accounts_web
+    from app import accounts_web, brand
 
     again = accounts_web.need_fresh(request.full_path)
     if again:
         return again
     try:
-        found, uri, scopes, state, challenge = oauth.check_request(request.args)
+        found, uri, scopes, state, challenge, resource = oauth.check_request(request.args, brand.public_base())
     except oauth.Refused as e:
         return render_template("oauth/refused.html", reason=str(e)), 400
     if request.form.get("answer") != "allow":
         return redirect(oauth.back(uri, error="access_denied", state=state))
     surveys = request.form.getlist("survey", type=int) if request.form.get("limit") == "1" else None
-    code = oauth.make_code(found, current_user, uri, scopes, surveys, challenge)
+    code = oauth.make_code(found, current_user, uri, scopes, surveys, challenge, resource)
     db.session.commit()
     audit.done(detail=f"{found.name}: {' '.join(scopes)}")
     return redirect(oauth.back(uri, code=code, state=state))

@@ -3,20 +3,19 @@ token of the programme access (app/oauth.py; api-konzept.md E3). The block links
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
-from app import oauth
+from app import oauth, oauth_clients
 from app.admin.pages import bp
 from app.extensions import db
 from app.lang import de_en
-from app.models import OAuthClient
+from app.models import OAuthClient, OAuthDomain
 
 
 @bp.route("/programs", methods=["GET"])
 def programs():
     from app import api_tokens
 
-    return render_template("admin/programs.html", clients=oauth.clients(),
-                           scopes=[(s, api_tokens.scope_label(s)) for s in api_tokens.SCOPES
-                                   if s not in api_tokens.AGENT_SCOPES])
+    return render_template("admin/programs.html", clients=oauth.clients(), domains=oauth_clients.domains(),
+                           scopes=[(s, api_tokens.scope_label(s)) for s in api_tokens.SCOPES])
 
 
 @bp.route("/programs/new", methods=["POST"])
@@ -31,6 +30,31 @@ def program_new():
     flash(de_en("Programm „{name}“ registriert; seine Kennung: {id}", "Program “{name}” registered; its identifier: {id}",
                 name=row.name, id=row.client_id), "success")
     return redirect(url_for("admin.programs"))
+
+
+@bp.route("/programs/domains", methods=["POST"])
+def program_domain_add():
+    """A domain whose programs may sign in by a client-ID metadata document (app/oauth_clients.py)."""
+    try:
+        name = oauth_clients.add_domain(request.form.get("domain"), current_user)
+    except oauth_clients.Refused as e:
+        flash(str(e), "error")
+        return redirect(url_for("admin.programs") + "#domains")
+    db.session.commit()
+    flash(de_en("Domain „{d}“ zugelassen.", "Domain “{d}” allowed.", d=name), "success")
+    return redirect(url_for("admin.programs") + "#domains")
+
+
+@bp.route("/programs/domains/<int:domain_id>/remove", methods=["POST"])
+def program_domain_remove(domain_id):
+    row = db.session.get(OAuthDomain, domain_id)
+    if row is None:
+        abort(404)
+    oauth_clients.remove_domain(row)
+    db.session.commit()
+    flash(de_en("Domain entfernt; neue Anmeldungen von dort gehen nicht mehr.",
+                "Domain removed; new sign-ins from there no longer work."), "success")
+    return redirect(url_for("admin.programs") + "#domains")
 
 
 @bp.route("/programs/<int:client_id>/active", methods=["POST"])

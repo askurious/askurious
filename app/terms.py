@@ -64,10 +64,12 @@ def version():
 CHANGES = (
     ("2026-12-03", "Dienste Dritter (Abschnitt 6): Die KI-Agenten-Schnittstelle liest auch Übersetzungen, Codebücher, "
                    "den Stand der Datenerhebung und, mit dem Bereich „Daten lesen“, die Ergebnisse je Frage in Zahlen "
-                   "(unter 5 als „< 5“), nie Antworten einzelner Teilnehmender.",
+                   "(unter 5 als „< 5“), nie Antworten einzelner Teilnehmender; ein Agent kann sich auch mit Ihrer "
+                   "Zustimmung anmelden (OAuth), auch über eine von den Admins zugelassene Domain.",
      "Third-party services (section 6): the AI agent interface also reads translations, codebooks, the state of "
      "fieldwork and, with the scope “read data”, the results per question in numbers (under 5 as “< 5”), never answers "
-     "of single participants.", (6,)),
+     "of single participants; an agent can also sign in with your consent (OAuth), also through a domain the admins "
+     "allowed.", (6,)),
     ("2026-12-02", "Dienste Dritter (Abschnitt 6): Programmzugänge, Webhooks und Programme mit Anmeldung: Über ein "
                    "persönliches Token oder ein zugelassenes Programm lädt ein Programm Ihrer Wahl Daten in Ihrem Namen; "
                    "dafür sind Sie verantwortlich wie für einen Download von Hand.",

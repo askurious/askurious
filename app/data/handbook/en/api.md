@@ -54,7 +54,9 @@ Each notification is signed: the header `Askurious-Signature: t=<time>,v1=<check
 
 ## 7. Programs with sign-in (OAuth)
 
-A program the platform admins registered can send people here to sign in (OAuth 2.1, Authorization Code with PKCE S256, without a secret of the program). The person sees which program would like access with which scopes, chooses the surveys and agrees; the program then gets a token in their name, listed under “Account › Connections” with the program’s name, where it can be revoked. The addresses are in `/.well-known/oauth-authorization-server`: `/oauth/authorize` and `/oauth/token`. There is no token for an organisation without a person.
+A program the platform admins registered can send people here to sign in (OAuth 2.1, Authorization Code with PKCE S256, without a secret of the program). The person sees which program would like access with which scopes, chooses the surveys and agrees; the program then gets a token in their name, listed under “Account › Connections” with the program’s name, where it can be revoked. The addresses are in `/.well-known/oauth-authorization-server`: `/oauth/authorize` and `/oauth/token`. There is no token for an organisation without a person, and there are no refresh tokens.
+
+AI agents (MCP clients) sign in in the same way. Without registration this works when the program gives as its identifier the https address of a metadata document about itself (`client_id`, with `client_name` and `redirect_uris`) and this document lies on a domain the platform admins allowed under Administration › Programs. The agent scopes can be asked once the AI agent interface is switched on for your account. If the program names the interface with `resource` (`…/mcp` or `…/api/v1`), the token holds only there. How `/mcp` and `/api/v1` describe themselves is in `/.well-known/oauth-protected-resource/mcp` and `…/api/v1`; the answer 401 of `/mcp` names this address. The consent page says that what is fetched goes to the program's provider, for an AI agent also to its AI provider.
 
 ## 8. Versions
 

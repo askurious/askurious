@@ -1,0 +1,111 @@
+"""OAuth for MCP clients (MCP concept E11; app/oauth.py, app/oauth_clients.py): the protected resources describe
+themselves (RFC 9728) and /mcp names that description in its 401; a program may name itself by a client-ID metadata
+document, let in only from a domain the platform's admins listed; agent scopes may be asked; the resource a token was
+asked for (RFC 8707) binds it, so a token for /mcp does not open /api/v1; still no refresh tokens."""
+import base64
+import hashlib
+import json
+from urllib.parse import parse_qs, urlsplit
+
+from app.extensions import db
+from app.models import ApiToken, OAuthClient
+from tests.conftest import experiments_on
+from tests.privacy.test_agent_access import _rpc
+
+DOC = "https://agent.example.org/oauth/client.json"
+BACK = "http://127.0.0.1:8765/callback"
+
+
+def _pkce():
+    verifier = "v" * 50
+    return verifier, base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+
+
+def _document(monkeypatch, body=None):
+    from app import oauth_clients, webservice
+
+    oauth_clients._cache.clear()
+    found = body or {"client_id": DOC, "client_name": "Ein Agent", "redirect_uris": [BACK]}
+    calls = []
+
+    def fetch_full(method, url, body=None, headers=None, timeout=None, max_bytes=None):
+        calls.append(url)
+        return 200, {}, json.dumps(found).encode()
+
+    monkeypatch.setattr(webservice, "fetch_full", fetch_full)
+    return calls
+
+
+def _base(app):
+    from app import brand
+
+    with app.test_request_context():
+        return brand.public_base()
+
+
+def test_the_resources_describe_themselves(app, client, survey):
+    api = app.test_client()
+    base = _base(app)
+    mcp = api.get("/.well-known/oauth-protected-resource/mcp").get_json()
+    assert mcp["resource"] == base + "/mcp" and mcp["authorization_servers"] == [base]
+    assert "agent:read" in mcp["scopes_supported"]
+    assert api.get("/.well-known/oauth-protected-resource").get_json() == mcp
+    rest = api.get("/.well-known/oauth-protected-resource/api/v1").get_json()
+    assert rest["resource"] == base + "/api/v1" and "agent:read" not in rest["scopes_supported"]
+    server = api.get("/.well-known/oauth-authorization-server").get_json()
+    assert server["client_id_metadata_document_supported"] is True and "agent:edit" in server["scopes_supported"]
+    assert "refresh_token" not in server["grant_types_supported"]
+    r = _rpc(api, None, "tools/list")
+    assert r.status_code == 401 and 'resource_metadata="' + base + '/.well-known/oauth-protected-resource/mcp"' in \
+        r.headers["WWW-Authenticate"]
+
+
+def test_a_client_named_by_its_document_only_from_a_listed_domain(app, client, survey, monkeypatch):
+    calls = _document(monkeypatch)
+    experiments_on(client, "agent")
+    base = _base(app)
+    verifier, challenge = _pkce()
+    query = {"response_type": "code", "client_id": DOC, "redirect_uri": BACK, "scope": "agent:read",
+             "state": "s", "code_challenge": challenge, "code_challenge_method": "S256", "resource": base + "/mcp"}
+    assert client.get("/oauth/authorize", query_string=query).status_code == 400      # domain not listed
+    assert calls == []                                                                 # nothing fetched then
+    client.post("/admin/programs/domains", data={"domain": "example.org"})
+    page = client.get("/oauth/authorize", query_string=query)
+    text = page.get_data(as_text=True)
+    assert page.status_code == 200 and "Ein Agent" in text and "agent.example.org" in text
+    assert "an seinen Anbieter" in text and base + "/mcp" in text
+    assert client.get("/oauth/authorize", query_string={**query, "redirect_uri": "https://evil.example/cb"}).status_code == 400
+    assert client.get("/oauth/authorize", query_string={**query, "resource": "https://elsewhere.example/mcp"}) \
+        .status_code == 302                                                            # invalid_target back to it
+    r = client.post("/oauth/authorize?" + "&".join(f"{k}={v}" for k, v in query.items()), data={"answer": "allow"})
+    code = parse_qs(urlsplit(r.headers["Location"]).query)["code"][0]
+    api = app.test_client()
+    answer = api.post("/oauth/token", data={"grant_type": "authorization_code", "code": code, "client_id": DOC,
+                                            "redirect_uri": BACK, "code_verifier": verifier,
+                                            "resource": base + "/mcp"}).get_json()
+    token = answer["access_token"]
+    assert answer["scope"] == "agent:read" and "refresh_token" not in answer
+    with app.app_context():
+        row = db.session.scalar(db.select(ApiToken))
+        assert row.resource == base + "/mcp"
+        assert db.session.get(OAuthClient, row.client_id).metadata_url == DOC
+    assert _rpc(api, token, "tools/list").status_code == 200                           # bound to /mcp
+    assert api.get("/api/v1/me", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+    client.post("/admin/programs/domains/1/remove")
+    assert client.get("/oauth/authorize", query_string=query).status_code == 400
+
+
+def test_a_document_that_does_not_name_itself_is_refused(app, client, survey, monkeypatch):
+    _document(monkeypatch, {"client_id": "https://other.example.org/x.json", "redirect_uris": [BACK]})
+    client.post("/admin/programs/domains", data={"domain": "example.org"})
+    _, challenge = _pkce()
+    query = {"response_type": "code", "client_id": DOC, "redirect_uri": BACK, "code_challenge": challenge,
+             "code_challenge_method": "S256"}
+    r = client.get("/oauth/authorize", query_string=query)
+    assert r.status_code == 400 and "ungültig" in r.get_data(as_text=True)
+
+
+def test_registered_programs_may_ask_agent_scopes(app, client, survey):
+    client.post("/admin/programs/new", data={"name": "Agent", "redirect_uris": BACK, "scope": ["agent:read"]})
+    with app.app_context():
+        assert db.session.scalar(db.select(OAuthClient)).scopes == ["agent:read"]
