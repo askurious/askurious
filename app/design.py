@@ -289,8 +289,29 @@ def check(survey, start=False):
     """The findings of the pre-launch check. start: checked for "Befragung starten" (lifecycle.start and the start box
     of the page Datenerhebung); a few things only a start must not do without are errors then and warnings in the
     draft, so the draft stays editable and testable (dummy data) without them."""
+    c = _Checked(survey, start)
     findings = []
-    all_items = [i for b in survey.blocks for i in b.items]
+    for step in _CHECKS:
+        findings.extend(step(c))
+    return findings
+
+
+class _Checked:
+    """What the steps of check() share: the survey, whether it is checked for its start, its elements, its consent,
+    and the export columns of the elements (collected by _check_blocks, read by _check_columns and
+    _check_export_names)."""
+
+    def __init__(self, survey, start):
+        self.survey, self.start = survey, start
+        self.all_items = [i for b in survey.blocks for i in b.items]
+        self.consent = survey.consent_item
+        self.columns = {}
+
+
+def _check_contents(c):
+    """Elements besides the consent, and a description long enough for the consent and the AI support."""
+    survey, all_items = c.survey, c.all_items
+    findings = []
     if not [i for i in all_items if i.type not in ("consent", "page_break")]:
         findings.append(Finding(ERROR, de_en("Der Fragebogen enthält außer der Einwilligung noch keine Elemente.",
                                              "The questionnaire has no elements yet apart from the consent.")))
@@ -304,6 +325,13 @@ def check(survey, start=False):
                                           if not words else
                                           de_en("Beschreibung der Befragung ist sehr kurz ({n} Wörter)",
                                                 "The description of the survey is very short ({n} words)", n=words)) + why))
+    return findings
+
+
+def _check_diary(c):
+    """A diary study: every short survey has questions."""
+    survey = c.survey
+    findings = []
     if survey.sampling is not None:  # a diary study: a short survey without questions ends every entry at once (M9)
         from app.diary import base as diary
 
@@ -316,7 +344,14 @@ def check(survey, start=False):
                     "Short survey “{name}” has no questions yet: put a block with questions into this part on the tab "
                     "“Questionnaire”, or remove the short survey on the tab “Schedule”. After the start the structure is "
                     "fixed.", name=diary.text_of(m.get("name"), survey.default_language, survey) or m.get("key"))))
-    columns = {}
+    return findings
+
+
+def _check_blocks(c):
+    """Per block and element: empty blocks, crowded pages, the element's own problems, texts, conditions, options, scale
+    standard, item source and hints; collects the export columns of every element (_check_columns)."""
+    survey, columns = c.survey, c.columns
+    findings = []
     for block in survey.blocks:
         if not block.pages():
             findings.append(Finding(WARNING, de_en("Block „{title}“ ist leer.", "Block “{title}” is empty.",
@@ -363,6 +398,13 @@ def check(survey, start=False):
                 columns.setdefault(col, []).append(item)
             if item.kind.order_codes(item):  # the shown order (export.columns)
                 columns.setdefault(f"{item.code}_order", []).append(item)
+    return findings
+
+
+def _check_ai_texts(c):
+    """Texts and statements an AI drafted."""
+    all_items = c.all_items
+    findings = []
     for item in all_items:
         if (item.config or {}).get("ai") and not item.kind.ai_scale:  # drafted texts of another element (AInstein)
             findings.append(Finding(WARNING, de_en("{named}: Texte von einer KI entworfen: bitte prüfen und anpassen.",
@@ -387,13 +429,26 @@ def check(survey, start=False):
                           "{named}: {n} statements worded by an AI, not validated: check them and examine the "
                           "reliability in the pretest.", named=named(item), n=n)),
                     item_id=item.id, block_id=item.block_id))
+    return findings
+
+
+def _check_translations(c):
+    """Gaps in the translations (app/translations.py)."""
+    survey = c.survey
+    findings = []
     from flask import current_app
 
     from app import translations
 
     for severity, message in (translations.findings(survey) if current_app.config.get("TRANSLATION_CHECK", True) else []):
         findings.append(Finding(ERROR if severity == "error" else WARNING, message))
-    consent = survey.consent_item
+    return findings
+
+
+def _check_consent_count(c):
+    """No consent, or more than one."""
+    all_items, consent = c.all_items, c.consent
+    findings = []
     if consent is None:
         findings.append(Finding(WARNING, de_en("Keine Einwilligung: nur sinnvoll, wenn sie vorher eingeholt wurde (z. B. in "
                                                "einem vorgeschalteten Fragebogen). Einfügen über „Elemente → Einwilligung“.",
@@ -403,6 +458,13 @@ def check(survey, start=False):
         findings.append(Finding(ERROR, de_en("{named}: Mehr als eine Einwilligung. Dieses überzählige Element bitte löschen.",
                                              "{named}: more than one consent. Please delete this surplus element.",
                                              named=named(extra)), item_id=extra.id, block_id=extra.block_id))
+    return findings
+
+
+def _check_consent_contact(c):
+    """The way participants reach the study: person, e-mail, institution."""
+    start, consent = c.start, c.consent
+    findings = []
     if consent is not None and not (consent.config or {}).get("contact_email"):
         # participants who want to ask or have their answers deleted need a way (UI/UX audit 2026-10-05, V13)
         # staged: without an e-mail a warning; without an e-mail and an institution a warning in the draft and an
@@ -433,6 +495,13 @@ def check(survey, start=False):
                   "not know where to turn with questions or a request for deletion. Please add it under Settings › "
                   "Consent and data protection; without one of the two the survey cannot be started."),
             item_id=consent.id, link="surveys.detail", anchor="einwilligung", blocks_start=not institution))
+    return findings
+
+
+def _check_special_categories(c):
+    """Special categories of personal data (Art. 9 GDPR) and what the consent text says about them."""
+    consent = c.consent
+    findings = []
     if consent is not None and (consent.config or {}).get("special_categories"):
         # special categories (Art. 9 GDPR; comparison with the RWTH template 2026-10-20, L8)
         findings.append(Finding(
@@ -448,6 +517,13 @@ def check(survey, start=False):
                                "Bitte den Standardtext einsetzen oder den Satz ergänzen.",
                                "Consent: the text does not mention the special categories and Art. 9(2)(a) GDPR. Please "
                                "insert the standard text or add the sentence."), item_id=consent.id))
+    return findings
+
+
+def _check_before_consent(c):
+    """Questions before the consent, whose answers a decline discards."""
+    all_items, consent = c.all_items, c.consent
+    findings = []
     if consent is not None:
         before = [i for i in all_items[: all_items.index(consent)] if i.kind.collects_answer]
         if before:
@@ -455,6 +531,13 @@ def check(survey, start=False):
                 WARNING, de_en("{n} Frage(n) vor der Einwilligung: Bei Ablehnung werden diese Antworten verworfen.",
                                "{n} question(s) before the consent: if it is declined, these answers are discarded.", n=len(before)),
                 item_id=consent.id))
+    return findings
+
+
+def _check_linked_consent(c):
+    """Linked elements are analysed with other surveys: the consent says so."""
+    survey, all_items, consent = c.survey, c.all_items, c.consent
+    findings = []
     from app import constructs
 
     # toolbox constructs need no check of the text: the consent shows a fixed paragraph on them (Consent.pool_notice)
@@ -469,8 +552,15 @@ def check(survey, start=False):
                                    "Consent in {lang}: linked elements are analysed together with the answers of other "
                                    "surveys. Please tell the participants (the standard text already does so), e.g. "
                                    "reword the text with AI.", lang=_lang_name(lang)), item_id=consent.id))
-    # month and year of birth with other features that narrow people down: recognisable in small samples (concept
-    # Demografie-Standards 2026-10-15, risks; the construct card of ALT_1 says the same)
+    return findings
+
+
+def _check_birth(c):
+    """Month and year of birth together with features that narrow people down."""
+    from app import constructs
+
+    all_items = c.all_items
+    findings = []
     birth = next((i for i in all_items if constructs.toolbox_key(i) == "ratswd_alt1"), None)
     narrowing = [i for i in all_items if i.type in ("federal_state", "postal_code", "geolocation")
                  or constructs.toolbox_key(i) in ("ratswd_hhg1", "ratswd_ber1")]
@@ -481,6 +571,15 @@ def check(survey, start=False):
             "{named}: month and year of birth together with {others} can make people recognisable in small samples. "
             "Then publish only the year of birth or age groups.", named=named(birth),
             others=", ".join(i.code for i in narrowing[:3])), item_id=birth.id, block_id=birth.block_id))
+    return findings
+
+
+def _check_system_placeholder(c):
+    """The placeholder „[System]“ left in a toolbox construct."""
+    from app import constructs
+
+    survey, all_items = c.survey, c.all_items
+    findings = []
     for item in all_items:
         if constructs.toolbox_key(item):
             for lang in survey.languages:
@@ -491,6 +590,13 @@ def check(survey, start=False):
                                                            "the name of the technology.", named=named(item), lang=_lang_name(lang)),
                                             item_id=item.id, block_id=item.block_id))
                     break
+    return findings
+
+
+def _check_old_answers(c):
+    """Participations from earlier revisions of a questionnaire edited again."""
+    survey = c.survey
+    findings = []
     if survey.status == survey.DRAFT and (survey.qversion or 1) > 1:
         from app.extensions import db
         from app.models import Response
@@ -506,7 +612,14 @@ def check(survey, start=False):
                                                    "In the export they can be told by the column qversion; changed or deleted "
                                                    "questions are complete only in the saved state in the tab “Export”.",
                                                    v=survey.qversion, n=old)))
-    from app import flow, image_styles
+    return findings
+
+
+def _check_images(c):
+    """AI images in another style than the one chosen, levels without an image."""
+    survey, all_items = c.survey, c.all_items
+    findings = []
+    from app import image_styles
 
     current_style = image_styles.style_id(survey)
     # the approved AI images of the whole survey in one query, not one per element (code review 2026-10-07, D5)
@@ -534,11 +647,27 @@ def check(survey, start=False):
                                                    "{named}: attribute {code} has an image for only {n} of {total} levels; "
                                                    "levels without an image stand out in the table.",
                                                    named=named(item), code=code, n=n, total=total), item_id=item.id))
+    return findings
+
+
+def _check_parts(c):
+    """What loops, piping, rows, conditions and jumps check themselves."""
+    survey = c.survey
+    findings = []
     from app import loops, piping, rows
 
     for severity, message, item_id, block_id in (loops.check(survey) + piping.check(survey) + rows.check(survey)
                                                  + item_condition.check(survey) + item_jump.check(survey)):
         findings.append(Finding(severity, message, item_id=item_id, block_id=block_id))
+    return findings
+
+
+def _check_placeholders(c):
+    """Placeholders outside a loop that nothing replaces."""
+    from app import flow, loops, piping
+
+    survey = c.survey
+    findings = []
     from app.items.base import BUILTIN_VARIABLES
     from app.panel import entry as panel
 
@@ -567,6 +696,13 @@ def check(survey, start=False):
                                                            "loop.", named=named(item),
                                                            used=", ".join("{{" + u + "}}" for u in sorted(used))),
                                             item_id=item.id))
+    return findings
+
+
+def _check_stated_duration(c):
+    """The duration the consent names against the estimate."""
+    survey, all_items, consent = c.survey, c.all_items, c.consent
+    findings = []
     if consent is not None and (consent.config or {}).get("duration") and any(i.kind.collects_answer for i in all_items if i is not consent):
         # the consent names a duration: remind when the questionnaire has grown or shrunk far away from it
         from app import duration
@@ -584,6 +720,13 @@ def check(survey, start=False):
                                "Consent: about {stated} minutes are stated, the estimate is {est}{end} "
                                "Please adjust the duration (in the consent: “Estimate from the questionnaire”).",
                                stated=stated, est=shown, end=end), item_id=consent.id))
+    return findings
+
+
+def _check_consent_length(c):
+    """A consent text too short to name purpose, those responsible and what is stored."""
+    survey, consent = c.survey, c.consent
+    findings = []
     if consent is not None:
         # a few words cannot name purpose, those responsible and what is stored: a placeholder left in by mistake
         # ("Text") must not reach participants unnoticed (UI/UX audit 2026-10-16, 1)
@@ -595,8 +738,22 @@ def check(survey, start=False):
                                "Consent: the text has only {n} words. That hardly names the purpose, those responsible "
                                "and what is stored; “Insert standard text” in the consent helps.", n=words),
                 item_id=consent.id))
+    return findings
+
+
+def _check_duration_and_titles(c):
+    """The duration and the titles (duration_findings, title_findings)."""
+    survey, all_items, consent = c.survey, c.all_items, c.consent
+    findings = []
     findings.extend(duration_findings(survey, consent, all_items))
     findings.extend(title_findings(survey))
+    return findings
+
+
+def _check_consent_records(c):
+    """What the survey records that an edited consent text does not name, and the deletion code."""
+    survey, consent = c.survey, c.consent
+    findings = []
     from app import external, theme
     from app.items import geolocation
 
@@ -656,6 +813,13 @@ def check(survey, start=False):
                                    "Consent in {lang}: participants receive a deletion code for their answers at the end, "
                                    "the text does not mention it. Please add it to the consent text or switch off the "
                                    "setting “Deletion code for participants”.", lang=_lang_name(lang)), item_id=consent.id))
+    return findings
+
+
+def _check_erase_and_geo(c):
+    """Completion links that hide the deletion code, the IP lookup without a consent."""
+    survey, consent = c.survey, c.consent
+    findings = []
     if getattr(survey, "erase_code", False):
         from app.panel import entry as panel_mod
 
@@ -675,6 +839,15 @@ def check(survey, start=False):
                                                "beides leer.",
                                                "Country and federal state from the IP address are switched on, but the survey "
                                                "has no consent: they are looked up only with the consent, so both stay empty.")))
+    return findings
+
+
+def _check_flow_links_theme(c):
+    """The flow, the completion links and the look."""
+    from app import flow
+
+    survey = c.survey
+    findings = []
     for severity, message, block_id in flow.check(survey):  # a quota's gap message carries its page (quotas.Gap)
         findings.append(Finding(severity, message, block_id=block_id, link=getattr(message, "link", None)))
     from app.panel import entry as panel_mod
@@ -687,12 +860,24 @@ def check(survey, start=False):
     for severity, message in theme.problems(look) + theme.logo_problems(look, survey.languages):  # unreadable colours, logo without text
         findings.append(Finding(severity, message + de_en(" Ändern unter Einstellungen → Erscheinungsbild.",
                                                           " Change it under Settings → Appearance.")))
+    return findings
+
+
+def _check_columns(c):
+    """Variable names given twice by the elements."""
+    columns = c.columns
+    findings = []
     for col, items in columns.items():
         if len(items) > 1:
             findings.append(Finding(ERROR, de_en("Variablenname „{col}“ ist mehrfach vergeben.",
                                                  "Variable name “{col}” is used more than once.", col=col), item_id=items[0].id))
-    # the same over everything the export writes: its own columns (status, pid, scheme, url_…, t_…), the columns
-    # of loop passes (q_1) and order columns; SPSS also takes "Status" and "status" for one name
+    return findings
+
+
+def _check_export_names(c):
+    """The same over everything the export writes, and the names SPSS does not accept."""
+    survey, all_items, columns = c.survey, c.all_items, c.columns
+    findings = []
     from app import export
 
     reported = {col.lower() for col, items in columns.items() if len(items) > 1}
@@ -729,11 +914,25 @@ def check(survey, start=False):
                            "than 64 characters); the SPSS files therefore name the variables differently, the codebook notes "
                            "it. For the same names in all files please choose shorter or different names.", shown=shown),
             item_id=owner.id if owner else None))
-    # the study plan (app/study_plan.py): hypotheses whose elements are missing
+    return findings
+
+
+def _check_study_plan(c):
+    """The study plan (app/study_plan.py): hypotheses whose elements are missing."""
+    survey = c.survey
+    findings = []
     from app import study_plan
 
     findings.extend(study_plan.findings(survey))
     return findings
+
+# the steps of check(), in the order their findings are listed
+_CHECKS = (_check_contents, _check_diary, _check_blocks, _check_ai_texts, _check_translations, _check_consent_count,
+           _check_consent_contact, _check_special_categories, _check_before_consent, _check_linked_consent,
+           _check_birth, _check_system_placeholder, _check_old_answers, _check_images, _check_parts,
+           _check_placeholders, _check_stated_duration, _check_consent_length, _check_duration_and_titles,
+           _check_consent_records, _check_erase_and_geo, _check_flow_links_theme, _check_columns, _check_export_names,
+           _check_study_plan)
 
 
 def blocking(findings):
