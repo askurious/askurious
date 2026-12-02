@@ -449,6 +449,53 @@ def may_remove(admin, target, org):
     return (is_admin_of(admin, org.id) or acts_as_site_admin(admin)) and not is_admin_of(target, org.id)
 
 
+def admin_change_refusal(by, target, org, make):
+    """Why `by` may not make `target` an admin of `org` (make=True) or take the role back (make=False) under
+    Verwaltung > Personen, or None. Ralf 2026-12-02: an admin of the organisation names admins among its members and
+    takes the role back, only in that organisation; never for the account of a site admin, never for oneself (another
+    admin does it), and the last admin stays. Platform admins keep Administration > Organisationen."""
+    if target is None or getattr(target, "pending", False) or not is_member(target, org.id):
+        return de_en("Bitte eine Person dieser Organisation wählen.", "Please choose a person of this organisation.")
+    if not (is_admin_of(by, org.id) or acts_as_site_admin(by)):
+        return de_en("Das dürfen nur Admins der Organisation.", "Only admins of the organisation may do this.")
+    if target.id == getattr(by, "id", None):
+        return de_en("Die eigenen Adminrechte entzieht ein anderer Admin der Organisation.",
+                     "Another admin of the organisation takes your own admin rights back.")
+    if _site_admin(target):
+        return de_en("Die Rolle eines Admins der Plattform ändert ein Admin der Plattform.",
+                     "A platform admin changes the role of a platform admin.")
+    admin_now = is_admin_of(target, org.id)
+    if make:
+        if admin_now:
+            return de_en("{n} ist schon Admin der Organisation.", "{n} is already an admin of the organisation.",
+                         n=target.display_name)
+        from app.models import UserLogin
+
+        login = db.session.get(UserLogin, target.id)
+        if login is not None and login.status == UserLogin.BLOCKED:
+            return de_en("Das Konto ist gesperrt.", "The account is blocked.")
+        return None
+    if not admin_now:
+        return de_en("Diese Person ist kein Admin der Organisation.", "This person is no admin of the organisation.")
+    others = db.session.scalar(db.select(db.func.count(OrganisationMember.id)).where(
+        OrganisationMember.org_id == org.id, OrganisationMember.role == "admin", _valid(),
+        OrganisationMember.user_id != target.id))
+    if not others:
+        return de_en("{n} ist der letzte Admin der Organisation; bitte zuerst eine andere Person zum Admin machen.",
+                     "{n} is the last admin of the organisation; please make another person an admin first.",
+                     n=target.display_name)
+    return None
+
+
+def set_admin(org, target, make, by):
+    """Make `target` an admin of `org`, or a member again (after admin_change_refusal); the caller commits."""
+    if make:
+        add(org, target, role="admin", by=by)
+        return
+    row_of(org.id, target.id).role = "member"
+    forget()
+
+
 def not_managed_said(target, org):
     """Why the account is not managed here, for the list of people."""
     if outside_roles(target, org) and home_id(target) == org.id:

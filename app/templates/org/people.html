@@ -90,6 +90,18 @@
           </form>
           <a class="icon-btn admin-act" href="{{ url_for('org.account', org_id=org.id, user_id=u.id) }}" title="{{ de_en('Verwalten', 'Manage') }}" aria-label="{{ de_en('Verwalten', 'Manage') }}: {{ u.display_name }}">{{ icon("settings", 16) }}</a>
           {% endif %}
+          {# the star: make a person of the organisation its admin, or take the role back (Ralf 2026-12-02) #}
+          {% if r.admin_change == "admin" %}
+          <form class="inline" method="post" action="{{ url_for('org.admin_role', org_id=org.id) }}"
+                data-confirm="{{ de_en('{n} zum Admin der Organisation machen?', 'Make {n} an admin of the organisation?', n=u.display_name) }}" data-confirm-note="{{ de_en('Die Person sieht dann unter „Verwaltung“ Personen, Gruppen und Befragungen der Organisation, verwaltet Konten und kann weitere Admins ernennen.', 'The person then sees the people, groups and surveys of the organisation under “Management”, manages accounts and can appoint further admins.') }}" data-confirm-ok="{{ de_en('Zum Admin machen', 'Make admin') }}">
+            {{ csrf() }}{{ keep() }}<input type="hidden" name="action" value="admin"><input type="hidden" name="user_id" value="{{ u.id }}">
+            <button class="icon-btn admin-act" title="{{ de_en('Zum Admin machen', 'Make admin') }}" aria-label="{{ de_en('Zum Admin machen', 'Make admin') }}: {{ u.display_name }}">{{ icon("star", 16) }}</button></form>
+          {% elif r.admin_change == "member" %}
+          <form class="inline" method="post" action="{{ url_for('org.admin_role', org_id=org.id) }}"
+                data-confirm="{{ de_en('{n} die Adminrechte entziehen?', 'Take the admin rights of {n} back?', n=u.display_name) }}" data-confirm-note="{{ de_en('Die Person bleibt Mitglied der Organisation, kommt aber nicht mehr in die „Verwaltung“.', 'The person stays a member of the organisation but no longer reaches “Management”.') }}" data-confirm-ok="{{ de_en('Adminrechte entziehen', 'Take admin rights back') }}" data-confirm-danger>
+            {{ csrf() }}{{ keep() }}<input type="hidden" name="action" value="member"><input type="hidden" name="user_id" value="{{ u.id }}">
+            <button class="icon-btn admin-act danger" title="{{ de_en('Adminrechte entziehen', 'Take admin rights back') }}" aria-label="{{ de_en('Adminrechte entziehen', 'Take admin rights back') }}: {{ u.display_name }}">{{ icon("star", 16) }}</button></form>
+          {% endif %}
           {% if r.removable %}
           <form class="inline" method="post" action="{{ url_for('org.people_action', org_id=org.id) }}"
                 data-confirm="{{ de_en('{n} aus der Organisation entfernen?', 'Remove {n} from the organisation?', n=u.display_name) }}" data-confirm-note="{{ de_en('Die Person tritt auch aus den Gruppen der Organisation aus, ihre Heimat wechselt in ihre andere Organisation; ihre Befragungen bleiben.', 'The person also leaves the groups of the organisation and their home moves to their other organisation; their surveys stay.') }}" data-confirm-ok="{{ de_en('Entfernen', 'Remove') }}">
@@ -100,14 +112,14 @@
                 data-confirm="{{ de_en('{n} aus der Organisation entfernen?', 'Remove {n} from the organisation?', n=u.display_name) }}" data-confirm-ok="{{ de_en('Entfernen', 'Remove') }}">
             {{ csrf() }}{{ keep() }}<input type="hidden" name="action" value="remove"><input type="hidden" name="user_id" value="{{ u.id }}">
             <button class="icon-btn admin-act danger" title="{{ de_en('Aus der Organisation entfernen', 'Remove from the organisation') }}" aria-label="{{ de_en('Aus der Organisation entfernen', 'Remove from the organisation') }}: {{ u.display_name }}">{{ icon("x", 16) }}</button></form>
-          {% elif not r.managed %}<span class="hint" title="{{ r.why or '' }}">–</span>{% endif %}</div></td></tr>
+          {% elif not r.managed and not r.admin_change %}<span class="hint" title="{{ r.why or '' }}">–</span>{% endif %}</div></td></tr>
     {% endfor %}
     </tbody>
   {% endcall %}</div>
   {{ pager(page) }}
   {% endif %}
-  <p class="muted small">{{ de_en("„Verwalten“: Nutzertyp, Laufzeit, Befragungstypen, Anlegerecht und Einmal-Link eines Kontos, dessen Heimat hier ist; die Konten anderer Admins der Organisation und Konten mit Rollen außerhalb der Organisation (in einer anderen Organisation, ihren Gruppen oder Befragungen) verwaltet ein Admin der Plattform. „Sperren“ hält jemanden draußen und lässt alles, wie es ist. „Entfernen“ nimmt eine Person aus der Organisation und ihren Gruppen, die auch zu einer anderen Organisation gehört; liegt ihre Heimat hier, wechselt sie dorthin. Wer nur hierher gehört, lässt sich auf der Seite der Person löschen: gesperrt sofort, gelöscht nach 30 Tagen.",
-    "“Manage”: user type, period, survey types, right to create and one-time link of an account at home here; the accounts of other admins of the organisation and accounts with roles beyond the organisation (in another organisation, its groups or surveys) are managed by a platform admin. “Block” keeps someone out and leaves everything as it is. “Remove” takes a person who also belongs to another organisation out of this one and its groups; a home here moves there. Anyone who belongs here only can be deleted on the person's page: blocked at once, deleted after 30 days.") }}</p>
+  <p class="muted small">{{ de_en("„Verwalten“: Nutzertyp, Laufzeit, Befragungstypen, Anlegerecht und Einmal-Link eines Kontos, dessen Heimat hier ist; die Konten anderer Admins der Organisation und Konten mit Rollen außerhalb der Organisation (in einer anderen Organisation, ihren Gruppen oder Befragungen) verwaltet ein Admin der Plattform. „Sperren“ hält jemanden draußen und lässt alles, wie es ist. Der Stern macht eine Person der Organisation zum Admin oder entzieht die Adminrechte, nicht die eigenen und nie dem letzten Admin. „Entfernen“ nimmt eine Person aus der Organisation und ihren Gruppen, die auch zu einer anderen Organisation gehört; liegt ihre Heimat hier, wechselt sie dorthin. Wer nur hierher gehört, lässt sich auf der Seite der Person löschen: gesperrt sofort, gelöscht nach 30 Tagen.",
+    "“Manage”: user type, period, survey types, right to create and one-time link of an account at home here; the accounts of other admins of the organisation and accounts with roles beyond the organisation (in another organisation, its groups or surveys) are managed by a platform admin. “Block” keeps someone out and leaves everything as it is. The star makes a person of the organisation an admin or takes the admin rights back, not your own and never from the last admin. “Remove” takes a person who also belongs to another organisation out of this one and its groups; a home here moves there. Anyone who belongs here only can be deleted on the person's page: blocked at once, deleted after 30 days.") }}</p>
   <p class="muted small">{{ de_en("Befragungen und Teilnahmen zählen nur Befragungen dieser Organisation; Testdurchläufe, Dummy-Daten und Vorschau zählen nicht.",
     "Surveys and participations count only surveys of this organisation; test runs, dummy data and preview do not count.") }}</p>
 </section>
