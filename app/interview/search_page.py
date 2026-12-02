@@ -7,7 +7,6 @@ from app.interview import data as interview_data
 from app.interview import search as interview_search
 from app.lang import de_en
 
-
 bp = Blueprint("interview_search", __name__, url_prefix="/guide")
 
 

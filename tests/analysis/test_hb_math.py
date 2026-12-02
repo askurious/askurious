@@ -10,7 +10,6 @@ from app.models import Item, Survey
 from tests.analysis.test_maxdiff import setup
 from tests.analysis.test_maxdiff_hb import HB_FAST, person_sets, simulate
 
-
 # --- H-1: no HB estimate for a MaxDiff design that falls apart into groups --------------------------------------
 
 def disconnected_dummies(app, client, n=30):
@@ -122,7 +121,8 @@ def test_h3_conjoint_names_constant_and_price_separately(app, client, survey):
     """CBC: one number mixed effects-coded parameters (prior (L-1)/L), the constant and the standardised price. Now
     the zero-centred part-worths, the constant and the price coefficient per currency unit each get their own."""
     from tests.analysis.test_cbc_results import setup as cbc_setup
-    from tests.analysis.test_conjoint_hb import HB_FAST as CBC_FAST, simulate_segments
+    from tests.analysis.test_conjoint_hb import HB_FAST as CBC_FAST
+    from tests.analysis.test_conjoint_hb import simulate_segments
 
     cbc_setup(client, price_attr=True, none=True, tasks=12, versions=6)
     app.config.update(CBC_FAST)

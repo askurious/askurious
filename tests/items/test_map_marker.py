@@ -150,9 +150,8 @@ def test_search_can_be_switched_off_and_privacy_notice(app, client, survey):
 def test_csv_and_spss_with_a_response(app, client, survey):
     setup(client)
     with app.app_context():
-        from app import export
+        from app import export, export_spss
         from app.models import Response
-        from app import export_spss
 
         s = db.session.get(Survey, 1)
         s.responses.append(Response(answers={"2": [{"lat": 50.5, "lon": 6.25, "q": {"a1": "Bahnhof", "b2": 5}}]},
@@ -207,9 +206,8 @@ def test_distance_and_spread():
 def test_spread_in_export_codebook_spss_and_results(app, client, survey):
     setup(client)
     with app.app_context():
-        from app import export, results
+        from app import export, export_spss, results
         from app.models import Response
-        from app import export_spss
 
         item = db.session.get(Item, 2)
         cols = [c for c, _ in item.kind.export_columns(item)]
@@ -286,9 +284,7 @@ def test_single_choice_as_follow_up_question(app, client, survey):
 def test_long_format_one_row_per_marker(app, client, survey):
     choice_setup(client)
     with app.app_context():
-        from app import export, zenodo
-        from app import export_long
-        from app import export_documents
+        from app import export_documents, export_long, zenodo
         from app.models import Response
 
         s = db.session.get(Survey, 1)
@@ -357,8 +353,7 @@ def test_shortest_path_heuristic_against_exact():
 def test_network_in_export_codebook_editor_and_results(app, client, survey):
     setup(client, density_m="200000")
     with app.app_context():
-        from app import export, results
-        from app import export_spss
+        from app import export, export_spss, results
         from app.models import Response
 
         item = db.session.get(Item, 2)

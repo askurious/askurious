@@ -9,11 +9,16 @@ import hashlib
 import json
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
+from app.items.base import (  # rules for survey files, see base.py
+    PLACEHOLDER,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    placeholders,
+    r_flag,
+    r_one,
+    r_text,
+)
 from app.lang import Both, de_en
-from app.items.base import r_flag, r_one, r_text  # rules for survey files, see base.py
-from app.items.base import PLACEHOLDER, ItemType, placeholders
-
 
 # what models.Asset.key holds; a longer key (loop values of up to 500 characters each) is stored as a hash
 KEY_LENGTH = 500

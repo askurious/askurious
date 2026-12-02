@@ -10,7 +10,6 @@ from app.lang import de_en
 from app.models import Asset
 from app.surveys import get_survey
 
-
 # --- image assets ------------------------------------------------------------------
 
 

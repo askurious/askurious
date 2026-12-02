@@ -3,34 +3,17 @@
 Smaller points of the data audit: codebook values, orders in loops, screen-out times, long JSON in .sav.
 """
 import csv
-
-
 import io
-
-
 import json
-
-
 import random
-
-
 from datetime import datetime
-
 
 from werkzeug.datastructures import MultiDict
 
-
 from app import design, export, runtime
-
-
 from app.extensions import db
-
-
 from app.models import Block, Item, Response, Survey
-
-
 from tests.conftest import add
-
 
 E = "/surveys/1/editor"
 

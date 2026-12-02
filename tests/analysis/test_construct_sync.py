@@ -12,8 +12,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 from app import construct_catalog as catalog
-from app import construct_sync, constructs
-from app import construct_sync_web
+from app import construct_sync, construct_sync_web, constructs
 from app.extensions import db
 from app.models import Construct, ConstructSync
 

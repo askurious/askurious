@@ -25,7 +25,6 @@ from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives.ciphers.aead import AESSIV
 from flask import current_app
 
-
 PARTICIPANT = "participant"
 
 

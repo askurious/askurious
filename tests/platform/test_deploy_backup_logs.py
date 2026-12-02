@@ -2,13 +2,12 @@
 The shell scripts run for real against a "server" in a temporary folder: ssh, docker, crontab
 and openssl are small stand-ins that run the remote command locally and record what Docker was asked to do."""
 import os
-from pathlib import Path
 import re
 import shutil
-import sqlite3
 import stat
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 

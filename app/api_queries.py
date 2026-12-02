@@ -268,7 +268,8 @@ def results_summary(survey, for_ai=False):
     variable names stand in)."""
     from flask import current_app
 
-    from app import results as res, results_store
+    from app import results as res
+    from app import results_store
     from app.models import utcnow
     from app.surveys.base import stored_pool
 

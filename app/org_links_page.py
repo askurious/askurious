@@ -6,10 +6,8 @@ import time
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user
 
-from app import brand, org_links, orgs
-from app import org_links_web
+from app import brand, org_links, org_links_web, orgs
 from app.lang import de_en
-
 
 bp = Blueprint("org_links", __name__, url_prefix="/joinorg")
 

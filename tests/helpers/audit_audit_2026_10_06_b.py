@@ -10,26 +10,14 @@ S20 a note when the running places of a quota cell rise by leaps
 S21 live quiz in blocks: the answer time runs from the start of the block
 """
 import os
-
-
 import re
-
-
 import time
-
 
 import pytest
 
-
 from app import limits
-
-
 from app.extensions import db
-
-
 from app.models import Quota, QuotaCell, Response, Survey, utcnow
-
-
 from tests.conftest import CONSENT_OK, add, fill_consent
 
 

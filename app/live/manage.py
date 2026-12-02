@@ -4,8 +4,24 @@ from flask_login import current_user, login_required
 
 from app.extensions import db
 from app.lang import de_en
-from app.live.base import (QUIZ_TYPES, TYPES, _flatten, _people, _qr, _survey, addable, blocks, bp, by_blocks,
-                           is_slide, join_url, questions, state, type_label, types)
+from app.live.base import (
+    QUIZ_TYPES,
+    TYPES,
+    _flatten,
+    _people,
+    _qr,
+    _survey,
+    addable,
+    blocks,
+    bp,
+    by_blocks,
+    is_slide,
+    join_url,
+    questions,
+    state,
+    type_label,
+    types,
+)
 from app.live.scores import _counts
 
 

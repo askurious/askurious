@@ -8,9 +8,9 @@ from werkzeug.datastructures import MultiDict
 from app import limits
 from app.extensions import db
 from app.models import AccessLog, ApiToken, Response, Survey, SurveyMember, User, UserLogin, once_hash, utcnow
+from tests.accounts.test_roles import OTHER, _join, _login_other
 from tests.conftest import add
 from tests.exports.test_rds import read
-from tests.accounts.test_roles import OTHER, _join, _login_other
 
 API = "/api/v1/surveys/1"
 

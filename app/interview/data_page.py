@@ -12,7 +12,6 @@ from app.interviewer import interviewer_or_signed_in
 from app.lang import de_en
 from app.models import Response, new_pid, utcnow
 
-
 bp = Blueprint("interview_data", __name__, url_prefix="/guide")
 
 

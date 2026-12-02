@@ -4,8 +4,6 @@ admins send one-time links by mail."""
 import re
 from datetime import timedelta
 
-import pytest
-
 from app import mail, passwords
 from app.extensions import db
 from app.models import AuthToken, UserLogin

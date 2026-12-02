@@ -10,8 +10,8 @@ from app.extensions import db
 from app.models import Response, Survey, SurveyMember
 from app.request_values import safe_loads
 from tests.conftest import allow
-from tests.diary.test_diary import API, _active_from_today, _bearer, _enrol, _entries_of, _new, _path
 from tests.dashboards.test_showcase import OTHER, _as
+from tests.diary.test_diary import API, _active_from_today, _bearer, _enrol, _entries_of, _new, _path
 
 DEEP = "[" * 5000 + "]" * 5000
 

@@ -4,6 +4,8 @@ Structure (adding, removing, moving, codes, options, scale points) can only chan
 has started, the same forms accept text corrections only. The blueprints stay "editor", "preview_share"
 and "flow_page", so URLs and endpoint names are the same as before the split.
 """
+# imports not sorted by ruff: base first (the blueprint), then the parts; re-exports kept as grouped
+# isort: skip_file
 from app.editor import base  # noqa: F401  (first: the blueprint)
 from app.editor import (ai_help, arrange, assets, duplicating, elements, flow, images, pages, preview, preview_page,  # noqa: F401
                         review, share)

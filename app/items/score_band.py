@@ -4,15 +4,24 @@ is placed into 2 to 7 categories defined by the researcher, e.g. "< 25 unterdurc
 to the percentile rank among completed participations so far (from MIN_N on)."""
 import math
 
-from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.lang import Both, de_en, english
-from app.items.base import r_flag, r_id, r_num, r_one, r_rows  # rules for survey files, see base.py
-from app.items.base import MAX_NUMBER, AnswerError, whole  # noqa: F401  (AnswerError kept for symmetry with other item types)
-from app.items.base import in_lang
-from app.items.base import form_ids, new_id as _nid
-from app.items.sample_compare import MIN_N, NUMERIC, SampleCompare
 from app import units
+from app.items import register
+from app.items.base import (  # rules for survey files, see base.py  # noqa: F401  (AnswerError kept for symmetry with other item types)
+    MAX_NUMBER,
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    form_ids,
+    in_lang,
+    r_flag,
+    r_id,
+    r_num,
+    r_one,
+    r_rows,
+    whole,
+)
+from app.items.base import new_id as _nid
+from app.items.sample_compare import MIN_N, NUMERIC, SampleCompare
+from app.lang import Both, de_en, english
 from app.ui_i18n import tr
 
 BASES = {"value": "Wert selbst (z. B. Skalenmittelwert 1 bis 5)",

@@ -27,10 +27,10 @@ from datetime import datetime, timedelta
 
 from flask import current_app
 
+from app import storage
 from app.extensions import db, json_given
 from app.lang import de_en
 from app.models import ContactEntry, OnceValue, Response, SplitSession, Survey, keep_floor_before_bulk_delete, utcnow
-from app import storage
 
 # months; None = no period
 PERSONAL = ((None, "nicht automatisch"), (1, "1 Monat"), (3, "3 Monate"), (6, "6 Monate"), (12, "1 Jahr"), (24, "2 Jahre"))
@@ -431,9 +431,7 @@ def _drop_live(survey):
 def _files(survey, blank_ids):
     """The copies outside the database. blank_ids: only the identifier columns of the saved data files go
     (url_...); else every file that holds answers. The folders are changed once the deletion is committed."""
-    from app import snapshots
-
-    from app import cleanup
+    from app import cleanup, snapshots
 
     snapshots.listing(survey)  # snapshots from before they had a folder per survey move to it first
     db.session.info.setdefault(_PENDING, []).append((survey.uid, blank_ids))
@@ -560,10 +558,10 @@ def run(now=None):
     chain) is logged and reported, that survey is left as it was, and the others still lose what their periods
     say. Before, one survey failing every time rolled back the deletions of all others in every round (audit
     2026-10-18, FUNC-02). A busy database still puts off the whole round (lifecycle._transient)."""
-    from app import cleanup
-
     from sqlalchemy import String, cast
     from sqlalchemy.orm import load_only
+
+    from app import cleanup
 
     now, touched = now or utcnow(), 0
     cleanup.retry(now)

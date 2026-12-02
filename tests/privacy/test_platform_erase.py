@@ -4,8 +4,8 @@ researchers are told by e-mail afterwards; the access log notes it."""
 from app import mail, seal, seal_verify
 from app.extensions import db
 from app.models import AccessLog, Response, Survey, User, UserLogin
-from tests.privacy.test_erasure import CODE, take
 from tests.exports.test_seal import chain, sealed_survey
+from tests.privacy.test_erasure import CODE, take
 
 REASON = "Verstoß gegen den Datenschutz | Anordnung der Behörde"
 

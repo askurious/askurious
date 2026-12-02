@@ -1,6 +1,5 @@
 """Translation page: every participant-facing text next to its translation, what is missing or changed since,
 AI translation of everything open, confirming per block or for everything, validated constructs left alone."""
-from tests.instrument_permissions import grant_instrument
 import json
 
 from werkzeug.datastructures import MultiDict
@@ -8,6 +7,7 @@ from werkzeug.datastructures import MultiDict
 from app.extensions import db
 from app.models import Item, Survey, TranslationMark
 from tests.conftest import add
+from tests.instrument_permissions import grant_instrument
 
 
 def choice(client, question="Wie oft nutzen Sie KI?", options=("nie", "oft")):

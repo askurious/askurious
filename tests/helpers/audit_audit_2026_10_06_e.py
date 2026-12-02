@@ -5,37 +5,17 @@ no-store for downloads of signed-in people and for every participant page (S15),
 (S16).
 """
 import json
-
-
 import os
-
-
 import re
 
-
 from app import audit
-
-
 from app.extensions import db
-
-
 from app.models import AccessLog, Item, Survey
-
-
-from tests.conftest import CONSENT_OK
-
-
-from tests.analysis.test_discounting import _dd
-
-
 from tests.accounts.test_groups import _add, _group, _member_id
-
-
 from tests.accounts.test_passwords import GOOD, _create, _sign_in, guest  # noqa: F401  (fixture)
-
-
+from tests.analysis.test_discounting import _dd
+from tests.conftest import CONSENT_OK
 from tests.exports.test_prereg import _start
-
 
 OTHER = "0000-0002-1825-0097"
 

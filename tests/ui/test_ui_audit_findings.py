@@ -10,7 +10,6 @@ from tests.helpers.audit_cr8_h import _return_flow, date, external, quote  # noq
 from tests.helpers.audit_cr8_j import DEAD_CLASSES, TEMPLATES, _rules, all_app_text, re, read  # noqa: F401
 from tests.helpers.audit_review2_reste import HANDLER, ROOT, SCRIPT, glob, os  # noqa: F401
 
-
 # --- from tests/audits/test_audit_2026_10_06_f.py: Audit 2026-10-06 (security and performance), package F: performance of the evaluation pages. ---
 
 

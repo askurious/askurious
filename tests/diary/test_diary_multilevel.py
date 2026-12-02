@@ -9,7 +9,7 @@ from datetime import timedelta
 from werkzeug.datastructures import MultiDict
 
 from app.extensions import db
-from app.models import Block, Enrolment, Response, Survey, utcnow
+from app.models import Enrolment, Response, Survey, utcnow
 from tests.conftest import add
 
 
@@ -70,7 +70,7 @@ def test_a_relationship_in_the_entries_is_tested_within_persons(app, client):
     # no single-level structural equation model over the entries
     assert 'id="sem"' not in page
     with app.app_context():
-        from app import hypotheses, export
+        from app import export, hypotheses
 
         survey = db.session.get(Survey, 1)
         table = export.rows(survey, with_hb=False, with_quality=False)

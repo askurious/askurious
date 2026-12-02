@@ -427,7 +427,6 @@ def test_a_choice_experiment_written_as_prose_is_converted(app, client, monkeypa
 def test_every_25_messages_the_earlier_ones_become_notes(app, client, monkeypatch):
     """The conversation is condensed every 25 messages into notes for the model (Philipp, 2026-10-05: "kurz, prägnant,
     nur dem Modell helfen"); the newest 10 messages stay word for word."""
-    from app import ainstein
 
     switch_on(client)
     calls = []

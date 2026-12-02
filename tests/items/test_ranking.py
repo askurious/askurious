@@ -42,8 +42,9 @@ def test_ranking_random_start_and_preview(app, client, survey):
     setup(client)
     starts = set()
     with app.app_context():
-        from app import runtime
         import random
+
+        from app import runtime
 
         s = db.session.get(Survey, 1)
         for seed in range(12):

@@ -31,8 +31,15 @@ import random
 from flask import current_app, g, has_request_context, request
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import AnswerError, ItemType, in_lang, load_json, r_flag, r_one
+from app.items.base import (
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    in_lang,
+    load_json,
+    r_flag,
+    r_one,
+)
 from app.items.map_marker import DEFAULT_CENTER, DEFAULT_ZOOM, OSM_ATTRIBUTION, OSM_TILES, valid_position
 from app.lang import Both, de_en, english
 from app.ui_i18n import tr

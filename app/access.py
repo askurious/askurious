@@ -143,9 +143,7 @@ def may_copy_out(user, survey):
 def survey_ids(user, every_kind=False):
     """Subquery: ids of all surveys this researcher can open (as co-owner or through a group), without the types
     that are "off" for the person (app/kind_access.py); every_kind: with them (deleting the account)."""
-    from app import kind_access
-
-    from app import orgs
+    from app import kind_access, orgs
     from app.models import WorkGroup
 
     personal = db.select(SurveyMember.survey_id).filter(SurveyMember.user_id == user.id)

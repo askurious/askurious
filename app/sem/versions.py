@@ -57,9 +57,8 @@ def _bic(r2, k, n):
 
 def figures_of(result, boot=None):
     """The figures of an estimate to keep with its version (plain JSON)."""
-    from app.sem import model as sem_model
-    from app.sem import verdicts as sem_verdicts
     from app.sem import tables as sem_tables
+    from app.sem import verdicts as sem_verdicts
 
     fit = result.get("fit") or {}
     names = result.get("nodes") or {}

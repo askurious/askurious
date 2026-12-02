@@ -7,8 +7,8 @@ import secrets
 
 from markupsafe import Markup, escape
 
-from app.lang import Both, de_en, english
 from app import text_tools
+from app.lang import Both, de_en, english
 from app.variable_names import CODE_RE  # noqa: F401 - the elements take the rule from here
 
 # {{name}}, or {{name|text}} with a text for an empty value (piping: an earlier question left unanswered)

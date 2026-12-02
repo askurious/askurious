@@ -1,9 +1,9 @@
 """Latent class segments: engine (app/latent_class.py), storage, page, choice and export (app/segments.py)."""
 import csv
-import zlib
 import io
 import os
 import re
+import zlib
 
 import numpy as np
 import pytest
@@ -167,7 +167,7 @@ def test_cbc_segments_button_page_choice_and_export(app, client, survey):
         assert segments.box(item)["k"] == 3
         assert conjoint_hb.model_input(item, export.rows(db.session.get(Survey, 1), with_hb=False), {"x": 1})["key"] == hb_key
         assert segments.current(item) is not None                            # the choice leaves the result current
-        from app import methods                                              # the method draft names the shown solution
+        from app import methods  # the method draft names the shown solution
 
         text = methods.facts(db.session.get(Survey, 1))["choice"][0]["text_de"]
         assert "gewählt wurden 3 Segmente (BIC = " in text and "abweichend vom BIC-Vorschlag von 2 Segmenten" in text
@@ -342,8 +342,8 @@ def test_choice_and_undo_in_place_without_computing_the_page(app, client, survey
 
 
 def test_profiles_hit_rates_and_hb_means(app, client, survey, monkeypatch):
-    from tests.conftest import add
     from tests.analysis.test_conjoint_hb import HB_FAST
+    from tests.conftest import add
 
     truth = cbc_with_segments(app, client, n=120)
     add(client, "single_choice")
@@ -464,7 +464,8 @@ def test_simulator_per_segment(app, client, survey):
     client.post("/surveys/1/results/hb/2", data={"source": "real"})
     client.post("/surveys/1/results/lc/2", data={"source": "real"})
     with app.app_context():
-        from app import results as res, simulator
+        from app import results as res
+        from app import simulator
 
         page = res.compute(db.session.get(Survey, 1), ("real",), False, True)
         entry = next(e for e in page["items"] if e["item"].id == 2)
@@ -494,7 +495,8 @@ def test_simulator_segments_without_hb_from_the_segment_parameters(app, client, 
     cbc_with_segments(app, client, n=120)
     client.post("/surveys/1/results/lc/2", data={"source": "real"})
     with app.app_context():
-        from app import results as res, simulator
+        from app import results as res
+        from app import simulator
 
         page = res.compute(db.session.get(Survey, 1), ("real",), False, True)
         entry = next(e for e in page["items"] if e["item"].id == 2)
@@ -805,7 +807,8 @@ def test_profile_shows_bch_values_the_other_answer_and_merged_cells(app, client,
     _profile_answers(app, truth, rest)
     client.post("/surveys/1/results/lc/2", data={"source": "real"})
     with app.app_context():
-        from app import maxdiff_hb, results as res, segments
+        from app import maxdiff_hb, segments
+        from app import results as res
 
         item = db.session.get(Item, 2)
         stored = segments.load(item)
@@ -904,7 +907,8 @@ def test_simulator_without_hb_mixes_the_segments_and_word_keeps_the_segment(app,
     scenario = [("sim", "2"), ("sim_n", "2"), ("sim_0_0", "0"), ("sim_1_0", "2"), ("sim_0_2", "0"), ("sim_1_2", "0"),
                 ("sim_0_price", "100"), ("sim_1_price", "100")]
     with app.app_context():
-        from app import results as res, simulator
+        from app import results as res
+        from app import simulator
 
         page = res.compute(db.session.get(Survey, 1), ("real",), False, True)
         entry = next(e for e in page["items"] if e["item"].id == 2)
@@ -925,7 +929,8 @@ def test_simulator_without_hb_mixes_the_segments_and_word_keeps_the_segment(app,
     client.post("/surveys/1/results/sim/2/save", data=form)
     client.post("/surveys/1/results/sim/2/save", data=dict(scenario, sim_seg="6", sim_name="Weg"))
     with app.app_context():
-        from app import conjoint_hb, results as res, segments, simulator
+        from app import conjoint_hb, segments, simulator
+        from app import results as res
 
         item = db.session.get(Item, 2)
         page = res.compute(db.session.get(Survey, 1), ("real",), False, True)

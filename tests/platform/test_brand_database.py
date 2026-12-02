@@ -7,9 +7,10 @@ from app import brand, containers
 from app.extensions import db
 from app.models import Survey, User
 from app.status_node import shown
-from tests.platform.test_deploy_backup_logs import BASH, BASH_SLOW, World, _read, _write, needs_bash
-from tests.platform.test_containers import NOW, _write as _stats
 from tests.helpers import bounded_run
+from tests.platform.test_containers import NOW
+from tests.platform.test_containers import _write as _stats
+from tests.platform.test_deploy_backup_logs import BASH, BASH_SLOW, World, _read, _write, needs_bash
 
 
 def test_site_brand_holds_also_outside_a_request(app):

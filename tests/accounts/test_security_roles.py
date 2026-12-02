@@ -6,7 +6,7 @@ from werkzeug.datastructures import MultiDict
 
 from app import boards
 from app.extensions import db
-from app.models import Board, BoardShare, Design, EditStep, Response, Survey, SurveyMember, User, utcnow
+from app.models import BoardShare, Design, EditStep, Response, Survey, SurveyMember, User, utcnow
 from tests.conftest import add
 
 OTHER = "0000-0002-1825-0097"

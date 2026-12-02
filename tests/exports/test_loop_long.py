@@ -3,9 +3,7 @@ person and pass with the row's values and the answers of that pass, like the lon
 import csv
 import io
 
-from app import export, loops
-from app import export_long
-from app import export_documents
+from app import export, export_documents, export_long, loops
 from app.extensions import db
 from app.models import Block, Survey
 from tests.conftest import CONSENT_OK

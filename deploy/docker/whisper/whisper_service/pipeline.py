@@ -1,5 +1,4 @@
 """Bounded resident ASR cache. Audio, prompts, alignment and diarization are per job."""
-from dataclasses import is_dataclass, replace
 import gc
 import importlib.metadata
 import json
@@ -9,6 +8,7 @@ import os
 import subprocess
 import sys
 import time
+from dataclasses import is_dataclass, replace
 from pathlib import Path
 
 from .checkpoints import Checkpoint

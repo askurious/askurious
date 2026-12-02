@@ -6,13 +6,22 @@ from datetime import timedelta
 
 from flask import session
 
-from app import kind_access, log_mask, orgs, signup_links
-from app import signup_links_web
+from app import kind_access, log_mask, orgs, signup_links, signup_links_web
 from app.auth import _sign_in, may_create_surveys
 from app.extensions import db
-from app.models import (AccountType, GroupJoinLink, MemberInvite, Organisation, OrganisationMember, SignInOrcid, SignUpLink, User,
-                        UserLogin,
-                        WorkGroup, utcnow)
+from app.models import (
+    AccountType,
+    GroupJoinLink,
+    MemberInvite,
+    Organisation,
+    OrganisationMember,
+    SignInOrcid,
+    SignUpLink,
+    User,
+    UserLogin,
+    WorkGroup,
+    utcnow,
+)
 from tests.conftest import allow
 
 PASSWORD = "ein-langes-gutes-passwort-42"

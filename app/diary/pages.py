@@ -30,8 +30,7 @@ def _survey(survey_id, need="viewer"):
 @login_required
 def new():
     """A new diary study: the consent and the demographics as entry part, one module "Moment" with one question."""
-    from app import flow, surveys
-    from app import kind_access_web
+    from app import flow, kind_access_web, surveys
     from app.items.consent import ensure_consent_block
     from app.lang import current
     from app.wizard import add_demographics
@@ -90,8 +89,7 @@ def new():
                         "their own on the tab “Questionnaire”."), "success")
 
         return redirect(url_for("wizard.step", survey_id=survey.id, key="studienplan"))
-    from app import wizard
-    from app import wizard_web
+    from app import wizard, wizard_web
 
     return render_template("diary/new.html", languages=surveys.LANGUAGE_NAMES, starts=wizard.starts("tagebuch"),
                            start=wizard_web.start_of(), templates=diary.diary_templates(), bolger=diary.BOLGER,
@@ -339,10 +337,8 @@ def block_part(survey_id, block_id):
 @login_required
 def take_over_page(survey_id):
     """The tab "Fragebogen": copy the blocks of a questionnaire into the entry or the exit survey."""
-    from app import constructs, undo
+    from app import access, constructs, undo
     from app.surveys import get_survey
-
-    from app import access
 
     # the source first: the access log notes the survey checked last, and that is the one changed; taking blocks out
     # needs what duplicating needs (access.may_copy_out; audit 2026-10-18, AUTHZ-05)

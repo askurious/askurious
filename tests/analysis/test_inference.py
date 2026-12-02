@@ -185,8 +185,8 @@ def test_weighted_comparison_unit():
 
 
 def _weighted_survey(app, client):
-    from tests.quotas.test_quotas import build
     from tests.analysis.test_weights import W
+    from tests.quotas.test_quotas import build
 
     build(app, client, cells=[("Männer", "m", 25, [(2, "eq", "1")]), ("Frauen", "f", 75, [(2, "eq", "2")])])
     client.post(W, data=MultiDict([("kind", "quotas"), ("w_quota", "qa")]))

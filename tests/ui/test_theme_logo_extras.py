@@ -5,11 +5,10 @@ import os
 
 from PIL import Image
 
-from tests.conftest import add, fill_consent
-
 from app import theme
 from app.extensions import db
 from app.models import Design, Survey
+from tests.conftest import add, fill_consent
 
 SQUARE_SVG = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#bdcd00"/>'
               b'<circle cx="32" cy="32" r="20" fill="#00549f"/><path d="M10 10h4" stroke="#fff"/><path d="M1 1h2" stroke="#000000"/></svg>')

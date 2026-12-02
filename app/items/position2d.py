@@ -11,11 +11,13 @@ a placed element can be taken back to the tray. Optionally an element may be lef
 ("kann ich nicht einschätzen"). Coordinates are stored from 0 to 100 on both axes (0 = left or
 bottom), with one decimal. Export: <code>_<element>_x and <code>_<element>_y."""
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.choice import LAYOUT_RULE, OPTION_RULES
-from app.items.base import r_flag  # rules for survey files, see base.py
-from app.items.base import AnswerError, in_lang
-from app.items.choice import _Choice
+from app.items.base import (
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    in_lang,
+    r_flag,  # rules for survey files, see base.py
+)
+from app.items.choice import LAYOUT_RULE, OPTION_RULES, _Choice
 from app.lang import Both, de_en
 from app.ui_i18n import tr
 

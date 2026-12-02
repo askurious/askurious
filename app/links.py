@@ -73,7 +73,8 @@ def set_label(survey, label, user):
 
 def resolve(key):
     """The survey behind a participant link: label or code."""
-    from sqlalchemy.orm import selectinload, defer
+    from sqlalchemy.orm import defer, selectinload
+
     from app.models import Block
 
     key = (key or "").strip()

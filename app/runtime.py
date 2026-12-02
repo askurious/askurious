@@ -265,13 +265,12 @@ def _signature(survey):
     """Changes whenever the structure of the flow or of the pages changes (only possible in draft). A corrected
     text does not change it: the participations under way keep their layout, their page and what was drawn."""
     from app import flow
-
     from app.data_revision import stamp as revision
     from app.extensions import db
 
     if not hasattr(_signature, "kept"):
         _signature.kept = {}
-    from app.models import Survey, Block, Item
+    from app.models import Block, Item, Survey
 
     # dirty with a net change only: flow.normalize_for_reading sets values it then marks as loaded
     changing_structure = any(isinstance(o, (Survey, Block, Item)) for o in (*db.session.new, *db.session.deleted))         or any(isinstance(o, (Survey, Block, Item)) and db.session.is_modified(o) for o in db.session.dirty)
@@ -578,9 +577,7 @@ def applicable(survey, layout, index, answers, ahead=False, conds=None):
     questions apply (ItemType.applies): it counts as coming, so the button there says "Next", not "Submit".
     conds: flow.conditions_by_id(survey) (page_conditions), when the caller asks for several entries; otherwise read
     here, and only for an entry with conditions: it walks the whole flow (code review 2026-10-15, F7)."""
-    from app import flow
-
-    from app import tempo
+    from app import flow, tempo
 
     spec = layout["pages"][index]
     from app import quality
@@ -873,8 +870,7 @@ def _step(survey, response, form, lang, method, validate=True, params=None, quot
         return Step(finished=True)
     params = params or {}
     # branches may test URL parameters and what the quota calculations decided (quotas.view)
-    from app import geoip, quality, tempo
-    from app import geoip_web
+    from app import geoip, geoip_web, quality, tempo
 
     # ... and how many attention checks the answers so far failed (quality.flow_view), and which pages were
     # sent too fast (tempo.flow_view)
@@ -1043,9 +1039,7 @@ def _step(survey, response, form, lang, method, validate=True, params=None, quot
 
     # answers fixed by feedback already seen (app/feedback_lock.py): what the page sends for them is dropped
     fixed = feedback_lock.frozen(response, page_items, row) if not paper else set()
-    from app import loops
-
-    from app import piping
+    from app import loops, piping
     from app.items.base import Typed
 
     # answers to earlier pages ({{code}}, app/piping.py); a URL parameter or loop column of the same name wins

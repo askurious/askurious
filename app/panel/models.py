@@ -32,12 +32,12 @@ from datetime import datetime
 
 import numpy as np
 
+from app import storage
+from app.lang import de_en
+from app.panel.tables import LEVELS, _node, cross_table, growth_table, invariance_table  # noqa: F401 (tests use them here)
 from app.sem import base as sem
 from app.sem import means as sem_means
 from app.sem import table as sem_table
-from app.lang import de_en
-from app.panel.tables import LEVELS, _node, cross_table, growth_table, invariance_table  # noqa: F401 (tests use them here)
-from app import storage
 
 VERSION = 1
 MIN_N = 100  # linked persons with a value for invariance and growth (set by Askurious, E10)
@@ -739,7 +739,6 @@ def apply(hyps, plan_hyps, found, lang="de"):
     """Fill the results of the hypotheses "Wirkung über die Zeit" (app/hypotheses.evaluate) from the kept block:
     the cross-lagged path from what explains to what is explained, judged in the expected direction; without a kept
     block a note where it is computed."""
-    from app.sem import model as sem_model
     from app.sem import verdicts as sem_verdicts
 
     if not hyps:
@@ -809,7 +808,6 @@ def power_input(survey):
     """What the simulation needs: the variables of the hypotheses "Wirkung über die Zeit" with an expected effect,
     the number of waves (of the list of waves, else 3), the planned N; None without such a hypothesis or an N."""
     from app import waves
-    from app.sem import model as sem_model
     from app.sem import planning as sem_planning
 
     n = sem_planning.power_n(survey)

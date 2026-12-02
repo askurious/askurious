@@ -11,13 +11,28 @@ from werkzeug.datastructures import MultiDict
 
 from app import accounts, design, flow, undo
 from app.extensions import db
-from app.models import (Block, EditMark, EditStep, IdFloor, Item, PreviewComment, Quota, QuotaCell, Survey, SurveyGroup,
-                        SurveyMember, TrashedItem, User, WorkGroup, WorkGroupMember)
-from tests.quotas import test_quotas
-from tests.editor import test_tempo
+from app.models import (
+    Block,
+    EditMark,
+    EditStep,
+    IdFloor,
+    Item,
+    PreviewComment,
+    Quota,
+    QuotaCell,
+    Survey,
+    SurveyGroup,
+    SurveyMember,
+    TrashedItem,
+    User,
+    WorkGroup,
+    WorkGroupMember,
+)
 from tests.conftest import account_ref, add
+from tests.editor import test_tempo
 from tests.editor.test_undo import colleague, labels, redo
 from tests.editor.test_undo import undo as take_back
+from tests.quotas import test_quotas
 
 E = "/surveys/1/editor"
 Q = "/surveys/1/flow/quotas"

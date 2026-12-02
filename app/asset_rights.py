@@ -10,9 +10,8 @@ import os
 import re
 from types import SimpleNamespace
 
-from app import image_rights
+from app import image_rights, storage
 from app.lang import de_en
-from app import storage
 
 BASES = ("own", "license", "permission", "ai")
 FIELDS = (*image_rights.FIELDS, "basis", "permission")

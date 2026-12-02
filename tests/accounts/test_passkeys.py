@@ -6,8 +6,7 @@ import time
 
 import pytest
 
-from app import accounts, limits, passkeys, passwords, twofactor
-from app import twofactor_web
+from app import accounts, limits, passkeys, passwords, twofactor, twofactor_web
 from app.extensions import db
 from app.models import Passkey, User
 from tests.conftest import mail_on, may_sign_in
@@ -125,7 +124,7 @@ def test_a_wrong_origin_or_no_user_verification_is_refused(app, client, switches
     with caplog.at_level("INFO", logger="askurious.security"):
         refused = sign_in(fresh, key, **switches)
     assert refused.status_code == 401 and refused.get_json()["ok"] is False
-    assert f'"event":"passkey_failed"' in caplog.text and f'"reason":"{why}"' in caplog.text
+    assert '"event":"passkey_failed"' in caplog.text and f'"reason":"{why}"' in caplog.text
     assert fresh.get("/account/").status_code == 302             # not signed in
 
 

@@ -230,9 +230,8 @@ def unreadable(user):
 def _paused(user):
     """Too many wrong codes: in this server process (TRIES in TRIES_WINDOW), or the account pauses (locked_until in
     the database, after CODE_FAILURES wrong codes or many wrong passwords)."""
-    from app.models import utcnow
-
     from app import passwords
+    from app.models import utcnow
 
     row = _row(user)
     if row is not None and row.locked_until is not None and row.locked_until > utcnow():

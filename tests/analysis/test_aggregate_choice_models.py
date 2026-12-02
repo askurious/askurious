@@ -106,7 +106,8 @@ def test_c1_rest_weak_price_note_on_the_willingness_to_pay():
 def test_c1_rest_weak_price_note_on_the_page(app, client, survey, price_beta, weak):
     from unittest import mock
 
-    from tests.analysis.test_cbc_results import setup, simulate as cbc_simulate
+    from tests.analysis.test_cbc_results import setup
+    from tests.analysis.test_cbc_results import simulate as cbc_simulate
 
     generate = conjoint_design.generate
     with mock.patch.object(conjoint_design, "generate", lambda *a, **kw: generate(*a, **{**kw, "seed": 3})):

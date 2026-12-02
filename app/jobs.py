@@ -16,8 +16,9 @@ marker), the input and the data pool.
 import glob
 import os
 import threading
-from app import storage
 from datetime import datetime
+
+from app import storage
 
 # the kinds a person starts by a button; the omega bootstrap starts by itself with the results page and is not counted
 COUNTED_KINDS = {"maxdiff_hb", "conjoint_hb", "conjoint_ww", "cva_hb", "paired_hb", "segments", "sem", "sem_power", "panel"}

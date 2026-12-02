@@ -3,9 +3,18 @@
 members, the tick for interviewer links and coding links. Above all: the interviewer links (app/interviewer.py) work
 exactly as before, with the feature on or off, ticked or not."""
 import re
+
 from app.extensions import db
-from app.models import (CodingCategory, CodingEvent, CodingMember, CodingProject, InterviewerAccess, Response,
-                        Survey, User, utcnow)
+from app.models import (
+    CodingCategory,
+    CodingEvent,
+    CodingMember,
+    CodingProject,
+    InterviewerAccess,
+    Response,
+    Survey,
+    User,
+)
 from tests.conftest import experiments_on
 from tests.interview.test_interview import make
 from tests.interview.test_interviewer import add as add_interviewer

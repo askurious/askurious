@@ -1,7 +1,8 @@
 """The request's side of the wizard: where a new survey starts from and the way back from an import."""
 from flask import request, url_for
-from app.lang import english
+
 from app import wizard
+from app.lang import english
 
 
 def start_of():

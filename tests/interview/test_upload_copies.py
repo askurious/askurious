@@ -4,10 +4,10 @@ refused as a duplicate, a broken-off copy is left out of the transcription, and 
 the others."""
 from app.interview import audio as interview_audio
 from app.interview import transcribe as interview_transcribe
-from tests.interview.test_interview_online_upload import M4A, _audio
-from tests.interview.test_interview_robust import _R, _tr, _whisper
 from tests.interview.test_interview import make
 from tests.interview.test_interview_data import start
+from tests.interview.test_interview_online_upload import M4A, _audio
+from tests.interview.test_interview_robust import _R, _tr, _whisper
 
 PIECE = 16
 FILE = (M4A + b"x" * 48)[:48]  # three pieces

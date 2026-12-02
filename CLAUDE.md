@@ -305,6 +305,19 @@ Locks between requests, jobs and containers go through `app/locks.py` (`locks.ta
 an advisory lock of PostgreSQL that every server sees, and while the files are local also a file lock, which the
 operating system frees with a holder that died; no lock files made with O_EXCL that wait to be cleared.
 
+## ruff
+
+`tests/platform/test_ruff.py` runs ruff over the whole repository with the rules of `ruff.toml` (pyflakes F, bugbear
+B, blind except BLE, simplifications SIM, sorted imports I; line length 120; migrations/versions left out), by the
+same kind of ratchet (`tests/ruff_rest.json`; code quality review 2026-12-02, E3). New code keeps to every rule; sort
+the imports of a file with `python -m ruff check --select I --fix <file>`. A file whose imports must keep their order
+(the `__init__.py` of app, app/models and the packages with one module per tab, which load base or their parts in
+turn) carries `# isort: skip_file` with its reason, an import block `# isort: off` / `# isort: on`, and the steps of
+`app/factory/` (listeners installed in their order) are left out in `ruff.toml`; an import that only
+re-exports a name or brings a fixture keeps `# noqa: F401` with the reason. What does not keep to a rule today is
+counted per file and rule and only becomes fewer: after removing findings, `python tests/platform/test_ruff.py
+--update`; never raise a count or add a file by hand. ruff is pinned in requirements-dev.txt.
+
 ## Where tests go
 
 The tests live in one folder per area: `tests/accounts`, `analysis`, `dashboards`, `diary`, `editor`, `exports`,

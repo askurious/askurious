@@ -10,9 +10,9 @@ from datetime import datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
 
 from app import external, flow, secrets_box
-from app.panel import entry as panel
 from app.extensions import db
 from app.models import Response, Survey, utcnow
+from app.panel import entry as panel
 from tests.editor.test_external import E, build, leave, node_form, start, the_response, to_the_section
 from tests.exports.test_transfer import _upload as _read_in
 

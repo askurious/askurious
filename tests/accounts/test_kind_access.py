@@ -291,7 +291,6 @@ def test_an_organisation_without_creating_caps_create_at_edit(app, client, surve
 def test_migration_0080_keeps_who_created(app):
     """E7: whoever the former right to create let create gets "create" for every type at "edit"; nobody else."""
     from alembic import command
-    from sqlalchemy import text
 
     from app import migrations
 

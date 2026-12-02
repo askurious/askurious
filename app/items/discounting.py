@@ -23,9 +23,23 @@ import math
 
 from app import units
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import AnswerError, ItemType, in_lang, load_json, number_text, r_id, r_int, r_num, r_one, r_rows, r_text, whole
-from app.items.base import form_ids, new_id as _nid
+from app.items.base import (
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    form_ids,
+    in_lang,
+    load_json,
+    number_text,
+    r_id,
+    r_int,
+    r_num,
+    r_one,
+    r_rows,
+    r_text,
+    whole,
+)
+from app.items.base import new_id as _nid
 from app.lang import Both, de_en
 from app.ui_i18n import pick, tr
 

@@ -11,10 +11,9 @@ from flask import current_app
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
-from app import image_rights
+from app import image_rights, storage
 from app.lang import de_en
 from app.storage_room import StorageFull, remove_file, tracked, writing
-from app import storage
 
 SIGNATURES = {
     b"\x89PNG\r\n\x1a\n": "png",

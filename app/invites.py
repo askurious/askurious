@@ -261,7 +261,8 @@ def join(invite, user=None, orcid=None, name="", new_account=False):
     account yet) the iD with its name, as adding by iD does before a first sign-in. Returns (url to go to, message
     or None). new_account: `user` was made for this invitation and is not committed yet; with a message nothing is
     committed here, so the caller's rollback takes the account back and the invitation stays as it was."""
-    from app import groups as groups_mod, join_notices, people_keys
+    from app import groups as groups_mod
+    from app import join_notices, people_keys
 
     if not authorised(invite):
         return url_for("dashboard.index"), de_en("Diese Einladung ist nicht mehr gültig.", "This invitation is no longer valid.")

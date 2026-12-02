@@ -5,10 +5,8 @@ from app.lang import de_en, english
 from app.sem import base as sem
 from app.sem import means as sem_means
 from app.sem import ordinal as sem_ordinal
-
 from app.sem.tables import LOADING_REFL, formative_table
 from app.sem.verdicts import _num, cov_row, path_row
-
 
 # --- the diagram --------------------------------------------------------------------------------------------------
 

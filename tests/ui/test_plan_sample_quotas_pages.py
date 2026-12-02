@@ -1,12 +1,12 @@
 """UI/UX audit 2026-10-07, packages A and B (Studienplan, Stichprobe, Startliste; Quoten, Datenerhebung, Qualität,
 Export): W1 to W23."""
-from tests.instrument_permissions import grant_instrument
 from werkzeug.datastructures import MultiDict
 
 from app import constructs, design, hypotheses, study_plan
 from app.extensions import db
 from app.models import Item, Survey
 from tests.conftest import add, fill_consent
+from tests.instrument_permissions import grant_instrument
 
 
 def _plan(client, **extra):

@@ -538,7 +538,8 @@ def test_price_linearity_by_hand(app, client, survey):
     cbc_setup(client, price_attr=True, none=True, tasks=12, versions=6)
     simulate_segments(app, 40, none_asc=-0.5)
     with app.app_context():
-        from app import cbc_analysis, export, group_tests as gt
+        from app import cbc_analysis, export
+        from app import group_tests as gt
         from app.choice_model import responses_for
 
         item = db.session.get(Item, 2)

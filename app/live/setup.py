@@ -7,7 +7,6 @@ from app.lang import de_en, english
 from app.live.base import TYPES, _day, _qr, _run, _survey, blocks, bp, join_url, state, types
 from app.models import Block, Survey, utcnow
 
-
 # --- list and editing -------------------------------------------------------------------------------------------
 
 
@@ -126,8 +125,7 @@ FIRST = (("single_choice", "Eine Antwort", "Auswahl aus mehreren Antworten"),
 @login_required
 def new():
     """Step 1, before the live vote exists: title, course (Projektzugehörigkeit), language of the participants."""
-    from app import flow, surveys
-    from app import kind_access_web
+    from app import flow, kind_access_web, surveys
 
     refused = kind_access_web.creation_refused(current_user, "live")  # says why
     if refused:
@@ -154,8 +152,7 @@ def new():
             survey.setup_step = "fertig"
         db.session.commit()
         return redirect(url_for("live.step", code=survey.code, key=survey.setup_step))
-    from app import wizard
-    from app import wizard_web
+    from app import wizard, wizard_web
 
     return render_template("live/new.html", survey=None, key="titel", steps=steps(), index=0, first=FIRST,
                            languages=surveys.LANGUAGE_NAMES, starts=wizard.starts("live"), start=wizard_web.start_of(),

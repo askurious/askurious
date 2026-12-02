@@ -5,33 +5,19 @@ decisions 8 and 9. Independently computed reference values on the same data, for
 implementation of Wold's algorithm (mode A, factor scheme). Decision 9 (planning by groups): test_plan_moderation.
 """
 import math
-
-
 import random
 
-
 import numpy as np
-
-
 from werkzeug.datastructures import MultiDict
 
-
 from app import study_plan
-from app.sem import base as sem
-from app.sem import model as sem_model
-from app.sem import bootstrap as sem_bootstrap
-
-
 from app.extensions import db
-
-
 from app.models import Response, Survey
-
-
-from tests.conftest import add
-
-
+from app.sem import base as sem
+from app.sem import bootstrap as sem_bootstrap
+from app.sem import model as sem_model
 from tests.analysis.test_sem_survey import E, _answers, _scale
+from tests.conftest import add
 
 
 def _products(X, at, pairs):

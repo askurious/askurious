@@ -10,7 +10,6 @@ from app import ai_access, autosave, secrets_box
 from app.extensions import db
 from app.lang import de_en
 
-
 bp = Blueprint("ai_access", __name__, url_prefix="/account/ai")
 
 
@@ -35,9 +34,7 @@ def _limited():
 @login_required
 def save():
     """Provider, address, key and "gültig bis"; reads the models at once (E5)."""
-    from app import accounts_web
-
-    from app import account_setup
+    from app import account_setup, accounts_web
 
     again = accounts_web.need_fresh(url_for("account_setup.step", name="ai") if account_setup.due() else url_for("accounts.connections") + "#ki-zugang")
     if again:

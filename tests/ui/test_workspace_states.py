@@ -1,6 +1,8 @@
 """Rendered roles, navigation and accessible image choices (UI audit 2026-10-17)."""
 import re
+
 import pytest
+
 from app.extensions import db
 from app.models import Survey, SurveyMember
 from tests.conftest import allow
@@ -54,6 +56,7 @@ def test_signin_only_offers_configured_orcid(app, orcid, mail):
 
 def test_image_radio_labels_have_separate_descriptions(app):
     from flask import render_template
+
     from app import image_styles
     with app.test_request_context('/'):
         page = render_template('surveys/_fields_image_style.html', style_cfg={'key': '', 'custom': ''}, image_styles=image_styles)

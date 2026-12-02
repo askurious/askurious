@@ -7,27 +7,14 @@ in Slack links (H3) and the "back" of the study plan (H4).
 """
 from types import SimpleNamespace
 
-
 import pytest
-
-
 from flask_login import login_user
 
-
 from app import limits, notify, passwords, twofactor
-
-
 from app.extensions import db
-
-
 from app.models import SurveyMember, User, UserLogin, WorkGroup, WorkGroupMember
-
-
-from tests.conftest import add, allow
-
-
 from tests.accounts.test_passwords import GOOD, MAIL, guest  # noqa: F401  (guest: fixture)
-
+from tests.conftest import add, allow
 
 ME = "0000-0000-0000-001X"       # site admin (tests/conftest.py)
 

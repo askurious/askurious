@@ -11,8 +11,13 @@ number of participants the sample values rested on (<code>_n, 0: none shown)."""
 import statistics
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import r_flag, r_int, r_list, whole  # rules for survey files, see base.py
+from app.items.base import (  # rules for survey files, see base.py
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    r_flag,
+    r_int,
+    r_list,
+    whole,
+)
 from app.items.sample_compare import MIN_N, NUMERIC, SampleCompare, _subscale_rule
 from app.items.topic_feedback import _profile_svg
 from app.lang import Both, de_en

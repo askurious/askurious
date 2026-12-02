@@ -13,9 +13,6 @@
 - Every request with a token is in the access log ("Programmzugang", app/audit.py) with the token's name, the scope
   and the survey.
 """
-import base64
-import binascii
-import json
 from urllib.parse import urlsplit
 
 from flask import Blueprint, current_app, g, jsonify, request

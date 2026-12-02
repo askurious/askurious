@@ -1,19 +1,19 @@
 """Accessibility of the participant pages, part 2 (concept "Barrierefreiheit", D2, D4, D5, D7): marking an image with
 the keyboard, "Mehr Zeit" on pages with a time limit, the IAT's "Diese Aufgabe kann ich nicht bearbeiten", and what
 timed tasks and pages that move on by themselves say and where they put the focus."""
-from tests.static_sources import participant_js
-
 import csv
 import io
 import os
 
 from app.extensions import db
 from app.models import Block, Item, Response
+from tests.analysis.test_pagetime import response, start, wait
+from tests.analysis.test_pagetime import setup as time_setup
 from tests.conftest import CONSENT_OK
+from tests.helpers.page_pos import page_pos
 from tests.items.test_iat import _iat, _start
 from tests.items.test_image_mark import setup as mark_setup
-from tests.analysis.test_pagetime import response, setup as time_setup, start, wait
-from tests.helpers.page_pos import page_pos
+from tests.static_sources import participant_js
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 

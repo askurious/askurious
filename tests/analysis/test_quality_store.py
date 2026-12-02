@@ -7,8 +7,7 @@ from datetime import timedelta
 
 import pytest
 
-from app import quality, report_jobs, results_store
-from app import quality_web
+from app import quality, quality_web, report_jobs, results_store
 from app.extensions import db
 from app.models import Response, Survey, utcnow
 from tests.conftest import add

@@ -3,13 +3,13 @@ run. What the preview builds stands in app/editor/preview.py, which has no pages
 E5)."""
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+
 from app import access, undo
+from app.editor import preview, preview_web
 from app.editor.base import _block_name, _get_block, _is_consent_block, _lang, _require_draft, bp
 from app.extensions import db
 from app.lang import de_en
 from app.surveys import get_survey
-from app.editor import preview
-from app.editor import preview_web
 
 
 @bp.route("/preview", methods=["GET", "POST"])
@@ -31,8 +31,7 @@ def preview_survey(survey_id):
 @login_required
 def preview_comment(survey_id):
     """A comment from the editor preview (any member, also "Ansehen")."""
-    from app import comment_shots, comments
-    from app import comments_web
+    from app import comment_shots, comments, comments_web
 
     survey = get_survey(survey_id)
     if access.showcase_only(current_user, survey):

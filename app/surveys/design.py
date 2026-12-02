@@ -10,7 +10,6 @@ from app.lang import de_en
 from app.surveys.base import _settings_conflict, _settings_saved, apply_image_style, bp, get_survey
 from app.surveys.settings import detail
 
-
 # --- image style ------------------------------------------------------------------------
 
 
@@ -91,9 +90,7 @@ def design(survey_id):
 
     survey = get_survey(survey_id)
     current = theme.of(survey)
-    from app import designs
-
-    from app import org_designs
+    from app import designs, org_designs
 
     mine = designs.available(current_user)
     return render_template("surveys/design.html", survey=survey, current=current, designs=mine, design_look=designs.look,

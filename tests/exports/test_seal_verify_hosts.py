@@ -16,9 +16,9 @@ from pathlib import Path
 import pytest
 
 from app import seal_verify
-from tests.exports.test_seal_verification import dropped, forge
 from tests.exports.test_seal import tsa  # noqa: F401
 from tests.exports.test_seal_browser_check import sealed, to_csv  # noqa: F401
+from tests.exports.test_seal_verification import dropped, forge
 
 ROOT = Path(__file__).resolve().parents[2]
 

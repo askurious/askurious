@@ -6,9 +6,9 @@ from datetime import datetime, time, timedelta, timezone
 from types import SimpleNamespace
 
 from app import limits
-from app.diary import base as diary
 from app.diary import access as diary_access
 from app.diary import api as diary_api
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Enrolment, Response, Survey
 from tests.diary.test_diary import API, _active_from_today, _bearer, _enrol, _new

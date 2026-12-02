@@ -3,7 +3,6 @@ from app.boards.base import FIELD, item_ref
 from app.boards.tiles import is_text
 from app.models import Board
 
-
 # --- copies ---------------------------------------------------------------------------------------------
 
 

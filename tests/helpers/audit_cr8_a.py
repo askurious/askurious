@@ -5,16 +5,9 @@ E11, F21, G1, K1, R1 and R2 (code-review-2026-10-07.md).
 """
 import random
 
-
 from app import flow, loops, vignettes
-
-
 from app.extensions import db
-
-
 from app.models import Survey
-
-
 from tests.conftest import CONSENT_OK, _db_template, app, client, survey  # noqa: F401
 
 

@@ -2,15 +2,13 @@
 can import it (architecture review 2026-11-29, E5)."""
 import time
 
-from flask import (Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for)
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user
 
-from app import brand, signup_links
-from app import signup_links_web
+from app import brand, signup_links, signup_links_web
 from app.extensions import db
 from app.lang import de_en
 from app.models import User, utcnow
-
 
 bp = Blueprint("signup_links", __name__, url_prefix="/signup")
 
