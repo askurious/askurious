@@ -630,4 +630,23 @@ def _activities():
                            "limits after about an hour (rate_hit) or a day (rate_count)."),
          "controller": owner,
          "basis": de_en("Art. 6 Abs. 1 lit. c oder e i. V. m. Art. 32 DSGVO", "Art. 6 (1) (c) or (e) with Art. 32 GDPR")},
+        # Administration > Server, "Aktualisierung" (app/updates.py, deploy/docker/update_service.py)
+        {"name": de_en("Aktualisierungen der Plattform", "Updates of the platform"),
+         "purpose": de_en("Neue Releases nachvollziehbar einspielen: wer was wann angestoßen hat und wie es ausging.",
+                          "Bringing in new releases traceably: who started what when and how it ended."),
+         "subjects": de_en("Admins der Plattform", "Platform admins"),
+         "data": de_en("Aufträge (Prüfen oder Einspielen, Version, Sicherung ja/nein, Zeitpunkt, Konto) und das "
+                       "Protokoll je Lauf (Konto, Beginn, Ende, von, nach, Sicherung, Ergebnis, Dauer) in den Tabellen "
+                       "update_request und update_run; eine Zeile je Lauf mit Konto-Nummer in ~/askurious-deploys.log "
+                       "auf dem Server.",
+                       "Requests (check or bring in, version, backup yes/no, time, account) and the protocol per run "
+                       "(account, start, end, from, to, backup, result, duration) in the tables update_request and "
+                       "update_run; one line per run with the account number in ~/askurious-deploys.log on the server."),
+         "recipients": de_en("Admins der Plattform; Betreibende des Servers.", "Platform admins; the people who run "
+                             "the server."),
+         "deletion": de_en("Das Protokoll bleibt; mit der Löschung eines Kontos verliert es den Bezug zum Konto "
+                           "(die Zeile bleibt ohne Person).", "The protocol stays; when an account is deleted it "
+                           "loses the link to the account (the row stays without a person)."),
+         "controller": owner,
+         "basis": de_en("Art. 6 Abs. 1 lit. c oder e i. V. m. Art. 32 DSGVO", "Art. 6 (1) (c) or (e) with Art. 32 GDPR")},
     ]

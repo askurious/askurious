@@ -41,3 +41,9 @@
 .db-steps { margin: 0 0 12px; padding-left: 1.4em; display: grid; gap: 4px; }
 /* Administration > Server, section "Aktualisierung" (admin/_update.html) */
 .update-version { font-weight: 700; font-variant-numeric: tabular-nums; }
+.update-checks { list-style: none; margin: 8px 0 12px; padding: 0; }
+.update-checks li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; padding: 3px 0; }
+.update-ok { color: var(--ok, #1d7a3e); font-weight: 700; }
+.update-bad { color: var(--danger, #b42318); font-weight: 700; }
+.update-info { color: var(--muted, #5d6670); font-weight: 700; }
+.update-buttons { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }

@@ -559,7 +559,32 @@ def database():
                            ip=_ip_part(),
                            mail_status=_mail_status(),
                            security=admin._operation_security(app),
-                           update=updates.overview(app.config.get("CONTAINER_STATS"), _deployed_at()))
+                           update=updates.overview(app.config.get("CONTAINER_STATS"), _deployed_at()),
+                           update_actions=updates.actions(app.config, current_user))
+
+
+@bp.route("/database/update/check", methods=["POST"])
+def update_check():
+    """Administration > Server, "Aktualisierung": a request "check" for the service on the server (app/updates.py).
+    Only a platform admin of the configuration, only with UPDATE_FROM_WEB=1, after a fresh sign-in."""
+    from flask import current_app
+
+    from app import accounts_web, updates
+
+    back = url_for("admin.database") + "#aktualisierung"
+    if not updates.may_request(current_app.config, current_user):
+        abort(403)
+    again = accounts_web.need_fresh(back)
+    if again:
+        return again
+    problem = updates.request_check(current_user, request.form.get("version") or None)
+    if problem:
+        flash(problem, "error")
+        return redirect(back)
+    db.session.commit()
+    flash(de_en("Der Dienst auf dem Server prüft innerhalb einer Minute; diese Seite zeigt dann das Ergebnis.",
+                "The service on the server checks within a minute; this page then shows the result."), "success")
+    return redirect(back)
 
 
 def _database_mail_test():

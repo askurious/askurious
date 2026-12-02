@@ -210,6 +210,8 @@ NOT_GRANTED = {
     "trashed_item": "the editor's bin of deleted questions",
     "workgroup": "researchers' work groups",
     "zenodo_connection": "researchers' Zenodo tokens",
+    "update_request": "requests of platform admins to the server's update service",
+    "update_run": "the protocol of updates of the platform",
 }
 
 

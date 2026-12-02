@@ -111,6 +111,8 @@ Admins der Plattform sehen unter Administration > Hintergrundarbeiten, was der S
 
 Ganz oben unter Administration > Server steht der Abschnitt „Aktualisierung“ (nur im Docker-Aufbau). Er sagt, welches Release der Plattform läuft („Läuft“: ein Release oder ein Stand nach einem Release, mit Commit und Zeitpunkt) und ob es ein neueres gibt („Neu“, mit Link zu den Änderungen). Dazu kommen der Weg dorthin (mehrere übersprungene Releases gehen Schritt für Schritt), was die Datenbank bekommt (Migrationen, ob sie rollend laufen), die zu erwartende Pause und ob neue Nutzungsbedingungen oder ein neues WhisperX-Image kommen. Angeboten wird nur ein signiertes Release, das neuer ist als der laufende Stand und ihn enthält, nie ein älteres. Ein Dienst auf dem Server fragt die Liste einmal am Tag bei GitHub ab und meldet ein neues Release einmal in Slack; mit `UPDATE_CHECK=0` in der .env fragt er nie. Ein Banner oder ein Einspielen von selbst gibt es nicht.
 
+Ist auf dem Server `UPDATE_FROM_WEB=1` gesetzt, können Admins der Plattform (aus der Konfiguration, nach frischer Anmeldung) mit „Prüfen“ einen Auftrag hinterlassen: Der Dienst prüft dann innerhalb einer Minute, ohne etwas zu ändern, Signatur und Prüfsumme jedes Pakets auf dem Weg, ob das Release den laufenden Stand enthält, den freien Platz, ob die Migrationen rollend einzuspielen sind, die Version von PostgreSQL, Zusatzmodule und Einrichtungsdateien, ob gerade ein Neustart läuft und wie viele Hintergrundarbeiten laufen. Die Liste steht danach im Abschnitt; darunter das Protokoll der letzten Läufe.
+
 ---
 
 ## 21. Lernhilfen

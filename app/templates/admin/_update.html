@@ -1,6 +1,8 @@
+{% from "_macros.html" import csrf, list_table %}
 {# Administration > Server, section "Aktualisierung" (Ralf 2026-12-02): which release runs, which newer one is offered
    and what it brings; read from what deploy/docker/update_service.py writes on the server (app/updates.py). No banner
-   anywhere else, nothing installed by itself. Needs: update (updates.overview), absent without CONTAINER_STATS. #}
+   anywhere else, nothing installed by itself. Needs: update (updates.overview), absent without CONTAINER_STATS, and
+   update_actions (updates.actions: may the person ask the service, the open request, the protocol). #}
 {% set up = update %}
 <section class="panel" id="aktualisierung">
   <h2>{{ de_en("Aktualisierung", "Update") }} <span class="hint">{{ de_en("neue Releases der Plattform, signiert", "new releases of the platform, signed") }}</span></h2>
@@ -32,6 +34,30 @@
   {% if not up.signers %}<p class="flash flash-warning">{{ de_en("Auf dem Server fehlt ~/askurious-env/release-signers: Ohne sie gilt keine Signatur, und nichts wird angeboten (docs/releases.md).", "~/askurious-env/release-signers is missing on the server: without it no signature holds and nothing is offered (docs/releases.md).") }}</p>{% endif %}
   {% for r in up.held %}<p class="muted small">{{ de_en("{v} nicht angeboten: {why}", "{v} not offered: {why}", v=r.version, why=r.why) }}</p>{% endfor %}
   <p class="muted small">{{ de_en("Zuletzt nachgesehen {t}; einmal am Tag, mit UPDATE_CHECK=0 in der .env nie. Angeboten wird nur ein Release, das neuer ist und den laufenden Stand enthält.", "Last looked {t}; once a day, never with UPDATE_CHECK=0 in the .env. Only a release that is newer and contains the running state is offered.", t=up.time|localdt if up.time else "–") }}</p>
+  {% endif %}
+  {% set st = up.state %}{% set ua = update_actions %}
+  {% if st %}
+  <h3>{% if st.running %}{{ de_en("Prüfung läuft …", "Check running …") }}{% elif st.ok %}{{ de_en("Prüfung bestanden", "Check passed") }}{% else %}{{ de_en("Prüfung nicht bestanden", "Check not passed") }}{% endif %}{% if st.version %} <span class="hint">{{ st.version }}{% if st.time %} · {{ st.time|localdt }}{% endif %}</span>{% endif %}</h3>
+  <ul class="update-checks">{% for i in st.checks %}
+    <li><span class="{{ 'update-ok' if i.ok else ('update-bad' if i.ok is sameas false else 'update-info') }}" aria-hidden="true">{{ "✓" if i.ok else ("✕" if i.ok is sameas false else "i") }}</span><span>{{ i.text }}</span></li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if ua.may %}
+  <form method="post" action="{{ url_for('admin.update_check') }}" class="update-buttons">{{ csrf() }}
+    {% if up.newest %}<input type="hidden" name="version" value="{{ up.newest.version }}">{% endif %}
+    <button type="submit" class="btn" {% if ua.pending %}disabled{% endif %}>{{ de_en("Erneut prüfen", "Check again") if st else de_en("Prüfen", "Check") }}</button>
+    {% if ua.pending %}<span class="muted small">{{ de_en("Auftrag wartet auf den Dienst (höchstens eine Minute) …", "Request waiting for the service (at most a minute) …") }}</span>{% endif %}
+  </form>
+  {% elif ua.off %}
+  <p class="muted small">{{ de_en("Prüfen und Einspielen von hier sind auf diesem Server aus (UPDATE_FROM_WEB=1 in der .env schaltet sie ein).", "Checking and bringing in from here are off on this server (UPDATE_FROM_WEB=1 in the .env switches them on).") }}</p>
+  {% endif %}
+  {% if ua.runs %}
+  {% call list_table() %}
+    <thead><tr><th>{{ de_en("Wann", "When") }}</th><th>{{ de_en("Wer", "Who") }}</th><th>{{ de_en("Von", "From") }}</th><th>{{ de_en("Nach", "To") }}</th><th>{{ de_en("Sicherung", "Backup") }}</th><th>{{ de_en("Ergebnis", "Result") }}</th></tr></thead>
+    <tbody>{% for run, name in ua.runs %}
+      <tr><td>{{ run.started_at|localdt }}</td><td>{{ name or "–" }}</td><td>{{ run.from_version }}</td><td>{{ run.to_version }}</td><td>{{ de_en("ja", "yes") if run.backup else de_en("nein", "no") }}</td>
+        <td>{{ {"ok": de_en("fertig", "done"), "refused": de_en("abgelehnt", "refused"), "failed": de_en("fehlgeschlagen", "failed"), "rolled_back": de_en("zurückgerollt", "rolled back"), "halted": de_en("angehalten nach Migration", "halted after migration")}.get(run.result, run.result) }}{% if run.seconds %}, {{ de_en("{m} Min.", "{m} min", m=((run.seconds + 59) // 60)) }}{% endif %}</td></tr>{% endfor %}</tbody>
+  {% endcall %}
   {% endif %}
   {% endif %}
 </section>
