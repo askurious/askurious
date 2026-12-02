@@ -62,12 +62,12 @@ def version():
 # entries since then above the text, each with links to its sections (#abschnitt-N, the headings of licence.md and
 # terms_en.html). A new "Version:" line in licence.md needs its entry here (tests/ui/test_frame_account_admin.py).
 CHANGES = (
-    ("2026-12-03", "Dienste Dritter (Abschnitt 6): Die KI-Agenten-Schnittstelle liest auch Übersetzungen, Codebücher, "
+    ("2026-12-03", "Dienste Dritter (Abschnitt 6): Die KI-Agenten-Schnittstelle steht allen offen und liest auch Übersetzungen, Codebücher, "
                    "den Stand der Datenerhebung und, mit dem Bereich „Daten lesen“, die Ergebnisse je Frage in Zahlen "
                    "(unter 5 als „< 5“), Antworten einzelner Teilnehmender nur mit einem eigenen Bereich zum Kodieren, "
                    "geschwärzt und nur, wo die Teilnehmenden informiert sind; ein Agent kann sich auch mit Ihrer "
                    "Zustimmung anmelden (OAuth), auch über eine von den Admins zugelassene Domain.",
-     "Third-party services (section 6): the AI agent interface also reads translations, codebooks, the state of "
+     "Third-party services (section 6): the AI agent interface is open to everyone and also reads translations, codebooks, the state of "
      "fieldwork and, with the scope “read data”, the results per question in numbers (under 5 as “< 5”), answers of "
      "single participants only with a separate scope for coding, masked and only where the participants were told; an "
      "agent can also sign in with your consent (OAuth), also through a domain the admins "

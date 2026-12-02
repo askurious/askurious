@@ -34,8 +34,9 @@ def on(app, client, survey):
     return survey
 
 
-def test_nothing_without_the_feature(app, client, survey):
-    assert "nicht freigeschaltet" in _refused(app, "list_surveys")
+def test_open_without_the_feature(app, client, survey):
+    """MCP concept E14: the tools work without the experimental feature "agent"."""
+    assert _call(app, "list_surveys", scope="read")["surveys"][0]["survey_id"] == 1
 
 
 def test_registry_describes_each_tool_once(app):

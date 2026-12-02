@@ -72,7 +72,7 @@ def groups():
             (de_en("KI-Agenten-Schnittstelle (MCP): Ein eigener KI-Agent liest Fragebögen, legt Entwürfe an und "
                    "bearbeitet sie samt Ablauf und KI-Bildern, mit persönlichem Token",
                    "AI agent interface (MCP): your own AI agent reads questionnaires, creates drafts and edits them "
-                   "with their flow and AI images, with a personal token"), "agent"),
+                   "with their flow and AI images, with a personal token"), None),
             (de_en("Fassungen: eine laufende Befragung zur Bearbeitung öffnen, die Daten jeder Fassung bleiben",
                    "Versions: open a running survey for editing, the data of every version stay"), None),
             (de_en("Antwortoptionen übernehmen: Eine spätere Frage zeigt nur die früher gewählten Optionen",
@@ -235,6 +235,8 @@ def groups():
                    "market simulator"), None),
             (de_en("Offene Antworten kategorisieren (nach Mayring), mit KI-Vorschlägen",
                    "Categorise open answers (after Mayring), with AI suggestions"), "coding"),
+            (de_en("KI-Agent: offene Antworten und Transkripte kodieren lassen, geschwärzt, nur als Vorschlag",
+                   "AI agent: have open answers and transcripts coded, masked, as suggestions only"), "agent"),
             (de_en("Interviews kodieren: Textstellen in Transkripten gemeinsam Kategorien zuordnen, auch über Interviewlinks "
                    "ohne Konto, Zusammenführen, gegenseitiger Probe, Kodierleitfaden und Export für QDA-Programme",
                    "Code interviews: assign passages of transcripts to categories together, also through interviewer "

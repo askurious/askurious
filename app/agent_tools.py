@@ -1,4 +1,4 @@
-"""Tools for AI agents (experimental feature "agent"; concept konzept-webmcp-prefetch-demografie-2026-10-15.md, part 1,
+"""Tools for AI agents (for everyone since 2026-12-02; the coding help of agent:data experimental "agent"; concept konzept-webmcp-prefetch-demografie-2026-10-15.md, part 1,
 decisions 1b and 2b, Ralf: "alles wie empfohlen").
 
 One registry (TOOLS) describes every tool once: its name, a JSON schema of its arguments, the role it needs in the
@@ -47,7 +47,7 @@ from app.api_queries import UNTRUSTED_NOTE  # noqa: F401  (app/mcp.py names it h
 from app.extensions import db
 from app.lang import de_en
 
-FEATURE = "agent"  # app/experimental.py
+FEATURE = "agent"  # app/experimental.py: only the coding help (scope agent:data) stays behind it (MCP concept E14)
 # scope of an agent token (askat_): reading; and changing drafts; and new drafts
 READ, EDIT, CREATE = "read", "edit", "create"
 # the scopes of the programme access (app/api_tokens.py) the scope of an agent token stands for
@@ -174,9 +174,9 @@ def call(agent, name, arguments):
     if found is None or found not in available(agent):
         raise KeyError(name)
     with acting(agent):
-        if not experimental.enabled(FEATURE, user=agent.user):
-            raise ToolError(de_en("Die Agenten-Schnittstelle ist für dieses Konto nicht freigeschaltet.",
-                                  "The agent interface is not switched on for this account."))
+        if found.scope == "agent:data" and not experimental.enabled(FEATURE, user=agent.user):
+            raise ToolError(de_en("Die Kodierhilfe mit Antworttexten ist für dieses Konto nicht freigeschaltet.",
+                                  "The coding help with answer texts is not switched on for this account."))
         args = dict(arguments or {})
         _check_args(found, args)
         target = args.get("survey_id") if not found.read_only else None

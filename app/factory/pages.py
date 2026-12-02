@@ -245,7 +245,7 @@ def install(app):
     _blueprint(app, "api_tokens", "app.api_tokens_page")  # tokens of the programme access (page "Konto")
     _blueprint(app, "webhooks", "app.webhooks_page")  # notifications of programs, per survey (export page)
     _blueprint(app, "oauth", "app.oauth_page")  # programs registered for OAuth 2.1 (app/oauth.py)
-    _blueprint(app, "mcp", "app.mcp")  # the MCP endpoint for AI agents (experimental "agent")
+    _blueprint(app, "mcp", "app.mcp")  # the MCP endpoint for AI agents (for everyone)
     # the public interface /api/v1 for programs (app/api/, api-konzept.md): its parts hang their routes on it
     _blueprint(app, "api", "app.api.base", joins=("app.api.me_page", "app.api.surveys_page", "app.api.data_page",
                                                   "app.api.interviews_page", "app.api.drafts_page",

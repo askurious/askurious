@@ -231,7 +231,7 @@ def team_recipients(survey):
     out = {mine: {"key": mine, "name": recipient(), "own": mine != PLATFORM, "mine": True}}
     from app import api_tokens
 
-    if api_tokens.agent_feature(current_user) and not api_tokens.org_data_off(current_user):
+    if api_tokens.data_feature(current_user) and not api_tokens.org_data_off(current_user):
         # an AI agent through MCP: a recipient of its own, whose provider the researchers choose (MCP concept E9)
         out[AGENT] = {"key": AGENT, "name": de_en("KI-Agent über MCP (dessen eigener KI-Anbieter, auch außerhalb der EU)",
                                                   "AI agent through MCP (its own AI provider, also outside the EU)"),
