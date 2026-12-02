@@ -35,6 +35,8 @@ REVIEWED = {
     "app.interview.pages._guard": "run by editor_call itself (interview.guard)",
     "app.ai_access._ai_off_page": "AI pages only (AI_PAGES)",
     "app.account_setup.gate": "GET of pages only",
+    "app.join_notices_web.show": "a page a person opens in the tab only (GET, navigate); the outer /mcp is skipped "
+                                 "(SKIP \"mcp.\"), and the inner request of editor_call shows no page to a person",
     # blueprints editor_call never reaches
     "app.admin.pages._admins_only": "blueprint admin",
     "app.org_admin_page._org_admins_only": "blueprint org",
