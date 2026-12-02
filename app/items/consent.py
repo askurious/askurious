@@ -296,9 +296,7 @@ AI_CODING_OWN = ("Antworten auf offene Fragen (Freitexte) können für die Auswe
 def ai_coding_sentence(lang, survey):
     """The sentence on the AI coding help: the own accesses confirmed for the survey by name; a survey confirmed for
     the platform's OpenAI access before 2026-10-21 keeps the sentence of then (its texts may have gone there)."""
-    from app import coding
-
-    from app import ai_access
+    from app import ai_access, coding
 
     names, platform = coding.ai_recipients(survey)
     agent = coding.ai_informed(survey, ai_access.AGENT)
