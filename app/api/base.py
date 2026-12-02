@@ -220,19 +220,13 @@ def page(items, position, more):
 
 def pool():
     """The data pool the address names, else the survey's saved one (as the export page and the read tokens)."""
-    from app import export
-    from app.surveys import stored_pool
+    from app import api_queries
 
     args = request.args
-    found = stored_pool(g.audit_survey)
-    if "source" in args:
-        found["sources"] = [x for x in export.SOURCES if x in args.getlist("source")] or ["real"]
-    if "all" in args:
-        found["all"] = args.get("all") == "1"
-    if "drop" in args:
-        found["drop"] = args.get("drop") == "1"
-    found["scales"], found["standard"] = args.get("scales") == "1", args.get("standard") == "1"
-    return found
+    return api_queries.pool(g.audit_survey, sources=args.getlist("source") if "source" in args else None,
+                            include_all=args.get("all") == "1" if "all" in args else None,
+                            drop=args.get("drop") == "1" if "drop" in args else None,
+                            scales=args.get("scales") == "1", standard=args.get("standard") == "1")
 
 
 def file(body, mimetype, name):

@@ -148,7 +148,7 @@ token through OAuth 2.1 (Authorization Code with PKCE S256, `/oauth/authorize`, 
 ### AI agent interface (MCP)
 
 Experimental (feature `agent`, switched on per person by a site admin). An AI agent of the researcher's choice reads
-questionnaires (structure and texts, never answers or data) and, with an edit token, changes drafts: blocks, elements,
+questionnaires (structure and texts), codebooks and fieldwork counts, never answers or data, and, with an edit token, changes drafts: blocks, elements,
 constructs of the toolbox, the flow with randomisers and conditions, image prompts, undo of its own last step. With the
 scope "create" it also makes new drafts. With the tick “generate images” it can generate images and look at them; a person approves them in the editor.
 Starting fieldwork, deleting surveys, data, participation links, members and the consent are not offered. Askurious sends
@@ -156,9 +156,10 @@ nothing to a model on its own: the agent fetches the contents and passes them to
 (terms of use, section 6). The one exception is `generate_image`, which sends the image prompt to the platform's image
 service, as the button in the editor does, and counts against the person's AI allowance.
 
-Set-up in Claude Code: create a token on the page “Account” › “Connections” › “Programme access” with an agent scope
-(“AI agent: read”, “edit drafts” or also “create drafts”, optionally “generate images”; a token limited to some surveys
-cannot create; shown once) and add the server:
+Set-up in Claude Code: create a token on the page “Account” › “Connections” › “Programme access” with “read surveys”
+(the tools that answer the same questions as `/api/v1`: `list_surveys`, `get_survey`, `get_codebook`, `get_field`) or an
+agent scope (“AI agent: read” for the editor's reading tools as well, “edit drafts” or also “create drafts”, optionally
+“generate images”; a token limited to some surveys cannot create; shown once) and add the server:
 
 ```
 claude mcp add --transport http askurious https://<your-askurious-address>/mcp --header "Authorization: Bearer askpt_…"
@@ -169,7 +170,9 @@ The endpoint `/mcp` speaks Streamable HTTP (MCP 2026-07-28 with per-request meta
 one in the address is refused. Every tool call is in the access log (“Agenten-Zugriff”), calls per token are limited
 (`AGENT_LIMIT` per `AGENT_WINDOW` seconds, default 600 per hour; `AGENT_IMAGE_LIMIT` images and `AGENT_SURVEY_LIMIT` new
 surveys per person and day, default 30 and 20), and each change is an undo step named after the token.
-The tools live in one registry (`app/agent_tools.py`) so that a WebMCP wrapper in the editor can follow later.
+The tools live in one registry (`app/agent_tools.py`) so that a WebMCP wrapper in the editor can follow later; a tool
+that answers the same question as a request of `/api/v1` is named in that request's entry (`app/api/registry.py`,
+`mcp=`), runs the same function of `app/api_queries.py` and needs that request's scope.
 
 ## Development
 

@@ -559,16 +559,16 @@ def _activities():
                         "Befragung", "Art. 6 (1) (b) GDPR (terms of use); for the data of the survey the basis of the "
                         "survey")},
         {"name": de_en("Agenten-Schnittstelle (experimentell)", "Agent interface (experimental)"),
-         "purpose": de_en("Forschende lassen einen selbst gewählten KI-Agenten (etwa Claude Code) ihre Fragebögen lesen "
-                          "und Entwürfe bearbeiten (MCP, app/mcp.py).",
-                          "Researchers let an AI agent of their choice (such as Claude Code) read their questionnaires "
-                          "and edit drafts (MCP, app/mcp.py)."),
+         "purpose": de_en("Forschende lassen einen selbst gewählten KI-Agenten (etwa einen Programmier-Assistenten) ihre "
+                          "Fragebögen, Codebücher und Feldstände lesen und Entwürfe bearbeiten (MCP, app/mcp.py).",
+                          "Researchers let an AI agent of their choice (such as a programming assistant) read their "
+                          "questionnaires, codebooks and fieldwork counts and edit drafts (MCP, app/mcp.py)."),
          "subjects": de_en("Forschende", "Researchers"),
-         "data": de_en("Token je Person nur als Hash, Name, Umfang (lesen, Entwürfe bearbeiten oder anlegen), ob Bilder erzeugt werden dürfen, gewählte "
+         "data": de_en("Token je Person nur als Hash, Name, Umfang (Befragungen lesen, Entwürfe bearbeiten oder anlegen), ob Bilder erzeugt werden dürfen, gewählte "
                        "Befragungen, Ablauf, letzte Nutzung; Konto-ID; Fragebogentexte, die der Agent abruft oder "
                        "ändert; Bearbeitungsspuren (Verlauf, Anwesenheit im Editor); Protokolleintrag je Aufruf. Keine "
                        "Daten von Teilnehmenden.",
-                       "Token per person as a hash only, name, scope (read, edit or create drafts), whether images may be generated, chosen surveys, expiry, last "
+                       "Token per person as a hash only, name, scope (read surveys, edit or create drafts), whether images may be generated, chosen surveys, expiry, last "
                        "use; account id; questionnaire texts the agent fetches or changes; editing traces (history, "
                        "presence in the editor); a log entry per call. No participants' data."),
          "recipients": de_en("Der Agent der Person und der KI-Anbieter, den sie für ihn wählt, auf ihre Veranlassung; "

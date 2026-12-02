@@ -1,0 +1,51 @@
+"""One logic for /api/v1 and the MCP endpoint (MCP concept E1 and E2): every reading tool of app/agent_tools.py is
+either a request of the interface at the same time (its registry entry names it with `mcp=`, app/api/registry.py) or
+expressly a tool of the editor; a tool of a request needs that request's scope and the role that scope asks; the
+editor's tools need an agent scope. The handbook and the OpenAPI file name the tool beside its request."""
+import pytest
+
+from app import agent_tools, api_tokens
+from app.api.registry import DOCS
+
+
+def test_every_reading_tool_is_a_request_or_an_editor_tool(app):
+    for t in agent_tools.TOOLS.values():
+        if not t.read_only:
+            continue
+        assert bool(t.api) != bool(t.editor), f"{t.name}: name its request (api=) or mark it editor=True"
+        if t.editor:
+            assert t.scope.startswith("agent:"), t.name
+            continue
+        entry = DOCS.get(t.api)
+        assert entry is not None and entry.mcp is not None and entry.mcp.name == t.name, t.name
+        assert t.scope == entry.scope and t.role == api_tokens.SCOPES[entry.scope], t.name
+        assert t.titles() == (entry.mcp.de, entry.mcp.en)
+
+
+def test_every_entry_with_a_tool_has_it(app):
+    for name, entry in DOCS.items():
+        if entry.mcp is None:
+            continue
+        found = agent_tools.TOOLS.get(entry.mcp.name)
+        assert found is not None and found.api == name, f"{name}: the tool {entry.mcp.name} is missing"
+
+
+def test_scopes_of_tokens_on_mcp(app):
+    assert api_tokens.mcp_scopes(["agent:read"]) >= {"agent:read", "surveys:read"}
+    assert api_tokens.mcp_scopes(["agent:create"]) >= {"agent:edit", "agent:read", "surveys:read"}
+    assert api_tokens.mcp_scopes(["surveys:read"]) == {"surveys:read"}
+    reading = agent_tools.Agent(None, 1, "x", scopes=("surveys:read",))
+    assert {t.name for t in agent_tools.available(reading)} == {
+        t.name for t in agent_tools.TOOLS.values() if t.api and t.scope == "surveys:read"}
+    before = agent_tools.Agent(None, 1, "x", agent_tools.READ)  # an agent token made before (askat_)
+    assert {t.name for t in agent_tools.available(before)} == {t.name for t in agent_tools.TOOLS.values() if t.read_only}
+
+
+@pytest.mark.parametrize("lang", ["de", "en"])
+def test_the_handbook_names_the_tool(app, lang):
+    page = app.test_client().get("/docs/api", headers={"Accept-Language": lang}).get_data(as_text=True)
+    for entry in DOCS.values():
+        if entry.mcp is not None:
+            assert f"<code>{entry.mcp.name}</code>" in page, (lang, entry.mcp.name)
+    spec = app.test_client().get("/api/v1/openapi.json").get_json()
+    assert spec["paths"]["/surveys/{survey_id}/codebook"]["get"]["x-mcp-tool"] == "get_codebook"
