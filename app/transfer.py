@@ -1128,261 +1128,341 @@ def _flow(raw, blocks, items, quotas, names, notes, web_service=True):
     """The flow tree, built anew node by node from what flow.py knows (see its head for the shapes). A kind of
     node this version does not know dissolves into its children, so no block is lost. web_service=False: web
     services are left out (experimental, not switched on for whoever reads the file in; code audit 2026-10-08, W3).
-    Returns (tree, {node id of the file: node id here})."""
-    from app import census, flow
-    from app.items.base import CODE_RE
-    from app.panel import entry as panel
+    Returns (tree, {node id of the file: node id here}). The nodes are read by _FlowReader, one method per kind."""
+    reader = _FlowReader(blocks, items, quotas, names, notes, web_service)
+    root = {"t": "root", "children": reader.children(_dict(raw), 0)}
+    if reader.left_out:
+        notes.append(de_en("{n} Web Service(s) im Ablauf wurden ausgelassen: Das experimentelle Merkmal „Web Service im "
+                           "Ablauf“ ist für Sie nicht freigeschaltet.",
+                           "{n} web service(s) in the flow were left out: the experimental feature “Web Service in the "
+                           "flow” is not switched on for you.", n=reader.left_out))
+    reader.relink(root)
+    return root, reader.renamed
 
-    ids, renamed, count, numbers = set(), {}, [0], {"rand": 0, "loop": 0, "ext": 0, "ws": 0}
-    around = []  # the column names of the loops the node at hand lies in
-    left_out = [0]
 
-    def nid(node, prefix):
+class _FlowReader:
+    """What reading one flow tree keeps: the node ids taken, the ids renamed, the codes counted, the loops around the
+    node at hand."""
+
+    def __init__(self, blocks, items, quotas, names, notes, web_service):
+        self.blocks, self.items, self.quotas, self.names, self.notes = blocks, items, quotas, names, notes
+        self.web_service = web_service
+        self.ids, self.renamed, self.count = set(), {}, 0
+        self.numbers = {"rand": 0, "loop": 0, "ext": 0, "ws": 0}
+        self.around = []  # the column names of the loops the node at hand lies in
+        self.left_out = 0
+
+    def nid(self, node, prefix):
+        from app import flow
+
         old = node.get("id")
-        new = old if (isinstance(old, str) and NODE_ID.match(old) and old not in ids and old != "root"
+        new = old if (isinstance(old, str) and NODE_ID.match(old) and old not in self.ids and old != "root"
                       and not (old[0] == "k" and old[1:].isdigit())) else None  # "k12" is how block 12 is named
-        while new is None or new in ids:
+        while new is None or new in self.ids:
             new = flow._nid(prefix)
-        ids.add(new)
+        self.ids.add(new)
         if isinstance(old, str):
-            renamed.setdefault(old, new)
+            self.renamed.setdefault(old, new)
         return new
 
-    def link(node, what):
+    def link(self, node, what):
+        from app.panel import entry as panel
+
         url = _str(node.get("link"), 1000).strip()
-        if url and panel.link_error(url, names):
-            notes.append(de_en("Der Abschlusslink {what} wurde nicht übernommen: Seine Adresse ist hier nicht zulässig.",
-                               "The completion link {what} was not imported: its address is not allowed here.", what=what))
+        if url and panel.link_error(url, self.names):
+            self.notes.append(de_en("Der Abschlusslink {what} wurde nicht übernommen: Seine Adresse ist hier nicht zulässig.",
+                                    "The completion link {what} was not imported: its address is not allowed here.", what=what))
             url = ""
         return {"link": url, "link_mode": node.get("link_mode") if _name(node.get("link_mode")) in panel.LINK_MODES else "now"}
 
-    def code(node, kind, base):
-        numbers[kind] += 1
-        given = node.get("code").strip() if isinstance(node.get("code"), str) else ""
-        return given if CODE_RE.match(given) else f"{base}{numbers[kind]}"
+    def code(self, node, kind, base):
+        from app.items.base import CODE_RE
 
-    def children(node, depth):
+        self.numbers[kind] += 1
+        given = node.get("code").strip() if isinstance(node.get("code"), str) else ""
+        return given if CODE_RE.match(given) else f"{base}{self.numbers[kind]}"
+
+    def named(self, node):
+        """The quotas a calculation or an end "Quote voll" names, as those of the new survey."""
+        wanted = [_twin(self.quotas, q) for q in (node.get("quotas") if isinstance(node.get("quotas"), list) else [])]
+        return list(dict.fromkeys(q for q in wanted if q))
+
+    def children(self, node, depth):
         out = []
         for child in _dicts(node.get("children")):
-            count[0] += 1
-            if count[0] > MAX_FLOW_NODES or depth > MAX_FLOW_DEPTH:
+            self.count += 1
+            if self.count > MAX_FLOW_NODES or depth > MAX_FLOW_DEPTH:
                 raise Refused(de_en("Der Ablauf in der Datei hat zu viele oder zu tief verschachtelte Elemente.",
                                     "The flow in the file has too many or too deeply nested elements."))
-            out += build(child, depth + 1)
+            out += self.build(child, depth + 1)
         return out
 
-    def loop_table(node):
-        columns, cids = [], {}
-        for c in _dicts(node.get("columns"))[:MAX_LOOP_COLUMNS]:
-            name = _str(c.get("name"), 40, line=True)
-            old = c.get("id")
-            if not name or not isinstance(old, str) or old in cids:
-                continue
-            cids[old] = old if PART_ID.match(old) and old not in cids.values() else flow._nid("c")
-            columns.append({"id": cids[old], "name": name, "hidden": c.get("hidden") is True})
-        rows, rids = [], set()
-        for r in _dicts(node.get("rows"))[:MAX_LOOP_ROWS]:
-            rid = r.get("id") if isinstance(r.get("id"), str) and PART_ID.match(r["id"]) and r["id"] not in rids else flow._nid("r")
-            rids.add(rid)
-            rows.append({"id": rid, "values": {cids[old]: _by_language(cell, 500)
-                                               for old, cell in _dict(r.get("values")).items() if old in cids}})
-        return columns, rows, cids  # cids: old column id -> new one (for level_cols)
+    def build(self, node, depth):
+        from app import census
 
-    def build(node, depth):
-        out = make(node, depth)
+        make = _FLOW_KINDS.get(node.get("t"))
+        out = make(self, node, depth) if make else self.children(node, depth)
         if len(out) == 1 and isinstance(node.get("level"), int) and not isinstance(node.get("level"), bool):
             out[0]["level"] = _int(node.get("level"), 1, 0, 9999)  # a condition of a randomizer (flow.levels)
         if len(out) == 1 and _str(node.get("label"), 100, line=True):
             out[0]["label"] = _str(node.get("label"), 100, line=True).replace(";", ",")
         if node.get("by") == census.MARK and len(out) == 1 and out[0]["t"] == node.get("t") in ("branch", "end", "quota"):
             out[0]["by"] = census.MARK  # made by the quota assistant: a second run replaces it (app/census.py)
-            facts = census.clean_facts(node.get("census"), items) if out[0]["t"] == "quota" else None
+            facts = census.clean_facts(node.get("census"), self.items) if out[0]["t"] == "quota" else None
             if facts:
                 out[0]["census"] = facts
         return out
 
-    def make(node, depth):
-        kind = node.get("t")
-        if kind == "block":
-            block = _twin(blocks, node.get("block"))
-            return [{"t": "block", "block": block}] if block else []
-        if kind == "rand":
-            rcode = code(node, "rand", "cond")
-            return [{"t": "rand", "id": nid(node, "r"), "code": rcode, "name": _str(node.get("name"), 100, line=True) or rcode,
-                     "k": _int(node.get("k"), 1, 1, 1000), "balanced": node.get("balanced") is not False,
-                     "shuffle": node.get("shuffle") is True, "children": children(node, depth)}]
-        if kind == "branch":
-            out = {"t": "branch", "id": nid(node, "b"), "cond": _cond(node.get("cond"), items, quotas),
-                   "children": children(node, depth)}
-            if _str(node.get("name"), 100, line=True):
-                out["name"] = _str(node.get("name"), 100, line=True)
-            return [out]
-        if kind == "else":
-            return [{"t": "else", "id": nid(node, "x"), "of": node.get("of") if isinstance(node.get("of"), str) else "",
-                     "children": children(node, depth)}]
-        def named(node):  # the quotas a calculation or an end "Quote voll" names, as those of the new survey
-            wanted = [_twin(quotas, q) for q in (node.get("quotas") if isinstance(node.get("quotas"), list) else [])]
-            return list(dict.fromkeys(q for q in wanted if q))
+    # --- one method per kind of node ------------------------------------------------------------------------------
 
-        if kind == "end" and _dicts(node.get("cases")):
-            # an end with triggers (flow.cases): each built from what flow.py knows, on the quotas of the new survey
-            found, seen = [], set()
-            for raw in _dicts(node.get("cases"))[:flow.MAX_CASES]:
-                when = _name(raw.get("when"))
-                if when not in flow.END_TRIGGERS:
-                    continue
-                cid = raw.get("id") if isinstance(raw.get("id"), str) and re.fullmatch(r"c[0-9a-f]{1,12}", raw["id"]) else ""
-                if not cid or cid in seen:
-                    cid = flow._nid("c")
-                seen.add(cid)
-                case = {"id": cid, "when": when, "text": _by_language(raw.get("text"), 3000),
-                        **link(raw, "eines Endes im Ablauf")}
-                if when in ("quotafull", "nocell"):
-                    case["quotas"] = named(raw)
-                    if when == "quotafull":
-                        case["rule"] = "all" if raw.get("rule") == "all" else "any"
-                elif when == "cellfull":
-                    case["quota"] = _twin(quotas, raw.get("quota")) if isinstance(raw.get("quota"), int) else None
-                    case["cells"] = [c.strip() for c in (raw.get("cells") if isinstance(raw.get("cells"), list) else [])[:400]
-                                     if isinstance(c, str) and CODE_RE.match(c.strip())] if case["quota"] else []
-                found.append(case)
+    def block(self, node, depth):
+        block = _twin(self.blocks, node.get("block"))
+        return [{"t": "block", "block": block}] if block else []
+
+    def rand(self, node, depth):
+        rcode = self.code(node, "rand", "cond")
+        return [{"t": "rand", "id": self.nid(node, "r"), "code": rcode, "name": _str(node.get("name"), 100, line=True) or rcode,
+                 "k": _int(node.get("k"), 1, 1, 1000), "balanced": node.get("balanced") is not False,
+                 "shuffle": node.get("shuffle") is True, "children": self.children(node, depth)}]
+
+    def branch(self, node, depth):
+        out = {"t": "branch", "id": self.nid(node, "b"), "cond": _cond(node.get("cond"), self.items, self.quotas),
+               "children": self.children(node, depth)}
+        if _str(node.get("name"), 100, line=True):
+            out["name"] = _str(node.get("name"), 100, line=True)
+        return [out]
+
+    def otherwise(self, node, depth):
+        return [{"t": "else", "id": self.nid(node, "x"), "of": node.get("of") if isinstance(node.get("of"), str) else "",
+                 "children": self.children(node, depth)}]
+
+    def end(self, node, depth):
+        from app import flow
+
+        if _dicts(node.get("cases")):
+            found = self._end_cases(node)
             if found:
-                return [{"t": "end", "id": nid(node, "e"), "cases": found}]
-        if kind == "end":
-            out = {"t": "end", "id": nid(node, "e"), "text": _by_language(node.get("text"), 3000), "kind": flow.end_kind({"kind": _name(node.get("kind"))}),
-                   **link(node, de_en("eines Endes im Ablauf", "of an end in the flow"))}
-            if out["kind"] == "quotafull" and "quotas" in node:
-                out.update(quotas=named(node), rule="all" if node.get("rule") == "all" else "any")
-                links = {}
-                for old, entry in _dict(node.get("links")).items():  # the links of single quotas and cells
-                    twin = _twin(quotas, int(old)) if isinstance(old, str) and old.isdigit() and len(old) < 12 else None
-                    if not twin or twin not in out["quotas"] or not isinstance(entry, dict):
-                        continue
-                    own = link({"link": entry.get("link"), "link_mode": entry.get("mode")}, de_en("einer Quote an einem Ende im Ablauf", "of a quota at an end in the flow"))
-                    cells = {code: link({"link": url}, de_en("einer Teilquote an einem Ende im Ablauf", "of a sub-quota at an end in the flow"))["link"]
-                             for code, url in list(_dict(entry.get("cells")).items())[:400]
-                             if isinstance(code, str) and CODE_RE.match(code)}
-                    cells = {code: url for code, url in cells.items() if url}
-                    mode = entry.get("mode") if _name(entry.get("mode")) in panel.LINK_MODES else ""
-                    if own["link"] or mode or cells:
-                        links[str(twin)] = {"link": own["link"], "mode": mode, "cells": cells}
-                if links:
-                    out["links"] = links
-            return [out]
-        if kind == "quota":
-            out = {"t": "quota", "id": nid(node, "q"), "quotas": named(node)}
-            if "full" in node:  # a "Quotenprüfung" of a file of version 1: flow.normalize takes it apart (quotas.upgrade)
-                out.update(full="continue" if node.get("full") == "continue" else "end",
-                           text=_by_language(node.get("text"), 3000), **link(node, de_en("einer Quotenprüfung", "of a quota check")))
-            return [out]
-        if kind == "loop":
-            lcode = code(node, "loop", "loop")
-            columns, rows, cids = loop_table(node)
-            around.append({c["name"] for c in columns})  # what an external section in this loop may use in its address
-            inside = children(node, depth)
-            around.pop()
-            levels = [cids[c] for c in node.get("level_cols") or [] if isinstance(c, str) and c in cids]
-            mode = node.get("mode") if node.get("mode") in ("k", "level", "plan") else "all"
-            out = {"t": "loop", "id": nid(node, "l"), "name": _str(node.get("name"), 100, line=True) or lcode, "code": lcode,
-                   "columns": columns, "rows": rows, "mode": mode, **({"level_cols": levels} if mode == "level" else {}),
-                   "k": _int(node.get("k"), 1, 1, MAX_LOOP_ROWS), "order": "fixed" if node.get("order") == "fixed" else "random",
-                   "balanced": node.get("balanced") is not False, "children": inside}
-            factors = _vignette_fields(node, notes) if node.get("source") == "factors" else None
-            if factors:  # a vignette loop: its rows follow from the plan again (_loop_plans)
-                out.update(factors, mode="all")
-            elif mode == "plan":  # a D-optimal subset of the table (app/loop_plan.py)
-                out["subset"] = _subset(node, cids, {r["id"] for r in rows})
-            return [out]
-        if kind == "split":
-            return [{"t": "split", "id": nid(node, "s")}]
-        if kind == "ext":  # an external section (external.py)
-            from app import external
+                return [{"t": "end", "id": self.nid(node, "e"), "cases": found}]
+        out = {"t": "end", "id": self.nid(node, "e"), "text": _by_language(node.get("text"), 3000),
+               "kind": flow.end_kind({"kind": _name(node.get("kind"))}),
+               **self.link(node, de_en("eines Endes im Ablauf", "of an end in the flow"))}
+        if out["kind"] == "quotafull" and "quotas" in node:
+            out.update(quotas=self.named(node), rule="all" if node.get("rule") == "all" else "any")
+            links = self._quota_links(node, out["quotas"])
+            if links:
+                out["links"] = links
+        return [out]
 
-            ecode = code(node, "ext", "ext")
-            url = _str(node.get("url"), 1000).strip()
-            if url and (panel.SIG in panel.PLACEHOLDER.findall(url)
-                        or panel.link_error(url, (set(names) - {panel.SIG}) | {external.RETURN} | set().union(*around))):
-                notes.append(de_en("Die Adresse eines externen Abschnitts wurde nicht übernommen: Sie ist hier nicht zulässig.",
-                                   "The address of an external section was not imported: it is not allowed here."))
-                url = ""
-            found, seen_names = [], set()
-            for v in _dicts(node.get("values"))[:external.MAX_VALUES]:
-                name = v.get("name")
-                if isinstance(name, str) and external.NAME_RE.match(name) and name.lower() not in seen_names | {"t", external.SIG}:
-                    seen_names.add(name.lower())
-                    found.append({"name": name, "kind": "text" if v.get("kind") == "text" else "number"})
-            if _dict(node.get("sign")).get("signed") is True:
-                notes.append(de_en("Der externe Abschnitt „{code}“ hat seine Rückgabewerte signiert. Der Schlüssel steht nicht "
-                                   "in der Datei; bitte im Ablauf „Rückgabewerte signieren“ einschalten und den neuen Schlüssel "
-                                   "in die Web-App übernehmen.",
-                                   "The external section “{code}” signed its return values. The key is not in the file; "
-                                   "please switch on “Sign return values” in the flow and copy the new key into the web app.",
-                                   code=ecode))
-            return [{"t": "ext", "id": nid(node, "o"), "code": ecode, "name": _str(node.get("name"), 100, line=True) or ecode,
-                     "url": url, "delay": external.delay(node),
-                     "text": _by_language(node.get("text"), 3000), "values": found}]
-        if kind == "ws":  # a web service (webservice.py); the value of its header is never in a file
-            from app import webservice
+    def _end_cases(self, node):
+        """An end with triggers (flow.cases): each built from what flow.py knows, on the quotas of the new survey."""
+        from app import flow
 
-            if not web_service:
-                left_out[0] += 1
-                return []
+        found, seen = [], set()
+        for raw in _dicts(node.get("cases"))[:flow.MAX_CASES]:
+            when = _name(raw.get("when"))
+            if when not in flow.END_TRIGGERS:
+                continue
+            cid = raw.get("id") if isinstance(raw.get("id"), str) and re.fullmatch(r"c[0-9a-f]{1,12}", raw["id"]) else ""
+            if not cid or cid in seen:
+                cid = flow._nid("c")
+            seen.add(cid)
+            case = {"id": cid, "when": when, "text": _by_language(raw.get("text"), 3000),
+                    **self.link(raw, "eines Endes im Ablauf")}
+            found.append(self._case_quotas(case, raw))
+        return found
 
-            wcode = code(node, "ws", "ws")
-            url = _str(node.get("url"), 1000).strip()
-            if url and webservice.url_error(url):
-                notes.append(de_en("Die Adresse eines Web Service wurde nicht übernommen: Sie ist hier nicht zulässig.",
-                                   "The address of a web service was not imported: it is not allowed here."))
-                url = ""
-            found, seen_names = [], set()
-            for v in _dicts(node.get("values"))[:webservice.MAX_VALUES]:
-                name, path = v.get("name"), v.get("path")
-                if (isinstance(name, str) and webservice.NAME_RE.match(name) and isinstance(path, str)
-                        and webservice.PATH_RE.match(path) and name.lower() not in seen_names | {"ok"}):
-                    seen_names.add(name.lower())
-                    found.append({"name": name, "path": path[:200], "kind": "number" if v.get("kind") == "number" else "text"})
-            header = _str(node.get("header"), 60).strip()
-            if not webservice.HEADER_RE.match(header) or header.lower() in webservice.FORBIDDEN_HEADERS:
-                header = ""
-            if header and node.get("secret_set") is True:
-                notes.append(de_en("Der Web Service „{code}“ hatte einen Wert für die Kopfzeile {header}. Er steht nicht in der "
-                                   "Datei; bitte im Ablauf neu eintragen.",
-                                   "The web service “{code}” had a value for the header {header}. It is not in the file; "
-                                   "please enter it again in the flow.", code=wcode, header=header))
-            method = "POST" if node.get("method") == "POST" else "GET"
-            return [{"t": "ws", "id": nid(node, "w"), "code": wcode, "name": _str(node.get("name"), 100, line=True) or wcode,
-                     "method": method, "url": url, "body": _str(node.get("body"), 5000) if method == "POST" else "",
-                     "header": header, "timeout": webservice.time_limit(node), "values": found}]
-        return children(node, depth)
+    def _case_quotas(self, case, raw):
+        """The quotas (or the cells of one) a case of an end waits for."""
+        from app.items.base import CODE_RE
 
-    root = {"t": "root", "children": children(_dict(raw), 0)}
-    if left_out[0]:
-        notes.append(de_en("{n} Web Service(s) im Ablauf wurden ausgelassen: Das experimentelle Merkmal „Web Service im "
-                           "Ablauf“ ist für Sie nicht freigeschaltet.",
-                           "{n} web service(s) in the flow were left out: the experimental feature “Web Service in the "
-                           "flow” is not switched on for you.", n=left_out[0]))
-    from app import external
+        when = case["when"]
+        if when in ("quotafull", "nocell"):
+            case["quotas"] = self.named(raw)
+            if when == "quotafull":
+                case["rule"] = "all" if raw.get("rule") == "all" else "any"
+        elif when == "cellfull":
+            case["quota"] = _twin(self.quotas, raw.get("quota")) if isinstance(raw.get("quota"), int) else None
+            case["cells"] = [c.strip() for c in (raw.get("cells") if isinstance(raw.get("cells"), list) else [])[:400]
+                             if isinstance(c, str) and CODE_RE.match(c.strip())] if case["quota"] else []
+        return case
 
-    seen = set()
-    for node, _, _ in flow.walk(root):
-        if node["t"] == "else":  # its branch may have got another id
-            node["of"] = renamed.get(node["of"], "")
-        if node["t"] == "branch":  # a return value tested here: its section may have got another id
-            for cond in flow.parts(node.get("cond")):
-                found = external.read_ref(cond.get("item"))
-                if found and found[0] in renamed:
-                    cond["item"] = f"{external.REF}{renamed[found[0]]}:{found[1]}"
-        if node["t"] == "quota":  # every quota is calculated at one place only (flow.update)
-            node["quotas"] = [q for q in node["quotas"] if q not in seen]
-            seen.update(node["quotas"])
-    codes = set()
-    for node, _, _ in flow.walk(root):
-        if node["t"] in ("ext", "ws"):  # every external section and web service has its own columns in the export
-            while node["code"] in codes:
-                numbers[node["t"]] += 1
-                node["code"] = f"{node['t']}{numbers[node['t']]}"
-            codes.add(node["code"])
-    return root, renamed
+    def _quota_links(self, node, named):
+        """The links of single quotas and cells at an end "Quote voll", by the quotas of the new survey."""
+        from app.panel import entry as panel
+
+        links = {}
+        for old, entry in _dict(node.get("links")).items():
+            twin = _twin(self.quotas, int(old)) if isinstance(old, str) and old.isdigit() and len(old) < 12 else None
+            if not twin or twin not in named or not isinstance(entry, dict):
+                continue
+            own = self.link({"link": entry.get("link"), "link_mode": entry.get("mode")},
+                            de_en("einer Quote an einem Ende im Ablauf", "of a quota at an end in the flow"))
+            cells = self._cell_links(entry)
+            mode = entry.get("mode") if _name(entry.get("mode")) in panel.LINK_MODES else ""
+            if own["link"] or mode or cells:
+                links[str(twin)] = {"link": own["link"], "mode": mode, "cells": cells}
+        return links
+
+    def _cell_links(self, entry):
+        from app.items.base import CODE_RE
+
+        cells = {code: self.link({"link": url}, de_en("einer Teilquote an einem Ende im Ablauf",
+                                                      "of a sub-quota at an end in the flow"))["link"]
+                 for code, url in list(_dict(entry.get("cells")).items())[:400]
+                 if isinstance(code, str) and CODE_RE.match(code)}
+        return {code: url for code, url in cells.items() if url}
+
+    def quota(self, node, depth):
+        out = {"t": "quota", "id": self.nid(node, "q"), "quotas": self.named(node)}
+        if "full" in node:  # a "Quotenprüfung" of a file of version 1: flow.normalize takes it apart (quotas.upgrade)
+            out.update(full="continue" if node.get("full") == "continue" else "end",
+                       text=_by_language(node.get("text"), 3000), **self.link(node, de_en("einer Quotenprüfung", "of a quota check")))
+        return [out]
+
+    def loop(self, node, depth):
+        lcode = self.code(node, "loop", "loop")
+        columns, rows, cids = _loop_table(node)
+        self.around.append({c["name"] for c in columns})  # what an external section in this loop may use in its address
+        inside = self.children(node, depth)
+        self.around.pop()
+        levels = [cids[c] for c in node.get("level_cols") or [] if isinstance(c, str) and c in cids]
+        mode = node.get("mode") if node.get("mode") in ("k", "level", "plan") else "all"
+        out = {"t": "loop", "id": self.nid(node, "l"), "name": _str(node.get("name"), 100, line=True) or lcode, "code": lcode,
+               "columns": columns, "rows": rows, "mode": mode, **({"level_cols": levels} if mode == "level" else {}),
+               "k": _int(node.get("k"), 1, 1, MAX_LOOP_ROWS), "order": "fixed" if node.get("order") == "fixed" else "random",
+               "balanced": node.get("balanced") is not False, "children": inside}
+        factors = _vignette_fields(node, self.notes) if node.get("source") == "factors" else None
+        if factors:  # a vignette loop: its rows follow from the plan again (_loop_plans)
+            out.update(factors, mode="all")
+        elif mode == "plan":  # a D-optimal subset of the table (app/loop_plan.py)
+            out["subset"] = _subset(node, cids, {r["id"] for r in rows})
+        return [out]
+
+    def split(self, node, depth):
+        return [{"t": "split", "id": self.nid(node, "s")}]
+
+    def ext(self, node, depth):
+        """An external section (external.py)."""
+        from app import external
+        from app.panel import entry as panel
+
+        ecode = self.code(node, "ext", "ext")
+        url = _str(node.get("url"), 1000).strip()
+        if url and (panel.SIG in panel.PLACEHOLDER.findall(url)
+                    or panel.link_error(url, (set(self.names) - {panel.SIG}) | {external.RETURN} | set().union(*self.around))):
+            self.notes.append(de_en("Die Adresse eines externen Abschnitts wurde nicht übernommen: Sie ist hier nicht zulässig.",
+                                    "The address of an external section was not imported: it is not allowed here."))
+            url = ""
+        found, seen_names = [], set()
+        for v in _dicts(node.get("values"))[:external.MAX_VALUES]:
+            name = v.get("name")
+            if isinstance(name, str) and external.NAME_RE.match(name) and name.lower() not in seen_names | {"t", external.SIG}:
+                seen_names.add(name.lower())
+                found.append({"name": name, "kind": "text" if v.get("kind") == "text" else "number"})
+        if _dict(node.get("sign")).get("signed") is True:
+            self.notes.append(de_en("Der externe Abschnitt „{code}“ hat seine Rückgabewerte signiert. Der Schlüssel steht nicht "
+                                    "in der Datei; bitte im Ablauf „Rückgabewerte signieren“ einschalten und den neuen Schlüssel "
+                                    "in die Web-App übernehmen.",
+                                    "The external section “{code}” signed its return values. The key is not in the file; "
+                                    "please switch on “Sign return values” in the flow and copy the new key into the web app.",
+                                    code=ecode))
+        return [{"t": "ext", "id": self.nid(node, "o"), "code": ecode, "name": _str(node.get("name"), 100, line=True) or ecode,
+                 "url": url, "delay": external.delay(node),
+                 "text": _by_language(node.get("text"), 3000), "values": found}]
+
+    def ws(self, node, depth):
+        """A web service (webservice.py); the value of its header is never in a file."""
+        from app import webservice
+
+        if not self.web_service:
+            self.left_out += 1
+            return []
+        wcode = self.code(node, "ws", "ws")
+        url = _str(node.get("url"), 1000).strip()
+        if url and webservice.url_error(url):
+            self.notes.append(de_en("Die Adresse eines Web Service wurde nicht übernommen: Sie ist hier nicht zulässig.",
+                                    "The address of a web service was not imported: it is not allowed here."))
+            url = ""
+        header = _str(node.get("header"), 60).strip()
+        if not webservice.HEADER_RE.match(header) or header.lower() in webservice.FORBIDDEN_HEADERS:
+            header = ""
+        if header and node.get("secret_set") is True:
+            self.notes.append(de_en("Der Web Service „{code}“ hatte einen Wert für die Kopfzeile {header}. Er steht nicht in der "
+                                    "Datei; bitte im Ablauf neu eintragen.",
+                                    "The web service “{code}” had a value for the header {header}. It is not in the file; "
+                                    "please enter it again in the flow.", code=wcode, header=header))
+        method = "POST" if node.get("method") == "POST" else "GET"
+        return [{"t": "ws", "id": self.nid(node, "w"), "code": wcode, "name": _str(node.get("name"), 100, line=True) or wcode,
+                 "method": method, "url": url, "body": _str(node.get("body"), 5000) if method == "POST" else "",
+                 "header": header, "timeout": webservice.time_limit(node), "values": _ws_values(node)}]
+
+    # --- after the tree is read -----------------------------------------------------------------------------------
+
+    def relink(self, root):
+        """What refers to other nodes follows their new ids; every quota is calculated at one place only (flow.update);
+        every external section and web service keeps a code of its own (its own columns in the export)."""
+        from app import external, flow
+
+        seen = set()
+        for node, _, _ in flow.walk(root):
+            if node["t"] == "else":  # its branch may have got another id
+                node["of"] = self.renamed.get(node["of"], "")
+            if node["t"] == "branch":  # a return value tested here: its section may have got another id
+                for cond in flow.parts(node.get("cond")):
+                    found = external.read_ref(cond.get("item"))
+                    if found and found[0] in self.renamed:
+                        cond["item"] = f"{external.REF}{self.renamed[found[0]]}:{found[1]}"
+            if node["t"] == "quota":
+                node["quotas"] = [q for q in node["quotas"] if q not in seen]
+                seen.update(node["quotas"])
+        codes = set()
+        for node, _, _ in flow.walk(root):
+            if node["t"] in ("ext", "ws"):
+                while node["code"] in codes:
+                    self.numbers[node["t"]] += 1
+                    node["code"] = f"{node['t']}{self.numbers[node['t']]}"
+                codes.add(node["code"])
+
+
+# the kinds of nodes _FlowReader builds; any other dissolves into its children
+_FLOW_KINDS = {"block": _FlowReader.block, "rand": _FlowReader.rand, "branch": _FlowReader.branch,
+               "else": _FlowReader.otherwise, "end": _FlowReader.end, "quota": _FlowReader.quota,
+               "loop": _FlowReader.loop, "split": _FlowReader.split, "ext": _FlowReader.ext, "ws": _FlowReader.ws}
+
+
+def _loop_table(node):
+    """(columns, rows, {old column id: new one}) of a loop's table, read anew (the map serves level_cols)."""
+    from app import flow
+
+    columns, cids = [], {}
+    for c in _dicts(node.get("columns"))[:MAX_LOOP_COLUMNS]:
+        name = _str(c.get("name"), 40, line=True)
+        old = c.get("id")
+        if not name or not isinstance(old, str) or old in cids:
+            continue
+        cids[old] = old if PART_ID.match(old) and old not in cids.values() else flow._nid("c")
+        columns.append({"id": cids[old], "name": name, "hidden": c.get("hidden") is True})
+    rows, rids = [], set()
+    for r in _dicts(node.get("rows"))[:MAX_LOOP_ROWS]:
+        rid = r.get("id") if isinstance(r.get("id"), str) and PART_ID.match(r["id"]) and r["id"] not in rids else flow._nid("r")
+        rids.add(rid)
+        rows.append({"id": rid, "values": {cids[old]: _by_language(cell, 500)
+                                           for old, cell in _dict(r.get("values")).items() if old in cids}})
+    return columns, rows, cids
+
+
+def _ws_values(node):
+    """The values a web service reads from its answer: a name and a path each, names once."""
+    from app import webservice
+
+    found, seen_names = [], set()
+    for v in _dicts(node.get("values"))[:webservice.MAX_VALUES]:
+        name, path = v.get("name"), v.get("path")
+        if (isinstance(name, str) and webservice.NAME_RE.match(name) and isinstance(path, str)
+                and webservice.PATH_RE.match(path) and name.lower() not in seen_names | {"ok"}):
+            seen_names.add(name.lower())
+            found.append({"name": name, "path": path[:200], "kind": "number" if v.get("kind") == "number" else "text"})
+    return found
 
 
 def _theme(raw, new, user, files, notes):
