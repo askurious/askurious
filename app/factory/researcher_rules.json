@@ -47,6 +47,7 @@
 ["/admin/constructs/families.zip", "admin.construct_families_file", ["GET"], {}, true, null],
 ["/admin/constructs/submitted/<int:sid>", "admin.submission", ["GET", "POST"], {}, true, null],
 ["/admin/database", "admin.database", ["GET", "POST"], {}, true, null],
+["/admin/database/update/check", "admin.update_check", ["POST"], {}, true, null],
 ["/admin/designs", "admin.designs", ["GET"], {}, true, null],
 ["/admin/experimental", "admin.experiments", ["GET"], {}, true, null],
 ["/admin/experimental", "admin.experiments_change", ["POST"], {}, true, null],
