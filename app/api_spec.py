@@ -84,6 +84,8 @@ def openapi(base):
             op["x-scope"] = spec.scope
         if spec.paged:
             op["x-paged"] = True
+        if spec.mcp is not None:
+            op["x-mcp-tool"] = spec.mcp.name
         paths.setdefault(path, {})[method] = op
     return {
         "openapi": "3.1.0",
@@ -127,7 +129,9 @@ def reference(lang):
                       + ("; " + ("seitenweise" if de else "page by page") if spec.paged else "")
                       + ("; " + ("bei großen Befragungen als Auftrag (202)" if de else "for large surveys as a job (202)")
                          if spec.large else "") + ". " + ("Antwort" if de else "Answer") + ": "
-                      + ", ".join(f"`{m}`" for m in spec.media) + ".", ""]
+                      + ", ".join(f"`{m}`" for m in spec.media) + "."
+                      + ((" " + ("Auch als MCP-Werkzeug" if de else "Also as MCP tool") + f" `{spec.mcp.name}`.")
+                         if spec.mcp is not None else ""), ""]
             shown = [p for p in spec.params if p.name != "survey_id"]
             if shown:
                 lines += [("| Angabe | Ort | Bedeutung |" if de else "| Parameter | In | Meaning |"), "|---|---|---|"]

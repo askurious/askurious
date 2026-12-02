@@ -222,3 +222,48 @@ def test_a_valid_agent_token_goes_through_after_wrong_ones_from_its_address(app,
     assert [_rpc(api, wrong, "ping").status_code for _ in range(3)] == [401, 401, 429]
     assert _rpc(api, token, "ping").status_code == 200
     assert _rpc(api, wrong, "ping").status_code == 429
+
+
+def _programme_token(client, scopes, **extra):
+    data = {"name": "Skript", "scope": scopes, "days": "90", "understood": "1", **extra}
+    r = client.post("/account/api-tokens/new", data=data)
+    return re.search(r'value="(askpt_[\w-]+)"', r.get_data(as_text=True)).group(1)
+
+
+def test_a_token_with_read_surveys_reads_through_mcp(app, client, survey):
+    """MCP concept E2: a tool needs the scope of its logic. "surveys:read" opens the tools that answer what /api/v1
+    answers (list_surveys, get_survey, get_codebook, get_field), not the editor's; the feature is still asked."""
+    experiments_on(client, "agent")
+    token = _programme_token(client, ["surveys:read"])
+    api = app.test_client()
+    names = {t["name"] for t in _rpc(api, token, "tools/list").get_json()["result"]["tools"]}
+    assert names == {"list_surveys", "get_survey", "get_codebook", "get_field"}
+    assert _tool(api, token, "list_surveys").get_json()["result"]["structuredContent"]["surveys"][0]["survey_id"] == 1
+    got = _tool(api, token, "get_survey", survey_id=1).get_json()["result"]
+    assert got["isError"] is False and got["structuredContent"]["survey"]["survey_id"] == 1
+    got = _tool(api, token, "get_codebook", survey_id=1).get_json()["result"]
+    assert got["isError"] is False and got["_meta"]["de.askurious/untrustedContent"]
+    assert any(c["name"] == "resp_id" for c in got["structuredContent"]["columns"])
+    field = _tool(api, token, "get_field", survey_id=1).get_json()["result"]["structuredContent"]
+    assert field["status"] == "draft" and "counts" in field
+    assert _tool(api, token, "get_item", survey_id=1, item_id=1).get_json()["error"]["code"] == -32602
+    with app.app_context():
+        row = db.session.scalar(db.select(AccessLog).order_by(AccessLog.id.desc()))
+        assert row.action == "Agenten-Zugriff" and "get_field" in row.detail
+    experiments_on(client, )                                                          # feature switched off
+    assert _rpc(api, token, "tools/list").status_code == 403
+
+
+def test_a_token_without_a_scope_of_a_tool_is_refused(app, client, survey):
+    experiments_on(client, "agent")
+    token = _programme_token(client, ["data:read"])
+    assert _rpc(app.test_client(), token, "tools/list").status_code == 403
+
+
+def test_agent_read_still_counts_as_read_surveys(app, client, survey):
+    """Tokens made before keep their tools: agent:read offers the requests' tools and the editor's."""
+    experiments_on(client, "agent")
+    _, token = _create(client, scope="read")
+    names = {t["name"] for t in _rpc(app.test_client(), token, "tools/list").get_json()["result"]["tools"]}
+    assert {"list_surveys", "get_survey", "get_codebook", "get_field", "get_item", "list_constructs"} <= names
+    assert "add_item" not in names

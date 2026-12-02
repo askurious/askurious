@@ -6,7 +6,7 @@ from app import api_queries
 from app.api import base as api
 from app.api.base import bp
 from app.extensions import db
-from app.api.registry import PAGING, SURVEY_ID, Param, doc
+from app.api.registry import PAGING, SURVEY_ID, Mcp, Param, doc
 
 
 def _send_back(response):
@@ -18,7 +18,8 @@ def _send_back(response):
 
 @bp.get("/surveys")
 @doc("surveys", "surveys:read", "Die Befragungen und Leitfäden, die das Token erreicht, neueste zuerst, seitenweise",
-     "The surveys and interview guides the token reaches, newest first, page by page", PAGING, paged=True, survey=False)
+     "The surveys and interview guides the token reaches, newest first, page by page", PAGING, paged=True, survey=False,
+     mcp=Mcp("list_surveys", "Befragungen auflisten", "List surveys"))
 def surveys():
     position, size = api.cursor(), api.limit()
     items, more = api_queries.survey_list(g._login_user, g.api_token, position, size)
@@ -35,13 +36,14 @@ def survey(survey_id):
 @bp.get("/surveys/<sid:survey_id>/questionnaire")
 @doc("surveys", "surveys:read", "Der Fragebogen als Befragungsdatei (JSON, wie „Befragung als Datei“); ab Rolle "
      "„Bearbeiten“", "The questionnaire as survey file (JSON, as “Survey as file”); from the role “Edit” on",
-     (SURVEY_ID, Param("files", "query", "integer", "0: ohne Bilder", "0: without images", enum=(0, 1))))
+     (SURVEY_ID, Param("files", "query", "integer", "0: ohne Bilder", "0: without images", enum=(0, 1))),
+     mcp=Mcp("get_survey", "Fragebogen lesen", "Read questionnaire"))
 def questionnaire(survey_id):
     from app import transfer
 
     found = api.survey(survey_id, need="editor")  # as the button (access.may_copy_out)
     try:
-        body = transfer.dumps(found, with_files=request.args.get("files") != "0")
+        body = api_queries.questionnaire(found, with_files=request.args.get("files") != "0")
     except transfer.Refused as e:
         raise api.Problem(413 if isinstance(e, transfer.ExportTooLarge) else 409, str(e))
     return _send_back(Response(body, mimetype="application/json"))
@@ -52,14 +54,16 @@ def questionnaire(survey_id):
      "their labels", (SURVEY_ID, Param("scales", "query", "integer", "1: mit Skalenwerten", "1: with scale scores",
                                        enum=(0, 1)),
                       Param("standard", "query", "integer", "1: mit den Standardvariablen x_…",
-                            "1: with the standard variables x_…", enum=(0, 1))))
+                            "1: with the standard variables x_…", enum=(0, 1))),
+     mcp=Mcp("get_codebook", "Codebuch lesen", "Read codebook"))
 def codebook(survey_id):
     api.survey(survey_id)
     return _send_back(jsonify({"columns": api_queries.codebook(g.audit_survey, api.pool())}))
 
 
 @bp.get("/surveys/<sid:survey_id>/field")
-@doc("surveys", "surveys:read", "Der Stand der Datenerhebung in Zahlen", "The state of fieldwork in numbers", (SURVEY_ID,))
+@doc("surveys", "surveys:read", "Der Stand der Datenerhebung in Zahlen", "The state of fieldwork in numbers", (SURVEY_ID,),
+     mcp=Mcp("get_field", "Feldstand lesen", "Read fieldwork state"))
 def field(survey_id):
     return _send_back(jsonify(api_queries.field(api.survey(survey_id))))
 

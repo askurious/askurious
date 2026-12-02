@@ -66,8 +66,9 @@ def scope_label(scope):
 
 def scope_hint(scope):
     return {
-        "surveys:read": de_en("Liste, Fragebogen, Codebuch, Feldstand, Teilnahmelink", "list, questionnaire, codebook, "
-                              "fieldwork counts, participation link"),
+        "surveys:read": de_en("Liste, Fragebogen, Codebuch, Feldstand, Teilnahmelink; mit der Agenten-Schnittstelle auch "
+                              "über MCP", "list, questionnaire, codebook, fieldwork counts, participation link; with the "
+                              "agent interface also through MCP"),
         "data:read": de_en("Datensatz und Ergebnisse; ab Rolle „Bearbeiten“", "data set and results; from the role "
                            "“Edit” on"),
         "interviews:read": de_en("Interviews, Transkripte, Kodierungen; ab Rolle „Bearbeiten“", "interviews, transcripts, "
@@ -77,7 +78,8 @@ def scope_hint(scope):
         "drafts:write": de_en("Befragungsdateien einlesen, Übersetzungen von Entwürfen, Transkripte und Aufnahmen hochladen; "
                               "ab Rolle „Bearbeiten“", "read in survey files, translations of drafts, upload transcripts "
                               "and recordings; from the role “Edit” on"),
-        "agent:read": de_en("Fragebögen über MCP lesen", "read questionnaires through MCP"),
+        "agent:read": de_en("Fragebögen und Angaben des Editors über MCP lesen", "read questionnaires and what the "
+                            "editor shows through MCP"),
         "agent:edit": de_en("Entwürfe über MCP ändern", "change drafts through MCP"),
         "agent:create": de_en("neue Entwürfe über MCP; nur ohne Beschränkung auf Befragungen", "new drafts through MCP; "
                               "only without a limit to surveys"),
@@ -211,13 +213,26 @@ def reaches(row, owner, survey, scope, need=None):
     return None
 
 
-def agent_scope(row):
-    """The scope of agent_tools for an MCP call with this token: "create", "edit", "read" or None."""
-    have = set(row.scopes or ())
-    for scope, name in (("agent:create", "create"), ("agent:edit", "edit"), ("agent:read", "read")):
-        if scope in have:
-            return name
-    return None
+def mcp_scopes(scopes):
+    """The scopes a token has on the MCP endpoint (MCP concept E2): its own, where an agent scope stands for the
+    ones below it (agent:create > agent:edit > agent:read), and agent:read counts as surveys:read, so that tokens made
+    before keep the reading tools that now need surveys:read."""
+    have = set(scopes or ())
+    if "agent:create" in have:
+        have.add("agent:edit")
+    if "agent:edit" in have:
+        have.add("agent:read")
+    if "agent:read" in have:
+        have.add("surveys:read")
+    return frozenset(have)
+
+
+def for_mcp(row):
+    """The token has a scope some MCP tool needs (agent_tools.TOOLS): it may use the endpoint while the feature
+    "agent" is on for its person (agent_feature)."""
+    from app import agent_tools
+
+    return bool(mcp_scopes(row.scopes) & {t.scope for t in agent_tools.TOOLS.values()})
 
 
 def sweep():
