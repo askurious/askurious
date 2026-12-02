@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{# A request of a program that cannot be answered safely (oauth_page): unknown program or address. Needs: reason. #}
+{% block title %}{{ de_en("Programm nicht zugelassen", "Program not allowed") }}{% endblock %}
+{% block content %}
+<h1>{{ de_en("Programm nicht zugelassen", "Program not allowed") }}</h1>
+<section class="panel"><p>{{ reason }}</p></section>
+{% endblock %}

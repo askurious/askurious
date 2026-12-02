@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{# The consent of a person for a program registered for OAuth 2.1 (oauth_page.authorize). Needs: client, scopes, surveys,
+   days. #}
+{% block title %}{{ de_en("Programm zulassen", "Allow program") }}{% endblock %}
+{% block content %}
+<h1>{{ de_en("„{name}“ zulassen?", "Allow “{name}”?", name=client.name) }}</h1>
+<section class="panel">
+  <p>{{ de_en("Das Programm „{name}“ möchte in Ihrem Namen auf Askurious zugreifen, mit diesen Bereichen:", "The program “{name}” would like to access Askurious in your name, with these scopes:", name=client.name) }}</p>
+  <ul>{% for key, label in scopes %}<li>{{ label }} <span class="hint">{{ key }}</span></li>{% endfor %}</ul>
+  <form method="post" class="stack" autocomplete="off">
+    {{ csrf() }}
+    <fieldset>
+      <legend>{{ de_en("Befragungen", "Surveys") }}</legend>
+      <label class="check"><input type="radio" name="limit" value="0" checked> {{ de_en("Alle meine Befragungen (die Rolle in jeder gilt)", "All my surveys (the role in each applies)") }}</label>
+      <label class="check"><input type="radio" name="limit" value="1"> {{ de_en("Nur diese:", "Only these:") }}</label>
+      {% for s in surveys %}<label class="check"><input type="checkbox" name="survey" value="{{ s.id }}"> {{ s.title }}</label>{% endfor %}
+    </fieldset>
+    <p class="muted small">{{ de_en("Daten verlassen über diesen Zugang die Plattform; für das Programm sind Sie verantwortlich. Der Zugang gilt {n} Tage und lässt sich unter „Konto › Verbindungen“ widerrufen.", "Data leave the platform through this access; you are responsible for the program. The access is valid for {n} days and can be revoked under “Account › Connections”.", n=days) }}</p>
+    <div class="form-actions">
+      <button class="button" name="answer" value="allow">{{ de_en("Zulassen", "Allow") }}</button>
+      <button class="button button-secondary" name="answer" value="deny">{{ de_en("Ablehnen", "Deny") }}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

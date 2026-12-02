@@ -95,7 +95,7 @@ def install(app):
     _blueprint(app, "element_types", "app.element_types_page")  # the overview of all element types (concept of 2026-10-08)
     _blueprint(app, "terms", "app.terms_page")
     _blueprint(app, "feedback", "app.feedback_page")
-    _blueprint(app, "admin", "app.admin.pages", joins=("app.admin.background",))
+    _blueprint(app, "admin", "app.admin.pages", joins=("app.admin.background", "app.admin.oauth_page"))
     from app import designs
 
     _blueprint(app, "designs", "app.designs_page")
@@ -243,6 +243,8 @@ def install(app):
 
     _blueprint(app, "agent_access", "app.agent_access_page")  # tokens of the AI agent interface of before: revoking
     _blueprint(app, "api_tokens", "app.api_tokens_page")  # tokens of the programme access (page "Konto")
+    _blueprint(app, "webhooks", "app.webhooks_page")  # notifications of programs, per survey (export page)
+    _blueprint(app, "oauth", "app.oauth_page")  # programs registered for OAuth 2.1 (app/oauth.py)
     _blueprint(app, "mcp", "app.mcp")  # the MCP endpoint for AI agents (experimental "agent")
     # the public interface /api/v1 for programs (app/api/, api-konzept.md): its parts hang their routes on it
     _blueprint(app, "api", "app.api.base", joins=("app.api.me_page", "app.api.surveys_page", "app.api.data_page",

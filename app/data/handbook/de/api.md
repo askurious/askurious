@@ -44,13 +44,23 @@ Mit dem Bereich `drafts:write` legt ein Programm Entwürfe an und ergänzt sie, 
 
 Feldphase starten oder beenden, Löschen, die Einwilligung und die Beteiligten bleiben auch mit diesem Bereich in der Oberfläche.
 
-## 6. Versionen
+## 6. Webhooks
+
+Ein Webhook meldet einem Programm, dass in einer Befragung etwas geschehen ist, damit es nicht ständig nachfragen muss. Die Admins einer Befragung legen ihn unter „Export › Webhooks“ an: die Adresse des Programms (nur https) und die Ereignisse `response.completed` (Teilnahme abgeschlossen), `survey.closed` (Datenerhebung beendet, auch wenn Stichprobe oder Quoten erfüllt sind) und `transcript.done` (Transkript fertig). Askurious schickt dann einen POST mit `{"event", "survey_id", "occurred_at", "delivery"}`, nie Antworten; die Daten holt das Programm danach mit seinem Token. Mehrere Ereignisse kurz hintereinander kommen als eine Meldung.
+
+Jede Meldung ist signiert: Der Header `Askurious-Signature: t=<Zeit>,v1=<Prüfwert>` enthält HMAC-SHA256 über `<Zeit>.<Rumpf>` mit dem Schlüssel, der beim Anlegen einmal angezeigt wird. Prüfen Sie den Prüfwert und verwerfen Sie Meldungen mit einer Zeit, die mehr als fünf Minuten abweicht. Antwortet die Adresse nicht mit 2xx, versucht Askurious es bis zu fünfmal mit wachsendem Abstand. Adressen im eigenen Netz des Servers sind nicht erlaubt.
+
+## 7. Programme mit Anmeldung (OAuth)
+
+Ein Programm, das die Admins der Plattform registriert haben, kann Personen zur Anmeldung hierher schicken (OAuth 2.1, Authorization Code mit PKCE S256, ohne Geheimnis des Programms). Die Person sieht, welches Programm mit welchen Bereichen zugreifen möchte, wählt die Befragungen und stimmt zu; das Programm bekommt dann ein Token in ihrem Namen, das unter „Konto › Verbindungen“ mit dem Namen des Programms steht und sich dort widerrufen lässt. Die Adressen stehen in `/.well-known/oauth-authorization-server`: `/oauth/authorize` und `/oauth/token`. Ein Token für eine Organisation ohne Person gibt es nicht.
+
+## 8. Versionen
 
 Die Adresse nennt die Version (`/api/v1`). In Version 1 kommt nur hinzu: neue Abrufe, neue Angaben mit Standardwert, neue Felder in Antworten. Fällt etwas weg, kündigen die Header `Deprecation` und `Sunset` das mindestens sechs Monate vorher an.
 
 Lese-Tokens einer Befragung und Agenten-Tokens von früher funktionieren bis zu ihrem Ablauf weiter, an den Adressen, für die sie gemacht wurden. Neue Tokens sind immer Programmzugänge.
 
-## 7. Beispiele
+## 9. Beispiele
 
 R, mit dem Paket httr2:
 
@@ -91,7 +101,7 @@ while True:
 
 Ersetzen Sie die Adresse durch die Ihrer Plattform und 12 durch die Nummer Ihrer Befragung (sie steht in der Adresse der Befragung und in `/api/v1/surveys`).
 
-## 8. Referenz
+## 10. Referenz
 
 Jeder Abruf mit seinem Bereich und seinen Angaben; `{survey_id}` ist die Nummer der Befragung oder des Leitfadens.
 

@@ -906,6 +906,10 @@ def _step(survey, response, form, lang, method, validate=True, params=None, quot
         if status == Response.COMPLETED:
             if not response.is_preview:
                 lifecycle.close_if_sample_complete(survey)
+            if not response.is_preview and getattr(response, "source", "real") == "real":
+                from app import webhooks
+
+                webhooks.fire(survey, "response.completed")  # left for the container "jobs" (app/webhooks.py)
         return Step(redirect=True)
 
     def web_service(index):

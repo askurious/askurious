@@ -581,7 +581,8 @@ def work(app, survey_id, rid, run=None):
                     out.update(text=text, covers=covers)
                 return out
 
-            _store(rid, finish)
+            if _store(rid, finish) is not None:
+                _transcript_ready(survey_id)
         except _Cancelled:
             return
         except _ShuttingDown:
@@ -1192,4 +1193,16 @@ def take_upload(survey, row, filename, text):
         row.interview = {**iv, "transcript": tr}
 
     interview_audio.retried(work)
+    _transcript_ready(survey.id)
     return lost
+
+
+def _transcript_ready(survey_id):
+    """A transcript is there: programs that asked for it are told (app/webhooks.py, "transcript.done"). The event is
+    written over a connection of its own (background_jobs.enqueue), so nothing of the caller's session is committed."""
+    from app import webhooks
+    from app.models import Survey
+
+    survey = db.session.get(Survey, survey_id)
+    if survey is not None:
+        webhooks.fire(survey, "transcript.done")

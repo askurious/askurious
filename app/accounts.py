@@ -584,7 +584,7 @@ def delete(user, by, choices=None, admin=None, heirs=None):
     from app.models import OrgAlias
 
     db.session.execute(db.delete(OrgAlias).where(OrgAlias.user_id == uid))  # the number of the alias (app/names.py)
-    from app.models import AgentToken, ApiToken, BlogPost, DataToken, InterviewerAccess, MailOutbox, MemberInvite, OrgDeletion
+    from app.models import AgentToken, ApiToken, OAuthCode, BlogPost, DataToken, InterviewerAccess, MailOutbox, MemberInvite, OrgDeletion
     from app.models import CodingCategory, CodingEvent, CodingMember, CodingProject
 
     # coding transcripts (app/transcript_coding/base.py): the person leaves the analyses; the categories and the history
@@ -618,6 +618,7 @@ def delete(user, by, choices=None, admin=None, heirs=None):
                   ConstructPick, ResearchProject, ExperimentGrant, DataToken,  # DataToken: read tokens (app/data_access.py)
                   AgentToken,  # tokens of the AI agent interface (app/agent_access.py)
                   ApiToken,  # tokens of the programme access (app/api_tokens.py)
+                  OAuthCode,  # codes of OAuth 2.1 not yet exchanged (app/oauth.py)
                   OrgDeletion):  # a mark of an organisation admin (app/org_delete.py)
         db.session.execute(db.delete(model).where(model.user_id == uid))
     # the images on its feedback go at once, the texts stay without the account (app/feedback_shots.py, E5)

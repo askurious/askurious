@@ -169,6 +169,9 @@ class Survey(db.Model):
     # column after the item's code ("12", "12_a3_text"). The assignments lie in response.coding. Not copied when the
     # survey is duplicated: they belong to the answers
     codings: Mapped[dict | None] = mapped_column(JSON)
+    # the survey has notifications of programs (app/webhooks.py): the participants' side then leaves an event for the
+    # container "jobs" without reading the table webhook
+    webhooks_on: Mapped[bool] = mapped_column(default=False, server_default="0")
     # Participations that quality assurance marks as they complete (speeder against the median so far, or the marking
     # rule) fill no quota place: the place is given back (quotas.settle). Off = they fill it as before; some panel
     # providers want no filtering at run time. Page "Quoten", changeable in the field

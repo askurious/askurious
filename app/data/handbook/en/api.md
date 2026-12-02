@@ -44,13 +44,23 @@ With the scope `drafts:write` a program creates drafts and adds to them, through
 
 Starting or ending fieldwork, deleting, the consent and the people involved stay in the user interface with this scope too.
 
-## 6. Versions
+## 6. Webhooks
+
+A webhook tells a program that something happened in a survey, so it need not ask again and again. The admins of a survey create it under “Export › Webhooks”: the program’s address (https only) and the events `response.completed` (participation completed), `survey.closed` (fieldwork ended, also when the sample or quotas are reached) and `transcript.done` (transcript ready). Askurious then sends a POST with `{"event", "survey_id", "occurred_at", "delivery"}`, never answers; the program then fetches the data with its token. Several events shortly after each other come as one notification.
+
+Each notification is signed: the header `Askurious-Signature: t=<time>,v1=<checksum>` holds HMAC-SHA256 over `<time>.<body>` with the key shown once when the webhook is created. Check the checksum and discard notifications whose time differs by more than five minutes. If the address does not answer with 2xx, Askurious tries again up to five times with growing pauses. Addresses in the server’s own network are not allowed.
+
+## 7. Programs with sign-in (OAuth)
+
+A program the platform admins registered can send people here to sign in (OAuth 2.1, Authorization Code with PKCE S256, without a secret of the program). The person sees which program would like access with which scopes, chooses the surveys and agrees; the program then gets a token in their name, listed under “Account › Connections” with the program’s name, where it can be revoked. The addresses are in `/.well-known/oauth-authorization-server`: `/oauth/authorize` and `/oauth/token`. There is no token for an organisation without a person.
+
+## 8. Versions
 
 The address names the version (`/api/v1`). Version 1 only adds: new requests, new parameters with a default, new fields in answers. When something goes away, the headers `Deprecation` and `Sunset` announce it at least six months before.
 
 Read tokens of a survey and agent tokens from before keep working until they expire, at the addresses they were made for. New tokens are always programme access tokens.
 
-## 7. Examples
+## 9. Examples
 
 R, with the package httr2:
 
@@ -91,7 +101,7 @@ while True:
 
 Replace the address with that of your platform and 12 with the number of your survey (it is in the survey’s address and in `/api/v1/surveys`).
 
-## 8. Reference
+## 10. Reference
 
 Every request with its scope and its parameters; `{survey_id}` is the number of the survey or interview guide.
 

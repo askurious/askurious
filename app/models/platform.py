@@ -499,3 +499,24 @@ class ResearchProject(db.Model):
     survey_id: Mapped[int | None] = mapped_column(ForeignKey("survey.id", ondelete="SET NULL"), index=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class Webhook(db.Model):
+    """A notification of a program at an address of its own when something happens in a survey (app/webhooks.py;
+    api-konzept.md E10): an event without content ("response.completed", ...), signed with HMAC-SHA256; the program
+    then fetches what it needs through /api/v1. Made by the admins of the survey; goes with the survey. `secret`: the
+    key of the signature, encrypted (secrets_box); shown once when it is made."""
+
+    __tablename__ = "webhook"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    survey_id: Mapped[int] = mapped_column(ForeignKey("survey.id", ondelete="CASCADE"), index=True)
+    created_by_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"), index=True)
+    url: Mapped[str] = mapped_column(String(500))
+    secret: Mapped[str] = mapped_column(Text)
+    events: Mapped[list] = mapped_column(JSON)
+    active: Mapped[bool] = mapped_column(default=True, server_default="1")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    last_at: Mapped[datetime | None]
+    last_status: Mapped[str | None] = mapped_column(String(80))
+    failures: Mapped[int] = mapped_column(default=0, server_default="0")

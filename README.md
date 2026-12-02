@@ -138,6 +138,13 @@ Python. Version 1 only adds; `tests/platform/test_api_spec.py` holds the publish
 and agent tokens `askat_…` made before keep working until they expire; their addresses (`data.csv`, `data.rds`,
 `codebook.csv`, `results.zip`, `/mcp`) take the new tokens as well.
 
+Webhooks (`app/webhooks.py`): the admins of a survey enter an https address and events (`response.completed`,
+`survey.closed`, `transcript.done`) on the export page; the container “jobs” sends a POST without content (event,
+survey, time), signed with HMAC-SHA256 in the header `Askurious-Signature`, and tries again up to five times. Programs
+with sign-in (`app/oauth.py`): platform admins register a program under Administration › Server; it gets a person's
+token through OAuth 2.1 (Authorization Code with PKCE S256, `/oauth/authorize`, `/oauth/token`, metadata at
+`/.well-known/oauth-authorization-server`).
+
 ### AI agent interface (MCP)
 
 Experimental (feature `agent`, switched on per person by a site admin). An AI agent of the researcher's choice reads

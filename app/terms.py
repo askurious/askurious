@@ -63,6 +63,12 @@ def version():
 # entries since then above the text, each with links to its sections (#abschnitt-N, the headings of licence.md and
 # terms_en.html). A new "Version:" line in licence.md needs its entry here (tests/ui/test_frame_account_admin.py).
 CHANGES = (
+    ("2026-12-02", "Dienste Dritter (Abschnitt 6): Programmzugänge, Webhooks und Programme mit Anmeldung: Über ein "
+                   "persönliches Token oder ein zugelassenes Programm lädt ein Programm Ihrer Wahl Daten in Ihrem Namen; "
+                   "dafür sind Sie verantwortlich wie für einen Download von Hand.",
+     "Third-party services (section 6): programme access, webhooks and programs with sign-in: through a personal "
+     "token or an allowed program a program of your choice loads data in your name; you are responsible for it as for "
+     "a download by hand.", (6,)),
     ("2026-11-18", "Anonymität (Abschnitt 3): „Interviews kodieren“ ist jetzt für alle Forschenden da; wer Transkripte "
                    "kodieren lässt (Mitglieder einer Auswertung, auch über einen Interviewlink mit „darf kodieren“), wählt "
                    "diese Personen aus, verpflichtet sie auf Vertraulichkeit und weist sie an.",

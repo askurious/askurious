@@ -93,6 +93,7 @@ def install(app):
     app.jinja_env.globals["url_for"] = hosts.url_for
     app.jinja_env.globals["participant_base"] = hosts.participant_base
     from app import notify
+    from app import webhooks  # noqa: F401  its kinds of background work (both sides leave events, app/webhooks.py)
 
     app.jinja_env.globals["feedback_capture"] = _feedback_capture
     app.jinja_env.globals["slack_full"] = notify.full  # what goes to Slack, for the privacy texts (app/notify.py)
