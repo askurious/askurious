@@ -12,9 +12,9 @@ from markupsafe import Markup, escape
 
 from app.lang import de_en, english
 from app.researcher_activity import KEEP_DAYS as WORK_KEEP_DAYS  # shown in "Was zählt hier?"
+from app.small_cells import MIN_CELL, small_cell  # noqa: F401  (the rule of small cells, shared)
 from app.timeutil import LOCAL_TZ, to_local
 
-MIN_CELL = 5          # a number of participations under this is shown as "< 5" in a breakdown
 CACHE_SECONDS = 60    # the page asks again every minute (app.js, data-admin-dash)
 ACTIVE_MINUTES = 5    # "gerade aktiv": a participation with a page in the last five minutes
 QUIET_DAYS = 14       # a running survey without a new participation for this long is counted as quiet
@@ -231,11 +231,6 @@ def compute(key=DEFAULT, since=None, now=None, org_id=None):
     return {"window": w, "now": now, "surveys": surveys, "parts": parts, "with_input": len(with_input),
             "quiet": quiet, "active_now": active_now, "buckets": buckets, "outcome": outcome, "heat": heat,
             "kinds": kinds, "people": people, "work": work}
-
-
-def small_cell(n):
-    """A number of participations in a breakdown: under MIN_CELL (and above 0) as "< 5"."""
-    return f"< {MIN_CELL}" if 0 < n < MIN_CELL else n
 
 
 def outcome_labels():

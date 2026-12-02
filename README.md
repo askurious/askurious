@@ -157,7 +157,8 @@ nothing to a model on its own: the agent fetches the contents and passes them to
 service, as the button in the editor does, and counts against the person's AI allowance.
 
 Set-up in Claude Code: create a token on the page “Account” › “Connections” › “Programme access” with “read surveys”
-(the tools that answer the same questions as `/api/v1`: `list_surveys`, `get_survey`, `get_codebook`, `get_field`) or an
+(the tools that answer the same questions as `/api/v1`: `list_surveys`, `get_survey`, `get_codebook`, `get_field`,
+`check_survey`, `get_translation`; with “write drafts” also `set_translation`) or an
 agent scope (“AI agent: read” for the editor's reading tools as well, “edit drafts” or also “create drafts”, optionally
 “generate images”; a token limited to some surveys cannot create; shown once) and add the server:
 
@@ -169,7 +170,10 @@ The endpoint `/mcp` speaks Streamable HTTP (MCP 2026-07-28 with per-request meta
 `initialize` back to 2025-03-26), plain JSON answers, no sessions. The token goes only in the `Authorization` header;
 one in the address is refused. Every tool call is in the access log (“Agenten-Zugriff”), calls per token are limited
 (`AGENT_LIMIT` per `AGENT_WINDOW` seconds, default 600 per hour; `AGENT_IMAGE_LIMIT` images and `AGENT_SURVEY_LIMIT` new
-surveys per person and day, default 30 and 20), and each change is an undo step named after the token.
+surveys per person and day, default 30 and 20; `AGENT_WRITE_LIMIT` changes per survey and `AGENT_WRITE_WINDOW` seconds,
+default 300 per hour), long lists come page by page (`cursor`, `next`), numbers of participations in breakdowns under 5
+come as “< 5”, and each change is an undo step named after the token. The page “Connections” shows the last 20 calls
+of each token.
 The tools live in one registry (`app/agent_tools.py`) so that a WebMCP wrapper in the editor can follow later; a tool
 that answers the same question as a request of `/api/v1` is named in that request's entry (`app/api/registry.py`,
 `mcp=`), runs the same function of `app/api_queries.py` and needs that request's scope.

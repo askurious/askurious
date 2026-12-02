@@ -197,20 +197,18 @@ def limit():
 
 def cursor():
     """The position the cursor of the address names (0 without one); a cursor that is not one of ours: 400."""
-    raw = request.args.get("cursor")
-    if not raw:
-        return 0
+    from app import api_queries
+
     try:
-        value = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
-        if isinstance(value, dict) and isinstance(value.get("p"), int) and value["p"] >= 0:
-            return value["p"]
-    except (binascii.Error, ValueError, UnicodeDecodeError):
-        pass
-    raise Problem(400, de_en("Ungültiger „cursor“.", "Invalid “cursor”."))
+        return api_queries.cursor_position(request.args.get("cursor"))
+    except ValueError:
+        raise Problem(400, de_en("Ungültiger „cursor“.", "Invalid “cursor”.")) from None
 
 
 def next_cursor(position):
-    return base64.urlsafe_b64encode(json.dumps({"p": position}).encode()).decode().rstrip("=")
+    from app import api_queries
+
+    return api_queries.cursor_text(position)
 
 
 def page(items, position, more):

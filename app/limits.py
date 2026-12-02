@@ -475,6 +475,17 @@ def allow_agent(token_id):
     return _take(_agent_calls, token_id, limit, window, kind="agent")
 
 
+def allow_agent_write(survey_id, count=True):
+    """Count a change of a survey by an AI agent (a write tool of app/agent_tools.py); False once the agents of all
+    tokens made AGENT_WRITE_LIMIT changes of this survey within AGENT_WRITE_WINDOW (MCP concept E13: an agent in a
+    loop does not flood the undo history and the editors of the others). Per survey, for all server processes.
+    count=False only asks (before the work; the tool counts once it changed something)."""
+    limit, window = current_app.config.get("AGENT_WRITE_LIMIT", 300), current_app.config.get("AGENT_WRITE_WINDOW", 3600)
+    if not limit:
+        return True
+    return _take_counted("agent_write", str(survey_id), limit, window, count)
+
+
 def allow_api(token_id, user_id):
     """Count a request with a programme access token (app/api/, api-konzept.md E12); False once the token made
     API_LIMIT requests within API_WINDOW or its person made API_PERSON_LIMIT with all their tokens (more tokens give no

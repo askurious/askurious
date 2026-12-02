@@ -168,7 +168,7 @@ def acting(agent):
 def call(agent, name, arguments):
     """Run tool `name` for `agent`; returns its result (a dict). Raises ToolError for a refusal; KeyError for an
     unknown tool (or one the token's scope does not offer)."""
-    from app import experimental
+    from app import experimental, limits
 
     found = TOOLS.get(name)
     if found is None or found not in available(agent):
@@ -179,7 +179,14 @@ def call(agent, name, arguments):
                                   "The agent interface is not switched on for this account."))
         args = dict(arguments or {})
         _check_args(found, args)
+        target = args.get("survey_id") if not found.read_only else None
+        if target is not None and not limits.allow_agent_write(target, count=False):
+            raise ToolError(de_en("Zu viele Änderungen an dieser Befragung in der letzten Stunde (höchstens {n}); bitte "
+                                  "später erneut versuchen.", "Too many changes of this survey in the last hour (at most "
+                                  "{n}); please try again later.", n=current_app.config.get("AGENT_WRITE_LIMIT", 300)))
         result = found.run(agent, args)
+        if target is not None:
+            limits.allow_agent_write(target)
         changed = args.get("survey_id") or result.get("survey_id")
         if not found.read_only and changed is not None:
             mark_present(agent, changed)
@@ -594,18 +601,38 @@ LANG = {"type": "string", "description": "Language of the texts to edit (a langu
                                          "survey's default language. Other languages only change texts."}
 
 
+PAGE_SIZE, PAGE_MAX = 200, 500  # entries of one answer of a long list; the rest comes with `cursor` (E13)
+PAGING = {"cursor": {"type": "string", "description": "Where the next page begins: `next` of the answer before."},
+          "limit": {"type": "integer", "description": f"Entries per page, 1 to {PAGE_MAX} (default {PAGE_SIZE})."}}
+
+
+def _page(rows, args):
+    """(the rows of this page, the cursor of the next or None): a long answer comes page by page, as /api/v1's."""
+    from app import api_queries
+
+    try:
+        position = api_queries.cursor_position(args.get("cursor"))
+    except ValueError:
+        raise ToolError(de_en("Ungültiger „cursor“.", "Invalid “cursor”.")) from None
+    size = max(1, min(args.get("limit") or PAGE_SIZE, PAGE_MAX))
+    more = position + size < len(rows)
+    return rows[position:position + size], (api_queries.cursor_text(position + size) if more else None)
+
+
 @tool("list_surveys", "List the surveys this token reaches: number, title, status, whether it can be edited (draft), "
-      "your role, kind and languages. No answers or counts.", untrusted=True, api="api.surveys", scope="surveys:read")
+      "your role, kind and languages. No answers or counts. Long lists come page by page (`next`).", PAGING,
+      untrusted=True, api="api.surveys", scope="surveys:read")
 def list_surveys(agent, args):
     from app import api_queries
 
     out = []
-    for s in api_queries.surveys(agent.user, agent):
+    found, after = _page(api_queries.surveys(agent.user, agent), args)
+    for s in found:
         row = api_queries.summary(s, agent.user)
         out.append({"survey_id": s.id, "title": row["title"], "status": row["status"], "editable": s.is_editable,
                     "archived": row["archived"], "role": row["role"], "kind": _kind(s), "languages": row["languages"],
                     "default_language": row["default_language"]})
-    return {"surveys": out}
+    return {"surveys": out, "next": after}
 
 
 @tool("get_survey", "Read the questionnaire of a survey: blocks with their elements (type, variable name, settings, "
@@ -621,24 +648,86 @@ def get_survey(agent, args):
 @tool("get_codebook", "Read the codebook of a survey: the columns of its data set with their labels (variable names as "
       "in the export). No answers. Labels of licensed instruments are withheld (the name stands in).",
       {"survey_id": SURVEY_ID, "scales": {"type": "boolean", "description": "Also the scale score columns."},
-       "standard": {"type": "boolean", "description": "Also the standard variables x_…."}}, ["survey_id"],
+       "standard": {"type": "boolean", "description": "Also the standard variables x_…."}, **PAGING}, ["survey_id"],
       untrusted=True, api="api.codebook", scope="surveys:read")
 def get_codebook(agent, args):
     from app import api_queries
 
     survey = _survey(agent, args["survey_id"], "viewer")
     pool = api_queries.pool(survey, scales=bool(args.get("scales")), standard=bool(args.get("standard")))
-    return {"survey_id": survey.id, "columns": api_queries.codebook(survey, pool, for_ai=True)}
+    columns, after = _page(api_queries.codebook(survey, pool, for_ai=True), args)
+    return {"survey_id": survey.id, "columns": columns, "next": after}
 
 
 @tool("get_field", "Read the state of fieldwork of a survey in numbers: status, period, participations per origin and "
-      "state, the target. No answers and no people.", {"survey_id": SURVEY_ID}, ["survey_id"], api="api.field",
+      "state, the target, the quotas per cell and on which page unfinished participations stopped (small numbers as "
+      "\"< 5\"). No answers and no people.", {"survey_id": SURVEY_ID}, ["survey_id"], api="api.field",
       scope="surveys:read")
 def get_field(agent, args):
     from app import api_queries
 
     survey = _survey(agent, args["survey_id"], "viewer")
     return {"survey_id": survey.id, **api_queries.field(survey)}
+
+
+@tool("check_survey", "Run the check before the start: whether something stops the start (can_start; null once "
+      "fieldwork began) and every finding with its severity, element and block, missing translations included.",
+      {"survey_id": SURVEY_ID}, ["survey_id"], untrusted=True, api="api.check", scope="surveys:read")
+def check_survey(agent, args):
+    from app import api_queries
+
+    survey = _survey(agent, args["survey_id"], "viewer")
+    return {"survey_id": survey.id, **api_queries.check(survey)}
+
+
+TRANSLATION_LANG = {"type": "string", "description": "A language of the survey other than its default language."}
+
+
+@tool("get_translation", "Read the translation of a survey into a language: per text its unit, path, label, source "
+      "text, translation and state (ok, missing, changed, ai). Wording of licensed instruments is left out. Long lists "
+      "come page by page (`next`).", {"survey_id": SURVEY_ID, "lang": TRANSLATION_LANG, **PAGING},
+      ["survey_id", "lang"], untrusted=True, api="api.translations", scope="surveys:read")
+def get_translation(agent, args):
+    from app import api_queries
+
+    survey = _survey(agent, args["survey_id"], "viewer")
+    try:
+        rows = api_queries.translation(survey, args["lang"], for_ai=True)
+    except LookupError:
+        raise ToolError(de_en("Diese Befragung hat keine Übersetzung in „{l}“.",
+                              "This survey has no translation into “{l}”.", l=args["lang"])) from None
+    items, after = _page(rows, args)
+    return {"survey_id": survey.id, "language": args["lang"], "items": items, "next": after}
+
+
+MAX_TRANSLATIONS = 2000
+
+
+@tool("set_translation", "Write translations of a draft into a language: items [{unit, path, text}] with unit and path "
+      "from get_translation; an empty text removes a translation. One undo step for all, as on the translation page. "
+      "Texts of the role Admin and of validated instruments are refused per item.",
+      {"survey_id": SURVEY_ID, "lang": TRANSLATION_LANG,
+       "items": {"type": "array", "description": f"At most {MAX_TRANSLATIONS} entries {{unit, path, text}}.",
+                 "items": {"type": "object", "properties": {"unit": {"type": "string"}, "path": {"type": "string"},
+                                                            "text": {"type": "string"}},
+                           "required": ["unit", "path", "text"]}}},
+      ["survey_id", "lang", "items"], role="editor", read_only=False, api="api.translations_write",
+      scope="drafts:write")
+def set_translation(agent, args):
+    from app import api_writes
+
+    survey = _survey(agent, args["survey_id"], "editor")
+    rows = args["items"]
+    if len(rows) > MAX_TRANSLATIONS or not all(
+            isinstance(r, dict) and all(isinstance(r.get(k), str) for k in ("unit", "path", "text")) for r in rows):
+        raise ToolError(de_en("„items“: höchstens {n} Einträge {{unit, path, text}} mit Texten.",
+                              "“items”: at most {n} entries {{unit, path, text}} with texts.", n=MAX_TRANSLATIONS))
+    try:
+        items = api_writes.write_translations(survey, args["lang"], [(r["unit"], r["path"], r["text"]) for r in rows],
+                                              agent.user)
+    except api_writes.Refused as e:
+        raise ToolError(e.detail) from None
+    return {"survey_id": survey.id, "items": items}  # stored by the endpoint (mcp._tool_call), like a route
 
 
 @tool("get_item", "Read one element: its structure and texts, and the fields of its editor form with their current "

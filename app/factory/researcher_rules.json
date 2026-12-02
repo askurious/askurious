@@ -118,6 +118,7 @@
 ["/api/v1/surveys", "api.surveys", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>", "api.survey", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/cdif.jsonld", "api.cdif", ["GET"], {}, true, null],
+["/api/v1/surveys/<sid:survey_id>/check", "api.check", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/codebook", "api.codebook", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/codings", "api.codings", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/codings/<int:pid>", "api.coding", ["GET"], {}, true, null],

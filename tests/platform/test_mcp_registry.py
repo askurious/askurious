@@ -10,11 +10,10 @@ from app.api.registry import DOCS
 
 def test_every_reading_tool_is_a_request_or_an_editor_tool(app):
     for t in agent_tools.TOOLS.values():
-        if not t.read_only:
-            continue
-        assert bool(t.api) != bool(t.editor), f"{t.name}: name its request (api=) or mark it editor=True"
-        if t.editor:
-            assert t.scope.startswith("agent:"), t.name
+        if t.read_only:
+            assert bool(t.api) != bool(t.editor), f"{t.name}: name its request (api=) or mark it editor=True"
+        if not t.api:
+            assert t.scope.startswith("agent:"), t.name  # the editor's tools and images
             continue
         entry = DOCS.get(t.api)
         assert entry is not None and entry.mcp is not None and entry.mcp.name == t.name, t.name
@@ -37,8 +36,9 @@ def test_scopes_of_tokens_on_mcp(app):
     reading = agent_tools.Agent(None, 1, "x", scopes=("surveys:read",))
     assert {t.name for t in agent_tools.available(reading)} == {
         t.name for t in agent_tools.TOOLS.values() if t.api and t.scope == "surveys:read"}
-    before = agent_tools.Agent(None, 1, "x", agent_tools.READ)  # an agent token made before (askat_)
+    before = agent_tools.Agent(None, 1, "x", agent_tools.READ)  # a token with agent:read
     assert {t.name for t in agent_tools.available(before)} == {t.name for t in agent_tools.TOOLS.values() if t.read_only}
+    assert api_tokens.mcp_scopes(["agent:edit"]) >= {"drafts:write", "surveys:read"}
 
 
 @pytest.mark.parametrize("lang", ["de", "en"])

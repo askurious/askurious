@@ -215,13 +215,13 @@ def reaches(row, owner, survey, scope, need=None):
 
 def mcp_scopes(scopes):
     """The scopes a token has on the MCP endpoint (MCP concept E2): its own, where an agent scope stands for the
-    ones below it (agent:create > agent:edit > agent:read), and agent:read counts as surveys:read, so that tokens made
-    before keep the reading tools that now need surveys:read."""
+    ones below it (agent:create > agent:edit > agent:read), agent:read counts as surveys:read and agent:edit as
+    drafts:write, so that tokens made before keep the tools that now need the scope of their logic."""
     have = set(scopes or ())
     if "agent:create" in have:
         have.add("agent:edit")
     if "agent:edit" in have:
-        have.add("agent:read")
+        have |= {"agent:read", "drafts:write"}
     if "agent:read" in have:
         have.add("surveys:read")
     return frozenset(have)
@@ -243,9 +243,30 @@ def sweep():
         db.session.commit()  # commit: job
 
 
+RECENT_CALLS = 20  # the calls of a token the page "Verbindungen" shows (MCP concept E12)
+
+
+def recent_calls(user, row):
+    """The last RECENT_CALLS requests and tool calls with this token from the access log (actions "Programmzugang"
+    and "Agenten-Zugriff"), newest first. The log names the token by its name: two tokens of the same name share
+    their rows, so only rows from the token's creation on count."""
+    from app.audit import API_ACTION
+    from app.models import AccessLog
+
+    return list(db.session.scalars(db.select(AccessLog).where(
+        AccessLog.user_id == user.id, AccessLog.action.in_((API_ACTION[0], "Agenten-Zugriff")),
+        AccessLog.at >= row.created_at, AccessLog.detail.contains(f"Token „{row.name}“", autoescape=True))
+        .order_by(AccessLog.id.desc()).limit(RECENT_CALLS)))
+
+
+def call_text(log_row, token_name):
+    """What a row of recent_calls says beyond the token: the scope or the tool, refused or failed."""
+    return (log_row.detail or "").replace(f"Token „{token_name}“", "").strip(" ,")
+
+
 def listing(user):
     """The person's tokens for the page "Verbindungen", newest first: {"row", "state": "active" | "expired",
-    "surveys": [titles] or None, "scopes": [labels]}."""
+    "surveys": [titles] or None, "scopes": [labels], "calls": [access log rows] (recent_calls)}."""
     sweep()
     rows = list(db.session.scalars(db.select(ApiToken).where(ApiToken.user_id == user.id)
                                    .order_by(ApiToken.created_at.desc())))
@@ -254,7 +275,8 @@ def listing(user):
     now = utcnow()
     return [{"row": r, "state": "expired" if r.expires_at < now else "active",
              "scopes": [scope_label(s) for s in r.scopes or ()],
-             "surveys": None if r.surveys is None else [titles.get(i, f"#{i}") for i in r.surveys]} for r in rows]
+             "surveys": None if r.surveys is None else [titles.get(i, f"#{i}") for i in r.surveys],
+             "calls": [(c, call_text(c, r.name)) for c in recent_calls(user, r)]} for r in rows]
 
 
 def forget(row):
