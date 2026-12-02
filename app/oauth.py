@@ -8,7 +8,13 @@ keep one (a script on a laptop, a desktop program). The address the person is se
 registered, exactly (https, or http on the computer itself, 127.0.0.1 or localhost, for programs on it). A code lives
 CODE_MINUTES minutes and is taken once; only its hash is stored. The token works like one made by hand: the person's
 role in each survey is checked at every request, it is listed on "Konto › Verbindungen" with the program's name and
-ends as every token does. No refresh tokens: when the token ends, the person agrees again."""
+ends as every token does. No refresh tokens: when the token ends, the person agrees again.
+
+MCP clients (MCP concept E11): a program may also name itself by the address of a client-ID metadata document
+(app/oauth_clients.py), from a domain the admins listed; the agent scopes may be asked like the others (the person's
+feature "agent" decides whether a token gets them, api_tokens.offered). A request may name the resource the token is
+for (RFC 8707: RESOURCES, /mcp or /api/v1); the token keeps it, and each of the two takes only its own tokens or ones
+without a resource. The protected resources describe themselves (RFC 9728, resource_metadata)."""
 import base64
 import hashlib
 import secrets
@@ -50,7 +56,7 @@ def register(name, uris, scopes, by):
 
     name = " ".join((name or "").split())[:80]
     uris = [u.strip() for u in uris if u.strip()][:10]
-    scopes = [s for s in api_tokens.SCOPES if s in set(scopes or ()) and s not in api_tokens.AGENT_SCOPES]
+    scopes = [s for s in api_tokens.SCOPES if s in set(scopes or ())]
     if not name or not uris or not scopes:
         raise Refused("invalid_request", de_en("Bitte Name, mindestens eine Rücksprungadresse und einen Bereich angeben.",
                                                "Please give a name, at least one redirect address and a scope."))
@@ -70,18 +76,47 @@ def clients():
 
 
 def client(client_id):
+    """The active program of a `client_id`: one the admins registered, or one named by its metadata document
+    (oauth_clients.client_for, which raises oauth_clients.Refused)."""
+    from app import oauth_clients
+
+    if oauth_clients.is_document_id(client_id):
+        return oauth_clients.client_for(client_id)
     row = db.session.scalar(db.select(OAuthClient).filter_by(client_id=client_id or ""))
     return row if row is not None and row.active else None
+
+
+RESOURCES = ("/mcp", "/api/v1")  # the protected resources a token may be bound to (RFC 8707)
+
+
+def resource_of(base, value):
+    """The resource a request names, checked (None for none); Refused("invalid_target") for another."""
+    if not value:
+        return None
+    if value.rstrip("/") not in {base + path for path in RESOURCES}:
+        raise Refused("invalid_target", de_en("Unbekannte Ressource.", "Unknown resource."))
+    return value.rstrip("/")
+
+
+def bound_elsewhere(token_row, base, path):
+    """The token was asked for another resource than `path` (/mcp or /api/v1)."""
+    return bool(token_row.resource) and token_row.resource != base + path
 
 
 def set_active(row, active):
     row.active = bool(active)
 
 
-def check_request(args):
-    """(client, redirect_uri, scopes, state, challenge) of an authorisation request. Raises Refused; with
-    error "unsafe" when the program or the address is unknown, so the person must not be sent back there."""
-    found = client(args.get("client_id"))
+def check_request(args, base):
+    """(client, redirect_uri, scopes, state, challenge, resource) of an authorisation request. Raises Refused; with
+    error "unsafe" when the program or the address is unknown, so the person must not be sent back there. A program
+    named by its metadata document that asks no scope gets "surveys:read"."""
+    from app import oauth_clients
+
+    try:
+        found = client(args.get("client_id"))
+    except oauth_clients.Refused as e:
+        raise Refused("unsafe", str(e)) from None
     uri = args.get("redirect_uri") or ""
     if found is None or uri not in (found.redirect_uris or []):
         raise Refused("unsafe", de_en("Unbekanntes Programm oder nicht registrierte Rücksprungadresse.",
@@ -91,12 +126,18 @@ def check_request(args):
     challenge = args.get("code_challenge") or ""
     if args.get("code_challenge_method") != "S256" or not 43 <= len(challenge) <= 128:
         raise Refused("invalid_request", "PKCE with code_challenge_method=S256 is required")
-    asked = (args.get("scope") or "").split()
+    asked = (args.get("scope") or "").split() or (["surveys:read"] if found.metadata_url else [])
     scopes = [s for s in found.scopes if s in asked] if asked else list(found.scopes)
     if not scopes or (asked and set(asked) - set(found.scopes)):
         raise Refused("invalid_scope", de_en("Dieser Bereich ist für das Programm nicht freigegeben.",
                                              "This scope is not allowed for the program."))
-    return found, uri, scopes, (args.get("state") or "")[:500], challenge
+    return found, uri, scopes, (args.get("state") or "")[:500], challenge, resource_of(base, args.get("resource"))
+
+
+def origin_of(found):
+    """Where a program comes from, for the consent page: the host of its metadata document, or None for one the
+    admins registered by hand."""
+    return urlsplit(found.metadata_url).hostname if found.metadata_url else None
 
 
 def back(uri, **values):
@@ -105,13 +146,13 @@ def back(uri, **values):
     return uri + ("&" if "?" in uri else "?") + query
 
 
-def make_code(found, user, uri, scopes, surveys, challenge):
+def make_code(found, user, uri, scopes, surveys, challenge, resource=None):
     """The code for the program after the person agreed. Part of the caller's transaction."""
     code = secrets.token_urlsafe(32)
     now = utcnow()
     db.session.add(OAuthCode(code_hash=once_hash(code), client_id=found.id, user_id=user.id, redirect_uri=uri,
                              scopes=scopes, surveys=surveys, challenge=challenge, created_at=now,
-                             expires_at=now + timedelta(minutes=CODE_MINUTES)))
+                             expires_at=now + timedelta(minutes=CODE_MINUTES), resource=resource))
     return code
 
 
@@ -133,8 +174,9 @@ def exchange(form):
     db.session.delete(row)
     found = db.session.get(OAuthClient, row.client_id)
     verifier = form.get("code_verifier") or ""
-    if (found is None or not found.active or found.client_id != form.get("client_id")
+    if (found is None or not found.active or form.get("client_id") not in (found.client_id, found.metadata_url)
             or row.redirect_uri != form.get("redirect_uri") or row.expires_at < utcnow()
+            or (form.get("resource") and form.get("resource").rstrip("/") != row.resource)
             or not 43 <= len(verifier) <= 128 or not secrets.compare_digest(_pkce(verifier), row.challenge)):
         raise Refused("invalid_grant", "code, client, redirect_uri or code_verifier do not match")
     user = db.session.get(User, row.user_id)
@@ -145,7 +187,7 @@ def exchange(form):
         token_row, token = api_tokens.make(user, found.name, row.scopes, row.surveys, TOKEN_DAYS)
     except api_tokens.Refused as e:
         raise Refused("invalid_grant", str(e)) from None
-    token_row.client_id = found.id
+    token_row.client_id, token_row.resource = found.id, row.resource
     return token_row, token
 
 
@@ -163,4 +205,14 @@ def metadata(base):
     return {"issuer": base, "authorization_endpoint": base + "/oauth/authorize", "token_endpoint": base + "/oauth/token",
             "response_types_supported": ["code"], "grant_types_supported": ["authorization_code"],
             "code_challenge_methods_supported": ["S256"], "token_endpoint_auth_methods_supported": ["none"],
-            "scopes_supported": [s for s in api_tokens.SCOPES if s not in api_tokens.AGENT_SCOPES]}
+            "scopes_supported": list(api_tokens.SCOPES), "client_id_metadata_document_supported": True}
+
+
+def resource_metadata(base, path):
+    """The description of a protected resource (RFC 9728): /mcp or /api/v1."""
+    from app import api_tokens, brand
+
+    scopes = [s for s in api_tokens.SCOPES if path == "/mcp" or s not in api_tokens.AGENT_SCOPES]
+    return {"resource": base + path, "authorization_servers": [base], "scopes_supported": scopes,
+            "bearer_methods_supported": ["header"],
+            "resource_name": f"{brand.name()} " + ("MCP" if path == "/mcp" else "API")}

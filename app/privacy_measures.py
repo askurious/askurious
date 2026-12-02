@@ -168,14 +168,18 @@ def measures():
              "app/api_tokens.py, app/api/base.py"),
             (de_en("Webhooks und Programme mit Anmeldung: Webhooks nur von Admins der Befragung, nur https auf öffentliche "
                    "Adressen (kein eigenes Netz, bei jedem Versand geprüft), Meldung ohne Inhalt, HMAC-signiert, Schlüssel "
-                   "verschlüsselt und einmal gezeigt; OAuth nur für registrierte Programme, nur PKCE S256, exakt "
-                   "registrierte Rücksprungadressen, Zustimmung je Person nach frischer Anmeldung, Code für Minuten und "
-                   "einmal, kein Token ohne Person",
+                   "verschlüsselt und einmal gezeigt; OAuth nur für registrierte Programme oder solche mit Metadaten-Dokument "
+                   "auf einer von den Admins zugelassenen Domain (abgerufen mit derselben Prüfung gegen das eigene Netz), "
+                   "nur PKCE S256, exakt registrierte Rücksprungadressen, Zustimmung je Person nach frischer Anmeldung, "
+                   "Code für Minuten und einmal, Token an die genannte Schnittstelle gebunden, keine Refresh-Tokens, "
+                   "kein Token ohne Person",
                    "Webhooks and programs with sign-in: webhooks only by admins of the survey, only https to public "
                    "addresses (no own network, checked at every delivery), notification without content, HMAC-signed, "
-                   "key encrypted and shown once; OAuth only for registered programs, PKCE S256 only, exactly registered "
-                   "redirect addresses, consent per person after a recent sign-in, code for minutes and once, no token "
-                   "without a person"), "app/webhooks.py, app/oauth.py"),
+                   "key encrypted and shown once; OAuth only for registered programs or those with a metadata document on "
+                   "a domain the admins allowed (fetched with the same check against the own network), PKCE S256 only, "
+                   "exactly registered redirect addresses, consent per person after a recent sign-in, code for minutes "
+                   "and once, token bound to the interface named, no refresh tokens, no token without a person"),
+             "app/webhooks.py, app/oauth.py, app/oauth_clients.py"),
             (de_en("Agenten-Schnittstelle: Token nur als Hash, nur im Header (in der Adresse abgelehnt), 90 Tage "
                    "gültig, widerrufbar; Umfang lesen oder Entwürfe bearbeiten, wahlweise auf Befragungen begrenzt; Rolle "
                    "in der Befragung bei jedem Aufruf geprüft; ändert nur Entwürfe über dieselben Prüfungen wie der "

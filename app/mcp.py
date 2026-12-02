@@ -88,6 +88,15 @@ def _same_origin(origin):
     return (other.scheme, other.netloc) == (own.scheme, own.netloc)
 
 
+def _challenge(extra=""):
+    """The WWW-Authenticate of a 401: where the description of this resource stands (RFC 9728), so an MCP client finds
+    the authorisation server."""
+    from app import brand
+
+    where = brand.public_base() + "/.well-known/oauth-protected-resource/mcp"
+    return f'Bearer realm="askurious", resource_metadata="{where}"' + (f", {extra}" if extra else "")
+
+
 def _authorised():
     """(token row, its person, the agent) for this request, or a response that refuses it (as api.base._guard). An
     agent token of before ("askat_…") is refused with the way to a new one."""
@@ -101,7 +110,7 @@ def _authorised():
         return _rpc_error(UNAUTHORISED, de_en("Tokens „askat_…“ gelten nicht mehr; unter „Konto › Verbindungen“ lässt sich "
                                               "ein neues Token „askpt_…“ anlegen.", "Tokens “askat_…” no longer work; a new "
                                               "token “askpt_…” can be created under “Account › Connections”."),
-                          status=401, headers={"WWW-Authenticate": 'Bearer realm="askurious", error="invalid_token"'})
+                          status=401, headers={"WWW-Authenticate": _challenge('error="invalid_token"')})
     found = _programme_access(value if scheme.lower() == "bearer" else "")
     if isinstance(found, tuple):
         found[0].last_used_at = utcnow()
@@ -123,7 +132,7 @@ def _programme_access(value):
         limits.allow_token_try()
         return _rpc_error(UNAUTHORISED, de_en("Kein gültiges Token (Header „Authorization: Bearer askpt_…“).",
                                               "No valid token (header “Authorization: Bearer askpt_…”)."), status=401,
-                          headers={"WWW-Authenticate": 'Bearer realm="askurious"'})
+                          headers={"WWW-Authenticate": _challenge()})
     owner = api_tokens.owner_of(row)
     if owner is not None:
         from app.lang import of
@@ -133,7 +142,13 @@ def _programme_access(value):
         return _rpc_error(UNAUTHORISED, de_en("Das Token ist abgelaufen; auf der Seite „Konto › Verbindungen“ lässt sich ein neues "
                                               "anlegen.", "The token has expired; a new one can be created on the page "
                                               "“Account › Connections”."), status=401,
-                          headers={"WWW-Authenticate": 'Bearer realm="askurious", error="invalid_token"'})
+                          headers={"WWW-Authenticate": _challenge('error="invalid_token"')})
+    from app import brand, oauth
+
+    if oauth.bound_elsewhere(row, brand.public_base(), "/mcp"):
+        return _rpc_error(UNAUTHORISED, de_en("Dieses Token gilt nicht für die Agenten-Schnittstelle.",
+                                              "This token does not hold for the agent interface."), status=401,
+                          headers={"WWW-Authenticate": _challenge('error="invalid_token"')})
     refused = api_tokens.owner_refusal(owner)
     if refused or not api_tokens.for_mcp(row) or not api_tokens.agent_feature(owner):
         return _rpc_error(FORBIDDEN, refused or de_en("Dieses Token hat keinen Bereich, den ein Werkzeug braucht "

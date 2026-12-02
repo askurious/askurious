@@ -208,6 +208,8 @@ class ApiToken(db.Model):
     last_used_at: Mapped[datetime | None]
     # made for a program registered by the platform's admins (OAuth 2.1, app/oauth.py), None for one made by hand
     client_id: Mapped[int | None] = mapped_column(index=True)
+    # the address the token was asked for (RFC 8707: .../mcp or .../api/v1); None: not bound, good for both
+    resource: Mapped[str | None] = mapped_column(String(500))
 
 
 class OAuthClient(db.Model):
@@ -226,6 +228,22 @@ class OAuthClient(db.Model):
     created_by_id: Mapped[int | None] = mapped_column(index=True)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     active: Mapped[bool] = mapped_column(default=True, server_default="1")
+    # a client that names itself by the address of its metadata document (app/oauth_clients.py), None for one the
+    # admins registered by hand; its name and redirect addresses are taken from that document at every request
+    metadata_url: Mapped[str | None] = mapped_column(String(500), index=True)
+
+
+class OAuthDomain(db.Model):
+    """A domain whose programs may name themselves by a client-ID metadata document (app/oauth_clients.py; MCP concept
+    E11): only a client whose document lies on such a domain (or below it) is let in. Kept by the platform's admins
+    under Administration > Programme."""
+
+    __tablename__ = "oauth_domain"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    domain: Mapped[str] = mapped_column(String(253), unique=True)
+    created_by_id: Mapped[int | None] = mapped_column(index=True)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
 class OAuthCode(db.Model):
@@ -244,6 +262,7 @@ class OAuthCode(db.Model):
     challenge: Mapped[str] = mapped_column(String(128))
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     expires_at: Mapped[datetime]
+    resource: Mapped[str | None] = mapped_column(String(500))  # RFC 8707, carried over to the token
 
 
 class InterviewerAccess(db.Model):

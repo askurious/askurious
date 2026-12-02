@@ -116,6 +116,11 @@ def _guard():
         return problem(401, de_en("Das Token ist abgelaufen; unter „Konto › Verbindungen“ lässt sich ein neues anlegen.",
                                   "The token has expired; a new one can be created under “Account › Connections”."),
                        {"WWW-Authenticate": 'Bearer realm="askurious", error="invalid_token"'})
+    from app import brand, oauth
+
+    if oauth.bound_elsewhere(row, brand.public_base(), "/api/v1"):
+        return problem(401, de_en("Dieses Token gilt nicht für /api/v1.", "This token does not hold for /api/v1."),
+                       {"WWW-Authenticate": 'Bearer realm="askurious", error="invalid_token"'})
     refused = api_tokens.owner_refusal(owner)
     if refused:
         return problem(403, refused)

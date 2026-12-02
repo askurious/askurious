@@ -534,19 +534,23 @@ def _activities():
                            "Researchers; participants and interviewees (their answers, transcripts and recordings)"),
          "data": de_en("Token je Person nur als Hash, Name, Bereiche, gewählte Befragungen, Ablauf, letzte Nutzung; "
                        "Zähler der Abrufe je Token und Person und Stunde (ohne Inhalte); Protokolleintrag je Abruf mit "
-                       "Token-Name, Bereich und Befragung; registrierte Programme (OAuth) und Codes für Minuten; Webhooks "
+                       "Token-Name, Bereich und Befragung; registrierte Programme und solche mit Metadaten-Dokument von "
+                       "zugelassenen Domains (OAuth), Codes für Minuten, die Schnittstelle, für die ein Token gilt; Webhooks "
                        "je Befragung (Adresse, Ereignisse, Schlüssel verschlüsselt, letzter Stand); abgerufen werden die Daten der Befragungen im Rahmen der "
                        "Rolle der Person, nie Kontaktdaten Teilnehmender, IP-Adressen, Schlüssel oder Löschcodes.",
                        "Token per person as a hash only, name, scopes, chosen surveys, expiry, last use; counters of the "
                        "requests per token, person and hour (no content); a log entry per request with the token's "
-                       "name, scope and survey; registered programs (OAuth) and codes for minutes; webhooks per survey "
+                       "name, scope and survey; registered programs and those with a metadata document from allowed domains "
+                       "(OAuth), codes for minutes, the interface a token holds for; webhooks per survey "
                        "(address, events, key encrypted, last state); what is fetched is the data of the surveys within the person's role, "
                        "never contact data of participants, IP addresses, keys or deletion codes."),
          "recipients": de_en("Das Programm der Person, auf ihre Veranlassung und in ihrer Verantwortung; ein von den "
-                             "Admins registriertes Programm (OAuth) nach Zustimmung der Person; bei Webhooks die von den "
+                             "Admins registriertes oder über eine zugelassene Domain angemeldetes Programm (OAuth, auch ein "
+                             "KI-Agent und dessen KI-Anbieter) nach Zustimmung der Person; bei Webhooks die von den "
                              "Admins der Befragung eingetragene Adresse, die nur das Ereignis erhält.",
                              "The person's program, at their request and under their responsibility; a program "
-                             "registered by the admins (OAuth) after the person agreed; for webhooks the address the "
+                             "registered by the admins or signed in through an allowed domain (OAuth, also an AI agent and "
+                             "its AI provider) after the person agreed; for webhooks the address the "
                              "survey's admins entered, which receives only the event."),
          "deletion": de_en("Token mit Widerruf, 30 Tage nach Ablauf (Standard 90, höchstens 365 Tage), bei "
                            "Passwortwechsel, „Überall abmelden“ oder mit dem Konto; Zähler nach einer Stunde; Protokoll "

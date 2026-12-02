@@ -74,6 +74,8 @@
 ["/admin/privacy.docx", "admin.privacy_docx", ["GET"], {}, true, null],
 ["/admin/programs", "admin.programs", ["GET"], {}, true, null],
 ["/admin/programs/<int:client_id>/active", "admin.program_active", ["POST"], {}, true, null],
+["/admin/programs/domains", "admin.program_domain_add", ["POST"], {}, true, null],
+["/admin/programs/domains/<int:domain_id>/remove", "admin.program_domain_remove", ["POST"], {}, true, null],
 ["/admin/programs/new", "admin.program_new", ["POST"], {}, true, null],
 ["/admin/signup-links", "admin.signup_links_action", ["POST"], {}, true, null],
 ["/admin/surveys", "admin.surveys_page", ["GET"], {}, true, null],
@@ -583,6 +585,9 @@
 ],
 "oauth": [
 ["/.well-known/oauth-authorization-server", "oauth.server_metadata", ["GET"], {}, true, null],
+["/.well-known/oauth-protected-resource", "oauth.resource_metadata_mcp", ["GET"], {}, true, null],
+["/.well-known/oauth-protected-resource/api/v1", "oauth.resource_metadata_api", ["GET"], {}, true, null],
+["/.well-known/oauth-protected-resource/mcp", "oauth.resource_metadata_mcp", ["GET"], {}, true, null],
 ["/oauth/authorize", "oauth.approve", ["POST"], {}, true, null],
 ["/oauth/authorize", "oauth.authorize", ["GET"], {}, true, null],
 ["/oauth/token", "oauth.token", ["POST"], {}, true, null]
