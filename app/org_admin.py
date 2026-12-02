@@ -266,8 +266,18 @@ def people_rows(org, ids, cols, viewer):
                      "managed": managed, "why": None if managed or not home else orgs.not_managed_said(user, org),
                      "deletion": marks.get(uid), "deletion_due": uid in marks and (marks[uid].due_at <= utcnow() or bool(marks[uid].open_points)),
                      "removable": home and bool(org_delete.other_orgs(user, org))
-                     and orgs.may_remove(viewer, user, org)})
+                     and orgs.may_remove(viewer, user, org),
+                     "admin_change": _admin_change(viewer, user, org)})
     return rows
+
+
+def _admin_change(viewer, user, org):
+    """What the star in the row of the list does (Ralf 2026-12-02): "admin" makes the person an admin, "member" takes
+    the role back; None where orgs.admin_change_refusal says no (oneself, a site admin, the last admin, ...)."""
+    make = not orgs.is_admin_of(user, org.id)
+    if orgs.admin_change_refusal(viewer, user, org, make) is not None:
+        return None
+    return "admin" if make else "member"
 
 
 def survey_columns(since):

@@ -405,8 +405,8 @@ def test_an_invitation_to_join_ends_with_the_sign_in_or_a_block_of_who_made_it(a
 
 
 def test_an_admin_of_the_organisation_at_home_elsewhere_is_not_taken_out_by_another(app, client):
-    """An admin of the organisation whose home is another organisation (named from outside) is taken out by a platform
-    admin only, like one at home here."""
+    """An admin of the organisation whose home is another organisation (named from outside) is not taken out while an
+    admin, like one at home here: first the admin rights go (Verwaltung > Personen, the star; Ralf 2026-12-02)."""
     ids, clients = _orgs(app)
     with app.app_context():
         person = _user(PERSON)
@@ -415,7 +415,7 @@ def test_an_admin_of_the_organisation_at_home_elsewhere_is_not_taken_out_by_anot
         orgs.forget()
     page = clients[ADMIN_X].post(f"/org/{ids['x']}/people", data={"action": "remove", "user_id": ids["person"]},
                                  follow_redirects=True).data.decode()
-    assert "entfernt ein Admin der Plattform" in page
+    assert "zuerst die Adminrechte entziehen" in page
     with app.app_context():
         assert orgs.is_admin_of(_user(PERSON), ids["x"])
 
