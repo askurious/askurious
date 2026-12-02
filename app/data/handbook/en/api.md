@@ -58,7 +58,7 @@ A program the platform admins registered can send people here to sign in (OAuth 
 
 The address names the version (`/api/v1`). Version 1 only adds: new requests, new parameters with a default, new fields in answers. When something goes away, the headers `Deprecation` and `Sunset` announce it at least six months before.
 
-Agent tokens from before keep working at the agent interface until they expire; the read tokens of a survey from before no longer exist. New tokens are always programme access tokens.
+Agent tokens from before (`askat_…`) are no longer taken by the agent interface; the read tokens of a survey from before no longer exist. New tokens are always programme access tokens.
 
 ## 9. Examples
 

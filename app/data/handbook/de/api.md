@@ -58,7 +58,7 @@ Ein Programm, das die Admins der Plattform registriert haben, kann Personen zur 
 
 Die Adresse nennt die Version (`/api/v1`). In Version 1 kommt nur hinzu: neue Abrufe, neue Angaben mit Standardwert, neue Felder in Antworten. Fällt etwas weg, kündigen die Header `Deprecation` und `Sunset` das mindestens sechs Monate vorher an.
 
-Agenten-Tokens von früher funktionieren bis zu ihrem Ablauf weiter an der Agenten-Schnittstelle; die Lese-Tokens einer Befragung von früher gibt es nicht mehr. Neue Tokens sind immer Programmzugänge.
+Agenten-Tokens von früher (`askat_…`) nimmt die Agenten-Schnittstelle nicht mehr an; die Lese-Tokens einer Befragung von früher gibt es nicht mehr. Neue Tokens sind immer Programmzugänge.
 
 ## 9. Beispiele
 
