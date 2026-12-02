@@ -237,7 +237,8 @@ def test_a_token_with_read_surveys_reads_through_mcp(app, client, survey):
     token = _programme_token(client, ["surveys:read"])
     api = app.test_client()
     names = {t["name"] for t in _rpc(api, token, "tools/list").get_json()["result"]["tools"]}
-    assert names == {"list_surveys", "get_survey", "get_codebook", "get_field", "check_survey", "get_translation"}
+    assert names == {"list_surveys", "get_survey", "get_codebook", "get_field", "check_survey", "get_translation",
+                     "get_guide"}
     assert _tool(api, token, "list_surveys").get_json()["result"]["structuredContent"]["surveys"][0]["survey_id"] == 1
     got = _tool(api, token, "get_survey", survey_id=1).get_json()["result"]
     assert got["isError"] is False and got["structuredContent"]["survey"]["survey_id"] == 1

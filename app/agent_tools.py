@@ -1415,3 +1415,181 @@ def construct_access(agent, args):
                          de_en("Die Berechtigung gilt je Befragung: Bitte survey_id angeben.",
                                "The permission is per survey: please give survey_id."))
     return out
+
+
+# --- interview guides (MCP concept E4): the functions of the guide page (app/interview/base.py), not editor_call ---
+
+
+def get_guide_survey(agent, survey_id, need="viewer"):
+    survey = _survey(agent, survey_id, need)
+    if survey.interview is None:
+        raise ToolError(de_en("Diese Befragung ist kein Interviewleitfaden.", "This survey is not an interview guide."))
+    return survey
+
+
+@tool("get_guide", "Read an interview guide in the order of an interview: the short questionnaire, the topic blocks with "
+      "their guiding questions (prompt, hint, aspects to tick, maintaining questions, concrete questions, core, "
+      "minutes) and sub-questions (sub_of names their guiding question), the postscript.", {"survey_id": SURVEY_ID},
+      ["survey_id"], untrusted=True, api="api.guide", scope="surveys:read")
+def get_guide(agent, args):
+    from app import api_queries
+
+    return api_queries.guide(get_guide_survey(agent, args["survey_id"]))
+
+
+def _guide_draft(agent, args):
+    """The guide of a write tool: a draft, with the role "Bearbeiten"; one undo step per call (undo.begin)."""
+    from app import undo
+
+    survey = get_guide_survey(agent, args["survey_id"], "editor")
+    if not survey.is_editable:
+        from app.editor.base import not_draft_message
+
+        raise ToolError(not_draft_message())
+    return survey, undo.begin(survey)
+
+
+def _topic(survey, block_id):
+    from app.interview import base as interview
+
+    block = _block(survey, block_id)
+    if interview.part(block) != "guide":
+        raise ToolError(de_en("Das ist kein Themenblock des Leitfadens.", "This is not a topic block of the guide."))
+    return block
+
+
+def _guide_question(survey, item_id):
+    from app.interview import base as interview
+
+    item = _item(survey, item_id)
+    if item.type != "guide_question" or interview.part(item.block) != "guide":
+        raise ToolError(de_en("Das ist keine Leitfrage eines Themenblocks.", "This is not a guiding question of a topic "
+                              "block."))
+    return item
+
+
+GUIDE_TEXT = {"type": "string", "description": "A text in the guide's default language."}
+TEXT_ROWS = {"type": "array", "items": {"type": "string"}}
+
+
+def _text(value, name, most=2000):
+    value = " ".join((value or "").split()) if name == "title" else (value or "").strip()
+    if len(value) > most:
+        raise ToolError(de_en("„{name}“ ist zu lang (höchstens {n} Zeichen).", "“{name}” is too long (at most {n} "
+                              "characters).", name=name, n=most))
+    return value
+
+
+def _rows(args, key):
+    rows = args.get(key) or []
+    if len(rows) > 50 or not all(isinstance(r, str) for r in rows):
+        raise ToolError(de_en("„{name}“: höchstens 50 Texte.", "“{name}”: at most 50 texts.", name=key))
+    return [_text(r, key) for r in rows if r.strip()]
+
+
+@tool("add_guide_topic", "Add a topic block at the end of a draft interview guide; optionally name it.",
+      {"survey_id": SURVEY_ID, "title": GUIDE_TEXT}, ["survey_id"], role="editor", read_only=False, editor=True,
+      scope="agent:edit")
+def add_guide_topic(agent, args):
+    from app import undo
+    from app.interview import base as interview
+
+    survey, step = _guide_draft(agent, args)
+    new, n = interview.add_guide_block(survey)
+    title = _text(args.get("title"), "title", 200)
+    if title:
+        interview.rename_block(survey, new, title)
+    step.done(undo.both("Themenblock {n} hinzugefügt", "Topic block {n} added", n=n), block=new.id)
+    db.session.flush()
+    return {"survey_id": survey.id, "block_id": new.id, "title": new.title()}
+
+
+@tool("rename_guide_topic", "Rename a topic block of a draft interview guide.",
+      {"survey_id": SURVEY_ID, "block_id": {"type": "integer"}, "title": GUIDE_TEXT},
+      ["survey_id", "block_id", "title"], role="editor", read_only=False, editor=True, scope="agent:edit")
+def rename_guide_topic(agent, args):
+    from app import undo
+    from app.interview import base as interview
+
+    survey, step = _guide_draft(agent, args)
+    block = _topic(survey, args["block_id"])
+    title = _text(args["title"], "title", 200)
+    if not title:
+        raise ToolError(de_en("Bitte einen Namen angeben.", "Please give a name."))
+    interview.rename_block(survey, block, title)
+    step.done(undo.both("Block in „{title}“ umbenannt", "Block renamed to “{title}”", title=title), block=block.id)
+    return {"survey_id": survey.id, "block_id": block.id, "title": title}
+
+
+@tool("add_guide_question", "Add a guiding question at the end of a topic block of a draft interview guide: the prompt "
+      "read out word for word, optionally a hint for the interviewer, aspects to tick when they come up, maintaining "
+      "questions and concrete questions.",
+      {"survey_id": SURVEY_ID, "block_id": {"type": "integer"}, "question": GUIDE_TEXT, "hint": GUIDE_TEXT,
+       "aspects": TEXT_ROWS, "keep": TEXT_ROWS, "probes": TEXT_ROWS},
+      ["survey_id", "block_id", "question"], role="editor", read_only=False, editor=True, scope="agent:edit")
+def add_guide_question(agent, args):
+    from app import undo
+    from app.interview import base as interview
+
+    survey, step = _guide_draft(agent, args)
+    block = _topic(survey, args["block_id"])
+    new = interview.add_question(survey, block, _text(args["question"], "question"), _text(args.get("hint"), "hint"),
+                                 _rows(args, "aspects"), _rows(args, "keep"), _rows(args, "probes"))
+    step.done(undo.both("„{code}“ hinzugefügt", "“{code}” added", code=new.code), item=new.id)
+    return {"survey_id": survey.id, "item_id": new.id, "code": new.code}
+
+
+@tool("add_guide_subquestion", "Add a sub-question (a follow-up) to a guiding question of a draft interview guide, after "
+      "its other sub-questions; optionally when to ask it (\"if applicable\").",
+      {"survey_id": SURVEY_ID, "item_id": {"type": "integer"}, "question": GUIDE_TEXT, "when": GUIDE_TEXT},
+      ["survey_id", "item_id", "question"], role="editor", read_only=False, editor=True, scope="agent:edit")
+def add_guide_subquestion(agent, args):
+    from app import undo
+    from app.interview import base as interview
+
+    survey, step = _guide_draft(agent, args)
+    item = _guide_question(survey, args["item_id"])
+    main = dict(interview.outline(item.block))[item] or item
+    new = interview.add_sub(survey, main, _text(args["question"], "question"), _text(args.get("when"), "when"))
+    step.done(undo.both("Unterfrage zu „{code}“ hinzugefügt", "Sub-question to “{code}” added", code=main.code),
+              item=new.id)
+    return {"survey_id": survey.id, "item_id": new.id, "code": new.code, "sub_of": main.id}
+
+
+@tool("update_guide_question", "Change a guiding question or sub-question of a draft interview guide: its prompt, hint, "
+      "when to ask (sub-questions), whether it is a core question (asked in every interview) or its planned minutes. "
+      "Only what is given changes.",
+      {"survey_id": SURVEY_ID, "item_id": {"type": "integer"}, "question": GUIDE_TEXT, "hint": GUIDE_TEXT,
+       "when": GUIDE_TEXT, "core": {"type": "boolean"}, "minutes": {"type": "integer"}},
+      ["survey_id", "item_id"], role="editor", read_only=False, editor=True, scope="agent:edit")
+def update_guide_question(agent, args):
+    from app import undo
+    from app.interview import base as interview
+
+    survey, step = _guide_draft(agent, args)
+    item = _guide_question(survey, args["item_id"])
+    minutes = args.get("minutes")
+    if minutes is not None and not 0 <= minutes <= 240:
+        raise ToolError(de_en("„minutes“: 0 bis 240.", "“minutes”: 0 to 240."))
+    texts = {k: _text(args[k], k) for k in ("question", "hint", "when") if args.get(k) is not None}
+    interview.set_question(survey, item, core=args.get("core"), minutes=minutes, **texts)
+    step.done(undo.both("„{code}“ geändert", "“{code}” changed", code=item.code), item=item.id)
+    return {"survey_id": survey.id, "item_id": item.id}
+
+
+@tool("delete_guide_question", "Delete an element of a topic block of a draft interview guide. Its sub-questions become "
+      "guiding questions of their own; it goes to the trash, where it can be restored (also with undo).",
+      {"survey_id": SURVEY_ID, "item_id": {"type": "integer"}}, ["survey_id", "item_id"], role="editor",
+      read_only=False, consequential=True, editor=True, scope="agent:edit")
+def delete_guide_question(agent, args):
+    from app import undo
+    from app.interview import base as interview
+
+    survey, step = _guide_draft(agent, args)
+    item = _item(survey, args["item_id"])
+    if interview.part(item.block) != "guide":
+        raise ToolError(de_en("Das ist kein Element eines Themenblocks.", "This is not an element of a topic block."))
+    block_id, code = item.block_id, item.code
+    interview.delete_item(item)
+    step.done(undo.both("„{code}“ gelöscht", "“{code}” deleted", code=code), item=item.id, block=block_id)
+    return {"survey_id": survey.id, "deleted": item.id}

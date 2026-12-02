@@ -296,6 +296,36 @@ def results_summary(survey, for_ai=False):
     return {"computed": True, "computed_at": when(computed_at), "items": items}
 
 
+# --- the interview guide ------------------------------------------------------------------------------------------
+
+
+def _guide_row(survey, item, main):
+    """One element of a guide: a Leitfrage (or Unterfrage) with its parts in the default language, else the element
+    as the survey file holds it (item_for_ai: the wording of a NOT_SHARED construct of the Kurzfragebogen left out)."""
+    if item.type != "guide_question":
+        return {**item_for_ai(survey, item), "item_id": item.id}
+    texts, config = item.t(survey.default_language) or {}, item.config or {}
+    rows = {key: [(texts.get(key) or {}).get(i, "") for i in config.get(key, [])] for key in ("aspects", "keep", "probe")}
+    return {"item_id": item.id, "code": item.code, "type": item.type, "sub_of": main.id if main is not None else None,
+            "question": texts.get("question", ""), "hint": texts.get("hint", ""), "when": texts.get("when", ""),
+            "core": bool(config.get("core")), "minutes": config.get("minutes"), "aspects": rows["aspects"],
+            "keep": rows["keep"], "probes": rows["probe"]}
+
+
+def guide(survey):
+    """An interview guide in the order of an interview: per part (Kurzfragebogen, Themenblock, Postskript) its block
+    and elements; Unterfragen name their Leitfrage (`sub_of`). LookupError for a survey that is no guide."""
+    from app.interview import base as interview
+
+    if survey.interview is None:
+        raise LookupError(survey.id)
+    parts = []
+    for which, block in interview.ordered_blocks(survey):
+        parts.append({"part": which, "block_id": block.id, "title": block.title(),
+                      "items": [_guide_row(survey, item, main) for item, main in interview.outline(block)]})
+    return {"survey_id": survey.id, "title": survey.title, "editable": survey.is_editable, "parts": parts}
+
+
 # --- the questionnaire ---------------------------------------------------------------------------------------------
 
 
