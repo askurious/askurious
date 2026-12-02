@@ -163,6 +163,30 @@ def survey(survey_id, need=None):
     return found
 
 
+def interview(survey_id, rid):
+    """(guide, interview) of this request, or a Problem."""
+    from app import api_queries
+
+    found = survey(survey_id)
+    row = api_queries.interview(found, rid)
+    if row is None:
+        raise Problem(404, de_en("Kein Interview mit dieser Nummer.", "No interview with this number."))
+    return found, row
+
+
+def json_items(keys):
+    """The entries of a JSON body {"items": [{key: value, ...}, ...]} as tuples in the order of `keys`; 400 if the body
+    has another shape. Text values only, at most 2000 entries."""
+    body = request.get_json(silent=True)
+    rows = body.get("items") if isinstance(body, dict) else None
+    if not isinstance(rows, list) or len(rows) > 2000 or not all(
+            isinstance(r, dict) and all(isinstance(r.get(k), str) for k in keys) for r in rows):
+        raise Problem(400, de_en("Erwartet wird {{\"items\": [{{{keys}}}]}} mit Texten.",
+                                 "Expected is {{\"items\": [{{{keys}}}]}} with texts.",
+                                 keys=", ".join(f'"{k}"' for k in keys)))
+    return [tuple(r[k] for k in keys) for r in rows]
+
+
 def limit():
     value = request.args.get("limit", DEFAULT_LIMIT, type=int)
     if value is None or not 1 <= value <= MAX_LIMIT:

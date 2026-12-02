@@ -76,7 +76,8 @@ def openapi(base):
                               **({"explode": True} if p.many else {})} for p in spec.params],
               "responses": responses}
         if spec.body:
-            op["requestBody"] = {"required": True, "content": {spec.body: {}}}
+            kinds = spec.body if isinstance(spec.body, tuple) else (spec.body,)
+            op["requestBody"] = {"required": True, "content": {m: {} for m in kinds}}
         if spec.scope is None:
             op["security"] = []
         else:

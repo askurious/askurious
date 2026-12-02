@@ -21,8 +21,7 @@ bp = Blueprint("translations", __name__, url_prefix="/surveys/<sid:survey_id>/tr
 
 def may_change(survey, unit, user=None):
     """May this person change the texts of `unit` here (role "Bearbeiten", and "Admin" for admin units)?"""
-    user = user or current_user
-    return survey.can(user, "admin" if unit.admin else "editor")
+    return translations.may_change(survey, unit, user or current_user)
 
 
 # ---- views ---------------------------------------------------------------------------------------------------
@@ -80,41 +79,14 @@ def save_field(survey_id):
     if not may_change(survey, u):
         return jsonify(error=de_en("Dafür fehlen die Rechte: „{label}“ ändert nur die Rolle „Admin“, wie in den Einstellungen.",
                                     "You lack the rights for this: only the role “Admin” changes “{label}”, as in the settings.", label=u.label)), 403
-    path = request.form.get("path", "")
-    # an element's texts with its standard wordings, which are not stored (S9)
-    model = u.item.t(survey.default_language) if u.item is not None else u.get(survey.default_language)
-    source = translations.get_path(model, path)
-    if u.validated or source is None:
-        abort(400)
     text = request.form.get("text", "").strip()
-    from app.items.base import TEXT_MAX
-
-    if len(text) > TEXT_MAX:  # the same limit as every text of an element in the editor
-        return jsonify(error=de_en("Der Text ist {n} Zeichen lang; erlaubt sind höchstens {max}. Bitte kürzen.",
-                                   "The text is {n} characters long; at most {max} are allowed. Please shorten it.",
-                                   n=len(text), max=TEXT_MAX)), 400
-    from app import undo
-    from app.surveys import LANGUAGE_NAMES
-
-    step = undo.begin(survey)
-    u.set(lang, translations.set_path(u.get(lang), model, path, text))
-    from app import carry
-
-    carry.sync_survey(survey)  # carried options follow the wording of the question they come from
-    from app import linked
-
-    linked.save_survey(survey, current_user)  # an open linked element: the other uses in drafts take the translation
-    # only what belongs to the questionnaire (questions, block names, flow texts) is a step; title and end texts are settings
-    step.done(undo.both("Übersetzung ({name}) geändert: {label}", "Translation ({name}) changed: {label}",
-                        name=LANGUAGE_NAMES.get(lang, lang), label=u.label), page="translation", node=lang)
-    marks = translations._marks(survey, lang)
-    if text:
-        translations._mark(survey, marks, u.key, lang, path, source, False)
-    elif (u.key, path) in marks:
-        db.session.delete(marks[(u.key, path)])
+    [(_key, _path, state)] = translations.save_texts(survey, lang, [(u.key, request.form.get("path", ""), text)],
+                                                     current_user)
+    if state not in ("ok", "missing"):
+        return jsonify(error=state), 400
     db.session.commit()
     _, counts = translations.overview(survey, lang)
-    return jsonify(status="ok" if text else "missing", label=translations.status_labels()["ok" if text else "missing"], counts=counts)
+    return jsonify(status=state, label=translations.status_labels()[state], counts=counts)
 
 
 @bp.route("/confirm", methods=["POST"])

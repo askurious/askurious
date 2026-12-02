@@ -18,6 +18,7 @@ Ein Token steht für Ihre Person: Es liest, was Sie lesen dürfen, und nie mehr.
 | `data:read` | Datensatz (JSON, CSV, .rds, .sav), Codebuch, Ergebnistabellen | Bearbeiten |
 | `interviews:read` | Interviews, Transkripte, Auswertungen „Interviews kodieren“ | Bearbeiten |
 | `audio:read` | Tonaufnahmen von Interviews | Bearbeiten |
+| `drafts:write` | Befragungsdateien und Leitfäden als neue Entwürfe einlesen, Übersetzungen von Entwürfen schreiben, Transkripte und Tonaufnahmen zu Interviews hochladen | Bearbeiten (Einlesen: das Recht, Befragungen anzulegen) |
 
 Für die KI-Agenten-Schnittstelle (MCP), solange sie für Ihr Konto eingeschaltet ist, gibt es eigene Bereiche (lesen, Entwürfe bearbeiten, Entwürfe anlegen, Bilder erzeugen).
 
@@ -37,13 +38,19 @@ Listen kommen seitenweise: `{"items": [...], "next": "…"}`. Den Wert von `next
 
 Den Datensatz einer großen Befragung berechnet der Server als Auftrag. Mit dem Header `Prefer: respond-async` antwortet er sofort mit 202 und einer Adresse im Header `Location`, die Sie wieder abrufen, bis die Datei da ist; ohne den Header wartet die Anfrage eine Weile.
 
-## 5. Versionen
+## 5. Schreiben
+
+Mit dem Bereich `drafts:write` legt ein Programm Entwürfe an und ergänzt sie, über dieselben Wege wie die Knöpfe: `POST /api/v1/surveys` liest eine Befragungsdatei (JSON, wie „Als Datei exportieren“ sie schreibt) oder eine ZIP-Datei mit Befragungsdateien als neue Entwürfe ein, auch Interviewleitfäden; der Titel darf keiner anderen Ihrer Befragungen gehören (sonst einen eigenen mit `?title=` angeben). `GET` und `PUT /api/v1/surveys/{survey_id}/translations/{lang}` lesen und schreiben die Texte einer Übersetzung, geschrieben wird nur in Entwürfe. Zu einem Interview lädt `POST …/interviews/{rid}/transcript` ein Transkript hoch (Formularfeld `file`) und `POST …/interviews/{rid}/audio` eine Tonaufnahme in Stücken von höchstens 4 MB; dabei bestätigt `consent=all`, dass alle Sprechenden der Aufnahme und ihrer Übertragung zugestimmt haben.
+
+Feldphase starten oder beenden, Löschen, die Einwilligung und die Beteiligten bleiben auch mit diesem Bereich in der Oberfläche.
+
+## 6. Versionen
 
 Die Adresse nennt die Version (`/api/v1`). In Version 1 kommt nur hinzu: neue Abrufe, neue Angaben mit Standardwert, neue Felder in Antworten. Fällt etwas weg, kündigen die Header `Deprecation` und `Sunset` das mindestens sechs Monate vorher an.
 
 Lese-Tokens einer Befragung und Agenten-Tokens von früher funktionieren bis zu ihrem Ablauf weiter, an den Adressen, für die sie gemacht wurden. Neue Tokens sind immer Programmzugänge.
 
-## 6. Beispiele
+## 7. Beispiele
 
 R, mit dem Paket httr2:
 
@@ -84,7 +91,7 @@ while True:
 
 Ersetzen Sie die Adresse durch die Ihrer Plattform und 12 durch die Nummer Ihrer Befragung (sie steht in der Adresse der Befragung und in `/api/v1/surveys`).
 
-## 7. Referenz
+## 8. Referenz
 
 Jeder Abruf mit seinem Bereich und seinen Angaben; `{survey_id}` ist die Nummer der Befragung oder des Leitfadens.
 

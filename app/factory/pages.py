@@ -246,7 +246,8 @@ def install(app):
     _blueprint(app, "mcp", "app.mcp")  # the MCP endpoint for AI agents (experimental "agent")
     # the public interface /api/v1 for programs (app/api/, api-konzept.md): its parts hang their routes on it
     _blueprint(app, "api", "app.api.base", joins=("app.api.me_page", "app.api.surveys_page", "app.api.data_page",
-                                                  "app.api.interviews_page", "app.api.spec_page"))
+                                                  "app.api.interviews_page", "app.api.drafts_page",
+                                                  "app.api.spec_page"))
     _blueprint(app, "editor", "app.editor")
     _blueprint(app, "preview_share", "app.editor", "share_bp")
 

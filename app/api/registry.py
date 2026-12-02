@@ -8,7 +8,7 @@ The texts are pairs, German and English: the OpenAPI file takes the English half
 language."""
 from dataclasses import dataclass, field
 
-VERSION = "1.0.0"  # of the interface; a request added raises the minor version (in v1 only adding, E11)
+VERSION = "1.1.0"  # of the interface; a request added raises the minor version (in v1 only adding, E11)
 
 
 @dataclass(frozen=True)
@@ -36,7 +36,7 @@ class Doc:
     large: bool = False  # may answer 202 and run as a job (Prefer: respond-async)
     survey: bool = True  # names a survey in its path (checked against the token's list and the role)
     methods: tuple = ("GET",)
-    body: str | None = None  # media type of the request body (writing requests)
+    body: str | tuple | None = None  # media type(s) of the request body (writing requests)
     extra: dict = field(default_factory=dict)
 
 

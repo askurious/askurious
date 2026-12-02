@@ -22,14 +22,6 @@ def _send_back(response):
     return response
 
 
-def _interview(survey_id, rid):
-    found = api.survey(survey_id)
-    row = api_queries.interview(found, rid)
-    if row is None:
-        raise api.Problem(404, "")
-    return found, row
-
-
 @bp.get("/surveys/<sid:survey_id>/interviews")
 @doc("interviews", "interviews:read", "Die Interviews eines Leitfadens, seitenweise: Nummer, Kürzel, Art, Stand, Zeiten, "
      "Stand des Transkripts, Zahl der Aufnahmeteile", "The interviews of a guide, page by page: number, label, mode, "
@@ -44,7 +36,7 @@ def interviews(survey_id):
 @doc("interviews", "interviews:read", "Das Transkript eines Interviews als JSON: Text und Redebeiträge",
      "The transcript of an interview as JSON: text and turns", (SURVEY_ID, RID))
 def transcript(survey_id, rid):
-    found, row = _interview(survey_id, rid)
+    found, row = api.interview(survey_id, rid)
     return _send_back(jsonify(api_queries.transcript(found, row)))
 
 
@@ -54,7 +46,7 @@ def transcript(survey_id, rid):
 def transcript_txt(survey_id, rid):
     from app.interview import transcribe as interview_transcribe
 
-    found, row = _interview(survey_id, rid)
+    found, row = api.interview(survey_id, rid)
     text = interview_transcribe.state(row).get("text")
     if not text:
         raise api.Problem(404, "")
@@ -70,7 +62,7 @@ def transcript_txt(survey_id, rid):
 def transcript_docx(survey_id, rid):
     from app import transcript_export
 
-    found, row = _interview(survey_id, rid)
+    found, row = api.interview(survey_id, rid)
     if not transcript_export.has_text(row):
         raise api.Problem(404, "")
     build, mimetype = transcript_export.FORMATS["docx"]
@@ -83,7 +75,7 @@ def transcript_docx(survey_id, rid):
 def audio(survey_id, rid):
     from app.interview import audio as interview_audio
 
-    found, row = _interview(survey_id, rid)
+    found, row = api.interview(survey_id, rid)
     return _send_back(jsonify({"items": [{"part": p.get("part"), "mime": p.get("mime"), "bytes": p.get("bytes")}
                               for p in interview_audio.parts(row)]}))
 
@@ -95,7 +87,7 @@ def audio(survey_id, rid):
 def audio_part(survey_id, rid, part):
     from app.interview import audio as interview_audio
 
-    found, row = _interview(survey_id, rid)
+    found, row = api.interview(survey_id, rid)
     full, info = interview_audio.path(found, row, part)
     if full is None:
         raise api.Problem(404, "")

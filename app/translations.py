@@ -699,3 +699,70 @@ def findings(survey):
                                          "Translation {name}: {n} AI translations not yet confirmed (tab “Translation”).",
                                          name=name, n=n)))
     return out
+
+
+# --- writing translations (the field on the page, the interface /api/v1) ----------------------------------------
+
+
+def may_change(survey, unit, user):
+    """May this person change the texts of `unit` (role "Bearbeiten", and "Admin" for admin units)?"""
+    return survey.can(user, "admin" if unit.admin else "editor")
+
+
+class NotSaved(Exception):
+    """A translation was not taken; the text says why (in the language of the page)."""
+
+
+def save_texts(survey, lang, entries, user):
+    """Store translations into `lang`, as typed on the translation page: entries [(unit key, path, text)]. One undo
+    step for all; carried options and open linked elements follow. Returns [(unit key, path, "ok" | "missing" | the
+    reason it was refused)]. Part of the caller's transaction."""
+    from app import carry, linked, undo
+    from app.items.base import TEXT_MAX
+    from app.surveys import LANGUAGE_NAMES
+
+    found = {u.key: u for u in units(survey, lang)}
+    marks = _marks(survey, lang)
+    step = undo.begin(survey)
+    results, labels = [], []
+    for key, path, text in entries:
+        u = found.get(key)
+        text = (text or "").strip()
+        if u is None:
+            results.append((key, path, de_en("Unbekannter Text.", "Unknown text.")))
+            continue
+        if not may_change(survey, u, user):
+            results.append((key, path, de_en("„{label}“ ändert nur die Rolle „Admin“.", "Only the role “Admin” changes "
+                                             "“{label}”.", label=u.label)))
+            continue
+        model = u.item.t(survey.default_language) if u.item is not None else u.get(survey.default_language)
+        source = get_path(model, path)
+        if u.validated or source is None:
+            results.append((key, path, de_en("Dieser Text lässt sich nicht übersetzen.", "This text cannot be translated.")))
+            continue
+        if len(text) > TEXT_MAX:
+            results.append((key, path, de_en("Der Text ist {n} Zeichen lang; erlaubt sind höchstens {max}.",
+                                             "The text is {n} characters long; at most {max} are allowed.",
+                                             n=len(text), max=TEXT_MAX)))
+            continue
+        u.set(lang, set_path(u.get(lang), model, path, text))
+        if text:
+            _mark(survey, marks, u.key, lang, path, source, False)
+        elif (u.key, path) in marks:
+            db.session.delete(marks.pop((u.key, path)))
+        labels.append(u.label)
+        results.append((key, path, "ok" if text else "missing"))
+    if labels:
+        carry.sync_survey(survey)  # carried options follow the wording of the question they come from
+        linked.save_survey(survey, user)  # an open linked element: the other uses in drafts take the translation
+        what = labels[0] if len(set(labels)) == 1 else undo.both("{n} Texte", "{n} texts", n=len(labels))
+        step.done(undo.both("Übersetzung ({name}) geändert: {label}", "Translation ({name}) changed: {label}",
+                            name=LANGUAGE_NAMES.get(lang, lang), label=what), page="translation", node=lang)
+    return results
+
+
+def listing(survey, lang):
+    """The texts of `lang` for the interface: [{"unit", "label", "path", "source", "text", "status"}]."""
+    rows, _counts = overview(survey, lang, write=False)
+    return [{"unit": u.key, "label": u.label, "path": f["path"], "source": f["source"], "text": f["target"],
+             "status": f["status"], "admin": u.admin} for u in rows for f in u.fields]
