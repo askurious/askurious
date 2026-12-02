@@ -11,7 +11,6 @@ from app.interview import audio as interview_audio
 from app.interview import audio_web as interview_audio_web
 from app.interviewer import interviewer_or_signed_in
 from app.lang import de_en
-from app.models import utcnow
 from app import storage
 
 
@@ -55,10 +54,7 @@ def upload(code, rid):
         if meta is not None and not ((row.interview or {}).get("consent") or {}).get("upload"):
             if request.args.get("all") != "1":
                 abort(make_response(jsonify(ok=False, error="consent"), 403))  # everybody who speaks (§ 201 StGB)
-            now = utcnow().isoformat(timespec="seconds")
-            old = (row.interview or {}).get("consent") or {}
-            consent = {**old, "all": old.get("all") or now, "upload": now, "audio": True}
-            row.interview = {**(row.interview or {}), "consent": consent}
+            interview_audio.note_upload_consent(row)
         if meta is not None:
             return interview_audio_web.append(survey, row, part, seq, mime, data, request.args.get("start", type=int) or 0, rec, meta)
         start = request.args.get("start", type=int)

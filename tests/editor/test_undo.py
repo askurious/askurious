@@ -404,6 +404,7 @@ NO_STEP = {
     "editor.text_review_item": "suggestions, applied by text_review_apply", "editor.text_review_survey": "suggestions, applied by text_review_apply",
     "editor.ai_field": "suggestions, applied by ai_field_apply",
     "translations.confirm": "marks translations as checked, changes no text",
+    "translations.save_field": "the step is made by translations.save_texts (also for the interface /api/v1)",
     "flow_page.quota_steer": "steers a running survey: no history there",
     "flow_page.quota_recount": "counts", "flow_page.quota_share_add": "links", "flow_page.quota_share_revoke": "links",
 }

@@ -18,6 +18,7 @@ A token stands for you: it reads what you may read, and never more. Your role in
 | `data:read` | data set (JSON, CSV, .rds, .sav), codebook, results tables | Edit |
 | `interviews:read` | interviews, transcripts, analyses “Coding interviews” | Edit |
 | `audio:read` | audio recordings of interviews | Edit |
+| `drafts:write` | read in survey files and interview guides as new drafts, write translations of drafts, upload transcripts and audio recordings of interviews | Edit (reading in: the right to create surveys) |
 
 For the AI agent interface (MCP), while it is switched on for your account, there are scopes of their own (read, edit drafts, create drafts, generate images).
 
@@ -37,13 +38,19 @@ Lists come page by page: `{"items": [...], "next": "…"}`. Pass the value of `n
 
 The server computes the data set of a large survey as a job. With the header `Prefer: respond-async` it answers at once with 202 and an address in the header `Location`, which you ask again until the file is there; without the header the request waits a while.
 
-## 5. Versions
+## 5. Writing
+
+With the scope `drafts:write` a program creates drafts and adds to them, through the same ways as the buttons: `POST /api/v1/surveys` reads in a survey file (JSON, as “Export as file” writes it) or a ZIP of survey files as new drafts, interview guides too; the title must not belong to another of your surveys (otherwise give one of its own with `?title=`). `GET` and `PUT /api/v1/surveys/{survey_id}/translations/{lang}` read and write the texts of a translation; writing goes into drafts only. For an interview, `POST …/interviews/{rid}/transcript` uploads a transcript (form field `file`) and `POST …/interviews/{rid}/audio` an audio recording in pieces of at most 4 MB; there `consent=all` confirms that everybody who speaks agreed to the recording and its transfer.
+
+Starting or ending fieldwork, deleting, the consent and the people involved stay in the user interface with this scope too.
+
+## 6. Versions
 
 The address names the version (`/api/v1`). Version 1 only adds: new requests, new parameters with a default, new fields in answers. When something goes away, the headers `Deprecation` and `Sunset` announce it at least six months before.
 
 Read tokens of a survey and agent tokens from before keep working until they expire, at the addresses they were made for. New tokens are always programme access tokens.
 
-## 6. Examples
+## 7. Examples
 
 R, with the package httr2:
 
@@ -84,7 +91,7 @@ while True:
 
 Replace the address with that of your platform and 12 with the number of your survey (it is in the survey’s address and in `/api/v1/surveys`).
 
-## 7. Reference
+## 8. Reference
 
 Every request with its scope and its parameters; `{survey_id}` is the number of the survey or interview guide.
 

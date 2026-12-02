@@ -149,7 +149,6 @@
     "app.groups_page.set_role": 1,
     "app.interview.ai_page.categories_page": 1,
     "app.interview.audio_page.listen": 2,
-    "app.interview.audio_page.upload": 1,
     "app.interview.data_page.finish": 2,
     "app.interview.data_page.new": 2,
     "app.interview.data_page.reopen": 2,
@@ -161,7 +160,6 @@
     "app.interview.remote.stop": 1,
     "app.interview.transcribe_page.edit": 1,
     "app.interview.transcribe_page.take_draft": 1,
-    "app.interview.transcribe_page.upload": 1,
     "app.interviewer_page.change": 2,
     "app.interviewer_page.new": 2,
     "app.invite_links_page.renew": 1,
@@ -243,7 +241,6 @@
     "app.transcript_coding.pages.member_interviews": 1,
     "app.transcript_coding.pages.member_role": 1,
     "app.transcript_coding.pages.remove_member": 1,
-    "app.translations_page.save_field": 1,
     "app.twofactor_page.disable": 3,
     "app.wizard_page.step": 3,
     "app.zenodo_auth_page.disconnect": 1

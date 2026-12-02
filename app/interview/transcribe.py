@@ -1166,3 +1166,30 @@ def _checker(survey):
     if actor is not None:
         return actor.name or ""
     return (getattr(current_user, "name", "") or "") if current_user.is_authenticated else ""
+
+
+def take_upload(survey, row, filename, text):
+    """A transcript made elsewhere replaces the text (the upload on the transcript page, the interface /api/v1): it is
+    checked and exported like Whisper's draft and counts as the transcript of the recording as it is now; coded
+    passages and marks move with the text. Stored (interview_audio.retried commits). Returns how many coded passages
+    could not be placed again (correction.lost_after)."""
+    from app.interview import audio as interview_audio
+    from app.transcript_coding import correction as correction
+
+    text = text[:MAX_TEXT]
+    lost = correction.lost_after(survey, row, text)[0]
+
+    def work():
+        tr = {k: v for k, v in state(row).items() if k not in ("parts", "draft", "draft_covers", "checked_parts", "run", "own")}
+        tr.update(state="done", text=text, edited=True, checked=None, source="upload", error="",
+                  filename=os.path.basename(filename or "")[:120], finished=_now(), model="",
+                  covers={str(p.get("part")): p.get("bytes") for p in interview_audio.parts(row)})
+        iv = dict(row.interview or {})
+        if iv.get("codings"):  # the coded passages move with the text
+            iv["codings"] = correction.refit(survey, row, text)
+        if iv.get("highlights"):
+            iv["highlights"] = correction.refit_marks(row, text)
+        row.interview = {**iv, "transcript": tr}
+
+    interview_audio.retried(work)
+    return lost

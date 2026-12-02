@@ -513,3 +513,16 @@ PRIVATE = ("interview_audio", "interview_transcribe", "interview_results", "inte
 
 BATCH_PIECES = 12                 # pieces of one batch (a minute of recording)
 BATCH_BYTES = 2 * 1024 * 1024     # bytes of one batch, well below MAX_CONTENT_LENGTH and nginx's 11m
+
+
+def note_upload_consent(row):
+    """The tick before uploading a recording made elsewhere: everybody who speaks consented before the recording and to
+    its transfer (§ 201 StGB). Noted once per interview, with the time; the recording counts as allowed. Part of the
+    caller's change of the row."""
+    from app.models import utcnow
+
+    old = (row.interview or {}).get("consent") or {}
+    if old.get("upload"):
+        return
+    now = utcnow().isoformat(timespec="seconds")
+    row.interview = {**(row.interview or {}), "consent": {**old, "all": old.get("all") or now, "upload": now, "audio": True}}

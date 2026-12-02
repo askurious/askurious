@@ -41,6 +41,7 @@ SCOPES = {
     "data:read": "editor",
     "interviews:read": "editor",
     "audio:read": "editor",
+    "drafts:write": "editor",
     "agent:read": "viewer",
     "agent:edit": "editor",
     "agent:create": "editor",
@@ -55,6 +56,7 @@ def scope_label(scope):
         "data:read": de_en("Daten lesen", "read data"),
         "interviews:read": de_en("Interviews lesen", "read interviews"),
         "audio:read": de_en("Tonaufnahmen lesen", "read audio recordings"),
+        "drafts:write": de_en("Entwürfe schreiben", "write drafts"),
         "agent:read": de_en("KI-Agent: lesen", "AI agent: read"),
         "agent:edit": de_en("KI-Agent: Entwürfe bearbeiten", "AI agent: edit drafts"),
         "agent:create": de_en("KI-Agent: Entwürfe anlegen", "AI agent: create drafts"),
@@ -72,6 +74,9 @@ def scope_hint(scope):
                                  "codings; from the role “Edit” on"),
         "audio:read": de_en("Tonaufnahmen von Interviews; ab Rolle „Bearbeiten“", "audio recordings of interviews; from "
                             "the role “Edit” on"),
+        "drafts:write": de_en("Befragungsdateien einlesen, Übersetzungen von Entwürfen, Transkripte und Aufnahmen hochladen; "
+                              "ab Rolle „Bearbeiten“", "read in survey files, translations of drafts, upload transcripts "
+                              "and recordings; from the role “Edit” on"),
         "agent:read": de_en("Fragebögen über MCP lesen", "read questionnaires through MCP"),
         "agent:edit": de_en("Entwürfe über MCP ändern", "change drafts through MCP"),
         "agent:create": de_en("neue Entwürfe über MCP; nur ohne Beschränkung auf Befragungen", "new drafts through MCP; "

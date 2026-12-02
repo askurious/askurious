@@ -1,7 +1,6 @@
 """The pages of the transcripts: starting, cancelling, editing, uploading and downloading. The transcription jobs and
 their state stand in app/interview/transcribe.py, which has no pages (architecture review 2026-11-29, E5)."""
 import hmac
-import os
 
 from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, send_file, url_for
 
@@ -256,8 +255,6 @@ def take_draft(code, rid):
 def upload(code, rid):
     """A transcript made elsewhere replaces the text; it is checked and exported like Whisper's draft. It counts as
     the transcript of the recording as it is now."""
-    from app.interview import audio as interview_audio
-
     survey, row = interview_transcribe._row(code, rid)
     back = redirect(url_for("interview_transcribe.edit", code=survey.code, rid=row.id))
     f = request.files.get("file")
@@ -272,21 +269,7 @@ def upload(code, rid):
 
     from app.transcript_coding import correction as correction
 
-    lost = correction.lost_after(survey, row, text[:interview_transcribe.MAX_TEXT])[0]
-
-    def work():
-        tr = {k: v for k, v in interview_transcribe.state(row).items() if k not in ("parts", "draft", "draft_covers", "checked_parts", "run", "own")}
-        tr.update(state="done", text=text[:interview_transcribe.MAX_TEXT], edited=True, checked=None, source="upload", error="",
-                  filename=os.path.basename(f.filename)[:120], finished=interview_transcribe._now(), model="",
-                  covers={str(p.get("part")): p.get("bytes") for p in interview_audio.parts(row)})
-        iv = dict(row.interview or {})
-        if iv.get("codings"):  # the coded passages move with the text
-            iv["codings"] = correction.refit(survey, row, text[:interview_transcribe.MAX_TEXT])
-        if iv.get("highlights"):
-            iv["highlights"] = correction.refit_marks(row, text[:interview_transcribe.MAX_TEXT])
-        row.interview = {**iv, "transcript": tr}
-
-    interview_audio.retried(work)
+    lost = interview_transcribe.take_upload(survey, row, f.filename, text)
     if lost:
         flash(correction.ask_text(lost, [])[0] + ".", "warning")
     flash(de_en("Transkript übernommen. Bitte prüfen und dann „Transkript geprüft“ ankreuzen.",
