@@ -64,7 +64,7 @@ def test_open_answers_only_once_the_participants_were_told(app, client, survey):
 
 
 def test_the_organisation_switches_it_off(app, client, survey, monkeypatch):
-    key = _survey(app, client)
+    _survey(app, client)
     experiments_on(client, "coding", "agent")
     token = _data_token(client)
     monkeypatch.setattr(api_tokens, "org_data_off", lambda user: True)
