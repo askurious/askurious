@@ -560,17 +560,21 @@ def _activities():
                         "survey")},
         {"name": de_en("Agenten-Schnittstelle (experimentell)", "Agent interface (experimental)"),
          "purpose": de_en("Forschende lassen einen selbst gewählten KI-Agenten (etwa einen Programmier-Assistenten) ihre "
-                          "Fragebögen, Codebücher und Feldstände lesen, Entwürfe und ihre Übersetzungen bearbeiten (MCP, app/mcp.py).",
+                          "Fragebögen, Codebücher, Feldstände und mit „Daten lesen“ die Ergebnisse je Frage in Zahlen lesen, "
+                          "Entwürfe und ihre Übersetzungen bearbeiten (MCP, app/mcp.py).",
                           "Researchers let an AI agent of their choice (such as a programming assistant) read their "
-                          "questionnaires, codebooks and fieldwork counts and edit drafts and their translations (MCP, app/mcp.py)."),
+                          "questionnaires, codebooks, fieldwork counts and, with “read data”, the results per question in numbers and "
+                          "edit drafts and their translations (MCP, app/mcp.py)."),
          "subjects": de_en("Forschende", "Researchers"),
          "data": de_en("Token je Person nur als Hash, Name, Umfang (Befragungen lesen, Entwürfe bearbeiten oder anlegen), ob Bilder erzeugt werden dürfen, gewählte "
                        "Befragungen, Ablauf, letzte Nutzung; Konto-ID; Fragebogentexte, die der Agent abruft oder "
                        "ändert; Bearbeitungsspuren (Verlauf, Anwesenheit im Editor); Protokolleintrag je Aufruf. Keine "
-                       "Daten von Teilnehmenden, nur Zählungen (in Aufschlüsselungen unter 5 als „< 5“).",
+                       "Antworten einzelner Teilnehmender, nur Zahlen (Zählungen und zusammengefasste Ergebnisse, Zahlen "
+                       "von Teilnahmen unter 5 als „< 5“).",
                        "Token per person as a hash only, name, scope (read surveys, edit or create drafts), whether images may be generated, chosen surveys, expiry, last "
                        "use; account id; questionnaire texts the agent fetches or changes; editing traces (history, "
-                       "presence in the editor); a log entry per call. No participants' data, only counts (under 5 in breakdowns as “< 5”)."),
+                       "presence in the editor); a log entry per call. No answers of single participants, only numbers (counts and summarised results, numbers of participations "
+                       "under 5 as “< 5”)."),
          "recipients": de_en("Der Agent der Person und der KI-Anbieter, den sie für ihn wählt, auf ihre Veranlassung; "
                              "auf Seiten der Plattform nur beim Erzeugen eines Bildes, wenn das Token es erlaubt, der Bilddienst, wie beim Knopf im "
                              "Editor; sonst schickt die Plattform nichts an ein Modell.",

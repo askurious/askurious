@@ -140,6 +140,7 @@
 ["/api/v1/surveys/<sid:survey_id>/link", "api.link", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/qr.<fmt>", "api.qr", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/questionnaire", "api.questionnaire", ["GET"], {}, true, null],
+["/api/v1/surveys/<sid:survey_id>/results/summary", "api.results_summary", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/translations/<lang>", "api.translations", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/translations/<lang>", "api.translations_write", ["PUT"], {}, true, null]
 ],

@@ -17,12 +17,12 @@ A token stands for you: it reads what you may read, and never more. Your role in
 | Scope | allows | Role in the survey |
 |---|---|---|
 | `surveys:read` | list, details, questionnaire, columns, metadata (DDI, CDIF), state of fieldwork, participation link | View (questionnaire as file: Edit) |
-| `data:read` | data set (JSON, CSV, .rds, .sav), codebook, results tables | Edit |
+| `data:read` | data set (JSON, CSV, .rds, .sav), codebook, results tables, results per question in numbers (`results/summary`; numbers under 5 as “< 5”) | Edit |
 | `interviews:read` | interviews, transcripts, analyses “Coding interviews” | Edit |
 | `audio:read` | audio recordings of interviews | Edit |
 | `drafts:write` | read in survey files and interview guides as new drafts, write translations of drafts, upload transcripts and audio recordings of interviews | Edit (reading in: the right to create surveys) |
 
-The AI agent interface (MCP) takes the same tokens while it is switched on for your account. Its tools that answer the same question as a request here need that request's scope: `surveys:read` for the list, questionnaire, codebook, state of fieldwork, check and reading a translation, `drafts:write` for writing a translation; the reference below names the tool beside the request. The editor's tools have scopes of their own (read, edit drafts, create drafts, generate images); “AI agent: read” also counts as `surveys:read` there, “edit drafts” as `drafts:write`. An agent does not read the wording of instruments without a general publication permission, and it sees small numbers of participations in breakdowns as “< 5”. An agent changes a survey at most 300 times an hour, all tokens together.
+The AI agent interface (MCP) takes the same tokens while it is switched on for your account. Its tools that answer the same question as a request here need that request's scope: `surveys:read` for the list, questionnaire, codebook, state of fieldwork, check and reading a translation, `drafts:write` for writing a translation, `data:read` for the results per question; the reference below names the tool beside the request. The editor's tools have scopes of their own (read, edit drafts, create drafts, generate images); “AI agent: read” also counts as `surveys:read` there, “edit drafts” as `drafts:write`. An agent does not read the wording of instruments without a general publication permission, and it sees small numbers of participations in breakdowns as “< 5”. An agent changes a survey at most 300 times an hour, all tokens together.
 
 Never through the interface: contact data of participants, IP addresses, keys and tokens, deletion codes, the people behind interviewer links. Starting or ending fieldwork, deleting, the consent and the people involved stay in the user interface.
 

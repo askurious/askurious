@@ -37,7 +37,8 @@ def test_scopes_of_tokens_on_mcp(app):
     assert {t.name for t in agent_tools.available(reading)} == {
         t.name for t in agent_tools.TOOLS.values() if t.api and t.scope == "surveys:read"}
     before = agent_tools.Agent(None, 1, "x", agent_tools.READ)  # a token with agent:read
-    assert {t.name for t in agent_tools.available(before)} == {t.name for t in agent_tools.TOOLS.values() if t.read_only}
+    assert {t.name for t in agent_tools.available(before)} == {
+        t.name for t in agent_tools.TOOLS.values() if t.read_only and t.scope != "data:read"}  # results: data:read
     assert api_tokens.mcp_scopes(["agent:edit"]) >= {"drafts:write", "surveys:read"}
 
 

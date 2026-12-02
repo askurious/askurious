@@ -10,7 +10,7 @@ from app import api_queries
 from app.api import base as api
 from app.api.base import bp
 from app.extensions import db
-from app.api.registry import PAGING, POOL, SURVEY_ID, doc
+from app.api.registry import PAGING, POOL, SURVEY_ID, Mcp, doc
 
 
 def _send_back(response):
@@ -32,6 +32,16 @@ def data(survey_id):
     position, size = api.cursor(), api.limit()
     columns, rows, more = api_queries.data_page(found, api.pool(), position, size)
     return _send_back(jsonify({"columns": columns, "items": rows, "next": api.next_cursor(position + size) if more else None}))
+
+
+@bp.get("/surveys/<sid:survey_id>/results/summary")
+@doc("data", "data:read", "Die Ergebnisse je Frage zusammengefasst, wie die Seite „Ergebnisse“ sie für den gespeicherten "
+     "Datenpool rechnet: n, Häufigkeiten mit Anteilen, Median, Mittelwert und Streuung; Zahlen unter 5 als „< 5“, nie "
+     "Texte oder einzelne Werte", "The results summarised per question, as the page “Results” computes them for the "
+     "saved data pool: n, frequencies with shares, median, mean and spread; numbers under 5 as “< 5”, never texts or "
+     "single values", (SURVEY_ID,), mcp=Mcp("get_results", "Ergebnisse lesen", "Read results"))
+def results_summary(survey_id):
+    return _send_back(jsonify(api_queries.results_summary(api.survey(survey_id))))
 
 
 @bp.get("/surveys/<sid:survey_id>/data.sav")
