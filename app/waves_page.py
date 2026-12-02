@@ -3,11 +3,9 @@ can import it (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, heavy, waves
-from app import report_jobs_web
+from app import autosave, heavy, report_jobs_web, waves
 from app.extensions import db
 from app.lang import de_en
-
 
 bp = Blueprint("waves", __name__, url_prefix="/surveys")
 

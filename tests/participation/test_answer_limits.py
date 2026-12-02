@@ -243,8 +243,8 @@ def test_acbc_unacceptable_levels_are_stored_once(app, client, survey):
 def test_control_characters_in_a_url_parameter_do_not_break_the_page(app, client, survey):
     """Formatting marks the places of `code` and of the gaps of a cloze text with control characters; a
     parameter value carrying the same characters made the page fail."""
-    from app.panel import entry as panel
     from app.items.base import inline_rich, rich
+    from app.panel import entry as panel
 
     assert panel.clean_value(" a\x007\x00b\x02\x03\n ") == "a7b"
     assert len(panel.clean_value("x" * 500)) == 100

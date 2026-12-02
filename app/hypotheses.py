@@ -17,12 +17,13 @@ Whenever no test comes about, a note says why.
 """
 import statistics
 
+from markupsafe import Markup, escape
+
 from app import group_tests as gt
 from app import scales, study_plan, units
 from app.compare import MIN_GROUP
 from app.items.base import plain
 from app.lang import de_en, english
-from markupsafe import Markup, escape
 
 ALPHA = 0.05
 VERSION = 6  # of what a result holds; the results page keeps them under it (2: with "sensitivity", PA2; 3: "why", W14;

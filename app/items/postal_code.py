@@ -16,8 +16,12 @@ import re
 from flask import current_app
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import AnswerError, ItemType, in_lang
+from app.items.base import (
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    in_lang,
+)
 from app.items.map_marker import OSM_ATTRIBUTION, OSM_TILES
 from app.lang import Both, de_en
 from app.ui_i18n import pick, tr

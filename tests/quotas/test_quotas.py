@@ -6,9 +6,9 @@ import json
 from werkzeug.datastructures import MultiDict
 
 from app import flow, quotas, runtime
-from app.panel import entry as panel
 from app.extensions import db
 from app.models import Quota, QuotaCell, Response, Survey
+from app.panel import entry as panel
 from tests.conftest import CONSENT_OK, add, fill_consent
 from tests.exports.test_transfer import _upload as _read_in
 

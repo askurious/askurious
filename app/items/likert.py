@@ -11,12 +11,29 @@ out of scale scores and reliability; app/quality.py counts the checks a person f
 
 from app import carry, item_paste, rows, scales
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
+from app.items.base import (  # rules for survey files, see base.py
+    CODE_RE,
+    DONT_KNOW,
+    DONT_KNOW_CODE,
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    dont_know,
+    form_ids,
+    prepared,
+    r_flag,
+    r_id,
+    r_int,
+    r_list,
+    r_maybe,
+    r_one,
+    r_rows,
+    r_text,
+    read_cfg,
+    whole,
+)
+from app.items.base import new_id as _new_id
 from app.lang import Both, de_en, english
-from app.items.base import r_flag, r_id, r_int, r_list, r_maybe, r_one, r_rows, r_text  # rules for survey files, see base.py
-from app.items.base import CODE_RE, DONT_KNOW, DONT_KNOW_CODE, AnswerError, ItemType, dont_know, whole, read_cfg
-from app.items.base import form_ids, new_id as _new_id
-from app.items.base import prepared
 from app.ui_i18n import pick, tr
 
 POINTS = tuple(range(2, 11))  # 2 to 10 steps

@@ -8,9 +8,19 @@ import math
 
 from app import units
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import r_flag, r_int, r_num, r_one  # rules for survey files, see base.py
-from app.items.base import DONT_KNOW, DONT_KNOW_CODE, AnswerError, ItemType, dont_know, read_cfg
+from app.items.base import (  # rules for survey files, see base.py
+    DONT_KNOW,
+    DONT_KNOW_CODE,
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    dont_know,
+    r_flag,
+    r_int,
+    r_num,
+    r_one,
+    read_cfg,
+)
 from app.lang import Both, de_en
 from app.ui_i18n import tr
 

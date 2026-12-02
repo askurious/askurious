@@ -7,7 +7,7 @@ L-11  deleting an account turns its automatic upload off and takes its name out 
 """
 from app import accounts, coscine
 from app.extensions import db
-from app.models import Survey, SurveyMember, User, UserLogin, WorkGroup, WorkGroupMember
+from app.models import Survey, SurveyMember, UserLogin, WorkGroup, WorkGroupMember
 from tests.accounts.test_accounts import ME, OTHER, THIRD, _as, _delete, _survey, _user, other  # noqa: F401 (fixture)
 from tests.conftest import allow
 

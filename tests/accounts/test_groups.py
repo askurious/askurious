@@ -1,11 +1,10 @@
 """Groups: named lists of researchers (app/groups.py). A group owns nothing; it only carries access to what was
 shared with it, so far designs. Leaving or deleting a group ends that access and loses nothing."""
-from tests.helpers import rwth_design
-
 from app import theme
 from app.extensions import db
 from app.models import Contact, Design, DesignGroupShare, WorkGroup, WorkGroupMember
 from tests.conftest import allow
+from tests.helpers import rwth_design
 
 ME = "0000-0000-0000-001X"       # site admin (tests/conftest.py)
 OTHER = "0000-0002-1825-0097"

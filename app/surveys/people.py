@@ -10,7 +10,6 @@ from app.lang import de_en
 from app.models import Contact, SurveyGroup, SurveyMember, User, UserLogin, WorkGroup
 from app.surveys.base import ORCID_IN_TEXT, _add_member, _back_to, _remember_contact, bp, get_survey
 
-
 # --- co-owners ---------------------------------------------------------------
 
 

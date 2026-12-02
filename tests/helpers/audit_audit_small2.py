@@ -4,25 +4,13 @@ Small fixes from the audit of 2026-10-01 (S4, S6, S7, S8, S10, S11, D-1, D-3, D-
 """
 from types import SimpleNamespace
 
-
 import pytest
 
-
 from app import design, export, psm_analysis, results
-
-
 from app.extensions import db
-
-
 from app.items import get as kind_of
-
-
 from app.items import postal_code, psm, text
-
-
 from app.models import Item, Survey
-
-
 from tests.conftest import add
 
 

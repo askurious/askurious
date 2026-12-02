@@ -6,6 +6,8 @@ classes of all of them. A new model goes into the part of its area and is named 
 `app.models.utcnow` (code asks for it with `from app.models import utcnow` when it runs) and the survey codes as
 `app.models.base.new_code`.
 """
+# imports not sorted by ruff: the model parts load in the order written here
+# isort: skip_file
 from app.models.base import (  # noqa: F401
     CODE_ALPHABET, CODE_LENGTH, FORMER_PREFIX, LOCAL_PREFIX, ORCID_RE, PID_LENGTH, counted_once, display_seed,
     former_key, is_orcid, local_key, new_code, new_pid, random_code, utcnow, _default_mode, _forget_counts,

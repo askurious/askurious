@@ -1,10 +1,11 @@
 """The request's side of memos: a new memo from the form."""
 from flask import abort
+
 from app.extensions import db
 from app.lang import de_en
 from app.models import CodingCategory, CodingMemo
-from app.transcript_coding.view import codings
 from app.transcript_coding import memos
+from app.transcript_coding.view import codings
 
 
 def create(project, who, kind, text, rid=None, coding_id=None, cat_id=None):

@@ -34,9 +34,18 @@ from datetime import datetime, timezone
 import numpy as np
 
 from app import hb, hb_chains, hb_convergence, storage
-from app.maxdiff_analysis import (anchor_sets, axis, chart, components, counts, disconnected_note, parameters,
-                                  persons_from_table, prob_scores, task_sets)
 from app.lang import de_en
+from app.maxdiff_analysis import (
+    anchor_sets,
+    axis,
+    chart,
+    components,
+    counts,
+    disconnected_note,
+    parameters,
+    persons_from_table,
+    task_sets,
+)
 from app.units import fixed
 
 FORMAT = 5  # 2: proper prior on mu, separated statements named; 3: log-likelihood trace, split-R-hat and ESS;

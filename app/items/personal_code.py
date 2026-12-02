@@ -29,9 +29,16 @@ waves must still be linked months later; the period "Alle Teilnahmen" removes it
 import unicodedata
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import r_flag, r_list, r_one  # rules for survey files, see base.py
-from app.items.base import DONT_KNOW, AnswerError, ItemType, in_lang
+from app.items.base import (  # rules for survey files, see base.py
+    DONT_KNOW,
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    in_lang,
+    r_flag,
+    r_list,
+    r_one,
+)
 from app.lang import Both, de_en
 from app.ui_i18n import tr
 

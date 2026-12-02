@@ -2,8 +2,8 @@
 undo steps, diary enrolments, research projects.
 
 A part of app/models (its __init__.py names every model; other code imports from app.models)."""
-from datetime import date, datetime
 import secrets
+from datetime import date, datetime
 
 from sqlalchemy import JSON, Float, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy import text as sql_text
@@ -11,8 +11,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.extensions import db
 from app.models.base import utcnow
-from app.models.users import User
 from app.models.surveys import Survey
+from app.models.users import User
 
 
 class TrashedItem(db.Model):

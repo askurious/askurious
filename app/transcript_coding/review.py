@@ -43,6 +43,7 @@ from app.models import CodingCategory, CodingEvent, utcnow
 from app.transcript_coding.base import _add, _event, _key, interviews, live, numbers, resolver, tree
 from app.transcript_coding.view import anchor_spots, clean_quote, codings, example_spots, has_transcript, placed
 
+
 def escape(text):
     """Text for the drawing, in an element or in an attribute: also quotes are written as entities."""
     return str(_escape(text))
@@ -1225,9 +1226,9 @@ def _pair_path(xa, ya, c1x, c1y, c2x, c2y, xb, yb, pair=None):
 def _guide_diagram(doc, project, who, survey):
     """The diagram of the category system in the coding guide (Ralf 2026-10-29): as wide as the text, never taller
     than the page; one more than 2.2 times as wide as high on a page of its own across, then back upright."""
-    from PIL import Image
     from docx.enum.section import WD_ORIENT, WD_SECTION
     from docx.shared import Cm
+    from PIL import Image
 
     mains, candidates = tree(project)
     if not mains and not candidates:
@@ -1350,15 +1351,12 @@ def map_pdf(project, who, survey, **opts):
     PNG of app/svg_png.py at print resolution: the vector way of the results report (results_pdf.svg_drawing) redraws
     figures in its own grey APA style and would lose the colours of the categories and the boxes."""
     from PIL import Image as PILImage
-    from reportlab.lib.pagesizes import A4, landscape
-    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib.pagesizes import A0, A1, A2, A3, A4, landscape
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import mm
-    from reportlab.lib.styles import ParagraphStyle
     from reportlab.platypus import Image, SimpleDocTemplate, Spacer
 
     from app import pdf_fonts
-
-    from reportlab.lib.pagesizes import A0, A1, A2, A3
 
     png = map_png(project, who, survey, scale=3.0, **opts)
     w, h = PILImage.open(io.BytesIO(png)).size

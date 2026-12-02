@@ -5,13 +5,24 @@ Voluntariness and anonymity are always stated, because the tool guarantees them
 """
 import re
 
-from app.emails import MAX_LENGTH as MAX_EMAIL, is_email
-from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
+from app.emails import MAX_LENGTH as MAX_EMAIL
+from app.emails import is_email
 from app.extensions import db
+from app.items import register
+from app.items.base import (  # rules for survey files, see base.py
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    prepared,
+    r_dict,
+    r_flag,
+    r_int,
+    r_list,
+    r_maybe,
+    r_text,
+    whole,
+)
 from app.lang import Both, de_en, english
-from app.items.base import r_dict, r_flag, r_int, r_list, r_maybe, r_text  # rules for survey files, see base.py
-from app.items.base import AnswerError, ItemType, prepared, whole
 from app.ui_i18n import pick, tr
 
 # Explicit confirmations participants tick before agreeing (all on by default). "special" (special categories,

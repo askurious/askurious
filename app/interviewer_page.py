@@ -4,15 +4,13 @@ pages (architecture review 2026-11-29, E5)."""
 import secrets
 from datetime import timedelta
 
-from flask import (Blueprint, abort, current_app, flash, redirect, render_template, request, session,
-                   url_for)
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 
 from app import autosave, hosts, interviewer
 from app.extensions import db
 from app.lang import de_en
 from app.models import InterviewerAccess, Response, new_pid, utcnow
-
 
 bp = Blueprint("interviewer", __name__)
 
@@ -310,8 +308,8 @@ def readable(survey, access, rid):
 @bp.route("/i/<code>/interviews")
 @hosts.link_page
 def home(code):
-    from app.interview import base as interview
     from app.interview import audio as interview_audio
+    from app.interview import base as interview
     from app.interview import data as interview_data
     from app.interview import offline as interview_offline
     from app.interview import transcribe as interview_transcribe

@@ -11,8 +11,17 @@ list of accounts. Their first sign-in with ORCID makes it whole (auth._sign_in).
 account to an account without ORCID takes the pending account's rows over (accounts.link_orcid).
 """
 from app.extensions import db
-from app.models import (ConstructShare, Contact, DesignEditor, DesignShare, OrganisationMember, SurveyMember, User,
-                        WorkGroupMember, is_orcid)
+from app.models import (
+    ConstructShare,
+    Contact,
+    DesignEditor,
+    DesignShare,
+    OrganisationMember,
+    SurveyMember,
+    User,
+    WorkGroupMember,
+    is_orcid,
+)
 
 PERSON_MODELS = (SurveyMember, WorkGroupMember, OrganisationMember, DesignShare, DesignEditor, ConstructShare, Contact)
 
@@ -70,9 +79,7 @@ def take_over(user, pending):
 def sweep():
     """Pending accounts that no member or share row names any more (the person was removed again before ever signing
     in): their iD and name go, data minimisation. Returns how many went."""
-    from app.models import SignInGrant
-
-    from app.models import ResearchProject
+    from app.models import ResearchProject, SignInGrant
 
     used = db.union(*(db.select(model.user_id).where(model.user_id.is_not(None)) for model in PERSON_MODELS))
     gone = list(db.session.scalars(db.select(User).where(User.pending.is_(True), User.id.not_in(used),

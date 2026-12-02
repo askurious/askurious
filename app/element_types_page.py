@@ -6,7 +6,6 @@ from flask_login import current_user
 from app import element_types, items
 from app.ainstein_designs import DESIGN_NAMES
 
-
 bp = Blueprint("element_types", __name__, url_prefix="/itemtypes")
 
 

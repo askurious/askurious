@@ -1,7 +1,7 @@
 """The request's side of survey_invites: the invitation a participant came with."""
+from app import survey_invites
 from app.extensions import db
 from app.models import SurveyInvite
-from app import survey_invites
 
 
 def capture(survey, args):

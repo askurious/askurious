@@ -15,7 +15,6 @@ Unterkategorien" (number of passages per interview and subcategory, sortable and
 building types by comparing and contrasting cases (Kelle & Kluge, 2010)."""
 import re
 
-
 from app.extensions import db
 from app.lang import de_en
 from app.models import CodingProject

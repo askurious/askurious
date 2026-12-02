@@ -6,9 +6,10 @@ from tests.helpers.audit_audit13_rest import Fake, SimpleNamespace, kind_of, np 
 from tests.helpers.audit_audit_2026_10_06_c import _fresh_count, io, pytest  # noqa: F401
 from tests.helpers.audit_audit_small import E, Item, MultiDict, Response, Survey, add, datetime, db, export, ranking  # noqa: F401
 from tests.helpers.audit_cr8_e import _asset_selects, fill_consent, os, re  # noqa: F401
-from tests.helpers.audit_cr8_g import NODE, STATIC as STATIC__cr8_g, _js, subprocess  # noqa: F401
-from tests.helpers.audit_cr8_j import STATIC as STATIC__cr8_j, all_app_text, read  # noqa: F401
-
+from tests.helpers.audit_cr8_g import NODE, _js, subprocess  # noqa: F401
+from tests.helpers.audit_cr8_g import STATIC as STATIC__cr8_g
+from tests.helpers.audit_cr8_j import STATIC as STATIC__cr8_j  # noqa: F401
+from tests.helpers.audit_cr8_j import all_app_text, read
 
 # --- from tests/audits/test_audit13_rest.py: Audit Daten und Berechnungen 2026-10-12, package I (exports, choice models, elements, rest): E-3, E-4, E-5, E-6, ---
 

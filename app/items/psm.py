@@ -29,10 +29,21 @@ from markupsafe import Markup, escape
 
 from app import units
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
+from app.items.base import (  # rules for survey files, see base.py
+    MAX_NUMBER,
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    fill,
+    r_flag,
+    r_int,
+    r_list,
+    r_num,
+    r_one,
+    read_cfg,
+    whole,
+)
 from app.lang import Both, de_en, english
-from app.items.base import r_flag, r_int, r_list, r_num, r_one  # rules for survey files, see base.py
-from app.items.base import MAX_NUMBER, AnswerError, ItemType, fill, whole, read_cfg
 from app.ui_i18n import pick, tr
 
 KEYS = ("tc", "c", "e", "te")  # canonical order: prices must not fall along it

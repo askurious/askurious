@@ -9,7 +9,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.extensions import db
 from app.models.base import utcnow
 
-
 # --- coding interview transcripts (app/transcript_coding/base.py) -------------------------------------------------
 # No foreign keys, like interviewer_access: the rows go in code with the guide (lifecycle.delete) and lose only names
 # and ids of a deleted account (accounts.delete). The interviewer links themselves are never changed by them.

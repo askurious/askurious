@@ -2,11 +2,10 @@
 import time
 from datetime import timedelta
 
-from app import accounts, auth, invites, passwords, sessions, twofactor
+from app import invites, passwords, twofactor
 from app.extensions import db
-from app.models import ApiToken, MemberInvite, Survey, User, UserLogin, utcnow
-from tests.conftest import allow
-from tests.conftest import CREATE_ALL
+from app.models import ApiToken, MemberInvite, Survey, User, utcnow
+from tests.conftest import CREATE_ALL, allow
 
 
 def test_password_change_revokes_tokens_and_unused_recovery(app, client, survey):
@@ -147,7 +146,7 @@ def test_group_lead_can_invite_a_lead_without_platform_admin_rights(app, client)
 
 
 def test_enabling_optional_factor_invalidates_old_password_cookies(app, client):
-    from tests.accounts.test_twofactor import _setup, _now_code
+    from tests.accounts.test_twofactor import _now_code, _setup
     allow(app, "*")
     app.config["ADMIN_ORCIDS"] = set()
     with app.app_context():

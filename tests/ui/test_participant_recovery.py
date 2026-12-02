@@ -1,10 +1,12 @@
 """Confirmed P1 audit regressions: persisted timing and accessible participant states."""
 import re
+
 import pytest
+
 from app import theme
-from tests.analysis.test_pagetime import setup, start, response, wait
-from tests.interview.test_voice import _voice
+from tests.analysis.test_pagetime import response, setup, start, wait
 from tests.helpers.page_pos import page_pos
+from tests.interview.test_voice import _voice
 
 
 def test_ten_extensions_survive_reload_language_and_retry(app, client, survey):
@@ -68,9 +70,11 @@ def test_notice_contrast_all_presets_and_auto_custom():
     ('rating', {'min':1,'max':5,'points':5,'style':'stars'}, {'question':'Sterne'}, 3, ['Sterne','3']),
 ])
 def test_locked_answers_have_readable_text_without_inert(app, kind, config, texts, answer, expected):
-    from flask import render_template
     from types import SimpleNamespace
-    from app.models import Item, Block, Survey
+
+    from flask import render_template
+
+    from app.models import Block, Item, Survey
     with app.test_request_context('/'):
         item=Item(id=42,type=kind,code='X',config=config,texts={'de':texts},answer_mode='optional')
         item.block = Block(survey=Survey(default_language='de'))

@@ -105,8 +105,9 @@ def test_on_the_server_the_file_is_a_job_that_reads_the_token_again(app, client,
         assert background_jobs.run_waiting() == 1
     assert state()["state"] == "error" and "Token" in state()["error"]
     with app.app_context():                                                      # ended without an outcome
-        from app import coscine
         from types import SimpleNamespace
+
+        from app import coscine
 
         coscine._media_broke(SimpleNamespace(payload={"item": item_id, "key": "", "path": "videos/spot.mp4"}))
     assert state()["error"] == "Unerwarteter Fehler."

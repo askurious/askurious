@@ -868,9 +868,10 @@ def _state(item, out, lang):
 
 def summary(item, res, lang):
     """Rows with labels for the template and the dialog tables, each with its "suggestion" in the page language."""
+    from datetime import datetime
+
     from app.lang import english
     from app.timeutil import to_local
-    from datetime import datetime
 
     attrs = item.kind.attributes(item, lang)
     adopted_now = adopted_indices(item)

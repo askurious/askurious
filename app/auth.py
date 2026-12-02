@@ -9,11 +9,20 @@ from flask import current_app, session
 from flask_login import login_user
 from sqlalchemy.exc import IntegrityError
 
-from app import brand
-from app import lang
+from app import brand, lang
 from app.extensions import db, login_manager
 from app.lang import de_en
-from app.models import ORCID_RE, DeletedAccount, SignInGrant, SurveyMember, User, UserLogin, WorkGroupMember, is_orcid, utcnow
+from app.models import (
+    ORCID_RE,  # noqa: F401 - from app.auth import ORCID_RE (groups_page, designs_page, surveys/people)
+    DeletedAccount,
+    SignInGrant,
+    SurveyMember,
+    User,
+    UserLogin,
+    WorkGroupMember,
+    is_orcid,
+    utcnow,
+)
 
 
 @login_manager.user_loader

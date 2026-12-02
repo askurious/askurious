@@ -3,9 +3,8 @@ only for an admin of the original, and says so otherwise."""
 from app import duplicate as dup
 from app.extensions import db
 from app.models import Survey, SurveyMember, User, UserLogin
-from tests.conftest import fill_consent
+from tests.conftest import CREATE_ALL, fill_consent
 from tests.editor.test_duplicate import ME, OTHER, _as
-from tests.conftest import CREATE_ALL
 
 
 def _editor(app, client, sid=1):

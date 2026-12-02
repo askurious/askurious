@@ -1,30 +1,105 @@
 """Accounts: the tests of the earlier audit and review files about this area (sorted by area,
 architecture concept 2026-10-12, G). Each block names the file it came from; its helpers are in
 tests/helpers/audit_<file>.py."""
+from app.sem import bootstrap as sem_bootstrap
+from app.sem import verdicts as sem_verdicts
 from tests.accounts.password_setup import confirmed_password
-from app.sem import bootstrap as sem_bootstrap, verdicts as sem_verdicts
+from tests.conftest import CREATE_ALL
 from tests.helpers.audit_audit13_rest import Survey, db, timedelta, utcnow  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_a import AccessLog, ConstructShare, Item, OTHER as OTHER__audit_2026_10_06_a, User, _insert, _linked_question, _member as _member__audit_2026_10_06_a, _own_survey, _person as _person__audit_2026_10_06_a, choice, linked  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_d import _no_failures_from_other_tests, GOOD, MAIL, ME as ME__audit_2026_10_06_d, OTHER as OTHER__audit_2026_10_06_d, SurveyMember, THIRD as THIRD__audit_2026_10_06_d, UserLogin, WorkGroup, WorkGroupMember, _as as _as__audit_2026_10_06_d, _may_create, _user, allow, guest, notify, passwords, pytest  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_e import OTHER as OTHER__audit_2026_10_06_e, _add, _group as _group__audit_2026_10_06_e, _log, _member_id, _sign_in, audit  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_a import OTHER as OTHER__audit_2026_10_06_a
+from tests.helpers.audit_audit_2026_10_06_a import (  # noqa: F401
+    AccessLog,
+    ConstructShare,
+    Item,
+    User,
+    _insert,
+    _linked_question,
+    _own_survey,
+    choice,
+    linked,
+)
+from tests.helpers.audit_audit_2026_10_06_a import _member as _member__audit_2026_10_06_a
+from tests.helpers.audit_audit_2026_10_06_a import _person as _person__audit_2026_10_06_a
+from tests.helpers.audit_audit_2026_10_06_d import (  # noqa: F401
+    GOOD,
+    MAIL,
+    SurveyMember,
+    UserLogin,
+    WorkGroup,
+    WorkGroupMember,
+    _may_create,
+    _no_failures_from_other_tests,
+    _user,
+    allow,
+    guest,
+    notify,
+    passwords,
+    pytest,
+)
+from tests.helpers.audit_audit_2026_10_06_d import ME as ME__audit_2026_10_06_d
+from tests.helpers.audit_audit_2026_10_06_d import OTHER as OTHER__audit_2026_10_06_d
+from tests.helpers.audit_audit_2026_10_06_d import THIRD as THIRD__audit_2026_10_06_d
+from tests.helpers.audit_audit_2026_10_06_d import _as as _as__audit_2026_10_06_d
+from tests.helpers.audit_audit_2026_10_06_e import OTHER as OTHER__audit_2026_10_06_e  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_e import _add, _log, _member_id, _sign_in, audit
+from tests.helpers.audit_audit_2026_10_06_e import _group as _group__audit_2026_10_06_e
 from tests.helpers.audit_audit_2026_10_06_g import OnceValue, Response, once_survey, panel  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_reste import ME as ME__audit_2026_10_06_reste, OTHER as OTHER__audit_2026_10_06_reste, THIRD as THIRD__audit_2026_10_06_reste, _as as _as__audit_2026_10_06_reste, _calc_in, _in_group, _may, _set, _stored, _uid, accounts, command, flow, migrations, rows, signin, text  # noqa: F401
-from tests.helpers.audit_audit_2026_10_12_a import E as E__audit_2026_10_12_a, MultiDict, _answers, _scale, add, export, random, sem_model  # noqa: F401
-from tests.helpers.audit_audit_2026_10_12_c import API, Enrolment, _activate, _bearer, _enrol, _new, datetime, diary, timezone  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_reste import ME as ME__audit_2026_10_06_reste  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_reste import OTHER as OTHER__audit_2026_10_06_reste
+from tests.helpers.audit_audit_2026_10_06_reste import THIRD as THIRD__audit_2026_10_06_reste
+from tests.helpers.audit_audit_2026_10_06_reste import _as as _as__audit_2026_10_06_reste
+from tests.helpers.audit_audit_2026_10_06_reste import (
+    _calc_in,
+    _in_group,
+    _may,
+    _set,
+    _stored,
+    _uid,
+    accounts,
+    command,
+    flow,
+    migrations,
+    rows,
+    signin,
+    text,
+)
+from tests.helpers.audit_audit_2026_10_12_a import E as E__audit_2026_10_12_a  # noqa: F401
+from tests.helpers.audit_audit_2026_10_12_a import MultiDict, _answers, _scale, add, export, random, sem_model
+from tests.helpers.audit_audit_2026_10_12_c import (  # noqa: F401
+    API,
+    Enrolment,
+    _activate,
+    _bearer,
+    _enrol,
+    _new,
+    datetime,
+    diary,
+    timezone,
+)
 from tests.helpers.audit_audit_2026_10_12_d import Construct, ConstructCitation, ResearchProject, lifecycle  # noqa: F401
 from tests.helpers.audit_audit_2026_10_12_h import _fit, _products, np  # noqa: F401
 from tests.helpers.audit_audit_small3 import Feedback  # noqa: F401
 from tests.helpers.audit_cr8_a import app  # noqa: F401
 from tests.helpers.audit_cr8_b import _taken, needs_sqlite, retention, sqlite3  # noqa: F401
-from tests.helpers.audit_cr8_c import ContactEntry, PG_URL, SplitSession, needs_pg  # noqa: F401
-from tests.helpers.audit_cr8_g import NODE, OTHER as OTHER__cr8_g, STATIC, _js, _member as _member__cr8_g, _person as _person__cr8_g, json, live_add, live_make, subprocess  # noqa: F401
-from tests.helpers.audit_cr8_i import ME as ME__cr8_i, OTHER as OTHER__cr8_i, os  # noqa: F401
-from tests.helpers.audit_review2_reste import E as E__review2_reste, OTHER as OTHER__review2_reste, PreviewComment, _comment, colleague  # noqa: F401
+from tests.helpers.audit_cr8_c import PG_URL, ContactEntry, SplitSession, needs_pg  # noqa: F401
+from tests.helpers.audit_cr8_g import NODE, STATIC, _js, json, live_add, live_make, subprocess  # noqa: F401
+from tests.helpers.audit_cr8_g import OTHER as OTHER__cr8_g
+from tests.helpers.audit_cr8_g import _member as _member__cr8_g
+from tests.helpers.audit_cr8_g import _person as _person__cr8_g
+from tests.helpers.audit_cr8_i import ME as ME__cr8_i  # noqa: F401
+from tests.helpers.audit_cr8_i import OTHER as OTHER__cr8_i
+from tests.helpers.audit_cr8_i import os
+from tests.helpers.audit_review2_reste import OTHER as OTHER__review2_reste
+from tests.helpers.audit_review2_reste import E as E__review2_reste  # noqa: F401
+from tests.helpers.audit_review2_reste import PreviewComment, _comment, colleague
 from tests.helpers.audit_review_fixes import CONSENT_OK, _start, _state, runtime, test_flow  # noqa: F401
-from tests.helpers.audit_review_medium import E as E__review_medium, OTHER as OTHER__review_medium, SurveyGroup, _answer, _as as _as__review_medium, _group as _group__review_medium, _member as _member__review_medium  # noqa: F401
+from tests.helpers.audit_review_medium import OTHER as OTHER__review_medium
+from tests.helpers.audit_review_medium import E as E__review_medium  # noqa: F401
+from tests.helpers.audit_review_medium import SurveyGroup, _answer
+from tests.helpers.audit_review_medium import _as as _as__review_medium
+from tests.helpers.audit_review_medium import _group as _group__review_medium
+from tests.helpers.audit_review_medium import _member as _member__review_medium
 from tests.helpers.audit_s9_one_source import CSS, PHYSICAL_OK, _ltr_classes, copy, re  # noqa: F401
-from tests.conftest import CREATE_ALL
-
 
 # --- from tests/audits/test_audit13_rest.py: Audit Daten und Berechnungen 2026-10-12, package I (exports, choice models, elements, rest): E-3, E-4, E-5, E-6, ---
 
@@ -842,7 +917,6 @@ def test_k5_delete_account_ends_its_project_shares(app, client):
 def test_k6_orcid_unreachable_is_no_500(app, monkeypatch, problem):
     import requests
 
-    from app import auth
 
     class NoJson:
         status_code = 200

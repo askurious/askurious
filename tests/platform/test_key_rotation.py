@@ -2,9 +2,8 @@
 is named in the log and on Administration > Server (KR-5); TOKEN_KEY and SECRET_KEY can be changed with the keys of
 before as fallbacks, and app/key_rotation.py locks every stored secret anew (KR-6)."""
 import logging
-from datetime import datetime
 import secrets
-
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -174,8 +173,8 @@ def test_token_key_changes_without_losing_secrets(app, survey):
 
 def test_rotation_reaches_the_keys_in_the_flow(app, client, survey):
     """KR-6: the signing key of an external section lives in the survey's flow; the rotation locks it anew too."""
-    from tests.platform.test_security_keys import _key, _node, _sign_on
     from tests.editor.test_external import build
+    from tests.platform.test_security_keys import _key, _node, _sign_on
 
     app.config.update(TOKEN_KEY=OLD, TOKEN_KEY_FALLBACKS=[])
     nid = build(app, client)

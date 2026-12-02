@@ -48,6 +48,7 @@ from flask_login import current_user
 from app import secrets_box
 from app.extensions import db
 from app.lang import de_en
+
 OFF = ("Generative KI ist in Ihren Einstellungen ausgeschaltet.", "Generative AI is switched off in your settings.")
 
 PROVIDERS = {  # key: base URL (custom: typed)
@@ -514,11 +515,10 @@ def client(r, base_url=None, key=None, seconds=None):
     environment (trust_env=False: a proxy would bypass the address check), and the guarded transport: the checked
     address, the whole call within `seconds` (default TEXT_TIMEOUT), at most MAX_BYTES of answer (audit 2026-10-10,
     K1, K5)."""
+    from flask import has_request_context
     from openai import OpenAI
 
     from app.ai import TEXT_TIMEOUT
-
-    from flask import has_request_context
 
     if r is not None:
         user_id = r.user_id

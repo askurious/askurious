@@ -6,9 +6,9 @@ from werkzeug.datastructures import MultiDict
 
 from app.extensions import db
 from app.models import Item, Survey
-from tests.conftest import add, fill_consent
 from tests.analysis.test_acbc import acbc_form
 from tests.analysis.test_conjoint import conjoint_form, setup
+from tests.conftest import add, fill_consent
 
 E = "/surveys/1/editor"
 ROOT = Path(__file__).resolve().parents[2]

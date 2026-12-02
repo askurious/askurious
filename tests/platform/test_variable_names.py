@@ -5,7 +5,8 @@ import re
 
 import pytest
 
-from app import flow, loops, variable_names as names
+from app import flow, loops
+from app import variable_names as names
 from app.items import base
 
 ROOT = pathlib.Path(names.__file__).parent

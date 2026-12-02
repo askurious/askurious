@@ -4,7 +4,6 @@ import json
 import os
 
 import numpy as np
-import pytest
 from werkzeug.datastructures import MultiDict
 
 from app import choice_model as cm

@@ -1,5 +1,6 @@
 """Storage and mathematical integrity regressions from the fresh audit of 14 October 2026."""
 from datetime import timedelta
+
 from app import export
 from app.diary import base as diary
 from app.extensions import db
@@ -166,6 +167,7 @@ def test_review_preview_and_failed_correction_keep_original_and_entered_values(a
 
 def test_review_uses_frozen_choice_and_matrix_wording(app, client):
     import copy
+
     from app import items, offline_answers
 
     phone, secret, due = setup_offline(app, client)

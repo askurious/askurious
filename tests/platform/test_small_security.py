@@ -16,8 +16,8 @@ from pathlib import Path
 from app import compute, seal, seal_verify
 from app.extensions import db
 from app.models import AccessLog, LoginSession, ParticipantHandover, Response, Survey, SurveyGroup, WorkGroup, utcnow
-from tests.participation.test_participate import build, consent_form
 from tests.exports.test_seal import sealed_survey, take, tsa  # noqa: F401 (the fixture)
+from tests.participation.test_participate import build, consent_form
 
 ME = "0000-0000-0000-001X"
 OTHER = "0000-0002-1825-0097"

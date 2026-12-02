@@ -10,15 +10,13 @@ import io
 import re
 from datetime import datetime, timezone
 
-from app import constructs, theme, units
-from app import item_condition, item_jump
+from app import constructs, item_condition, item_jump, storage, theme, units
 from app import rows as row_logic
 from app.extensions import db
 from app.items.base import DONT_KNOW_CODE, LEVEL_LABELS
 from app.models import Response
 from app.request_values import drop_surrogates
 from app.timeutil import to_local
-from app import storage
 
 SOURCES = ("real", "test", "dummy")
 META = [
@@ -957,9 +955,8 @@ def rows(survey, include_incomplete=False, sources=("real",), speeder=None, spee
          standard=False):
     """One dict per response (a Table), see _rows. What the element types prepare once per element and not per
     participation is kept for this call (items.base.export_plan; code review 2026-10-07, R4)."""
-    from app.items.base import export_plan
-
     from app import export_tables
+    from app.items.base import export_plan
 
     options = {"include_incomplete": include_incomplete, "sources": sources, "speeder": speeder,
                "speed_real": speed_real, "speed_sources": speed_sources, "with_hb": with_hb,
@@ -1413,9 +1410,9 @@ def labelled_csv_file(survey, include_incomplete=False, separator="comma", sourc
     the codebook; a value without a label stays as it is. A multiple choice keeps its 0/1 column per option and gets a
     column named after the question with the chosen options ("Bus; Bahn") before them. Only for the researchers'
     download, never the public package."""
-    from app.export_spss import _spss_dictionary
     import tempfile
 
+    from app.export_spss import _spss_dictionary
     from app.items.choice import MultipleChoice
 
     cols, data, meta = _spss_dictionary(survey, include_incomplete, sources, speeder, speed_real, speed_sources,
@@ -2040,9 +2037,7 @@ TIMING_PAGES_EN = {"Erklärungsseite": "explanation page", "Aufgabe": "task", "H
 def label_en(column, label, typ=None):
     """The codebook label of a column in English: Askurious's own columns (types of OWN_TYPES) by LABELS_EN and the other
     modules' tables, generated ones by LABEL_PATTERNS_EN; the labels of the questions (researchers' text) stay."""
-    from app import geoip, pagetime, quality, seal, tempo, weights
-
-    from app import blockload
+    from app import blockload, geoip, pagetime, quality, seal, tempo, weights
 
     fixed = {**LABELS_EN, **geoip.COLUMNS_EN, **seal.COLUMNS_EN, **tempo.COLUMNS_EN, **quality.COLUMNS_EN, **blockload.COLUMNS_EN,
              pagetime.COLUMN[0]: pagetime.COLUMN_EN, pagetime.COLUMN_MORE[0]: pagetime.COLUMN_MORE_EN,

@@ -1,20 +1,19 @@
 """UI/UX audit 2026-10-09, packages A (planning and creating, X1 to X16) and F (the English pages and the colours,
 X81 to X91): what changed for the researchers, and the tests that guard the English pages against fixed decimal
 commas in templates and per cent signs in scripts."""
-from tests.instrument_permissions import grant_instrument
 import glob
 import os
 import re
 
 import pytest
-from werkzeug.datastructures import MultiDict
 
 from app import hypotheses, sample_model, study_plan
 from app.extensions import db
 from app.models import Survey
-from tests.conftest import add, experiments_on
-from tests.ui.test_researcher_i18n import _strip_calls
 from tests.analysis.test_sample_model import _plan, _questions
+from tests.conftest import add, experiments_on
+from tests.instrument_permissions import grant_instrument
+from tests.ui.test_researcher_i18n import _strip_calls
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 EN = {"headers": {"Accept-Language": "en"}}

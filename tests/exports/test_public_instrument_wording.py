@@ -1,5 +1,4 @@
 """Restricted instrument wording stays in authorised study views, never in public deposits/dashboard output."""
-from tests.instrument_permissions import grant_instrument
 import copy
 import csv
 import io
@@ -8,12 +7,12 @@ from datetime import timedelta
 
 import pytest
 
-from app import boards, constructs, ddi, export, zenodo
-from app import export_documents
+from app import boards, constructs, ddi, export, export_documents, zenodo
 from app.boards.pages import _public
 from app.extensions import db
 from app.models import Board, BoardShare, Item, Response, Survey, utcnow
 from tests.conftest import add, fill_table
+from tests.instrument_permissions import grant_instrument
 
 
 @pytest.fixture

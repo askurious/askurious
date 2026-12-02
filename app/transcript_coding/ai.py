@@ -21,7 +21,6 @@ import json
 import re
 import secrets
 
-
 from app import ai, ai_privacy
 from app.extensions import db
 from app.lang import de_en

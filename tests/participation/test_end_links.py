@@ -5,9 +5,9 @@ import io
 from werkzeug.datastructures import MultiDict
 
 from app import flow
-from app.panel import entry as panel
 from app.extensions import db
 from app.models import Response, Survey
+from app.panel import entry as panel
 from tests.conftest import CONSENT_OK, add, fill_consent
 
 E = "/surveys/1/editor"

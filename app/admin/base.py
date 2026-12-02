@@ -33,9 +33,8 @@ def _operation_security(app):
 
 
 def _real(*more):
-    from app.models import Response
-
     from app import plugins
+    from app.models import Response
 
     # no further words of a live vote, no imports of an add-on module (app/plugins.py)
     return (Response.source == "real", Response.is_preview.is_(False), Response.not_live_extra(),
@@ -45,8 +44,7 @@ def _real(*more):
 def _signup_links():
     """The block "Einladungslinks" (app/signup_links.py): the links, the one made just now, and the choices of the
     dialog: organisations (not the guests) with their user types."""
-    from app import account_types, orgs, signup_links
-    from app import signup_links_web
+    from app import account_types, orgs, signup_links, signup_links_web
 
     links = signup_links.listed()
     choices = [(o, account_types.all_types(hidden=False, org_id=o.id)) for o in orgs.all_orgs(guests=False)]
@@ -168,7 +166,8 @@ def _lead_from_outside(text, name=""):
 def _make_lead(group, found):
     """Put the person `_lead_from_outside` found into the group as lead, or make the member lead. Returns a message
     if that is not possible, else None; commits."""
-    from app import groups as groups_mod, invites, people_keys
+    from app import groups as groups_mod
+    from app import invites, people_keys
     from app.extensions import db
     from app.models import WorkGroupMember
 
@@ -194,8 +193,7 @@ def _make_lead(group, found):
 def _lead_link(group):
     """A lead link for this group (app/joinlinks.py, E2): used once, LEAD_DAYS days; shown once on the next view of
     the panel. Returns a message if it could not be made."""
-    from app import joinlinks
-    from app import joinlinks_web
+    from app import joinlinks, joinlinks_web
 
     link, said = joinlinks.create(group, current_user, days=joinlinks.LEAD_DAYS, max_uses=1, role="lead")
     if said:

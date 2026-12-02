@@ -1,8 +1,8 @@
 """Surveys, who may open them (designs, work groups, shares, members) and participations.
 
 A part of app/models (its __init__.py names every model; other code imports from app.models)."""
-from datetime import datetime
 import secrets
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import JSON, BigInteger, ForeignKey, Index, String, Text, UniqueConstraint, text
@@ -11,14 +11,14 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from app.extensions import db, json_given
 from app.models import base
 from app.models.base import counted_once, utcnow
-from app.models.users import User
 from app.models.organisations import PersonRow
+from app.models.users import User
 
 if TYPE_CHECKING:  # named in annotations only; SQLAlchemy finds the class by its name
-    from app.models.records import Erasure
     from app.models.fieldwork import Board, Quota, QuotaShare
-    from app.models.questionnaire import Block
     from app.models.platform import SurveyLabel, SurveyPin, TranslationMark, TrashedItem
+    from app.models.questionnaire import Block
+    from app.models.records import Erasure
 
 
 def _seal_default():

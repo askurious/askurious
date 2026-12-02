@@ -155,7 +155,7 @@ def test_people_search_is_for_survey_admins(app, client, survey):
     _login_other(app, client)                                                  # registers "Kollegin"
     client.get("/auth/logout")
     client.get("/auth/dev-login?orcid=0000-0000-0000-001X&name=Philipp")
-    from app.surveys import settings as surveys                                 # the page that searches
+    from app.surveys import settings as surveys  # the page that searches
 
     calls = []
     original = surveys._search_people

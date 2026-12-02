@@ -12,10 +12,9 @@ import requests
 from flask import current_app
 from markupsafe import escape
 
-from app import bounded, brand
+from app import bounded, brand, storage
 from app.lang import de_en
 from app.links import participant_url
-from app import storage
 
 URLS = {"sandbox": "https://sandbox.zenodo.org/api", "zenodo": "https://zenodo.org/api"}
 # one call to Zenodo (app/bounded.py; audit 2026-10-13, IN-7): its answers are JSON of some kilobytes; an upload of
@@ -160,9 +159,7 @@ def package(survey, open_answers=False, include_incomplete=False, require_public
     exact dates, map positions), in data.csv and every long format alike. include_incomplete (Coscine only, the tick
     "Abgebrochene Teilnahmen mitnehmen"): data.csv and every long format with the unfinished participations, so
     resp_id is the same person in all of them."""
-    from app import asset_rights, export, transfer
-    from app import export_long
-    from app import export_documents
+    from app import asset_rights, export, export_documents, export_long, transfer
 
     if require_public_image_rights:
         asset_rights.require_public(survey)

@@ -2,8 +2,7 @@
 package F): a code per condition, 0/1 columns where several are drawn, fixed at the start."""
 import json
 
-from app import export, flow, lifecycle, transfer
-from app import export_spss
+from app import export, export_spss, flow, lifecycle, transfer
 from app.extensions import db
 from app.models import Block, Item, Survey
 from tests.conftest import fill_consent

@@ -2,10 +2,9 @@
 from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
 
+from app import access, kind_access, my_surveys, tables, tables_web
 from app.extensions import db, get_or_create
 from app.lang import de_en
-from app import access, kind_access, my_surveys, tables
-from app import tables_web
 from app.models import Survey, SurveyHide, SurveyPin
 
 bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")

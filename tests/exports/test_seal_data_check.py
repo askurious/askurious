@@ -7,9 +7,9 @@ from datetime import datetime, timedelta
 from app import notify, seal
 from app.extensions import db
 from app.models import Response, SealStatus, Survey
+from tests.exports.test_seal import sealed_survey, tsa  # noqa: F401
 from tests.privacy.test_erasure import CODE, take
 from tests.privacy.test_platform_erase import mails
-from tests.exports.test_seal import sealed_survey, tsa  # noqa: F401
 
 
 def cases(app, client, answers):

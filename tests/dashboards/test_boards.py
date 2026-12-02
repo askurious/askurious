@@ -1321,8 +1321,8 @@ def test_designer_tiles_left_with_every_element_and_no_list_to_tick(app, study):
 def test_a_price_question_in_a_loop_has_its_points_per_pass(app, client, survey):
     """Bucket list: the price sensitivity meter in a loop is a tile per pass, as the other question types."""
     from app import dummy
-    from tests.editor.test_loops import loop_url
     from tests.analysis.test_psm import setup
+    from tests.editor.test_loops import loop_url
 
     app.config["BOARD_CHECK_SECONDS"] = 0
     setup(client, question="Was darf {{robot}} kosten?")

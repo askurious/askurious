@@ -22,10 +22,9 @@ from pathlib import Path
 
 from flask import current_app
 
-from app import brand, packages, transfer
+from app import brand, packages, storage, transfer
 from app.lang import current, de_en, english
 from app.transfer import Refused, _dict, _dicts, _str
-from app import storage
 
 JSON_NAME, FOLDER = packages.SURVEY, packages.FILES  # older ZIPs: befragung.json and dateien/ (packages.SURVEY_NAMES)
 

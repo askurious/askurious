@@ -6,36 +6,18 @@ card, counts once per request), P4 (piping works a value out only when a text as
 estimations for the whole server), P11 (the signature once per step, the README counts in the database).
 """
 import os
-
-
 import subprocess
-
-
 import sys
-
-
 import time
 
-
 from alembic import command
-
-
 from sqlalchemy import event, inspect
 
-
 from app import maxdiff_hb, migrations, piping, runtime
-from app.panel import entry as panel
-
-
 from app.extensions import db
-
-
 from app.models import OnceValue, Response, Survey, once_hash
-
-
+from app.panel import entry as panel
 from tests.conftest import CONSENT_OK, needs_sqlite
-
-
 from tests.participation.test_panel_once import USED, once_survey
 
 

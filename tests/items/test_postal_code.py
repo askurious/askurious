@@ -133,8 +133,7 @@ def test_classes():
 def test_results_export_and_spss(app, client, survey):
     setup(client)
     with app.app_context():
-        from app import export
-        from app import export_spss
+        from app import export, export_spss
 
         s = db.session.get(Survey, 1)
         t0 = datetime(2026, 9, 1, 10)

@@ -6,20 +6,12 @@ I6 raw line breaks in translation, live vote and scale answers, I8 version 2 of 
 names of organisations.
 """
 from datetime import date, datetime
-
-
 from urllib.parse import quote
-
 
 import pytest
 
-
 from app import ai, external
-
-
 from app.extensions import db
-
-
 from app.models import Response, Survey
 
 
@@ -35,7 +27,7 @@ NODE = {"values": [{"name": "a", "kind": "text"}, {"name": "b", "kind": "text"}]
 
 def _return_flow(app, client):
     from tests.editor.test_external import build, leave, start, to_the_section
-    from tests.platform.test_security_keys import _key, _sign_on, _sig, _token
+    from tests.platform.test_security_keys import _key, _sig, _sign_on, _token
 
     nid = build(app, client)
     _sign_on(client, nid)

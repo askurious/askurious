@@ -5,7 +5,7 @@ column, the documents the condition in words; a condition whose question is gone
 import json
 
 from app.extensions import db
-from app.models import Item, Survey
+from app.models import Item
 from tests.interview.test_guide_follow_ups import fill
 from tests.interview.test_interview_data import start
 from tests.interview.test_subquestions import act, guide_with_questions

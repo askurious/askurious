@@ -19,12 +19,18 @@ import re
 
 from app import rows, units
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
+from app.items.base import (  # rules for survey files, see base.py
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    Unfit,
+    in_lang,
+    r_flag,
+    r_int,
+    r_one,
+    whole,
+)
+from app.items.choice import CARRY_RULES, LAYOUT_RULE, OPTION_RULES, _Choice
 from app.lang import Both, de_en, english
-from app.items.choice import CARRY_RULES, LAYOUT_RULE, OPTION_RULES
-from app.items.base import Unfit, r_flag, r_int, r_one  # rules for survey files, see base.py
-from app.items.base import AnswerError, in_lang, whole
-from app.items.choice import _Choice
 from app.ui_i18n import tr
 
 FORMATS_EN = {"number": "Number", "currency": "Currency", "percent": "Per cent"}  # units.FORMATS for the English editor

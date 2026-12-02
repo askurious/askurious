@@ -1,7 +1,9 @@
 """Browser form revisions and incomplete selections across navigation and language changes."""
 import re
+
 import pytest
 from werkzeug.datastructures import MultiDict
+
 from app.extensions import db
 from app.models import Item, Response, Survey
 from tests.conftest import CONSENT_OK, add, fill_consent

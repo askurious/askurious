@@ -1,8 +1,8 @@
 """The word counts of the interview search kept in memory go with a deletion (code review 2026-10-08, R5): an
 interview deleted on request, the retention period, the survey deleted."""
 from app import retention
-from app.interview import search as interview_search
 from app.extensions import db
+from app.interview import search as interview_search
 from app.models import Response, Survey
 
 WORDS = ("Geheimalpha", "Geheimbeta")

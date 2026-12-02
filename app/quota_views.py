@@ -7,9 +7,8 @@ cell, recounting, links for providers) is for admins of the survey. The state it
 every role may see and load it; a share link (/q/<token>) shows it without signing in.
 """
 
-from flask import Blueprint
+from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask import Response as FlaskResponse
-from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app import autosave, lifecycle, quotas, undo

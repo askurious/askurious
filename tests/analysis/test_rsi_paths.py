@@ -7,8 +7,8 @@ from werkzeug.datastructures import MultiDict
 from app import export
 from app.extensions import db
 from app.models import Response, Survey
-from tests.conftest import add, fill_consent
 from tests.analysis.test_rsi import setup as rsi_setup
+from tests.conftest import add, fill_consent
 
 
 def test_a_page_is_measured_against_the_version_seen():

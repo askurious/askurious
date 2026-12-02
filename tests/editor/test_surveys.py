@@ -211,7 +211,6 @@ def test_reopen_paused_survey_for_editing(app, client, survey):
 def test_archive_button_next_to_start(app, client, survey):
     from app.extensions import db
     from app.models import Survey
-
     from tests.conftest import add, fill_consent
 
     fill_consent(client)   # a draft that can start: with pre-launch check errors the start stays locked (test_ui_safety.py)
@@ -473,9 +472,9 @@ def test_header_band_in_the_accent_colour_without_the_tape(app, client):
     """The tape is for a development server (UNDER_CONSTRUCTION=1, off by default); else a band in the accent colour
     of the look sits under the header (Ralf, 2026-10-07)."""
     import os
+    from pathlib import Path
 
     import config
-    from pathlib import Path
 
     assert config.Config.UNDER_CONSTRUCTION is False or os.environ.get("UNDER_CONSTRUCTION")
     css = Path(app.static_folder, "app.css").read_text(encoding="utf-8")

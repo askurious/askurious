@@ -1,7 +1,9 @@
 """Page break: splits a block into pages. Has no text and no answer."""
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import ItemType
+from app.items.base import (
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+)
 from app.lang import Both
 
 

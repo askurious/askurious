@@ -41,7 +41,7 @@ def test_numbers_mine_and_the_passages_of_a_category(app, client):
     assert d["spots"][0]["quote"] == "Anstrengend"
     # the list of the category system: number, name and "Meine" for its search and filter
     page = client.get(f"{base}?view=categories").data.decode()
-    assert f'data-tc-num="1.1" data-tc-name="erschöpfung" data-tc-mine' in page
+    assert 'data-tc-num="1.1" data-tc-name="erschöpfung" data-tc-mine' in page
     assert "data-tc-list-search" in page
     # someone else's categories are not "Meine"; nobody outside the analysis reads its passages
     g, _ = open_link(app, code, add(client, code, "Gruppe 1", has_interview="1", may_interview="", may_code="all"))

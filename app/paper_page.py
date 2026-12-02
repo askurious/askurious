@@ -5,12 +5,10 @@ import io
 from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, heavy, paper, paper_pdf, paper_scan
+from app import autosave, heavy, paper, paper_pdf, paper_scan, storage
 from app.extensions import db
 from app.lang import de_en
 from app.models import PaperPage, PaperRun, PaperSheet, Response, utcnow
-from app import storage
-
 
 bp = Blueprint("paper", __name__, url_prefix="/surveys")
 
@@ -317,8 +315,7 @@ def sheet_erase(survey_id, sheet_id):
     """A deletion request without a code, by the sheet's number: its participation, scans and typed values go; a sheet
     not yet scanned is refused when it comes. As a deletion online (surveys.erase_request): only admins of the survey,
     with a fresh sign-in and, for a participation, a reason for the seal chain (audit 2026-10-10, P-S4)."""
-    from app import erasure, seal
-    from app import accounts_web
+    from app import accounts_web, erasure, seal
     from app.surveys import get_survey
 
     get_survey(survey_id, need="admin")

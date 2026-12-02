@@ -57,7 +57,6 @@ from app.lang import de_en
 from app.models import Response, utcnow
 from app.whisper_jobs import TransientError
 
-
 PARAGRAPH_GAP = 2.0      # seconds of silence between two segments that start a new paragraph
 PARAGRAPH_CHARS = 700    # a paragraph longer than this ends at the next segment
 MAX_TEXT = 400_000
