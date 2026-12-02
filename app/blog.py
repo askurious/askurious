@@ -23,19 +23,16 @@ import secrets
 import unicodedata
 from datetime import date
 
-from flask import (current_app, url_for)
+from flask import current_app, url_for
 from flask_login import current_user
 from markupsafe import Markup, escape
 from sqlalchemy.orm import defer, selectinload
 
-from app import brand
+from app import brand, storage, text_tools
 from app.extensions import db
 from app.lang import de_en, english
-from app import text_tools
 from app.models import BlogImage, BlogPost, BlogSlug, utcnow
 from app.timeutil import to_local
-from app import storage
-
 
 CATEGORIES = {
     "feature": ("Neue Funktion", "New feature"),

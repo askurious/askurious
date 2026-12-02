@@ -6,8 +6,8 @@ from time import perf_counter
 import pytest
 from sqlalchemy import event
 
-from app.diary import base as diary
 from app.diary import api as diary_api
+from app.diary import base as diary
 from app.extensions import db
 from app.models import Enrolment, Response, Survey
 from tests.diary.test_diary import API, _active_from_today, _bearer, _enrol, _new

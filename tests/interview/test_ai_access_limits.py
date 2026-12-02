@@ -16,8 +16,8 @@ import pytest
 from app import ai, ai_access, limits, secrets_box, webservice
 from app.extensions import db
 from app.models import AiAccess, AiCall, AiUsage, Survey, SurveyMember, User, utcnow
-from tests.conftest import experiments_on
 from tests.accounts.test_own_ai_key import OTHER, FakeClient, _err, _store, _uid, other  # noqa: F401 (fixture)
+from tests.conftest import experiments_on
 
 WEBM = b"\x1a\x45\xdf\xa3"  # the first bytes of a WebM recording (app/items/voice.py sniff)
 
@@ -329,9 +329,8 @@ def test_k3_an_old_confirmation_counts_for_the_platform_only():
 
 
 def test_p_s6_paper_confirmation_only_by_owner_or_admin(app, client, survey):
-    from tests.exports.test_paper import _setup
-
     from tests.conftest import own_ai
+    from tests.exports.test_paper import _setup
 
     _setup(app, client)
     app.config["OPENAI_API_KEY"] = "test"

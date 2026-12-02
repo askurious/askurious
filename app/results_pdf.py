@@ -258,9 +258,10 @@ def _width(text, size):
 def collect(survey):
     """(data, pool, computed_at) of the saved data pool, from the kept results when they still fit, else computed
     and kept as the results page would (marked participations left out, unweighted)."""
-    from app import results as res, results_store
-    from app.surveys.base import data_pool
+    from app import results as res
+    from app import results_store
     from app.models import utcnow
+    from app.surveys.base import data_pool
 
     f = {**data_pool(survey, values={}, drop=True), "drop": True, "speed_real": True, "weighted": False}
     key = results_store.fingerprint(survey, f)
@@ -604,7 +605,7 @@ def _path_points(d):
 
 def svg_drawing(svg, rep, max_height_mm=200):
     """A reportlab drawing of an SVG element of the page, scaled to the text width; None when it has nothing drawable."""
-    from reportlab.graphics.shapes import Circle, Drawing, Ellipse, Group, Line, Path, PolyLine, Polygon, Rect
+    from reportlab.graphics.shapes import Circle, Drawing, Ellipse, Group, Line, Path, Polygon, PolyLine, Rect
     from reportlab.lib import colors
     from reportlab.lib.units import mm
 
@@ -1315,8 +1316,8 @@ def build(survey, ui=None, data=None, pool=None, computed_at=None, page=True):
     """The report as PDF bytes. ui: the language of the frame ("de"/"en"; None: the page's). page: also read the
     results page for the hypotheses, models, segments, simulator and rarer displays (needs a request of a person)."""
     from reportlab.lib.pagesizes import A4
-    from reportlab.lib.units import mm
     from reportlab.lib.styles import ParagraphStyle
+    from reportlab.lib.units import mm
     from reportlab.platypus import PageBreak, SimpleDocTemplate, Spacer
     from reportlab.platypus.tableofcontents import TableOfContents
 

@@ -141,7 +141,6 @@ def main(work_dir, lang):
     app.config["WTF_CSRF_ENABLED"] = False  # only this seeding process; the server checks CSRF as always
     from flask_login import login_user
 
-    from app import dummy, transfer
     from app.extensions import db
     from app.models import Survey, User
 

@@ -4,10 +4,43 @@ import math
 import statistics
 from datetime import timedelta
 
-from app.boards.base import (CLOUD_MAX, DAYS_SHOWN, FIELD, FIELD_NAMES, HEAT_LAT, HEAT_LON, MAX_RING, MAX_TEXT,
-                             MAX_TILES, MIN_CELL, MIN_TILE, OTHERS, SHAPE_VIEWS, STARTS, TEXT_KEY, TEXT_KINDS, TILE_MINS, WIDTHS,
-                             WORDS_MAX, _coding_rows, _lang, _num, _pass_title, _pct, _point, _question, _tile, _time,
-                             _values, cell_min, has_link, sbs_columns, shape_of, tile_min, view_name)
+from app.boards.base import (
+    CLOUD_MAX,
+    DAYS_SHOWN,
+    FIELD,
+    FIELD_NAMES,
+    HEAT_LAT,
+    HEAT_LON,
+    MAX_RING,
+    MAX_TEXT,
+    MAX_TILES,
+    MIN_CELL,
+    MIN_TILE,
+    OTHERS,
+    SHAPE_VIEWS,
+    STARTS,
+    TEXT_KEY,
+    TEXT_KINDS,
+    TILE_MINS,
+    WIDTHS,
+    WORDS_MAX,
+    _coding_rows,
+    _lang,
+    _num,
+    _pass_title,
+    _pct,
+    _point,
+    _question,
+    _tile,
+    _time,
+    _values,
+    cell_min,
+    has_link,
+    sbs_columns,
+    shape_of,
+    tile_min,
+    view_name,
+)
 from app.extensions import db
 from app.lang import de_en, english
 from app.models import Response

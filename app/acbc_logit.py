@@ -8,7 +8,7 @@ The BYO step and the rule questions are not part of the model (the rules act thr
 that were shown). With the summed price the concept's price enters linearly; the levels then carry
 only their utility beyond their price component.
 """
-from app.choice_model import Coding, ChoiceSet, price_scale, summarise
+from app.choice_model import ChoiceSet, Coding, price_scale, summarise
 
 
 def choice_sets(item, answers):

@@ -71,6 +71,7 @@ def test_raw_sql_is_tracked_and_stamps_read_no_response_payload(app, client, sur
 
 def test_missing_triggers_cannot_silently_serve_stale_caches(app):
     import pytest
+
     from app.data_revision import validate
     from app.migrations import SchemaMismatch
 

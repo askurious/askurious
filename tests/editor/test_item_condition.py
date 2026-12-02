@@ -80,8 +80,7 @@ def test_shown_only_to_smokers_and_skipped_otherwise(app, client, survey):
     q.post(f"/s/{uid}", data={"nav": "next", "i4": "12"})
     q.post(f"/s/{uid}", data={"nav": "next", "i6": "2"})
     with app.app_context():
-        from app import export
-        from app import export_documents
+        from app import export, export_documents
 
         s = db.session.get(Survey, 1)
         done = db.session.scalars(db.select(Response).filter_by(is_preview=False).order_by(Response.id)).all()

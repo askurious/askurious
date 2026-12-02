@@ -1,10 +1,9 @@
 """Rights package of rechte-uebersicht-konzept.md (Ralf, 2026-10-09): H3 who may bring someone in, H4 sharing only
 with people who can sign in, H7 a site admin makes a member lead, H9 the words of "Ansehen" in an interview guide."""
+from app import theme
 from app.extensions import db
 from app.models import Design, Survey, SurveyMember, User, UserLogin, WorkGroup, WorkGroupMember
-from app import theme
-from tests.conftest import allow
-from tests.conftest import CREATE_ALL
+from tests.conftest import CREATE_ALL, allow
 
 ME = "0000-0000-0000-001X"       # site admin (tests/conftest.py)
 OTHER = "0000-0002-1825-0097"

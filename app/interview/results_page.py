@@ -10,7 +10,6 @@ from app.interview import base as interview
 from app.interview import results as interview_results
 from app.lang import de_en
 
-
 bp = Blueprint("interview_results", __name__, url_prefix="/guide")
 
 
@@ -37,12 +36,11 @@ def _results_survey(code):
 @bp.route("/<code>/interviews/analysis")
 @hosts.link_page
 def page(code):
-    from app.items.guide_question import HELFFERICH
-    from app.interview.ai import KRUSE
-
     from app import interviewer
-    from app.interview import tasks as interview_tasks
     from app import results as res
+    from app.interview import tasks as interview_tasks
+    from app.interview.ai import KRUSE
+    from app.items.guide_question import HELFFERICH
 
     if not (current_user.is_authenticated or interviewer.any_session()):
         return current_app.login_manager.unauthorized()

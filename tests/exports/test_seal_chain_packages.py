@@ -7,8 +7,8 @@ from datetime import timedelta
 from app import seal, seal_verify
 from app.extensions import db
 from app.models import Response, SealChain, SealEntry, Survey, utcnow
-from tests.privacy.test_erasure import take
 from tests.exports.test_seal import sealed_survey, tsa  # noqa: F401  (fixture)
+from tests.privacy.test_erasure import take
 
 
 def _cite(app):
@@ -216,7 +216,6 @@ def test_seal_verify_has_a_mode_for_files_of_completes(app, client, survey, tsa,
 # --- E-6 to E-10: README, codebook, matching report ---------------------------------------------------------------
 
 def test_readme_names_what_was_stored(app, client, survey):
-    from app import export
     from app import export_documents
 
     with app.app_context():
@@ -231,9 +230,8 @@ def test_readme_names_what_was_stored(app, client, survey):
 
 
 def test_readme_instrument_without_a_source(app, client, survey, monkeypatch):
-    from app import constructs, export
+    from app import constructs, export_documents
     from tests.conftest import add
-    from app import export_documents
 
     add(client, "text_input")
     monkeypatch.setattr(constructs, "info", lambda item: {"citation": "", "label": "Alter", "modifications": []})
@@ -243,7 +241,6 @@ def test_readme_instrument_without_a_source(app, client, survey, monkeypatch):
 
 
 def test_readme_names_the_coding_guide_and_the_category_columns(app, client, survey):
-    from app import export
     from app import export_documents
     from tests.interview.test_coding import _add, _survey
 

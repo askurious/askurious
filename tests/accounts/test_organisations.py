@@ -9,8 +9,18 @@ from flask_login import login_user
 
 from app import access, orgs, people_keys
 from app.extensions import db
-from app.models import (AccountType, Organisation, OrganisationMember, Survey, SurveyGroup, SurveyMember, User, UserLogin,
-                        WorkGroup, WorkGroupMember)
+from app.models import (
+    AccountType,
+    Organisation,
+    OrganisationMember,
+    Survey,
+    SurveyGroup,
+    SurveyMember,
+    User,
+    UserLogin,
+    WorkGroup,
+    WorkGroupMember,
+)
 from tests.conftest import allow
 
 ME = "0000-0000-0000-001X"       # site admin and admin of survey 1 (tests/conftest.py)

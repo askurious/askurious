@@ -12,7 +12,6 @@ from app.extensions import db
 from app.lang import de_en
 from app.models import Survey, SurveyInvite
 
-
 bp = Blueprint("survey_invites", __name__, url_prefix="/surveys")
 
 

@@ -26,10 +26,9 @@ from datetime import datetime
 
 import numpy as np
 
-from app import hb, hb_convergence, maxdiff_hb
+from app import hb, hb_convergence, maxdiff_hb, storage
 from app.lang import de_en
 from app.maxdiff_hb import load, pool_table, running, settings  # noqa: F401 (shared)
-from app import storage
 
 FORMAT = 1
 MU_PRIOR_SD = 5.0

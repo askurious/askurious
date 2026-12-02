@@ -3,8 +3,6 @@ rules in the tests, no axe-core). One test renders every element type with a mes
 no message in a <label>, every field with a name, every reference (aria-labelledby, aria-describedby, label for) to
 an element that is there, every display the script fills with aria-live. Another computes the contrast of the edges
 of controls in the standard look, in every built-in design and in designs of one's own."""
-from tests.static_sources import participant_js
-
 import re
 from html.parser import HTMLParser
 
@@ -13,6 +11,7 @@ import pytest
 from app.extensions import db
 from app.models import Survey
 from tests.conftest import add, experiments_on, fill_questions
+from tests.static_sources import participant_js
 
 ERROR = "FEHLERTEXT-A11Y"
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
@@ -197,7 +196,6 @@ def test_postal_code_names_the_field_by_the_question_alone(app, client, survey):
 
 def test_script_adds_the_message_to_what_the_server_wrote():
     """D3: participant.js no longer replaces aria-describedby (hints and units would be lost)."""
-    from pathlib import Path
 
     js = participant_js()
     assert 'input.setAttribute("aria-describedby", message.id)' not in js

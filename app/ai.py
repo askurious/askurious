@@ -11,7 +11,6 @@ from flask import current_app
 
 from app.lang import de_en
 
-
 KEEP_DAYS = 730  # AI call statistics (admin page) are deleted after two years
 
 

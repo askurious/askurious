@@ -1,6 +1,7 @@
 """The Konstrukte page for visitors who are not signed in (Ralf 2026-10-16, option 1): list, search, filters and the
 page of each construct, the wording only where its licence allows passing it on, nothing taken from surveys."""
 from pathlib import Path
+
 from app import constructs, ratswd
 
 

@@ -2,12 +2,13 @@
 links themselves: app/org_links.py."""
 import json
 import time
+
 from flask import flash, session, url_for
-from app import orgs
+
+from app import org_links, orgs
 from app.extensions import db
 from app.lang import de_en
 from app.models import SignInOrcid, User
-from app import org_links
 
 
 def show_once(address):

@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 KNOWN = {".dockerignore", ".gitattributes", ".gitignore", "CITATION.cff", "CLAUDE.md", "CODE_OF_CONDUCT.md",
          "CONTRIBUTING.md", "LICENSE", "LICENSE.de.txt", "NOTICE", "README.md", "SECURITY.md", "config.py",
          "licence.md", "log.md", "requirements-dev.txt", "requirements-postgres.txt",
-         "requirements.lock", "requirements.txt", "run.py", "wsgi.py"}
+         "requirements.lock", "requirements.txt", "ruff.toml", "run.py", "wsgi.py"}
 
 
 def test_only_known_files_at_the_top_of_the_repository():

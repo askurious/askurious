@@ -338,7 +338,8 @@ def test_an_older_send_of_a_page_never_overwrites_a_newer_one(app, client, surve
 def test_a_block_field_nested_too_deep_is_ignored(app, client, survey):
     """Gesamtaudit 2026-10-22, C-02: "[" * 5000 in the field _block raised RecursionError (a 500) for anyone with the
     link; now it counts as missing."""
-    from app import blockload
     from werkzeug.datastructures import MultiDict
+
+    from app import blockload
 
     assert blockload.read_meta(MultiDict({"_block": "[" * 5000})) is None

@@ -30,12 +30,22 @@ import copy as _copy
 import os
 import secrets
 
-from app import answer_lock, asset_rights, transfer
+from app import answer_lock, asset_rights, storage, transfer
 from app.extensions import db
 from app.lang import de_en, de_en_n
 from app.media import upload_folder
-from app.models import Asset, Block, EditMark, Item, Quota, QuotaCell, Survey, SurveyGroup, SurveyMember, TranslationMark
-from app import storage
+from app.models import (
+    Asset,
+    Block,
+    EditMark,
+    Item,
+    Quota,
+    QuotaCell,
+    Survey,
+    SurveyGroup,
+    SurveyMember,
+    TranslationMark,
+)
 
 TITLE_SUFFIX = " (Kopie)"
 # copied as they are; everything else of Survey is either new (ids, dates, status) or handled below
@@ -390,7 +400,8 @@ def _consent(source, new, standard, keep_contact=True):
     if consent is None:
         return False
     from app.extensions import db
-    from app.items.consent import named as is_named, refs_of
+    from app.items.consent import named as is_named
+    from app.items.consent import refs_of
 
     db.session.flush()  # the copy's member rows need their ids ("m<id>" for entries of deleted accounts)
     chosen = named = old.config.get("researchers") or []

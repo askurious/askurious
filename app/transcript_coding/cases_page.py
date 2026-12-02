@@ -4,7 +4,9 @@ review 2026-11-29, E5)."""
 import csv
 import io
 import json
+
 from flask import jsonify, request, send_file
+
 from app.extensions import db
 from app.lang import de_en
 from app.transcript_coding import cases
@@ -41,9 +43,9 @@ def register(bp, survey_of):
     @login_required
     def suggest_summary(code, rid):
         from app import ai
-        from app.transcript_coding import ai as transcript_coding_ai
         from app.interview import data_web as interview_data_web
         from app.models import CodingCategory
+        from app.transcript_coding import ai as transcript_coding_ai
 
         survey = survey_of(code)
         row = interview_data_web._interview(survey, rid)

@@ -279,7 +279,6 @@ def test_the_list_has_the_most_frequent_passwords():
 
 
 def test_orcid_sign_in_with_pkce(app, monkeypatch):
-    from app import auth, orcid_api
 
     sent = []
 
@@ -387,7 +386,6 @@ def test_zenodo_callback_with_no_json_says_so(app, client, monkeypatch):
 
 def test_no_switch_brings_the_old_cookie_back():
     import config
-
     from app import cookies
 
     assert not hasattr(config.Config, "LEGACY_SESSION_COOKIE_UNTIL")

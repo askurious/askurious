@@ -2,11 +2,11 @@
 with the answers stand in app/diary/ai.py, which has no pages (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import login_required
+
 from app import ai
+from app.diary import ai as diary_ai
 from app.extensions import db
 from app.lang import de_en
-from app.diary import ai as diary_ai
-
 
 bp = Blueprint("diary_ai", __name__, url_prefix="/diary")
 

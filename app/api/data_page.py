@@ -9,8 +9,8 @@ from flask import jsonify
 from app import api_queries
 from app.api import base as api
 from app.api.base import bp
-from app.extensions import db
 from app.api.registry import PAGING, POOL, SURVEY_ID, doc
+from app.extensions import db
 
 
 def _send_back(response):

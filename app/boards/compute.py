@@ -8,16 +8,59 @@ from datetime import datetime, timedelta
 
 from flask import current_app
 
-from app.boards.base import (FORMAT, MIN_CELL, _CELL_MIN, _TILE_MIN, _coded, _coding_entry, _fill, _fixed_order, _num,
-                             _pass_table, _pass_title, _question, _sbs_data, cell_min_of, item_ref, min_tile_of,
-                             sbs_columns, shape_of, speaking)
-from app.boards.tiles import (SPLIT_SHAPES, _cats, _compare, _conjoint, _dates, _factor_labels, _field, _groups,
-                              _highlight, _level_means, _maxdiff, _multi, _nominal, _numbers, _paired, _prices, _quota,
-                              _ranks, _reduce, _scale, _states, _words, by_frequency, pool_of, split_vars, tiles_of)
+from app import locks, storage
+from app.boards.base import (
+    _CELL_MIN,
+    _TILE_MIN,
+    FORMAT,
+    MIN_CELL,
+    _coded,
+    _coding_entry,
+    _fill,
+    _fixed_order,
+    _num,
+    _pass_table,
+    _pass_title,
+    _question,
+    _sbs_data,
+    cell_min_of,
+    item_ref,
+    min_tile_of,
+    sbs_columns,
+    shape_of,
+    speaking,
+)
+from app.boards.tiles import (
+    SPLIT_SHAPES,
+    _cats,
+    _compare,
+    _conjoint,
+    _dates,
+    _factor_labels,
+    _field,
+    _groups,
+    _highlight,
+    _level_means,
+    _maxdiff,
+    _multi,
+    _nominal,
+    _numbers,
+    _paired,
+    _prices,
+    _quota,
+    _ranks,
+    _reduce,
+    _scale,
+    _states,
+    _words,
+    by_frequency,
+    pool_of,
+    split_vars,
+    tiles_of,
+)
 from app.extensions import db
 from app.models import Response, Survey, utcnow
 from app.ui_i18n import tr
-from app import locks, storage
 
 
 def build(board, lang=None, only=None, until=None):

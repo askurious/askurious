@@ -1,6 +1,7 @@
 """The request's side of study_plan: applying what the form sent."""
 from flask import flash
 from flask_login import current_user
+
 from app import study_plan
 
 

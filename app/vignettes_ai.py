@@ -223,10 +223,9 @@ def take_pairs(survey, node, pairs):
 
 def take_text(survey, node, text):
     """A new text element at the start of the loop's first block; returns it (None without a block)."""
-    from app import loops
+    from app import items, loops
     from app.editor import _renumber, _unique_code
     from app.models import Item
-    from app import items
 
     blocks = loops.blocks_in(survey, node)
     if not blocks:

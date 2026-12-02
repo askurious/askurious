@@ -20,8 +20,8 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-from app.items.base import PLACEHOLDER, dont_know, plain
 from app import storage
+from app.items.base import PLACEHOLDER, dont_know, plain
 
 # Characters XML cannot hold. A manual line break pasted from Word arrives as \x0b, a text from a PDF may bring
 # \x0c or others; they are kept in the questionnaire, and python-docx refuses a whole document over one of them

@@ -3,12 +3,11 @@ word table and the matching of passages, the assignment, blind coding until ever
 decisions and the consensual coding, the agreement page and its CSV."""
 import pytest
 
-from app.transcript_coding import double as double
 from app.extensions import db
 from app.models import CodingProject, Response
-from tests.interview.test_transcript_coding_review import BEA, TEXT, _code, _setup, _sub
+from app.transcript_coding import double as double
 from tests.interview.test_transcript_coding import _person
-
+from tests.interview.test_transcript_coding_review import BEA, TEXT, _code, _setup, _sub
 
 # --- the arithmetic, by hand --------------------------------------------------------------------------------------
 

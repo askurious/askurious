@@ -5,8 +5,7 @@ import os
 
 from flask import Blueprint, abort, current_app, send_from_directory
 
-from app import media
-from app import storage
+from app import media, storage
 
 bp = Blueprint("media", __name__, url_prefix="/media")
 

@@ -7,8 +7,7 @@ from datetime import datetime, timedelta
 from docx import Document
 from werkzeug.datastructures import MultiDict
 
-from app import design, export, methods, questionnaire_docx
-from app import export_documents
+from app import design, export_documents, methods, questionnaire_docx
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import add

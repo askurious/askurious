@@ -3,9 +3,24 @@ from flask import abort, flash, redirect, request, url_for
 from flask_login import current_user, login_required
 
 from app import ai, answer_lock, edit_guard, item_condition, item_jump, linked, trash, undo
-from app.editor.base import (_admin_step, _back, _block_beside, _consent_admin, _consent_to_flow_start,
-                             _ensure_content_block, _get_block, _get_item, _hold, _is_consent_block, _lang, _place,
-                             _refuse_consent, _renumber, _require_draft, bp)
+from app.editor.base import (
+    _admin_step,
+    _back,
+    _block_beside,
+    _consent_admin,
+    _consent_to_flow_start,
+    _ensure_content_block,
+    _get_block,
+    _get_item,
+    _hold,
+    _is_consent_block,
+    _lang,
+    _place,
+    _refuse_consent,
+    _renumber,
+    _require_draft,
+    bp,
+)
 from app.extensions import db
 from app.lang import de_en
 from app.models import Item

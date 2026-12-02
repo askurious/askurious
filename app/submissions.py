@@ -13,10 +13,8 @@ page until they open the element (`seen`).
 import copy
 import re
 
-from app import brand
-from app import linked
+from app import brand, linked, text_tools
 from app.extensions import db
-from app import text_tools
 from app.lang import de_en, english
 from app.models import Construct, ConstructSubmission, utcnow
 

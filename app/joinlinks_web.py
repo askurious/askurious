@@ -1,11 +1,13 @@
 """Join links in the request: the link shown once, and accepting one after the sign-in. The links themselves:
 app/joinlinks.py."""
 import time
+
 from flask import flash, session
+
+from app import joinlinks
 from app.extensions import db
 from app.lang import de_en
 from app.models import User, WorkGroup
-from app import joinlinks
 
 
 def show_once(group, link):

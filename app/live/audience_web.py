@@ -1,12 +1,11 @@
 """What the audience's side of a live vote needs of the request: the public survey of an address, the device and the
 participation of this browser. The votes themselves: app/live/audience.py."""
 from flask import abort, request, session
+
 from app.extensions import db
-from app.live import devices
-from app.live import devices_web
-from app.live.base import (_forget_responses, state)
+from app.live import audience, devices, devices_web
+from app.live.base import _forget_responses, state
 from app.models import Response, Survey, new_pid, utcnow
-from app.live import audience
 
 
 def _public(code):

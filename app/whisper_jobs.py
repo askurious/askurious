@@ -10,8 +10,8 @@ import time
 import requests
 from flask import current_app
 
-from app.lang import de_en
 from app import storage
+from app.lang import de_en
 
 JOB_ID = re.compile(r"[0-9a-f]{32}\Z")
 MODELS = ("small", "large-v3-turbo")

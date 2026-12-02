@@ -13,13 +13,13 @@ import io
 from flask import Blueprint, abort, jsonify, render_template, request, send_file
 from flask_login import login_required
 
+from app.extensions import db
 from app.interview import base as interview
 from app.interview import data as interview_data
 from app.interview import data_web as interview_data_web
-from app.extensions import db
 from app.items.base import in_lang, plain, reader
-from app.transcript_coding.base import signed_in_or_coder
 from app.lang import de_en
+from app.transcript_coding.base import signed_in_or_coder
 
 bp = Blueprint("interview_summaries", __name__, url_prefix="/guide")
 
@@ -171,8 +171,8 @@ def _cell(code, rid):
 @signed_in_or_coder
 def save(code, rid):
     """One cell, as the page sends it while typing: with who wrote it and a step of its history."""
-    from app.transcript_coding import cases as transcript_coding_cases
     from app.interview import audio as interview_audio
+    from app.transcript_coding import cases as transcript_coding_cases
 
     survey, row, key, who = _cell(code, rid)
     text = request.form.get("text", "").replace("\r\n", "\n")[:MAX_TEXT].strip()
@@ -195,8 +195,8 @@ def save(code, rid):
 @signed_in_or_coder
 def undo_cell(code, rid):
     """"Rückgängig" of a cell: the own last step in it, while nobody wrote it since."""
-    from app.transcript_coding import cases as transcript_coding_cases
     from app.interview import audio as interview_audio
+    from app.transcript_coding import cases as transcript_coding_cases
 
     survey, row, key, who = _cell(code, rid)
     got = []

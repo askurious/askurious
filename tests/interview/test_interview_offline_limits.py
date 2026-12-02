@@ -3,8 +3,8 @@ guide and MAX_LIVE_PACKS_EACH per researcher or interviewer link, refused with 4
 and every change of the packs holds the survey's row first, so two devices syncing at once keep both results
 (backend security report 2026-10-23, offline interview packages)."""
 from app import edit_guard
-from app.interview import offline as interview_offline
 from app.extensions import db
+from app.interview import offline as interview_offline
 from app.models import Survey
 from tests.interview.test_interview_offline_mode import _on, _pack, _sync
 

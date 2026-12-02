@@ -528,8 +528,8 @@ def test_quiz_points_countdown_and_leaderboard(app, client, monkeypatch):
     assert r.headers["Location"].endswith(f"?item={q1}")
     client.post(f"/presenter/{code}/control", data={"action": "quiz_set", "item": q2, "on": "1", "value": "16", "tol": "1"})
     now = [1000.0]
-    from types import SimpleNamespace
     import time
+    from types import SimpleNamespace
 
     clock = SimpleNamespace(time=lambda: now[0], monotonic=time.monotonic)
     for module in (live.base, live.control, live.audience, live.audience_page, live.screen_page, live.scores):
@@ -580,8 +580,8 @@ def test_reactions_float_over_the_screen(app, client, monkeypatch):
     p = app.test_client()
     assert "data-live-react=" in p.get(f"/live/{code}").data.decode()
     now = [500.0]
-    from types import SimpleNamespace
     import time
+    from types import SimpleNamespace
 
     clock = SimpleNamespace(time=lambda: now[0], monotonic=time.monotonic)
     for module in (live.base, live.control, live.audience, live.audience_page, live.screen_page, live.scores):

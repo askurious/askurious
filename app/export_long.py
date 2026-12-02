@@ -85,9 +85,7 @@ def loop_long_rows(survey, node, response):
     shown = ((response.layout or {}).get("loops") or {}).get(node["id"]) or []
     items = _loop_answer_items(survey, node)
     answers = response.answers or {}
-    from app import external
-
-    from app import webservice
+    from app import external, webservice
 
     sections = external.long_columns(node)
     services = webservice.long_columns(node)

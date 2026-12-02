@@ -18,6 +18,7 @@ import json
 import logging
 import sys
 import time
+
 from app import storage
 
 log = logging.getLogger("askurious.security")

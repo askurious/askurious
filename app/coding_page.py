@@ -5,9 +5,7 @@ and the deletions read it from there (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, coding, coding_ai, coding_check
-from app import experimental_web
-from app import coding_web
+from app import autosave, coding, coding_ai, coding_check, coding_web, experimental_web
 from app.extensions import db
 from app.lang import de_en
 
@@ -67,9 +65,9 @@ def page(survey_id, key):
 @autosave.aware
 def update_scheme(survey_id, key):
     """The form of the categories: names, definitions, examples, main categories, the tick "nur eine"."""
-    from app import surveys
-
     from flask import g
+
+    from app import surveys
 
     survey = surveys.get_survey(survey_id, need="editor")
     experimental_web.require("coding", survey)

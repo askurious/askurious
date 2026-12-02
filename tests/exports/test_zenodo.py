@@ -111,8 +111,7 @@ def test_guard_without_open_data_and_missing_token(app, client, survey, fake):
 
 
 def test_questionnaire_markdown_covers_all_types(app, client, survey):
-    from app import export, items
-    from app import export_documents
+    from app import export_documents, items
 
     for t in items.REGISTRY:
         if t != "consent" and not getattr(items.REGISTRY[t], "interview_only", False):

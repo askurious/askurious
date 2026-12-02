@@ -20,11 +20,13 @@ import os
 from flask import current_app
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.choice import LAYOUT_RULE
-from app.items.base import Unfit, r_one  # rules for survey files, see base.py
-from app.items.base import in_lang
-from app.items.choice import SingleChoice
+from app.items.base import (  # rules for survey files, see base.py
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    Unfit,
+    in_lang,
+    r_one,
+)
+from app.items.choice import LAYOUT_RULE, SingleChoice
 from app.items.map_marker import OSM_ATTRIBUTION, OSM_TILES
 from app.items.postal_code import classes
 from app.lang import Both, de_en

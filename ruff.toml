@@ -1,0 +1,18 @@
+# ruff: the fixed lint gate (tests/platform/test_ruff.py, rest list tests/ruff_rest.json)
+line-length = 120
+target-version = "py312"
+extend-exclude = ["migrations/versions"]
+
+[lint]
+select = ["E9", "F", "B", "I", "BLE", "SIM"]
+
+[lint.isort]
+known-first-party = ["app", "config", "tests"]
+
+[lint.per-file-ignores]
+# a test module names the fixtures it uses as parameters with the same names as the imported fixtures
+"tests/**" = ["F811"]
+# the helpers of the former audit and review files: tests/<area>/test_<area>_audit_findings.py takes its names from them
+"tests/helpers/audit_*.py" = ["F401"]
+# the steps of create_app import listeners and parts in the order they are installed (CLAUDE.md, app/factory)
+"app/factory/*.py" = ["I001"]

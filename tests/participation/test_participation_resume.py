@@ -4,10 +4,7 @@ Textkorrekturen im Statusprotokoll, Sprachwechsel und „zuletzt aktiv“ im Exp
 Commit, Größengrenze je Sprachfrage, „abgewiesen“ bei Ablehnung, Codes neben Kurznamen."""
 import csv
 import io
-import os
 from datetime import datetime, timedelta
-
-from werkzeug.datastructures import MultiDict
 
 from app import models, participate, participate_page
 from app.extensions import db
@@ -282,9 +279,8 @@ def test_voice_recording_is_durable_before_commit_without_replacing_the_previous
 
 
 def test_page_size_grows_with_the_voice_questions(app, client, survey):
-    from tests.interview.test_voice import switch_on
-
     from app.items import voice
+    from tests.interview.test_voice import switch_on
 
     switch_on(app)
     fill_consent(client)

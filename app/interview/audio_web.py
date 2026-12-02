@@ -1,10 +1,12 @@
 """The recording of an interview in the request: who may send to it and the piece a browser sends. The recordings
 themselves: app/interview/audio.py."""
 import os
+
 from flask import abort, current_app, jsonify, make_response
-from app.models import utcnow
+
 from app import storage
 from app.interview import audio as interview_audio
+from app.models import utcnow
 
 
 def _taken(audio):

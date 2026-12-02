@@ -4,35 +4,17 @@ Security audit 2026-10-06, package A "Rollen und Objekte": S1, S2, S9, S10, S12,
 the short text question (items/text.py dropped `construct` on saving).
 """
 import json
-
-
 import os
-
-
 import re
-
 
 from werkzeug.datastructures import MultiDict
 
-
 from app import flow, linked, undo
-
-
 from app.extensions import db
-
-
-from app.models import (AccessLog, Board, ConstructShare, EditStep, Item, Response, Survey, SurveyMember, User,
-                        utcnow)
-
-
+from app.models import AccessLog, Board, ConstructShare, EditStep, Item, Response, Survey, SurveyMember, User, utcnow
 from tests.conftest import add, allow, experiments_on
-
-
 from tests.editor.test_linked import _linked_question, choice
-
-
 from tests.exports.test_transfer import _upload
-
 
 OTHER = "0000-0002-1825-0097"
 

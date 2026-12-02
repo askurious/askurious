@@ -15,9 +15,17 @@ from decimal import ROUND_HALF_UP, Decimal, localcontext
 
 from app import units
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import ItemType, r_int, r_num, r_one, r_text
-from app.items.base import MAX_NUMBER, in_lang, whole
+from app.items.base import (
+    MAX_NUMBER,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    in_lang,
+    r_int,
+    r_num,
+    r_one,
+    r_text,
+    whole,
+)
 from app.lang import Both, de_en, english
 
 OPS = (("add", "plus"), ("sub", "minus"), ("mul", "mal"), ("div", "geteilt durch"), ("pct", "als Anteil in Prozent von"))

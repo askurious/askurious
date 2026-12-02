@@ -34,13 +34,12 @@ from datetime import datetime
 
 import numpy as np
 
-from app import hb, hb_chains, hb_convergence, maxdiff_hb
-from app.lang import de_en
-from app.units import fixed, number, page_lang
+from app import hb, hb_chains, hb_convergence, maxdiff_hb, storage
 from app.choice_model import ChoiceSet, Coding, charts, once, price_unit, responses_for, undetermined
+from app.lang import de_en
 from app.maxdiff_hb import RLH_FACTOR, load, pool_table, rlh_chart, running, settings  # noqa: F401 (shared)
 from app.simulator import without_sim
-from app import storage
+from app.units import fixed, number, page_lang
 
 FORMAT = 7  # 2: price centred on the mean price shown; 3: proper prior on mu, importance from posterior means;
             # 4: thinned log-likelihood trace, split-R-hat and ESS (app/hb_convergence.py); 5: the sampler of the audit of

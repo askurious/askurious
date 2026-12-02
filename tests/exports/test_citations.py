@@ -1,6 +1,5 @@
 """Publications that used a toolbox construct (app/citations.py): entered for a survey or by the operator, listed on
 the construct's page with BibTeX/RIS, Zenodo data sets included, constructs used together."""
-from tests.instrument_permissions import grant_instrument
 import json
 
 import pytest
@@ -9,6 +8,7 @@ from app import citations
 from app.extensions import db
 from app.models import Construct, ConstructCitation, Survey
 from tests.conftest import add
+from tests.instrument_permissions import grant_instrument
 
 META = {"title": "Vertrauen in Roboter", "authors": [["Muster", "Anna"], ["Beispiel", "Bert"]], "year": 2025,
         "journal": "Zeitschrift für Tests", "kind": "article", "volume": "3", "issue": "2", "pages": "1-10"}

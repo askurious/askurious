@@ -118,8 +118,8 @@ def test_the_link_starts_only_its_survey_and_at_most_once_a_minute(app, client, 
 
 
 def test_a_start_failing_with_an_error_is_given_up_after_some_rounds(app, client, survey, monkeypatch):
-    from tests.participation.test_participate import build
     from tests.analysis.test_start_plan import _due_now, _plan
+    from tests.participation.test_participate import build
 
     build(client)
     _plan(client)

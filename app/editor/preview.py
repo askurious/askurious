@@ -5,7 +5,6 @@ from flask_login import current_user
 from app import access, item_jump
 from app.extensions import db
 
-
 PREVIEW_KEY = "preview_responses"
 
 

@@ -1,5 +1,6 @@
 """Exercise mailbox confirmation when a test adds self-service password access."""
 import re
+
 from tests.conftest import mail_on
 
 

@@ -172,7 +172,7 @@ def entry_person():
 def _prompt(app, minutes_ago=1, expires=60):
     """Make module m1 due once today, `minutes_ago` minutes before now in the person's time zone; returns the due time
     as the app sends it (epoch milliseconds). Only a time of the schedule is taken (review 2026-10-11, B2)."""
-    from datetime import datetime, timezone
+    from datetime import timezone
 
     with app.app_context():
         survey = db.session.get(Survey, 1)
@@ -1065,9 +1065,7 @@ def test_a_block_changes_its_part_by_select_drag_and_new_block(app, client):
 
 
 def test_a_questionnaire_is_taken_over_as_entry_survey(app, client):
-    from app.models import Item
-
-    from app.models import SurveyMember, User
+    from app.models import Item, SurveyMember, User
 
     _new(app, client, running=False)
     with app.app_context():

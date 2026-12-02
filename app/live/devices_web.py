@@ -1,10 +1,11 @@
 """The device of a live vote in the request: its mark in the session and in the cookie. What is kept per device:
 app/live/devices.py."""
 from flask import abort, g, request, session
+
 from app import browser_receipts
 from app.extensions import db
-from app.models import BrowserReceipt, utcnow
 from app.live import devices
+from app.models import BrowserReceipt, utcnow
 
 
 def _device(survey):

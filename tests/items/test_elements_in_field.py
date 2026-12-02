@@ -6,16 +6,18 @@ import tempfile
 import pytest
 from werkzeug.datastructures import MultiDict
 
-from app import answer_lock, export, results
-from app import export_spss
+from app import answer_lock, export, export_spss, results
 from app.extensions import db
 from app.items.base import DONT_KNOW, AnswerError
 from app.models import Item, Response, Survey
 from tests.conftest import add, fill_consent
 from tests.editor.test_answer_lock import _reopened_with_answers
 from tests.items.test_card_sort_qsort import setup_cards, setup_q
-from tests.items.test_image_mark import AREAS, setup as setup_mark, setup_hot
-from tests.items.test_side_by_side import editor_form, parse as parse_sbs, setup as setup_sbs
+from tests.items.test_image_mark import AREAS, setup_hot
+from tests.items.test_image_mark import setup as setup_mark
+from tests.items.test_side_by_side import editor_form
+from tests.items.test_side_by_side import parse as parse_sbs
+from tests.items.test_side_by_side import setup as setup_sbs
 
 
 def _real(app, answers, n=1):

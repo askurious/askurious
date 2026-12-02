@@ -1,11 +1,14 @@
 import json
+
 from app.extensions import db
-from app.models import Survey, Response, utcnow
+from app.models import Response, Survey, utcnow
+
 
 def test_cached_results_refresh_assignment_after_incomplete_starts(app, client, survey, monkeypatch):
-    from app import groupvars, results_store, compare, export
-    from tests.editor.test_flow import setup_design
     from datetime import timedelta
+
+    from app import compare, export, groupvars, results_store
+    from tests.editor.test_flow import setup_design
     setup_design(app, client)
     pool = {"sources": ["real"], "all": False, "drop": True, "speeder": 50, "speed_real": True}
     with app.app_context():

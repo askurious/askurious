@@ -127,7 +127,6 @@ def test_viewer_cannot_download_rds(app, client, survey):
 
 def test_every_missing_code_is_na_in_r(app, client, survey, monkeypatch):
     """SPSS declares three missing codes per variable; R gets all of them as NA."""
-    from app import export
     from app import export_spss
 
     add(client, "single_choice")                                    # 2

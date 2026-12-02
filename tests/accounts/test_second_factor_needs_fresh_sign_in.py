@@ -8,8 +8,8 @@ import time
 from app import twofactor
 from app.extensions import db
 from app.models import User, UserLogin
-from tests.conftest import mail_on
 from tests.accounts.test_twofactor import _now_code, _setup
+from tests.conftest import mail_on
 
 ME = "0000-0000-0000-001X"
 

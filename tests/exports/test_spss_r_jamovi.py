@@ -9,8 +9,7 @@ from types import SimpleNamespace
 import pyreadstat
 from werkzeug.datastructures import MultiDict
 
-from app import design, export, sav
-from app import export_spss
+from app import design, export, export_spss, sav
 from app.extensions import db
 from app.models import ContactEntry, Item, Response, SplitSession, Survey
 from tests.conftest import CONSENT_OK, add, fill_consent, split_node
@@ -164,8 +163,8 @@ def test_codebook_limits_loop_values_and_map_modes(app, client, survey):
         s = db.session.get(Survey, 1)
         book = {r[0]: r for r in export.codebook(s)}
         assert book["zahl"][3] == "bis 100" and "None" not in book["zahl"][3]
-    from tests.analysis.test_vignettes import _table
     from app import flow
+    from tests.analysis.test_vignettes import _table
 
     nid = _table(app, client, crossing=False)
     with app.app_context():

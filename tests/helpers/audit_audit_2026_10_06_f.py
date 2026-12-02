@@ -12,37 +12,18 @@ P9   PSM curves and their table show at most 300 prices; the price points come f
 P10  while another request computes the first state of a dashboard, the page says so instead of computing it again
 """
 import os
-
-
 import re
-
-
 from datetime import datetime, timedelta
 
-
 import numpy as np
-
-
 import pytest
-
-
 from werkzeug.datastructures import MultiDict
 
-
 from app import boards, export, intervals, maxdiff_hb, psm_analysis, quality, results, results_store, simulator
-
-
 from app.extensions import db
-
-
 from app.models import Board, Item, Response, Survey
-
-
 from app.units import number
-
-
 from tests.conftest import add
-
 
 FETCH = {"X-Requested-With": "fetch"}
 

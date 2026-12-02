@@ -4,8 +4,8 @@ RESUME_TRIES, and the list says "wird fortgesetzt" and keeps asking instead of "
 from datetime import timedelta
 
 from app import whisper_jobs
-from app.interview import transcribe as interview_transcribe
 from app.extensions import db
+from app.interview import transcribe as interview_transcribe
 from app.models import Response, utcnow
 from tests.interview.test_interview import make
 from tests.interview.test_interview_data import start

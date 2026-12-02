@@ -13,7 +13,6 @@ from app.interviewer import interviewer_or_signed_in
 from app.lang import de_en
 from app.models import Response, new_pid, utcnow
 
-
 bp = Blueprint("interview_offline", __name__, url_prefix="/guide")
 
 
@@ -65,8 +64,8 @@ def sync(survey, access, data):
     """One interview from the device, as a whole and as often as needed: the row is made once (found again by its
     pid), then the state of the view and the forms are stored as the online routes store them; "finish" ends it.
     Returns (status, body)."""
-    from app.interview import base as interview
     from app.interview import audio as interview_audio
+    from app.interview import base as interview
     from app.interview import data as interview_data
     from app.interview import data_web as interview_data_web
 

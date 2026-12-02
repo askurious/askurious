@@ -9,8 +9,14 @@ import re
 from markupsafe import Markup, escape
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import AnswerError, ItemType, default_texts, in_lang, rich
+from app.items.base import (
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    default_texts,
+    in_lang,
+    rich,
+)
 from app.lang import Both, de_en
 from app.ui_i18n import tr
 

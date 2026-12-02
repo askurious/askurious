@@ -2,8 +2,7 @@
 Datenspeicherung und Berechnungen 2026-10-21, F8: a second tab or a script with the signed device id made two
 participations, a double vote)."""
 from app.extensions import db
-from app.live import audience
-from app.live import audience_web
+from app.live import audience, audience_web
 from app.models import Response
 from tests.live.test_live import add, make, send, steer
 

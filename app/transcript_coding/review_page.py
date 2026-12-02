@@ -205,8 +205,8 @@ def map_file(code, pid):
 def cases(code, pid):
     """The thematic case summaries of this analysis for whoever works in it (app/transcript_coding/cases.py): the
     interviews the reader sees with a transcript, the main categories as columns."""
-    from app.transcript_coding import cases as tcc
     from app.interview.summaries import author_line, summaries
+    from app.transcript_coding import cases as tcc
 
     survey, project, who = _in(code, pid)
     rows = [r for r in interviews(project, who) if has_transcript(r)]

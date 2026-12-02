@@ -11,7 +11,6 @@ from app.models import Block, Item, Response, Survey
 from tests.live.test_live import add, key, make, send, steer
 
 
-
 def issued(app):
     """A device id as the server issues it (signed, audit 2026-10-18, BIZ-02)."""
     from app.live import devices
@@ -109,7 +108,7 @@ def test_a_phone_without_its_cookie_stays_one_participation(app, client):
     steer(client, code, action="start")
     p = app.test_client()
     page = p.get(f"/live/{code}").data.decode()
-    assert f'data-device="' in page
+    assert 'data-device="' in page
     DEVICE = page.split('data-device="', 1)[1].split('"', 1)[0]               # the id the server issued
     r = send(p, code, {f"i{q1}": "1", "device": DEVICE})
     assert "Expires=" in r.headers.get("Set-Cookie", "")                      # a permanent session
@@ -201,8 +200,7 @@ def test_older_progress_as_a_number_of_pages_still_counts(app, client):
 
 
 def test_further_words_are_marked_in_export_codebook_and_readme(app, client):
-    from app import export
-    from app import export_documents
+    from app import export, export_documents
 
     code, sid, block = make(app, client)
     q1 = add(app, client, sid, block, "single_choice", question="A?", options=["x", "y"])

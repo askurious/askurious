@@ -30,7 +30,6 @@ from app.items.base import new_id, plain
 from app.lang import de_en, english
 from app.request_values import safe_loads
 
-
 MAX_QUESTIONS = 60
 MAX_TEXT = 500
 MAX_ROWS = 12

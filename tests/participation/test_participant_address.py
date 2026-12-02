@@ -2,7 +2,7 @@
 from urllib.parse import parse_qs, urlsplit
 
 from app.extensions import db
-from app.models import Response, Survey
+from app.models import Response
 from tests.participation.test_participate import build, consent_form, uid
 
 ASK = "http://ask.localhost"  # a development name: the tests keep the development key

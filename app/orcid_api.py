@@ -45,7 +45,6 @@ def search(query, rows=10):
     results = []
     for r in (data or {}).get("expanded-result") or []:
         name = " ".join(x for x in [r.get("given-names"), r.get("family-names")] if x)
-        insts = r.get("institution-name") or []
         results.append({"orcid": r.get("orcid-id"), "name": name[:200], "affiliation": ""})
     return results
 

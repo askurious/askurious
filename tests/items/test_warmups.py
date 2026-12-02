@@ -11,9 +11,9 @@ import re
 from app import holdouts
 from app.extensions import db
 from app.models import Item, Response, Survey
-from tests.conftest import CONSENT_OK
 from tests.analysis.test_conjoint import E, conjoint_form
 from tests.analysis.test_conjoint import setup as cbc_setup
+from tests.conftest import CONSENT_OK
 
 
 def cbc_form(warmups, holdout=None, none=True):
