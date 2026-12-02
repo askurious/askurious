@@ -1593,3 +1593,266 @@ def delete_guide_question(agent, args):
     interview.delete_item(item)
     step.done(undo.both("„{code}“ gelöscht", "“{code}” deleted", code=code), item=item.id, block=block_id)
     return {"survey_id": survey.id, "deleted": item.id}
+
+
+# --- coding help with answer texts and transcripts (MCP concept E9; scope agent:data) ---------------------------------
+# Only where the organisation allows it, the person has the feature, the token has agent:data and the role
+# "Bearbeiten", and the participants were told: for open answers the confirmation of the AI coding help for the
+# recipient "AI agent" (coding.ai_informed, ai_access.AGENT), for transcripts the analysis's "KI-Vorschläge erlauben"
+# and a checked transcript (transcript_coding/ai.py). Texts go masked (ai_privacy.redact; transcripts also the team's
+# list of names), only of the source "real", never a participation number, contact data, paradata, an IP address or
+# audio: a participation or an interview is named by a reference made for this call only (encrypted, REF_SECONDS),
+# which only the server resolves. What comes back is a suggestion only ("~ai", the dashed suggestions of a transcript),
+# which a person takes over in Askurious. Every call names in the access log how many texts it sent.
+
+MAX_ANSWERS = 100     # different answer texts in one call
+ANSWER_CHARS = 300    # of one answer (coding_ai.MAX_CHARS)
+REF_SECONDS = 3600    # a reference of a call resolves this long
+
+
+def _ref(payload):
+    import json
+    import secrets as pysecrets
+    import time
+
+    from app import secrets_box
+
+    return secrets_box.encrypt(json.dumps({**payload, "t": int(time.time()), "n": pysecrets.token_hex(4)}))
+
+
+def _unref(token, **expected):
+    import json
+    import time
+
+    from app import secrets_box
+
+    try:
+        found = json.loads(secrets_box.decrypt(token or "")) if isinstance(token, str) and len(token) < 20000 else None
+    except Exception:  # noqa: BLE001  not ours, changed or from another key
+        found = None
+    if (not isinstance(found, dict) or time.time() - found.get("t", 0) > REF_SECONDS
+            or any(found.get(k) != v for k, v in expected.items())):
+        raise ToolError(de_en("Unbekannte oder abgelaufene Referenz; bitte die Texte neu abrufen.",
+                              "Unknown or expired reference; please fetch the texts again."))
+    return found
+
+
+def _data_survey(agent, survey_id):
+    """The survey of a coding tool: role "Bearbeiten", and the organisation has not switched agent:data off."""
+    from app import api_tokens
+
+    survey = _survey(agent, survey_id, "editor")
+    if api_tokens.org_data_off(agent.user):
+        raise ToolError(de_en("Ihre Organisation gibt KI-Agenten keine Antworttexte und Transkripte.",
+                              "Your organisation gives AI agents no answer texts and transcripts."))
+    return survey
+
+
+def _answers_ready(agent, survey, key):
+    """(item, column, scheme) of a column of open answers whose texts may go to an AI agent, else ToolError."""
+    from app import ai_access, coding, experimental
+
+    if not experimental.enabled("coding", user=agent.user):
+        raise ToolError(de_en("„Offene Antworten kategorisieren“ ist für dieses Konto nicht freigeschaltet.",
+                              "“Categorise open answers” is not switched on for this account."))
+    found = coding.find(survey, key) if isinstance(key, str) else None
+    if found is None:
+        raise ToolError(de_en("Keine Spalte mit offenen Antworten mit diesem Schlüssel.",
+                              "No column of open answers with this key."))
+    if not coding.ai_informed(survey, ai_access.AGENT):
+        raise ToolError(de_en("Erst bestätigen, wem die Befragung gehört, oder ein Admin der Befragung, dass die "
+                              "Teilnehmenden über die Übermittlung an einen KI-Agenten informiert wurden: unter "
+                              "„Auswerten › Kategorisieren“ beim KI-Agenten.",
+                              "First the owner or an admin of the survey confirms that the participants were told "
+                              "about the transfer to an AI agent: under “Analysis › Categorise”, at the AI agent."))
+    return found[0], found[1], coding.scheme(survey, key)
+
+
+def _redacted(text, most=ANSWER_CHARS):
+    from app import ai_privacy
+
+    return ai_privacy.redact(str(text or ""))[:most]
+
+
+def _texts_sent(n):
+    g.agent_note = f"{n} Texte übertragen"  # in the access log (mcp._tool_call), German like every row there
+
+
+@tool("list_coding_columns", "List the columns of open answers of a survey that can be categorised: key, element "
+      "code, label, whether a category scheme exists. No answers.", {"survey_id": SURVEY_ID}, ["survey_id"],
+      role="editor", untrusted=True, editor=True, scope="agent:data")
+def list_coding_columns(agent, args):
+    from app import coding
+
+    survey = _data_survey(agent, args["survey_id"])
+    return {"survey_id": survey.id, "columns": [
+        {"key": key, "code": item.code, "label": _plain(label), "scheme": coding.scheme(survey, key) is not None}
+        for item, _col, label, key in coding.targets(survey)]}
+
+
+@tool("get_coding_scheme", "Read the category scheme of a column of open answers: per category its id, name, definition "
+      "and example (masked); whether one or several categories per answer.",
+      {"survey_id": SURVEY_ID, "key": {"type": "string"}}, ["survey_id", "key"], role="editor", untrusted=True,
+      editor=True, scope="agent:data")
+def get_coding_scheme(agent, args):
+    survey = _data_survey(agent, args["survey_id"])
+    _item_, _column, found = _answers_ready(agent, survey, args["key"])
+    if not found:
+        raise ToolError(de_en("Für diese Antworten gibt es noch kein Kategorienschema.",
+                              "There is no category scheme for these answers yet."))
+    return {"survey_id": survey.id, "key": args["key"], "single": bool(found.get("single")),
+            "categories": [{"id": c["id"], "name": _redacted(c["name"], 200),
+                            "definition": _redacted(c.get("definition"), 1000),
+                            "example": _redacted(c.get("example"), 400)} for c in found["cats"]]}
+
+
+@tool("get_open_answers", "Read the open answers of a column still without categories or suggestions (only real "
+      "participations, each different text once, the most frequent first, masked): each with a reference `ref` valid "
+      "for an hour and the number of answers with this text. Never participation numbers or other details. The texts "
+      "go to your AI provider: the survey confirmed that its participants were told.",
+      {"survey_id": SURVEY_ID, "key": {"type": "string"},
+       "limit": {"type": "integer", "description": f"At most this many texts (default and at most {MAX_ANSWERS})."}},
+      ["survey_id", "key"], role="editor", untrusted=True, editor=True, scope="agent:data")
+def get_open_answers(agent, args):
+    import hashlib
+
+    from app import coding
+
+    survey = _data_survey(agent, args["survey_id"])
+    item, column, found = _answers_ready(agent, survey, args["key"])
+    size = max(1, min(args.get("limit") or MAX_ANSWERS, MAX_ANSWERS))
+    rows = [r for r in coding.answers(survey, item, column, args["key"], real=True)
+            if r["cats"] is None and not (found and coding.clean(found, r["ai"] or []))][:size]
+    batch = _ref({"s": survey.id, "k": args["key"],
+                  "h": [hashlib.sha256(r["norm"].encode()).hexdigest()[:20] for r in rows]})
+    _texts_sent(len(rows))
+    return {"survey_id": survey.id, "key": args["key"], "batch": batch,
+            "answers": [{"ref": f"a{n + 1}", "text": _redacted(r["text"]), "count": r["n"]} for n, r in enumerate(rows)]}
+
+
+@tool("suggest_codings", "Suggest categories for open answers read with get_open_answers: the batch and per answer its "
+      "ref and the ids of the categories that fit. Stored only as suggestions, shown pale; a person takes them over "
+      "in Askurious. Answers that got categories in the meantime are left alone.",
+      {"survey_id": SURVEY_ID, "key": {"type": "string"}, "batch": {"type": "string"},
+       "codings": {"type": "array", "items": {"type": "object", "properties": {
+           "ref": {"type": "string"}, "categories": {"type": "array", "items": {"type": "integer"}}},
+           "required": ["ref", "categories"]}}},
+      ["survey_id", "key", "batch", "codings"], role="editor", read_only=False, editor=True, scope="agent:data")
+def suggest_codings(agent, args):
+    import hashlib
+
+    from app import coding
+
+    survey = _data_survey(agent, args["survey_id"])
+    item, column, found = _answers_ready(agent, survey, args["key"])
+    if not found:
+        raise ToolError(de_en("Legen Sie zuerst Kategorien an.", "Create categories first."))
+    hashes = _unref(args["batch"], s=survey.id, k=args["key"])["h"]
+    by_hash = {hashlib.sha256(r["norm"].encode()).hexdigest()[:20]: r
+               for r in coding.answers(survey, item, column, args["key"], real=True) if r["cats"] is None}
+    wanted = {}
+    for entry in args["codings"][:MAX_ANSWERS]:
+        ref = entry.get("ref") if isinstance(entry, dict) else None
+        if not (isinstance(ref, str) and ref[:1] == "a" and ref[1:].isdigit() and 1 <= int(ref[1:]) <= len(hashes)):
+            continue
+        row = by_hash.get(hashes[int(ref[1:]) - 1])
+        ids = [i for i in entry.get("categories") or [] if type(i) is int]
+        cats = coding.clean(found, ids) if row is not None else None
+        if cats:
+            wanted[row["norm"]] = cats
+    coding.assign_many(survey, item, column, args["key"], wanted, slot=coding.SUGGESTED)
+    return {"survey_id": survey.id, "key": args["key"], "suggested": len(wanted)}
+
+
+def _project(survey, project_id):
+    from app import api_queries
+
+    project = api_queries.coding_project(survey, project_id) if isinstance(project_id, int) else None
+    if project is None:
+        raise ToolError(de_en("Keine Auswertung mit dieser Nummer.", "No analysis with this number."))
+    if not project.ai_allowed:
+        raise ToolError(de_en("Diese Auswertung erlaubt keine KI-Vorschläge („KI-Vorschläge erlauben“ in der "
+                              "Auswertung); die Interviewten sind dann nicht darüber informiert.",
+                              "This analysis does not allow AI suggestions (“Allow AI suggestions” in the analysis); "
+                              "the interviewees are then not told."))
+    return project
+
+
+@tool("list_transcripts", "List the analyses (\"Coding interviews\") of an interview guide that allow AI suggestions, and "
+      "for each the checked transcripts as references `ref` valid for an hour with their number of sections. No names "
+      "or interview numbers.", {"survey_id": SURVEY_ID}, ["survey_id"], role="editor", untrusted=True, editor=True,
+      scope="agent:data")
+def list_transcripts(agent, args):
+    from app import api_queries
+    from app.interview import data as interview_data
+    from app.transcript_coding import ai as coding_ai_t
+    from app.transcript_coding.view import transcript
+
+    survey = _data_survey(agent, args["survey_id"])
+    rows = [r for r in interview_data.interviews(survey) if r.source == "real" and coding_ai_t.checked(r)]
+    out = []
+    for entry in api_queries.codings(survey):
+        project = api_queries.coding_project(survey, entry["id"])
+        if project is None or not project.ai_allowed:
+            continue
+        out.append({"project_id": project.id, "name": _plain(project.name),
+                    "transcripts": [{"ref": _ref({"s": survey.id, "p": project.id, "r": r.id}),
+                                     "sections": len(coding_ai_t.sections(transcript(r)))} for r in rows]})
+    return {"survey_id": survey.id, "analyses": out}
+
+
+def _transcript(agent, args):
+    from app import api_queries
+    from app.transcript_coding import ai as coding_ai_t
+    from app.transcript_coding.view import transcript
+
+    survey = _data_survey(agent, args["survey_id"])
+    project = _project(survey, args["project_id"])
+    found = _unref(args["transcript"], s=survey.id, p=project.id)
+    row = api_queries.interview(survey, found.get("r"))
+    if row is None or row.source != "real" or not coding_ai_t.checked(row):
+        raise ToolError(de_en("Dieses Transkript ist nicht (mehr) geprüft.", "This transcript is not (or no longer) "
+                              "checked."))
+    text = transcript(row)
+    parts = coding_ai_t.sections(text)
+    index = args["section"]
+    if not 0 <= index < len(parts):
+        raise ToolError(de_en("Diesen Abschnitt gibt es nicht.", "This section does not exist."))
+    return survey, project, row, text, parts[index]
+
+
+TRANSCRIPT_ARGS = {"survey_id": SURVEY_ID, "project_id": {"type": "integer"},
+                   "transcript": {"type": "string", "description": "The ref from list_transcripts."},
+                   "section": {"type": "integer", "description": "0 = the first section."}}
+
+
+@tool("get_transcript_section", "Read one section of a checked transcript (masked: the team's list of names, e-mail "
+      "addresses, phone numbers, web addresses) with the categories of the analysis (name, kind, definition, "
+      "delimitation, anchor example). The text goes to your AI provider: the analysis allows AI suggestions.",
+      TRANSCRIPT_ARGS, ["survey_id", "project_id", "transcript", "section"], role="editor", untrusted=True,
+      editor=True, scope="agent:data")
+def get_transcript_section(agent, args):
+    from app.transcript_coding import ai as coding_ai_t
+
+    survey, project, row, text, (start, end) = _transcript(agent, args)
+    _texts_sent(1)
+    return {"survey_id": survey.id, "project_id": project.id, "section": args["section"],
+            "text": coding_ai_t.mask(project, row, text[start:end]), "categories": coding_ai_t._categories(project)}
+
+
+@tool("suggest_passages", "Suggest coded passages for a section read with get_transcript_section: per passage a "
+      "verbatim quote from the section, the id of one category and a short reason. A quote not found in the "
+      "transcript is dropped. Stored only as suggestions (dashed in the coding view); a person takes them over.",
+      {**TRANSCRIPT_ARGS, "passages": {"type": "array", "items": {"type": "object", "properties": {
+          "quote": {"type": "string"}, "category": {"type": "integer"}, "reason": {"type": "string"}},
+          "required": ["quote", "category"]}}},
+      ["survey_id", "project_id", "transcript", "section", "passages"], role="editor", read_only=False, editor=True,
+      scope="agent:data")
+def suggest_passages(agent, args):
+    from app import api_queries
+    from app.transcript_coding import ai as coding_ai_t
+
+    survey, project, row, text, (start, end) = _transcript(agent, args)
+    fresh = coding_ai_t.place_passages(project, api_queries.team(agent.user), row, text, start, text[start:end],
+                                       coding_ai_t._categories(project), args["passages"])
+    return {"survey_id": survey.id, "project_id": project.id, "suggested": len(fresh)}

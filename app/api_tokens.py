@@ -46,8 +46,10 @@ SCOPES = {
     "agent:edit": "editor",
     "agent:create": "editor",
     "agent:images": "editor",
+    "agent:data": "editor",
 }
-AGENT_SCOPES = ("agent:read", "agent:edit", "agent:create", "agent:images")
+AGENT_SCOPES = ("agent:read", "agent:edit", "agent:create", "agent:images", "agent:data")
+DATA_SCOPE = "agent:data"  # answer texts and transcripts for coding (MCP concept E9): a tick of its own, off per organisation
 
 
 def scope_label(scope):
@@ -61,6 +63,8 @@ def scope_label(scope):
         "agent:edit": de_en("KI-Agent: Entwürfe bearbeiten", "AI agent: edit drafts"),
         "agent:create": de_en("KI-Agent: Entwürfe anlegen", "AI agent: create drafts"),
         "agent:images": de_en("KI-Agent: Bilder erzeugen", "AI agent: generate images"),
+        "agent:data": de_en("KI-Agent: Antworttexte und Transkripte kodieren", "AI agent: code answer texts and "
+                            "transcripts"),
     }.get(scope, scope)
 
 
@@ -85,6 +89,11 @@ def scope_hint(scope):
                               "only without a limit to surveys"),
         "agent:images": de_en("der Bild-Prompt geht an das Bildmodell der Plattform", "the image prompt goes to the "
                               "platform’s image model"),
+        "agent:data": de_en("offene Antworten und geprüfte Transkripte, geschwärzt, gehen an den KI-Anbieter des Agenten, "
+                            "oft außerhalb der EU; nur wo die Teilnehmenden darüber informiert sind; ab Rolle "
+                            "„Bearbeiten“", "open answers and checked transcripts, masked, go to the agent’s AI "
+                            "provider, often outside the EU; only where the participants were told; from the role "
+                            "“Edit” on"),
     }.get(scope, "")
 
 
@@ -100,9 +109,19 @@ def agent_feature(user):
 
 
 def offered(user):
-    """The scopes this person may give a new token."""
+    """The scopes this person may give a new token: the agent scopes with the feature "agent", agent:data only while
+    the person's organisation has not switched it off."""
     agent = agent_feature(user)
-    return [s for s in SCOPES if agent or s not in AGENT_SCOPES]
+    return [s for s in SCOPES if (agent or s not in AGENT_SCOPES) and (s != DATA_SCOPE or not org_data_off(user))]
+
+
+def org_data_off(user):
+    """The admins of the person's home organisation switched agent:data off."""
+    from app import orgs
+    from app.models import Organisation
+
+    org_id = orgs.home_id(user)
+    return bool(org_id and db.session.scalar(db.select(Organisation.agent_data_off).where(Organisation.id == org_id)))
 
 
 def org_off(user):
@@ -155,8 +174,9 @@ class Refused(Exception):
     """A token may not make a new token as asked; the text says why."""
 
 
-def make(user, name, scopes, surveys=None, days=DEFAULT_DAYS):
-    """A new token for `user`: (row, token). Part of the caller's transaction. Raises Refused."""
+def make(user, name, scopes, surveys=None, days=DEFAULT_DAYS, data_understood=False):
+    """A new token for `user`: (row, token). Part of the caller's transaction. Raises Refused. agent:data needs its own
+    tick (`data_understood`): answer texts go to the agent's AI provider."""
     name = " ".join((name or "").split())[:80]
     if not name:
         raise Refused(de_en("Bitte dem Token einen Namen geben, z. B. „Auswertung Laptop“.",
@@ -165,6 +185,10 @@ def make(user, name, scopes, surveys=None, days=DEFAULT_DAYS):
     scopes = [s for s in SCOPES if s in set(scopes or ()) and s in allowed]
     if not scopes:
         raise Refused(de_en("Bitte mindestens einen Bereich wählen.", "Please choose at least one scope."))
+    if DATA_SCOPE in scopes and not data_understood:
+        raise Refused(de_en("Für „KI-Agent: Antworttexte und Transkripte kodieren“ bitte bestätigen, dass Antworttexte "
+                            "an den KI-Anbieter des Agenten gehen.", "For “AI agent: code answer texts and transcripts” "
+                            "please confirm that answer texts go to the agent’s AI provider."))
     if not isinstance(days, int) or not 1 <= days <= MAX_DAYS:
         raise Refused(de_en("Ein Token gilt 1 bis {n} Tage.", "A token is valid for 1 to {n} days.", n=MAX_DAYS))
     if org_off(user):
@@ -294,6 +318,11 @@ def names(ids):
         return {}
     return {f"{AGENT_KEY}{i}": n for i, n in db.session.execute(db.select(ApiToken.id, ApiToken.name)
                                                                 .where(ApiToken.id.in_(numbers)))}
+
+
+def set_org_data_off(org, off):
+    """The organisation's admins switch agent:data off or on for its accounts. Part of the caller's transaction."""
+    org.agent_data_off = bool(off)
 
 
 def set_org_off(org, off):

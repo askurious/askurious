@@ -168,7 +168,7 @@ def recipient(user=None):
 # that recipient. A confirmation from before 2026-10-11 ({"by", "at"} without "to") counts for the platform's access.
 
 PLATFORM = "openai"
-
+AGENT = "agent"  # an AI agent of the researchers through MCP (scope agent:data, MCP concept E9): its own AI provider
 
 def recipient_key(user=None):
     """The recipient of the AI text functions of `user` (by default the one signed in) as a key that stays the same
@@ -228,6 +228,13 @@ def team_recipients(survey):
                                                                                WorkGroupMember.user_id.is_not(None))))
     mine = recipient_key()
     out = {mine: {"key": mine, "name": recipient(), "own": mine != PLATFORM, "mine": True}}
+    from app import api_tokens
+
+    if api_tokens.agent_feature(current_user) and not api_tokens.org_data_off(current_user):
+        # an AI agent through MCP: a recipient of its own, whose provider the researchers choose (MCP concept E9)
+        out[AGENT] = {"key": AGENT, "name": de_en("KI-Agent über MCP (dessen eigener KI-Anbieter, auch außerhalb der EU)",
+                                                  "AI agent through MCP (its own AI provider, also outside the EU)"),
+                      "own": True, "mine": False, "agent": True}
     if current_app.config.get("OPENAI_API_KEY") and PLATFORM not in out:
         out[PLATFORM] = {"key": PLATFORM, "name": "OpenAI", "own": False, "mine": False}
     if ids:

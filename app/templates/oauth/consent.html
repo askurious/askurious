@@ -10,6 +10,7 @@
   <ul>{% for key, label in scopes %}<li>{{ label }} <span class="hint">{{ key }}</span></li>{% endfor %}</ul>
   {% if origin %}<p class="muted small">{{ de_en("Das Programm meldet sich über ein Dokument von {host} an.", "The program signs in through a document of {host}.", host=origin) }}</p>{% endif %}
   {% if resource %}<p class="muted small">{{ de_en("Der Zugang gilt nur für {r}.", "The access holds only for {r}.", r=resource) }}</p>{% endif %}
+  {% if scopes|selectattr(0, "equalto", "agent:data")|list %}<div class="flash flash-error"><strong>{{ de_en("Das Programm bittet darum, offene Antworten und Transkripte Ihrer Befragungen zu lesen (geschwärzt), um sie zu kodieren. Diese Texte gehen an den KI-Anbieter des Programms, oft außerhalb der EU. Das geht nur bei Befragungen, deren Teilnehmende darüber informiert sind.", "The program asks to read open answers and transcripts of your surveys (masked) to code them. These texts go to the program’s AI provider, often outside the EU. This works only for surveys whose participants were told.") }}</strong></div>{% endif %}
   <p><strong>{{ de_en("Was das Programm abruft, geht an seinen Anbieter, bei einem KI-Agenten auch an den KI-Anbieter, den er nutzt.", "What the program fetches goes to its provider, for an AI agent also to the AI provider it uses.") }}</strong></p>
   <form method="post" class="stack" autocomplete="off">
     {{ csrf() }}

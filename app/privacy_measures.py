@@ -186,13 +186,21 @@ def measures():
                    "Editor, nichts an Feldphase, Daten, Links, Beteiligten und Einwilligung; keine Antworten, keine "
                    "lizenzpflichtigen Wortlaute; Zahlen von Teilnahmen in Aufschlüsselungen unter 5 als „< 5“; "
                    "Ratenbegrenzung je Token und Änderungen je Befragung und Stunde; jeder Aufruf im Protokoll, die "
-                   "letzten 20 je Token für seine Person sichtbar",
+                   "letzten 20 je Token für seine Person sichtbar; Antworttexte und Transkripte nur mit dem eigenen "
+                   "Bereich agent:data (eigener Haken, von der Organisation abschaltbar, bei OAuth nur ausdrücklich "
+                   "erfragt), ab Rolle „Bearbeiten“, nur bei bestätigter Information der Teilnehmenden über einen "
+                   "KI-Agenten bzw. erlaubten KI-Vorschlägen der Auswertung, geschwärzt, ohne Teilnahmenummern, nur "
+                   "als Vorschlag zurück, Zahl der Texte im Protokoll",
                    "Agent interface: token as a hash only, only in the header (refused in the address), valid 90 days, "
                    "revocable; scope read or edit drafts, optionally limited to surveys; role in the survey checked at "
                    "every call; changes drafts only, through the same checks as the editor, nothing of fieldwork, data, "
                    "links, people involved and consent; no answers, no licensed wordings; numbers of participations in "
                    "breakdowns under 5 as “< 5”; rate limit per token and changes per survey and hour; every call in "
-                   "the log, the last 20 per token visible to its person"),
+                   "the log, the last 20 per token visible to its person; answer texts and transcripts only with the separate scope "
+                   "agent:data (its own tick, can be switched off by the organisation, asked by name in OAuth), from the "
+                   "role “Edit” on, only where the information of the participants about an AI agent was confirmed or the "
+                   "analysis allows AI suggestions, masked, without participation numbers, back only as a suggestion, "
+                   "number of texts in the log"),
              "app/mcp.py, app/agent_tools.py, app/api_queries.py, app/small_cells.py"),
             (de_en("Interviewlinks nur als Hash gespeichert, Schlüssel nach „#“ (nicht in Protokollen); je Zugang nur "
                    "eigene Interviews bis zur Übergabe, sonst 404; befristet, Gerätezahl begrenzt, Sperren, neuer Link und "

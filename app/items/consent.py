@@ -247,6 +247,9 @@ EARLY_CODE = ("Schon während der Befragung zeigt der Link „Meine Angaben lös
               "During the survey, the link “Delete my answers” at the bottom of every page already shows your deletion "
               "code.")
 # after the sentence that names an own AI access: the provider is the researchers' choice and may sit outside the EU
+# an AI agent of the researchers (MCP, scope agent:data; MCP concept E9): confirmed as the recipient ai_access.AGENT
+AI_CODING_AGENT = ('Antworten auf offene Fragen (Freitexte) können für die Auswertung auch an einen KI-Agenten übermittelt werden, den die Forschenden gewählt haben, und von dort an dessen KI-Anbieter, der seinen Sitz auch außerhalb der EU, etwa in den USA, haben kann; die Texte werden dann dorthin übermittelt. Er macht Vorschläge für Kategorien; die Entscheidung treffen die Forschenden. Übermittelt werden nur die Antworttexte, ohne weitere Angaben zu Ihrer Teilnahme und mit unkenntlich gemachten E-Mail-Adressen, Telefonnummern und Webadressen; es gelten die Bedingungen dieses Anbieters.',
+                   'Answers to open questions (free text) may also be sent, for the analysis, to an AI agent the researchers chose, and from there to its AI provider, which may be based outside the EU, for instance in the USA; the texts are then transferred there. It suggests categories; the researchers decide. Only the answer texts are sent, without any other details of your participation and with e-mail addresses, phone numbers and web addresses made unrecognisable; the terms of this provider apply.')
 THIRD_COUNTRY = ("Sitzt dieser Anbieter außerhalb der EU, etwa in den USA, werden die Texte dorthin übermittelt.",
                  "If this provider is based outside the EU, for instance in the USA, the texts are transferred there.")
 
@@ -284,10 +287,17 @@ def ai_coding_sentence(lang, survey):
     the platform's OpenAI access before 2026-10-21 keeps the sentence of then (its texts may have gone there)."""
     from app import coding
 
+    from app import ai_access
+
     names, platform = coding.ai_recipients(survey)
-    if platform or not names:
-        return tr(lang, *AI_CODING)
-    return tr(lang, *AI_CODING_OWN, to=", ".join(names)) + " " + tr(lang, *THIRD_COUNTRY)
+    agent = coding.ai_informed(survey, ai_access.AGENT)
+    if platform or (not names and not agent):
+        text = tr(lang, *AI_CODING)
+    elif names:
+        text = tr(lang, *AI_CODING_OWN, to=", ".join(names)) + " " + tr(lang, *THIRD_COUNTRY)
+    else:
+        text = ""
+    return (text + " " + tr(lang, *AI_CODING_AGENT)).strip() if agent else text
 
 
 def anonymous_sentence(lang):
@@ -785,7 +795,8 @@ class Consent(ItemType):
             "recipients": ("the answers lie on the server of the platform, whose operator processes them only on behalf of "
                            "the researchers (Art. 28 GDPR)"),
             "ai_coding": ("answers to open questions may be sent to the AI service the researchers entered as their own "
-                          "access for suggestions of categories") if _ai_coding(item.survey) else None,
+                          "access, or to an AI agent they chose and its AI provider, for suggestions of categories")
+            if _ai_coding(item.survey) else None,
             "anonymous": True,
             "separate_contact_form": _has_split(item.survey),
             "stored_panel_ids": __import__("app.panel.entry", fromlist=["stored_names"]).stored_names(item.survey) or None,
