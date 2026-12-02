@@ -14,8 +14,8 @@ import secrets
 from types import SimpleNamespace
 
 from app.export import _cell
-from app.items.base import plain
 from app.extensions import db
+from app.items.base import plain
 from app.models import ContactEntry, Response, SplitSession
 
 MIN_RESPONSES = 5

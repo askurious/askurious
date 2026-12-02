@@ -4,15 +4,13 @@ can import it (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, designs, people_keys, theme
+from app import autosave, designs, people_keys, storage, theme
 from app.auth import ORCID_RE
 from app.extensions import db
 from app.ids import db_id
 from app.lang import de_en
 from app.media import upload_folder
 from app.models import Design, DesignEditor, DesignGroupShare, DesignShare, WorkGroup
-from app import storage
-
 
 bp = Blueprint("designs", __name__, url_prefix="/designs")
 
@@ -195,9 +193,7 @@ def index():
     share_for, q, results = request.args.get("share", type=int), request.args.get("q", "").strip(), None
     target = next((d for d in own if d.id == share_for), None)
     if target is not None and q:
-        from app.surveys import search_to_share
-
-        from app.surveys import people_keys_of
+        from app.surveys import people_keys_of, search_to_share
 
         results = search_to_share(q, people_keys_of(target.shares) | {current_user.orcid})
     return render_template("designs/index.html", own=own, shared=designs.shared_with(current_user),

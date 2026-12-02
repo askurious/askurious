@@ -11,8 +11,7 @@ import struct
 import threading
 from collections import OrderedDict
 
-from app import webm_duration
-from app import storage
+from app import storage, webm_duration
 
 _cache = OrderedDict()
 _lock = threading.Lock()

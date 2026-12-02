@@ -1,9 +1,12 @@
 import math
+
 import pytest
+
 from app import hypotheses, scales
 from app.extensions import db
-from app.models import Item, Survey, Response, utcnow
+from app.models import Item, Response, Survey, utcnow
 from tests.conftest import add
+
 
 def test_multidimensional_scale_is_not_combined_in_hypothesis(app, client, survey):
     add(client, "likert")

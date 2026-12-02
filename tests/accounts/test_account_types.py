@@ -441,7 +441,7 @@ def test_every_supervisor_becomes_admin_and_they_go_with_a_type_without_supervis
 
 
 def test_deleting_a_supervisor_removes_the_supervision(app, client):
-    from app import accounts, account_types
+    from app import account_types, accounts
 
     third = "0000-0000-0000-0124"
     allow(app, OTHER, third)

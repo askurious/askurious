@@ -678,9 +678,8 @@ def set_supervisors(user, people):
 def add_supervisor(survey, user):
     """N10: every supervisor of `user` becomes admin of the survey `user` just created (not twice, not oneself).
     Returns the members added."""
-    from app.models import SurveyMember
-
     from app import orgs
+    from app.models import SurveyMember
 
     added = []
     for sup in supervisors_of(user):

@@ -14,7 +14,6 @@ from app import group_tests as gt
 from app import power, power_pilot
 from app.sem import base as sem
 
-
 # --- A1: Fisher's exact test ------------------------------------------------------------------------------------
 
 def _fisher_exact_integers(table):

@@ -6,7 +6,6 @@ from app.editor.preview import PRETEST_DAYS, _share_serializer, pretest_generati
 from app.editor.preview_web import _comment_shot, _run_preview
 from app.extensions import db
 
-
 # --- preview on the researcher's own phone (QR code) ------------------------------
 
 share_bp = Blueprint("preview_share", __name__, url_prefix="/p")
@@ -122,8 +121,7 @@ def comment(token):
     """A comment from a test person on the phone link (no login; the valid link is the permission)."""
     from itsdangerous import BadSignature
 
-    from app import comments
-    from app import comments_web
+    from app import comments, comments_web
 
     try:
         survey = _shared_survey(token)

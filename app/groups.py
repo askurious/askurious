@@ -17,6 +17,7 @@ from app.auth import may_create_surveys
 from app.extensions import db
 from app.lang import de_en
 from app.models import Construct, WorkGroup, WorkGroupMember
+
 MAX_NAME = 80
 MAX_DESCRIPTION = 500
 MAX_GROUPS = 50     # memberships per researcher

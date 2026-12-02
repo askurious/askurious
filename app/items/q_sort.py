@@ -13,9 +13,17 @@ the field i<id>. Export: <code>_<card> = -k … +k, with the presort also <code>
 import math
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.base import r_flag, r_int, r_list  # rules for survey files, see base.py
-from app.items.base import AnswerError, in_lang, load_json, plain, prepared
+from app.items.base import (  # rules for survey files, see base.py
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    in_lang,
+    load_json,
+    plain,
+    prepared,
+    r_flag,
+    r_int,
+    r_list,
+)
 from app.items.choice import LAYOUT_RULE, OPTION_RULES, _Choice
 from app.lang import Both, de_en
 from app.ui_i18n import tr

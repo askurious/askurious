@@ -2,8 +2,8 @@
 from flask import g, jsonify
 
 from app.api.base import bp
-from app.extensions import db
 from app.api.registry import doc
+from app.extensions import db
 
 
 def _send_back(response):

@@ -4,6 +4,8 @@ notes).
 The blueprints stay "live" (/presenter) and "live_public" (/live), so URLs and endpoint names are the
 same as before the split.
 """
+# imports not sorted by ruff: base first (the blueprint), then the parts; re-exports kept as grouped
+# isort: skip_file
 from app.live import base  # noqa: F401  (first: the blueprint)
 from app.live import audience, audience_page, control, ink, manage, notes, scores, screen, screen_page, setup  # noqa: F401
 from app.live.audience import NICK_ANIMALS, random_nick  # noqa: F401

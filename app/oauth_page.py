@@ -6,7 +6,6 @@ from flask_login import current_user, login_required
 
 from app import audit, oauth
 from app.extensions import csrf, db
-from app.lang import de_en
 
 bp = Blueprint("oauth", __name__)
 

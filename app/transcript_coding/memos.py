@@ -18,7 +18,6 @@ sheet of their own in the Excel file of the category system (app/transcript_codi
 analysis lists them, filtered and paged (memo_list)."""
 from datetime import timedelta
 
-
 from app.extensions import db
 from app.lang import de_en, english
 from app.models import CodingMemo, Response, utcnow

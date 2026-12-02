@@ -3,7 +3,6 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta
 
-
 from app.extensions import db
 from app.models import BrowserReceipt, Enrolment, Response, Survey, utcnow
 

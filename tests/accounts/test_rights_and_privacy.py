@@ -7,13 +7,24 @@ from werkzeug.datastructures import MultiDict
 
 from app import linked
 from app.extensions import db
-from app.models import (Block, ConstructGroupShare, Item, Response, Survey, SurveyGroup, SurveyMember, User,
-                        UserLogin, WorkGroup, WorkGroupMember)
-from tests.dashboards import test_boards
-from tests.live import test_live
-from tests.dashboards.test_boards import study  # noqa: F401  (the fixture)
-from tests.platform.test_security_links import _answer, _n, _running
+from app.models import (
+    Block,
+    ConstructGroupShare,
+    Item,
+    Response,
+    Survey,
+    SurveyGroup,
+    SurveyMember,
+    User,
+    UserLogin,
+    WorkGroup,
+    WorkGroupMember,
+)
 from tests.conftest import allow
+from tests.dashboards import test_boards
+from tests.dashboards.test_boards import study  # noqa: F401  (the fixture)
+from tests.live import test_live
+from tests.platform.test_security_links import _answer, _n, _running
 
 ME = "0000-0000-0000-001X"  # a site admin (tests/conftest.py)
 OTHER = "0000-0002-1825-0097"

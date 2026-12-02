@@ -6,8 +6,16 @@ from app import lifecycle, links
 from app.extensions import db
 from app.lang import de_en
 from app.models import Survey, utcnow
-from app.surveys.base import (_hide_names, _rule_conditions, bp, get_survey, pool_counts, pool_frozen,
-                              pool_frozen_note, stored_pool)
+from app.surveys.base import (
+    _hide_names,
+    _rule_conditions,
+    bp,
+    get_survey,
+    pool_counts,
+    pool_frozen,
+    pool_frozen_note,
+    stored_pool,
+)
 from app.timeutil import last_day, to_local
 
 

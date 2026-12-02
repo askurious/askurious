@@ -7,9 +7,7 @@ import threading
 
 from app import storage
 from app.sem import base as sem
-
 from app.sem.model import build, method_of
-
 
 # --- planning (concept E10) -------------------------------------------------------------------------------------
 

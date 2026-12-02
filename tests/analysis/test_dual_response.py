@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 from app.extensions import db
 from app.models import Item, Response, Survey
-from tests.conftest import CONSENT_OK
 from tests.analysis import test_conjoint
+from tests.conftest import CONSENT_OK
 
 E = "/surveys/1/editor"
 

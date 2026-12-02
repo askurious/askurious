@@ -14,8 +14,8 @@ from contextlib import contextmanager, nullcontext
 
 from flask import current_app, g, has_app_context, session
 
-from app.extensions import db
 from app import storage
+from app.extensions import db
 
 TTL = 3600
 JOB = re.compile(r"^[a-f0-9]{32}$")

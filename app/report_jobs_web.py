@@ -8,12 +8,13 @@ import secrets
 import time
 from contextlib import ExitStack
 from urllib.parse import urlencode
+
 from flask import abort, current_app, g, render_template, request, send_file, session
 from flask_login import current_user
+
+from app import report_jobs, storage
 from app.extensions import db
 from app.models import Response
-from app import storage
-from app import report_jobs
 
 
 def background(view=None, *, count=None, ready=None):

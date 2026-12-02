@@ -101,9 +101,10 @@ class User(UserMixin, db.Model):
         version (new password, "überall abmelden") ends every
         session at once; closing the session row ("Abmelden") ends this one with all copies of its cookies
         (auth.load_user)."""
+        from flask import has_request_context, session
+
         from app import sessions
         from app.models.signin import UserLogin  # defined after User (signin.py imports nothing from here)
-        from flask import has_request_context, session
 
         row = db.session.get(UserLogin, self.id)
         token = f"{self.id}.{(row.session_version or 0) if row is not None else 0}.{sessions.current_sid()}"

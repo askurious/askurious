@@ -1,9 +1,11 @@
 """The request's side of construct_sync: the nightly call."""
 from datetime import timedelta
+
 from flask import current_app
+
+from app import construct_sync
 from app.extensions import db
 from app.models import ConstructSync, utcnow
-from app import construct_sync
 
 
 def nightly(now=None):

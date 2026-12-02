@@ -1,6 +1,6 @@
 """The request's side of kind_access: refusing a page for a survey type the person may not create."""
-from app.lang import de_en
 from app import kind_access
+from app.lang import de_en
 
 
 def refuse(kind):

@@ -9,8 +9,8 @@ from app import boards, quotas
 from app.extensions import db
 from app.models import Board, BoardShare, Item, Quota, QuotaCell, QuotaShare, Response, Survey, utcnow
 from tests.dashboards import test_boards
-from tests.quotas import test_quota_field
 from tests.dashboards.test_boards import D, study  # noqa: F401  (the fixture)
+from tests.quotas import test_quota_field
 from tests.quotas.test_quotas import Q
 
 

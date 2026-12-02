@@ -3,9 +3,9 @@ numbers as from … to), a cross quota is built by ticking, codes are made by th
 from werkzeug.datastructures import MultiDict
 
 from app import quotas
-from app.panel import entry as panel
 from app.extensions import db
 from app.models import Quota, Survey
+from app.panel import entry as panel
 from tests.conftest import add
 from tests.quotas.test_quotas import E, Q, cells_form, questionnaire
 

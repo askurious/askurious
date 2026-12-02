@@ -8,7 +8,6 @@ from app.extensions import db
 from app.lang import de_en
 from app.surveys import LANGUAGE_NAMES, get_survey
 
-
 # --- survey flow (randomizers, branches, end nodes) --------------------------------------
 
 flow_bp = Blueprint("flow_page", __name__, url_prefix="/surveys/<sid:survey_id>/flow")

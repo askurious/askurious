@@ -5,11 +5,10 @@ import os
 
 from PIL import Image
 
-from tests.conftest import CONSENT_OK, add, fill_consent
-
 from app import snapshots, theme
 from app.extensions import db
 from app.models import Design, Survey
+from tests.conftest import CONSENT_OK, add, fill_consent
 
 BASE = {**theme.STANDARD, "font": "system", "font_scale": "100", "radius": "soft"}
 

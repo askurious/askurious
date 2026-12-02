@@ -7,10 +7,26 @@ from app.conditions import ByLanguage
 from app.extensions import db
 from app.lang import de_en
 from app.models import utcnow
-from app.surveys.base import (EDIT_ENDPOINTS, LANGUAGE_NAMES, SECTION_ENDPOINTS, _follow_consent, _my_projects,
-                              _refused, _rule_conditions, _settings_conflict, _settings_saved, _with_consent,
-                              apply_languages, apply_options_with_consent, apply_participation, apply_privacy,
-                              apply_project, apply_quality_options, bp, get_survey)
+from app.surveys.base import (
+    EDIT_ENDPOINTS,
+    LANGUAGE_NAMES,
+    SECTION_ENDPOINTS,
+    _follow_consent,
+    _my_projects,
+    _refused,
+    _rule_conditions,
+    _settings_conflict,
+    _settings_saved,
+    _with_consent,
+    apply_languages,
+    apply_options_with_consent,
+    apply_participation,
+    apply_privacy,
+    apply_project,
+    apply_quality_options,
+    bp,
+    get_survey,
+)
 from app.surveys.field import field
 from app.surveys.people import _search_people
 from app.timeutil import last_day, to_local
@@ -35,8 +51,7 @@ def detail(survey_id):
         "active": sum(n for (_, preview, status), n in tally.items() if not preview and status == R.ACTIVE),
     }
     from app import contact as contact_mod
-    from app import image_styles
-    from app import settings_page
+    from app import image_styles, settings_page
 
     return render_template(
         "surveys/detail.html",

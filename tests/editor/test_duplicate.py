@@ -5,11 +5,27 @@ import os
 
 from app import flow, lifecycle
 from app.extensions import db
-from app.models import (Asset, Block, ContactEntry, EditMark, Item, PreviewComment, Response, SplitSession, Survey,
-                        SurveyLabel, SurveyMember, SurveyPin, TranslationMark, User, UserLogin, WorkGroup, utcnow)
-from tests.conftest import account_ref, CONSENT_OK, add, fill_consent
+from app.models import (
+    Asset,
+    Block,
+    ContactEntry,
+    EditMark,
+    Item,
+    PreviewComment,
+    Response,
+    SplitSession,
+    Survey,
+    SurveyLabel,
+    SurveyMember,
+    SurveyPin,
+    TranslationMark,
+    User,
+    UserLogin,
+    WorkGroup,
+    utcnow,
+)
+from tests.conftest import CONSENT_OK, CREATE_ALL, account_ref, add, fill_consent
 from tests.editor.test_editor import PNG
-from tests.conftest import CREATE_ALL
 
 ME = "0000-0000-0000-001X"       # site admin and admin of survey 1 (tests/conftest.py)
 OTHER = "0000-0002-1825-0097"

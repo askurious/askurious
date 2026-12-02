@@ -2,14 +2,25 @@
 their state stand in app/interview/transcribe.py, which has no pages (architecture review 2026-11-29, E5)."""
 import hmac
 
-from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, send_file, url_for
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    flash,
+    g,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    url_for,
+)
 
 from app import autosave, interviewer
 from app.extensions import csrf, db
 from app.interview import transcribe as interview_transcribe
 from app.interviewer import interviewer_or_signed_in
 from app.lang import de_en
-
 
 bp = Blueprint("interview_transcribe", __name__, url_prefix="/guide")
 
@@ -128,8 +139,8 @@ def edit(code, rid):
     """The transcript to check and correct (speakers I: and B:, wording); "Transkript geprüft" marks it checked and
     notes which parts of the recording it holds (data audit I-3: only those go by the period)."""
     from app import transcript_export
-    from app.interview import base as interview
     from app.interview import audio as interview_audio
+    from app.interview import base as interview
     from app.interview.results import DRESING_PEHL
 
     survey, row = interview_transcribe._row(code, rid)

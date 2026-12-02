@@ -3,17 +3,16 @@ import io
 import json
 import threading
 
-import requests
 import pytest
+import requests
 from flask import Flask, request
+from werkzeug.formparser import parse_form_data
 from werkzeug.serving import make_server
 
-from werkzeug.formparser import parse_form_data
-
 from app import whisper_jobs
+from app.extensions import db
 from app.interview import audio as interview_audio
 from app.interview import transcribe as interview_transcribe
-from app.extensions import db
 from app.models import Response
 from tests.interview.test_interview import make
 from tests.interview.test_interview_data import start

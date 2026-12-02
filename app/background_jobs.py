@@ -279,9 +279,8 @@ def _work(app, quick_only, tend):
 def main():
     """`python -m app.background_jobs`: two workers in this process of its own. One takes every kind of work, the
     other only the quick kinds and the tending, so a long upload never holds up a message."""
-    from app import create_app
     # each registers its kinds of work; modules with pages do it as well when create_app loads them
-    from app import notify, seal  # noqa: F401
+    from app import create_app, notify, seal  # noqa: F401
 
     app = create_app()
     threading.Thread(target=_work, args=(app, False, False), daemon=True, name="jobs-all").start()

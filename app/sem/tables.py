@@ -3,11 +3,9 @@ fit indices, with the orientation marks of the measurement model."""
 
 from app.lang import de_en, english
 from app.sem import base as sem
-
 from app.sem.bootstrap import modmed_index
 from app.sem.model import GROUP_MIN, MIN_N, PER_PARAMETER, REDUNDANCY_MIN, TIMES
 from app.sem.verdicts import _num, _slope_label, cov_row, indirect_row, path_row, simple_slopes
-
 
 # --- the tables of the block -------------------------------------------------------------------------------------
 
@@ -480,7 +478,6 @@ def step_checks(result, boot=None):
     if check:
         one.append(("warn", de_en("Weglassen prüfen: {c}", "consider leaving out: {c}", c=", ".join(check))))
     # step 2
-    names = result.get("nodes") or {}
     vifs = [v for v in (fit.get("vif") or {}).values() if v is not None]
     if vifs:
         bad = sum(1 for v in vifs if v >= VIF_MAX)

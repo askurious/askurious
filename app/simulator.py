@@ -54,10 +54,9 @@ from decimal import Decimal
 
 import numpy as np
 
-from app import choice_predict, units
+from app import choice_predict, storage, units
 from app.lang import de_en
 from app.units import number
-from app import storage
 
 # the language the shown numbers are written in (Mathe-Audit 2026-10-06, Z-1): the page's (1,299.5 and 33.3 in English,
 # 1.299,5 and 33,3 in German); the Word tables set German and convert themselves (word_tables, add_to_docx)
@@ -1203,7 +1202,8 @@ def sources(sims):
     """Source groups for the one fold of the page (results.page_sources)."""
     if not sims:
         return []
-    from app import hb as hb_module, intervals
+    from app import hb as hb_module
+    from app import intervals
     from app.choice_model import TRAIN
 
     hb = any(s["basis"] == "hb" and s.get("rows") for s in sims.values())

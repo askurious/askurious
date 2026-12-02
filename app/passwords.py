@@ -199,10 +199,7 @@ def set_password_hash(user, password_hash, first=False):
         row.failed_streak, row.hard_locked_at = 0, None  # the guessed password is gone
     row.reset_requested_at = None  # a request "Passwort vergessen?" is done
     row.session_version = (row.session_version or 0) + 1
-    from app import sessions
-
-    from app import account_access
-    from app import account_access_web
+    from app import account_access, account_access_web, sessions
 
     if first:
         # adding a first password keeps the data access tokens, invitations, join links and connections: no earlier

@@ -3,19 +3,45 @@ the votes, questions and reactions. What a vote, a name and a question are stand
 has no pages (architecture review 2026-11-29, E5)."""
 import time
 import unicodedata
+
 from flask import jsonify, redirect, render_template, request, session, url_for
+
 from app.extensions import db
-from app.live import devices
-from app.live import devices_web
-from app.live.base import (CONTENT, LEAVE_GRACE, POLL_SECONDS, QA_PER_DEVICE, REACTION_BURST, REACTION_GAP,
-                           _forget_responses, _in_run, blocks, by_blocks, notes_on,
-                           notes_slides, options, pages, public_bp, questions, reaction_set, state)
-from app.live.scores import (_bad, _current, _key, _slide_image, deadline, leaderboard, points, qa_rows,
-                             quiz_of, shared_places)
+from app.live import audience, audience_web, devices, devices_web
+from app.live.base import (
+    CONTENT,
+    LEAVE_GRACE,
+    POLL_SECONDS,
+    QA_PER_DEVICE,
+    REACTION_BURST,
+    REACTION_GAP,
+    _forget_responses,
+    _in_run,
+    blocks,
+    by_blocks,
+    notes_on,
+    notes_slides,
+    options,
+    pages,
+    public_bp,
+    questions,
+    reaction_set,
+    state,
+)
+from app.live.scores import (
+    _bad,
+    _current,
+    _key,
+    _slide_image,
+    deadline,
+    leaderboard,
+    points,
+    qa_rows,
+    quiz_of,
+    shared_places,
+)
 from app.models import Response, Survey, utcnow
 from app.ui_i18n import tr
-from app.live import audience
-from app.live import audience_web
 
 
 def _busy(survey):
@@ -195,9 +221,7 @@ def enter_code():
     live vote's code leads to it, a survey's code or label to its participant link."""
     import re
 
-    from app import links
-
-    from app import limits
+    from app import limits, links
 
     lang = request.accept_languages.best_match(["de", "en"]) or "de"
     raw = request.args.get("code", "")

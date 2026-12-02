@@ -6,7 +6,6 @@ from app import brand, handbook
 from app.handbook_md import PAGES, render
 from app.lang import current, de_en
 
-
 bp = Blueprint("handbook", __name__, url_prefix="/docs")
 
 

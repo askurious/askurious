@@ -6,8 +6,17 @@ import json
 import re
 
 from app.extensions import db
-from app.models import (CodingCategory, CodingEvent, CodingKey, CodingMember, CodingMemo, Response, User, WorkGroup,
-                        WorkGroupMember)
+from app.models import (
+    CodingCategory,
+    CodingEvent,
+    CodingKey,
+    CodingMember,
+    CodingMemo,
+    Response,
+    User,
+    WorkGroup,
+    WorkGroupMember,
+)
 from tests.interview.test_interviewer import add as add_interviewer
 from tests.interview.test_interviewer import begin, open_link
 from tests.interview.test_transcript_coding import BEA, _cats, _guide, _new, _person, _transcript
@@ -153,8 +162,8 @@ def test_every_post_of_the_blueprint_is_refused_for_a_reader(app, client):
 
 
 def test_the_role_is_switched_afterwards_and_readers_are_no_coders(app, client):
-    from app.transcript_coding import double as transcript_coding_double
     from app.models import CodingProject, Survey
+    from app.transcript_coding import double as transcript_coding_double
 
     code, pid, rid, other, base, sub, coding = _setup(app, client)
     bea, bea_id = _person(app)

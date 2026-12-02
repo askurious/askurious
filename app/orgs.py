@@ -18,8 +18,18 @@ from flask import g, has_app_context, has_request_context
 
 from app.extensions import db
 from app.lang import de_en
-from app.models import (Construct, Design, Organisation, OrganisationMember, ResearchProject, Survey, User, WorkGroup,
-                        WorkGroupMember, utcnow)
+from app.models import (
+    Construct,
+    Design,
+    Organisation,
+    OrganisationMember,
+    ResearchProject,
+    Survey,
+    User,
+    WorkGroup,
+    WorkGroupMember,
+    utcnow,
+)
 
 MAIN = "main"
 GUEST = "guest"  # accounts that came in only by a personal invitation to a survey (A5): no organisation of their own
@@ -282,12 +292,6 @@ def name_of(user):
 
 def _home_org(person):
     return get(home_id_of(_uid(person)))
-
-
-def kinds_cap_of(user):
-    """The survey types the home organisation allows at most (stored form, as UserLogin.kinds) or None."""
-    org = _home_org(user)
-    return org.kinds_cap if org is not None and org.kinds_cap else None
 
 
 def allowed_types(org):
@@ -1142,8 +1146,8 @@ def make_from_group(group, name, by, leads_admin=True, keep_group=True):
             if source is not None:
                 add(source, m.user, by=by)  # stays a member where it was: nobody loses anything
             set_home(m.user, org)
-    for kind, thing, g, role in shares:
-        _personal(kind, thing, g, role, by)
+    for kind, thing, grp, role in shares:
+        _personal(kind, thing, grp, role, by)
     for thing in p["surveys"] + p["designs"] + p["elements"] + p["projects"]:
         thing.org_id = org.id
     if keep_group:

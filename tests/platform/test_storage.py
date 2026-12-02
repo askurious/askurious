@@ -12,6 +12,7 @@ if str(ROOT) not in sys.path:  # run as a script (--update)
     sys.path.insert(0, str(ROOT))
 
 from app import storage  # noqa: E402
+
 APP = ROOT / "app"
 REST = ROOT / "tests" / "storage_rest.json"
 

@@ -1,12 +1,12 @@
 """Idempotent entry retries and server time-zone history on isolated databases."""
-from datetime import date, datetime, timedelta, timezone
-from types import SimpleNamespace
-import pytest
+from datetime import datetime, timedelta, timezone
+
 from app.diary import base as diary
 from app.extensions import db
-from app.models import Survey, Response, utcnow
-from tests.diary.test_diary import API, _new, _enrol, _active_from_today, _bearer
-from tests.diary.test_diary_integrity import _kept_page, _rating_field, _offline
+from app.models import Response, Survey, utcnow
+from tests.diary.test_diary import API, _active_from_today, _bearer, _enrol, _new
+from tests.diary.test_diary_integrity import _kept_page, _offline, _rating_field
+
 
 def setup_self(app, client, limit=1):
     code = _new(app, client)

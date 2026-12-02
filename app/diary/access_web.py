@@ -1,9 +1,11 @@
 """The request's side of diary access: opening a personal link and the person it names."""
 from datetime import datetime, timedelta
+
 from flask import session
+
+from app.diary import access
 from app.extensions import db
 from app.models import BrowserReceipt, Enrolment, utcnow
-from app.diary import access
 
 
 def open_link(survey, response, token):

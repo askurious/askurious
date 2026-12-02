@@ -43,9 +43,9 @@ import sys
 import tarfile
 import tempfile
 import time
-import zipfile
 import urllib.error
 import urllib.request
+import zipfile
 from datetime import datetime, timezone
 
 VERSION = re.compile(r"^(\d{4})\.(\d{2})\.(\d+)$")

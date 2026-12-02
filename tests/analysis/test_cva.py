@@ -299,7 +299,8 @@ def test_dashboard_tile_and_quality_criterion(app, client, survey):
                                         status=Response.COMPLETED))
         db.session.commit()
         from app import export, quality
-        from app.boards import base as board_base, tiles
+        from app.boards import base as board_base
+        from app.boards import tiles
 
         assert board_base.shape_of(item)[0] == "conjoint"
         tile = tiles._cva(item, export.rows(s), "de")
@@ -418,7 +419,8 @@ MIRROR = [[-x for x in row] for row in TRUE]                     # the opposite 
 
 
 def test_latent_class_regression_finds_two_tastes():
-    from app import latent_class as lc, lc_regression as lr
+    from app import latent_class as lc
+    from app import lc_regression as lr
 
     rng = np.random.default_rng(3)
     truth = np.array([[5.0, 2.0, -1.0, 1.0, 0.5], [5.0, -2.0, 1.0, -0.5, 1.0]])
@@ -485,7 +487,8 @@ def test_segments_page_export_simulator_and_methods(app, client, survey):
     book = client.get("/surveys/1/export/codebook.csv").data.decode("utf-8-sig")
     assert "Latent-Class-Regression" in book
     with app.app_context():
-        from app import methods, results as res_mod, simulator
+        from app import methods, simulator
+        from app import results as res_mod
 
         page = res_mod.compute(db.session.get(Survey, 1), ("real",), False, True)
         entry = next(e for e in page["items"] if e["item"].id == 2)

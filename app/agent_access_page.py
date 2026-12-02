@@ -10,7 +10,6 @@ from app.extensions import db
 from app.lang import de_en
 from app.models import AgentToken
 
-
 bp = Blueprint("agent_access", __name__, url_prefix="/account/agent-tokens")
 
 

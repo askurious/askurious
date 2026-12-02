@@ -12,8 +12,8 @@ import pytest
 from PIL import Image
 
 from app import asset_rights, media, zenodo, zenodo_auth
-from app.interview import versions as interview_versions
 from app.extensions import db
+from app.interview import versions as interview_versions
 from app.models import Asset, Item, Survey, User
 from tests.exports.test_zenodo import FakeZenodo
 from tests.interview.test_interview import docx_text, make
@@ -219,6 +219,7 @@ def test_foreign_survey_file_cannot_import_a_local_material_grant(app, client):
 
 def test_non_image_definition_attachment_is_not_misclassified_as_unconfirmed_image(app, client, monkeypatch):
     import base64
+
     from app import packages
 
     code, sid = make(app, client)

@@ -1,5 +1,6 @@
 """Storage and mathematical integrity regressions from the fresh audit of 14 October 2026."""
 import re
+
 from app.extensions import db
 from app.models import Response
 from tests.participation.test_participate import build, consent_form, uid

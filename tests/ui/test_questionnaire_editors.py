@@ -1,5 +1,4 @@
 """UI/UX audit 2026-10-09, package B (questionnaire and element editors): X3, X11, X18 to X29, X31, S14, S15."""
-import io
 import re
 from pathlib import Path
 
@@ -9,9 +8,10 @@ from app import items, study_plan
 from app.editor import soft_hyphens
 from app.extensions import db
 from app.models import Asset, EditStep, Item, Survey
-from tests.conftest import add, fill_consent
-from tests.items.test_side_by_side import editor_form, setup as sbs_setup
 from tests.analysis.test_stimulus import _media, _upload
+from tests.conftest import add
+from tests.items.test_side_by_side import editor_form
+from tests.items.test_side_by_side import setup as sbs_setup
 
 E = "/surveys/1/editor"
 ROOT = Path(__file__).resolve().parents[2]

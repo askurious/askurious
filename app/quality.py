@@ -80,8 +80,8 @@ import math
 import statistics
 import threading
 
-from app.paired_analysis import KENDALL  # circular triads of a paired comparison
 from app.cva_design import GREEN_SRINIVASAN  # the fit per person of a ratings-based conjoint
+from app.paired_analysis import KENDALL  # circular triads of a paired comparison
 from app.tempo import CONRAD as TEMPO_SOURCE  # the pages sent too fast are counted by the tempo hint
 
 MIN_ROWS = 6
@@ -1146,8 +1146,8 @@ def stamp(survey):
     from sqlalchemy import inspect
 
     from app import results_store
-    from app.lang import current
     from app.data_revision import stamp as revision
+    from app.lang import current
 
     basis = [revision(survey), {a.key: getattr(survey, a.key) for a in inspect(survey).mapper.column_attrs},
              results_store.questionnaire(survey), current()]

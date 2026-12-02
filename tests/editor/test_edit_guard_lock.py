@@ -14,7 +14,7 @@ from app.editor import elements
 from app.extensions import db
 from app.models import Survey, SurveyMember
 from tests.conftest import add
-from tests.editor.test_autosave import E, OTHER, form_of, state
+from tests.editor.test_autosave import OTHER, E, form_of, state
 
 
 def _overlap(monkeypatch):

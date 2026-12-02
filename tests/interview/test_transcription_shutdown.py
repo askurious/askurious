@@ -4,8 +4,8 @@ as an error with a long list of parts, which housekeeping never took up again. N
 and is resumed after the restart; such old errors are taken up once; parts with the same reason are named together."""
 from datetime import timedelta
 
-from app.interview import transcribe as interview_transcribe
 from app.extensions import db
+from app.interview import transcribe as interview_transcribe
 from app.models import Response, utcnow
 from tests.interview.test_interview_robust import _R, _tr, _whisper
 

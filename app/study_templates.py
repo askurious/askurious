@@ -175,9 +175,7 @@ def _fill_consent(survey):
 @login_required
 def from_template(key):
     """A new draft from a study template, with its dummy data."""
-    from app import auth, dummy, transfer
-
-    from app import kind_access
+    from app import dummy, kind_access, transfer
 
     if not kind_access.may_create(current_user, "survey"):  # a template becomes a questionnaire
         abort(403)

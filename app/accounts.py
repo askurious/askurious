@@ -16,14 +16,55 @@ import re
 from flask import current_app, render_template
 from flask_login import current_user
 
-from app.lang import de_en
-from app.extensions import db
-from app.models import (LOCAL_PREFIX, AccountSupervisor, AiUsage, AuthToken, Construct, ConstructPick, Contact, DeletedAccount, OrganisationMember, ResearchProject, Design, DesignEditor,
-                        ConstructCitation, ConstructShare, ConstructSubmission, DesignShare, EditMark, EditStep, ExperimentGrant, Feedback, Item, PreviewComment, Response, SignInGrant, SignInOrcid, SiteSetting, Survey,
-                        SurveyGroup, SurveyHide, SurveyLabel, SurveyMember, SurveyPin, TrashedItem, User,
-                        UserLogin, WorkGroup, WorkGroupMember, ZenodoConnection, CoscineConnection, AiAccess, AiCall, utcnow)
-from app.models import LoginSession, Passkey
 from app import storage
+from app.extensions import db
+from app.lang import de_en
+from app.models import (
+    LOCAL_PREFIX,
+    AccountSupervisor,
+    AiAccess,
+    AiCall,
+    AiUsage,
+    AuthToken,
+    Construct,
+    ConstructCitation,
+    ConstructPick,
+    ConstructShare,
+    ConstructSubmission,
+    Contact,
+    CoscineConnection,
+    DeletedAccount,
+    Design,
+    DesignEditor,
+    DesignShare,
+    EditMark,
+    EditStep,
+    ExperimentGrant,
+    Feedback,
+    Item,
+    LoginSession,
+    OrganisationMember,
+    Passkey,
+    PreviewComment,
+    ResearchProject,
+    Response,
+    SignInGrant,
+    SignInOrcid,
+    SiteSetting,
+    Survey,
+    SurveyGroup,
+    SurveyHide,
+    SurveyLabel,
+    SurveyMember,
+    SurveyPin,
+    TrashedItem,
+    User,
+    UserLogin,
+    WorkGroup,
+    WorkGroupMember,
+    ZenodoConnection,
+    utcnow,
+)
 
 FRESH_SECONDS = 15 * 60  # deleting the own account needs a sign-in not older than this
 
@@ -469,7 +510,7 @@ def delete(user, by, choices=None, admin=None, heirs=None):
             raise DeleteError(de_en("Bitte bestätigen Sie, dass die Befragungen mit echten Teilnahmen gelöscht werden "
                                   "sollen.", "Please confirm that the surveys with real participations are to be "
                                   "deleted."))
-    uid, key = user.id, user.orcid
+    uid = user.id
 
     # Comments from test runs keep who wrote and who handled them as a name (PreviewComment). In the surveys of
     # others the name goes with the account: the lists and comments.csv then show "Testperson" and "?". By the
@@ -584,8 +625,20 @@ def delete(user, by, choices=None, admin=None, heirs=None):
     from app.models import OrgAlias
 
     db.session.execute(db.delete(OrgAlias).where(OrgAlias.user_id == uid))  # the number of the alias (app/names.py)
-    from app.models import AgentToken, ApiToken, OAuthCode, BlogPost, InterviewerAccess, MailOutbox, MemberInvite, OrgDeletion
-    from app.models import CodingCategory, CodingEvent, CodingMember, CodingProject
+    from app.models import (
+        AgentToken,
+        ApiToken,
+        BlogPost,
+        CodingCategory,
+        CodingEvent,
+        CodingMember,
+        CodingProject,
+        InterviewerAccess,
+        MailOutbox,
+        MemberInvite,
+        OAuthCode,
+        OrgDeletion,
+    )
 
     # coding transcripts (app/transcript_coding/base.py): the person leaves the analyses; the categories and the history
     # keep the name the entries were made with, as the interviews keep the interviewer's name, but no account id

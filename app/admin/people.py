@@ -5,8 +5,18 @@ from datetime import timedelta
 from app import account_types, kind_access, orgs
 from app.admin import base as admin
 from app.extensions import db
-from app.models import (Organisation, OrganisationMember, Response, Survey, SurveyMember, User, UserLogin, WorkGroup,
-                        WorkGroupMember, utcnow)
+from app.models import (
+    Organisation,
+    OrganisationMember,
+    Response,
+    Survey,
+    SurveyMember,
+    User,
+    UserLogin,
+    WorkGroup,
+    WorkGroupMember,
+    utcnow,
+)
 from app.tables import by_text
 
 

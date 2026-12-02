@@ -2,6 +2,8 @@
 (architecture review 2026-11-29, E1). Their order is the order of the list below: Flask calls the before_request
 functions in the order they were registered and the after_request functions in the reverse one, so a step moved
 changes what runs first."""
+# imports not sorted by ruff: the steps load in the order written here
+# isort: skip_file
 import os
 import re
 

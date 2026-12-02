@@ -1,6 +1,6 @@
-import re
 import csv
 import io
+import re
 import zipfile
 from collections import Counter
 
@@ -167,8 +167,9 @@ def test_loop_over_two_blocks_runs_them_together(app, client, survey):
         flow.place(s, "k3", "k2", "before")              # drag block 3 into the loop, before block 2
         db.session.commit()
         assert [b.id for b in loops.blocks_in(s, loops.node_of(db.session.get(Block, 3)))] == [3, 2]
-        from app import runtime
         import random
+
+        from app import runtime
 
         layout = runtime.build_layout(s, random.Random(1))
         passes = [(p["block"], p["iter"]) for p in layout["pages"] if p.get("row")]

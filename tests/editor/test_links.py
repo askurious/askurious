@@ -61,6 +61,7 @@ def test_participant_link_by_code_and_label(app, client, survey):
 def test_label_rules(app, client, survey):
     from flask import session
     from flask_login import login_user
+
     from app import twofactor
     from app.models import User
 

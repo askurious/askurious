@@ -4,7 +4,7 @@ and mails; the person, site admins, admins of the organisation and leads of the 
 participants see the people responsible by name. Without the setting nothing changes."""
 from app import names, orgs
 from app.extensions import db
-from app.models import Organisation, OrgAlias, Survey, User, WorkGroup
+from app.models import OrgAlias, Organisation, Survey, User, WorkGroup
 from tests.conftest import allow
 
 ME = "0000-0000-0000-001X"        # site admin
@@ -112,8 +112,7 @@ def test_comments_show_the_alias_and_participants_the_name(app, client):
     from flask_login import login_user
     from werkzeug.datastructures import MultiDict
 
-    from app import comments
-    from app import comments_web
+    from app import comments, comments_web
     from app.models import Block, PreviewComment
 
     with app.test_request_context():

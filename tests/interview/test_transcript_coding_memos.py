@@ -116,11 +116,10 @@ def test_memos_in_the_exports_and_where_they_go(app, client):
     assert passage_row[1] == "1.1" and ", Pos. 1" in passage_row[4]
     # with the interview (erasure, retention) the memos at it go; the category memo stays
     with app.app_context():
-        from app.transcript_coding import view as transcript_coding_view
-
         # on the participants' side of its own the step is noted for the housekeeping, which has the rights for it
         from app import participant_cleanup
         from app.models import ParticipantCleanup
+        from app.transcript_coding import view as transcript_coding_view
 
         app.config["SIDE"] = "participant"
         try:

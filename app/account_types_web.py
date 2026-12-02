@@ -1,8 +1,8 @@
 """The request's side of account_types: what the form of a type asked for."""
+from app import account_types
 from app.extensions import db
 from app.lang import de_en
 from app.models import AccountType
-from app import account_types
 
 
 def form_action(form, org_id, by):

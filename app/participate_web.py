@@ -2,10 +2,10 @@
 and the walk to the page to show. The participation itself: app/participate.py."""
 from flask import redirect, render_template, request, session, url_for
 from werkzeug.exceptions import RequestEntityTooLarge
-from app import runtime
+
+from app import participate, runtime
 from app.extensions import db
 from app.models import Response, Survey
-from app import participate
 
 
 def leave(survey, outcome, values, node=None, view=None):
@@ -107,12 +107,10 @@ def _end_page(survey, response, lang):
 
 
 def _end_page_of(survey, response, lang):
+    from app import quotas
     from app.panel import entry as panel
     from app.panel import entry_web as panel_web
-
     from app.runtime import builtin_variables, load_answers
-
-    from app import quotas
 
     params = panel_web.values(survey)
     away, forward = leave(survey, response.status,

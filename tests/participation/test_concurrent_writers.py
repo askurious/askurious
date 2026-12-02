@@ -12,9 +12,9 @@ import pytest
 from sqlalchemy import event, text
 
 from app import auth, lifecycle, quotas
-from app.panel import entry as panel
 from app.extensions import db
 from app.models import QuotaCell, Response, Survey, User, utcnow
+from app.panel import entry as panel
 from tests.conftest import CONSENT_OK, PG_URL
 from tests.quotas.test_quota_field import NONE_ENDS, idle
 from tests.quotas.test_quotas import Q, build, cells_form, counters, finish, questionnaire, screen, start

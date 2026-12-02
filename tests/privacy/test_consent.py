@@ -82,6 +82,7 @@ def test_validation_and_answers(app, client, survey):
         assert problems == ["Einwilligungstext fehlt"]  # the creator is preselected as responsible
         assert item.required
         import pytest
+
         from app.items.base import AnswerError
 
         with pytest.raises(AnswerError):
@@ -102,6 +103,7 @@ def test_design_check_notes_questions_before_consent(app, client, survey):
 
 def test_confirmations(app, client, survey):
     import pytest
+
     from app.items.base import AnswerError
 
     with app.app_context():
@@ -285,9 +287,8 @@ def test_every_wording_someone_could_agree_to_is_kept(app, client, survey):
     it began, the export names the one in force when a participation began and questionnaire.md holds them all."""
     from datetime import timedelta
 
-    from app import export
+    from app import export, export_documents
     from app.models import Response, utcnow
-    from app import export_documents
 
     uid = _field(app, client)
     with app.app_context():
@@ -348,7 +349,6 @@ def test_a_survey_started_before_wordings_were_kept_gets_the_one_found(app, clie
     that is the second one, and participations from before it have the first."""
     from datetime import timedelta
 
-    from app import export
     from app import export_documents
     from app.items import consent
     from app.models import Response
@@ -388,9 +388,8 @@ def test_the_agreement_names_the_wording_the_page_showed(app, client, survey):
     while the text was corrected comes again with the text as it is now; only then does the agreement count."""
     import re
 
-    from tests.conftest import CONSENT_OK
-
     from app.models import Response
+    from tests.conftest import CONSENT_OK
 
     _field(app, client)
     p = app.test_client()

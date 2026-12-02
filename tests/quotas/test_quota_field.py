@@ -5,7 +5,18 @@ from datetime import timedelta
 from app import flow, quotas
 from app.extensions import db
 from app.models import Quota, QuotaCell, QuotaShare, Response, Survey, utcnow
-from tests.quotas.test_quotas import Q, build, cells_form, counters, finish, questionnaire, screen, set_flow, start, statuses
+from tests.quotas.test_quotas import (
+    Q,
+    build,
+    cells_form,
+    counters,
+    finish,
+    questionnaire,
+    screen,
+    set_flow,
+    start,
+    statuses,
+)
 
 MEN = [("Männer", "m", 1, [(2, "eq", "1")])]
 OTHER = "0000-0002-1825-0097"

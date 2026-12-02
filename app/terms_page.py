@@ -8,7 +8,6 @@ from app.extensions import db
 from app.links import local_path
 from app.models import utcnow
 
-
 bp = Blueprint("terms", __name__, url_prefix="/terms")
 
 

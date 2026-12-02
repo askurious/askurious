@@ -394,7 +394,6 @@ def test_images_keep_the_platform_key(app, other, monkeypatch):
 def test_the_access_line_at_every_ai_function(app, other, monkeypatch):
     """The line "KI: …" from the coding help also at the other AI functions (scales, consent, review, live, images);
     images always name the platform (ai.generate_image takes the installation's key). Nothing while the flag is off."""
-    from tests.conftest import add
 
     other.post("/surveys/new", data={"title": "Zugang", "languages": ["de"], "default_language": "de"})
     with app.app_context():

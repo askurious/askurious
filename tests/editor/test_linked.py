@@ -501,8 +501,8 @@ def test_no_new_version_where_answers_exist(app, client, survey):
 
 def test_shared_data_as_statistics_files(app, client, survey):
     import gzip
-    import zipfile
     import io as _io
+    import zipfile
 
     key = _linked_question(app, client)
     with app.app_context():

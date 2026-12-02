@@ -3,9 +3,8 @@ U36, U48, U49, U55, U56, U57)."""
 
 from app.extensions import db
 from app.models import Survey
-
-from tests.interview.test_interview import make
 from tests.helpers.styles import researcher_css
+from tests.interview.test_interview import make
 
 CSS = researcher_css()
 

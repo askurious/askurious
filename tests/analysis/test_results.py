@@ -194,7 +194,6 @@ def test_assignment_answers_and_reaction_times_apart(app, client, survey):
 def test_loop_scale_uses_every_pass(app, client, survey):
     from app import results
     from app.models import Survey
-
     from tests.editor.test_loops import setup
     setup(client)
     with app.app_context():

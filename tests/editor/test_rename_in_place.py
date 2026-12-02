@@ -2,13 +2,13 @@
 changes in place, with the check and the followers of the element's page (elements._rename is the one code for both),
 under the same conditions (a draft, its source language, the right to edit), as one step that undo takes back."""
 from pathlib import Path
-from tests.helpers import route_source
 
 from app.editor import elements
 from app.extensions import db
 from app.models import Item, Survey, SurveyMember
 from tests.conftest import add
 from tests.editor.test_piping import build
+from tests.helpers import route_source
 
 E = "/surveys/1/editor"
 OTHER = "0000-0000-0000-002X"

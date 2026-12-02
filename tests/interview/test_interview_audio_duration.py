@@ -4,8 +4,8 @@ with a head that names it; the stored file stays unchanged."""
 import struct
 
 from app import webm_duration
-from tests.interview.test_interview_data import start
 from tests.interview.test_interview import make
+from tests.interview.test_interview_data import start
 
 UNKNOWN = b"\x01\xff\xff\xff\xff\xff\xff\xff"
 

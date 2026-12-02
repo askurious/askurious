@@ -7,8 +7,7 @@ import copy
 from flask import Blueprint, abort, flash, redirect, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, study_plan
-from app import study_plan_web
+from app import autosave, study_plan, study_plan_web
 from app.extensions import db
 from app.ids import db_id
 from app.lang import de_en
@@ -39,9 +38,7 @@ def page(survey_id):
 @autosave.aware
 def update(survey_id):
     """The page "Studienplan" (people with the role "Bearbeiten" or "Admin")."""
-    from app import surveys
-
-    from app import edit_guard
+    from app import edit_guard, surveys
 
     survey = surveys.get_survey(survey_id)
     if not survey.can(current_user, "editor"):

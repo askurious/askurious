@@ -5,9 +5,8 @@ import io
 from app.extensions import db
 from app.items.attributes import level_value
 from app.models import Item, Survey
+from tests.analysis import test_acbc, test_conjoint
 from tests.conftest import CONSENT_OK
-from tests.analysis import test_acbc
-from tests.analysis import test_conjoint
 
 E = "/surveys/1/editor"
 

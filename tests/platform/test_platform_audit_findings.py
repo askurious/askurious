@@ -1,12 +1,25 @@
 """Platform: the tests of the earlier audit and review files about this area (sorted by area,
 architecture concept 2026-10-12, G). Each block names the file it came from; its helpers are in
 tests/helpers/audit_<file>.py."""
-from app.models import RateHit  # noqa: E402
-from tests.helpers.audit_audit_2026_10_06_b import _fresh_limits, Response, _running, _start as _start__audit_2026_10_06_b, db, limits  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_c import _fresh_count, WEBM, _participant, _send, _start as _start__audit_2026_10_06_c, _voice  # noqa: F401
-from tests.helpers.audit_audit_2026_10_06_d import _no_failures_from_other_tests, ME as ME__audit_2026_10_06_d, OTHER, SimpleNamespace, User, _as, login_user, notify, twofactor  # noqa: F401
 from app import twofactor_web
-from tests.helpers.audit_audit_2026_10_06_reste import ME as ME__audit_2026_10_06_reste, UserLogin, _may, _uid  # noqa: F401
+from app.models import RateHit  # noqa: E402
+from tests.helpers.audit_audit_2026_10_06_b import Response, _fresh_limits, _running, db, limits  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_b import _start as _start__audit_2026_10_06_b
+from tests.helpers.audit_audit_2026_10_06_c import WEBM, _fresh_count, _participant, _send, _voice  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_c import _start as _start__audit_2026_10_06_c
+from tests.helpers.audit_audit_2026_10_06_d import ME as ME__audit_2026_10_06_d
+from tests.helpers.audit_audit_2026_10_06_d import (  # noqa: F401
+    OTHER,
+    SimpleNamespace,
+    User,
+    _as,
+    _no_failures_from_other_tests,
+    login_user,
+    notify,
+    twofactor,
+)
+from tests.helpers.audit_audit_2026_10_06_reste import ME as ME__audit_2026_10_06_reste  # noqa: F401
+from tests.helpers.audit_audit_2026_10_06_reste import UserLogin, _may, _uid
 from tests.helpers.audit_cr8_a import app  # noqa: F401
 from tests.helpers.audit_cr8_b import _config, migrations, needs_sqlite, os, pytest, sqlite3  # noqa: F401
 from tests.helpers.audit_cr8_c import event, text  # noqa: F401
@@ -16,7 +29,6 @@ from tests.helpers.audit_cr8_i import Item  # noqa: F401
 from tests.helpers.audit_cr8_j import inspect  # noqa: F401
 from tests.helpers.audit_review2_reste import E  # noqa: F401
 from tests.helpers.audit_review_medium import export  # noqa: F401
-
 
 # --- from tests/audits/test_audit_2026_10_06_b.py: Package B of the security and performance audit of 2026-10-06: limits for the public pages. ---
 
@@ -111,11 +123,10 @@ def test_s17_site_admins_always_create(app, client):
 
 
 def test_content_policy_without_a_place_search(app):
-    from app import create_app
-
     import tempfile
     from pathlib import Path
 
+    from app import create_app
     from tests.conftest import _config
 
     folder = Path(tempfile.mkdtemp())

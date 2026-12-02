@@ -30,10 +30,10 @@ import random
 import re
 import secrets
 
+from app import text_tools
 from app.items.attributes import AttributeLevels
 from app.items.base import new_id as _nid
 from app.lang import de_en
-from app import text_tools
 
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,40}\Z")  # placeholder names (app/loops.py)
 FIELDS = ("source", "attributes", "prohibitions", "texts", "plan")
