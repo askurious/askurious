@@ -465,6 +465,51 @@ class BackgroundJob(db.Model):
     finished_at: Mapped[datetime | None]
 
 
+class UpdateRequest(db.Model):
+    """A request of a platform admin under Administration > Server, section "Aktualisierung" (app/updates.py): check
+    a release, or bring it in. The web app only writes the request; the service on the Docker server
+    (deploy/docker/update_service.py, from the crontab) takes it, reads from it only the kind, a version that must
+    stand in a signed manifest, the switch `backup` and a time from a fixed list, and sets its state. Never a path, a
+    command or an address. Finished rows stay with their run (UpdateRun) as the protocol."""
+
+    __tablename__ = "update_request"
+    CHECK, UPDATE = "check", "update"
+    OPEN, TAKEN, DONE, FAILED, REFUSED = "open", "taken", "done", "failed", "refused"
+    NOW, WINDOW = "now", "window"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    version: Mapped[str | None] = mapped_column(String(20))
+    backup: Mapped[bool] = mapped_column(default=True, server_default="1")
+    timing: Mapped[str] = mapped_column(String(10), default=NOW, server_default=NOW)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"), index=True)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    state: Mapped[str] = mapped_column(String(10), default=OPEN, server_default=OPEN, index=True)
+    taken_at: Mapped[datetime | None]
+    finished_at: Mapped[datetime | None]
+
+
+class UpdateRun(db.Model):
+    """The protocol of updates (Administration > Server, "Aktualisierung", table "Letzte Läufe"): who asked, when,
+    from which release or commit to which, with a backup or without, the result and how long it took. Written by the
+    service on the server when a run ends (deploy/docker/update_service.py); one line also goes into
+    ~/askurious-deploys.log there. The account goes with its deletion (SET NULL), the line stays."""
+
+    __tablename__ = "update_run"
+    OK, REFUSED, FAILED, ROLLED_BACK, HALTED = "ok", "refused", "failed", "rolled_back", "halted"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    request_id: Mapped[int | None] = mapped_column(ForeignKey("update_request.id", ondelete="SET NULL"), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"), index=True)
+    started_at: Mapped[datetime] = mapped_column(default=utcnow)
+    finished_at: Mapped[datetime | None]
+    from_version: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    to_version: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    backup: Mapped[bool] = mapped_column(default=False, server_default="0")
+    result: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    seconds: Mapped[int | None]
+
+
 class ResearchProject(db.Model):
     """A research project in AInstein (app/ainstein.py), before there is a survey: a researcher develops a research
     question with the AI along a canvas, derives hypotheses and constructs and turns them into a survey.

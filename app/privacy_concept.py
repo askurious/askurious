@@ -368,7 +368,7 @@ ACTIVITY_META = (
     ("comments", "2026-09-30", "2026-10-17"), ("feedback", "2026-09-27", "2026-10-16"),
     ("audit_log", "2026-10-04", "2026-10-19"), ("ai", "2026-10-01", "2026-10-20"),
     ("api", "2026-12-02", "2026-12-02"), ("agent", "2026-10-15", "2026-12-02"), ("archives", "2026-09-26", "2026-10-20"),
-    ("operation", "2026-09-26", "2026-10-20"),
+    ("operation", "2026-09-26", "2026-10-20"), ("updates", "2026-12-02", "2026-12-02"),
 )
 
 
@@ -406,6 +406,7 @@ INTERNAL = {
     "agent": ("Die Person, der der Zugang gehört", "The person who owns the access"),
     "archives": ("Forschende der Befragung, die ablegen", "Researchers of the survey who deposit"),
     "operation": ("Admins des Servers (Betrieb, Sicherungen)", "Server admins (operation, backups)"),
+    "updates": ("Admins der Plattform (Administration > Server)", "Platform admins (Administration > Server)"),
 }
 # third countries per activity: (services in the USA it may use, the switch that turns them on)
 THIRD = {

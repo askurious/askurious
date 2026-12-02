@@ -427,6 +427,15 @@ def measures():
              "app/key_strength.py, app/subkeys.py, app/key_rotation.py, app/mail.py"),
         ]),
         (de_en("Integrität", "Integrity"), [
+            (de_en("Aktualisierungen der Plattform nur aus signierten Releases (Manifest mit SHA-256 des Quellpakets, "
+                   "Signatur gegen die hinterlegten Schlüssel des Servers geprüft); ein getrennter Dienst auf dem Server "
+                   "spielt sie ein, die Web-App schreibt nur einen Auftrag (kein Zugriff auf Docker, keine Schlüssel); "
+                   "nur Admins der Plattform mit frischer Anmeldung, nur mit UPDATE_FROM_WEB=1; jeder Lauf im Protokoll",
+                   "Updates of the platform only from signed releases (manifest with the SHA-256 of the source package, "
+                   "signature checked against the keys kept on the server); a separate service on the server brings "
+                   "them in, the web app only writes a request (no access to Docker, no keys); only platform admins with "
+                   "a fresh sign-in, only with UPDATE_FROM_WEB=1; every run in the protocol"),
+             "deploy/docker/update_service.py, app/updates.py"),
             (de_en("Schutz vor seitenübergreifenden Anfragen (CSRF) für jedes Formular; das Token angemeldeter Forschender "
                    "gilt 12 Stunden (CSRF_HOURS) und wird bei jeder Anmeldung neu vergeben",
                    "Protection against cross-site requests (CSRF) for every form; the token of signed-in researchers is "

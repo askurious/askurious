@@ -32,6 +32,9 @@ NOTES = {
     "mail_outbox": "E-Mails (Serien und einzelne), bis sie verschickt sind",
     "background_job": "Hintergrundaufträge (Slack, Coscine, Siegelketten): Art, Befragung, Konto; "
                       "erledigte 30 Tage",
+    "update_request": "Aufträge der Admins der Plattform an den Aktualisierungsdienst des Servers: prüfen oder "
+                      "einspielen, Version, Sicherung ja/nein, Konto",
+    "update_run": "Protokoll der Aktualisierungen: wer, wann, von, nach, Sicherung, Ergebnis, Dauer",
     "data_token": "Lese-Token für den Datenzugang aus R und Python, nur als Prüfsumme",
     "agent_token": "Token der KI-Agenten-Schnittstelle (MCP) je Person, nur als Prüfsumme",
     "api_token": "Token der Programmzugänge (/api/v1) je Person mit Bereichen, nur als Prüfsumme",
@@ -157,6 +160,9 @@ NOTES_EN = {  # NOTES in English, for the page in English
     "mail_outbox": "Emails (series and single ones), until they are sent",
     "background_job": "Background jobs (Slack, Coscine, seal chains): kind, survey, account; "
                       "finished ones for 30 days",
+    "update_request": "Requests of the platform admins to the server's update service: check or bring in, "
+                      "version, backup yes/no, account",
+    "update_run": "Protocol of updates: who, when, from, to, backup, result, duration",
     "data_token": "Read tokens for data access from R and Python, stored only as a hash",
     "agent_token": "Tokens of the AI agent interface (MCP) per person, stored only as a hash",
     "api_token": "Tokens of the programme access (/api/v1) per person with scopes, stored only as a hash",

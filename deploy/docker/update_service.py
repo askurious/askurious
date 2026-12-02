@@ -11,21 +11,38 @@ backups.json; app/updates.py reads it):
                   against ~/askurious-env/release-signers), what this server runs (app/deployed_at.txt: the commit
                   and, after a release, the line release=<version>) and which releases are newer than that and
                   contain it (GitHub's compare): only those are offered, never an older one.
+  update.json     the state of the last request: for "Prüfen" the list of checks before an update (nothing changes):
+                  signature and sha256 of each package on the way, a newer version that contains the running commit,
+                  free disk space, restart.sh --check-migrations of the new code against the database's version, the
+                  PostgreSQL major among those the release was tested with, add-on modules (~/askurious-env/modules)
+                  against the release's interface, the installation's files (~/askurious-env/overlay) where
+                  ~/askurious-env/overlay-required asks for them, no restart.lock, and the background work under way.
 
-Usage: python3 update_service.py tick       what the crontab runs: the release list when it is a day old
-       python3 update_service.py releases   the release list now
+Requests come from the table update_request (a platform admin under Administration > Server, only with
+UPDATE_FROM_WEB=1 in the .env), read with `docker compose exec -T db psql`. From a request the service takes only the
+kind (check, update), a version that must be one of the offered releases with a signed manifest, the switch backup and
+a time from a fixed list; nothing else.
+
+Usage: python3 update_service.py tick           what the crontab runs: a request waiting, else the release list when
+                                                it is a day old
+       python3 update_service.py releases       the release list now
+       python3 update_service.py check [<ver>]  the checks before an update to <ver> (default: the newest offered)
 
 Nothing here comes from the database or from a page beyond a version that must be in a signed manifest: no path, no
 command, no address. GitHub sees the server's IP address and these requests, nothing about people.
 """
+import configparser
 import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
+import zipfile
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -43,18 +60,24 @@ MAX_MANIFEST = 200_000
 MAX_SIGNATURE = 8192
 TIMEOUT = 20
 AGENT = "askurious-update"
+BASH = "bash"                            # a test names the bash it has
+MAX_PACKAGE = 200_000_000
+MIN_FREE_GB = 5                          # UPDATE_MIN_FREE_GB in the .env: an image build and the folders need room
+KINDS = ("check", "update")
+TIMINGS = ("now", "window")
 
 HOME = os.environ.get("HOME") or os.path.expanduser("~")
 
 
 def setup(home):
     """The folders of the server user (a test gives its own)."""
-    global HOME, CODE, ENV_DIR, STATUS, SIGNERS
+    global HOME, CODE, ENV_DIR, STATUS, SIGNERS, WORK
     HOME = home
     CODE = os.path.join(home, "askurious")
     ENV_DIR = os.path.join(home, "askurious-env")
     STATUS = os.path.join(home, "askurious-status")
     SIGNERS = os.path.join(ENV_DIR, "release-signers")
+    WORK = os.path.join(home, "askurious-update")     # the packages fetched, only the server user reads them
 
 
 setup(HOME)
@@ -329,13 +352,16 @@ def alarm(text):
     """A line to the operators' Slack channel (alarm.sh next to this file); never stops anything."""
     script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "alarm.sh")
     try:
-        subprocess.run(["bash", script, text], timeout=30, capture_output=True)
+        subprocess.run([BASH, script, text], timeout=30, capture_output=True)
     except (OSError, subprocess.TimeoutExpired):
         pass
 
 
 def tick():
-    """What the crontab runs every minute: the release list when it is a day old (an hour after a failure)."""
+    """What the crontab runs every minute: a request waiting in the database first; else the release list when it
+    is a day old (an hour after a failure)."""
+    if serve():
+        return
     if not check_on():
         if read_status("releases.json").get("check") is not False:
             write_status("releases.json", {"check": False, "tried": stamp()})
@@ -352,6 +378,319 @@ def tick():
         refresh()
 
 
+# --- the database: requests and the protocol ------------------------------------------------------------------------
+
+class NoDatabase(Exception):
+    """psql did not answer; the request waits for the next minute."""
+
+
+def psql(sql):
+    """One statement against the platform's database, as restart.sh asks it (`docker compose exec -T db psql`); the
+    rows as lists of fields. The statement is built here from fixed words and checked numbers only."""
+    folder = os.path.join(CODE, "deploy", "docker")
+    try:
+        out = subprocess.run(
+            [BASH, "-c", '. ./compose-env.sh >/dev/null && exec docker compose exec -T db psql -U askurious '
+                           '-d askurious -AtX -F "|" -v ON_ERROR_STOP=1 -c "$1"', "psql", sql],
+            cwd=folder, capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise NoDatabase(str(e)) from e
+    if out.returncode != 0:
+        raise NoDatabase(out.stderr.strip()[-300:])
+    return [line.split("|") for line in out.stdout.splitlines() if line.strip()]
+
+
+def take_request():
+    """The oldest open request, taken (state "taken"): {"id", "kind", "version", "backup", "timing", "user"}; None
+    when none waits. A row that does not fit the fixed words is refused, never read further."""
+    rows = psql("SELECT id, kind, coalesce(version, ''), backup, timing, coalesce(user_id, 0) FROM update_request "
+                "WHERE state = 'open' ORDER BY id LIMIT 1")
+    if not rows:
+        return None
+    rid, kind, version, backup, timing, user = (rows[0] + [""] * 6)[:6]
+    if not rid.isdigit():
+        return None
+    good = (kind in KINDS and timing in TIMINGS and backup in ("t", "f") and user.isdigit()
+            and (version == "" or version_key(version)))
+    state = "taken" if good else "refused"
+    ends = "" if good else ", finished_at = timezone('utc', now())"
+    taken = psql(f"UPDATE update_request SET state = '{state}', taken_at = timezone('utc', now()){ends} "
+                 f"WHERE id = {int(rid)} AND state = 'open' RETURNING id")
+    if not taken or not good:
+        return None
+    return {"id": int(rid), "kind": kind, "version": version or None, "backup": backup == "t", "timing": timing,
+            "user": int(user) or None}
+
+
+def finish_request(rid, state):
+    if state not in ("done", "failed", "refused"):
+        raise ValueError(state)
+    psql(f"UPDATE update_request SET state = '{state}', finished_at = timezone('utc', now()) WHERE id = {int(rid)}")
+
+
+def database_version():
+    rows = psql("SELECT version_num FROM alembic_version")
+    version = rows[0][0].strip() if rows else ""
+    return version if re.match(r"^[0-9A-Za-z_]{1,40}$", version) else ""
+
+
+def postgres_major():
+    rows = psql("SHOW server_version_num")
+    value = rows[0][0].strip() if rows else ""
+    return int(value) // 10000 if value.isdigit() else None
+
+
+def jobs_running():
+    rows = psql("SELECT count(*) FROM background_job WHERE state = 'running'")
+    value = rows[0][0].strip() if rows else ""
+    return int(value) if value.isdigit() else 0
+
+
+# --- the checks before an update ------------------------------------------------------------------------------------
+
+def from_web():
+    """UPDATE_FROM_WEB=1 in the .env: requests from the page count. Without it every request is refused here too,
+    whatever the database holds."""
+    return env_value("UPDATE_FROM_WEB") == "1"
+
+
+def steps_to(version):
+    """The offered releases from the running state up to `version`, oldest first, from releases.json (verified and
+    offered only); [] when `version` is not offered."""
+    listing = read_status("releases.json")
+    offered = sorted((e for e in listing.get("releases") or [] if e.get("offered") and e.get("verified")),
+                     key=lambda e: version_key(e["version"]))
+    if version is None and offered:
+        version = offered[-1]["version"]
+    if version not in [e["version"] for e in offered]:
+        return []
+    return [e for e in offered if version_key(e["version"]) <= version_key(version)]
+
+
+def fetch_manifest(version):
+    """The signed manifest of `version` (fetched and checked again: releases.json is only a list)."""
+    rel = fetch_json(f"{API}/repos/{repo()}/releases/tags/{version}")
+    assets = {a.get("name"): a.get("browser_download_url") or "" for a in (rel or {}).get("assets") or []}
+    name = f"askurious-{version}.manifest.json"
+    if name not in assets or name + ".sig" not in assets or f"askurious-{version}.tar.gz" not in assets:
+        return None, assets
+    data = fetch(assets[name], MAX_MANIFEST)
+    if not verify(data, fetch(assets[name + ".sig"], MAX_SIGNATURE)):
+        return None, assets
+    try:
+        manifest = json.loads(data.decode("utf-8"))
+    except ValueError:
+        return None, assets
+    return (None if manifest_problems(manifest, version) else manifest), assets
+
+
+def fetch_package(manifest, assets):
+    """The package of a manifest into ~/askurious-update, kept only when its sha256 is the signed one: the path."""
+    os.makedirs(WORK, mode=0o700, exist_ok=True)
+    path = os.path.join(WORK, manifest["package"])
+    if os.path.isfile(path) and sha256_of(path) == manifest["sha256"]:
+        return path
+    data = fetch(assets.get(manifest["package"]) or "", MAX_PACKAGE)
+    if hashlib.sha256(data).hexdigest() != manifest["sha256"]:
+        return None
+    with open(path + ".part", "wb") as f:
+        f.write(data)
+    os.replace(path + ".part", path)
+    return path
+
+
+def sha256_of(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def safe_members(tar):
+    """The members of a package that stay inside the folder: no absolute path, no "..", no device; links only to
+    a place inside."""
+    for m in tar.getmembers():
+        name = m.name
+        if name.startswith("/") or ".." in name.split("/") or m.isdev():
+            raise ValueError(f"unsafe member {name}")
+        if (m.issym() or m.islnk()) and (m.linkname.startswith("/") or ".." in m.linkname.split("/")):
+            raise ValueError(f"unsafe link {name}")
+        yield m
+
+
+def unpack(package, folder):
+    os.makedirs(folder, exist_ok=True)
+    with tarfile.open(package, "r:gz") as tar:
+        tar.extractall(folder, members=list(safe_members(tar)))  # noqa: S202 - members checked above
+
+
+def api_fits(stated, offered):
+    """As app/plugins.py fits: a module written for `stated` works with the interface `offered` ("1.0")."""
+    def parts(text):
+        bits = str(text or "").strip().split(".")
+        if not 1 <= len(bits) <= 2 or not all(b.isdigit() for b in bits):
+            return None
+        return int(bits[0]), int(bits[1]) if len(bits) == 2 else 0
+    need, have = parts(stated), parts(offered)
+    return need is not None and have is not None and need[0] == have[0] and need[1] <= have[1]
+
+
+def module_api(wheel):
+    """(name, ASKURIOUS_API) of an add-on module's wheel: its entry point of askurious.plugins and the line in that
+    module; (name, None) when it names none."""
+    with zipfile.ZipFile(wheel) as z:
+        names = z.namelist()
+        points = next((n for n in names if n.endswith(".dist-info/entry_points.txt")), None)
+        if not points:
+            return os.path.basename(wheel), None
+        cp = configparser.ConfigParser()
+        cp.read_string(z.read(points).decode("utf-8"))
+        if not cp.has_section("askurious.plugins"):
+            return os.path.basename(wheel), None
+        name, target = next(iter(cp.items("askurious.plugins")))
+        module = target.split(":")[0].strip().replace(".", "/")
+        for candidate in (module + ".py", module + "/__init__.py"):
+            if candidate in names:
+                m = re.search(r"""^ASKURIOUS_API\s*=\s*['"]?([0-9.]+)""", z.read(candidate).decode("utf-8"), re.M)
+                return name, m.group(1) if m else None
+    return name, None
+
+
+def modules_state(plugin_api):
+    """The add-on modules waiting in ~/askurious-env/modules (wheels with requirements.txt and their sha256, as
+    deploy-docker.sh builds them): [{"name", "api", "ok"}], and whether every wheel has its hash."""
+    folder = os.path.join(ENV_DIR, "modules")
+    wheels = sorted(f for f in os.listdir(folder) if f.endswith(".whl")) if os.path.isdir(folder) else []
+    hashes = {}
+    try:
+        with open(os.path.join(folder, "requirements.txt"), encoding="utf-8") as f:
+            for line in f:
+                m = re.match(r"^\./modules/(\S+\.whl) --hash=sha256:([0-9a-f]{64})\s*$", line.strip())
+                if m:
+                    hashes[m.group(1)] = m.group(2)
+    except OSError:
+        pass
+    found, hashed = [], True
+    for w in wheels:
+        path = os.path.join(folder, w)
+        if hashes.get(w) != sha256_of(path):
+            hashed = False
+        name, api = module_api(path)
+        found.append({"name": name, "api": api, "ok": api is None or api_fits(api, plugin_api)})
+    return found, hashed
+
+
+def overlay_state():
+    """(needed, there): ~/askurious-env/overlay-required asks for the installation's files in ~/askurious-env/overlay
+    (templates/ at least, as deploy-docker.sh's INSTANCE_OVERLAY_SRC)."""
+    needed = os.path.isfile(os.path.join(ENV_DIR, "overlay-required"))
+    return needed, os.path.isdir(os.path.join(ENV_DIR, "overlay", "templates"))
+
+
+def running_terms():
+    try:
+        with open(os.path.join(CODE, "licence.md"), encoding="utf-8") as f:
+            m = re.search(r"^Version:\s*(\S+)", f.read(), re.M)
+    except OSError:
+        return None
+    return m.group(1) if m else None
+
+
+def preflight(version):
+    """The checks before an update to `version`, step by step from the running state; nothing changes. (ok, items,
+    steps with their manifests and packages)."""
+    items = []
+
+    def item(key, ok, **detail):
+        items.append({"key": key, "ok": ok, "detail": detail})
+        return ok
+
+    steps = steps_to(version)
+    if not item("offered", bool(steps), version=version or ""):
+        return False, items, []
+    manifests = []
+    for step in steps:
+        manifest, assets = fetch_manifest(step["version"])
+        package = fetch_package(manifest, assets) if manifest and manifest["commit"] == step["commit"] else None
+        manifests.append((manifest, package))
+        if not item("package", bool(package), version=step["version"]):
+            return False, items, []
+    final = manifests[-1][0]
+    running = deployed()["commit"]
+    item("newer", compare(running, final["commit"]) == "ahead", version=final["version"], running=running)
+    need = max(int(env_value("UPDATE_MIN_FREE_GB") or MIN_FREE_GB), 1) * 1024 ** 3
+    free = shutil.disk_usage(HOME).free
+    item("space", free >= need, free_gb=round(free / 1024 ** 3, 1), need_gb=round(need / 1024 ** 3, 1))
+    current = database_version()
+    with tempfile.TemporaryDirectory(dir=WORK) as tmp:
+        unpack(manifests[-1][1], tmp)
+        out = subprocess.run([BASH, os.path.join(tmp, "deploy", "docker", "restart.sh"), "--check-migrations",
+                              current], capture_output=True, text=True, timeout=120, cwd=tmp)
+    pending = sum(len(m.get("migrations") or []) for m, _ in manifests)
+    item("migrations", bool(current) and out.returncode == 0, current=current, pending=pending,
+         head=final.get("migration_head") or "")
+    major = postgres_major()
+    tested = [int(p) for p in final.get("postgres") or [] if str(p).isdigit()]
+    item("postgres", major in tested, major=major, tested=tested)
+    modules, hashed = modules_state(final.get("plugin_api"))
+    item("modules", hashed and all(m["ok"] for m in modules), modules=modules, hashed=hashed,
+         api=final.get("plugin_api") or "")
+    needed, there = overlay_state()
+    item("overlay", there or not needed, needed=needed)
+    item("lock", not os.path.isdir(os.path.join(ENV_DIR, "restart.lock")))
+    item("jobs", None, n=jobs_running())
+    terms = final.get("terms_version")
+    if terms and terms != running_terms():
+        item("terms", None, version=terms)
+    if any(m.get("whisper_image_changed") for m, _ in manifests):
+        item("whisper", None)
+    ok = all(i["ok"] is not False for i in items)
+    return ok, items, manifests
+
+
+def check(request=None, version=None):
+    """A request "check": the release list now, then the checks, into update.json."""
+    started = stamp()
+    rid = request["id"] if request else None
+    target = request["version"] if request else version
+    write_status("update.json", {"kind": "check", "request": rid, "version": target, "started": started,
+                                 "state": "running", "items": []})
+    try:
+        if check_on():
+            refresh()
+        ok, items, manifests = preflight(target)
+    except (Unreachable, NoDatabase, OSError, ValueError, subprocess.SubprocessError, tarfile.TarError,
+            zipfile.BadZipFile) as e:
+        ok, items, manifests = False, [{"key": "error", "ok": False, "detail": {"what": type(e).__name__}}], []
+    target = manifests[-1][0]["version"] if manifests else target
+    out = {"kind": "check", "request": rid, "version": target, "started": started, "time": stamp(),
+           "state": "done", "ok": ok, "items": items, "path": [m["version"] for m, _ in manifests]}
+    write_status("update.json", out)
+    return out
+
+
+def serve():
+    """A request waiting in the database: taken, carried out, finished. False when none waited."""
+    try:
+        request = take_request()
+    except NoDatabase:
+        return False
+    if request is None:
+        return False
+    if not from_web():
+        finish_request(request["id"], "refused")
+        write_status("update.json", {"kind": request["kind"], "request": request["id"], "state": "done", "ok": False,
+                                     "time": stamp(), "items": [{"key": "from_web", "ok": False, "detail": {}}]})
+        return True
+    if request["kind"] == "check":
+        out = check(request)
+        finish_request(request["id"], "done" if out["state"] == "done" else "failed")
+    else:
+        finish_request(request["id"], "refused")  # bringing a release in comes with the next stage
+    return True
+
+
 def main(argv):
     command = argv[1] if len(argv) > 1 else ""
     if command == "tick":
@@ -363,8 +702,12 @@ def main(argv):
         out = refresh()
         print(json.dumps({"error": out["error"], "running": out["running"],
                           "offered": [e["version"] for e in out["releases"] if e.get("offered")]}))
+    elif command == "check":
+        out = check(version=argv[2] if len(argv) > 2 else None)
+        print(json.dumps({"ok": out["ok"], "path": out["path"], "items": out["items"]}, indent=1))
+        return 0 if out["ok"] else 1
     else:
-        print("usage: update_service.py tick|releases", file=sys.stderr)
+        print("usage: update_service.py tick|releases|check [version]", file=sys.stderr)
         return 2
     return 0
 

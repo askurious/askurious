@@ -304,6 +304,9 @@ class Config:
     # on the Docker server asks GitHub once a day for the platform's releases; UPDATE_CHECK=0 in the .env switches that
     # off. Read here only for the privacy concept and the page (the service reads the .env itself).
     UPDATE_CHECK = os.environ.get("UPDATE_CHECK", "1").strip() != "0"
+    # UPDATE_FROM_WEB=1: platform admins may ask that service to check a release and bring it in (off by default;
+    # the service reads the same line of the .env and refuses every request without it)
+    UPDATE_FROM_WEB = os.environ.get("UPDATE_FROM_WEB", "").strip() == "1"
     # Whom the dialogs for constructs of an organisation name for contributing one to every installation
     # (app/org_constructs.py); empty: the contacts of the construct catalogue. Another installation sets its own.
     CONSTRUCTS_CONTACT = os.environ.get("CONSTRUCTS_CONTACT", "")
