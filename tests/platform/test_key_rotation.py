@@ -318,7 +318,8 @@ def test_rotation_reaches_the_token_of_the_monitoring_feed(app):
 
 def test_every_place_that_locks_a_secret_is_known_to_the_rotation():
     """A secret locked with secrets_box and kept in the database has to be locked anew by app/key_rotation.py; one
-    kept only in the session cookie ends with the session. A new place has to be entered here, with where it is kept."""
+    kept only in the session cookie ends with the session; one that only goes out in the answer of a call and is never
+    stored (call_only) ends with its own short validity. A new place has to be entered here, with where it is kept."""
     import os
     import re
 
@@ -332,6 +333,10 @@ def test_every_place_that_locks_a_secret_is_known_to_the_rotation():
     session_only = {"accounts_web.py", "admin/pages.py", "interviewer_page.py", "invites_page.py", "joinlinks_web.py",
                     "joinlinks_page.py", "org_admin_page.py", "org_links_web.py", "org_links_page.py",
                     "signup_links_web.py", "signup_links_page.py"}
+    # the references of the MCP coding help (agent_tools._ref, MCP concept E9): handed to the agent in the answer of a
+    # call, never stored, valid REF_SECONDS (an hour); after a rotation an old one no longer opens and the agent
+    # fetches the texts again, as after their hour
+    call_only = {"agent_tools.py"}
     found = set()
     for folder, _dirs, files in os.walk(root):
         for name in files:
@@ -341,7 +346,8 @@ def test_every_place_that_locks_a_secret_is_known_to_the_rotation():
                 text = f.read()
             if re.search(r"secrets_box\.encrypt\(|import encrypt\b|\bencrypt\(value\)", text):
                 found.add(os.path.relpath(os.path.join(folder, name), root).replace(os.sep, "/"))
-    assert found == set(rotated) | session_only, sorted(found ^ (set(rotated) | session_only))
+    known = set(rotated) | session_only | call_only
+    assert found == known, sorted(found ^ known)
     with open(os.path.join(root, "key_rotation.py"), encoding="utf-8") as f:
         rotation = f.read()
     for name, places in rotated.items():
