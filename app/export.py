@@ -978,234 +978,337 @@ def _rows(survey, include_incomplete=False, sources=("real",), speeder=None, spe
     drop_speeders: leave out what quality control marks (qc_marked: speeders and participations with enough
     conspicuous things, app/quality.py); resp_id stays the number in the whole pool.
     scales: add the scale scores (app/scales.py), the mean per person as on the results page.
-    standard: add the KonsortSWD standard variables x_... (app/standard_vars.py)."""
-    speeder = threshold(survey, speeder)
-    responses = _responses(survey, include_incomplete, sources)
-    speed_from = tuple(speed_sources) if speed_sources else (("real",) if speed_real else SOURCES)
-    # the page times of the pool are read with it; the median comes from another pool only if one is named
-    speed = Speed(survey, speed_from, speeder, responses=responses if set(speed_from) == set(sources) else None)
-    from app import paradata as _pd
+    standard: add the KonsortSWD standard variables x_... (app/standard_vars.py).
 
-    timing = _pd.timing_columns(survey) if getattr(survey, "page_timing", False) else []
-    scheme_recorded = theme.records_scheme(survey)
-    from app import loops, tempo
-
-    # the tempo hint names a page like its timing column, without the "t_"
-    tempo_pages = {key: c[2:] for c, _, key in _pd.timing_columns(survey)} if tempo.active(survey) else None
-    from app import pagetime
-
-    timer, more = pagetime.any_timer(survey), pagetime.any_more(survey)
-    from app import blockload
-
-    block_load = bool(getattr(survey, "block_load", False))
-    items = _items(survey)
-    by_id = {i.id: i for i in items}
-    from app import quality
-
-    patterns = quality.context(survey, items)
-    marking = quality.can_mark(patterns)
-    if (with_quality or marking) and patterns["open"]:  # open answers that several participations of the pool gave
-        quality.index_texts(patterns, responses)
-    random_pages = _randomized_pages(survey)
-    hb_values = [(module.export_values(i, res), [c for c, _ in module.export_columns(i, res)])
-                 for i in items for module, res in model_columns(i, with_hb, sources)]
-    from app.quotas import RES as quota_res
-
-    quota_cells = {cell.id: cell.code for quota in survey.quotas for cell in quota.cells}
-    from app import flow
-
-    # What is the same for every participation, found once: randomizers, loops and per item its type, its loop
-    # rows and its order codes. Each of them walks the flow tree or builds a table of codes, and asking again
-    # for every participation was a third of the time of this function.
-    randomizers = [(node, {flow.node_id(c): c for c in node.get("children", [])}) for node in _randomizers(survey)]
-    loop_nodes = _loops(survey)
-    from app import external
-
-    ext_nodes = external.slots(survey)
-    from app import webservice
-
-    ws_nodes = webservice.slots(survey)
-    per_item = [(item, item.kind, str(item.id), _loop_rows(item), item.kind.order_codes(item), item.code) for item in items]
-    from app import coding
-
-    coded = coding.plan(survey)  # categories of open answers, after the columns they belong to
-    coded_loops = coding.plan(survey, loops=True)  # the same per pass of a loop
-    from app import scales as scale_logic
-
-    score_items = [(by_id[i], found, [n for n, _ in (_loop_rows(by_id[i]) or [])])
-                   for i, found in (scale_defs(survey) if scales else {}).items()]
-    relayout_col = RELAYOUT_COLUMN in meta(survey)
-    all_runs = None
-    if RUN_COLUMN in meta(survey):
-        from app import lifecycle
-
-        all_runs = lifecycle.runs(survey)
-    lang_col = LANG_SWITCH_COLUMN in meta(survey)
-    mode_col = MODE_COLUMN in meta(survey)
-    if getattr(survey, "seal", False):
-        from app import seal
-
-        sealed = seal.export_map(survey)
-    persons, triggers = {}, {}
-    if survey.sampling is not None:  # the person ids of a diary study, in one query
-        from app.models import Enrolment
-
-        persons = dict(db.session.execute(db.select(Enrolment.id, Enrolment.pid).filter_by(survey_id=survey.id)).all())
-        from app.diary import base as diary
-
-        triggers = {m["key"]: (m.get("trigger") or {}).get("t") for m in diary.modules(survey)}
-    from app import standard_vars
-
-    standard_from = standard_vars.sources(survey) if standard else None
+    What is the same for every participation is found once (_RowPlan); each row is then built in steps: the own
+    columns and the speed (_row_meta, _row_speed), the paradata (_row_paradata), the quality indicators and URL
+    parameters (_row_quality), the flow (_row_flow), the answers (_row_items), the computed columns and the orders
+    of the pages (_row_computed)."""
+    plan = _RowPlan(survey, include_incomplete, sources, speeder, speed_real, speed_sources, with_hb, with_quality,
+                    scales, standard)
+    responses = plan.responses
     out = []
     for n, r in enumerate(responses, start=1):
         if progress and n % 20 == 1:
             progress(n, len(responses))
-        answers = r.answers or {}
-        end = r.completed_at or (r.last_active_at if r.status in (Response.DECLINED, *Response.ENDED_EARLY) else None)
-        row = {
-            "resp_id": n,
-            "pid": r.pid,
-            "source": r.source,
-            "qversion": r.qversion or 1,
-            "status": r.status,
-            "lang": r.language,
-            "assignment_network_starts": (r.paradata or {}).get("_assignment_network_starts", ""),
-            "started": _fmt_time(r.started_at),
-            "finished": _fmt_time(end),
-            # when a participation that did not end was last active: the moment of breaking off (T-6)
-            "last_active": _fmt_time(r.last_active_at) if r.status == Response.ACTIVE and r.channel != "paper" else "",
-            "duration_s": int((end - r.started_at).total_seconds()) if end and r.channel != "paper" else "",
-            "last_page": (r.position or 0) + 1,
-        }
-        if mode_col:
-            row[MODE_COLUMN[0]] = "paper" if r.channel == "paper" else "online"
-        if lang_col:
-            row[LANG_SWITCH_COLUMN[0]] = _pd.language_switched(r)
-        if all_runs is not None:
-            row[RUN_COLUMN[0]] = lifecycle.run_of(all_runs, r.started_at)
-        if relayout_col:
-            row[RELAYOUT_COLUMN[0]] = int((r.paradata or {}).get("_relayout") or 0)
-        # a diary study: against the median of the entry's part, as everywhere else (audit 2026-10-12, E-1)
-        median = speed.median_of(r) if r.status == Response.COMPLETED else None
-        if r.status == Response.COMPLETED and end and median and row["duration_s"] != "" and row["duration_s"] >= 0:  # negative: a clock error
-            # whole seconds, as in duration_s and in the median: the flag can be recomputed from the
-            # export and matches the slider on the page (which sees the same whole seconds)
-            rel = row["duration_s"] / median
-            row["duration_rel"] = units.round_half_up(rel, 3)
-            if speed.rule == "duration":
-                row["speeder"] = int(rel < speeder / 100)
-        if speed.timing and r.status == Response.COMPLETED:
-            value = speed.rsi(r)
-            row[RSI_COLUMN[0]] = "" if value is None else value
-            if speed.rule == "rsi":
-                row["speeder"] = int(value is not None and value > speed.limit)
-        if survey.paradata:
-            row.update({k: v for k, v in (r.paradata or {}).items() if not k.startswith("_")})
-        if getattr(survey, "page_timing", False):
-            times = (r.paradata or {}).get("_t") or {}
-            row.update({c: times.get(key) for c, _, key in timing})
-        if getattr(survey, "focus_paste", False):
-            row.update(_pd.focus_values(r))
-        if getattr(survey, "geo_ip", False):
-            row.update({"geo_country": r.geo_country or "", "geo_state": r.geo_state or ""})
-        if getattr(survey, "seal", False):
-            case, digest = sealed.get(r.id, ("", ""))
-            row.update({"seal_seq": case, "seal_hash": digest})
-        if survey.live is not None:
-            row["durchgang"] = (r.params or {}).get("live_run_name", "")
-            row["durchgang_id"] = (r.params or {}).get("live_run", 0)
-            # the run it was given in, also after its run was merged into another one (live.control._merge_run)
-            row["durchgang_ursprung"] = (r.params or {}).get("live_run_origin_name", row["durchgang"])
-            row["durchgang_ursprung_id"] = (r.params or {}).get("live_run_origin", row["durchgang_id"])
-            row["weiteres_wort"] = int(bool((r.params or {}).get("live_extra")))
-            row["hauptteilnahme"] = (r.params or {}).get("live_main", "") if row["weiteres_wort"] else ""
-        if survey.sampling is not None:
-            row.update(_diary_values(r, persons, triggers))
-        if tempo_pages is not None:
-            row.update(tempo.export_values(survey, r, tempo_pages))
-        if timer and r.source != "dummy":
-            row[pagetime.COLUMN[0]] = pagetime.export_value(r)
-        if more and r.source != "dummy":
-            row[pagetime.COLUMN_MORE[0]] = pagetime.export_more(r)
-        if block_load and r.source != "dummy":
-            row["pages_browser"], row["times_cut"] = blockload.pages_timed(r), blockload.times_cut(r)
-        # the marking needs the patterns even where the columns themselves are left out
-        if with_quality or marking:  # once per request (quality.request_values): exports read the pool more than once
-            found = quality.request_values(survey, r, patterns)
-            row.update({k: v for k, v in found.items() if k != "_notable"} if with_quality else {"qc_flags": found["qc_flags"]})
-        row["qc_marked"] = int(quality.marked(row, patterns["rules"]["min"]))
-        if scheme_recorded:
-            row["scheme"] = (r.paradata or {}).get("_scheme", "")
-        row.update({f"url_{k}": v for k, v in (r.params or {}).items()})
-        for quota in survey.quotas:  # what the quota calculation decided for this participation (app/quotas.py)
-            entry = (r.quota or {}).get(str(quota.id))
-            if entry:
-                row[f"quota_{quota.code}"] = quota_cells.get(entry.get("cell"), "")
-                row[f"quota_{quota.code}_res"] = quota_res[entry.get("res")][0] if entry.get("res") in quota_res else ""
-        if ext_nodes:
-            row.update(external.export_values(ext_nodes, r))
-        if ws_nodes:
-            row.update(webservice.export_values(ws_nodes, r))
-        layout = r.layout or {}
-        cj, stmt = layout.get("cj") or {}, layout.get("stmt") or {}
-        drawn = flow.reached_conditions(r.layout)  # empty for a randomizer behind a branch the person never reached
-        for node, children in randomizers:
-            picked = drawn.get(node["id"], [])
-            row[node["code"]] = "|".join(flow.child_label(survey, children[c]) for c in picked if c in children)
-            row.update(flow.level_values(survey, node, picked))
-        for loop in loop_nodes:
-            shown = (layout.get("loops") or {}).get(loop["id"], [])
-            # "?": a row taken out of the table since (before rows with real answers stayed, loops.update_from_form)
-            row[f"{loop['code']}_order"] = "|".join(str(loops.row_number(loop, rid) or "?") for rid in shown)
-        for item, kind, key, loop_rows, codes, code in per_item:
-            if loop_rows:
-                for n, rid in loop_rows:
-                    answer = answers.get(f"{key}#{rid}")
-                    values = {**kind.export_values(item, answer),
-                              **kind.export_response_values(item, answer, r)}
-                    row.update({f"{k}_{n}": v for k, v in values.items()})
-                    if item.id in coded_loops:
-                        row.update({f"{k}_{n}": v for k, v in coding.export_values(item, coded_loops[item.id], r, rid).items()})
-                    if codes:
-                        order = stmt.get(f"{key}#{rid}") or []
-                        row[f"{code}_order_{n}"] = "|".join(f"{codes[sid]}_{n}" if sid in codes else "?" for sid in order)
-                    if kind.kept_start_label:
-                        row[f"{code}_unchanged_{n}"] = kind.kept_start(item, answer, stmt.get(f"{key}#{rid}") or [])
-                continue
-            answer = answers.get(key)
-            row.update(kind.export_values(item, answer))
-            row.update(kind.export_response_values(item, answer, r))
-            row.update(kind.export_state_values(item, cj.get(key) or {}))
-            if item.id in coded:
-                row.update(coding.export_values(item, coded[item.id], r))
-            if codes:
-                order = stmt.get(key) or []
-                row[f"{code}_order"] = "|".join(codes.get(sid, "?") for sid in order)
-            if kind.kept_start_label:
-                row[f"{code}_unchanged"] = kind.kept_start(item, answer, stmt.get(key) or [])
-        for item, found, passes in score_items:
-            row.update(scale_logic.export_values(item, found, row, passes))
-        for values, cols in hb_values:  # persons outside the HB result stay empty
-            row.update(values.get(r.pid) or dict.fromkeys(cols))
-        if standard_from is not None:
-            row.update(standard_vars.values(survey, standard_from, r))
-        pages = layout.get("pages") or []
-        for page_no, block_id, ids, passes in random_pages:
-            if passes:  # one order per pass, with the variable names of that pass
-                for k, rid in passes:
-                    row[f"page{page_no}_order_{k}"] = "|".join(
-                        f"{by_id[i].code}_{k}" for i in _page_order(pages, block_id, ids, rid) if i in by_id)
-                continue
-            row[f"page{page_no}_order"] = "|".join(
-                by_id[i].code for i in _page_order(pages, block_id, ids) if i in by_id
-            )
+        row, end = _row_meta(plan, n, r)
+        _row_speed(plan, r, row, end)
+        _row_paradata(plan, r, row)
+        _row_quality(plan, r, row)
+        _row_flow(plan, r, row)
+        _row_items(plan, r, row)
+        _row_computed(plan, r, row)
         out.append(_writable(row))
     table = Table(out, {r.pid: r for r in responses if r.pid}, dict(enumerate(responses, start=1)))
     from app import weights
 
     weights.fill_column(survey, table)  # before leaving out the marked: they have no weight anyway
     return table.keep(lambda r: r.get("qc_marked") != 1) if drop_speeders else table
+
+
+class _RowPlan:
+    """What is the same for every participation of _rows, found once: randomizers, loops and per item its type, its
+    loop rows and its order codes. Each of them walks the flow tree or builds a table of codes, and asking again for
+    every participation was a third of the time of _rows."""
+
+    def __init__(self, survey, include_incomplete, sources, speeder, speed_real, speed_sources, with_hb, with_quality,
+                 scales, standard):
+        self.survey = survey
+        self.speeder = threshold(survey, speeder)
+        self.responses = _responses(survey, include_incomplete, sources)
+        speed_from = tuple(speed_sources) if speed_sources else (("real",) if speed_real else SOURCES)
+        # the page times of the pool are read with it; the median comes from another pool only if one is named
+        self.speed = Speed(survey, speed_from, self.speeder,
+                           responses=self.responses if set(speed_from) == set(sources) else None)
+        self.with_quality = with_quality
+        self._meta_columns(survey)
+        self._paradata(survey)
+        self._items(survey, with_hb, sources, scales)
+        self._flow(survey)
+        self._outside(survey, standard)
+
+    def _meta_columns(self, survey):
+        own = meta(survey)
+        self.relayout_col = RELAYOUT_COLUMN in own
+        self.all_runs = None
+        if RUN_COLUMN in own:
+            from app import lifecycle
+
+            self.all_runs = lifecycle.runs(survey)
+        self.lang_col = LANG_SWITCH_COLUMN in own
+        self.mode_col = MODE_COLUMN in own
+
+    def _paradata(self, survey):
+        from app import pagetime, tempo
+        from app import paradata as _pd
+
+        self.page_timing = getattr(survey, "page_timing", False)
+        self.timing = _pd.timing_columns(survey) if self.page_timing else []
+        self.scheme_recorded = theme.records_scheme(survey)
+        # the tempo hint names a page like its timing column, without the "t_"
+        self.tempo_pages = {key: c[2:] for c, _, key in _pd.timing_columns(survey)} if tempo.active(survey) else None
+        self.timer, self.more = pagetime.any_timer(survey), pagetime.any_more(survey)
+        self.block_load = bool(getattr(survey, "block_load", False))
+        self.sealed = None
+        if getattr(survey, "seal", False):
+            from app import seal
+
+            self.sealed = seal.export_map(survey)
+        self.persons, self.triggers = {}, {}
+        if survey.sampling is not None:  # the person ids of a diary study, in one query
+            from app.diary import base as diary
+            from app.models import Enrolment
+
+            self.persons = dict(db.session.execute(
+                db.select(Enrolment.id, Enrolment.pid).filter_by(survey_id=survey.id)).all())
+            self.triggers = {m["key"]: (m.get("trigger") or {}).get("t") for m in diary.modules(survey)}
+
+    def _items(self, survey, with_hb, sources, scales):
+        from app import coding, quality
+
+        items = _items(survey)
+        self.by_id = by_id = {i.id: i for i in items}
+        self.patterns = quality.context(survey, items)
+        self.marking = quality.can_mark(self.patterns)
+        if (self.with_quality or self.marking) and self.patterns["open"]:  # open answers several participations gave
+            quality.index_texts(self.patterns, self.responses)
+        self.random_pages = _randomized_pages(survey)
+        self.hb_values = [(module.export_values(i, res), [c for c, _ in module.export_columns(i, res)])
+                          for i in items for module, res in model_columns(i, with_hb, sources)]
+        self.per_item = [(item, item.kind, str(item.id), _loop_rows(item), item.kind.order_codes(item), item.code)
+                         for item in items]
+        self.coded = coding.plan(survey)  # categories of open answers, after the columns they belong to
+        self.coded_loops = coding.plan(survey, loops=True)  # the same per pass of a loop
+        self.score_items = [(by_id[i], found, [n for n, _ in (_loop_rows(by_id[i]) or [])])
+                            for i, found in (scale_defs(survey) if scales else {}).items()]
+
+    def _flow(self, survey):
+        from app import flow
+
+        self.quota_cells = {cell.id: cell.code for quota in survey.quotas for cell in quota.cells}
+        self.randomizers = [(node, {flow.node_id(c): c for c in node.get("children", [])})
+                            for node in _randomizers(survey)]
+        self.loop_nodes = _loops(survey)
+
+    def _outside(self, survey, standard):
+        from app import external, standard_vars, webservice
+
+        self.ext_nodes = external.slots(survey)
+        self.ws_nodes = webservice.slots(survey)
+        self.standard_from = standard_vars.sources(survey) if standard else None
+
+
+def _row_meta(plan, n, r):
+    """(the row with Askurious's own columns, the end of the participation or None)"""
+    from app import paradata as _pd
+
+    end = r.completed_at or (r.last_active_at if r.status in (Response.DECLINED, *Response.ENDED_EARLY) else None)
+    row = {
+        "resp_id": n,
+        "pid": r.pid,
+        "source": r.source,
+        "qversion": r.qversion or 1,
+        "status": r.status,
+        "lang": r.language,
+        "assignment_network_starts": (r.paradata or {}).get("_assignment_network_starts", ""),
+        "started": _fmt_time(r.started_at),
+        "finished": _fmt_time(end),
+        # when a participation that did not end was last active: the moment of breaking off (T-6)
+        "last_active": _fmt_time(r.last_active_at) if r.status == Response.ACTIVE and r.channel != "paper" else "",
+        "duration_s": int((end - r.started_at).total_seconds()) if end and r.channel != "paper" else "",
+        "last_page": (r.position or 0) + 1,
+    }
+    if plan.mode_col:
+        row[MODE_COLUMN[0]] = "paper" if r.channel == "paper" else "online"
+    if plan.lang_col:
+        row[LANG_SWITCH_COLUMN[0]] = _pd.language_switched(r)
+    if plan.all_runs is not None:
+        from app import lifecycle
+
+        row[RUN_COLUMN[0]] = lifecycle.run_of(plan.all_runs, r.started_at)
+    if plan.relayout_col:
+        row[RELAYOUT_COLUMN[0]] = int((r.paradata or {}).get("_relayout") or 0)
+    return row, end
+
+
+def _row_speed(plan, r, row, end):
+    """The completion time relative to the median, the Relative Speed Index and the speeder flag."""
+    speed = plan.speed
+    # a diary study: against the median of the entry's part, as everywhere else (audit 2026-10-12, E-1)
+    median = speed.median_of(r) if r.status == Response.COMPLETED else None
+    if r.status == Response.COMPLETED and end and median and row["duration_s"] != "" and row["duration_s"] >= 0:  # negative: a clock error
+        # whole seconds, as in duration_s and in the median: the flag can be recomputed from the
+        # export and matches the slider on the page (which sees the same whole seconds)
+        rel = row["duration_s"] / median
+        row["duration_rel"] = units.round_half_up(rel, 3)
+        if speed.rule == "duration":
+            row["speeder"] = int(rel < plan.speeder / 100)
+    if speed.timing and r.status == Response.COMPLETED:
+        value = speed.rsi(r)
+        row[RSI_COLUMN[0]] = "" if value is None else value
+        if speed.rule == "rsi":
+            row["speeder"] = int(value is not None and value > speed.limit)
+
+
+def _row_paradata(plan, r, row):
+    """The paradata of the browser and the server, the seal, the live poll, the diary and the page timers."""
+    from app import paradata as _pd
+
+    survey = plan.survey
+    if survey.paradata:
+        row.update({k: v for k, v in (r.paradata or {}).items() if not k.startswith("_")})
+    if plan.page_timing:
+        times = (r.paradata or {}).get("_t") or {}
+        row.update({c: times.get(key) for c, _, key in plan.timing})
+    if getattr(survey, "focus_paste", False):
+        row.update(_pd.focus_values(r))
+    if getattr(survey, "geo_ip", False):
+        row.update({"geo_country": r.geo_country or "", "geo_state": r.geo_state or ""})
+    if plan.sealed is not None:
+        case, digest = plan.sealed.get(r.id, ("", ""))
+        row.update({"seal_seq": case, "seal_hash": digest})
+    if survey.live is not None:
+        row.update(_live_values(r))
+    if survey.sampling is not None:
+        row.update(_diary_values(r, plan.persons, plan.triggers))
+    _row_timers(plan, r, row)
+
+
+def _live_values(r):
+    """The columns of a live poll: the run, the run it was given in, a further word of the same device."""
+    params = r.params or {}
+    row = {"durchgang": params.get("live_run_name", ""), "durchgang_id": params.get("live_run", 0)}
+    # the run it was given in, also after its run was merged into another one (live.control._merge_run)
+    row["durchgang_ursprung"] = params.get("live_run_origin_name", row["durchgang"])
+    row["durchgang_ursprung_id"] = params.get("live_run_origin", row["durchgang_id"])
+    row["weiteres_wort"] = int(bool(params.get("live_extra")))
+    row["hauptteilnahme"] = params.get("live_main", "") if row["weiteres_wort"] else ""
+    return row
+
+
+def _row_timers(plan, r, row):
+    """The tempo hint, the page timers with "more time" and the pages loaded per block (not for dummy data)."""
+    from app import blockload, pagetime, tempo
+
+    if plan.tempo_pages is not None:
+        row.update(tempo.export_values(plan.survey, r, plan.tempo_pages))
+    if r.source == "dummy":
+        return
+    if plan.timer:
+        row[pagetime.COLUMN[0]] = pagetime.export_value(r)
+    if plan.more:
+        row[pagetime.COLUMN_MORE[0]] = pagetime.export_more(r)
+    if plan.block_load:
+        row["pages_browser"], row["times_cut"] = blockload.pages_timed(r), blockload.times_cut(r)
+
+
+def _row_quality(plan, r, row):
+    """The indicators of quality control and qc_marked, the colour scheme, the URL parameters and the quotas."""
+    from app import external, quality, webservice
+    from app.quotas import RES as quota_res
+
+    # the marking needs the patterns even where the columns themselves are left out
+    if plan.with_quality or plan.marking:  # once per request (quality.request_values): exports read the pool more than once
+        found = quality.request_values(plan.survey, r, plan.patterns)
+        row.update({k: v for k, v in found.items() if k != "_notable"} if plan.with_quality
+                   else {"qc_flags": found["qc_flags"]})
+    row["qc_marked"] = int(quality.marked(row, plan.patterns["rules"]["min"]))
+    if plan.scheme_recorded:
+        row["scheme"] = (r.paradata or {}).get("_scheme", "")
+    row.update({f"url_{k}": v for k, v in (r.params or {}).items()})
+    for quota in plan.survey.quotas:  # what the quota calculation decided for this participation (app/quotas.py)
+        entry = (r.quota or {}).get(str(quota.id))
+        if entry:
+            row[f"quota_{quota.code}"] = plan.quota_cells.get(entry.get("cell"), "")
+            row[f"quota_{quota.code}_res"] = quota_res[entry.get("res")][0] if entry.get("res") in quota_res else ""
+    if plan.ext_nodes:
+        row.update(external.export_values(plan.ext_nodes, r))
+    if plan.ws_nodes:
+        row.update(webservice.export_values(plan.ws_nodes, r))
+
+
+def _row_flow(plan, r, row):
+    """The conditions drawn by the randomizers and the rows of the loops, in the order shown."""
+    from app import flow, loops
+
+    survey, layout = plan.survey, r.layout or {}
+    drawn = flow.reached_conditions(r.layout)  # empty for a randomizer behind a branch the person never reached
+    for node, children in plan.randomizers:
+        picked = drawn.get(node["id"], [])
+        row[node["code"]] = "|".join(flow.child_label(survey, children[c]) for c in picked if c in children)
+        row.update(flow.level_values(survey, node, picked))
+    for loop in plan.loop_nodes:
+        shown = (layout.get("loops") or {}).get(loop["id"], [])
+        # "?": a row taken out of the table since (before rows with real answers stayed, loops.update_from_form)
+        row[f"{loop['code']}_order"] = "|".join(str(loops.row_number(loop, rid) or "?") for rid in shown)
+
+
+def _row_items(plan, r, row):
+    """The answers, element by element: their columns, the categories of open answers, the order of statements and
+    whether the start was kept; in a loop once per pass."""
+    from app import coding
+
+    answers, layout = r.answers or {}, r.layout or {}
+    cj, stmt = layout.get("cj") or {}, layout.get("stmt") or {}
+    for item, kind, key, loop_rows, codes, code in plan.per_item:
+        if loop_rows:
+            _row_item_passes(plan, r, row, (item, kind, key, loop_rows, codes, code), answers, stmt)
+            continue
+        answer = answers.get(key)
+        row.update(kind.export_values(item, answer))
+        row.update(kind.export_response_values(item, answer, r))
+        row.update(kind.export_state_values(item, cj.get(key) or {}))
+        if item.id in plan.coded:
+            row.update(coding.export_values(item, plan.coded[item.id], r))
+        if codes:
+            order = stmt.get(key) or []
+            row[f"{code}_order"] = "|".join(codes.get(sid, "?") for sid in order)
+        if kind.kept_start_label:
+            row[f"{code}_unchanged"] = kind.kept_start(item, answer, stmt.get(key) or [])
+
+
+def _row_item_passes(plan, r, row, entry, answers, stmt):
+    """The columns of an element in a loop, one set per pass with the suffix _<row>."""
+    from app import coding
+
+    item, kind, key, loop_rows, codes, code = entry
+    for n, rid in loop_rows:
+        answer = answers.get(f"{key}#{rid}")
+        values = {**kind.export_values(item, answer),
+                  **kind.export_response_values(item, answer, r)}
+        row.update({f"{k}_{n}": v for k, v in values.items()})
+        if item.id in plan.coded_loops:
+            row.update({f"{k}_{n}": v for k, v in coding.export_values(item, plan.coded_loops[item.id], r, rid).items()})
+        if codes:
+            order = stmt.get(f"{key}#{rid}") or []
+            row[f"{code}_order_{n}"] = "|".join(f"{codes[sid]}_{n}" if sid in codes else "?" for sid in order)
+        if kind.kept_start_label:
+            row[f"{code}_unchanged_{n}"] = kind.kept_start(item, answer, stmt.get(f"{key}#{rid}") or [])
+
+
+def _row_computed(plan, r, row):
+    """The scale scores, the columns of the models (HB, segments), the standard variables and the orders of the
+    randomised pages."""
+    from app import scales as scale_logic
+    from app import standard_vars
+
+    for item, found, passes in plan.score_items:
+        row.update(scale_logic.export_values(item, found, row, passes))
+    for values, cols in plan.hb_values:  # persons outside the HB result stay empty
+        row.update(values.get(r.pid) or dict.fromkeys(cols))
+    if plan.standard_from is not None:
+        row.update(standard_vars.values(plan.survey, plan.standard_from, r))
+    pages = (r.layout or {}).get("pages") or []
+    by_id = plan.by_id
+    for page_no, block_id, ids, passes in plan.random_pages:
+        if passes:  # one order per pass, with the variable names of that pass
+            for k, rid in passes:
+                row[f"page{page_no}_order_{k}"] = "|".join(
+                    f"{by_id[i].code}_{k}" for i in _page_order(pages, block_id, ids, rid) if i in by_id)
+            continue
+        row[f"page{page_no}_order"] = "|".join(
+            by_id[i].code for i in _page_order(pages, block_id, ids) if i in by_id
+        )
 
 
 def _writable(row):
@@ -1498,6 +1601,25 @@ def resp_id_note(lang=None, public=False):
                    join=join, n=row_logic.NOT_SHOWN)
 
 
+class _Book:
+    """What every step of the codebook needs: the survey, the reader's language and its texts, the speed basis."""
+
+    def __init__(self, survey, lang, speeder, speed_real, speed_sources, drop_speeders):
+        from app.items.base import LEVEL_LABELS_EN, in_lang, reader
+
+        self.survey = survey
+        self.ui = reader(lang)
+        self.en = self.ui == "en"
+        self._in_lang = in_lang
+        self.levels = LEVEL_LABELS_EN if self.en else LEVEL_LABELS
+        self.lang = survey.default_language  # the survey language of the value labels
+        self.speeder, self.speed_real, self.speed_sources = speeder, speed_real, speed_sources
+        self.drop_speeders = drop_speeders
+
+    def t(self, de, en_text, **values):
+        return self._in_lang(self.ui, de, en_text, **values)
+
+
 def codebook(survey, speeder=None, speed_real=True, speed_sources=None, drop_speeders=False, scales=False, cols=None,
              lang=None, standard=False):
     """Rows: variable, label, type, values, notes. drop_speeders: the data file this belongs to leaves them out.
@@ -1506,44 +1628,60 @@ def codebook(survey, speeder=None, speed_real=True, speed_sources=None, drop_spe
     lang: the language of the person the codebook is written for (None: the page's, German outside a request;
     concept "Mehrsprachige Oberfläche", E8): the labels of Askurious's own columns, the notes and the describing values
     follow it; variable names, the labels of the questions and the value labels stay as they are, and the type stays
-    German, a key that _spss_dictionary reads (codebook_csv names it with TYPES_EN)."""
-    from app.export_long import loop_table_name
-    from app.export_spss import spss_short
-    from app.items.base import LEVEL_LABELS_EN, in_lang, reader
+    German, a key that _spss_dictionary reads (codebook_csv names it with TYPES_EN).
 
-    ui = reader(lang)
-    en = ui == "en"
-
-    def t(de, en_text, **values):
-        return in_lang(ui, de, en_text, **values)
-
-    levels = LEVEL_LABELS_EN if en else LEVEL_LABELS
+    Built in steps, each a list of rows: the own columns (_book_meta), the paradata and quality columns
+    (_book_paradata), URL parameters and quotas (_book_quotas), weights and outside parts, randomisations
+    (_book_randomizers), the questions (_book_item), the loops (_book_loops) and the order columns (_book_orders)."""
     preload(survey)
     constructs.prefetch(survey)  # constructs.info for every element without a query each (P12)
-    speeder = threshold(survey, speeder)
-    lang = survey.default_language  # from here on: the survey language of the value labels
-    from app import loops, paradata
+    book = _Book(survey, lang, threshold(survey, speeder), speed_real, speed_sources, drop_speeders)
+    out = _book_meta(book)
+    out += _book_paradata(book)
+    out += _book_quotas(book)
+    out += _book_outside(book)
+    out += _book_randomizers(book)
+    defs = scale_defs(survey) if scales else {}
+    from app import coding
 
-    median = median_seconds(survey, speed_real, speed_sources)
-    names = SOURCE_NAMES_EN if en else SOURCE_NAMES
-    basis = (" + ".join(names[x] for x in speed_sources) if speed_sources
-             else names["real"] if speed_real else t("echte, Test- und Dummy-Teilnahmen (verfälscht)",
-                                                     "real, test and dummy participations (distorted)"))
+    coded, coded_loops = coding.plan(survey), coding.plan(survey, loops=True)
+    texts = _book_texts(book)
+    for item in _items(survey):
+        out += _book_item(book, item, texts, coded, coded_loops, defs)
+    out += _book_loops(book)
+    out += _book_orders(book, out, cols)
+    if book.en:  # the labels of Askurious's own columns (the question texts stay as they are)
+        out = [(row[0], label_en(row[0], row[1], row[2]), *row[2:]) for row in out]
+    if standard:  # in the reader's language already
+        from app import standard_vars
+
+        out += standard_vars.codebook(survey, book.ui)
+    return out
+
+
+def _speed_notes(book):
+    """{column: note} of the speed columns: the median and its basis, the speeder rule."""
+    survey, t, speeder = book.survey, book.t, book.speeder
+    median = median_seconds(survey, book.speed_real, book.speed_sources)
+    names = SOURCE_NAMES_EN if book.en else SOURCE_NAMES
+    basis = (" + ".join(names[x] for x in book.speed_sources) if book.speed_sources
+             else names["real"] if book.speed_real else t("echte, Test- und Dummy-Teilnahmen (verfälscht)",
+                                                          "real, test and dummy participations (distorted)"))
     dropped = (t("; markierte Teilnahmen (qc_marked) sind ausgeschlossen", "; marked participations (qc_marked) are left out")
-               if drop_speeders else t("; nur markiert, nichts entfernt", "; only marked, nothing removed"))
+               if book.drop_speeders else t("; nur markiert, nichts entfernt", "; only marked, nothing removed"))
     notes = {
         "duration_rel": (t("Median: {m} s, Basis: {basis}", "median: {m} s, basis: {basis}", m=units.round_half_up(median), basis=basis)
                          if median else t("noch keine abgeschlossenen Teilnahmen", "no completed participations yet")),
         "speeder": t("Schwelle: {pct} % des Medians", "threshold: {pct} % of the median", pct=speeder)
                    + (f" = {units.round_half_up(median * speeder / 100)} s" if median else "")
                    + dropped + f"; {LEINER}",
-        RSI_COLUMN[0]: rsi_note(basis, ui),
+        RSI_COLUMN[0]: rsi_note(basis, book.ui),
     }
     if getattr(survey, "sampling", None) is not None and median:
         # a diary study measures every entry against the median of its part (Speed.median_of; audit 2026-10-12, E-1)
         from app.diary import base as diary
 
-        parts = [(k, median_seconds(survey, speed_real, speed_sources, part=k))
+        parts = [(k, median_seconds(survey, book.speed_real, book.speed_sources, part=k))
                  for k in ["entry"] + [m["key"] for m in diary.modules(survey)] + ["exit"]]
         parts = ", ".join(f"{k} {units.round_half_up(m)} s" for k, m in parts if m)
         notes["duration_rel"] = t("Median je Teil: {parts}; Basis: {basis}", "median per part: {parts}; basis: {basis}",
@@ -1553,12 +1691,19 @@ def codebook(survey, speeder=None, speed_real=True, speed_sources=None, drop_spe
     if speeder_rule(survey) == "rsi":
         limit = units.fixed(rsi_limit(survey), 1)
         notes["speeder"] = (t("Regel: Relative Speed Index (qc_rsi) über {limit}", "rule: Relative Speed Index (qc_rsi) above {limit}",
-                              limit=limit if en else limit.replace('.', ','))
+                              limit=limit if book.en else limit.replace('.', ','))
                             + dropped + f"; {LEINER}")
     if survey.live is not None:  # threshold(): no speeders in a live vote
         notes["speeder"] = t("Live-Abstimmung: keine Speeder-Markierung (die Dauer reicht vom Beitritt bis zur letzten Antwort)",
                              "live poll: no speeder marking (the duration runs from joining to the last answer)")
-    notes["resp_id"] = resp_id_note(ui)
+    return notes
+
+
+def _book_meta(book):
+    """The rows of Askurious's own columns (meta(survey)) with their notes."""
+    survey, t = book.survey, book.t
+    notes = _speed_notes(book)
+    notes["resp_id"] = resp_id_note(book.ui)
     notes[RELAYOUT_COLUMN[0]] = t("Antworten von vor dem Neubeginn bleiben gespeichert, soweit ihre Fragen noch "
                                   "vorkommen; qversion nennt die Fassung, auf der die Teilnahme endete",
                                   "answers from before the restart stay stored as far as their questions still exist; "
@@ -1569,14 +1714,17 @@ def codebook(survey, speeder=None, speed_real=True, speed_sources=None, drop_spe
         notes[RUN_COLUMN[0]] = "; ".join(
             f"{r['n']} = {r['name']} ({t('ab', 'from')} {_fmt_time(r['since']) if r['since'] else t('Start', 'start')})"
             for r in lifecycle.runs(survey))
-    out = [(c, label, "meta", "0 | 1" if c == "speeder" else t("zwei Nachkommastellen", "two decimal places") if c == RSI_COLUMN[0]
-            else "0, 1, 2, …" if c in (RELAYOUT_COLUMN[0], "assignment_network_starts") else "", notes.get(c, "")) for c, label in meta(survey)]
-    from app import scales as scale_logic
+    return [(c, label, "meta", "0 | 1" if c == "speeder" else t("zwei Nachkommastellen", "two decimal places") if c == RSI_COLUMN[0]
+             else "0, 1, 2, …" if c in (RELAYOUT_COLUMN[0], "assignment_network_starts") else "", notes.get(c, "")) for c, label in meta(survey)]
 
-    defs = scale_defs(survey) if scales else {}
+
+def _book_paradata(book):
+    """The paradata of the browser and the server, the live and diary columns, the quality indicators."""
+    from app import paradata
+
+    survey, t = book.survey, book.t
+    out = []
     count, seconds = t("Anzahl", "count"), t("Sekunden", "seconds")
-    counted_in_browser = t("im Browser gezählt, mit jeder Seite gesendet; nur Zahlen, nie Inhalte; ",
-                           "counted in the browser, sent with every page; numbers only, never content; ")
     if survey.paradata:
         out += [(c, label, "Paradaten", "", t("grob, ohne Versionen; einmal zu Beginn erfasst",
                                               "coarse, without versions; recorded once at the start")) for c, label in paradata.COLUMNS]
@@ -1586,21 +1734,11 @@ def codebook(survey, speeder=None, speed_real=True, speed_sources=None, drop_spe
                                                    "measured on the server: from sending the page to the next submit; at "
                                                    "most 3600 per visit")) for c, label, _ in paradata.timing_columns(survey)]
     if getattr(survey, "focus_paste", False):
-        out += [(c, label, "Paradaten", count, counted_in_browser + t(
-            "Verlassen und Zurückkehren zählt einmal; leer = keine Seite mit Zählung gesendet (z. B. ohne "
-            "JavaScript, Dummy-Daten). {source}",
-            "leaving and coming back counts once; empty = no page with counts sent (e.g. without JavaScript, dummy "
-            "data). {source}", source=paradata.DIEDENHOFEN)) for c, label in paradata.FOCUS_COLUMNS]
-        if getattr(survey, "focus_inputs", False):
-            out += [(c, label, "Paradaten", count, counted_in_browser + t(
-                "Eingaben: jeder Tastendruck, jedes Wort der Bildschirmtastatur oder des Diktats in einem Textfeld, "
-                "ohne Einfügen und Löschen; leer = keine Seite mit Zählung gesendet",
-                "inputs: every key typed, every word of the phone keyboard or of dictation in a text field, without "
-                "pasting and deleting; empty = no page with counts sent")) for c, label in paradata.INPUT_COLUMNS]
+        out += _book_focus(book, count)
     if getattr(survey, "geo_ip", False):
         from app import geoip
 
-        out += [(c, label, "Paradaten", "", geoip.codebook_note(ui)) for c, label in geoip.COLUMNS]
+        out += [(c, label, "Paradaten", "", geoip.codebook_note(book.ui)) for c, label in geoip.COLUMNS]
     if getattr(survey, "seal", False):
         from app import seal
 
@@ -1608,24 +1746,59 @@ def codebook(survey, speeder=None, speed_real=True, speed_sources=None, drop_spe
                                           "„Export“", "seal chain: checkable with seal.json and seal_verify.py from "
                                           "the tab “Export”"))
                 for c, label in seal.COLUMNS]
+    out += _book_live_diary(book)
+    out += _book_timers(book, count)
+    out += _book_quality(book, count)
+    return out
+
+
+def _book_focus(book, count):
+    """Leaving the window, pasting and typing, as counted in the browser."""
+    from app import paradata
+
+    survey, t = book.survey, book.t
+    counted_in_browser = t("im Browser gezählt, mit jeder Seite gesendet; nur Zahlen, nie Inhalte; ",
+                           "counted in the browser, sent with every page; numbers only, never content; ")
+    out = [(c, label, "Paradaten", count, counted_in_browser + t(
+        "Verlassen und Zurückkehren zählt einmal; leer = keine Seite mit Zählung gesendet (z. B. ohne "
+        "JavaScript, Dummy-Daten). {source}",
+        "leaving and coming back counts once; empty = no page with counts sent (e.g. without JavaScript, dummy "
+        "data). {source}", source=paradata.DIEDENHOFEN)) for c, label in paradata.FOCUS_COLUMNS]
+    if getattr(survey, "focus_inputs", False):
+        out += [(c, label, "Paradaten", count, counted_in_browser + t(
+            "Eingaben: jeder Tastendruck, jedes Wort der Bildschirmtastatur oder des Diktats in einem Textfeld, "
+            "ohne Einfügen und Löschen; leer = keine Seite mit Zählung gesendet",
+            "inputs: every key typed, every word of the phone keyboard or of dictation in a text field, without "
+            "pasting and deleting; empty = no page with counts sent")) for c, label in paradata.INPUT_COLUMNS]
+    return out
+
+
+def _book_live_diary(book):
+    """The columns of a live poll and of a diary study."""
+    survey, out = book.survey, []
     if survey.live is not None:
-        live_notes = LIVE_NOTES_EN if en else LIVE_NOTES
+        live_notes = LIVE_NOTES_EN if book.en else LIVE_NOTES
         out += [(c, label, "meta", "0 | 1" if c == "weiteres_wort" else "", live_notes.get(c, "")) for c, label in LIVE_COLUMNS]
     if survey.sampling is not None:
-        diary_notes = DIARY_NOTES_EN if en else DIARY_NOTES
+        diary_notes = DIARY_NOTES_EN if book.en else DIARY_NOTES
         values = {"ausloeser": "fixed | random | self", "abfrage": "beantwortet | zur_pruefung | abgebrochen | verpasst", "erinnert": "0 | 1", "nachgereicht": "0 | 1"}
         out += [(c, label, "meta", values.get(c, ""), diary_notes.get(c, "")) for c, label in DIARY_COLUMNS]
-    from app import tempo
+    return out
 
+
+def _book_timers(book, count):
+    """The tempo prompt, the page timers with "more time" and the pages loaded per block."""
+    from app import pagetime, tempo
+
+    survey, t = book.survey, book.t
+    out = []
     if tempo.active(survey):
-        note = tempo.codebook_note(survey, ui)
+        note = tempo.codebook_note(survey, book.ui)
         out += [(c, label, "Paradaten", "", note if c == "tempo_checked" else t(
             "siehe tempo_checked; leer = keine Seite geprüft (Dummy-Daten)",
             "see tempo_checked; empty = no page checked (dummy data)")) for c, label in tempo.COLUMNS]
-    from app import pagetime, quality
-
     if pagetime.any_timer(survey):
-        out.append((*pagetime.COLUMN, "Paradaten", count, pagetime.codebook_note(survey, ui=ui)
+        out.append((*pagetime.COLUMN, "Paradaten", count, pagetime.codebook_note(survey, ui=book.ui)
                     + t(" Leer = Dummy-Daten.", " Empty = dummy data.")))
     if pagetime.any_more(survey):
         out.append((*pagetime.COLUMN_MORE, "Paradaten", count, t(
@@ -1650,28 +1823,39 @@ def codebook(survey, speeder=None, speed_real=True, speed_sources=None, drop_spe
             "1 = the sum of a block's page times was longer than the time the server measured between sending the block "
             "and its end; the page times of that block were cut down in proportion to the server's time (the t_ columns "
             "and the speeder check use the cut times). Empty = dummy data.")))
+    return out
 
-    pattern_notes = quality.codebook_notes(_items(survey), survey, ui)
-    out += [(c, label, "Qualität", t("0 bis 1", "0 to 1") if c in ("qc_straight", "qc_irv", "qc_missing", "qc_tempo")
-             else t("−1 bis 1", "−1 to 1") if c == "qc_evenodd" else count, pattern_notes[c])
-            for c, label in quality.columns(_items(survey), tempo.active(survey), bool(getattr(survey, "ai_bait", False)),
-                                            bool(getattr(survey, "focus_paste", False) and getattr(survey, "focus_inputs", False)))]
+
+def _book_quality(book, count):
+    """The indicators of the quality control and the colour scheme shown."""
+    from app import quality, tempo
+
+    survey, t = book.survey, book.t
+    pattern_notes = quality.codebook_notes(_items(survey), survey, book.ui)
+    out = [(c, label, "Qualität", t("0 bis 1", "0 to 1") if c in ("qc_straight", "qc_irv", "qc_missing", "qc_tempo")
+            else t("−1 bis 1", "−1 to 1") if c == "qc_evenodd" else count, pattern_notes[c])
+           for c, label in quality.columns(_items(survey), tempo.active(survey), bool(getattr(survey, "ai_bait", False)),
+                                           bool(getattr(survey, "focus_paste", False) and getattr(survey, "focus_inputs", False)))]
     if theme.records_scheme(survey):
         out.append((*SCHEME_COLUMN, "Paradaten", "light | dark | mixed",
                     t("das Erscheinungsbild folgt der Einstellung des Geräts (hell oder dunkel); beim Absenden jeder Seite erfasst",
                       "the appearance follows the setting of the device (light or dark); recorded when each page is sent")))
-    from app import flow
+    return out
+
+
+def _book_quotas(book):
+    """The URL parameters kept and two columns per quota: the sub-quota and the result of the check."""
+    from app import quotas as quota_mod
     from app.panel import entry as panel
 
-    out += [(f"url_{name}", f"URL-Parameter {name} (gespeichert, pseudonym)", "URL-Parameter", "",
-             t("aus dem Teilnahmelink übernommen", "taken from the participation link")) for name in panel.stored_names(survey)]
-    from app import quotas as quota_mod
-
+    survey, t = book.survey, book.t
+    out = [(f"url_{name}", f"URL-Parameter {name} (gespeichert, pseudonym)", "URL-Parameter", "",
+            t("aus dem Teilnahmelink übernommen", "taken from the participation link")) for name in panel.stored_names(survey)]
     for quota in survey.quotas:
         items_by_id = {i.id: i for i in _items(survey)}
-        cells = "; ".join(f"{c.code} = {_label(c.name)} [{_label(quota_mod.cell_text(survey, c, lang, items_by_id))}, "
+        cells = "; ".join(f"{c.code} = {_label(c.name)} [{_label(quota_mod.cell_text(survey, c, book.lang, items_by_id))}, "
                           + t("Soll {n}]", "target {n}]", n=c.target) for c in quota.cells)
-        kind = (quota_mod.MODES_EN if en else quota_mod.MODES).get(quota.mode, quota.mode)
+        kind = (quota_mod.MODES_EN if book.en else quota_mod.MODES).get(quota.mode, quota.mode)
         if quota.mode == "soft" and quota.tolerance:
             kind += t(", Toleranz {n}{unit}", ", tolerance {n}{unit}", n=quota.tolerance,
                       unit=' %' if quota.tolerance_pct else t(' Plätze', ' places'))
@@ -1687,16 +1871,25 @@ def codebook(survey, speeder=None, speed_real=True, speed_sources=None, drop_spe
                     "; ".join(f"{n} = {text}" for n, text in sorted(quota_mod.RES.values())),
                     t("einmal an der Quotenberechnung entschieden; leer = die Berechnung nicht erreicht",
                       "decided once at the quota check; empty = the check not reached")))
-    from app import weights
+    return out
 
-    if weights.active(survey):
-        out.append((*weights.COLUMN, "Gewicht", "", weights.codebook_note(survey, ui)))
-    from app import external
 
-    out += external.codebook(survey, ui)
-    from app import webservice
+def _book_outside(book):
+    """The weight, the external sections and the web services."""
+    from app import external, webservice, weights
 
-    out += webservice.codebook(survey, ui)
+    out = []
+    if weights.active(book.survey):
+        out.append((*weights.COLUMN, "Gewicht", "", weights.codebook_note(book.survey, book.ui)))
+    return out + external.codebook(book.survey, book.ui) + webservice.codebook(book.survey, book.ui)
+
+
+def _book_randomizers(book):
+    """Per randomisation of the flow: the conditions drawn, and a column per level."""
+    from app import flow
+
+    survey, t = book.survey, book.t
+    out = []
     for node in _randomizers(survey):
         labels = [flow.child_label(survey, c) for c in node.get("children", [])]
         out.append((node["code"], f"Randomisierung „{node.get('name')}“", "Bedingung", " | ".join(labels),
@@ -1716,185 +1909,286 @@ def codebook(survey, speeder=None, speed_real=True, speed_sources=None, drop_spe
                 out.append((column, t("Bedingung „{name}“: {label} gezeigt", "Condition “{name}”: {label} shown", name=node.get("name"),
                                       label=label), "Bedingung",
                             t("0 = nicht gezeigt; 1 = gezeigt", "0 = not shown; 1 = shown"), ""))
-    not_shown = t("{n} = nicht gezeigt", "{n} = not shown", n=row_logic.NOT_SHOWN)
-    shown_only = t("nur gezeigt, wenn {cond}; {n} zählt als fehlend, leer = gezeigt und nicht beantwortet",
-                   "shown only if {cond}; {n} counts as missing, empty = shown and not answered", cond="{cond}", n=row_logic.NOT_SHOWN)
-    reversed_note = t("umgepolt, im Export bereits rekodiert", "reverse-coded, already recoded in the export")
-    dont_know = t("{code} = weiß nicht", "{code} = don't know", code=DONT_KNOW_CODE)
-    dont_know_note = t("{code} = „weiß nicht“, zählt als fehlend", "{code} = “don't know”, counts as missing", code=DONT_KNOW_CODE)
-    from app import coding
+    return out
 
-    coded, coded_loops = coding.plan(survey), coding.plan(survey, loops=True)
-    for item in _items(survey):
-        kind, c = item.kind, item.cfg  # cfg: a setting the row lacks reads as its default
-        shown_if_item = (t("Frage nur gezeigt, wenn {cond}; leer = nicht gezeigt oder nicht beantwortet",
-                           "question shown only if {cond}; empty = not shown or not answered",
-                           cond=item_condition.text(item, lang, ui)) if item_condition.of(item) else "")
-        # a jump (app/item_jump.py): at the filter question where it goes on, at the questions it leaves out when
-        skipped_if = item_jump.skip_text(item, lang, ui)
-        jump_notes = item_jump.rule_texts(item, lang, ui)
-        if skipped_if:
-            jump_notes.append(t("durch einen Sprung übersprungen, wenn {cond}; leer = nicht gezeigt oder nicht beantwortet",
-                                "skipped by a jump if {cond}; empty = not shown or not answered", cond=skipped_if))
-        for col, label in _plain_columns(item):
-            values, notes, typ = "", [], item.type
-            info = kind.codebook_info(item, col, lang, ui)
-            if info:
-                typ, values, extra = info
-                notes += extra
-            elif item.type == "single_choice":
-                values = "; ".join(f"{o['code']} = {_label(o['label'])}" for o in kind.options(item, lang))
-                gone = kind.missing_codes(item, col)
-                if gone:
-                    notes.append(t("als fehlend gewertet: ", "counted as missing: ") + ", ".join(gone))
-                    if spss_short(gone):  # C2: what SPSS cannot declare (spss_missing)
-                        notes.append(t("in SPSS (.sav, .sps) sind nur die ersten drei als fehlend deklariert",
-                                       "in SPSS (.sav, .sps) only the first three are declared missing"))
-            elif item.type == "multiple_choice":
-                values = t("0 = nicht gewählt; 1 = gewählt", "0 = not chosen; 1 = chosen")
-                if kind.skipped_when_empty(item):  # with "keine davon" nothing ticked is skipped (B-23)
-                    notes.append(t("nichts angekreuzt = fehlend (übersprungen)", "nothing ticked = missing (skipped)"))
-                if col in kind.partial_columns(item) | kind.since_columns(item):  # carried, or added later (N-5)
-                    values += "; " + not_shown
-                    notes += kind._carry_note(item, col, ui)
-            elif item.type == "likert":
-                labels = kind.labels(item, lang)
-                stmt = next((s for s in kind.statements(item, lang) if s["export_code"] == col), None)
-                if stmt and stmt.get("reverse"):
-                    labels = labels[::-1]  # the export is recoded, so the labels flip with it
-                    notes.append(reversed_note)
-                if stmt and stmt["id"] in kind.checks(item):
-                    notes.append(t("Aufmerksamkeitsprüfung: Richtig ist {check}; zählt nicht in Skalenwert und "
-                                   "Reliabilität (siehe attention_failed)",
-                                   "attention check: the right answer is {check}; not part of the scale score and the "
-                                   "reliability (see attention_failed)", check=stmt['check']))
-                values = "; ".join(f"{n} = {_label(l)}" if l else str(n) for n, l in enumerate(labels, start=1))
-                if c.get("dont_know"):
-                    values += "; " + dont_know
-                    notes.append(dont_know_note)
-                if stmt and row_logic.partial(stmt):  # a condition, or a statement carried from an earlier question
-                    values += "; " + not_shown
-                    if stmt.get("when"):
-                        shown_if = row_logic.text(item, stmt, lang, ui)
-                    else:
-                        src = next((i for i in _items(survey) if i.id == stmt["src"].get("item")), None)
-                        chosen = stmt["src"].get("which") == "chosen"
-                        shown_if = t("in {src} {how} (aus einer früheren Frage übernommene Aussage)",
-                                     "{how} in {src} (statement carried from an earlier question)",
-                                     src=src.code if src else t('der früheren Frage', 'the earlier question'),
-                                     how=t("gewählt", "chosen") if chosen else t("nicht gewählt", "not chosen"))
-                    notes.append(shown_only.replace("{cond}", shown_if))
-            elif item.type == "semantic":
-                pair = next((p for p in kind.pairs(item, lang) if p["export_code"] == col), None)
-                if pair:
-                    left, right = ((pair["right"], pair["left"]) if pair.get("reverse")  # recoded: poles flip
-                                   else (pair["left"], pair["right"]))
-                    values = f"1 = {_label(left)}; {c['points']} = {_label(right)}"
-                if pair and pair.get("reverse"):
-                    notes.append(reversed_note)
-                if pair and pair.get("when"):
-                    values += "; " + not_shown
-                    notes.append(shown_only.replace("{cond}", row_logic.text(item, pair, lang, ui)))
-            elif item.type == "rating":
-                lo, hi = kind.bounds(item)
-                values = t("{lo} bis {hi} ({style})", "{lo} to {hi} ({style})", lo=f"{lo:g}", hi=f"{hi:g}", style=c['style'])
-                if c.get("reverse"):
-                    notes.append(reversed_note)
-                if c.get("dont_know"):
-                    values += "; " + dont_know
-                    notes.append(dont_know_note)
-            elif item.type == "text_input":
-                v = c.get("validation", "none")
-                typ = {"integer": "Ganzzahl", "decimal": "Zahl", "plz_de": "Postleitzahl"}.get(v, "Text")
-                lo, hi = c.get("min"), c.get("max")
-                if v in ("integer", "decimal") and (lo is not None or hi is not None):
-                    # whole limits without ".0"; a limit left open is not named ("None bis 100.0")
-                    lo, hi = (None if x is None else int(x) if float(x).is_integer() else x for x in (lo, hi))
-                    values = (t("{lo} bis {hi}", "{lo} to {hi}", lo=lo, hi=hi) if lo is not None and hi is not None
-                              else t("ab {lo}", "from {lo}", lo=lo) if hi is None else t("bis {hi}", "up to {hi}", hi=hi))
-                if v == "regex":
-                    notes.append(t("Format: ", "format: ") + f"{c.get('pattern')}")
-            elif item.type == "consent" and col == kind.wording_column(item):
-                values = t("Nummer des Wortlauts, siehe Fragebogen (questionnaire.md)",
-                           "number of the wording, see the questionnaire (questionnaire.md)")
-            elif item.type == "consent":
-                values = t("1 = zugestimmt; 0 = abgelehnt", "1 = agreed; 0 = declined")
-                if col != item.code and len(kind.shown_by_version(item)) > 1:
-                    notes.append(t("leer, wenn die Fragebogen-Fassung der Teilnahme (qversion) diese Bestätigung nicht gefragt hat",
-                                   "empty when the questionnaire version of the participation (qversion) did not ask this confirmation"))
-            elif item.type == "psm" and "_nms_" in col:
-                typ = "Kaufwahrscheinlichkeit"
-                w = kind.nms_weights(item)
-                values = "; ".join(f"{n} = {_label(lab)}" for n, lab in enumerate(kind.nms_labels(item, lang), start=1))
-                notes.append(t("Newton-Miller-Smith (Newton et al., 1993); Auswertung mit ",
-                               "Newton-Miller-Smith (Newton et al., 1993); analysed with ")
-                             + " / ".join(f"{x:g} %" for x in w))
-            elif item.type == "psm":
-                typ = "Zahl"
-                unit = kind.unit_label(item, lang)
-                values = (f"{c.get('min') if c.get('min') is not None else 0:g}" + t(" bis ", " to ")
-                          + f"{t('offen', 'open') if c.get('max') is None else format(c['max'], 'g')}" + (f" {unit}" if unit else ""))
-                consistency = {"required": ("erzwungen", "enforced"), "warn": ("nur Hinweis, Verletzungen möglich",
-                                                                                 "hint only, violations possible"),
-                               "off": ("nicht geprüft", "not checked")}[c.get("consistency", "required")]
-                notes.append(t("Van-Westendorp-PSM (Van Westendorp, 1976); Konsistenz TC ≤ C ≤ E ≤ TE: ",
-                               "Van Westendorp PSM (Van Westendorp, 1976); consistency TC ≤ C ≤ E ≤ TE: ")
-                             + t(*consistency) + t("; gefragt ", "; asked ")
-                             + ("TE → TC" if c.get("order") == "desc" else "TC → TE"))
-                changes = kind.wording_changes(item)
-                if changes:
-                    notes.append(t("Wortlaut vom Standard abweichend (", "wording differs from the standard (") + "; ".join(changes) + ")")
-            if shown_if_item:  # "Nur zeigen, wenn …" (app/item_condition.py): empty as behind a condition of the flow
-                notes.append(shown_if_item)
-            notes += jump_notes
-            level = kind.column_level(item, col)
-            if level:
-                notes.append(t("Messniveau ", "level of measurement ") + levels[level])
-            if typ == "Text":
-                notes.append(OMV_TEXT_NOTE_EN if en else OMV_TEXT_NOTE)
-                notes.append(CSV_GUARD_NOTE_EN if en else CSV_GUARD_NOTE)
-            mode = {"required": ("Pflicht", "required"), "nudge": ("Nachfragen", "request"),
-                    "optional": ("freiwillig", "optional")}[item.answer_mode]
-            mode = t(*mode)
-            # a map: the follow-up questions name their own mode, the question's own is about setting markers
-            notes.append(t("Marker setzen: {mode}", "setting markers: {mode}", mode=mode) if item.type == "map_marker" else mode)
-            construct = constructs.info(item)
-            if construct and construct["linked"]:  # app/linked.py: the same question in other surveys
-                mods = construct["modifications"]
-                notes.append(t("Verknüpftes Element {label}, Fassung {v}", "linked element {label}, revision {v}",
-                               label=construct['label'], v=construct['version'] or 1)
-                             + (f" ({t('ANGEPASST', 'ADAPTED')}{': ' + '; '.join(mods) if mods else ''})" if mods or construct["unlocked"] else ""))
-            elif construct:
-                mods = construct["modifications"]
-                notes.append((t("VERÄNDERTES Konstrukt ", "MODIFIED construct ") if mods else t("Konstrukt ", "construct "))
-                             + f"{construct['label']}: {construct['citation']}"
-                             + (f" ({t('Änderungen', 'changes')}: {'; '.join(mods)})" if mods else ""))
-            loop_rows = _loop_rows(item)
-            if loop_rows:  # one column per loop row, as in columns()
-                out += [(f"{col}_{n}", f"{label} [{loops.row_caption(item.block, rid, n)}]", typ, values, "; ".join(notes))
-                        for n, rid in loop_rows]
-            else:
-                out.append((col, label, typ, values, "; ".join(notes)))
-        out += coding.codebook_rows(coded.get(item.id, []), t)  # categories of open answers (app/coding.py)
-        for n, rid in (_loop_rows(item) if item.id in coded_loops else []):  # per pass, as the answers
-            caption = loops.row_caption(item.block, rid, n)
-            out += [(f"{c}_{n}", f"{label} [{caption}]", typ, values, note)
-                    for c, label, typ, values, note in coding.codebook_rows(coded_loops[item.id], t)]
-        for col, label, _, codes in defs.get(item.id, []):
-            note = f"{scale_logic.codebook_note(item, codes, ui)}; " + t("Messniveau ", "level of measurement ") + levels['metric']
-            loop_rows = _loop_rows(item)
-            if loop_rows:
-                out += [(f"{col}_{n}", f"{label} [{loops.row_caption(item.block, rid, n)}]", "Skalenwert", "",
-                         note.replace("Aussagen ", "Aussagen (je Durchgang) ", 1)) for n, rid in loop_rows]
-            else:
-                out.append((col, label, "Skalenwert", "", note))
-        for module, result in model_columns(item, sources=speed_sources):
-            for col, label in module.export_columns(item, result):
-                typ, values, notes = module.codebook_info(item, col, result, ui)
-                level = levels["nominal"] if typ == "Segment" else levels["metric"]
-                out.append((col, label, typ, values, "; ".join(notes + [t("Messniveau ", "level of measurement ") + level])))
+
+def _book_texts(book):
+    """The notes several kinds of questions share."""
+    t = book.t
+    return {
+        "not_shown": t("{n} = nicht gezeigt", "{n} = not shown", n=row_logic.NOT_SHOWN),
+        "shown_only": t("nur gezeigt, wenn {cond}; {n} zählt als fehlend, leer = gezeigt und nicht beantwortet",
+                        "shown only if {cond}; {n} counts as missing, empty = shown and not answered", cond="{cond}",
+                        n=row_logic.NOT_SHOWN),
+        "reversed": t("umgepolt, im Export bereits rekodiert", "reverse-coded, already recoded in the export"),
+        "dont_know": t("{code} = weiß nicht", "{code} = don't know", code=DONT_KNOW_CODE),
+        "dont_know_note": t("{code} = „weiß nicht“, zählt als fehlend", "{code} = “don't know”, counts as missing",
+                            code=DONT_KNOW_CODE),
+    }
+
+
+def _book_item(book, item, texts, coded, coded_loops, defs):
+    """The rows of one question: its answer columns, the categories of its open answers, its scale scores and the
+    columns of its models."""
+    from app import coding, loops
+
+    t, lang, ui = book.t, book.lang, book.ui
+    out = []
+    shown_if_item = (t("Frage nur gezeigt, wenn {cond}; leer = nicht gezeigt oder nicht beantwortet",
+                       "question shown only if {cond}; empty = not shown or not answered",
+                       cond=item_condition.text(item, lang, ui)) if item_condition.of(item) else "")
+    # a jump (app/item_jump.py): at the filter question where it goes on, at the questions it leaves out when
+    skipped_if = item_jump.skip_text(item, lang, ui)
+    jump_notes = item_jump.rule_texts(item, lang, ui)
+    if skipped_if:
+        jump_notes.append(t("durch einen Sprung übersprungen, wenn {cond}; leer = nicht gezeigt oder nicht beantwortet",
+                            "skipped by a jump if {cond}; empty = not shown or not answered", cond=skipped_if))
+    for col, label in _plain_columns(item):
+        typ, values, notes = _book_column(book, item, col, texts)
+        if shown_if_item:  # "Nur zeigen, wenn …" (app/item_condition.py): empty as behind a condition of the flow
+            notes.append(shown_if_item)
+        notes += jump_notes
+        notes += _book_column_notes(book, item, col, typ)
+        loop_rows = _loop_rows(item)
+        if loop_rows:  # one column per loop row, as in columns()
+            out += [(f"{col}_{n}", f"{label} [{loops.row_caption(item.block, rid, n)}]", typ, values, "; ".join(notes))
+                    for n, rid in loop_rows]
+        else:
+            out.append((col, label, typ, values, "; ".join(notes)))
+    out += coding.codebook_rows(coded.get(item.id, []), t)  # categories of open answers (app/coding.py)
+    for n, rid in (_loop_rows(item) if item.id in coded_loops else []):  # per pass, as the answers
+        caption = loops.row_caption(item.block, rid, n)
+        out += [(f"{c}_{n}", f"{label} [{caption}]", typ, values, note)
+                for c, label, typ, values, note in coding.codebook_rows(coded_loops[item.id], t)]
+    out += _book_scales(book, item, defs)
+    for module, result in model_columns(item, sources=book.speed_sources):
+        for col, label in module.export_columns(item, result):
+            typ, values, notes = module.codebook_info(item, col, result, ui)
+            level = book.levels["nominal"] if typ == "Segment" else book.levels["metric"]
+            out.append((col, label, typ, values, "; ".join(notes + [t("Messniveau ", "level of measurement ") + level])))
+    return out
+
+
+def _book_scales(book, item, defs):
+    """The scale scores of a question (app/scales.py), per loop row where it is in a loop."""
+    from app import loops
+    from app import scales as scale_logic
+
+    out = []
+    for col, label, _, codes in defs.get(item.id, []):
+        note = (f"{scale_logic.codebook_note(item, codes, book.ui)}; " + book.t("Messniveau ", "level of measurement ")
+                + book.levels['metric'])
+        loop_rows = _loop_rows(item)
+        if loop_rows:
+            out += [(f"{col}_{n}", f"{label} [{loops.row_caption(item.block, rid, n)}]", "Skalenwert", "",
+                     note.replace("Aussagen ", "Aussagen (je Durchgang) ", 1)) for n, rid in loop_rows]
+        else:
+            out.append((col, label, "Skalenwert", "", note))
+    return out
+
+
+def _book_column_notes(book, item, col, typ):
+    """The notes every answer column has: level of measurement, text guards, answer mode, construct."""
+    t, en = book.t, book.en
+    notes = []
+    level = item.kind.column_level(item, col)
+    if level:
+        notes.append(t("Messniveau ", "level of measurement ") + book.levels[level])
+    if typ == "Text":
+        notes.append(OMV_TEXT_NOTE_EN if en else OMV_TEXT_NOTE)
+        notes.append(CSV_GUARD_NOTE_EN if en else CSV_GUARD_NOTE)
+    mode = {"required": ("Pflicht", "required"), "nudge": ("Nachfragen", "request"),
+            "optional": ("freiwillig", "optional")}[item.answer_mode]
+    mode = t(*mode)
+    # a map: the follow-up questions name their own mode, the question's own is about setting markers
+    notes.append(t("Marker setzen: {mode}", "setting markers: {mode}", mode=mode) if item.type == "map_marker" else mode)
+    construct = constructs.info(item)
+    if construct and construct["linked"]:  # app/linked.py: the same question in other surveys
+        mods = construct["modifications"]
+        notes.append(t("Verknüpftes Element {label}, Fassung {v}", "linked element {label}, revision {v}",
+                       label=construct['label'], v=construct['version'] or 1)
+                     + (f" ({t('ANGEPASST', 'ADAPTED')}{': ' + '; '.join(mods) if mods else ''})" if mods or construct["unlocked"] else ""))
+    elif construct:
+        mods = construct["modifications"]
+        notes.append((t("VERÄNDERTES Konstrukt ", "MODIFIED construct ") if mods else t("Konstrukt ", "construct "))
+                     + f"{construct['label']}: {construct['citation']}"
+                     + (f" ({t('Änderungen', 'changes')}: {'; '.join(mods)})" if mods else ""))
+    return notes
+
+
+def _book_column(book, item, col, texts):
+    """(type, values, notes) of one answer column: what the element type says itself (codebook_info), else by the
+    type of the question (_BOOK_TYPES)."""
+    info = item.kind.codebook_info(item, col, book.lang, book.ui)
+    if info:
+        typ, values, extra = info
+        return typ, values, list(extra)
+    step = _BOOK_TYPES.get(item.type)
+    if step is None:
+        return item.type, "", []
+    typ, values, notes = step(book, item, col, texts)
+    return typ or item.type, values, notes
+
+
+def _book_single(book, item, col, texts):
+    from app.export_spss import spss_short
+
+    t, kind = book.t, item.kind
+    values = "; ".join(f"{o['code']} = {_label(o['label'])}" for o in kind.options(item, book.lang))
+    notes = []
+    gone = kind.missing_codes(item, col)
+    if gone:
+        notes.append(t("als fehlend gewertet: ", "counted as missing: ") + ", ".join(gone))
+        if spss_short(gone):  # C2: what SPSS cannot declare (spss_missing)
+            notes.append(t("in SPSS (.sav, .sps) sind nur die ersten drei als fehlend deklariert",
+                           "in SPSS (.sav, .sps) only the first three are declared missing"))
+    return None, values, notes
+
+
+def _book_multiple(book, item, col, texts):
+    t, kind = book.t, item.kind
+    values = t("0 = nicht gewählt; 1 = gewählt", "0 = not chosen; 1 = chosen")
+    notes = []
+    if kind.skipped_when_empty(item):  # with "keine davon" nothing ticked is skipped (B-23)
+        notes.append(t("nichts angekreuzt = fehlend (übersprungen)", "nothing ticked = missing (skipped)"))
+    if col in kind.partial_columns(item) | kind.since_columns(item):  # carried, or added later (N-5)
+        values += "; " + texts["not_shown"]
+        notes += kind._carry_note(item, col, book.ui)
+    return None, values, notes
+
+
+def _book_likert(book, item, col, texts):
+    t, kind, lang = book.t, item.kind, book.lang
+    notes = []
+    labels = kind.labels(item, lang)
+    stmt = next((s for s in kind.statements(item, lang) if s["export_code"] == col), None)
+    if stmt and stmt.get("reverse"):
+        labels = labels[::-1]  # the export is recoded, so the labels flip with it
+        notes.append(texts["reversed"])
+    if stmt and stmt["id"] in kind.checks(item):
+        notes.append(t("Aufmerksamkeitsprüfung: Richtig ist {check}; zählt nicht in Skalenwert und "
+                       "Reliabilität (siehe attention_failed)",
+                       "attention check: the right answer is {check}; not part of the scale score and the "
+                       "reliability (see attention_failed)", check=stmt['check']))
+    values = "; ".join(f"{n} = {_label(l)}" if l else str(n) for n, l in enumerate(labels, start=1))
+    if item.cfg.get("dont_know"):
+        values += "; " + texts["dont_know"]
+        notes.append(texts["dont_know_note"])
+    if stmt and row_logic.partial(stmt):  # a condition, or a statement carried from an earlier question
+        values += "; " + texts["not_shown"]
+        notes.append(texts["shown_only"].replace("{cond}", _book_statement_condition(book, item, stmt)))
+    return None, values, notes
+
+
+def _book_statement_condition(book, item, stmt):
+    """When a statement of a matrix is shown: its own condition, or the choice in the earlier question it is carried
+    from."""
+    t = book.t
+    if stmt.get("when"):
+        return row_logic.text(item, stmt, book.lang, book.ui)
+    src = next((i for i in _items(book.survey) if i.id == stmt["src"].get("item")), None)
+    chosen = stmt["src"].get("which") == "chosen"
+    return t("in {src} {how} (aus einer früheren Frage übernommene Aussage)",
+             "{how} in {src} (statement carried from an earlier question)",
+             src=src.code if src else t('der früheren Frage', 'the earlier question'),
+             how=t("gewählt", "chosen") if chosen else t("nicht gewählt", "not chosen"))
+
+
+def _book_semantic(book, item, col, texts):
+    values, notes = "", []
+    pair = next((p for p in item.kind.pairs(item, book.lang) if p["export_code"] == col), None)
+    if pair:
+        left, right = ((pair["right"], pair["left"]) if pair.get("reverse")  # recoded: poles flip
+                       else (pair["left"], pair["right"]))
+        values = f"1 = {_label(left)}; {item.cfg['points']} = {_label(right)}"
+    if pair and pair.get("reverse"):
+        notes.append(texts["reversed"])
+    if pair and pair.get("when"):
+        values += "; " + texts["not_shown"]
+        notes.append(texts["shown_only"].replace("{cond}", row_logic.text(item, pair, book.lang, book.ui)))
+    return None, values, notes
+
+
+def _book_rating(book, item, col, texts):
+    c, notes = item.cfg, []
+    lo, hi = item.kind.bounds(item)
+    values = book.t("{lo} bis {hi} ({style})", "{lo} to {hi} ({style})", lo=f"{lo:g}", hi=f"{hi:g}", style=c['style'])
+    if c.get("reverse"):
+        notes.append(texts["reversed"])
+    if c.get("dont_know"):
+        values += "; " + texts["dont_know"]
+        notes.append(texts["dont_know_note"])
+    return None, values, notes
+
+
+def _book_text_input(book, item, col, texts):
+    t, c = book.t, item.cfg
+    values, notes = "", []
+    v = c.get("validation", "none")
+    typ = {"integer": "Ganzzahl", "decimal": "Zahl", "plz_de": "Postleitzahl"}.get(v, "Text")
+    lo, hi = c.get("min"), c.get("max")
+    if v in ("integer", "decimal") and (lo is not None or hi is not None):
+        # whole limits without ".0"; a limit left open is not named ("None bis 100.0")
+        lo, hi = (None if x is None else int(x) if float(x).is_integer() else x for x in (lo, hi))
+        values = (t("{lo} bis {hi}", "{lo} to {hi}", lo=lo, hi=hi) if lo is not None and hi is not None
+                  else t("ab {lo}", "from {lo}", lo=lo) if hi is None else t("bis {hi}", "up to {hi}", hi=hi))
+    if v == "regex":
+        notes.append(t("Format: ", "format: ") + f"{c.get('pattern')}")
+    return typ, values, notes
+
+
+def _book_consent(book, item, col, texts):
+    t, kind = book.t, item.kind
+    if col == kind.wording_column(item):
+        return None, t("Nummer des Wortlauts, siehe Fragebogen (questionnaire.md)",
+                       "number of the wording, see the questionnaire (questionnaire.md)"), []
+    notes = []
+    if col != item.code and len(kind.shown_by_version(item)) > 1:
+        notes.append(t("leer, wenn die Fragebogen-Fassung der Teilnahme (qversion) diese Bestätigung nicht gefragt hat",
+                       "empty when the questionnaire version of the participation (qversion) did not ask this confirmation"))
+    return None, t("1 = zugestimmt; 0 = abgelehnt", "1 = agreed; 0 = declined"), notes
+
+
+def _book_psm(book, item, col, texts):
+    t, kind, c = book.t, item.kind, item.cfg
+    if "_nms_" in col:
+        w = kind.nms_weights(item)
+        values = "; ".join(f"{n} = {_label(lab)}" for n, lab in enumerate(kind.nms_labels(item, book.lang), start=1))
+        return "Kaufwahrscheinlichkeit", values, [t("Newton-Miller-Smith (Newton et al., 1993); Auswertung mit ",
+                                                    "Newton-Miller-Smith (Newton et al., 1993); analysed with ")
+                                                  + " / ".join(f"{x:g} %" for x in w)]
+    unit = kind.unit_label(item, book.lang)
+    values = (f"{c.get('min') if c.get('min') is not None else 0:g}" + t(" bis ", " to ")
+              + f"{t('offen', 'open') if c.get('max') is None else format(c['max'], 'g')}" + (f" {unit}" if unit else ""))
+    consistency = {"required": ("erzwungen", "enforced"), "warn": ("nur Hinweis, Verletzungen möglich",
+                                                                     "hint only, violations possible"),
+                   "off": ("nicht geprüft", "not checked")}[c.get("consistency", "required")]
+    notes = [t("Van-Westendorp-PSM (Van Westendorp, 1976); Konsistenz TC ≤ C ≤ E ≤ TE: ",
+               "Van Westendorp PSM (Van Westendorp, 1976); consistency TC ≤ C ≤ E ≤ TE: ")
+             + t(*consistency) + t("; gefragt ", "; asked ")
+             + ("TE → TC" if c.get("order") == "desc" else "TC → TE")]
+    changes = kind.wording_changes(item)
+    if changes:
+        notes.append(t("Wortlaut vom Standard abweichend (", "wording differs from the standard (") + "; ".join(changes) + ")")
+    return "Zahl", values, notes
+
+
+# the answer columns of the question types that do not describe them themselves (ItemType.codebook_info)
+_BOOK_TYPES = {
+    "single_choice": _book_single, "multiple_choice": _book_multiple, "likert": _book_likert,
+    "semantic": _book_semantic, "rating": _book_rating, "text_input": _book_text_input, "consent": _book_consent,
+    "psm": _book_psm,
+}
+
+
+def _book_loops(book):
+    """One column per loop: the rows (or vignettes) in the order shown, with the table they come from."""
+    from app import loops
+    from app.export_long import loop_table_name
+
+    survey, t, lang = book.survey, book.t, book.lang
+    out = []
     for loop in _loops(survey):
-        lang = survey.default_language
         mapping = "; ".join(  # ";" separates the entries (and the value labels of .sps and .sav)
             f"{n} = " + ", ".join(f"{_label(c['name'])}: {_label(loops.value(loop, r, c, lang, lang))}" for c in loop["columns"])
             for n, r in enumerate(loop["rows"], start=1))
@@ -1909,34 +2203,35 @@ def codebook(survey, speeder=None, speed_real=True, speed_sources=None, drop_spe
             from app import vignettes
 
             out.append((f"{loop['code']}_order", "Vignetten in gezeigter Reihenfolge", "Loop", mapping,
-                        table + vignettes.codebook_note(survey, loop, ui)
+                        table + vignettes.codebook_note(survey, loop, book.ui)
                         + t("; Antworten je Vignette in Spalten mit Suffix _<Vignette>",
                             "; answers per vignette in columns with the suffix _<vignette>")))
             continue
         out.append((f"{loop['code']}_order", "Loop-Zeilen in gezeigter Reihenfolge", "Loop", mapping,
-                    table + loops.selection_text(survey, loop, en=en)
+                    table + loops.selection_text(survey, loop, en=book.en)
                     + (t("; zufällige Reihenfolge", "; random order") if loop["order"] == "random" else "")
                     + (t("; balanciert", "; balanced") if loop["balanced"] and loop["mode"] in ("k", "level") else "")
                     + t("; Antworten je Zeile in Spalten mit Suffix _<Zeile>", "; answers per row in columns with the suffix _<row>")))
+    return out
+
+
+def _book_orders(book, out, cols):
+    """The order and "unchanged" columns of the data file that no row so far names."""
+    survey, t = book.survey, book.t
     listed = {row[0] for row in out} | {f"{lp['code']}_order" for lp in _loops(survey)}
+    rows = []
     # only the order columns are read here: no HB or segment columns needed (V1, performance audit 2026-10-09b)
     for col, label in (columns(survey, with_hb=False) if cols is None else cols)[len(meta(survey)):]:
         if re.search(r"_order(_\d+)?$", col) and col not in listed:
-            out.append((col, label, "Reihenfolge", t("Variablennamen, getrennt durch |", "variable names, separated by |"),
-                        t("randomisiert", "randomised")))
+            rows.append((col, label, "Reihenfolge", t("Variablennamen, getrennt durch |", "variable names, separated by |"),
+                         t("randomisiert", "randomised")))
         elif re.search(r"_unchanged(_\d+)?$", col) and col not in listed:  # UI/UX audit 2026-10-16, 105
-            out.append((col, label, "Kennzeichen", t("1 = ja, 0 = geändert", "1 = yes, 0 = changed"),
-                        t("1: Die gezeigte Startreihenfolge bzw. Startverteilung wurde ohne Änderung bestätigt (Voreinstellung "
-                          "übernommen); leer = keine Antwort",
-                          "1: the starting order or split shown was confirmed without a change (default kept); "
-                          "empty = no answer")))
-    if en:  # the labels of Askurious's own columns (the question texts stay as they are)
-        out = [(row[0], label_en(row[0], row[1], row[2]), *row[2:]) for row in out]
-    if standard:  # in the reader's language already
-        from app import standard_vars
-
-        out += standard_vars.codebook(survey, ui)
-    return out
+            rows.append((col, label, "Kennzeichen", t("1 = ja, 0 = geändert", "1 = yes, 0 = changed"),
+                         t("1: Die gezeigte Startreihenfolge bzw. Startverteilung wurde ohne Änderung bestätigt (Voreinstellung "
+                           "übernommen); leer = keine Antwort",
+                           "1: the starting order or split shown was confirmed without a change (default kept); "
+                           "empty = no answer")))
+    return rows
 
 
 # the codebook's labels of Askurious's own columns in English, by column (the data files keep the German labels of

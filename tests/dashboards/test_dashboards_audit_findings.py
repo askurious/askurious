@@ -17,6 +17,7 @@ from tests.helpers.audit_audit_2026_10_12_a import (  # noqa: F401
 from tests.helpers.audit_cr8_a import app, client, survey  # noqa: F401
 from tests.helpers.audit_cr8_j import read  # noqa: F401
 from tests.helpers.audit_review_fixes import Board, MultiDict, _member, _split, _split_board, test_boards  # noqa: F401
+from tests.helpers.audit_review_fixes import study as study__review_fixes  # noqa: F401 - a fixture
 from tests.helpers.audit_review_medium import study as study__review_medium  # noqa: F401
 
 # --- from tests/audits/test_audit_2026_10_12_a.py: Audit Daten und Berechnungen 2026-10-12, package A (crashes and wrong figures): S-1, S-3, W-1, M-1, SEM-1, SEM-2, ---
