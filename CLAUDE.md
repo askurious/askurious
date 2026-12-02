@@ -318,6 +318,12 @@ re-exports a name or brings a fixture keeps `# noqa: F401` with the reason. What
 counted per file and rule and only becomes fewer: after removing findings, `python tests/platform/test_ruff.py
 --update`; never raise a count or add a file by hand. ruff is pinned in requirements-dev.txt.
 
+ruff also refuses reaching into the private names of another module or object (SLF001, `other._helper`; code quality
+review 2026-12-02, E5); tests and migrations may. A page module that calls a helper of its logic module calls a public
+name: when touching such a call, rename `_x` to `x` in the logic module and its callers. The names with an underscore
+that are the public interface of their library (`_get_current_object`, `_asdict`, `_replace` and the like) are named
+in `ruff.toml`.
+
 `tests/platform/test_complexity.py` keeps the functions of app/ readable, by the same kind of ratchet
 (`tests/complexity_rest.json`; code quality review 2026-12-02, E1): the cyclomatic complexity of McCabe as ruff counts
 it (C901, one plus every branch) is at most 20 per function. New functions keep to 20; a long one is split into named
@@ -325,6 +331,15 @@ steps (a function per step, a table of handlers instead of a chain of elif), not
 around. The functions above 20 today are listed as `module:qualified.name` with their value, and the list only
 shrinks: after splitting one, `python tests/platform/test_complexity.py --update`; a renamed or split function drops
 out by itself. Never raise a value or add a function by hand. C901 stays out of the `select` of ruff.toml.
+
+`tests/platform/test_import_cycles.py` keeps the imports between the modules of app/ from closing cycles, by the same
+kind of ratchet (`tests/cycles_rest.json`; code quality review 2026-12-02, E4). An import of another module of the app
+inside a function hides a cycle instead of removing it: a module that needs another inside a function to avoid a
+cycle moves the helper both need into a lower module instead. Counted are the imports of the app inside functions per
+module (a new module has none), the largest group of modules that all reach each other with every import counted, and
+the cycles at module level; all only fall: after moving a helper, `python tests/platform/test_import_cycles.py
+--update`; never raise a number by hand. Lazy imports of heavy libraries outside the app (numpy, scipy, python-docx)
+are not counted.
 
 ## Where tests go
 
