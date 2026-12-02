@@ -1,21 +1,20 @@
 """Aktualisierung aus der Administration: tables update_request and update_run
 
 Revision ID: 0135
-Revises: 0132
+Revises: 0133
 Create Date: 2026-12-02 10:00:00
 
 Administration > Server, section "Aktualisierung" (Ralf 2026-12-02): a platform admin leaves a request (check a
 release, bring it in) for the service on the Docker server (deploy/docker/update_service.py), which writes the
 protocol of each update into update_run. Two new tables only, which the code before never reads or writes: the
-deploy rolls. Revisions 0133 and 0134 are kept free for the API being built on another branch; once they are on main,
-this one names it as its predecessor.
+deploy rolls. Revision 0134 is kept for the API being built on another branch (0133, its first, comes before this).
 """
 from alembic import op
 import sqlalchemy as sa
 
 
 revision = '0135'
-down_revision = '0132'
+down_revision = '0133'
 branch_labels = None
 depends_on = None
 # True only when the migration just adds (a table, a column that may stay empty or has a server_default, an index):
