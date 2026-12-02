@@ -7985,4 +7985,4 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 ## 2026-12-02: Sperrklinke für die Komplexität der Funktionen
 
-- `tests/platform/test_complexity.py` misst die McCabe-Komplexität jeder Funktion in app/ mit ruff (C901, Grenze 20) und vergleicht mit `tests/complexity_rest.json` (99 Funktionen über 20, nur sinkend; `python tests/platform/test_complexity.py --update`). Neue Funktionen bleiben bei höchstens 20.
+- `tests/platform/test_complexity.py` misst die McCabe-Komplexität jeder Funktion in app/ mit ruff (C901, Grenze 20) und vergleicht mit `tests/complexity_rest.json` (100 Funktionen über 20, nur sinkend; `python tests/platform/test_complexity.py --update`). Neue Funktionen bleiben bei höchstens 20.

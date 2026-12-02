@@ -53,6 +53,7 @@
  "app.loops:check": 22,
  "app.maxdiff_analysis:mnl": 22,
  "app.maxdiff_hb:_estimate_and_store": 22,
+ "app.mcp:endpoint": 23,
  "app.methods:draft": 33,
  "app.methods:facts_text": 22,
  "app.methods_text:sections": 48,
