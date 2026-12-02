@@ -298,6 +298,25 @@ def names_choice(org_id):
     return back
 
 
+@bp.route("/<int:org_id>/people/programme-access", methods=["POST"])
+@autosave.aware
+def api_choice(org_id):
+    """Whether the accounts at home in this organisation may use the programme access (app/api_tokens.py,
+    api-konzept.md E13): switched off, their tokens stop at once and no new ones are made."""
+    from app import api_tokens
+
+    org = g.org
+    back = redirect(url_for("org.people", org_id=org.id, _anchor="programmzugaenge"))
+    again = _fresh("org.people", org_id=org.id)
+    if again:
+        return again
+    api_tokens.set_org_off(org, request.form.get("off") == "1")
+    db.session.commit()
+    org_admin._log("organisation_api", target=f"org {org.id}", off=org.api_off)
+    flash(de_en("Gespeichert.", "Saved."), "success")
+    return back
+
+
 @bp.route("/<int:org_id>/people/new", methods=["POST"])
 def new_account(org_id):
     """An account without ORCID at home here (konzept-abteilungen A15, A21), as admin.new_account: the admin enters

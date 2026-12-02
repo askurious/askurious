@@ -2,7 +2,6 @@
 columns the coding reads (P2), the interval of alpha kept with the second coding (P4), the blind second coder neither
 reads the first coding through a data access token or a guest's link (R1) nor changes the scheme (R2), and the page
 "Kategorisieren" renders with AInstein on (N1, C3)."""
-import re
 
 import pytest
 from sqlalchemy import event
@@ -115,16 +114,16 @@ def _blind_setup(app, client):
 
 def test_blind_second_coder_gets_no_first_coding_through_a_token(app, client, survey):
     key, other = _blind_setup(app, client)
-    r = other.post("/surveys/1/data-access/new", data={"name": "Laptop"})
-    token = re.search(r'value="(askdt_[\w-]+)"', r.get_data(as_text=True)).group(1)
+    from tests.privacy.test_data_access import _create
+
+    _, token = _create(other)
     api = app.test_client()
     head = api.get("/api/v1/surveys/1/data.csv", headers={"Authorization": f"Bearer {token}"}).data.decode("utf-8-sig")
     assert "why" in head.splitlines()[0] and "why_k" not in head
     book = api.get("/api/v1/surveys/1/codebook.csv", headers={"Authorization": f"Bearer {token}"}).data.decode("utf-8-sig")
     assert "why_k1" not in book
     # the first coder's own token still has the categories
-    r = client.post("/surveys/1/data-access/new", data={"name": "Mine"})
-    mine = re.search(r'value="(askdt_[\w-]+)"', r.get_data(as_text=True)).group(1)
+    _, mine = _create(client, name="Mine")
     assert "why_k1" in api.get("/api/v1/surveys/1/data.csv", headers={"Authorization": f"Bearer {mine}"}).data.decode("utf-8-sig")
 
 

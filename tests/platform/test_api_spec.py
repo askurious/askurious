@@ -1,0 +1,88 @@
+"""The description of the public interface /api/v1 (app/api/registry.py, app/api_spec.py; api-konzept.md E11, E15):
+made from one registry, never written twice, and version 1 only adds.
+
+VERSIONS holds the requests of each version as they were published: (method, path) -> (operationId, parameters). A
+request once written is not removed or changed within its major version (programs rely on it): a new one is a new
+line, a new parameter goes at the end. Removing something means announcing it with Deprecation and Sunset and, after
+six months, a new major version."""
+import pytest
+
+from app import api_spec
+from app.api.registry import DOCS
+
+VERSIONS = {
+    (1, 0): {
+        ("get", "/surveys/{survey_id}/data.csv"): ("data_access_api_csv", ('survey_id', 'sep', 'source', 'all', 'drop', 'scales', 'standard')),
+        ("get", "/surveys/{survey_id}/data.rds"): ("data_access_api_rds", ('survey_id', 'source', 'all', 'drop', 'scales', 'standard')),
+        ("get", "/surveys/{survey_id}/codebook.csv"): ("data_access_api_codebook", ('survey_id', 'sep', 'source', 'all', 'drop', 'scales', 'standard')),
+        ("get", "/surveys/{survey_id}/results.zip"): ("data_access_api_results", ('survey_id', 'sep', 'lang')),
+        ("get", "/me"): ("me", ()),
+        ("get", "/surveys"): ("surveys", ('cursor', 'limit')),
+        ("get", "/surveys/{survey_id}"): ("survey", ('survey_id',)),
+        ("get", "/surveys/{survey_id}/questionnaire"): ("questionnaire", ('survey_id', 'files')),
+        ("get", "/surveys/{survey_id}/codebook"): ("codebook", ('survey_id', 'scales', 'standard')),
+        ("get", "/surveys/{survey_id}/field"): ("field", ('survey_id',)),
+        ("get", "/surveys/{survey_id}/link"): ("link", ('survey_id',)),
+        ("get", "/surveys/{survey_id}/qr.{fmt}"): ("qr", ('survey_id', 'fmt')),
+        ("get", "/surveys/{survey_id}/ddi-lifecycle.xml"): ("ddi_lifecycle", ('survey_id',)),
+        ("get", "/surveys/{survey_id}/ddi-codebook.xml"): ("ddi_codebook", ('survey_id',)),
+        ("get", "/surveys/{survey_id}/cdif.jsonld"): ("cdif", ('survey_id',)),
+        ("get", "/surveys/{survey_id}/data"): ("data", ('survey_id', 'cursor', 'limit', 'source', 'all', 'drop', 'scales', 'standard')),
+        ("get", "/surveys/{survey_id}/data.sav"): ("data_sav", ('survey_id', 'source', 'all', 'drop', 'scales', 'standard')),
+        ("get", "/surveys/{survey_id}/interviews"): ("interviews", ('survey_id', 'cursor', 'limit')),
+        ("get", "/surveys/{survey_id}/interviews/{rid}/transcript"): ("transcript", ('survey_id', 'rid')),
+        ("get", "/surveys/{survey_id}/interviews/{rid}/transcript.txt"): ("transcript_txt", ('survey_id', 'rid')),
+        ("get", "/surveys/{survey_id}/interviews/{rid}/transcript.docx"): ("transcript_docx", ('survey_id', 'rid')),
+        ("get", "/surveys/{survey_id}/interviews/{rid}/audio"): ("audio", ('survey_id', 'rid')),
+        ("get", "/surveys/{survey_id}/interviews/{rid}/audio/{part}"): ("audio_part", ('survey_id', 'rid', 'part')),
+        ("get", "/surveys/{survey_id}/codings"): ("codings", ('survey_id',)),
+        ("get", "/surveys/{survey_id}/codings/{pid}"): ("coding", ('survey_id', 'pid')),
+        ("get", "/surveys/{survey_id}/codings/{pid}.qdpx"): ("coding_qdpx", ('survey_id', 'pid')),
+        ("get", "/surveys/{survey_id}/codings/{pid}.qdc"): ("coding_qdc", ('survey_id', 'pid')),
+        ("get", "/openapi.json"): ("openapi", ()),
+    },
+}
+
+
+def _now(app):
+    with app.test_request_context():
+        return {(method, path): (api_spec._operation_id(spec.endpoint), tuple(p.name for p in spec.params))
+                for path, method, spec in api_spec.operations(app)}
+
+
+def test_every_route_of_the_interface_has_an_entry_and_every_entry_a_route(app):
+    routes = {r.endpoint for r in app.url_map.iter_rules()
+              if r.endpoint.startswith("api.") or r.endpoint.startswith("data_access.api_")}
+    assert routes == set(DOCS), "a route of /api/v1 without @doc, or an entry of the registry without its route"
+
+
+def test_version_1_only_adds(app):
+    now = _now(app)
+    for version, published in VERSIONS.items():
+        for key, (operation, params) in published.items():
+            assert key in now, f"{version}: {key} went away; that needs Deprecation, Sunset and a new major version"
+            assert now[key][0] == operation, f"{key} changed its operationId"
+            assert now[key][1][:len(params)] == params, f"{key} changed its parameters (only adding at the end)"
+    assert set(now) == set().union(*(set(p) for p in VERSIONS.values())), \
+        "a new request: add it to VERSIONS under the newest version and raise registry.VERSION"
+
+
+def test_the_openapi_file_without_a_token(app):
+    r = app.test_client().get("/api/v1/openapi.json")
+    assert r.status_code == 200 and "Set-Cookie" not in r.headers
+    spec = r.get_json()
+    assert spec["openapi"] == "3.1.0" and spec["servers"][0]["url"].endswith("/api/v1")
+    assert spec["paths"]["/openapi.json"]["get"]["security"] == []
+    data = spec["paths"]["/surveys/{survey_id}/data"]["get"]
+    assert data["x-scope"] == "data:read" and "202" in data["responses"] and "429" in data["responses"]
+    assert data["responses"]["403"]["content"]["application/problem+json"]
+    ids = [op["operationId"] for path in spec["paths"].values() for op in path.values()]
+    assert len(ids) == len(set(ids)) == len(_now(app))
+
+
+@pytest.mark.parametrize("lang", ["de", "en"])
+def test_the_handbook_has_every_request_in_its_reference(app, lang):
+    page = app.test_client().get("/docs/api", headers={"Accept-Language": lang}).get_data(as_text=True)
+    assert "{api:reference}" not in page and ("Bereich" if lang == "de" else "Scope") in page
+    for method, path in _now(app):
+        assert f"{method.upper()} /api/v1{path}" in page, (lang, method, path)

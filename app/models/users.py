@@ -206,6 +206,28 @@ class AgentToken(db.Model):
     last_used_at: Mapped[datetime | None]
 
 
+class ApiToken(db.Model):
+    """A personal token of the programme access (app/api_tokens.py, app/api/; concept api-konzept.md, E3 to E5):
+    a script or a program reads under /api/v1 what its person may read, within the token's scopes ("surveys:read",
+    "data:read", ...; app/api_tokens.SCOPES), and the MCP endpoint takes its agent scopes. It replaces the read tokens
+    (data_token) and the agent tokens (agent_token); those keep working until they expire. Only the hash is stored;
+    the token is shown once. The role in each survey is checked at every request. `surveys`: the survey ids it is
+    limited to, or None for all of the person's surveys. Revoking removes the row."""
+
+    __tablename__ = "api_token"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # no foreign key, like agent_token: the rows go in code with the account (accounts.delete, account_access.revoke)
+    user_id: Mapped[int] = mapped_column(index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    scopes: Mapped[list] = mapped_column(JSON)
+    surveys: Mapped[list | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    expires_at: Mapped[datetime]
+    last_used_at: Mapped[datetime | None]
+
+
 class InterviewerAccess(db.Model):
     """A personal link of one interviewer for one interview guide (app/interviewer.py; concept
     konzept-interviewer-zugang-2026-10-15.md, Ralf 2026-10-15): whoever opens it conducts interviews of that guide

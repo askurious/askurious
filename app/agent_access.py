@@ -1,6 +1,10 @@
 """Personal tokens of the AI agent interface (experimental "agent"; concept KI-Agenten-Schnittstelle 2026-10-15,
 decisions 1b and 2b), made and revoked on the page "Konto"; the endpoint itself is app/mcp.py, the tools app/agent_tools.py.
 
+Since 2026-12-02 new tokens are made as tokens of the programme access with the agent scopes (app/api_tokens.py,
+api-konzept.md E4), which app/mcp.py takes as well; the tokens made before keep working until they expire and stay
+listed to be revoked. Their table goes in a later deploy.
+
 Modelled on the read tokens of app/data_access.py: the token goes in the header "Authorization: Bearer askat_…", never
 in the address (a request that carries one there is refused); only its hash is stored (models.once_hash), and it is
 shown once, right after it was made. It works for DAYS days, while the feature is on for its person, their account is
@@ -22,12 +26,11 @@ from datetime import timedelta
 from flask import current_app, url_for
 
 from app import experimental
-from app.extensions import db, json_missing
+from app.extensions import db
 from app.models import AgentToken, EditMark, Survey, once_hash, utcnow
 
 PREFIX = "askat_"       # tells a token apart in a configuration or a secret scanner
 DAYS = 90               # a token expires after this many days (concept: 90 days)
-PER_PERSON = 10         # valid tokens of one person
 KEEP_EXPIRED_DAYS = 30  # an expired token stays listed (as expired) this long, then it goes
 QUERY_NAMES = ("token", "access_token", "api_key", "key", "bearer", "auth")  # never accepted in the address
 FEATURE = "agent"
@@ -70,14 +73,6 @@ def listing(user):
     now = utcnow()
     return [{"row": r, "state": "expired" if r.expires_at < now else "active",
              "surveys": None if r.surveys is None else [titles.get(i, f"#{i}") for i in r.surveys]} for r in rows]
-
-
-def choosable(user):
-    """The surveys a token can be limited to: the person's own and their groups', newest first, without live polls."""
-    from app import access
-
-    return list(db.session.scalars(db.select(Survey).where(Survey.id.in_(access.survey_ids(user)),
-                                                           json_missing(Survey.live)).order_by(Survey.id.desc())))
 
 
 def endpoint_url():

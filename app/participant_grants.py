@@ -148,6 +148,7 @@ NOT_GRANTED = {
     "account_supervisor": "supervisors of researchers' accounts",
     "account_type": "user types of accounts",
     "agent_token": "tokens of the AI agent interface",
+    "api_token": "tokens of the programme access (/api/v1, app/api_tokens.py)",
     "ai_access": "researchers' own AI keys",
     "ai_call": "AI requests of researchers",
     "ai_usage": "AI use per person and day",

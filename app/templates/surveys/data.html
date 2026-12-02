@@ -304,10 +304,11 @@
     {% endcall %}
     {% endif %}
     {% if not live %}
-    {# read tokens for scripts (app/data_access.py): the same files as the buttons above, fetched by R or Python with the
-       token in the header; made by who may download the data, shown once; admins of the survey see every token (E7) #}
-    {% call xp.row(de_en("Datenzugang für R und Python", "Data access for R and Python"), (de_en_n(data_tokens|length, ("{n} Token", "{n} Token"), ("{n} token", "{n} tokens")) if data_tokens else de_en("Noch kein Token", "No token yet")), de_en("Datensatz und Codebuch direkt ins Skript laden, ohne jedes Mal von Hand herunterzuladen. Ein Token je Person und Befragung; es liest nur und ändert nichts.", "Load data set and codebook straight into a script, without downloading by hand each time. One token per person and survey; it only reads, changes nothing."), id="data-access") %}
-      {{ xp.opens(de_en("Token anlegen", "Create token") if can_data and not data_tokens else de_en("Token", "Tokens"), "dlg-tokens") }}
+    {# programme access (app/api_tokens.py, api-konzept.md E14): tokens are made on Konto › Verbindungen; here only the
+       way there, and the read tokens of this survey made before, to see and revoke until they expire #}
+    {% call xp.row(de_en("Programmzugang", "Programme access"), de_en("Daten per Skript abrufen", "fetch data by script"), id="data-access") %}
+      <a class="button button-secondary" href="{{ url_for('accounts.connections') }}#programmzugaenge">{{ de_en("Konto › Verbindungen", "Account › Connections") }}</a>
+      {% if data_tokens %}{{ xp.opens(de_en_n(data_tokens|length, ("{n} früheres Token", "{n} frühere Token"), ("{n} earlier token", "{n} earlier tokens")), "dlg-tokens") }}{% endif %}
     {% endcall %}
     {% endif %}
   </ul>
@@ -490,33 +491,9 @@
 {% endif %}
 
 {% if not live %}
-{% call xp.dialog("dlg-tokens", de_en("Datenzugang für R und Python", "Data access for R and Python"), open=new_token is not none, wide=true) %}
-  {% if new_token %}
-  <div class="flash flash-warning" role="status"><div>
-    <strong>{{ de_en("Ihr neues Token „{name}“, gültig bis {d}:", "Your new token “{name}”, valid until {d}:", name=new_token.name, d=new_token.expires_at|localdate) }}</strong>
-    <p class="copy-row"><input type="text" readonly value="{{ new_token.value }}" aria-label="{{ de_en('Token', 'Token') }}" spellcheck="false">
-      <span class="chip" role="button" tabindex="0" data-copy-text="{{ new_token.value }}" title="{{ de_en('Token kopieren', 'Copy token') }}">{{ de_en("kopieren", "copy") }}</span></p>
-    <p class="small">{{ de_en("Es wird nur jetzt angezeigt; Askurious speichert nur einen Prüfwert davon. Am besten als Umgebungsvariable ablegen, in R z. B. als Zeile in der Datei .Renviron (usethis::edit_r_environ()), nicht im Skript:", "It is shown only now; Askurious stores only a checksum of it. Best keep it as an environment variable, in R e.g. as a line in the file .Renviron (usethis::edit_r_environ()), not in the script:") }}</p>
-    <pre class="env-lines"><code>ASKURIOUS_TOKEN={{ new_token.value }}</code></pre>
-  </div></div>
-  {% endif %}
-  {% if can_data %}
-  <form method="post" action="{{ url_for('data_access.create', survey_id=survey.id) }}" class="stack" autocomplete="off">
-    {{ csrf() }}
-    <div class="row-fields">
-      <label class="grow-1">{{ de_en("Name", "Name") }} <span class="hint">{{ de_en("wofür, z. B. „Auswertung Laptop“", "what for, e.g. “analysis laptop”") }}</span>
-        <input type="text" name="name" maxlength="80" required spellcheck="false"></label>
-      <label>{{ de_en("Gültig (Tage)", "Valid (days)") }} <span class="hint">{{ de_en("höchstens {n}", "at most {n}", n=token_days[1]) }}</span>
-        <input type="number" name="days" min="1" max="{{ token_days[1] }}" value="{{ token_days[0] }}" required></label>
-      <button class="button">{{ de_en("Token anlegen", "Create token") }}</button>
-    </div>
-  </form>
-  <p class="muted small">{{ de_en("Das Token funktioniert, solange Sie die Daten dieser Befragung herunterladen dürfen (Rolle „Bearbeiten“ oder „Admin“) und es nicht abgelaufen oder widerrufen ist. Jeder Abruf steht wie ein Download im Protokoll.", "The token works as long as you may download the data of this survey (role “Edit” or “Admin”) and it has not expired or been revoked. Every download is in the access log like a download by hand.") }}</p>
-  {% else %}
-  <p class="muted small">{{ de_en("Ihre Rolle „Ansehen“ erlaubt kein Herunterladen der Daten und damit kein Token.", "Your role “View” does not allow downloading the data, and so no token.") }}</p>
-  {% endif %}
-  {% if data_tokens %}
-  <h3>{{ de_en("Token dieser Befragung", "Tokens of this survey") if is_admin else de_en("Ihre Token", "Your tokens") }} <span class="hint">{{ de_en("Admins der Befragung sehen und widerrufen alle", "admins of the survey see and revoke all of them") }}</span></h3>
+{% if data_tokens %}
+{% call xp.dialog("dlg-tokens", de_en("Frühere Token dieser Befragung", "Earlier tokens of this survey"), wide=true) %}
+  <p class="muted small">{{ de_en("Diese Lese-Token funktionieren bis zu ihrem Ablauf weiter. Neue Token legen Sie unter „Konto › Verbindungen“ an; sie gelten für alle Ihre Befragungen.", "These read tokens keep working until they expire. New tokens are created under “Account › Connections”; they work for all your surveys.") }}{% if is_admin %} {{ de_en("Admins der Befragung sehen und widerrufen alle.", "Admins of the survey see and revoke all of them.") }}{% endif %}</p>
   <ul class="export-list">
     {% for t in data_tokens %}
     <li><div><strong>{{ t.row.name }}</strong><span class="desc">{% if t.owner %}{{ t.owner }} · {% endif %}{{ de_en("angelegt am {d}", "created on {d}", d=t.row.created_at|localdate) }} · {% if t.row.last_used_at %}{{ de_en("zuletzt benutzt am {d}", "last used on {d}", d=t.row.last_used_at|localdt) }}{% else %}{{ de_en("noch nie benutzt", "never used") }}{% endif %} · {% if t.state == "expired" %}<strong>{{ de_en("abgelaufen am {d}", "expired on {d}", d=t.row.expires_at|localdate) }}</strong>{% else %}{{ de_en("gültig bis {d}", "valid until {d}", d=t.row.expires_at|localdate) }}{% endif %}{% if t.state == "dormant" %} · <strong>{{ de_en("funktioniert nicht: Die Person darf die Daten derzeit nicht herunterladen", "does not work: the person may not download the data at present") }}</strong>{% endif %}</span></div>
@@ -525,22 +502,8 @@
         {{ csrf() }}<button class="button button-danger">{{ de_en("Widerrufen", "Revoke") }}</button></form></li>
     {% endfor %}
   </ul>
-  {% endif %}
-  {% if can_data and data_urls %}
-  <h3>{{ de_en("Abruf im Skript", "Fetching in a script") }} <span class="hint">{{ de_en("das Token im Header „Authorization: Bearer …“, nie in der Adresse", "the token in the header “Authorization: Bearer …”, never in the address") }}</span></h3>
-  <ul class="export-list">
-    <li><div><strong>{{ de_en("R (.rds), ohne zusätzliches Paket", "R (.rds), without an extra package") }}</strong><span class="desc">{{ de_en("mit Beschreibungen und Wertelabels wie der Download „R (.rds)“", "with descriptions and value labels as the download “R (.rds)”") }}</span>
-      <pre class="env-lines"><code>{{ data_urls.r }}</code></pre></div>
-      <span class="chip" role="button" tabindex="0" data-copy-text="{{ data_urls.r }}" title="{{ de_en('R-Code kopieren', 'Copy R code') }}">{{ de_en("kopieren", "copy") }}</span></li>
-    <li><div><strong>{{ de_en("Python (CSV mit pandas)", "Python (CSV with pandas)") }}</strong><span class="desc">{{ de_en("dieselbe Datei wie der Download „CSV“", "the same file as the download “CSV”") }}</span>
-      <pre class="env-lines"><code>{{ data_urls.python }}</code></pre></div>
-      <span class="chip" role="button" tabindex="0" data-copy-text="{{ data_urls.python }}" title="{{ de_en('Python-Code kopieren', 'Copy Python code') }}">{{ de_en("kopieren", "copy") }}</span></li>
-  </ul>
-  <p class="muted small">{{ de_en("Adressen:", "Addresses:") }} <code>{{ data_urls.csv }}</code>, <code>{{ data_urls.rds }}</code>, {{ de_en("Codebuch", "codebook") }} <code>{{ data_urls.codebook }}</code>, {{ de_en("Ergebnistabellen (ZIP, gespeicherter Datenpool wie der Ergebnisbericht)", "results tables (ZIP, saved data pool as the results report)") }} <code>{{ data_urls.results }}</code>.
-    {{ de_en("Ohne Angaben gilt der Datenpool der Befragung, markierte Teilnahmen bleiben markiert. Wie oben wählbar mit", "Without further details the data pool of the survey applies, marked participations stay marked. As above, choose with") }}
-    <code>?drop=1</code> ({{ de_en("Markierte ausschließen", "exclude marked ones") }}), <code>?source=real&amp;source=test</code>, <code>?all=1</code>, <code>?sep=semicolon</code>{% if scale_cols %}, <code>?scales=1</code>{% endif %}{% if standard_vars %}, <code>?standard=1</code>{% endif %}.</p>
-  {% endif %}
 {% endcall %}
+{% endif %}
 
 {% if prereg %}
 {% call xp.dialog("dlg-prereg", de_en("Präregistrierung", "Pre-registration"), wide=true) %}

@@ -149,6 +149,15 @@
   {% endif %}
   <p class="muted small">{{ de_en("Verborgen heißt: Mitglieder sehen einander ohne Namen und ORCID iD und finden einander in der Suche nicht über den Namen. Sie als Admins der Organisation, die Admins der Plattform und Gruppenleitungen für ihre Mitglieder sehen die Namen. Teilnehmende sehen die Verantwortlichen einer Befragung weiter mit Namen.", "Hidden means: members see each other without name and ORCID iD and do not find each other by name in the search. You as admins of the organisation, the platform admins and group leads for their members see the names. Participants still see the people responsible for a survey by name.") }}</p>
 </section>
+<section class="panel" id="programmzugaenge">
+  <h2>{{ de_en("Programmzugänge", "Programme access") }}</h2>
+  <form method="post" action="{{ url_for('org.api_choice', org_id=org.id) }}" class="stack" data-autosave-form>
+    {{ csrf() }}
+    <label class="check"><input type="checkbox" name="off" value="1"{{ " checked" if org.api_off }}> {{ de_en("Programmzugänge für die Konten dieser Organisation ausschalten", "Switch programme access off for the accounts of this organisation") }}</label>
+    {{ autosave_bar(small=true) }}
+  </form>
+  <p class="muted small">{{ de_en("Ausgeschaltet funktionieren die Tokens dieser Konten nicht mehr, und es lassen sich keine neuen anlegen.", "Switched off, the tokens of these accounts stop working and no new ones can be created.") }}</p>
+</section>
 <section class="panel" id="von-aussen">
   <h2>{{ de_en("Personen von außen", "People from outside") }}</h2>
   {% set floor = platform_scope(org) %}{% set now_scope = scope_of(org) %}

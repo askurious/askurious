@@ -68,7 +68,7 @@ CHUNK = 500
 # gone since the dump: revoked, used, signed out or (passkey) removed by the person or a site admin
 TOKENS = ("data_token", "auth_token", "login_session", "passkey")
 # links and accesses whose row goes when they are revoked, withdrawn or used up: gone again as well
-LINKS = ("agent_token", "interviewer_access", "board_share", "quota_share", "group_join_link", "sign_up_link",
+LINKS = ("agent_token", "api_token", "interviewer_access", "board_share", "quota_share", "group_join_link", "sign_up_link",
          "org_found_link", "member_invite")
 # of rows that stayed: the columns that say whether the link or the sign-in still holds, put back as saved
 # (table: (key column, columns)); a column the table does not have is left out

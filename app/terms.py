@@ -14,7 +14,7 @@ from markupsafe import Markup, escape
 # quota state, preview) are pages for people without an account; a researcher who happens to be signed in sees
 # them like everyone else.
 OPEN_ENDPOINTS = ("static", "terms.", "auth.", "public.", "participate.", "media.", "healthz", "cron.", "accounts.",
-                  "board_share.", "quota_share.", "preview_share.", "data_access.api_", "mcp.")
+                  "board_share.", "quota_share.", "preview_share.", "data_access.api_", "mcp.", "api.")
 
 
 def _path():

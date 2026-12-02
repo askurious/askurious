@@ -25,7 +25,7 @@ import json
 from flask import Blueprint, current_app, g, jsonify, request
 from flask import Response as FlaskResponse
 
-from app import agent_access, agent_tools, audit, limits
+from app import agent_access, agent_tools, api_tokens, audit, limits
 from app.extensions import csrf, db
 from app.lang import de_en
 from app.models import AgentToken, User, utcnow
@@ -82,13 +82,25 @@ def _same_origin(origin):
 
 
 def _authorised():
-    """(token row, its person) for this request, or a response that refuses it (as data_access._authorised)."""
+    """(token row, its person, the agent) for this request, or a response that refuses it (as
+    data_access._authorised)."""
     if any(name in request.args for name in agent_access.QUERY_NAMES):
         return _rpc_error(INVALID_REQUEST, de_en("Das Token gehört in den Header „Authorization: Bearer …“, nie in die "
                                                  "Adresse.", "The token belongs in the header “Authorization: "
                                                  "Bearer …”, never in the address."), status=400)
     scheme, _, value = request.headers.get("Authorization", "").partition(" ")
     value = value.strip()
+    programme = scheme.lower() == "bearer" and value.startswith(api_tokens.PREFIX)
+    found = _programme_access(value) if programme else _agent_token(scheme, value)
+    if isinstance(found, tuple):
+        found[0].last_used_at = utcnow()
+        db.session.commit()
+    return found
+
+
+def _agent_token(scheme, value):
+    """(token row, its person, the agent) for a token of the agent interface made before the programme access, or a
+    response that refuses it."""
     row = None
     if scheme.lower() == "bearer" and value.startswith(agent_access.PREFIX):
         row = db.session.scalar(db.select(AgentToken).filter_by(token_hash=agent_access.hashed(value)))
@@ -123,9 +135,46 @@ def _authorised():
         return _rpc_error(TOO_MANY, de_en("Zu viele Aufrufe mit diesem Token; bitte später erneut versuchen.",
                                           "Too many calls with this token; please try again later."), status=429,
                           headers={"Retry-After": str(current_app.config.get("AGENT_WINDOW", 3600))})
-    row.last_used_at = utcnow()
-    db.session.commit()
-    return row, owner
+    return row, owner, agent_tools.Agent(owner, row.id, row.name, row.scope, row.surveys, bool(row.images))
+
+
+def _programme_access(value):
+    """(token row, its person, the agent) for a token of the programme access with an agent scope (app/api_tokens.py:
+    "agent:read", "agent:edit", "agent:create", "agent:images"), or a response that refuses it. The feature "agent"
+    is asked as for the tokens before (agent_tools.call)."""
+    row = api_tokens.find(value)
+    if row is None:
+        if not limits.allow_token_try(count=False):
+            return _rpc_error(TOO_MANY, de_en("Zu viele falsche Token; bitte später erneut versuchen.",
+                                              "Too many wrong tokens; please try again later."), status=429,
+                              headers={"Retry-After": str(current_app.config["TOKEN_TRY_WINDOW"])})
+        limits.allow_token_try()
+        return _rpc_error(UNAUTHORISED, de_en("Kein gültiges Token (Header „Authorization: Bearer askpt_…“).",
+                                              "No valid token (header “Authorization: Bearer askpt_…”)."), status=401,
+                          headers={"WWW-Authenticate": 'Bearer realm="askurious"'})
+    owner = api_tokens.owner_of(row)
+    if owner is not None:
+        from app.lang import of
+
+        g.ui_lang = of(owner)
+    if row.expires_at < utcnow():
+        return _rpc_error(UNAUTHORISED, de_en("Das Token ist abgelaufen; auf der Seite „Konto › Verbindungen“ lässt sich ein neues "
+                                              "anlegen.", "The token has expired; a new one can be created on the page "
+                                              "“Account › Connections”."), status=401,
+                          headers={"WWW-Authenticate": 'Bearer realm="askurious", error="invalid_token"'})
+    scope = api_tokens.agent_scope(row)
+    refused = api_tokens.owner_refusal(owner)
+    if refused or scope is None or not api_tokens.agent_feature(owner):
+        return _rpc_error(FORBIDDEN, refused or de_en("Dieses Token hat keinen Bereich für KI-Agenten, oder die "
+                                                      "Agenten-Schnittstelle ist für dieses Konto nicht freigeschaltet.",
+                                                      "This token has no scope for AI agents, or the agent interface is "
+                                                      "not switched on for this account."), status=403)
+    if not limits.allow_api(row.id, owner.id) or not limits.allow_agent(f"p{row.id}"):
+        return _rpc_error(TOO_MANY, de_en("Zu viele Aufrufe mit diesem Token; bitte später erneut versuchen.",
+                                          "Too many calls with this token; please try again later."), status=429,
+                          headers={"Retry-After": str(current_app.config.get("AGENT_WINDOW", 3600))})
+    return row, owner, agent_tools.Agent(owner, f"{api_tokens.AGENT_KEY}{row.id}", row.name, scope, row.surveys,
+                                         "agent:images" in (row.scopes or ()))
 
 
 def _header_value(raw):
@@ -172,7 +221,7 @@ def endpoint():
     found = _authorised()
     if not isinstance(found, tuple):
         return found
-    row, owner = found
+    row, owner, agent = found
     try:
         msg = json.loads(request.get_data(cache=False, as_text=True) or "null")
     except ValueError:
@@ -199,7 +248,6 @@ def endpoint():
                 return _rpc_error(INVALID_PARAMS, f"Missing {META_VERSION} in _meta", msg_id, 400)
             return _rpc_error(UNSUPPORTED_VERSION, "Unsupported protocol version", msg_id, 400,
                               data={"supported": list(SUPPORTED), "requested": header})
-    agent = agent_tools.Agent(owner, row.id, row.name, row.scope, row.surveys, bool(row.images))
     capabilities = {"tools": {"listChanged": False}}
     if method == "server/discover":
         return _result(msg_id, {"supportedVersions": list(SUPPORTED), "capabilities": capabilities,

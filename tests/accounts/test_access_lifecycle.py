@@ -35,10 +35,12 @@ def test_emergency_sign_out_revokes_data_access(app, client, survey):
 def test_stale_session_cannot_create_data_access(app, client, survey):
     with client.session_transaction() as sess:
         sess["signed_in_at"] = time.time() - 3600
-    response = client.post("/surveys/1/data-access/new", data={"name": "Hidden"})
+    response = client.post("/account/api-tokens/new", data={"name": "Hidden", "scope": "data:read", "understood": "1"})
     assert response.status_code == 302 and "/auth/" in response.location
     with app.app_context():
-        assert db.session.scalar(db.select(DataToken)) is None
+        from app.models import ApiToken
+
+        assert db.session.scalar(db.select(ApiToken)) is None
 
 
 def test_invitation_rechecks_creator_authority(app, client, survey):

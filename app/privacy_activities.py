@@ -522,6 +522,35 @@ def _activities():
                              "researchers, the AI provider as a further processor"),
          "basis": de_en("Konten: wie Konten; Antworttexte: Einwilligung, die Forschenden bestätigen die Information",
                         "Accounts: as accounts; answer texts: consent, the researchers confirm the information")},
+        {"name": de_en("Programmzugänge (Schnittstelle /api/v1)", "Programme access (interface /api/v1)"),
+         "purpose": de_en("Forschende laden mit einem persönlichen Token per Skript oder Programm, was sie auch von Hand "
+                          "herunterladen dürften: Befragungen, Fragebögen, Datensätze, Ergebnisse, Metadaten, Interviews, "
+                          "Transkripte, Kodierungen und Tonaufnahmen (app/api/, app/api_tokens.py).",
+                          "Researchers load with a personal token by script or program what they could also download by "
+                          "hand: surveys, questionnaires, data sets, results, metadata, interviews, transcripts, codings "
+                          "and audio recordings (app/api/, app/api_tokens.py)."),
+         "subjects": de_en("Forschende; Teilnehmende und Interviewte (deren Antworten, Transkripte und Aufnahmen)",
+                           "Researchers; participants and interviewees (their answers, transcripts and recordings)"),
+         "data": de_en("Token je Person nur als Hash, Name, Bereiche, gewählte Befragungen, Ablauf, letzte Nutzung; "
+                       "Zähler der Abrufe je Token und Person und Stunde (ohne Inhalte); Protokolleintrag je Abruf mit "
+                       "Token-Name, Bereich und Befragung; abgerufen werden die Daten der Befragungen im Rahmen der "
+                       "Rolle der Person, nie Kontaktdaten Teilnehmender, IP-Adressen, Schlüssel oder Löschcodes.",
+                       "Token per person as a hash only, name, scopes, chosen surveys, expiry, last use; counters of the "
+                       "requests per token, person and hour (no content); a log entry per request with the token's "
+                       "name, scope and survey; what is fetched is the data of the surveys within the person's role, "
+                       "never contact data of participants, IP addresses, keys or deletion codes."),
+         "recipients": de_en("Das Programm der Person, auf ihre Veranlassung und in ihrer Verantwortung.",
+                             "The person's program, at their request and under their responsibility."),
+         "deletion": de_en("Token mit Widerruf, 30 Tage nach Ablauf (Standard 90, höchstens 365 Tage), bei "
+                           "Passwortwechsel, „Überall abmelden“ oder mit dem Konto; Zähler nach einer Stunde; Protokoll "
+                           "nach 365 Tagen.", "Token when revoked, 30 days after expiry (90 by default, at most 365 "
+                           "days), on a password change, “sign out everywhere” or with the account; counters after an "
+                           "hour; log after 365 days."),
+         "controller": de_en("Forschende für die abgerufenen Daten der Befragung; Betreiber für Token und Protokoll",
+                             "Researchers for the fetched data of the survey; provider of the platform for token and log"),
+         "basis": de_en("Art. 6 Abs. 1 lit. b DSGVO (Nutzungsbedingungen); für die Daten der Befragung die Grundlage der "
+                        "Befragung", "Art. 6 (1) (b) GDPR (terms of use); for the data of the survey the basis of the "
+                        "survey")},
         {"name": de_en("Agenten-Schnittstelle (experimentell)", "Agent interface (experimental)"),
          "purpose": de_en("Forschende lassen einen selbst gewählten KI-Agenten (etwa Claude Code) ihre Fragebögen lesen "
                           "und Entwürfe bearbeiten (MCP, app/mcp.py).",

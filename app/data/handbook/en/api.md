@@ -1,0 +1,91 @@
+# Programme access (interface)
+
+With programme access a script or program loads surveys, data sets, interviews and metadata straight from Askurious, without downloading by hand each time. The interface lives under `/api/v1`, speaks JSON and gives the same files as the buttons under “Export”. Its description is machine-readable at [/api/v1/openapi.json](/api/v1/openapi.json) (OpenAPI 3.1) and below as a reference; both are made from the same list of requests.
+
+## 1. Creating a token
+
+Under Account › Connections › **Programme access**, “Create token” opens a dialog: a name (what for), the validity (90 days by default, at most 365), the **scopes** and the surveys (all or only chosen ones). You also confirm that data leave the platform through the token and that you are responsible for the program. Creating one needs a recent sign-in.
+
+The token (it starts with `askpt_`) is shown exactly once; Askurious stores only a checksum. Keep it as an environment variable, for example `ASKURIOUS_TOKEN` in the file `.Renviron`, not in the script.
+
+A token stands for you: it reads what you may read, and never more. Your role in each survey is checked at every request. The token ends when it expires, when it is revoked, when you change your password, with “Sign out everywhere”, when the account is blocked or its period ends, when the account is deleted and when the admins of your organisation switch programme access off.
+
+## 2. Scopes
+
+| Scope | allows | Role in the survey |
+|---|---|---|
+| `surveys:read` | list, details, questionnaire, columns, metadata (DDI, CDIF), state of fieldwork, participation link | View (questionnaire as file: Edit) |
+| `data:read` | data set (JSON, CSV, .rds, .sav), codebook, results tables | Edit |
+| `interviews:read` | interviews, transcripts, analyses “Coding interviews” | Edit |
+| `audio:read` | audio recordings of interviews | Edit |
+
+For the AI agent interface (MCP), while it is switched on for your account, there are scopes of their own (read, edit drafts, create drafts, generate images).
+
+Never through the interface: contact data of participants, IP addresses, keys and tokens, deletion codes, the people behind interviewer links. Starting or ending fieldwork, deleting, the consent and the people involved stay in the user interface.
+
+## 3. Authentication, limits, errors
+
+The token goes in the header `Authorization: Bearer askpt_…`. A token in the address is refused (400), and so is a request from a web page of another address (403). The interface reads no cookies.
+
+The number of requests per hour is limited per token and per person (by default 1000 per token and 3000 per person). Beyond it the interface answers 429 and names the seconds until the next try in the header `Retry-After`.
+
+Errors come as problem details after RFC 9457 (`application/problem+json`) with `status`, `title` and `detail` in the language of your account: 400 invalid value, 401 no valid token, 403 scope or role missing, 404 not there or outside what the token reaches, 429 too many requests.
+
+## 4. Lists page by page and large requests
+
+Lists come page by page: `{"items": [...], "next": "…"}`. Pass the value of `next` as `cursor` to the next request; when it is `null`, the list is complete. `limit` chooses 1 to 200 entries per page (50 by default).
+
+The server computes the data set of a large survey as a job. With the header `Prefer: respond-async` it answers at once with 202 and an address in the header `Location`, which you ask again until the file is there; without the header the request waits a while.
+
+## 5. Versions
+
+The address names the version (`/api/v1`). Version 1 only adds: new requests, new parameters with a default, new fields in answers. When something goes away, the headers `Deprecation` and `Sunset` announce it at least six months before.
+
+Read tokens of a survey and agent tokens from before keep working until they expire, at the addresses they were made for. New tokens are always programme access tokens.
+
+## 6. Examples
+
+R, with the package httr2:
+
+```
+library(httr2)
+base <- "https://askurious.de/api/v1"
+token <- Sys.getenv("ASKURIOUS_TOKEN")
+surveys <- request(paste0(base, "/surveys")) |>
+  req_auth_bearer_token(token) |>
+  req_perform() |>
+  resp_body_json()
+id <- surveys$items[[1]]$id
+file <- tempfile(fileext = ".rds")
+request(paste0(base, "/surveys/", id, "/data.rds")) |>
+  req_auth_bearer_token(token) |>
+  req_perform(path = file)
+data <- readRDS(file)
+```
+
+Python, with the package requests:
+
+```
+import os, requests
+
+base = "https://askurious.de/api/v1"
+s = requests.Session()
+s.headers["Authorization"] = "Bearer " + os.environ["ASKURIOUS_TOKEN"]
+rows, cursor = [], None
+while True:
+    r = s.get(f"{base}/surveys/12/data", params={"cursor": cursor} if cursor else {}, timeout=300)
+    r.raise_for_status()
+    page = r.json()
+    rows += page["items"]
+    cursor = page["next"]
+    if not cursor:
+        break
+```
+
+Replace the address with that of your platform and 12 with the number of your survey (it is in the survey’s address and in `/api/v1/surveys`).
+
+## 7. Reference
+
+Every request with its scope and its parameters; `{survey_id}` is the number of the survey or interview guide.
+
+{api:reference}

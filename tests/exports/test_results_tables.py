@@ -308,11 +308,10 @@ def test_numbers_scales_and_cells():
 
 def test_results_zip_with_a_read_token(app, client, survey):
     """The data API serves the core files (E10): the tables "as shown" need the results page of a signed-in person."""
-    import re
-
     _survey(app, client)
-    page = client.post("/surveys/1/data-access/new", data={"name": "Laptop"}).get_data(as_text=True)
-    token = re.search(r'value="(askdt_[\w-]+)"', page).group(1)
+    from tests.privacy.test_data_access import _create
+
+    _, token = _create(client)
     script = app.test_client()
     assert script.get("/api/v1/surveys/1/results.zip").status_code in (401, 403)
     r = script.get("/api/v1/surveys/1/results.zip?lang=en", headers={"Authorization": f"Bearer {token}"})

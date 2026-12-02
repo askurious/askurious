@@ -56,7 +56,7 @@ class Agent:
     person's surveys)."""
 
     user: object
-    token_id: int | None
+    token_id: int | str | None  # "p12": a token of the programme access (app/api_tokens.py)
     name: str
     scope: str = READ
     surveys: list | None = None

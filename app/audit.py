@@ -22,6 +22,7 @@ from app.extensions import db
 from app.lang import english
 
 KEEP_DAYS = 365
+API_ACTION = "api.*"  # every endpoint of the blueprint "api" (app/api/), written when its token was accepted
 
 # endpoint: what the log says. Downloads count when the file went out (200); changes when they were answered
 # without an error (a redirect back counts: the page then says whether it worked).
@@ -41,6 +42,10 @@ ACTIONS = {
     "data_access.api_results": "Ergebnistabellen (Token)",
     # the AI agent interface (app/mcp.py, app/agent_access.py): every tool call of an agent, with tool and token
     "mcp.endpoint": "Agenten-Zugriff",
+    # the public interface /api/v1 (app/api/): every request with a token, with its name, scope and the survey
+    API_ACTION: "Programmzugang",
+    "api_tokens.create": "Programmzugang: Token angelegt",
+    "api_tokens.revoke": "Programmzugang: Token widerrufen",
     "surveys.export_conjoint": "Datenexport Langformat",
     "surveys.export_vignettes": "Datenexport Vignetten (Langformat)",
     "surveys.export_voice": "Sprachnachrichten exportiert",
@@ -125,6 +130,9 @@ ACTIONS_EN = {
     "data_access.api_codebook": "Codebook (token)",
     "data_access.api_results": "Results tables (token)",
     "mcp.endpoint": "Agent access",
+    API_ACTION: "Programme access",
+    "api_tokens.create": "Programme access: token created",
+    "api_tokens.revoke": "Programme access: token revoked",
     "surveys.export_conjoint": "Data export long format",
     "surveys.export_vignettes": "Data export vignettes (long format)",
     "surveys.export_voice": "Voice messages exported",
@@ -220,7 +228,7 @@ def log_who(stored):
 ON_SUCCESS = ("accounts.delete_own", "surveys.results_panel", "admin.account", "admin.group_action", "admin.platform_erase",
               "data_access.create", "data_access.revoke",
               "data_access.api_csv", "data_access.api_rds", "data_access.api_codebook", "data_access.api_results",
-              "agent_access.create", "agent_access.revoke", "mcp.endpoint")
+              "agent_access.create", "agent_access.revoke", "mcp.endpoint", "api_tokens.create", "api_tokens.revoke")
 # form fields that are worth a word in the detail; nothing else of the request is written down
 DETAIL_FIELDS = ("orcid", "role", "action", "kind", "target", "group", "source", "all", "fmt", "sep", "feature", "state",
                  "group_id", "member_id", "id", "value", "nid", "rid", "part", "layout",
@@ -265,10 +273,12 @@ def _detail():
 def _record(response):
     from flask_login import current_user
 
-    action = ACTIONS.get(request.endpoint or "")
+    endpoint = request.endpoint or ""
+    api = endpoint.startswith("api.")
+    action = ACTIONS.get(API_ACTION if api else endpoint)
     if action is None or response.status_code >= 400 or g.get("audit_skip"):
         return response
-    if request.endpoint in ON_SUCCESS:
+    if api or endpoint in ON_SUCCESS:
         if not g.get("audit_done"):
             return response
         user_id, who = g.audit_who

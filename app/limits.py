@@ -475,6 +475,19 @@ def allow_agent(token_id):
     return _take(_agent_calls, token_id, limit, window, kind="agent")
 
 
+def allow_api(token_id, user_id):
+    """Count a request with a programme access token (app/api/, api-konzept.md E12); False once the token made
+    API_LIMIT requests within API_WINDOW or its person made API_PERSON_LIMIT with all their tokens (more tokens give no
+    more). Counted in the database for all server processes (rate_count)."""
+    window = current_app.config.get("API_WINDOW", 3600)
+    token_limit, person_limit = current_app.config.get("API_LIMIT", 1000), current_app.config.get("API_PERSON_LIMIT", 3000)
+    if token_limit and not _take_counted("api_token", str(token_id), token_limit, window, count=False):
+        return False
+    if person_limit and not _take_counted("api_person", str(user_id), person_limit, window):
+        return False
+    return not token_limit or _take_counted("api_token", str(token_id), token_limit, window)
+
+
 def allow_token_try(count=True):
     """Whether this sender may present a read token: False once it presented TOKEN_TRY_LIMIT wrong ones within
     TOKEN_TRY_WINDOW; count=True notes one more wrong one. A token has 256 random bits, so the limit is against noise,

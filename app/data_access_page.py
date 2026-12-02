@@ -1,13 +1,11 @@
 """The pages of app/data_access.py (the blueprint "data_access"). Its logic stays in app/data_access.py, which has no pages, so that modules without pages
 can import it (architecture review 2026-11-29, E5)."""
-import secrets
-from datetime import timedelta
-
 from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, request, url_for
 from flask import Response as FlaskResponse
 from flask_login import current_user, login_required
 
-from app import audit, data_access, heavy, limits
+from app import api_tokens, audit, data_access, heavy, limits
+from app.api.registry import POOL, SEP, SURVEY_ID, Param, doc
 from app.extensions import db
 from app.lang import de_en
 from app.models import DataToken, Survey, User, utcnow
@@ -18,47 +16,6 @@ bp = Blueprint("data_access", __name__)
 
 def _back(survey):
     return redirect(url_for("surveys.data", survey_id=survey.id) + "#data-access")
-
-
-@bp.route("/surveys/<sid:survey_id>/data-access/new", methods=["POST"])
-@login_required
-def create(survey_id):
-    """A new token for the person signed in, shown once on the export page (the page is drawn as the answer, so the
-    token is never in a session cookie or an address)."""
-    from app.surveys import _data_page, get_survey
-
-    survey = get_survey(survey_id, need="editor")  # who may download the data (viewers may not)
-    from app import accounts_web
-
-    again = accounts_web.need_fresh(url_for("surveys.data", survey_id=survey.id))
-    if again:
-        return again
-    if not data_access.offered(survey):
-        abort(404)
-    name = " ".join(request.form.get("name", "").split())[:80]
-    if not name:
-        flash(de_en("Bitte dem Token einen Namen geben, z. B. „Auswertung Laptop“.",
-                    "Please give the token a name, e.g. “analysis laptop”."), "error")
-        return _back(survey)
-    days = request.form.get("days", data_access.DEFAULT_DAYS, type=int)
-    if days is None or not 1 <= days <= data_access.MAX_DAYS:
-        flash(de_en("Ein Token gilt 1 bis {n} Tage.", "A token is valid for 1 to {n} days.", n=data_access.MAX_DAYS), "error")
-        return _back(survey)
-    now = utcnow()
-    mine = db.session.scalar(db.select(db.func.count(DataToken.id)).where(
-        DataToken.survey_id == survey.id, DataToken.user_id == current_user.id, DataToken.expires_at >= now))
-    if mine >= data_access.PER_PERSON:
-        flash(de_en("Mehr als {n} gültige Token je Person und Befragung sind nicht möglich; bitte ein altes widerrufen.",
-                    "More than {n} valid tokens per person and survey are not possible; please revoke an old one.",
-                    n=data_access.PER_PERSON), "error")
-        return _back(survey)
-    token = data_access.PREFIX + secrets.token_urlsafe(32)
-    row = DataToken(survey_id=survey.id, user_id=current_user.id, name=name, token_hash=data_access._hash(token),
-                    created_at=now, expires_at=now + timedelta(days=days))
-    db.session.add(row)
-    db.session.commit()
-    audit.done(detail=f"Token „{name}“")
-    return _data_page(survey, new_token={"value": token, "name": name, "expires_at": row.expires_at})
 
 
 @bp.route("/surveys/<sid:survey_id>/data-access/<int:token_id>/revoke", methods=["POST"])
@@ -102,6 +59,8 @@ def _authorised(survey_id):
                                   "The token belongs in the header “Authorization: Bearer …”, never in the address."))
     scheme, _, value = request.headers.get("Authorization", "").partition(" ")
     value = value.strip()
+    if scheme.lower() == "bearer" and value.startswith(api_tokens.PREFIX):
+        return _programme_access(survey_id, value)  # a token of the programme access (app/api_tokens.py)
     row = None
     if scheme.lower() == "bearer" and value:
         row = db.session.scalar(db.select(DataToken).filter_by(token_hash=data_access._hash(value)))
@@ -137,7 +96,45 @@ def _authorised(survey_id):
     if not limits.allow_token(row.id):
         return _refuse(429, de_en("Zu viele Abrufe mit diesem Token; bitte später erneut versuchen.",
                                   "Too many downloads with this token; please try again later."))
-    return row, owner, survey
+    return row, owner, survey, row.id
+
+
+def _programme_access(survey_id, value):
+    """(token row, its person, the survey, its key for the jobs) for a token of the programme access with the scope
+    "data:read" (api-konzept.md E4: these addresses take both kinds), or a response that refuses it."""
+    row = api_tokens.find(value)
+    if row is None:
+        if not limits.allow_token_try(count=False):
+            return _refuse(429, de_en("Zu viele falsche Token; bitte später erneut versuchen.",
+                                      "Too many wrong tokens; please try again later."))
+        limits.allow_token_try()
+        return _refuse(401, de_en("Kein gültiges Token für diese Befragung (Header „Authorization: Bearer …“).",
+                                  "No valid token for this survey (header “Authorization: Bearer …”)."))
+    owner = api_tokens.owner_of(row)
+    if owner is not None:
+        from app.lang import of
+
+        g.ui_lang = of(owner)
+    if row.expires_at < utcnow():
+        return _refuse(401, de_en("Das Token ist abgelaufen; unter „Konto › Verbindungen“ lässt sich ein neues anlegen.",
+                                  "The token has expired; a new one can be created under “Account › Connections”."))
+    refused = api_tokens.owner_refusal(owner)
+    if refused:
+        return _refuse(403, refused)
+    if "data:read" not in (row.scopes or ()):
+        return _refuse(403, de_en("Diesem Token fehlt der Bereich „data:read“.", "This token lacks the scope “data:read”."))
+    survey = db.session.get(Survey, survey_id)
+    if survey is None or not data_access.offered(survey):
+        return _refuse(404, de_en("Keine Befragung mit dieser Nummer, die dieses Token erreicht.",
+                                  "No survey with this number that this token reaches."))
+    found = api_tokens.reaches(row, owner, survey, "data:read")
+    if found:
+        return _refuse(*found)
+    g.token_known = True
+    if not limits.allow_api(row.id, owner.id) or not limits.allow_token(f"p{row.id}"):
+        return _refuse(429, de_en("Zu viele Abrufe mit diesem Token; bitte später erneut versuchen.",
+                                  "Too many downloads with this token; please try again later."))
+    return row, owner, survey, f"p{row.id}"
 
 
 def _pool(survey):
@@ -163,10 +160,10 @@ def _file(survey_id, kind):
     found = _authorised(survey_id)
     if not isinstance(found, tuple):
         return found
-    row, owner, survey = found
+    row, owner, survey, key = found
     from app import report_jobs_web
 
-    report = report_jobs_web.api_response(survey, row.id)
+    report = report_jobs_web.api_response(survey, key)
     if report is not None:
         return report
     if not heavy.hold(account=owner.id):  # a place for heavy evaluations, as the buttons take (audit 2026-10-10, A2)
@@ -207,21 +204,32 @@ def _file(survey_id, kind):
 
 
 @bp.route("/api/v1/surveys/<sid:survey_id>/data.csv")
+@doc("data", "data:read", "Der Datensatz als CSV-Datei, wie der Knopf „CSV“ unter „Export“", "The data set as CSV file, "
+     "as the button “CSV” under “Export”", (SURVEY_ID, SEP, *POOL), media=("text/csv",), large=True,
+     endpoint="data_access.api_csv")
 def api_csv(survey_id):
     return _file(survey_id, "csv")
 
 
 @bp.route("/api/v1/surveys/<sid:survey_id>/data.rds")
+@doc("data", "data:read", "Der Datensatz als R-Datei (.rds) mit Beschriftungen", "The data set as R file (.rds) with "
+     "labels", (SURVEY_ID, *POOL), media=("application/octet-stream",), large=True, endpoint="data_access.api_rds")
 def api_rds(survey_id):
     return _file(survey_id, "rds")
 
 
 @bp.route("/api/v1/surveys/<sid:survey_id>/codebook.csv")
+@doc("data", "data:read", "Das Codebuch als CSV-Datei", "The codebook as CSV file", (SURVEY_ID, SEP, *POOL),
+     media=("text/csv",), endpoint="data_access.api_codebook")
 def api_codebook(survey_id):
     return _file(survey_id, "codebook")
 
 
 @bp.route("/api/v1/surveys/<sid:survey_id>/results.zip")
+@doc("data", "data:read", "Die Ergebnistabellen des gespeicherten Datenpools als ZIP mit CSV-Dateien",
+     "The results tables of the saved data pool as ZIP of CSV files",
+     (SURVEY_ID, SEP, Param("lang", "query", "string", "Sprache der Beschreibung", "language of the README",
+                            enum=("de", "en"))), media=("application/zip",), large=True, endpoint="data_access.api_results")
 def api_results(survey_id):
     """The results tables (app/results_tables.py): aggregates of the saved data pool, as the button beside the report."""
     return _file(survey_id, "results")

@@ -27,6 +27,9 @@ def _feedback_capture():
     return ""
 
 
+API_PATH = "/api/v1/"  # the public interface for programs (app/api/) and the token downloads before it
+
+
 def install(app):
     @app.before_request
     def _redirect_old_hosts():
@@ -74,6 +77,18 @@ def install(app):
             app.logger.warning("%s is not OpenStreetMap's: set %s to the credit its provider asks for",
                                url_key, credit_key)
     # each side answers its own paths (own address for participants, app/hosts.py); before the CSRF check below
+    @app.before_request
+    def _programme_access_without_cookies():
+        """/api/v1 reads no cookie (api-konzept.md E14): nobody is signed in by the session or the "stay signed in"
+        cookie of a browser, so the gates of the pages see nobody; the token of the request names the person
+        (app/api/base.py). The session cookie is not opened either (app/cookies.py)."""
+        from flask import g, request
+
+        if request.path.startswith(API_PATH):
+            from app.extensions import login_manager
+
+            g._login_user = login_manager.anonymous_user()
+
     app.before_request(hosts.guard)
     app.jinja_env.globals["url_for"] = hosts.url_for
     app.jinja_env.globals["participant_base"] = hosts.participant_base

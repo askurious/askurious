@@ -151,6 +151,21 @@ def measures():
                    "Join and lead links of groups stored as hashes only, limited in time and number of uses; they rest "
                    "while the person who created them is blocked or may no longer bring anyone into the group; lead "
                    "links can be revoked"), "app/joinlinks.py"),
+            (de_en("Programmzugänge: ein Token je Zweck nur als Hash, einmal gezeigt, nur im Header (in der Adresse "
+                   "abgelehnt), höchstens 365 Tage gültig, widerrufbar; Anlegen nur nach frischer Anmeldung und mit "
+                   "Bestätigung der Verantwortung; Bereiche und wahlweise Liste der Befragungen; Rolle bei jedem Abruf "
+                   "geprüft, Daten und Tonaufnahmen erst ab „Bearbeiten“; endet mit Sperre, Passwortwechsel, „Überall "
+                   "abmelden“, Kontolöschung; Organisations-Admins schalten Programmzugänge ihrer Konten aus; kein Cookie, "
+                   "kein CORS, Abrufe von fremden Seiten abgelehnt; Grenzen je Token und Person; nie Kontaktdaten, IP, "
+                   "Schlüssel; jeder Abruf im Protokoll",
+                   "Programme access: a token per purpose as a hash only, shown once, only in the header (refused in "
+                   "the address), valid at most 365 days, revocable; created only after a recent sign-in and with "
+                   "confirming the responsibility; scopes and optionally a list of surveys; role checked at every "
+                   "request, data and recordings only from “Edit” on; ends with a block, a password change, “sign out "
+                   "everywhere”, deleting the account; organisation admins switch the programme access of their "
+                   "accounts off; no cookie, no CORS, requests from pages of other sites refused; limits per token and "
+                   "person; never contact data, IP, keys; every request in the log"),
+             "app/api_tokens.py, app/api/base.py"),
             (de_en("Agenten-Schnittstelle: Token nur als Hash, nur im Header (in der Adresse abgelehnt), 90 Tage "
                    "gültig, widerrufbar; Umfang lesen oder Entwürfe bearbeiten, wahlweise auf Befragungen begrenzt; Rolle "
                    "in der Befragung bei jedem Aufruf geprüft; ändert nur Entwürfe über dieselben Prüfungen wie der "

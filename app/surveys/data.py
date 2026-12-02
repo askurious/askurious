@@ -71,9 +71,8 @@ def data(survey_id):
     return _data_page(get_survey(survey_id))
 
 
-def _data_page(survey, erase_found=None, new_token=None):
-    """The Export page. erase_found: what a request for deletion found, waiting to be confirmed (erase_request);
-    new_token: a read token just made, shown this once (data_access.create)."""
+def _data_page(survey, erase_found=None):
+    """The Export page. erase_found: what a request for deletion found, waiting to be confirmed (erase_request)."""
     from app import data_access
     from app import contact as contact_mod
     from app.models import Response as R
@@ -118,9 +117,7 @@ def _data_page(survey, erase_found=None, new_token=None):
                            pool=pool, open_cols=sorted(export.open_columns(survey)),
                            scale_cols=[c for found in export.scale_defs(survey).values() for c, *_ in found],
                            standard_vars=standard_vars.available(survey),
-                           data_tokens=data_access.listing(survey, current_user), new_token=new_token,
-                           data_urls=data_access.addresses(survey) if data_access.offered(survey) else {},
-                           token_days=(data_access.DEFAULT_DAYS, data_access.MAX_DAYS),
+                           data_tokens=data_access.listing(survey, current_user),
                            zen=zen, used_constructs=used_constructs(survey), used_linked=used_constructs(survey, linked=True), tl=timeline.build(survey),
                            prereg=__import__("app.prereg", fromlist=["listing"]).listing(survey),
                            prereg_compare=_prereg_compare(survey),

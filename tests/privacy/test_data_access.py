@@ -1,6 +1,7 @@
-"""Data access for R and Python (app/data_access.py): read tokens per survey and person on the export page, the CSV,
-.rds and codebook downloads with the token in the Authorization header, the access log and the limits."""
-import re
+"""Data access for R and Python (app/data_access.py): read tokens per survey and person, the CSV, .rds and codebook
+downloads with the token in the Authorization header, the access log and the limits. Since the programme access
+(app/api_tokens.py, 2026-12-02) no form makes such a token any more; those made before keep working until they expire,
+so the tests make them as rows (_create)."""
 from datetime import datetime, timedelta
 
 from werkzeug.datastructures import MultiDict
@@ -30,11 +31,21 @@ def _answers(app, client):
         db.session.commit()
 
 
-def _create(client, name="Laptop", days=None):
-    """Make a token on the export page; returns (response, the token shown once or None)."""
-    r = client.post("/surveys/1/data-access/new", data={"name": name, **({"days": days} if days is not None else {})})
-    found = re.search(r'value="(askdt_[\w-]+)"', r.get_data(as_text=True))
-    return r, found.group(1) if found else None
+def _create(client, name="Laptop", days=90, survey_id=1):
+    """A read token of the person signed in on `client`, as one made before the programme access: (None, token)."""
+    import secrets
+
+    from app.models import DataToken
+
+    with client.session_transaction() as sess:
+        uid = int(str(sess["_user_id"]).split(".")[0])
+    token = "askdt_" + secrets.token_urlsafe(32)
+    with client.application.app_context():
+        now = utcnow()
+        db.session.add(DataToken(survey_id=survey_id, user_id=uid, name=name, token_hash=once_hash(token),
+                                 created_at=now, expires_at=now + timedelta(days=days)))
+        db.session.commit()
+    return None, token
 
 
 def _get(client, path, token, **kw):
@@ -46,30 +57,13 @@ def _api(app):
     return app.test_client()
 
 
-def test_token_is_shown_once_and_only_its_hash_is_stored(app, client, survey):
-    r, token = _create(client)
-    assert r.status_code == 200 and token
-    html = r.get_data(as_text=True)
-    assert "Ihr neues Token „Laptop“" in html and f"ASKURIOUS_TOKEN={token}" in html
-    with app.app_context():
-        row = db.session.scalar(db.select(DataToken))
-        assert row.token_hash == once_hash(token) and row.name == "Laptop" and row.user_id == 1
-        assert (row.expires_at - row.created_at).days == 90                               # the default
-        assert token not in str({c.name: getattr(row, c.name) for c in DataToken.__table__.columns})
+def test_the_export_page_points_to_the_account_and_lists_earlier_tokens(app, client, survey):
     page = client.get("/surveys/1/data").get_data(as_text=True)
-    assert token not in page and "Laptop" in page and "noch nie benutzt" in page          # listed, never again shown
-    # the snippets name the survey's addresses, the token comes from the environment
-    assert 'Sys.getenv(&#34;ASKURIOUS_TOKEN&#34;)' in page and "/api/v1/surveys/1/data.rds" in page
-    assert "os.environ[&#34;ASKURIOUS_TOKEN&#34;]" in page and "/api/v1/surveys/1/data.csv" in page
-
-
-def test_expiry_is_limited(app, client, survey):
-    assert _create(client, days=366)[1] is None and _create(client, days=0)[1] is None
-    assert _create(client, name="  ")[1] is None
-    assert _create(client, days=365)[1]
-    with app.app_context():
-        row = db.session.scalar(db.select(DataToken))
-        assert (row.expires_at - row.created_at).days == 365
+    assert "Programmzugang" in page and "/account/connections#programmzugaenge" in page and "dlg-tokens" not in page
+    assert client.post("/surveys/1/data-access/new", data={"name": "x"}).status_code in (404, 405)  # no form any more
+    _, token = _create(client)
+    page = client.get("/surveys/1/data").get_data(as_text=True)
+    assert token not in page and "Laptop" in page and "noch nie benutzt" in page and "1 früheres Token" in page
 
 
 def test_csv_equals_the_export_button_and_rds_works(app, client, survey):
@@ -107,7 +101,7 @@ def test_wrong_missing_or_foreign_tokens_are_refused(app, client, survey):
     client.post("/surveys/new", data={"title": "Zweite", "languages": ["de"], "default_language": "de"})
     assert _get(api, "/api/v1/surveys/2/data.csv", token).status_code == 401
     with app.app_context():
-        assert db.session.scalar(db.select(db.func.count(AccessLog.id))) == 1   # only the creation
+        assert db.session.scalar(db.select(db.func.count(AccessLog.id))) == 0   # refusals are not written down
 
 
 def test_expired_and_revoked_tokens_stop(app, client, survey):
@@ -130,18 +124,9 @@ def test_expired_and_revoked_tokens_stop(app, client, survey):
         assert db.session.get(DataToken, second_id) is None and db.session.get(DataToken, token_id) is not None
 
 
-def test_viewer_cannot_create_and_a_lost_right_stops_the_token(app, client, survey):
-    _join(app, "viewer")
+def test_a_lost_right_stops_the_token(app, client, survey):
+    _join(app, "editor")
     _login_other(app, client)
-    assert "Ihre Rolle „Ansehen“ erlaubt kein Herunterladen der Daten und damit kein Token" in client.get(
-        "/surveys/1/data").get_data(as_text=True)
-    r, token = _create(client)
-    assert r.status_code == 302 and token is None
-    with app.app_context():
-        assert db.session.scalar(db.select(db.func.count(DataToken.id))) == 0
-        member = db.session.scalar(db.select(SurveyMember).filter_by(orcid=OTHER))
-        member.role = "editor"
-        db.session.commit()
     _, token = _create(client)
     api = _api(app)
     assert _get(api, f"{API}/data.csv", token).status_code == 200
@@ -198,9 +183,9 @@ def test_admins_see_and_revoke_every_token_others_only_their_own(app, client, su
     other.post("/terms/", data={"accept": "1"})
     _create(other, name="Von der Kollegin")
     admin_page = client.get("/surveys/1/data").get_data(as_text=True)
-    assert "Token dieser Befragung" in admin_page and "Von der Kollegin" in admin_page and "Vom Admin" in admin_page
+    assert "Admins der Befragung sehen und widerrufen alle" in admin_page and "Von der Kollegin" in admin_page and "Vom Admin" in admin_page
     other_page = other.get("/surveys/1/data").get_data(as_text=True)
-    assert "Ihre Token" in other_page and "Von der Kollegin" in other_page and "Vom Admin" not in other_page
+    assert "Von der Kollegin" in other_page and "Vom Admin" not in other_page
     with app.app_context():
         mine = db.session.scalar(db.select(DataToken.id).filter_by(name="Vom Admin"))
         theirs = db.session.scalar(db.select(DataToken.id).filter_by(name="Von der Kollegin"))
@@ -221,10 +206,9 @@ def test_access_log_names_the_token(app, client, survey):
     client.post(f"/surveys/1/data-access/{token_id}/revoke")
     with app.app_context():
         rows = [(r.action, r.survey_code, r.detail, r.who) for r in db.session.scalars(db.select(AccessLog).order_by(AccessLog.id))]
-    assert [r[0] for r in rows] == ["Datenzugang: Token angelegt", "Datenexport CSV (Token)", "Datenexport .rds (Token)",
-                                    "Datenzugang: Token widerrufen"]
+    assert [r[0] for r in rows] == ["Datenexport CSV (Token)", "Datenexport .rds (Token)", "Datenzugang: Token widerrufen"]
     assert all(r[1] == "1" and "Token „Laptop“" in r[2] and "Philipp" in r[3] for r in rows)
-    assert "source=real" in rows[1][2]
+    assert "source=real" in rows[0][2]
 
 
 def test_downloads_per_token_and_wrong_tokens_are_limited(app, client, survey, monkeypatch):
@@ -245,8 +229,6 @@ def test_researcher_side_only(app, client, survey):
 
     assert hosts.side_of("data_access.api_csv") == hosts.RESEARCHER
     app.config.update(SIDE="participant", PARTICIPANT_BASE_URL="https://ask.example.org")
-    _, token = _create(app.test_client(), name="x")  # not reachable there at all
-    assert token is None
     assert _get(app.test_client(), f"{API}/data.csv", "egal").status_code == 404
 
 
@@ -255,8 +237,9 @@ def test_not_for_a_live_vote(app, client, survey):
         s = db.session.get(Survey, 1)
         s.live = {}
         db.session.commit()
-    assert "Datenzugang für R und Python" not in client.get("/surveys/1/data").get_data(as_text=True)
-    assert _create(client)[0].status_code == 404
+    assert "Programmzugang" not in client.get("/surveys/1/data").get_data(as_text=True)
+    _, token = _create(client)
+    assert _get(_api(app), f"{API}/data.csv", token).status_code == 403
 
 
 def test_token_needs_the_current_terms_of_use(app, client, survey):

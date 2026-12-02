@@ -1,5 +1,9 @@
 """Data access for R and Python: read tokens per survey and person (export page, "Datenzugang für R und Python").
 
+Since 2026-12-02 new tokens are made as tokens of the programme access (app/api_tokens.py, api-konzept.md E4), which
+these addresses take as well (scope "data:read"); the read tokens made before keep working until they expire and are
+listed on the export page to be revoked. Their table goes in a later deploy.
+
 Who analyses every day during fieldwork used to download the data by hand each time. A read token lets a script fetch
 the data set as CSV or .rds and the codebook, the same files as the buttons of the export page (surveys.csv_body,
 surveys.rds_body): the survey's saved data pool with the marking of the quality assurance, and the choices the export
@@ -19,9 +23,8 @@ limited (app/limits.py). The addresses belong to the researchers' side (app/host
 """
 from datetime import timedelta
 
-from flask import current_app, url_for
+from flask import current_app
 
-from app import brand, limits
 from app.extensions import db
 from app.lang import de_en
 from app.models import DataToken, User, once_hash, utcnow
@@ -29,7 +32,6 @@ from app.models import DataToken, User, once_hash, utcnow
 PREFIX = "askdt_"       # tells a token apart in a script or a secret scanner
 DEFAULT_DAYS = 90
 MAX_DAYS = 365
-PER_PERSON = 10         # valid tokens of one person per survey
 KEEP_EXPIRED_DAYS = 30  # an expired token stays listed (as expired) this long, then it goes
 QUERY_NAMES = ("token", "access_token", "api_key", "key", "bearer")  # never accepted in the address
 
@@ -86,28 +88,3 @@ def listing(survey, user):
             name = owner.display_name if owner is not None else de_en("Konto gelöscht", "account deleted")
         out.append({"row": row, "owner": name, "state": state})
     return out
-
-
-def addresses(survey):
-    """The full addresses of the downloads, and the snippets for R and Python that use them (plain text: the page
-    escapes them, also in the attribute of the copy chip). R needs no package: download.file sends headers since
-    R 3.6; the token comes from the environment (.Renviron), never from the script."""
-    base = brand.public_base()
-    urls = {kind: base + url_for(f"data_access.api_{kind}", survey_id=survey.id) for kind in ("csv", "rds", "codebook", "results")}
-    rds, csv = urls["rds"], urls["csv"]
-    urls["r"] = "\n".join((
-        'token <- Sys.getenv("ASKURIOUS_TOKEN")',
-        'file <- tempfile(fileext = ".rds")',
-        f'download.file("{rds}", file, mode = "wb", quiet = TRUE,',
-        '              headers = c(Authorization = paste("Bearer", token)))',
-        'data <- readRDS(file)'))
-    urls["python"] = "\n".join((
-        'import io, os',
-        'import pandas as pd',
-        'import requests',
-        '',
-        f'r = requests.get("{csv}",',
-        '                 headers={"Authorization": "Bearer " + os.environ["ASKURIOUS_TOKEN"]}, timeout=300)',
-        'r.raise_for_status()',
-        'data = pd.read_csv(io.BytesIO(r.content), encoding="utf-8-sig")'))
-    return urls

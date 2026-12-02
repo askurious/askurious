@@ -1,0 +1,122 @@
+"""/api/v1/surveys: the surveys the token reaches, one survey, its questionnaire as survey file, codebook, metadata
+(DDI, CDIF), the state of fieldwork and the participation link (scope "surveys:read"; api-konzept.md E6)."""
+from flask import Response, g, jsonify, request
+
+from app import api_queries
+from app.api import base as api
+from app.api.base import bp
+from app.extensions import db
+from app.api.registry import PAGING, SURVEY_ID, Param, doc
+
+
+def _sent(response):
+    """The answer of a route of this module: the token's last use and the request counted against its limits
+    (api.base._guard) are stored with it, at the end of the request's transaction."""
+    db.session.commit()
+    return response
+
+
+@bp.get("/surveys")
+@doc("surveys", "surveys:read", "Die Befragungen und Leitfäden, die das Token erreicht, neueste zuerst, seitenweise",
+     "The surveys and interview guides the token reaches, newest first, page by page", PAGING, paged=True, survey=False)
+def surveys():
+    position, size = api.cursor(), api.limit()
+    items, more = api_queries.survey_list(g._login_user, g.api_token, position, size)
+    return _sent(api.page(items, position + size, more))
+
+
+@bp.get("/surveys/<sid:survey_id>")
+@doc("surveys", "surveys:read", "Eine Befragung: Angaben, Feldzeit, Teilnahmen je Herkunft und Stand",
+     "One survey: details, fieldwork period, participations per origin and state", (SURVEY_ID,))
+def survey(survey_id):
+    return _sent(jsonify(api_queries.detail(api.survey(survey_id), g._login_user)))
+
+
+@bp.get("/surveys/<sid:survey_id>/questionnaire")
+@doc("surveys", "surveys:read", "Der Fragebogen als Befragungsdatei (JSON, wie „Befragung als Datei“); ab Rolle "
+     "„Bearbeiten“", "The questionnaire as survey file (JSON, as “Survey as file”); from the role “Edit” on",
+     (SURVEY_ID, Param("files", "query", "integer", "0: ohne Bilder", "0: without images", enum=(0, 1))))
+def questionnaire(survey_id):
+    from app import transfer
+
+    found = api.survey(survey_id, need="editor")  # as the button (access.may_copy_out)
+    try:
+        body = transfer.dumps(found, with_files=request.args.get("files") != "0")
+    except transfer.Refused as e:
+        raise api.Problem(413 if isinstance(e, transfer.ExportTooLarge) else 409, str(e))
+    return _sent(Response(body, mimetype="application/json"))
+
+
+@bp.get("/surveys/<sid:survey_id>/codebook")
+@doc("surveys", "surveys:read", "Die Spalten des Datensatzes mit ihren Beschriftungen", "The columns of the data set with "
+     "their labels", (SURVEY_ID, Param("scales", "query", "integer", "1: mit Skalenwerten", "1: with scale scores",
+                                       enum=(0, 1)),
+                      Param("standard", "query", "integer", "1: mit den Standardvariablen x_…",
+                            "1: with the standard variables x_…", enum=(0, 1))))
+def codebook(survey_id):
+    api.survey(survey_id)
+    return _sent(jsonify({"columns": api_queries.codebook(g.audit_survey, api.pool())}))
+
+
+@bp.get("/surveys/<sid:survey_id>/field")
+@doc("surveys", "surveys:read", "Der Stand der Datenerhebung in Zahlen", "The state of fieldwork in numbers", (SURVEY_ID,))
+def field(survey_id):
+    return _sent(jsonify(api_queries.field(api.survey(survey_id))))
+
+
+@bp.get("/surveys/<sid:survey_id>/link")
+@doc("surveys", "surveys:read", "Der allgemeine Teilnahmelink und die Adressen seines QR-Codes (null bei Leitfäden "
+     "und Live-Abstimmungen)", "The general participation link and the addresses of its QR code (null for interview "
+     "guides and live votes)", (SURVEY_ID,))
+def link(survey_id):
+    from app import brand
+    from flask import url_for
+
+    found = api.survey(survey_id)
+    url = api_queries.link(found)
+    base = brand.public_base()
+    return _sent(jsonify({"url": url, "qr_svg": base + url_for("api.qr", survey_id=found.id, fmt="svg") if url else None,
+                    "qr_png": base + url_for("api.qr", survey_id=found.id, fmt="png") if url else None}))
+
+
+@bp.get("/surveys/<sid:survey_id>/qr.<fmt>")
+@doc("surveys", "surveys:read", "Der QR-Code des Teilnahmelinks als SVG oder PNG", "The QR code of the participation "
+     "link as SVG or PNG", (SURVEY_ID, Param("fmt", "path", "string", "Format", "format", required=True,
+                                             enum=("svg", "png"))), media=("image/svg+xml", "image/png"))
+def qr(survey_id, fmt):
+    from app import links
+
+    url = api_queries.link(api.survey(survey_id))
+    if url is None or fmt not in ("svg", "png"):
+        raise api.Problem(404, "")
+    return _sent(Response(links.qr(url, fmt), mimetype="image/svg+xml" if fmt == "svg" else "image/png"))
+
+
+@bp.get("/surveys/<sid:survey_id>/ddi-lifecycle.xml")
+@doc("surveys", "surveys:read", "Metadaten als DDI Lifecycle 4.0 (ohne Antworten)", "Metadata as DDI Lifecycle 4.0 "
+     "(no answers)", (SURVEY_ID,), media=("application/xml",))
+def ddi_lifecycle(survey_id):
+    from app import ddi, export
+
+    found = api.survey(survey_id)
+    return _sent(api.file(ddi.build(found), "application/xml", export.filename(found, "ddi-lifecycle-4")[:-4] + ".xml"))
+
+
+@bp.get("/surveys/<sid:survey_id>/ddi-codebook.xml")
+@doc("surveys", "surveys:read", "Metadaten als DDI Codebook 2.5 (ohne Antworten)", "Metadata as DDI Codebook 2.5 "
+     "(no answers)", (SURVEY_ID,), media=("application/xml",))
+def ddi_codebook(survey_id):
+    from app import ddi_codebook as ddi_cb, export
+
+    found = api.survey(survey_id)
+    return _sent(api.file(ddi_cb.build(found), "application/xml", export.filename(found, "ddi-codebook-2-5")[:-4] + ".xml"))
+
+
+@bp.get("/surveys/<sid:survey_id>/cdif.jsonld")
+@doc("surveys", "surveys:read", "Metadaten als CDIF JSON-LD (ohne Antworten)", "Metadata as CDIF JSON-LD (no answers)",
+     (SURVEY_ID,), media=("application/ld+json",))
+def cdif(survey_id):
+    from app import cdif as cdif_mod, export
+
+    found = api.survey(survey_id)
+    return _sent(api.file(cdif_mod.build(found), "application/ld+json", export.filename(found, "cdif")[:-4] + ".jsonld"))

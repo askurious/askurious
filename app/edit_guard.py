@@ -286,19 +286,24 @@ def _agent_label(name):
 def agents_here(survey, seconds=AGENT_PRESENT_SECONDS):
     """The AI agents that changed this survey within `seconds`, as "KI-Agent (Token „…“)", for the presence line
     and the banner of the editor."""
-    from app import agent_access
-
     since = utcnow() - timedelta(seconds=seconds)
     keys = db.session.scalars(db.select(EditMark.key).filter(
         EditMark.survey_id == survey.id, EditMark.key.startswith(AGENT_KEY), EditMark.seen_at >= since))
-    ids = {int(k[len(AGENT_KEY):]) for k in keys if k[len(AGENT_KEY):].isdigit()}
-    return sorted(_agent_label(name) for name in agent_access.names(ids).values())
+    idents = [k[len(AGENT_KEY):] for k in keys]
+    return sorted(_agent_label(name) for name in _agent_names(idents).values())
+
+
+def _agent_names(idents):
+    """{ident: token name} for the agents' marks: "12" a token of the agent interface, "p12" a programme access
+    token (app/api_tokens.py)."""
+    from app import agent_access, api_tokens
+
+    found = {str(i): n for i, n in agent_access.names({int(i) for i in idents if i.isdigit()}).items()}
+    return {**found, **api_tokens.names(idents)}
 
 
 def _last_agent(survey, after):
     """(label, "HH:MM") of the AI agent that saved in this survey last, if after `after` (None: any) and recent."""
-    from app import agent_access
-
     since = utcnow() - timedelta(seconds=AGENT_PRESENT_SECONDS)
     mark = db.session.scalar(db.select(EditMark).filter(
         EditMark.survey_id == survey.id, EditMark.key.startswith(AGENT_KEY), EditMark.saved_at >= since)
@@ -306,5 +311,5 @@ def _last_agent(survey, after):
     if mark is None or (after is not None and mark.saved_at <= after):
         return None
     ident = mark.key[len(AGENT_KEY):]
-    name = agent_access.names({int(ident)}).get(int(ident)) if ident.isdigit() else None
+    name = _agent_names([ident]).get(ident)
     return (_agent_label(name), to_local(mark.saved_at).strftime("%H:%M")) if name else None

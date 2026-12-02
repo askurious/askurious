@@ -1,22 +1,29 @@
-"""Tokens of the AI agent interface (app/agent_access.py) and the MCP endpoint /mcp (app/mcp.py), experimental "agent":
-a token only in the header, only its hash stored, refused when expired, revoked or without the feature; both eras of
-the protocol; every tool call in the access log; agents named in the undo history, the presence and the banner."""
+"""Tokens of the AI agent interface and the MCP endpoint /mcp (app/mcp.py), experimental "agent": since 2026-12-02 the
+tokens are tokens of the programme access with agent scopes (app/api_tokens.py), and those made before (app/agent_access.py)
+keep working until they expire. A token only in the header, only its hash stored, refused when expired, revoked or
+without the feature; both eras of the protocol; every tool call in the access log; agents named in the undo history,
+the presence and the banner."""
 import json
 import re
 from datetime import timedelta
 
 from app import limits
 from app.extensions import db
-from app.models import AccessLog, AgentToken, EditStep, once_hash, utcnow
+from app.models import AccessLog, AgentToken, ApiToken, EditStep, once_hash, utcnow
 from tests.conftest import experiments_on
 
 LEGACY_HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
 
 
-def _create(client, name="Laptop", scope="edit", understood=True, **extra):
-    data = {"name": name, "scope": scope, **({"understood": "1"} if understood else {}), **extra}
-    r = client.post("/account/agent-tokens/new", data=data)
-    found = re.search(r'value="(askat_[\w-]+)"', r.get_data(as_text=True))
+AGENT_SCOPES = {"read": ["agent:read"], "edit": ["agent:edit"], "create": ["agent:create"]}
+
+
+def _create(client, name="Laptop", scope="edit", understood=True, images=None, **extra):
+    """A token of the programme access with the agent scope of before (read, edit, create) on Konto › Verbindungen."""
+    scopes = AGENT_SCOPES[scope] + (["agent:images"] if images == "1" else [])
+    data = {"name": name, "scope": scopes, "days": "90", **({"understood": "1"} if understood else {}), **extra}
+    r = client.post("/account/api-tokens/new", data=data)
+    found = re.search(r'value="(askpt_[\w-]+)"', r.get_data(as_text=True))
     return r, found.group(1) if found else None
 
 
@@ -41,26 +48,47 @@ def _tool(api, token, name, **arguments):
 
 
 def test_nothing_without_the_feature(app, client, survey):
-    assert "KI-Agenten-Schnittstelle" not in client.get("/account/connections").get_data(as_text=True)
-    assert client.post("/account/agent-tokens/new", data={"name": "x", "understood": "1"}).status_code == 404
+    page = client.get("/account/connections").get_data(as_text=True)
+    assert "KI-Agenten-Schnittstelle" not in page and "agent:read" not in page
+    assert _create(client)[1] is None                                    # no agent scope offered
+    assert client.post("/account/agent-tokens/new", data={"name": "x", "understood": "1"}).status_code in (404, 405)
+
+
+def test_a_token_of_before_keeps_working(app, client, survey):
+    """api-konzept.md E4: agent tokens made before the programme access work until they expire."""
+    import secrets
+
+    experiments_on(client, "agent")
+    token = "askat_" + secrets.token_urlsafe(32)
+    with app.app_context():
+        now = utcnow()
+        db.session.add(AgentToken(user_id=1, name="Alt", token_hash=once_hash(token), scope="read", created_at=now,
+                                  expires_at=now + timedelta(days=5)))
+        db.session.commit()
+    api = app.test_client()
+    assert _tool(api, token, "list_surveys").get_json()["result"]["isError"] is False
+    page = client.get("/account/connections").get_data(as_text=True)
+    assert "früheres Agenten-Token" in page and "/account/agent-tokens/1/revoke" in page
+    client.post("/account/agent-tokens/1/revoke")
+    assert _rpc(api, token, "tools/list").status_code == 401
 
 
 def test_token_needs_the_tick_is_shown_once_and_only_its_hash_is_stored(app, client, survey):
     experiments_on(client, "agent")
     page = client.get("/account/connections").get_data(as_text=True)
-    assert "KI-Agenten-Schnittstelle (MCP)" in page and "Inhalte Ihrer Fragebögen gehen an den KI-Dienst" in page
+    assert "KI-Agenten-Schnittstelle (MCP)" in page and "Daten verlassen über dieses Token die Plattform" in page
     assert _create(client, understood=False)[1] is None
     r, token = _create(client)
     html = r.get_data(as_text=True)
     assert token and "claude mcp add --transport http askurious" in html and f"Bearer {token}" in html
     with app.app_context():
-        row = db.session.scalar(db.select(AgentToken))
-        assert row.token_hash == once_hash(token) and row.scope == "edit" and row.surveys is None
+        row = db.session.scalar(db.select(ApiToken))
+        assert row.token_hash == once_hash(token) and row.scopes == ["agent:edit"] and row.surveys is None
         assert (row.expires_at - row.created_at).days == 90
     again = client.get("/account/connections").get_data(as_text=True)
     assert token not in again and "Laptop" in again and "noch nie benutzt" in again
     with app.app_context():
-        assert db.session.scalar(db.select(AccessLog.action).order_by(AccessLog.id.desc())) == "KI-Agent: Token angelegt"
+        assert db.session.scalar(db.select(AccessLog.action).order_by(AccessLog.id.desc())) == "Programmzugang: Token angelegt"
 
 
 def test_legacy_handshake_lists_and_calls_tools_without_a_cookie(app, client, survey):
@@ -86,7 +114,7 @@ def test_legacy_handshake_lists_and_calls_tools_without_a_cookie(app, client, su
     with app.app_context():
         row = db.session.scalar(db.select(AccessLog).order_by(AccessLog.id.desc()))
         assert row.action == "Agenten-Zugriff" and row.survey_id == 1 and "get_survey" in row.detail
-        assert "Laptop" in row.detail and db.session.scalar(db.select(AgentToken)).last_used_at is not None
+        assert "Laptop" in row.detail and db.session.scalar(db.select(ApiToken)).last_used_at is not None
 
 
 def test_current_revision_with_headers(app, client, survey):
@@ -120,19 +148,19 @@ def test_refusals(app, client, survey):
     assert _rpc(api, token, "tools/list").status_code == 403
     experiments_on(client, "agent")
     with app.app_context():
-        row = db.session.scalar(db.select(AgentToken))
+        row = db.session.scalar(db.select(ApiToken))
         row.expires_at = utcnow() - timedelta(minutes=1)
         db.session.commit()
     assert _rpc(api, token, "tools/list").status_code == 401                          # expired
     with app.app_context():
-        row = db.session.scalar(db.select(AgentToken))
+        row = db.session.scalar(db.select(ApiToken))
         row.expires_at = utcnow() + timedelta(days=1)
         db.session.commit()
         token_id = row.id
     assert _rpc(api, token, "tools/list").status_code == 200
     page = client.get("/account/connections").get_data(as_text=True)
-    assert f"/account/agent-tokens/{token_id}/revoke" in page
-    client.post(f"/account/agent-tokens/{token_id}/revoke")
+    assert f"/account/api-tokens/{token_id}/revoke" in page
+    client.post(f"/account/api-tokens/{token_id}/revoke")
     assert _rpc(api, token, "tools/list").status_code == 401                          # revoked
 
 
@@ -190,7 +218,7 @@ def test_a_valid_agent_token_goes_through_after_wrong_ones_from_its_address(app,
     monkeypatch.setitem(app.config, "TOKEN_TRY_LIMIT", 2)
     monkeypatch.setattr(limits, "_network", lambda: "198.51.100.5")
     monkeypatch.setattr(limits, "_agent_calls", {})
-    wrong = "askat_" + "x" * 40
+    wrong = "askpt_" + "x" * 40
     assert [_rpc(api, wrong, "ping").status_code for _ in range(3)] == [401, 401, 429]
     assert _rpc(api, token, "ping").status_code == 200
     assert _rpc(api, wrong, "ping").status_code == 429
