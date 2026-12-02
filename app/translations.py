@@ -732,8 +732,8 @@ def save_texts(survey, lang, entries, user):
             results.append((key, path, de_en("Unbekannter Text.", "Unknown text.")))
             continue
         if not may_change(survey, u, user):
-            results.append((key, path, de_en("„{label}“ ändert nur die Rolle „Admin“.", "Only the role “Admin” changes "
-                                             "“{label}”.", label=u.label)))
+            results.append((key, path, de_en("„{label}“ ändert nur die Rolle „Admin“.",
+                                             "Only the role “Admin” changes “{label}”.", label=u.label)))
             continue
         model = u.item.t(survey.default_language) if u.item is not None else u.get(survey.default_language)
         source = get_path(model, path)

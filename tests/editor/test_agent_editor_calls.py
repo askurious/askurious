@@ -27,6 +27,8 @@ REVIEWED = {
                                                      "does not run: the token is the proof (Bearer); no browser",
     "app.factory.responses.install.<locals>._auto_close": "outer request",
     "app.terms_web.gate": "outer request (mcp checks the terms of the token's account)",
+    "app.factory.routing.install.<locals>._programme_access_without_cookies": "outer request; only for /api/v1",
+    "app.api.base._guard": "blueprint api",
     # depend on the endpoint: checked below for every view of EDITOR_CALL_ENDPOINTS
     "app.factory.routing.install.<locals>._small_forms_for_participants": "participants' blueprints only",
     "app.live.control._redirect_pages": "pages of a live vote, GET only",
