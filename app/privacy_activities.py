@@ -27,8 +27,8 @@ def _activities():
                        "freigegebene Befragungstypen, Nutzertyp mit Beginn und "
                        "Ende der Laufzeit, betreuende Person und Lehrveranstaltung, Einladungslink der Registrierung oder Gründungslink, "
                        "Nummer des Kürzels in Organisationen mit verborgenen Namen, Anträge von Admins einer Organisation auf mehr Plätze (Begründung, Entscheidung), "
-                       "angeheftete und ausgeblendete Befragungen, "
-                       "Bearbeitungsspuren.",
+                       "angeheftete und ausgeblendete Befragungen, Zeitpunkt des letzten Hinweises auf eine Aufnahme durch "
+                       "andere (Gruppe, Befragung), Bearbeitungsspuren.",
                        "ORCID iD, name, email address (with the time a mail confirmed it, or the mark that the person "
                        "entered it on a link's page and no mail confirmed it; the people search does not find the account "
                        "by such an address), password as a scrypt hash, secret of the two-factor "
@@ -38,7 +38,8 @@ def _activities():
                        "of use, roles and groups, organisations (home, membership, admin role), enabled survey types, user type with "
                        "start and end of the period, supervising person "
                        "and course, invitation link of the registration or founding link, number of the label in organisations with hidden "
-                       "names, requests of organisation admins for more places (reason, decision), pinned and hidden surveys, editing traces."),
+                       "names, requests of organisation admins for more places (reason, decision), pinned and hidden surveys, time of the "
+                       "last notice of being added by others (group, survey), editing traces."),
          "recipients": de_en("Admins; ORCID (Anmeldung); Mail-Relay und Slack, wenn eingeschaltet.",
                              "Admins; ORCID (sign-in); mail relay and Slack when switched on."),
          "deletion": de_en("Bis das Konto gelöscht wird (selbst oder durch Admins); danach bleiben nur Nummer, interne "
