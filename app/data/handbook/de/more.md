@@ -37,7 +37,7 @@ Eine Gruppe besitzt nichts: Wer geht, verliert nur, was über die Gruppe geteilt
 
 „Neue Gruppe …“ öffnet überall denselben Dialog: unter Gruppen, unter Verwaltung > Gruppen und unter Administration > Gruppen. Name und Beschreibung trägt jede Person ein; wer die Gruppe anlegt, leitet sie. Admins der Organisation sehen im selben Dialog zusätzlich, wer die Gruppe leitet (dann werden sie selbst nicht Mitglied), ob alle, die dazukommen, „Anlegen“ bekommen, und ob die Gruppe eine Lehrveranstaltung ist (Nutzertyp und Ende für neue Konten). Die Gruppe gehört zur Organisation der Seite, unter Gruppen zur eigenen Stammorganisation.
 
-Die Leitung nimmt unter „Person hinzufügen“ Mitglieder auf: vorhandene Konten über die Suche, Personen ohne Konto mit „Per E-Mail einladen …“ (wenn die Plattform E-Mails verschickt), mit denselben Regeln wie bei den Beteiligten einer Befragung: Link 14 Tage und einmal gültig, Passwort oder ORCID gleichwertig, und wer nicht einladen darf, sieht den Grund.
+Die Leitung nimmt unter „Person hinzufügen“ Mitglieder auf: vorhandene Konten über die Suche, Personen ohne Konto mit „Per E-Mail einladen …“ (wenn die Plattform E-Mails verschickt), mit denselben Regeln wie bei den Beteiligten einer Befragung: Link 14 Tage und einmal gültig, Passwort oder ORCID gleichwertig, und wer nicht einladen darf, sieht den Grund. Wer von einer anderen Person in eine Gruppe aufgenommen oder an einer Befragung beteiligt wird, sieht auf der nächsten Seite einmal einen kurzen Hinweis mit Name, Rolle und Link; wer selbst über einen Beitrittslink oder eine Einladung beitritt, nicht.
 
 **Plätze der Organisation (Verwaltung › Personen).**
 Jedes Konto, dessen Heimat die Organisation ist, belegt einen Platz.

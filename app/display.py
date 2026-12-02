@@ -63,20 +63,25 @@ def dropped_look(user):
     return de_en(*DROPPED[look]) if look in DROPPED else ""
 
 
+# what else lives in User.display and is set on its own: the language (app/lang.py), the mail notices
+# (app/invites.py) and the notices of being added (app/join_notices.py); none of it is a look
+NOT_LOOK = ("lang", "mail_notices", "joins_seen", "joins_own")
+
+
 def kept(user, data):
-    """`data` with the person's language (app/lang.py), which lives in the same column and is set on its own."""
+    """`data` with what else the column keeps (NOT_LOOK), which is set on its own."""
     saved = getattr(user, "display", None)
-    lang = saved.get("lang") if isinstance(saved, dict) else None
-    return dict(data, lang=lang) if lang else data
+    rest = {k: v for k, v in saved.items() if k in NOT_LOOK} if isinstance(saved, dict) else {}
+    return dict(data, **rest) if rest else data
 
 
 def attributes(user):
     """The data attributes for <html> (base.html): always the brand's standard (data-default-mode); the person's
-    look only when signed in with something saved (a chosen language alone is no look), so that for the others the
+    look only when signed in with something saved (a chosen language alone is no look, nor the rest of NOT_LOOK), so that for the others the
     choice kept in this browser, else the brand's standard, holds (theme-init.js)."""
     attrs = {"data-default-mode": brand.default_mode()}
     saved = getattr(user, "display", None)
-    if not getattr(user, "is_authenticated", False) or not saved or not set(saved) - {"lang"}:
+    if not getattr(user, "is_authenticated", False) or not saved or not set(saved) - set(NOT_LOOK):
         return attrs
     data = of(user)
     attrs.update({"data-mode": data["mode"], "data-look": data["look"]})

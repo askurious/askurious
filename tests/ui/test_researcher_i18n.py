@@ -252,7 +252,9 @@ def _user(app, orcid="0000-0000-0000-001X"):
     from app.models import User
 
     with app.app_context():
-        return db.session.scalar(db.select(User).filter_by(orcid=orcid)).display
+        display = db.session.scalar(db.select(User).filter_by(orcid=orcid)).display
+    # without the marks of app/join_notices.py, which live in the same column and are no look or language
+    return {k: v for k, v in display.items() if not k.startswith("joins_")}
 
 
 def test_german_stays_the_standard(client):
