@@ -8,7 +8,7 @@ from datetime import timedelta
 
 from app import account_access, limits, passwords, twofactor
 from app.extensions import db
-from app.models import (AiAccess, CoscineConnection, DataToken, User, UserLogin, ZenodoConnection, utcnow)
+from app.models import (AiAccess, CoscineConnection, ApiToken, User, UserLogin, ZenodoConnection, utcnow)
 from tests.accounts.test_sign_in_mail_addresses import GOOD, MAIL, guest, told  # noqa: F401 (fixtures)
 from tests.conftest import mail_on
 
@@ -17,7 +17,7 @@ def _connect_all(user_id):
     db.session.add_all([ZenodoConnection(user_id=user_id, target="sandbox", access_token="x"),
                         CoscineConnection(user_id=user_id, token="x"),
                         AiAccess(user_id=user_id, provider="custom", base_url="https://llm.example.org/v1", key_enc="x")])
-    db.session.add(DataToken(user_id=user_id, survey_id=1, name="Skript", token_hash="d" * 64,
+    db.session.add(ApiToken(user_id=user_id, scopes=["data:read"], name="Skript", token_hash="d" * 64,
                              expires_at=utcnow() + timedelta(days=30)))
 
 
@@ -34,7 +34,7 @@ def test_sign_out_everywhere_disconnects_zenodo_coscine_and_own_ai(app, client, 
     page = client.post("/account/sign-out-everywhere", follow_redirects=True).get_data(as_text=True)
     assert "diese Verbindungen getrennt: Zenodo, Coscine, eigener KI-Zugang" in page
     with app.app_context():
-        assert _connections(1) == [0, 0, 0] and db.session.scalar(db.select(DataToken)) is None
+        assert _connections(1) == [0, 0, 0] and db.session.scalar(db.select(ApiToken)) is None
 
 
 def test_password_change_disconnects_too(app, client, survey):
@@ -60,7 +60,7 @@ def test_first_password_by_confirmation_link_revokes_nothing(app, client, survey
     assert client.post(link).status_code == 302
     with app.app_context():
         assert passwords.matches(db.session.get(User, 1), GOOD)
-        assert _connections(1) == [1, 1, 1] and db.session.scalar(db.select(DataToken)) is not None
+        assert _connections(1) == [1, 1, 1] and db.session.scalar(db.select(ApiToken)) is not None
 
 
 def _events(caplog):

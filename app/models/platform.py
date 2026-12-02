@@ -81,7 +81,7 @@ class BlogPost(db.Model):
     content_changed_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow)
-    # no foreign keys, like data_token: accounts.delete empties them in code, and a process of the code before, still
+    # no foreign keys, like api_token: accounts.delete empties them in code, and a process of the code before, still
     # running during a rolling deploy, deletes an account without a key it does not know standing in its way
     created_by_id: Mapped[int | None]
     updated_by_id: Mapped[int | None]

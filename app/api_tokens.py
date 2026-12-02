@@ -2,9 +2,9 @@
 endpoint (app/mcp.py); concept api-konzept.md, E3 to E5 and E12 to E14 (Ralf, 2026-12-02: open to everyone at once,
 not experimental).
 
-One kind of token, "askpt_…", with scopes, replaces the read tokens "askdt_…" of one survey (app/data_access.py) and
-the agent tokens "askat_…" (app/agent_access.py). Tokens of those kinds made before keep working until they expire;
-new ones are made only here (page "Konto › Verbindungen", block "Programmzugänge").
+One kind of token, "askpt_…", with scopes, replaced the read tokens "askdt_…" of one survey (gone since 2026-12-02,
+their table goes in the next deploy) and the agent tokens "askat_…" (app/agent_access.py), which keep working until
+they expire; new ones are made only here (page "Konto › Verbindungen", block "Programmzugänge").
 
 A token belongs to one person and reads what that person may read, never more: each scope needs a role in the survey
 (SCOPES; "data:read" and "audio:read" from "Bearbeiten" on, like the download buttons), checked at every request, so

@@ -230,10 +230,10 @@ def measures():
                    "30 minutes unopened, at most 6 hours connected, ends with the interview, on disconnecting and with a "
                    "new link; the device reads only the task released now and sends only its answer; failed attempts and "
                    "answers per sender limited; changes by the interviewers marked"), "app/interview/screen.py"),
-            (de_en("Zugangsdaten zu Diensten, Tokens und das TOTP-Geheimnis verschlüsselt gespeichert; Lese-Tokens nur "
+            (de_en("Zugangsdaten zu Diensten, Tokens und das TOTP-Geheimnis verschlüsselt gespeichert; Tokens der Programmzugänge nur "
                    "als Hash. Die Schlüssel, die die Teilnahmeseite braucht (Webservices, externe Abschnitte, Panel-Links), "
                    "liegen unter einem eigenen Schlüssel; die Teilnahme-Container bekommen den Schlüssel der Rechenaufträge nicht",
-                   "Credentials for services, tokens and the TOTP secret stored encrypted; read tokens as hashes only. "
+                   "Credentials for services, tokens and the TOTP secret stored encrypted; programme access tokens as hashes only. "
                    "The keys the participants' side needs (web services, external sections, panel links) are locked "
                    "with a key of their own; the participation containers do not get the key of the computing jobs"),
              "app/secrets_box.py"),
