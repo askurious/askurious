@@ -166,6 +166,16 @@ def measures():
                    "accounts off; no cookie, no CORS, requests from pages of other sites refused; limits per token and "
                    "person; never contact data, IP, keys; every request in the log"),
              "app/api_tokens.py, app/api/base.py"),
+            (de_en("Webhooks und Programme mit Anmeldung: Webhooks nur von Admins der Befragung, nur https auf öffentliche "
+                   "Adressen (kein eigenes Netz, bei jedem Versand geprüft), Meldung ohne Inhalt, HMAC-signiert, Schlüssel "
+                   "verschlüsselt und einmal gezeigt; OAuth nur für registrierte Programme, nur PKCE S256, exakt "
+                   "registrierte Rücksprungadressen, Zustimmung je Person nach frischer Anmeldung, Code für Minuten und "
+                   "einmal, kein Token ohne Person",
+                   "Webhooks and programs with sign-in: webhooks only by admins of the survey, only https to public "
+                   "addresses (no own network, checked at every delivery), notification without content, HMAC-signed, "
+                   "key encrypted and shown once; OAuth only for registered programs, PKCE S256 only, exactly registered "
+                   "redirect addresses, consent per person after a recent sign-in, code for minutes and once, no token "
+                   "without a person"), "app/webhooks.py, app/oauth.py"),
             (de_en("Agenten-Schnittstelle: Token nur als Hash, nur im Header (in der Adresse abgelehnt), 90 Tage "
                    "gültig, widerrufbar; Umfang lesen oder Entwürfe bearbeiten, wahlweise auf Befragungen begrenzt; Rolle "
                    "in der Befragung bei jedem Aufruf geprüft; ändert nur Entwürfe über dieselben Prüfungen wie der "

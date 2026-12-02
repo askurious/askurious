@@ -20,6 +20,7 @@
    SV-5/DP-9): shown only while something is open; the steps stand in deploy/docker/BETRIEB.md #}
 {% set sec = security %}
 {% if sec and (sec["keys"] or sec.skipped) %}
+<p class="small"><a href="{{ url_for('admin.programs') }}">{{ de_en("Programme mit Anmeldung (OAuth)", "Programs with sign-in (OAuth)") }}</a></p>
 <section class="panel" id="sicherheit">
   <h2>{{ de_en("Sicherheit des Betriebs", "Operational security") }} <span class="hint">{{ de_en("Einstellungen des Servers, die nur dort geändert werden", "settings of the server that are changed only there") }}</span></h2>
   <p>{{ de_en("Admins melden sich mit ORCID, mit Passwort und Authenticator-Code oder mit einem Passkey an. Bei einer ORCID-Anmeldung ist kein zusätzlicher App-Code verpflichtend; eine Anmeldung mit Passkey zählt wie Passwort mit Code.", "Admins sign in with ORCID, with a password and an authenticator code, or with a passkey. An ORCID sign-in does not require an additional app code; a sign-in with a passkey counts like password and code.") }}</p>

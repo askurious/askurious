@@ -11,7 +11,7 @@ from app.models.base import (  # noqa: F401
     former_key, is_orcid, local_key, new_code, new_pid, random_code, utcnow, _default_mode, _forget_counts,
     _forget_counts_on_write, _watch_counts)
 from app.models.users import (  # noqa: F401
-    AgentToken, ApiToken, DataToken, GroupJoinLink, InterviewerAccess, MemberInvite, User)
+    AgentToken, ApiToken, DataToken, GroupJoinLink, InterviewerAccess, MemberInvite, OAuthClient, OAuthCode, User)
 from app.models.transcripts import (  # noqa: F401
     CodingCategory, CodingEvent, CodingKey, CodingMember, CodingMemo, CodingProject)
 from app.models.mail import (  # noqa: F401
@@ -39,7 +39,7 @@ from app.models.constructs import (  # noqa: F401
 from app.models.platform import (  # noqa: F401
     AccessLog, AiCall, AiUsage, BackgroundJob, BlogImage, BlogPost, BlogSlug, DiaryInvite, EditMark, EditStep, Enrolment,
     Feedback, IdFloor, ParticipantHandover, PreviewComment, RateCount, RateHit, ResearchProject, ResearcherActivity,
-    SurveyHide, SurveyLabel, SurveyPin, TranslationMark, TrashedItem)
+    SurveyHide, SurveyLabel, SurveyPin, TranslationMark, TrashedItem, Webhook)
 from app.models.events import (  # noqa: F401
     BrowserReceipt, ParticipantCleanup, ResponsePoolRevision, ResponseRevision, WhisperCancel,
     keep_floor_before_bulk_delete, once_hash, _FLOOR_ON_SQLITE_ONLY, _created_host, _detach_invites, _free_survey_codes,

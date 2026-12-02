@@ -48,6 +48,9 @@ ACTIONS = {
     "mcp.endpoint": "Agenten-Zugriff",
     "api_tokens.create": "Programmzugang: Token angelegt",
     "api_tokens.revoke": "Programmzugang: Token widerrufen",
+    "webhooks.create": "Webhook angelegt",
+    "webhooks.delete": "Webhook entfernt",
+    "oauth.approve": "Programmzugang: Programm zugelassen",
     "surveys.export_conjoint": "Datenexport Langformat",
     "surveys.export_vignettes": "Datenexport Vignetten (Langformat)",
     "surveys.export_voice": "Sprachnachrichten exportiert",
@@ -132,6 +135,9 @@ ACTIONS_EN = {
     "mcp.endpoint": "Agent access",
     "api_tokens.create": "Programme access: token created",
     "api_tokens.revoke": "Programme access: token revoked",
+    "webhooks.create": "Webhook created",
+    "webhooks.delete": "Webhook removed",
+    "oauth.approve": "Programme access: program allowed",
     "surveys.export_conjoint": "Data export long format",
     "surveys.export_vignettes": "Data export vignettes (long format)",
     "surveys.export_voice": "Voice messages exported",
@@ -225,7 +231,8 @@ def log_who(stored):
 ON_SUCCESS = ("accounts.delete_own", "surveys.results_panel", "admin.account", "admin.group_action", "admin.platform_erase",
               "data_access.revoke",
               "data_access.api_csv", "data_access.api_rds", "data_access.api_codebook", "data_access.api_results",
-              "agent_access.revoke", "mcp.endpoint", "api_tokens.create", "api_tokens.revoke")
+              "agent_access.revoke", "mcp.endpoint", "api_tokens.create", "api_tokens.revoke",
+              "webhooks.create", "webhooks.delete", "oauth.approve")
 # form fields that are worth a word in the detail; nothing else of the request is written down
 DETAIL_FIELDS = ("orcid", "role", "action", "kind", "target", "group", "source", "all", "fmt", "sep", "feature", "state",
                  "group_id", "member_id", "id", "value", "nid", "rid", "part", "layout",

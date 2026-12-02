@@ -310,6 +310,13 @@
       <a class="button button-secondary" href="{{ url_for('accounts.connections') }}#programmzugaenge">{{ de_en("Konto › Verbindungen", "Account › Connections") }}</a>
       {% if data_tokens %}{{ xp.opens(de_en_n(data_tokens|length, ("{n} früheres Token", "{n} frühere Token"), ("{n} earlier token", "{n} earlier tokens")), "dlg-tokens") }}{% endif %}
     {% endcall %}
+    {# notifications of programs (app/webhooks.py, api-konzept.md E10): made and removed by the survey's admins #}
+    {% set hooks = webhooks.listing(survey) %}
+    {% if is_admin or hooks %}
+    {% call xp.row(de_en("Webhooks", "Webhooks"), (de_en_n(hooks|length, ("{n} Adresse", "{n} Adressen"), ("{n} address", "{n} addresses")) if hooks else de_en("Programme bei Ereignissen benachrichtigen", "notify programs of events")), id="webhooks") %}
+      {{ xp.opens(de_en("Webhooks", "Webhooks"), "dlg-webhooks") }}
+    {% endcall %}
+    {% endif %}
     {% endif %}
   </ul>
 </section>
@@ -491,6 +498,41 @@
 {% endif %}
 
 {% if not live %}
+{% if is_admin or new_webhook %}
+{% call xp.dialog("dlg-webhooks", de_en("Webhooks", "Webhooks"), open=new_webhook is not none, wide=true) %}
+  {% if new_webhook %}
+  <div class="flash flash-warning" role="status"><div>
+    <strong>{{ de_en("Schlüssel der Signatur für {url}:", "Key of the signature for {url}:", url=new_webhook.url) }}</strong>
+    <p class="copy-row"><input type="text" readonly value="{{ new_webhook.key }}" aria-label="{{ de_en('Schlüssel', 'Key') }}" spellcheck="false">
+      <span class="chip" role="button" tabindex="0" data-copy-text="{{ new_webhook.key }}" title="{{ de_en('Schlüssel kopieren', 'Copy key') }}">{{ de_en("kopieren", "copy") }}</span></p>
+    <p class="small">{{ de_en("Er wird nur jetzt angezeigt. Ihr Programm prüft damit den Header „Askurious-Signature“.", "It is shown only now. Your program checks the header “Askurious-Signature” with it.") }}</p>
+  </div></div>
+  {% endif %}
+  {% if hooks %}
+  <ul class="export-list">
+    {% for h in hooks %}
+    <li><div><strong>{{ h.url }}</strong><span class="desc">{{ h.events|join(", ") }}{% if h.last_at %} · {{ de_en("zuletzt {d}: {s}", "last {d}: {s}", d=h.last_at|localdt, s=h.last_status) }}{% endif %}</span></div>
+      <form method="post" action="{{ url_for('webhooks.delete', survey_id=survey.id, hook_id=h.id) }}" data-confirm="{{ de_en('Webhook entfernen?', 'Remove webhook?') }}" data-confirm-ok="{{ de_en('Entfernen', 'Remove') }}" data-confirm-danger>
+        {{ csrf() }}<button class="button button-danger">{{ de_en("Entfernen", "Remove") }}</button></form></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <form method="post" action="{{ url_for('webhooks.create', survey_id=survey.id) }}" class="stack" autocomplete="off">
+    {{ csrf() }}
+    <label>{{ de_en("Adresse Ihres Programms", "Address of your program") }} <span class="hint">https://…</span>
+      <input type="url" name="url" maxlength="500" required spellcheck="false"></label>
+    <fieldset>
+      <legend>{{ de_en("Ereignisse", "Events") }}</legend>
+      {% for key, label in webhooks.events().items() %}
+      <label class="check"><input type="checkbox" name="event" value="{{ key }}"> {{ label }} <span class="hint">{{ key }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <div class="form-actions"><button class="button">{{ de_en("Webhook anlegen", "Create webhook") }}</button></div>
+  </form>
+  <p class="muted small">{{ de_en("Askurious meldet nur das Ereignis, nie Antworten; die Daten holt Ihr Programm mit einem Programmzugang.", "Askurious reports only the event, never answers; your program fetches the data with a programme access token.") }} <a href="{{ url_for('handbook.page', name='api') }}#6-webhooks">{{ de_en("Beschreibung", "Description") }}</a></p>
+{% endcall %}
+{% endif %}
+
 {% if data_tokens %}
 {% call xp.dialog("dlg-tokens", de_en("Frühere Token dieser Befragung", "Earlier tokens of this survey"), wide=true) %}
   <p class="muted small">{{ de_en("Diese Lese-Token funktionieren bis zu ihrem Ablauf weiter. Neue Token legen Sie unter „Konto › Verbindungen“ an; sie gelten für alle Ihre Befragungen.", "These read tokens keep working until they expire. New tokens are created under “Account › Connections”; they work for all your surveys.") }}{% if is_admin %} {{ de_en("Admins der Befragung sehen und widerrufen alle.", "Admins of the survey see and revoke all of them.") }}{% endif %}</p>

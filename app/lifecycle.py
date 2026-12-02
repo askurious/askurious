@@ -336,9 +336,10 @@ def close(survey, reason="manual", at=None):
     survey.close_reason = reason
     _log(survey, "close", reason, at)
     if reason != "paused":
-        from app import seal
+        from app import seal, webhooks
 
         seal.field_event(survey, "fieldclosed", reason)  # an entry in the seal chain, stamped by the DFN at once
+        webhooks.fire(survey, "survey.closed")  # programs that asked for it are told (app/webhooks.py)
 
 
 def _not_archived(survey):
@@ -900,6 +901,9 @@ def _rare_sweeps(now):
     from app import api_tokens
 
     _step("api_tokens.sweep", api_tokens.sweep)  # tokens of the programme access expired more than 30 days ago
+    from app import oauth
+
+    _step("oauth.sweep", oauth.sweep)  # codes of OAuth 2.1 that ran out (minutes)
     from app import report_jobs
 
     _step("report_jobs.sweep", report_jobs.sweep)  # private report/download snapshots expire after one hour

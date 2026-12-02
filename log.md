@@ -7967,3 +7967,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - 2026.12.0 auf a7295ce veröffentlicht (Ralf, 2026-12-01); volle Suite auf dem Commit grün (4869 bestanden), live auf askurious.de. Zenodo: DOI 10.5281/zenodo.24719934, für alle Versionen weiter 10.5281/zenodo.23612928. README, `CITATION.cff` und docs/releases.md (neue Tabelle der Releases) nennen sie.
 - Rechtstexte geprüft, keine Änderung nötig.
+
+## 2026-12-02: Öffentliche Schnittstelle (Programmzugänge), drei Stufen
+
+- Konzept api-konzept.md wie empfohlen umgesetzt, nicht experimentell (Ralf, 2026-12-02): Token `askpt_` mit Bereichen ersetzt Lese- und Agenten-Tokens (die alten laufen bis zum Ablauf), Schnittstelle `/api/v1` lesend (#436) und schreibend mit `drafts:write`, Webhooks und Programme mit Anmeldung über OAuth 2.1 (PKCE).
+- Beschreibung aus einer Registry: `/api/v1/openapi.json` und Handbuchseite `/docs/api`; `tests/platform/test_api_spec.py` hält die veröffentlichten Abrufe (v1 nur hinzufügen).
+- Migrationen 0133 und 0134 (ROLLING). Nutzungsbedingungen Version 2026-12-02. Nicht deployt; die Tabellen `data_token` und `agent_token` gehen in einem späteren Deploy.

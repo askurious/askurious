@@ -226,6 +226,44 @@ class ApiToken(db.Model):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     expires_at: Mapped[datetime]
     last_used_at: Mapped[datetime | None]
+    # made for a program registered by the platform's admins (OAuth 2.1, app/oauth.py), None for one made by hand
+    client_id: Mapped[int | None] = mapped_column(index=True)
+
+
+class OAuthClient(db.Model):
+    """A program the platform's admins registered for OAuth 2.1 (app/oauth.py; api-konzept.md E3): a person signs in
+    there through Askurious, agrees on a page of their own, and the program gets a token of the programme access for
+    that person (ApiToken.client_id). Public clients with PKCE only: no client secret. `redirect_uris`: the addresses
+    the program may be sent back to, exactly as registered."""
+
+    __tablename__ = "oauth_client"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    client_id: Mapped[str] = mapped_column(String(64), unique=True)
+    name: Mapped[str] = mapped_column(String(80))
+    redirect_uris: Mapped[list] = mapped_column(JSON)
+    scopes: Mapped[list] = mapped_column(JSON)  # the scopes it may ask for at most
+    created_by_id: Mapped[int | None] = mapped_column(index=True)
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    active: Mapped[bool] = mapped_column(default=True, server_default="1")
+
+
+class OAuthCode(db.Model):
+    """An authorisation code of OAuth 2.1, given once a person agreed, valid for minutes and taken once (only its hash
+    is stored)."""
+
+    __tablename__ = "oauth_code"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    client_id: Mapped[int] = mapped_column(index=True)
+    user_id: Mapped[int] = mapped_column(index=True)
+    redirect_uri: Mapped[str] = mapped_column(String(500))
+    scopes: Mapped[list] = mapped_column(JSON)
+    surveys: Mapped[list | None] = mapped_column(JSON)
+    challenge: Mapped[str] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+    expires_at: Mapped[datetime]
 
 
 class InterviewerAccess(db.Model):

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
+{% from "_macros.html" import csrf %}
+{# Administration > Server › Programme (admin/oauth_page.py): programs registered for OAuth 2.1 (app/oauth.py).
+   Needs: clients, scopes. #}
+{% block title %}{{ de_en("Programme mit Anmeldung", "Programs with sign-in") }} · Administration{% endblock %}
+{% block container_class %}container admin-page{% endblock %}
+{% block content %}
+{% with active="database" %}{% include "admin/_tabs.html" %}{% endwith %}
+<section class="panel" id="programme">
+  <h2>{{ de_en("Programme mit Anmeldung (OAuth)", "Programs with sign-in (OAuth)") }}</h2>
+  <p class="muted small">{{ de_en("Ein registriertes Programm schickt Personen zur Anmeldung hierher; wer zustimmt, gibt ihm einen Programmzugang in eigenem Namen. Nur mit PKCE, ohne Geheimnis des Programms.", "A registered program sends people here to sign in; whoever agrees gives it a programme access in their own name. PKCE only, without a secret of the program.") }} <a href="{{ url_for('handbook.page', name='api') }}#{{ de_en('7-programme-mit-anmeldung-oauth', '7-programs-with-sign-in-oauth') }}">{{ de_en("Beschreibung", "Description") }}</a></p>
+  {% if clients %}
+  <ul class="export-list">
+    {% for c in clients %}
+    <li><div><strong>{{ c.name }}</strong><span class="desc"><code>{{ c.client_id }}</code> · {{ c.scopes|join(", ") }} · {{ c.redirect_uris|join(", ") }}{% if not c.active %} · <strong>{{ de_en("ausgeschaltet", "switched off") }}</strong>{% endif %}</span></div>
+      <form method="post" action="{{ url_for('admin.program_active', client_id=c.id) }}">{{ csrf() }}<input type="hidden" name="active" value="{{ '0' if c.active else '1' }}">
+        <button class="button button-secondary">{{ de_en("Ausschalten", "Switch off") if c.active else de_en("Einschalten", "Switch on") }}</button></form></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <form method="post" action="{{ url_for('admin.program_new') }}" class="stack" autocomplete="off">
+    {{ csrf() }}
+    <label>{{ de_en("Name", "Name") }} <input type="text" name="name" maxlength="80" required></label>
+    <label>{{ de_en("Rücksprungadressen", "Redirect addresses") }} <span class="hint">{{ de_en("eine je Zeile; https, oder http auf 127.0.0.1", "one per line; https, or http on 127.0.0.1") }}</span>
+      <textarea name="redirect_uris" rows="3" required spellcheck="false"></textarea></label>
+    <fieldset><legend>{{ de_en("Bereiche, die es erfragen darf", "Scopes it may ask for") }}</legend>
+      {% for key, label in scopes %}<label class="check"><input type="checkbox" name="scope" value="{{ key }}"> {{ label }} <span class="hint">{{ key }}</span></label>{% endfor %}
+    </fieldset>
+    <div class="form-actions"><button class="button">{{ de_en("Programm registrieren", "Register program") }}</button></div>
+  </form>
+</section>
+{% endblock %}
