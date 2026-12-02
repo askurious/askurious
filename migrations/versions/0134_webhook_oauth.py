@@ -24,7 +24,16 @@ ROLLING = True
 def upgrade():
     bind = op.get_bind()
     tables = sa.inspect(bind).get_table_names()
-    if 'webhook' not in tables:
+    if 'webhook' in tables:
+        # made from the models already: an old schema repair (0014) may have removed its keys, as 0132 says
+        known = {tuple(fk['constrained_columns']) for fk in sa.inspect(bind).get_foreign_keys('webhook')}
+        with op.batch_alter_table('webhook') as batch_op:
+            if ('survey_id',) not in known:
+                batch_op.create_foreign_key('webhook_survey_id_fkey', 'survey', ['survey_id'], ['id'], ondelete='CASCADE')
+            if ('created_by_id',) not in known:
+                batch_op.create_foreign_key('webhook_created_by_id_fkey', 'user', ['created_by_id'], ['id'],
+                                            ondelete='SET NULL')
+    else:
         op.create_table(
             'webhook',
             sa.Column('id', sa.Integer(), nullable=False),
@@ -82,8 +91,8 @@ def upgrade():
             batch_op.create_index(batch_op.f('ix_oauth_code_client_id'), ['client_id'], unique=False)
             batch_op.create_index(batch_op.f('ix_oauth_code_user_id'), ['user_id'], unique=False)
     if 'webhooks_on' not in {c['name'] for c in sa.inspect(bind).get_columns('survey')}:
-        with op.batch_alter_table('survey', schema=None) as batch_op:
-            batch_op.add_column(sa.Column('webhooks_on', sa.Boolean(), server_default='0', nullable=False))
+        # no table copy: survey has triggers (as 0101)
+        op.add_column('survey', sa.Column('webhooks_on', sa.Boolean(), server_default='0', nullable=False))
     columns = {c['name'] for c in sa.inspect(bind).get_columns('api_token')}
     if 'client_id' not in columns:
         with op.batch_alter_table('api_token', schema=None) as batch_op:
@@ -95,8 +104,13 @@ def downgrade():
     with op.batch_alter_table('api_token', schema=None) as batch_op:
         batch_op.drop_index(batch_op.f('ix_api_token_client_id'))
         batch_op.drop_column('client_id')
-    with op.batch_alter_table('survey', schema=None) as batch_op:
-        batch_op.drop_column('webhooks_on')
+    # SQLite copies the tables for this; the revision triggers name them and go first (app/data_revision.py)
+    from app.data_revision import install, uninstall
+
+    uninstall(op.get_bind())
+    with op.batch_alter_table('survey') as batch:
+        batch.drop_column('webhooks_on')
+    install(op.get_bind())
     op.drop_table('oauth_code')
     op.drop_table('oauth_client')
     op.drop_table('webhook')
