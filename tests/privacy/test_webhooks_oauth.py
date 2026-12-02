@@ -41,7 +41,9 @@ def test_admins_make_webhooks_with_a_checked_address(app, client, survey):
 def test_an_editor_makes_no_webhook(app, client, survey):
     _join(app, "editor")
     _login_other(app, client)
-    assert client.post("/surveys/1/webhooks/new", data={"url": URL, "event": "response.completed"}).status_code == 403
+    assert client.post("/surveys/1/webhooks/new", data={"url": URL, "event": "response.completed"}).status_code in (302, 403)
+    with app.app_context():
+        assert db.session.scalar(db.select(Webhook)) is None
 
 
 def test_an_event_leaves_a_job_and_the_notification_is_signed(app, client, survey, monkeypatch):

@@ -1198,12 +1198,11 @@ def take_upload(survey, row, filename, text):
 
 
 def _transcript_ready(survey_id):
-    """A transcript is there: programs that asked for it are told (app/webhooks.py, "transcript.done"); stored at once,
-    since nothing else is written after it."""
+    """A transcript is there: programs that asked for it are told (app/webhooks.py, "transcript.done"). The event is
+    written over a connection of its own (background_jobs.enqueue), so nothing of the caller's session is committed."""
     from app import webhooks
     from app.models import Survey
 
     survey = db.session.get(Survey, survey_id)
-    if survey is not None and survey.webhooks_on:
+    if survey is not None:
         webhooks.fire(survey, "transcript.done")
-        db.session.commit()  # commit: job (the end of a transcription; after an upload the row is stored already)

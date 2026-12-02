@@ -70,6 +70,9 @@
 ["/admin/platform-erase", "admin.platform_erase_find", ["GET"], {}, true, null],
 ["/admin/privacy", "admin.privacy", ["GET", "POST"], {}, true, null],
 ["/admin/privacy.docx", "admin.privacy_docx", ["GET"], {}, true, null],
+["/admin/programs", "admin.programs", ["GET"], {}, true, null],
+["/admin/programs/<int:client_id>/active", "admin.program_active", ["POST"], {}, true, null],
+["/admin/programs/new", "admin.program_new", ["POST"], {}, true, null],
 ["/admin/signup-links", "admin.signup_links_action", ["POST"], {}, true, null],
 ["/admin/surveys", "admin.surveys_page", ["GET"], {}, true, null],
 ["/admin/surveys/<sid:survey_id>/erase", "admin.platform_erase", ["GET", "POST"], {}, true, null],
@@ -574,6 +577,12 @@
 "monitoring_feed": [
 ["/api/monitoring/<given>", "monitoring_feed.feed", ["GET"], {}, true, null]
 ],
+"oauth": [
+["/.well-known/oauth-authorization-server", "oauth.server_metadata", ["GET"], {}, true, null],
+["/oauth/authorize", "oauth.approve", ["POST"], {}, true, null],
+["/oauth/authorize", "oauth.authorize", ["GET"], {}, true, null],
+["/oauth/token", "oauth.token", ["POST"], {}, true, null]
+],
 "org": [
 ["/org/<int:org_id>/", "org.index", ["GET"], {}, true, null],
 ["/org/<int:org_id>/constructs", "org.constructs", ["GET"], {}, true, null],
@@ -895,6 +904,10 @@
 "waves": [
 ["/surveys/<sid:survey_id>/waves", "waves.update", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/waves/merged.zip", "waves.export_merged", ["GET"], {}, true, null]
+],
+"webhooks": [
+["/surveys/<sid:survey_id>/webhooks/<int:hook_id>/delete", "webhooks.delete", ["POST"], {}, true, null],
+["/surveys/<sid:survey_id>/webhooks/new", "webhooks.create", ["POST"], {}, true, null]
 ],
 "wizard": [
 ["/surveys/<sid:survey_id>/setup/<step:key>", "wizard.step", ["GET", "POST"], {}, true, null],
