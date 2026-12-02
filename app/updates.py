@@ -184,7 +184,7 @@ def _state(raw):
         return None
     items = [{"ok": i.get("ok"), "text": item_text(i)} for i in raw.get("items") or [] if isinstance(i, dict)]
     return {"kind": raw.get("kind"), "version": raw.get("version"), "running": raw.get("state") == "running",
-            "ok": bool(raw.get("ok")), "time": _when(raw.get("time")), "items": items,
+            "ok": bool(raw.get("ok")), "time": _when(raw.get("time")), "checks": items,
             "path": [p for p in raw.get("path") or [] if VERSION.match(str(p))]}
 
 

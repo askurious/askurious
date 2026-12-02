@@ -38,7 +38,7 @@
   {% set st = up.state %}{% set ua = update_actions %}
   {% if st %}
   <h3>{% if st.running %}{{ de_en("Prüfung läuft …", "Check running …") }}{% elif st.ok %}{{ de_en("Prüfung bestanden", "Check passed") }}{% else %}{{ de_en("Prüfung nicht bestanden", "Check not passed") }}{% endif %}{% if st.version %} <span class="hint">{{ st.version }}{% if st.time %} · {{ st.time|localdt }}{% endif %}</span>{% endif %}</h3>
-  <ul class="update-checks">{% for i in st.items %}
+  <ul class="update-checks">{% for i in st.checks %}
     <li><span class="{{ 'update-ok' if i.ok else ('update-bad' if i.ok is sameas false else 'update-info') }}" aria-hidden="true">{{ "✓" if i.ok else ("✕" if i.ok is sameas false else "i") }}</span><span>{{ i.text }}</span></li>{% endfor %}
   </ul>
   {% endif %}
