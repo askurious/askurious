@@ -256,7 +256,7 @@ def test_a_token_with_read_surveys_reads_through_mcp(app, client, survey):
 
 def test_a_token_without_a_scope_of_a_tool_is_refused(app, client, survey):
     experiments_on(client, "agent")
-    token = _programme_token(client, ["data:read"])
+    token = _programme_token(client, ["interviews:read"])
     assert _rpc(app.test_client(), token, "tools/list").status_code == 403
 
 

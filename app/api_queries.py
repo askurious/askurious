@@ -231,6 +231,71 @@ def check(survey):
                           "block_id": f.block_id} for f in found]}
 
 
+# --- the summarised results --------------------------------------------------------------------------------------
+
+
+SUMMARISED = ("freq", "ord", "num")  # kinds of result columns that are summarised; texts only counted, others left out
+
+
+def _result_column(column, withheld):
+    """One column of the results page in numbers: n, frequencies with shares, median, mean and SD. A number of
+    participations under MIN_CELL comes as "< 5", and with fewer than MIN_CELL answers no statistic at all; never
+    the typed texts, the smallest or largest value (one person's answer each) or a point of a map."""
+    from app.small_cells import MIN_CELL, small_cell
+
+    kind, n = column.get("type"), column.get("n") or 0
+    out = {"code": column["code"], "label": column["code"] if withheld else column.get("label") or column["code"],
+           "kind": {"freq": "frequencies", "ord": "ordinal", "num": "numeric", "text": "text"}.get(kind, "other"),
+           "n": small_cell(n)}
+    if kind not in SUMMARISED or n < MIN_CELL:
+        return out
+    if kind in ("freq", "ord"):
+        out["rows"] = [{"value": r["value"], "label": "" if withheld else r.get("label") or "",
+                        "count": small_cell(r["count"]),
+                        "share": round(r["share"], 4) if r["count"] == 0 or r["count"] >= MIN_CELL else None}
+                       for r in column.get("rows", [])]
+        if kind == "ord" and column.get("median") is not None:
+            out["median"] = column["median"]
+    else:
+        out.update({k: column.get(k) for k in ("mean", "sd", "median")}, unit=column.get("unit") or None)
+    return out
+
+
+def results_summary(survey, for_ai=False):
+    """The results of the survey's data pool, summarised per question (the results page: the kept results, else
+    computed now for a survey below REPORT_JOB_THRESHOLD participations): {"computed", "computed_at", "items"}. For
+    an AI agent (for_ai) the wording of instruments without a general publication permission is left out (their
+    variable names stand in)."""
+    from flask import current_app
+
+    from app import results as res
+    from app import results_store
+    from app.models import utcnow
+    from app.surveys.base import stored_pool
+
+    pool = {**stored_pool(survey, drop=True), "speed_real": True, "weighted": False}
+    key = results_store.fingerprint(survey, pool)
+    kept = results_store.load(survey, key, pool)
+    if kept is None:
+        size = sum(n for (source, preview, _status), n in survey.tally().items()
+                   if (source or "real") in pool["sources"] and not preview)
+        if size >= int(current_app.config.get("REPORT_JOB_THRESHOLD", 5000)):
+            return {"computed": False, "computed_at": None, "items": []}  # the results page computes it as a job
+        data = res.compute(survey, pool["sources"], pool["all"], pool["drop"], pool["speeder"], pool["speed_real"])
+        results_store.save(survey, key, data, pool, basis=key)
+        kept = (data, utcnow())
+    data, computed_at = kept
+    items = []
+    for entry in data.get("items", []):
+        item = entry.get("item")
+        withheld = bool(for_ai and item is not None and withheld_key(item))
+        items.append({"item_id": getattr(item, "id", None), "code": getattr(item, "code", None),
+                      "question": (getattr(item, "code", "") if withheld else entry.get("question") or ""),
+                      "level": entry.get("level"),
+                      "columns": [_result_column(c, withheld) for c in entry.get("columns", [])]})
+    return {"computed": True, "computed_at": when(computed_at), "items": items}
+
+
 # --- the questionnaire ---------------------------------------------------------------------------------------------
 
 
