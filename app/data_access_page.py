@@ -106,6 +106,9 @@ def _file(survey_id, kind):
     if not isinstance(found, tuple):
         return found
     row, owner, survey, key = found
+    # the request counted against the token's limits (rate_count) is stored now: a large file runs as a job in a
+    # process of its own, which asks the same database while this request waits for it (SQLite has one writer)
+    db.session.commit()
     from app import report_jobs_web
 
     report = report_jobs_web.api_response(survey, key)
