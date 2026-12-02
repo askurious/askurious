@@ -10,8 +10,8 @@ import pytest
 
 from app.extensions import db
 from app.models import (
-    AgentToken,
     AiChatTurn,
+    ApiToken,
     InterviewerAccess,
     MailOutbox,
     MemberInvite,
@@ -40,8 +40,8 @@ def _before_the_dump(app):
         db.session.add_all([
             Passkey(user_id=user.id, credential_id="weg", public_key="k1", user_handle="h", name="Verloren"),
             Passkey(user_id=user.id, credential_id="bleibt", public_key="k2", user_handle="h", name="Laptop"),
-            AgentToken(user_id=1, name="weg", token_hash="a" * 64, expires_at=LATER),
-            AgentToken(user_id=1, name="bleibt", token_hash="b" * 64, expires_at=LATER),
+            ApiToken(user_id=1, name="weg", token_hash="a" * 64, scopes=["agent:read"], expires_at=LATER),
+            ApiToken(user_id=1, name="bleibt", token_hash="b" * 64, scopes=["agent:read"], expires_at=LATER),
             MemberInvite(email="x@example.org", role="editor", token_hash="c" * 64, survey_id=1, created_by_id=1,
                          expires_at=LATER),
             InterviewerAccess(survey_id=1, name="Anna", token_hash="d" * 64, revision="r1", expires_at=LATER),
@@ -59,7 +59,7 @@ def _before_the_dump(app):
 
 def _since_the_dump(app, user_id):
     with app.app_context():
-        db.session.execute(db.delete(AgentToken).where(AgentToken.name == "weg"))            # revoked
+        db.session.execute(db.delete(ApiToken).where(ApiToken.name == "weg"))            # revoked
         db.session.execute(db.delete(Passkey).where(Passkey.credential_id == "weg"))        # removed (a lost device)
         db.session.execute(db.delete(MemberInvite))                                         # withdrawn
         access = db.session.scalar(db.select(InterviewerAccess))
@@ -105,12 +105,12 @@ def test_what_ended_links_and_sign_ins_since_the_dump_holds_after_the_restore(ap
     _close(app)
     shutil.copyfile(tmp_path / "dump.db", live)                                              # pg_restore
     with app.app_context():
-        assert db.session.scalar(db.select(db.func.count(AgentToken.id))) == 2               # everything is back
+        assert db.session.scalar(db.select(db.func.count(ApiToken.id))) == 2               # everything is back
         dry = tool.apply(db.engine, saved)
-        assert dry["links"]["agent_token"] == 1 and dry["passwords"] == [user_id] and dry["optouts"] == 1
+        assert dry["links"]["api_token"] == 1 and dry["passwords"] == [user_id] and dry["optouts"] == 1
         assert dry["tokens"]["passkey"] == 1
         assert db.session.scalar(db.select(db.func.count(Passkey.id))) == 2                  # the removed one is back
-        assert db.session.scalar(db.select(db.func.count(AgentToken.id))) == 2               # a dry run changes nothing
+        assert db.session.scalar(db.select(db.func.count(ApiToken.id))) == 2               # a dry run changes nothing
     if tables_only:
         _close(app)
         import sqlalchemy as sa
@@ -123,7 +123,7 @@ def test_what_ended_links_and_sign_ins_since_the_dump_holds_after_the_restore(ap
             report = tool.apply(db.engine, saved, do=True)
     assert not report["refused"]
     with app.app_context():
-        assert [t.name for t in db.session.scalars(db.select(AgentToken))] == ["bleibt"]
+        assert [t.name for t in db.session.scalars(db.select(ApiToken))] == ["bleibt"]
         assert db.session.scalar(db.select(MemberInvite)) is None
         assert [p.name for p in db.session.scalars(db.select(Passkey))] == ["Laptop"]   # the removed passkey is gone again
         access = db.session.scalar(db.select(InterviewerAccess))

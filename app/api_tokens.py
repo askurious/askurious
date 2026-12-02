@@ -3,8 +3,8 @@ endpoint (app/mcp.py); concept api-konzept.md, E3 to E5 and E12 to E14 (Ralf, 20
 not experimental).
 
 One kind of token, "askpt_…", with scopes, replaced the read tokens "askdt_…" of one survey (gone since 2026-12-02,
-their table goes in the next deploy) and the agent tokens "askat_…" (app/agent_access.py), which keep working until
-they expire; new ones are made only here (page "Konto › Verbindungen", block "Programmzugänge").
+their table goes in the next deploy) and the agent tokens "askat_…" (gone as well, app/mcp.py refuses them); new ones
+are made only here (page "Konto › Verbindungen", block "Programmzugänge").
 
 A token belongs to one person and reads what that person may read, never more: each scope needs a role in the survey
 (SCOPES; "data:read" and "audio:read" from "Bearbeiten" on, like the download buttons), checked at every request, so
@@ -329,3 +329,17 @@ def set_org_off(org, off):
     """The organisation's admins switch the programme access of its accounts off or on. Part of the caller's
     transaction."""
     org.api_off = bool(off)
+
+
+def endpoint_url():
+    """The address of the MCP endpoint for AI agents (app/mcp.py)."""
+    from flask import url_for
+
+    from app import brand
+
+    return brand.public_base() + url_for("mcp.endpoint")
+
+
+def setup_command(token):
+    """The line that adds the server to Claude Code (README, section "AI agent interface (MCP)")."""
+    return f'claude mcp add --transport http askurious {endpoint_url()} --header "Authorization: Bearer {token}"'
