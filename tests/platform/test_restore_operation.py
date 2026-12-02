@@ -12,7 +12,7 @@ import pytest
 import sqlalchemy as sa
 
 from app.extensions import db
-from app.models import (DataToken, DeletedAccount, Erasure, LoginSession, Response, SealEntry, Survey, User,
+from app.models import (ApiToken, DeletedAccount, Erasure, LoginSession, Response, SealEntry, Survey, User,
                         utcnow)
 from tests.platform.test_operation_privacy_page import _close, _entries, _tool
 from tests.platform.test_deploy_backup_logs import BASH, BASH_SLOW, World, _read, _write, needs_bash
@@ -115,8 +115,8 @@ def test_s4_accounts_tokens_and_participations_go_again_by_the_apps_way(app, cli
         db.session.add(other)
         db.session.flush()
         other_id = other.id
-        token = DataToken(survey_id=1, user_id=1, name="R", token_hash="a" * 64,
-                          expires_at=utcnow() + timedelta(days=30))
+        token = ApiToken(user_id=1, name="R", token_hash="a" * 64, scopes=["data:read"],
+                         expires_at=utcnow() + timedelta(days=30))
         db.session.add(token)
         db.session.add(LoginSession(id="s" * 40, user_id=other_id))
         s = db.session.get(Survey, 1)
@@ -132,7 +132,7 @@ def test_s4_accounts_tokens_and_participations_go_again_by_the_apps_way(app, cli
         first = db.session.scalar(db.select(Response).filter_by(survey_id=1).order_by(Response.id))
         gone_id = first.id
         erasure.erase(db.session.get(Survey, 1), [first], "self")
-        db.session.delete(db.session.get(DataToken, token_id))
+        db.session.delete(db.session.get(ApiToken, token_id))
         db.session.commit()
         accounts.delete(db.session.get(User, other_id), "self")
     before = _entries(app)
@@ -143,7 +143,7 @@ def test_s4_accounts_tokens_and_participations_go_again_by_the_apps_way(app, cli
     _close(app)
     shutil.copyfile(tmp_path / "dump.db", live)                           # pg_restore
     with app.app_context():
-        assert db.session.get(User, other_id) is not None and db.session.get(DataToken, token_id) is not None
+        assert db.session.get(User, other_id) is not None and db.session.get(ApiToken, token_id) is not None
 
     forgotten = []
     from app import coding
@@ -152,8 +152,9 @@ def test_s4_accounts_tokens_and_participations_go_again_by_the_apps_way(app, cli
     monkeypatch.setattr(coding, "forget", lambda s, rows: forgotten.append([r.id for r in rows]) or real_forget(s, rows))
     with app.app_context():
         dry = tool.apply(db.engine, saved)
-    assert dry["accounts_named"] == [other_id] and dry["tokens"] == {"data_token": 1, "auth_token": 0, "login_session": 1,
-                                                                    "passkey": 0}
+    tokens = {k: v for k, v in dry["tokens"].items() if k != "data_token"}  # data_token: no model since 2026-12-02
+    assert dry["accounts_named"] == [other_id] and tokens == {"auth_token": 0, "login_session": 1, "passkey": 0}
+    assert dry["links"]["api_token"] == 1
     assert dry["codings"] == [1] and not forgotten
     with app.app_context():
         report = tool.apply(db.engine, saved, do=True)
@@ -162,7 +163,7 @@ def test_s4_accounts_tokens_and_participations_go_again_by_the_apps_way(app, cli
     with app.app_context():
         assert db.session.get(Response, gone_id) is None
         assert db.session.get(User, other_id) is None                     # e-mail, password hash, ORCID iD gone again
-        assert db.session.get(DataToken, token_id) is None                # the revoked token does not work again
+        assert db.session.get(ApiToken, token_id) is None                # the revoked token does not work again
         assert db.session.get(LoginSession, "s" * 40) is None
         rows = db.session.scalars(db.select(DeletedAccount).filter_by(user_id=other_id)).all()
         assert [r.by for r in rows] == ["self"]                           # as at the first deletion, once
