@@ -113,6 +113,8 @@ At the top of Administration > Server stands the section “Update” (Docker se
 
 With `UPDATE_FROM_WEB=1` set on the server, platform admins (from the configuration, after a fresh sign-in) can leave a request with “Check”: within a minute the service checks, without changing anything, the signature and checksum of each package on the way, whether the release contains the running state, the free space, whether the migrations can roll, the PostgreSQL version, add-on modules and installation files, whether a restart is under way and how many background jobs run. The list then stands in the section, with the protocol of the last runs below.
 
+Once the check has passed, “Update …” appears with the tick “Back up first (database and uploads)”, on by default. A dialog sums up what happens (backup, migrations, pause, new terms of use, the way back); only “Update now” leaves the request. The service checks once more, backs up if wanted and then brings in release after release: a new code folder with the server's installation files and modules, a restart as in a deploy (researchers see the maintenance page for about a minute, the two participants' containers one after the other), and a check that the new state runs. The steps stand in the section while it runs. If a step fails before a migration, the service goes back to the state before by itself; once a migration has run, it halts and reports in Slack which backup is the way back. Every run is in the protocol (who, when, from, to, backup, result, duration).
+
 ---
 
 ## 21. Learning aids

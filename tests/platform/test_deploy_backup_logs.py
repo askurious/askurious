@@ -134,6 +134,7 @@ class World:
                     "deploy/docker/requirements-docker.lock"):
             _write(os.path.join(r, rel), "# stand-in\n")
         for rel in ("compose.yaml", "compose-env.sh", "deploy-docker.sh", "restart.sh", "backup.sh", "alarm.sh", "wartung.sh",
+                    "swap-code.sh", "rollback.sh",
                     "db-app-role.sh",
                     "nginx/askurious.conf.template", "nginx/self-signed.sh", "nginx/participant-upstream.sh",
                     "nginx/brand-stack.sh", "nginx/servers.sh", "nginx/locations/researcher.conf",

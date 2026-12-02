@@ -217,7 +217,10 @@ Two ways are maintained:
   Administration › Server shows which release runs and whether a newer signed release is out (section "Aktualisierung"):
   a service on the server (`deploy/docker/update.sh`, in the server user's crontab) asks GitHub once a day for the
   releases and checks their manifests against `~/askurious-env/release-signers` ([docs/releases.md](docs/releases.md));
-  `UPDATE_CHECK=0` in the `.env` switches the request off.
+  `UPDATE_CHECK=0` in the `.env` switches the request off. With `UPDATE_FROM_WEB=1` platform admins check a release
+  there and bring it in: the service checks signatures, checksums, migrations, disk, PostgreSQL and modules, backs up,
+  swaps the code folder as deploy-docker.sh does and restarts rolling; a failure before a migration rolls back, one
+  after it halts and names the backup. The web app only leaves the request in the database.
 - **One process without Docker** (any WSGI server loading `wsgi:application`), e.g. for a test server. With SQLite it must stay one process (one worker): SQLite ignores the row locks the app takes (`SELECT … FOR UPDATE`), so two processes could read the same row and both write it, and one change would be lost without an error. Several processes need PostgreSQL (a move under Administration › Datenbank). The log says so at every start with SQLite.
 
 The server reads its settings from `.env`; every setting is explained in [config.py](config.py). These need care:

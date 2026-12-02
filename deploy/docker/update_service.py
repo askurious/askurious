@@ -11,7 +11,8 @@ backups.json; app/updates.py reads it):
                   against ~/askurious-env/release-signers), what this server runs (app/deployed_at.txt: the commit
                   and, after a release, the line release=<version>) and which releases are newer than that and
                   contain it (GitHub's compare): only those are offered, never an older one.
-  update.json     the state of the last request: for "Prüfen" the list of checks before an update (nothing changes):
+  update.json     the state of the last request: for an update its steps (checks, backup, then per release the new
+                  code folder, the rolling restart), for "Prüfen" and before every update the list of checks before an update (nothing changes):
                   signature and sha256 of each package on the way, a newer version that contains the running commit,
                   free disk space, restart.sh --check-migrations of the new code against the database's version, the
                   PostgreSQL major among those the release was tested with, add-on modules (~/askurious-env/modules)
@@ -670,6 +671,204 @@ def check(request=None, version=None):
     return out
 
 
+# --- bringing a release in ------------------------------------------------------------------------------------------
+
+def compose(*args, timeout=600):
+    """`docker compose <args>` in the running code folder, as restart.sh calls it; (returncode, stdout)."""
+    folder = os.path.join(CODE, "deploy", "docker")
+    try:
+        out = subprocess.run([BASH, "-c", '. ./compose-env.sh >/dev/null && exec docker compose "$@"', "compose",
+                              *args], cwd=folder, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired):
+        return 1, ""
+    return out.returncode, out.stdout
+
+
+def script(path, *args, env=None, timeout=3600):
+    """A script of the code folder; its output goes into this run's log (the crontab's ~/askurious-update.log)."""
+    sys.stdout.flush()
+    try:
+        return subprocess.run([BASH, path, *args], cwd=os.path.dirname(path), timeout=timeout,
+                              env=dict(os.environ, HOME=HOME, **(env or {}))).returncode
+    except (OSError, subprocess.TimeoutExpired):
+        return 1
+
+
+def swap():
+    """swap-code.sh of the new code folder, read whole first: no open file holds the folder while it is renamed."""
+    with open(os.path.join(HOME, "askurious.new", "deploy", "docker", "swap-code.sh"), encoding="utf-8") as f:
+        text = f.read()
+    sys.stdout.flush()
+    try:
+        return subprocess.run([BASH, "-c", text], cwd=HOME, timeout=600, env=dict(os.environ, HOME=HOME)).returncode
+    except (OSError, subprocess.TimeoutExpired):
+        return 1
+
+
+def prepare(manifest, package):
+    """~/askurious.new from a checked package, with the installation's files and add-on modules of ~/askurious-env
+    (as deploy-docker.sh adds them from INSTANCE_OVERLAY_SRC and MODULES_SRC) and app/deployed_at.txt."""
+    new = os.path.join(HOME, "askurious.new")
+    shutil.rmtree(new, ignore_errors=True)
+    unpack(package, new)
+    if not os.path.isfile(os.path.join(new, "deploy", "docker", "compose.yaml")):
+        raise ValueError("package without compose.yaml")
+    overlay = os.path.join(ENV_DIR, "overlay")
+    for part in ("templates", "protected_nets.txt", "privacy_concept.json", "instruments.json", "wordings"):
+        source, target = os.path.join(overlay, part), os.path.join(new, "instance_overlay", part)
+        if os.path.isdir(source):
+            shutil.copytree(source, target, dirs_exist_ok=True)
+        elif os.path.isfile(source):
+            shutil.copy2(source, target)
+    modules = os.path.join(ENV_DIR, "modules")
+    if os.path.isdir(modules):
+        os.makedirs(os.path.join(new, "modules"), exist_ok=True)
+        for name in os.listdir(modules):
+            if name.endswith(".whl") or name == "requirements.txt":
+                shutil.copy2(os.path.join(modules, name), os.path.join(new, "modules", name))
+    with open(os.path.join(new, "app", "deployed_at.txt"), "w", encoding="utf-8") as f:
+        f.write(f"{stamp()}\n{manifest['commit'][:8]}\nrelease={manifest['version']}\n")
+
+
+def running_commit():
+    """The commit the researchers' container runs (its app/deployed_at.txt): the health check after a restart."""
+    rc, out = compose("exec", "-T", "researcher", "cat", "/app/app/deployed_at.txt", timeout=60)
+    lines = out.split() if rc == 0 else []
+    return lines[1] if len(lines) > 1 else ""
+
+
+def protocol(request, started, label_from, label_to, backup, result, seconds):
+    """One row of update_run and one line of ~/askurious-deploys.log; only checked numbers and fixed words."""
+    good = re.compile(r"^[0-9a-f]{7,40}$|^\d{4}\.\d{2}\.\d+$")
+    label_from = label_from if good.match(label_from or "") else ""
+    label_to = label_to if good.match(label_to or "") else ""
+    if result not in ("ok", "refused", "failed", "rolled_back", "halted"):
+        raise ValueError(result)
+    user = f"{int(request['user'])}" if request.get("user") else "NULL"
+    begun = started.strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        psql("INSERT INTO update_run (request_id, user_id, started_at, finished_at, from_version, to_version, backup, "
+             f"result, seconds) VALUES ({int(request['id'])}, {user}, '{begun}', timezone('utc', now()), "
+             f"'{label_from}', '{label_to}', {'true' if backup else 'false'}, '{result}', {int(seconds)})")
+    except NoDatabase:
+        pass  # the line of the log below still says it
+    with open(os.path.join(HOME, "askurious-deploys.log"), "a", encoding="utf-8") as f:
+        f.write(f"{stamp()} update {label_from} -> {label_to} account={request.get('user') or '-'} "
+                f"backup={'yes' if backup else 'no'} result={result} seconds={int(seconds)}\n")
+
+
+def run_update(request):
+    """A request "update", now: the checks again, a backup when asked, then release after release: unpack,
+    swap-code.sh, askurious:latest kept as askurious:previous, restart.sh (rolling, migrations in the researchers'
+    container), and the running commit checked. A stop before a migration rolls back by itself (rollback.sh); after a
+    migration ran, the service halts, says so in Slack and names the dump before it: nothing is restored by a button.
+    Holds restart.lock while it works itself, as maintenance.sh and pg-major.sh do, and gives it to restart.sh for the
+    restart."""
+    begun_at, t0 = now(), time.time()
+    state = {"kind": "update", "request": request["id"], "version": request["version"], "started": stamp(begun_at),
+             "state": "running", "backup": request["backup"], "items": [], "steps": []}
+
+    def step(key, status, **detail):
+        for s in state["steps"]:
+            if s["key"] == key and s.get("version") == detail.get("version"):
+                s.update(status=status, time=stamp(), **detail)
+                break
+        else:
+            state["steps"].append(dict(key=key, status=status, time=stamp(), **detail))
+        write_status("update.json", state)
+
+    def end(result, ok=False):
+        state.update(state="done", ok=ok, result=result, time=stamp())
+        write_status("update.json", state)
+        return result
+
+    before = deployed()
+    label_from = before["release"] or before["commit"]
+    if request["timing"] != "now":
+        step("checks", "failed", why="timing")
+        protocol(request, begun_at, label_from, request["version"] or "", False, "refused", time.time() - t0)
+        return end("refused")
+    step("checks", "running")
+    ok, items, manifests = preflight(request["version"])
+    state["items"] = items
+    if not ok:
+        step("checks", "failed")
+        protocol(request, begun_at, label_from, request["version"] or "", False, "refused", time.time() - t0)
+        return end("refused")
+    step("checks", "done", path=[m["version"] for m, _ in manifests])
+    lock = os.path.join(ENV_DIR, "restart.lock")
+    os.makedirs(ENV_DIR, exist_ok=True)
+    try:
+        os.mkdir(lock)
+    except FileExistsError:
+        step("lock", "failed")
+        protocol(request, begun_at, label_from, manifests[-1][0]["version"], False, "refused", time.time() - t0)
+        return end("refused")
+    held = True
+    docker = os.path.join(CODE, "deploy", "docker")
+    try:
+        if request["backup"]:
+            step("backup", "running")
+            if script(os.path.join(docker, "backup.sh")) != 0:
+                step("backup", "failed")
+                alarm("Update stopped before anything changed: the backup failed (~/askurious-backup.log)")
+                protocol(request, begun_at, label_from, manifests[-1][0]["version"], True, "failed", time.time() - t0)
+                return end("failed")
+            step("backup", "done")
+        for manifest, package in manifests:
+            version, s0 = manifest["version"], time.time()
+            step("prepare", "running", version=version)
+            prepare(manifest, package)
+            step("prepare", "done", version=version)
+            db_before = database_version()
+            if swap() != 0:
+                step("prepare", "failed", version=version)
+                protocol(request, begun_at, label_from, version, request["backup"], "failed", time.time() - s0)
+                return end("failed")
+            subprocess.run(["docker", "tag", "askurious:latest", "askurious:previous"], capture_output=True, timeout=60)
+            os.rmdir(lock)
+            held = False
+            step("restart", "running", version=version, migrations=len(manifest.get("migrations") or []))
+            code = script(os.path.join(CODE, "deploy", "docker", "restart.sh"))
+            healthy = code == 0 and running_commit() == manifest["commit"][:8]
+            if not healthy:
+                db_after = database_version()
+                if db_after and db_after == db_before:
+                    step("restart", "failed", version=version)
+                    step("rollback", "running", version=version)
+                    back = script(os.path.join(CODE, "deploy", "docker", "rollback.sh"))
+                    step("rollback", "done" if back == 0 else "failed", version=version)
+                    alarm(f"Update to {version} failed before its migrations and was rolled back"
+                          + ("" if back == 0 else " (the rollback failed too: deploy-docker.sh rollback)"))
+                    protocol(request, begun_at, label_from, version, request["backup"], "rolled_back",
+                             time.time() - s0)
+                    return end("rolled_back")
+                step("restart", "halted", version=version, database=db_after)
+                alarm(f"Update to {version} stopped after the database migrated to {db_after or '?'}: halted, nothing "
+                      "rolled back. Way back: the dump before it (~/backups/askurious-before-deploy-*), BETRIEB.md")
+                protocol(request, begun_at, label_from, version, request["backup"], "halted", time.time() - s0)
+                return end("halted")
+            step("restart", "done", version=version)
+            protocol(request, begun_at, label_from, version, request["backup"], "ok", time.time() - s0)
+            label_from = version
+            try:
+                os.mkdir(lock)
+                held = True
+            except FileExistsError:
+                if manifest is not manifests[-1][0]:
+                    step("lock", "failed")
+                    return end("failed")
+        subprocess.run(["docker", "image", "prune", "-f"], capture_output=True, timeout=600)
+        alarm(f"Update to {manifests[-1][0]['version']} done")
+        return end("ok", ok=True)
+    finally:
+        if held:
+            try:
+                os.rmdir(lock)
+            except OSError:
+                pass
+
+
 def serve():
     """A request waiting in the database: taken, carried out, finished. False when none waited."""
     try:
@@ -687,7 +886,8 @@ def serve():
         out = check(request)
         finish_request(request["id"], "done" if out["state"] == "done" else "failed")
     else:
-        finish_request(request["id"], "refused")  # bringing a release in comes with the next stage
+        result = run_update(request)
+        finish_request(request["id"], {"ok": "done", "refused": "refused"}.get(result, "failed"))
     return True
 
 
