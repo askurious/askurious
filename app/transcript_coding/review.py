@@ -838,191 +838,267 @@ def map_svg(project, who, survey, interactive=False, counts=True, pairs=True, by
     interviews instead (map_groupers): a row only one group has passages in is tinted in that group's colour, a row
     of several groups stays white with its dot split into their colours, the bar is split by the passages of each
     group, a main category whose passages all come from one group is framed in its colour; a legend names the groups.
-    Lines are only straight segments and cubic curves (M, L, C), which app/svg_png.py draws for PNG, PDF and Word."""
-    from app.transcript_coding.base import colour_of
+    Lines are only straight segments and cubic curves (M, L, C), which app/svg_png.py draws for PNG, PDF and Word.
 
-    direction = direction if direction in MAP_DIRS else "h"
-    clickable = interactive and not who.reads  # the lines of the pairs
-    mains, candidates = tree(project)
-    grouping = map_grouping(project, who, survey, by) if by else None
-    every = {c.id: c for m, ss in mains for c in [m] + ss}  # for the colour of what stands above
-    st = stats(project, who)
-    pairs = [p for p in fuzzy(project, who) if p["overlap"] or p["checks"]] if pairs else []
-    subs = [s for _m, ss in mains for s in ss]
-    biggest = max([st[s.id]["n"] for s in subs] + [1])
-    depth = max([s.level for s in subs] + [1])
+    Drawn in steps by _Map: the layout of the direction (_Map.across, _Map.columns, _Map.tree_down), the legend, the
+    frame with the research question, the rows, the lines of the pairs and the legend."""
+    drawing = _Map(project, who, survey, interactive, counts, pairs, by, direction)
+    _MAP_LAYOUTS[drawing.direction](drawing)
+    drawing.place_legend()
+    return drawing.svg()
+
+
+class _Map:
+    """The state of one drawing of map_svg: the categories with their names wrapped, where each row stands, the lines
+    and rows drawn so far."""
+
     row_h, x0, col, box, step = 34, 20, 310, 250, 15
     end = 268  # a subcategory's row: dot, name, bar and number end here; its lines start right of it
     indent = 20  # from the top in columns: each level below the first subcategories one step further in
-    colw = 14 + indent * max(depth - 2, 0) + 270  # a column there: as wide as its deepest row
-    main_ids = {m.id for m, _ss in mains}
-    # a main category's name runs from its left edge to its number, a subcategory's from its dot to its bar; in
-    # columns the main category takes the width of its column
-    main_room = (colw - 20 - (40 if counts else 0)) if direction == "v" else (196 + (0 if counts else 30))
-    names = {c.id: _wrap(c.name, main_room if c.id in main_ids else 146 + (0 if counts else 96), bold=c.id in main_ids)
-             for c in [m for m, _ss in mains] + subs}
-    below = {}
-    for s in subs:
-        below.setdefault(s.parent_id, []).append(s)
-    pos, y = {}, 20
 
-    def tall(cat):
-        return row_h + (len(names[cat.id]) - 1) * step
-
-    levels = {s.id: s.level for s in subs}
-    pairs = [p for p in pairs if p["a"].id in levels and p["b"].id in levels]  # only these get a line
-    lines, nodes = [], []  # lines first, the rows on top of them
-    drawn, edges = [], []  # ("main", main, x, top, w, h, number y) and ("sub", sub, x, y) in the order of the tree; connectors as point lists
-    root_w = 250
-
-    if direction == "h":
-        def shift(cat, by):
-            pos[cat.id] += by
-            for k in below.get(cat.id, []):
-                shift(k, by)
-
-        def place(cat):  # leaves one row each, a category in the middle of what stands below it
-            nonlocal y
-            kids = below.get(cat.id, [])
-            if not kids:
-                pos[cat.id] = y + tall(cat) / 2 - 3
-                y += tall(cat)
-                return pos[cat.id]
-            start = y
-            ys = [place(k) for k in kids]
-            pos[cat.id] = (ys[0] + ys[-1]) / 2
-            gap = tall(cat) - (y - start)
-            if gap > 0:  # a long name over few rows: they move down, so that it does not reach into its neighbours
-                for k in kids:
-                    shift(k, gap / 2)
-                pos[cat.id] += gap / 2
-                y = start + tall(cat)
-            return pos[cat.id]
-
-        for main, _ss in mains:
-            place(main)
-            y += 14
-        width = x0 + 250 + 50 + depth * col + 140
-
-        def x_of(level):
-            return x0 + 250 + 50 + (level - 1) * col
-
-        for main, ss in mains:
-            my, extra = pos[main.id], (len(names[main.id]) - 1) * step
-            drawn.append(("main", main, x_of(1), my - 15 - extra / 2, box, 30 + extra, my + 5))
-            for s in ss:
-                drawn.append(("sub", s, x_of(s.level), pos[s.id]))
-        anchors = {s.id: (x_of(levels[s.id]) + end + 4, pos[s.id]) for s in subs}
-    elif direction == "v":
-        gap_x = 40
-        chunks = [mains[i:i + MAP_COLUMNS] for i in range(0, len(mains), MAP_COLUMNS)] or [[]]
-        n_cols = max(len(c) for c in chunks)
-        width = max(2 * x0 + n_cols * colw + max(n_cols - 1, 0) * gap_x, 2 * x0 + 270)
-        root_w = min(420, width - 2 * x0)
-        head, question = _wrap(project.name, root_w - 24, bold=True), _wrap(project.question or project.name, root_w - 24, size=11)
-        root_h = 24 + len(head) * step + len(question) * 13
-        root_x = (width - root_w) / 2
-        y = 20 + root_h + 40
-        col_of = {}  # a subcategory's column: (left, right)
-        for r, chunk in enumerate(chunks):
-            if not chunk:
-                continue
-            head_h = 30 + (max(len(names[m.id]) for m, _ss in chunk) - 1) * step  # one height in a row (E5)
-            bus = y - 20
-            xs = [x0 + i * (colw + gap_x) for i in range(len(chunk))]
-            if r == 0:
-                edges.append([(root_x + root_w / 2, 20 + root_h), (root_x + root_w / 2, bus)])
-            else:  # a rail on the left from the question down to every further row
-                edges.append([(root_x + root_w / 2, 20 + root_h), (root_x + root_w / 2, 20 + root_h + 20),
-                              (x0 - 10, 20 + root_h + 20), (x0 - 10, bus), (xs[0] + colw / 2, bus)])
-            edges.append([(xs[0] + colw / 2, bus), (xs[-1] + colw / 2, bus)])
-            bottom = y
-            for (main, _ss), x in zip(chunk, xs):
-                edges.append([(x + colw / 2, bus), (x + colw / 2, y)])
-                drawn.append(("main", main, x, y, colw, head_h, y + 20))
-                cy = y + head_h + 12
-
-                def stack(cat, px, py, x=x):
-                    nonlocal cy
-                    for k in below.get(cat.id, []):
-                        kx, sy = x + 14 + indent * (k.level - 2), cy + tall(k) / 2
-                        edges.append([(px, py), (px, sy), (kx - 4, sy)])
-                        drawn.append(("sub", k, kx, sy))
-                        col_of[k.id] = (x, x + colw)
-                        pos[k.id] = sy
-                        cy += tall(k)
-                        stack(k, kx + 6, sy + 5)
-                stack(main, x + 8, y + head_h)
-                bottom = max(bottom, cy)
-            y = bottom + 46
-        y -= 32
-    else:  # "t"
-        slot = 290
-        leaves, left = [], {}
-
-        def lay(cat):  # the left edge of a category's place, in the middle of what stands below it
-            kids = below.get(cat.id, [])
-            if not kids:
-                left[cat.id] = x0 + len(leaves) * slot
-                leaves.append(cat.id)
-            else:
-                xs = [lay(k) for k in kids]
-                left[cat.id] = (xs[0] + xs[-1]) / 2
-            return left[cat.id]
-
-        for main, _ss in mains:
-            lay(main)
-        width = max(2 * x0 + len(leaves) * slot - 20, 2 * x0 + 270)
-        centre = {c: left[c] + 135 for c in left}
-        mid = (centre[mains[0][0].id] + centre[mains[-1][0].id]) / 2 if mains else width / 2
-        root_w = min(420, width - 2 * x0)
-        head, question = _wrap(project.name, root_w - 24, bold=True), _wrap(project.question or project.name, root_w - 24, size=11)
-        root_h = 24 + len(head) * step + len(question) * 13
-        root_x = min(max(mid - root_w / 2, x0), width - x0 - root_w)
-        band = {1: 30 + (max([len(names[m.id]) for m, _ss in mains] + [1]) - 1) * step}
+    def __init__(self, project, who, survey, interactive, counts, pairs, by, direction):
+        self.project, self.who, self.survey = project, who, survey
+        self.interactive, self.counts = interactive, counts
+        self.direction = direction if direction in MAP_DIRS else "h"
+        self.clickable = interactive and not who.reads  # the lines of the pairs
+        self.mains, self.candidates = tree(project)
+        self.grouping = map_grouping(project, who, survey, by) if by else None
+        self.every = {c.id: c for m, ss in self.mains for c in [m] + ss}  # for the colour of what stands above
+        self.st = stats(project, who)
+        pairs = [p for p in fuzzy(project, who) if p["overlap"] or p["checks"]] if pairs else []
+        self.subs = subs = [s for _m, ss in self.mains for s in ss]
+        self.biggest = max([self.st[s.id]["n"] for s in subs] + [1])
+        self.depth = max([s.level for s in subs] + [1])
+        self.colw = 14 + self.indent * max(self.depth - 2, 0) + 270  # a column there: as wide as its deepest row
+        self.names = self._names()
+        self.below = {}
         for s in subs:
-            band[s.level] = max(band.get(s.level, 0), tall(s))
-        top = {1: 20 + root_h + 40}
-        for lv in range(2, depth + 1):
-            top[lv] = top[lv - 1] + band.get(lv - 1, row_h) + 46
-        bottom_of = {}
-        for main, ss in mains:
-            x = left[main.id] + 10
-            drawn.append(("main", main, x, top[1], box, band[1], top[1] + 20))
-            bottom_of[main.id] = top[1] + band[1]
-            edges.append([(root_x + root_w / 2, 20 + root_h), (root_x + root_w / 2, top[1] - 20),
-                          (centre[main.id], top[1] - 20), (centre[main.id], top[1])])
+            self.below.setdefault(s.parent_id, []).append(s)
+        self.pos, self.y = {}, 20
+        self.levels = {s.id: s.level for s in subs}
+        self.pairs = [p for p in pairs if p["a"].id in self.levels and p["b"].id in self.levels]  # only these get a line
+        self.lines, self.nodes = [], []  # lines first, the rows on top of them
+        # ("main", main, x, top, w, h, number y) and ("sub", sub, x, y) in the order of the tree; connectors as point lists
+        self.drawn, self.edges = [], []
+        self.root_w = 250
+        self.anchors, self.col_of = {}, {}
+        self.n_groups = len(self.grouping["groups"]) if self.grouping else 0
+        self.group_colour = dict(self.grouping["groups"]) if self.grouping else {}
+
+    def _names(self):
+        """A main category's name runs from its left edge to its number, a subcategory's from its dot to its bar; in
+        columns the main category takes the width of its column."""
+        main_ids = {m.id for m, _ss in self.mains}
+        main_room = ((self.colw - 20 - (40 if self.counts else 0)) if self.direction == "v"
+                     else (196 + (0 if self.counts else 30)))
+        return {c.id: _wrap(c.name, main_room if c.id in main_ids else 146 + (0 if self.counts else 96),
+                            bold=c.id in main_ids)
+                for c in [m for m, _ss in self.mains] + self.subs}
+
+    def tall(self, cat):
+        return self.row_h + (len(self.names[cat.id]) - 1) * self.step
+
+    def root_text(self, room):
+        """The name of the analysis and its research question, wrapped, and the height of their box."""
+        head = _wrap(self.project.name, room, bold=True)
+        question = _wrap(self.project.question or self.project.name, room, size=11)
+        return head, question, 24 + len(head) * self.step + len(question) * 13
+
+    # --- across ---------------------------------------------------------------------------------------------------
+
+    def x_of(self, level):
+        return self.x0 + 250 + 50 + (level - 1) * self.col
+
+    def across(self):
+        """"h": one column per level, every category in the middle of what stands below it."""
+        for main, _ss in self.mains:
+            self._place(main)
+            self.y += 14
+        self.width = self.x0 + 250 + 50 + self.depth * self.col + 140
+        for main, ss in self.mains:
+            my, extra = self.pos[main.id], (len(self.names[main.id]) - 1) * self.step
+            self.drawn.append(("main", main, self.x_of(1), my - 15 - extra / 2, self.box, 30 + extra, my + 5))
             for s in ss:
-                sy = top[s.level] + 3 + tall(s) / 2
-                drawn.append(("sub", s, left[s.id] + 4, sy))
-                pos[s.id] = sy
-                bottom_of[s.id] = sy + tall(s) / 2 - 3
-                mid_y = top[s.level] - 23
-                edges.append([(centre[s.parent_id], bottom_of[s.parent_id]), (centre[s.parent_id], mid_y),
-                              (centre[s.id], mid_y), (centre[s.id], sy - tall(s) / 2 + 3)])
-        y = top[depth] + band.get(depth, row_h) + 14
-    if direction == "h":
-        head = _wrap(project.name, 226, bold=True)
-        question = _wrap(project.question or project.name, 226, size=11)
-        root_h = 24 + len(head) * step + len(question) * 13
-    # a legend under the drawing for what is shown of bars and lines, so a download explains itself (Ralf 2026-11-20);
-    # from the top no wider than a page, also under a wide tree
-    room = (width - 2 * x0 - 34) if direction == "h" else min(width - 2 * x0 - 34, 1060)
-    rest = (_wrap(de_en("Kandidaten: ", "Candidates: ") + ", ".join(c.name for c in candidates), room + 34, size=11)
-            if candidates else [])
-    bar_text = de_en("Balken und Zahl: Stellen der Kategorie mit allem darunter; der längste Balken hat die meisten "
-                     "Stellen.", "Bar and number: passages of the category with everything below it; the longest bar has "
-                     "the most passages.")
-    if grouping is not None:
-        bar_text += de_en(" Die Farben teilen den Balken nach den Gruppen.", " The colours split the bar by the groups.")
-    legend = ([("bar", _wrap(bar_text, room, size=11), None)] if counts and subs else []) + (
-        [("pair", _wrap(de_en("Gestrichelt: unscharfes Paar, also zwei Unterkategorien, mit denen dieselben Stellen kodiert "
-                              "sind, oder mit einer Probe, die die eine statt der anderen wählt.", "Dashed: blurring pair, two "
-                              "subcategories that code the same passages, or with a check that chose one instead of the "
-                              "other.") + (de_en(" Ein Klick auf die Linie nennt den Grund.", " A click on the line gives "
-                              "the reason.") if clickable else ""), room, size=11), None)] if pairs else [])
-    n_groups = len(grouping["groups"]) if grouping else 0
-    if grouping is not None:  # the groups first, so that the colours are explained at once (E9)
+                self.drawn.append(("sub", s, self.x_of(s.level), self.pos[s.id]))
+        self.anchors = {s.id: (self.x_of(self.levels[s.id]) + self.end + 4, self.pos[s.id]) for s in self.subs}
+        self.head, self.question, self.root_h = self.root_text(226)
+
+    def _shift(self, cat, by):
+        self.pos[cat.id] += by
+        for k in self.below.get(cat.id, []):
+            self._shift(k, by)
+
+    def _place(self, cat):
+        """Leaves one row each, a category in the middle of what stands below it."""
+        kids = self.below.get(cat.id, [])
+        if not kids:
+            self.pos[cat.id] = self.y + self.tall(cat) / 2 - 3
+            self.y += self.tall(cat)
+            return self.pos[cat.id]
+        start = self.y
+        ys = [self._place(k) for k in kids]
+        self.pos[cat.id] = (ys[0] + ys[-1]) / 2
+        gap = self.tall(cat) - (self.y - start)
+        if gap > 0:  # a long name over few rows: they move down, so that it does not reach into its neighbours
+            for k in kids:
+                self._shift(k, gap / 2)
+            self.pos[cat.id] += gap / 2
+            self.y = start + self.tall(cat)
+        return self.pos[cat.id]
+
+    # --- in columns from the top ----------------------------------------------------------------------------------
+
+    def columns(self):
+        """"v": the main categories side by side below the question, each with its subcategories indented below it."""
+        x0, colw, gap_x = self.x0, self.colw, 40
+        chunks = [self.mains[i:i + MAP_COLUMNS] for i in range(0, len(self.mains), MAP_COLUMNS)] or [[]]
+        n_cols = max(len(c) for c in chunks)
+        self.width = max(2 * x0 + n_cols * colw + max(n_cols - 1, 0) * gap_x, 2 * x0 + 270)
+        self.root_w = min(420, self.width - 2 * x0)
+        self.head, self.question, self.root_h = self.root_text(self.root_w - 24)
+        self.root_x = (self.width - self.root_w) / 2
+        self.y = 20 + self.root_h + 40
+        for r, chunk in enumerate(chunks):
+            if chunk:
+                self._column_row(r, chunk, [x0 + i * (colw + gap_x) for i in range(len(chunk))])
+        self.y -= 32
+
+    def _column_row(self, r, chunk, xs):
+        """One row of up to MAP_COLUMNS main categories, joined to the question by a bus (and a rail on the left)."""
+        colw, y, root_mid, root_bottom = self.colw, self.y, self.root_x + self.root_w / 2, 20 + self.root_h
+        head_h = 30 + (max(len(self.names[m.id]) for m, _ss in chunk) - 1) * self.step  # one height in a row (E5)
+        bus = y - 20
+        if r == 0:
+            self.edges.append([(root_mid, root_bottom), (root_mid, bus)])
+        else:  # a rail on the left from the question down to every further row
+            self.edges.append([(root_mid, root_bottom), (root_mid, root_bottom + 20),
+                               (self.x0 - 10, root_bottom + 20), (self.x0 - 10, bus), (xs[0] + colw / 2, bus)])
+        self.edges.append([(xs[0] + colw / 2, bus), (xs[-1] + colw / 2, bus)])
+        bottom = y
+        for (main, _ss), x in zip(chunk, xs):
+            self.edges.append([(x + colw / 2, bus), (x + colw / 2, y)])
+            self.drawn.append(("main", main, x, y, colw, head_h, y + 20))
+            self.cy = y + head_h + 12
+            self._stack(main, x + 8, y + head_h, x)
+            bottom = max(bottom, self.cy)
+        self.y = bottom + 46
+
+    def _stack(self, cat, px, py, x):
+        """What stands below `cat` in its column, each level one step further in."""
+        for k in self.below.get(cat.id, []):
+            kx, sy = x + 14 + self.indent * (k.level - 2), self.cy + self.tall(k) / 2
+            self.edges.append([(px, py), (px, sy), (kx - 4, sy)])
+            self.drawn.append(("sub", k, kx, sy))
+            self.col_of[k.id] = (x, x + self.colw)
+            self.pos[k.id] = sy
+            self.cy += self.tall(k)
+            self._stack(k, kx + 6, sy + 5, x)
+
+    # --- as a tree from the top -----------------------------------------------------------------------------------
+
+    def tree_down(self):
+        """"t": every level a row, every category above what stands below it."""
+        x0, slot = self.x0, 290
+        self.leaves, self.left = [], {}
+        for main, _ss in self.mains:
+            self._lay(main, slot)
+        self.width = max(2 * x0 + len(self.leaves) * slot - 20, 2 * x0 + 270)
+        self.centre = {c: self.left[c] + 135 for c in self.left}
+        mid = ((self.centre[self.mains[0][0].id] + self.centre[self.mains[-1][0].id]) / 2 if self.mains
+               else self.width / 2)
+        self.root_w = min(420, self.width - 2 * x0)
+        self.head, self.question, self.root_h = self.root_text(self.root_w - 24)
+        self.root_x = min(max(mid - self.root_w / 2, x0), self.width - x0 - self.root_w)
+        band, top = self._bands()
+        self.bottom_of = {}
+        for main, ss in self.mains:
+            self._tree_main(main, ss, band, top)
+        self.y = top[self.depth] + band.get(self.depth, self.row_h) + 14
+
+    def _lay(self, cat, slot):
+        """The left edge of a category's place, in the middle of what stands below it."""
+        kids = self.below.get(cat.id, [])
+        if not kids:
+            self.left[cat.id] = self.x0 + len(self.leaves) * slot
+            self.leaves.append(cat.id)
+        else:
+            xs = [self._lay(k, slot) for k in kids]
+            self.left[cat.id] = (xs[0] + xs[-1]) / 2
+        return self.left[cat.id]
+
+    def _bands(self):
+        """The height of each level's row and where it starts."""
+        band = {1: 30 + (max([len(self.names[m.id]) for m, _ss in self.mains] + [1]) - 1) * self.step}
+        for s in self.subs:
+            band[s.level] = max(band.get(s.level, 0), self.tall(s))
+        top = {1: 20 + self.root_h + 40}
+        for lv in range(2, self.depth + 1):
+            top[lv] = top[lv - 1] + band.get(lv - 1, self.row_h) + 46
+        return band, top
+
+    def _tree_main(self, main, ss, band, top):
+        """A main category under the question and its subcategories, each joined to what it stands below."""
+        centre, root_mid, root_bottom = self.centre, self.root_x + self.root_w / 2, 20 + self.root_h
+        self.drawn.append(("main", main, self.left[main.id] + 10, top[1], self.box, band[1], top[1] + 20))
+        self.bottom_of[main.id] = top[1] + band[1]
+        self.edges.append([(root_mid, root_bottom), (root_mid, top[1] - 20),
+                           (centre[main.id], top[1] - 20), (centre[main.id], top[1])])
+        for s in ss:
+            sy = top[s.level] + 3 + self.tall(s) / 2
+            self.drawn.append(("sub", s, self.left[s.id] + 4, sy))
+            self.pos[s.id] = sy
+            self.bottom_of[s.id] = sy + self.tall(s) / 2 - 3
+            mid_y = top[s.level] - 23
+            self.edges.append([(centre[s.parent_id], self.bottom_of[s.parent_id]), (centre[s.parent_id], mid_y),
+                               (centre[s.id], mid_y), (centre[s.id], sy - self.tall(s) / 2 + 3)])
+
+    # --- legend and frame -----------------------------------------------------------------------------------------
+
+    def place_legend(self):
+        """The legend under the drawing for what is shown of bars and lines, so a download explains itself (Ralf
+        2026-11-20); from the top no wider than a page, also under a wide tree. Then the height of the drawing and
+        where the box of the research question stands."""
+        x0 = self.x0
+        room = (self.width - 2 * x0 - 34) if self.direction == "h" else min(self.width - 2 * x0 - 34, 1060)
+        self.rest = (_wrap(de_en("Kandidaten: ", "Candidates: ") + ", ".join(c.name for c in self.candidates), room + 34,
+                           size=11) if self.candidates else [])
+        legend = self._legend_lines(room)
+        if self.grouping is not None:  # the groups first, so that the colours are explained at once (E9)
+            legend = self._legend_groups(room) + legend
+        self.legend = legend
+        self.legend_h = sum(6 + 13 * len(t) + (2 if k == "group" else 0) for k, t, _x in legend) + (10 if legend else 0)
+        extra = max(len(self.rest) - 1, 0) * 13 + self.legend_h
+        if self.direction == "h":
+            # the box of the research question in the middle of the tree, not of tree and legend, so that a long
+            # legend never runs into it (Ralf 2026-11-20)
+            tree_h = max(self.y, self.root_h + 40)
+            self.height = max(tree_h + 30 + extra, 120)
+            self.mid = (tree_h + 6) / 2 if legend else self.height / 2
+            self.root_x, self.root_top = x0, self.mid - self.root_h / 2
+        else:
+            self.height = max(self.y + 30 + extra, 120)
+            self.root_top = 20
+
+    def _legend_lines(self, room):
+        """The entries for the bars and the dashed lines."""
+        bar_text = de_en("Balken und Zahl: Stellen der Kategorie mit allem darunter; der längste Balken hat die meisten "
+                         "Stellen.", "Bar and number: passages of the category with everything below it; the longest bar "
+                         "has the most passages.")
+        if self.grouping is not None:
+            bar_text += de_en(" Die Farben teilen den Balken nach den Gruppen.", " The colours split the bar by the groups.")
+        out = [("bar", _wrap(bar_text, room, size=11), None)] if self.counts and self.subs else []
+        if self.pairs:
+            out.append(("pair", _wrap(de_en("Gestrichelt: unscharfes Paar, also zwei Unterkategorien, mit denen dieselben "
+                                            "Stellen kodiert sind, oder mit einer Probe, die die eine statt der anderen "
+                                            "wählt.", "Dashed: blurring pair, two subcategories that code the same "
+                                            "passages, or with a check that chose one instead of the other.")
+                                      + (de_en(" Ein Klick auf die Linie nennt den Grund.", " A click on the line gives "
+                                               "the reason.") if self.clickable else ""), room, size=11), None))
+        return out
+
+    def _legend_groups(self, room):
+        """The entries for the colours by a characteristic of the interviews."""
+        grouping, n_groups = self.grouping, self.n_groups
         groups = grouping["groups"]
         entries = [("head", _wrap(de_en("Farben nach „{label}“ ({part}); getönte Zeile: Stellen nur aus dieser Gruppe.",
                                         "Colours by “{label}” ({part}); tinted row: passages only from this group.",
@@ -1034,39 +1110,64 @@ def map_svg(project, who, survey, interactive=False, counts=True, pairs=True, by
                        de_en("Stellen aus mehreren Gruppen: Zeile weiß, Punkt geteilt in deren Farben", "passages from "
                              "several groups: row white, dot split into their colours"))
             entries.append(("group", _wrap(several, room, size=11), [c for _g, c in groups[:3]]))
-        if any(s.id not in grouping["of"] for s in subs):
+        if any(s.id not in grouping["of"] for s in self.subs):
             entries.append(("group", _wrap(de_en("keine Stelle", "no passage"), room, size=11), []))
         if not groups:
             entries.append(("note", _wrap(de_en("Noch keine Interviews mit Transkript.", "No interviews with a transcript yet."),
                                           room + 34, size=11), None))
-        legend = entries + legend
-    legend_h = sum(6 + 13 * len(t) + (2 if k == "group" else 0) for k, t, _x in legend) + (10 if legend else 0)
-    if direction == "h":
-        # the box of the research question in the middle of the tree, not of tree and legend, so that a long legend
-        # never runs into it (Ralf 2026-11-20)
-        tree_h = max(y, root_h + 40)
-        height = max(tree_h + 30 + max(len(rest) - 1, 0) * 13 + legend_h, 120)
-        mid = (tree_h + 6) / 2 if legend else height / 2
-        root_x, root_top = x0, mid - root_h / 2
-    else:
-        tree_h = y
-        height = max(tree_h + 30 + max(len(rest) - 1, 0) * 13 + legend_h, 120)
-        root_top = 20
-    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:g}" height="{int(height)}" viewBox="0 0 {width:g} {int(height)}" '
-             f'font-family="Arial, sans-serif" font-size="13" role="img" aria-label="{escape(de_en("Kategoriensystem als Diagramm", "Category system as a diagram"))}">',
-             '<rect width="100%" height="100%" fill="#ffffff"/>',
-             ('<g class="tc-map-root" data-tc-drop-main>' if interactive else "<g>"),
-             f'<rect x="{root_x:g}" y="{root_top:g}" width="{root_w:g}" height="{root_h}" rx="10" fill="#fbf3ef" stroke="#a8401c" stroke-width="2"/>',
-             _lines(root_x + 12, root_top + 22, head, step, ' font-weight="bold" fill="#1c1c1a"'),
-             _lines(root_x + 12, root_top + 22 + len(head) * step + 2, question, 13, ' fill="#5f5e59" font-size="11"'), "</g>"]
+        return entries
 
-    from flask import url_for
+    # --- the drawing ----------------------------------------------------------------------------------------------
 
-    from app.transcript_coding.base import may_move, may_propose_move
+    def svg(self):
+        width, height = self.width, int(self.height)
+        parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:g}" height="{height}" viewBox="0 0 {width:g} {height}" '
+                 f'font-family="Arial, sans-serif" font-size="13" role="img" aria-label="{escape(de_en("Kategoriensystem als Diagramm", "Category system as a diagram"))}">',
+                 '<rect width="100%" height="100%" fill="#ffffff"/>',
+                 ('<g class="tc-map-root" data-tc-drop-main>' if self.interactive else "<g>"),
+                 f'<rect x="{self.root_x:g}" y="{self.root_top:g}" width="{self.root_w:g}" height="{self.root_h}" rx="10" fill="#fbf3ef" stroke="#a8401c" stroke-width="2"/>',
+                 _lines(self.root_x + 12, self.root_top + 22, self.head, self.step, ' font-weight="bold" fill="#1c1c1a"'),
+                 _lines(self.root_x + 12, self.root_top + 22 + len(self.head) * self.step + 2, self.question, 13,
+                        ' fill="#5f5e59" font-size="11"'), "</g>"]
+        self._links()
+        for points in self.edges:  # from the top: straight segments with right angles
+            self.lines.append(f'<path d="M{points[0][0]:g} {points[0][1]:g} ' + " ".join(f"L{px:g} {py:g}" for px, py in points[1:])
+                              + '" fill="none" stroke="#cfcdc5" stroke-width="1.5"/>')
+        for d in self.drawn:
+            (self.main_node if d[0] == "main" else self.sub_node)(*d[1:])
+        self._pair_lines()
+        parts.extend(self.lines + self.nodes)
+        if self.rest:
+            parts.append(_lines(self.x0, self.height - 12 - self.legend_h - (len(self.rest) - 1) * 13, self.rest, 13,
+                                ' fill="#5f5e59" font-size="11"'))
+        parts += self._legend_svg()
+        parts.append("</svg>")
+        return "".join(parts)
 
-    def node(cat, note=""):  # on the page: a node to drag where the person may move it (app/static/transcript_coding.js)
-        if not interactive:  # `note`: what its colour says by groups, also in a download
+    def _links(self):
+        """Across: curves from the question to the main categories and from each category to what stands below it."""
+        if self.direction != "h":
+            return
+        for main, ss in self.mains:
+            my = self.pos[main.id]
+            self._link(self.x0 + 250, self.mid, self.x_of(1), my)
+            for s in ss:
+                self._link(self.x_of(s.level - 1) + (self.box if s.parent_id == main.id else self.end),
+                           self.pos.get(s.parent_id, my), self.x_of(s.level) - 4, self.pos[s.id])
+
+    def _link(self, xa, ya, xb, yb):
+        self.lines.append(f'<path d="M{xa} {ya} C {xb - 25} {ya}, {xb - 25} {yb}, {xb} {yb}" fill="none" stroke="#cfcdc5" stroke-width="1.5"/>')
+
+    def node(self, cat, note=""):
+        """On the page: a node to drag where the person may move it (app/static/transcript_coding.js). `note`: what its
+        colour says by groups, also in a download."""
+        from flask import url_for
+
+        from app.transcript_coding.base import may_move, may_propose_move
+
+        if not self.interactive:
             return f"<g><title>{escape(cat.path + ': ' + note)}</title>" if note else "<g>"
+        project, survey, who = self.project, self.survey, self.who
         grab = (f' data-tc-grab="{cat.id}" data-tc-move-url="{escape(url_for("transcript_coding.move_category", code=survey.code, pid=project.id, cid=cat.id))}"'
                 if may_move(project, cat, who) or may_propose_move(project, cat, who) else "")
         # a click (without dragging) opens the dialog with its passages (Ralf 2026-11-18), also with Enter
@@ -1075,134 +1176,139 @@ def map_svg(project, who, survey, interactive=False, counts=True, pairs=True, by
                 f'data-tc-passages="{show}" tabindex="0" role="button">'
                 f'<title>{escape(cat.path + (": " + note if note else ""))}</title>')
 
-    def link(xa, ya, xb, yb):
-        lines.append(f'<path d="M{xa} {ya} C {xb - 25} {ya}, {xb - 25} {yb}, {xb} {yb}" fill="none" stroke="#cfcdc5" stroke-width="1.5"/>')
+    def groups_of(self, cat):
+        """The groups with passages in it, in the order of the legend."""
+        here = self.grouping["of"].get(cat.id, {})
+        return [g for g, _c in self.grouping["groups"] if here.get(g)]
 
-    group_colour = dict(grouping["groups"]) if grouping else {}
-
-    def groups_of(cat):  # the groups with passages in it, in the order of the legend
-        here = grouping["of"].get(cat.id, {})
-        return [g for g, _c in grouping["groups"] if here.get(g)]
-
-    def main_node(main, x1, top, w, h, number_y):
-        if grouping is not None:
-            gs = groups_of(main)
-            frame = (group_colour[gs[0]], 2) if len(gs) == 1 and n_groups > 1 else ("#706e68", 1)
-            nodes.append(node(main, _groups_text(gs, n_groups)))
+    def main_node(self, main, x1, top, w, h, number_y):
+        if self.grouping is not None:
+            gs = self.groups_of(main)
+            frame = (self.group_colour[gs[0]], 2) if len(gs) == 1 and self.n_groups > 1 else ("#706e68", 1)
+            self.nodes.append(self.node(main, _groups_text(gs, self.n_groups)))
         else:
             frame = (main.colour, 2) if main.colour else ("#706e68", 1)
-            nodes.append(node(main))
-        nodes.append(f'<rect x="{x1:g}" y="{top:g}" width="{w:g}" height="{h:g}" rx="8" fill="#f8f8f5" '
-                     f'stroke="{escape(frame[0])}" stroke-width="{frame[1]}"/>')
-        nodes.append(_lines(x1 + 10, top + 20, names[main.id], step, ' font-weight="bold" fill="#1c1c1a"'))
-        if counts:
-            nodes.append(f'<text x="{x1 + w - 10:g}" y="{number_y:g}" text-anchor="end" fill="#5f5e59">{st[main.id]["n"]}</text>')
-        nodes.append("</g>")
+            self.nodes.append(self.node(main))
+        self.nodes.append(f'<rect x="{x1:g}" y="{top:g}" width="{w:g}" height="{h:g}" rx="8" fill="#f8f8f5" '
+                          f'stroke="{escape(frame[0])}" stroke-width="{frame[1]}"/>')
+        self.nodes.append(_lines(x1 + 10, top + 20, self.names[main.id], self.step, ' font-weight="bold" fill="#1c1c1a"'))
+        if self.counts:
+            self.nodes.append(f'<text x="{x1 + w - 10:g}" y="{number_y:g}" text-anchor="end" fill="#5f5e59">{self.st[main.id]["n"]}</text>')
+        self.nodes.append("</g>")
 
-    def sub_node(s, xs, sy):
-        extra = (len(names[s.id]) - 1) * step
-        gs = []
-        if grouping is not None:
-            gs = groups_of(s)
-            ground = _tint(group_colour[gs[0]], 0.18) if len(gs) == 1 and n_groups > 1 else "#ffffff"
-            dot = (_dot(xs + 6, sy, [group_colour[g] for g in gs]) if gs else
-                   f'<circle cx="{xs + 6}" cy="{sy:g}" r="5" fill="#ffffff" stroke="{NO_ANSWER_COLOUR}"/>')
-            nodes.append(node(s, _groups_text(gs, n_groups)))
-        else:
-            colour = colour_of(project, s, every) or "#2957A4"
-            ground, dot = _tint(colour, 0.12), f'<circle cx="{xs + 6}" cy="{sy:g}" r="5" fill="{escape(colour)}"/>'
-            nodes.append(node(s))
+    def _sub_look(self, s, xs, sy):
+        """(ground, dot, groups) of a subcategory's row: by the groups, or in the colour of the category."""
+        from app.transcript_coding.base import colour_of
+
+        if self.grouping is None:
+            colour = colour_of(self.project, s, self.every) or "#2957A4"
+            self.nodes.append(self.node(s))
+            return _tint(colour, 0.12), f'<circle cx="{xs + 6}" cy="{sy:g}" r="5" fill="{escape(colour)}"/>', []
+        gs = self.groups_of(s)
+        ground = _tint(self.group_colour[gs[0]], 0.18) if len(gs) == 1 and self.n_groups > 1 else "#ffffff"
+        dot = (_dot(xs + 6, sy, [self.group_colour[g] for g in gs]) if gs else
+               f'<circle cx="{xs + 6}" cy="{sy:g}" r="5" fill="#ffffff" stroke="{NO_ANSWER_COLOUR}"/>')
+        self.nodes.append(self.node(s, _groups_text(gs, self.n_groups)))
+        return ground, dot, gs
+
+    def sub_node(self, s, xs, sy):
+        extra = (len(self.names[s.id]) - 1) * self.step
+        ground, dot, gs = self._sub_look(s, xs, sy)
         # the row's ground, so that lines passing behind it never cover it; on the page also the whole row to grab
         # and to drop onto, not only the small dot
-        hit = ' class="tc-hit"' if interactive else ""
-        nodes.append(f'<rect{hit} x="{xs - 4}" y="{sy - 14 - extra / 2:g}" width="{end + 2}" height="{28 + extra}" rx="6" fill="{ground}" stroke="none"/>')
-        nodes.append(dot)
-        nodes.append(_lines(xs + 18, sy + 4 - extra / 2, names[s.id], step, ' fill="#1c1c1a"'))
-        bar = int(60 * st[s.id]["n"] / biggest)
-        if counts:
-            nodes.append(f'<rect x="{xs + 170}" y="{sy - 5:g}" width="60" height="10" rx="2" fill="#efeee9"/>')
-            if bar and grouping is not None:  # split by the passages of each group, the widths summed up
-                here, done, left = grouping["of"].get(s.id, {}), 0, 0
-                total = sum(here.get(g, 0) for g in gs) or 1
-                for g in gs:
-                    done += here[g]
-                    right = round(bar * done / total)
-                    if right > left:
-                        nodes.append(f'<rect x="{xs + 170 + left}" y="{sy - 5:g}" width="{right - left}" height="10" fill="{escape(group_colour[g])}"/>')
-                    left = right
-            elif bar:
-                nodes.append(f'<rect x="{xs + 170}" y="{sy - 5:g}" width="{bar}" height="10" rx="2" fill="#378ccf"/>')
-            nodes.append(f'<text x="{xs + 262}" y="{sy + 4:g}" text-anchor="end" fill="#5f5e59">{st[s.id]["n"]}</text>')
-        nodes.append("</g>")
+        hit = ' class="tc-hit"' if self.interactive else ""
+        self.nodes.append(f'<rect{hit} x="{xs - 4}" y="{sy - 14 - extra / 2:g}" width="{self.end + 2}" height="{28 + extra}" rx="6" fill="{ground}" stroke="none"/>')
+        self.nodes.append(dot)
+        self.nodes.append(_lines(xs + 18, sy + 4 - extra / 2, self.names[s.id], self.step, ' fill="#1c1c1a"'))
+        if self.counts:
+            self._sub_bar(s, xs, sy, gs)
+        self.nodes.append("</g>")
 
-    if direction == "h":
-        def x_of(level):
-            return x0 + 250 + 50 + (level - 1) * col
+    def _sub_bar(self, s, xs, sy, gs):
+        """The bar of a subcategory's passages, split by the groups when coloured by them, and its number."""
+        bar = int(60 * self.st[s.id]["n"] / self.biggest)
+        self.nodes.append(f'<rect x="{xs + 170}" y="{sy - 5:g}" width="60" height="10" rx="2" fill="#efeee9"/>')
+        if bar and self.grouping is not None:  # split by the passages of each group, the widths summed up
+            here, done, left = self.grouping["of"].get(s.id, {}), 0, 0
+            total = sum(here.get(g, 0) for g in gs) or 1
+            for g in gs:
+                done += here[g]
+                right = round(bar * done / total)
+                if right > left:
+                    self.nodes.append(f'<rect x="{xs + 170 + left}" y="{sy - 5:g}" width="{right - left}" height="10" fill="{escape(self.group_colour[g])}"/>')
+                left = right
+        elif bar:
+            self.nodes.append(f'<rect x="{xs + 170}" y="{sy - 5:g}" width="{bar}" height="10" rx="2" fill="#378ccf"/>')
+        self.nodes.append(f'<text x="{xs + 262}" y="{sy + 4:g}" text-anchor="end" fill="#5f5e59">{self.st[s.id]["n"]}</text>')
 
-        for main, ss in mains:
-            my = pos[main.id]
-            link(x0 + 250, mid, x_of(1), my)
-            for s in ss:
-                link(x_of(s.level - 1) + (box if s.parent_id == main.id else end), pos.get(s.parent_id, my), x_of(s.level) - 4, pos[s.id])
-    for points in edges:  # from the top: straight segments with right angles
-        lines.append(f'<path d="M{points[0][0]:g} {points[0][1]:g} ' + " ".join(f"L{px:g} {py:g}" for px, py in points[1:])
-                     + '" fill="none" stroke="#cfcdc5" stroke-width="1.5"/>')
-    by_id = {d[1].id: (d[2], d[3]) for d in drawn if d[0] == "sub"}
-    for d in drawn:
-        (main_node if d[0] == "main" else sub_node)(*d[1:])
-    def pair_line(p, *points):
-        lines.append(_pair_path(*points, pair=p if clickable else None))
+    def _pair_lines(self):
+        """The dashed lines of the blurring pairs, around the rows so that they cover none."""
+        by_id = {d[1].id: (d[2], d[3]) for d in self.drawn if d[0] == "sub"}
+        for p in self.pairs:
+            a, b = p["a"].id, p["b"].id
+            if a not in by_id or b not in by_id:
+                continue
+            if self.direction == "h":
+                (xa, ya), (xb, yb) = self.anchors[a], self.anchors[b]
+                bend = max(xa, xb) + min(self.col - self.end - 10, 8 + abs(ya - yb) / 4)
+                self._pair_line(p, xa, ya, bend, ya, bend, yb, xb, yb)
+            else:
+                self._pair_line(p, *self._pair_points(p, by_id[a], by_id[b]))
 
-    for p in pairs:
-        a, b = p["a"].id, p["b"].id
-        if a not in by_id or b not in by_id:
-            continue
-        if direction == "h":
-            (xa, ya), (xb, yb) = anchors[a], anchors[b]
-            bend = max(xa, xb) + min(col - end - 10, 8 + abs(ya - yb) / 4)
-            pair_line(p, xa, ya, bend, ya, bend, yb, xb, yb)
-            continue
-        (xa, ya), (xb, yb) = by_id[a], by_id[b]
-        if direction == "v" and col_of[a] == col_of[b]:  # in one column: a bow to the right, into the gap
-            bend = col_of[a][1] + min(32, 8 + abs(ya - yb) / 4)
-            pair_line(p, xa + end - 2, ya, bend, ya, bend, yb, xb + end - 2, yb)
-        elif direction == "t" and ya == yb:  # side by side in a tree: a bow below them
-            low = ya + max(tall(p["a"]), tall(p["b"])) / 2 + 8 + min(abs(xa - xb) / 12, 20)
-            pair_line(p, xa + 131, ya, xa + 131, low, xb + 131, low, xb + 131, yb)
-        else:  # from the right end of the one on the left to the left end of the other
-            if xb < xa:
-                (xa, ya), (xb, yb) = (xb, yb), (xa, ya)
-            xa, xb = xa + end - 2, xb - 4
-            reach = max(40, (xb - xa) / 2)
-            pair_line(p, xa, ya, xa + reach, ya, xb - reach, yb, xb, yb)
-    parts.extend(lines + nodes)
-    if rest:
-        parts.append(_lines(x0, height - 12 - legend_h - (len(rest) - 1) * 13, rest, 13, ' fill="#5f5e59" font-size="11"'))
-    ly = height - legend_h + 10
-    for kind, text, colours in legend:
-        if kind in ("head", "note"):
-            parts.append(_lines(x0, ly, text, 13, ' fill="#1c1c1a" font-size="11"' + (' font-weight="bold"' if kind == "head" else "")))
-            ly += 6 + 13 * len(text)
-            continue
+    def _pair_points(self, p, first, second):
+        """The points of a pair's curve from the top: a bow to the right in one column, below two rows side by side,
+        else from the right end of the one on the left to the left end of the other."""
+        (xa, ya), (xb, yb) = first, second
+        end = self.end
+        if self.direction == "v" and self.col_of[p["a"].id] == self.col_of[p["b"].id]:  # in one column: into the gap
+            bend = self.col_of[p["a"].id][1] + min(32, 8 + abs(ya - yb) / 4)
+            return xa + end - 2, ya, bend, ya, bend, yb, xb + end - 2, yb
+        if self.direction == "t" and ya == yb:  # side by side in a tree: a bow below them
+            low = ya + max(self.tall(p["a"]), self.tall(p["b"])) / 2 + 8 + min(abs(xa - xb) / 12, 20)
+            return xa + 131, ya, xa + 131, low, xb + 131, low, xb + 131, yb
+        if xb < xa:
+            (xa, ya), (xb, yb) = (xb, yb), (xa, ya)
+        xa, xb = xa + end - 2, xb - 4
+        reach = max(40, (xb - xa) / 2)
+        return xa, ya, xa + reach, ya, xb - reach, yb, xb, yb
+
+    def _pair_line(self, p, *points):
+        self.lines.append(_pair_path(*points, pair=p if self.clickable else None))
+
+    def _legend_svg(self):
+        """The legend's entries, each with its sign on the left."""
+        x0, parts = self.x0, []
+        ly = self.height - self.legend_h + 10
+        for kind, text, colours in self.legend:
+            if kind in ("head", "note"):
+                parts.append(_lines(x0, ly, text, 13, ' fill="#1c1c1a" font-size="11"' + (' font-weight="bold"' if kind == "head" else "")))
+                ly += 6 + 13 * len(text)
+                continue
+            parts.append(self._legend_sign(kind, colours, ly))
+            parts.append(_lines(x0 + 34, ly, text, 13, ' fill="#5f5e59" font-size="11"'))
+            ly += 6 + 13 * len(text) + (2 if kind == "group" else 0)
+        return parts
+
+    def _legend_sign(self, kind, colours, ly):
+        x0, grouping = self.x0, self.grouping
         if kind == "bar" and grouping is not None and grouping["groups"]:
             first, second = (grouping["groups"] * 2)[:2]
-            parts.append(f'<rect x="{x0}" y="{ly - 9:g}" width="24" height="10" rx="2" fill="#efeee9"/>'
-                         f'<rect x="{x0}" y="{ly - 9:g}" width="10" height="10" fill="{escape(first[1])}"/>'
-                         f'<rect x="{x0 + 10}" y="{ly - 9:g}" width="7" height="10" fill="{escape(second[1])}"/>')
-        elif kind == "bar":
-            parts.append(f'<rect x="{x0}" y="{ly - 9:g}" width="24" height="10" rx="2" fill="#efeee9"/>'
-                         f'<rect x="{x0}" y="{ly - 9:g}" width="16" height="10" rx="2" fill="#378ccf"/>')
-        elif kind == "group":
-            ground = _tint(colours[0], 0.18) if len(colours) == 1 and n_groups > 1 else "#ffffff"
-            parts.append(f'<rect x="{x0}" y="{ly - 12:g}" width="24" height="16" rx="4" fill="{ground}" stroke="#cfcdc5"/>')
-            parts.append(_dot(x0 + 12, ly - 4, colours) if colours else
-                         f'<circle cx="{x0 + 12}" cy="{ly - 4:g}" r="5" fill="#ffffff" stroke="{NO_ANSWER_COLOUR}"/>')
-        else:
-            parts.append(f'<line x1="{x0}" y1="{ly - 4:g}" x2="{x0 + 24}" y2="{ly - 4:g}" stroke="#b35c00" stroke-width="1.5" stroke-dasharray="6 5"/>')
-        parts.append(_lines(x0 + 34, ly, text, 13, ' fill="#5f5e59" font-size="11"'))
-        ly += 6 + 13 * len(text) + (2 if kind == "group" else 0)
-    parts.append("</svg>")
-    return "".join(parts)
+            return (f'<rect x="{x0}" y="{ly - 9:g}" width="24" height="10" rx="2" fill="#efeee9"/>'
+                    f'<rect x="{x0}" y="{ly - 9:g}" width="10" height="10" fill="{escape(first[1])}"/>'
+                    f'<rect x="{x0 + 10}" y="{ly - 9:g}" width="7" height="10" fill="{escape(second[1])}"/>')
+        if kind == "bar":
+            return (f'<rect x="{x0}" y="{ly - 9:g}" width="24" height="10" rx="2" fill="#efeee9"/>'
+                    f'<rect x="{x0}" y="{ly - 9:g}" width="16" height="10" rx="2" fill="#378ccf"/>')
+        if kind == "group":
+            ground = _tint(colours[0], 0.18) if len(colours) == 1 and self.n_groups > 1 else "#ffffff"
+            return (f'<rect x="{x0}" y="{ly - 12:g}" width="24" height="16" rx="4" fill="{ground}" stroke="#cfcdc5"/>'
+                    + (_dot(x0 + 12, ly - 4, colours) if colours else
+                       f'<circle cx="{x0 + 12}" cy="{ly - 4:g}" r="5" fill="#ffffff" stroke="{NO_ANSWER_COLOUR}"/>'))
+        return f'<line x1="{x0}" y1="{ly - 4:g}" x2="{x0 + 24}" y2="{ly - 4:g}" stroke="#b35c00" stroke-width="1.5" stroke-dasharray="6 5"/>'
+
+
+# the layout of each direction of map_svg
+_MAP_LAYOUTS = {"h": _Map.across, "v": _Map.columns, "t": _Map.tree_down}
 
 
 def _pair_path(xa, ya, c1x, c1y, c2x, c2y, xb, yb, pair=None):
