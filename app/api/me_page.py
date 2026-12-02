@@ -6,7 +6,7 @@ from app.extensions import db
 from app.api.registry import doc
 
 
-def _sent(response):
+def _send_back(response):
     """The answer of a route of this module: the token's last use and the request counted against its limits
     (api.base._guard) are stored with it, at the end of the request's transaction."""
     db.session.commit()
@@ -22,7 +22,7 @@ def me():
     from app.models import is_orcid
 
     user, row = g._login_user, g.api_token
-    return _sent(jsonify({"id": user.id, "name": user.display_name, "orcid": user.orcid if is_orcid(user.orcid) else None,
+    return _send_back(jsonify({"id": user.id, "name": user.display_name, "orcid": user.orcid if is_orcid(user.orcid) else None,
                     "language": of(user),
                     "token": {"name": row.name, "scopes": list(row.scopes or []), "surveys": row.surveys,
                               "created_at": when(row.created_at), "expires_at": when(row.expires_at)}}))

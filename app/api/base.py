@@ -127,7 +127,7 @@ def _guard():
         return problem(429, de_en("Zu viele Abrufe; bitte später erneut versuchen.",
                                   "Too many requests; please try again later."),
                        {"Retry-After": str(current_app.config.get("API_WINDOW", 3600))})
-    row.last_used_at = utcnow()  # stored with the request's transaction by the route (its _sent)
+    row.last_used_at = utcnow()  # stored with the request's transaction by the route (its _send_back)
     g._login_user = owner  # the person of the token is the current user of this request
     g.coding_user = owner  # what they code blind stays out of every file (coding.hidden)
     g.api_token, g.api_scope = row, spec.scope

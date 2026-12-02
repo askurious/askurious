@@ -13,7 +13,7 @@ from app.extensions import db
 from app.api.registry import PAGING, POOL, SURVEY_ID, doc
 
 
-def _sent(response):
+def _send_back(response):
     """The answer of a route of this module: the token's last use and the request counted against its limits
     (api.base._guard) are stored with it, at the end of the request's transaction."""
     db.session.commit()
@@ -28,10 +28,10 @@ def data(survey_id):
     found = api.survey(survey_id)
     waiting = api.heavy_answer()
     if waiting is not None:
-        return _sent(waiting)
+        return _send_back(waiting)
     position, size = api.cursor(), api.limit()
     columns, rows, more = api_queries.data_page(found, api.pool(), position, size)
-    return _sent(jsonify({"columns": columns, "items": rows, "next": api.next_cursor(position + size) if more else None}))
+    return _send_back(jsonify({"columns": columns, "items": rows, "next": api.next_cursor(position + size) if more else None}))
 
 
 @bp.get("/surveys/<sid:survey_id>/data.sav")
@@ -44,9 +44,9 @@ def data_sav(survey_id):
     found = api.survey(survey_id)
     waiting = api.heavy_answer()
     if waiting is not None:
-        return _sent(waiting)
+        return _send_back(waiting)
     pool = api.pool()
     body = export_spss.spss_sav(found, include_incomplete=pool["all"], sources=pool["sources"],
                                 speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=pool["scales"],
                                 standard=pool["standard"])
-    return _sent(api.file(body, "application/x-spss-sav", export.filename(found, "spss")[:-4] + ".sav"))
+    return _send_back(api.file(body, "application/x-spss-sav", export.filename(found, "spss")[:-4] + ".sav"))

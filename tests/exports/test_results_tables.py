@@ -319,7 +319,7 @@ def test_results_zip_with_a_read_token(app, client, survey):
     z = zipfile.ZipFile(io.BytesIO(r.data))
     assert "haeufigkeiten.csv" in z.namelist() and not [n for n in z.namelist() if n.startswith("wie_angezeigt/")]
     assert "Data basis: N = 20 participations" in z.read("README.txt").decode("utf-8-sig")
-    assert "/api/v1/surveys/1/results.zip" in client.get("/surveys/1/data").get_data(as_text=True)
+    assert "/api/v1/surveys/{survey_id}/results.zip" in client.get("/docs/api").get_data(as_text=True)
 
 
 def test_model_columns_named_under_the_data_pool(app, client, survey, monkeypatch, tmp_path):

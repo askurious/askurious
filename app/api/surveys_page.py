@@ -9,7 +9,7 @@ from app.extensions import db
 from app.api.registry import PAGING, SURVEY_ID, Param, doc
 
 
-def _sent(response):
+def _send_back(response):
     """The answer of a route of this module: the token's last use and the request counted against its limits
     (api.base._guard) are stored with it, at the end of the request's transaction."""
     db.session.commit()
@@ -22,14 +22,14 @@ def _sent(response):
 def surveys():
     position, size = api.cursor(), api.limit()
     items, more = api_queries.survey_list(g._login_user, g.api_token, position, size)
-    return _sent(api.page(items, position + size, more))
+    return _send_back(api.page(items, position + size, more))
 
 
 @bp.get("/surveys/<sid:survey_id>")
 @doc("surveys", "surveys:read", "Eine Befragung: Angaben, Feldzeit, Teilnahmen je Herkunft und Stand",
      "One survey: details, fieldwork period, participations per origin and state", (SURVEY_ID,))
 def survey(survey_id):
-    return _sent(jsonify(api_queries.detail(api.survey(survey_id), g._login_user)))
+    return _send_back(jsonify(api_queries.detail(api.survey(survey_id), g._login_user)))
 
 
 @bp.get("/surveys/<sid:survey_id>/questionnaire")
@@ -44,7 +44,7 @@ def questionnaire(survey_id):
         body = transfer.dumps(found, with_files=request.args.get("files") != "0")
     except transfer.Refused as e:
         raise api.Problem(413 if isinstance(e, transfer.ExportTooLarge) else 409, str(e))
-    return _sent(Response(body, mimetype="application/json"))
+    return _send_back(Response(body, mimetype="application/json"))
 
 
 @bp.get("/surveys/<sid:survey_id>/codebook")
@@ -55,13 +55,13 @@ def questionnaire(survey_id):
                             "1: with the standard variables x_…", enum=(0, 1))))
 def codebook(survey_id):
     api.survey(survey_id)
-    return _sent(jsonify({"columns": api_queries.codebook(g.audit_survey, api.pool())}))
+    return _send_back(jsonify({"columns": api_queries.codebook(g.audit_survey, api.pool())}))
 
 
 @bp.get("/surveys/<sid:survey_id>/field")
 @doc("surveys", "surveys:read", "Der Stand der Datenerhebung in Zahlen", "The state of fieldwork in numbers", (SURVEY_ID,))
 def field(survey_id):
-    return _sent(jsonify(api_queries.field(api.survey(survey_id))))
+    return _send_back(jsonify(api_queries.field(api.survey(survey_id))))
 
 
 @bp.get("/surveys/<sid:survey_id>/link")
@@ -75,7 +75,7 @@ def link(survey_id):
     found = api.survey(survey_id)
     url = api_queries.link(found)
     base = brand.public_base()
-    return _sent(jsonify({"url": url, "qr_svg": base + url_for("api.qr", survey_id=found.id, fmt="svg") if url else None,
+    return _send_back(jsonify({"url": url, "qr_svg": base + url_for("api.qr", survey_id=found.id, fmt="svg") if url else None,
                     "qr_png": base + url_for("api.qr", survey_id=found.id, fmt="png") if url else None}))
 
 
@@ -89,7 +89,7 @@ def qr(survey_id, fmt):
     url = api_queries.link(api.survey(survey_id))
     if url is None or fmt not in ("svg", "png"):
         raise api.Problem(404, "")
-    return _sent(Response(links.qr(url, fmt), mimetype="image/svg+xml" if fmt == "svg" else "image/png"))
+    return _send_back(Response(links.qr(url, fmt), mimetype="image/svg+xml" if fmt == "svg" else "image/png"))
 
 
 @bp.get("/surveys/<sid:survey_id>/ddi-lifecycle.xml")
@@ -99,7 +99,7 @@ def ddi_lifecycle(survey_id):
     from app import ddi, export
 
     found = api.survey(survey_id)
-    return _sent(api.file(ddi.build(found), "application/xml", export.filename(found, "ddi-lifecycle-4")[:-4] + ".xml"))
+    return _send_back(api.file(ddi.build(found), "application/xml", export.filename(found, "ddi-lifecycle-4")[:-4] + ".xml"))
 
 
 @bp.get("/surveys/<sid:survey_id>/ddi-codebook.xml")
@@ -109,7 +109,7 @@ def ddi_codebook(survey_id):
     from app import ddi_codebook as ddi_cb, export
 
     found = api.survey(survey_id)
-    return _sent(api.file(ddi_cb.build(found), "application/xml", export.filename(found, "ddi-codebook-2-5")[:-4] + ".xml"))
+    return _send_back(api.file(ddi_cb.build(found), "application/xml", export.filename(found, "ddi-codebook-2-5")[:-4] + ".xml"))
 
 
 @bp.get("/surveys/<sid:survey_id>/cdif.jsonld")
@@ -119,4 +119,4 @@ def cdif(survey_id):
     from app import cdif as cdif_mod, export
 
     found = api.survey(survey_id)
-    return _sent(api.file(cdif_mod.build(found), "application/ld+json", export.filename(found, "cdif")[:-4] + ".jsonld"))
+    return _send_back(api.file(cdif_mod.build(found), "application/ld+json", export.filename(found, "cdif")[:-4] + ".jsonld"))

@@ -367,7 +367,7 @@ ACTIVITY_META = (
     ("invitations", "2026-09-26", "2026-10-20"), ("paper", "2026-10-10", "2026-10-17"),
     ("comments", "2026-09-30", "2026-10-17"), ("feedback", "2026-09-27", "2026-10-16"),
     ("audit_log", "2026-10-04", "2026-10-19"), ("ai", "2026-10-01", "2026-10-20"),
-    ("agent", "2026-10-15", "2026-10-20"), ("archives", "2026-09-26", "2026-10-20"),
+    ("api", "2026-12-02", "2026-12-02"), ("agent", "2026-10-15", "2026-12-02"), ("archives", "2026-09-26", "2026-10-20"),
     ("operation", "2026-09-26", "2026-10-20"),
 )
 
@@ -401,6 +401,8 @@ INTERNAL = {
     "audit_log": ("Admins der Plattform; je Befragung deren Verwaltende", "Platform admins; per survey its managers"),
     "ai": ("Die Person, die die Funktion nutzt; Admins sehen die Zahl der Aufrufe", "The person using the feature; "
            "admins see the number of calls"),
+    "api": ("Die Person, der das Token gehört; die Admins der Plattform sehen das Zugriffsprotokoll",
+            "The person who owns the token; the platform admins see the access log"),
     "agent": ("Die Person, der der Zugang gehört", "The person who owns the access"),
     "archives": ("Forschende der Befragung, die ablegen", "Researchers of the survey who deposit"),
     "operation": ("Admins des Servers (Betrieb, Sicherungen)", "Server admins (operation, backups)"),
