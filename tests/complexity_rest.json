@@ -23,8 +23,6 @@
  "app.diary.api_page:offline_entry": 23,
  "app.dummy:_random_fields": 29,
  "app.editor.preview_web:_run_preview": 37,
- "app.export:_rows": 49,
- "app.export:codebook": 76,
  "app.export:columns": 29,
  "app.export_documents:questionnaire_md": 25,
  "app.export_spss:_spss_dictionary": 23,
