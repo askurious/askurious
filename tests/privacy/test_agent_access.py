@@ -47,11 +47,15 @@ def _tool(api, token, name, **arguments):
     return _rpc(api, token, "tools/call", {"name": name, "arguments": arguments})
 
 
-def test_nothing_without_the_feature(app, client, survey):
+def test_open_to_everyone_but_the_coding_help(app, client, survey):
+    """MCP concept E14: the interface and the agent scopes without the feature "agent"; only agent:data needs it."""
     page = client.get("/account/connections").get_data(as_text=True)
-    assert "KI-Agenten-Schnittstelle" not in page and "agent:read" not in page
-    assert _create(client)[1] is None                                    # no agent scope offered
+    assert "KI-Agenten-Schnittstelle" in page and "agent:read" in page and "agent:data" not in page
+    _, token = _create(client, scope="read")
+    assert token is not None and _tool(app.test_client(), token, "list_surveys").get_json()["result"]["isError"] is False
     assert client.post("/account/agent-tokens/new", data={"name": "x", "understood": "1"}).status_code in (404, 405)
+    experiments_on(client, "agent")
+    assert "agent:data" in client.get("/account/connections").get_data(as_text=True)
 
 
 def test_a_token_of_before_is_refused_with_the_way_to_a_new_one(app, client, survey):
@@ -144,8 +148,8 @@ def test_refusals(app, client, survey):
     assert _rpc(api, "askat_wrong", "tools/list").status_code == 401
     assert api.get("/mcp", headers={"Authorization": f"Bearer {token}"}).status_code == 405
     assert _rpc(api, token, "tools/list", headers={"Origin": "https://evil.example"}).status_code == 403
-    experiments_on(client, )                                                          # feature switched off
-    assert _rpc(api, token, "tools/list").status_code == 403
+    experiments_on(client, )                                                          # feature off: still open (E14)
+    assert _rpc(api, token, "tools/list").status_code == 200
     experiments_on(client, "agent")
     with app.app_context():
         row = db.session.scalar(db.select(ApiToken))
@@ -251,8 +255,8 @@ def test_a_token_with_read_surveys_reads_through_mcp(app, client, survey):
     with app.app_context():
         row = db.session.scalar(db.select(AccessLog).order_by(AccessLog.id.desc()))
         assert row.action == "Agenten-Zugriff" and "get_field" in row.detail
-    experiments_on(client, )                                                          # feature switched off
-    assert _rpc(api, token, "tools/list").status_code == 403
+    experiments_on(client, )                                                          # feature off: still open (E14)
+    assert _rpc(api, token, "tools/list").status_code == 200
 
 
 def test_a_token_without_a_scope_of_a_tool_is_refused(app, client, survey):

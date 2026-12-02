@@ -114,3 +114,18 @@ def test_transcripts_only_where_the_analysis_allows_ai(app, client):
     assert out["isError"] is False and out["structuredContent"]["suggested"] == 1
     with app.app_context():
         assert db.session.get(CodingProject, pid).ai_allowed
+
+
+def test_the_coding_help_stays_experimental(app, client, survey):
+    """MCP concept E14: the interface is open to everyone, agent:data only with the feature "agent"."""
+    _survey(app, client)
+    experiments_on(client, "coding", "agent")
+    token = _data_token(client)
+    experiments_on(client, "coding")                                                   # "agent" switched off
+    r = _result(_tool(app.test_client(), token, "list_coding_columns", survey_id=1))
+    assert r["isError"] and "nicht freigeschaltet" in r["content"][0]["text"]
+    from app.models import User
+
+    with app.app_context():
+        user = db.session.scalar(db.select(User).filter_by(orcid="0000-0000-0000-001X"))
+        assert "agent:data" not in api_tokens.offered(user)

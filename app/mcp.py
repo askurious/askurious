@@ -1,4 +1,4 @@
-"""The MCP endpoint for AI agents, /mcp (experimental "agent"; concept KI-Agenten-Schnittstelle 2026-10-15, decision 1b).
+"""The MCP endpoint for AI agents, /mcp (for everyone since 2026-12-02, MCP concept E14; concept KI-Agenten-Schnittstelle 2026-10-15, decision 1b).
 
 Model Context Protocol over Streamable HTTP, written here without a library: one POST per JSON-RPC message, answered
 with a single JSON object (no SSE stream: no tool reports progress), no GET stream and no sessions (405 for GET and
@@ -150,7 +150,7 @@ def _programme_access(value):
                                               "This token does not hold for the agent interface."), status=401,
                           headers={"WWW-Authenticate": _challenge('error="invalid_token"')})
     refused = api_tokens.owner_refusal(owner)
-    if refused or not api_tokens.for_mcp(row) or not api_tokens.agent_feature(owner):
+    if refused or not api_tokens.for_mcp(row):
         return _rpc_error(FORBIDDEN, refused or de_en("Dieses Token hat keinen Bereich, den ein Werkzeug braucht "
                                                       "(„Befragungen lesen“ oder einen für KI-Agenten), oder die "
                                                       "Agenten-Schnittstelle ist für dieses Konto nicht freigeschaltet.",

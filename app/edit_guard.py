@@ -257,9 +257,7 @@ def others_here(survey, key):
     marks = db.session.scalars(
         db.select(EditMark).filter(EditMark.survey_id == survey.id, EditMark.key == key,
                                    EditMark.user_id != current_user.id, EditMark.seen_at >= since))
-    from app import experimental
-
-    agents = agents_here(survey) if experimental.enabled("agent", survey=survey) else []
+    agents = agents_here(survey)
     return sorted({m.user.display_name if m.user.name else "Eine andere Person" for m in marks}) + agents
 
 

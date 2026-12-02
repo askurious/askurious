@@ -601,20 +601,28 @@ def _services():
                                 "ist Auftragsverarbeiter der Forschenden, die einen Vertrag mit ihm brauchen.",
                                 "Depends on the provider of the survey's access (KI:connect.nrw: Germany); the provider "
                                 "is a processor of the researchers, who need a contract with it.")})
-    agent_on, agent_text = _feature_state("agent")
+    _data_on, agent_text = _feature_state("agent")
     rows.append({"name": de_en("KI-Agent der Forschenden (MCP)", "Researchers' AI agent (MCP)"),
                  "words": ("KI-Agenten-Schnittstelle",),
                  "data": de_en("Aufbau und Texte der Fragebögen, die das Token erreicht (ohne Antworten und ohne "
                                "lizenzpflichtige Wortlaute); in Entwürfen Änderungen des Agenten. Der Agent der Person ruft "
                                "ab; die Plattform schickt von sich aus nichts an ein Modell, nur beim Erzeugen eines Bildes "
-                               "den Bild-Prompt an den Bilddienst der Plattform, wie der Knopf im Editor.",
+                               "den Bild-Prompt an den Bilddienst der Plattform, wie der Knopf im Editor. Mit dem Bereich agent:data "
+                               "(experimentell) auch offene Antworten und geprüfte Transkripte, geschwärzt, wo die "
+                               "Teilnehmenden informiert sind.",
                                "Structure and texts of the questionnaires the token reaches (without answers and without "
                                "licensed wordings); in drafts the agent's changes. The person's agent fetches; the "
                                "platform sends nothing to a model on its own, only the image prompt to the platform's "
-                               "image service when an image is generated, as the button in the editor does."),
+                               "image service when an image is generated, as the button in the editor does. With the scope "
+                               "agent:data (experimental) also open answers and checked transcripts, masked, where the "
+                               "participants were told."),
                  "who": de_en("Forschende (ihr Agent)", "Researchers (their agent)"),
-                 "switch": de_en("experimentell „agent“, Token auf „Konto › Verbindungen“", "experimental “agent”, token on “Account › Connections”"),
-                 "state": (agent_on, agent_text),
+                 "switch": de_en("für alle, Token auf „Konto › Verbindungen“; Antworttexte nur mit experimentell „agent“ "
+                                 "und dem Bereich agent:data", "for everyone, token on “Account › Connections”; answer "
+                                 "texts only with experimental “agent” and the scope agent:data"),
+                 # the interface is on for everyone; the words name where the coding help (agent:data) is on
+                 "state": (True, de_en("an für alle; Kodierhilfe mit Antworttexten: {t}",
+                                       "on for everyone; coding help with answer texts: {t}", t=agent_text or "-")),
                  "where": de_en("Je nach Wahl der Person; in ihrer Verantwortung (Nutzungsbedingungen Abschnitt 6)",
                                 "Depends on the person's choice; under their responsibility (terms of use section 6)")})
     whisper = c.get("WHISPER_URL", "")

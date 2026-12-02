@@ -740,7 +740,7 @@ def connections_page(new_api_token=None):
     zenodo = [(target, label, zenodo_auth.connection(current_user, target) is not None)
               for target, label in (("zenodo", "Zenodo"), ("sandbox", "Zenodo-Sandbox (Test)"))]
     zenodo = [z for z in zenodo if z[2] or zenodo_auth.available(z[0])]
-    agent_on = api_tokens.agent_feature(current_user)
+    agent_on = True  # the agent interface is open to everyone since 2026-12-02 (MCP concept E14)
     if new_api_token and new_api_token.get("agent"):
         new_api_token["command"] = agent_access.setup_command(new_api_token["value"])
     ai_row = ai_access.row(current_user)
