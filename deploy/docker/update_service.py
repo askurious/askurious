@@ -786,6 +786,7 @@ def run_update(request):
         return end("refused")
     step("checks", "done", path=[m["version"] for m, _ in manifests])
     lock = os.path.join(ENV_DIR, "restart.lock")
+    os.makedirs(ENV_DIR, exist_ok=True)
     try:
         os.mkdir(lock)
     except FileExistsError:

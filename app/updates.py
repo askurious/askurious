@@ -211,7 +211,7 @@ def step_text(step):
         return de_en("Sicherung von Datenbank und Uploads", "Backup of database and uploads")
     if key == "prepare":
         return de_en("{v}: geprüftes Paket ausgepackt, mit Einrichtungsdateien und Modulen", "{v}: checked package "
-                     "unpacked, with installation files and modules", v=v)
+                     "unpacked, with installation files and add-ons", v=v)
     if key == "restart":
         if status == "halted":
             return de_en("{v}: angehalten, die Datenbank ist schon auf {d} migriert; Rückweg nur über die Sicherung "
