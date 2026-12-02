@@ -105,6 +105,10 @@ Ein Verzeichnis aller 38 Elementtypen, filterbar nach Studiendesign (Querschnitt
 
 Admins der Plattform sehen unter Administration > Hintergrundarbeiten, was der Server gerade im Hintergrund tut: laufende Schätzungen und große Berichte je Befragung (seit wann, letztes Lebenszeichen, Fortschritt, ob der Rechenknecht oder dieser Server rechnet), wartende E-Mails und Kontoaufträge, Hintergrundaufträge (Nachrichten an Slack, Ablagen in Coscine, Mediendateien aus Coscine, Prüfungen und Zeitstempel der Siegelketten: was wartet, läuft oder in den letzten 30 Tagen fehlgeschlagen ist), laufende Transkriptionen und ob die Haushaltung läuft. Fett steht, was kein Lebenszeichen mehr gibt. Die Seite zeigt nur an; Befragungen, die ihre Forschenden vor den Admins ausblenden, erscheinen ohne Titel. Darunter stehen der Zustand des Rechenknechts, die Prüfung, ob der Server eigene Prozesse leben lässt, und der Transkriptionsserver; diese Blöcke standen früher unter Administration > Server.
 
+### Server: Aktualisierung
+
+Ganz oben unter Administration > Server steht der Abschnitt „Aktualisierung“ (nur im Docker-Aufbau). Er sagt, welches Release der Plattform läuft („Läuft“: ein Release oder ein Stand nach einem Release, mit Commit und Zeitpunkt) und ob es ein neueres gibt („Neu“, mit Link zu den Änderungen). Dazu kommen der Weg dorthin (mehrere übersprungene Releases gehen Schritt für Schritt), was die Datenbank bekommt (Migrationen, ob sie rollend laufen), die zu erwartende Pause und ob neue Nutzungsbedingungen oder ein neues WhisperX-Image kommen. Angeboten wird nur ein signiertes Release, das neuer ist als der laufende Stand und ihn enthält, nie ein älteres. Ein Dienst auf dem Server fragt die Liste einmal am Tag bei GitHub ab und meldet ein neues Release einmal in Slack; mit `UPDATE_CHECK=0` in der .env fragt er nie. Ein Banner oder ein Einspielen von selbst gibt es nicht.
+
 ---
 
 ## 21. Lernhilfen

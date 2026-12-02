@@ -6,7 +6,8 @@
 {# The tab "Server" (Ralf, 2026-10-07: "Datenbank" and "IP-Region" in one): the database, its backups (Ralf, 2026-10-18: only their list) and the switch
    between SQLite and PostgreSQL, and the IP region with the proxy setting (where the estimations run: admin/background.html).
    Needs: s (dbmove.status), form (the fields), checked, copied, error, env_line, leftovers, backups (app/backups.py), ip, mail_status, containers,
-   deployed (app._deployed_at: the deploy with its commit, which the public status page leaves out; audit 2026-10-11, BT3). #}
+   deployed (app._deployed_at: the deploy with its commit, which the public status page leaves out; audit 2026-10-11, BT3),
+   update (app/updates.py, section "Aktualisierung" in admin/_update.html). #}
 {% block title %}{{ de_en("Server", "Server") }} · Administration{% endblock %}
 {% macro n(v) %}{{ (v)|thousands }}{% endmacro %}
 {# cores with one decimal; a little load that one decimal would round to 0,0 shows as "< 0,1" (Ralf, 2026-10-10) #}
@@ -14,6 +15,7 @@
 {% block container_class %}container admin-page{% endblock %}
 {% block content %}
 {% set active = "database" %}{% include "admin/_tabs.html" %}
+{% include "admin/_update.html" %}
 {# what weakens the running of the platform and only the server can change (audit 2026-10-13, SV-4/DP-8, KR-5,
    SV-5/DP-9): shown only while something is open; the steps stand in deploy/docker/BETRIEB.md #}
 {% set sec = security %}

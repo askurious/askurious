@@ -300,6 +300,10 @@ class Config:
     # manifest.json.sig). CONSTRUCTS_PIN: stay on this release (e.g. 2026.11.0).
     CONSTRUCTS_SOURCE = os.environ.get("CONSTRUCTS_SOURCE", "")
     CONSTRUCTS_PIN = os.environ.get("CONSTRUCTS_PIN", "")
+    # Updates of the platform (Administration > Server, "Aktualisierung"; deploy/docker/update_service.py): the service
+    # on the Docker server asks GitHub once a day for the platform's releases; UPDATE_CHECK=0 in the .env switches that
+    # off. Read here only for the privacy concept and the page (the service reads the .env itself).
+    UPDATE_CHECK = os.environ.get("UPDATE_CHECK", "1").strip() != "0"
     # Whom the dialogs for constructs of an organisation name for contributing one to every installation
     # (app/org_constructs.py); empty: the contacts of the construct catalogue. Another installation sets its own.
     CONSTRUCTS_CONTACT = os.environ.get("CONSTRUCTS_CONTACT", "")

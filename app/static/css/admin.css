@@ -39,3 +39,5 @@
 .db-result { flex-direction: column; gap: 6px; margin: 12px 0; }
 .db-result p { margin: 0; }
 .db-steps { margin: 0 0 12px; padding-left: 1.4em; display: grid; gap: 4px; }
+/* Administration > Server, section "Aktualisierung" (admin/_update.html) */
+.update-version { font-weight: 700; font-variant-numeric: tabular-nums; }

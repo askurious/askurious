@@ -543,7 +543,7 @@ def database():
                  "old": dbmove.old_sqlite(app)}
     from app.table_notes import note
 
-    from app import _deployed_at, backups, containers
+    from app import _deployed_at, backups, containers, updates
 
     on_pg = db.engine.dialect.name == "postgresql"
     from app import notify
@@ -558,7 +558,8 @@ def database():
                            monitoring_qr=monitoring_feed.setup_qr(),
                            ip=_ip_part(),
                            mail_status=_mail_status(),
-                           security=admin._operation_security(app))
+                           security=admin._operation_security(app),
+                           update=updates.overview(app.config.get("CONTAINER_STATS"), _deployed_at()))
 
 
 def _database_mail_test():
