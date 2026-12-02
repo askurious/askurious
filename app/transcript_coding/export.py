@@ -357,6 +357,17 @@ def _codebook(project, survey, who=None, name=None):
     return head, system, head2, rows, pairs, mains, number
 
 
+def as_json(project, survey, who=None):
+    """The category system and its coded passages as a dict, for the interface /api/v1 (app/api/interviews_page.py):
+    the same content as the sheets "Kategoriensystem" and "Stellen", with fixed English keys."""
+    head, system, head2, rows, *_rest = _codebook(project, survey, who)
+    keys = ("number", "level", "category", "definition", "anchor", "anchor_location", "examples", "rule", "passages",
+            "passages_with_subcategories", "former_names")
+    passage_keys = ("number", "category", "interview", "location", "quote", "coded_by")
+    return {"id": project.id, "name": project.name, "categories": [dict(zip(keys, row)) for row in system],
+            "passages": [dict(zip(passage_keys, row)) for row in rows]}
+
+
 def build_csv(project, survey, who=None):
     """The sheet "Kategoriensystem" of the Excel file as CSV (UTF-8 with BOM, semicolons as Excel in German reads
     them), for scripts and for programs without Excel."""

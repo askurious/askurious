@@ -22,6 +22,11 @@ from app.extensions import db
 from app.lang import english
 
 KEEP_DAYS = 365
+# every endpoint of the blueprint "api" (app/api/): one action, written when its token was accepted, with the token's
+# name, scope and the survey; and the actions whose endpoint is gone, whose rows stay until KEEP_DAYS (their texts)
+API_ACTION = ("Programmzugang", "Programme access")
+FORMER = {"Datenzugang: Token angelegt": "Data access: token created",  # until 2026-12-02 (app/api_tokens.py since)
+          "KI-Agent: Token angelegt": "AI agent: token created"}
 
 # endpoint: what the log says. Downloads count when the file went out (200); changes when they were answered
 # without an error (a redirect back counts: the page then says whether it worked).
@@ -41,6 +46,8 @@ ACTIONS = {
     "data_access.api_results": "Ergebnistabellen (Token)",
     # the AI agent interface (app/mcp.py, app/agent_access.py): every tool call of an agent, with tool and token
     "mcp.endpoint": "Agenten-Zugriff",
+    "api_tokens.create": "Programmzugang: Token angelegt",
+    "api_tokens.revoke": "Programmzugang: Token widerrufen",
     "surveys.export_conjoint": "Datenexport Langformat",
     "surveys.export_vignettes": "Datenexport Vignetten (Langformat)",
     "surveys.export_voice": "Sprachnachrichten exportiert",
@@ -80,9 +87,7 @@ ACTIONS = {
     "surveys.remove_group_access": "Gruppenfreigabe entfernt",
     "surveys.set_group_access": "Rolle einer Gruppe geändert",
     "surveys.set_showcase": "Beispielbefragung an/aus",
-    "data_access.create": "Datenzugang: Token angelegt",
     "data_access.revoke": "Datenzugang: Token widerrufen",
-    "agent_access.create": "KI-Agent: Token angelegt",
     "agent_access.revoke": "KI-Agent: Token widerrufen",
     "groups.add_member": "Gruppe: Person aufgenommen",
     "groups.remove_member": "Gruppe: Person entfernt",
@@ -125,6 +130,8 @@ ACTIONS_EN = {
     "data_access.api_codebook": "Codebook (token)",
     "data_access.api_results": "Results tables (token)",
     "mcp.endpoint": "Agent access",
+    "api_tokens.create": "Programme access: token created",
+    "api_tokens.revoke": "Programme access: token revoked",
     "surveys.export_conjoint": "Data export long format",
     "surveys.export_vignettes": "Data export vignettes (long format)",
     "surveys.export_voice": "Voice messages exported",
@@ -161,9 +168,7 @@ ACTIONS_EN = {
     "surveys.remove_group_access": "Group access removed",
     "surveys.set_group_access": "Role of a group changed",
     "surveys.set_showcase": "Example survey on/off",
-    "data_access.create": "Data access: token created",
     "data_access.revoke": "Data access: token revoked",
-    "agent_access.create": "AI agent: token created",
     "agent_access.revoke": "AI agent: token revoked",
     "groups.add_member": "Group: person added",
     "groups.remove_member": "Group: person removed",
@@ -188,7 +193,7 @@ ACTIONS_EN = {
     "admin.database": "Database checked/copied/old file deleted",
     "accounts.delete_own": "Own account deleted",
 }
-_EN_OF_STORED = {ACTIONS[endpoint]: en for endpoint, en in ACTIONS_EN.items()}
+_EN_OF_STORED = {**{ACTIONS[endpoint]: en for endpoint, en in ACTIONS_EN.items()}, API_ACTION[0]: API_ACTION[1], **FORMER}
 
 
 def _who(user):
@@ -218,9 +223,9 @@ def log_who(stored):
 # signed in, the token names the person (app/data_access.py); a deletion by the platform is written with its reason
 # (app/platform_erase.py) once it is done
 ON_SUCCESS = ("accounts.delete_own", "surveys.results_panel", "admin.account", "admin.group_action", "admin.platform_erase",
-              "data_access.create", "data_access.revoke",
+              "data_access.revoke",
               "data_access.api_csv", "data_access.api_rds", "data_access.api_codebook", "data_access.api_results",
-              "agent_access.create", "agent_access.revoke", "mcp.endpoint")
+              "agent_access.revoke", "mcp.endpoint", "api_tokens.create", "api_tokens.revoke")
 # form fields that are worth a word in the detail; nothing else of the request is written down
 DETAIL_FIELDS = ("orcid", "role", "action", "kind", "target", "group", "source", "all", "fmt", "sep", "feature", "state",
                  "group_id", "member_id", "id", "value", "nid", "rid", "part", "layout",
@@ -265,10 +270,12 @@ def _detail():
 def _record(response):
     from flask_login import current_user
 
-    action = ACTIONS.get(request.endpoint or "")
+    endpoint = request.endpoint or ""
+    api = endpoint.startswith("api.")
+    action = API_ACTION[0] if api else ACTIONS.get(endpoint)
     if action is None or response.status_code >= 400 or g.get("audit_skip"):
         return response
-    if request.endpoint in ON_SUCCESS:
+    if api or endpoint in ON_SUCCESS:
         if not g.get("audit_done"):
             return response
         user_id, who = g.audit_who
@@ -314,7 +321,7 @@ def sweep(now):
     from app.models import AccessLog
 
     gone = db.session.execute(db.delete(AccessLog).where(
-        db.or_(AccessLog.at < now - timedelta(days=KEEP_DAYS), AccessLog.action.not_in(set(ACTIONS.values()))))).rowcount
+        db.or_(AccessLog.at < now - timedelta(days=KEEP_DAYS), AccessLog.action.not_in(set(ACTIONS.values()) | {API_ACTION[0]} | set(FORMER))))).rowcount
     if gone:
         db.session.commit()  # commit: job
     return gone

@@ -11,7 +11,7 @@ from PIL import Image
 
 from app import agent_tools, ai, flow, media
 from app.extensions import db
-from app.models import AccessLog, AgentToken, Asset, EditStep, Item, Survey, User
+from app.models import AccessLog, Asset, EditStep, Item, Survey, User
 from tests.conftest import experiments_on
 
 ORCID = "0000-0000-0000-001X"
@@ -113,9 +113,11 @@ def test_a_refused_survey_is_not_counted(app, client, on, monkeypatch):
 def test_a_read_token_gets_no_images_tick(app, client, on):
     from tests.privacy.test_agent_access import _create
 
+    from app.models import ApiToken
+
     _create(client, scope="read", images="1")
     with app.app_context():
-        assert db.session.scalar(db.select(AgentToken.images)) is False
+        assert db.session.scalar(db.select(ApiToken.scopes)) == ["agent:read"]   # images need an edit scope
 
 
 def test_update_survey_changes_only_what_is_given(app, client, on):
@@ -331,7 +333,9 @@ def test_the_endpoint_hands_a_picture_on_and_logs_the_image(app, client, on, ima
     r, token = _create(client, scope="create", images="1")
     assert token
     with app.app_context():
-        assert db.session.execute(db.select(AgentToken.scope, AgentToken.images)).one() == ("create", True)
+        from app.models import ApiToken
+
+        assert db.session.scalar(db.select(ApiToken.scopes)) == ["agent:create", "agent:images"]
     api = app.test_client()
     made = _tool(api, token, "add_block", survey_id=1).get_json()["result"]["structuredContent"]
     item = _tool(api, token, "add_item", survey_id=1, block_id=made["block_id"], type="image").get_json()["result"]

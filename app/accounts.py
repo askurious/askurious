@@ -584,7 +584,7 @@ def delete(user, by, choices=None, admin=None, heirs=None):
     from app.models import OrgAlias
 
     db.session.execute(db.delete(OrgAlias).where(OrgAlias.user_id == uid))  # the number of the alias (app/names.py)
-    from app.models import AgentToken, BlogPost, DataToken, InterviewerAccess, MailOutbox, MemberInvite, OrgDeletion
+    from app.models import AgentToken, ApiToken, BlogPost, DataToken, InterviewerAccess, MailOutbox, MemberInvite, OrgDeletion
     from app.models import CodingCategory, CodingEvent, CodingMember, CodingProject
 
     # coding transcripts (app/transcript_coding/base.py): the person leaves the analyses; the categories and the history
@@ -617,6 +617,7 @@ def delete(user, by, choices=None, admin=None, heirs=None):
     for model in (ZenodoConnection, CoscineConnection, AiAccess, AiUsage, SurveyPin, SurveyHide, EditMark, EditStep, UserLogin, AuthToken, SignInGrant, LoginSession, Passkey,
                   ConstructPick, ResearchProject, ExperimentGrant, DataToken,  # DataToken: read tokens (app/data_access.py)
                   AgentToken,  # tokens of the AI agent interface (app/agent_access.py)
+                  ApiToken,  # tokens of the programme access (app/api_tokens.py)
                   OrgDeletion):  # a mark of an organisation admin (app/org_delete.py)
         db.session.execute(db.delete(model).where(model.user_id == uid))
     # the images on its feedback go at once, the texts stay without the account (app/feedback_shots.py, E5)
@@ -675,27 +676,32 @@ def _name_matches(user, typed):
     return " ".join((typed or "").split()).casefold() == " ".join(user.display_name.split()).casefold()
 
 
-def connections_page(new_agent_token=None):
-    """The page "Verbindungen": everything with a stored key or token (data access tokens, Zenodo, Coscine, the own
-    AI access, the AI agent interface). new_agent_token: a token of the AI agent interface just made, shown this once
-    (agent_access.create)."""
-    from app import agent_access, ai_access, coscine, zenodo_auth
-    from app import experimental as experimental_mod
+def connections_page(new_api_token=None):
+    """The page "Verbindungen": everything with a stored key or token (the programme access, Zenodo, Coscine, the own
+    AI access, the AI agent interface). new_api_token: a token of the programme access just made, shown this once
+    (api_tokens_page.create)."""
+    from app import agent_access, ai_access, api_tokens, coscine, zenodo_auth
     from app.models import DataToken
 
     # the targets of this server, connected or not (a connection left from a target no longer set up still shows)
     zenodo = [(target, label, zenodo_auth.connection(current_user, target) is not None)
               for target, label in (("zenodo", "Zenodo"), ("sandbox", "Zenodo-Sandbox (Test)"))]
     zenodo = [z for z in zenodo if z[2] or zenodo_auth.available(z[0])]
+    # the read tokens made before the programme access (app/data_access.py): listed until they expire
     data_tokens = db.session.execute(db.select(DataToken, Survey).join(Survey, Survey.id == DataToken.survey_id)
         .where(DataToken.user_id == current_user.id, DataToken.expires_at > utcnow()).order_by(DataToken.created_at.desc())).all()
-    agent_on = experimental_mod.enabled(agent_access.FEATURE)
+    agent_on = api_tokens.agent_feature(current_user)
+    if new_api_token and new_api_token.get("agent"):
+        new_api_token["command"] = agent_access.setup_command(new_api_token["value"])
     ai_row = ai_access.row(current_user)
     return render_template("accounts/connections.html", data_tokens=data_tokens, zenodo=zenodo,
+                           api_tokens=api_tokens.listing(current_user), new_api_token=new_api_token,
+                           api_scopes=[(s, api_tokens.scope_label(s), api_tokens.scope_hint(s))
+                                       for s in api_tokens.offered(current_user)],
+                           api_surveys=api_tokens.choosable(current_user), api_mod=api_tokens,
+                           api_off=api_tokens.org_off(current_user),
                            agent_on=agent_on, agent_tokens=agent_access.listing(current_user),
-                           new_agent_token=new_agent_token,
-                           agent_surveys=agent_access.choosable(current_user) if agent_on else [],
-                           agent_days=agent_access.DAYS, agent_url=agent_access.endpoint_url() if agent_on else "",
+                           agent_url=agent_access.endpoint_url() if agent_on else "",
                            ai_access=ai_row, ai_access_days=ai_access.days_left(ai_row), ai_mod=ai_access,
                            coscine=coscine.connection(current_user),
                            # asked first: an end Coscine lists differently replaces the stored one (K7)

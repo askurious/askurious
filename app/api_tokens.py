@@ -1,0 +1,260 @@
+"""Programme access ("Programmzugänge"): personal tokens for the public interface /api/v1 (app/api/) and for the MCP
+endpoint (app/mcp.py); concept api-konzept.md, E3 to E5 and E12 to E14 (Ralf, 2026-12-02: open to everyone at once,
+not experimental).
+
+One kind of token, "askpt_…", with scopes, replaces the read tokens "askdt_…" of one survey (app/data_access.py) and
+the agent tokens "askat_…" (app/agent_access.py). Tokens of those kinds made before keep working until they expire;
+new ones are made only here (page "Konto › Verbindungen", block "Programmzugänge").
+
+A token belongs to one person and reads what that person may read, never more: each scope needs a role in the survey
+(SCOPES; "data:read" and "audio:read" from "Bearbeiten" on, like the download buttons), checked at every request, so
+losing a role stops the token for that survey at once. It may be limited to a list of surveys. The token goes in the
+header "Authorization: Bearer …", never in the address (a request that carries one there is refused); only its hash
+is stored (models.once_hash) and it is shown once. It works for DEFAULT_DAYS days (at most MAX_DAYS), while its person
+is not blocked (an account whose period ended counts as blocked), may sign in, accepted the current terms of use and
+the admins of their organisation did not switch the programme access off (Organisation.api_off). Revoking, changing
+the password, "Überall abmelden" (app/account_access.py) and deleting the account remove it.
+
+Making one needs a recent sign-in (accounts_web.need_fresh) and the tick that data leave the platform through it and
+the person is responsible for the program that uses it. Making, revoking and every request are in the access log
+("Programmzugang"), with the token's name, the scope and the survey."""
+import secrets
+from datetime import timedelta
+
+from flask import current_app
+
+from app.extensions import db
+from app.lang import de_en
+from app.models import ApiToken, EditMark, Survey, SurveyMember, User, once_hash, utcnow
+
+PREFIX = "askpt_"       # tells a token apart in a script, a configuration or a secret scanner
+DEFAULT_DAYS = 90
+MAX_DAYS = 365
+PER_PERSON = 20         # valid tokens of one person
+KEEP_EXPIRED_DAYS = 30  # an expired token stays listed (as expired) this long, then it goes
+QUERY_NAMES = ("token", "access_token", "api_key", "key", "bearer", "auth")  # never accepted in the address
+AGENT_KEY = "p"         # the agent's id of such a token in the editor's marks and undo steps ("p12"; app/edit_guard.py)
+
+# scope: the role it needs in a survey (None: no survey), and its name on the page
+SCOPES = {
+    "surveys:read": "viewer",
+    "data:read": "editor",
+    "interviews:read": "editor",
+    "audio:read": "editor",
+    "agent:read": "viewer",
+    "agent:edit": "editor",
+    "agent:create": "editor",
+    "agent:images": "editor",
+}
+AGENT_SCOPES = ("agent:read", "agent:edit", "agent:create", "agent:images")
+
+
+def scope_label(scope):
+    return {
+        "surveys:read": de_en("Befragungen lesen", "read surveys"),
+        "data:read": de_en("Daten lesen", "read data"),
+        "interviews:read": de_en("Interviews lesen", "read interviews"),
+        "audio:read": de_en("Tonaufnahmen lesen", "read audio recordings"),
+        "agent:read": de_en("KI-Agent: lesen", "AI agent: read"),
+        "agent:edit": de_en("KI-Agent: Entwürfe bearbeiten", "AI agent: edit drafts"),
+        "agent:create": de_en("KI-Agent: Entwürfe anlegen", "AI agent: create drafts"),
+        "agent:images": de_en("KI-Agent: Bilder erzeugen", "AI agent: generate images"),
+    }.get(scope, scope)
+
+
+def scope_hint(scope):
+    return {
+        "surveys:read": de_en("Liste, Fragebogen, Codebuch, Feldstand, Teilnahmelink", "list, questionnaire, codebook, "
+                              "fieldwork counts, participation link"),
+        "data:read": de_en("Datensatz und Ergebnisse; ab Rolle „Bearbeiten“", "data set and results; from the role "
+                           "“Edit” on"),
+        "interviews:read": de_en("Interviews, Transkripte, Kodierungen; ab Rolle „Bearbeiten“", "interviews, transcripts, "
+                                 "codings; from the role “Edit” on"),
+        "audio:read": de_en("Tonaufnahmen von Interviews; ab Rolle „Bearbeiten“", "audio recordings of interviews; from "
+                            "the role “Edit” on"),
+        "agent:read": de_en("Fragebögen über MCP lesen", "read questionnaires through MCP"),
+        "agent:edit": de_en("Entwürfe über MCP ändern", "change drafts through MCP"),
+        "agent:create": de_en("neue Entwürfe über MCP; nur ohne Beschränkung auf Befragungen", "new drafts through MCP; "
+                              "only without a limit to surveys"),
+        "agent:images": de_en("der Bild-Prompt geht an das Bildmodell der Plattform", "the image prompt goes to the "
+                              "platform’s image model"),
+    }.get(scope, "")
+
+
+def hashed(token):
+    return once_hash(token or "")
+
+
+def agent_feature(user):
+    """The MCP endpoint stays behind the experimental feature "agent" (Ralf 2026-12-02); its scopes are offered with it."""
+    from app import experimental
+
+    return experimental.enabled("agent", user=user)
+
+
+def offered(user):
+    """The scopes this person may give a new token."""
+    agent = agent_feature(user)
+    return [s for s in SCOPES if agent or s not in AGENT_SCOPES]
+
+
+def org_off(user):
+    """The admins of the person's home organisation switched the programme access off."""
+    from app import orgs
+    from app.models import Organisation
+
+    org_id = orgs.home_id(user)
+    return bool(org_id and db.session.scalar(db.select(Organisation.api_off).where(Organisation.id == org_id)))
+
+
+def owner_refusal(owner):
+    """None while the person of a token may still use it, else why not (a text for the error)."""
+    from app import accounts, auth, terms
+
+    if owner is None or accounts.is_blocked(owner):
+        return de_en("Das Konto dieses Tokens ist gesperrt oder gelöscht.", "The account of this token is blocked or deleted.")
+    if not current_app.config["DEV_LOGIN"] and not auth.may_sign_in(owner.orcid):
+        return de_en("Das Konto dieses Tokens darf sich nicht anmelden.", "The account of this token may not sign in.")
+    if owner.terms_version != terms.version():
+        return de_en("Die Person dieses Tokens muss zuerst die geänderten Nutzungsbedingungen annehmen (nach der nächsten "
+                     "Anmeldung); danach funktioniert das Token wieder.", "The person of this token must first accept the "
+                     "changed terms of use (after the next sign-in); then the token works again.")
+    if org_off(owner):
+        return de_en("Die Organisation dieses Kontos hat Programmzugänge ausgeschaltet.",
+                     "The organisation of this account has switched programme access off.")
+    return None
+
+
+def find(value):
+    """The token row of a presented token, or None."""
+    if not value or not value.startswith(PREFIX):
+        return None
+    return db.session.scalar(db.select(ApiToken).filter_by(token_hash=hashed(value)))
+
+
+def owner_of(row):
+    return db.session.get(User, row.user_id)
+
+
+def choosable(user):
+    """The surveys a token can be limited to: those the person can open, newest first."""
+    from app import access
+
+    return list(db.session.scalars(db.select(Survey).where(Survey.id.in_(access.survey_ids(user)))
+                                   .order_by(Survey.id.desc())))
+
+
+class Refused(Exception):
+    """A token may not make a new token as asked; the text says why."""
+
+
+def make(user, name, scopes, surveys=None, days=DEFAULT_DAYS):
+    """A new token for `user`: (row, token). Part of the caller's transaction. Raises Refused."""
+    name = " ".join((name or "").split())[:80]
+    if not name:
+        raise Refused(de_en("Bitte dem Token einen Namen geben, z. B. „Auswertung Laptop“.",
+                            "Please give the token a name, e.g. “analysis laptop”."))
+    allowed = offered(user)
+    scopes = [s for s in SCOPES if s in set(scopes or ()) and s in allowed]
+    if not scopes:
+        raise Refused(de_en("Bitte mindestens einen Bereich wählen.", "Please choose at least one scope."))
+    if not isinstance(days, int) or not 1 <= days <= MAX_DAYS:
+        raise Refused(de_en("Ein Token gilt 1 bis {n} Tage.", "A token is valid for 1 to {n} days.", n=MAX_DAYS))
+    if org_off(user):
+        raise Refused(de_en("Ihre Organisation hat Programmzugänge ausgeschaltet.",
+                            "Your organisation has switched programme access off."))
+    if surveys is not None:
+        reachable = {s.id for s in choosable(user)}
+        surveys = sorted({i for i in surveys if i in reachable})
+        if not surveys:
+            raise Refused(de_en("Bitte mindestens eine Befragung wählen oder „alle meine Befragungen“.",
+                                "Please choose at least one survey or “all my surveys”."))
+        if "agent:create" in scopes:
+            scopes.remove("agent:create")  # a new draft could not be reached by a token limited to a list
+    if "agent:images" in scopes and not {"agent:edit", "agent:create"} & set(scopes):
+        scopes.remove("agent:images")  # generating needs an edit scope
+    now = utcnow()
+    mine = db.session.scalar(db.select(db.func.count(ApiToken.id)).where(
+        ApiToken.user_id == user.id, ApiToken.expires_at >= now))
+    if mine >= PER_PERSON:
+        raise Refused(de_en("Mehr als {n} gültige Token je Person sind nicht möglich; bitte ein altes widerrufen.",
+                            "More than {n} valid tokens per person are not possible; please revoke an old one.",
+                            n=PER_PERSON))
+    token = PREFIX + secrets.token_urlsafe(32)
+    row = ApiToken(user_id=user.id, name=name, token_hash=hashed(token), scopes=scopes, surveys=surveys,
+                   created_at=now, expires_at=now + timedelta(days=days))
+    db.session.add(row)
+    return row, token
+
+
+def reaches(row, owner, survey, scope, need=None):
+    """None if the token may use `scope` on this survey, else (status, text): 404 when the survey is out of its reach
+    (not there, outside its list, no role, only an example), 403 when the role is too low for the scope."""
+    from app import access
+
+    role = survey.role_of(owner) if survey is not None else None
+    if (role is None or (row.surveys is not None and survey.id not in row.surveys)
+            or access.showcase_only(owner, survey)):
+        return 404, de_en("Keine Befragung mit dieser Nummer, die dieses Token erreicht.",
+                          "No survey with this number that this token reaches.")
+    need = need or SCOPES.get(scope) or "viewer"
+    if SurveyMember.LEVEL[role] < SurveyMember.LEVEL[need]:
+        names = SurveyMember.roles()
+        return 403, de_en("Dafür fehlen die Rechte: Ihre Rolle ist „{role}“, nötig ist „{need}“.",
+                          "You lack the rights for this: your role is “{role}”, “{need}” is needed.",
+                          role=names[role][0], need=names[need][0])
+    return None
+
+
+def agent_scope(row):
+    """The scope of agent_tools for an MCP call with this token: "create", "edit", "read" or None."""
+    have = set(row.scopes or ())
+    for scope, name in (("agent:create", "create"), ("agent:edit", "edit"), ("agent:read", "read")):
+        if scope in have:
+            return name
+    return None
+
+
+def sweep():
+    """Tokens expired more than KEEP_EXPIRED_DAYS ago go (before every listing and with the housekeeping)."""
+    gone = db.session.execute(db.delete(ApiToken).where(
+        ApiToken.expires_at < utcnow() - timedelta(days=KEEP_EXPIRED_DAYS))).rowcount
+    if gone:
+        db.session.commit()  # commit: job
+
+
+def listing(user):
+    """The person's tokens for the page "Verbindungen", newest first: {"row", "state": "active" | "expired",
+    "surveys": [titles] or None, "scopes": [labels]}."""
+    sweep()
+    rows = list(db.session.scalars(db.select(ApiToken).where(ApiToken.user_id == user.id)
+                                   .order_by(ApiToken.created_at.desc())))
+    ids = {i for r in rows for i in (r.surveys or [])}
+    titles = {i: t for i, t in db.session.execute(db.select(Survey.id, Survey.title).where(Survey.id.in_(ids)))}
+    now = utcnow()
+    return [{"row": r, "state": "expired" if r.expires_at < now else "active",
+             "scopes": [scope_label(s) for s in r.scopes or ()],
+             "surveys": None if r.surveys is None else [titles.get(i, f"#{i}") for i in r.surveys]} for r in rows]
+
+
+def forget(row):
+    """Remove a token and its marks in the editors. Part of the caller's transaction."""
+    from app.edit_guard import AGENT_KEY as MARK
+
+    db.session.execute(db.delete(EditMark).where(EditMark.key == f"{MARK}{AGENT_KEY}{row.id}"))
+    db.session.delete(row)
+
+
+def names(ids):
+    """{"p<id>": name} for the editor's presence and banner."""
+    numbers = {int(i[len(AGENT_KEY):]) for i in ids if str(i).startswith(AGENT_KEY) and str(i)[len(AGENT_KEY):].isdigit()}
+    if not numbers:
+        return {}
+    return {f"{AGENT_KEY}{i}": n for i, n in db.session.execute(db.select(ApiToken.id, ApiToken.name)
+                                                                .where(ApiToken.id.in_(numbers)))}
+
+
+def set_org_off(org, off):
+    """The organisation's admins switch the programme access of its accounts off or on. Part of the caller's
+    transaction."""
+    org.api_off = bool(off)

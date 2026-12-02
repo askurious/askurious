@@ -84,6 +84,9 @@ class Organisation(db.Model):
     default_type_id: Mapped[int | None] = mapped_column(ForeignKey("account_type.id", ondelete="SET NULL"), index=True)
     # the user types its admins may give (ids of AccountType); None = all that are not hidden (A16, migration 0072)
     allowed_types: Mapped[list | None] = mapped_column(JSON(none_as_null=True))
+    # the organisation's admins switched the programme access off for the accounts at home here (app/api_tokens.py,
+    # api-konzept.md E13): their tokens stop at once and no new ones are made
+    api_off: Mapped[bool] = mapped_column(default=False, server_default="0")
     # The organisation design, light and dark (app/org_designs.py, konzept-org-designs-2026-10-19.md, Ralf 2026-10-19):
     # a whole theme with preset "org" (app/theme.py), made by the organisation's admins; new surveys start with it and
     # members choose it, a copy each time. The templates are what site admins uploaded as a starting point for them.

@@ -119,6 +119,25 @@ What is sent where is written in the terms of use ([licence.md](licence.md), sec
 
 Accounts and AI processing: a newly chosen sign-in address needs a confirmation by mail, and password resets go through an encrypted, durable queue. AI categorisation removes recognisable contact details, and translations use placeholders that are filled in again locally. This does not replace checking free texts for personal data.
 
+### Programme access (API)
+
+A REST interface under `/api/v1` for scripts and programs (`app/api/`, tokens in `app/api_tokens.py`): a person creates
+a personal token `askpt_…` on “Account” › “Connections” › “Programme access” (scopes `surveys:read`, `data:read`,
+`interviews:read`, `audio:read`, and the agent scopes while the AI agent interface is on; optionally limited to some
+surveys; 90 days by default, at most 365; shown once, stored as a hash). The token reads what its person may read: the
+role in each survey is checked at every request, data and audio need the role “Edit”. It goes only in the
+`Authorization: Bearer` header; no cookie is read, a token in the address and requests from pages of other sites are
+refused, errors are problem details (RFC 9457). Requests are limited per token and person (`API_LIMIT` and
+`API_PERSON_LIMIT` per `API_WINDOW` seconds, default 1000 and 3000 per hour), and every request is in the access log.
+Organisation admins can switch programme access off for their accounts. Lists come page by page (`cursor`, `limit`);
+large data sets run as report jobs (202 with `Prefer: respond-async`, see above).
+
+The description is generated from one registry (`app/api/registry.py`, `app/api_spec.py`): the OpenAPI 3.1 file at
+`/api/v1/openapi.json` (no token needed) and the reference on the handbook page `/docs/api`, with examples for R and
+Python. Version 1 only adds; `tests/platform/test_api_spec.py` holds the published requests. The read tokens `askdt_…`
+and agent tokens `askat_…` made before keep working until they expire; their addresses (`data.csv`, `data.rds`,
+`codebook.csv`, `results.zip`, `/mcp`) take the new tokens as well.
+
 ### AI agent interface (MCP)
 
 Experimental (feature `agent`, switched on per person by a site admin). An AI agent of the researcher's choice reads
@@ -130,11 +149,12 @@ nothing to a model on its own: the agent fetches the contents and passes them to
 (terms of use, section 6). The one exception is `generate_image`, which sends the image prompt to the platform's image
 service, as the button in the editor does, and counts against the person's AI allowance.
 
-Set-up in Claude Code: create a token on the page “Account” › “Connections” › “AI agent interface” (scope “read”, “read and edit
-drafts” or also “create new drafts”, optionally limited to some surveys, which rules out creating; valid 90 days, shown once) and add the server:
+Set-up in Claude Code: create a token on the page “Account” › “Connections” › “Programme access” with an agent scope
+(“AI agent: read”, “edit drafts” or also “create drafts”, optionally “generate images”; a token limited to some surveys
+cannot create; shown once) and add the server:
 
 ```
-claude mcp add --transport http askurious https://<your-askurious-address>/mcp --header "Authorization: Bearer askat_…"
+claude mcp add --transport http askurious https://<your-askurious-address>/mcp --header "Authorization: Bearer askpt_…"
 ```
 
 The endpoint `/mcp` speaks Streamable HTTP (MCP 2026-07-28 with per-request metadata, and the earlier revisions with

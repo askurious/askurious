@@ -1,0 +1,91 @@
+# Programmzugänge (Schnittstelle)
+
+Mit einem Programmzugang lädt ein Skript oder Programm Befragungen, Datensätze, Interviews und Metadaten direkt von Askurious, ohne dass Sie jedes Mal von Hand herunterladen. Die Schnittstelle liegt unter `/api/v1`, spricht JSON und liefert dieselben Dateien wie die Knöpfe unter „Export“. Ihre Beschreibung steht maschinenlesbar unter [/api/v1/openapi.json](/api/v1/openapi.json) (OpenAPI 3.1) und unten als Referenz; beide entstehen aus derselben Liste der Abrufe.
+
+## 1. Token anlegen
+
+Unter Konto › Verbindungen › **Programmzugänge** öffnet „Token anlegen“ einen Dialog: ein Name (wofür), die Laufzeit (Standard 90 Tage, höchstens 365), die **Bereiche** und die Befragungen (alle oder nur ausgewählte). Dazu bestätigen Sie, dass über das Token Daten die Plattform verlassen und Sie für das Programm verantwortlich sind. Das Anlegen verlangt eine frische Anmeldung.
+
+Das Token (es beginnt mit `askpt_`) wird genau einmal angezeigt; Askurious speichert nur einen Prüfwert. Legen Sie es als Umgebungsvariable ab, etwa `ASKURIOUS_TOKEN` in der Datei `.Renviron`, nicht im Skript.
+
+Ein Token steht für Ihre Person: Es liest, was Sie lesen dürfen, und nie mehr. Die Rolle in jeder Befragung wird bei jedem Abruf geprüft. Das Token endet mit seinem Ablauf, beim Widerrufen, beim Ändern des Passworts, mit „Überall abmelden“, mit der Sperre oder dem Ende des Kontos, mit dem Löschen des Kontos und wenn die Admins Ihrer Organisation Programmzugänge ausschalten.
+
+## 2. Bereiche
+
+| Bereich | erlaubt | Rolle in der Befragung |
+|---|---|---|
+| `surveys:read` | Liste, Angaben, Fragebogen, Spalten, Metadaten (DDI, CDIF), Stand der Datenerhebung, Teilnahmelink | Ansehen (Fragebogen als Datei: Bearbeiten) |
+| `data:read` | Datensatz (JSON, CSV, .rds, .sav), Codebuch, Ergebnistabellen | Bearbeiten |
+| `interviews:read` | Interviews, Transkripte, Auswertungen „Interviews kodieren“ | Bearbeiten |
+| `audio:read` | Tonaufnahmen von Interviews | Bearbeiten |
+
+Für die KI-Agenten-Schnittstelle (MCP), solange sie für Ihr Konto eingeschaltet ist, gibt es eigene Bereiche (lesen, Entwürfe bearbeiten, Entwürfe anlegen, Bilder erzeugen).
+
+Nie über die Schnittstelle: Kontaktdaten Teilnehmender, IP-Adressen, Schlüssel und Tokens, Löschcodes, die Personen hinter Interviewlinks. Feldphase starten oder beenden, Löschen, Einwilligung und Beteiligte gehen nur in der Oberfläche.
+
+## 3. Anmeldung, Grenzen, Fehler
+
+Das Token steht im Header `Authorization: Bearer askpt_…`. Ein Token in der Adresse wird abgewiesen (400), ebenso ein Abruf aus einer Webseite einer anderen Adresse (403). Die Schnittstelle liest keine Cookies.
+
+Je Token und je Person ist die Zahl der Abrufe pro Stunde begrenzt (standardmäßig 1000 je Token und 3000 je Person). Wird sie überschritten, antwortet die Schnittstelle mit 429 und nennt im Header `Retry-After` die Sekunden bis zum nächsten Versuch.
+
+Fehler kommen als Problem Details nach RFC 9457 (`application/problem+json`) mit `status`, `title` und `detail` in der Sprache Ihres Kontos: 400 ungültige Angabe, 401 kein gültiges Token, 403 Bereich oder Rolle fehlt, 404 nicht da oder außerhalb dessen, was das Token erreicht, 429 zu viele Abrufe.
+
+## 4. Seitenweise Listen und große Abrufe
+
+Listen kommen seitenweise: `{"items": [...], "next": "…"}`. Den Wert von `next` geben Sie als `cursor` an die nächste Anfrage; ist er `null`, ist die Liste zu Ende. `limit` wählt 1 bis 200 Einträge je Seite (Standard 50).
+
+Den Datensatz einer großen Befragung berechnet der Server als Auftrag. Mit dem Header `Prefer: respond-async` antwortet er sofort mit 202 und einer Adresse im Header `Location`, die Sie wieder abrufen, bis die Datei da ist; ohne den Header wartet die Anfrage eine Weile.
+
+## 5. Versionen
+
+Die Adresse nennt die Version (`/api/v1`). In Version 1 kommt nur hinzu: neue Abrufe, neue Angaben mit Standardwert, neue Felder in Antworten. Fällt etwas weg, kündigen die Header `Deprecation` und `Sunset` das mindestens sechs Monate vorher an.
+
+Lese-Tokens einer Befragung und Agenten-Tokens von früher funktionieren bis zu ihrem Ablauf weiter, an den Adressen, für die sie gemacht wurden. Neue Tokens sind immer Programmzugänge.
+
+## 6. Beispiele
+
+R, mit dem Paket httr2:
+
+```
+library(httr2)
+base <- "https://askurious.de/api/v1"
+token <- Sys.getenv("ASKURIOUS_TOKEN")
+surveys <- request(paste0(base, "/surveys")) |>
+  req_auth_bearer_token(token) |>
+  req_perform() |>
+  resp_body_json()
+id <- surveys$items[[1]]$id
+file <- tempfile(fileext = ".rds")
+request(paste0(base, "/surveys/", id, "/data.rds")) |>
+  req_auth_bearer_token(token) |>
+  req_perform(path = file)
+data <- readRDS(file)
+```
+
+Python, mit dem Paket requests:
+
+```
+import os, requests
+
+base = "https://askurious.de/api/v1"
+s = requests.Session()
+s.headers["Authorization"] = "Bearer " + os.environ["ASKURIOUS_TOKEN"]
+rows, cursor = [], None
+while True:
+    r = s.get(f"{base}/surveys/12/data", params={"cursor": cursor} if cursor else {}, timeout=300)
+    r.raise_for_status()
+    page = r.json()
+    rows += page["items"]
+    cursor = page["next"]
+    if not cursor:
+        break
+```
+
+Ersetzen Sie die Adresse durch die Ihrer Plattform und 12 durch die Nummer Ihrer Befragung (sie steht in der Adresse der Befragung und in `/api/v1/surveys`).
+
+## 7. Referenz
+
+Jeder Abruf mit seinem Bereich und seinen Angaben; `{survey_id}` ist die Nummer der Befragung oder des Leitfadens.
+
+{api:reference}

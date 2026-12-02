@@ -19,7 +19,9 @@ TITLES = {"index": ("Das Konzept", "The concept"), "guides": ("Anleitungen", "Gu
           "analysis": ("Auswerten", "Analysis"), "kinds": ("Weitere Befragungsarten", "Other kinds of survey"),
           "more": ("Weitere Seiten", "Other pages"), "ai": ("KI in Askurious", "AI in Askurious"),
           "metadata": ("Metadaten, Archivierung und Veröffentlichung", "Metadata, archiving and publication"),
-          "dialogs": ("Seiten und Dialoge", "Pages and dialogs")}
+          "dialogs": ("Seiten und Dialoge", "Pages and dialogs"),
+          "api": ("Programmzugänge (Schnittstelle)", "Programme access (interface)")}
+API_REFERENCE = "{api:reference}"  # the line of api.md that becomes the reference of every request
 # the pages that were "Seiten und Dialoge" until 2026-10-22, in their order (the overview /docs/dialogs lists them)
 DIALOG_PAGES = ("build", "field", "analysis", "kinds", "more")
 _cache = {}
@@ -107,6 +109,10 @@ def _source(name, lang):
     if hit is None or hit[0] != stamp:  # rendered again only when the file changed
         with open(path, encoding="utf-8") as f:  # storage: local (the handbook of the code)
             _cache[path] = hit = (stamp, f.read())
+    if API_REFERENCE in hit[1]:  # the reference of the interface, made from its registry (app/api_spec.py)
+        from app import api_spec
+
+        return hit[1].replace(API_REFERENCE, api_spec.reference(lang))
     return hit[1]
 
 

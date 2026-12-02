@@ -1,0 +1,52 @@
+"""/api/v1/surveys/<id>/data: the data set as JSON page by page and as SPSS file (scope "data:read", from the role
+"Bearbeiten" on, like the download buttons; api-konzept.md E6 to E8). The CSV, .rds, codebook and results files of the
+read tokens of before keep their addresses in app/data_access_page.py and take these tokens too.
+
+A large survey is computed as a job: the answer is 202 with "Prefer: respond-async" (its Location is asked again
+until the file is there), otherwise the request waits a while (app/report_jobs_web.py, api_response)."""
+from flask import jsonify
+
+from app import api_queries
+from app.api import base as api
+from app.api.base import bp
+from app.extensions import db
+from app.api.registry import PAGING, POOL, SURVEY_ID, doc
+
+
+def _send_back(response):
+    """The answer of a route of this module: the token's last use and the request counted against its limits
+    (api.base._guard) are stored with it, at the end of the request's transaction."""
+    db.session.commit()
+    return response
+
+
+@bp.get("/surveys/<sid:survey_id>/data")
+@doc("data", "data:read", "Der Datensatz als JSON, seitenweise: Spalten mit Beschriftung und je Teilnahme eine Zeile "
+     "(dieselben Werte wie die CSV-Datei)", "The data set as JSON, page by page: columns with labels and one row per "
+     "participation (the same values as the CSV file)", (SURVEY_ID, *PAGING, *POOL), paged=True, large=True)
+def data(survey_id):
+    found = api.survey(survey_id)
+    waiting = api.heavy_answer()
+    if waiting is not None:
+        return _send_back(waiting)
+    position, size = api.cursor(), api.limit()
+    columns, rows, more = api_queries.data_page(found, api.pool(), position, size)
+    return _send_back(jsonify({"columns": columns, "items": rows, "next": api.next_cursor(position + size) if more else None}))
+
+
+@bp.get("/surveys/<sid:survey_id>/data.sav")
+@doc("data", "data:read", "Der Datensatz als SPSS-Datei (.sav) mit Variablen- und Wertelabels",
+     "The data set as SPSS file (.sav) with variable and value labels", (SURVEY_ID, *POOL),
+     media=("application/x-spss-sav",), large=True)
+def data_sav(survey_id):
+    from app import export, export_spss
+
+    found = api.survey(survey_id)
+    waiting = api.heavy_answer()
+    if waiting is not None:
+        return _send_back(waiting)
+    pool = api.pool()
+    body = export_spss.spss_sav(found, include_incomplete=pool["all"], sources=pool["sources"],
+                                speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=pool["scales"],
+                                standard=pool["standard"])
+    return _send_back(api.file(body, "application/x-spss-sav", export.filename(found, "spss")[:-4] + ".sav"))

@@ -1324,6 +1324,24 @@ def open_item_columns(item):
     return list(item.kind.open_columns(item)) + list(item.kind.place_columns(item))  # places like PLZ (audit 2026-10-10)
 
 
+def data_table(survey, include_incomplete=False, sources=("real",), speeder=None, speed_real=True,
+               speed_sources=None, drop_speeders=False, scales=False, standard=False, with_rows=True):
+    """(columns [(name, label)], rows) of the data set as the CSV export has them (not the public package): for the
+    interface /api/v1 (app/api_queries.py), which gives them as JSON. with_rows=False: the columns only, rows []."""
+    from app import vignette_positions
+
+    cols = vignette_positions.columns(survey, columns(survey, scales=scales, sources=sources, standard=standard))
+    if not with_rows:
+        return cols, []
+    data = vignette_positions.rows(survey, rows(survey, include_incomplete, sources, speeder, speed_real, speed_sources,
+                                                drop_speeders=drop_speeders, scales=scales, standard=standard))
+    if survey.sampling is not None:  # a diary study: the prompts nobody answered, as rows without answers
+        from app.diary import base as diary
+
+        data = list(data) + diary.missed_rows(survey, data, sources)
+    return cols, data
+
+
 def csv_chunks(survey, include_incomplete=False, separator="comma", sources=("real",), speeder=None,
            speed_real=True, speed_sources=None, public=False, open_answers=False, drop_speeders=False, scales=False,
            standard=False):

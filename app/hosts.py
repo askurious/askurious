@@ -93,9 +93,14 @@ BLUEPRINT_SIDES = {
         "boards", "translations", "zenodo_auth", "coscine", "ai_access", "slack", "live", "interview", "interview_ai", "diary_ai",
         "interview_data", "interview_results", "interview_audio", "interview_transcribe", "interview_search",
         "interview_summaries", "interview_remote", "interview_screen", "interview_offline", "interviewer", "transcript_coding", "ainstein", "learning", "study_plan", "data_access",
-        "agent_access", "mcp",
+        "agent_access", "api_tokens", "mcp",
         "handbook")},
+    # the public interface /api/v1 (app/api/): on the researchers' side today, a group of its own (API_BLUEPRINTS), so
+    # that an address of its own with containers of its own later is a matter of configuration (api-konzept.md E2)
+    "api": RESEARCHER,
 }
+# the blueprints of the public interface for programs (api-konzept.md E2): never a page a link of an interviewer opens
+API_BLUEPRINTS = frozenset({"api"})
 # endpoints of the researchers' blueprints that both sides answer: health check, robots.txt, the tab icon
 SHARED_ENDPOINTS = {"static", "public.healthz", "public.robots", "public.favicon"}
 

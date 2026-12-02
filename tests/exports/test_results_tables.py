@@ -308,11 +308,10 @@ def test_numbers_scales_and_cells():
 
 def test_results_zip_with_a_read_token(app, client, survey):
     """The data API serves the core files (E10): the tables "as shown" need the results page of a signed-in person."""
-    import re
-
     _survey(app, client)
-    page = client.post("/surveys/1/data-access/new", data={"name": "Laptop"}).get_data(as_text=True)
-    token = re.search(r'value="(askdt_[\w-]+)"', page).group(1)
+    from tests.privacy.test_data_access import _create
+
+    _, token = _create(client)
     script = app.test_client()
     assert script.get("/api/v1/surveys/1/results.zip").status_code in (401, 403)
     r = script.get("/api/v1/surveys/1/results.zip?lang=en", headers={"Authorization": f"Bearer {token}"})
@@ -320,7 +319,7 @@ def test_results_zip_with_a_read_token(app, client, survey):
     z = zipfile.ZipFile(io.BytesIO(r.data))
     assert "haeufigkeiten.csv" in z.namelist() and not [n for n in z.namelist() if n.startswith("wie_angezeigt/")]
     assert "Data basis: N = 20 participations" in z.read("README.txt").decode("utf-8-sig")
-    assert "/api/v1/surveys/1/results.zip" in client.get("/surveys/1/data").get_data(as_text=True)
+    assert "/api/v1/surveys/{survey_id}/results.zip" in client.get("/docs/api").get_data(as_text=True)
 
 
 def test_model_columns_named_under_the_data_pool(app, client, survey, monkeypatch, tmp_path):

@@ -26,7 +26,7 @@ NEXT_KEY = "setup_next"  # in the session: where the person was going when the a
 # participants' pages, files, the confirmation link of a new sign-in address (it comes by mail), machines
 OPEN_ENDPOINTS = ("static", "account_setup.", "auth.", "terms.", "public.", "participate.", "media.", "healthz",
                   "cron.", "accounts.confirm_email", "twofactor.", "board_share.", "quota_share.", "preview_share.",
-                  "data_access.api_", "mcp.")
+                  "data_access.api_", "mcp.", "api.")
 
 
 def due(user=None):

@@ -897,6 +897,9 @@ def _rare_sweeps(now):
     from app import agent_access
 
     _step("agent_access.sweep", agent_access.sweep)  # tokens of the AI agent interface expired more than 30 days ago
+    from app import api_tokens
+
+    _step("api_tokens.sweep", api_tokens.sweep)  # tokens of the programme access expired more than 30 days ago
     from app import report_jobs
 
     _step("report_jobs.sweep", report_jobs.sweep)  # private report/download snapshots expire after one hour
