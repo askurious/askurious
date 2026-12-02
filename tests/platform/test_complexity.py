@@ -35,7 +35,7 @@ _MESSAGE = re.compile(r"`(?P<name>[^`]+)` is too complex \((?P<cc>\d+) > \d+\)")
 
 
 def qualified_names(source):
-    """{(line, column) of a def: its qualified name (Class.method, outer.inner)}"""
+    """{(line, name) of a def: its qualified name (Class.method, outer.inner)}"""
     out = {}
 
     def walk(node, prefix):
@@ -43,7 +43,7 @@ def qualified_names(source):
             if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 name = f"{prefix}{child.name}"
                 if not isinstance(child, ast.ClassDef):
-                    out[(child.lineno, child.col_offset)] = name
+                    out[(child.lineno, child.name)] = name
                 walk(child, name + ".")
             else:
                 walk(child, prefix)
@@ -76,7 +76,7 @@ def measure():
                 names[path] = qualified_names(f.read())
         found = _MESSAGE.search(item["message"])
         assert found, item["message"]
-        place = (item["location"]["row"], item["location"]["column"] - 1)
+        place = (item["location"]["row"], found.group("name"))  # ruff points at the name of the def
         name = names[path].get(place, found.group("name"))
         key = f"{_module(path)}:{name}"
         out[key] = max(out.get(key, 0), int(found.group("cc")))
@@ -118,7 +118,7 @@ def test_the_comparison_and_the_names():
     assert more == ["app.a:g: 30 statt 28", "app.b:h: 21 statt höchstens 20"]
     assert fewer == ["app.b:k: höchstens 20 statt 22", "app.c:gone: höchstens 20 statt 40"]
     source = "def a():\n    def b():\n        pass\n\nclass C:\n    async def d(self):\n        pass\n"
-    assert qualified_names(source) == {(1, 0): "a", (2, 4): "a.b", (6, 4): "C.d"}
+    assert qualified_names(source) == {(1, "a"): "a", (2, "b"): "a.b", (6, "d"): "C.d"}
     assert _module(os.path.join(ROOT, "app", "surveys", "__init__.py")) == "app.surveys"
 
 
