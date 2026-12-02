@@ -116,6 +116,12 @@ def _source(name, lang):
     return hit[1]
 
 
+def text(name, lang):
+    """The Markdown of a handbook page as its reader gets it (the brand, the parts of the survey types they see),
+    for the MCP resources (app/agent_resources.py)."""
+    return _branded(_for_kinds(_source(name, lang)))
+
+
 def _branded(source):
     """The page's heading with the brand of the domain ("POLLtergeist: das Konzept"), as on every other page; the
     text keeps the name of the software, Askurious (UI audit 2026-10-12, U50; decision of Ralf)."""
