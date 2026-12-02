@@ -10,8 +10,8 @@ import pytest
 
 from app.extensions import db
 from app.models import (
-    ApiToken,
     AiChatTurn,
+    ApiToken,
     InterviewerAccess,
     MailOutbox,
     MemberInvite,
