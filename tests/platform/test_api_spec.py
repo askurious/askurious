@@ -41,6 +41,13 @@ VERSIONS = {
         ("get", "/surveys/{survey_id}/codings/{pid}.qdc"): ("coding_qdc", ('survey_id', 'pid')),
         ("get", "/openapi.json"): ("openapi", ()),
     },
+    (1, 1): {  # stage 2: writing with the scope drafts:write (2026-12-02)
+        ("post", "/surveys"): ("create_survey", ('title',)),
+        ("get", "/surveys/{survey_id}/translations/{lang}"): ("translations", ('survey_id', 'lang')),
+        ("put", "/surveys/{survey_id}/translations/{lang}"): ("translations_write", ('survey_id', 'lang')),
+        ("post", "/surveys/{survey_id}/interviews/{rid}/transcript"): ("transcript_upload", ('survey_id', 'rid')),
+        ("post", "/surveys/{survey_id}/interviews/{rid}/audio"): ("audio_upload", ('survey_id', 'rid', 'part', 'seq', 'size', 'origin', 'speaker', 'consent')),
+    },
 }
 
 

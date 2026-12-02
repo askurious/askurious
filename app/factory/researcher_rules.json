@@ -109,6 +109,7 @@
 "api": [
 ["/api/v1/me", "api.me", ["GET"], {}, true, null],
 ["/api/v1/openapi.json", "api.openapi", ["GET"], {}, true, null],
+["/api/v1/surveys", "api.create_survey", ["POST"], {}, true, null],
 ["/api/v1/surveys", "api.surveys", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>", "api.survey", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/cdif.jsonld", "api.cdif", ["GET"], {}, true, null],
@@ -124,13 +125,17 @@
 ["/api/v1/surveys/<sid:survey_id>/field", "api.field", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/interviews", "api.interviews", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/interviews/<int:rid>/audio", "api.audio", ["GET"], {}, true, null],
+["/api/v1/surveys/<sid:survey_id>/interviews/<int:rid>/audio", "api.audio_upload", ["POST"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/interviews/<int:rid>/audio/<int:part>", "api.audio_part", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/interviews/<int:rid>/transcript", "api.transcript", ["GET"], {}, true, null],
+["/api/v1/surveys/<sid:survey_id>/interviews/<int:rid>/transcript", "api.transcript_upload", ["POST"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/interviews/<int:rid>/transcript.docx", "api.transcript_docx", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/interviews/<int:rid>/transcript.txt", "api.transcript_txt", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/link", "api.link", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/qr.<fmt>", "api.qr", ["GET"], {}, true, null],
-["/api/v1/surveys/<sid:survey_id>/questionnaire", "api.questionnaire", ["GET"], {}, true, null]
+["/api/v1/surveys/<sid:survey_id>/questionnaire", "api.questionnaire", ["GET"], {}, true, null],
+["/api/v1/surveys/<sid:survey_id>/translations/<lang>", "api.translations", ["GET"], {}, true, null],
+["/api/v1/surveys/<sid:survey_id>/translations/<lang>", "api.translations_write", ["PUT"], {}, true, null]
 ],
 "api_tokens": [
 ["/account/api-tokens/<int:token_id>/revoke", "api_tokens.revoke", ["POST"], {}, true, null],

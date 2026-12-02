@@ -16,7 +16,7 @@ LANG = Param("lang", "path", "string", "Sprachcode der Übersetzung, z. B. en", 
 RID = Param("rid", "path", "integer", "Nummer des Interviews", "number of the interview", required=True)
 
 
-def _sent(response, status=200):
+def _send_back(response, status=200):
     """The answer of a route of this module, stored with the request's transaction (as the other parts of app/api)."""
     db.session.commit()
     return response, status
@@ -45,7 +45,7 @@ def create_survey():
         raise api.Problem(422, str(e))
     from app.api_queries import summary
 
-    return _sent(jsonify({"items": [{**summary(s, api.token_user()), "notes": notes} for s, notes in made]}), 201)
+    return _send_back(jsonify({"items": [{**summary(s, api.token_user()), "notes": notes} for s, notes in made]}), 201)
 
 
 @bp.get("/surveys/<sid:survey_id>/translations/<lang>")
@@ -58,7 +58,7 @@ def translations(survey_id, lang):
     if lang == found.default_language or lang not in (found.languages or []):
         raise api.Problem(404, de_en("Diese Befragung hat keine Übersetzung in „{l}“.",
                                          "This survey has no translation into “{l}”.", l=lang))
-    return _sent(jsonify({"language": lang, "items": translations_mod.listing(found, lang)}))
+    return _send_back(jsonify({"language": lang, "items": translations_mod.listing(found, lang)}))
 
 
 @bp.put("/surveys/<sid:survey_id>/translations/<lang>")
@@ -78,7 +78,7 @@ def translations_write(survey_id, lang):
                                          "This survey has no translation into “{l}”.", l=lang))
     entries = api.json_items(("unit", "path", "text"))
     results = translations_mod.save_texts(found, lang, entries, api.token_user())
-    return _sent(jsonify({"items": [{"unit": k, "path": p, "state": s if s in ("ok", "missing") else "refused",
+    return _send_back(jsonify({"items": [{"unit": k, "path": p, "state": s if s in ("ok", "missing") else "refused",
                                      **({"detail": s} if s not in ("ok", "missing") else {})}
                                     for k, p, s in results]}))
 
@@ -100,7 +100,7 @@ def transcript_upload(survey_id, rid):
     if not text.strip():
         raise api.Problem(422, de_en("Die Datei enthält keinen Text.", "The file contains no text."))
     lost = interview_transcribe.take_upload(found, row, f.filename, text)
-    return _sent(jsonify({"id": row.id, "transcript": "done", "passages_lost": lost}), 201)
+    return _send_back(jsonify({"id": row.id, "transcript": "done", "passages_lost": lost}), 201)
 
 
 @bp.post("/surveys/<sid:survey_id>/interviews/<int:rid>/audio")
