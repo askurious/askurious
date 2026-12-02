@@ -8,7 +8,6 @@ from app import doe, flow, loops, vignettes
 from app.extensions import db
 from app.models import Survey
 
-
 # --- design -------------------------------------------------------------------------------
 
 
@@ -264,7 +263,7 @@ def test_long_format_has_a_row_per_person_and_vignette(app, client, survey):
 
 
 def test_analysis_finds_the_effect_of_a_level(app, client, survey):
-    from app import export, results
+    from app import export
 
     node, code = _with_answers(app, client, persons=30)
     with app.app_context():
@@ -433,8 +432,7 @@ def test_data_files_have_vignette_columns_by_position(app, client, survey):
     import csv
     import io
 
-    from app import export
-    from app import export_spss
+    from app import export, export_spss
 
     node, code = _with_answers(app, client)
     with app.app_context():

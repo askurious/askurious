@@ -8,15 +8,15 @@ import random
 from datetime import timedelta
 
 from app import flow, runtime
-from tests.participation.test_participate import _pos
 from app.extensions import db
 from app.models import Response, Survey, utcnow
-from tests.conftest import CONSENT_OK, add, fill_consent
 from tests.analysis.test_pagetime import response as stored_response
 from tests.analysis.test_pagetime import setup as timed_setup
 from tests.analysis.test_pagetime import start as timed_start
 from tests.analysis.test_pagetime import wait
+from tests.conftest import CONSENT_OK, add, fill_consent
 from tests.helpers.page_pos import page_pos
+from tests.participation.test_participate import _pos
 
 E = "/surveys/1/editor"
 

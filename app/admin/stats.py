@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta, timezone
 from markupsafe import Markup, escape
 
 from app.lang import de_en, english
-from app.researcher_activity import KEEP_DAYS as WORK_KEEP_DAYS  # shown in "Was zählt hier?"
+from app.researcher_activity import KEEP_DAYS as WORK_KEEP_DAYS  # noqa: F401 - shown in "Was zählt hier?" (stats_mod)
 from app.timeutil import LOCAL_TZ, to_local
 
 MIN_CELL = 5          # a number of participations under this is shown as "< 5" in a breakdown
@@ -98,9 +98,8 @@ def _buckets(w):
 
 
 def _real():
-    from app.models import Response
-
     from app import plugins
+    from app.models import Response
 
     # further words of a live vote are no participations; imports of an add-on module (app/plugins.py) neither
     return (Response.source == "real", Response.is_preview.is_(False), Response.not_live_extra(),

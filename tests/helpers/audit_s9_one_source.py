@@ -5,43 +5,20 @@ participation, standard wordings are taken per language when shown instead of be
 fall back to the default language say so, and every element type is rendered in Arabic and checked.
 """
 import copy
-
-
 import glob
-
-
 import html as html_mod
-
-
 import io
-
-
 import json
-
-
 import os
-
-
 import re
-
-
 from html.parser import HTMLParser
-
 
 from alembic import command
 
-
 from app import experimental, item_texts, items, migrations
-
-
 from app.extensions import db
-
-
 from app.models import Item, Survey
-
-
 from tests.conftest import CONSENT_OK, add, experiments_on, fill_consent
-
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 

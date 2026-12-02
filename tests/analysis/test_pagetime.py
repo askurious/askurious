@@ -6,11 +6,11 @@ import re
 from datetime import datetime, timedelta
 
 from app import pagetime
-from tests.participation.test_participate import _pos
 from app.extensions import db
 from app.models import Block, Response, Survey
 from tests.conftest import CONSENT_OK, add, fill_consent
 from tests.helpers.page_pos import page_pos
+from tests.participation.test_participate import _pos
 
 META = {"title": "Test", "languages": ["de"], "default_language": "de", "allow_back": "1"}
 

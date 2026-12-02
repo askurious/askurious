@@ -1,10 +1,11 @@
 """The request's side of the coding view: the row the request names, removing and recoding."""
 from flask import abort
+
 from app.extensions import db
 from app.lang import de_en
 from app.models import Response
-from app.transcript_coding.base import has_transcript, live
 from app.transcript_coding import view
+from app.transcript_coding.base import has_transcript, live
 
 
 def _row(project, who, rid):

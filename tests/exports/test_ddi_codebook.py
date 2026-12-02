@@ -12,7 +12,9 @@ from app import ddi, ddi_codebook
 from app.extensions import db
 from app.models import Survey
 from tests.conftest import fill_consent
-from tests.exports.test_ddi import NS as NS40, build as build_items, schema, valid  # noqa: F401 - fixture
+from tests.exports.test_ddi import NS as NS40  # noqa: F401 - fixture
+from tests.exports.test_ddi import build as build_items
+from tests.exports.test_ddi import schema, valid  # noqa: F401 - schema: a fixture
 
 etree = pytest.importorskip("lxml.etree")
 DATA = Path(__file__).resolve().parent.parent / "data" / "ddi"

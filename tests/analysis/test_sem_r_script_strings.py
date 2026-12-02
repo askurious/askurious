@@ -5,10 +5,9 @@ import random
 
 from werkzeug.datastructures import MultiDict
 
-from app.sem import model as sem_model
-from app.sem import r_script as sem_r_script
 from app.extensions import db
 from app.models import Response, Survey
+from app.sem import r_script as sem_r_script
 from tests.analysis.test_plan_moderation import _items, _plan
 from tests.analysis.test_sem_survey import E, _scale
 from tests.conftest import add, experiments_on

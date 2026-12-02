@@ -7,9 +7,9 @@ import re
 
 import pytest
 
-from app.transcript_coding import view as view
 from app.extensions import db
 from app.models import Response
+from app.transcript_coding import view as view
 from tests.interview.test_interviewer import add as add_interviewer
 from tests.interview.test_interviewer import begin, open_link
 from tests.interview.test_transcript_coding import _transcript

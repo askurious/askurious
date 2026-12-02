@@ -1,11 +1,13 @@
 """What the second factor needs of the request: how this browser signed in and what it proved, and the gates that send a
 person to the proof first. The factors themselves: app/twofactor.py."""
 import time
+
 from flask import current_app, flash, redirect, request, session, url_for
 from flask_login import current_user
+
+from app import twofactor
 from app.lang import de_en
 from app.links import local_path
-from app import twofactor
 
 
 def via():

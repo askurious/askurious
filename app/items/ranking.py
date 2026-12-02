@@ -6,11 +6,13 @@ answer only counts once the participant has moved something or confirmed "Reihen
 that makes "Pflicht" and "Hinweis" meaningful. Export: one column per option with its rank."""
 from app import rows
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.items.choice import CARRY_RULES, LAYOUT_RULE, OPTION_RULES
-from app.items.base import r_flag  # rules for survey files, see base.py
-from app.items.base import AnswerError, in_lang
-from app.items.choice import _Choice
+from app.items.base import (
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    in_lang,
+    r_flag,  # rules for survey files, see base.py
+)
+from app.items.choice import CARRY_RULES, LAYOUT_RULE, OPTION_RULES, _Choice
 from app.lang import Both
 from app.ui_i18n import tr
 

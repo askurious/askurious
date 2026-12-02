@@ -337,7 +337,6 @@ def test_constructs_correlated_beyond_one_are_not_admissible():
 def test_the_bootstrap_counts_inadmissible_draws():
     """SEM-7 (t3_grenzfaelle.py): a weak construct of two statements, n = 100: draws without a solution are left
     out, draws with an inadmissible solution stay in and are counted; the page calls the intervals unsure."""
-    from app.sem import model as sem_model
     from app.sem import bootstrap as sem_bootstrap
 
     rng = np.random.default_rng(11)

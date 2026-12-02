@@ -3,11 +3,10 @@ only validated values reach the page; the standard look sets nothing; locked out
 import itertools
 import re
 
-from tests.conftest import add, fill_consent
-
 from app import theme
 from app.extensions import db
 from app.models import Survey, SurveyTheme
+from tests.conftest import add, fill_consent
 
 RWTH = {"accent": "#00549f", "background": "#ffffff", "text": "#000000", "surface": "#ffffff"}
 

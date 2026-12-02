@@ -786,13 +786,12 @@ def apply(survey, opts):
     """Put the questions, the screen-outs, the quotas, the quota calculation and the end into the survey (a draft). The caller
     has checked `problems` and the errors of `plan`, and commits. Returns the quotas made."""
     from app import flow
+    from app import quotas as quotas_mod
     from app.extensions import db
     from app.items import federal_state
     from app.models import Block, Quota, QuotaCell
     from app.quotas import DEFAULT_HOLD
     from app.wizard import DEMOGRAPHICS
-
-    from app import quotas as quotas_mod
 
     found = chosen_questions(survey, opts)
     others = [quota for quota, _ in others_on(survey, found)] if opts.get("others", "replace") == "replace" else []

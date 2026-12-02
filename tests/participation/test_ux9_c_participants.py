@@ -1,7 +1,5 @@
 """UI/UX audit 2026-10-09, package C: participants, preview, languages and right to left (X33 to X51 without X32,
 and S20: one way to sort and point on the phone)."""
-from tests.static_sources import participant_js
-
 import os
 import re
 
@@ -10,6 +8,7 @@ from werkzeug.datastructures import MultiDict
 from app.extensions import db
 from app.models import Item, Survey
 from tests.conftest import CONSENT_OK, add, fill_consent
+from tests.static_sources import participant_js
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 CSS = open(os.path.join(ROOT, "app/static/participant.css"), encoding="utf-8").read()
@@ -203,7 +202,8 @@ def test_x43_contact_and_deletion_code_follow_the_settings(app, client, survey):
 
 
 def test_x44_text_fields_and_piped_answers_take_their_own_direction(app):
-    from app.items.base import Typed, rich as render_rich
+    from app.items.base import Typed
+    from app.items.base import rich as render_rich
 
     for name in ("text_input", "single_choice", "multiple_choice", "association", "voice"):
         tpl = _template(f"items/{name}/participant.html")

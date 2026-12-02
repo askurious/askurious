@@ -2,7 +2,7 @@
 from app.extensions import db
 from app.models import Enrolment, SurveyMember
 from tests.conftest import allow
-from tests.diary.test_diary import _new, _enrol
+from tests.diary.test_diary import _enrol, _new
 
 
 def test_editor_cannot_end_a_person_but_admin_can(app, client):

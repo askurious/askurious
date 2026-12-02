@@ -8,10 +8,10 @@ import numpy as np
 import pytest
 from werkzeug.datastructures import MultiDict
 
-from app.panel import models as panel_models
 from app.extensions import db
 from app.items.personal_code import DEFAULT_PARTS
 from app.models import AccessLog, Response, Survey, User
+from app.panel import models as panel_models
 from tests.conftest import add
 
 E = "/surveys/1/editor"

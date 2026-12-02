@@ -1,6 +1,4 @@
 """Accessibility of the participant pages (UI/UX audit of 2026-10-04, package F, R53 to R65)."""
-from tests.static_sources import participant_js
-
 import re
 from pathlib import Path
 
@@ -9,6 +7,7 @@ from werkzeug.datastructures import MultiDict
 from app.extensions import db
 from app.models import Asset, Item
 from tests.conftest import add
+from tests.static_sources import participant_js
 
 TEMPLATES = Path(__file__).resolve().parents[2] / "app" / "templates"
 

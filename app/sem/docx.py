@@ -9,10 +9,10 @@ from docx import Document
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
-from app.sem import model as sem_model
-from app.sem import verdicts as sem_verdicts
-from app.sem import tables as sem_tables
 from app.manuscript_tables import _border, _write, fmt, fmt_ci
+from app.sem import model as sem_model
+from app.sem import tables as sem_tables
+from app.sem import verdicts as sem_verdicts
 
 TEXT = {
     "de": {"t1": "Tabelle {k}", "paths": "Pfadkoeffizienten des Strukturgleichungsmodells", "path": "Pfad",

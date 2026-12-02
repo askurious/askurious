@@ -152,8 +152,8 @@ def summaries(survey):
 def consent_mentions(survey):
     """[(what, where, url)]: what the consent names at the moment because of a setting, and where that is set."""
     from app import theme
-    from app.panel import entry as panel
     from app.items import consent as consent_mod
+    from app.panel import entry as panel
 
     here = url_for("surveys.detail", survey_id=survey.id)
     quality = url_for("surveys.quality", survey_id=survey.id) + "#prevent"  # "Datenqualität steigern" is on Qualitätssicherung (2026-10-12, E6)

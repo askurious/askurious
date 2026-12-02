@@ -4,7 +4,6 @@ import numpy as np
 
 from app import methods_text
 from app.sem import base as sem
-from app.sem import model as sem_model
 from app.sem import tables as sem_tables
 
 

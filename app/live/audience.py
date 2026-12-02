@@ -1,14 +1,24 @@
 """The participants' side (blueprint live_public): joining, answering, quiz, Q&A, reactions."""
 import time
 
-
 from app.extensions import db
 from app.live import devices_web
-from app.live.base import (CONTENT, LEAVE_GRACE, _in_run, answered_blocks, blocks, by_blocks, is_slide, notes_on,
-                           notes_slides, options, pages, questions)
-from app.live.scores import (_current, deadline, quiz_of)
+from app.live.base import (
+    CONTENT,
+    LEAVE_GRACE,
+    _in_run,
+    answered_blocks,
+    blocks,
+    by_blocks,
+    is_slide,
+    notes_on,
+    notes_slides,
+    options,
+    pages,
+    questions,
+)
+from app.live.scores import _current, deadline, quiz_of
 from app.models import Response
-
 
 # --- participants -----------------------------------------------------------------------------------------------
 

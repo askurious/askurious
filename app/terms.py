@@ -9,7 +9,6 @@ import re
 from flask import current_app
 from markupsafe import Markup, escape
 
-
 # accounts.: who does not accept (new) terms can still delete the account. The three share links (dashboard,
 # quota state, preview) are pages for people without an account; a researcher who happens to be signed in sees
 # them like everyone else.

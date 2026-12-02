@@ -20,7 +20,6 @@ from app import ai
 from app.extensions import db
 from app.lang import de_en, english
 
-
 SCHEMES = ("interval", "signal", "event", "evening")
 MAX_QUESTIONS = 6
 MAX_OPTIONS = 7
@@ -244,8 +243,8 @@ The reasons in {reasons}."""
 
 def short_constructs(survey):
     """[(key, name, items)] of the toolbox constructs short enough for a prompt."""
-    from app.models import Construct
     from app import constructs
+    from app.models import Construct
 
     out = []
     for c in db.session.scalars(constructs.visible().order_by(Construct.name)):

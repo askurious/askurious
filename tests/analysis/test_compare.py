@@ -1,6 +1,6 @@
 """Group comparisons on the results page (app/compare.py) and their tests (app/group_tests.py)."""
-import re
 import math
+import re
 from datetime import datetime, timedelta
 
 import numpy as np

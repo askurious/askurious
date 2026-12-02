@@ -11,7 +11,6 @@ from app.extensions import db
 from app.models import Enrolment, Response, Survey
 from tests.diary.test_diary import API, _active_from_today, _bearer, _enrol, _new, _prompt
 
-
 # --- the former rule, as it was before the audit, to compare with ------------------------------------------------
 
 def _old_fixed(mods, enrolment, tz, until):

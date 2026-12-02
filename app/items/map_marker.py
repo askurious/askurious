@@ -22,12 +22,31 @@ from flask import current_app
 
 from app import units
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
+from app.items.base import (  # rules for survey files, see base.py
+    CODE_RE,
+    AnswerError,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    ItemType,
+    form_ids,
+    in_lang,
+    load_json,
+    prepared,
+    r_colour,
+    r_flag,
+    r_id,
+    r_int,
+    r_list,
+    r_maybe,
+    r_num,
+    r_one,
+    r_rows,
+    r_text,
+    read_cfg,
+    whole,
+)
+from app.items.base import new_id as _new_id
 from app.lang import Both, de_en, english
 from app.request_values import clean_text
-from app.items.base import r_colour, r_flag, r_id, r_int, r_list, r_maybe, r_num, r_one, r_rows, r_text  # rules for survey files, see base.py
-from app.items.base import CODE_RE, AnswerError, ItemType, in_lang, load_json, prepared, whole, read_cfg
-from app.items.base import form_ids, new_id as _new_id
 from app.ui_i18n import tr
 
 SHAPES = {"pin": "Stecknadel", "circle": "Kreis", "square": "Quadrat", "diamond": "Raute",

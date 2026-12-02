@@ -45,7 +45,6 @@ from app.extensions import db
 from app.lang import de_en, english
 from app.models import ResearchProject, utcnow
 
-
 # key, title, what belongs in it (also the guiding questions on the page)
 CANVAS = [
     ("frage", "Forschungsfrage & Relevanz",

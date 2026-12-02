@@ -4,7 +4,7 @@ the review at the end, the QR code for one's own slides."""
 from app.extensions import db
 from app.models import LiveFeedback, LiveQuestion, Survey
 from tests.conftest import experiments_on
-from tests.live.test_live import add, key, make, steer
+from tests.live.test_live import add, make, steer
 
 
 def _options(app, sid, **more):

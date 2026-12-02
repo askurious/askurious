@@ -37,9 +37,9 @@ from markupsafe import Markup
 from werkzeug.datastructures import MultiDict
 from werkzeug.exceptions import HTTPException
 
+from app import storage
 from app.extensions import db
 from app.lang import de_en
-from app import storage
 
 FEATURE = "agent"  # app/experimental.py
 READ, EDIT, CREATE = "read", "edit", "create"  # scope of a token: reading; and changing drafts; and new drafts

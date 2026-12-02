@@ -217,7 +217,8 @@ def delete(survey_id):
 def duplicate(survey_id):
     """A new draft with the questionnaire and settings of this survey, without anything collected with it
     (app/duplicate.py). The page asks for the new title and whether the co-owners come along."""
-    from app import access, constructs, duplicate as dup, linked
+    from app import access, constructs, linked
+    from app import duplicate as dup
 
     # an example survey seen only as one: "Als Kopie übernehmen", alone and without links to the original
     found = db.session.get(Survey, survey_id)

@@ -20,8 +20,9 @@ import threading
 import zipfile
 
 from flask import current_app
-from app.lang import de_en
+
 from app import storage
+from app.lang import de_en
 
 MAX_BYTES = 8 * 1024 * 1024  # one image as sent; the form as a whole stays below MAX_CONTENT_LENGTH (10 MB)
 MAX_SIDE = 2400

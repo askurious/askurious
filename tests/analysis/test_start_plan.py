@@ -7,8 +7,8 @@ from app import lifecycle, prereg
 from app.extensions import db
 from app.models import Survey, utcnow
 from app.timeutil import to_local
-from tests.editor.test_editor_fieldwork import _join
 from tests.accounts.test_group_access import _other
+from tests.editor.test_editor_fieldwork import _join
 from tests.participation.test_participate import build, uid
 
 

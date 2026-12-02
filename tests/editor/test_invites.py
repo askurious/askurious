@@ -2,8 +2,7 @@
 with mail on, accepting with a new password account, with ORCID or signed in, withdrawing, and notice mails."""
 import re
 
-from app import invites
-from app import invites_web
+from app import invites, invites_web
 from app.extensions import db
 from app.models import MemberInvite, SurveyMember, User, UserLogin, WorkGroup, WorkGroupMember
 from tests.conftest import mail_on

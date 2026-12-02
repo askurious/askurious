@@ -1,8 +1,8 @@
-from app.interview import transcribe as interview_transcribe
 from app.extensions import db
+from app.interview import transcribe as interview_transcribe
 from app.models import Response, Survey
 from tests.interview.test_interview import make
-from tests.interview.test_interview_data import start, WEBM
+from tests.interview.test_interview_data import WEBM, start
 
 
 def test_progress_is_live_translated_and_contains_no_job_ids(app, client):

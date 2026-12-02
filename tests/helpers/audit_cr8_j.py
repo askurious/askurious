@@ -2,23 +2,14 @@
 
 Code review 2026-10-07, package J (tidying up): dead code, dead templates and CSS, one counter for the limits.
 """
-from tests.static_sources import participant_js
-
 import inspect
-
-
 import re
-
-
 from pathlib import Path
 
-
 from app import limits, study_plan
-from app.panel import entry as panel
-
-
 from app.items import attributes
-
+from app.panel import entry as panel
+from tests.static_sources import participant_js
 
 ROOT = Path(__file__).resolve().parents[2]
 

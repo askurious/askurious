@@ -14,7 +14,6 @@ from app import estimate, jobs, maxdiff_hb
 from app.extensions import db
 from app.models import Item
 
-
 # --- W-1: results of the old coding are estimated anew ----------------------------------------------------------------
 
 def test_old_format_and_coding_are_not_current(app, client, survey, monkeypatch):

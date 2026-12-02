@@ -12,14 +12,13 @@ import pytest
 import sqlalchemy as sa
 
 from app.extensions import db
-from app.models import (ApiToken, DeletedAccount, Erasure, LoginSession, Response, SealEntry, Survey, User,
-                        utcnow)
-from tests.platform.test_operation_privacy_page import _close, _entries, _tool
-from tests.platform.test_deploy_backup_logs import BASH, BASH_SLOW, World, _read, _write, needs_bash
-from tests.privacy.test_erasure import take
+from app.models import ApiToken, DeletedAccount, Erasure, LoginSession, Response, SealEntry, Survey, User, utcnow
 from tests.exports.test_seal import sealed_survey
 from tests.helpers import bounded_run
 from tests.helpers.internal_docs import internal_text_or_skip
+from tests.platform.test_deploy_backup_logs import BASH, BASH_SLOW, World, _read, _write, needs_bash
+from tests.platform.test_operation_privacy_page import _close, _entries, _tool
+from tests.privacy.test_erasure import take
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOCKER = os.path.join(HERE, "deploy", "docker")

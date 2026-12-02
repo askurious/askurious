@@ -43,7 +43,6 @@ def survey_file(survey, public=False):
 
 
 def questionnaire(survey, public=False):
-    from app import export
     from app import export_documents
 
     return [(QUESTIONNAIRE, export_documents.questionnaire_md(survey, public=public).encode("utf-8"))]
@@ -60,7 +59,6 @@ def codebook(survey, public=False, open_answers=True):
 
 def loop_tables(survey):
     """The table of each loop (its stimuli), no answers."""
-    from app import export
     from app import export_long
 
     return [(export_long.loop_table_name(node), export_long.loop_table_csv(survey, node).encode("utf-8"))
@@ -120,8 +118,7 @@ def long_files(survey, include_incomplete=False, sources=("real",), open_answers
     """[(name, text)]: every long format of the survey (choice items, vignette loops, other loops with a table).
     open_answers=False (a deposit without the tick): choice items whose long format holds what a person wrote
     (kind.long_private) are left out, and the loops keep their open answers out as in data.csv."""
-    from app import export, vignettes
-    from app import export_long
+    from app import export_long, vignettes
 
     out = []
     for item in (i for b in survey.blocks for i in b.items if i.kind.long_export):

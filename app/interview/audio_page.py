@@ -5,14 +5,12 @@ import re
 from flask import Blueprint, abort, current_app, jsonify, make_response, request, send_file
 from flask_login import login_required
 
-from app import webm_duration
+from app import storage, webm_duration
 from app.extensions import db
 from app.interview import audio as interview_audio
 from app.interview import audio_web as interview_audio_web
 from app.interviewer import interviewer_or_signed_in
 from app.lang import de_en
-from app import storage
-
 
 bp = Blueprint("interview_audio", __name__, url_prefix="/guide")
 

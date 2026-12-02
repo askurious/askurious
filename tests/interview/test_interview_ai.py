@@ -159,7 +159,6 @@ def test_ai_failure_and_roles(app, client, monkeypatch):
     monkeypatch.setattr(ai, "generate_text", broken)
     page = client.post(f"/guide/{code}/ai/check", follow_redirects=True).data.decode()
     assert "nicht erreichbar" in page
-    from app.models import SurveyMember
 
     with app.app_context():
         db.session.get(Survey, sid).members[0].role = "viewer"

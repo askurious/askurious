@@ -4,8 +4,8 @@ voice messages and comment screenshots go with the commit, and reports being wri
 import os
 
 from app import lifecycle, report_jobs, retention, whisper_jobs
-from app.interview import audio as interview_audio
 from app.extensions import db
+from app.interview import audio as interview_audio
 from app.models import Response, Survey
 
 JOBS = {"1": {"id": "a" * 32, "service": "svc"}, "2": {"id": "b" * 32, "service": "svc"}}

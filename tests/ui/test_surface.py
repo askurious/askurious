@@ -1,17 +1,17 @@
 """Code review of 2026-10-03, package 5 "Oberfläche" (U-1 to U-16, K-9): the dark design, uniform rounding, one
 autosave module, the live editor's dragging, no inline handlers, texts participants read in their language,
 errors that are shown, linked-element name and AI prices saving by themselves, labels on the row editors."""
-from tests.static_sources import participant_js
-
 import re
 from pathlib import Path
 
 from app.extensions import db
-from app.models import Item, Survey
+from app.models import Survey
 from tests.conftest import add
 from tests.editor.test_linked import _linked_question
-from tests.live.test_live import add as live_add, make, send, steer
 from tests.helpers.styles import researcher_css
+from tests.live.test_live import add as live_add
+from tests.live.test_live import make, send, steer
+from tests.static_sources import participant_js
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = ROOT / "app" / "static"

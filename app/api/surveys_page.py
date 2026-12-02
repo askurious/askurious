@@ -5,8 +5,8 @@ from flask import Response, g, jsonify, request
 from app import api_queries
 from app.api import base as api
 from app.api.base import bp
-from app.extensions import db
 from app.api.registry import PAGING, SURVEY_ID, Param, doc
+from app.extensions import db
 
 
 def _send_back(response):
@@ -69,8 +69,9 @@ def field(survey_id):
      "und Live-Abstimmungen)", "The general participation link and the addresses of its QR code (null for interview "
      "guides and live votes)", (SURVEY_ID,))
 def link(survey_id):
-    from app import brand
     from flask import url_for
+
+    from app import brand
 
     found = api.survey(survey_id)
     url = api_queries.link(found)
@@ -106,7 +107,8 @@ def ddi_lifecycle(survey_id):
 @doc("surveys", "surveys:read", "Metadaten als DDI Codebook 2.5 (ohne Antworten)", "Metadata as DDI Codebook 2.5 "
      "(no answers)", (SURVEY_ID,), media=("application/xml",))
 def ddi_codebook(survey_id):
-    from app import ddi_codebook as ddi_cb, export
+    from app import ddi_codebook as ddi_cb
+    from app import export
 
     found = api.survey(survey_id)
     return _send_back(api.file(ddi_cb.build(found), "application/xml", export.filename(found, "ddi-codebook-2-5")[:-4] + ".xml"))
@@ -116,7 +118,8 @@ def ddi_codebook(survey_id):
 @doc("surveys", "surveys:read", "Metadaten als CDIF JSON-LD (ohne Antworten)", "Metadata as CDIF JSON-LD (no answers)",
      (SURVEY_ID,), media=("application/ld+json",))
 def cdif(survey_id):
-    from app import cdif as cdif_mod, export
+    from app import cdif as cdif_mod
+    from app import export
 
     found = api.survey(survey_id)
     return _send_back(api.file(cdif_mod.build(found), "application/ld+json", export.filename(found, "cdif")[:-4] + ".jsonld"))

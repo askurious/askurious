@@ -20,11 +20,11 @@ from flask import abort, jsonify, request, send_file
 from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError
 
+from app import storage
 from app.extensions import db
 from app.lang import de_en
 from app.live.base import _survey, bp, is_slide, questions, state
 from app.models import LiveInk, utcnow
-from app import storage
 
 MAX_STROKES = 2000  # strokes on one slide in one run (E10)
 MAX_BYTES = 300_000  # the strokes of one slide in one run as JSON (E10)

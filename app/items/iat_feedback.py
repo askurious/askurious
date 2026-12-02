@@ -24,10 +24,15 @@ import re
 from markupsafe import Markup, escape
 
 from app.items import register
-from app.items.base import FactSheet  # what the type can do and is for (app/element_types.py)
-from app.lang import Both, de_en
-from app.items.base import MAX_NUMBER, in_lang, r_flag, whole
+from app.items.base import (
+    MAX_NUMBER,
+    FactSheet,  # what the type can do and is for (app/element_types.py)
+    in_lang,
+    r_flag,
+    whole,
+)
 from app.items.sample_compare import MIN_N, SampleCompare
+from app.lang import Both, de_en
 from app.ui_i18n import tr
 
 CUTS = (0.15, 0.35, 0.65)  # |D| from which a difference counts as slight, moderate, strong (a convention, see above)

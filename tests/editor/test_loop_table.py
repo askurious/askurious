@@ -5,9 +5,7 @@ import io
 
 from werkzeug.datastructures import MultiDict
 
-from app import export, flow, loops
-from app import export_long
-from app import export_documents
+from app import export, export_documents, export_long, flow, loops
 from app.extensions import db
 from app.models import Block, Survey
 from tests.editor.test_loops import E, setup

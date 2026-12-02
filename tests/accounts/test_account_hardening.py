@@ -1,12 +1,12 @@
 """Account protection that could be walked around (audit of 2026-10-01, package 5): the fresh sign-in, the
 start of "Mit ORCID verbinden", and the pause after wrong passwords."""
-from tests.accounts.password_setup import confirmed_password
 import pytest
 import requests
 
 from app import accounts, limits, passwords
 from app.extensions import db
 from app.models import User, UserLogin
+from tests.accounts.password_setup import confirmed_password
 from tests.accounts.test_passwords import GOOD, MAIL, OTHER, _as, _sign_in, guest  # noqa: F401  (guest: fixture)
 
 
@@ -96,7 +96,6 @@ def test_connecting_orcid_asks_for_the_password_and_the_code(app, client, guest,
         assert s["orcid_link"]["user"] and s["orcid_link"]["at"] > 0
         s["orcid_link"]["at"] -= accounts.FRESH_SECONDS + 1                  # the round trip began too long ago
         s["oauth_state"] = "st"
-    from app import auth
 
     class Answer:
         status_code = 200

@@ -32,13 +32,20 @@ import uuid
 import zipfile
 from xml.etree import ElementTree as ET
 
-
 from app import brand
 from app.extensions import db
 from app.lang import de_en
 from app.transcript_coding.base import chain, coder_names_hidden, live, numbers, tree
-from app.transcript_coding.view import (anchor_spots, clean_quote, example_spots, has_transcript, Paragraphs, placed,
-                                        spot, transcript)
+from app.transcript_coding.view import (
+    Paragraphs,
+    anchor_spots,
+    clean_quote,
+    example_spots,
+    has_transcript,
+    placed,
+    spot,
+    transcript,
+)
 
 PROJECT_NS = "urn:QDA-XML:project:1.0"
 CODEBOOK_NS = "urn:QDA-XML:codebook:1.0"
@@ -400,9 +407,9 @@ def build_xlsx(project, survey, who=None):
                         de_en("Zusammenfassung", "Summary"), de_en("von", "by"), de_en("am", "on")], cases, [14, 9, 28, 80, 20, 17]))
     memos = _memos(project, who)
     if memos:  # memos at passages, categories and interviews (app/transcript_coding/memos.py)
-        from app.transcript_coding import memos as transcript_coding_memos
         from app.lang import english
         from app.timeutil import fmt
+        from app.transcript_coding import memos as transcript_coding_memos
 
         about = transcript_coding_memos.targets(project, memos)
         head3 = [de_en("Art", "Kind"), de_en("Nummer", "Number"), de_en("Kategorie", "Category"), de_en("Interview", "Interview"),
@@ -419,8 +426,7 @@ def build_xlsx(project, survey, who=None):
 
 def _case_rows(project, survey, mains, number, who=None, name=None):
     """[[interview, number, main category, text, by, when]] of the case summaries of this analysis."""
-    from app.transcript_coding.cases import _when
-    from app.transcript_coding.cases import meta_of
+    from app.transcript_coding.cases import _when, meta_of
 
     name = name or _Names(project, who)
     out = []

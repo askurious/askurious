@@ -7,8 +7,8 @@ from datetime import datetime
 from app import balance, flow, participate, runtime, translations
 from app.extensions import db
 from app.models import Item, Response, Survey
-from tests.conftest import CONSENT_OK, add, fill_consent, fill_questions, fill_table
 from tests.analysis.test_vignettes import FORM, _add, _node
+from tests.conftest import CONSENT_OK, add, fill_consent, fill_questions, fill_table
 from tests.helpers.page_pos import page_pos
 
 E = "/surveys/1/editor"

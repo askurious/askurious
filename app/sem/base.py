@@ -714,7 +714,6 @@ def _ml_report(ram, spec, x, s, theta, f, n, robust, factor=None, unit=None, w=N
             c = (_trace_w_gamma(x, inv, w) - float(np.sum(bread * meat.T))) / df
             scaled = {"c": c, "chi2": n * f / c if c > 0 else None}
             scaled["p"] = _chi2_p(scaled["chi2"], df) if scaled["chi2"] is not None else None
-    se = np.sqrt(np.maximum(np.diag(vcov), 0.0))
     chi2 = n * f
     out = {"method": "ml", "robust": robust, "converged": True, "n": n, "p_vars": p, "q": q, "df": df,
            "chi2": chi2, "p": _chi2_p(chi2, df) if df > 0 else None, "scaled": scaled,

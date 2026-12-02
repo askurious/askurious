@@ -14,12 +14,11 @@ from datetime import datetime
 
 import pytest
 
-from app import compare, export, methods_text, quality, results_store, status_node, tempo
-from app import quality_web
+from app import compare, export, methods_text, quality, quality_web, results_store, status_node, tempo
 from app.extensions import db
 from app.models import Item, Response, Survey
-from tests.analysis.test_paired import setup as paired_setup, simulate
-
+from tests.analysis.test_paired import setup as paired_setup
+from tests.analysis.test_paired import simulate
 
 # --- P7 ------------------------------------------------------------------------------------------------------------
 
@@ -86,7 +85,8 @@ def test_p8_model_with_the_counts_given_the_same(cats):
 
 
 def test_p8_counts_once_per_build_same_results(app, client, survey, monkeypatch):
-    from app import paired_analysis as pa, paired_hb
+    from app import paired_analysis as pa
+    from app import paired_hb
     from app.items.base import plain
 
     paired_setup(client, answer="tie")

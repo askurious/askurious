@@ -3,8 +3,7 @@ create surveys makes a link with validity and highest number of joins, whoever o
 once; a site admin gives a group its lead with a lead link used once."""
 import re
 
-from app import joinlinks
-from app import joinlinks_web
+from app import joinlinks, joinlinks_web
 from app.auth import _may_sign_in, may_create_surveys
 from app.extensions import db
 from app.models import GroupJoinLink, MemberInvite, User, WorkGroup, WorkGroupMember

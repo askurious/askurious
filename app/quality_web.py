@@ -13,9 +13,9 @@ def page(survey, pool):
     key = quality._page_key(survey, pool)
     found = quality._PAGE.get(key) or quality._from_store(survey, pool, key)
     if found is None:
-        from app import heavy
-
         from flask import g
+
+        from app import heavy
 
         already_held = g.get("_heavy_place") is not None
         if not heavy.hold():

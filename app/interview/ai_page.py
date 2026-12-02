@@ -3,13 +3,13 @@ a guide and proposing categories. The prompts, the calls and what is done with t
 app/interview/ai.py, which has no pages (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import login_required
+
 from app import ai
 from app.extensions import db
 from app.ids import db_id
-from app.lang import de_en
 from app.interview import ai as interview_ai
 from app.interview import ai_web as interview_ai_web
-
+from app.lang import de_en
 
 bp = Blueprint("interview_ai", __name__, url_prefix="/guide")
 

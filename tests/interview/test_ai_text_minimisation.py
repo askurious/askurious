@@ -1,11 +1,11 @@
 """KR-3/KR-4: untrusted answers leave only minimised prompts and reviewed suggestions."""
 import json
 
-from tests.conftest import own_ai
 from app import ai, ai_privacy
 from app.extensions import db
 from app.models import Response, Survey
-from tests.interview.test_coding import _survey, _add
+from tests.conftest import own_ai
+from tests.interview.test_coding import _add, _survey
 
 
 def test_contacts_removed_before_call_and_from_proposals(app, client, survey, monkeypatch):

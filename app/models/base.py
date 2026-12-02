@@ -2,9 +2,9 @@
 surveys and participations, the keys of accounts.
 
 A part of app/models (its __init__.py names every model; other code imports from app.models)."""
-from datetime import datetime, timezone
 import re
 import secrets
+from datetime import datetime, timezone
 
 
 def utcnow():

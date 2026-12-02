@@ -186,8 +186,7 @@ def test_changing_the_byo_profile_starts_over(app, client, survey):
 def test_dummy_data_and_questionnaire(app, client, survey):
     setup(client, price=True)
     with app.app_context():
-        from app import dummy, export
-        from app import export_documents
+        from app import dummy, export_documents
 
         s = db.session.get(Survey, 1)
         assert dummy.generate(s, 5, seed=3) == 5
@@ -441,8 +440,7 @@ def test_byo_left_open_is_filled_and_flagged(app, client, survey):
     book = client.get("/surveys/1/export/codebook.csv").data.decode("utf-8-sig")
     assert "robo_byo_filled" in book and "zufällig gefüllt" in book
     with app.app_context():
-        from app import export
-        from app import export_spss
+        from app import export, export_spss
 
         s = db.session.get(Survey, 1)
         cols, _, meta = export_spss._spss_dictionary(s, True, ("real",), export.DEFAULT_SPEEDER_PCT, True, None)

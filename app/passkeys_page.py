@@ -5,12 +5,10 @@ import time
 from flask import Blueprint, current_app, flash, redirect, request, session, url_for
 from flask_login import current_user, login_required
 
-from app import passkeys
-from app import passkeys_web
+from app import passkeys, passkeys_web
 from app.extensions import db
 from app.lang import de_en
 from app.links import local_path
-
 
 bp = Blueprint("passkeys", __name__, url_prefix="/account/passkeys")
 
@@ -98,8 +96,7 @@ def confirm_options():
 def confirm():
     """The device's answer to a proof. Wrong tries count toward the limit per network as at the sign-in and stand
     in the security log with their purpose."""
-    from app import limits, twofactor
-    from app import twofactor_web
+    from app import limits, twofactor, twofactor_web
 
     user = current_user._get_current_object()
     data = request.get_json(silent=True)
@@ -142,8 +139,7 @@ def confirm_page():
     """Where accounts.need_fresh sends an account with a passkey: confirm with it and go on, or sign in again."""
     from flask import render_template
 
-    from app import accounts
-    from app import accounts_web
+    from app import accounts, accounts_web
 
     nxt = local_path(request.args.get("next", "")) or url_for("accounts.index")
     if accounts_web._fresh() or not passkeys.offered():
@@ -166,8 +162,7 @@ def _proof_refused(user, data):
     """None if the account proved itself for a further way in, as for connecting ORCID (auth._link_refused): the
     current password where it has one, else a fresh sign-in, and a code of the second factor where it is set up.
     Else the answer to the script."""
-    from app import accounts, passwords, twofactor
-    from app import accounts_web
+    from app import accounts, accounts_web, passwords, twofactor
 
     if data.get("proof") is True:
         if passkeys_web.proved("add", user):
@@ -229,9 +224,8 @@ def add_options():
 @login_required
 def add():
     """The second step: the device's answer to the one-time value becomes a passkey of the account."""
-    from sqlalchemy.exc import IntegrityError
-
     from fido2 import cbor
+    from sqlalchemy.exc import IntegrityError
 
     from app import twofactor
     from app.models import Passkey

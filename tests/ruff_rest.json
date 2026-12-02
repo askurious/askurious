@@ -1,0 +1,1498 @@
+{
+ "app/aca_design.py": {
+  "B905": 4
+ },
+ "app/account_jobs.py": {
+  "BLE001": 2
+ },
+ "app/account_types.py": {
+  "BLE001": 2
+ },
+ "app/accounts.py": {
+  "SIM105": 1
+ },
+ "app/admin/pages.py": {
+  "B905": 2
+ },
+ "app/ai.py": {
+  "BLE001": 1
+ },
+ "app/ai_access.py": {
+  "BLE001": 1,
+  "SIM105": 1
+ },
+ "app/ai_access_page.py": {
+  "BLE001": 2
+ },
+ "app/ai_chat.py": {
+  "BLE001": 2
+ },
+ "app/ai_fields.py": {
+  "SIM905": 1
+ },
+ "app/ainstein.py": {
+  "B905": 3
+ },
+ "app/ainstein_page.py": {
+  "SIM105": 1
+ },
+ "app/answer_lock.py": {
+  "B905": 1
+ },
+ "app/api/drafts_page.py": {
+  "B904": 2
+ },
+ "app/api/surveys_page.py": {
+  "B904": 1
+ },
+ "app/audio_length.py": {
+  "BLE001": 1
+ },
+ "app/audit.py": {
+  "BLE001": 1
+ },
+ "app/balance.py": {
+  "B905": 2
+ },
+ "app/bibliography.py": {
+  "B905": 3
+ },
+ "app/blockload.py": {
+  "B023": 1,
+  "SIM105": 1
+ },
+ "app/blog.py": {
+  "SIM105": 2
+ },
+ "app/blog_page.py": {
+  "B905": 1
+ },
+ "app/boards/base.py": {
+  "B905": 1
+ },
+ "app/boards/compute.py": {
+  "B905": 6,
+  "SIM105": 1
+ },
+ "app/boards/pages.py": {
+  "BLE001": 1
+ },
+ "app/boards/tiles.py": {
+  "B905": 10
+ },
+ "app/bounded.py": {
+  "SIM105": 2
+ },
+ "app/cbc_analysis.py": {
+  "B905": 1
+ },
+ "app/census.py": {
+  "B905": 2
+ },
+ "app/choice_model.py": {
+  "B007": 1,
+  "SIM300": 2
+ },
+ "app/choice_predict.py": {
+  "B905": 2,
+  "SIM300": 1
+ },
+ "app/cleanup.py": {
+  "SIM105": 1
+ },
+ "app/coding.py": {
+  "B007": 1,
+  "B905": 4
+ },
+ "app/comment_shots.py": {
+  "SIM105": 1,
+  "SIM115": 1
+ },
+ "app/compare.py": {
+  "B905": 9
+ },
+ "app/compute.py": {
+  "BLE001": 4,
+  "SIM105": 1
+ },
+ "app/compute_node.py": {
+  "B007": 1,
+  "BLE001": 3,
+  "SIM105": 1
+ },
+ "app/conditions.py": {
+  "SIM114": 1,
+  "SIM401": 1
+ },
+ "app/conjoint_hb.py": {
+  "B007": 2,
+  "B023": 2,
+  "B905": 3
+ },
+ "app/conjoint_interactions.py": {
+  "B007": 2,
+  "B023": 1,
+  "B905": 5,
+  "SIM300": 1
+ },
+ "app/construct_catalog.py": {
+  "B905": 1,
+  "BLE001": 1
+ },
+ "app/construct_pool.py": {
+  "B905": 5
+ },
+ "app/constructs.py": {
+  "BLE001": 2
+ },
+ "app/containers.py": {
+  "SIM105": 1
+ },
+ "app/cookies.py": {
+  "BLE001": 1
+ },
+ "app/coscine.py": {
+  "SIM114": 1
+ },
+ "app/cva_analysis.py": {
+  "B905": 4
+ },
+ "app/cva_design.py": {
+  "B007": 1,
+  "B905": 1
+ },
+ "app/cva_hb.py": {
+  "B905": 2
+ },
+ "app/data_flow_docx.py": {
+  "B905": 2
+ },
+ "app/data_revision.py": {
+  "B023": 1
+ },
+ "app/dbmove.py": {
+  "B904": 5,
+  "BLE001": 4,
+  "SIM105": 2
+ },
+ "app/ddi.py": {
+  "B007": 1
+ },
+ "app/design.py": {
+  "B905": 2
+ },
+ "app/diary/ai.py": {
+  "B905": 1,
+  "SIM102": 1
+ },
+ "app/diary/base.py": {
+  "BLE001": 1,
+  "SIM105": 2
+ },
+ "app/dummy.py": {
+  "B007": 1,
+  "B023": 1,
+  "B905": 3
+ },
+ "app/dummy_plan.py": {
+  "B008": 2,
+  "BLE001": 1
+ },
+ "app/duplicate.py": {
+  "B007": 2,
+  "B905": 3
+ },
+ "app/editor/share.py": {
+  "SIM102": 1
+ },
+ "app/errors.py": {
+  "SIM105": 1
+ },
+ "app/estimate.py": {
+  "SIM105": 2
+ },
+ "app/export.py": {
+  "SIM115": 2,
+  "SIM300": 1
+ },
+ "app/export_tables.py": {
+  "SIM105": 1
+ },
+ "app/external.py": {
+  "B905": 1
+ },
+ "app/factory/failures.py": {
+  "SIM105": 1
+ },
+ "app/feedback_shots.py": {
+  "SIM105": 1
+ },
+ "app/flow.py": {
+  "B007": 1,
+  "SIM108": 1
+ },
+ "app/group_tests.py": {
+  "B905": 7
+ },
+ "app/groupvars.py": {
+  "B905": 4
+ },
+ "app/handbook.py": {
+  "B023": 5
+ },
+ "app/hb.py": {
+  "B905": 2
+ },
+ "app/hb_chains.py": {
+  "B023": 1,
+  "B904": 1,
+  "B905": 1
+ },
+ "app/hb_convergence.py": {
+  "B905": 1
+ },
+ "app/holdouts.py": {
+  "B905": 3
+ },
+ "app/hypotheses.py": {
+  "B905": 3
+ },
+ "app/image_rights.py": {
+  "SIM105": 1
+ },
+ "app/interview/audio.py": {
+  "SIM105": 2
+ },
+ "app/interview/audio_page.py": {
+  "B905": 1,
+  "SIM102": 1
+ },
+ "app/interview/base.py": {
+  "B007": 1,
+  "B905": 2
+ },
+ "app/interview/data.py": {
+  "B007": 1
+ },
+ "app/interview/gate.py": {
+  "B007": 1
+ },
+ "app/interview/results.py": {
+  "B007": 1
+ },
+ "app/interview/search.py": {
+  "SIM905": 1
+ },
+ "app/interview/summaries.py": {
+  "SIM102": 1
+ },
+ "app/interview/transcribe.py": {
+  "B023": 1,
+  "SIM105": 2
+ },
+ "app/item_jump.py": {
+  "B905": 1
+ },
+ "app/items/aca.py": {
+  "B905": 1
+ },
+ "app/items/acbc.py": {
+  "B905": 6
+ },
+ "app/items/assign.py": {
+  "B905": 2
+ },
+ "app/items/attributes.py": {
+  "B905": 5,
+  "SIM102": 1
+ },
+ "app/items/calc.py": {
+  "SIM114": 1
+ },
+ "app/items/card_sort.py": {
+  "B905": 2
+ },
+ "app/items/choice.py": {
+  "B905": 4
+ },
+ "app/items/conjoint.py": {
+  "B905": 2
+ },
+ "app/items/constant_sum.py": {
+  "B905": 1,
+  "SIM102": 1
+ },
+ "app/items/cva.py": {
+  "B905": 2
+ },
+ "app/items/date_time.py": {
+  "B905": 1
+ },
+ "app/items/discounting.py": {
+  "B905": 7
+ },
+ "app/items/drill_down.py": {
+  "B905": 5
+ },
+ "app/items/federal_state.py": {
+  "B905": 1
+ },
+ "app/items/guide_question.py": {
+  "B905": 4,
+  "SIM102": 1
+ },
+ "app/items/highlight.py": {
+  "B007": 1,
+  "SIM113": 1
+ },
+ "app/items/iat.py": {
+  "B905": 2,
+  "SIM300": 1
+ },
+ "app/items/iat_feedback.py": {
+  "B905": 1
+ },
+ "app/items/image_mark.py": {
+  "B905": 1
+ },
+ "app/items/likert.py": {
+  "B905": 3
+ },
+ "app/items/map_marker.py": {
+  "B904": 1,
+  "B905": 1
+ },
+ "app/items/maxdiff.py": {
+  "B905": 1
+ },
+ "app/items/paired.py": {
+  "B007": 1,
+  "B905": 2
+ },
+ "app/items/postal_code.py": {
+  "B905": 2
+ },
+ "app/items/psm.py": {
+  "B905": 2
+ },
+ "app/items/q_sort.py": {
+  "B905": 4
+ },
+ "app/items/ranking.py": {
+  "SIM114": 1
+ },
+ "app/items/sample_compare.py": {
+  "B007": 1,
+  "B023": 2,
+  "B905": 1
+ },
+ "app/items/scale_profile.py": {
+  "B905": 1
+ },
+ "app/items/score_band.py": {
+  "B905": 3
+ },
+ "app/items/semantic.py": {
+  "B905": 2
+ },
+ "app/items/side_by_side.py": {
+  "B007": 1,
+  "B905": 2
+ },
+ "app/items/slider.py": {
+  "B905": 3
+ },
+ "app/items/stimulus.py": {
+  "B905": 2
+ },
+ "app/items/text.py": {
+  "BLE001": 3,
+  "SIM102": 1,
+  "SIM105": 1
+ },
+ "app/items/voice.py": {
+  "SIM105": 4,
+  "SIM115": 1
+ },
+ "app/jobs.py": {
+  "SIM105": 1
+ },
+ "app/latent_class.py": {
+  "B905": 1,
+  "SIM105": 1
+ },
+ "app/limits.py": {
+  "BLE001": 1
+ },
+ "app/linked_pool.py": {
+  "B007": 1,
+  "B023": 5,
+  "B905": 2
+ },
+ "app/live/audience_page.py": {
+  "B905": 1,
+  "SIM105": 1
+ },
+ "app/live/base.py": {
+  "SIM905": 1
+ },
+ "app/live/control.py": {
+  "SIM102": 1
+ },
+ "app/live/ink.py": {
+  "B905": 1,
+  "SIM105": 1
+ },
+ "app/live/screen.py": {
+  "B905": 2
+ },
+ "app/live/screen_page.py": {
+  "B905": 3
+ },
+ "app/live_ai.py": {
+  "B905": 1
+ },
+ "app/locks.py": {
+  "BLE001": 1,
+  "SIM115": 1
+ },
+ "app/loop_plan.py": {
+  "B905": 1
+ },
+ "app/loops.py": {
+  "B905": 3
+ },
+ "app/mail.py": {
+  "SIM105": 1
+ },
+ "app/mailqueue.py": {
+  "SIM103": 1
+ },
+ "app/manuscript_tables.py": {
+  "B007": 1
+ },
+ "app/maxdiff_analysis.py": {
+  "B023": 2,
+  "B905": 1
+ },
+ "app/maxdiff_design.py": {
+  "B007": 1
+ },
+ "app/maxdiff_hb.py": {
+  "B905": 2,
+  "BLE001": 1,
+  "SIM105": 3,
+  "SIM300": 1
+ },
+ "app/media.py": {
+  "B905": 2,
+  "BLE001": 1,
+  "SIM105": 8
+ },
+ "app/migrations.py": {
+  "SIM103": 1
+ },
+ "app/models/questionnaire.py": {
+  "B905": 1
+ },
+ "app/monitoring_feed.py": {
+  "B905": 1
+ },
+ "app/org_admin_page.py": {
+  "B007": 1
+ },
+ "app/pagetime.py": {
+  "B905": 2
+ },
+ "app/panel/entry.py": {
+  "B007": 1,
+  "B905": 5,
+  "SIM105": 1
+ },
+ "app/panel/models.py": {
+  "B905": 4
+ },
+ "app/panel/tables.py": {
+  "B905": 2
+ },
+ "app/paper.py": {
+  "B007": 2,
+  "SIM105": 4
+ },
+ "app/paper_digits.py": {
+  "B905": 1
+ },
+ "app/paper_pdf.py": {
+  "B905": 3
+ },
+ "app/paper_scan.py": {
+  "B905": 1
+ },
+ "app/participate_web.py": {
+  "B905": 1
+ },
+ "app/person_statistics.py": {
+  "B905": 5
+ },
+ "app/piping.py": {
+  "B905": 1
+ },
+ "app/plan_model.py": {
+  "BLE001": 1
+ },
+ "app/plugins.py": {
+  "BLE001": 1
+ },
+ "app/power.py": {
+  "SIM300": 3
+ },
+ "app/power_choice.py": {
+  "B905": 1
+ },
+ "app/power_pilot.py": {
+  "B905": 2,
+  "SIM300": 1
+ },
+ "app/prereg.py": {
+  "BLE001": 1
+ },
+ "app/privacy_concept.py": {
+  "B905": 2
+ },
+ "app/privacy_concept_docx.py": {
+  "B905": 2
+ },
+ "app/progress.py": {
+  "SIM105": 1
+ },
+ "app/psm_analysis.py": {
+  "B905": 7
+ },
+ "app/public.py": {
+  "BLE001": 2
+ },
+ "app/quality.py": {
+  "B905": 1
+ },
+ "app/questionnaire_docx.py": {
+  "B905": 2
+ },
+ "app/quotas.py": {
+  "B023": 1,
+  "B905": 16,
+  "SIM102": 1
+ },
+ "app/report_jobs.py": {
+  "BLE001": 1,
+  "SIM105": 2,
+  "SIM117": 1
+ },
+ "app/request_values.py": {
+  "B905": 1
+ },
+ "app/results.py": {
+  "B023": 16,
+  "B905": 17
+ },
+ "app/results_pdf.py": {
+  "B905": 7
+ },
+ "app/results_store.py": {
+  "BLE001": 2,
+  "SIM105": 2
+ },
+ "app/results_tables.py": {
+  "B905": 1
+ },
+ "app/samplesize.py": {
+  "B905": 1
+ },
+ "app/sav.py": {
+  "B905": 9
+ },
+ "app/scales.py": {
+  "B905": 3,
+  "SIM105": 1
+ },
+ "app/seal.py": {
+  "B007": 1,
+  "B905": 1,
+  "BLE001": 2
+ },
+ "app/seal_verify.py": {
+  "BLE001": 3
+ },
+ "app/segments.py": {
+  "B905": 6,
+  "SIM105": 2,
+  "SIM108": 1
+ },
+ "app/sem/base.py": {
+  "B007": 10,
+  "B023": 3,
+  "B905": 6,
+  "SIM108": 1
+ },
+ "app/sem/means.py": {
+  "B007": 2,
+  "B905": 3
+ },
+ "app/sem/model.py": {
+  "B905": 4,
+  "BLE001": 8,
+  "SIM105": 1
+ },
+ "app/sem/ordinal.py": {
+  "B007": 4,
+  "B905": 2
+ },
+ "app/sem/r_script.py": {
+  "B007": 1
+ },
+ "app/sem/table.py": {
+  "B007": 10,
+  "B905": 7
+ },
+ "app/sem/tables.py": {
+  "B905": 2
+ },
+ "app/sem/twolevel.py": {
+  "B007": 4,
+  "B905": 1
+ },
+ "app/sem/verdicts.py": {
+  "B905": 3
+ },
+ "app/sem/versions.py": {
+  "B007": 1
+ },
+ "app/simulator.py": {
+  "B023": 2,
+  "B905": 9,
+  "SIM300": 1
+ },
+ "app/snapshots.py": {
+  "SIM105": 1
+ },
+ "app/standard_vars.py": {
+  "B007": 1
+ },
+ "app/status_node.py": {
+  "BLE001": 3,
+  "SIM105": 1,
+  "SIM117": 1
+ },
+ "app/storage_usage.py": {
+  "SIM105": 1
+ },
+ "app/study_plan.py": {
+  "B007": 1,
+  "B905": 1,
+  "SIM105": 1
+ },
+ "app/study_plan_page.py": {
+  "B905": 1
+ },
+ "app/survey_invites.py": {
+  "B023": 2,
+  "B905": 1
+ },
+ "app/surveys/results.py": {
+  "B905": 1
+ },
+ "app/surveys/seal.py": {
+  "BLE001": 1
+ },
+ "app/svg_png.py": {
+  "B905": 1
+ },
+ "app/tempo.py": {
+  "B905": 3
+ },
+ "app/theme.py": {
+  "B905": 2
+ },
+ "app/theme_edit.py": {
+  "SIM102": 1
+ },
+ "app/transcript_coding/base.py": {
+  "B905": 2,
+  "SIM108": 1
+ },
+ "app/transcript_coding/double.py": {
+  "B905": 5
+ },
+ "app/transcript_coding/export.py": {
+  "B905": 2
+ },
+ "app/transcript_coding/review.py": {
+  "B905": 1,
+  "BLE001": 1
+ },
+ "app/transcript_coding/review_web.py": {
+  "SIM114": 1
+ },
+ "app/transfer.py": {
+  "B905": 1,
+  "BLE001": 2,
+  "SIM105": 1
+ },
+ "app/translations.py": {
+  "B007": 1
+ },
+ "app/ui_i18n.py": {
+  "B905": 1
+ },
+ "app/variants.py": {
+  "B905": 4
+ },
+ "app/vignette_positions.py": {
+  "B007": 1,
+  "B905": 1
+ },
+ "app/vignettes.py": {
+  "B905": 12,
+  "SIM300": 1
+ },
+ "app/vignettes_ai.py": {
+  "B905": 2
+ },
+ "app/waves.py": {
+  "B905": 2
+ },
+ "app/webservice.py": {
+  "B007": 1,
+  "B905": 1,
+  "SIM105": 1
+ },
+ "app/weights.py": {
+  "B007": 1,
+  "B905": 11
+ },
+ "app/wizard_page.py": {
+  "B905": 1
+ },
+ "app/zenodo.py": {
+  "BLE001": 1
+ },
+ "deploy/docker/isolation/transition.py": {
+  "B007": 1,
+  "SIM102": 1
+ },
+ "deploy/docker/update_service.py": {
+  "SIM105": 3
+ },
+ "deploy/docker/whisper/whisper_service/estimates.py": {
+  "B905": 1
+ },
+ "deploy/docker/whisper/whisper_service/pipeline.py": {
+  "BLE001": 1
+ },
+ "deploy/docker/whisper/whisper_service/worker.py": {
+  "BLE001": 1
+ },
+ "tests/accounts/test_accounts_small_fixes.py": {
+  "SIM115": 1,
+  "SIM117": 2
+ },
+ "tests/accounts/test_fresh_sign_in_refill.py": {
+  "SIM115": 1
+ },
+ "tests/accounts/test_orcid_display.py": {
+  "SIM115": 1
+ },
+ "tests/accounts/test_organisations.py": {
+  "F841": 2
+ },
+ "tests/accounts/test_own_ai_key.py": {
+  "SIM117": 1
+ },
+ "tests/accounts/test_sign_in_mail_addresses.py": {
+  "B007": 1
+ },
+ "tests/analysis/test_acbc.py": {
+  "B905": 2
+ },
+ "tests/analysis/test_acbc_results.py": {
+  "B007": 1,
+  "B905": 3
+ },
+ "tests/analysis/test_adaptive_replay.py": {
+  "B905": 1
+ },
+ "tests/analysis/test_aggregate_choice_models.py": {
+  "SIM115": 4
+ },
+ "tests/analysis/test_analysis_audit_findings.py": {
+  "F402": 1,
+  "SIM115": 1
+ },
+ "tests/analysis/test_cbc_partial_profiles.py": {
+  "B905": 2
+ },
+ "tests/analysis/test_cbc_results.py": {
+  "B905": 2
+ },
+ "tests/analysis/test_choice_models_designs.py": {
+  "B905": 2,
+  "SIM300": 1
+ },
+ "tests/analysis/test_choice_price_importance.py": {
+  "B905": 2
+ },
+ "tests/analysis/test_choice_ridge.py": {
+  "B905": 2
+ },
+ "tests/analysis/test_conjoint.py": {
+  "B905": 2
+ },
+ "tests/analysis/test_conjoint_hb.py": {
+  "B023": 1,
+  "B905": 1
+ },
+ "tests/analysis/test_conjoint_interactions_page.py": {
+  "B905": 1
+ },
+ "tests/analysis/test_construct_catalog.py": {
+  "B023": 4,
+  "SIM300": 2
+ },
+ "tests/analysis/test_construct_pool.py": {
+  "B905": 2
+ },
+ "tests/analysis/test_construct_sync.py": {
+  "SIM117": 1
+ },
+ "tests/analysis/test_constructs.py": {
+  "B007": 1,
+  "B905": 3,
+  "F841": 1
+ },
+ "tests/analysis/test_cva.py": {
+  "B905": 4
+ },
+ "tests/analysis/test_data_quality.py": {
+  "B011": 1
+ },
+ "tests/analysis/test_descriptive_and_psm.py": {
+  "B905": 1
+ },
+ "tests/analysis/test_design_budget.py": {
+  "F841": 1
+ },
+ "tests/analysis/test_efa.py": {
+  "SIM115": 1
+ },
+ "tests/analysis/test_estimation_limits.py": {
+  "SIM105": 1
+ },
+ "tests/analysis/test_hb_sigma_person_convergence.py": {
+  "B023": 3
+ },
+ "tests/analysis/test_holdouts.py": {
+  "B905": 4
+ },
+ "tests/analysis/test_inference.py": {
+  "B905": 1
+ },
+ "tests/analysis/test_level_values.py": {
+  "SIM118": 1
+ },
+ "tests/analysis/test_mixed.py": {
+  "B905": 2
+ },
+ "tests/analysis/test_other_calculations.py": {
+  "B905": 1
+ },
+ "tests/analysis/test_paired.py": {
+  "B007": 1,
+  "B905": 2
+ },
+ "tests/analysis/test_panel_models.py": {
+  "B007": 1,
+  "B905": 3
+ },
+ "tests/analysis/test_partworth_charts.py": {
+  "SIM115": 2
+ },
+ "tests/analysis/test_person_as_unit.py": {
+  "B905": 1
+ },
+ "tests/analysis/test_person_statistics.py": {
+  "B905": 1
+ },
+ "tests/analysis/test_process_caches.py": {
+  "B023": 2
+ },
+ "tests/analysis/test_quality.py": {
+  "B905": 2
+ },
+ "tests/analysis/test_results.py": {
+  "B007": 1
+ },
+ "tests/analysis/test_results_compute_load.py": {
+  "B905": 1
+ },
+ "tests/analysis/test_results_page_colours.py": {
+  "SIM115": 1,
+  "SIM300": 1
+ },
+ "tests/analysis/test_results_page_states.py": {
+  "SIM115": 2
+ },
+ "tests/analysis/test_results_speed.py": {
+  "SIM105": 1
+ },
+ "tests/analysis/test_results_store.py": {
+  "SIM115": 4
+ },
+ "tests/analysis/test_rsi.py": {
+  "B007": 2
+ },
+ "tests/analysis/test_sample_compare.py": {
+  "B905": 2
+ },
+ "tests/analysis/test_sample_crowd.py": {
+  "B007": 1
+ },
+ "tests/analysis/test_scale_hypothesis_values.py": {
+  "B905": 1
+ },
+ "tests/analysis/test_scale_intervals_reliability.py": {
+  "B007": 1,
+  "B905": 1
+ },
+ "tests/analysis/test_scales.py": {
+  "B905": 2,
+  "SIM115": 1
+ },
+ "tests/analysis/test_segments.py": {
+  "B905": 3,
+  "SIM105": 1
+ },
+ "tests/analysis/test_segments_hb_values.py": {
+  "B905": 1
+ },
+ "tests/analysis/test_sem.py": {
+  "B007": 1,
+  "B905": 3
+ },
+ "tests/analysis/test_sem_drag.py": {
+  "B905": 3
+ },
+ "tests/analysis/test_sem_formative_check.py": {
+  "B905": 1
+ },
+ "tests/analysis/test_sem_reference_values.py": {
+  "B905": 1
+ },
+ "tests/analysis/test_sem_versions.py": {
+  "F841": 1
+ },
+ "tests/analysis/test_simulator.py": {
+  "B905": 2
+ },
+ "tests/analysis/test_speeders.py": {
+  "SIM115": 1
+ },
+ "tests/analysis/test_start_plan.py": {
+  "SIM105": 2
+ },
+ "tests/analysis/test_vignettes.py": {
+  "B905": 3,
+  "F841": 1
+ },
+ "tests/analysis/test_weights.py": {
+  "B905": 1
+ },
+ "tests/analysis/test_wizard.py": {
+  "SIM300": 1
+ },
+ "tests/analysis/test_wizard_all_kinds.py": {
+  "F841": 2
+ },
+ "tests/conftest.py": {
+  "SIM115": 1
+ },
+ "tests/diary/test_diary.py": {
+  "B905": 2,
+  "F841": 1
+ },
+ "tests/diary/test_diary_multilevel.py": {
+  "B007": 2,
+  "B905": 1
+ },
+ "tests/diary/test_diary_reliability_labels.py": {
+  "SIM115": 1
+ },
+ "tests/editor/test_agent_editor_calls.py": {
+  "SIM300": 1
+ },
+ "tests/editor/test_agent_tools.py": {
+  "SIM117": 1
+ },
+ "tests/editor/test_answer_lock_reopen.py": {
+  "B007": 1,
+  "B905": 1
+ },
+ "tests/editor/test_comment_shots.py": {
+  "SIM115": 1
+ },
+ "tests/editor/test_demographics_bundle.py": {
+  "B905": 1
+ },
+ "tests/editor/test_design_layout.py": {
+  "B007": 1
+ },
+ "tests/editor/test_duplicate.py": {
+  "SIM105": 1
+ },
+ "tests/editor/test_duplicate_in_place.py": {
+  "F841": 1
+ },
+ "tests/editor/test_flow.py": {
+  "B007": 3
+ },
+ "tests/editor/test_learning.py": {
+  "B007": 1
+ },
+ "tests/editor/test_loops.py": {
+  "B007": 1
+ },
+ "tests/editor/test_settings_page.py": {
+  "B905": 1
+ },
+ "tests/editor/test_storage_room.py": {
+  "SIM117": 1
+ },
+ "tests/editor/test_waves.py": {
+  "B905": 2
+ },
+ "tests/editor/test_webservice_guard.py": {
+  "BLE001": 1
+ },
+ "tests/exports/test_csv_streaming.py": {
+  "B007": 1
+ },
+ "tests/exports/test_exports_audit_findings.py": {
+  "B905": 1
+ },
+ "tests/exports/test_package_contents.py": {
+  "SIM115": 1
+ },
+ "tests/exports/test_paper.py": {
+  "B007": 1,
+  "B905": 1,
+  "SIM300": 2
+ },
+ "tests/exports/test_paper_process.py": {
+  "SIM118": 1
+ },
+ "tests/exports/test_paper_questionnaire.py": {
+  "B905": 3
+ },
+ "tests/exports/test_pdf_fonts.py": {
+  "B007": 1,
+  "SIM115": 2
+ },
+ "tests/exports/test_rds.py": {
+  "B905": 1
+ },
+ "tests/exports/test_results_tables.py": {
+  "B905": 2
+ },
+ "tests/exports/test_seal_merkle_path.py": {
+  "B023": 1
+ },
+ "tests/exports/test_seal_merkle_round.py": {
+  "B905": 1
+ },
+ "tests/exports/test_seal_verification.py": {
+  "SIM115": 1
+ },
+ "tests/exports/test_study_material.py": {
+  "SIM115": 1
+ },
+ "tests/exports/test_transfer.py": {
+  "B905": 3
+ },
+ "tests/exports/test_zip_directory_limit.py": {
+  "SIM117": 1
+ },
+ "tests/helpers/audit_audit_2026_10_12_a.py": {
+  "B905": 1
+ },
+ "tests/helpers/audit_cr8_b.py": {
+  "B007": 1
+ },
+ "tests/helpers/audit_review_fixes.py": {
+  "B905": 2
+ },
+ "tests/helpers/audit_s9_one_source.py": {
+  "SIM115": 1
+ },
+ "tests/helpers/bounded_run.py": {
+  "SIM105": 1
+ },
+ "tests/helpers/slots.py": {
+  "SIM115": 1
+ },
+ "tests/helpers/wsl_deploy.py": {
+  "SIM105": 2,
+  "SIM115": 1
+ },
+ "tests/instrument_permissions.py": {
+  "B018": 1
+ },
+ "tests/interview/test_ai_access_limits.py": {
+  "SIM117": 1
+ },
+ "tests/interview/test_coding.py": {
+  "B905": 2
+ },
+ "tests/interview/test_interview.py": {
+  "SIM222": 1
+ },
+ "tests/interview/test_interview_audit_findings.py": {
+  "SIM115": 1,
+  "SIM300": 1
+ },
+ "tests/interview/test_interview_data.py": {
+  "F841": 1
+ },
+ "tests/interview/test_interview_robust.py": {
+  "SIM115": 1
+ },
+ "tests/interview/test_interview_screen.py": {
+  "B905": 2,
+  "F841": 1
+ },
+ "tests/interview/test_interview_short_results.py": {
+  "B905": 1
+ },
+ "tests/interview/test_interview_tasks.py": {
+  "B905": 2
+ },
+ "tests/interview/test_interviewer.py": {
+  "B007": 1
+ },
+ "tests/interview/test_interviewer_address.py": {
+  "BLE001": 1
+ },
+ "tests/interview/test_open_answer_coding.py": {
+  "F841": 1
+ },
+ "tests/interview/test_transcript_coding.py": {
+  "F841": 2
+ },
+ "tests/interview/test_transcript_coding_coders_decide.py": {
+  "B905": 1
+ },
+ "tests/interview/test_transcript_coding_map.py": {
+  "B007": 1,
+  "B905": 4
+ },
+ "tests/interview/test_transcription_retry.py": {
+  "B904": 1
+ },
+ "tests/interview/test_upload_copies.py": {
+  "B008": 1
+ },
+ "tests/items/test_ai_chat_own_limit.py": {
+  "SIM117": 1,
+  "SIM300": 1
+ },
+ "tests/items/test_card_sort_matrix_qsort.py": {
+  "SIM105": 1
+ },
+ "tests/items/test_card_sort_qsort.py": {
+  "B905": 3
+ },
+ "tests/items/test_crowd_count_budget.py": {
+  "B905": 1
+ },
+ "tests/items/test_date_time.py": {
+  "B905": 1
+ },
+ "tests/items/test_deletion_files.py": {
+  "SIM115": 3
+ },
+ "tests/items/test_display.py": {
+  "B023": 4,
+  "B905": 4,
+  "SIM115": 3
+ },
+ "tests/items/test_drill_down.py": {
+  "SIM117": 1
+ },
+ "tests/items/test_federal_state.py": {
+  "B905": 1
+ },
+ "tests/items/test_form_ids.py": {
+  "SIM115": 1
+ },
+ "tests/items/test_geolocation.py": {
+  "B905": 1,
+  "SIM115": 1
+ },
+ "tests/items/test_iat.py": {
+  "B905": 1
+ },
+ "tests/items/test_items_audit_findings.py": {
+  "SIM115": 2
+ },
+ "tests/items/test_participant_modules.py": {
+  "SIM115": 1
+ },
+ "tests/items/test_phone_layout.py": {
+  "SIM115": 2
+ },
+ "tests/items/test_postal_code.py": {
+  "B905": 1
+ },
+ "tests/items/test_ranking.py": {
+  "B011": 2
+ },
+ "tests/items/test_regex_exif.py": {
+  "B007": 1
+ },
+ "tests/items/test_richtext.py": {
+  "B905": 1
+ },
+ "tests/items/test_score_band_bar.py": {
+  "B905": 1
+ },
+ "tests/items/test_side_by_side.py": {
+  "B905": 1
+ },
+ "tests/items/test_uploads.py": {
+  "SIM117": 1
+ },
+ "tests/live/test_live.py": {
+  "B905": 3
+ },
+ "tests/live/test_live_audit_findings.py": {
+  "SIM115": 1
+ },
+ "tests/participation/test_blockload_pages.py": {
+  "F841": 1,
+  "SIM115": 1
+ },
+ "tests/participation/test_concurrent_writers.py": {
+  "SIM105": 1
+ },
+ "tests/participation/test_direct_page.py": {
+  "SIM115": 1
+ },
+ "tests/participation/test_keep_page.py": {
+  "SIM115": 2
+ },
+ "tests/participation/test_page_aids.py": {
+  "SIM115": 2
+ },
+ "tests/participation/test_participate.py": {
+  "SIM115": 3
+ },
+ "tests/participation/test_participation_and_live.py": {
+  "B905": 1
+ },
+ "tests/participation/test_participation_audit_findings.py": {
+  "B905": 1,
+  "SIM115": 1
+ },
+ "tests/participation/test_participation_resume.py": {
+  "F841": 1
+ },
+ "tests/participation/test_ui7_participant.py": {
+  "SIM115": 6
+ },
+ "tests/participation/test_ux9_c_participants.py": {
+  "SIM115": 2
+ },
+ "tests/platform/test_ai_budget.py": {
+  "SIM117": 1
+ },
+ "tests/platform/test_bash_tests_marked_deploy.py": {
+  "SIM300": 1
+ },
+ "tests/platform/test_bounded_deadline.py": {
+  "SIM105": 1
+ },
+ "tests/platform/test_compose_hardening.py": {
+  "SIM115": 2
+ },
+ "tests/platform/test_containers.py": {
+  "SIM115": 4
+ },
+ "tests/platform/test_deploy_backup_logs.py": {
+  "B905": 1
+ },
+ "tests/platform/test_hardening.py": {
+  "SIM300": 1
+ },
+ "tests/platform/test_key_rotation.py": {
+  "SIM115": 1
+ },
+ "tests/platform/test_mail_limits.py": {
+  "F841": 2,
+  "SIM105": 2,
+  "SIM117": 1
+ },
+ "tests/platform/test_migrations.py": {
+  "B017": 1,
+  "SIM117": 1
+ },
+ "tests/platform/test_nginx_limits_and_headers.py": {
+  "B023": 1
+ },
+ "tests/platform/test_nginx_rate_limits.py": {
+  "SIM300": 3
+ },
+ "tests/platform/test_operation_nginx.py": {
+  "SIM117": 1
+ },
+ "tests/platform/test_participant_side.py": {
+  "SIM115": 1
+ },
+ "tests/platform/test_performance.py": {
+  "B007": 1
+ },
+ "tests/platform/test_pg_survey_lock.py": {
+  "B905": 1
+ },
+ "tests/platform/test_platform_audit_findings.py": {
+  "B023": 1,
+  "SIM115": 1
+ },
+ "tests/platform/test_plugin_api.py": {
+  "SIM300": 2
+ },
+ "tests/platform/test_postgres_regressions.py": {
+  "B905": 1,
+  "SIM117": 2
+ },
+ "tests/platform/test_public_export.py": {
+  "B905": 1
+ },
+ "tests/platform/test_route_content.py": {
+  "SIM114": 1
+ },
+ "tests/platform/test_status_bars.py": {
+  "SIM115": 1
+ },
+ "tests/platform/test_topic_feedback.py": {
+  "B905": 1
+ },
+ "tests/platform/test_transactions.py": {
+  "B007": 1
+ },
+ "tests/platform/test_update_checks.py": {
+  "SIM115": 1
+ },
+ "tests/platform/test_update_run.py": {
+  "SIM115": 1
+ },
+ "tests/platform/test_updates.py": {
+  "SIM115": 7
+ },
+ "tests/privacy/storage_guard_probe.py": {
+  "BLE001": 1
+ },
+ "tests/privacy/test_access_log.py": {
+  "B007": 1
+ },
+ "tests/privacy/test_backup_uploads_encrypted.py": {
+  "SIM115": 1
+ },
+ "tests/privacy/test_erasure.py": {
+  "SIM115": 3
+ },
+ "tests/privacy/test_platform_erase.py": {
+  "SIM300": 1
+ },
+ "tests/privacy/test_retention.py": {
+  "SIM115": 1
+ },
+ "tests/privacy/test_storage_gate_wait.py": {
+  "SIM117": 1
+ },
+ "tests/privacy/test_trash.py": {
+  "SIM115": 1
+ },
+ "tests/quotas/test_assign.py": {
+  "B011": 1
+ },
+ "tests/quotas/test_census.py": {
+  "B007": 1
+ },
+ "tests/quotas/test_quotas_small_fixes.py": {
+  "B905": 1
+ },
+ "tests/ui/test_a11y_tasks.py": {
+  "SIM115": 1
+ },
+ "tests/ui/test_data_quality_results_pages.py": {
+  "B007": 1
+ },
+ "tests/ui/test_de_en_html.py": {
+  "SIM115": 1
+ },
+ "tests/ui/test_flash_leave.py": {
+  "SIM115": 1
+ },
+ "tests/ui/test_ordinal_ranges.py": {
+  "SIM115": 2
+ },
+ "tests/ui/test_sort_arrow_contrast.py": {
+  "SIM115": 1
+ },
+ "tests/ui/test_start_check.py": {
+  "B007": 1
+ },
+ "tests/ui/test_theme_maps.py": {
+  "SIM115": 1
+ },
+ "tests/ui/test_ui8_bausteine.py": {
+  "SIM115": 6
+ },
+ "tests/ui/test_ui_accessibility.py": {
+  "SIM115": 2
+ },
+ "tests/ui/test_ui_audit_findings.py": {
+  "SIM115": 2
+ },
+ "tests/ui/test_ui_i18n.py": {
+  "B905": 1,
+  "SIM115": 3
+ },
+ "tests/ui/test_ui_safety.py": {
+  "SIM115": 6
+ },
+ "tools/build_geo_ip.py": {
+  "B023": 4
+ },
+ "tools/build_plz_areas.py": {
+  "SIM115": 1
+ },
+ "tools/build_plz_states_de.py": {
+  "B905": 1
+ },
+ "tools/build_population_de.py": {
+  "B905": 1
+ },
+ "tools/check_vulnerabilities.py": {
+  "B905": 1
+ },
+ "tools/handbook_shots/guides_seed.py": {
+  "B905": 2
+ },
+ "tools/handbook_shots/run.py": {
+  "SIM115": 1
+ },
+ "tools/handbook_shots/seed.py": {
+  "B905": 3
+ },
+ "tools/pg_suite.py": {
+  "SIM105": 1
+ }
+}

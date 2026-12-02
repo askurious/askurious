@@ -3,12 +3,14 @@ redirect, the count of wrong passwords of a session and the account an admin pag
 app/accounts.py."""
 import time
 from urllib.parse import urlsplit
+
 from flask import abort, flash, redirect, request, session, url_for
 from flask_login import current_user, logout_user
-from app.lang import de_en
-from app.extensions import db
-from app.models import User
+
 from app import accounts
+from app.extensions import db
+from app.lang import de_en
+from app.models import User
 
 
 def _fresh():

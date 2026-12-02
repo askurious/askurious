@@ -1,14 +1,44 @@
 """The pages of the screen of a live session (blueprint "live"): the screen, the speaker view, the results and the
 slides. What they show stands in app/live/screen.py, which has no pages (architecture review 2026-11-29, E5)."""
 import time
+
 from flask import abort, jsonify, render_template, request
 from flask_login import current_user, login_required
-from app.live.base import (BOARD_TOP, CONTENT, POLL_SECONDS, _qr, _survey, block_questions, blocks, bp, by_blocks, is_slide, join_url, options, pages,
-                           qa_status, questions, state)
-from app.live.scores import (_current, _slide_image, deadline, leaderboard, qa_rows, quiz_of, reactions,
-                             review, shared_places, team_board, emoji_counts, emoji_rows)
-from app.ui_i18n import tr
+
 from app.live import screen as live_screen
+from app.live.base import (
+    BOARD_TOP,
+    CONTENT,
+    POLL_SECONDS,
+    _qr,
+    _survey,
+    block_questions,
+    blocks,
+    bp,
+    by_blocks,
+    is_slide,
+    join_url,
+    options,
+    pages,
+    qa_status,
+    questions,
+    state,
+)
+from app.live.scores import (
+    _current,
+    _slide_image,
+    deadline,
+    emoji_counts,
+    emoji_rows,
+    leaderboard,
+    qa_rows,
+    quiz_of,
+    reactions,
+    review,
+    shared_places,
+    team_board,
+)
+from app.ui_i18n import tr
 
 
 @bp.route("/<code>/screen")

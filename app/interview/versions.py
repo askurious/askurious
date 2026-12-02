@@ -12,14 +12,15 @@ written before the list is committed: the number of a file whose commit failed (
 The survey row is locked while a version is recorded, so two requests at once cannot lose each other's entry; a file
 still without its entry an hour later goes back into the list instead of being removed, as it may already have been
 cited or passed on (data audit L-7; audit 2026-10-21, F3)."""
-import os
 import json
+import os
 import re
 import shutil
-from app import storage
 from pathlib import Path
 
 from flask import current_app
+
+from app import storage
 
 NOTES = {"vor_probe": "vor dem Probeinterview", "nach_probe": "nach dem Probeinterview",
          "erste": "nach den ersten Interviews", "ethik": "für den Ethikantrag", "endgueltig": "endgültig",
@@ -171,9 +172,9 @@ def freeze(survey, note, text, person, *, licence="", confirmed=False, third_par
     from app import packages, survey_files
     from app.interview import base as interview
     from app.items.base import reader
+    from app.lang import de_en
     from app.models import utcnow
     from app.timeutil import to_local
-    from app.lang import de_en
 
     if licence and licence not in MATERIAL_LICENSES:
         raise ValueError(de_en("Bitte eine der angebotenen Materiallizenzen wählen.", "Please choose one of the offered material licences."))

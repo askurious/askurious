@@ -2,12 +2,12 @@
 form. The groups themselves: app/groups.py."""
 from flask import abort, flash, redirect, request, url_for
 from flask_login import current_user
-from app import kind_access, orgs
+
+from app import groups, kind_access, orgs
 from app.auth import may_create_surveys
 from app.extensions import db
 from app.lang import de_en
 from app.models import User, WorkGroup, WorkGroupMember
-from app import groups
 
 
 def _group(group_id, lead=False):
@@ -30,8 +30,7 @@ def create(org, back_url):
     """Make a group in `org` from the dialog "Neue Gruppe", whichever page it stands on (Gruppen, Organisation >
     Gruppen, Administration > Gruppen). By default the maker leads it; an admin may name another lead instead and does
     not become a member then. Returns the response."""
-    from app import account_types
-    from app import accounts_web
+    from app import account_types, accounts_web
     from app.admin.base import _lead_from_outside, _lead_link, _make_lead
     from app.timeutil import end_of_local_day_utc
 

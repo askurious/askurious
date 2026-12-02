@@ -180,7 +180,6 @@ def test_suggestions_and_annoyances_are_for_information_only(app, client):
 def test_a_registration_is_announced_once(app, monkeypatch):
     """The first sign-in with ORCID is the registration: one Slack message (the account number; name and institution only when detailed), never the iD;
     later sign-ins of the same person send none."""
-    from app import auth, orcid_api
 
     class Answer:
         status_code = 200

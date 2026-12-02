@@ -1,9 +1,9 @@
 """Interviews kodieren, stage 2 (app/transcript_coding/view.py): marking on word boundaries, assigning, re-finding a
 passage after a correction of the transcript, "nicht mehr zuzuordnen", removing, the anchor example, a new category
 from the coding view, who may code which interview, and that codings and anchors go with the interview."""
-from app.transcript_coding import view as view
 from app.extensions import db
 from app.models import CodingCategory, InterviewerAccess, Response
+from app.transcript_coding import view as view
 from tests.interview.test_interviewer import add as add_interviewer
 from tests.interview.test_interviewer import begin, open_link
 from tests.interview.test_transcript_coding import BEA, _cats, _guide, _new, _person, _snapshot, _transcript

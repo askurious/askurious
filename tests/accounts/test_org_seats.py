@@ -4,7 +4,7 @@ number (-1: no limit) or refuses."""
 from app import notify, orgs
 from app.extensions import db
 from app.models import Organisation, OrgSeatRequest
-from tests.accounts.test_organisations import _org_with_admin, _as, OTHER
+from tests.accounts.test_organisations import OTHER, _as, _org_with_admin
 
 
 def _limit(app, org_id, n):

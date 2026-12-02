@@ -84,8 +84,18 @@ def rotate():
     """Locks every stored secret anew with the current key and commits. Returns {place: number changed}."""
     from app import secrets_box
     from app.extensions import db
-    from app.models import (AccountJob, AiAccess, AiChatAccess, AuthToken, BoardShare, CoscineConnection, QuotaShare,
-                            UserLogin, Webhook, ZenodoConnection)
+    from app.models import (
+        AccountJob,
+        AiAccess,
+        AiChatAccess,
+        AuthToken,
+        BoardShare,
+        CoscineConnection,
+        QuotaShare,
+        UserLogin,
+        Webhook,
+        ZenodoConnection,
+    )
 
     counts = {
         "account_jobs": _rotate_columns(AccountJob, "payload_box"),
@@ -135,8 +145,17 @@ def unreadable():
     """How many stored secrets no key opens any more (they stay as they are): {place: number}."""
     from app import secrets_box
     from app.extensions import db
-    from app.models import (AccountJob, AuthToken, AiAccess, BoardShare, CoscineConnection, QuotaShare, UserLogin, Webhook,
-                            ZenodoConnection)
+    from app.models import (
+        AccountJob,
+        AiAccess,
+        AuthToken,
+        BoardShare,
+        CoscineConnection,
+        QuotaShare,
+        UserLogin,
+        Webhook,
+        ZenodoConnection,
+    )
 
     out = {}
     for label, model, names in (("account_jobs", AccountJob, ("payload_box",)),

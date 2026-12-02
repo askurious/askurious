@@ -10,7 +10,6 @@ warning in the pre-launch check (app/design.py), never an error, so that a prete
 The methods draft and the README of the data export name the source next to the construct citations."""
 import re
 
-
 SCALE_TYPES = ("likert", "semantic", "slider")
 MAX_TEXT = 600
 

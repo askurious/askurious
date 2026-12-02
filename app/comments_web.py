@@ -1,9 +1,10 @@
 """The request's side of comments: a comment of the person at this browser, added, listed and taken back."""
 from flask import session
+
+from app import comments
 from app.extensions import db
 from app.ids import db_id
 from app.models import Block, Item, PreviewComment
-from app import comments
 
 
 def add(survey, form, author, via, page=None, author_id=None, files=None):

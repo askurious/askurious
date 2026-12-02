@@ -7,7 +7,6 @@ from app import samplesize
 from app.extensions import db
 from app.models import Survey
 
-
 bp = Blueprint("samplesize", __name__, url_prefix="/sample-size")
 
 

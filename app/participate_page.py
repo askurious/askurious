@@ -6,11 +6,9 @@ from flask import Blueprint, abort, current_app, g, make_response, redirect, ren
 from flask_wtf.csrf import CSRFError
 from sqlalchemy.exc import IntegrityError, OperationalError
 
-from app import participate, runtime
-from app import participate_web
+from app import participate, participate_web, runtime
 from app.extensions import csrf, db
 from app.models import Response, Survey, new_pid, utcnow
-
 
 bp = Blueprint("participate", __name__, url_prefix="/s")
 
@@ -319,8 +317,8 @@ def _run_split(survey, response, lang):
 def privacy(uid):
     """Privacy notice for participants of this survey: who is responsible, what is stored. No links except
     the way back into the survey (`back`: a local path, e.g. the preview; default: the survey link)."""
-    from app.panel import entry as panel
     from app.items.consent import _construct_names, _has_split
+    from app.panel import entry as panel
 
     survey = _survey(uid)
     lang = request.args.get("lang") if request.args.get("lang") in survey.languages else participate_web._pick_language(survey)
@@ -452,7 +450,6 @@ def erase(uid):
         else:
             target = erasure.by_code(survey, request.form.get("code"))
             from app import paper
-
             from app.interview import offline as interview_offline
 
             if target is None and paper.erase_unscanned(request.form.get("code"), survey) is not None:
@@ -591,10 +588,9 @@ def again(uid):
     slip of the finger is no decline; audit 2026-10-10, T-3).
     Also "Neue Teilnahme an diesem Gerät" after a finished participation, where the survey allows it."""
     survey = _survey(uid)
+    from app import browser_receipts
     from app.panel import entry as panel
     from app.panel import entry_web as panel_web
-
-    from app import browser_receipts
 
     if browser_receipts.undo_decline(survey, session.pop(participate._declined_key(survey), None)):
         # counted by the database in one step, never below 0, without moving "last changed" (as the decline)
@@ -934,9 +930,8 @@ def page(uid):
 def _store_first_page(survey, uid, lang, pending):
     """Part of page(): the first "Next" or decline. Only now is the participation stored, with the layout shown
     before; then the step is taken as for any page sent."""
-    from app.panel import entry as panel
-
     from app import limits
+    from app.panel import entry as panel
 
     if not limits.allow_start() or not limits.allow_survey_sender(survey):
         # too many new participations from one sender in a short time (a script); real groups stay below
@@ -1302,9 +1297,8 @@ def _answer_step(survey, response, uid, lang, result, stale_note, relayout_note)
         voice.allow_microphone()
     if geolocation.used(survey) or any(i.type == "map_marker" for b in survey.blocks for i in b.items):
         geolocation.allow()  # the page may ask the browser for the position (on a tap only; the map: "Meine Position")
-    from app.ui_i18n import tr
-
     from app.diary import base as diary
+    from app.ui_i18n import tr
 
     if relaid or relayout_note:
         session.pop(participate._relayout_key(survey), None)

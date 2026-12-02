@@ -8,8 +8,7 @@ from datetime import timedelta
 import requests
 from flask import current_app
 
-from app import bounded
-from app import secrets_box
+from app import bounded, secrets_box
 from app.extensions import db
 from app.lang import de_en
 from app.models import ZenodoConnection, utcnow

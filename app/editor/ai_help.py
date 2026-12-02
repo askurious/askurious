@@ -5,14 +5,24 @@ from flask import abort, flash, jsonify, redirect, request, url_for
 from flask_login import current_user, login_required
 
 from app import ai, ai_access, ai_fields, ai_scales, linked, undo
-from app.editor.base import (_CONSENT_BLOCK_ONLY, _back, _get_block, _get_item, _is_consent_block, _lang, _renumber,
-                             _require_draft, _unique_code, bp, not_draft_message)
+from app.editor.base import (
+    _CONSENT_BLOCK_ONLY,
+    _back,
+    _get_block,
+    _get_item,
+    _is_consent_block,
+    _lang,
+    _renumber,
+    _require_draft,
+    _unique_code,
+    bp,
+    not_draft_message,
+)
 from app.editor.elements import _position
 from app.extensions import db
 from app.items.base import new_id as base_new_id
 from app.lang import de_en
 from app.surveys import get_survey
-
 
 # --- AI suggestions (on request only) ---------------------------------------------------
 

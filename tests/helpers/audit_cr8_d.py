@@ -6,35 +6,17 @@ a missing marker is no error, the expected effect from an earlier survey without
 without an endless loop, the conjoint HB input built once per table.
 """
 import json
-
-
 import os
-
-
 import subprocess
-
-
 import sys
-
-
 import threading
-
-
 import time
-
-
 from datetime import datetime, timedelta, timezone
-
 
 import pytest
 
-
 from app import compute, estimate, jobs, maxdiff_hb
-
-
 from app.extensions import db
-
-
 from app.models import Survey
 
 
