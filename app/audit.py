@@ -27,7 +27,8 @@ KEEP_DAYS = 365
 API_ACTION = ("Programmzugang", "Programme access")
 FORMER = {"Datenzugang: Token angelegt": "Data access: token created",  # until 2026-12-02 (app/api_tokens.py since)
           "KI-Agent: Token angelegt": "AI agent: token created",
-          "Datenzugang: Token widerrufen": "Data access: token revoked"}  # the read tokens went on 2026-12-02
+          "Datenzugang: Token widerrufen": "Data access: token revoked",
+          "KI-Agent: Token widerrufen": "AI agent: token revoked"}  # the agent tokens askat_ went as well  # the read tokens went on 2026-12-02
 
 # endpoint: what the log says. Downloads count when the file went out (200); changes when they were answered
 # without an error (a redirect back counts: the page then says whether it worked).
@@ -45,7 +46,7 @@ ACTIONS = {
     "data_access.api_rds": "Datenexport .rds (Token)",
     "data_access.api_codebook": "Codebuch (Token)",
     "data_access.api_results": "Ergebnistabellen (Token)",
-    # the AI agent interface (app/mcp.py, app/agent_access.py): every tool call of an agent, with tool and token
+    # the AI agent interface (app/mcp.py, app/api_tokens.py): every tool call of an agent, with tool and token
     "mcp.endpoint": "Agenten-Zugriff",
     "api_tokens.create": "Programmzugang: Token angelegt",
     "api_tokens.revoke": "Programmzugang: Token widerrufen",
@@ -91,7 +92,6 @@ ACTIONS = {
     "surveys.remove_group_access": "Gruppenfreigabe entfernt",
     "surveys.set_group_access": "Rolle einer Gruppe geändert",
     "surveys.set_showcase": "Beispielbefragung an/aus",
-    "agent_access.revoke": "KI-Agent: Token widerrufen",
     "groups.add_member": "Gruppe: Person aufgenommen",
     "groups.remove_member": "Gruppe: Person entfernt",
     "groups.set_role": "Gruppe: Rolle geändert",
@@ -174,7 +174,6 @@ ACTIONS_EN = {
     "surveys.remove_group_access": "Group access removed",
     "surveys.set_group_access": "Role of a group changed",
     "surveys.set_showcase": "Example survey on/off",
-    "agent_access.revoke": "AI agent: token revoked",
     "groups.add_member": "Group: person added",
     "groups.remove_member": "Group: person removed",
     "groups.set_role": "Group: role changed",
@@ -229,7 +228,7 @@ def log_who(stored):
 # (app/platform_erase.py) once it is done
 ON_SUCCESS = ("accounts.delete_own", "surveys.results_panel", "admin.account", "admin.group_action", "admin.platform_erase",
               "data_access.api_csv", "data_access.api_rds", "data_access.api_codebook", "data_access.api_results",
-              "agent_access.revoke", "mcp.endpoint", "api_tokens.create", "api_tokens.revoke",
+              "mcp.endpoint", "api_tokens.create", "api_tokens.revoke",
               "webhooks.create", "webhooks.delete", "oauth.approve")
 # form fields that are worth a word in the detail; nothing else of the request is written down
 DETAIL_FIELDS = ("orcid", "role", "action", "kind", "target", "group", "source", "all", "fmt", "sep", "feature", "state",

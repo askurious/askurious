@@ -82,9 +82,6 @@
 ["/admin/surveys/<sid:survey_id>/erase", "admin.platform_erase", ["GET", "POST"], {}, true, null],
 ["/admin/templates", "admin.themes", ["GET"], {}, true, null]
 ],
-"agent_access": [
-["/account/agent-tokens/<int:token_id>/revoke", "agent_access.revoke", ["POST"], {}, true, null]
-],
 "ai_access": [
 ["/account/ai/", "ai_access.page", ["GET"], {}, true, null],
 ["/account/ai/check", "ai_access.check", ["POST"], {}, true, null],

@@ -9,7 +9,7 @@ from datetime import timedelta
 
 from app import limits
 from app.extensions import db
-from app.models import AccessLog, AgentToken, ApiToken, EditStep, once_hash, utcnow
+from app.models import AccessLog, ApiToken, EditStep, once_hash, utcnow
 from tests.conftest import experiments_on
 
 LEGACY_HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
@@ -59,18 +59,11 @@ def test_a_token_of_before_is_refused_with_the_way_to_a_new_one(app, client, sur
     import secrets
 
     experiments_on(client, "agent")
-    token = "askat_" + secrets.token_urlsafe(32)
-    with app.app_context():
-        now = utcnow()
-        db.session.add(AgentToken(user_id=1, name="Alt", token_hash=once_hash(token), scope="read", created_at=now,
-                                  expires_at=now + timedelta(days=5)))
-        db.session.commit()
+    token = "askat_" + secrets.token_urlsafe(32)                                    # the table went on 2026-12-02
     api = app.test_client()
     r = _tool(api, token, "list_surveys")
     assert r.status_code == 401 and "askpt_" in r.get_json()["error"]["message"]
     assert "invalid_token" in r.headers["WWW-Authenticate"]
-    with app.app_context():
-        assert db.session.scalar(db.select(AgentToken)).last_used_at is None
 
 
 def test_token_needs_the_tick_is_shown_once_and_only_its_hash_is_stored(app, client, survey):

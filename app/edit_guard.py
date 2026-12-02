@@ -296,10 +296,9 @@ def agents_here(survey, seconds=AGENT_PRESENT_SECONDS):
 def _agent_names(idents):
     """{ident: token name} for the agents' marks: "12" a token of the agent interface, "p12" a programme access
     token (app/api_tokens.py)."""
-    from app import agent_access, api_tokens
+    from app import api_tokens
 
-    found = {str(i): n for i, n in agent_access.names({int(i) for i in idents if i.isdigit()}).items()}
-    return {**found, **api_tokens.names(idents)}
+    return api_tokens.names(idents)
 
 
 def _last_agent(survey, after):
