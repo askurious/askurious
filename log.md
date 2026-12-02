@@ -7973,3 +7973,7 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Konzept api-konzept.md wie empfohlen umgesetzt, nicht experimentell (Ralf, 2026-12-02): Token `askpt_` mit Bereichen ersetzt Lese- und Agenten-Tokens (die alten laufen bis zum Ablauf), Schnittstelle `/api/v1` lesend (#436) und schreibend mit `drafts:write`, Webhooks und Programme mit Anmeldung über OAuth 2.1 (PKCE).
 - Beschreibung aus einer Registry: `/api/v1/openapi.json` und Handbuchseite `/docs/api`; `tests/platform/test_api_spec.py` hält die veröffentlichten Abrufe (v1 nur hinzufügen).
 - Migrationen 0133 und 0134 (ROLLING). Nutzungsbedingungen Version 2026-12-02. Nicht deployt; die Tabellen `data_token` und `agent_token` gehen in einem späteren Deploy.
+
+## 2026-12-02: Gruppe zur Organisation ohne Gruppe sperrt niemanden aus
+
+- „Gruppe zur Organisation machen“ ohne Haken „Die Gruppe bleibt“ löschte die Gruppe; wer nur über sie angemeldet werden durfte, bekam bei ORCID „nicht freigeschaltet“ (eine Organisations-Mitgliedschaft ist kein Anmeldegrund). `orgs._keep_way_in` gibt diesen Mitgliedern jetzt eine Admin-Freigabe (SignInGrant). Schon betroffene Konten schaltet ein Site-Admin über die Anmeldeliste frei.

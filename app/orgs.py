@@ -1104,13 +1104,29 @@ def make_from_group(group, name, by, leads_admin=True, keep_group=True):
     else:
         from app import groups as groups_mod
 
+        people = [m.user for m in group.members if m.user is not None and m.user.orcid]
         groups_mod.remove(group)
+        _keep_way_in(people, by)
     forget()
     from app import security_log
 
     security_log.event("organisation_from_group", by=by.id if by is not None else None, target=f"org {org.id}",
                        reason=f"surveys {len(p['surveys'])} shares {len(shares)}")
     return org
+
+
+def _keep_way_in(users, by):
+    """The members of a group made into an organisation without keeping the group: whoever was let in by that group
+    alone gets an admin's yes (SignInGrant), as the site admin moved them into the organisation; a membership of an
+    organisation is no way in by itself (auth._may_sign_in). Before 2026-12-02 they were locked out at ORCID."""
+    from app import auth
+    from app.models import SignInGrant
+
+    db.session.flush()  # the group and its memberships are gone before asking
+    for user in users:
+        if db.session.get(SignInGrant, user.id) is None and not auth._may_sign_in(user.orcid):
+            db.session.add(SignInGrant(user_id=user.id, granted_by_id=by.id if by is not None else None))
+    db.session.flush()
 
 
 def delete(org):
