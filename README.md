@@ -176,6 +176,10 @@ surveys per person and day, default 30 and 20; `AGENT_WRITE_LIMIT` changes per s
 default 300 per hour), long lists come page by page (`cursor`, `next`), numbers of participations in breakdowns under 5
 come as “< 5”, and each change is an undo step named after the token. The page “Connections” shows the last 20 calls
 of each token.
+Besides the tools the endpoint offers resources (the handbook and the glossary in the person's language, the element
+types, and `askurious://surveys/{id}/questionnaire` and `/codebook`, read through the tools with their checks) and four
+prompts (check a questionnaire, translate, a guide from a research question, summarise results), in
+`app/agent_resources.py`.
 The tools live in one registry (`app/agent_tools.py`) so that a WebMCP wrapper in the editor can follow later; a tool
 that answers the same question as a request of `/api/v1` is named in that request's entry (`app/api/registry.py`,
 `mcp=`), runs the same function of `app/api_queries.py` and needs that request's scope.

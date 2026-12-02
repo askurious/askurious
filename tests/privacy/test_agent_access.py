@@ -99,7 +99,7 @@ def test_legacy_handshake_lists_and_calls_tools_without_a_cookie(app, client, su
                                         "clientInfo": {"name": "claude-code", "version": "2"}})
     body = r.get_json()
     assert r.status_code == 200 and body["result"]["protocolVersion"] == "2025-06-18"
-    assert body["result"]["capabilities"] == {"tools": {"listChanged": False}} and "Set-Cookie" not in r.headers
+    assert set(body["result"]["capabilities"]) == {"tools", "resources", "prompts"} and "Set-Cookie" not in r.headers
     assert r.headers["Cache-Control"] == "no-store" and "Mcp-Session-Id" not in r.headers
     assert _rpc(api, token, "notifications/initialized", msg_id=None).status_code == 202
     names = [t["name"] for t in _rpc(api, token, "tools/list").get_json()["result"]["tools"]]
@@ -131,7 +131,7 @@ def test_current_revision_with_headers(app, client, survey):
     r = _modern(api, token, "tools/list", version="2099-01-01")
     assert r.status_code == 400 and r.get_json()["error"]["data"]["requested"] == "2099-01-01"
     assert r.get_json()["error"]["code"] == -32022
-    r = _modern(api, token, "resources/list")
+    r = _modern(api, token, "completion/complete")
     assert r.status_code == 404 and r.get_json()["error"]["code"] == -32601
 
 
