@@ -425,8 +425,21 @@ THIRD = {
 }
 
 
+# third countries the researchers choose themselves: no switch of this server
+CHOSEN_THIRD = {
+    "agent": ("Möglich: der KI-Anbieter, den Forschende für ihren KI-Agenten wählen (oft in den USA); mit Antworttexten "
+              "und Transkripten nur mit dem Bereich agent:data und nur bei Befragungen, deren Teilnehmende darüber "
+              "informiert sind. Verantwortlich sind die Forschenden (Nutzungsbedingungen Abschnitt 6).",
+              "Possible: the AI provider researchers choose for their AI agent (often in the USA); with answer texts "
+              "and transcripts only with the scope agent:data and only for surveys whose participants were told. The "
+              "researchers are responsible (terms of use section 6)."),
+}
+
+
 def _third_country(key):
     """The answer to "Übermittlung in ein Drittland" for one activity, from THIRD and the switches of this server."""
+    if key in CHOSEN_THIRD:
+        return de_en(*CHOSEN_THIRD[key])
     c = current_app.config
     on = [name for name, switch in THIRD.get(key, ()) if switch is None or c.get(switch)]
     if not on:
@@ -836,6 +849,14 @@ def risks():
          de_en("Zwei Kriterien: DSFA in Anlage 1; vor einer breiten Freigabe mit der datenschutzbeauftragten Person "
                "abstimmen.", "Two criteria: impact assessment in appendix 1; agree it with the data protection officer "
                "before the feature is granted widely.")),
+        (de_en("Kodierhilfe über einen KI-Agenten (agent:data)", "Coding help through an AI agent (agent:data)"),
+         de_en("neue Technologie; Freitexte und Transkripte können vertraulich sein; Drittland nach Wahl der "
+               "Forschenden", "new technology; free texts and transcripts may be sensitive; third country of the "
+               "researchers' choice"),
+         de_en("Wie die KI-Kodierhilfe: DSFA in Anlage 1; experimentell, je Organisation abschaltbar; vor einer "
+               "breiten Freigabe mit der datenschutzbeauftragten Person abstimmen.", "As the AI coding help: impact "
+               "assessment in appendix 1; experimental, can be switched off per organisation; agree it with the data "
+               "protection officer before it is granted widely.")),
         (de_en("Interviews", "Interviews"),
          de_en("vertrauliche Daten (Stimme, Gesagtes); nicht anonym", "sensitive data (voice, what is said); not anonymous"),
          de_en("Prüfen die Forschenden je Studie. Mit Interviewlinks zusätzlich: Der Link allein gibt Zugang zu den "

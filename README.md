@@ -134,9 +134,9 @@ large data sets run as report jobs (202 with `Prefer: respond-async`, see above)
 
 The description is generated from one registry (`app/api/registry.py`, `app/api_spec.py`): the OpenAPI 3.1 file at
 `/api/v1/openapi.json` (no token needed) and the reference on the handbook page `/docs/api`, with examples for R and
-Python. Version 1 only adds; `tests/platform/test_api_spec.py` holds the published requests. The agent tokens `askat_…`
-made before keep working until they expire; the read tokens `askdt_…` of one survey went on 2026-12-02. The addresses
-`data.csv`, `data.rds`, `codebook.csv`, `results.zip` and `/mcp` take the new tokens.
+Python. Version 1 only adds; `tests/platform/test_api_spec.py` holds the published requests. The read tokens `askdt_…`
+of one survey went on 2026-12-02, and `/mcp` refuses an agent token `askat_…` of before (401) with the way to a new
+one. The addresses `data.csv`, `data.rds`, `codebook.csv`, `results.zip` and `/mcp` take the new tokens.
 
 Webhooks (`app/webhooks.py`): the admins of a survey enter an https address and events (`response.completed`,
 `survey.closed`, `transcript.done`) on the export page; the container “jobs” sends a POST without content (event,
@@ -148,17 +148,23 @@ token through OAuth 2.1 (Authorization Code with PKCE S256, `/oauth/authorize`, 
 ### AI agent interface (MCP)
 
 Experimental (feature `agent`, switched on per person by a site admin). An AI agent of the researcher's choice reads
-questionnaires (structure and texts, never answers or data) and, with an edit token, changes drafts: blocks, elements,
-constructs of the toolbox, the flow with randomisers and conditions, image prompts, undo of its own last step. With the
+questionnaires (structure and texts), codebooks and fieldwork counts, never answers or data, and, with an edit token, changes drafts: blocks, elements,
+constructs of the toolbox, the flow with randomisers and conditions, image prompts, undo of its own last step; in a
+draft interview guide topic blocks, guiding questions and sub-questions, through the functions of the guide page. With the
 scope "create" it also makes new drafts. With the tick “generate images” it can generate images and look at them; a person approves them in the editor.
 Starting fieldwork, deleting surveys, data, participation links, members and the consent are not offered. Askurious sends
 nothing to a model on its own: the agent fetches the contents and passes them to the AI service the researcher chose
 (terms of use, section 6). The one exception is `generate_image`, which sends the image prompt to the platform's image
 service, as the button in the editor does, and counts against the person's AI allowance.
 
-Set-up in Claude Code: create a token on the page “Account” › “Connections” › “Programme access” with an agent scope
-(“AI agent: read”, “edit drafts” or also “create drafts”, optionally “generate images”; a token limited to some surveys
-cannot create; shown once) and add the server:
+Set-up in Claude Code: create a token on the page “Account” › “Connections” › “Programme access” with “read surveys”
+(the tools that answer the same questions as `/api/v1`: `list_surveys`, `get_survey`, `get_codebook`, `get_field`,
+`check_survey`, `get_translation`; with “write drafts” also `set_translation`; with “read data” `get_results`, the
+results per question in numbers; `get_guide` for interview guides) or an agent scope; “AI agent: code answer texts and
+transcripts” (`agent:data`, a tick of its own, off per organisation) gives the coding help with masked open answers and
+checked transcripts, only where the participants were told, back only as suggestions; or an
+agent scope (“AI agent: read” for the editor's reading tools as well, “edit drafts” or also “create drafts”, optionally
+“generate images”; a token limited to some surveys cannot create; shown once) and add the server:
 
 ```
 claude mcp add --transport http askurious https://<your-askurious-address>/mcp --header "Authorization: Bearer askpt_…"
@@ -168,8 +174,17 @@ The endpoint `/mcp` speaks Streamable HTTP (MCP 2026-07-28 with per-request meta
 `initialize` back to 2025-03-26), plain JSON answers, no sessions. The token goes only in the `Authorization` header;
 one in the address is refused. Every tool call is in the access log (“Agenten-Zugriff”), calls per token are limited
 (`AGENT_LIMIT` per `AGENT_WINDOW` seconds, default 600 per hour; `AGENT_IMAGE_LIMIT` images and `AGENT_SURVEY_LIMIT` new
-surveys per person and day, default 30 and 20), and each change is an undo step named after the token.
-The tools live in one registry (`app/agent_tools.py`) so that a WebMCP wrapper in the editor can follow later.
+surveys per person and day, default 30 and 20; `AGENT_WRITE_LIMIT` changes per survey and `AGENT_WRITE_WINDOW` seconds,
+default 300 per hour), long lists come page by page (`cursor`, `next`), numbers of participations in breakdowns under 5
+come as “< 5”, and each change is an undo step named after the token. The page “Connections” shows the last 20 calls
+of each token.
+Besides the tools the endpoint offers resources (the handbook and the glossary in the person's language, the element
+types, and `askurious://surveys/{id}/questionnaire` and `/codebook`, read through the tools with their checks) and four
+prompts (check a questionnaire, translate, a guide from a research question, summarise results), in
+`app/agent_resources.py`.
+The tools live in one registry (`app/agent_tools.py`) so that a WebMCP wrapper in the editor can follow later; a tool
+that answers the same question as a request of `/api/v1` is named in that request's entry (`app/api/registry.py`,
+`mcp=`), runs the same function of `app/api_queries.py` and needs that request's scope.
 
 ## Development
 

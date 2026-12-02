@@ -39,7 +39,11 @@
   {% if api_tokens or agent_tokens %}
   <ul class="export-list">
     {% for t in api_tokens %}
-    <li><div><strong>{{ t.row.name }}</strong><span class="desc">{{ t.scopes|join(", ") }} · {% if t.surveys is none %}{{ de_en("alle meine Befragungen", "all my surveys") }}{% else %}{{ t.surveys|join(", ") }}{% endif %} · {% if t.row.last_used_at %}{{ de_en("zuletzt benutzt am {d}", "last used on {d}", d=t.row.last_used_at|localdt) }}{% else %}{{ de_en("noch nie benutzt", "never used") }}{% endif %} · {% if t.state == "expired" %}<strong>{{ de_en("abgelaufen am {d}", "expired on {d}", d=t.row.expires_at|localdate) }}</strong>{% else %}{{ de_en("gültig bis {d}", "valid until {d}", d=t.row.expires_at|localdate) }}{% endif %}</span></div>
+    <li><div><strong>{{ t.row.name }}</strong><span class="desc">{{ t.scopes|join(", ") }} · {% if t.surveys is none %}{{ de_en("alle meine Befragungen", "all my surveys") }}{% else %}{{ t.surveys|join(", ") }}{% endif %} · {% if t.row.last_used_at %}{{ de_en("zuletzt benutzt am {d}", "last used on {d}", d=t.row.last_used_at|localdt) }}{% else %}{{ de_en("noch nie benutzt", "never used") }}{% endif %} · {% if t.state == "expired" %}<strong>{{ de_en("abgelaufen am {d}", "expired on {d}", d=t.row.expires_at|localdate) }}</strong>{% else %}{{ de_en("gültig bis {d}", "valid until {d}", d=t.row.expires_at|localdate) }}{% endif %}</span>
+      {% if t.calls %}<details class="token-calls"><summary>{{ de_en("Letzte Aufrufe ({n})", "Recent calls ({n})", n=t.calls|length) }}</summary>
+        <table class="small"><thead><tr><th>{{ de_en("Zeit", "Time") }}</th><th>{{ de_en("Art", "Kind") }}</th><th>{{ de_en("Befragung", "Survey") }}</th><th>{{ de_en("Was", "What") }}</th></tr></thead><tbody>
+        {% for c, what in t.calls %}<tr><td>{{ c.at|localdt }}</td><td>{{ c.action|log_action }}</td><td>{% if c.survey_code %}<code>{{ c.survey_code }}</code>{% endif %}</td><td>{{ what }}</td></tr>{% endfor %}
+        </tbody></table></details>{% endif %}</div>
       <form method="post" action="{{ url_for('api_tokens.revoke', token_id=t.row.id) }}"
             data-confirm="{{ de_en('Token „{name}“ widerrufen?', 'Revoke token “{name}”?', name=t.row.name) }}" data-confirm-note="{{ de_en('Programme mit diesem Token erreichen Askurious danach nicht mehr.', 'Programs with this token no longer reach Askurious afterwards.') }}" data-confirm-ok="{{ de_en('Widerrufen', 'Revoke') }}" data-confirm-danger>
         {{ csrf() }}<button class="button button-danger">{{ de_en("Widerrufen", "Revoke") }}</button></form></li>
@@ -80,6 +84,10 @@
       <label class="check"><input type="checkbox" name="survey" value="{{ s.id }}"> {{ s.title }}</label>
       {% endfor %}
     </fieldset>
+    {% if api_scopes|selectattr(0, "equalto", "agent:data")|list %}
+    <label class="check"><input type="checkbox" name="data_understood" value="1">
+      {{ de_en("Nur bei „KI-Agent: Antworttexte und Transkripte kodieren“: Offene Antworten und Transkripte gehen, geschwärzt, an den KI-Anbieter meines Agenten, oft außerhalb der EU. Ich nutze das nur, wo die Teilnehmenden darüber informiert sind.", "Only with “AI agent: code answer texts and transcripts”: open answers and transcripts go, masked, to the AI provider of my agent, often outside the EU. I use it only where the participants were told.") }}</label>
+    {% endif %}
     <label class="check"><input type="checkbox" name="understood" value="1" required>
       {{ de_en("Daten verlassen über dieses Token die Plattform; für das Programm, das es nutzt, sind Sie verantwortlich.", "Data leave the platform through this token; you are responsible for the program that uses it.") }}</label>
     <div class="form-actions"><button class="button">{{ de_en("Token anlegen", "Create token") }}</button></div>

@@ -1,6 +1,6 @@
 """Tokens of the AI agent interface and the MCP endpoint /mcp (app/mcp.py), experimental "agent": since 2026-12-02 the
-tokens are tokens of the programme access with agent scopes (app/api_tokens.py), and those made before (app/agent_access.py)
-keep working until they expire. A token only in the header, only its hash stored, refused when expired, revoked or
+tokens are tokens of the programme access with agent scopes (app/api_tokens.py); those made before (app/agent_access.py,
+"askat_…") are refused with the way to a new one (MCP concept E15). A token only in the header, only its hash stored, refused when expired, revoked or
 without the feature; both eras of the protocol; every tool call in the access log; agents named in the undo history,
 the presence and the banner."""
 import json
@@ -54,8 +54,8 @@ def test_nothing_without_the_feature(app, client, survey):
     assert client.post("/account/agent-tokens/new", data={"name": "x", "understood": "1"}).status_code in (404, 405)
 
 
-def test_a_token_of_before_keeps_working(app, client, survey):
-    """api-konzept.md E4: agent tokens made before the programme access work until they expire."""
+def test_a_token_of_before_is_refused_with_the_way_to_a_new_one(app, client, survey):
+    """MCP concept E15: /mcp takes only tokens of the programme access; an agent token made before gets 401."""
     import secrets
 
     experiments_on(client, "agent")
@@ -66,11 +66,11 @@ def test_a_token_of_before_keeps_working(app, client, survey):
                                   expires_at=now + timedelta(days=5)))
         db.session.commit()
     api = app.test_client()
-    assert _tool(api, token, "list_surveys").get_json()["result"]["isError"] is False
-    page = client.get("/account/connections").get_data(as_text=True)
-    assert "früheres Agenten-Token" in page and "/account/agent-tokens/1/revoke" in page
-    client.post("/account/agent-tokens/1/revoke")
-    assert _rpc(api, token, "tools/list").status_code == 401
+    r = _tool(api, token, "list_surveys")
+    assert r.status_code == 401 and "askpt_" in r.get_json()["error"]["message"]
+    assert "invalid_token" in r.headers["WWW-Authenticate"]
+    with app.app_context():
+        assert db.session.scalar(db.select(AgentToken)).last_used_at is None
 
 
 def test_token_needs_the_tick_is_shown_once_and_only_its_hash_is_stored(app, client, survey):
@@ -99,7 +99,7 @@ def test_legacy_handshake_lists_and_calls_tools_without_a_cookie(app, client, su
                                         "clientInfo": {"name": "claude-code", "version": "2"}})
     body = r.get_json()
     assert r.status_code == 200 and body["result"]["protocolVersion"] == "2025-06-18"
-    assert body["result"]["capabilities"] == {"tools": {"listChanged": False}} and "Set-Cookie" not in r.headers
+    assert set(body["result"]["capabilities"]) == {"tools", "resources", "prompts"} and "Set-Cookie" not in r.headers
     assert r.headers["Cache-Control"] == "no-store" and "Mcp-Session-Id" not in r.headers
     assert _rpc(api, token, "notifications/initialized", msg_id=None).status_code == 202
     names = [t["name"] for t in _rpc(api, token, "tools/list").get_json()["result"]["tools"]]
@@ -131,7 +131,7 @@ def test_current_revision_with_headers(app, client, survey):
     r = _modern(api, token, "tools/list", version="2099-01-01")
     assert r.status_code == 400 and r.get_json()["error"]["data"]["requested"] == "2099-01-01"
     assert r.get_json()["error"]["code"] == -32022
-    r = _modern(api, token, "resources/list")
+    r = _modern(api, token, "completion/complete")
     assert r.status_code == 404 and r.get_json()["error"]["code"] == -32601
 
 
@@ -222,3 +222,49 @@ def test_a_valid_agent_token_goes_through_after_wrong_ones_from_its_address(app,
     assert [_rpc(api, wrong, "ping").status_code for _ in range(3)] == [401, 401, 429]
     assert _rpc(api, token, "ping").status_code == 200
     assert _rpc(api, wrong, "ping").status_code == 429
+
+
+def _programme_token(client, scopes, **extra):
+    data = {"name": "Skript", "scope": scopes, "days": "90", "understood": "1", **extra}
+    r = client.post("/account/api-tokens/new", data=data)
+    return re.search(r'value="(askpt_[\w-]+)"', r.get_data(as_text=True)).group(1)
+
+
+def test_a_token_with_read_surveys_reads_through_mcp(app, client, survey):
+    """MCP concept E2: a tool needs the scope of its logic. "surveys:read" opens the tools that answer what /api/v1
+    answers (list_surveys, get_survey, get_codebook, get_field), not the editor's; the feature is still asked."""
+    experiments_on(client, "agent")
+    token = _programme_token(client, ["surveys:read"])
+    api = app.test_client()
+    names = {t["name"] for t in _rpc(api, token, "tools/list").get_json()["result"]["tools"]}
+    assert names == {"list_surveys", "get_survey", "get_codebook", "get_field", "check_survey", "get_translation",
+                     "get_guide"}
+    assert _tool(api, token, "list_surveys").get_json()["result"]["structuredContent"]["surveys"][0]["survey_id"] == 1
+    got = _tool(api, token, "get_survey", survey_id=1).get_json()["result"]
+    assert got["isError"] is False and got["structuredContent"]["survey"]["survey_id"] == 1
+    got = _tool(api, token, "get_codebook", survey_id=1).get_json()["result"]
+    assert got["isError"] is False and got["_meta"]["de.askurious/untrustedContent"]
+    assert any(c["name"] == "resp_id" for c in got["structuredContent"]["columns"])
+    field = _tool(api, token, "get_field", survey_id=1).get_json()["result"]["structuredContent"]
+    assert field["status"] == "draft" and "counts" in field
+    assert _tool(api, token, "get_item", survey_id=1, item_id=1).get_json()["error"]["code"] == -32602
+    with app.app_context():
+        row = db.session.scalar(db.select(AccessLog).order_by(AccessLog.id.desc()))
+        assert row.action == "Agenten-Zugriff" and "get_field" in row.detail
+    experiments_on(client, )                                                          # feature switched off
+    assert _rpc(api, token, "tools/list").status_code == 403
+
+
+def test_a_token_without_a_scope_of_a_tool_is_refused(app, client, survey):
+    experiments_on(client, "agent")
+    token = _programme_token(client, ["interviews:read"])
+    assert _rpc(app.test_client(), token, "tools/list").status_code == 403
+
+
+def test_agent_read_still_counts_as_read_surveys(app, client, survey):
+    """Tokens made before keep their tools: agent:read offers the requests' tools and the editor's."""
+    experiments_on(client, "agent")
+    _, token = _create(client, scope="read")
+    names = {t["name"] for t in _rpc(app.test_client(), token, "tools/list").get_json()["result"]["tools"]}
+    assert {"list_surveys", "get_survey", "get_codebook", "get_field", "get_item", "list_constructs"} <= names
+    assert "add_item" not in names

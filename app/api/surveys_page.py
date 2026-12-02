@@ -5,8 +5,9 @@ from flask import Response, g, jsonify, request
 from app import api_queries
 from app.api import base as api
 from app.api.base import bp
-from app.api.registry import PAGING, SURVEY_ID, Param, doc
+from app.api.registry import PAGING, SURVEY_ID, Mcp, Param, doc
 from app.extensions import db
+from app.lang import de_en
 
 
 def _send_back(response):
@@ -18,7 +19,8 @@ def _send_back(response):
 
 @bp.get("/surveys")
 @doc("surveys", "surveys:read", "Die Befragungen und Leitfäden, die das Token erreicht, neueste zuerst, seitenweise",
-     "The surveys and interview guides the token reaches, newest first, page by page", PAGING, paged=True, survey=False)
+     "The surveys and interview guides the token reaches, newest first, page by page", PAGING, paged=True, survey=False,
+     mcp=Mcp("list_surveys", "Befragungen auflisten", "List surveys"))
 def surveys():
     position, size = api.cursor(), api.limit()
     items, more = api_queries.survey_list(g._login_user, g.api_token, position, size)
@@ -35,13 +37,14 @@ def survey(survey_id):
 @bp.get("/surveys/<sid:survey_id>/questionnaire")
 @doc("surveys", "surveys:read", "Der Fragebogen als Befragungsdatei (JSON, wie „Befragung als Datei“); ab Rolle "
      "„Bearbeiten“", "The questionnaire as survey file (JSON, as “Survey as file”); from the role “Edit” on",
-     (SURVEY_ID, Param("files", "query", "integer", "0: ohne Bilder", "0: without images", enum=(0, 1))))
+     (SURVEY_ID, Param("files", "query", "integer", "0: ohne Bilder", "0: without images", enum=(0, 1))),
+     mcp=Mcp("get_survey", "Fragebogen lesen", "Read questionnaire"))
 def questionnaire(survey_id):
     from app import transfer
 
     found = api.survey(survey_id, need="editor")  # as the button (access.may_copy_out)
     try:
-        body = transfer.dumps(found, with_files=request.args.get("files") != "0")
+        body = api_queries.questionnaire(found, with_files=request.args.get("files") != "0")
     except transfer.Refused as e:
         raise api.Problem(413 if isinstance(e, transfer.ExportTooLarge) else 409, str(e))
     return _send_back(Response(body, mimetype="application/json"))
@@ -52,16 +55,39 @@ def questionnaire(survey_id):
      "their labels", (SURVEY_ID, Param("scales", "query", "integer", "1: mit Skalenwerten", "1: with scale scores",
                                        enum=(0, 1)),
                       Param("standard", "query", "integer", "1: mit den Standardvariablen x_…",
-                            "1: with the standard variables x_…", enum=(0, 1))))
+                            "1: with the standard variables x_…", enum=(0, 1))),
+     mcp=Mcp("get_codebook", "Codebuch lesen", "Read codebook"))
 def codebook(survey_id):
     api.survey(survey_id)
     return _send_back(jsonify({"columns": api_queries.codebook(g.audit_survey, api.pool())}))
 
 
 @bp.get("/surveys/<sid:survey_id>/field")
-@doc("surveys", "surveys:read", "Der Stand der Datenerhebung in Zahlen", "The state of fieldwork in numbers", (SURVEY_ID,))
+@doc("surveys", "surveys:read", "Der Stand der Datenerhebung in Zahlen", "The state of fieldwork in numbers", (SURVEY_ID,),
+     mcp=Mcp("get_field", "Feldstand lesen", "Read fieldwork state"))
 def field(survey_id):
     return _send_back(jsonify(api_queries.field(api.survey(survey_id))))
+
+
+@bp.get("/surveys/<sid:survey_id>/check")
+@doc("surveys", "surveys:read", "Die Prüfung vor dem Start: ob etwas den Start verhindert, und jeder Befund (auch fehlende "
+     "Übersetzungen)", "The check before the start: whether something stops the start, and every finding (missing "
+     "translations as well)", (SURVEY_ID,), mcp=Mcp("check_survey", "Befragung prüfen", "Check survey"))
+def check(survey_id):
+    return _send_back(jsonify(api_queries.check(api.survey(survey_id))))
+
+
+@bp.get("/surveys/<sid:survey_id>/guide")
+@doc("surveys", "surveys:read", "Ein Interviewleitfaden in der Reihenfolge eines Interviews: Kurzfragebogen, Themenblöcke "
+     "mit Leitfragen, Unterfragen, Aspekten und konkreten Fragen, Postskript", "An interview guide in the order of an "
+     "interview: short questionnaire, topic blocks with guiding questions, sub-questions, aspects and concrete "
+     "questions, postscript", (SURVEY_ID,), mcp=Mcp("get_guide", "Leitfaden lesen", "Read interview guide"))
+def guide(survey_id):
+    try:
+        return _send_back(jsonify(api_queries.guide(api.survey(survey_id))))
+    except LookupError:
+        raise api.Problem(404, de_en("Diese Befragung ist kein Interviewleitfaden.",
+                                     "This survey is not an interview guide.")) from None
 
 
 @bp.get("/surveys/<sid:survey_id>/link")

@@ -33,7 +33,8 @@ def create():
     surveys = request.form.getlist("survey", type=int) if request.form.get("limit") == "1" else None
     try:
         row, token = api_tokens.make(current_user, request.form.get("name", ""), request.form.getlist("scope"), surveys,
-                                     request.form.get("days", api_tokens.DEFAULT_DAYS, type=int))
+                                     request.form.get("days", api_tokens.DEFAULT_DAYS, type=int),
+                                     data_understood=request.form.get("data_understood") == "1")
     except api_tokens.Refused as e:
         flash(str(e), "error")
         return _back()
@@ -42,7 +43,7 @@ def create():
     from app.accounts import connections_page
 
     return connections_page(new_api_token={"value": token, "name": row.name, "expires_at": row.expires_at,
-                                           "agent": api_tokens.agent_scope(row) is not None})
+                                           "agent": api_tokens.for_mcp(row) and api_tokens.agent_feature(current_user)})
 
 
 @bp.route("/<int:token_id>/revoke", methods=["POST"])

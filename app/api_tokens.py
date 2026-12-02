@@ -46,8 +46,10 @@ SCOPES = {
     "agent:edit": "editor",
     "agent:create": "editor",
     "agent:images": "editor",
+    "agent:data": "editor",
 }
-AGENT_SCOPES = ("agent:read", "agent:edit", "agent:create", "agent:images")
+AGENT_SCOPES = ("agent:read", "agent:edit", "agent:create", "agent:images", "agent:data")
+DATA_SCOPE = "agent:data"  # answer texts and transcripts for coding (MCP concept E9): a tick of its own, off per organisation
 
 
 def scope_label(scope):
@@ -61,13 +63,16 @@ def scope_label(scope):
         "agent:edit": de_en("KI-Agent: Entwürfe bearbeiten", "AI agent: edit drafts"),
         "agent:create": de_en("KI-Agent: Entwürfe anlegen", "AI agent: create drafts"),
         "agent:images": de_en("KI-Agent: Bilder erzeugen", "AI agent: generate images"),
+        "agent:data": de_en("KI-Agent: Antworttexte und Transkripte kodieren", "AI agent: code answer texts and "
+                            "transcripts"),
     }.get(scope, scope)
 
 
 def scope_hint(scope):
     return {
-        "surveys:read": de_en("Liste, Fragebogen, Codebuch, Feldstand, Teilnahmelink", "list, questionnaire, codebook, "
-                              "fieldwork counts, participation link"),
+        "surveys:read": de_en("Liste, Fragebogen, Codebuch, Feldstand, Teilnahmelink; mit der Agenten-Schnittstelle auch "
+                              "über MCP", "list, questionnaire, codebook, fieldwork counts, participation link; with the "
+                              "agent interface also through MCP"),
         "data:read": de_en("Datensatz und Ergebnisse; ab Rolle „Bearbeiten“", "data set and results; from the role "
                            "“Edit” on"),
         "interviews:read": de_en("Interviews, Transkripte, Kodierungen; ab Rolle „Bearbeiten“", "interviews, transcripts, "
@@ -77,12 +82,18 @@ def scope_hint(scope):
         "drafts:write": de_en("Befragungsdateien einlesen, Übersetzungen von Entwürfen, Transkripte und Aufnahmen hochladen; "
                               "ab Rolle „Bearbeiten“", "read in survey files, translations of drafts, upload transcripts "
                               "and recordings; from the role “Edit” on"),
-        "agent:read": de_en("Fragebögen über MCP lesen", "read questionnaires through MCP"),
+        "agent:read": de_en("Fragebögen und Angaben des Editors über MCP lesen", "read questionnaires and what the "
+                            "editor shows through MCP"),
         "agent:edit": de_en("Entwürfe über MCP ändern", "change drafts through MCP"),
         "agent:create": de_en("neue Entwürfe über MCP; nur ohne Beschränkung auf Befragungen", "new drafts through MCP; "
                               "only without a limit to surveys"),
         "agent:images": de_en("der Bild-Prompt geht an das Bildmodell der Plattform", "the image prompt goes to the "
                               "platform’s image model"),
+        "agent:data": de_en("offene Antworten und geprüfte Transkripte, geschwärzt, gehen an den KI-Anbieter des Agenten, "
+                            "oft außerhalb der EU; nur wo die Teilnehmenden darüber informiert sind; ab Rolle "
+                            "„Bearbeiten“", "open answers and checked transcripts, masked, go to the agent’s AI "
+                            "provider, often outside the EU; only where the participants were told; from the role "
+                            "“Edit” on"),
     }.get(scope, "")
 
 
@@ -98,9 +109,19 @@ def agent_feature(user):
 
 
 def offered(user):
-    """The scopes this person may give a new token."""
+    """The scopes this person may give a new token: the agent scopes with the feature "agent", agent:data only while
+    the person's organisation has not switched it off."""
     agent = agent_feature(user)
-    return [s for s in SCOPES if agent or s not in AGENT_SCOPES]
+    return [s for s in SCOPES if (agent or s not in AGENT_SCOPES) and (s != DATA_SCOPE or not org_data_off(user))]
+
+
+def org_data_off(user):
+    """The admins of the person's home organisation switched agent:data off."""
+    from app import orgs
+    from app.models import Organisation
+
+    org_id = orgs.home_id(user)
+    return bool(org_id and db.session.scalar(db.select(Organisation.agent_data_off).where(Organisation.id == org_id)))
 
 
 def org_off(user):
@@ -153,8 +174,9 @@ class Refused(Exception):
     """A token may not make a new token as asked; the text says why."""
 
 
-def make(user, name, scopes, surveys=None, days=DEFAULT_DAYS):
-    """A new token for `user`: (row, token). Part of the caller's transaction. Raises Refused."""
+def make(user, name, scopes, surveys=None, days=DEFAULT_DAYS, data_understood=False):
+    """A new token for `user`: (row, token). Part of the caller's transaction. Raises Refused. agent:data needs its own
+    tick (`data_understood`): answer texts go to the agent's AI provider."""
     name = " ".join((name or "").split())[:80]
     if not name:
         raise Refused(de_en("Bitte dem Token einen Namen geben, z. B. „Auswertung Laptop“.",
@@ -163,6 +185,10 @@ def make(user, name, scopes, surveys=None, days=DEFAULT_DAYS):
     scopes = [s for s in SCOPES if s in set(scopes or ()) and s in allowed]
     if not scopes:
         raise Refused(de_en("Bitte mindestens einen Bereich wählen.", "Please choose at least one scope."))
+    if DATA_SCOPE in scopes and not data_understood:
+        raise Refused(de_en("Für „KI-Agent: Antworttexte und Transkripte kodieren“ bitte bestätigen, dass Antworttexte "
+                            "an den KI-Anbieter des Agenten gehen.", "For “AI agent: code answer texts and transcripts” "
+                            "please confirm that answer texts go to the agent’s AI provider."))
     if not isinstance(days, int) or not 1 <= days <= MAX_DAYS:
         raise Refused(de_en("Ein Token gilt 1 bis {n} Tage.", "A token is valid for 1 to {n} days.", n=MAX_DAYS))
     if org_off(user):
@@ -211,13 +237,26 @@ def reaches(row, owner, survey, scope, need=None):
     return None
 
 
-def agent_scope(row):
-    """The scope of agent_tools for an MCP call with this token: "create", "edit", "read" or None."""
-    have = set(row.scopes or ())
-    for scope, name in (("agent:create", "create"), ("agent:edit", "edit"), ("agent:read", "read")):
-        if scope in have:
-            return name
-    return None
+def mcp_scopes(scopes):
+    """The scopes a token has on the MCP endpoint (MCP concept E2): its own, where an agent scope stands for the
+    ones below it (agent:create > agent:edit > agent:read), agent:read counts as surveys:read and agent:edit as
+    drafts:write, so that tokens made before keep the tools that now need the scope of their logic."""
+    have = set(scopes or ())
+    if "agent:create" in have:
+        have.add("agent:edit")
+    if "agent:edit" in have:
+        have |= {"agent:read", "drafts:write"}
+    if "agent:read" in have:
+        have.add("surveys:read")
+    return frozenset(have)
+
+
+def for_mcp(row):
+    """The token has a scope some MCP tool needs (agent_tools.TOOLS): it may use the endpoint while the feature
+    "agent" is on for its person (agent_feature)."""
+    from app import agent_tools
+
+    return bool(mcp_scopes(row.scopes) & {t.scope for t in agent_tools.TOOLS.values()})
 
 
 def sweep():
@@ -228,9 +267,30 @@ def sweep():
         db.session.commit()  # commit: job
 
 
+RECENT_CALLS = 20  # the calls of a token the page "Verbindungen" shows (MCP concept E12)
+
+
+def recent_calls(user, row):
+    """The last RECENT_CALLS requests and tool calls with this token from the access log (actions "Programmzugang"
+    and "Agenten-Zugriff"), newest first. The log names the token by its name: two tokens of the same name share
+    their rows, so only rows from the token's creation on count."""
+    from app.audit import API_ACTION
+    from app.models import AccessLog
+
+    return list(db.session.scalars(db.select(AccessLog).where(
+        AccessLog.user_id == user.id, AccessLog.action.in_((API_ACTION[0], "Agenten-Zugriff")),
+        AccessLog.at >= row.created_at, AccessLog.detail.contains(f"Token „{row.name}“", autoescape=True))
+        .order_by(AccessLog.id.desc()).limit(RECENT_CALLS)))
+
+
+def call_text(log_row, token_name):
+    """What a row of recent_calls says beyond the token: the scope or the tool, refused or failed."""
+    return (log_row.detail or "").replace(f"Token „{token_name}“", "").strip(" ,")
+
+
 def listing(user):
     """The person's tokens for the page "Verbindungen", newest first: {"row", "state": "active" | "expired",
-    "surveys": [titles] or None, "scopes": [labels]}."""
+    "surveys": [titles] or None, "scopes": [labels], "calls": [access log rows] (recent_calls)}."""
     sweep()
     rows = list(db.session.scalars(db.select(ApiToken).where(ApiToken.user_id == user.id)
                                    .order_by(ApiToken.created_at.desc())))
@@ -239,7 +299,8 @@ def listing(user):
     now = utcnow()
     return [{"row": r, "state": "expired" if r.expires_at < now else "active",
              "scopes": [scope_label(s) for s in r.scopes or ()],
-             "surveys": None if r.surveys is None else [titles.get(i, f"#{i}") for i in r.surveys]} for r in rows]
+             "surveys": None if r.surveys is None else [titles.get(i, f"#{i}") for i in r.surveys],
+             "calls": [(c, call_text(c, r.name)) for c in recent_calls(user, r)]} for r in rows]
 
 
 def forget(row):
@@ -257,6 +318,11 @@ def names(ids):
         return {}
     return {f"{AGENT_KEY}{i}": n for i, n in db.session.execute(db.select(ApiToken.id, ApiToken.name)
                                                                 .where(ApiToken.id.in_(numbers)))}
+
+
+def set_org_data_off(org, off):
+    """The organisation's admins switch agent:data off or on for its accounts. Part of the caller's transaction."""
+    org.agent_data_off = bool(off)
 
 
 def set_org_off(org, off):

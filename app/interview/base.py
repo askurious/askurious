@@ -384,6 +384,49 @@ def add_sub(survey, main, question="", when=""):
     return new
 
 
+def add_question(survey, block, question, hint="", aspects=(), keep=(), probes=()):
+    """A new Leitfrage at the end of the Themenblock `block`, before its page breaks (the MCP tool add_guide_question;
+    the guide page adds through the element editor). Returns it."""
+    new = _guide_item(survey, ("guide_question", question, list(aspects), list(keep), list(probes), hint, False, 10))
+    rows = [i for i in block.items if i.type != "page_break"]
+    _arrange({block: rows + [new] + [i for i in block.items if i.type == "page_break"]})
+    db.session.flush()
+    return new
+
+
+def set_question(survey, item, question=None, hint=None, when=None, core=None, minutes=None):
+    """Change the prompt, the hint, "Wann stellen?" of an Unterfrage, the tick "Kernfrage" or the planned minutes of a
+    Leitfrage, in the guide's default language; what is None stays. An Unterfrage is never a Kernfrage (E3)."""
+    lang = survey.default_language
+    texts = dict((item.texts or {}).get(lang) or {})
+    for key, value in (("question", question), ("hint", hint), ("when", when)):
+        if value is not None:
+            texts[key] = value
+    item.texts = {**(item.texts or {}), lang: texts}
+    config = dict(item.config or {})
+    if core is not None:
+        config["core"] = bool(core) and not is_sub(item)
+    if minutes is not None:
+        config["minutes"] = minutes
+    item.config = config
+
+
+def delete_item(item):
+    """Delete an element of a Themenblock: its Unterfragen stand as Leitfragen then (E4), it goes to the trash.
+    Returns whether the trash keeps it ("Rückgängig" brings it back). Part of the caller's transaction."""
+    from app import trash
+
+    block = item.block
+    for sub in subs_of(block).get(item.id, []):
+        _set_sub(sub, False)
+    kept = trash.put(item)
+    block.items.remove(item)
+    for n, row in enumerate(block.items):
+        row.position = n
+    settle(block)
+    return kept
+
+
 def _arrange(rows_by_block):
     """Give each block its rows in this order ({block: [item]}). All lists are built before anything changes: an
     autoflush in between would treat an item as an orphan (delete-orphan) and delete it (editor _place)."""

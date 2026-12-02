@@ -6,6 +6,8 @@ Mit einem Programmzugang lädt ein Skript oder Programm Befragungen, Datensätze
 
 Unter Konto › Verbindungen › **Programmzugänge** öffnet „Token anlegen“ einen Dialog: ein Name (wofür), die Laufzeit (Standard 90 Tage, höchstens 365), die **Bereiche** und die Befragungen (alle oder nur ausgewählte). Dazu bestätigen Sie, dass über das Token Daten die Plattform verlassen und Sie für das Programm verantwortlich sind. Das Anlegen verlangt eine frische Anmeldung.
 
+Unter jedem Token klappt **Letzte Aufrufe** die letzten 20 Abrufe und Werkzeugaufrufe aus dem Zugriffsprotokoll auf: Zeit, Art, Befragung und Bereich oder Werkzeug.
+
 Das Token (es beginnt mit `askpt_`) wird genau einmal angezeigt; Askurious speichert nur einen Prüfwert. Legen Sie es als Umgebungsvariable ab, etwa `ASKURIOUS_TOKEN` in der Datei `.Renviron`, nicht im Skript.
 
 Ein Token steht für Ihre Person: Es liest, was Sie lesen dürfen, und nie mehr. Die Rolle in jeder Befragung wird bei jedem Abruf geprüft. Das Token endet mit seinem Ablauf, beim Widerrufen, beim Ändern des Passworts, mit „Überall abmelden“, mit der Sperre oder dem Ende des Kontos, mit dem Löschen des Kontos und wenn die Admins Ihrer Organisation Programmzugänge ausschalten.
@@ -15,12 +17,12 @@ Ein Token steht für Ihre Person: Es liest, was Sie lesen dürfen, und nie mehr.
 | Bereich | erlaubt | Rolle in der Befragung |
 |---|---|---|
 | `surveys:read` | Liste, Angaben, Fragebogen, Spalten, Metadaten (DDI, CDIF), Stand der Datenerhebung, Teilnahmelink | Ansehen (Fragebogen als Datei: Bearbeiten) |
-| `data:read` | Datensatz (JSON, CSV, .rds, .sav), Codebuch, Ergebnistabellen | Bearbeiten |
+| `data:read` | Datensatz (JSON, CSV, .rds, .sav), Codebuch, Ergebnistabellen, Ergebnisse je Frage in Zahlen (`results/summary`; Zahlen unter 5 als „< 5“) | Bearbeiten |
 | `interviews:read` | Interviews, Transkripte, Auswertungen „Interviews kodieren“ | Bearbeiten |
 | `audio:read` | Tonaufnahmen von Interviews | Bearbeiten |
 | `drafts:write` | Befragungsdateien und Leitfäden als neue Entwürfe einlesen, Übersetzungen von Entwürfen schreiben, Transkripte und Tonaufnahmen zu Interviews hochladen | Bearbeiten (Einlesen: das Recht, Befragungen anzulegen) |
 
-Für die KI-Agenten-Schnittstelle (MCP), solange sie für Ihr Konto eingeschaltet ist, gibt es eigene Bereiche (lesen, Entwürfe bearbeiten, Entwürfe anlegen, Bilder erzeugen).
+Die KI-Agenten-Schnittstelle (MCP) nimmt dieselben Tokens, solange sie für Ihr Konto eingeschaltet ist. Ihre Werkzeuge, die dieselbe Frage beantworten wie ein Abruf hier, brauchen dessen Bereich: `surveys:read` für Liste, Fragebogen, Interviewleitfaden, Codebuch, Stand der Datenerhebung, Prüfung und Übersetzung lesen, `drafts:write` für Übersetzung schreiben, `data:read` für die Ergebnisse je Frage; offene Antworten und Transkripte zum Kodieren nur mit dem eigenen Bereich „KI-Agent: Antworttexte und Transkripte kodieren“ (eigener Haken beim Anlegen, von der Organisation abschaltbar, siehe [KI in Askurious](ai.md)); die Referenz unten nennt das Werkzeug beim Abruf. Für die Werkzeuge des Editors gibt es eigene Bereiche (lesen, Entwürfe bearbeiten, Entwürfe anlegen, Bilder erzeugen); „KI-Agent: lesen“ gilt dort auch als `surveys:read`, „Entwürfe bearbeiten“ als `drafts:write`. Ein Agent liest den Wortlaut von Instrumenten ohne allgemeine Veröffentlichungserlaubnis nicht, und kleine Zahlen von Teilnahmen in Aufschlüsselungen sieht er als „< 5“. Ein Agent ändert eine Befragung höchstens 300-mal in der Stunde, über alle Tokens zusammen. Außer den Werkzeugen bietet die Schnittstelle Ressourcen an (Handbuch und Glossar in Ihrer Sprache, die Elementtypen, Fragebogen und Codebuch einer Befragung unter `askurious://surveys/{id}/questionnaire` und `/codebook`, mit denselben Prüfungen wie die Werkzeuge) und vier Vorlagen für Anweisungen: Fragebogen prüfen, Übersetzen, Leitfaden aus Forschungsfrage, Ergebnisse zusammenfassen.
 
 Nie über die Schnittstelle: Kontaktdaten Teilnehmender, IP-Adressen, Schlüssel und Tokens, Löschcodes, die Personen hinter Interviewlinks. Feldphase starten oder beenden, Löschen, Einwilligung und Beteiligte gehen nur in der Oberfläche.
 
@@ -52,13 +54,15 @@ Jede Meldung ist signiert: Der Header `Askurious-Signature: t=<Zeit>,v1=<Prüfwe
 
 ## 7. Programme mit Anmeldung (OAuth)
 
-Ein Programm, das die Admins der Plattform registriert haben, kann Personen zur Anmeldung hierher schicken (OAuth 2.1, Authorization Code mit PKCE S256, ohne Geheimnis des Programms). Die Person sieht, welches Programm mit welchen Bereichen zugreifen möchte, wählt die Befragungen und stimmt zu; das Programm bekommt dann ein Token in ihrem Namen, das unter „Konto › Verbindungen“ mit dem Namen des Programms steht und sich dort widerrufen lässt. Die Adressen stehen in `/.well-known/oauth-authorization-server`: `/oauth/authorize` und `/oauth/token`. Ein Token für eine Organisation ohne Person gibt es nicht.
+Ein Programm, das die Admins der Plattform registriert haben, kann Personen zur Anmeldung hierher schicken (OAuth 2.1, Authorization Code mit PKCE S256, ohne Geheimnis des Programms). Die Person sieht, welches Programm mit welchen Bereichen zugreifen möchte, wählt die Befragungen und stimmt zu; das Programm bekommt dann ein Token in ihrem Namen, das unter „Konto › Verbindungen“ mit dem Namen des Programms steht und sich dort widerrufen lässt. Die Adressen stehen in `/.well-known/oauth-authorization-server`: `/oauth/authorize` und `/oauth/token`. Ein Token für eine Organisation ohne Person gibt es nicht, ebenso keine Refresh-Tokens.
+
+KI-Agenten (MCP-Clients) melden sich ebenso an. Ohne Registrierung geht das, wenn das Programm als Kennung die https-Adresse eines Metadaten-Dokuments über sich nennt (`client_id`, mit `client_name` und `redirect_uris`) und dieses Dokument auf einer Domain liegt, die die Admins der Plattform unter Administration › Programme zugelassen haben. Die Agenten-Bereiche lassen sich erfragen, sobald die KI-Agenten-Schnittstelle für Ihr Konto eingeschaltet ist. Nennt das Programm mit `resource` die Schnittstelle (`…/mcp` oder `…/api/v1`), gilt das Token nur dort. Wie sich `/mcp` und `/api/v1` beschreiben, steht in `/.well-known/oauth-protected-resource/mcp` und `…/api/v1`; die Antwort 401 von `/mcp` nennt diese Adresse. Die Seite der Zustimmung sagt, dass Abgerufenes an den Anbieter des Programms geht, bei einem KI-Agenten auch an dessen KI-Anbieter.
 
 ## 8. Versionen
 
 Die Adresse nennt die Version (`/api/v1`). In Version 1 kommt nur hinzu: neue Abrufe, neue Angaben mit Standardwert, neue Felder in Antworten. Fällt etwas weg, kündigen die Header `Deprecation` und `Sunset` das mindestens sechs Monate vorher an.
 
-Agenten-Tokens von früher funktionieren bis zu ihrem Ablauf weiter an der Agenten-Schnittstelle; die Lese-Tokens einer Befragung von früher gibt es nicht mehr. Neue Tokens sind immer Programmzugänge.
+Agenten-Tokens von früher (`askat_…`) nimmt die Agenten-Schnittstelle nicht mehr an; die Lese-Tokens einer Befragung von früher gibt es nicht mehr. Neue Tokens sind immer Programmzugänge.
 
 ## 9. Beispiele
 

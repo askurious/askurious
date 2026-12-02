@@ -43,7 +43,9 @@ def test_registry_describes_each_tool_once(app):
     assert {"list_surveys", "get_survey", "list_element_types", "list_constructs", "add_block", "update_block",
             "add_item", "update_item", "move_item", "delete_item", "insert_construct", "undo"} <= names
     # nothing that starts, deletes a survey, or touches data, links, members or consent
-    assert not any(word in n for n in names for word in ("start", "stop", "data", "link", "member", "consent", "result"))
+    # get_results (MCP concept E5): the results only summarised, small numbers as "< 5", with the scope data:read
+    assert not any(word in n for n in names - {"get_results"}
+                   for word in ("start", "stop", "data", "link", "member", "consent", "result"))
     for t in agent_tools.TOOLS.values():
         d = t.describe()
         assert d["inputSchema"]["type"] == "object" and d["annotations"]["readOnlyHint"] == t.read_only
@@ -166,6 +168,14 @@ def test_not_shared_wording_is_withheld(app, client, on):
     one = _call(app, "get_item", survey_id=1, item_id=item_id)
     assert "fields" not in one and wording not in json.dumps(one, ensure_ascii=False)
     assert "Wortlaut" in _refused(app, "update_item", survey_id=1, item_id=item_id, fields={"question": "x"})
+    book = _call(app, "get_codebook", survey_id=1)  # the codebook of the agent: names stand in for the labels
+    assert book["columns"] and wording not in json.dumps(book, ensure_ascii=False)
+    with app.app_context():
+        from app import api_queries
+
+        survey = db.session.get(Survey, 1)
+        own = api_queries.codebook(survey, api_queries.pool(survey))  # the person's own program gets the labels
+        assert {c["name"] for c in own} == {c["name"] for c in book["columns"]}
 
 
 def test_form_parser_reads_what_a_browser_sends():

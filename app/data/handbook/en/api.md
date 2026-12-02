@@ -6,6 +6,8 @@ With programme access a script or program loads surveys, data sets, interviews a
 
 Under Account › Connections › **Programme access**, “Create token” opens a dialog: a name (what for), the validity (90 days by default, at most 365), the **scopes** and the surveys (all or only chosen ones). You also confirm that data leave the platform through the token and that you are responsible for the program. Creating one needs a recent sign-in.
 
+Under each token, **Recent calls** unfolds the last 20 requests and tool calls from the access log: time, kind, survey and scope or tool.
+
 The token (it starts with `askpt_`) is shown exactly once; Askurious stores only a checksum. Keep it as an environment variable, for example `ASKURIOUS_TOKEN` in the file `.Renviron`, not in the script.
 
 A token stands for you: it reads what you may read, and never more. Your role in each survey is checked at every request. The token ends when it expires, when it is revoked, when you change your password, with “Sign out everywhere”, when the account is blocked or its period ends, when the account is deleted and when the admins of your organisation switch programme access off.
@@ -15,12 +17,12 @@ A token stands for you: it reads what you may read, and never more. Your role in
 | Scope | allows | Role in the survey |
 |---|---|---|
 | `surveys:read` | list, details, questionnaire, columns, metadata (DDI, CDIF), state of fieldwork, participation link | View (questionnaire as file: Edit) |
-| `data:read` | data set (JSON, CSV, .rds, .sav), codebook, results tables | Edit |
+| `data:read` | data set (JSON, CSV, .rds, .sav), codebook, results tables, results per question in numbers (`results/summary`; numbers under 5 as “< 5”) | Edit |
 | `interviews:read` | interviews, transcripts, analyses “Coding interviews” | Edit |
 | `audio:read` | audio recordings of interviews | Edit |
 | `drafts:write` | read in survey files and interview guides as new drafts, write translations of drafts, upload transcripts and audio recordings of interviews | Edit (reading in: the right to create surveys) |
 
-For the AI agent interface (MCP), while it is switched on for your account, there are scopes of their own (read, edit drafts, create drafts, generate images).
+The AI agent interface (MCP) takes the same tokens while it is switched on for your account. Its tools that answer the same question as a request here need that request's scope: `surveys:read` for the list, questionnaire, interview guide, codebook, state of fieldwork, check and reading a translation, `drafts:write` for writing a translation, `data:read` for the results per question; open answers and transcripts for coding only with the separate scope “AI agent: code answer texts and transcripts” (its own tick when creating, can be switched off by the organisation, see [AI in Askurious](ai.md)); the reference below names the tool beside the request. The editor's tools have scopes of their own (read, edit drafts, create drafts, generate images); “AI agent: read” also counts as `surveys:read` there, “edit drafts” as `drafts:write`. An agent does not read the wording of instruments without a general publication permission, and it sees small numbers of participations in breakdowns as “< 5”. An agent changes a survey at most 300 times an hour, all tokens together. Besides the tools the interface offers resources (the handbook and the glossary in your language, the element types, the questionnaire and the codebook of a survey under `askurious://surveys/{id}/questionnaire` and `/codebook`, with the same checks as the tools) and four templates of instructions: check questionnaire, translate, guide from research question, summarise results.
 
 Never through the interface: contact data of participants, IP addresses, keys and tokens, deletion codes, the people behind interviewer links. Starting or ending fieldwork, deleting, the consent and the people involved stay in the user interface.
 
@@ -52,13 +54,15 @@ Each notification is signed: the header `Askurious-Signature: t=<time>,v1=<check
 
 ## 7. Programs with sign-in (OAuth)
 
-A program the platform admins registered can send people here to sign in (OAuth 2.1, Authorization Code with PKCE S256, without a secret of the program). The person sees which program would like access with which scopes, chooses the surveys and agrees; the program then gets a token in their name, listed under “Account › Connections” with the program’s name, where it can be revoked. The addresses are in `/.well-known/oauth-authorization-server`: `/oauth/authorize` and `/oauth/token`. There is no token for an organisation without a person.
+A program the platform admins registered can send people here to sign in (OAuth 2.1, Authorization Code with PKCE S256, without a secret of the program). The person sees which program would like access with which scopes, chooses the surveys and agrees; the program then gets a token in their name, listed under “Account › Connections” with the program’s name, where it can be revoked. The addresses are in `/.well-known/oauth-authorization-server`: `/oauth/authorize` and `/oauth/token`. There is no token for an organisation without a person, and there are no refresh tokens.
+
+AI agents (MCP clients) sign in in the same way. Without registration this works when the program gives as its identifier the https address of a metadata document about itself (`client_id`, with `client_name` and `redirect_uris`) and this document lies on a domain the platform admins allowed under Administration › Programs. The agent scopes can be asked once the AI agent interface is switched on for your account. If the program names the interface with `resource` (`…/mcp` or `…/api/v1`), the token holds only there. How `/mcp` and `/api/v1` describe themselves is in `/.well-known/oauth-protected-resource/mcp` and `…/api/v1`; the answer 401 of `/mcp` names this address. The consent page says that what is fetched goes to the program's provider, for an AI agent also to its AI provider.
 
 ## 8. Versions
 
 The address names the version (`/api/v1`). Version 1 only adds: new requests, new parameters with a default, new fields in answers. When something goes away, the headers `Deprecation` and `Sunset` announce it at least six months before.
 
-Agent tokens from before keep working at the agent interface until they expire; the read tokens of a survey from before no longer exist. New tokens are always programme access tokens.
+Agent tokens from before (`askat_…`) are no longer taken by the agent interface; the read tokens of a survey from before no longer exist. New tokens are always programme access tokens.
 
 ## 9. Examples
 

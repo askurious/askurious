@@ -13,9 +13,6 @@
 - Every request with a token is in the access log ("Programmzugang", app/audit.py) with the token's name, the scope
   and the survey.
 """
-import base64
-import binascii
-import json
 from urllib.parse import urlsplit
 
 from flask import Blueprint, current_app, g, jsonify, request
@@ -116,6 +113,11 @@ def _guard():
         return problem(401, de_en("Das Token ist abgelaufen; unter „Konto › Verbindungen“ lässt sich ein neues anlegen.",
                                   "The token has expired; a new one can be created under “Account › Connections”."),
                        {"WWW-Authenticate": 'Bearer realm="askurious", error="invalid_token"'})
+    from app import brand, oauth
+
+    if oauth.bound_elsewhere(row, brand.public_base(), "/api/v1"):
+        return problem(401, de_en("Dieses Token gilt nicht für /api/v1.", "This token does not hold for /api/v1."),
+                       {"WWW-Authenticate": 'Bearer realm="askurious", error="invalid_token"'})
     refused = api_tokens.owner_refusal(owner)
     if refused:
         return problem(403, refused)
@@ -197,20 +199,18 @@ def limit():
 
 def cursor():
     """The position the cursor of the address names (0 without one); a cursor that is not one of ours: 400."""
-    raw = request.args.get("cursor")
-    if not raw:
-        return 0
+    from app import api_queries
+
     try:
-        value = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
-        if isinstance(value, dict) and isinstance(value.get("p"), int) and value["p"] >= 0:
-            return value["p"]
-    except (binascii.Error, ValueError, UnicodeDecodeError):
-        pass
-    raise Problem(400, de_en("Ungültiger „cursor“.", "Invalid “cursor”."))
+        return api_queries.cursor_position(request.args.get("cursor"))
+    except ValueError:
+        raise Problem(400, de_en("Ungültiger „cursor“.", "Invalid “cursor”.")) from None
 
 
 def next_cursor(position):
-    return base64.urlsafe_b64encode(json.dumps({"p": position}).encode()).decode().rstrip("=")
+    from app import api_queries
+
+    return api_queries.cursor_text(position)
 
 
 def page(items, position, more):
@@ -220,19 +220,13 @@ def page(items, position, more):
 
 def pool():
     """The data pool the address names, else the survey's saved one (as the export page and the read tokens)."""
-    from app import export
-    from app.surveys import stored_pool
+    from app import api_queries
 
     args = request.args
-    found = stored_pool(g.audit_survey)
-    if "source" in args:
-        found["sources"] = [x for x in export.SOURCES if x in args.getlist("source")] or ["real"]
-    if "all" in args:
-        found["all"] = args.get("all") == "1"
-    if "drop" in args:
-        found["drop"] = args.get("drop") == "1"
-    found["scales"], found["standard"] = args.get("scales") == "1", args.get("standard") == "1"
-    return found
+    return api_queries.pool(g.audit_survey, sources=args.getlist("source") if "source" in args else None,
+                            include_all=args.get("all") == "1" if "all" in args else None,
+                            drop=args.get("drop") == "1" if "drop" in args else None,
+                            scales=args.get("scales") == "1", standard=args.get("standard") == "1")
 
 
 def file(body, mimetype, name):

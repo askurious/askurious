@@ -225,11 +225,18 @@ def suggest(project, who, row, index):
         # with one is not placed
         json.dumps({"categories": cats, "transcript_section": mask(project, row, piece)}, ensure_ascii=False),
         purpose=PURPOSE, item_type="transcript", schema=SCHEMA))
+    return place_passages(project, who, row, text, start, piece, cats, ai.as_list(data.get("passages"))), len(parts)
+
+
+def place_passages(project, who, row, text, start, piece, cats, passages):
+    """Anchor the passages an AI gave for the section `piece` (beginning at `start` of `text`) and keep them as
+    suggestions: [{"quote", "category", "reason"}]; a quote not found is dropped, never guessed. Returns the new
+    suggestions. Also for an AI agent through MCP (agent_tools.suggest_passages)."""
     known = {c["id"] for c in cats}
     taken = {(c.get("cat"), c.get("start"), c.get("end")) for c in codings(row, project.id)}
     taken |= {(s.get("cat"), s.get("start"), s.get("end")) for s in suggestions(row, project.id)}
     fresh = []
-    for p in ai.as_list(data.get("passages"))[:MAX_PER_SECTION]:
+    for p in passages[:MAX_PER_SECTION]:
         if not isinstance(p, dict) or type(p.get("category")) is not int or p["category"] not in known:
             continue
         quote = str(p.get("quote") or "").strip()
@@ -246,7 +253,7 @@ def suggest(project, who, row, index):
                       "by_name": who.name[:200], "at": utcnow().isoformat(timespec="seconds")})
     if fresh:
         _store_suggestions(row, lambda items: items + fresh)
-    return fresh, len(parts)
+    return fresh
 
 
 def _store_suggestions(row, change):

@@ -168,24 +168,40 @@ def measures():
              "app/api_tokens.py, app/api/base.py"),
             (de_en("Webhooks und Programme mit Anmeldung: Webhooks nur von Admins der Befragung, nur https auf öffentliche "
                    "Adressen (kein eigenes Netz, bei jedem Versand geprüft), Meldung ohne Inhalt, HMAC-signiert, Schlüssel "
-                   "verschlüsselt und einmal gezeigt; OAuth nur für registrierte Programme, nur PKCE S256, exakt "
-                   "registrierte Rücksprungadressen, Zustimmung je Person nach frischer Anmeldung, Code für Minuten und "
-                   "einmal, kein Token ohne Person",
+                   "verschlüsselt und einmal gezeigt; OAuth nur für registrierte Programme oder solche mit Metadaten-Dokument "
+                   "auf einer von den Admins zugelassenen Domain (abgerufen mit derselben Prüfung gegen das eigene Netz), "
+                   "nur PKCE S256, exakt registrierte Rücksprungadressen, Zustimmung je Person nach frischer Anmeldung, "
+                   "Code für Minuten und einmal, Token an die genannte Schnittstelle gebunden, keine Refresh-Tokens, "
+                   "kein Token ohne Person",
                    "Webhooks and programs with sign-in: webhooks only by admins of the survey, only https to public "
                    "addresses (no own network, checked at every delivery), notification without content, HMAC-signed, "
-                   "key encrypted and shown once; OAuth only for registered programs, PKCE S256 only, exactly registered "
-                   "redirect addresses, consent per person after a recent sign-in, code for minutes and once, no token "
-                   "without a person"), "app/webhooks.py, app/oauth.py"),
+                   "key encrypted and shown once; OAuth only for registered programs or those with a metadata document on "
+                   "a domain the admins allowed (fetched with the same check against the own network), PKCE S256 only, "
+                   "exactly registered redirect addresses, consent per person after a recent sign-in, code for minutes "
+                   "and once, token bound to the interface named, no refresh tokens, no token without a person"),
+             "app/webhooks.py, app/oauth.py, app/oauth_clients.py"),
             (de_en("Agenten-Schnittstelle: Token nur als Hash, nur im Header (in der Adresse abgelehnt), 90 Tage "
                    "gültig, widerrufbar; Umfang lesen oder Entwürfe bearbeiten, wahlweise auf Befragungen begrenzt; Rolle "
                    "in der Befragung bei jedem Aufruf geprüft; ändert nur Entwürfe über dieselben Prüfungen wie der "
                    "Editor, nichts an Feldphase, Daten, Links, Beteiligten und Einwilligung; keine Antworten, keine "
-                   "lizenzpflichtigen Wortlaute; Ratenbegrenzung je Token; jeder Aufruf im Protokoll",
+                   "lizenzpflichtigen Wortlaute; Zahlen von Teilnahmen in Aufschlüsselungen unter 5 als „< 5“; "
+                   "Ratenbegrenzung je Token und Änderungen je Befragung und Stunde; jeder Aufruf im Protokoll, die "
+                   "letzten 20 je Token für seine Person sichtbar; Antworttexte und Transkripte nur mit dem eigenen "
+                   "Bereich agent:data (eigener Haken, von der Organisation abschaltbar, bei OAuth nur ausdrücklich "
+                   "erfragt), ab Rolle „Bearbeiten“, nur bei bestätigter Information der Teilnehmenden über einen "
+                   "KI-Agenten bzw. erlaubten KI-Vorschlägen der Auswertung, geschwärzt, ohne Teilnahmenummern, nur "
+                   "als Vorschlag zurück, Zahl der Texte im Protokoll",
                    "Agent interface: token as a hash only, only in the header (refused in the address), valid 90 days, "
                    "revocable; scope read or edit drafts, optionally limited to surveys; role in the survey checked at "
                    "every call; changes drafts only, through the same checks as the editor, nothing of fieldwork, data, "
-                   "links, people involved and consent; no answers, no licensed wordings; rate limit per token; every "
-                   "call in the log"), "app/agent_access.py, app/mcp.py, app/agent_tools.py"),
+                   "links, people involved and consent; no answers, no licensed wordings; numbers of participations in "
+                   "breakdowns under 5 as “< 5”; rate limit per token and changes per survey and hour; every call in "
+                   "the log, the last 20 per token visible to its person; answer texts and transcripts only with the separate scope "
+                   "agent:data (its own tick, can be switched off by the organisation, asked by name in OAuth), from the "
+                   "role “Edit” on, only where the information of the participants about an AI agent was confirmed or the "
+                   "analysis allows AI suggestions, masked, without participation numbers, back only as a suggestion, "
+                   "number of texts in the log"),
+             "app/mcp.py, app/agent_tools.py, app/api_queries.py, app/small_cells.py"),
             (de_en("Interviewlinks nur als Hash gespeichert, Schlüssel nach „#“ (nicht in Protokollen); je Zugang nur "
                    "eigene Interviews bis zur Übergabe, sonst 404; befristet, Gerätezahl begrenzt, Sperren, neuer Link und "
                    "Geräte abmelden beenden alle Sitzungen sofort; keine Forschenden-Oberfläche ohne Konto",

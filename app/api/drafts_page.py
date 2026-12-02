@@ -7,7 +7,7 @@ from flask import current_app, g, jsonify, request
 from app import api_writes
 from app.api import base as api
 from app.api.base import bp
-from app.api.registry import SURVEY_ID, Param, doc
+from app.api.registry import SURVEY_ID, Mcp, Param, doc
 from app.extensions import db
 from app.lang import de_en
 
@@ -50,37 +50,34 @@ def create_survey():
 
 @bp.get("/surveys/<sid:survey_id>/translations/<lang>")
 @doc("surveys", "surveys:read", "Die Texte einer Übersetzung: je Text Quelle, Übersetzung und Stand",
-     "The texts of a translation: per text source, translation and state", (SURVEY_ID, LANG))
+     "The texts of a translation: per text source, translation and state", (SURVEY_ID, LANG),
+     mcp=Mcp("get_translation", "Übersetzung lesen", "Read translation"))
 def translations(survey_id, lang):
-    from app import translations as translations_mod
+    from app import api_queries
 
     found = api.survey(survey_id)
-    if lang == found.default_language or lang not in (found.languages or []):
+    try:
+        items = api_queries.translation(found, lang)
+    except LookupError:
         raise api.Problem(404, de_en("Diese Befragung hat keine Übersetzung in „{l}“.",
-                                         "This survey has no translation into “{l}”.", l=lang))
-    return _send_back(jsonify({"language": lang, "items": translations_mod.listing(found, lang)}))
+                                     "This survey has no translation into “{l}”.", l=lang)) from None
+    return _send_back(jsonify({"language": lang, "items": items}))
 
 
 @bp.put("/surveys/<sid:survey_id>/translations/<lang>")
 @doc("surveys", "drafts:write", "Übersetzungen eines Entwurfs schreiben: {\"items\": [{\"unit\", \"path\", \"text\"}]} "
      "(unit und path wie beim Lesen); ein leerer Text löscht die Übersetzung", "Write translations of a draft: "
      "{\"items\": [{\"unit\", \"path\", \"text\"}]} (unit and path as when reading); an empty text removes the "
-     "translation", (SURVEY_ID, LANG), methods=("PUT",), body="application/json")
+     "translation", (SURVEY_ID, LANG), methods=("PUT",), body="application/json",
+     mcp=Mcp("set_translation", "Übersetzung schreiben", "Write translation"))
 def translations_write(survey_id, lang):
-    from app import translations as translations_mod
-
     found = api.survey(survey_id)
-    if not api_writes.is_draft(found):
-        raise api.Problem(409, de_en("Übersetzungen schreibt die Schnittstelle nur in Entwürfe.",
-                                         "The interface writes translations into drafts only."))
-    if lang == found.default_language or lang not in (found.languages or []):
-        raise api.Problem(404, de_en("Diese Befragung hat keine Übersetzung in „{l}“.",
-                                         "This survey has no translation into “{l}”.", l=lang))
     entries = api.json_items(("unit", "path", "text"))
-    results = translations_mod.save_texts(found, lang, entries, api.token_user())
-    return _send_back(jsonify({"items": [{"unit": k, "path": p, "state": s if s in ("ok", "missing") else "refused",
-                                     **({"detail": s} if s not in ("ok", "missing") else {})}
-                                    for k, p, s in results]}))
+    try:
+        items = api_writes.write_translations(found, lang, entries, api.token_user())
+    except api_writes.Refused as e:
+        raise api.Problem(e.status, e.detail) from None
+    return _send_back(jsonify({"items": items}))
 
 
 @bp.post("/surveys/<sid:survey_id>/interviews/<int:rid>/transcript")

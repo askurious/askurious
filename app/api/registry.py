@@ -5,10 +5,15 @@ tests/platform/test_api_spec.py refuses a route of the interface without an entr
 request of version 1 that went away or changed its parameters (in v1 only adding is allowed).
 
 The texts are pairs, German and English: the OpenAPI file takes the English half, the handbook the half of its
-language."""
+language.
+
+A request can be a tool of the MCP endpoint at the same time (MCP concept E1): `mcp=Mcp(name, de, en)` names the tool,
+app/agent_tools.py registers it with `api=` the endpoint here and runs the same function of app/api_queries.py, and
+the handbook names the tool beside the request. tests/platform/test_mcp_registry.py refuses a reading tool that is
+neither such an entry nor an editor tool, and an entry whose tool is missing."""
 from dataclasses import dataclass, field
 
-VERSION = "1.1.0"  # of the interface; a request added raises the minor version (in v1 only adding, E11)
+VERSION = "1.2.0"  # of the interface; a request added raises the minor version (in v1 only adding, E11)
 
 
 @dataclass(frozen=True)
@@ -21,6 +26,13 @@ class Param:
     required: bool = False
     enum: tuple = ()
     many: bool = False  # may be given more than once (?source=real&source=test)
+
+
+@dataclass(frozen=True)
+class Mcp:
+    name: str  # the tool's name in tools/list (app/agent_tools.py)
+    de: str    # its title for people
+    en: str
 
 
 @dataclass
@@ -38,6 +50,7 @@ class Doc:
     methods: tuple = ("GET",)
     body: str | tuple | None = None  # media type(s) of the request body (writing requests)
     extra: dict = field(default_factory=dict)
+    mcp: Mcp | None = None  # the MCP tool that answers the same question
 
 
 DOCS = {}
@@ -71,12 +84,12 @@ SEP = Param("sep", "query", "string", "Trennzeichen der CSV-Datei", "separator o
 
 
 def doc(tag, scope, de, en, params=(), media=("application/json",), paged=False, large=False, survey=True,
-        endpoint=None, methods=("GET",), body=None):
+        endpoint=None, methods=("GET",), body=None, mcp=None):
     """Enter the route below in the registry (its endpoint is "api.<function name>" unless named)."""
     def register(view):
         name = endpoint or f"api.{view.__name__}"
         DOCS[name] = Doc(name, tag, scope, de, en, tuple(params), tuple(media), paged, large, survey, tuple(methods),
-                         body)
+                         body, mcp=mcp)
         return view
 
     return register
