@@ -261,7 +261,7 @@ def join(invite, user=None, orcid=None, name="", new_account=False):
     account yet) the iD with its name, as adding by iD does before a first sign-in. Returns (url to go to, message
     or None). new_account: `user` was made for this invitation and is not committed yet; with a message nothing is
     committed here, so the caller's rollback takes the account back and the invitation stays as it was."""
-    from app import groups as groups_mod, people_keys
+    from app import groups as groups_mod, join_notices, people_keys
 
     if not authorised(invite):
         return url_for("dashboard.index"), de_en("Diese Einladung ist nicht mehr gültig.", "This invitation is no longer valid.")
@@ -296,6 +296,7 @@ def join(invite, user=None, orcid=None, name="", new_account=False):
                 access_until=invite.access_until))
         elif SurveyMember.LEVEL.get(role, 0) > SurveyMember.LEVEL.get(member.role, 0):
             member.role = role  # already involved: the higher of both roles, as joinlinks.join (code review 2026-10-15, H7)
+        join_notices.own(person, "survey", target.id)  # accepted by the person: no notice of it (app/join_notices.py)
         db.session.commit()
         _accepted(invite, user, "survey", target.id)
         return url_for("surveys.detail", survey_id=target.id), None
@@ -314,6 +315,7 @@ def join(invite, user=None, orcid=None, name="", new_account=False):
         from app import kind_access
 
         kind_access.joined(target, user)  # "darf Befragungen anlegen": "create" once (E3)
+        join_notices.own(person, "group", target.id)
     db.session.commit()
     _accepted(invite, user, "group", target.id)
     return url_for("groups.detail", group_id=target.id), None

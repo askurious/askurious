@@ -51,8 +51,10 @@ class User(UserMixin, db.Model):
     learning_hidden: Mapped[list | None] = mapped_column(JSON)
     # the look of the researchers' pages for this person (app/display.py): light/dark, colour style, text size;
     # empty = Askurious as it comes, light or dark after the device (migration 0005); new accounts start "Hell"
-    # (Ralf, 2026-10-05), accounts from before keep what they had
-    display: Mapped[dict | None] = mapped_column(JSON, default=lambda: {"mode": _default_mode()})
+    # (Ralf, 2026-10-05), accounts from before keep what they had. Beside the look it keeps the language ("lang"),
+    # the mail notices ("mail_notices") and when the person last heard that others added them to a group or survey
+    # ("joins_seen", app/join_notices.py: "" for a new account, so it hears once of what came before its first page)
+    display: Mapped[dict | None] = mapped_column(JSON, default=lambda: {"mode": _default_mode(), "joins_seen": ""})
     # the newest blog entry this person had seen, for the dashboard line "Neu in den Neuigkeiten" (migration 0038);
     # the line is gone (Ralf, 2026-10-10), the column stays unused so no migration is needed
     blog_seen_at: Mapped[datetime | None]
