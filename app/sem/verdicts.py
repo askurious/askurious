@@ -437,6 +437,10 @@ ERRORS = {
              "is in a loop (one answer per pass); scales in loops stay out"),
     "single": ("hat eine Subskala mit nur einer Aussage; ein Konstrukt braucht mindestens zwei",
                "has a subscale with only one statement; a construct needs at least two"),
+    "subscales": ("hat mehrere Subskalen; ohne eindeutige Subskalenauswahl ist kein Test möglich, die Ergebnisse je "
+                  "Subskala stehen bei der Frage",
+                  "has multiple subscales; a test requires an explicit subscale selection, results for each subscale "
+                  "are shown with the question"),
     "higher_moderation": ("", ""),
     "control_explained": ("wird im Modell selbst erklärt und kann deshalb keine Kontrollvariable sein",
                           "is explained in the model itself and so cannot be a control variable"),

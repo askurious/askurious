@@ -159,6 +159,10 @@ def variable(survey: Any, code: str) -> Info:
     level = study_plan._level(thing)
     label = _question(thing)
     if level in ("metric", "ordinal"):
+        # no total across distinct constructs, as hypotheses._values (a Likert matrix with subscales has the two
+        # statements that make it a scale there)
+        if (thing.type == "likert" or thing.type == "semantic" and level == "metric") and len(scales.subscale_groups(thing)) > 1:
+            return {"code": code, "error": "subscales"}
         return {"code": code, "label": label, "kind": "observed", "coding": None, "item": thing}
     if level == "nominal":
         options = [o for o in (thing.config or {}).get("options") or [] if not o.get("missing")]
@@ -958,6 +962,8 @@ def _observed_values(survey: Any, info: Info, table: Table) -> list[float | None
         codes = hypotheses._codes(survey, info["code"], table)
         return [0.0 if c == zero else 1.0 if c == one else None for c in codes]
     values, _ = hypotheses._values(survey, info["code"], table)
+    if values is None:  # variable() keeps such a question out; never a crash here
+        return [None] * len(table)
     return [v if isinstance(v, float) else None for v in values]
 
 

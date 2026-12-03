@@ -16,6 +16,8 @@ the sentence take the exact p (Fisher's exact test for 2 x 2, a Monte Carlo perm
 Whenever no test comes about, a note says why.
 """
 import statistics
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
 
 from markupsafe import Markup, escape
 
@@ -24,6 +26,12 @@ from app import scales, study_plan, units
 from app.compare import MIN_GROUP
 from app.items.base import plain
 from app.lang import de_en, english
+
+Result = dict[str, Any]  # the result of one hypothesis
+Hyp = Any  # a hypothesis of the study plan (a dict from its JSON: every field may be missing)
+Table = Sequence[Mapping[str, Any]]  # the export rows
+Groups = dict[str, list[Any]]  # answers per group
+Test = Result | None  # what a test of app/group_tests.py returns
 
 ALPHA = 0.05
 VERSION = 6  # of what a result holds; the results page keeps them under it (2: with "sensitivity", PA2; 3: "why", W14;
@@ -43,18 +51,18 @@ VERDICTS = {"unterstützt": ("is-ok", "unterstützt", "supported"), "Gegenteil":
             "beschrieben": ("is-open", "beschrieben", "described")}
 
 
-def verdict_class(verdict):
+def verdict_class(verdict: str) -> str:
     return VERDICTS.get(verdict, ("is-open",))[0]
 
 
-def verdict_label(verdict):
+def verdict_label(verdict: str) -> str:
     if verdict not in VERDICTS:
         return verdict
     _cls, de, en = VERDICTS[verdict]
     return de_en(de, en)
 
 
-def note_html(note):
+def note_html(note: str | None) -> Markup:
     """A note of a result for the page: escaped, then only the subscripts of _NOTE_MARKS become HTML again."""
     out = str(escape(note or ""))
     for mark in _NOTE_MARKS:
@@ -68,7 +76,7 @@ def note_html(note):
 _SENTENCE_MARKS = ("<i>", "</i>", "<sub>", "</sub>", "<sup>", "</sup>")
 
 
-def sentence_html(sentence):
+def sentence_html(sentence: str | None) -> Markup:
     """A result's sentence for the page: escaped, then only the tags of _SENTENCE_MARKS become HTML again."""
     out = str(escape(sentence or ""))
     for mark in _SENTENCE_MARKS:
@@ -76,11 +84,11 @@ def sentence_html(sentence):
     return Markup(out)
 
 
-def _median(values):
+def _median(values: Sequence[float]) -> float | None:
     return statistics.median(values) if values else None
 
 
-def _check_link(effect):
+def _check_link(effect: str) -> str:
     return de_en("Zuordnung prüfen: {effect} heißt, beide Variablen messen dasselbe. Meist ist im Studienplan "
                  "eine falsche Frage gewählt; deshalb hier kein Urteil und kein Satz für den Bericht.",
                  "Check the assignment: {effect} means that both variables measure the same. "
@@ -88,10 +96,10 @@ def _check_link(effect):
                  "report here.", effect=effect)
 
 
-def _vars(survey, h):
+def _vars(survey: Any, h: Hyp) -> list[tuple[str, str, str | None, bool]]:
     """[(role, variable name, label or None, has a section on the results page)] of what a hypothesis tests, for the
     line „geprüft: …“ (V2); the label is None when the variable is not (or no longer) in the questionnaire."""
-    out = []
+    out: list[tuple[str, str, str | None, bool]] = []
     for key in ("iv", "dv"):
         code = h.get(key)
         if not code:
@@ -109,7 +117,7 @@ def _vars(survey, h):
     return out
 
 
-def _de_lang(v, d=2, lang="de"):
+def _de_lang(v: float | None, d: int = 2, lang: str = "de") -> str:
     """v with d decimals, rounded half up (kaufmännisch: CFI 0,945 is 0,95, not 0,94 as "%.2f" wrote it; Mathe-Audit
     2026-10-06, Z-9), a decimal comma in German and a minus sign."""
     from app.units import decimal_text
@@ -117,14 +125,14 @@ def _de_lang(v, d=2, lang="de"):
     return "–" if v is None else decimal_text(v, d, lang=lang).replace("-", "−")
 
 
-def _bounded_lang(v, d=2, lang="de"):
+def _bounded_lang(v: float | None, d: int = 2, lang: str = "de") -> str:
     """_de_lang of a value that cannot exceed 1 (r, V, ω², ε²): in English without the leading zero, as APA and
     manuscript_tables.fmt(bounded=True) write it; German keeps it (audit 2026-10-10, B-20)."""
     text = _de_lang(v, d, lang)
     return text.replace("0.", ".", 1) if lang == "en" else text
 
 
-def _p_lang(p, lang="de"):
+def _p_lang(p: float | None, lang: str = "de") -> str:
     """p in APA style: no leading zero, "< .001" below; German with decimal comma. A p just below .05 gets more
     decimals, so it does not read as ".050" beside "unterstützt" (audit 2026-10-05, I-7)."""
     if p is None:
@@ -136,7 +144,7 @@ def _p_lang(p, lang="de"):
     return "p = " + (sep + text[2:] if text.startswith("0.") else text.replace(".", sep))
 
 
-def _numeric(v):
+def _numeric(v: Any) -> float | None:
     """The number of an answer for a test, as results.valid_number reads it: "nan", "inf" and numbers beyond
     MAX_NUMBER (old data) are missing, not values that break the statistics (audit 2026-10-23, M3)."""
     from app import results
@@ -144,7 +152,7 @@ def _numeric(v):
     return results.valid_number(v)
 
 
-def _order(thing, code):
+def _order(thing: Any, code: str) -> dict[str, tuple[int, str]] | None:
     """{answer key: (place, label)} of an ordered element whose answers have labels of their own (answer options,
     the points of a Likert scale), in the order the results page reads as the scale (results.ordinal_stats):
     the order of the options, whatever their codes (audit 2026-10-12, S-2: codes 1, 3, 2 after an option was put
@@ -162,18 +170,18 @@ def _order(thing, code):
     return {k: (i, plain(label or "") or k) for i, (k, label) in enumerate(keys)} if len(keys) >= 2 else None
 
 
-def _key(v):
+def _key(v: Any) -> str:
     return str(int(v)) if isinstance(v, (int, float)) and not isinstance(v, bool) and float(v).is_integer() else str(v)
 
 
-def multiple(survey, code):
+def multiple(survey: Any, code: str) -> bool:
     """Whether the variable is a multiple choice question: its answers are one 0/1 column per option, no single
     variable a test of the study plan could take (audit 2026-10-12, S-6)."""
     thing = study_plan._item(survey, code)
     return thing is not None and not isinstance(thing, dict) and thing.type == "multiple_choice"
 
 
-def _values(survey, code, table):
+def _values(survey: Any, code: str, table: Table) -> tuple[list[Any] | None, str | None]:
     """[value per row] of a variable: numbers for metric elements, the place in the scale for ordinal ones (the
     order of their options, _order; the numbers of the codes where they have no labels), codes for nominal ones and
     for a randomization, None where there is no answer."""
@@ -200,11 +208,11 @@ def _values(survey, code, table):
     return [_numeric(v) if v not in (None, "") and str(v) not in gone else None for v in raw], level
 
 
-def _codes(survey, code, table):
+def _codes(survey: Any, code: str, table: Table) -> list[str | None]:
     """[group code per row] of a grouping variable (an element's answer codes, a randomization's condition)."""
     thing = study_plan._item(survey, code)
     gone = set() if thing is None or isinstance(thing, dict) else {str(m) for m in thing.kind.missing_codes(thing, thing.code)}
-    out = []
+    out: list[str | None] = []
     for r in table:
         v = r.get(code)
         if v in (None, "") or str(v) in gone:
@@ -214,7 +222,7 @@ def _codes(survey, code, table):
     return out
 
 
-def _labels(survey, code):
+def _labels(survey: Any, code: str) -> dict[str, str]:
     """{group code: label} of a grouping element; a randomization's groups are their own names, in the order of its
     conditions in the flow (audit 2026-10-12, S-4: before, alphabetical, and "A" was whichever came first)."""
     thing = study_plan._item(survey, code)
@@ -229,7 +237,7 @@ def _labels(survey, code):
         return {}
 
 
-def _ranks(values):
+def _ranks(values: Sequence[Any]) -> list[float]:
     order = sorted(range(len(values)), key=lambda i: values[i])
     ranks = [0.0] * len(values)
     i = 0
@@ -243,15 +251,15 @@ def _ranks(values):
     return ranks
 
 
-def _by_group(member, values):
-    groups = {}
+def _by_group(member: Iterable[str | None], values: Iterable[Any]) -> Groups:
+    groups: Groups = {}
     for g, v in zip(member, values):
         if g is not None and v is not None:
             groups.setdefault(g, []).append(v)
     return groups
 
 
-def _verdict(p, sign, direction):
+def _verdict(p: float | None, sign: float | None, direction: str | None) -> str:
     if p is None:
         return "offen"
     if p >= ALPHA:
@@ -281,14 +289,14 @@ EXACT_FROM_EN = {"fisher": "Fisher's exact test (1934)",
                  "monte_carlo": "a Monte Carlo permutation test (Hope, 1968) with a fixed seed"}
 
 
-def _exact_name(t, lang):
+def _exact_name(t: Result, lang: str) -> str:
     names = EXACT_NAME.get(lang, EXACT_NAME["de"])
     return names[t["exact"]].format(draws=units.number(t.get("draws") or 0, 0, lang))
 
 
-def _few_note(labels, sizes):
+def _few_note(labels: Iterable[str], sizes: Iterable[int]) -> str:
     """The note on the groups left out of the test for their size: „c“: 1 Person."""
-    def one(label, n):
+    def one(label: str, n: int) -> str:
         if n == 1:
             return de_en("„{label}“: {n} Person", "“{label}”: {n} person", label=label, n=n)
         return de_en("„{label}“: {n} Personen", "“{label}”: {n} people", label=label, n=n)
@@ -298,7 +306,7 @@ def _few_note(labels, sizes):
             + ", ".join(one(label, n) for label, n in zip(labels, sizes)) + ".")
 
 
-def evaluate_one(survey, h, table, lang="de"):
+def evaluate_one(survey: Any, h: Hyp, table: Table, lang: str = "de") -> Result:
     """The result of one hypothesis (h of the plan) on the export rows `table`; the sentence in `lang`. With a test,
     "sensitivity" says what effect the test could find with these data (PA2, concept poweranalyse-konzept.md)."""
     out = _evaluate_one(survey, h, table, lang)
@@ -307,7 +315,7 @@ def evaluate_one(survey, h, table, lang="de"):
     return out
 
 
-def sensitivity(survey, h, out, lang="de"):
+def sensitivity(survey: Any, h: Hyp, out: Result, lang: str = "de") -> Result:
     """What the test of a hypothesis could detect with the group sizes it had: {"measure", "detectable", "level",
     "planned", "planned_power", "enough", "text"}; None when the data are too few. The power aimed at in the plan
     (default 80 %); a sensitivity analysis (Lakens, 2022), not the "observed power" of the found effect, which only
@@ -326,7 +334,7 @@ def sensitivity(survey, h, out, lang="de"):
     # the variances are equal: the sentence names δ* and says so, not d beside a δ* (audit 2026-10-10, B-24)
     sym = "δ*" if a == "t" else m
 
-    def value(v, places=2):
+    def value(v: float, places: int = 2) -> str:
         return _bounded_lang(v, places, lang) if m == "r" else _de_lang(v, places, lang)
     if isinstance(sizes, int):
         who = (f"n = {units.number(sizes, 0, lang)}")
@@ -369,12 +377,12 @@ def sensitivity(survey, h, out, lang="de"):
     return res
 
 
-def _diary(survey):
+def _diary(survey: Any) -> bool:
     """A diary study (app/diary/base.py): its rows are entries, several of one person."""
     return getattr(survey, "sampling", None) is not None
 
 
-def _diary_note():
+def _diary_note() -> str:
     """Why a diary study gets no test of a hypothesis (code review 2026-10-15, C4): the tests take every row as an
     independent case, and 30 entries of one person are no 30 persons; their p values would be far too small."""
     return de_en("Tagebuchstudie: kein Test. Die Einträge einer Person sind nicht unabhängig voneinander; ein Test über "
@@ -385,7 +393,7 @@ def _diary_note():
                  "(entries within people).")
 
 
-def _describe(survey, h, table, out, lang="de"):
+def _describe(survey: Any, h: Hyp, table: Table, out: Result, lang: str = "de") -> Result:
     """A descriptive assumption (study_plan kind "descriptive"): the value of its one variable, without a test. A
     number or a scale: M, SD, median and n; answers with options: the most frequent one with its share (and the
     median answer of an ordered one). Elements without one column (Conjoint, MaxDiff, ranking …) are described in
@@ -419,7 +427,7 @@ def _describe(survey, h, table, out, lang="de"):
         codes = [c for c in _codes(survey, code, table) if c is not None]
         if codes:
             labels = _labels(survey, code)
-            counts = {}
+            counts: dict[str, int] = {}
             for c in codes:
                 counts[c] = counts.get(c, 0) + 1
             top = max(counts, key=lambda c: counts[c])
@@ -448,20 +456,20 @@ def _describe(survey, h, table, out, lang="de"):
 class _Fmt:
     """The numbers of a test sentence in the language of the report."""
 
-    def __init__(self, lang):
+    def __init__(self, lang: str) -> None:
         self.lang = lang
 
-    def de(self, v, d=2):
+    def de(self, v: float | None, d: int = 2) -> str:
         return _de_lang(v, d, self.lang)
 
-    def p(self, p):
+    def p(self, p: float | None) -> str:
         return _p_lang(p, self.lang)
 
-    def b(self, v):  # r, V, ω², ε²: no leading zero in English (B-20)
+    def b(self, v: float | None) -> str:  # r, V, ω², ε²: no leading zero in English (B-20)
         return _bounded_lang(v, 2, self.lang)
 
 
-def _evaluate_one(survey, h, table, lang="de"):
+def _evaluate_one(survey: Any, h: Hyp, table: Table, lang: str = "de") -> Result:
     """One hypothesis: first what keeps it from a test here (_STOPS, each adds its note), then a correlation
     (_correlation) or a comparison of groups (_group_comparison)."""
     out = {"text": h["text"], "kind": h.get("kind"), "direction": h.get("direction", ""),
@@ -494,7 +502,7 @@ def _evaluate_one(survey, h, table, lang="de"):
 # --- what keeps a hypothesis from a test here: each returns True after its note ------------------------------------------
 
 
-def _stop_open(survey, h, table, out, lang):
+def _stop_open(survey: Any, h: Hyp, table: Table, out: Result, lang: str) -> bool:
     if h.get("kind") != "open":
         return False
     out["notes"].append(de_en("Offene Forschungsfrage: kein Test, die Ergebnisse je Frage zeigen, was herauskam.",
@@ -502,7 +510,7 @@ def _stop_open(survey, h, table, out, lang):
     return True
 
 
-def _stop_same(survey, h, table, out, lang):
+def _stop_same(survey: Any, h: Hyp, table: Table, out: Result, lang: str) -> bool:
     if not study_plan.same(h):  # a question tested against itself (UI/UX audit 2026-10-05, V1)
         return False
     out["analysis"] = ""
@@ -515,7 +523,7 @@ def _stop_same(survey, h, table, out, lang):
     return True
 
 
-def _stop_subscales(survey, h, table, out, lang):
+def _stop_subscales(survey: Any, h: Hyp, table: Table, out: Result, lang: str) -> bool:
     if survey is None or not any(
             (thing := study_plan._item(survey, h.get(role))) is not None
             and not isinstance(thing, dict) and len(scales.subscale_groups(thing)) > 1
@@ -530,7 +538,7 @@ def _stop_subscales(survey, h, table, out, lang):
     return True
 
 
-def _stop_panel(survey, h, table, out, lang):
+def _stop_panel(survey: Any, h: Hyp, table: Table, out: Result, lang: str) -> bool:
     if out["analysis"] != "panel":  # tested in the cross-lagged panel model over the waves (app/panel/models.apply)
         return False
     out["notes"].append(de_en("Geprüft im Block „Längsschnitt über die Wellen“.",
@@ -538,7 +546,7 @@ def _stop_panel(survey, h, table, out, lang):
     return True
 
 
-def _stop_sem(survey, h, table, out, lang):
+def _stop_sem(survey: Any, h: Hyp, table: Table, out: Result, lang: str) -> bool:
     if out["analysis"] != "sem":
         return False
     if not _diary(survey):  # tested together in the structural equation model (app/sem/model.apply)
@@ -561,7 +569,7 @@ def _stop_sem(survey, h, table, out, lang):
     return True
 
 
-def _stop_multiple(survey, h, table, out, lang):
+def _stop_multiple(survey: Any, h: Hyp, table: Table, out: Result, lang: str) -> bool:
     many = study_plan.multiple_note(survey, h) if survey is not None else ""
     if not many:  # a multiple choice question: no single variable (audit 2026-10-12, S-6)
         return False
@@ -576,7 +584,8 @@ _STOPS = (_stop_open, _stop_same, _stop_subscales, _stop_panel, _stop_sem, _stop
 # --- a correlation -----------------------------------------------------------------------------------------------------
 
 
-def _correlation(survey, h, table, out, lang, xs, ys):
+def _correlation(survey: Any, h: Hyp, table: Table, out: Result, lang: str, xs: Sequence[Any],
+                 ys: Sequence[Any]) -> Result:
     """Pearson's r or Spearman's rho; in a diary study the multilevel model of the entries within persons."""
     a = out["analysis"]
     if _diary(survey):
@@ -620,7 +629,7 @@ def _correlation(survey, h, table, out, lang, xs, ys):
     return out
 
 
-def _rank_p_note(exact):
+def _rank_p_note(exact: bool) -> str:
     if exact:
         return de_en("p ohne Bindungen aus der exakten Verteilung (bis {k} Paare), darüber aus einer "
                      "Beta-Näherung, angeglichen an die exakten Momente bis zum sechsten (Pitman, 1937; "
@@ -636,7 +645,8 @@ def _rank_p_note(exact):
 # --- a comparison of groups --------------------------------------------------------------------------------------------
 
 
-def _group_comparison(survey, h, table, out, lang, ys, yl):
+def _group_comparison(survey: Any, h: Hyp, table: Table, out: Result, lang: str, ys: Sequence[Any],
+                      yl: str | None) -> Result:
     """The groups of the first variable described, then compared by the planned test."""
     groups, keys, labels = _described_groups(survey, h, table, out, ys, yl)
     a = out["analysis"]
@@ -667,7 +677,8 @@ def _group_comparison(survey, h, table, out, lang, ys, yl):
     return out
 
 
-def _described_groups(survey, h, table, out, ys, yl):
+def _described_groups(survey: Any, h: Hyp, table: Table, out: Result, ys: Sequence[Any],
+                      yl: str | None) -> tuple[Groups, list[str], dict[str, str]]:
     """(answers per group, the groups in their order, labels): the groups of the first variable (only those chosen in
     the study plan) with their size, mean and median in out["groups"]."""
     xs = _codes(survey, h.get("iv"), table)
@@ -692,7 +703,7 @@ def _described_groups(survey, h, table, out, ys, yl):
     return groups, keys, labels
 
 
-def _median_texts(survey, h, out, groups, yl):
+def _median_texts(survey: Any, h: Hyp, out: Result, groups: Groups, yl: str | None) -> None:
     """The median as the answer (its label), not as the place in the scale (S-2); between two answers both. A scale
     score is no answer of its own: its median stays a number (M2)."""
     dv_thing = study_plan._item(survey, h.get("dv")) if survey is not None else None
@@ -707,7 +718,7 @@ def _median_texts(survey, h, out, groups, yl):
             g["median_text"] = names[lo] if lo == hi else f"{names[lo]}–{names[hi]}"
 
 
-def _chi2(out, lang, groups, keys):
+def _chi2(out: Result, lang: str, groups: Groups, keys: Sequence[str]) -> Result:
     fmt = _Fmt(lang)
     cats = sorted({v for k in keys for v in groups[k]})
     rows = [[sum(1 for v in groups[k] if v == c) for k in keys] for c in cats]
@@ -733,7 +744,8 @@ def _chi2(out, lang, groups, keys):
 
 
 # the tests of numbers between groups: each fills `out` and returns its result (None: no test possible)
-def _welch(out, fmt, numeric, keys, labels, small):
+def _welch(out: Result, fmt: _Fmt, numeric: Groups, keys: Sequence[str], labels: dict[str, str],
+           small: Sequence[str]) -> Test:
     x, y = numeric[keys[0]], numeric[keys[1]]
     t = gt.welch_t(x, y)
     if not t:
@@ -756,7 +768,8 @@ def _welch(out, fmt, numeric, keys, labels, small):
     return t
 
 
-def _anova(out, fmt, numeric, keys, labels, small):
+def _anova(out: Result, fmt: _Fmt, numeric: Groups, keys: Sequence[str], labels: dict[str, str],
+           small: Sequence[str]) -> Test:
     t = gt.welch_anova([numeric[k] for k in keys])
     if t and t.get("omega2") is not None and t["omega2"] > PERFECT:
         out.update(n=t["n"])
@@ -775,7 +788,8 @@ def _anova(out, fmt, numeric, keys, labels, small):
     return t
 
 
-def _mann_whitney(out, fmt, numeric, keys, labels, small):
+def _mann_whitney(out: Result, fmt: _Fmt, numeric: Groups, keys: Sequence[str], labels: dict[str, str],
+                  small: Sequence[str]) -> Test:
     x, y = numeric[keys[0]], numeric[keys[1]]
     t = gt.mann_whitney(x, y)
     if t:
@@ -787,7 +801,8 @@ def _mann_whitney(out, fmt, numeric, keys, labels, small):
     return t
 
 
-def _kruskal(out, fmt, numeric, keys, labels, small):
+def _kruskal(out: Result, fmt: _Fmt, numeric: Groups, keys: Sequence[str], labels: dict[str, str],
+             small: Sequence[str]) -> Test:
     t = gt.kruskal_wallis([numeric[k] for k in keys])
     if t:
         out.update(n=t["n"], p=t["p"], effect=("ε²", t["e2"]), verdict=_verdict(t["p"], None, ""),
@@ -799,7 +814,7 @@ def _kruskal(out, fmt, numeric, keys, labels, small):
 _NUMERIC_TESTS = {"t": _welch, "anova": _anova, "u": _mann_whitney, "kw": _kruskal}
 
 
-def sources(hyps):
+def sources(hyps: Iterable[Result] | None) -> list[tuple[str, list[str]]]:
     """[(heading, [citations])] of the exact tests the hypotheses used, for the one fold of the results page."""
     from app import compare
 
@@ -819,7 +834,7 @@ def sources(hyps):
     return out
 
 
-def evaluate(survey, table, lang="de", correct=True):
+def evaluate(survey: Any, table: Table, lang: str = "de", correct: bool = True) -> list[Result]:
     """[result per hypothesis] in the order of the plan; with the correction for several hypotheses of the plan
     (PA5) the verdicts follow Holm's adjusted p. correct=False leaves the correction to the caller (with_holm()): the
     results page first fills in the hypotheses of the structural equation model (app/sem/model.apply)."""
@@ -829,14 +844,14 @@ def evaluate(survey, table, lang="de", correct=True):
     return found
 
 
-def with_holm(survey, found, lang="de"):
+def with_holm(survey: Any, found: list[Result], lang: str = "de") -> list[Result]:
     """Holm's correction of the results, if the plan asks for it."""
     if study_plan.plan_of(survey).get("holm"):
         holm(found, len(study_plan.tested(survey)), lang)
     return found
 
 
-def holm(found, k, lang="de"):
+def holm(found: Iterable[Result], k: int, lang: str = "de") -> None:
     """Holm's (1979) step-down procedure over the k tested hypotheses: the i-th smallest p times (k − i + 1), never
     smaller than the one before, at most 1; a verdict stands only with an adjusted p below ALPHA. Hypotheses without
     a test result count in k with p = 1 (their test is planned)."""
