@@ -8281,3 +8281,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/webm_duration.py (23 Funktionen samt der Methoden von Joined: EBML lesen, Blockzeiten, letzte Cluster, Sprünge in den Zeitstempeln, Kopf gleicher Länge, Plan, ausgelieferte Datei) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typnamen `Buf`, `Patch`, `Plan`; in _vint ein `# type: ignore[assignment]` mit Grund (lauter Einsen: unbekannte Größe, None); in Joined.readinto die Deklaration `got: bytes | bytearray`.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; in den Tests der Aufnahmelänge und der Sprünge jeder Aufruf von alt und neu verglichen (2568 Aufrufe), dazu 3000 zufällige Recorder-Dateien (Sprünge, Cues, gekürzt, ein Byte verändert) mit _scan, _clusters, head_plan und dem Lesen über Joined: alle gleich.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 56: Fragebogen als Word annotiert
+
+- app/questionnaire_docx.py (35 Funktionen: Kontext, Absätze, Bilder, Fragen je Elementart, Druck- und Bildschirmfassung) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Ctx deklariert `picture_bytes` und `picture_paths` auf Klassenebene; das Abfangen von `CT_R.add_t` trägt zwei `# type: ignore` mit Grund (Attribut an der Funktion, Methode der Klasse ersetzt).
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; in den Tests der Fragebogen-Dokumente, des Exports und der englischen Seiten jeder Aufruf von build und _dk_label mit alt und neu verglichen (Word-Dateien Teil für Teil im ZIP): alle gleich.
