@@ -8148,3 +8148,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/sample_model.py (10 Funktionen: Abschlüsse, verwertbare Teilnahmen, Einladungen, das Modell aus gespeicherten Werten und aus dem Studienplan, Werte für den Rechner, die Texte der Zeile) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typname `Model`. In `numbers` ist `usable` beim Aufruf von `completions` nie None (beide None kehren vorher zurück), was mypy nicht sieht: `# type: ignore[arg-type]` mit dieser Begründung.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; completions, usable_of, invitations, numbers, text, basis_text, lead_text, reserve_text und for_calculator bei 6000 Zufallsfällen in beiden Sprachen gleich (86425 Vergleiche).
+
+## 2026-12-03: Typen im Rechenkern, Schritt 29: Latente Klassen der Regression annotiert
+
+- app/lc_regression.py (9 Funktionen und Methoden: die Klasse `Data`, E- und M-Schritt, EM-Lauf, Sandwich-Kovarianz, Schätzung über alle K) trägt an allen Funktionen Annotationen mit numpy.typing und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Die Typnamen `Array` und `Solution` kommen aus app/latent_class.py, neu ist `Run`; eine lokale Liste und das Lösungs-Dict deklarieren ihren Inhalt.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; estimate (mit Personen ohne Antworten, Wiederaufnahme nach K = 1), Fortschritt, on_solution und n_params bei 20 Zufallsdatensätzen gleich (54 Vergleiche, Arrays bitgleich).
