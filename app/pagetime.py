@@ -23,7 +23,9 @@ are counted in Response.paradata["_more"] (export column COLUMN_MORE). With the 
 stays as set, and the page says beforehand how much time there is.
 """
 import math
+from collections.abc import Container, Mapping, Sequence
 from datetime import datetime
+from typing import Any
 
 from app.ui_i18n import tr
 
@@ -38,12 +40,14 @@ ESSENTIAL = "time_essential"  # Block.settings: the time is part of the experime
 COLUMN_MORE = ("time_more", "Höchstzeit: Zahl der Seiten, auf denen „Mehr Zeit“ genommen wurde")
 COLUMN_MORE_EN = "Time limit: number of pages on which “More time” was taken"
 
+Times = dict[str, Any]  # the times of a page: {"min", "max", "essential", "more"}, see page_times
 
-def of(block):
+
+def of(block: Any) -> dict[str, int | None]:
     """{"min": seconds | None, "max": seconds | None} as set for the block."""
     saved = getattr(block, "settings", None) or {}
 
-    def seconds(key, limit):
+    def seconds(key: str, limit: int) -> int | None:
         value = saved.get(key)
         return value if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= limit else None
 
@@ -51,10 +55,10 @@ def of(block):
     return {"min": low, "max": high if high is None or low is None or high > low else None}
 
 
-def from_form(form, only=None):
+def from_form(form: Mapping[str, Any], only: Container[str] | None = None) -> dict[str, int | None]:
     """What the block's form says: {key: seconds | None} for the fields that were sent (and are in `only`,
     if given)."""
-    out = {}
+    out: dict[str, int | None] = {}
     for key, limit in zip(KEYS, (MIN_LIMIT, MAX_LIMIT)):
         if key not in form or (only and key not in only):
             continue
@@ -66,12 +70,12 @@ def from_form(form, only=None):
     return out
 
 
-def essential(block):
+def essential(block: Any) -> bool:
     """The block's time is part of the experiment (the tick "Die Zeit gehört zum Versuch"): no "Mehr Zeit"."""
     return (getattr(block, "settings", None) or {}).get(ESSENTIAL) is True
 
 
-def clean(settings):
+def clean(settings: Any) -> dict[str, Any]:
     """The two times of stored block settings as they may be (file import): {key: seconds}, and the tick
     ESSENTIAL where it is set."""
     settings = settings if isinstance(settings, dict) else {}
@@ -80,28 +84,28 @@ def clean(settings):
             **({ESSENTIAL: True} if settings.get(ESSENTIAL) is True else {})}
 
 
-def conflict(settings):
+def conflict(settings: Mapping[str, Any] | None) -> bool:
     """The timer of these settings would not run longer than "Next" is held."""
     low, high = (settings or {}).get("min_seconds"), (settings or {}).get("max_seconds")
     return bool(low and high and high <= low)
 
 
-def any_timer(survey):
+def any_timer(survey: Any) -> bool:
     """A block of the survey has a timer (the export has COLUMN then)."""
     return any(of(block)["max"] for block in survey.blocks)
 
 
-def any_more(survey):
+def any_more(survey: Any) -> bool:
     """A block of the survey has a timer that can be extended (the export has COLUMN_MORE then)."""
     return any(of(block)["max"] and not essential(block) for block in survey.blocks)
 
 
-def any_time(survey):
+def any_time(survey: Any) -> bool:
     """A block of the survey holds "Next" or has a timer (the methods text says so)."""
     return any(of(block)["min"] or of(block)["max"] for block in survey.blocks)
 
 
-def page_times(response, block, page_items, position=None):
+def page_times(response: Any, block: Any, page_items: Sequence[Any], position: int | None = None) -> Times | None:
     """The times that hold for this page of this participation, or None: {"min", "max", "essential", "more"};
     with "Mehr Zeit" taken on the page at `position` (more), "max" is the extended time."""
     if not hasattr(response, "pid") or getattr(response, "source", "") == "dummy":
@@ -119,7 +123,7 @@ def page_times(response, block, page_items, position=None):
     return times
 
 
-def taken_more(value):
+def taken_more(value: Any) -> int:
     """How often "Mehr Zeit" was taken: a number from the page or the store (True from before it could be taken more
     than once counts as 1), at most MORE_LIMIT."""
     if value is True:
@@ -130,7 +134,7 @@ def taken_more(value):
         return 0
 
 
-def extend(response, position, times, key, wanted=1):
+def extend(response: Any, position: int, times: Mapping[str, Any] | None, key: str, wanted: Any = 1) -> bool:
     """The page sent "Mehr Zeit" (field time_more = how often it was taken): kept with the page's clock; the page is
     counted once under `key` (the page's key, as for time_up), however often it was extended. False if it cannot be
     extended or nothing new was taken."""
@@ -145,7 +149,7 @@ def extend(response, position, times, key, wanted=1):
     return True
 
 
-def offer(times):
+def offer(times: Mapping[str, Any] | None) -> dict[str, Any]:
     """What the page needs for "Mehr Zeit" and for its note beforehand: {"essential", "extended", "extra": seconds
     "Mehr Zeit" adds (0: none to offer), "total": the time as set}."""
     taken = (times or {}).get("more") or 0
@@ -155,7 +159,7 @@ def offer(times):
             "extra": total if total and not essential_ and taken < MORE_LIMIT else 0}
 
 
-def held(block, page_items):
+def held(block: Any, page_items: Sequence[Any]) -> dict[str, int | None] | None:
     """The times set for this page of the block, or None: the consent and tasks with pages of their own are
     never held (also the relative speed index of quality assurance leaves out exactly these pages)."""
     if not page_items or any(i.type == "consent" or i.kind.alone_on_page or i.kind.ends_page for i in page_items):
@@ -164,14 +168,14 @@ def held(block, page_items):
     return times if times["min"] or times["max"] else None
 
 
-def shown(response, position, now):
+def shown(response: Any, position: int, now: datetime) -> None:
     """The page at `position` is sent to the browser: its clock starts, unless it runs already."""
     data = response.paradata or {}
     if (data.get("_hold") or {}).get("pos") != position:
         response.paradata = {**data, "_hold": {"pos": position, "at": now.isoformat()}}
 
 
-def waited(response, position, now):
+def waited(response: Any, position: int, now: datetime) -> float | None:
     """Seconds the page at `position` has been on screen; None if its clock was never started."""
     hold = (response.paradata or {}).get("_hold") or {}
     if hold.get("pos") != position or not hold.get("at"):
@@ -179,53 +183,53 @@ def waited(response, position, now):
     return max(0.0, (now - datetime.fromisoformat(hold["at"])).total_seconds())
 
 
-def left(response):
+def left(response: Any) -> None:
     """The page is left: the next visit starts its clock anew."""
     if "_hold" in (getattr(response, "paradata", None) or {}):  # the separated section has no paradata
         response.paradata = {k: v for k, v in response.paradata.items() if k != "_hold"}
 
 
-def too_early(times, seconds):
+def too_early(times: Mapping[str, Any] | None, seconds: float | None) -> bool:
     return bool(times and times["min"] and seconds is not None and seconds < times["min"] - TOLERANCE)
 
 
-def time_up(times, seconds, form):
+def time_up(times: Mapping[str, Any] | None, seconds: float | None, form: Mapping[str, Any]) -> bool:
     """The page says its timer ran out (field time_up), and by the server's clock it did."""
     return bool(times and times["max"] and form.get("time_up") and seconds is not None
                 and seconds >= times["max"] - TOLERANCE)
 
 
-def note_time_up(response, key):
+def note_time_up(response: Any, key: str) -> None:
     data = response.paradata or {}
     response.paradata = {**data, "_timeup": [*(data.get("_timeup") or []), key][-500:]}
 
 
-def remaining(times, seconds):
+def remaining(times: Mapping[str, Any], seconds: float | None) -> dict[str, int]:
     """What the page counts down: {"min": seconds "Next" is still held, "max": seconds until it goes on}."""
     gone = seconds or 0
     return {"min": max(0, math.ceil(times["min"] - gone)) if times["min"] else 0,
             "max": max(1, math.ceil(times["max"] - gone)) if times["max"] else 0}
 
 
-def message(lang, seconds):
+def message(lang: str | None, seconds: int) -> str:
     return tr(lang, "Diese Seite bleibt noch {n} Sekunden stehen. Danach geht es mit „Weiter“ weiter.",
               "This page stays for another {n} seconds. After that, “Next” takes you on.", n=max(1, seconds))
 
 
-def export_value(response):
+def export_value(response: Any) -> int:
     return len((response.paradata or {}).get("_timeup") or [])
 
 
-def export_more(response):
+def export_more(response: Any) -> int:
     return len((response.paradata or {}).get("_more") or [])
 
 
-def codebook_note(survey, lang=None, ui=None):
+def codebook_note(survey: Any, lang: str | None = None, ui: str | None = None) -> str:
     """Which pages have a timer, for the codebook: block names in the survey language `lang` (None: the default
     language), the text in the reader's language `ui` (None: the page's; app.items.base.reader)."""
     from app.items.base import reader
 
-    parts = []
+    parts: list[str] = []
     for n, block in enumerate(survey.blocks, start=getattr(survey, "block_start", 1)):
         times = of(block)
         if times["max"]:

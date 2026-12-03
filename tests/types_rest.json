@@ -190,6 +190,7 @@
   "app.maxdiff_analysis",
   "app.maxdiff_design",
   "app.mixed",
+  "app.pagetime",
   "app.paired_analysis",
   "app.paired_design",
   "app.power",
