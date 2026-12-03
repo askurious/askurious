@@ -124,6 +124,7 @@
     var n = document.querySelector("[data-tc-count]");
     if (n) n.textContent = codings.length;
     drawSide();
+    drawGrips();
   }
 
   // what a category says (definition, delimitation, anchor example with its place): in the preview of the list and
@@ -993,6 +994,8 @@
       row.appendChild(actions);
       info.appendChild(row);
     });
+    var mineShown = false;
+    if (sizing && ids.indexOf(sizing.c.id) < 0) stopSizing();
     codings.filter(function (c) { return ids.indexOf(c.id) >= 0; }).forEach(function (c) {
       var cat = catOf(c.cat), row = document.createElement("div");
       row.className = "tc-info-row";
@@ -1064,6 +1067,18 @@
           });
         });
         actions.appendChild(ex);
+      }
+      if (c.mine && !readonly) {
+        if (!mineShown) startSizing(c);  // the grips of the first own passage here; "Grenzen zeigen" for another
+        else {
+          var gb = document.createElement("button");
+          gb.type = "button";
+          gb.className = "button button-small button-secondary";
+          gb.textContent = de_en("Grenzen zeigen", "Show limits");
+          gb.addEventListener("click", function () { info.hidden = true; startSizing(c); });
+          actions.appendChild(gb);
+        }
+        mineShown = true;
       }
       if (c.mine) {
         var mv = document.createElement("button");
@@ -1168,6 +1183,186 @@
     });
   }
 
+  // --- the limits of a coded passage (Drag-and-drop concept, E4) --------------------------------------------------
+  // A click on an own passage (the team: every one) shows a grip at its start and at its end. Dragging one moves that
+  // limit, snapped to whole words, and saves when let go; Shift+arrow moves the end by a word, Shift+Alt+arrow the
+  // start (saved a moment after the last key). "Rückgängig" in the status line takes it back. Reading members see no
+  // grips (app/transcript_coding/bounds.py).
+  var sizing = null;  // {c: the coding, from: [start, end] as saved, grab: "start"/"end" while dragging, timer}
+  var WORD = /[\p{L}\p{N}\-'’_]/u;
+  function isWord(ch) { return !!ch && WORD.test(ch); }
+  function wordStart(o) { while (o > 0 && isWord(text[o - 1]) && isWord(text[o])) o--; return o; }
+  function wordEnd(o) { while (o < text.length && isWord(text[o]) && isWord(text[o - 1])) o++; return o; }
+  function step(which, dir) {
+    var c = sizing.c, o;
+    if (which === "end" && dir > 0) {
+      o = c.end;
+      while (o < text.length && !isWord(text[o])) o++;
+      while (o < text.length && isWord(text[o])) o++;
+      return o;
+    }
+    if (which === "end") {
+      o = c.end;
+      while (o > c.start && isWord(text[o - 1])) o--;
+      while (o > c.start && !isWord(text[o - 1])) o--;
+      return o > c.start ? o : c.end;
+    }
+    if (dir > 0) {
+      o = c.start;
+      while (o < c.end && isWord(text[o])) o++;
+      while (o < c.end && !isWord(text[o])) o++;
+      return o < c.end ? o : c.start;
+    }
+    o = c.start;
+    while (o > 0 && !isWord(text[o - 1])) o--;
+    while (o > 0 && isWord(text[o - 1])) o--;
+    return o;
+  }
+  function spanAt(pos, after) {  // the piece of text that starts (after: ends) at `pos`
+    var spans = box.querySelectorAll("[data-s]");
+    for (var i = 0; i < spans.length; i++) {
+      var s = Number(spans[i].getAttribute("data-s"));
+      if (after ? s + spans[i].textContent.length === pos : s === pos) return spans[i];
+    }
+    return null;
+  }
+  function drawGrips() {
+    box.querySelectorAll(".tc-grip").forEach(function (g) { g.remove(); });
+    if (!sizing) return;
+    var now = codings.filter(function (k) { return k.id === sizing.c.id; })[0];
+    if (!now) { sizing = null; return; }  // removed meanwhile
+    if (now !== sizing.c) { sizing.c = now; sizing.from = [now.start, now.end]; }  // drawn anew from the server
+    [["start", sizing.c.start, false], ["end", sizing.c.end, true]].forEach(function (g) {
+      var at = spanAt(g[1], g[2]);
+      if (!at) return;
+      var grip = document.createElement("span");
+      grip.className = "tc-grip tc-grip-" + g[0];
+      grip.setAttribute("data-tc-grip", g[0]);
+      grip.setAttribute("role", "button");
+      grip.tabIndex = 0;
+      grip.setAttribute("aria-label", g[0] === "start"
+        ? de_en("Anfang der Stelle: ziehen oder Umschalt+Alt+Pfeil", "Start of the passage: drag or Shift+Alt+arrow")
+        : de_en("Ende der Stelle: ziehen oder Umschalt+Pfeil", "End of the passage: drag or Shift+arrow"));
+      grip.title = grip.getAttribute("aria-label");
+      at.parentNode.insertBefore(grip, g[2] ? at.nextSibling : at);
+    });
+  }
+  function startSizing(c) {
+    if (sizing && sizing.c.id !== c.id) saveSize();
+    if (!sizing || sizing.c.id !== c.id) sizing = { c: c, from: [c.start, c.end] };
+    drawGrips();
+  }
+  function stopSizing() {
+    if (!sizing) return;
+    saveSize();
+    sizing = null;
+    drawGrips();
+  }
+  function setCoding(coding) {
+    codings = codings.map(function (k) { return k.id === coding.id ? coding : k; });
+    codings.sort(function (a, b) { return a.start - b.start || a.end - b.end; });
+    if (sizing && sizing.c.id === coding.id) { sizing.c = coding; sizing.from = [coding.start, coding.end]; }
+    spotCache = {};
+    draw();
+    drawGrips();
+  }
+  function moveLimit(which, pos) {  // the preview: the passage drawn with its new limit, not saved yet
+    var c = sizing.c;
+    if (which === "start") pos = Math.min(wordStart(pos), c.end - 1);
+    else pos = Math.max(wordEnd(pos), c.start + 1);
+    if (pos === c[which] || !text.slice(which === "start" ? pos : c.start, which === "start" ? c.end : pos).trim()) return false;
+    c[which] = pos;
+    draw();
+    drawGrips();
+    return true;
+  }
+  function saveSize() {
+    var s = sizing;
+    if (!s) return;
+    clearTimeout(s.timer);
+    if (s.c.start === s.from[0] && s.c.end === s.from[1]) return;
+    var c = s.c, from = s.from.slice();
+    s.from = [c.start, c.end];
+    post(base + "/" + c.id + "/bounds", { start: c.start, end: c.end }).then(function (d) {
+      if (!d.ok) {
+        c.start = from[0]; c.end = from[1];
+        if (sizing && sizing.c === c) sizing.from = from;
+        draw();
+        drawGrips();
+        say(d.error || de_en("Nicht gespeichert.", "Not saved."));
+        return;
+      }
+      setCoding(d.coding);
+      undoOffer(de_en("Grenzen geändert: „", "Limits changed: “") + (d.coding.quote.length > 60 ? d.coding.quote.slice(0, 60) + "…" : d.coding.quote) + de_en("“", "”"), function () {
+        post(d.undo_url).then(function (u) {
+          if (!u.ok) { say(u.error || de_en("Nicht zurückgenommen.", "Not undone.")); return; }
+          setCoding(u.coding);
+          say(de_en("Zurückgenommen.", "Taken back."));
+        });
+      });
+    });
+  }
+  function offsetAt(x, y) {
+    var node, off;
+    if (document.caretPositionFromPoint) {
+      var p = document.caretPositionFromPoint(x, y);
+      if (!p) return null;
+      node = p.offsetNode; off = p.offset;
+    } else if (document.caretRangeFromPoint) {
+      var r = document.caretRangeFromPoint(x, y);
+      if (!r) return null;
+      node = r.startContainer; off = r.startOffset;
+    } else return null;
+    return node && box.contains(node) ? offsetOf(node, off) : null;
+  }
+  box.addEventListener("pointerdown", function (e) {
+    var grip = e.target.closest && e.target.closest("[data-tc-grip]");
+    if (!grip || !sizing) return;
+    e.preventDefault();
+    sizing.grab = grip.getAttribute("data-tc-grip");
+    info.hidden = true;
+    document.body.classList.add("tc-sizing");
+    function move(ev) {
+      var o = offsetAt(ev.clientX, ev.clientY);
+      if (o !== null && sizing) moveLimit(sizing.grab, o);
+    }
+    function up() {
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", up);
+      document.removeEventListener("pointercancel", up);
+      document.body.classList.remove("tc-sizing");
+      if (!sizing) return;
+      sizing.grab = null;
+      saveSize();
+    }
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", up);
+    document.addEventListener("pointercancel", up);
+  });
+  box.addEventListener("keydown", function (e) {
+    if (!sizing || !e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    var on = e.target.closest && (e.target.closest("[data-tc-grip]") || e.target.closest("[data-codings]"));
+    if (!on || (on.hasAttribute("data-codings") && on.getAttribute("data-codings").split(" ").indexOf(sizing.c.id) < 0)) return;
+    e.preventDefault();
+    var which = e.altKey ? "start" : "end", pos = step(which, e.key === "ArrowRight" ? 1 : -1);
+    if (pos !== sizing.c[which]) {
+      sizing.c[which] = pos;
+      draw();
+      drawGrips();
+    }
+    info.hidden = true;
+    var grip = box.querySelector('[data-tc-grip="' + which + '"]');
+    if (grip) grip.focus();
+    clearTimeout(sizing.timer);
+    sizing.timer = setTimeout(saveSize, 700);
+  });
+  document.addEventListener("mousedown", function (e) {
+    if (!sizing || e.target.closest("[data-tc-grip]") || info.contains(e.target)) return;
+    var span = e.target.closest("[data-codings]");
+    if (!span || span.getAttribute("data-codings").split(" ").indexOf(sizing.c.id) < 0) stopSizing();
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sizing) stopSizing(); });
+
   box.addEventListener("click", function (e) {
     var span = e.target.closest(".tc-hl, .tc-bold");
     if (!span || !window.getSelection().isCollapsed) return;
@@ -1227,7 +1422,7 @@
   // the page brings itself up to date (transcript_coding_live.js): the new state of the interview and the categories,
   // drawn in place; not while a list, a dialog or the box of a passage is open (then false: asked again later)
   window.tcCodeRefresh = function (fresh) {
-    if (!pop.hidden || !info.hidden || quickDialog.open || selection || pending || dragging) return false;
+    if (!pop.hidden || !info.hidden || quickDialog.open || selection || pending || dragging || sizing) return false;
     data = fresh;
     text = fresh.text;
     codings = fresh.codings || [];

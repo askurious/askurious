@@ -4,7 +4,8 @@ from flask import abort, jsonify, render_template, request, url_for
 
 from app.extensions import db
 from app.lang import de_en
-from app.models import CodingCategory, Survey, utcnow
+from app.models import CodingCategory, CodingEvent, Survey, utcnow
+from app.transcript_coding import bounds as transcript_coding_bounds
 from app.transcript_coding import view as transcript_coding_view
 from app.transcript_coding import view_web as transcript_coding_view_web
 from app.transcript_coding.base import (
@@ -202,7 +203,7 @@ def page(code, pid, rid):
     names = {c["id"]: c["name"] for c in data["categories"]}
     return render_template("transcript_coding/code.html", survey=survey, project=project, who=who, row=row, tc_data=data,
                            text=data["text"], line_pos=data["pos"], placed=data["codings"],
-                           lost=[{**transcript_coding_view._json_coding(c, project, who), "name": names.get(c.get("cat"), "")} for c in lost],
+                           lost=[{**transcript_coding_view.json_coding(c, project, who), "name": names.get(c.get("cat"), "")} for c in lost],
                            nxt=nxt, prev=prev, may_main=who.team or not project.mains_fixed,
                            notices=transcript_coding_review.notices(project, who),
                            ai_on_state=transcript_coding_ai.state(project, who),  # includes ai_on() (app/ai_access.py)
@@ -233,7 +234,7 @@ def code_passage(code, pid, rid):
     coding, problem = transcript_coding_view.add(project, who, row, start, end, cat)
     if problem:
         return jsonify(ok=False, error=problem), 400
-    return jsonify(ok=True, coding=transcript_coding_view._json_coding(coding, project, who))
+    return jsonify(ok=True, coding=transcript_coding_view.json_coding(coding, project, who))
 
 
 @bp.route("/<code>/interviews/coding/<int:pid>/i/<int:rid>/codings/<cid>/delete", methods=["POST"])
@@ -260,7 +261,7 @@ def place_again(code, pid, rid, cid):
     coding, problem = reassign(project, who, row, cid, start, end)
     if problem:
         return jsonify(ok=False, error=problem), 400
-    return jsonify(ok=True, coding=transcript_coding_view._json_coding(coding, project, who))
+    return jsonify(ok=True, coding=transcript_coding_view.json_coding(coding, project, who))
 
 
 @bp.route("/<code>/interviews/coding/<int:pid>/i/<int:rid>/codings/<cid>/recode", methods=["POST"])
@@ -279,8 +280,45 @@ def recode_passage(code, pid, rid, cid):
         return jsonify(ok=False, ask=question)
     if problem:
         return jsonify(ok=False, error=problem), 400
-    return jsonify(ok=True, coding=transcript_coding_view._json_coding(moved, project, who), event=event.id,
+    return jsonify(ok=True, coding=transcript_coding_view.json_coding(moved, project, who), event=event.id,
                    undo_url=url_for("transcript_coding.recode_undo", code=survey.code, pid=project.id, eid=event.id))
+
+@bp.route("/<code>/interviews/coding/<int:pid>/i/<int:rid>/codings/<cid>/bounds", methods=["POST"])
+@signed_in_or_coder
+def bound_passage(code, pid, rid, cid):
+    """The grips at the start and end of a coded passage and Shift+arrow (Drag-and-drop concept, E4): new limits,
+    snapped to whole words (JSON, with the address of "Rückgängig")."""
+    survey, project, who = _in(code, pid)
+    row = transcript_coding_view_web._row(project, who, rid)
+    found = transcript_coding_bounds.find(project, who, row, cid)
+    if found is None:
+        abort(404)
+    if who.reads or not transcript_coding_view.may_change(project, who, found):
+        abort(403)
+    data = _payload()
+    moved, event, problem = transcript_coding_bounds.resize(project, who, row, found, data.get("start"), data.get("end"))
+    if problem:
+        return jsonify(ok=False, error=problem), 400
+    db.session.commit()
+    return jsonify(ok=True, coding=transcript_coding_view.json_coding(moved, project, who),
+                   undo_url=url_for("transcript_coding.bound_undo", code=survey.code, pid=project.id, eid=event.id))
+
+
+@bp.route("/<code>/interviews/coding/<int:pid>/resized/<int:eid>/undo", methods=["POST"])
+@signed_in_or_coder
+def bound_undo(code, pid, eid):
+    """"Rückgängig" in the status line after the limits of a passage were moved (JSON)."""
+    survey, project, who = _in(code, pid)
+    event = db.session.get(CodingEvent, eid)
+    if event is None or event.kind != transcript_coding_bounds.KIND or event.project_id != project.id:
+        abort(404)
+    if who.reads or not transcript_coding_bounds.may_take_back(who, event):
+        abort(403)
+    moved, problem = transcript_coding_bounds.back(project, who, event)
+    if problem:
+        return jsonify(ok=False, error=problem), 400
+    db.session.commit()
+    return jsonify(ok=True, coding=transcript_coding_view.json_coding(moved, project, who))
 
 
 @bp.route("/<code>/interviews/coding/<int:pid>/i/<int:rid>/highlights", methods=["POST"])
@@ -330,8 +368,6 @@ def set_keys(code, pid):
 @signed_in_or_coder
 def recode_undo(code, pid, eid):
     """"Rückgängig" in the status line after a passage was moved (JSON)."""
-    from app.models import CodingEvent
-
     survey, project, who = _in(code, pid)
     event = db.session.get(CodingEvent, eid)
     if event is None:
@@ -339,7 +375,7 @@ def recode_undo(code, pid, eid):
     moved, problem = transcript_coding_view_web.recode_back(project, who, event)
     if problem:
         return jsonify(ok=False, error=problem), 400
-    return jsonify(ok=True, coding=transcript_coding_view._json_coding(moved, project, who))
+    return jsonify(ok=True, coding=transcript_coding_view.json_coding(moved, project, who))
 
 
 @bp.route("/<code>/interviews/coding/<int:pid>/i/<int:rid>/codings/<cid>/anchor", methods=["POST"])

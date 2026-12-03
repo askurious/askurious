@@ -931,9 +931,10 @@ def colour_of(project, cat, cats=None):
 
 
 def _last(project, cat_id):
-    # the answers to a proposal change nothing themselves, nor do "Passt", a comment or a passage moved to the category
+    # the answers to a proposal change nothing themselves, nor do "Passt", a comment, a passage moved to the category
+    # or new limits of a passage
     return db.session.scalar(db.select(CodingEvent).filter_by(project_id=project.id, category_id=cat_id)
-                             .where(CodingEvent.kind.not_in(("proposal", "accepted", "declined", "recoded", "fits", "comment")))
+                             .where(CodingEvent.kind.not_in(("proposal", "accepted", "declined", "recoded", "resized", "fits", "comment")))
                              .order_by(CodingEvent.id.desc()).limit(1))
 
 
@@ -1318,6 +1319,9 @@ def event_text(event, names):
             "ordered": de_en("sortiert „{name}“ um", "reorders “{name}”", name=name),
             "recoded": de_en("verschiebt eine Stelle ({where}) von „{a}“ nach „{b}“", "moves a passage ({where}) from “{a}” to “{b}”",
                              where=data.get("where") or "", a=data.get("from_name") or "", b=data.get("to_name") or "")
+            + (" (" + de_en("zurückgenommen", "taken back") + ")" if data.get("undone") else ""),
+            "resized": de_en("ändert die Grenzen einer Stelle ({where}) in „{name}“", "changes the limits of a passage ({where}) in “{name}”",
+                             where=data.get("where") or "", name=data.get("name") or name)
             + (" (" + de_en("zurückgenommen", "taken back") + ")" if data.get("undone") else ""),
             "summarised": de_en("fasst {label} zu „{name}“ zusammen", "summarises {label} on “{name}”",
                                 label=data.get("label") or "", name=name),

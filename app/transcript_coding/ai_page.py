@@ -43,7 +43,7 @@ def suggest_passages(code, pid, rid):
 @bp.route("/<code>/interviews/coding/<int:pid>/i/<int:rid>/suggestions/<action>", methods=["POST"])
 @signed_in_or_coder
 def suggestion_action(code, pid, rid, action):
-    from app.transcript_coding.view import _json_coding
+    from app.transcript_coding.view import json_coding
 
     survey, project, who = _in(code, pid)
     row = _row(project, who, rid)
@@ -51,7 +51,7 @@ def suggestion_action(code, pid, rid, action):
     if action == "accept":
         made = transcript_coding_ai.accept(project, who, row, ids, cat)
         db.session.commit()
-        return jsonify(ok=True, codings=[_json_coding(c, project, who) | {"suggestion": c["suggestion"]} for c in made])
+        return jsonify(ok=True, codings=[json_coding(c, project, who) | {"suggestion": c["suggestion"]} for c in made])
     if action == "discard":
         gone = transcript_coding_ai.discard(project, who, row, ids, cat)
         db.session.commit()
