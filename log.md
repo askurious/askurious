@@ -8291,3 +8291,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/containers.py (8 Funktionen: Größen und Kerne aus docker stats, Dienstname, Zeiten, Spitzen der letzten 24 Stunden, eigener Rechner, Übersicht) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. In overview ein `# type: ignore[type-var, arg-type]` mit Grund (der Pfad ist dort gesetzt, aus ihm wurde ein dict gelesen); der Aufruf von _peaks dafür auf zwei Zeilen umbrochen.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; in den Tests der Container jeder Aufruf aller acht Funktionen mit alt und neu verglichen (167 Aufrufe): alle gleich.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 58: Elementart MaxDiff annotiert
+
+- app/items/maxdiff.py (46 Methoden der Klasse MaxDiff und zwei innere Funktionen: Einlesen aus Dateien, Bearbeiten, Versuchsplan, Seiten, Antworten, Testdaten, Export, Codebuch, Langformat) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. In import_config die Deklaration `versions: Any` (eine Liste, sobald fits gilt); in dummy_fields heißt der Schlüssel der simulierten Person `person` statt `key`, weil `key` danach den Seitenschlüssel (str) trägt.
+- Nur Annotationen und die eine Umbenennung. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und die Umbenennung; in 14 Testdateien zu MaxDiff, Haltefragen, Aufwärm-Sets, Export und Teilnahme jeder Aufruf aller 46 Methoden mit alt und neu verglichen (34 857 Aufrufe; Zufall bei Testdaten, Seiten, IDs und Versuchsplan für beide gleich gesetzt): alle gleich.
