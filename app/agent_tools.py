@@ -44,7 +44,7 @@ from flask import abort, current_app, g, has_request_context, request, session, 
 from werkzeug.datastructures import MultiDict
 from werkzeug.exceptions import HTTPException
 
-from app import dummy, kind_access, limits, storage, undo
+from app import api_queries, dummy, kind_access, limits, storage, undo
 from app.api_queries import UNTRUSTED_NOTE  # noqa: F401  (app/mcp.py names it here)
 from app.extensions import db
 from app.lang import de_en
@@ -296,8 +296,6 @@ def _block(survey, block_id):
 
 
 def _withheld(item):
-    from app import api_queries
-
     return api_queries.withheld_key(item)
 
 
@@ -327,8 +325,6 @@ class EditorResult:
 
 
 def _plain(message):
-    from app import api_queries
-
     return api_queries.plain_message(message)
 
 
@@ -581,20 +577,14 @@ def merged_form(values, controls, changes):
 
 
 def _item_out(survey, item):
-    from app import api_queries
-
     return api_queries.item_for_ai(survey, item)
 
 
 def _findings(survey, item_id=None):
-    from app import api_queries
-
     return api_queries.findings(survey, item_id)
 
 
 def _kind(survey):
-    from app import api_queries
-
     return api_queries.agent_kind(survey)
 
 
@@ -613,8 +603,6 @@ PAGING = {"cursor": {"type": "string", "description": "Where the next page begin
 
 def _page(rows, args):
     """(the rows of this page, the cursor of the next or None): a long answer comes page by page, as /api/v1's."""
-    from app import api_queries
-
     try:
         position = api_queries.cursor_position(args.get("cursor"))
     except ValueError:
@@ -628,8 +616,6 @@ def _page(rows, args):
       "your role, kind and languages. No answers or counts. Long lists come page by page (`next`).", PAGING,
       untrusted=True, api="api.surveys", scope="surveys:read")
 def list_surveys(agent, args):
-    from app import api_queries
-
     out = []
     found, after = _page(api_queries.surveys(agent.user, agent), args)
     for s in found:
@@ -645,8 +631,6 @@ def list_surveys(agent, args):
       "export; no answers, data, links or members. Wording of licensed instruments is withheld.",
       {"survey_id": SURVEY_ID}, ["survey_id"], untrusted=True, api="api.questionnaire", scope="surveys:read")
 def get_survey(agent, args):
-    from app import api_queries
-
     return api_queries.questionnaire(_survey(agent, args["survey_id"], "viewer"), for_ai=True)
 
 
@@ -656,8 +640,6 @@ def get_survey(agent, args):
        "standard": {"type": "boolean", "description": "Also the standard variables x_…."}, **PAGING}, ["survey_id"],
       untrusted=True, api="api.codebook", scope="surveys:read")
 def get_codebook(agent, args):
-    from app import api_queries
-
     survey = _survey(agent, args["survey_id"], "viewer")
     pool = api_queries.pool(survey, scales=bool(args.get("scales")), standard=bool(args.get("standard")))
     columns, after = _page(api_queries.codebook(survey, pool, for_ai=True), args)
@@ -669,8 +651,6 @@ def get_codebook(agent, args):
       "\"< 5\"). No answers and no people.", {"survey_id": SURVEY_ID}, ["survey_id"], api="api.field",
       scope="surveys:read")
 def get_field(agent, args):
-    from app import api_queries
-
     survey = _survey(agent, args["survey_id"], "viewer")
     return {"survey_id": survey.id, **api_queries.field(survey)}
 
@@ -679,8 +659,6 @@ def get_field(agent, args):
       "fieldwork began) and every finding with its severity, element and block, missing translations included.",
       {"survey_id": SURVEY_ID}, ["survey_id"], untrusted=True, api="api.check", scope="surveys:read")
 def check_survey(agent, args):
-    from app import api_queries
-
     survey = _survey(agent, args["survey_id"], "viewer")
     return {"survey_id": survey.id, **api_queries.check(survey)}
 
@@ -693,8 +671,6 @@ def check_survey(agent, args):
       "come page by page (`next`).", {"survey_id": SURVEY_ID, **PAGING}, ["survey_id"], role="editor", untrusted=True,
       api="api.results_summary", scope="data:read")
 def get_results(agent, args):
-    from app import api_queries
-
     survey = _survey(agent, args["survey_id"], "editor")
     found = api_queries.results_summary(survey, for_ai=True)
     items, after = _page(found["items"], args)
@@ -710,8 +686,6 @@ def get_results(agent, args):
       {"survey_id": SURVEY_ID}, ["survey_id"], role="editor", untrusted=True, api="api.model_results",
       scope="data:read")
 def get_model_estimates(agent, args):
-    from app import api_queries
-
     survey = _survey(agent, args["survey_id"], "editor")
     return {"survey_id": survey.id, **api_queries.model_results(survey)}
 
@@ -724,8 +698,6 @@ TRANSLATION_LANG = {"type": "string", "description": "A language of the survey o
       "come page by page (`next`).", {"survey_id": SURVEY_ID, "lang": TRANSLATION_LANG, **PAGING},
       ["survey_id", "lang"], untrusted=True, api="api.translations", scope="surveys:read")
 def get_translation(agent, args):
-    from app import api_queries
-
     survey = _survey(agent, args["survey_id"], "viewer")
     try:
         rows = api_queries.translation(survey, args["lang"], for_ai=True)
@@ -1626,8 +1598,6 @@ def get_guide_survey(agent, survey_id, need="viewer"):
       "minutes) and sub-questions (sub_of names their guiding question), the postscript.", {"survey_id": SURVEY_ID},
       ["survey_id"], untrusted=True, api="api.guide", scope="surveys:read")
 def get_guide(agent, args):
-    from app import api_queries
-
     return api_queries.guide(get_guide_survey(agent, args["survey_id"]))
 
 
@@ -1964,8 +1934,6 @@ def suggest_codings(agent, args):
 
 
 def _project(survey, project_id):
-    from app import api_queries
-
     project = api_queries.coding_project(survey, project_id) if isinstance(project_id, int) else None
     if project is None:
         raise ToolError(de_en("Keine Auswertung mit dieser Nummer.", "No analysis with this number."))
@@ -1982,7 +1950,6 @@ def _project(survey, project_id):
       "or interview numbers.", {"survey_id": SURVEY_ID}, ["survey_id"], role="editor", untrusted=True, editor=True,
       scope="agent:data")
 def list_transcripts(agent, args):
-    from app import api_queries
     from app.interview import data as interview_data
     from app.transcript_coding import ai as coding_ai_t
     from app.transcript_coding.view import transcript
@@ -2001,7 +1968,6 @@ def list_transcripts(agent, args):
 
 
 def _transcript(agent, args):
-    from app import api_queries
     from app.transcript_coding import ai as coding_ai_t
     from app.transcript_coding.view import transcript
 
@@ -2048,7 +2014,6 @@ def get_transcript_section(agent, args):
       ["survey_id", "project_id", "transcript", "section", "passages"], role="editor", read_only=False, editor=True,
       scope="agent:data")
 def suggest_passages(agent, args):
-    from app import api_queries
     from app.transcript_coding import ai as coding_ai_t
 
     survey, project, row, text, (start, end) = _transcript(agent, args)
