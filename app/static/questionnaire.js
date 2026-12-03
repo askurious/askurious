@@ -322,8 +322,8 @@
   var key = "editor-scroll:" + location.pathname;
   try {
     // on wide screens the middle column scrolls, not the window (editor as an app shell)
-    var canvas = document.querySelector(".canvas");
-    var inner = canvas && /auto|scroll/.test(getComputedStyle(canvas).overflowY) ? canvas : null;
+    var middle = document.querySelector(".canvas");
+    var inner = middle && /auto|scroll/.test(getComputedStyle(middle).overflowY) ? middle : null;
     var y = sessionStorage.getItem(key);
     if (y && !location.hash) { if (inner) inner.scrollTop = parseInt(y, 10); else window.scrollTo(0, parseInt(y, 10)); }
     window.addEventListener("beforeunload", function () {
@@ -448,7 +448,7 @@
   var groups = Array.prototype.slice.call(document.querySelectorAll("[data-palette-group]"));
   var KEY = "palette-collapsed";
   function loadCollapsed() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { return []; } }
-  function saveCollapsed(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }
+  function saveCollapsed(list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* storage blocked (private window): this visit only */ } }
   function setOpen(group, open) {
     group.classList.toggle("is-collapsed", !open);
     group.querySelector("[data-pg-toggle]").setAttribute("aria-expanded", open ? "true" : "false");
@@ -673,7 +673,7 @@
         .then(function (d) {
           busy = false;
           if (d.problem) return problem(d.problem);
-          try { sessionStorage.setItem(KEY, btn.closest(".item-row").id); } catch (e) {}
+          try { sessionStorage.setItem(KEY, btn.closest(".item-row").id); } catch (e) { /* storage blocked (private window): this visit only */ }
           location.reload();
         }).catch(function (status) { busy = false; actionFailed(typeof status === "number" ? status : 0, de_en("Der Variablenname wurde nicht geändert", "The variable name was not changed")); });
     }
@@ -694,7 +694,7 @@
     var row = document.getElementById(sessionStorage.getItem(KEY) || "");
     sessionStorage.removeItem(KEY);
     if (row && row.querySelector("[data-code-edit]")) row.querySelector("[data-code-edit]").focus({ preventScroll: true });
-  } catch (e) {}
+  } catch (e) { /* storage blocked or the row gone: nothing to restore */ }
 })();
 
 // Pre-launch check: construct ideas from the AI, only on request

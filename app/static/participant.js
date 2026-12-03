@@ -78,7 +78,7 @@ function messageSummary(scope, marked) {
 // in <body data-ui> (only the texts the scripts need). uiT("{n} Wörter", "{n} words", {n: 3}).
 window.uiT = function (de, en, values) {
   // the page carries the texts of its language that differ (also German with "du", whose <html lang> is "de")
-  var lang = document.documentElement.lang || "de", t = {};
+  var lang = document.documentElement.lang || "de", t;
   try { t = JSON.parse(document.body.getAttribute("data-ui") || "{}"); } catch (e) { t = {}; }
   var text = t[en] || (lang === "de" ? de : en);
   Object.keys(values || {}).forEach(function (k) { text = text.split("{" + k + "}").join(values[k]); });
@@ -1160,7 +1160,7 @@ function interruptibleTask(root, stage, task, reset) {
     var interruption = interruptibleTask(root, stage, task, function () {
       active = false; results = []; answer.value = ""; task.hidden = true; syncNav();
     });
-    var swap = {}; try { swap = JSON.parse(root.querySelector("[data-assign-swap]").textContent) || {}; } catch (e) {}
+    var swap = {}; try { swap = JSON.parse(root.querySelector("[data-assign-swap]").textContent) || {}; } catch (e) { /* no swap table: none swapped */ }
     var cats = JSON.parse(root.dataset.cats), labels = JSON.parse(root.dataset.labels);
     var left = root.querySelector('[data-assign-side="left"]'), right = root.querySelector('[data-assign-side="right"]');
     function label(id) { return root.querySelector('[data-assign-label="' + id + '"]').textContent; }
@@ -1291,7 +1291,6 @@ function interruptibleTask(root, stage, task, reset) {
     var restOut = box.querySelector("[data-csum-rest]");
     var touchedInput = box.querySelector("[data-csum-touched]");
     var ok = box.querySelector("[data-csum-ok]");
-    var n = nums.length;
     var vals = nums.map(function (x) { return parseFloat(x.value) || 0; });
     var set = nums.map(function () { return box.hasAttribute("data-answered"); });  // set by the participant
     ranges.forEach(function (r) { r.hidden = false; });
@@ -1427,7 +1426,7 @@ function interruptibleTask(root, stage, task, reset) {
 (function () {
   // point: the language writes numbers like English (cfg.point), so only "," separates thousands; else only "."
   function parse(raw, decimals, point) {
-    var v = String(raw || "").replace(/[\s  '’€$£]|CHF|EUR|USD|GBP/gi, "").replace("−", "-").replace("–", "-");
+    var v = String(raw || "").replace(/[\s\u00a0\u202f'’€$£]|CHF|EUR|USD|GBP/gi, "").replace("−", "-").replace("–", "-");
     if (!v) return null;
     if (v.indexOf(",") >= 0 && v.indexOf(".") >= 0) {
       var dec = v.lastIndexOf(",") > v.lastIndexOf(".") ? "," : ".", group = dec === "," ? "." : ",";

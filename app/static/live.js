@@ -697,7 +697,7 @@
   }
   function marks(c) {
     if (!c.image) return '<p class="live-qa-empty">' + esc(t("noimage")) + "</p>";
-    var color = c.color || "#ffd400", list = c.marks || [], n = list.length, shapes = "", heat = "";
+    var color = c.color || "#ffd400", list = c.marks || [], n = list.length, shapes = "", heat;
     if (c.mode === "lines") {
       var alpha = Math.max(0.25, Math.min(0.9, 2 / Math.sqrt(n + 3))).toFixed(2);
       shapes = list.map(function (m) {

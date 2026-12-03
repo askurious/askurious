@@ -324,7 +324,7 @@
       slidesPage.querySelectorAll("[data-ink-item]").forEach(function (wrap) {
         var img = wrap.querySelector("img");
         if (!img) return;
-        var strokes = [];
+        var strokes;
         try { strokes = JSON.parse(wrap.dataset.inkStrokes || "[]"); } catch (e) { strokes = []; }
         var sheet = new Sheet(img, { item: wrap.dataset.inkItem, run: slidesPage.dataset.inkRun, editable: mayEdit, strokes: strokes });
         sheet.layer.addEventListener("pointerdown", function () { if (T.on) current = sheet; }, true);

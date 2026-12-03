@@ -337,6 +337,7 @@ function saveState() { return false; }  // a page without the head (outside a su
     var b = target.querySelector && target.querySelector("button:not([hidden]), input, textarea, select");
     if (b) b.focus({ preventScroll: true });
   });
+  // eslint-disable-next-line no-func-assign -- the stub above (pages without the head) is replaced here
   saveState = function (source, kind, text, place) {
     var s = list.filter(function (x) { return x.source === source; })[0];
     if (!s) {
@@ -787,7 +788,7 @@ function say(text) {
 function copyText(text) {
   function legacy() {
     return new Promise(function (resolve, reject) {
-      var area = document.createElement("textarea"), ok = false;
+      var area = document.createElement("textarea"), ok;
       area.value = text;
       area.setAttribute("readonly", "");
       area.style.position = "fixed"; area.style.top = "0"; area.style.opacity = "0";
@@ -1005,9 +1006,9 @@ document.querySelectorAll("[data-cond-page]").forEach(function (page) {
       btn.closest("[data-cond]").remove();
       if (holder) recount(holder);
     } else if (btn.matches("[data-add-cell]")) {
-      var form = btn.closest("form"), count = form.querySelector('input[name="cells"]'), next = parseInt(count.value, 10) || 0;
-      form.querySelector("[data-cells]").insertAdjacentHTML("beforeend", form.querySelector("template[data-cell-template]").innerHTML.replace(/__N__/g, String(next)));
-      count.value = String(next + 1);
+      var form = btn.closest("form"), count = form.querySelector('input[name="cells"]'), cellNo = parseInt(count.value, 10) || 0;
+      form.querySelector("[data-cells]").insertAdjacentHTML("beforeend", form.querySelector("template[data-cell-template]").innerHTML.replace(/__N__/g, String(cellNo)));
+      count.value = String(cellNo + 1);
       var added = form.querySelector("[data-cells]").lastElementChild.querySelector("input:not([type=hidden])");
       if (added) added.focus();
     } else if (btn.matches("[data-toggle-codes]")) {
@@ -1425,7 +1426,6 @@ document.querySelectorAll("[data-cond-page]").forEach(function (page) {
   var form = document.querySelector("[data-loop-editor]");
   if (!form) return;
   var rows = form.querySelector("[data-rows]");
-  var headRow = form.querySelector("thead tr");
   function nid(p) { return p + Math.random().toString(16).slice(2, 8); }
   function colIds() { return Array.prototype.map.call(form.querySelectorAll("[data-col-head]"), function (th) { return th.dataset.colHead; }); }
   function cell(rid, cid) {
@@ -1799,7 +1799,7 @@ document.querySelectorAll("[data-person-add-panel]").forEach(function (panel) {
     var rule = RULES[input.dataset.varname] || RULES.full, value = input.value.trim(), problem = "";
     if (value && rule.re && !rule.re.test(value)) problem = rule.msg;
     else if (value && input.dataset.taken) {
-      try { if (JSON.parse(input.dataset.taken).indexOf(value) >= 0) problem = de_en("„" + value + "“ ist schon vergeben", "“" + value + "” is already taken"); } catch (e) {}
+      try { if (JSON.parse(input.dataset.taken).indexOf(value) >= 0) problem = de_en("„" + value + "“ ist schon vergeben", "“" + value + "” is already taken"); } catch (e) { /* no list of taken names: nothing to check */ }
     }
     var msg = input.parentNode.querySelector(":scope > .varname-msg");
     if (problem && !msg) { msg = document.createElement("span"); msg.className = "varname-msg"; input.insertAdjacentElement("afterend", msg); }

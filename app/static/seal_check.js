@@ -293,7 +293,7 @@
     if (chainInput && chainInput.files && chainInput.files[0]) {
       return readFile(chainInput.files[0]).then(function (raw) {
         var data;
-        try { data = JSON.parse(raw); } catch (err) { throw new Error(T.not_chain); }
+        try { data = JSON.parse(raw); } catch (err) { throw new Error(T.not_chain, { cause: err }); }
         if (!data || data.format !== "queryous-seal/1") throw new Error(T.not_chain);
         return { data: data, own: true };
       });

@@ -341,6 +341,15 @@ the cycles at module level; all only fall: after moving a helper, `python tests/
 --update`; never raise a number by hand. Lazy imports of heavy libraries outside the app (numpy, scipy, python-docx)
 are not counted.
 
+`tests/ui/test_eslint.py` runs ESLint over the browser scripts `app/static/*.js` with
+`tools/eslint/eslint.config.mjs` (the recommended rules; === instead of ==, `== null` allowed), by the same kind of
+ratchet (`tests/eslint_rest.json`; code quality review 2026-12-02, E9). The scripts share the page's global scope: a
+new helper of app.js or participant.js that other scripts call is named in the lists of the config. An empty catch
+block says in a comment why nothing happens; a line that breaks a rule on purpose carries `// eslint-disable-line
+<rule> -- <reason>`. ESLint is pinned in `tools/eslint/package.json` and its lock; the test installs it with `npm ci`
+into tools/eslint/node_modules (not in git) and is skipped without Node. After removing findings, `python
+tests/ui/test_eslint.py --update`; never raise a count by hand.
+
 ## Where tests go
 
 The tests live in one folder per area: `tests/accounts`, `analysis`, `dashboards`, `diary`, `editor`, `exports`,

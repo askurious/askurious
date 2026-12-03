@@ -90,7 +90,7 @@ document.querySelectorAll("[data-hot]").forEach(function (box) {
       if (none.checked) { marks = []; sync(); var item = box.closest(".p-item"); if (item) item.classList.remove("has-error", "has-nudge"); }
     });
     if (!img || !svg) return;
-    var W = 1000, H = 1000, drawing = null, full = false;
+    var W = 1000, H = 1000, drawing = null;
 
     function el(name, attrs) {
       var e = document.createElementNS(NS, name);

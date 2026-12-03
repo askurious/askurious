@@ -195,7 +195,7 @@
           if (liveOwn() === null) return;
           if (data.fetch) fetchFigures(this); else fixAnswer(true);
         });
-        var kept = null;
+        var kept;
         try { kept = JSON.parse(sessionStorage.getItem(fixKey) || "null"); } catch (e) { kept = null; }
         if (kept && kept.length && question && !data.fetch) {  // with data.fetch the server knows what is fixed
           kept.forEach(function (pair) {

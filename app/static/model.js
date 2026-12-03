@@ -341,7 +341,6 @@
     return out;
   }
   function snap(v) { return Math.round(v / GRID) * GRID; }
-  function place(code) { return layout[code]; }
   function overlaps(code, x, y) {
     return nodes().some(function (o) {
       if (o === code || !layout[o]) return false;
@@ -581,8 +580,8 @@
         el("path", { d: g.d, class: "pm-edge-line", "marker-end": on ? "url(#pm-arrow-hot)" : "url(#pm-arrow)" }, group);
         var label = "H" + h.n + sign(h), chipW = 14 + label.length * 7.4, spot = chipAt(g, chipW);
         el("rect", { x: f(spot[0] - chipW / 2), y: f(spot[1] - 11), width: f(chipW), height: 22, rx: 6, class: "pm-chip" }, group);
-        var t = el("text", { x: f(spot[0]), y: f(spot[1] + 4), "text-anchor": "middle", class: "pm-chip-text" }, group);
-        t.textContent = label;
+        var chip = el("text", { x: f(spot[0]), y: f(spot[1] + 4), "text-anchor": "middle", class: "pm-chip-text" }, group);
+        chip.textContent = label;
         drawn[e.key] = { kind: "edge", h: h, edge: e, geo: g, x: spot[0], y: spot[1] };
         order.push(e.key);
       });
@@ -1552,7 +1551,7 @@
   document.querySelectorAll("[data-plan-view] input").forEach(function (r) {
     r.addEventListener("change", function () { if (r.checked) view(r.value, true); });
   });
-  var start = "list";
+  var start;
   try { start = localStorage.getItem(VIEW_KEY) || "list"; } catch (e) { start = "list"; }
   view(start === "model" ? "model" : "list", false);
   window.addEventListener("resize", function () { if (!root.hidden && !pop) render(); });

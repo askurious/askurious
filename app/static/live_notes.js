@@ -22,7 +22,7 @@
   function fill(text, n) { return text.split("{n}").join(n); }
 
   // --- the notes on this device: IndexedDB, else only in memory (a private window, storage blocked) -------------
-  var memory = {}, dbp = null, stored = true;
+  var memory = {}, dbp = null;
   function openDb() {
     if (dbp) return dbp;
     dbp = new Promise(function (resolve) {
@@ -33,7 +33,7 @@
         req.onerror = function () { resolve(null); };
         req.onblocked = function () { resolve(null); };
       } catch (e) { resolve(null); }
-    }).then(function (db) { if (!db) { stored = false; noStore(); } return db; });
+    }).then(function (db) { if (!db) noStore(); return db; });
     return dbp;
   }
   function key(id) { return CODE + ":" + id; }
@@ -58,7 +58,7 @@
       try {
         var store = db.transaction("notes", "readwrite").objectStore("notes");
         if (!n.t && !n.s.length) store.delete(key(id)); else store.put({ t: n.t, s: n.s }, key(id));
-      } catch (e) { stored = false; noStore(); }
+      } catch (e) { noStore(); }
     });
   }
   function noStore() { document.querySelectorAll("[data-notes-saved]").forEach(function (el) { el.textContent = cfg.dataset.noStore; }); }

@@ -56,7 +56,7 @@
   }
   function isCaret(a) { return a.k === "cA" || a.k === "cF"; }
   // The text of a placeholder for an empty value: one line, without what would end the placeholder
-  function altText(s) { return trim(String(s || "").replace(/[{}|\x00-\x1f​]/g, " ").replace(SPACE, " ")); }
+  function altText(s) { return trim(String(s || "").replace(/[{}|\x00-\x1f\u200b]/g, " ").replace(SPACE, " ")); }
   function ref(a) { return a.name + (a.alt ? "|" + a.alt : ""); }
   function hasContent(atoms) {
     return atoms.some(function (a) { return a.k === "v" || a.k === "g" || (a.k === "t" && trim(a.s) !== ""); });
@@ -1111,8 +1111,8 @@
       function walk(node) {
         if (node.nodeType === 3) {
           var data = node.data;
-          if (focus && focus[0] === node) at = text.length + data.slice(0, focus[1]).replace(/​/g, "").replace(/\n/g, " ").length;
-          text += data.replace(/​/g, "").replace(/\n/g, " ");
+          if (focus && focus[0] === node) at = text.length + data.slice(0, focus[1]).replace(/\u200b/g, "").replace(/\n/g, " ").length;
+          text += data.replace(/\u200b/g, "").replace(/\n/g, " ");
           return;
         }
         if (node.nodeType !== 1) return;

@@ -332,7 +332,7 @@ document.querySelectorAll("[data-hot-editor]").forEach(function (box) {
   function pct(v) { return uiNum(v * 100, 0); }
   function draw() {
     if (stage) Array.prototype.slice.call(stage.querySelectorAll(".hot-edit-area")).forEach(function (el) { el.remove(); });
-    Array.prototype.forEach.call(rows.children, function (tr, n) {
+    Array.prototype.forEach.call(rows.children, function (tr) {
       var f = field(tr), b = f && parse(f.value), where = tr.querySelector("[data-hot-where]");
       var label = tr.querySelector('input[name="area_label"]'), code = tr.querySelector('input[name="area_code"]');
       tr.classList.toggle("hot-target", tr === target);
@@ -541,7 +541,7 @@ document.addEventListener("change", function (e) {
     var text;
     try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); }
     catch (err) { text = new TextDecoder("windows-1252").decode(buf); }
-    field.value = text.replace(/^﻿/, "");
+    field.value = text.replace(/^\ufeff/, "");
     field.dispatchEvent(new Event("change", { bubbles: true }));
   });
 });

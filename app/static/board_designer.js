@@ -34,7 +34,7 @@
     try {
       if (frame.contentWindow && frame.contentWindow.boardRefresh) frame.contentWindow.boardRefresh();
       else frame.contentWindow.location.reload();
-    } catch (e) { frame.src = frame.src; }
+    } catch (e) { frame.src = frame.src; }  // eslint-disable-line no-self-assign -- loads the frame again
   }
   // the form was changed without typing or a click in it (a drag, the preview): it is sent as after any change
   function send() { form().dispatchEvent(new Event("input", { bubbles: true })); }
