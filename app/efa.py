@@ -6,7 +6,12 @@ unit length, solved here by a quasi-Newton method. Numbers only, numpy.
 
 For self-built scales and as a check of the subscales of an instrument; an exploratory analysis and a confirmatory one
 (app/sem/base.py) on the same data confirm nothing (Fabrigar et al., 1999), the page says so."""
+from typing import Any, cast
+
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
+
+Array = NDArray[np.float64]
 
 HORN = ("Horn, J. L. (1965). A rationale and test for the number of factors in factor analysis. Psychometrika, 30(2), "
         "179–185. https://doi.org/10.1007/BF02289447")
@@ -34,7 +39,7 @@ PRIMARY = 0.40  # a loading from here counts as the statement's factor; a second
 CROSS = 0.30
 
 
-def parallel(x, reps=REPS, seed=1, quantile=95):
+def parallel(x: ArrayLike, reps: int = REPS, seed: int = 1, quantile: float = 95) -> dict[str, Any]:
     """Eigenvalues of the correlations of x against those of normal random data of the same n and p (the given
     percentile): {"observed", "random", "k"}; k = the leading eigenvalues above the random ones, 0 when not even the
     first lies above chance (audit 2026-10-21, E2: no longer raised to 1 here; analyze() says so)."""
@@ -52,7 +57,7 @@ def parallel(x, reps=REPS, seed=1, quantile=95):
     return {"observed": observed.tolist(), "random": random.tolist(), "k": k}
 
 
-def principal_axis(R, k, max_iter=500, tol=1e-7):
+def principal_axis(R: Array, k: int, max_iter: int = 500, tol: float = 1e-7) -> tuple[Array, Array, bool]:
     """Iterated principal axis factoring of the correlation matrix R with k factors: (loadings p x k, communalities,
     converged). Communalities start at the squared multiple correlations and are capped at CAP (a Heywood case)."""
     p = R.shape[0]
@@ -77,7 +82,7 @@ def principal_axis(R, k, max_iter=500, tol=1e-7):
     return lam, h2, converged
 
 
-def _criterion(L):
+def _criterion(L: Array) -> tuple[float, Array]:
     """The quartimin criterion (oblimin with gamma 0; Carroll, 1953; Jennrich & Sampson, 1966) of the loadings L and its
     derivative by L. With r_i the sum of the squared loadings of row i, the products of squared loadings over pairs of
     distinct factors give q = sum_i (r_i² - sum_j l_ij⁴) / 4, and dq/dl_ij = l_ij (r_i - l_ij²)."""
@@ -86,7 +91,7 @@ def _criterion(L):
     return float(np.sum(row * row) - np.sum(sq * sq)) / 4, L * (row - sq)
 
 
-def _rotated(A, M):
+def _rotated(A: Array, M: Array) -> tuple[Array, Array, Array] | None:
     """The loadings of A for the factor axes M (columns scaled to unit length, T): L = A (T')⁻¹, with T and (T')⁻¹; None
     when the axes have collapsed onto each other (T almost singular)."""
     T = M / np.linalg.norm(M, axis=0)
@@ -96,7 +101,7 @@ def _rotated(A, M):
     return A @ W, T, W
 
 
-def _value_and_slope(A, M):
+def _value_and_slope(A: Array, M: Array) -> tuple[float, Array | None]:
     """The criterion as a function of the free matrix M and its derivative by M, by the chain rule. With L = A W and
     W = (T')⁻¹: dq = -tr(W G' L dT'), so dq/dT = -W G' L; each column t = m / |m| passes it on as
     (I - t t') (dq/dt) / |m| (the part along m does not change t). (inf, None) where the axes collapse."""
@@ -115,7 +120,7 @@ SHRINK = 0.5  # the step shrinks by this factor until it does (Nocedal & Wright,
 TRIES = 40  # halvings of a step before the search gives up (0.5⁴⁰ ≈ 1e-12 of the first step)
 
 
-def oblimin(A, max_iter=1000, tol=1e-6):
+def oblimin(A: Array, max_iter: int = 1000, tol: float = 1e-6) -> tuple[Array, Array, bool]:
     """Oblique quartimin rotation of the unrotated loadings A (p x k): (pattern p x k, factor correlations k x k,
     converged). The rotated loadings are L = A (T')⁻¹ for factor axes T with columns of unit length, Φ = T'T (Jennrich,
     2002; Bernaards & Jennrich, 2005). Here T is the column-normalised form of a free matrix M, so the minimum of the
@@ -126,6 +131,9 @@ def oblimin(A, max_iter=1000, tol=1e-6):
     if k == 1:
         return A.copy(), np.eye(1), True
     M = np.eye(k)
+    # never None where they are used: the start M = I and every accepted step have axes that stand apart
+    slope: Any
+    slope_new: Any
     q, slope = _value_and_slope(A, M)
     H = np.eye(k * k)  # inverse Hessian estimate, on vec(M)
     first = True
@@ -161,11 +169,11 @@ def oblimin(A, max_iter=1000, tol=1e-6):
             rho = 1.0 / sy
             V = np.eye(k * k) - rho * np.outer(s, y)
             H = V @ H @ V.T + rho * np.outer(s, s)
-    L, T, _ = _rotated(A, M)
+    L, T, _ = cast(tuple[Array, Array, Array], _rotated(A, M))
     return L, T.T @ T, converged
 
 
-def analyze(x, k=None):
+def analyze(x: ArrayLike, k: int | None = None) -> dict[str, Any] | None:
     """The exploratory factor analysis of the complete cases x (n x p): {"parallel", "k", "pattern" (p x k, factors
     ordered by the variance they explain, signs so that most loadings are positive), "communality", "phi",
     "explained" (share of the variance per factor, from the pattern and phi), "primary" (the factor of each statement or
