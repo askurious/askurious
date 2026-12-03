@@ -12,6 +12,8 @@ import json
 import os
 import re
 import time
+from collections.abc import Callable
+from typing import Any
 
 from app import storage
 
@@ -20,13 +22,13 @@ EVERY = 0.2        # seconds between two notes: writing must not slow the work d
 MAX_AGE = 600      # seconds after which a note left behind (aborted request) is removed
 
 
-def _path(token, user_id):
+def _path(token: str | None, user_id: int) -> str | None:
     if not token or not TOKEN.match(token):
         return None
     return storage.uploads("progress", f"{user_id}_{token}.json")
 
 
-def reporter(token, user_id):
+def reporter(token: str | None, user_id: int) -> Callable[[float, str], None] | None:
     """A function report(share, text) for the work (share 0..1), or None without a valid token."""
     path = _path(token, user_id)
     if path is None:
@@ -46,7 +48,7 @@ def reporter(token, user_id):
             pass  # another request removed it in the same moment: no reason for this one to go without a bar
     last = [0.0]
 
-    def report(share, text):
+    def report(share: float, text: str) -> None:
         now = time.monotonic()
         if now - last[0] < EVERY:
             return
@@ -62,7 +64,7 @@ def reporter(token, user_id):
     return report
 
 
-def read(token, user_id):
+def read(token: str | None, user_id: int) -> dict[str, Any]:
     """The latest note ({"share", "text"}), or {} if there is none (not started yet, or finished)."""
     path = _path(token, user_id)
     if path is None:
@@ -74,7 +76,7 @@ def read(token, user_id):
         return {}
 
 
-def clear(token, user_id):
+def clear(token: str | None, user_id: int) -> None:
     path = _path(token, user_id)
     if path is None:
         return
