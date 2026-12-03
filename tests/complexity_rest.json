@@ -75,7 +75,6 @@
  "app.sem.docx:build": 25,
  "app.sem.means:fit_fiml": 22,
  "app.sem.means:fit_groups": 30,
- "app.sem.model:build": 63,
  "app.sem.table:fit": 27,
  "app.sem.verdicts:_moderation_result": 24,
  "app.sem.verdicts:apply": 28,
