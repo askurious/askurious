@@ -20,6 +20,8 @@ their prompts compared like texts."""
 import html
 import itertools
 import re
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
 
 from app import pdf_fonts, variants
 from app.items.base import plain
@@ -40,6 +42,10 @@ from app.study_material import (
     tokens,
     tokens_markup,
 )
+from app.variants import Seg
+
+Node = dict[str, Any]  # a node of the flow (a randomisation, a level)
+Styles = Mapping[str, Any]  # the paragraph styles of the material
 
 MODES = ("columns", "inline", "full", "marked")
 DEFAULT = "full"  # what nobody chooses a view for
@@ -48,7 +54,7 @@ MAX_COLUMNS = 4  # more do not fit on a page of A4 next to each other
 SHARED_TINT = "#e6e4dc"  # behind words some, but not all, conditions share
 
 
-def path_note(doc, styles, rands):
+def path_note(doc: Any, styles: Styles, rands: Sequence[Node]) -> list[Any]:
     """The box at the start of part 1: this is one path of several, the one of the first levels."""
     from app import study_material
 
@@ -62,13 +68,13 @@ def path_note(doc, styles, rands):
             n=total, levels=levels)), styles["box"]))]
 
 
-def variant_note(doc, styles, rands, choice):
+def variant_note(doc: Any, styles: Styles, rands: Sequence[Node], choice: Mapping[Any, Any]) -> list[Any]:
     """The box at the head of a PDF of one variant: its conditions, in words."""
     lines = [level_tag(doc, node, i) for node in rands if node.get("id") in choice for i in choice[node["id"]]]
     return [_box(doc, Paragraph("<br/>".join(_safe(line) for line in lines), styles["box"]))]
 
 
-def _box(doc, flowable):
+def _box(doc: Any, flowable: Any) -> Any:
     from reportlab.platypus import TableStyle
 
     table = page_table([[flowable]], colWidths=[_width()], hAlign="LEFT")
@@ -78,7 +84,7 @@ def _box(doc, flowable):
     return table
 
 
-def _width():
+def _width() -> float:
     from reportlab.lib.units import mm
 
     return 174 * mm
@@ -87,7 +93,7 @@ def _width():
 # --- how they were assigned -----------------------------------------------------------------------------------
 
 
-def _reached(doc, node):
+def _reached(doc: Any, node: Node) -> str:
     """The conditions a randomisation lies behind, or ""."""
     from app import flow
 
@@ -96,7 +102,7 @@ def _reached(doc, node):
     return "; ".join(conds)
 
 
-def _others(doc, node, rands):
+def _others(doc: Any, node: Node, rands: Sequence[Node]) -> list[Any]:
     """The randomisations this one is drawn apart from: all but those it lies in or that lie in it."""
     from app import flow
 
@@ -106,7 +112,7 @@ def _others(doc, node, rands):
             and node["id"] not in {n.get("id") for n in flow.ancestors(tree, o["id"])}]
 
 
-def assignment(doc, styles, node, rands):
+def assignment(doc: Any, styles: Styles, node: Node, rands: Sequence[Node]) -> list[Any]:
     """The table of one randomisation: its levels, the value each has in the data, and how they are drawn."""
     from reportlab.lib.units import mm
     from reportlab.platypus import Spacer, Table, TableStyle
@@ -155,7 +161,7 @@ def assignment(doc, styles, node, rands):
 # --- what a level holds ---------------------------------------------------------------------------------------
 
 
-def _blocks_of(child, blocks):
+def _blocks_of(child: Node, blocks: Mapping[Any, Any]) -> list[Any]:
     from app import flow
 
     if child.get("t") == "block":
@@ -164,14 +170,14 @@ def _blocks_of(child, blocks):
     return [blocks[n.get("block")] for n, _, _ in flow.walk(child) if n.get("t") == "block" and n.get("block") in blocks]
 
 
-def _rows(node, blocks):
+def _rows(node: Node, blocks: Mapping[Any, Any]) -> list[list[Any]]:
     """[[item or None per level]]: the elements of the levels, one row per place."""
     levels = [[item for block in _blocks_of(child, blocks) for item in block.items if item.type not in ("page_break", "calc")]
               for child in node.get("children") or []]
     return [list(row) for row in itertools.zip_longest(*levels)]
 
 
-def _source(doc, item):
+def _source(doc: Any, item: Any) -> str:
     """The wording of an element with its formatting marks, for the comparison; what may not be passed on stays out."""
     if item is None:
         return ""
@@ -186,16 +192,16 @@ def _source(doc, item):
     return "\n".join(line for line in lines if line)
 
 
-def _rtl(texts):
+def _rtl(texts: Iterable[str]) -> bool:
     return any(pdf_fonts.has_rtl(plain(text)) for text in texts)
 
 
 # --- the ways to show a difference ----------------------------------------------------------------------------
 
 
-def _mark(pieces, level, n, mark):
+def _mark(pieces: Iterable[tuple[Any, int]], level: int, n: int, mark: bool) -> str:
     """Markup of a level's text: what all n share as it is; what is its own and what only some share marked."""
-    out = []
+    out: list[str] = []
     for tokens_, shared in pieces:
         if not mark or shared == n:
             out.append(tokens_markup(tokens_))
@@ -206,7 +212,7 @@ def _mark(pieces, level, n, mark):
     return "".join(out)
 
 
-def _framed(flowables, colour):
+def _framed(flowables: list[Any], colour: Any) -> Any:
     """Flowables with a bar in the level's colour at their left."""
     from reportlab.platypus import TableStyle
 
@@ -216,10 +222,10 @@ def _framed(flowables, colour):
     return table
 
 
-def _one_by_one(doc, styles, node, segs, mark):
+def _one_by_one(doc: Any, styles: Styles, node: Node, segs: Sequence[Seg], mark: bool) -> list[Any]:
     """Each version in full; mark: with what differs marked."""
     n = len(node["children"])
-    out = []
+    out: list[Any] = []
     for i in range(n):
         tag = Paragraph(f'<font color="{level_colour(i)}"><b>{_safe(level_tag(doc, node, i))}</b></font>', styles["small"])
         body = _mark(variants.flatten(segs, i), i, n, mark)
@@ -227,20 +233,22 @@ def _one_by_one(doc, styles, node, segs, mark):
     return out
 
 
-def _nothing(doc):
+def _nothing(doc: Any) -> str:
     return f'<font color="{tokens()["--muted"]}"><i>{_safe(doc.say("nichts", "nothing"))}</i></font>'
 
 
-def _columns(doc, styles, node, segs):
+def _columns(doc: Any, styles: Styles, node: Node, segs: Sequence[Seg]) -> list[Any]:
     """columns: side by side; a shared stretch once across all of them. Long rows may split over a page."""
     from reportlab.platypus import TableStyle
 
     n = len(node["children"])
     width = _width() / n
-    rows = [[Paragraph(f'<font color="{level_colour(i)}"><b>{_safe(level_tag(doc, node, i))}</b></font>', styles["cell"])
-             for i in range(n)]]
-    style = [("VALIGN", (0, 0), (-1, -1), "TOP"), ("GRID", (0, 0), (-1, -1), 0.4, tokens()["--border-strong"]),
-             ("BACKGROUND", (0, 0), (-1, 0), "#f3f1ea")]
+    rows: list[list[Any]] = [
+        [Paragraph(f'<font color="{level_colour(i)}"><b>{_safe(level_tag(doc, node, i))}</b></font>', styles["cell"])
+         for i in range(n)]]
+    style: list[tuple[Any, ...]] = [
+        ("VALIGN", (0, 0), (-1, -1), "TOP"), ("GRID", (0, 0), (-1, -1), 0.4, tokens()["--border-strong"]),
+        ("BACKGROUND", (0, 0), (-1, 0), "#f3f1ea")]
     for i in range(n):
         style.append(("LINEABOVE", (i, 0), (i, 0), 2.5, level_colour(i)))
     for kind, content in variants.rows(segs, n):
@@ -256,7 +264,7 @@ def _columns(doc, styles, node, segs):
     return [table]
 
 
-def _trim(tokens_):
+def _trim(tokens_: Iterable[Any]) -> list[Any]:
     tokens_ = list(tokens_)
     while tokens_ and not tokens_[0][0].strip():
         tokens_.pop(0)
@@ -265,24 +273,24 @@ def _trim(tokens_):
     return tokens_
 
 
-def _letters(levels):
+def _letters(levels: Iterable[int]) -> str:
     return ", ".join(f'<font color="{level_colour(i)}"><b>{level_letter(i)}</b></font>' for i in levels)
 
 
-def _after(segs, at):
+def _after(segs: Sequence[Seg], at: int) -> str:
     """The space after a mark in the text, unless the next word is a punctuation mark."""
     following = segs[at + 1].tokens if at + 1 < len(segs) else ()
     return "" if following and following[0][0][0] in ".,;:!?)\"“”" else " "
 
 
-def _merged(doc, segs):
+def _merged(doc: Any, segs: Sequence[Seg]) -> str:
     """inline: one text, the alternatives in place. A fork of a fork stands inside its branch."""
-    out = []
+    out: list[str] = []
     for at, seg in enumerate(segs):
         if not seg.branches:
             out.append(tokens_markup(seg.tokens))
             continue
-        alternatives = []
+        alternatives: list[str] = []
         for levels, inner in seg.branches:
             if len(levels) == 1:
                 words = tokens_markup(_trim(t for s in inner for t in s.tokens),
@@ -294,11 +302,11 @@ def _merged(doc, segs):
     return "".join(out)
 
 
-def _inline(doc, styles, node, segs):
+def _inline(doc: Any, styles: Styles, node: Node, segs: Sequence[Seg]) -> list[Any]:
     return [_framed([Paragraph(_merged(doc, segs), styles["body"])], tokens()["--border-strong"])]
 
 
-def _show(doc, styles, node, segs, mode):
+def _show(doc: Any, styles: Styles, node: Node, segs: Sequence[Seg], mode: str) -> list[Any]:
     if mode == "columns" and len(node["children"]) <= MAX_COLUMNS:
         return _columns(doc, styles, node, segs)
     if mode == "inline":
@@ -306,7 +314,7 @@ def _show(doc, styles, node, segs, mode):
     return _one_by_one(doc, styles, node, segs, mode != "full")
 
 
-def _legend(doc, styles, mode):
+def _legend(doc: Any, styles: Styles, mode: str) -> Any:
     """How to read the marks of this way of showing."""
     own = f'<font backColor="{level_tint(0)}"><u color="{level_colour(0)}">{_safe(doc.say("nur in dieser Bedingung", "in this condition only"))}</u></font>'
     some = f'<font backColor="{SHARED_TINT}">{_safe(doc.say("in einigen, nicht allen Bedingungen", "in some, not all conditions"))}</font>'
@@ -324,7 +332,7 @@ def _legend(doc, styles, mode):
     return Paragraph(f"{computed} {own}, {some}.", styles["small"])
 
 
-def _summary(doc, styles, segs, n):
+def _summary(doc: Any, styles: Styles, segs: Sequence[Seg], n: int) -> Any:
     shared, own = variants.counts(segs, n)
     parts = ", ".join(f"{level_letter(i)}: {own[i]}" for i in range(n))
     return Paragraph(_safe(doc.say("{shared} Wörter in allen Bedingungen gleich; Wörter, die abweichen, je Bedingung: {parts}.",
@@ -332,7 +340,7 @@ def _summary(doc, styles, segs, n):
         shared=shared, parts=parts)), styles["variable"])
 
 
-def _images(doc, styles, node, row, mode):
+def _images(doc: Any, styles: Styles, node: Node, row: Sequence[Any], mode: str) -> list[Any]:
     """Images of the levels side by side, with where they come from; their prompts compared like texts."""
     from reportlab.lib.units import mm
     from reportlab.platypus import Spacer, Table, TableStyle
@@ -340,7 +348,7 @@ def _images(doc, styles, node, row, mode):
     n = len(row)
     columns = min(n, MAX_COLUMNS)
     width = (_width() - 2 * mm * columns) / columns / mm
-    cells = []
+    cells: list[list[Any]] = []
     for i, item in enumerate(row):
         cell = [Paragraph(f'<font color="{level_colour(i)}"><b>{_safe(level_tag(doc, node, i))}</b></font>', styles["cell"])]
         if item is not None:
@@ -351,7 +359,7 @@ def _images(doc, styles, node, row, mode):
     grid = [cells[i:i + columns] + [""] * (columns - len(cells[i:i + columns])) for i in range(0, n, columns)]
     table = Table(grid, colWidths=[_width() / columns] * columns, hAlign="LEFT")
     table.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
-    out = [table]
+    out: list[Any] = [table]
     prompts = [picture_prompt(item) if item is not None and item.type == "image" else "" for item in row]
     if any(prompts):
         segs = variants.align(prompts)
@@ -363,12 +371,13 @@ def _images(doc, styles, node, row, mode):
     return out
 
 
-def part(doc, styles, rands, blocks, compare=None):
+def part(doc: Any, styles: Styles, rands: Sequence[Node], blocks: Mapping[Any, Any],
+         compare: str | None = None) -> list[Any]:
     """The flowables of part 3: for each randomisation its table, then its levels element by element."""
     from reportlab.platypus import KeepTogether, Spacer
 
     mode = compare if compare in MODES else DEFAULT
-    out = [_legend(doc, styles, mode), Spacer(1, 4)]
+    out: list[Any] = [_legend(doc, styles, mode), Spacer(1, 4)]
     for node in rands:
         head = Paragraph(_safe(node.get("name") or node.get("code")) + f" ({_safe(node.get('code'))})", styles["h2"])
         out.append(KeepTogether([head] + assignment(doc, styles, node, rands)))

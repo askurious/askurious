@@ -8249,3 +8249,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/piping.py (22 Funktionen samt der Methoden von Values: Quellen, Werte bei Bedarf, Werte derselben Seite, frühere Fragen, Umbenennen, Prüfung vor dem Start) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typname `Problem`; Deklarationen der Attribute von Values.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; in den Tests von Editor, Schleifen, Piping, Elementen und Teilnahme jeder Aufruf von alt und neu verglichen (3698 Aufrufe; Values ganz ausgerechnet an einem eigenen Exemplar, Live samt seiner Angaben fürs Skript): alle gleich.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 49: Bedingungen im Befragungsmaterial annotiert
+
+- app/study_conditions.py (26 Funktionen: Hinweiskästen, Tabelle der Zuweisung, Elemente je Stufe, die vier Darstellungen der Unterschiede, Bilder, Teil 3) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typnamen `Node`, `Styles`, `Seg` aus app/variants.py.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; in den Tests des Befragungsmaterials, der Varianten, der Schriften und der Präregistrierung jeder Aufruf von alt und neu verglichen (Texte, Stile und Tabellenbefehle der Bausteine; 751 Aufrufe): alle gleich.
