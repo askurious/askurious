@@ -3,13 +3,18 @@ the latent growth curve, the invariance over time and the cross-lagged panel mod
 results page) and app/panel/power.py (the power by simulation, which runs on the Rechenknecht too: numbers only, no
 Flask). Estimated with app/sem/table.py; each table checked against reference values
 (tests/analysis/test_panel_models.py)."""
+from collections.abc import Mapping, Sequence
+from typing import Any
+
 from app.sem import table as sem_table
+from app.sem.table import Row
 
 r_ = sem_table.row
 LEVELS = ("configural", "metric", "scalar")
 
 
-def growth_table(cols, times, quadratic=False, predictors=()):
+def growth_table(cols: Sequence[str], times: Sequence[float], quadratic: bool = False,
+                 predictors: Sequence[str] = ()) -> list[Row]:
     """A latent growth curve of the columns (one per wave) at the times: intercept I (loadings 1), slope S (the
     times), with Q (the squared times) when quadratic; intercepts of the columns 0, means of the growth factors free;
     predictors regress I, S (and Q) and covary freely."""
@@ -32,13 +37,13 @@ def growth_table(cols, times, quadratic=False, predictors=()):
     return tab
 
 
-def invariance_table(items, waves_n, level):
+def invariance_table(items: Sequence[str], waves_n: int, level: str) -> tuple[list[str], list[Row]]:
     """The same factor in every wave (columns <item>_t<n>, the first statement the marker), residuals of the same
     statement correlated over the waves; metric: equal loadings, scalar: equal intercepts too and the means of the
     factor free from the second wave on (0 in the first)."""
     rank = LEVELS.index(level)
     col = [[f"{it}_t{t}" for it in items] for t in range(1, waves_n + 1)]
-    tab = []
+    tab: list[Row] = []
     for t in range(waves_n):
         for k, c in enumerate(col[t]):
             tab.append(r_("=~", f"F{t + 1}", c, 1 if k == 0 else None, f"l{k}" if k and rank >= 1 else None))
@@ -57,17 +62,17 @@ def invariance_table(items, waves_n, level):
     return [c for cs in col for c in cs], tab
 
 
-def _node(v, t):
+def _node(v: Mapping[str, Any], t: int) -> str:
     """The variable of v in wave t the panel structure works on: the score column, or the factor of its statements."""
     return f"F_{v['id']}_t{t}" if v.get("items") else f"{v['id']}_t{t}"
 
 
-def _measurement(v, T):
+def _measurement(v: Mapping[str, Any], T: int) -> tuple[list[str], list[Row], list[list[str]]]:
     """The statements of a latent variable over the waves: equal loadings (metric), intercepts free in every wave and
     the means of the factors 0, residuals of the same statement correlated over the waves."""
     k = v["items"]
     col = [[f"{v['id']}_{j + 1}_t{t}" for j in range(k)] for t in range(1, T + 1)]
-    tab = []
+    tab: list[Row] = []
     for t in range(T):
         for j, c in enumerate(col[t]):
             tab.append(r_("=~", _node(v, t + 1), c, 1 if j == 0 else None, f"l_{v['id']}_{j}" if j else None))
@@ -81,7 +86,8 @@ def _measurement(v, T):
     return [c for cs in col for c in cs], tab, [[col[t][j] for t in range(T)] for j in range(k)]
 
 
-def cross_table(variables, T, kind="riclpm", equal=False):
+def cross_table(variables: Sequence[Mapping[str, Any]], T: int, kind: str = "riclpm",
+                equal: bool = False) -> tuple[list[str], list[Row], list[list[str]]]:
     """The cross-lagged panel model of the variables ([{"id", "items": number of statements or 0 for a score}]) over
     T waves: (columns, table, same). "clpm": each variable in wave t regressed on all of them in wave t - 1, the first
     wave free, residuals of the same wave correlated. "riclpm" (Hamaker et al., 2015): a random intercept per variable
@@ -89,6 +95,9 @@ def cross_table(variables, T, kind="riclpm", equal=False):
     within persons (w); random intercepts uncorrelated with the first wave's deviations. equal: the same paths over
     all intervals (labels). A latent variable has its statements with equal loadings under it (Mulder & Hamaker,
     2021, extension 3)."""
+    cols: list[str]
+    tab: list[Row]
+    same: list[list[str]]
     cols, tab, same = [], [], []
     for v in variables:
         if v.get("items"):
@@ -103,7 +112,7 @@ def cross_table(variables, T, kind="riclpm", equal=False):
     ids = [v["id"] for v in variables]
     by = {v["id"]: v for v in variables}
 
-    def lab(a, b):
+    def lab(a: str, b: str) -> str | None:
         return f"b_{a}_{b}" if equal else None
 
     pairs = [(ids[i], ids[j]) for i in range(len(ids)) for j in range(i + 1, len(ids))]
