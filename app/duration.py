@@ -14,6 +14,15 @@ where not, the rest runs (minimum and maximum over both, typical their mean).
 The figures are heuristics for planning (consent text, panel pay), not a promise; the Export
 page compares them with the observed median once data exist."""
 import re
+from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from markupsafe import Markup
+
+Span = tuple[float, float, float]  # low, typical, high (seconds)
+Way = tuple[float, float, float, bool]  # the same and whether every way through ends the survey
+Nodes = Sequence[Mapping[str, Any]]  # nodes of the flow tree
 
 READ_WPM = 200           # survey reading speed (words per minute)
 CONSENT_WPM = 300        # consent texts are skimmed
@@ -31,7 +40,7 @@ ANSWER_SECONDS = {       # typical answering time per unit (after reading)
 PHONE_FACTOR = 1.3  # entries of a diary study are answered on the phone: about a third slower (pre-test 2026-10-23)
 
 
-def _words(value):
+def _words(value: Any) -> int:
     if isinstance(value, dict):
         return sum(_words(v) for v in value.values())
     if isinstance(value, (list, tuple)):
@@ -39,7 +48,7 @@ def _words(value):
     return len(re.findall(r"\w+", str(value or "")))
 
 
-def item_seconds(item, lang):
+def item_seconds(item: Any, lang: str) -> float:
     t, c = item.type, item.config or {}
     texts = item.t(lang) if item.block is not None else ((item.texts or {}).get(lang) or next(iter((item.texts or {}).values()), {}))
     read = _words({k: v for k, v in texts.items() if k not in ("validation_message", "alt")}) * 60 / READ_WPM
@@ -81,14 +90,14 @@ def item_seconds(item, lang):
     return read + ANSWER_SECONDS.get(t, 3)
 
 
-def _for_some(item):
+def _for_some(item: Any) -> bool:
     """A question shown only to some: its own condition, or a jump that can leave it out."""
     from app import item_condition, item_jump
 
     return bool(item_condition.of(item) or item_jump.over(item))
 
 
-def block_seconds(block, lang, shown_to_all=False):
+def block_seconds(block: Any, lang: str, shown_to_all: bool = False) -> float:
     """Seconds of the block; shown_to_all: without the questions with "Nur zeigen, wenn …" (app/item_condition.py) or
     that a jump can leave out (app/item_jump.py), and without a page of which nothing else is left (the shortest way
     through it)."""
@@ -105,7 +114,7 @@ def block_seconds(block, lang, shown_to_all=False):
     return once
 
 
-def _sequence(nodes, blocks, lang, per_block, start=0):
+def _sequence(nodes: Nodes, blocks: Mapping[Any, Any], lang: str, per_block: dict[Any, float], start: int = 0) -> Way:
     """(low, typical, high, ends) of the nodes from `start` on; ends: every way through them reaches an end node,
     so nothing after this sequence is shown."""
     if start >= len(nodes):
@@ -135,14 +144,14 @@ def _sequence(nodes, blocks, lang, per_block, start=0):
     return _then(_node(node, blocks, lang, per_block) + (False,), rest)
 
 
-def _then(first, rest):
+def _then(first: Way, rest: Way) -> Way:
     """A way through `first`, then `rest` unless `first` ended the survey."""
     if first[3]:
         return first
     return first[0] + rest[0], first[1] + rest[1], first[2] + rest[2], rest[3]
 
 
-def _node(node, blocks, lang, per_block):
+def _node(node: Mapping[str, Any], blocks: Mapping[Any, Any], lang: str, per_block: dict[Any, float]) -> Span:
     t = node["t"]
     if t == "block":
         block = blocks.get(node["block"])
@@ -169,14 +178,14 @@ def _node(node, blocks, lang, per_block):
     return 0.0, 0.0, 0.0  # split marker and unknown nodes take no time themselves
 
 
-def on_phone(part):
+def on_phone(part: str | None) -> bool:
     """Whether a part of a diary study is an entry answered on the phone: a module, not the entry or exit survey."""
     from app.diary import base as diary
 
     return part not in (None, diary.ENTRY, diary.EXIT)
 
 
-def estimate(survey, lang=None, part=None):
+def estimate(survey: Any, lang: str | None = None, part: str | None = None) -> dict[str, Any]:
     """{"low", "typical", "high"} in seconds, "per_block" {block id: seconds}, "has_branches".
 
     A diary study (app/diary/base.py) is asked in parts: `part` ("entry", a module key or "exit") estimates one of them,
@@ -186,7 +195,7 @@ def estimate(survey, lang=None, part=None):
 
     lang = lang or survey.default_language
     blocks = {b.id: b for b in survey.blocks}
-    per_block = {}
+    per_block: dict[Any, float] = {}
     import copy
 
     root = copy.deepcopy(flow.tree(survey))
@@ -199,7 +208,7 @@ def estimate(survey, lang=None, part=None):
         part = part or diary.ENTRY
         keep = {b.id for b in survey.blocks if diary.part_of(b) == part}
 
-        def prune(node):
+        def prune(node: dict[str, Any]) -> None:
             node["children"] = [c for c in node.get("children", []) if c["t"] != "block" or c["block"] in keep]
             for c in node["children"]:
                 if c["t"] != "block":
@@ -222,26 +231,29 @@ def estimate(survey, lang=None, part=None):
             "has_random": any(n["t"] == "rand" for n in nodes)}
 
 
-def minutes(seconds):
+def minutes(seconds: float) -> int:
     """Rounded minutes for display (at least 1)."""
     from app import units
 
     return max(1, units.round_half_up(seconds / 60))  # half up: 2:30 reads 3 Min.
 
 
-def _decimal_minutes(seconds):
+def _decimal_minutes(seconds: float) -> str:
     """Minutes with one decimal in the page's language: "1,2" (German) or "1.2" (English)."""
     from app import lang, units
 
     return units.decimal_text(seconds / 60, 1, lang="en" if lang.english() else "de")
 
 
-def label(est):
+def label(est: Mapping[str, float]) -> str:
     """E.g. "ca. 7 Min." or "ca. 7 Min. (5–9)"; short surveys (under 3 minutes) with one decimal, e.g.
     "ca. 1,6 Min. (0,6–1,6)", so a range within the same minute stays visible; under a minute in seconds to 5,
     "ca. 45 s (35–55)". One way of writing a duration, no "1:35 Min." beside "5 Min." (UI audit 2026-10-12, U14)."""
     from app.lang import de_en
 
+    lo: int | str  # whole seconds or minutes, or minutes with one decimal as text
+    typ: int | str
+    hi: int | str
     if est["high"] < 60:
         lo, typ, hi = (_five(est[k]) for k in ("low", "typical", "high"))
         return de_en("ca. {typ} s", "approx. {typ} s", typ=typ) + (f" ({lo}–{hi})" if lo != hi else "")
@@ -252,13 +264,13 @@ def label(est):
     return de_en("ca. {typ} Min.", "approx. {typ} min", typ=typ) + (f" ({lo}–{hi})" if lo != hi else "")
 
 
-def _five(seconds):
+def _five(seconds: float) -> int:
     from app import units
 
     return units.round_half_up(seconds / 5) * 5  # an estimate, not a stopwatch
 
 
-def label_html(est):
+def label_html(est: Mapping[str, float]) -> "Markup":
     """Like label(), with the range in brackets set smaller (for display; label() for plain text)."""
     from markupsafe import Markup, escape
 
@@ -269,7 +281,7 @@ def label_html(est):
     return Markup(f'{escape(main)} <small class="dur-range">({escape(rng)}</small>')
 
 
-def estimate_short(seconds):
+def estimate_short(seconds: float) -> str:
     """An estimated duration of a block (flow page): "55 s" under a minute, above it minutes with one decimal,
     "1,2 Min.", the same way of writing as label() (UI audit 2026-10-12, U14: "ca. 1:09 Min." beside "ca. 5 Min.").
     Measured times (medians, cut-offs) stay "3:18 Min." (short)."""
@@ -280,7 +292,7 @@ def estimate_short(seconds):
     return f"{s} s" if s < 60 else de_en("{m} Min.", "{m} min", m=_decimal_minutes(s))
 
 
-def short(seconds):
+def short(seconds: float) -> str:
     """Compact per-block figure, e.g. "40 s" or "2:10 Min."."""
     from app import units
     from app.lang import de_en

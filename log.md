@@ -8068,3 +8068,7 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 ## 2026-12-03: Typen im Rechenkern, Schritt 12: Stichprobenrechner annotiert
 
 - app/samplesize.py (Quellen des Stichprobenrechners, α-Wahl nach Holm aus dem Studienplan) trägt an seinen zwei Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 13: geschätzte Bearbeitungsdauer annotiert
+
+- app/duration.py (17 Funktionen: Lesezeit und Antwortzeit je Frage, Dauer je Block, die Spanne entlang des Ablaufs, die Texte „ca. 7 Min. (5–9)“) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typnamen `Span` (kürzeste, typische, längste Dauer), `Way` (dazu, ob jeder Weg die Befragung beendet) und `Nodes`; in label() sagt eine Deklaration, dass die Zahlen ganze Sekunden oder Minuten oder Minuten mit einer Nachkommastelle als Text sind. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; label, label_html, estimate_short, short, minutes, _five, _then und _words bei 3000 Zufallsfällen in beiden Sprachen gleich (Wert und Typ).
