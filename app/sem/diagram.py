@@ -1,6 +1,9 @@
 """The path diagram of a structural equation model (app/sem/model.py): SVG of the constructs, their indicators and the
 paths with their estimates."""
 
+from collections.abc import Container, Iterable, Mapping, Sequence
+from typing import Any
+
 from app.lang import de_en, english
 from app.sem import base as sem
 from app.sem import means as sem_means
@@ -8,9 +11,14 @@ from app.sem import ordinal as sem_ordinal
 from app.sem.tables import LOADING_REFL, formative_table
 from app.sem.verdicts import _num, cov_row, path_row
 
+Result = dict[str, Any]
+Edge = dict[str, Any]  # an edge, a node or an indicator box of the picture
+Pair = tuple[str, str]
+Positions = dict[str, tuple[float, float]]  # top-left corners of the nodes
+
 # --- the diagram --------------------------------------------------------------------------------------------------
 
-def _layers(names, paths):
+def _layers(names: Sequence[str], paths: Iterable[Pair]) -> dict[int, list[str]]:
     """{column: [names top to bottom]}, laid out so that as few paths as possible cross (Ralf, 2026-10-07):
     the column of each variable is the longest path leading to it, then a variable is moved right up to the column
     before its nearest target (a source that only points at the third column stands in the second, so its path is
@@ -26,14 +34,14 @@ def _layers(names, paths):
             targets = [depth[b] for a, b in edges if a == v]
             if targets:
                 depth[v] = max(depth[v], min(targets) - 1)
-    columns = {}
+    columns: dict[int, list[str]] = {}
     for v in names:
         columns.setdefault(depth[v], []).append(v)
     if not edges:
         return columns
     columns = {c: columns[c] for c in sorted(columns)}
 
-    def cost(cols):
+    def cost(cols: dict[int, list[str]]) -> float:
         row = {v: k for members in cols.values() for k, v in enumerate(members)}
         straight = [(row[a], row[b], depth[a]) for a, b in edges if depth[b] - depth[a] == 1]
         n = sum(1 for i, (a1, b1, c1) in enumerate(straight) for a2, b2, c2 in straight[i + 1:]
@@ -57,7 +65,7 @@ def _layers(names, paths):
             if len(members) < 2:
                 continue
             if len(members) <= 7:
-                orders = permutations(members)
+                orders: Iterable[Sequence[str]] = permutations(members)
             else:
                 orders = (members[:k] + [members[k + 1], members[k]] + members[k + 2:] for k in range(len(members) - 1))
             for order in orders:
@@ -73,7 +81,8 @@ def _layers(names, paths):
 NODE_W, NODE_H = 200, 64  # a variable in the diagram and on the drawing of the study plan (static/model.js)
 
 
-def _rim(cx, cy, tx, ty, latent, w=NODE_W, h=NODE_H):
+def _rim(cx: float, cy: float, tx: float, ty: float, latent: bool, w: float = NODE_W,
+         h: float = NODE_H) -> tuple[float, float]:
     """The point on the outline of a node (ellipse or box around cx, cy) towards tx, ty."""
     import math
 
@@ -88,7 +97,8 @@ def _rim(cx, cy, tx, ty, latent, w=NODE_W, h=NODE_H):
     return cx + t * dx, cy + t * dy
 
 
-def _crosses(pos, a, b, x1, y1, cx, cy, x2, y2):
+def _crosses(pos: Positions, a: str, b: str, x1: float, y1: float, cx: float, cy: float, x2: float,
+             y2: float) -> bool:
     """Does the (quadratic) line pass through a node other than a and b?"""
     for v, (x, y) in pos.items():
         if v in (a, b):
@@ -102,7 +112,7 @@ def _crosses(pos, a, b, x1, y1, cx, cy, x2, y2):
     return False
 
 
-def _line(pos, latent, a, b, gap=6, bow=0.0):
+def _line(pos: Positions, latent: Container[str], a: str, b: str, gap: float = 6, bow: float = 0.0) -> Edge:
     """An edge from node a to node b (top-left corners in pos): {"d", "lx", "ly"}; bow > 0 bends it to its left
     (a relation without a direction, F4), gap leaves room for the arrow head. Where a straight line would cross
     another node it bends around it, as on the drawing of the study plan (static/model.js)."""
@@ -115,7 +125,7 @@ def _line(pos, latent, a, b, gap=6, bow=0.0):
     return _shape(pos, latent, a, b, gap, 0.0)
 
 
-def _shape(pos, latent, a, b, gap, bow):
+def _shape(pos: Positions, latent: Container[str], a: str, b: str, gap: float, bow: float) -> Edge:
     import math
 
     (xa, ya), (xb, yb) = pos[a], pos[b]
@@ -139,7 +149,7 @@ def _shape(pos, latent, a, b, gap, bow):
             "_q": (x1, y1, (x1 + x2) / 2, (y1 + y2) / 2, x2, y2)}
 
 
-def _drawn(result, names, w_node, h_node):
+def _drawn(result: Result, names: Sequence[str], w_node: float, h_node: float) -> Positions | None:
     """The positions (top-left corners) from the drawing of the study plan (modell-zeichnen-konzept.md, F5:
     the researchers' arrangement on the results page): every node whose variable has a place there; the subscales
     of one instrument below each other around it. None when a node has no place."""
@@ -159,13 +169,13 @@ def _drawn(result, names, w_node, h_node):
 LABEL_W, LABEL_H = 44, 16  # the room a value on an arrow takes ("0,42*")
 
 
-def _free_labels(pos, edges):
+def _free_labels(pos: Positions, edges: Iterable[Edge]) -> None:
     """Move the value of an arrow off the variables and off the values placed before it (Ralf, 2026-10-17: they
     could lie on a box): its own place if free, else along its line (t from the middle outwards), else just beside
     it. static/sem_drag.js (semFreeLabels) does the same, so moving a variable keeps the picture of the server."""
-    taken = []
+    taken: list[tuple[float, float]] = []
 
-    def hits(x, y):
+    def hits(x: float, y: float) -> bool:
         for vx, vy in pos.values():
             if vx - 4 < x + LABEL_W / 2 and x - LABEL_W / 2 < vx + NODE_W + 4 and vy - 4 < y + 4 and y - 12 < vy + NODE_H + 4:
                 return True
@@ -197,7 +207,7 @@ def _free_labels(pos, edges):
         taken.append((e["lx"], e["ly"]))
 
 
-def _name_lines(text, size=24):
+def _name_lines(text: str, size: int = 24) -> list[str]:
     """A name on two lines instead of cut (Ralf, 2026-10-17), as static/model.js nameLines: broken at a space where
     it can be, the second line cut with "…" only when that is still too long."""
     if len(text) <= size:
@@ -212,7 +222,8 @@ def _name_lines(text, size=24):
 MEASURE_IW, MEASURE_IH, MEASURE_GAP, MEASURE_RISE = 38, 20, 6, 34  # a statement's box below its construct
 
 
-def _indicators(node, rows, statements, formative=False, verdicts=None):
+def _indicators(node: Edge, rows: Sequence[Edge], statements: Mapping[str, str], formative: bool = False,
+                verdicts: Mapping[str, str] | None = None) -> list[Edge]:
     """The statements of a construct as boxes in a row below it (above run the arcs of the paths that skip a
     column), each with its standardised loading (Ralf, 2026-10-17: the measurement model in the picture, shown on
     request): [{x, y, w, h, value, title, d, sym, warn}]. A formative construct (outer model, two-step check
@@ -244,7 +255,7 @@ def _indicators(node, rows, statements, formative=False, verdicts=None):
     return out
 
 
-def diagram(result, boot=None):
+def diagram(result: Result, boot: Result | None = None) -> Result | None:
     """Positions for the path diagram (surveys/_sem.html): constructs as ellipses, observed variables as boxes, in
     columns by the length of the longest path leading to them; the measurement model as one column of constructs.
     Where the study plan holds a drawing of the model, its arrangement (F5). {"width", "height", "nodes": [{name,
@@ -276,9 +287,9 @@ def diagram(result, boot=None):
     skips.sort(key=lambda e: (col_of[e[1]] - col_of[e[0]], col_of[e[0]], columns[col_of[e[0]]].index(e[0])))
     arc = 46
     above = arc * len(skips) + (10 if skips else 0)
-    width = ncol * w_node + (ncol - 1) * gap_x + 40
-    height = nrow * h_node + (nrow - 1) * gap_y + 40 + above
-    pos = {}
+    width: float = ncol * w_node + (ncol - 1) * gap_x + 40
+    height: float = nrow * h_node + (nrow - 1) * gap_y + 40 + above
+    pos: Positions = {}
     for c, members in columns.items():
         total = len(members) * h_node + (len(members) - 1) * gap_y
         top = above + (height - above - total) / 2
@@ -299,7 +310,7 @@ def diagram(result, boot=None):
     conditions = set(result.get("conditions") or [])
     from app.items.base import plain
 
-    nodes = []
+    nodes: list[Edge] = []
     for v in names:
         x, y = pos[v]
         code, title = result["nodes"][v]
@@ -318,14 +329,15 @@ def diagram(result, boot=None):
                       "count": count,
                       "x": x, "y": y, "w": w_node, "h": h_node, "latent": v in latent, "cr": rel.get(v),
                       "condition": code in conditions})
-    edges = []
+    edges: list[Edge] = []
     for a, b in spec.get("paths") or []:
         row = path_row(result, a, b, boot)
         if row is None or a not in pos or b not in pos:
             continue
         (xa, ya), (xb, yb) = pos[a], pos[b]
         p = row.get("p")
-        edge = {"value": row["std"] if shown else None, "sig": shown and p is not None and p < 0.05, "known": p is not None}
+        edge: Edge = {"value": row["std"] if shown else None, "sig": shown and p is not None and p < 0.05,
+                      "known": p is not None}
         if drawn:
             edge.update(_line(pos, latent, a, b))
         elif (a, b) in skips:  # over the top: from the top of one (from its right side when constructs stand above it
@@ -358,11 +370,11 @@ def diagram(result, boot=None):
         edges.append(edge)
     # moderations (F2): from the moderator to the middle of the path x -> y it changes
     for name, part in products.items():
-        y = next((b for a, b in spec.get("paths") or [] if a == name), None)
-        base = next((e for e in edges if e.get("pair") == (part["x"], y)), None)
-        if y is None or base is None or part["w"] not in pos:
+        to = next((b for a, b in spec.get("paths") or [] if a == name), None)
+        base = next((e for e in edges if e.get("pair") == (part["x"], to)), None)
+        if to is None or base is None or part["w"] not in pos:
             continue
-        row = path_row(result, name, y, boot)
+        row = path_row(result, name, to, boot)
         if row is None:
             continue
         # a little before the middle of the path, so that its value stays free
@@ -377,7 +389,7 @@ def diagram(result, boot=None):
         x2, y2 = mx - 5 * (mx - x1) / dist, my - 5 * (my - y1) / dist
         p = row.get("p")
         edges.append({"value": row["std"] if shown else None, "sig": shown and p is not None and p < 0.05,
-                      "known": p is not None, "moderation": True, "kind": "mod", "a": part["w"], "b": y, "x": part["x"],
+                      "known": p is not None, "moderation": True, "kind": "mod", "a": part["w"], "b": to, "x": part["x"],
                       "d": f"M{x1:.1f} {y1:.1f} L{x2:.1f} {y2:.1f}", "_q": (x1, y1, (x1 + x2) / 2, (y1 + y2) / 2, x2, y2),
                       "lx": x1 + 0.55 * (x2 - x1) + 14, "ly": y1 + 0.55 * (y2 - y1)})
     # relations without a direction (F4): a bent line with a head at both ends
@@ -413,7 +425,7 @@ def diagram(result, boot=None):
             "movable": result.get("mode") != "measurement", "shift": shift}
 
 
-def drag_data(d):
+def drag_data(d: Result) -> Result:
     """What static/sem_drag.js reads to move the variables of the diagram (d from diagram()): the nodes in the order
     of the page with their positions, the edges with what they join; shift turns a position into a place of the
     drawing of the study plan (None: the automatic arrangement, taken over at the first move)."""
@@ -423,7 +435,7 @@ def drag_data(d):
             "edges": [{"kind": e.get("kind"), "a": e.get("a"), "b": e.get("b"), "x": e.get("x")} for e in d["edges"]]}
 
 
-def sources(result):
+def sources(result: Result | None) -> list[tuple[str, list[str]]]:
     """[(heading, [citations])] for the one fold of the results page."""
     if not result or result.get("error") == "few" and not result.get("fit"):
         return []

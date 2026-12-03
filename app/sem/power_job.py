@@ -6,6 +6,9 @@ estimation process or on the Rechenknecht (app/jobs.py); no database, numbers on
 
 Input: {"key", "spec", "betas": [[a, b, beta]], "hyps": [{"number", "kind", "paths": [[a, b]], "cov": [[a, b]],
 "direction"}], "n", "reps", "seed"}. Output: {"key", "n", "reps", "failed", "power": [[number, share | None]]}."""
+from collections.abc import Callable
+from typing import Any
+
 import numpy as np
 
 from app.sem import base as sem
@@ -20,14 +23,14 @@ REPS = 500
 ALPHA = 0.05
 
 
-def _hit(p, value, direction, alpha):
+def _hit(p: float | None, value: float, direction: str | None, alpha: float) -> bool:
     """Significant in the expected direction ("pos", "neg" or none: either)."""
     if p is None or p >= alpha:
         return False
     return not ((direction == "pos" and value <= 0) or (direction == "neg" and value >= 0))
 
 
-def judge(fit, h, alpha=ALPHA):
+def judge(fit: dict[str, Any], h: dict[str, Any], alpha: float = ALPHA) -> bool:
     """Whether the test of one hypothesis is significant in this estimate (as app/sem/model.apply judges it)."""
     paths = {(r["from"], r["to"]): r for r in fit.get("paths") or []}
     rows = [paths.get(tuple(p)) for p in h.get("paths") or []]
@@ -35,19 +38,20 @@ def judge(fit, h, alpha=ALPHA):
         covs = {frozenset((r["a"], r["b"])): r for r in fit.get("covariances") or []}
         r = covs.get(frozenset(h["cov"][0]))
         return _hit(r["p"], r["std"], h.get("direction"), alpha) if r else False
-    if any(r is None for r in rows) or not rows:
+    found_rows = [r for r in rows if r is not None]
+    if len(found_rows) < len(rows) or not rows:
         return False
-    if h.get("kind") == "mediation" and len(rows) == 2:  # joint significance of both paths (MacKinnon et al., 2002)
-        value = rows[0]["std"] * rows[1]["std"]
-        return all(r["p"] is not None and r["p"] < alpha for r in rows) and _hit(max(r["p"] for r in rows), value,
-                                                                                h.get("direction"), alpha)
-    if len(rows) == 1:
-        return _hit(rows[0]["p"], rows[0]["std"], h.get("direction"), alpha)
+    if h.get("kind") == "mediation" and len(found_rows) == 2:  # joint significance of both paths (MacKinnon et al., 2002)
+        value = found_rows[0]["std"] * found_rows[1]["std"]
+        return all(r["p"] is not None and r["p"] < alpha for r in found_rows) and _hit(
+            max(r["p"] for r in found_rows), value, h.get("direction"), alpha)
+    if len(found_rows) == 1:
+        return _hit(found_rows[0]["p"], found_rows[0]["std"], h.get("direction"), alpha)
     found = sem.wald(fit, [tuple(p) for p in h["paths"]])  # several paths of one hypothesis: tested together
     return bool(found and found[2] is not None and found[2] < alpha)
 
 
-def run(inp, progress=None):
+def run(inp: dict[str, Any], progress: Callable[[float], None] | None = None) -> dict[str, Any]:
     if inp.get("panel"):  # the hypotheses "Wirkung über die Zeit" (app/panel/power.py)
         from app.panel import power as panel_power
 

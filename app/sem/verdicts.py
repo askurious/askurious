@@ -1,4 +1,7 @@
 """The hypotheses of a structural equation model (app/sem/model.py): their verdicts and the sentences for the report."""
+from collections.abc import Mapping, Sequence
+from typing import Any
+
 from app.lang import de_en, english
 from app.sem import base as sem
 from app.sem.bootstrap import joint_test, modmed_index
@@ -6,25 +9,25 @@ from app.sem.model import GROUP_MIN, wanted
 
 # --- the hypotheses ---------------------------------------------------------------------------------------------
 
-def _num(v, lang, d=2):
+def _num(v: float | None, lang: str, d: int = 2) -> str:
     from app.hypotheses import _de_lang
 
     return _de_lang(v, d, lang)
 
 
-def _p(p, lang):
+def _p(p: float | None, lang: str) -> str:
     from app.hypotheses import _p_lang
 
     return _p_lang(p, lang)
 
 
-def _ci(lo, hi, lang, level="95"):
+def _ci(lo: float | None, hi: float | None, lang: str, level: str = "95") -> str:
     if lang == "en":
         return f"{level}% CI [{_num(lo, lang)}, {_num(hi, lang)}]"
     return f"{level}-%-KI [{_num(lo, lang)}; {_num(hi, lang)}]"
 
 
-def fit_sentence(fit, lang="de"):
+def fit_sentence(fit: Mapping[str, Any] | None, lang: str = "de") -> str:
     """The fit of a covariance-based model in APA style."""
     if not fit or fit.get("method") != "ml" or not fit.get("df"):
         return ""
@@ -56,13 +59,13 @@ def fit_sentence(fit, lang="de"):
     return ", ".join(parts)
 
 
-def _verdict(p, value, direction):
+def _verdict(p: float | None, value: float | None, direction: str | None) -> Any:
     from app.hypotheses import _verdict as verdict
 
     return verdict(p, value, direction)
 
 
-def path_row(result, a, b, boot=None):
+def path_row(result: Mapping[str, Any], a: str, b: str, boot: Mapping[str, Any] | None = None) -> dict[str, Any] | None:
     """The row of a path in the estimate, with the bootstrap's interval and p where there is one."""
     for row in (result.get("fit") or {}).get("paths") or []:
         if row["from"] == a and row["to"] == b:
@@ -81,7 +84,7 @@ def path_row(result, a, b, boot=None):
     return None
 
 
-def cov_row(result, a, b, boot=None):
+def cov_row(result: Mapping[str, Any], a: str, b: str, boot: Mapping[str, Any] | None = None) -> dict[str, Any] | None:
     """The row of a pair without a direction (F4), with the bootstrap's interval and p where there is one."""
     for row in (result.get("fit") or {}).get("covariances") or []:
         if {row["a"], row["b"]} == {a, b}:
@@ -97,7 +100,8 @@ def cov_row(result, a, b, boot=None):
     return None
 
 
-def indirect_row(result, x, m, y, boot=None):
+def indirect_row(result: Mapping[str, Any], x: str, m: str, y: str,
+                 boot: Mapping[str, Any] | None = None) -> dict[str, Any] | None:
     for row in (result.get("fit") or {}).get("indirect") or []:
         if (row["x"], row["m"], row["y"]) == (x, m, y):
             row = dict(row)
@@ -107,7 +111,8 @@ def indirect_row(result, x, m, y, boot=None):
     return None
 
 
-def apply(hyps, result, plan_hyps, boot=None, lang="de"):
+def apply(hyps: list[dict[str, Any]] | None, result: Mapping[str, Any] | None, plan_hyps: Sequence[Mapping[str, Any]],
+          boot: Mapping[str, Any] | None = None, lang: str = "de") -> list[dict[str, Any]] | None:
     """Fill the results per hypothesis (app/hypotheses.evaluate) of the hypotheses that belong to the model from
     the estimate; the others stay as they are."""
     if not hyps or result is None:
@@ -135,8 +140,7 @@ def apply(hyps, result, plan_hyps, boot=None, lang="de"):
             if row:
                 rows.append({"from": names.get(a, (a, a))[1], "to": names.get(b, (b, b))[1], **row})
         if h.get("kind") == "mediation":
-            ind = [indirect_row(result, *t, boot=boot) for t in entry.get("indirect") or []]
-            ind = [r for r in ind if r]
+            ind = [r for r in (indirect_row(result, x, m, y, boot=boot) for x, m, y in entry.get("indirect") or []) if r]
             out["sem_indirect"] = [{"path": " → ".join(names.get(v, (v, v))[1] for v in (r["x"], r["m"], r["y"])), **r}
                                    for r in ind]
             out["sem_paths"] = rows
@@ -148,7 +152,7 @@ def apply(hyps, result, plan_hyps, boot=None, lang="de"):
                 if admissible and all(p is not None for p in ps):
                     # joint significance (MacKinnon et al., 2002): the larger p of the two paths decides and enters
                     # Holm's correction (audit 2026-10-06, SEM-1, decision 2); the bootstrap interval is reported
-                    p = max(ps)
+                    p = max(p for p in ps if p is not None)  # all of them (above)
                     out["p"] = p
                     out["verdict"] = _verdict(p, r["std"], h.get("direction", ""))
                     sentence = f"{'indirect effect' if lang == 'en' else 'indirekter Effekt'} β = {_num(r['std'], lang)}"
@@ -176,8 +180,7 @@ def apply(hyps, result, plan_hyps, boot=None, lang="de"):
         elif h.get("kind") == "moderation":
             _moderation_result(n, out, entry, result, h, boot, lang, admissible)
         elif entry.get("cov"):  # a relation without a direction (F4): the (residual) correlation
-            found = [cov_row(result, a, b, boot) for a, b in entry["cov"]]
-            found = [r for r in found if r]
+            found = [r for r in (cov_row(result, a, b, boot) for a, b in entry["cov"]) if r]
             out["sem_cov"] = found
             if len(found) == 1:
                 r = found[0]
@@ -234,7 +237,7 @@ def apply(hyps, result, plan_hyps, boot=None, lang="de"):
     return hyps
 
 
-def _slope_points(result, mod):
+def _slope_points(result: Mapping[str, Any], mod: Mapping[str, str]) -> list[tuple[str, str, float]] | None:
     """Where the slopes are taken, [(key, label, shift of w from its mean in the units of the data)]: one SD below and
     above the mean of w (model-implied SD), or for a moderator with two groups coded 0/1 at w = 0 and w = 1 (Hayes,
     2015; audit 2026-10-12, decision 8). key: "low"/"high" or "g0"/"g1"."""
@@ -247,7 +250,8 @@ def _slope_points(result, mod):
     return [("low", "−1 SD", -sd), ("high", "+1 SD", sd)]
 
 
-def simple_slopes(result, mod, boot=None):
+def simple_slopes(result: Mapping[str, Any], mod: Mapping[str, str],
+                  boot: Mapping[str, Any] | None = None) -> list[tuple[str, str, float]] | None:
     """The standardised slopes of x -> y where w lies one SD below and above its mean, or in each group of a 0/1
     moderator (_slope_points): [(key, label, β)] or None. From the model-implied SDs (audit 2026-10-12, SEM-4 and
     decision 8): the unstandardised slope b_x + b_xw · shift, standardised with SD(x) / SD(y), written with the
@@ -263,7 +267,7 @@ def simple_slopes(result, mod, boot=None):
     return [(key, label, main["std"] + shift * per_unit) for key, label, shift in points]
 
 
-def _slope_label(key, label, w):
+def _slope_label(key: str, label: str, w: str) -> str:
     """The name of a slope in the page's language: "w low (−1 SD)" or "w: group"."""
     if key == "low":
         return de_en("{w} niedrig (−1 SD)", "{w} low (−1 SD)", w=w)
@@ -272,17 +276,18 @@ def _slope_label(key, label, w):
     return de_en("{w} = „{g}“", "{w} = “{g}”", w=w, g=label)
 
 
-def _slope_sentence(slopes, lang):
+def _slope_sentence(slopes: Sequence[tuple[str, str, float]], lang: str) -> str:
     return ", ".join(f"{_num(v, lang)} ({label})" for _, label, v in slopes)
 
 
-def _moderation_result(number, out, entry, result, h, boot, lang, admissible):
+def _moderation_result(number: int, out: dict[str, Any], entry: Mapping[str, Any], result: Mapping[str, Any],
+                       h: Mapping[str, Any], boot: Mapping[str, Any] | None, lang: str, admissible: bool) -> None:
     """The result of a hypothesis "Moderation" (F2): the interaction term's path (several: tested together, stage 3),
     the comparison of the path between groups, or the index of a moderated mediation (stage 3)."""
     from app.sem.tables import error_text, jn_region, jn_text
     names = result.get("names") or result.get("nodes") or {}
 
-    def label(v):
+    def label(v: str) -> str:
         return names.get(v, (v, v))[1]
 
     if entry.get("groups"):
@@ -337,8 +342,7 @@ def _moderation_result(number, out, entry, result, h, boot, lang, admissible):
                                               k=len(labels)))))
         return
     mods = entry.get("moderations") or []
-    rows = [(m, path_row(result, m["xw"], m["y"], boot)) for m in mods]
-    rows = [(m, r) for m, r in rows if r]
+    rows = [(m, r) for m, r in ((m, path_row(result, m["xw"], m["y"], boot)) for m in mods) if r]
     out["sem_paths"] = [{"from": label(m["xw"]), "to": label(m["y"]), **r} for m, r in rows]
     if not rows:
         return
@@ -439,7 +443,7 @@ ERRORS = {
 }
 
 
-def control_notes(result):
+def control_notes(result: Mapping[str, Any]) -> list[str]:
     """The lines under the diagram about the settings of the model: the control variables, single questions with a
     fixed reliability and control variables that cannot enter (SEM extensions 2026-10-17, points 6 and 7)."""
     out = []
@@ -464,7 +468,7 @@ def control_notes(result):
     return out
 
 
-def _error_note(errors):
+def _error_note(errors: Sequence[Any]) -> str:
     parts = []
     for e in errors:
         if e == "roles":

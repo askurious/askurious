@@ -8,11 +8,13 @@ participation numbers: the ids of the construct scores stay with the page.
 
 The estimates have tuples and tuple keys (paths (a, b)); JSON has neither, so they travel tagged (pack, unpack)."""
 import math
+from collections.abc import Callable
+from typing import Any
 
 from app.sem import model as sem_model
 
 
-def pack(x):
+def pack(x: Any) -> Any:
     """x as JSON: tuples as {"~t": [...]}, dicts with keys other than text as {"~d": [[key, value], ...]}, numpy
     numbers as Python numbers, NaN and infinities as {"~f": "nan" | "inf" | "-inf"}."""
     if isinstance(x, dict):
@@ -31,7 +33,7 @@ def pack(x):
     return x
 
 
-def unpack(x):
+def unpack(x: Any) -> Any:
     if isinstance(x, dict):
         if set(x) == {"~t"}:
             return tuple(unpack(v) for v in x["~t"])
@@ -45,10 +47,10 @@ def unpack(x):
     return x
 
 
-def _key(k):
+def _key(k: Any) -> Any:
     return tuple(k) if isinstance(k, list) else k
 
 
-def run(inp, progress=None):
+def run(inp: dict[str, Any], progress: Callable[[float], None] | None = None) -> dict[str, Any]:
     """{"key", "found": sem_model.numbers of the packed job}."""
     return {"key": inp["key"], "found": pack(sem_model.numbers(unpack(inp["job"]), progress))}

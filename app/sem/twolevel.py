@@ -13,11 +13,15 @@ app/sem/means.py). Fit against the saturated two-level model (free Sigma_W, Sigm
 (correlations, without the means). Checked against independently computed reference values
 (tests/analysis/test_sem_twolevel.py)."""
 import math
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 
 from app.sem import base as sem
 from app.sem import table as sem_table
+from app.sem.base import Array, Result
 
 ROSSEEL_2021 = ("Rosseel, Y. (2021). Evaluating the observed log-likelihood function in two-level structural equation "
                 "modeling with missing data: From formulas to R code. Psych, 3(2), 197–232. "
@@ -33,14 +37,14 @@ SOURCES = (ROSSEEL_2021, MCDONALD_GOLDSTEIN, GELDHOF)
 class _Stats:
     """The data per size of person: {n: (persons, sum of A_j, sum of ybar_j, sum of ybar_j ybar_j')}."""
 
-    def __init__(self, y, cluster):
+    def __init__(self, y: Array, cluster: npt.NDArray[np.intp]) -> None:
         self.N, self.p = y.shape
         order = np.argsort(cluster, kind="stable")
         y, cluster = y[order], cluster[order]
         cuts = np.flatnonzero(np.diff(cluster)) + 1
-        self.by = {}
+        self.by: dict[int, list[Any]] = {}  # n: [persons, sum of ybar_j, sum of ybar_j ybar_j']
         self.A = np.zeros((self.p, self.p))
-        self.means = []
+        self.means: list[tuple[int, Array, Array]] = []
         for idx in np.split(np.arange(self.N), cuts):
             yj = y[idx]
             m = yj.mean(axis=0)
@@ -58,15 +62,15 @@ class _Stats:
 class Model:
     """Two parameter tables (within, between) on the same columns, joined by their labels."""
 
-    def __init__(self, within, between, cols):
+    def __init__(self, within: Sequence[Any], between: Sequence[Any], cols: Sequence[str]) -> None:
         self.w = sem_table.Model(within, cols)
         self.b = sem_table.Model(between, cols)
         self.p = len(cols)
         self.map_w = np.array(self.w.place)
         joint = {lab: k for lab, k in self.w.labels.items()}
         Q = self.w.Q
-        map_b = []
-        local_to_joint = {}
+        map_b: list[int] = []
+        local_to_joint: dict[int, int] = {}
         for (op, lhs, rhs, value, label), k in zip(self.b.table, self.b.place):
             if k < 0:
                 map_b.append(-1)
@@ -87,10 +91,10 @@ class Model:
             self.b_local[k_local] = k_joint
         self.Q = Q
 
-    def split(self, theta):
+    def split(self, theta: Array) -> tuple[Array, Array]:
         return theta[:self.w.Q], theta[self.b_local]
 
-    def derivatives(self, theta):
+    def derivatives(self, theta: Array) -> tuple[Array, Array, Array, Array, Array, Array]:
         """Sigma_W, Sigma_B, mu and their stacks with respect to the joint vector."""
         tw, tb = self.split(theta)
         sw, _, dSw, _ = self.w.derivatives(tw)
@@ -105,7 +109,7 @@ class Model:
         return sw, sb, mu, dSw_j, dSb, dm
 
 
-def deviance(W, B, mu, st):
+def deviance(W: Array, B: Array, mu: Array, st: _Stats) -> float:
     """-2 log L without the constant N p log(2 pi); inf where a matrix is not positive definite."""
     sign, ldw = np.linalg.slogdet(W)
     if sign <= 0:
@@ -123,7 +127,7 @@ def deviance(W, B, mu, st):
     return out
 
 
-def _grad_info(W, B, mu, dW, dB, dm, st):
+def _grad_info(W: Array, B: Array, mu: Array, dW: Array, dB: Array, dm: Array, st: _Stats) -> tuple[Array, Array]:
     """The gradient of -2 log L / 2 and its expected information."""
     Q = len(dW)
     winv = np.linalg.inv(W)
@@ -145,8 +149,8 @@ def _grad_info(W, B, mu, dW, dB, dm, st):
     return grad, info
 
 
-def _optimise(model, st, theta):
-    def total(t):
+def _optimise(model: Model, st: _Stats, theta: Array) -> tuple[Array, float, bool]:
+    def total(t: Array) -> float:
         try:
             W, B, mu, *_ = model.derivatives(t)
         except np.linalg.LinAlgError:
@@ -180,14 +184,14 @@ def _optimise(model, st, theta):
     return theta, f, False
 
 
-def _saturated_tables(cols):
+def _saturated_tables(cols: Sequence[str]) -> tuple[list[Any], list[Any]]:
     within = [sem_table.row("~~", a, b) for i, a in enumerate(cols) for b in cols[i:]]
     between = [sem_table.row("~~", a, b) for i, a in enumerate(cols) for b in cols[i:]] + [
         sem_table.row("~1", c) for c in cols]
     return within, between
 
 
-def _start(model, y, st):
+def _start(model: Model, y: Array, st: _Stats) -> Array:
     """Start values: within variances half the pooled within variance, between half the variance of the person means,
     loadings 1, means the grand means."""
     wvar = np.diag(st.A) / max(st.N - st.J, 1)
@@ -203,7 +207,8 @@ def _start(model, y, st):
     return theta
 
 
-def fit(y, cluster, cols, within, between):
+def fit(y: Array, cluster: npt.ArrayLike, cols: Sequence[str], within: Sequence[Any],
+        between: Sequence[Any]) -> Result:
     """The two-level model on the entries y (n x p, NaN rows dropped) of the persons `cluster`. Returns {"converged",
     "n", "persons", "chi2", "df", "p", "cfi", "tli", "rmsea", "srmr_within", "srmr_between", "within": rows,
     "between": rows (as sem_table.fit), "problems", "admissible"}."""
@@ -229,7 +234,7 @@ def fit(y, cluster, cols, within, between):
     p = model.p
     df = p * (p + 1) + p - model.Q
     chi2 = float(f - f_sat) if ok_sat else None
-    out = {"converged": True, "n": int(st.N), "persons": int(st.J), "df": df, "chi2": chi2, "q": model.Q,
+    out: Result = {"converged": True, "n": int(st.N), "persons": int(st.J), "df": df, "chi2": chi2, "q": model.Q,
            "p": sem._chi2_p(chi2, df) if chi2 is not None and df > 0 else None, "deviance": float(f)}
     # the baseline: variances within, variances and means between (the independence model of both levels)
     bw = [sem_table.row("~~", c, c) for c in cols]
@@ -269,7 +274,7 @@ def fit(y, cluster, cols, within, between):
     return out
 
 
-def _observed(model, theta, st):
+def _observed(model: Model, theta: Array, st: _Stats) -> Array:
     """Half the Hessian of -2 log L by central differences of the analytic gradient (the observed information)."""
     Q = len(theta)
     out = np.zeros((Q, Q))
@@ -284,10 +289,10 @@ def _observed(model, theta, st):
     return (out + out.T) / 2
 
 
-def _srmr(s, sigma):
+def _srmr(s: Array, sigma: Array) -> float:
     """The SRMR of one level (within or between): the differences of the correlations, over
     p(p + 1) / 2 places (the diagonal counts with 0), without the means."""
-    def cor(m):
+    def cor(m: Array) -> Array:
         d = np.sqrt(np.maximum(np.diag(m), 1e-300))
         return m / np.outer(d, d)
 
@@ -296,11 +301,11 @@ def _srmr(s, sigma):
     return math.sqrt(float(np.sum(r[i, j] ** 2)) / (len(s) * (len(s) + 1) / 2))
 
 
-def find(fit_out, level, op, lhs, rhs=None):
+def find(fit_out: Mapping[str, Any], level: str, op: str, lhs: str, rhs: str | None = None) -> Any:
     return sem_table.find({"rows": fit_out.get(level) or []}, op, lhs, rhs)
 
 
-def omega(fit_out, level, factor, items):
+def omega(fit_out: Mapping[str, Any], level: str, factor: str, items: Sequence[str]) -> float | None:
     """Reliability of the sum of `items` at one level (Geldhof et al., 2014): (sum of loadings)² var(factor) /
     ((sum of loadings)² var(factor) + sum of residual variances)."""
     lam = [find(fit_out, level, "=~", factor, i)["est"] for i in items]

@@ -170,6 +170,20 @@
   "app.hb",
   "app.hb_chains",
   "app.learning_texts",
+  "app.sem.base",
+  "app.sem.diagram",
+  "app.sem.docx",
+  "app.sem.fit_job",
+  "app.sem.job",
+  "app.sem.means",
+  "app.sem.model",
+  "app.sem.ordinal",
+  "app.sem.power_job",
+  "app.sem.r_script",
+  "app.sem.table",
+  "app.sem.tables",
+  "app.sem.twolevel",
+  "app.sem.verdicts",
   "app.variable_names"
  ]
 }

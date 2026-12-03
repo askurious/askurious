@@ -34,12 +34,21 @@ that is not admissible (Heywood case, constructs correlated beyond 1, not identi
 import hashlib
 import json
 import math
+from collections.abc import Callable, Container, Iterable, Mapping, Sequence
+from typing import Any
 
 from app import efa  # noqa: F401 - the exploratory factor analysis of the scales, sem_model.efa in templates
 from app.lang import de_en, english
 from app.sem import base as sem
 from app.sem import means as sem_means
 from app.sem import ordinal as sem_ordinal
+
+Info = dict[str, Any]  # how a variable of the plan enters the model (variable())
+Result = dict[str, Any]
+Spec = dict[str, Any]
+Pair = tuple[str, str]
+Rows = list[list[Any]]  # the complete cases, one list of numbers per case
+Table = Sequence[Mapping[str, Any]]  # the export rows of the results page
 
 MIN_N = 100
 SMALL_N = 200
@@ -52,7 +61,7 @@ METHODS = {"cb": "kovarianzbasiert (Maximum Likelihood)", "pls": "varianzbasiert
 METHODS_EN = {"cb": "covariance-based (maximum likelihood)", "pls": "variance-based (PLS)"}
 
 
-def methods():
+def methods() -> Any:
     return METHODS_EN if english() else METHODS
 
 
@@ -61,43 +70,43 @@ TIMES = "×"  # the name of an interaction term: "x×w", of a product indicator 
 SINGLE = "°"  # the column of a single question that enters as a construct with a fixed reliability: "alter°"
 
 
-def wanted(h):
+def wanted(h: Any) -> bool:
     """Does this hypothesis of the plan belong to the model?"""
     return bool(h) and h.get("kind") not in ("open", "descriptive") and (h.get("analysis") == "sem" or h.get("kind") in DIRECTED)
 
 
-def in_use(survey):
+def in_use(survey: Any) -> bool:
     from app import study_plan
 
     return survey is not None and bool(survey.study_plan) and any(
         wanted(h) for h in study_plan.plan_of(survey)["hypotheses"])
 
 
-def method_of(survey):
+def method_of(survey: Any) -> str:
     from app import study_plan
 
     return study_plan.plan_of(survey).get("sem_method") or "cb"
 
 
-def _short(text, limit=60):
+def _short(text: str, limit: int = 60) -> str:
     text = " ".join((text or "").split())
     return (text[:limit - 2].rstrip() + " …") if len(text) > limit else text
 
 
-def _question(item):
+def _question(item: Any) -> str:
     from app.items.base import plain
 
     return _short(plain(item.text("question", item.survey.default_language) or ""))
 
 
-def _statement_labels(item):
+def _statement_labels(item: Any) -> dict[str, str]:
     labels = {}
     for code, label in item.kind.export_columns(item):
         labels[code] = _short(label.split(" [")[0], 70)
     return labels
 
 
-def variable(survey, code):
+def variable(survey: Any, code: str) -> Info:
     """How a variable of the plan enters the model: {"code", "label", "kind": "latent" | "observed", "parts":
     [(node name, label, [(column, statement text, answer points)])] (latent), "coding": None | (code of 0, code
     of 1), "groups" and "dummies" [(node, label, value)] (more than two groups: one 0/1 column per group against the
@@ -105,7 +114,7 @@ def variable(survey, code):
     from app import scales, study_plan
     from app.items.base import plain
 
-    def many(values, shown, condition):
+    def many(values: Sequence[str], shown: Mapping[str, str], condition: bool) -> Info:
         """More than two groups (modell-zeichnen-konzept.md, F7 b): dummies against the first group."""
         names = [plain(shown.get(v, v)) for v in values]
         return {"code": code, "label": label, "kind": "observed", "groups": list(values), "group_labels": names,
@@ -169,7 +178,7 @@ def variable(survey, code):
     return {"code": code, "error": "level"}
 
 
-def _points(item, code):
+def _points(item: Any, code: str) -> int | None:
     from app import scales
 
     found = scales.item_range(item, code)
@@ -179,7 +188,7 @@ def _points(item, code):
     return int(round(hi - lo)) + 1
 
 
-def _nodes(info):
+def _nodes(info: Info) -> list[str]:
     """The node names of a variable: one per subscale of a construct (or its factor of the second order), one per
     group but the first of a variable with more than two groups (dummies, stage 3), else the code of an observed
     one."""
@@ -192,7 +201,7 @@ def _nodes(info):
     return [info["code"]]
 
 
-def build(survey, every=False):
+def build(survey: Any, every: bool = False) -> Result | None:
     """every: every hypothesis with a predictor and an outcome, not only those for the model (the dummy answers
     drawn from the plan, app/dummy_plan.py). The model of the survey: {"mode": "structural" | "measurement", "spec", "vars": {code: info}, "nodes":
     {node: (code, label)}, "hyps": {number: {"paths": [(a, b)], "indirect": [(x, m, y)], "errors": [...]}},
@@ -217,9 +226,9 @@ class _Model:
     """The model of a survey while build() puts it together."""
 
     # roles a variable with more than two groups cannot take (stage 3): what is explained, what mediates
-    EXPLAINED = {"mediation": (1, 2), "moderation": (2,), "correlation": ()}
+    EXPLAINED: dict[Any, tuple[int, ...]] = {"mediation": (1, 2), "moderation": (2,), "correlation": ()}
 
-    def __init__(self, survey, every):
+    def __init__(self, survey: Any, every: bool) -> None:
         from app import study_plan
 
         self.survey = survey
@@ -229,19 +238,28 @@ class _Model:
         # the moderations last: whether x and w are explained by a path is known only once the other paths are there
         self.hyps = ([p for p in hyps if p[1].get("kind") != "moderation"]
                      + [p for p in hyps if p[1].get("kind") == "moderation"])
-        self.infos, self.nodes, self.out_hyps = {}, {}, {}
-        self.latent, self.observed, self.paths, self.indirect, self.cov = {}, [], [], [], []
-        self.higher = {}  # factors of the second order (point 8): {instrument: [its subscales]}
+        self.infos: dict[str, Info] = {}
+        self.nodes: dict[str, tuple[str, str]] = {}
+        self.out_hyps: dict[int, Result] = {}
+        self.latent: dict[str, list[str]] = {}
+        self.observed: list[str] = []
+        self.paths: list[Pair] = []
+        self.indirect: list[tuple[str, str, str]] = []
+        self.cov: list[Pair] = []
+        self.higher: dict[str, list[str]] = {}  # factors of the second order (point 8): {instrument: [its subscales]}
         self.second = set(plan["sem"]["second"])  # with PLS too: disjoint two-stage (higher-order constructs 2026-10-26)
         self.pls = method_of(survey) == "pls"
         # constructs of a higher order over several scales (PLS, E6): a hypothesis naming one of them names the whole
         self.hoc_of = {m: g for g in plan["sem"]["hoc"] for m in g["parts"]} if self.pls else {}
-        self.products, self.groups, self.legs = {}, {}, {}
+        self.products: dict[str, Any] = {}
+        self.groups: dict[int, Any] = {}
+        self.legs: dict[Any, dict[str, Any]] = {}
         self.by_groups = not self.pls  # two groups as moderator: compared in two groups (covariance-based)
         self.opts = study_plan.plan_of(survey)["sem"]
-        self.controls, self.control_errors = {}, []
+        self.controls: dict[str, str] = {}
+        self.control_errors: list[Pair] = []
 
-    def use(self, code):
+    def use(self, code: Any) -> Info:
         """The information on a variable, its nodes taken into the model on first use."""
         infos = self.infos
         if code in self.hoc_of and code not in infos:
@@ -253,7 +271,7 @@ class _Model:
                 self._take(code, infos[code])
         return infos[code]
 
-    def _take(self, code, info):
+    def _take(self, code: str, info: Info) -> None:
         if info["kind"] == "latent":
             for name, title, items in info["parts"]:
                 self.latent[name] = [c for c, _, _ in items]
@@ -270,7 +288,7 @@ class _Model:
             self.observed.append(code)
             self.nodes[code] = (code, code)
 
-    def link(self, a_nodes, b_nodes, into):
+    def link(self, a_nodes: Iterable[str], b_nodes: Iterable[str], into: list[Pair]) -> None:
         for a in a_nodes:
             for b in b_nodes:
                 if (a, b) not in self.paths:
@@ -279,9 +297,9 @@ class _Model:
 
     # --- the hypotheses --------------------------------------------------------------------------------------------
 
-    def hypothesis(self, n, h):
+    def hypothesis(self, n: int, h: Mapping[str, Any]) -> Result:
         """The entry of one hypothesis: its paths, indirect effects, covariances and errors."""
-        entry = {"paths": [], "indirect": [], "cov": [], "errors": [], "kind": h.get("kind")}
+        entry: Result = {"paths": [], "indirect": [], "cov": [], "errors": [], "kind": h.get("kind")}
         kind = h.get("kind")
         codes = ([h.get("iv"), h.get("mv"), h.get("dv")] if kind == "mediation" else
                  [h.get("iv"), h.get("wv"), h.get("dv")] if kind == "moderation" else [h.get("iv"), h.get("dv")])
@@ -302,7 +320,7 @@ class _Model:
             self.link(_nodes(found[0]), _nodes(found[1]), entry["paths"])
         return entry
 
-    def _errors(self, h, codes, found):
+    def _errors(self, h: Mapping[str, Any], codes: Sequence[Any], found: Sequence[Info]) -> list[Any]:
         """What keeps a hypothesis out of the model: its roles, its variables, a variable of groups in a role it
         cannot take."""
         # two parts of one construct of a higher order are one variable in the model
@@ -314,7 +332,7 @@ class _Model:
         roles = self.EXPLAINED.get(h.get("kind"), (1,))
         return [(f["code"], "groups_role") for k, f in enumerate(found) if f.get("dummies") and k in roles]
 
-    def _mediation(self, n, h, entry, found):
+    def _mediation(self, n: int, h: Mapping[str, Any], entry: Result, found: Sequence[Info]) -> None:
         x, m, y = (_nodes(f) for f in found)
         if len(x) == len(m) == len(y) == 1:  # its legs, for a moderated mediation (stage 3)
             self.legs[(h.get("iv"), h.get("mv"))] = {"stage": "a", "x": x[0], "m": m[0], "y": y[0], "number": n}
@@ -329,14 +347,14 @@ class _Model:
                     self.indirect.append((a, b, c))
                     entry["indirect"].append((a, b, c))
 
-    def _correlation(self, entry, found):
+    def _correlation(self, entry: Result, found: Sequence[Info]) -> None:
         for a in _nodes(found[0]):
             for b in _nodes(found[1]):
                 if (a, b) not in self.cov and (b, a) not in self.cov:
                     self.cov.append((a, b))
                 entry["cov"].append((a, b))
 
-    def add_controls(self):
+    def add_controls(self) -> None:
         """Control variables (SEM extensions 2026-10-17, point 6): a path onto every variable the hypotheses explain,
         without a hypothesis of their own and outside Holm's correction."""
         explained_nodes = list(dict.fromkeys(b for _, b in self.paths))
@@ -355,7 +373,7 @@ class _Model:
                     if (c, b) not in self.paths and b not in self.products:
                         self.paths.append((c, b))
 
-    def drop_clashes(self):
+    def drop_clashes(self) -> None:
         """A relation without a direction between two that a path already links: the model cannot tell them apart."""
         clash = [(a, b) for a, b in self.cov if (a, b) in self.paths or (b, a) in self.paths]
         if not clash:
@@ -368,7 +386,7 @@ class _Model:
 
     # --- the measurement model -----------------------------------------------------------------------------------------
 
-    def measurement(self):
+    def measurement(self) -> Result | None:
         """No hypothesis gives a path: the measurement model of every scale of the survey, or None."""
         self.latent, self.observed, self.nodes = {}, [], {}
         skipped = []
@@ -380,7 +398,7 @@ class _Model:
         if not latent or (len(latent) == 1 and len(next(iter(latent.values()))) < 3):
             return None
         self._drop_statements()
-        spec = {"latent": latent, "observed": self.observed, "paths": self.paths,
+        spec: Spec = {"latent": latent, "observed": self.observed, "paths": self.paths,
                 "indirect": list(dict.fromkeys(self.indirect))}
         modmed = [e["modmed"] for e in self.out_hyps.values() if e.get("modmed")]
         if modmed:
@@ -394,7 +412,7 @@ class _Model:
         return {"mode": "measurement", "spec": spec, "vars": self.infos, "nodes": self.nodes, "names": self.nodes,
                 "hyps": self.out_hyps, "skipped": skipped, "redundancy": redundancy, "global_vars": global_vars}
 
-    def _scale_of(self, item):
+    def _scale_of(self, item: Any) -> list[Any]:
         """A scale of the survey into the measurement model; the subscales of one statement it leaves out."""
         info = variable(self.survey, item.code) if item.kind.result_kind == "scale" else None
         skipped = []
@@ -408,14 +426,14 @@ class _Model:
                 self.nodes[name] = (item.code, title)
         return skipped
 
-    def _drop_statements(self):
+    def _drop_statements(self) -> None:
         """Statements left out with a reason (model versions 2026-10-26, E8); a construct keeps at least two."""
         for lv, items in self.latent.items():
             kept = [i for i in items if i not in self.opts["dropped"]]
             if len(kept) >= 2 and len(kept) < len(items):
                 self.latent[lv] = kept
 
-    def _formative(self, spec):
+    def _formative(self, spec: Spec) -> tuple[list[Result], dict[str, Info]]:
         """PLS: the scales whose statements form the construct (mode B, point 9) and the constructs of a higher order
         formed by their parts (reflective-formative type, E7); (redundancy entries, global variables)."""
         if not self.pls:
@@ -431,7 +449,7 @@ class _Model:
 
     # --- the structural model ------------------------------------------------------------------------------------------
 
-    def prune(self):
+    def prune(self) -> None:
         """Constructs only a failed hypothesis named stay out."""
         self.used = used = {a for p in self.paths + self.cov for a in p}
         groups = self.groups
@@ -443,9 +461,9 @@ class _Model:
                          or any(o == g["w"] or o in g["w_nodes"] for g in groups.values())]
         self.nodes = {k: v for k, v in self.nodes.items() if k in self.latent or k in self.observed or k in self.higher}
 
-    def make_spec(self):
+    def make_spec(self) -> None:
         self._drop_statements()
-        spec = {"latent": self.latent, "observed": self.observed, "paths": self.paths,
+        spec: Spec = {"latent": self.latent, "observed": self.observed, "paths": self.paths,
                 "indirect": list(dict.fromkeys(self.indirect))}
         if self.higher:
             spec["higher"] = self.higher
@@ -463,7 +481,7 @@ class _Model:
         self.redundancy, self.global_vars = self._formative(spec)
         self.spec = spec
 
-    def _single(self):
+    def _single(self) -> dict[str, float]:
         """Single statements with a known reliability (not with PLS, which has no measurement error to take out)."""
         if self.pls:
             return {}
@@ -476,7 +494,7 @@ class _Model:
                 single[code] = rel
         return single
 
-    def structural(self):
+    def structural(self) -> Result:
         """The main model, without what only the moderations by two groups name (they have models of their own), and
         the models of the groups."""
         spec, used, higher, single = self.spec, self.used, self.higher, self._single()
@@ -493,7 +511,7 @@ class _Model:
                     "nodes": self.nodes}
         shown = set(main["latent"]) | set(main["observed"]) | set(main.get("higher") or {})
         # "nodes": what the diagram of the main model draws; "names": every variable, for the moderations by groups
-        out = {"mode": "structural", "spec": main, "vars": self.infos,
+        out: Result = {"mode": "structural", "spec": main, "vars": self.infos,
                "nodes": {k: v for k, v in self.nodes.items() if k in shown},
                "names": self.nodes, "hyps": self.out_hyps, "controls": self.controls,
                "control_errors": self.control_errors}
@@ -504,7 +522,7 @@ class _Model:
         return out
 
 
-def _own_nodes(survey, code, infos):
+def _own_nodes(survey: Any, code: str, infos: Mapping[str, Info]) -> list[str]:
     """The node names of the scale `code` itself, also when it is a part of a construct of a higher order."""
     info = infos.get(code) or {}
     if info.get("higher") or "members" in info:
@@ -514,7 +532,8 @@ def _own_nodes(survey, code, infos):
     return [name for name, _, _ in info["parts"]]
 
 
-def _hoc_info(survey, group, infos, latent, nodes, higher):
+def _hoc_info(survey: Any, group: Mapping[str, Any], infos: dict[str, Info], latent: dict[str, list[str]],
+              nodes: dict[str, tuple[str, str]], higher: dict[str, list[str]]) -> Info:
     """One construct of a higher order over several scales of the plan (higher-order constructs 2026-10-26, E6):
     an info like that of an instrument with subscales, whose parts are the subscales of all its scales; "members"
     keeps each scale's own info for the data matrix."""
@@ -539,7 +558,7 @@ def _hoc_info(survey, group, infos, latent, nodes, higher):
     return info
 
 
-def global_measure(info):
+def global_measure(info: Info | None) -> tuple[str, list[str]] | None:
     """How a variable can be the global measure of a formative construct (redundancy analysis): (node, [columns])
     of a single question with numbers or of a scale of one part with at least two statements; None otherwise."""
     if not info or "error" in info:
@@ -555,7 +574,9 @@ def global_measure(info):
     return None
 
 
-def _redundancy_entries(survey, opts, infos, latent, formative, higher=None):
+def _redundancy_entries(survey: Any, opts: Mapping[str, Any], infos: Mapping[str, Info], latent: Mapping[str, list[str]],
+                        formative: Container[str], higher: Mapping[str, list[str]] | None = None
+                        ) -> tuple[list[Result], dict[str, Info]]:
     """The redundancy analyses the plan names (formative check 2026-10-26, E1): [{"lv", "code", "global", "node",
     "glob_items"}] and the variables of the global measures ({code: info}, for the data matrix)."""
     entries, found = [], {}
@@ -589,7 +610,7 @@ def _redundancy_entries(survey, opts, infos, latent, formative, higher=None):
     return entries, found
 
 
-def global_candidates(survey, code):
+def global_candidates(survey: Any, code: str) -> list[tuple[str, str]]:
     """[(variable name, label)] of what can be the global measure of the formative scale `code`: single questions
     with numbers and reflective scales of one part (Cheah et al., 2018: a single global question is enough)."""
     from app import study_plan
@@ -604,7 +625,7 @@ def global_candidates(survey, code):
     return out
 
 
-def scale_candidates(survey):
+def scale_candidates(survey: Any) -> list[tuple[str, str]]:
     """[(variable name, label)] of the scales in the model of the plan: what can be formative with PLS (point 9)."""
     model = build(survey) if survey is not None and survey.id else None
     if not model or model.get("mode") != "structural":
@@ -616,13 +637,13 @@ def scale_candidates(survey):
 HOC_PREFIX = "hoc"  # the id of a construct of a higher order over several scales: hoc1, hoc2, ...
 
 
-def _scale_label(survey, code, info):
+def _scale_label(survey: Any, code: str, info: Info) -> str:
     if info.get("members"):
         info = info["members"].get(code) or info
     return info.get("label") or code
 
 
-def hoc_candidates(survey):
+def hoc_candidates(survey: Any) -> list[tuple[str, str]]:
     """[(variable name, label)] of the scales of the plan that can be parts of a construct of a higher order (PLS):
     every scale with numbers, whether a hypothesis names it or not."""
     from app import study_plan
@@ -638,7 +659,7 @@ def hoc_candidates(survey):
 INVARIANCE_MAX_GROUPS = 10  # a variable with more groups is no grouping for the test of invariance
 
 
-def invariance_candidates(survey):
+def invariance_candidates(survey: Any) -> list[tuple[str, str]]:
     """[(key, label)] of what can split the measurement model into groups (point 4): the language of the survey when
     it has several, randomisations and choice questions with two to INVARIANCE_MAX_GROUPS answers."""
     from app import study_plan
@@ -656,7 +677,7 @@ def invariance_candidates(survey):
     return out
 
 
-def _invariance(survey, model, table):
+def _invariance(survey: Any, model: Result | None, table: Table) -> Result | None:
     """The test of measurement invariance over the groups the plan names (SEM extensions 2026-10-17, point 4): the
     reflective constructs of the model (all scales without hypotheses), correlated, in each group with at least
     GROUP_MIN complete cases; covariance-based whatever the method of the model. {"by", "labels", "n", "levels",
@@ -665,7 +686,7 @@ def _invariance(survey, model, table):
     return invariance_numbers(found) if found and "input" in found else found
 
 
-def _invariance_input(survey, model, table):
+def _invariance_input(survey: Any, model: Result | None, table: Table) -> Result | None:
     """The part of _invariance that reads the survey: what is shown beside the levels, and under "input" the rows of
     each group with the columns and the model (numbers only, for invariance_numbers in the job "sem_fit")."""
     from app import study_plan
@@ -694,7 +715,7 @@ def _invariance_input(survey, model, table):
         groups = _group_index(survey, info, table)
         by = key
     rows, cols, _, kept = matrix(survey, model, table, spec=mspec, with_ids=True, positions=True)
-    by_group = {}
+    by_group: dict[int, Rows] = {}
     for row, k in zip(rows, kept):
         g = groups[k]
         if g is not None:
@@ -711,7 +732,7 @@ def _invariance_input(survey, model, table):
     return out
 
 
-def invariance_numbers(found):
+def invariance_numbers(found: Result) -> Result:
     """The levels of measurement invariance from _invariance_input's "input" (numbers only)."""
     from app.sem.bootstrap import _plain
     inp = found.pop("input")
@@ -732,7 +753,7 @@ def invariance_numbers(found):
     return out
 
 
-def alternative_spec(survey, model, spec):
+def alternative_spec(survey: Any, model: Result, spec: Spec) -> tuple[Spec, list[str]] | None:
     """The competing model of the plan (point 11): the model without the paths of the hypotheses and the direct effects
     of the mediations it names; (spec, [labels of what is left out]) or None."""
     from app import study_plan
@@ -759,7 +780,8 @@ def alternative_spec(survey, model, spec):
     return sem.check(alt), labels
 
 
-def _compare(survey, model, spec, rows, cols, res, method, wts):
+def _compare(survey: Any, model: Result, spec: Spec, rows: Rows, cols: list[str], res: Result, method: str,
+             wts: Sequence[float] | None) -> Result | None:
     """The main model against the competing one (point 11), covariance-based: both fits, the scaled difference test
     (Satorra & Bentler, 2001; FIML: with the Yuan-Bentler factors) and the differences of AIC and BIC (competing
     minus main: positive speaks for the main model). None without a competing model."""
@@ -767,7 +789,8 @@ def _compare(survey, model, spec, rows, cols, res, method, wts):
     return None if found is None else compare_numbers(found[0], found[1], spec, rows, cols, res, method, wts)
 
 
-def compare_numbers(alt_spec, labels, spec, rows, cols, res, method, wts):
+def compare_numbers(alt_spec: Spec, labels: list[str], spec: Spec, rows: Rows, cols: list[str], res: Result,
+                    method: str, wts: Sequence[float] | None) -> Result:
     """_compare with the competing model given (numbers only)."""
     from app.sem.bootstrap import _plain
     if method == "pls":
@@ -790,7 +813,7 @@ def compare_numbers(alt_spec, labels, spec, rows, cols, res, method, wts):
             "admissible": bool(alt.get("admissible"))}
 
 
-def subscale_candidates(survey):
+def subscale_candidates(survey: Any) -> list[tuple[str, str]]:
     """[(variable name, label)] of the instruments with subscales in the model of the plan: what can be one factor of
     the second order (point 8)."""
     model = build(survey) if survey is not None and survey.id else None
@@ -800,7 +823,7 @@ def subscale_candidates(survey):
             if "error" not in info and info.get("kind") == "latent" and len(info.get("parts") or []) >= 2]
 
 
-def alternative_candidates(survey):
+def alternative_candidates(survey: Any) -> list[tuple[str, str]]:
     """[(key, label)] of what a competing model can leave out (point 11): the paths of each hypothesis of the model
     and the direct effect of each mediation."""
     from app import study_plan
@@ -819,7 +842,7 @@ def alternative_candidates(survey):
     return out
 
 
-def single_candidates(survey):
+def single_candidates(survey: Any) -> list[tuple[str, str]]:
     """[(variable name, label)] of the single questions with numbers in the model of the plan: what can enter as a
     construct with a fixed reliability (point 7)."""
     model = build(survey) if survey is not None and survey.id else None
@@ -830,7 +853,7 @@ def single_candidates(survey):
             and not info.get("dummies") and not info.get("condition")]
 
 
-def _single_items(spec, single):
+def _single_items(spec: Spec, single: Mapping[str, float]) -> Spec:
     """The model with each single question of `single` ({name: reliability}) as a construct of one indicator (the
     column name°) whose error variance is fixed at 1 - reliability (SEM extensions 2026-10-17, point 7)."""
     found = {code: rel for code, rel in single.items() if code in spec["observed"]}
@@ -841,7 +864,10 @@ def _single_items(spec, single):
             "single": {**(spec.get("single") or {}), **found}}
 
 
-def _moderation(n, entry, found, paths, latent, observed, nodes, products, groups, link, by_groups, legs):
+def _moderation(n: int, entry: Result, found: Sequence[Info], paths: list[Pair], latent: dict[str, list[str]],
+                observed: list[str], nodes: dict[str, tuple[str, str]], products: dict[str, Any], groups: dict[int, Any],
+                link: Callable[[Iterable[str], Iterable[str], list[Pair]], None], by_groups: bool,
+                legs: Mapping[Any, Mapping[str, Any]]) -> None:
     """One hypothesis "Moderation": w changes the path x -> y (see the module text). Fills entry and the model. A
     construct with subscales, or a variable with more than two groups, takes part with each of its nodes (stage 3);
     a path that is a leg of a mediation makes a moderated mediation (legs: {(x, y): {"stage", "x", "m", "y"}})."""
@@ -895,7 +921,7 @@ def _moderation(n, entry, found, paths, latent, observed, nodes, products, group
             entry["mediation"] = leg["number"]
 
 
-def _group_spec(spec, g):
+def _group_spec(spec: Spec, g: Mapping[str, Any]) -> Spec:
     """The model of a moderation by groups: the model without the moderator w (and what only it names), with the
     paths x -> y."""
     gone = set(g["w_nodes"]) | {g["w"]}
@@ -920,7 +946,7 @@ def _group_spec(spec, g):
     return sem.check(out)
 
 
-def _observed_values(survey, info, table):
+def _observed_values(survey: Any, info: Info, table: Table) -> list[float | None]:
     from app import hypotheses
 
     if info.get("coding"):
@@ -934,7 +960,7 @@ def _observed_values(survey, info, table):
     return [v if isinstance(v, float) else None for v in values]
 
 
-def _group_index(survey, info, table):
+def _group_index(survey: Any, info: Info, table: Table) -> list[int | None]:
     """The group of each row of a variable with groups (0, 1, ...), None where it is missing."""
     from app import hypotheses
 
@@ -946,7 +972,8 @@ def _group_index(survey, info, table):
     return [values.index(str(v)) if v is not None and str(v) in values else None for v in found]
 
 
-def matrix(survey, model, table, spec=None, extra=(), with_ids=False, positions=False, complete=True):
+def matrix(survey: Any, model: Result, table: Table, spec: Spec | None = None, extra: Sequence[str] = (),
+           with_ids: bool = False, positions: bool = False, complete: bool = True) -> tuple[Any, ...]:
     """(rows of complete cases as lists, the columns, number of rows in the table). spec: another model than the
     main one (a moderation by groups); extra: variables appended to each row (their group index, 0, 1, ...). The
     columns of an interaction term are the products of the indicators of x and w, each centred over the complete
@@ -1018,7 +1045,7 @@ def matrix(survey, model, table, spec=None, extra=(), with_ids=False, positions=
 HIGH_R = 0.9  # predictors of one target correlated at least this much are marked in the diagnosis
 
 
-def diagnosis(rows, cols, spec, names):
+def diagnosis(rows: Rows, cols: Sequence[str], spec: Spec, names: Mapping[str, Any]) -> Result:
     """What helps when the estimate has no solution or collapsed (Ralf, 2026-10-07): the highest correlations between
     the predictors of each target (scores: the mean of a construct's statements), α and the number of statements of
     each construct. {"pairs": [(a, b, r)] highest first, "scales": [(name, k, alpha)]}."""
@@ -1064,7 +1091,8 @@ def diagnosis(rows, cols, spec, names):
     return {"pairs": pairs[:5], "scales": scales}
 
 
-def data_key(rows, cols, spec, method, weights=None, extra=None):
+def data_key(rows: Rows, cols: Sequence[str], spec: Spec, method: str, weights: Sequence[float] | None = None,
+             extra: Any = None) -> str:
     """What a bootstrap result belongs to: the data, the model and the method, and the version of the bootstrap
     (2: estimated in units of the SD, inadmissible draws counted; audit 2026-10-06, SEM-2 and SEM-7; 3: with the
     intervals of HTMT and of formative weights, SEM extensions 2026-10-17). extra: with formative constructs the
@@ -1075,22 +1103,23 @@ def data_key(rows, cols, spec, method, weights=None, extra=None):
     return hashlib.sha256(body.encode()).hexdigest()[:24]
 
 
-def free_parameters(spec):
+def free_parameters(spec: Spec) -> int:
     cols = sem.columns(spec)
     return len(cols) * (len(cols) + 1) // 2 - sem.model_df(spec)
 
 
-def estimate(survey, table, method=None, weighted=False):
+def estimate(survey: Any, table: Table, method: str | None = None, weighted: bool = False) -> Result | None:
     """The model of the survey estimated on the export rows `table` (the results page's pool): a dict for the page
     and the hypotheses, None when the survey has no model. weighted: with the weights of the survey (app/weights.py)
     when the page shows weighted results (SEM extensions 2026-10-17, point 5): covariance-based ML only, on the
     participations that have a weight. Here in one go; the results page runs numbers() as the job "sem_fit"
     (app/sem/fit_job.py; Ralf 2026-10-17, thread "Rechenknecht")."""
     out, job = prepare(survey, table, method, weighted)
-    return out if job is None else finish(out, numbers(job))
+    return out if job is None or out is None else finish(out, numbers(job))
 
 
-def prepare(survey, table, method=None, weighted=False):
+def prepare(survey: Any, table: Table, method: str | None = None, weighted: bool = False
+            ) -> tuple[Result | None, Result | None]:
     """The part of estimate() that reads the survey: (out, job). out: what the page shows besides the numbers (final
     when job is None: no model, an error of the plan, too few cases). job: what numbers() estimates, plain numbers
     and the model without participation numbers (the ids of the construct scores stay in out)."""
@@ -1157,7 +1186,7 @@ def prepare(survey, table, method=None, weighted=False):
         return out, None
     out["small"] = n < SMALL_N
     try:
-        alternative = alternative_spec(survey, model, spec)
+        alternative: Any = alternative_spec(survey, model, spec)
     except Exception:  # numpy's LinAlgError and the like: only the comparison's part of the page says so
         alternative = "error"
     try:
@@ -1180,16 +1209,16 @@ def prepare(survey, table, method=None, weighted=False):
     return out, job
 
 
-def _redundancy_input(survey, model, table):
+def _redundancy_input(survey: Any, model: Result, table: Table) -> list[Result]:
     """The complete cases of each redundancy model (its own: a gap in the global measure does not take a case out of
     the main model): [{"lv", "global", "spec", "rows", "cols"}], numbers only."""
-    out = []
+    out: list[Result] = []
     if not model.get("redundancy"):
         return out
     both = {**model, "vars": {**model["vars"], **(model.get("global_vars") or {})}}
     for e in model["redundancy"]:
         parts = {l: model["spec"]["latent"][l] for l in e["parts"]} if e.get("parts") else None
-        rspec = sem.redundancy_spec(e["lv"], None if parts else model["spec"]["latent"][e["lv"]], e["node"],
+        rspec = sem.redundancy_spec(e["lv"], [] if parts else model["spec"]["latent"][e["lv"]], e["node"],
                                     e["glob_items"], parts=parts)
         rows, cols, _ = matrix(survey, both, table, spec=rspec)
         out.append({"lv": e["lv"], "global": e["global"], "rows": rows, "cols": cols,
@@ -1200,7 +1229,7 @@ def _redundancy_input(survey, model, table):
 REDUNDANCY_MIN = 0.70  # convergent validity: path from 0.70, R² from 0.50 (Chin, 1998; Hair et al., 2022)
 
 
-def redundancy_numbers(entry):
+def redundancy_numbers(entry: Mapping[str, Any]) -> Result:
     """The redundancy analysis of one job entry: {"lv", "global", "n", "path", "r2"} or with "error"."""
     out = {"lv": entry["lv"], "global": entry["global"], "n": len(entry["rows"])}
     if out["n"] < MIN_N:
@@ -1214,7 +1243,7 @@ def redundancy_numbers(entry):
     return {**out, "path": found["path"], "r2": found["r2"]}
 
 
-def _respec(spec):
+def _respec(spec: Mapping[str, Any]) -> Spec:
     """A model back from JSON: its pairs and triples as tuples again (sem.py compares them with tuples)."""
     spec = dict(spec)
     for k in ("paths", "indirect", "cov", "modmed"):
@@ -1223,18 +1252,18 @@ def _respec(spec):
     return spec
 
 
-def numbers(job, progress=None):
+def numbers(job: Mapping[str, Any], progress: Callable[[float], None] | None = None) -> Result:
     """The estimates of prepare()'s job: numbers only, no survey and no database (it runs in the estimation process
     or on the Rechenknecht too). {"error", "diag", "fit", "predict", "scores", "compare", "invariance", "group_fits",
     "ordinal"} as far as reached."""
     from app.sem.bootstrap import _plain
     spec, rows, cols, method, wts = _respec(job["spec"]), job["rows"], job["cols"], job["method"], job["weights"]
     nodes = job["nodes"]
-    found = {"group_fits": {}}
+    found: Result = {"group_fits": {}}
     steps = 4 + len(job["groups"] or {})
     done = [0]
 
-    def step():
+    def step() -> None:
         done[0] += 1
         if progress:
             progress(min(1.0, done[0] / steps))
@@ -1302,7 +1331,7 @@ def numbers(job, progress=None):
     return found
 
 
-def finish(out, found):
+def finish(out: Result, found: Mapping[str, Any]) -> Result:
     """The page's model from prepare()'s out and numbers()' found (also after JSON: from the job)."""
     out = dict(out)
     ids, binary = out.pop("_ids", None), out.pop("_binary", None)
@@ -1330,14 +1359,14 @@ def finish(out, found):
     return out
 
 
-def _group_key(k):
+def _group_key(k: Any) -> Any:
     return int(k) if isinstance(k, str) and k.lstrip("-").isdigit() else k
 
 
 GROUP_MIN = 50  # complete cases each group of a moderation by two groups needs (Festlegung von Askurious: half of MIN_N)
 
 
-def _group_labels(survey, info, code):
+def _group_labels(survey: Any, info: Info, code: str) -> list[str]:
     """The names of the groups of a variable with groups, as the plan shows them."""
     labels = list(info.get("group_labels") or info.get("coding") or ("0", "1"))
     if info.get("coding") and info.get("item") is not None:  # the answers' names
@@ -1348,7 +1377,7 @@ def _group_labels(survey, info, code):
     return labels
 
 
-def _binary(survey, model, spec, rows, cols):
+def _binary(survey: Any, model: Result, spec: Spec, rows: Rows, cols: list[str]) -> dict[str, Any]:
     """{variable: {"mean", "labels"}} of the variables with two groups (coded 0/1) in an interaction term: the
     conditional effects are taken in each group, not at ±1 SD (Hayes, 2015; audit 2026-10-12, decision 8). mean: the
     share of 1 among the complete cases (the column is centred around it in the product)."""
@@ -1363,7 +1392,7 @@ def _binary(survey, model, spec, rows, cols):
     return out
 
 
-def _group_fit(survey, model, table, g):
+def _group_fit(survey: Any, model: Result, table: Table, g: Mapping[str, Any]) -> Result:
     """The model of a moderation by groups estimated in each group with equal loadings (sem.fit_ml_groups):
     {"n": [per group], "labels": [group names], "pairs": [(x, y)], "paths": {(x, y): [β per group]}, "diff": {(x,
     y): {"est", "se", "z", "p"}} (the second group minus the first, two groups), "joint": {(x, y): {"chi2", "df", "p"}}
@@ -1371,7 +1400,7 @@ def _group_fit(survey, model, table, g):
     return _group_back(_group_numbers(_group_input(survey, model, table, g)))
 
 
-def _group_input(survey, model, table, g):
+def _group_input(survey: Any, model: Result, table: Table, g: Mapping[str, Any]) -> Result:
     """The part of _group_fit that reads the survey: the rows of each group (numbers only) and the names."""
     spec = g["spec"]
     try:  # a failure here hits only this hypothesis, not the page (audit 2026-10-12, SEM-2)
@@ -1385,7 +1414,7 @@ def _group_input(survey, model, table, g):
                     "pairs": pairs}, "xs": xs, "cols": cols, "spec": spec}
 
 
-def _group_numbers(g):
+def _group_numbers(g: Mapping[str, Any]) -> Result:
     """The estimate of one moderation by groups from _group_input (numbers only); its pairs as "x>y" keys (JSON)."""
     from app.sem.bootstrap import _plain
     out = dict(g["out"])
@@ -1414,7 +1443,7 @@ def _group_numbers(g):
     return out
 
 
-def _group_back(out):
+def _group_back(out: Mapping[str, Any]) -> Result:
     """_group_numbers' result as the page reads it: the pairs as tuples, the values per pair keyed by them."""
     out = dict(out)
     out["pairs"] = [tuple(p) for p in out.get("pairs") or []]

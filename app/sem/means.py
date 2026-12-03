@@ -14,10 +14,17 @@ with sqrt(G) (Steiger, 1998), SRMR the mean of the groups' SRMR weighted by thei
 the Satorra-Bentler scaling factor with the first and second moments (dense, up to MAX_ROBUST statements), and the
 scaled difference test between two levels (Satorra & Bentler, 2001)."""
 import math
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, cast
 
 import numpy as np
+import numpy.typing as npt
 
 from app.sem import base as sem
+from app.sem.base import Array, Result
+
+Pattern = dict[str, Any]  # one pattern of missing values (_patterns)
+Stacks = tuple[Array, Array, Array, Array]  # (Sigma, mu, dSigma, dmu)
 
 LEVELS = ("configural", "metric", "scalar", "strict")
 MAX_ROBUST = 30  # statements up to which the scaling factor is computed (dense moments of p + p(p+1)/2 values)
@@ -40,7 +47,7 @@ class _Groups:
     covariance part (sem._Ram) and the mean part (intercepts of the observed variables, means of the constructs),
     mapped to one joint vector; a shared parameter has one place for all groups, a fixed mean the place -1."""
 
-    def __init__(self, spec, cols, groups, level):
+    def __init__(self, spec: sem.Spec, cols: Sequence[str], groups: int, level: str) -> None:
         self.ram = ram = sem._Ram(spec, cols)
         self.p, self.m, self.G = ram.p, ram.m, groups
         rank = LEVELS.index(level)
@@ -51,9 +58,9 @@ class _Groups:
                       if (label[0] == "loading" and rank >= 1) or (label[0] == "residual" and rank >= 3)}
         shared_mean = {k for k, (kind, name) in enumerate(self.mean_labels)
                        if kind == "intercept" and name in indicators and rank >= 2}
-        self.index = []  # per group: [joint place of each covariance parameter] + [of each mean parameter, -1 fixed]
+        self.index: list[tuple[npt.NDArray[np.int_], npt.NDArray[np.int_]]] = []  # per group: [joint place of each covariance parameter] + [of each mean parameter, -1 fixed]
         joint = 0
-        first = {}
+        first: dict[tuple[str, int], int] = {}
         for g in range(groups):
             cov_idx = []
             for k in range(ram.q):
@@ -76,12 +83,12 @@ class _Groups:
             self.index.append((np.array(cov_idx), np.array(mean_idx)))
         self.Q = joint
 
-    def local(self, theta, g):
+    def local(self, theta: Array, g: int) -> tuple[Array, Array]:
         cov_idx, mean_idx = self.index[g]
         means = np.where(mean_idx >= 0, theta[np.maximum(mean_idx, 0)], 0.0)
         return theta[cov_idx], means
 
-    def implied(self, theta, g):
+    def implied(self, theta: Array, g: int) -> tuple[Array, Array, Array, Array]:
         """(Sigma, mu, B, the means of all variables) of group g."""
         tc, tm = self.local(theta, g)
         sigma, B, _ = self.ram.implied(tc)
@@ -90,7 +97,7 @@ class _Groups:
         mu_all = B @ m
         return sigma, mu_all[:self.p], B, mu_all
 
-    def derivatives(self, theta, g):
+    def derivatives(self, theta: Array, g: int) -> Stacks:
         """Sigma, mu and the stacks dSigma (Q, p, p), dmu (Q, p) of group g with respect to the joint vector."""
         tc, tm = self.local(theta, g)
         sigma, d_cov = self.ram.derivatives(tc)
@@ -109,7 +116,7 @@ class _Groups:
         return sigma, mu, dS, dm
 
 
-def _f_group(sigma, mu, s, xbar, logdet_s):
+def _f_group(sigma: Array, mu: Array, s: Array, xbar: Array, logdet_s: float) -> float:
     sign, logdet = np.linalg.slogdet(sigma)
     if sign <= 0:
         return math.inf
@@ -118,27 +125,28 @@ def _f_group(sigma, mu, s, xbar, logdet_s):
     return logdet + float(np.sum(s * inv)) - logdet_s - len(mu) + float(e @ inv @ e)
 
 
-def fit_groups(xs, cols, spec, level="configural", robust=True):
+def fit_groups(xs: Sequence[npt.ArrayLike], cols: Sequence[str], spec: Mapping[str, Any], level: str = "configural",
+               robust: bool = True) -> Result:
     """The model in the groups xs (complete cases, columns cols) at one level of invariance. Returns {"converged",
     "level", "n": [per group], "chi2", "df", "p", "cfi", "tli", "rmsea", "rmsea_ci", "srmr", "scaled": {"c", "chi2",
     "p"} | None, "latent_means": {construct: [{"est", "se", "z", "p", "d"} per group but the first]}, "problems"}."""
     spec = sem.check(spec)
-    xs = [np.asarray(x, dtype=float) for x in xs]
-    if len(xs) < 2 or any(len(x) < 3 or x.shape[1] != len(cols) for x in xs):
+    data = [np.asarray(x, dtype=float) for x in xs]
+    if len(data) < 2 or any(len(x) < 3 or x.shape[1] != len(cols) for x in data):
         raise sem.SemError("data")
-    pooled = np.vstack([x - x.mean(axis=0) for x in xs])
+    pooled = np.vstack([x - x.mean(axis=0) for x in data])
     unit = pooled.std(axis=0)
     if np.any(unit <= 0):
         raise sem.SemError("constant")
-    xs = [x / unit for x in xs]
-    G = len(xs)
+    data = [x / unit for x in data]
+    G = len(data)
     model = _Groups(spec, cols, G, level)
     p, Q = model.p, model.Q
-    ns = np.array([len(x) for x in xs], dtype=float)
+    ns: Array = np.array([len(x) for x in data], dtype=float)
     N = ns.sum()
     w = ns / N
-    ss = [np.cov(x, rowvar=False, bias=True) for x in xs]
-    means = [x.mean(axis=0) for x in xs]
+    ss = [np.cov(x, rowvar=False, bias=True) for x in data]
+    means = [x.mean(axis=0) for x in data]
     logdets = []
     for s in ss:
         sign, logdet = np.linalg.slogdet(s)
@@ -154,7 +162,7 @@ def fit_groups(xs, cols, spec, level="configural", robust=True):
             if mean_idx[k] >= 0 and kind == "intercept":
                 theta[mean_idx[k]] = means[g][model.ram.manifest.index(name)]
 
-    def total(t):
+    def total(t: Array) -> float:
         f = 0.0
         for g in range(G):
             sigma, mu, _, _ = model.implied(t, g)
@@ -200,7 +208,7 @@ def fit_groups(xs, cols, spec, level="configural", robust=True):
         return {"converged": False, "level": level, "problems": ["converge"]}
     chi2 = float(N * f)
     df = G * (p * (p + 1) // 2 + p) - Q
-    out = {"converged": True, "level": level, "n": [int(n) for n in ns], "chi2": chi2, "df": df,
+    out: Result = {"converged": True, "level": level, "n": [int(n) for n in ns], "chi2": chi2, "df": df,
            "p": sem._chi2_p(chi2, df) if df > 0 else None, "q": Q}
     # fit: the baseline with free variances and means in every group (independence model per group)
     base = float(sum(n * (np.sum(np.log(np.diag(s))) - ld) for n, s, ld in zip(ns, ss, logdets)))
@@ -211,7 +219,7 @@ def fit_groups(xs, cols, spec, level="configural", robust=True):
         out["tli"] = (base / base_df - chi2 / df) / (base / base_df - 1) if base / base_df > 1 else None
         out["rmsea"] = math.sqrt(max(chi2 - df, 0.0) / (N * df)) * math.sqrt(G)
         lo, hi = sem.rmsea_ci(chi2, df, N)
-        out["rmsea_ci"] = (lo * math.sqrt(G), hi * math.sqrt(G)) if lo is not None else (None, None)
+        out["rmsea_ci"] = (lo * math.sqrt(G), hi * math.sqrt(G)) if lo is not None and hi is not None else (None, None)
     srmr = 0.0
     info = np.zeros((Q, Q))
     for g in range(G):
@@ -234,7 +242,7 @@ def fit_groups(xs, cols, spec, level="configural", robust=True):
         vcov = np.linalg.inv(info)
     out["scaled"] = None
     if robust and p <= MAX_ROBUST:
-        c, robust_vcov = _scaling(model, theta, xs, ns, info, df)
+        c, robust_vcov = _scaling(model, theta, data, ns, info, df)
         if robust_vcov is not None:  # robust (sandwich) errors (Satorra & Bentler, 1994)
             vcov = robust_vcov
         if df > 0 and c and c > 0:
@@ -266,7 +274,8 @@ def fit_groups(xs, cols, spec, level="configural", robust=True):
     return out
 
 
-def _scaling(model, theta, xs, ns, info, df):
+def _scaling(model: _Groups, theta: Array, xs: Sequence[Array], ns: Array, info: Array,
+             df: int) -> tuple[float | None, Array]:
     """The Satorra-Bentler scaling factor with the first and second moments, over the groups: c = tr(U Gamma) / df
     with U = W - W Delta (Delta' W Delta)^-1 Delta' W per group, weighted by the group's share (dense matrices); and
     the robust covariance of the parameters info^-1 (sum_g n_g Delta' W Gamma W Delta) info^-1. (c | None, vcov)."""
@@ -313,7 +322,7 @@ def _scaling(model, theta, xs, ns, info, df):
     return (trace / df if df > 0 else None), bread @ meat @ bread
 
 
-def scaled_difference(fit0, fit1):
+def scaled_difference(fit0: Mapping[str, Any], fit1: Mapping[str, Any]) -> Result | None:
     """The scaled difference test of two nested levels (fit0 the more restricted; Satorra & Bentler, 2001):
     {"chi2", "df", "p", "scaled": bool}. Without scaling factors the plain ML difference."""
     ddf = fit0["df"] - fit1["df"]
@@ -334,7 +343,7 @@ D_CFI, D_RMSEA = -0.010, 0.015
 D_SRMR = {"metric": 0.030, "scalar": 0.010, "strict": 0.010}
 
 
-def invariance(xs, cols, spec, robust=True):
+def invariance(xs: Sequence[npt.ArrayLike], cols: Sequence[str], spec: Mapping[str, Any], robust: bool = True) -> Result:
     """The four levels in a row: [{"level", "fit", "diff": scaled_difference against the level before, "d_cfi",
     "d_rmsea", "d_srmr", "holds": bool | None}] and "highest": the highest level that holds in a row (configural
     when the model fits in every group at all)."""
@@ -346,7 +355,7 @@ def invariance(xs, cols, spec, robust=True):
             fit = fit_groups(xs, cols, spec, level, robust)
         except (sem.SemError, np.linalg.LinAlgError, ValueError, ArithmeticError):
             fit = {"converged": False, "level": level, "problems": ["estimate"]}
-        row = {"level": level, "fit": fit}
+        row: Result = {"level": level, "fit": fit}
         if before is not None and fit.get("converged") and before["fit"].get("converged"):
             prev = before["fit"]
             row["diff"] = scaled_difference(fit, prev)
@@ -378,11 +387,11 @@ YUAN_BENTLER = ("Yuan, K.-H., & Bentler, P. M. (2000). Three likelihood-based me
 FIML_SOURCES = (ENDERS, YUAN_BENTLER)
 
 
-def _patterns(x):
+def _patterns(x: Array) -> list[Pattern]:
     """The patterns of missing values of x (NaN = missing): [{"obs", "rows", "n", "mean", "cov", "x"}], cases without
     any value left out."""
     mask = ~np.isnan(x)
-    found = {}
+    found: dict[bytes, list[Any]] = {}  # rows per pattern (list[int]; np.ix_ is typed for arrays)
     for i, row in enumerate(mask):
         if row.any():
             found.setdefault(row.tobytes(), []).append(i)
@@ -396,7 +405,7 @@ def _patterns(x):
     return out
 
 
-def _f_patterns(pats, sigma, mu, N):
+def _f_patterns(pats: Sequence[Pattern], sigma: Array, mu: Array, N: int) -> float:
     """-2 log L / N without constants: sum_k n_k / N (log|Sigma_oo| + tr(Sigma_oo^-1 S_k) + e_k' Sigma_oo^-1 e_k)."""
     f = 0.0
     for pt in pats:
@@ -411,7 +420,7 @@ def _f_patterns(pats, sigma, mu, N):
     return f
 
 
-def _grad_info(pats, sigma, mu, dS, dm, N):
+def _grad_info(pats: Sequence[Pattern], sigma: Array, mu: Array, dS: Array, dm: Array, N: int) -> tuple[Array, Array]:
     """Gradient of the F above and its expected information (per person), from the stacks dSigma (Q, p, p), dmu (Q, p)."""
     Q = len(dS)
     grad, info = np.zeros(Q), np.zeros((Q, Q))
@@ -430,7 +439,7 @@ def _grad_info(pats, sigma, mu, dS, dm, N):
     return grad, info
 
 
-def _scores(pats, sigma, mu, dS, dm, N):
+def _scores(pats: Sequence[Pattern], sigma: Array, mu: Array, dS: Array, dm: Array, N: int) -> tuple[Array, Array]:
     """The derivatives of each case's log-likelihood (N, Q) and the expected information per person (Q, Q)."""
     Q = len(dS)
     scores = np.zeros((N, Q))
@@ -450,7 +459,7 @@ def _scores(pats, sigma, mu, dS, dm, N):
     return scores, info
 
 
-def _observed_info(make, theta, pats, N):
+def _observed_info(make: Callable[[Array], Stacks], theta: Array, pats: Sequence[Pattern], N: int) -> Array:
     """The observed information per person, 1/2 the Hessian of F (= -2 log L / N), by central differences of the
     analytic gradient; make(theta) gives (sigma, mu, dS, dm). The robust errors with missing values use it (Yuan &
     Bentler, 2000)."""
@@ -465,7 +474,7 @@ def _observed_info(make, theta, pats, N):
     return 0.5 * (out + out.T) / 2
 
 
-def saturated(x, max_iter=2000, tol=1e-10):
+def saturated(x: Array, max_iter: int = 2000, tol: float = 1e-10) -> tuple[Array, Array, bool]:
     """The unrestricted means and covariances of x with missing values by EM: (mu, sigma, converged)."""
     n, p = x.shape
     mu = np.nanmean(x, axis=0)
@@ -497,7 +506,7 @@ def saturated(x, max_iter=2000, tol=1e-10):
     return mu, sigma, False
 
 
-def _saturated_stacks(p):
+def _saturated_stacks(p: int) -> tuple[Array, Array]:
     """dSigma and dmu of the unrestricted model (the means, then the lower triangle of Sigma)."""
     rows, cols = np.tril_indices(p)
     Q = p + len(rows)
@@ -510,14 +519,15 @@ def _saturated_stacks(p):
     return dS, dm
 
 
-def fit_fiml(x, cols, spec, light=False, start=None):
+def fit_fiml(rows: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], light: bool = False,
+             start: npt.ArrayLike | None = None) -> Result:
     """The covariance-based model on all cases with at least one value in its columns (NaN = missing), by full
     information maximum likelihood (Enders & Bandalos, 2001), robust as MLR: sandwich errors from the casewise
     derivatives and the test scaled after Yuan and Bentler (2000), c = (tr(A1^-1 B1) - tr(A0^-1 B0)) / df with A the
     information and B the cross-products of the cases' derivatives of the unrestricted (1) and the model (0). Returns
     what sem.fit_ml returns, with "n" all cases used, "n_complete" and "missing": "fiml"."""
     spec = sem.check(spec)
-    x = np.asarray(x, dtype=float)
+    x = np.asarray(rows, dtype=float)  # gaps as None or NaN
     x = x[~np.all(np.isnan(x), axis=1)]
     N, p = x.shape
     if N < 3 or p != len(cols):
@@ -532,19 +542,19 @@ def fit_fiml(x, cols, spec, light=False, start=None):
     factor = ram.factors(unit)
     pats = _patterns(x)
     if light and start is not None:  # a draw of the bootstrap: from the estimate of the whole sample, no EM needed
-        mu1, sigma1 = np.nanmean(x, axis=0), None
+        mu1, sigma1 = np.nanmean(x, axis=0), None  # sigma1 only for a full estimate (below)
     else:
         mu1, sigma1, _ = saturated(x)
         if np.linalg.slogdet(sigma1)[0] <= 0:
             raise sem.SemError("singular")
     theta = np.zeros(Q)
     cov_idx, mean_idx = model.index[0]
-    theta[cov_idx] = ram.start(sigma1) if start is None else np.asarray(start, dtype=float)[:q] / factor
+    theta[cov_idx] = ram.start(cast(Array, sigma1)) if start is None else np.asarray(start, dtype=float)[:q] / factor
     for k, (kind, name) in enumerate(model.mean_labels):
         if mean_idx[k] >= 0:
             theta[mean_idx[k]] = mu1[ram.manifest.index(name)]
 
-    def total(t):
+    def total(t: Array) -> float:
         sigma, mu, _, _ = model.implied(t, 0)
         return _f_patterns(pats, sigma, mu, N)
 
@@ -580,6 +590,7 @@ def fit_fiml(x, cols, spec, light=False, start=None):
     if light:
         return {"method": "ml", "converged": True, "n": N, "theta": (tc * factor).tolist(), "std": std,
                 "admissible": not sem._inadmissible(ram, tc, std)}
+    sigma1 = cast(Array, sigma1)  # computed by the EM: only a light draw goes without
     sigma, mu, dS, dm = model.derivatives(theta, 0)
     scores0, _ = _scores(pats, sigma, mu, dS, dm, N)
     a0 = _observed_info(lambda t: model.derivatives(t, 0), theta, pats, N)
@@ -602,7 +613,7 @@ def fit_fiml(x, cols, spec, light=False, start=None):
         scores1, _ = _scores(pats, sigma1, mu1, dS1, dm1, N)
         rows1, cols1 = np.tril_indices(p)
 
-        def make1(t):  # the unrestricted model from its vector: the means, then the lower triangle of Sigma
+        def make1(t: Array) -> Stacks:  # the unrestricted model from its vector: the means, then the lower triangle of Sigma
             sig = np.zeros((p, p))
             sig[rows1, cols1] = t[p:]
             sig = sig + np.tril(sig, -1).T

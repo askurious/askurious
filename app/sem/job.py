@@ -3,14 +3,17 @@ the results page (app/sem/model.start_bootstrap), run like HB and the segments i
 priority (app/estimate.py) or, where one is set up, on the Rechenknecht (app/compute.py), with the same marker,
 places and progress (maxdiff_hb._estimate_and_store). No database: the input holds the complete cases of the model
 (numbers only, no ids), the model and the method."""
+from collections.abc import Callable
+from typing import Any
+
 from app.sem import base as sem
 
 
-def flat(summary):
+def flat(summary: dict[str, Any] | None) -> list[Any]:
     return [None, None, None] if summary is None else [summary["ci"][0], summary["ci"][1], summary["se"]]
 
 
-def run(inp, progress=None):
+def run(inp: dict[str, Any], progress: Callable[[float], None] | None = None) -> dict[str, Any]:
     """{"key", "draws", "failed", "inadmissible", "paths": [[from, to, lo, hi, se]],
     "indirect": [[x, m, y, lo, hi, se]], "cov": [[a, b, lo, hi, se]]}."""
     spec = {"latent": inp["spec"]["latent"], "observed": inp["spec"]["observed"],
@@ -52,7 +55,7 @@ def run(inp, progress=None):
         rspec = {**entry["spec"], "paths": [tuple(p) for p in entry["spec"]["paths"]]}
         base = share + k * (1 - share) / len(red)
 
-        def step(done, total, base=base):
+        def step(done: int, total: int, base: float = base) -> None:
             if progress:
                 progress(base + (1 - share) / len(red) * done / total)
 
