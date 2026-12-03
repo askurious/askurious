@@ -18,6 +18,8 @@ answer: {"v": version, "t0": {"b": index, "w": index}, ..., "h0": {"b": .., "w":
 import hashlib
 import json
 import secrets
+from collections.abc import Iterator, Mapping
+from typing import Any
 
 from app import holdouts
 from app.items import register
@@ -67,7 +69,7 @@ DUMMY_PERSON = 0.5       # sd of the person deviations
 DUMMY_ANCHOR = 0.5       # dummy persons call statements above this utility "really important"
 
 
-def _new_id():
+def _new_id() -> str:
     return new_id("s")
 
 
@@ -80,7 +82,7 @@ class MaxDiff(ItemType):
                     "warmups": r_rows(holdouts.WARMUP_MAX, id=r_id, statements=r_list(6, r_id)), "sim": clean_scenarios,
                     "lc": clean_segments}
 
-    def import_config(self, config):
+    def import_config(self, config: dict[str, Any]) -> tuple[dict[str, Any], list[str], list[str]]:
         """A design of the file is kept only if it is one this item could have generated: versions x sets, each
         set naming set_size different statements that exist. Its balance figures are counted anew. Otherwise
         the item comes without a design, as before "Design erzeugen"."""
@@ -91,7 +93,7 @@ class MaxDiff(ItemType):
         if design is not None and not unfit:
             n, k = len(config["statements"]), config["set_size"]
             sets = config["sets"] or suggested_sets(n, k)
-            versions = design.get("versions") if isinstance(design, dict) else None
+            versions: Any = design.get("versions") if isinstance(design, dict) else None  # a list once fits
             fits = (isinstance(versions, list) and len(versions) == config["versions"] and all(
                 isinstance(v, list) and len(v) == sets and all(
                     isinstance(s, list) and len(s) == k and len(set(map(str, s))) == k
@@ -149,14 +151,14 @@ class MaxDiff(ItemType):
 
     # --- defaults and editing ----------------------------------------------------------
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {"statements": [], "set_size": 4, "sets": 0, "versions": 1, "explain": False, "anchor": False,
                 "design": None, "auto_next": False, "holdouts": [], "warmups": []}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         return {**pick(DEFAULT_TEXTS, lang), "statements": {}}
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         config = dict(item.config)
         texts = dict(item.texts or {})
         lt = dict(texts.get(lang, {}))
@@ -167,7 +169,7 @@ class MaxDiff(ItemType):
         known = {s["id"] for s in config.get("statements", [])}
         rows = list(zip(form_ids(form.getlist("md_id")), form.getlist("md_text")))
         if structural:
-            statements = []
+            statements: list[dict[str, str]] = []
             for sid, text in rows:
                 text = text.strip()[:500]
                 if not text:
@@ -177,7 +179,7 @@ class MaxDiff(ItemType):
                 stexts[sid] = text
             config["statements"] = statements[:MAX_STATEMENTS]
 
-            def num(key, lo, hi, default):
+            def num(key: str, lo: int, hi: int, default: int) -> int:
                 v = form.get(key, "")
                 return max(lo, min(hi, whole(v))) if whole(v) is not None else default
 
@@ -202,21 +204,21 @@ class MaxDiff(ItemType):
 
     # --- structure ------------------------------------------------------------------------
 
-    def n_items(self, item):
+    def n_items(self, item: Any) -> int:
         return len(item.config.get("statements", []))
 
-    def labels(self, item, lang=None):
+    def labels(self, item: Any, lang: str | None = None) -> list[str]:
         t = item.t(lang).get("statements", {})
         return [t.get(s["id"], "") for s in item.config.get("statements", [])]
 
-    def n_sets(self, item):
+    def n_sets(self, item: Any) -> int:
         """Sets per person: as configured, or the suggestion ceil(3 K / k) when left empty."""
         from app.maxdiff_design import suggested_sets
 
         c = item.config
         return c.get("sets") or suggested_sets(self.n_items(item), c.get("set_size", 4))
 
-    def source_groups(self, item):
+    def source_groups(self, item: Any) -> list[tuple[str, list[Any]]]:
         from app.maxdiff_analysis import LATTERY
         from app.maxdiff_design import SETS_SOURCES
 
@@ -225,7 +227,7 @@ class MaxDiff(ItemType):
                  list(SETS_SOURCES)),
                 (de_en("Ankerfrage (direkte Verankerung)", "Anchor question (direct anchoring)"), [LATTERY])]
 
-    def sets_needed(self, item, n):
+    def sets_needed(self, item: Any, n: int) -> list[tuple[int, int, int, int]]:
         """The sample size rule the other way round: (set size, minimum sets, better, sets for values per
         person) for a sample of n, one row per set size the statements allow."""
         from app.maxdiff_design import sets_needed, suggested_sets
@@ -233,29 +235,29 @@ class MaxDiff(ItemType):
         K = self.n_items(item)
         return [(k, *sets_needed(n, K, k), suggested_sets(K, k)) for k in self.allowed_set_sizes(item)]
 
-    def allowed_set_sizes(self, item):
+    def allowed_set_sizes(self, item: Any) -> list[int]:
         from app.maxdiff_design import allowed_set_sizes
 
         return allowed_set_sizes(self.n_items(item))
 
     # --- design ----------------------------------------------------------------------
 
-    def signature(self, item):
+    def signature(self, item: Any) -> str:
         c = item.config
         shape = [self.n_items(item), c.get("set_size"), self.n_sets(item), c.get("versions")]
         return hashlib.sha1(json.dumps(shape).encode()).hexdigest()[:12]
 
-    def preview_empty(self, item):
+    def preview_empty(self, item: Any) -> tuple[str, str] | None:
         if self.design_current(item):
             return None
         return de_en("Die Vorschau erscheint, sobald der Versuchsplan erzeugt ist.",
                      "The preview appears as soon as the experimental design is generated."), "design"
 
-    def design_current(self, item):
+    def design_current(self, item: Any) -> bool:
         d = item.config.get("design")
         return bool(d) and d.get("sig") == self.signature(item)
 
-    def make_design(self, item):
+    def make_design(self, item: Any) -> None:
         from app.maxdiff_design import diagnostics, generate
 
         c = item.config
@@ -264,16 +266,16 @@ class MaxDiff(ItemType):
         item.config = {**c, "design": {"sig": self.signature(item), "versions": versions,
                                        "stats": diagnostics(n, versions)}}
 
-    def design_summary(self, item):
+    def design_summary(self, item: Any) -> str:
         s = item.config["design"]["stats"]["version"]
         return de_en("Versuchsplan erzeugt: je Aussage {f0}–{f1}-mal, Paare {p0}–{p1}-mal gemeinsam.",
                      "Experimental design generated: each statement {f0}–{f1} times, pairs together {p0}–{p1} times.",
                      f0=s['freq_min'], f1=s['freq_max'], p0=s['pair_min'], p1=s['pair_max'])
 
-    def design_notes(self, item):
+    def design_notes(self, item: Any) -> list[str]:
         """Warnings about the design shape for the editor panel."""
         c, n = item.config, self.n_items(item)
-        notes = []
+        notes: list[str] = []
         if n and self.n_sets(item) * c.get("set_size", 4) < 3 * n:
             notes.append(de_en("Jede Aussage erscheint je Person weniger als dreimal; für stabile Werte je Person "
                                "mehr Sets einplanen (Faustregel: 3 · Aussagen / Set-Größe).",
@@ -287,13 +289,14 @@ class MaxDiff(ItemType):
                                "choose more sets or larger sets."))
         return notes
 
-    def expand_pages(self, survey, item, rng):
+    def expand_pages(self, survey: Any, item: Any,
+                     rng: Any) -> tuple[dict[str, Any], list[dict[str, Any]]] | None:
         """One page per set (explanation first, anchoring question last, both optional); without a current
         design the item stays a normal page, which shows "Design noch nicht erzeugt"."""
         if not self.design_current(item):
             return None
         state = {"version": self.balanced_version(survey, item, rng)}
-        pages = [{"explain": True}] if item.config.get("explain") else []
+        pages: list[dict[str, Any]] = [{"explain": True}] if item.config.get("explain") else []
         active = dict(holdouts.maxdiff_active(item))
         warm = dict(holdouts.maxdiff_active(item, "warmups"))
         if not active and not warm:
@@ -306,49 +309,49 @@ class MaxDiff(ItemType):
             pages.append({"anchor": True, "order": state["anchor_order"]})
         return state, pages
 
-    def _page_order(self, item):
+    def _page_order(self, item: Any) -> holdouts.Order:
         return holdouts.page_order(self.n_sets(item), len(holdouts.stored(item)), len(holdouts.stored(item, "warmups")))
 
-    def holdout_set(self, item, h):
+    def holdout_set(self, item: Any, h: int) -> list[int]:
         return holdouts.maxdiff_set(item, h) or []
 
-    def warmup_set(self, item, w):
+    def warmup_set(self, item: Any, w: int) -> list[int]:
         return holdouts.maxdiff_set(item, w, "warmups") or []
 
-    def warmup_count(self, item):
+    def warmup_count(self, item: Any) -> int:
         return len(holdouts.stored(item, "warmups"))
 
-    def warmup_statement(self, item, w, p):
+    def warmup_statement(self, item: Any, w: int, p: int) -> int:
         return holdouts.maxdiff_choice(item, w, p, "warmups")
 
-    def fixed_set(self, item, meta):
+    def fixed_set(self, item: Any, meta: Mapping[str, Any]) -> list[int] | None:
         """The statements of a holdout or warm-up page, None for a set of the design."""
         kind = holdouts.page_kind(meta)
         return holdouts.maxdiff_set(item, meta[holdouts.KINDS[kind]["meta"]], kind) if kind else None
 
-    def holdout_count(self, item):
+    def holdout_count(self, item: Any) -> int:
         return len(holdouts.stored(item))
 
-    def holdout_statement(self, item, h, p):
+    def holdout_statement(self, item: Any, h: int, p: int) -> int:
         return holdouts.maxdiff_choice(item, h, p)
 
-    def shown_tasks(self, item):
+    def shown_tasks(self, item: Any) -> int:
         """Sets a person sees, holdouts and warm-ups included (the "of" in "Set 3 von 10")."""
         return (self.n_sets(item) + len(holdouts.maxdiff_active(item))
                 + len(holdouts.maxdiff_active(item, "warmups")))
 
-    def task_set(self, item, version, task):
+    def task_set(self, item: Any, version: int, task: int) -> list[int]:
         """Statement indices of one set, in display order."""
         return item.config["design"]["versions"][version][task]
 
-    def timing_pages(self, item):
+    def timing_pages(self, item: Any) -> list[tuple[str, str, str]]:
         pages = [("_x", "Erklärungsseite", ".x")] if item.config.get("explain") else []
         pages += holdouts.timing(self._page_order(item), {h for h, _ in holdouts.maxdiff_active(item)},
                                  {w for w, _ in holdouts.maxdiff_active(item, "warmups")},
                                  ("Set", "Holdout-Set", "Aufwärm-Set"))
         return pages + ([("_a", "Ankerfrage", ".a")] if item.config.get("anchor") else [])
 
-    def seconds(self, item, read):
+    def seconds(self, item: Any, read: float) -> float:
         from app.duration import ANSWER_SECONDS
 
         extra = (15 if item.config.get("explain") else 0) + (5 + 1.5 * self.n_items(item) if item.config.get("anchor") else 0)
@@ -356,9 +359,9 @@ class MaxDiff(ItemType):
 
     # --- checks ----------------------------------------------------------------------------
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         n = self.n_items(item)
-        problems = []
+        problems: list[str] = []
         if n < 4:
             problems.append(de_en("mindestens vier Aussagen", "at least four statements"))
         elif item.config.get("set_size") not in self.allowed_set_sizes(item):
@@ -371,7 +374,8 @@ class MaxDiff(ItemType):
 
     # --- answers -------------------------------------------------------------------------
 
-    def parse_answer(self, item, form, lang="de", meta=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de",
+                     meta: Mapping[str, Any] | None = None) -> dict[str, Any]:
         meta = meta or {}
         m = pick(MESSAGES, lang)
         if meta.get("explain"):
@@ -409,7 +413,7 @@ class MaxDiff(ItemType):
             raise AnswerError(m["same"])
         return {key: {"b": b, "w": w}, **extra}
 
-    def display_value(self, item, form, meta=None):
+    def display_value(self, item: Any, form: Any, meta: Mapping[str, Any] | None = None) -> dict[str, Any]:
         meta = meta or {}
         if meta.get("anchor"):
             raw = form.getlist(f"i{item.id}_a")
@@ -418,10 +422,10 @@ class MaxDiff(ItemType):
         raw_b, raw_w = form.get(f"i{item.id}_{key}_b", ""), form.get(f"i{item.id}_{key}_w", "")
         return {key: {"b": whole(raw_b), "w": whole(raw_w)}}
 
-    def merge_answer(self, old, new):
+    def merge_answer(self, old: Any, new: Any) -> dict[str, Any]:
         return {**(old or {}), **(new or {})}
 
-    def is_missing(self, item, answer):
+    def is_missing(self, item: Any, answer: Any) -> bool:
         answer = answer if isinstance(answer, dict) else {}
         if answer == {"explained": True}:
             # the explanation page asks nothing; stored with the sets, the mark must not hide a set left open
@@ -431,7 +435,8 @@ class MaxDiff(ItemType):
         choices = {k: v for k, v in answer.items() if k.startswith("t")}
         return not choices or all(v is None for v in choices.values())
 
-    def dummy_fields(self, item, rng, meta, answers=None):
+    def dummy_fields(self, item: Any, rng: Any, meta: Mapping[str, Any] | None,
+                     answers: Any = None) -> dict[str, Any]:
         """Random utility model: true utilities per statement (the same for all dummies of this item),
         a deviation per dummy person, and Gumbel noise per choice; best = highest, worst = lowest."""
         import math
@@ -445,10 +450,10 @@ class MaxDiff(ItemType):
         base = [true.gauss(0, DUMMY_SPREAD) for _ in range(n)]
         # one deviation per simulated person: kept on the generator between the pages of this person
         persons = rng.__dict__.setdefault("_maxdiff_persons", {})
-        key = (item.id, meta.get("respondent"))
-        if key not in persons:
-            persons[key] = [u + rng.gauss(0, DUMMY_PERSON) for u in base]
-        utility = persons[key]
+        person = (item.id, meta.get("respondent"))
+        if person not in persons:
+            persons[person] = [u + rng.gauss(0, DUMMY_PERSON) for u in base]
+        utility = persons[person]
         if meta.get("anchor"):
             return {f"i{item.id}_a": [str(i) for i in range(n) if utility[i] > DUMMY_ANCHOR] or ["none"]}
         task = meta.get("task", 0)
@@ -459,7 +464,7 @@ class MaxDiff(ItemType):
         if not s:
             return {}
 
-        def gumbel():
+        def gumbel() -> float:
             return -math.log(-math.log(max(rng.random(), 1e-12)))
 
         best = max(s, key=lambda i: utility[i] + gumbel())
@@ -468,7 +473,7 @@ class MaxDiff(ItemType):
 
     # --- export ----------------------------------------------------------------------------
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         cols = [(f"{item.code}_version", "Version des Versuchsplans")]
         for w in range(len(holdouts.stored(item, "warmups"))):
             cols.append((f"{item.code}_wu{w + 1}_best", f"Aufwärm-Set {w + 1}: wichtigste Aussage (Nummer)"))
@@ -488,7 +493,7 @@ class MaxDiff(ItemType):
             cols.append((f"{item.code}_anchor_order", "Ankerfrage: gezeigte Reihenfolge der Aussagen (Nummern)"))
         return cols
 
-    def _export_plan(self, item):
+    def _export_plan(self, item: Any) -> dict[str, Any]:
         """What export_values needs of the element, the same for every participation (code review 2026-10-07, R4)."""
         code = item.code
         return {"n": self.n_items(item),
@@ -500,12 +505,12 @@ class MaxDiff(ItemType):
                 "versions": item.config["design"]["versions"] if self.design_current(item) else None,
                 "anchor": bool(item.config.get("anchor"))}
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         answer = answer if isinstance(answer, dict) else {}
         plan = prepared(item, "maxdiff_export", lambda: self._export_plan(item))
         n, code = plan["n"], item.code
-        out = {f"{code}_version": None}
-        tasks = {}
+        out: dict[str, Any] = {f"{code}_version": None}
+        tasks: dict[int, tuple[int, int]] = {}
         for key, t, best, worst in plan["tasks"]:
             choice = answer.get(key) or {}
             b, w = choice.get("b"), choice.get("w")
@@ -518,7 +523,7 @@ class MaxDiff(ItemType):
             b, w = choice.get("b"), choice.get("w")
             out[best] = None if b is None else b + 1
             out[worst] = None if w is None else w + 1
-        scores = [None] * n
+        scores: list[float | None] = [None] * n
         v = answer.get("v")
         versions = plan["versions"]
         if tasks and v is not None and versions is not None and v < len(versions):
@@ -532,14 +537,15 @@ class MaxDiff(ItemType):
             out[f"{code}_anchor_order"] = None
         return out
 
-    def export_state_values(self, item, state):
-        out = {f"{item.code}_version": state["version"] + 1 if "version" in (state or {}) else None}
+    def export_state_values(self, item: Any, state: Any) -> dict[str, Any]:
+        out: dict[str, Any] = {f"{item.code}_version": state["version"] + 1 if "version" in (state or {}) else None}
         if item.config.get("anchor"):  # None: answered before the order was randomised (list order)
             order = (state or {}).get("anchor_order")
             out[f"{item.code}_anchor_order"] = "|".join(str(i + 1) for i in order) if order else None
         return out
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]] | None:
         code, labels = item.code, self.labels(item, lang)
         values = "; ".join(f"{n} = {str(label).replace(';', ',')}" for n, label in enumerate(labels, start=1))
         if column == f"{code}_version":
@@ -582,22 +588,22 @@ class MaxDiff(ItemType):
 
     levels = ("nominal",)
 
-    def column_level(self, item, column):
+    def column_level(self, item: Any, column: str) -> str:
         # version, chosen statements and anchor are codes; the best-minus-worst scores are metric
         return "metric" if column.startswith(f"{item.code}_score") else "nominal"
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[None, str, None]:
         return None, "", None  # summarised as a whole: results()
 
-    def results(self, item, table, lang):
+    def results(self, item: Any, table: Any, lang: str | None) -> Any:
         from app.maxdiff_analysis import analyse
 
         return analyse(item, table, self.labels(item, lang))
 
-    def long_columns(self, item):
+    def long_columns(self, item: Any) -> list[str]:
         return ["version", "set", "position", "statement", "statement_label", "best", "worst"]
 
-    def long_rows(self, item, response):
+    def long_rows(self, item: Any, response: Any) -> Iterator[list[Any]]:
         """One row per set and shown statement: position in the set (1-based), statement number, best, worst."""
         state = ((response.layout or {}).get("cj") or {}).get(str(item.id))
         versions = (item.config.get("design") or {}).get("versions") or []
@@ -613,7 +619,7 @@ class MaxDiff(ItemType):
                 yield [v + 1, t + 1, pos, i + 1, labels[i],
                        "" if b is None else int(b == i), "" if w is None else int(w == i)]
 
-    def questionnaire_lines(self, item, lang):
+    def questionnaire_lines(self, item: Any, lang: str | None) -> list[str]:
         out = [f"  - {n}. {label}" for n, label in enumerate(self.labels(item, lang), start=1)]
         c = item.config
         out.append(f"  - {self.n_sets(item)} sets × {c.get('set_size')} statements, {c.get('versions')} {'version' if c.get('versions') == 1 else 'versions'}"
