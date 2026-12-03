@@ -18,8 +18,14 @@ import os
 import struct
 import threading
 from collections import OrderedDict
+from collections.abc import Iterable
+from typing import Any
 
 from app import storage
+
+Buf = bytes | bytearray | mmap.mmap  # the file, read once
+Patch = tuple[int, bytes]  # (byte offset in the file, bytes put over it)
+Plan = tuple[bytes, int, float, tuple[Patch, ...]]  # head_plan()
 
 EBML = 0x1A45DFA3
 SEGMENT = 0x18538067
@@ -45,7 +51,7 @@ class _Short(Exception):
     """The file ends inside an element (the last piece is still arriving)."""
 
 
-def _vint(buf, pos, keep_marker):
+def _vint(buf: Buf, pos: int, keep_marker: bool) -> tuple[int | None, int]:
     if pos >= len(buf):
         raise _Short
     first = buf[pos]
@@ -60,22 +66,22 @@ def _vint(buf, pos, keep_marker):
     for b in buf[pos + 1:pos + length]:
         value = (value << 8) | b
     if not keep_marker and value == (1 << (7 * length)) - 1:
-        value = None  # all ones: unknown size
+        value = None  # type: ignore[assignment]  # all ones: unknown size
     return value, pos + length
 
 
-def _element(buf, pos):
+def _element(buf: Buf, pos: int) -> tuple[int | None, int | None, int]:
     """(id, size or None, start of the data)."""
     eid, pos = _vint(buf, pos, True)
     size, pos = _vint(buf, pos, False)
     return eid, size, pos
 
 
-def _uint(data):
+def _uint(data: bytes | bytearray) -> int:
     return int.from_bytes(data, "big") if data else 0
 
 
-def _block_time(buf, pos, end):
+def _block_time(buf: Buf, pos: int, end: int) -> int:
     """The timecode of a (Simple)Block relative to its cluster."""
     _track, pos = _vint(buf, pos, False)
     if pos + 2 > end:
@@ -83,9 +89,10 @@ def _block_time(buf, pos, end):
     return struct.unpack(">h", buf[pos:pos + 2])[0]
 
 
-def _cluster_last(buf, pos, size):
+def _cluster_last(buf: Buf, pos: int, size: int | None) -> tuple[int | None, int]:
     """(latest block time, end) of the Cluster whose data begins at pos; None when it holds no whole block."""
     end = len(buf) if size is None else min(len(buf), pos + size)
+    last: int | None
     base, last = 0, None
     try:
         while pos < end:
@@ -121,7 +128,7 @@ TAIL = 4 * 1024 * 1024  # bytes before the end searched for the last Cluster
 CLUSTER_ID = CLUSTER.to_bytes(4, "big")
 
 
-def _tail(buf, first):
+def _tail(buf: Buf, first: int) -> tuple[int, bool] | None:
     """(latest block time, Cues or SeekHead after it) from the last Clusters only, or None to read them all.
     Reading every block of a long recording took 8.5 s on the server (D-01, 98 minutes, 37 MB; Ralf 2026-11-05),
     and the player showed 0:00 until then. A candidate counts only when its Timecode comes first and every element
@@ -156,7 +163,7 @@ def _tail(buf, first):
             pass
 
 
-def _scan(buf):
+def _scan(buf: Buf) -> tuple[int, int, int, int, bool] | None:
     """(end of the Segment head before Info, start and end of Info, its payload, TimecodeScale, last timecode) or None."""
     eid, size, pos = _element(buf, 0)
     if eid != EBML or size is None:
@@ -165,9 +172,9 @@ def _scan(buf):
     eid, size, pos = _element(buf, pos)
     if eid != SEGMENT or size is not None:
         return None
-    info = None
+    info: tuple[int, int] | None = None
     scale = 1000000
-    last = None
+    last: int | None = None
     indexed = False
     while pos < len(buf):
         try:
@@ -245,7 +252,7 @@ JUMP_SECONDS = 30  # a Cluster that begins this much later than the one before: 
 FRAME_SECONDS = 0.02  # where the Cluster after a jump is put: one Opus frame after the last block before it
 
 
-def _ends_well(buf, end):
+def _ends_well(buf: Buf, end: int) -> bool:
     """Whether a Cluster of known size ends at the end of the file (or beyond: still arriving) or at a level-1 element."""
     if end >= len(buf):
         return True
@@ -256,10 +263,11 @@ def _ends_well(buf, end):
     return eid in LEVEL1
 
 
-def _clusters(buf, start):
+def _clusters(buf: Buf, start: int) -> list[tuple[int, int | None, int, int, int]]:
     """[(start of the data, size or None, position and width of its Timecode, Timecode)] of every Cluster after
     `start`, found by their ID without reading the blocks (C speed). A candidate counts only with a Timecode right
     after its head and an unknown size (MediaRecorder) or a size that ends where the next level-1 element begins."""
+    found: list[tuple[int, int | None, int, int, int]]
     found, at = [], start
     while True:
         at = buf.find(CLUSTER_ID, at)
@@ -278,7 +286,7 @@ def _clusters(buf, start):
         at += 4
 
 
-def _jump_patches(buf, start, scale):
+def _jump_patches(buf: Buf, start: int, scale: int) -> tuple[list[Patch], int]:
     """([(byte offset, new Timecode bytes)], units taken out) that close the jumps in the Cluster timestamps.
 
     Chrome's MediaRecorder sometimes writes the first Cluster at 0 and the next ones at the clock of the audio
@@ -289,6 +297,7 @@ def _jump_patches(buf, start, scale):
     before it. A smaller Timecode always fits in the bytes of the old one, so no position in the file moves."""
     clusters = _clusters(buf, start)
     jump, frame = JUMP_SECONDS * 1e9 / scale, max(1, round(FRAME_SECONDS * 1e9 / scale))
+    patches: list[Patch]
     patches, shift = [], 0
     for i, (_pos, _size, tpos, width, value) in enumerate(clusters):
         if i and value - clusters[i - 1][4] > jump:
@@ -305,11 +314,12 @@ MUXING_APP, WRITING_APP, VOID = 0x4D80, 0x5741, 0xEC
 SPARE = {MUXING_APP, WRITING_APP, VOID}  # children of Info that only name programs (or fill room)
 
 
-def _same_length_head(buf, info_start, info_end, duration):
+def _same_length_head(buf: Buf, info_start: int, info_end: int, duration: bytes) -> bytes | None:
     """The head up to the end of Info with Duration in place of MuxingApp, WritingApp and Void, the rest of the room
     filled with a Void, so Info keeps its length and no recorded position (SeekHead, Cues) moves; None without room.
     Recordings with Cues at their end (L-02, tester 2026-11-05) showed 0:00 because no head was set for them."""
     eid, size, payload = _element(buf, info_start)
+    kept: list[bytes]
     kept, room, inner = [], 0, payload
     while inner < info_end:
         start = inner
@@ -334,11 +344,11 @@ def _same_length_head(buf, info_start, info_end, duration):
     return head if len(head) == info_end else None
 
 
-def _encode_size(n):
+def _encode_size(n: int) -> bytes:
     return (0x01 << 56 | n).to_bytes(8, "big")  # 8-byte size: room for any Info
 
 
-def head_plan(full):
+def head_plan(full: str) -> Plan | None:
     """(new head, byte offset in the file where the rest begins, seconds, patches of that rest) for a recorder WebM,
     or None. The patches [(byte offset in the file, bytes)] close jumps in the timestamps (_jump_patches)."""
     try:
@@ -350,7 +360,7 @@ def head_plan(full):
         if key in _cache:
             _cache.move_to_end(key)
             return _cache[key]
-    plan = None
+    plan: Plan | None = None
     if stat.st_size:
         try:
             with storage.open(full, "rb") as f, mmap.mmap(f.fileno(), stat.st_size, access=mmap.ACCESS_READ) as buf:
@@ -379,19 +389,19 @@ def head_plan(full):
     return plan
 
 
-def seconds(full):
+def seconds(full: str) -> float | None:
     """The length of a recorder WebM in seconds, or None when it names its own or cannot be read."""
     plan = head_plan(full)
     return plan[2] if plan else None
 
 
-def has_jumps(full):
+def has_jumps(full: str) -> bool:
     """Whether the timestamps of a recorder WebM jump (head_plan closes them when the file is served)."""
     plan = head_plan(full)
     return bool(plan and plan[3])
 
 
-def write_served(full, target):
+def write_served(full: str, target: str) -> bool:
     """Write the file as it is served (head with its length, jumps closed) to `target`; False when served as is."""
     plan = head_plan(full)
     if plan is None:
@@ -413,7 +423,7 @@ class Joined(io.RawIOBase):
     """A read-only file: `head`, then the file at `full` from byte `offset` on (for Range requests too), with
     `patches` [(byte offset in the file, bytes)] put over the bytes they name."""
 
-    def __init__(self, head, full, offset, patches=()):
+    def __init__(self, head: bytes, full: str, offset: int, patches: Iterable[Patch] = ()) -> None:
         super().__init__()
         self.head, self.offset, self.patches = head, offset, tuple(patches)
         self.file = storage.open(full, "rb")
@@ -421,24 +431,25 @@ class Joined(io.RawIOBase):
         self.length = len(head) + self.rest
         self.pos = 0
 
-    def readable(self):
+    def readable(self) -> bool:
         return True
 
-    def seekable(self):
+    def seekable(self) -> bool:
         return True
 
-    def tell(self):
+    def tell(self) -> int:
         return self.pos
 
-    def seek(self, pos, whence=io.SEEK_SET):
+    def seek(self, pos: int, whence: int = io.SEEK_SET) -> int:
         base = {io.SEEK_SET: 0, io.SEEK_CUR: self.pos, io.SEEK_END: self.length}[whence]
         self.pos = max(0, base + pos)
         return self.pos
 
-    def readinto(self, out):
+    def readinto(self, out: Any) -> int:
         if self.pos >= self.length:
             return 0
         n = min(len(out), self.length - self.pos)
+        got: bytes | bytearray
         if self.pos < len(self.head):
             got = self.head[self.pos:self.pos + n]
         else:
@@ -454,6 +465,6 @@ class Joined(io.RawIOBase):
         self.pos += len(got)
         return len(got)
 
-    def close(self):
+    def close(self) -> None:
         self.file.close()
         super().close()

@@ -242,6 +242,7 @@
   "app.table_notes",
   "app.variable_names",
   "app.vignette_positions",
-  "app.vignettes"
+  "app.vignettes",
+  "app.webm_duration"
  ]
 }
