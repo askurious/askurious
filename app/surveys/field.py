@@ -42,7 +42,6 @@ def field(survey_id):
         if survey.quotas else {"quota_report": []}
     from app import external
     from app.editor import PRETEST_DAYS, qr_svg, share_url
-    from app.models import PreviewComment
 
     # a pretest link is made on request (?pretest=7) and shown once; it is signed, nothing is stored (R11)
     days = request.args.get("pretest", type=int)
@@ -50,8 +49,9 @@ def field(survey_id):
     if days in PRETEST_DAYS and survey.can(current_user, "editor"):
         url = share_url(survey, days)
         pretest = {"url": url, "days": days, "qr": qr_svg(url)}
-    open_comments = db.session.scalar(db.select(db.func.count()).select_from(PreviewComment)
-                                      .filter_by(survey_id=survey.id, status=PreviewComment.OPEN))
+    from app import comments
+
+    open_comments = comments.open_count(survey)
     plan_end = lifecycle.planned_end(survey) if survey.start_at else (None, None)
 
     from app.diary import pages as diary_pages
@@ -147,20 +147,14 @@ def field_live(survey_id):
     from datetime import timedelta
 
     from app import duration, runtime
-    from app.models import Response as R
 
     survey = get_survey(survey_id)
     now = utcnow()
-    since = now - timedelta(seconds=LIVE_WINDOW)
-    seen_at = db.func.coalesce(R.last_active_at, R.started_at)
     # first only ids and times; the layouts (the large part) only for those shown
-    active = db.session.execute(db.select(R.id, seen_at).filter(
-        R.survey_id == survey.id, R.status == R.ACTIVE, R.is_preview.is_(False), R.source == "real",
-        seen_at >= since)).all()
+    active = lifecycle.active_since(survey, now - timedelta(seconds=LIVE_WINDOW))
     digests = {rid: _live_digest(survey, rid) for rid, _ in active}
     shown = heapq.nsmallest(LIVE_SHOWN, active, key=lambda row: digests[row[0]][12:20])
-    where = {rid: (layout, position) for rid, layout, position in db.session.execute(
-        db.select(R.id, R.layout, R.position).filter(R.id.in_([rid for rid, _ in shown])))} if shown else {}
+    where = lifecycle.where([rid for rid, _ in shown])
     people = []
     for rid, seen in shown:
         layout, position = where.get(rid, (None, 0))

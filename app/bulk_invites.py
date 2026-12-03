@@ -20,15 +20,13 @@ without mail, "Passwort vergessen?" otherwise ends with the platform's admins fo
 import csv
 import io
 import re
-import secrets
-from datetime import timedelta
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app.extensions import db
 from app.lang import de_en
-from app.models import LOCAL_PREFIX, MemberInvite, User, UserLogin, WorkGroup, WorkGroupMember, utcnow
+from app.models import LOCAL_PREFIX, User, UserLogin, WorkGroup, WorkGroupMember
 
 bp = Blueprint("bulk_invites", __name__, url_prefix="/course")
 
@@ -171,16 +169,7 @@ def invite_list(group_id):
                         "split the list or continue tomorrow."), "error")
         else:
             invites.sweep()
-            rows = []
-            for email in sorted_["new"]:
-                db.session.execute(db.delete(MemberInvite).where(MemberInvite.group_id == group.id,
-                                                                 MemberInvite.email == email))
-                token = secrets.token_urlsafe(32)
-                invite = MemberInvite(group_id=group.id, role="member", email=email, token_hash=invites._hash(token),
-                                      created_by_id=current_user.id, expires_at=utcnow() + timedelta(days=days),
-                                      handed_out=not mail.enabled())
-                db.session.add(invite)
-                rows.append((invite, token))
+            rows = invites.invite_list(group, sorted_["new"], days, current_user, handed_out=not mail.enabled())
             added = sum(1 for _email, user in sorted_["account"] if _add_existing(group, user))
             db.session.commit()
             security_log.event("invitation_list", by=current_user.id, target=f"group {group.id}",

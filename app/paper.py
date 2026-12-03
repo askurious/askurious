@@ -1204,3 +1204,10 @@ def _local(target):
         return None
     parts = urlsplit(target)
     return target if not parts.scheme and not parts.netloc else None
+
+
+def sheet_of_number(survey, key):
+    """The sheet of `survey` with this number (paper_pdf.parse_number), or None."""
+    if not key:
+        return None
+    return db.session.scalar(db.select(PaperSheet).filter_by(key=key, survey_id=survey.id))

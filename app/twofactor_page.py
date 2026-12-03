@@ -137,8 +137,7 @@ def disable():
     """Switch the factor off, with a current code (a site admin then sets it up again before the administration)."""
     _only_when_active()
     if twofactor.enabled(current_user) and twofactor.check(current_user, request.form.get("code")):
-        row = twofactor._row(current_user)
-        row.totp_box, row.totp_step, row.totp_backup = None, None, None
+        twofactor.switch_off(current_user)
         db.session.commit()
         _event("second_factor_off")
         session.pop("totp_ok", None)

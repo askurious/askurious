@@ -6,7 +6,7 @@ from flask_login import current_user, login_required
 from app import feedback, notify, twofactor_web
 from app.extensions import db
 from app.lang import de_en
-from app.models import Feedback, utcnow
+from app.models import Feedback
 
 bp = Blueprint("feedback", __name__, url_prefix="/feedback")
 
@@ -88,10 +88,7 @@ def index():
     if again:
         return again
     show = request.args.get("show", "new")
-    stmt = db.select(Feedback).order_by(Feedback.status, Feedback.severity.desc(), Feedback.created_at.desc())
-    if show != "all":
-        stmt = stmt.filter(Feedback.status == "new")
-    return render_template("feedback/index.html", items=list(db.session.scalars(stmt)), show=show,
+    return render_template("feedback/index.html", items=feedback.listed(show), show=show,
                            severities=Feedback.SEVERITIES, measures=feedback.MEASURES)
 
 
@@ -102,8 +99,7 @@ def set_status(fid):
     if again:
         return again
     item = db.session.get(Feedback, fid) or abort(404)
-    item.status = "done" if request.form.get("status") == "done" else "new"
-    item.done_at = utcnow() if item.status == "done" else None
+    feedback.set_done(item, request.form.get("status") == "done")
     db.session.commit()
     return redirect(url_for("feedback.index", show=request.args.get("show", "new")))
 
@@ -155,8 +151,6 @@ def decide(fid):
     if again:
         return again
     from app import mail
-    from app.models import utcnow
-    from app.timeutil import fmt
 
     item = db.session.get(Feedback, fid) or abort(404)
     measure, reason = request.form.get("measure", ""), (request.form.get("reason") or "").strip()[:3000]
@@ -164,10 +158,7 @@ def decide(fid):
         flash(de_en("Bitte Maßnahme und Begründung angeben.", "Please give the measure and its reasons."), "error")
         return redirect(url_for("feedback.index", show=request.args.get("show", "new")))
     de, en = feedback.MEASURES[measure]
-    when = fmt(utcnow(), lang="de")
-    item.message = f"{item.message}\n\n--- Entscheidung {when} ({current_user.display_name}): {de}\n{reason}"[:20000]
-    item.status = "done"
-    item.done_at = utcnow()
+    feedback.record_decision(item, current_user, de, reason)
     db.session.commit()
     what = item.survey and f"„{item.survey.title}“ ({item.survey.code})" or "–"
     text = (f"Entscheidung über die Beschwerde zur Befragung {what}: {de}.\nBegründung: {reason}\n\n"
@@ -179,12 +170,8 @@ def decide(fid):
     if found:
         mail.send(found.group(0), "Entscheidung über Ihre Beschwerde / Decision on your complaint", text)
     if item.survey is not None and measure != "none":
-        from app.models import UserLogin
-
-        for m in item.survey.admins():
-            login = db.session.get(UserLogin, m.user_id) if m.user_id else None
-            if login is not None and login.email:
-                mail.send(login.email, "Maßnahme zu Ihrer Befragung / Measure concerning your survey", text)
+        for address in feedback.admin_addresses(item.survey):
+            mail.send(address, "Maßnahme zu Ihrer Befragung / Measure concerning your survey", text)
     flash(de_en("Entscheidung festgehalten.", "Decision recorded.") + ("" if mail.enabled() else " " + de_en(
         "E-Mail ist nicht eingerichtet: Teilen Sie sie den Beteiligten selbst mit.",
         "Mail is not set up: tell those concerned yourself.")), "success")

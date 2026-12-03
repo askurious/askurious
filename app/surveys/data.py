@@ -229,7 +229,6 @@ def make_dummy(survey_id):
     from flask import jsonify
 
     from app import design, dummy
-    from app.models import Response as R
 
     survey = get_survey(survey_id)
     portions = request.accept_mimetypes.best == "application/json"
@@ -246,8 +245,7 @@ def make_dummy(survey_id):
         return redirect(url_for("surveys.field", survey_id=survey.id) + "#testing")
     n = max(1, min(request.form.get("n", 50, type=int) or 50, 500))
     # numbered on from the dummies already there, so the portions of one run do not all start at 1
-    there = db.session.scalar(db.select(db.func.count()).select_from(R)
-                              .where(R.survey_id == survey.id, R.source == "dummy"))
+    there = dummy.count(survey)
     first = there if portions else 0
     # at most DUMMY_MAX in all: a loop of requests filled the shared database without end (audit 2026-10-22, D-05)
     most = int(current_app.config.get("DUMMY_MAX") or 0)

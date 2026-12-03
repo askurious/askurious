@@ -6,8 +6,9 @@ from datetime import datetime, timedelta
 
 from flask import Blueprint, request
 
+from app.extensions import db
 from app.lang import de_en, english
-from app.models import utcnow
+from app.models import BoardShare, utcnow
 from app.ui_i18n import tr
 
 bp = Blueprint("boards", __name__, url_prefix="/surveys/<sid:survey_id>/dashboards")
@@ -515,3 +516,9 @@ def has_link(board):
     """Has the dashboard a valid link? (live_shares without making the addresses)"""
     now = utcnow()
     return any(not s.revoked and expiry(s) > now for s in board.shares)
+
+
+def count_open(share):
+    """One opening more for a shared link: counted, not who, in one statement. The caller commits."""
+    db.session.execute(db.update(BoardShare).where(BoardShare.id == share.id)
+                       .values(opens=BoardShare.opens + 1, opened_at=utcnow()))

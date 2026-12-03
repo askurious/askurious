@@ -118,7 +118,6 @@ def design(code):
 def finish(code):
     """Step 3: comments, sharing and the survey."""
     from app import surveys, wizard
-    from app.models import WorkGroup, WorkGroupMember
 
     project = _get(code, "view")
     q = request.args.get("q", "").strip()
@@ -127,11 +126,10 @@ def finish(code):
     shared |= {x.get("orcid") for x in project.shares or [] if not x.get("user_id")}
     people = surveys.search_people(q, shared | {people_keys.key_for(current_user)}) \
         if q and project.role == "owner" else None
-    from app import orgs
+    from app import groups as work_groups
 
-    groups = [g for g in db.session.scalars(db.select(WorkGroup).join(WorkGroupMember).filter(
-        WorkGroupMember.user_id == current_user.id).order_by(WorkGroup.name))
-        if orgs.same(g, project)] if project.role == "owner" else []  # its organisation's groups only (A8)
+    # its organisation's groups only (A8)
+    groups = work_groups.of(current_user, within=project) if project.role == "owner" else []
     return _page(project, "finish.html", "finish", q=q, people=people, groups=groups,
                  demographics=wizard.demographic_choices())
 
@@ -443,7 +441,7 @@ def share(code):
     """Share the project (owner only): with a person ("orcid", "name") or a group of one's own ("group_id"), to read
     and comment ("view") or to work on it ("edit"); "remove" takes a share back by its number."""
     from app import auth
-    from app.models import WorkGroup, WorkGroupMember
+    from app.models import WorkGroup
 
     project = _get(code, "owner")
     shares, f = list(project.shares or []), request.form
@@ -473,8 +471,9 @@ def share(code):
                         role=ainstein.shared_roles()[role]), "success")
     elif f.get("group_id", "").isdigit():
         group = db.session.get(WorkGroup, int(f["group_id"]))
-        mine = db.session.scalar(db.select(WorkGroupMember).filter_by(group_id=int(f["group_id"]), user_id=current_user.id))
-        if group is None or mine is None:
+        from app import groups as work_groups
+
+        if group is None or group.id not in {g.id for g in work_groups.of(current_user)}:
             abort(404)
         from app import orgs
 

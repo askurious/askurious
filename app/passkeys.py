@@ -39,6 +39,7 @@ from flask_login import current_user
 
 from app.extensions import db
 from app.lang import de_en
+from app.models import Passkey
 
 MAX_PER_ACCOUNT = 10
 NAME_LENGTH = 60
@@ -127,14 +128,10 @@ def _descriptor(row):
 
 def of(user):
     """The passkeys of the account, the oldest first."""
-    from app.models import Passkey
-
     return db.session.scalars(db.select(Passkey).filter_by(user_id=user.id).order_by(Passkey.created_at, Passkey.id)).all()
 
 
 def count(user):
-    from app.models import Passkey
-
     return db.session.scalar(db.select(db.func.count(Passkey.id)).filter_by(user_id=user.id)) or 0
 
 
@@ -151,8 +148,6 @@ def _handle(user):
 def remove_all(user, by=None):
     """Remove every passkey of the account (a site admin on the account's page; accounts.delete). Returns how many
     went; the caller commits."""
-    from app.models import Passkey
-
     gone = db.session.execute(db.delete(Passkey).where(Passkey.user_id == user.id)
                               .execution_options(synchronize_session=False)).rowcount or 0
     if gone:
@@ -224,8 +219,6 @@ def _assertion(kept, credential, owner=None):
     for the security log. owner: the account the passkey must belong to (a proof of the signed-in account)."""
     from fido2.webauthn import AuthenticationResponse
 
-    from app.models import Passkey
-
     state = _state(kept)
     if state is None:
         return None, "challenge"
@@ -269,3 +262,8 @@ def offered(user=None):
 def _full():
     return _refused(de_en("Ein Konto kann höchstens {n} Passkeys haben. Bitte entfernen Sie zuerst einen.",
                           "An account can have at most {n} passkeys. Please remove one first.", n=MAX_PER_ACCOUNT))
+
+
+def known(credential_id):
+    """Whether a passkey with this credential is already stored, for any account."""
+    return db.session.scalar(db.select(Passkey.id).filter_by(credential_id=credential_id)) is not None

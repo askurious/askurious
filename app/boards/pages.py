@@ -21,6 +21,7 @@ from app.boards.base import (
     _question,
     _tile,
     bp,
+    count_open,
     expiry,
     language,
     min_tile_of,
@@ -383,8 +384,7 @@ def show(token, embed=False):
     if embed and share.hall:  # the lecture hall mode is for a room, never for a frame on another site (H11)
         abort(404)
     try:  # counted, not who: one statement, and a busy database does not keep the page from showing
-        db.session.execute(db.update(BoardShare).where(BoardShare.id == share.id)
-                           .values(opens=BoardShare.opens + 1, opened_at=utcnow()))
+        count_open(share)
         db.session.commit()
     except Exception:
         db.session.rollback()

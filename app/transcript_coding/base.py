@@ -1392,3 +1392,9 @@ def _ai_on():
     from app import ai_access
 
     return ai_access.ai_on()
+
+
+def is_member(project, user):
+    """Whether `user` is a member of the coding project as a person (not through a group)."""
+    return db.session.scalar(db.select(CodingMember.id).filter_by(
+        project_id=project.id, kind=CodingMember.PERSON, user_id=user.id)) is not None

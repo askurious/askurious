@@ -12,7 +12,7 @@ from flask_login import current_user, login_required
 from app import autosave, blog, brand, storage
 from app.extensions import db
 from app.lang import de_en, english
-from app.models import BlogImage, BlogPost, BlogSlug, utcnow
+from app.models import BlogImage, BlogPost, utcnow
 from app.timeutil import fmt, local_to_utc, to_local
 
 bp = Blueprint("blog", __name__)
@@ -50,10 +50,9 @@ def index():
 
 @bp.route("/blog/<slug>")
 def post(slug):
-    entry = db.session.scalar(db.select(BlogPost).filter_by(slug=slug))
+    entry = blog.by_slug(slug)
     if entry is None:
-        old = db.session.get(BlogSlug, slug)
-        target = db.session.get(BlogPost, old.post_id) if old is not None else None
+        target = blog.renamed(slug)
         # to the new name only while the entry is to be seen: a withdrawn and renamed one gave away its draft's name
         # (audit 2026-10-13, TN-37)
         if target is not None and (blog.public(target) or blog.is_admin()):
@@ -82,7 +81,7 @@ def media(post_id, name):
     entry = db.session.get(BlogPost, post_id)
     if entry is None or not (blog.public(entry) or blog.is_admin()):
         abort(404)
-    if not db.session.scalar(db.select(BlogImage.id).filter_by(post_id=post_id, filename=name)):
+    if not blog.has_image(post_id, name):
         abort(404)
     if not blog.public(entry):  # an image of a draft: no shared cache keeps it (audit 2026-10-10, A8)
         response = send_from_directory(os.path.join(blog.image_root(), str(post_id)), name, mimetype="image/webp")
@@ -159,8 +158,7 @@ def _post_or_404(post_id):
 @bp.route("/admin/blog")
 @_admin
 def admin_list():
-    posts = db.session.scalars(db.select(BlogPost).order_by(BlogPost.status, BlogPost.published_at.desc(),
-                                                            BlogPost.updated_at.desc())).all()
+    posts = blog.all_posts()
     drafts = [p for p in posts if p.status == BlogPost.DRAFT]
     published = [p for p in posts if p.status == BlogPost.PUBLISHED]
     return render_template("admin/blog.html", drafts=drafts, published=published, now=utcnow(),
@@ -170,9 +168,7 @@ def admin_list():
 @bp.route("/admin/blog/new", methods=["POST"])
 @_admin
 def admin_new():
-    entry = BlogPost(slug=f"entwurf-{secrets.token_hex(4)}", status=BlogPost.DRAFT, created_by_id=current_user.id,
-                     updated_by_id=current_user.id)
-    db.session.add(entry)
+    entry = blog.new_draft(current_user)
     db.session.commit()
     return redirect(url_for("blog.admin_edit", post_id=entry.id))
 
@@ -213,10 +209,7 @@ def admin_publish(post_id):
         flash(de_en("Noch nicht veröffentlicht. Es fehlt: {what}.", "Not published yet. Missing: {what}.",
                     what=", ".join(missing)), "error")
         return redirect(url_for("blog.admin_edit", post_id=entry.id))
-    if entry.published_at is None:
-        entry.published_at = utcnow()
-    entry.status = BlogPost.PUBLISHED
-    entry.updated_at, entry.updated_by_id = utcnow(), current_user.id
+    blog.publish(entry, current_user)
     db.session.commit()
     if entry.published_at > utcnow():
         flash(de_en("Veröffentlicht; der Eintrag erscheint am {day}.", "Published; the entry appears on {day}.",
@@ -230,8 +223,7 @@ def admin_publish(post_id):
 @_admin
 def admin_withdraw(post_id):
     entry = _post_or_404(post_id)
-    entry.status = BlogPost.DRAFT
-    entry.updated_at, entry.updated_by_id = utcnow(), current_user.id
+    blog.withdraw(entry, current_user)
     db.session.commit()
     flash(de_en("Zurückgezogen: Der Eintrag ist wieder ein Entwurf und nicht mehr öffentlich.",
                 "Withdrawn: the entry is a draft again and no longer public."), "success")
@@ -243,7 +235,7 @@ def admin_withdraw(post_id):
 def admin_delete(post_id):
     entry = _post_or_404(post_id)
     title = entry.title_de or de_en("(ohne Titel)", "(untitled)")
-    db.session.delete(entry)
+    blog.delete_post(entry)
     db.session.commit()
     storage.rmtree(os.path.join(blog.image_root(), str(post_id)), ignore_errors=True)
     flash(de_en("„{title}“ gelöscht.", "“{title}” deleted.", title=title), "success")
@@ -263,12 +255,8 @@ def admin_image_add(post_id):
     except ValueError as e:
         flash(str(e), "error")
         return redirect(url_for("blog.admin_edit", post_id=entry.id) + "#bilder")
-    img.alt_de = blog._one_line(request.form.get("alt_de"), 300)
-    img.alt_en = blog._one_line(request.form.get("alt_en"), 300)
-    if request.form.get("as_cover") == "1":
-        db.session.flush()
-        entry.cover_image_id = img.id
-    entry.updated_at, entry.updated_by_id = utcnow(), current_user.id
+    blog.describe_image(entry, img, request.form.get("alt_de"), request.form.get("alt_en"),
+                        request.form.get("as_cover") == "1", current_user)
     db.session.commit()
     flash(de_en("Bild hochgeladen. Mit „Bild einfügen“ im Textfeld setzen Sie es in den Text.",
                 "Image uploaded. Use “Insert image” in the text field to put it into the text."), "success")
@@ -282,11 +270,7 @@ def admin_image_delete(post_id, image_id):
     img = db.session.get(BlogImage, image_id)
     if img is None or img.post_id != entry.id:
         abort(404)
-    if entry.cover_image_id == img.id:
-        entry.cover_image_id = None
-    blog._remove_file(img)
-    db.session.delete(img)
-    entry.updated_at, entry.updated_by_id = utcnow(), current_user.id
+    blog.delete_image(entry, img, current_user)
     db.session.commit()
     flash(de_en("Bild entfernt. Wo es im Text stand, steht jetzt nichts mehr.",
                 "Image removed. Its place in the text is now empty."), "success")
@@ -405,13 +389,9 @@ def admin_translate(post_id):
     except ai.AIError as e:
         flash(str(e), "error")
         return redirect(url_for("blog.admin_edit", post_id=entry.id))
-    before = (entry.title_en, entry.summary_en, entry.body_en)
-    entry.title_en = blog._one_line(data.get("title"), 200)
-    entry.summary_en = blog._clean(data.get("summary"), 1000).strip() if entry.summary_de.strip() else ""
-    entry.body_en = blog._clean(data.get("body"), 100_000).strip()
-    if entry.status == BlogPost.PUBLISHED and before != (entry.title_en, entry.summary_en, entry.body_en):
-        entry.content_changed_at = utcnow()
-    entry.updated_at, entry.updated_by_id = utcnow(), current_user.id
+    blog.set_texts(entry, "en", current_user, title=blog._one_line(data.get("title"), 200),
+                   summary=blog._clean(data.get("summary"), 1000).strip() if entry.summary_de.strip() else "",
+                   body=blog._clean(data.get("body"), 100_000).strip())
     db.session.commit()
     flash(de_en("Englische Fassung vorgeschlagen. Bitte lesen und anpassen.",
                 "English version suggested. Please read and adjust it."), "success")
@@ -464,14 +444,9 @@ def admin_article(post_id, lang):
         flash(de_en("Die KI hat keinen Text zurückgegeben; nichts wurde geändert.",
                     "The AI did not return a text; nothing was changed."), "error")
         return redirect(url_for("blog.admin_edit", post_id=entry.id))
-    setattr(entry, f"body_{lang}", article)
-    if not title.strip():
-        setattr(entry, f"title_{lang}", blog._one_line(data.get("title"), 200))
-    if not summary.strip():
-        setattr(entry, f"summary_{lang}", blog._clean(data.get("summary"), 1000).strip())
-    if entry.status == BlogPost.PUBLISHED:
-        entry.content_changed_at = utcnow()
-    entry.updated_at, entry.updated_by_id = utcnow(), current_user.id
+    blog.set_texts(entry, lang, current_user, body=article,
+                   title=None if title.strip() else blog._one_line(data.get("title"), 200),
+                   summary=None if summary.strip() else blog._clean(data.get("summary"), 1000).strip())
     db.session.commit()
     flash(de_en("Text aus Ihren Stichworten ausformuliert. Bitte lesen, prüfen und anpassen: die Stichworte sind ersetzt.",
                 "Text written from your keywords. Please read, check and adjust it: the keywords are replaced."), "success")
@@ -515,11 +490,7 @@ def admin_proofread(post_id, lang):
     if new == (title, summary, body):
         flash(de_en("Keine Korrekturen nötig.", "No corrections needed."), "success")
         return redirect(url_for("blog.admin_edit", post_id=entry.id))
-    for field, value in zip(("title", "summary", "body"), new):
-        setattr(entry, f"{field}_{lang}", value)
-    if entry.status == BlogPost.PUBLISHED:
-        entry.content_changed_at = utcnow()
-    entry.updated_at, entry.updated_by_id = utcnow(), current_user.id
+    blog.set_texts(entry, lang, current_user, title=new[0], summary=new[1], body=new[2])
     db.session.commit()
     changes = [c for c in data.get("changes") or [] if isinstance(c, dict) and c.get("before") != c.get("after")]
     named = "; ".join(de_en("„{a}“ → „{b}“", "“{a}” → “{b}”", a=c.get("before", ""), b=c.get("after", ""))

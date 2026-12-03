@@ -744,8 +744,7 @@ def join(token):
 @bp.route("/<int:org_id>/groups")
 def groups(org_id):
     org = g.org
-    found = list(db.session.scalars(db.select(WorkGroup).where(orgs.column(WorkGroup.org_id) == org.id)
-                                    .order_by(db.func.lower(WorkGroup.name), WorkGroup.id)))
+    found = org_admin.groups_of(org)
     from app import groups as groups_mod
 
     return render_template("org/groups.html", org=org, groups=found, types=orgs.allowed_types(org),

@@ -125,3 +125,9 @@ def to_csv(survey):
             e.get("lang", ""), e.get("scheme", ""),
             *(" | ".join(rights.get(field, [])) for field in image_rights.FIELDS))])
     return "﻿" + buf.getvalue()
+
+
+def open_count(survey):
+    """How many comments of the pretest are still open."""
+    return db.session.scalar(db.select(db.func.count()).select_from(PreviewComment)
+                             .filter_by(survey_id=survey.id, status=PreviewComment.OPEN))

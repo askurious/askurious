@@ -339,3 +339,17 @@ def _no_store(page):
     response = current_app.make_response(page)
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+def invite_list(group, emails, days, by, handed_out):
+    """New invitations of a pasted list into `group`, each replacing an older one to the same address. Returns
+    [(invite, token)]: the tokens exist only here (the platform keeps their hashes). The caller commits."""
+    rows = []
+    for email in emails:
+        db.session.execute(db.delete(MemberInvite).where(MemberInvite.group_id == group.id, MemberInvite.email == email))
+        token = secrets.token_urlsafe(32)
+        invite = MemberInvite(group_id=group.id, role="member", email=email, token_hash=_hash(token),
+                              created_by_id=by.id, expires_at=utcnow() + timedelta(days=days), handed_out=handed_out)
+        db.session.add(invite)
+        rows.append((invite, token))
+    return rows

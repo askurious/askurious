@@ -351,3 +351,9 @@ def delete_of(survey, kind):
     diary.detach_invites(survey.id, persons)
     keep_floor_before_bulk_delete(Enrolment, Enrolment.survey_id == survey.id, Enrolment.source == kind)
     db.session.execute(db.delete(Enrolment).where(Enrolment.survey_id == survey.id, Enrolment.source == kind))
+
+
+def count(survey):
+    """How many dummy participations `survey` has."""
+    return db.session.scalar(db.select(db.func.count()).select_from(Response)
+                             .where(Response.survey_id == survey.id, Response.source == "dummy"))

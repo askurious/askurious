@@ -526,3 +526,12 @@ def open_link(user):
     return db.session.scalar(db.select(AuthToken.id).filter(
         AuthToken.user_id == user.id, AuthToken.purpose == "setup", AuthToken.used_at.is_(None),
         AuthToken.expires_at >= utcnow()).limit(1)) is not None
+
+
+def claim_link(row):
+    """Mark a one-time link used, in one step of the database: of two requests with the same link only one gets it.
+    Returns whether this one did. The caller commits (or rolls back when not)."""
+    claimed = db.session.execute(db.update(AuthToken).where(
+        AuthToken.id == row.id, AuthToken.used_at.is_(None), AuthToken.expires_at > utcnow()
+    ).values(used_at=utcnow()).execution_options(synchronize_session=False)).rowcount
+    return claimed == 1

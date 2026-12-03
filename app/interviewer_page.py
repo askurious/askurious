@@ -187,10 +187,7 @@ def change(code, aid, action):
         access.expires_at = max(access.expires_at, utcnow()) + timedelta(days=days)
         message = de_en("Zugang von {name} verlängert.", "Access of {name} extended.", name=name)
     else:  # the interviews stay, with the name (decision C)
-        from app.models import CodingKey
-
-        db.session.execute(db.delete(CodingKey).where(CodingKey.actor_key == f"i:{access.id}"))  # its keys 1 to 9
-        db.session.delete(access)
+        interviewer.delete_access(access)
         message = de_en("Zugang von {name} gelöscht. Die Interviews bleiben beim Leitfaden.", "Access of {name} deleted. The interviews stay with the guide.", name=name)
     db.session.commit()
     security_log.event(f"interviewer_access_{action}", account=current_user.id, target=survey.code)
@@ -250,7 +247,7 @@ def start(code):
     if not limits.allow_interviewer_try(count=False):
         return _refused(survey, de_en("Zu viele Versuche. Bitte später erneut öffnen.", "Too many attempts. Please open it again later."), 429)
     key = request.form.get("key", "").strip()
-    access = db.session.scalar(db.select(InterviewerAccess).filter_by(token_hash=interviewer._digest(key))) if key else None
+    access = interviewer.access_of_key(key)
     if access is None or access.survey_id != survey.id:
         limits.allow_interviewer_try()
         security_log.event("interviewer_link_refused", target=survey.code, reason="unknown")

@@ -1,8 +1,7 @@
 """The pages of app/diary/api.py (the blueprint "diary_api"). Its logic stays in app/diary/api.py, which has no pages, so that modules without pages
 can import it (architecture review 2026-11-29, E5)."""
-import json
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, request, session, url_for
@@ -291,11 +290,7 @@ def offline_entry():
     if checked["same"] is not None and checked["same"].status == offline_answers.REVIEW:
         # A second queued entry for this prompt must not overwrite the preserved original.
         return diary_api._refuse("done", 409)
-    if uid is None and due is None and db.session.scalar(db.select(db.exists().where(
-            Response.enrolment_id == person.id, diary.part_filter(part), Response.started_at == started,
-            Response.completed_at == completed, Response.occasion["offline"].as_boolean().is_(True)))):
-        # a self-started entry of an older app without uuid, sent again after a lost reply: no prompt names it, the
-        # phone's two times do (audit 2026-10-12, D-6)
+    if uid is None and due is None and offline_answers.stored_before(person, part, started, completed):
         return diary_api._ok(status="stored")
     try:
         fields = offline_answers.fields(data)
@@ -389,19 +384,10 @@ def open_entry(uid, token):
     """The entry address the app opens in its WebView: this browser continues the participation, then on the usual
     pages of /s/<uid> (participate.page). Good for ENTRY_SECONDS in the browser that opened it first; opened again
     later or in another browser, it shows a neutral page."""
-    from app import participate, secrets_box
+    from app import participate
 
     # not participate._survey: a test person opens a draft, which that page shows only to whoever may see it (below)
-    survey = db.session.scalar(db.select(Survey).filter_by(code=(uid or "").lower()))
-    if not diary.is_diary(survey):
-        abort(404)
-    raw = secrets_box.unseal(diary_api.PURPOSE, token, secrets_box.PARTICIPANT) if len(token) < 400 else None
-    try:
-        pid, stamp = json.loads(raw) if raw else (None, 0)
-    except (ValueError, TypeError):
-        pid, stamp = None, 0
-    fresh = utcnow().replace(tzinfo=timezone.utc).timestamp() - int(stamp or 0) <= diary_api.ENTRY_SECONDS
-    response = db.session.scalar(db.select(Response).filter_by(pid=pid, survey_id=survey.id)) if pid and fresh else None
+    survey, response = diary_api.entry_response(uid, token)
     if response is None or response.enrolment_id is None:
         abort(404)
     from app.diary import access_web as diary_access_web

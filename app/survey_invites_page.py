@@ -151,13 +151,7 @@ def send(survey_id):
               "error")
         return _back(survey)
     kind = "reminder" if request.form.get("kind") == "reminder" else "invite"
-    if kind == "invite":
-        query = db.select(SurveyInvite).filter_by(survey_id=survey.id, status=SurveyInvite.OPEN, sends=0)
-    else:
-        query = db.select(SurveyInvite).filter(
-            SurveyInvite.survey_id == survey.id, SurveyInvite.status.in_((SurveyInvite.OPEN, SurveyInvite.STARTED)),
-            SurveyInvite.sends >= 1)
-    queued, left = survey_invites.queue(survey, kind, query, reply_to=_reply_to(survey))
+    queued, left = survey_invites.queue(survey, kind, survey_invites.to_send(survey, kind), reply_to=_reply_to(survey))
     audit.note(f"{kind} {queued}")
     mailqueue.kick()
     if left:
@@ -185,9 +179,7 @@ def export(survey_id):
     writer = csv.writer(out, delimiter=";", lineterminator="\r\n")
     writer.writerow([de_en("E-Mail", "Email"), de_en("Name", "Name"), de_en("Sprache", "Language"),
                      de_en("Stand", "State"), de_en("E-Mails", "Emails"), de_en("Fehler", "Error")])
-    for i in db.session.scalars(db.select(SurveyInvite).filter_by(survey_id=survey.id).order_by(SurveyInvite.id)):
-        if i.status == SurveyInvite.OPTOUT:
-            continue  # the address is gone
+    for i in survey_invites.listed(survey):
         writer.writerow([safe_text(c) for c in (i.email, i.name, i.lang, names.get(i.status, i.status), i.sends,
                                                 de_en("ja", "yes") if i.failed else "")])
     filename = re.sub(r"[^A-Za-z0-9_-]+", "_", f"einladungen-{survey.public_key}") + ".csv"

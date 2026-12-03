@@ -107,8 +107,7 @@
   "SIM105": 2
  },
  "app/blog_page.py": {
-  "B905": 1,
-  "SLF001": 38
+  "SLF001": 35
  },
  "app/boards/base.py": {
   "B905": 1,
@@ -140,7 +139,7 @@
   "SLF001": 1
  },
  "app/bulk_invites.py": {
-  "SLF001": 4
+  "SLF001": 3
  },
  "app/carry.py": {
   "SLF001": 1
@@ -252,7 +251,7 @@
   "SLF001": 2
  },
  "app/coscine_page.py": {
-  "SLF001": 12
+  "SLF001": 11
  },
  "app/cva_analysis.py": {
   "B905": 4
@@ -537,7 +536,7 @@
   "SLF001": 4
  },
  "app/interviewer_page.py": {
-  "SLF001": 19
+  "SLF001": 18
  },
  "app/invite_links_page.py": {
   "SLF001": 6
@@ -1240,7 +1239,7 @@
   "SLF001": 4
  },
  "app/twofactor_page.py": {
-  "SLF001": 7
+  "SLF001": 6
  },
  "app/twofactor_web.py": {
   "SLF001": 3
