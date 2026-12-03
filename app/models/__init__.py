@@ -40,7 +40,7 @@ from app.models.constructs import (  # noqa: F401
     construct_tag)
 from app.models.platform import (  # noqa: F401
     AccessLog, AiCall, AiUsage, BackgroundJob, BlogImage, BlogPost, BlogSlug, DiaryInvite, EditMark, EditStep, Enrolment,
-    Feedback, IdFloor, ParticipantHandover, PreviewComment, RateCount, RateHit, ResearchProject, ResearcherActivity,
+    Feedback, IdFloor, ParticipantHandover, PreviewComment, RateCount, RateHit, ResearchProject, ResearcherActivity, ToolUse,
     SurveyHide, SurveyLabel, SurveyPin, TranslationMark, TrashedItem, UpdateRequest, UpdateRun, Webhook)
 from app.models.events import (  # noqa: F401
     BrowserReceipt, ParticipantCleanup, ResponsePoolRevision, ResponseRevision, WhisperCancel,

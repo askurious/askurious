@@ -583,7 +583,8 @@ def _activities():
                        "E-Mail-Adressen, Telefonnummern und Webadressen unkenntlich, statt Teilnahmenummern Verweise je "
                        "Aufruf) und Abschnitte geprüfter Transkripte (zusätzlich die Namensliste des Teams ersetzt); nie "
                        "Kontaktdaten, Paradaten, IP-Adressen oder Tonaufnahmen; Kodier-Vorschläge bei den Antworten bzw. "
-                       "Interviews; Zahl der übertragenen Texte im Protokoll.",
+                       "Interviews; Zahl der übertragenen Texte im Protokoll; Zahl der Aufrufe je Tag und Werkzeug (aufgerufen, abgelehnt, "
+                       "Fehler) ohne Person, Token oder Inhalt für die Seite „KI-Nutzung aller Konten“.",
                        "Token per person as a hash only, name, scope (read surveys, edit or create drafts), whether images may be generated, chosen surveys, expiry, last "
                        "use; account id; questionnaire texts the agent fetches or changes; editing traces (history, "
                        "presence in the editor); a log entry per call. No answers of single participants, only numbers (counts and summarised results, numbers of participations "
@@ -591,7 +592,8 @@ def _activities():
                        "addresses, phone numbers and web addresses made unrecognisable, references per call instead of "
                        "participation numbers) and sections of checked transcripts (with the team's list of names replaced "
                        "as well); never contact data, paradata, IP addresses or audio recordings; coding suggestions with "
-                       "the answers or interviews; the number of texts sent in the log."),
+                       "the answers or interviews; the number of texts sent in the log; the number of calls per day and tool (called, "
+                       "refused, failed) without person, token or content for the page “AI usage of all accounts”."),
          "recipients": de_en("Der Agent der Person und der KI-Anbieter, den sie für ihn wählt, auf ihre Veranlassung, "
                              "mit agent:data auch mit Antworttexten und Transkripten, oft außerhalb der EU; "
                              "auf Seiten der Plattform nur beim Erzeugen eines Bildes, wenn das Token es erlaubt, der Bilddienst, wie beim Knopf im "
@@ -601,9 +603,9 @@ def _activities():
                              "platform's side only the image service when an image is generated with a token that allows it, as with the button "
                              "in the editor; otherwise the platform sends nothing to a model."),
          "deletion": de_en("Token mit Widerruf, 30 Tage nach Ablauf (90 Tage), bei Passwortwechsel oder mit dem Konto; "
-                           "Protokoll nach 365 Tagen; Verlauf nach 7 Tagen.", "Token when revoked, 30 days after expiry "
-                           "(90 days), on a password change or with the account; log after 365 days; history after 7 "
-                           "days."),
+                           "Protokoll nach 365 Tagen; Verlauf nach 7 Tagen; Zahl der Aufrufe je Werkzeug nach 400 Tagen.",
+                           "Token when revoked, 30 days after expiry (90 days), on a password change or with the account; "
+                           "log after 365 days; history after 7 days; number of calls per tool after 400 days."),
          "controller": owner,
          "basis": de_en("Art. 6 Abs. 1 lit. b DSGVO (Nutzungsbedingungen Abschnitt 6)",
                         "Art. 6 (1) (b) GDPR (terms of use section 6)")},

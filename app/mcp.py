@@ -27,7 +27,7 @@ import json
 from flask import Blueprint, current_app, g, jsonify, request
 from flask import Response as FlaskResponse
 
-from app import agent_resources, agent_tools, api_tokens, audit, limits
+from app import agent_resources, agent_tools, api_tokens, audit, limits, tool_usage
 from app.extensions import csrf, db
 from app.lang import de_en
 from app.models import utcnow
@@ -293,21 +293,24 @@ def _tool_call(msg_id, params, agent, owner, row):
     if not isinstance(name, str) or (arguments is not None and not isinstance(arguments, dict)):
         return _rpc_error(INVALID_PARAMS, "Invalid params: name and arguments", msg_id)
     found = agent_tools.TOOLS.get(name)
-    refused = None
+    refused, outcome = None, "calls"
     try:
         result = agent_tools.call(agent, name, arguments)
     except KeyError:
         return _rpc_error(INVALID_PARAMS, f"Unknown tool: {name}", msg_id)
     except agent_tools.ToolError as e:
         db.session.rollback()
-        refused = str(e)
+        refused, outcome = str(e), "refused"
     except Exception:
         db.session.rollback()
         current_app.logger.exception("MCP tool %s failed", name)
+        outcome = "failed"
+    tool_usage.count(name, outcome)  # Administration > KI-Nutzung (MCP round 2, E8)
+    # what a tool changed through the logic itself (set_translation; the editor's views commit) and the count
+    db.session.commit()
+    if outcome == "failed":
         audit.done(user=owner, detail=f"Token „{row.name}“, {name}, Fehler")
         return _rpc_error(INTERNAL, "Internal error", msg_id)
-    if refused is None:
-        db.session.commit()  # what a tool changed through the logic itself (set_translation); the editor's views commit
     note = f", {g.pop('agent_note')}" if "agent_note" in g else ""
     audit.done(user=owner, detail=f"Token „{row.name}“, {name}" + (", abgelehnt" if refused else note))
     if refused is not None:

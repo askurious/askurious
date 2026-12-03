@@ -12,7 +12,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
-from app import storage
+from app import storage, tool_usage
 from app.extensions import db
 from app.lang import de_en
 from app.models import Response, Survey, utcnow
@@ -884,6 +884,7 @@ def _rare_sweeps(now):
     from app import researcher_activity
 
     _step("researcher_activity.sweep", researcher_activity.sweep, now)  # hours of "Wann Forschende arbeiten" past a year
+    _step("tool_usage.sweep", tool_usage.sweep, now)  # days of the agents' tool calls past a year (MCP round 2, E8)
     from app import account_types
 
     # user types with a period (konzept-nutzertypen-2026-10-15.md): notices by mail, blocking at the end, deletion after
