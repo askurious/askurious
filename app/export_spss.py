@@ -4,8 +4,16 @@ import csv
 import io
 import math
 import re
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
 
 from app import brand, export
+
+Columns = Sequence[tuple[str, Any]]  # (column, label) of the export
+Rows = list[dict[str, Any]]  # the rows of the export, by column
+Meta = dict[str, dict[str, Any]]  # per column what _spss_dictionary found out
+Dictionary = tuple[list[tuple[str, Any]], Rows, Meta]
+Span = tuple[float | None, float]  # (low, high) of missing codes, low None = LOWEST
 
 # --- SPSS: the data as CSV plus a syntax file that reads it and sets labels --------------------
 
@@ -13,15 +21,16 @@ _SPS_BREAKS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 _SPS_LINE_BREAKS = re.compile(r"\r\n|[\r\n\v\f\x85\u2028\u2029]")  # what can end a case in the CSV for SPSS
 
 
-def _sps_quote(text):
+def _sps_quote(text: Any) -> str:
     """A label as an SPSS string: control characters and line breaks (also \\r of a text field's \\r\\n, and tabs)
     become spaces, the text is cut to 250 characters and only then are its quotes doubled, so the cut can never
     split a doubled quote and leave the string open."""
     return "'" + _SPS_BREAKS.sub(" ", str(text or ""))[:250].replace("'", "''") + "'"
 
 
-def _spss_dictionary(survey, include_incomplete, sources, speeder, speed_real, speed_sources, drop_speeders=False,
-                     scales=False, standard=False):
+def _spss_dictionary(survey: Any, include_incomplete: bool, sources: Any, speeder: Any, speed_real: bool,
+                     speed_sources: Any, drop_speeders: bool = False, scales: bool = False,
+                     standard: bool = False) -> Dictionary:
     """Columns, rows and per column: type ("int" | "num" | "str"), width, value labels, measurement level.
     Types come from the data: a column is numeric if every value is a number."""
     from app import vignette_positions  # vignette loops by position (concept V8)
@@ -34,7 +43,7 @@ def _spss_dictionary(survey, include_incomplete, sources, speeder, speed_real, s
         survey, export.codebook(survey, speeder, speed_real, speed_sources, drop_speeders, scales, cols=base, lang="de",
                          standard=standard), "de")}
 
-    def number(v):
+    def number(v: Any) -> bool:
         """A value a numeric column keeps exactly: finite, and an integer within 2^53 (float's exact range). Text
         must be written as a plain decimal: answer codes such as "nan", "inf", "1e5" or two long digit strings that
         float() reads alike stay text, so no code is lost or merged (audit storage and calculations 2026-10-28, E-1)."""
@@ -53,10 +62,10 @@ def _spss_dictionary(survey, include_incomplete, sources, speeder, speed_real, s
             return False
         return math.isfinite(f) and (not f.is_integer() or abs(f) <= export.EXACT_INT)
 
-    def integer(v):
+    def integer(v: Any) -> bool:
         return v in (None, "") or isinstance(v, bool) or float(str(v)).is_integer()
 
-    def places(v):
+    def places(v: Any) -> int:
         """Decimals a number is written with (at most MAX_DECIMALS): 84.5 has 1, 0.1234 has 4."""
         text = str(v)
         if "e" in text.lower():
@@ -66,18 +75,18 @@ def _spss_dictionary(survey, include_incomplete, sources, speeder, speed_real, s
     value_re = re.compile(r"(-?\d+(?:\.\d+)?)\s*=\s*([^;]+)")
     code_re = re.compile(r"\s*([A-Za-z0-9_]+)\s*=\s*(.+?)\s*")  # "w = weiblich": an answer code of letters
 
-    def text_pairs(values, given):
+    def text_pairs(values: str | None, given: Iterable[Any]) -> list[tuple[str, str]]:
         """[(code, label)] of a codebook list "w = weiblich; m = männlich" (labels hold no ";", see _label) for a
         text column of answer codes: every entry is such a pair and every value in the data one of the codes."""
         found = [code_re.fullmatch(part) for part in values.split(";")] if values else []
         if not found or not all(found):
             return []
-        pairs = [(f.group(1), f.group(2)) for f in found]
+        pairs = [(f.group(1), f.group(2)) for f in found]  # type: ignore[union-attr]  # every f matched: all(found)
         return pairs if {str(v) for v in given} <= {c for c, _ in pairs} else []
     spss_levels = {"nominal": "NOMINAL", "ordinal": "ORDINAL", "metric": "SCALE"}
-    item_levels = {}  # measurement level per question column (ItemType.column_level), loop passes included
-    item_missing = {}  # codes that count as missing per question column (ItemType.missing_codes)
-    item_dates = {}  # columns with dates or times as ISO text (ItemType.date_kind)
+    item_levels: dict[str, str | None] = {}  # measurement level per question column (ItemType.column_level), loops too
+    item_missing: dict[str, Any] = {}  # codes that count as missing per question column (ItemType.missing_codes)
+    item_dates: dict[str, str | None] = {}  # columns with dates or times as ISO text (ItemType.date_kind)
     for item in export._items(survey):
         passes = [n for n, _ in (export._loop_rows(item) or [])]
         for c, _ in item.kind.export_columns(item):
@@ -93,7 +102,7 @@ def _spss_dictionary(survey, include_incomplete, sources, speeder, speed_real, s
         for c in standard_vars.NAMES:
             item_missing[c] = standard_vars.MISSING_CODES
             item_levels[c] = "SCALE" if c in standard_vars.NUMBERS else "NOMINAL"
-    meta = {}
+    meta: Meta = {}
     for c, _ in cols:
         values = [r.get(c) for r in data]
         kind = ("int" if all(integer(v) for v in values) else "num") if all(number(v) for v in values) else "str"
@@ -147,7 +156,7 @@ def _spss_dictionary(survey, include_incomplete, sources, speeder, speed_real, s
     return cols, data, meta
 
 
-def spss_missing(codes, values):
+def spss_missing(codes: Sequence[float], values: Iterable[float]) -> tuple[list[float], Span | None]:
     """(discrete, range) of the missing codes of a number column as SPSS can declare them: up to three discrete
     values, or a range (low, high) plus at most one discrete value. More than three codes that are all negative
     (the KonsortSWD codes -1 ... -6 of the x_ variables, -77, -98) become a range, as long as no other value in
@@ -159,7 +168,7 @@ def spss_missing(codes, values):
     gone = set(codes)
     others = [v for v in values if v not in gone]
     if all(m < 0 for m in codes):
-        def clean(low, high):
+        def clean(low: float, high: float) -> bool:
             return not any(low <= v <= high for v in others)
 
         low, high = min(codes), max(codes)
@@ -173,10 +182,10 @@ def spss_missing(codes, values):
     return list(codes[:3]), None
 
 
-def spss_short(codes):
+def spss_short(codes: Iterable[Any]) -> bool:
     """True if SPSS cannot declare all these missing codes of a question (spss_missing): more than three that are not
     all negative numbers, or codes of letters over 8 bytes or more than three of them."""
-    def num(v):
+    def num(v: Any) -> bool:
         try:
             float(v)
             return True
@@ -189,7 +198,7 @@ def spss_short(codes):
     return len(codes) > 3 or any(len(c.encode("utf-8")) > 8 for c in codes)
 
 
-def spss_missing_line(name, m):
+def spss_missing_line(name: str, m: Mapping[str, Any]) -> str | None:
     """The MISSING VALUES line of a column of the .sps (meta of _spss_dictionary), or None."""
     parts = []
     if m.get("missing_range"):
@@ -201,8 +210,9 @@ def spss_missing_line(name, m):
     return f"MISSING VALUES {name} ({', '.join(parts)})." if parts else None
 
 
-def spss_zip(survey, include_incomplete=False, sources=("real",), speeder=None, speed_real=True,
-             speed_sources=None, drop_speeders=False, scales=False, standard=False):
+def spss_zip(survey: Any, include_incomplete: bool = False, sources: Any = ("real",), speeder: Any = None,
+             speed_real: bool = True, speed_sources: Any = None, drop_speeders: bool = False, scales: bool = False,
+             standard: bool = False) -> bytes:
     """A ZIP with <name>.dat and <name>.sps (SPSS syntax: GET DATA, variable and value labels,
     measurement levels). Variable names as in the .sav file (sav.spss_names: reserved words and names over 64
     bytes renamed, listed at the top of the syntax and in the codebook). GET DATA reads one case per line
@@ -260,7 +270,7 @@ def spss_zip(survey, include_incomplete=False, sources=("real",), speeder=None, 
     # answer codes of letters: the values quoted, as SPSS wants them for a string variable
     value_blocks += [f"  /{spss[c]} " + " ".join(f"{_sps_quote(v)} {_sps_quote(lab)}" for v, lab in meta[c]["text_pairs"])
                      for c, _ in cols if meta[c]["text_pairs"]]
-    levels = {"NOMINAL": [], "ORDINAL": [], "SCALE": []}
+    levels: dict[str, list[str]] = {"NOMINAL": [], "ORDINAL": [], "SCALE": []}
     for c, _ in cols:
         levels[meta[c]["level"]].append(spss[c])
     if value_blocks:
@@ -286,8 +296,9 @@ def spss_zip(survey, include_incomplete=False, sources=("real",), speeder=None, 
     return out.getvalue()
 
 
-def spss_sav(survey, include_incomplete=False, sources=("real",), speeder=None, speed_real=True,
-             speed_sources=None, drop_speeders=False, scales=False, standard=False):
+def spss_sav(survey: Any, include_incomplete: bool = False, sources: Any = ("real",), speeder: Any = None,
+             speed_real: bool = True, speed_sources: Any = None, drop_speeders: bool = False, scales: bool = False,
+             standard: bool = False) -> bytes:
     """The data as an SPSS system file (.sav) with variable labels, value labels and measurement levels.
     Variable names follow the export codes (made valid for SPSS where needed, sav.spss_names); texts are kept up to
     32767 bytes (very long strings), longer ones are cut with a note in the label, JSON lists over that (marker
@@ -297,14 +308,14 @@ def spss_sav(survey, include_incomplete=False, sources=("real",), speeder=None, 
     return sav_file(cols, data, meta, survey.title)
 
 
-def sav_file(cols, data, meta, file_label=""):
+def sav_file(cols: Columns, data: Rows, meta: Meta, file_label: Any = "") -> bytes:
     """The .sav file of spss_sav from columns, rows and their dictionary (_spss_dictionary); also for the merged waves
     (app/waves.py). Changes `data` where SPSS needs other values (dates, texts too long)."""
     from app import sav
 
     spss = sav.spss_names([c for c, _ in cols])
 
-    def too_long(v):
+    def too_long(v: Any) -> bool:
         return isinstance(v, str) and len(v.encode("utf-8")) > sav.MAX_LONG
 
     variables = []
@@ -336,8 +347,9 @@ def sav_file(cols, data, meta, file_label=""):
     return sav.write(variables, [[r.get(c) for c, _ in cols] for r in data], file_label=file_label)
 
 
-def r_rds(survey, include_incomplete=False, sources=("real",), speeder=None, speed_real=True,
-          speed_sources=None, drop_speeders=False, scales=False, standard=False):
+def r_rds(survey: Any, include_incomplete: bool = False, sources: Any = ("real",), speeder: Any = None,
+          speed_real: bool = True, speed_sources: Any = None, drop_speeders: bool = False, scales: bool = False,
+          standard: bool = False) -> bytes:
     """The data as an R file (.rds, read with readRDS()): a data frame whose columns carry their description
     (attribute "label") and, for coded answers, their value labels in the form R packages for SPSS files expect (class
     haven_labelled). Types and value labels are those of the SPSS export. Codes that count as missing are NA, the usual
@@ -348,7 +360,7 @@ def r_rds(survey, include_incomplete=False, sources=("real",), speeder=None, spe
     return rds_file(cols, data, meta)
 
 
-def rds_file(cols, data, meta):
+def rds_file(cols: Columns, data: Rows, meta: Meta) -> bytes:
     """The .rds file of r_rds from columns, rows and their dictionary (_spss_dictionary); also for the merged waves
     (app/waves.py). Codes that count as missing become None in `data`."""
     from app import rds
@@ -381,8 +393,9 @@ MAX_DECIMALS = 4  # the most decimals a number column of the SPSS export is show
 OMV_FACTOR_LEVELS = 30  # a text column with at most this many distinct values becomes a nominal factor in jamovi
 
 
-def jamovi_omv(survey, include_incomplete=False, sources=("real",), speeder=None, speed_real=True,
-               speed_sources=None, drop_speeders=False, scales=False, standard=False):
+def jamovi_omv(survey: Any, include_incomplete: bool = False, sources: Any = ("real",), speeder: Any = None,
+               speed_real: bool = True, speed_sources: Any = None, drop_speeders: bool = False, scales: bool = False,
+               standard: bool = False) -> bytes:
     """The data as a jamovi file (.omv) with descriptions, levels (value labels), measurement levels and
     missing values. Types and levels are those of the SPSS export; answer codes of letters become a nominal text
     column whose levels show the labels. Free texts, ids and text columns with many distinct values become ID
@@ -393,7 +406,7 @@ def jamovi_omv(survey, include_incomplete=False, sources=("real",), speeder=None
     cols, data, meta = _spss_dictionary(survey, include_incomplete, sources, speeder, speed_real, speed_sources, drop_speeders,
                                         scales, standard)
 
-    def too_long_json(v):
+    def too_long_json(v: Any) -> bool:
         return isinstance(v, str) and v[:1] in ("[", "{") and len(v.encode("utf-8")) > omv.MAX_STRING
 
     variables = []
