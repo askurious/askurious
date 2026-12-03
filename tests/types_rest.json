@@ -192,6 +192,8 @@
   "app.sem.tables",
   "app.sem.twolevel",
   "app.sem.verdicts",
-  "app.variable_names"
+  "app.variable_names",
+  "app.vignette_positions",
+  "app.vignettes"
  ]
 }
