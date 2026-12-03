@@ -10,9 +10,12 @@ around the survey's estimated duration (a few of them speeders); page times are 
 import random
 from datetime import timedelta
 
-from app import rows, runtime
+from flask import current_app
+
+from app import background_jobs, design, rows, runtime
 from app.extensions import db
-from app.models import Response
+from app.lang import de_en
+from app.models import BackgroundJob, Response, Survey
 
 MAX_PAGES = 2000
 SPEEDER_SHARE = 0.08     # share of dummies that rush through (30..45 % of the typical time)
@@ -357,3 +360,84 @@ def count(survey):
     """How many dummy participations `survey` has."""
     return db.session.scalar(db.select(db.func.count()).select_from(Response)
                              .where(Response.survey_id == survey.id, Response.source == "dummy"))
+
+
+# --- a test run of an AI agent as background work (MCP round 2, E5) ------------------------------------------------
+# An AI agent fills a draft with dummy participations without waiting for the request (agent_tools.generate_dummies):
+# start_run() leaves a job "dummy_run" in the table background_job (app/background_jobs.py), the container "jobs"
+# creates them in portions as the button "Dummy-Daten erzeugen" does, and run_status() says how far it is. The same
+# limits: the pre-launch check without errors (design.blocking), at most DUMMY_MAX dummies per survey in all, at most
+# MOST_PER_RUN per run, one run per survey at a time (the unique index of background_job), only drafts. The job names
+# the survey, the account and the number, nothing else. Registered when this module is loaded (app/agent_tools.py loads
+# it with the page /mcp, so also in the container "jobs", SIDE=researcher).
+
+KIND = "dummy_run"
+MOST_PER_RUN = 500  # as the form of the page (surveys.make_dummy)
+PORTION = 50  # created between two signs of life of the job; a diary study at most this many persons at a time
+
+
+class RunRefused(Exception):
+    """The run cannot start; str() is the message for the person."""
+
+
+def room(survey):
+    """How many dummies the survey may still get (DUMMY_MAX in all), or None without a limit."""
+    most = int(current_app.config.get("DUMMY_MAX") or 0)
+    return max(most - count(survey), 0) if most else None
+
+
+def start_run(survey, user, n):
+    """Leave a run of `n` dummy participations for `survey`; returns how many it will make. Refused with the reason."""
+    errors = design.blocking(design.check(survey))
+    if errors:
+        message = de_en("Dummy-Daten brauchen eine Startprüfung ohne Fehler: {error}",
+                        "Dummy data need a pre-launch check without errors: {error}", error=errors[0].message)
+        if len(errors) > 1:
+            message += de_en(" (und {n} weitere)", " (and {n} more)", n=len(errors) - 1)
+        raise RunRefused(message)
+    n = max(1, min(int(n), MOST_PER_RUN))
+    left = room(survey)
+    if left is not None:
+        if left <= 0:
+            raise RunRefused(de_en("Diese Befragung hat schon {n} Dummy-Teilnahmen, mehr gehen nicht. Löschen Sie sie, um "
+                                "neue zu erzeugen.", "This survey already has {n} dummy participations; no more are "
+                                "possible. Delete them to create new ones.", n=count(survey)))
+        n = min(n, left)
+    if not background_jobs.enqueue(KIND, survey_id=survey.id, user_id=user.id, payload={"n": n}):
+        raise RunRefused(de_en("Für diese Befragung entstehen schon Dummy-Daten; bitte warten, bis das fertig ist.",
+                            "Dummy data of this survey are already being created; please wait until that is done."))
+    return n
+
+
+def _run_job(job):
+    """The work of the container: the participations in portions, each committed by app/dummy.py."""
+    survey = db.session.get(Survey, job.survey_id)
+    if survey is None or not survey.is_editable:
+        return
+    left = int((job.payload or {}).get("n") or 0)
+    limit = room(survey)
+    if limit is not None:
+        left = min(left, limit)
+    while left > 0:
+        portion = min(PORTION, left)
+        if survey.sampling is not None:  # a diary study: persons with entries over their days
+            generate_diary(survey, portion, first=count(survey))
+        else:
+            generate(survey, portion, first=count(survey))
+        background_jobs.beat(job)
+        left -= portion
+
+
+background_jobs.register(KIND, _run_job, stale=1800)
+
+
+def run_status(survey):
+    """The last run of the survey and how many dummies it has: state "waiting", "running", "done", "failed" or None
+    (no run left in the queue, e.g. without the container, where the run is done within the call)."""
+    row = db.session.scalar(db.select(BackgroundJob).where(BackgroundJob.kind == KIND,
+                                                           BackgroundJob.survey_id == survey.id)
+                            .order_by(BackgroundJob.id.desc()).limit(1))
+    most = int(current_app.config.get("DUMMY_MAX") or 0)
+    return {"state": row.state if row is not None else None,
+            "failed_with": row.error if row is not None and row.state == BackgroundJob.FAILED else None,
+            "dummy_participations": count(survey), "most": most or None}

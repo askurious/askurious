@@ -295,3 +295,44 @@ def test_redo_makes_the_agents_own_undone_step_again(app, client, on):
     # a new change ends what can be redone
     add(client, "text_input")
     assert "nichts mehr zu wiederholen" in _refused(app, "redo", survey_id=1)
+
+
+def _ready(client):
+    """A draft whose pre-launch check has no error: consent, one question, the project facts."""
+    from tests.analysis.test_pagetime import setup
+
+    setup(client, pages=1)
+
+
+def test_a_test_run_fills_a_draft_with_dummies(app, client, on):
+    """generate_dummies / dummy_progress (MCP round 2, E5): a job of the container "jobs", within the call without it."""
+    _ready(client)
+    started = _call(app, "generate_dummies", survey_id=1, n=3)
+    assert started["requested"] == 3 and started["dummy_participations"] == 3 and started["state"] is None
+    assert _call(app, "dummy_progress", survey_id=1, scope="read")["dummy_participations"] == 3
+    app.config["DUMMY_MAX"] = 4
+    assert _call(app, "generate_dummies", survey_id=1, n=10)["dummy_participations"] == 4      # up to the limit
+    assert "mehr gehen nicht" in _refused(app, "generate_dummies", survey_id=1, n=1)
+
+
+def test_a_test_run_waits_for_the_container_and_runs_once_at_a_time(app, client, on):
+    from app import background_jobs
+
+    _ready(client)
+    app.config["BACKGROUND_QUEUE"] = True
+    try:
+        assert _call(app, "generate_dummies", survey_id=1, n=2)["state"] == "waiting"
+        assert "entstehen schon Dummy-Daten" in _refused(app, "generate_dummies", survey_id=1, n=2)
+        with app.app_context():
+            assert background_jobs.run_waiting() == 1
+        progress = _call(app, "dummy_progress", survey_id=1)
+        assert progress["state"] == "done" and progress["dummy_participations"] == 2
+    finally:
+        app.config["BACKGROUND_QUEUE"] = False
+
+
+def test_a_test_run_needs_a_draft_without_errors(app, client, on):
+    with app.app_context():
+        db.session.get(Survey, 1).status = Survey.RUNNING
+        db.session.commit()
+    assert "Nur Textkorrekturen" in _refused(app, "generate_dummies", survey_id=1, n=2)
