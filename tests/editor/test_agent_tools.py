@@ -277,3 +277,21 @@ def test_a_long_batch_stays_one_step(app, client, on):
     _call(app, "undo", survey_id=1)
     with app.app_context():
         assert db.session.scalar(db.select(db.func.count(Block.id))) == blocks
+
+
+def test_redo_makes_the_agents_own_undone_step_again(app, client, on):
+    """redo (MCP round 2, E4): only the agent's own step that undo took back, and only while nothing came after it."""
+    assert "nichts mehr zu wiederholen" in _refused(app, "redo", survey_id=1)
+    item_id = _call(app, "add_item", survey_id=1, block_id=2, type="text_input")["items"][0]["item_id"]
+    _call(app, "undo", survey_id=1)
+    with app.app_context():
+        assert db.session.get(Item, item_id) is None
+    assert _call(app, "redo", survey_id=1)["redone"]
+    with app.app_context():
+        assert db.session.get(Item, item_id) is not None
+    # a step of another token on top of the redo list is not this agent's
+    _call(app, "undo", survey_id=1)
+    assert "nicht von diesem Agenten" in _refused(app, "redo", survey_id=1, token_id=8)
+    # a new change ends what can be redone
+    add(client, "text_input")
+    assert "nichts mehr zu wiederholen" in _refused(app, "redo", survey_id=1)

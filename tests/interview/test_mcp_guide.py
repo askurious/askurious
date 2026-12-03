@@ -79,6 +79,10 @@ def test_undo_takes_back_the_agents_own_last_step_of_a_guide(app, client):
     assert undone["undone"]
     with app.app_context():
         assert db.session.get(Item, question["item_id"]) is None                       # the question is gone again
+    assert _ok(_tool(api, token, "redo", survey_id=sid))["redone"]                         # and back (E4)
+    with app.app_context():
+        assert db.session.get(Item, question["item_id"]) is not None
+    _ok(_tool(api, token, "undo", survey_id=sid))
     # a step of the person on top: the agent does not take it back
     _ok(_tool(api, token, "add_guide_question", survey_id=sid, block_id=topic["block_id"], question="Noch eine?"))
     assert client.post(f"/surveys/{sid}/editor/blocks/{topic['block_id']}/items",
