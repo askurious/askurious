@@ -17,11 +17,18 @@ labels, which gives a willingness to pay per level.
 Input is the wide export table (export.rows), so the data pool and speeder filter of the results
 page apply; the choices and design versions are read from the responses of the persons in it (by pid).
 """
+from collections.abc import Mapping, Sequence
+from typing import Any
+
 from app.choice_model import ChoiceSet, Coding, charts, once, price_scale, responses_for, summarise
 from app.lang import de_en
 
+Task = tuple[int, list[Any], int, int | None]  # (task, profiles of the alternatives, choice, again)
+Sets = tuple[list[ChoiceSet], Coding, int, list[float]]  # choice sets, coding, persons, prices shown
+Result = dict[str, Any]
 
-def tasks_of(item, response):
+
+def tasks_of(item: Any, response: Any) -> list[Task]:
     """[(task, [profiles of the alternatives], choice, again)] of one response; choice = 1..J, 0 = none; again: with
     dual response 1 (would really choose it) or 0, else None. A level None in a profile is an attribute not shown
     (partial profiles); an alternative None at the end of a task was not offered there (tasks with fewer concepts,
@@ -58,7 +65,7 @@ def tasks_of(item, response):
     return out
 
 
-def skipped(item, responses):
+def skipped(item: Any, responses: Sequence[Any]) -> int:
     """Persons with answers whose design version the current design does not have (left out)."""
     if not item.kind.design_current(item):
         return 0
@@ -70,7 +77,7 @@ def skipped(item, responses):
     return n
 
 
-def counts(item, responses, lang):
+def counts(item: Any, responses: Sequence[Any], lang: str) -> Result:
     kind = item.kind
     attrs = kind.attributes(item, lang)
     cells = [[{"shown": 0, "chosen": 0} for _ in a["levels"]] for a in attrs]
@@ -101,12 +108,12 @@ def counts(item, responses, lang):
             "declined_share": declined / asked if asked else None, "attributes": rows}
 
 
-def choice_sets(item, responses, price_in_levels=False):
+def choice_sets(item: Any, responses: Sequence[Any], price_in_levels: bool = False) -> Sets:
     """The choice sets of all persons, the coding, the number of persons and the prices shown. price_in_levels: the
     price attribute with a part-worth per level like the others (for the test of its linearity)."""
     kind = item.kind
     pa = kind.price_attribute(item)
-    numbers = kind.level_numbers(item, pa) if pa is not None else None
+    numbers: Any = kind.level_numbers(item, pa) if pa is not None else None  # read only where `scale` is set
     scale = price_scale(numbers) if numbers and not price_in_levels else None
     linear = (pa,) if scale else ()
     with_none = bool(item.config.get("none"))
@@ -117,6 +124,8 @@ def choice_sets(item, responses, price_in_levels=False):
     answered = dual and any(again is not None for done in done_of for *_, again in done)
     coding = Coding(kind.level_counts(item), scale, asc=with_none or answered, linear=linear,
                     price_center=sum(numbers) / len(numbers) if scale else 0.0)
+    sets: list[ChoiceSet]
+    prices: list[float]
     sets, persons, prices = [], 0, []
     for p, done in enumerate(done_of):
         if not done:
@@ -147,13 +156,13 @@ def choice_sets(item, responses, price_in_levels=False):
     return sets, coding, persons, prices
 
 
-def table_sets(item, table, responses=None):
+def table_sets(item: Any, table: Any, responses: Sequence[Any] | None = None) -> Sets:
     """choice_sets() of the persons in the export table, built once per table (model and HB status)."""
     return once(table, ("cbc", item.id),
                 lambda: choice_sets(item, responses_for(item, table) if responses is None else responses))
 
 
-def estimate(item, responses, lang, built=None):
+def estimate(item: Any, responses: Sequence[Any], lang: str, built: Sets | None = None) -> Result | None:
     sets, coding, persons, prices = built or choice_sets(item, responses)
     if not sets:
         return None
@@ -188,7 +197,7 @@ def estimate(item, responses, lang, built=None):
     return result
 
 
-def price_linearity(item, responses, linear, persons):
+def price_linearity(item: Any, responses: Sequence[Any], linear: Mapping[str, Any], persons: int) -> Result | None:
     """Likelihood ratio test of the linear price against a part-worth per price level (the linear model is nested:
     the part-worths on a straight line), df = levels - 2 (audit 2026-10-05, M-6): a price between two levels in the
     market simulator is only as good as the straight line. {"chi2", "df", "p"} or None with fewer than three distinct
@@ -212,7 +221,7 @@ def price_linearity(item, responses, linear, persons):
     return {"chi2": chi2, "df": df, "p": gt.chi2_sf(chi2, df)}
 
 
-def results(item, table, lang):
+def results(item: Any, table: Any, lang: str) -> Result:
     responses = responses_for(item, table)
     return {"counts": counts(item, responses, lang),
             "model": estimate(item, responses, lang, table_sets(item, table, responses))}

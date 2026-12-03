@@ -8102,3 +8102,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/cva_analysis.py (14 Funktionen: Effektkodierung, Teilnutzen und Wichtigkeiten je Person per kleinster Quadrate, Mittel mit t-Intervall, Vorhersage und Holdouts des Ratings-Conjoints) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typnamen `Fit`, `Result`, `Row`.
 - Ohne Wirkung auf das Verhalten: in _mean_ci heißen die gefilterten Werte `found`, in _pearson die Arrays `xs`, `ys` (statt die Parameter mit anderem Typ zu überschreiben); vier lokale Dicts und Listen deklarieren ihren Inhalt. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe, Typnamen und diese Namen; rows_of, fit_person, holdout_view, _mean_ci, _pearson und importances bei 300 Zufallsstudien (Einzelangebote, Paare, Rangfolge; ungültige Antworten, flache Personen, Holdouts) gleich (4890 Vergleiche).
+
+## 2026-12-03: Typen im Rechenkern, Schritt 20: CBC-Auswertung annotiert
+
+- app/cbc_analysis.py (8 Funktionen: Aufgaben einer Antwort, Zählungen je Stufe, Wahlsätze für das aggregierte Logit samt Dual Response, Schätzung, Test der Linearität des Preises) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler (die Preiszahlen sind None ohne Preismerkmal und werden nur gelesen, wo es eine Preisskala gibt; das sagt eine Deklaration). Typnamen `Task`, `Sets`, `Result`.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen.
