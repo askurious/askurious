@@ -213,6 +213,7 @@
   "app.plan_model",
   "app.power",
   "app.power_choice",
+  "app.privacy_activities",
   "app.psm_analysis",
   "app.rds",
   "app.results_tables",

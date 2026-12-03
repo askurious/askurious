@@ -1,9 +1,11 @@
 """The activities of the record of processing (Art. 30, app/privacy_concept.py): one row per purpose with its data,
 people, recipients and periods. Built from the code like the rest of the concept."""
+from typing import Any
+
 from app.lang import de_en
 
 
-def _activities():
+def _activities() -> list[dict[str, Any]]:
     owner = de_en("Betreiber der Plattform", "Provider of the platform")
     researchers = de_en("Forschende der Befragung; der Betreiber verarbeitet im Auftrag (Art. 28, Nutzungsbedingungen "
                         "Abschnitt 2)", "Researchers of the survey; the provider of the platform processes on their behalf (Art. 28, terms "
