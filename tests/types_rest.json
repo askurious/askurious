@@ -173,6 +173,7 @@
   "app.conjoint_design",
   "app.cva_design",
   "app.doe",
+  "app.group_tests",
   "app.hb",
   "app.hb_chains",
   "app.learning_texts",

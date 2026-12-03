@@ -8038,3 +8038,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/simulator.py (69 Funktionen) trägt an allen Funktionen Annotationen (`numpy.typing` für die Anteile) und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
 - Ohne Wirkung auf die Rechnung: `per_class` statt Typwechsel der Liste `U` in den Anteilen je Segment, beim Übernehmen einer Variante („take“) Eigenschaft und Stufe einmal gelesen statt fünfmal, `cast` dort, wo das Segment oder der Speicher der Startansichten sicher vorhanden ist. Preisspanne und Listenpreise der Optimierung als `Any` (nur dort indiziert, wo ein Preis festgehalten oder gelistet ist). Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen bis auf diese Stellen gleich; 2000 zufällige Szenarien mit „take“-Aktionen und 50 Latent-Class-Anteile bitgleich.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 8: Gruppentests annotiert
+
+- app/group_tests.py (27 Funktionen: Verteilungen, Chi-Quadrat mit Fisher und Monte Carlo, Mann-Whitney, Spearman, Kruskal-Wallis, Welch) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- Ohne Wirkung auf die Rechnung: `xs`/`ys` bzw. `scaled` für die umskalierten Gruppen in `welch_t` und `welch_anova` statt Neuzuweisung der Parameter, Startwerte von `ncx2_sf` je Zeile mit Typ, `Fraction` nur für die Typprüfung importiert. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen bis auf diese Stellen gleich; 4400 Aufrufe mit Zufallsdaten (nichtzentrales Chi-Quadrat, Welch t und ANOVA auch mit Werten um 1e-120 und 1e80, Kruskal-Wallis, Mann-Whitney, Chi-Quadrat-Tests, Spearman-p, describe, count) bitgleich.
