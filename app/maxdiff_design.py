@@ -16,7 +16,9 @@ Pure functions, seeded: the same input gives the same design.
 """
 import math
 import random
+from collections.abc import Sequence
 from itertools import permutations
+from typing import Any, cast
 
 from app.conjoint_design import ORME
 from app.lang import de_en
@@ -30,18 +32,21 @@ LOUVIERE = ("Louviere, J. J., Flynn, T. N., & Marley, A. A. J. (2015). Best-wors
             "applications. Cambridge University Press. https://doi.org/10.1017/CBO9781107337855")
 SETS_SOURCES = (LOUVIERE, ORME)
 
+Sets = list[list[int]]  # the sets of one version, statement indices in display order
+Versions = list[Sets]
 
-def allowed_set_sizes(n_items):
+
+def allowed_set_sizes(n_items: int) -> list[int]:
     """Set sizes that make sense for K statements: 3 to min(6, K - 1)."""
     return list(range(MIN_SET, min(MAX_SET, n_items - 1) + 1))
 
 
-def suggested_sets(n_items, set_size):
+def suggested_sets(n_items: int, set_size: int) -> int:
     """About three appearances per statement and person: ceil(3 K / k) (Festlegung von Askurious, see above)."""
     return max(1, math.ceil(3 * n_items / max(set_size, 1)))
 
 
-def sets_needed(n, n_items, set_size):
+def sets_needed(n: int, n_items: int, set_size: int) -> tuple[int, int]:
     """Sets per person for a sample of n so that every statement is shown at least 500 times, better 1000
     times, over all participants (Festlegung von Askurious after Orme, 2010, for aggregate analysis):
     T >= 500 * K / (n * k)."""
@@ -51,7 +56,8 @@ def sets_needed(n, n_items, set_size):
     return max(1, -(-500 * n_items // shown)), max(1, -(-1000 * n_items // shown))
 
 
-def generate(n_items, set_size, n_sets, n_versions=1, seed=None, iterations=None):
+def generate(n_items: int, set_size: int, n_sets: int, n_versions: int = 1, seed: Any = None,
+             iterations: int | None = None) -> Versions:
     """versions[v][t] = [statement indices] in display order. Raises ValueError for impossible shapes."""
     if n_items < MIN_SET + 1:
         raise ValueError(de_en("MaxDiff braucht mindestens {n} Aussagen.", "MaxDiff needs at least {n} statements.",
@@ -89,7 +95,8 @@ def generate(n_items, set_size, n_sets, n_versions=1, seed=None, iterations=None
     return versions
 
 
-def _one_version(K, k, T, rng, total_freq, total_pairs, iterations=None):
+def _one_version(K: int, k: int, T: int, rng: random.Random, total_freq: Sequence[int],
+                 total_pairs: Sequence[Sequence[int]], iterations: int | None = None) -> Sets:
     freq = [0] * K
     pairs = [[0] * K for _ in range(K)]
 
@@ -108,7 +115,7 @@ def _one_version(K, k, T, rng, total_freq, total_pairs, iterations=None):
 
     W_FREQ, W_TOTAL = 100 * K, 10 * K  # frequency balance comes first, pairs after
 
-    def replace_delta(s, a, b):
+    def replace_delta(s: Sequence[int], a: int, b: int) -> int:
         """Change of the imbalance when statement a in set s is replaced by b."""
         d = W_FREQ * 2 * (freq[b] - freq[a] + 1)
         d += W_TOTAL * 2 * (total_freq[b] + freq[b] - total_freq[a] - freq[a] + 1)
@@ -118,7 +125,7 @@ def _one_version(K, k, T, rng, total_freq, total_pairs, iterations=None):
                 d += 2 * (total_pairs[b][c] + pairs[b][c] - total_pairs[a][c] - pairs[a][c] + 1)
         return d
 
-    def apply(t, a, b):
+    def apply(t: int, a: int, b: int) -> None:
         s = sets[t]
         for c in s:
             if c != a:
@@ -159,33 +166,36 @@ def _one_version(K, k, T, rng, total_freq, total_pairs, iterations=None):
     return [list(s) for s in sets]
 
 
-def _order_positions(sets, K, k, rng, total_pos=None, passes=3):
+def _order_positions(sets: Sets, K: int, k: int, rng: random.Random, total_pos: Sequence[Sequence[int]] | None = None,
+                     passes: int = 3) -> Sets:
     """Display order within each set so that each statement appears about equally often in each position
     (within the version first, then over the versions before it: total_pos)."""
     pos = [[0] * k for _ in range(K)]
-    order = [None] * len(sets)
+    order: list[list[int] | None] = [None] * len(sets)
     perms = list(permutations(range(k)))
     for p in range(passes):
         for t, s in enumerate(sets):
-            if order[t] is not None:
-                for n, i in enumerate(order[t]):
+            before = order[t]
+            if before is not None:
+                for n, i in enumerate(before):
                     pos[i][n] -= 1
-            best, best_cost = None, None
             rng.shuffle(perms)
+            best, best_cost = perms[0], None  # the first one is always taken
             for perm in perms:
                 cost = sum(10 * pos[s[perm[n]]][n] + (total_pos[s[perm[n]]][n] if total_pos else 0) for n in range(k))
                 if best_cost is None or cost < best_cost:
                     best, best_cost = perm, cost
-            order[t] = [s[best[n]] for n in range(k)]
-            for n, i in enumerate(order[t]):
+            chosen = [s[best[n]] for n in range(k)]
+            order[t] = chosen
+            for n, i in enumerate(chosen):
                 pos[i][n] += 1
-    return order
+    return cast(Sets, order)  # every set has its order after the first pass
 
 
-def connected(n_items, versions):
+def connected(n_items: int, versions: Sequence[Sets]) -> bool:
     """True if all statements are linked through shared sets (in the given versions together)."""
-    seen = set()
-    adj = [set() for _ in range(n_items)]
+    seen: set[int] = set()
+    adj: list[set[int]] = [set() for _ in range(n_items)]
     for sets in versions:
         for s in sets:
             for a in s:
@@ -200,12 +210,12 @@ def connected(n_items, versions):
     return len(seen) == n_items
 
 
-def diagnostics(n_items, versions):
+def diagnostics(n_items: int, versions: Sequence[Sets]) -> dict[str, Any]:
     """Balance figures: statement frequency, pair co-occurrence and positions, per version (worst version)
     and over all versions; connectedness; duplicates in a set (should be 0)."""
-    def stats(vs):
+    def stats(vs: Sequence[Sets]) -> dict[str, int]:
         freq = [0] * n_items
-        pairs = {}
+        pairs: dict[tuple[int, int], int] = {}
         k = max((len(s) for sets in vs for s in sets), default=0)
         pos = [[0] * k for _ in range(n_items)]
         dup = 0

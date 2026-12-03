@@ -21,8 +21,11 @@ D-efficiency then drops somewhat (the statistics show by how much).
 """
 import random
 import time
+from collections.abc import Callable, Iterable, Sequence
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 
 from app.lang import de_en
 
@@ -35,6 +38,11 @@ JOHNSON_ORME = ("Johnson, R. M., & Orme, B. K. (1996). How many questions should
 HUBER_ZWERINA = ("Huber, J., & Zwerina, K. (1996). The importance of utility balance in efficient choice designs. "
                  "Journal of Marketing Research, 33(3), 307–317. https://doi.org/10.1177/002224379603300305")
 SOURCES = (ORME, JOHNSON_ORME)
+
+Design = npt.NDArray[np.int_]  # profiles x attributes, level indices
+Array = npt.NDArray[np.float64]
+Allowed = Callable[[Any], bool]  # is this profile (a row of level indices) allowed
+Forbidden = Iterable[Any] | None  # pairs ((attr, level), (attr, level)) never shown together
 # Level balance: the MNL information only sees differences within a task, so (a, a, b) and (b, b, a) are equally good
 # and the exchange often ended with one level twice as often as the other at D-efficiency 1 (audit 2026-10-05, C-3).
 # The exchange therefore maximises log det - W_BAL * imbalance (imbalance(): squared deviations of the level counts
@@ -54,24 +62,24 @@ class Budget:
     design so far; cut says whether that happened, so the editor can say the search was cut short. seconds None or
     0: no limit."""
 
-    def __init__(self, seconds=None):
+    def __init__(self, seconds: float | None = None) -> None:
         self.until = time.monotonic() + seconds if seconds else float("inf")
         self.cut = False
 
-    def over(self):
+    def over(self) -> bool:
         if time.monotonic() > self.until:
             self.cut = True
         return self.cut
 
 
-def _starts(levels, n_profiles):
+def _starts(levels: Sequence[int], n_profiles: int) -> int:
     """Random starts for a design of this size: N_STARTS for small ones, fewer for large ones (each start costs about
     profiles x levels candidate evaluations per pass)."""
     work = n_profiles * sum(levels)
     return max(MIN_STARTS, min(N_STARTS, round(N_STARTS * WORK_FULL_STARTS / max(work, 1))))
 
 
-def allowed_fn(forbidden):
+def allowed_fn(forbidden: Forbidden) -> Allowed:
     """A test "is this profile allowed" for pairs ((attr, level), (attr, level)) that must not meet."""
     pairs = [((a, la), (b, lb)) for (a, la), (b, lb) in (forbidden or [])]
     if not pairs:
@@ -79,7 +87,7 @@ def allowed_fn(forbidden):
     return lambda row: not any(row[a] == la and row[b] == lb for (a, la), (b, lb) in pairs)
 
 
-def n_allowed_profiles(levels, forbidden):
+def n_allowed_profiles(levels: Sequence[int], forbidden: Forbidden) -> int:
     """Number of different allowed profiles (all combinations minus the forbidden ones)."""
     from itertools import product
 
@@ -92,7 +100,8 @@ def n_allowed_profiles(levels, forbidden):
     return sum(1 for row in product(*[range(n) for n in levels]) if ok(row))
 
 
-def generate(levels, tasks, alternatives, versions=1, n_starts=None, seed=None, forbidden=None, budget=None):
+def generate(levels: Sequence[int], tasks: int, alternatives: int, versions: int = 1, n_starts: int | None = None,
+             seed: Any = None, forbidden: Forbidden = None, budget: Budget | None = None) -> tuple[list[Any], float]:
     """Return (design, d_efficiency).
 
     design: list[version][task][alternative] -> list of level indices (one per attribute)
@@ -147,7 +156,8 @@ def generate(levels, tasks, alternatives, versions=1, n_starts=None, seed=None, 
     return shaped, best_eff
 
 
-def balance_versions(D, levels, versions, tasks, alternatives, rng, max_pass=50, budget=None):
+def balance_versions(D: Design, levels: Sequence[int], versions: int, tasks: int, alternatives: int, rng: random.Random,
+                     max_pass: int = 50, budget: Budget | None = None) -> Design:
     """Swap whole tasks between versions until every version shows the levels of each attribute as evenly as
     possible (a version used to be a consecutive piece of the design: some levels could be missing in it). The
     information is a sum over tasks, so swapping tasks changes neither it nor the D-efficiency. Stops early once the
@@ -160,7 +170,7 @@ def balance_versions(D, levels, versions, tasks, alternatives, rng, max_pass=50,
                          for a in range(len(T))])
     mu = np.concatenate([np.full(n, tasks * alternatives / n) for n in levels])
 
-    def badness(c):  # squared deviations from an even spread, summed over attributes
+    def badness(c: Array) -> float:  # squared deviations from an even spread, summed over attributes
         return float(((c - mu) ** 2).sum())
 
     per = [per_task[owner == v].sum(axis=0) for v in range(versions)]
@@ -186,7 +196,7 @@ def balance_versions(D, levels, versions, tasks, alternatives, rng, max_pass=50,
     return T[order].reshape(-1, len(levels))
 
 
-def sample_size(tasks, alternatives, max_levels):
+def sample_size(tasks: int, alternatives: int, max_levels: int) -> tuple[int, int]:
     """Orme (2010) heuristic: n >= 500 * L / (T * J); recommended = 1.5 x minimum (own margin, see ORME)."""
     if tasks <= 0 or alternatives <= 0:
         return 0, 0
@@ -194,7 +204,7 @@ def sample_size(tasks, alternatives, max_levels):
     return int(np.ceil(raw)), int(np.ceil(raw * 1.5))
 
 
-def tasks_needed(n, alternatives, max_levels):
+def tasks_needed(n: int, alternatives: int, max_levels: int) -> tuple[int, int]:
     """sample_size() solved for the tasks of a given sample: T >= 500 * L / (n * J); recommended with 1.5 x 500."""
     if n <= 0 or alternatives <= 0:
         return 0, 0
@@ -202,7 +212,7 @@ def tasks_needed(n, alternatives, max_levels):
     return max(1, -(-500 * max_levels // per_task)), max(1, -(-750 * max_levels // per_task))
 
 
-def _init_balanced(levels, n_profiles, rng):
+def _init_balanced(levels: Sequence[int], n_profiles: int, rng: random.Random) -> Design:
     D = np.zeros((n_profiles, len(levels)), dtype=int)
     for j, nl in enumerate(levels):
         reps, rest = divmod(n_profiles, nl)
@@ -212,7 +222,7 @@ def _init_balanced(levels, n_profiles, rng):
     return D
 
 
-def _repair(D, levels, ok, rng, tries=500):
+def _repair(D: Design, levels: Sequence[int], ok: Allowed, rng: random.Random, tries: int = 500) -> None:
     """Make every profile allowed by changing single levels at random (keeps the balance roughly)."""
     for i in range(D.shape[0]):
         for _ in range(tries):
@@ -222,19 +232,19 @@ def _repair(D, levels, ok, rng, tries=500):
             D[i, j] = rng.randrange(levels[j])
 
 
-def _encode(D, levels):
+def _encode(D: Design, levels: Sequence[int]) -> Array:
     """Effects coding without intercept: per attribute L - 1 columns, the last level -1 in all of them."""
     return np.hstack([np.vstack([np.eye(n - 1), -np.ones(n - 1)])[D[:, j]] for j, n in enumerate(levels)])
 
 
-def _task_info(X, alternatives):
+def _task_info(X: Array, alternatives: int) -> Array:
     """Information of the MNL at beta = 0 per task (tasks x k x k): covariance of the rows around the task mean."""
     T = X.reshape(-1, alternatives, X.shape[1])
     d = T - T.mean(axis=1, keepdims=True)
     return np.einsum("tja,tjb->tab", d, d) / alternatives
 
 
-def _log_bound(levels, alternatives, n_tasks):
+def _log_bound(levels: Sequence[int], alternatives: int, n_tasks: int) -> float:
     """log det of the information of an ideal design with n_tasks tasks (see the module docstring): per attribute
     the within-task spread of its levels is at most 1 - sum(c^2) / J^2 with the levels as evenly spread over the J
     alternatives as possible; in effects coding det = L * (n_tasks * spread / (L - 1))^(L - 1)."""
@@ -246,19 +256,19 @@ def _log_bound(levels, alternatives, n_tasks):
     return total
 
 
-def imbalance(D, levels):
+def imbalance(D: npt.ArrayLike, levels: Sequence[int]) -> float:
     """Sum over attributes of the squared deviations of the level counts from an even spread, per profile."""
     D = np.asarray(D).reshape(-1, len(levels))
     return sum(float(((np.bincount(D[:, j], minlength=n) - len(D) / n) ** 2).sum()) for j, n in enumerate(levels)) / len(D)
 
 
-def level_frequency(D, levels):
+def level_frequency(D: npt.ArrayLike, levels: Sequence[int]) -> list[tuple[int, int]]:
     """Per attribute (fewest, most) profiles with one of its levels, over the whole design."""
     D = np.asarray(D).reshape(-1, len(levels))
     return [(int(c.min()), int(c.max())) for c in (np.bincount(D[:, j], minlength=n) for j, n in enumerate(levels))]
 
 
-def d_efficiency(D, levels, alternatives):
+def d_efficiency(D: npt.ArrayLike, levels: Sequence[int], alternatives: int) -> float:
     """D-efficiency between 0 and 1 relative to an ideal design (see the module docstring); D as profiles in task
     order (any nesting of versions, tasks and alternatives)."""
     D = np.asarray(D).reshape(-1, len(levels))
@@ -270,7 +280,7 @@ def d_efficiency(D, levels, alternatives):
     return float(min(1.0, np.exp((logdet - _log_bound(levels, alternatives, len(D) // alternatives)) / k)))
 
 
-def coupled(levels, forbidden):
+def coupled(levels: Sequence[int], forbidden: Forbidden) -> bool:
     """True if the allowed profiles cannot separate all part-worths: their effects-coded rows do not span the
     differences any design would need (prohibitions that tie the levels of two attributes together)."""
     from itertools import product
@@ -286,7 +296,8 @@ def coupled(levels, forbidden):
     return int(np.linalg.matrix_rank(X - X.mean(axis=0))) < X.shape[1]
 
 
-def _coordinate_exchange(D, levels, alternatives, rng, max_iter=100, ok=lambda row: True, budget=None):
+def _coordinate_exchange(D: Design, levels: Sequence[int], alternatives: int, rng: random.Random, max_iter: int = 100,
+                         ok: Allowed = lambda row: True, budget: Budget | None = None) -> Design:
     """Change single levels while the log det of the MNL information grows. A small ridge keeps the criterion
     finite for designs that cannot (yet) estimate everything, so the exchange can still move towards one that can.
 
@@ -306,7 +317,7 @@ def _coordinate_exchange(D, levels, alternatives, rng, max_iter=100, ok=lambda r
     J = alternatives
     c = 1 - 1 / J
 
-    def refresh(m):  # inverse and log det of the information with the ridge
+    def refresh(m: Array) -> tuple[Array, float]:  # inverse and log det of the information with the ridge
         m = m + ridge
         return np.linalg.inv(m), np.linalg.slogdet(m)[1]
 
@@ -366,7 +377,8 @@ def _coordinate_exchange(D, levels, alternatives, rng, max_iter=100, ok=lambda r
     return D
 
 
-def _remove_duplicates_within_tasks(D, levels, alternatives, rng, ok=lambda row: True):
+def _remove_duplicates_within_tasks(D: Design, levels: Sequence[int], alternatives: int, rng: random.Random,
+                                    ok: Allowed = lambda row: True) -> None:
     """Identical alternatives in one task carry no information and confuse participants."""
     for start in range(0, D.shape[0], alternatives):
         for _ in range(200):
