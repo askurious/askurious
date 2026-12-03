@@ -8326,3 +8326,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/backups.py (2 Funktionen: Zeiten lesen, Übersicht für Administration > Server) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; in den Tests der Sicherungen und Container jeder Aufruf mit alt und neu verglichen (46 Aufrufe), dazu 5000 zufällige backups.json (fehlende und kaputte Felder, eigene Marke, defekte Datei): alle gleich.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 65: Side-by-Side-Matrix annotiert
+
+- app/items/side_by_side.py (8 Funktionen des Moduls, 52 Methoden der Klasse SideBySide und zwei innere Funktionen: Spalten, Bedingungen, Bearbeiten, Prüfung, Seite, Antworten, Export, Codebuch, Piping, Testdaten) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typnamen `Col`, `Row`, `Cells`; in parse_answer die Deklarationen vor der Tupelzuweisung (`bad: Any`, gesetzt mit dem ersten Fehler) und zwei `# type: ignore` mit Grund (die Spalte eines gesendeten Felds wird immer gefunden), dafür ein Aufruf umbrochen; in dummy_fields `lo: Any`.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; in 13 Testdateien jeder Aufruf von 51 der 52 Methoden mit alt und neu verglichen, Fehlermeldungen eingeschlossen (9 691 Aufrufe; neue IDs und Testdaten für beide gleich gesetzt): alle gleich. one_click (gibt immer False) kam in den Tests nicht vor.
