@@ -8168,3 +8168,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/acbc_analysis.py (4 Funktionen: Anteil, Beschreibung, Antworten der Personen der Tabelle, Zählungen je Stufe mit Regeln, Preisgrenzen und Turnier) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Sechs Listen sind vor ihrer gemeinsamen Zuweisung deklariert, zwei weitere bei ihrer Zuweisung.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; analyse bei je 60 Testpersonen aus fünf ACBC-Einstellungen (ohne Preis, mit Preis, mit Regeln und Preisgrenze, andere Bildschirme), in beiden Sprachen, auch mit Antworten ohne Screening und offenen Regeln, gleich (40 Vergleiche); in den Tests von test_acbc lieferten alte und neue Funktion dasselbe.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 33: Logit der ACBC annotiert
+
+- app/acbc_logit.py (2 Funktionen: Wahlsätze aus Screening und Turnier, aggregiertes Modell) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Vier Listen sind vor ihren gemeinsamen Zuweisungen deklariert.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; estimate bei je 60 Testpersonen aus fünf ACBC-Einstellungen, in beiden Sprachen und mit Teilmengen gleich (40 Vergleiche).
