@@ -8239,3 +8239,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/apa.py (12 Funktionen: Familiennamen, Sortierschlüssel, Links, Kursivsatz, englische Form, Kurzbeleg, Literaturliste) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typname `Ref`; in _tail ein `# type: ignore[index]` mit Grund (ein Treffer heißt, der Text ist nicht None).
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; _ref, _flat und _tail über alle 11 941 Textkonstanten von app/ mit Klammer und 3000 veränderte davon, je in Deutsch, Englisch und ohne Sprache, gleich (44 832 Aufrufe); in den Tests der Quellen, Planung und englischen Seiten jeder Aufruf von alt und neu verglichen (7823 Aufrufe): alle gleich.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 47: Paradaten annotiert
+
+- app/paradata.py (17 Funktionen samt inneren: Fokus und Einfügen, Gerätekategorien, Seitenschlüssel und Seitenzeiten, Seitenversion, Sprachwechsel, Zeitspalten) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- Nur Annotationen und Importe. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe; in 507 Tests der Teilnahme, Seitenzeiten, Qualität und Exporte jeder Aufruf von alt und neu verglichen, die ändernden vom selben Stand aus samt dem Stand danach (2445 Aufrufe), dazu 20 000 Zufallsfolgen aus collect, note_focus, page_left, note_version, note_language und page_shown: alle gleich.
