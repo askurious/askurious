@@ -7,8 +7,10 @@ feature leaves the experimental group, its key goes from the rows here too (test
 then). A new feature gets a row in the group it belongs to."""
 from app.lang import de_en
 
+Group = tuple[str, str, list[tuple[str, str | None]]]  # (anchor, title, [(text, experimental key or None)])
 
-def groups():
+
+def groups() -> list[Group]:
     """[(anchor, title, [(text, experimental key or None)])] in the language of the page."""
     return [
         ("arten", de_en("Arten von Befragungen", "Kinds of surveys"), [
