@@ -8112,3 +8112,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/efa.py (7 Funktionen: Parallelanalyse, iterierte Hauptachsen, Oblimin-Rotation per Quasi-Newton, Gesamtauswertung) trägt an allen Funktionen Annotationen mit numpy.typing (`Array = NDArray[np.float64]`, `ArrayLike` für Eingaben) und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
 - Ohne Wirkung auf das Verhalten: in oblimin sagen zwei Deklarationen und ein `cast`, dass Steigung und rotierte Ladungen dort nie None sind (der Start M = I und jeder angenommene Schritt haben Achsen, die auseinanderstehen). Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe, Typnamen und den `cast`; analyze und oblimin bei 60 Zufallsdatensätzen (1–3 Faktoren, 30–400 Fälle, auch gerundete Antworten, mit und ohne vorgegebenes k) bitgleich.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 22: Mehrebenenmodelle annotiert
+
+- app/mixed.py (14 Funktionen: REML-Schätzung linearer Mehrebenenmodelle mit Zufallsachsenabschnitt und -steigungen, Nelder-Mead, Satterthwaite-Freiheitsgrade, ICC) trägt an allen Funktionen Annotationen mit numpy.typing und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typnamen `Array` und `Values` (was np.asarray nimmt; `ArrayLike` verliert dort seine Eingrenzung, sobald die Arrays nach dem Filtern neu zugewiesen werden); die Blöcke je Person deklarieren ihren Inhalt.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; fit (mit Zufallsachsenabschnitt oder auch -steigung, mit fehlenden Werten) und icc bei 40 Zufallsdatensätzen gleich.

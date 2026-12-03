@@ -186,6 +186,7 @@
   "app.intervals",
   "app.learning_texts",
   "app.maxdiff_design",
+  "app.mixed",
   "app.paired_design",
   "app.power",
   "app.psm_analysis",
