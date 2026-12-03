@@ -66,3 +66,12 @@ def test_every_tool_says_what_it_answers(app):
     for t in agent_tools.TOOLS.values():
         assert t.output and t.output["type"] == "object" and set(t.output["required"]) <= set(t.output["properties"]), t.name
         assert t.describe()["outputSchema"] == t.output
+
+
+def test_every_tool_is_in_exactly_one_group(app):
+    """MCP round 3, E2: /mcp?tools=… loads groups of tools; each tool lies in one group, none is left out."""
+    seen = [name for _title, _alias, names in agent_tools.GROUPS.values() for name in names]
+    assert len(seen) == len(set(seen)), "a tool stands in two groups"
+    assert set(seen) == set(agent_tools.TOOLS), set(seen) ^ set(agent_tools.TOOLS)
+    aliases = [alias for _title, alias, _names in agent_tools.GROUPS.values()]
+    assert not set(aliases) & set(agent_tools.GROUPS) and len(set(aliases)) == len(aliases)

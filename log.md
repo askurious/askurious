@@ -8049,6 +8049,12 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - app/scales.py (34 Funktionen: Skalenwerte, Omega über das Ein-Faktor-Modell, Itemanalyse, Pearson, unvollständige Betafunktion) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; numpy nur für die Typprüfung importiert (das Modul lädt es weiter erst beim Rechnen). mypy: 0 Meldungen, kein echter Fehler.
 - Ohne Wirkung auf die Rechnung: `inner` statt Neuzuweisung von `free` (erst Indizes, dann Maske) am Ende von `_fit_psi`, `by_name` in `feedback_codes`, `cast` beim Mittel der gezeigten Aussagen; in app/sem/model.py heißen die Codes einer nominalen Frage `option_codes`, weil `codes` dort schon eine Liste ist. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen bis auf diese Stellen gleich; 2356 Aufrufe mit Zufallsdaten (Omega, Itemanalyse, Ein-Faktor-Fit mit Start, Spearman-Brown, Pearson mit Werten von 1e-200 bis 1e200, Skalenwert, Betafunktion) bitgleich.
 
+## 2026-12-03: MCP-Werkzeuggruppen (Runde 3, E2)
+
+- `/mcp?tools=read,design` lädt nur die Werkzeuge dieser Gruppen (agent_tools.GROUPS: read, design, guide, test, data; deutsch lesen, entwerfen, leitfaden, testen, daten als Alias). Jedes Werkzeug liegt in genau einer Gruppe (Wächter in tests/platform/test_mcp_registry.py). Ohne Auswahl bleibt alles wie bisher; die Gruppen engen die Bereiche des Tokens nur ein.
+- Gefiltert werden tools/list, tools/call (außerhalb: Fehler mit der Gruppe, die es braucht), Ressourcen und Vorlagen (eine Vorlage nur, wenn alle ihre Werkzeuge in der Auswahl liegen); die instructions nennen die gewählten Gruppen. Eine unbekannte Gruppe gibt 400 mit der Liste.
+- Abfrage statt Pfad (`/mcp/<gruppe>`): die Adresse bleibt /mcp, so gelten Token-Bindung (RFC 8707), Beschreibung der Ressource und 401-Header unverändert; das MCP-SDK nimmt für eine Adresse unter …/mcp die Ressource der Beschreibung. `resource=…/mcp?tools=…` wird als …/mcp gespeichert. Probe mit dem SDK in beiden Protokollversionen.
+
 ## 2026-12-03: Typen im Rechenkern, Schritt 10: Ergebnistabellen annotiert
 
 - app/results_tables.py (33 Funktionen: Kerntabellen als CSV, ZIP und Excel) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Daten, Datengrundlage und Segmente, die aus den gespeicherten Ergebnissen kommen, als `Any`.
