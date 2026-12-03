@@ -16,8 +16,11 @@ persons. Numbers in app/mixed.py."""
 import math
 import statistics
 from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from app import mixed
 from app.lang import de_en
@@ -26,10 +29,12 @@ MIN_PERSONS = 30
 MIN_MEDIAN = 5
 
 
-def _person_and_time(table):
+def _person_and_time(table: Any) -> tuple[list[str | None], list[tuple[str, Any]]]:
     """The person of every row (the export's column "person", else the enrolment of the participation) and a key of
     its time (start, then the running number)."""
     numbered = getattr(table, "numbered", {}) or {}
+    persons: list[str | None]
+    times: list[tuple[str, Any]]
     persons, times = [], []
     for r in table:
         person = r.get("person") or None
@@ -41,31 +46,32 @@ def _person_and_time(table):
     return persons, times
 
 
-def _once(rows, persons):
+def _once(rows: Iterable[int], persons: Sequence[str | None]) -> bool:
     """Whether every person has at most one row among `rows`."""
     counts = Counter(persons[i] for i in rows)
     return bool(counts) and max(counts.values()) == 1
 
 
-def _num(v, lang, d=2):
+def _num(v: float | None, lang: str, d: int = 2) -> str:
     from app.hypotheses import _de_lang
 
     return _de_lang(v, d, lang)
 
 
-def _p(p, lang):
+def _p(p: float | None, lang: str) -> str:
     from app.hypotheses import _p_lang
 
     return _p_lang(p, lang)
 
 
-def _df(df, lang):
+def _df(df: float, lang: str) -> str:
     from app import units
 
     return units.number(df, 1, lang)
 
 
-def evaluate(survey, h, table, xs, ys, out, lang="de"):
+def evaluate(survey: Any, h: Mapping[str, Any], table: Any, xs: Sequence[Any], ys: Sequence[Any], out: dict[str, Any],
+             lang: str = "de") -> bool:
     """Fill `out` (hypotheses._evaluate_one) for a relationship in a diary study; False when there is nothing to test
     this way (no person behind the rows), so the caller keeps its note."""
     from app import study_plan
@@ -78,6 +84,7 @@ def evaluate(survey, h, table, xs, ys, out, lang="de"):
         return False
     x_once = _once(x_rows, persons) and not set(x_rows) & set(y_rows)
     y_once = _once(y_rows, persons) and not set(x_rows) & set(y_rows)
+    means: dict[Any, list[Any]]  # the values of what explains per person
     out["analysis"] = "mixed"
     out["why"] = de_en("Tagebuchstudie: Einträge stehen in Personen, daher ein Mehrebenenmodell statt eines Tests über "
                        "alle Einträge.", "Diary survey: entries are nested in people, hence a multilevel model instead "
@@ -124,6 +131,8 @@ def evaluate(survey, h, table, xs, ys, out, lang="de"):
         if settings["lagged"]:  # the person's entry before (in the order of their start)
             lagged = True
             order = sorted(range(len(xs)), key=lambda i: times[i])
+            before: dict[int, Any]
+            last: dict[Any, Any]
             before, last = {}, {}
             for i in order:
                 if persons[i] is None:
@@ -201,7 +210,7 @@ def evaluate(survey, h, table, xs, ys, out, lang="de"):
     return True
 
 
-def _columns(survey, code):
+def _columns(survey: Any, code: str | None) -> tuple[list[str], str | None]:
     """(R lines that make the variable's value, its column name) in the export of the diary study."""
     from app import scales, study_plan
 
@@ -212,7 +221,7 @@ def _columns(survey, code):
     return [], code
 
 
-def r_code(survey, h, lagged, slope, level2, lang="de"):
+def r_code(survey: Any, h: Mapping[str, Any], lagged: bool, slope: bool, level2: bool, lang: str = "de") -> str:
     """The model as R code (lme4 and lmerTest) on the data export of the diary study (E14)."""
     en = lang == "en"
     x_lines, x = _columns(survey, h.get("iv"))
@@ -239,7 +248,7 @@ def r_code(survey, h, lagged, slope, level2, lang="de"):
     return "\n".join(lines) + "\n"
 
 
-def _icc(y, group):
+def _icc(y: NDArray[Any], group: NDArray[Any]) -> float | None:
     try:
         value = mixed.icc(y, group)
     except (mixed.MixedError, np.linalg.LinAlgError, ValueError, ArithmeticError):
@@ -247,5 +256,5 @@ def _icc(y, group):
     return value if math.isfinite(value) else None
 
 
-def sources():
+def sources() -> list[str]:
     return list(mixed.SOURCES)
