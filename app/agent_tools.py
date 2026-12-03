@@ -2061,6 +2061,7 @@ OUTPUTS = {
     "delete_item": answer({"item_id": INT, "deleted": BOOL}, MESSAGES),
     "undo": answer({"undone": STR}),
     "apply_changes": answer({"survey_id": INT, "applied": INT, "results": ARR, "step": TEXT_OR_NONE}),
+    "redo": answer({"redone": STR}),
     "create_survey": answer({"survey_id": INT, "title": STR, "languages": ARR, "blocks": ARR}),
     "update_survey": answer({"survey_id": INT, "title": STR}, MESSAGES),
     "set_image_style": answer({"survey_id": INT, "style": STR}, MESSAGES),
