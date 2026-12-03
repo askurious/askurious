@@ -15,7 +15,13 @@ persons on. The page takes δ, α and the power and shows the N of the parameter
 Festlegung von Askurious: the choice probabilities are taken at part-worths of 0, as the D-efficiency of the design
 (app/conjoint_design); with large true part-worths the information shrinks and the number comes out somewhat too
 small. Persons spread evenly over the versions."""
+from typing import Any
+
 import numpy as np
+from numpy.typing import NDArray
+
+Array = NDArray[np.float64]
+Variances = dict[str, Any]  # {"labels", "var"} (and "price" for a conjoint)
 
 DE_BEKKER_GROB = ("de Bekker-Grob, E. W., Donkers, B., Jonker, M. F., & Stolk, E. A. (2015). Sample size requirements for "
                   "discrete-choice experiments in healthcare: A practical guide. The Patient – Patient-Centered Outcomes "
@@ -24,13 +30,13 @@ LOUVIERE = ("Louviere, J. J., Flynn, T. N., & Marley, A. A. J. (2015). Best-wors
             "applications. Cambridge University Press. https://doi.org/10.1017/CBO9781107337855")
 
 
-def _set_info(rows):
+def _set_info(rows: Array) -> Array:
     """Information of one logit choice at parameters 0 among the coded rows: their covariance around the mean."""
     d = rows - rows.mean(axis=0, keepdims=True)
     return d.T @ d / len(rows)
 
 
-def _covariance(info):
+def _covariance(info: Array) -> Array | None:
     """The covariance of the parameters from the information of one person, None when it is singular."""
     try:
         cov = np.linalg.inv(info)
@@ -42,7 +48,7 @@ def _covariance(info):
     return cov
 
 
-def conjoint(item, lang=None):
+def conjoint(item: Any, lang: str | None = None) -> Variances | None:
     """{"labels": [attribute: level], "var": [variance per person]} of the part-worths of a conjoint with a current
     design, every level including the last one of each attribute; None without one or when the design cannot
     separate the part-worths. An attribute marked "price (numbers)" enters as the analysis takes it
@@ -57,7 +63,7 @@ def conjoint(item, lang=None):
         return None
     levels = kind.level_counts(item)
     pa = kind.price_attribute(item)
-    numbers = kind.level_numbers(item, pa) if pa is not None else None
+    numbers: Any = kind.level_numbers(item, pa) if pa is not None else None  # read only where `scale` is set
     scale = price_scale(numbers) if numbers and len(numbers) == levels[pa] else None
     coding = Coding(levels, scale, asc=False, linear=(pa,) if scale else (),
                     price_center=sum(numbers) / len(numbers) if scale else 0.0)
@@ -71,6 +77,9 @@ def conjoint(item, lang=None):
     cov = _covariance(total / len(versions))
     if cov is None:
         return None
+    labels: list[str]
+    var: list[float]
+    price: str | None
     labels, var, price = [], [], None
     for a, (attr, n) in enumerate(zip(kind.attributes(item, lang), levels)):
         names = [name or str(i + 1) for i, name in enumerate(attr.get("level_labels") or [])][:n]
@@ -91,7 +100,7 @@ def conjoint(item, lang=None):
     return {"labels": labels, "var": var, "price": price}
 
 
-def maxdiff(item, lang=None):
+def maxdiff(item: Any, lang: str | None = None) -> Variances | None:
     """{"labels", "var"} of the scores of all statements of a MaxDiff with a current design (the last statement is
     the reference of effects coding), None without one."""
     kind = item.kind
@@ -118,7 +127,7 @@ def maxdiff(item, lang=None):
     return {"labels": [str(x) for x in labels], "var": [float(v) for v in np.diag(cov)] + [float(cov.sum())]}
 
 
-def needed(var, delta, power=0.8, alpha=0.05):
+def needed(var: float, delta: float, power: float = 0.8, alpha: float = 0.05) -> int:
     """Persons for the parameter of variance `var` (per person) and true size delta."""
     from statistics import NormalDist
 
@@ -126,7 +135,7 @@ def needed(var, delta, power=0.8, alpha=0.05):
     return int(np.ceil(z * z * var / (delta * delta) - 1e-9))
 
 
-def paired(item, lang=None):
+def paired(item: Any, lang: str | None = None) -> Variances | None:
     """{"labels", "var"} of the zero-centred utilities of a paired comparison with a current design (effects coding, the
     last option minus the sum of the others), None without one. Every answered pair is one choice among its categories
     (app/paired_analysis.py) with the position effect as a further parameter; at parameters 0 the categories are
