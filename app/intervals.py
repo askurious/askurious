@@ -14,6 +14,16 @@ No interval below MIN_N cases (bootstrap: MIN_BOOT); the page shows "–" with a
 ordinal answers (K3). The quantiles of t and F come from the regularized incomplete beta function (scales._betainc):
 scipy is not there."""
 import math
+from collections.abc import Callable, Iterable, Sequence
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    import numpy as np
+    from numpy.typing import NDArray
+
+Interval = tuple[float, float]  # (low, high)
+OpenInterval = tuple[float | None, float]  # low None: open downwards
+Matrix = Sequence[Sequence[float]]  # complete answers: rows (cases) x statements
 
 MIN_N = 10  # an interval from this many cases on
 MIN_BOOT = 30  # a bootstrap interval from this many cases on
@@ -34,7 +44,7 @@ EFRON = ("Efron, B., & Tibshirani, R. J. (1993). An introduction to the bootstra
          "https://doi.org/10.1201/9780429246593")
 
 
-def wilson(count, n):
+def wilson(count: float, n: int | None) -> Interval | None:
     """(low, high) of a share count / n, None below MIN_N."""
     if not n or n < MIN_N:
         return None
@@ -46,7 +56,7 @@ def wilson(count, n):
     return (0.0 if count == 0 else max(0.0, centre - half)), (1.0 if count == n else min(1.0, centre + half))
 
 
-def _bisect(cdf, p, lo, hi):
+def _bisect(cdf: Callable[[float], float], p: float, lo: float, hi: float) -> float:
     """x with cdf(x) = p for an increasing cdf, between lo and hi (hi is widened until it is above)."""
     while cdf(hi) < p:
         lo, hi = hi, hi * 2
@@ -61,29 +71,29 @@ def _bisect(cdf, p, lo, hi):
     return (lo + hi) / 2
 
 
-def t_cdf(t, df):
+def t_cdf(t: float, df: float) -> float:
     from app.scales import _betainc
 
     tail = 0.5 * _betainc(df / 2, 0.5, df / (df + t * t))
     return 1 - tail if t >= 0 else tail
 
 
-def t_quantile(p, df):
+def t_quantile(p: float, df: float) -> float:
     """Quantile of Student's t for p > 0.5."""
     return _bisect(lambda x: t_cdf(x, df), p, 0.0, 4.0)
 
 
-def f_cdf(x, d1, d2):
+def f_cdf(x: float, d1: float, d2: float) -> float:
     from app.scales import _betainc
 
     return 0.0 if x <= 0 else _betainc(d1 / 2, d2 / 2, d1 * x / (d1 * x + d2))
 
 
-def f_quantile(p, d1, d2):
+def f_quantile(p: float, d1: float, d2: float) -> float:
     return _bisect(lambda x: f_cdf(x, d1, d2), p, 0.0, 2.0)
 
 
-def mean_ci(mean, sd, n, se=None):
+def mean_ci(mean: float | None, sd: float | None, n: int | None, se: float | None = None) -> Interval | None:
     """t interval of a mean, None below MIN_N or without SD. se: a standard error taken in place of SD / sqrt(n)
     (weighted means: the linearization SE, weights.mean_se); n still gives the degrees of freedom n - 1."""
     if mean is None or sd is None or not n or n < MIN_N:
@@ -92,7 +102,7 @@ def mean_ci(mean, sd, n, se=None):
     return mean - half, mean + half
 
 
-def cluster_mean_ci(groups):
+def cluster_mean_ci(groups: Iterable[Sequence[float]]) -> Interval | None:
     """t interval of the mean M over all values of `groups` (per person the values of their passes) with the
     cluster-robust standard error, SE^2 = G / (G - 1) * sum_g (sum_{i in g} (x_i - M))^2 / n^2, and t(G - 1);
     G persons, n values. Centred on M itself (with equal passes the t interval over the person means); None below
@@ -107,7 +117,7 @@ def cluster_mean_ci(groups):
     return mean - half, mean + half
 
 
-def feldt(alpha, n, k):
+def feldt(alpha: float | None, n: int | None, k: int) -> Interval | None:
     """Feldt interval of Cronbach's alpha: (1 - alpha) / (1 - alpha_hat) follows F(n - 1, (n - 1)(k - 1))."""
     if alpha is None or k < 2 or not n or n < MIN_N:
         return None
@@ -115,7 +125,7 @@ def feldt(alpha, n, k):
     return 1 - (1 - alpha) * f_quantile(0.975, d1, d2), 1 - (1 - alpha) * f_quantile(0.025, d1, d2)
 
 
-def fisher_r(r, n):
+def fisher_r(r: float | None, n: int | None) -> Interval | None:
     """Fisher z interval of a Pearson correlation."""
     if r is None or not n or n < MIN_N or abs(r) >= 1:
         return None
@@ -123,7 +133,7 @@ def fisher_r(r, n):
     return math.tanh(z - Z * se), math.tanh(z + Z * se)
 
 
-def spearman_brown(matrix):
+def spearman_brown(matrix: Matrix | None) -> tuple[float, ...] | None:
     """Interval of the Spearman-Brown coefficient of two statements: 2r / (1 + r) at the ends of the interval of r.
     None for r <= 0: the coefficient is no reliability then (it falls below -1 from r < -1/3 on and runs to minus
     infinity), the page shows "–" next to "nicht interpretierbar"."""
@@ -138,7 +148,7 @@ def spearman_brown(matrix):
     return None if ci is None else tuple(2 * x / (1 + x) for x in ci)
 
 
-def percentile(values, draws):
+def percentile(values: Iterable[float | None], draws: int) -> Interval | None:
     """(2.5 %, 97.5 %) percentiles of bootstrap estimates; None when fewer than half of the draws gave one."""
     import numpy as np
 
@@ -149,7 +159,7 @@ def percentile(values, draws):
     return float(lo), float(hi)
 
 
-def open_percentile(values):
+def open_percentile(values: Sequence[float | None]) -> OpenInterval | None:
     """(2.5 %, 97.5 %) percentiles of bootstrap estimates where a draw without an estimate (None) counts as below
     every value: such a draw of omega mostly has a statement that covaries negatively, a very low reliability.
     Leaving these draws out gave an interval on the condition "estimable", shifted upwards (audit 2026-10-05, K-1:
@@ -167,7 +177,7 @@ def open_percentile(values):
     return (float(lo) if math.isfinite(lo) else None), float(hi)
 
 
-def omega_boot_runs(matrix, persons=None):
+def omega_boot_runs(matrix: Matrix | None, persons: Sequence[Any] | None = None) -> bool:
     """Whether omega_boot draws at all (else it gives (None, None) at once): MIN_BOOT complete cases (persons), three
     statements, two cases more than statements. The results page names an interval still being computed only then."""
     if not matrix or len(matrix) < MIN_BOOT or len(matrix[0]) < 3 or len(matrix) < len(matrix[0]) + 2:
@@ -175,7 +185,8 @@ def omega_boot_runs(matrix, persons=None):
     return persons is None or len(set(persons)) >= MIN_BOOT
 
 
-def omega_boot(matrix, draws=OMEGA_DRAWS, persons=None):
+def omega_boot(matrix: Matrix | None, draws: int = OMEGA_DRAWS,
+               persons: Sequence[Any] | None = None) -> tuple[OpenInterval | None, float | None]:
     """Percentile bootstrap of McDonald's omega over the rows (cases) of the complete answers: (interval, share of
     the draws without an omega), (None, None) without one. persons: per row the person it belongs to (a scale in a
     loop, one row per pass): each draw takes persons with all their rows, as the passes of one person are not
@@ -197,7 +208,7 @@ def omega_boot(matrix, draws=OMEGA_DRAWS, persons=None):
         start = fit[1] if fit is not None else None
     rng = np.random.default_rng(SEED)
 
-    def counts():
+    def counts() -> "NDArray[np.intp]":
         # a draw of n rows with replacement is the covariance with each row weighted by how often it was drawn: the
         # same matrix as from the copied rows, without copying them (audit 2026-10-05); with persons, a row counts
         # as often as its person was drawn
@@ -213,6 +224,6 @@ def omega_boot(matrix, draws=OMEGA_DRAWS, persons=None):
     return open_percentile(found), sum(1 for v in found if v is None) / draws
 
 
-def omega(matrix, draws=OMEGA_DRAWS, persons=None):
+def omega(matrix: Matrix | None, draws: int = OMEGA_DRAWS, persons: Sequence[Any] | None = None) -> OpenInterval | None:
     """The bootstrap interval of omega_boot alone: (low or None, high), or None."""
     return omega_boot(matrix, draws, persons)[0]
