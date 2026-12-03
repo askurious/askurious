@@ -3,15 +3,17 @@
 it (static/model.js): every arrow is a hypothesis of the list, and what the drawing changes goes into the rows of the
 form, which saves as before. This module gives the drawing what it reads from the server: the variables that can
 take part, and the line under the drawing that says what the model asks of the data (sem_model)."""
+from typing import Any
+
 from app.lang import de_en
 
 
-def _short(text, limit):
+def _short(text: str | None, limit: int) -> str:
     text = " ".join((text or "").split())
     return (text[:limit - 2].rstrip() + " …") if len(text) > limit else text
 
 
-def _info(survey, code, thing):
+def _info(survey: Any, code: str, thing: Any) -> dict[str, Any]:
     """One variable as the drawing shows it: {"code", "name", "question", "shape": "latent" | "box", "level":
     "metric" | "ordinal" | "nominal", "groups" (number of groups, 0 for numbers), "rand" (a randomisation), "sem"
     (can enter the structural equation model), "why" (else: why not), "info" (the second line of the node),
@@ -29,7 +31,7 @@ def _info(survey, code, thing):
     else:
         name = study_plan.construct_name(thing) or _short(sem_model._question(thing), 40) or code
         question = sem_model._question(thing)
-    out = {"code": code, "name": name, "question": question, "level": level, "rand": rand,
+    out: dict[str, Any] = {"code": code, "name": name, "question": question, "level": level, "rand": rand,
            "groups": study_plan._groups(thing) if level == "nominal" else 0, "sem": "error" not in var,
            "why": "", "shape": "latent" if var.get("kind") == "latent" else "box", "statements": [], "parts": 1}
     if "error" in var:
@@ -53,12 +55,12 @@ def _info(survey, code, thing):
     return out
 
 
-def variables(survey):
+def variables(survey: Any) -> list[dict[str, Any]]:
     """The variables a hypothesis can name and the drawing can place: the elements and randomisations of
     study_plan.measures with a level of measurement (open texts and the like stay out)."""
     from app import study_plan
 
-    out = []
+    out: list[dict[str, Any]] = []
     for code, _ in study_plan.measures(survey):
         thing = study_plan._item(survey, code)
         if thing is None or study_plan._level(thing) is None:
@@ -67,7 +69,7 @@ def variables(survey):
     return out
 
 
-def status(survey):
+def status(survey: Any) -> dict[str, Any] | None:
     """The line under the drawing: {"tested" (hypotheses in the model), "q" (free parameters), "df", "need" (complete
     participations the estimate asks for), "error" (why the model cannot be estimated, in words) or None}; None
     when no hypothesis uses the model."""
@@ -83,7 +85,7 @@ def status(survey):
         return None
     if model is None:
         return None
-    out = {"tested": sum(1 for e in (model.get("hyps") or {}).values() if not e.get("errors")),
+    out: dict[str, Any] = {"tested": sum(1 for e in (model.get("hyps") or {}).values() if not e.get("errors")),
            "q": None, "df": None, "need": None, "error": None, "pls": sem_model.method_of(survey) == "pls"}
     if model.get("error"):
         out["error"] = sem_tables.error_text({"error": model["error"]})
@@ -107,7 +109,7 @@ def status(survey):
     return out
 
 
-def data(survey, editable):
+def data(survey: Any, editable: Any) -> dict[str, Any]:
     """What static/model.js reads from the page (script data-model-data)."""
     from app import study_plan
     from app.sem import model as sem_model

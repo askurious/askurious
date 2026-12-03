@@ -8178,3 +8178,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/aca_analysis.py (2 Funktionen: Teilnutzen einer Person mit Kalibrierung, Auswertung aller Personen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Fünf lokale Listen und Dicts deklarieren ihren Inhalt.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; analyse und person bei je 40 Testpersonen aus vier ACA-Einstellungen (mit und ohne Kalibrierung, mit und ohne Paarvergleiche), in beiden Sprachen, auch mit Abbrüchen vor der Wichtigkeit und vor der Kalibrierung, gleich (408 Vergleiche).
+
+## 2026-12-03: Typen im Rechenkern, Schritt 35: Modellzeichnung des Studienplans annotiert
+
+- app/plan_model.py (5 Funktionen: Kürzen, eine Variable der Zeichnung, alle Variablen, die Zeile unter der Zeichnung, die Daten der Seite) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Vier lokale Listen und Dicts deklarieren ihren Inhalt.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf den Import; in den Tests von test_plan_model, test_plan_model_text, test_editor_audit_findings, test_sem_survey und test_study_plan_hypotheses lieferte bei jedem Aufruf die alte Funktion dasselbe wie die neue (variables 26, status 13, data 12, _info 81, _short 345 Aufrufe).

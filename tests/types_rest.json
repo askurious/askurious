@@ -198,6 +198,7 @@
   "app.paired_analysis",
   "app.paired_design",
   "app.person_statistics",
+  "app.plan_model",
   "app.power",
   "app.power_choice",
   "app.psm_analysis",
