@@ -209,7 +209,7 @@ def index():
 @autosave.aware
 def rename(design_id):
     design = _own(design_id)
-    design.name = designs._name(request.form.get("name"))
+    designs.rename(design, request.form.get("name"))
     db.session.commit()
     flash(de_en("Name gespeichert.", "Name saved."), "success")
     return _back()
@@ -220,7 +220,7 @@ def rename(design_id):
 def delete(design_id):
     design = _own(design_id)
     uid = designs.folder_uid(design)
-    db.session.delete(design)
+    designs.delete(design)
     db.session.commit()
     storage.rmtree(upload_folder(uid), ignore_errors=True)
     flash(de_en("Design gelöscht. Befragungen, die es verwendet haben, behalten ihr Erscheinungsbild.",
@@ -300,8 +300,7 @@ def _person_id():
 def unshare(design_id):
     design = _own(design_id)
     uid = _person_id()
-    design.shares = [s for s in design.shares if s.user_id != uid]
-    design.editors = [e for e in design.editors if e.user_id != uid]  # the right to edit ends with the share
+    designs.unshare(design, uid)  # the right to edit ends with the share
     db.session.commit()
     flash(de_en("Freigabe beendet. Befragungen, die das Design schon verwenden, behalten ihr Erscheinungsbild.",
                 "Sharing ended. Surveys that already use the design keep their look."), "success")
@@ -316,14 +315,11 @@ def editor(design_id):
     uid = _person_id()
     if uid is None or not any(s.user_id == uid for s in design.shares):
         abort(404)
-    has = any(e.user_id == uid for e in design.editors)
+    designs.set_editor(design, uid, bool(request.form.get("allow")))
     if request.form.get("allow"):
-        if not has:
-            design.editors.append(DesignEditor(user_id=uid))
         flash(de_en("Die Person kann das Design jetzt auch bearbeiten. Umbenennen, Teilen und Löschen bleiben bei Ihnen.",
                     "The person can now also edit the design. Renaming, sharing and deleting stay with you."), "success")
     else:
-        design.editors = [e for e in design.editors if e.user_id != uid]
         flash(de_en("Die Person kann das Design weiter anwenden und duplizieren, aber nicht mehr bearbeiten.",
                     "The person can still apply and duplicate the design, but no longer edit it."), "success")
     db.session.commit()
@@ -362,7 +358,7 @@ def share_org(design_id):
     from app import orgs
 
     design = _own(design_id)
-    design.org_shared = request.form.get("state") == "on"
+    designs.share_with_org(design, request.form.get("state") == "on")
     db.session.commit()
     name = orgs.label(orgs.get(orgs.of(design)))
     flash(de_en("Design mit der ganzen Organisation „{o}“ geteilt.", "Design shared with the whole organisation “{o}”.",
@@ -377,7 +373,7 @@ def share_org(design_id):
 def unshare_group(design_id):
     design = _own(design_id)
     group_id = request.form.get("group", type=int)
-    design.group_shares = [s for s in design.group_shares if s.group_id != group_id]
+    designs.unshare_group(design, group_id)
     db.session.commit()
     flash(de_en("Freigabe beendet. Befragungen, die das Design schon verwenden, behalten ihr Erscheinungsbild.",
                 "Sharing ended. Surveys that already use the design keep their look."), "success")

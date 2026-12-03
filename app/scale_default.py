@@ -102,3 +102,8 @@ def anchor_names():
     from app import items
 
     return items.get("likert").anchor_names()
+
+
+def set_default(survey, value):
+    """The standard of the scales of this survey (from_form). The caller commits."""
+    survey.scale_default = value

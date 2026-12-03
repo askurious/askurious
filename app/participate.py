@@ -532,3 +532,29 @@ def count_decline(survey, change):
 def response_of_pid(survey, pid):
     """The participation of `survey` with this person code, or None."""
     return db.session.scalar(db.select(Response).filter_by(pid=pid, survey_id=survey.id))
+
+
+def seen(response, now=None):
+    """The participation was active just now. The caller commits."""
+    response.last_active_at = now or utcnow()
+
+
+def store_first(response, position):
+    """A participation stored at its first page, at the page that was shown. The caller commits."""
+    response.position = position
+    db.session.add(response)
+
+
+def set_language(response, lang):
+    """The caller commits."""
+    response.language = lang
+
+
+def set_position(response, position):
+    """The caller commits."""
+    response.position = position
+
+
+def drop(response):
+    """Delete a declined participation. The caller commits."""
+    db.session.delete(response)

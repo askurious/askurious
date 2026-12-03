@@ -1211,3 +1211,83 @@ def sheet_of_number(survey, key):
     if not key:
         return None
     return db.session.scalar(db.select(PaperSheet).filter_by(key=key, survey_id=survey.id))
+
+
+def set_settings(survey, review, keep):
+    """Review and keeping of the scans; the confirmation of the AI reading (ai_ok) stays (code review 2026-10-15, J3).
+    The caller commits."""
+    survey.paper = {**(survey.paper or {}), "review": review if review in REVIEW else "all",
+                    "keep": keep if keep in KEEP else "30"}
+
+
+def set_ai_ok(survey, ai_ok):
+    """The confirmations that the participants were told about the AI reading (ai_access.confirm, K3).
+    The caller commits."""
+    survey.paper = {**(survey.paper or {}), "ai_ok": ai_ok}
+
+
+def typed_values(survey, sheet, found, form):
+    """The values of a sheet after the checking person's form: ticked boxes ("g_<group>") and typed text ("w_<i>"); a
+    text changed by hand is no longer marked as read by the AI."""
+    values = dict(sheet.values or {})
+    for g in found["groups"].values():
+        boxes = [e for e in g["fields"] if e["k"] == "box"]
+        key = f"g_{g['key']}"
+        if boxes and key in form:
+            chosen = set(form.getlist(key))
+            for e in boxes:
+                want = "x" if e["v"] in chosen else "o"
+                if want != e["state"] or str(e["i"]) in values:
+                    values[str(e["i"])] = want
+        for e in g["fields"]:
+            if e["k"] == "write" and f"w_{e['i']}" in form:
+                typed = form.get(f"w_{e['i']}", "").strip()[:2000]
+                if typed != (values.get(str(e["i"])) or ""):
+                    values["_ai"] = [i for i in values.get("_ai") or [] if i != e["i"]]
+                values[str(e["i"])] = typed
+    return values
+
+
+def set_values(sheet, values):
+    """The caller commits."""
+    sheet.values = values
+
+
+def first_check(sheet, user):
+    """The first of two checks ("four eyes"): a second person takes the sheet over. The caller commits."""
+    sheet.checked_by, sheet.checked_at = user.id, utcnow()
+
+
+def second_check(sheet):
+    """The second check: who checked second is not kept, only that someone else did. The caller commits."""
+    sheet.values = {**(sheet.values or {}), "_second": True}
+
+
+def checked_now(sheet):
+    """The caller commits."""
+    sheet.checked_at = utcnow()
+
+
+def discard(survey, sheet):
+    """Throw a sheet away before it is taken over, with its scans. The caller commits."""
+    drop_scans(survey, sheet)
+    sheet.state = "discarded"
+
+
+def mark_erased(survey, sheet):
+    """A sheet whose participation was erased on request: its scans and doubles go, the paper is to be destroyed.
+    The caller commits."""
+    drop_scans(survey, sheet)
+    _drop_doubles(survey, sheet)
+    sheet.state, sheet.destroy, sheet.response_id = "erased", True, None
+
+
+def paper_destroyed(sheet):
+    """The note "destroy the paper" goes. The caller commits."""
+    sheet.destroy = False
+
+
+def remove_page(survey, page):
+    """A scanned page not read yet goes, with its file. The caller commits."""
+    _remove_file(survey, page.filename)
+    db.session.delete(page)

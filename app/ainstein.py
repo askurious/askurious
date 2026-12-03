@@ -1567,3 +1567,54 @@ def build_survey(project, plan, langs, agreed, choices, demographics=None):
         root = flow.normalize(survey)
     survey.study_plan = linked_plan(survey, plan, codes_of, rand_codes)
     return survey, missing, bool(condition_blocks)
+
+
+def new_project(user, name, idea):
+    """A new research project of `user` from a rough idea. The caller commits."""
+    project = ResearchProject(user_id=user.id, name=name, idea=idea, canvas=None, chat=[], plan=None)
+    db.session.add(project)
+    return project
+
+
+def save(project, **fields):
+    """Change fields of a project (canvas, plan, name, idea, shares, comments, survey_id) and mark it changed now.
+    The caller commits."""
+    for name, value in fields.items():
+        setattr(project, name, value)
+    project.updated_at = utcnow()
+
+
+def edit_box(project, key, proposal=None, text=None):
+    """One box of the canvas: proposal "take" puts its proposal into the box, "drop" discards the proposal; else
+    `text` (when given) becomes its text. Returns the boxes; the caller saves them with save()."""
+    boxes = canvas_of(project)
+    if proposal == "take":
+        boxes[key]["text"] = boxes[key]["proposal"] or boxes[key]["text"]
+        boxes[key]["proposal"] = ""
+    elif proposal == "drop":
+        boxes[key]["proposal"] = ""
+    elif text is not None:
+        boxes[key]["text"] = _t(text, MAX_BOX)
+    return boxes
+
+
+def delete_project(project):
+    """Delete a project; a survey made from it stays. The caller commits."""
+    db.session.delete(project)
+
+
+def link_survey(project, survey):
+    """The survey made from the project: it opens at "Einrichtung fortsetzen" (languages, team, consent … as for every
+    new survey), and the project points to it. The caller commits."""
+    survey.setup_step = "sprachen"
+    save(project, survey_id=survey.id)
+
+
+def set_shares(project, shares):
+    """Who the project is shared with (not a change of its content). The caller commits."""
+    project.shares = shares or None
+
+
+def set_comments(project, comments):
+    """The comments of the project, the newest 200. The caller commits."""
+    project.comments = comments[-200:] or None

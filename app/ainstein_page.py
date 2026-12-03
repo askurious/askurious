@@ -9,7 +9,7 @@ from markupsafe import Markup, escape
 from app import ai, ainstein, experimental_web, people_keys
 from app.extensions import db
 from app.lang import de_en
-from app.models import ResearchProject, User, utcnow
+from app.models import ResearchProject, User
 
 bp = Blueprint("ainstein", __name__, url_prefix="/ainstein")
 
@@ -66,8 +66,7 @@ def create():
                     "Please describe your project idea in at least {n} words; over 100 are ideal.", n=ainstein.MIN_IDEA_WORDS),
               "error")
         return render_template("ainstein/index.html", projects=ainstein.visible_projects(current_user), form=request.form), 400
-    project = ResearchProject(user_id=current_user.id, name=name, idea=idea, canvas=None, chat=[], plan=None)
-    db.session.add(project)
+    project = ainstein.new_project(current_user, name, idea)
     db.session.commit()  # saved before the AI is asked: an open write would lock the database meanwhile
     try:
         ainstein._answer(project, ainstein.KICKOFF)
@@ -145,7 +144,7 @@ def chat(code):
             return jsonify(error=de_en("Bitte eine Nachricht eingeben.", "Please enter a message.")), 400
         return redirect(url_for("ainstein.project", code=project.code))
     said = ainstein._say(project, "user", text)
-    project.updated_at = utcnow()
+    ainstein.save(project)
     db.session.commit()
     try:
         reply, proposals, focus = ainstein._answer(project)
@@ -170,20 +169,16 @@ def canvas(code):
     project = _get(code)
     boxes = ainstein.canvas_of(project)
     key = request.form.get("box", "")
+    fields = {}
     if key in ainstein.BOXES:
-        if request.form.get("proposal") == "take":
-            boxes[key]["text"] = boxes[key]["proposal"] or boxes[key]["text"]
-            boxes[key]["proposal"] = ""
-        elif request.form.get("proposal") == "drop":
-            boxes[key]["proposal"] = ""
-        elif "text" in request.form:
-            boxes[key]["text"] = ainstein._t(request.form.get("text"), ainstein.MAX_BOX)
-        project.canvas = boxes
-    if "name" in request.form and ainstein._line(request.form.get("name"), ainstein.MAX_NAME):
-        project.name = ainstein._line(request.form.get("name"), ainstein.MAX_NAME)
-    if "idea" in request.form and ainstein._t(request.form.get("idea"), ainstein.MAX_IDEA):
-        project.idea = ainstein._t(request.form.get("idea"), ainstein.MAX_IDEA)
-    project.updated_at = utcnow()
+        boxes = fields["canvas"] = ainstein.edit_box(project, key, request.form.get("proposal"), request.form.get("text"))
+    name = ainstein._line(request.form.get("name"), ainstein.MAX_NAME)
+    if name:
+        fields["name"] = name
+    idea = ainstein._t(request.form.get("idea"), ainstein.MAX_IDEA)
+    if idea:
+        fields["idea"] = idea
+    ainstein.save(project, **fields)
     db.session.commit()
     if _fetch():
         return jsonify(ok=True, text=boxes[key]["text"] if key in ainstein.BOXES else "")
@@ -206,8 +201,7 @@ def sync(code):
         flash_ai(e)
         return redirect(url_for("ainstein.project", code=project.code))
     proposals = ainstein._proposals(project, data.get("canvas"))
-    project.canvas = ainstein._written(ainstein.canvas_of(project), proposals)
-    project.updated_at = utcnow()
+    ainstein.save(project, canvas=ainstein._written(ainstein.canvas_of(project), proposals))
     db.session.commit()
     if proposals:
         session["ainstein_updated"] = list(proposals)  # the page lights these boxes up once
@@ -243,8 +237,8 @@ def derive(code):
             return jsonify(error=str(e), detail=e.detail), 502
         flash_ai(e)
         return redirect(url_for("ainstein.design", code=project.code) + "#plan")
-    project.plan = {**ainstein._clean_plan(data, {key for key, *_ in ainstein._toolbox()}), "canvas": ainstein.canvas_print(project)}
-    project.updated_at = utcnow()
+    ainstein.save(project, plan={**ainstein._clean_plan(data, {key for key, *_ in ainstein._toolbox()}),
+                                 "canvas": ainstein.canvas_print(project)})
     db.session.commit()
     if _fetch():  # the automatic fill of step 2 (ainstein.js): the page loads anew
         return jsonify(ok=True)
@@ -293,13 +287,12 @@ def save_plan(code):
         names = [ainstein._line(x, 120) for x in f.get(f"h{n}_constructs", "").split(",")]
         hypotheses.append({"text": text, "kind": f.get(f"h{n}_kind") if f.get(f"h{n}_kind") in ainstein.KINDS else "correlation",
                            "constructs": [x for x in names if x]})
-    project.plan = {"canvas": (project.plan or {}).get("canvas", ""),
+    ainstein.save(project, plan={"canvas": (project.plan or {}).get("canvas", ""),
                     **ainstein._clean_plan({"goal": f.get("goal"), "design": f.get("design"),
                                    "sample": {"target": f.get("target"), "recruitment": f.get("recruitment"),
                                               "note": f.get("sample_note")}}, toolbox_keys),
                     "intervention": ainstein._line(f.get("intervention"), ainstein.MAX_SPEC), "hypotheses": hypotheses[:ainstein.MAX_ROWS],
-                    "constructs": constructs[:ainstein.MAX_ROWS]}
-    project.updated_at = utcnow()
+                    "constructs": constructs[:ainstein.MAX_ROWS]})
     db.session.commit()
     flash(de_en("Plan gespeichert.", "Plan saved."), "success")
     return redirect(url_for("ainstein.design", code=project.code) + "#plan")
@@ -328,8 +321,7 @@ def scales(code):
             plan["constructs"][n]["n"] = min(max(int(f.get(f"s{n}_n", c["n"])), 3), 10)
         except ValueError:
             pass
-    project.plan = plan
-    project.updated_at = utcnow()
+    ainstein.save(project, plan=plan)
     db.session.commit()  # saved before the AI is asked
     draft = f.get("draft", "")
     if draft:
@@ -349,8 +341,7 @@ def scales(code):
             if n < len(plan["constructs"]) and plan["constructs"][n]["name"] == names[n]:
                 have = {i["text"].casefold() for i in plan["constructs"][n]["items"]}
                 plan["constructs"][n]["items"] = plan["constructs"][n]["items"] + [r for r in rows if r["text"].casefold() not in have]
-        project.plan = plan
-        project.updated_at = utcnow()
+        ainstein.save(project, plan=plan)
         db.session.commit()
         if not any(wanted.values()):
             flash(de_en("Die Skalen haben schon so viele Items wie geplant. Zum Ersetzen Items löschen oder die Zahl erhöhen.",
@@ -401,9 +392,7 @@ def make_survey(code):
 
     survey, missing, with_conditions = ainstein.build_survey(project, plan, langs, agreed, choices,
                                                              request.form.get("demografie"))
-    survey.setup_step = "sprachen"  # "Einrichtung fortsetzen": languages, team, consent … as for every new survey
-    project.survey_id = survey.id
-    project.updated_at = utcnow()
+    ainstein.link_survey(project, survey)
     db.session.commit()
     flash(de_en("„{title}“ ist als Entwurf angelegt, mit Forschungsfrage, Hypothesen und Studienplan im Reiter "
                 "„Studienplan“. Was die KI formuliert oder nach Absprache gebaut hat, ist als „KI-generiert“ markiert: bitte "
@@ -484,7 +473,7 @@ def share(code):
         shares.append({"kind": "group", "group_id": group.id, "name": group.name, "role": role})
         flash(de_en("Geteilt mit der Gruppe „{name}“ ({role}).", "Shared with the group “{name}” ({role}).", name=group.name,
                     role=ainstein.shared_roles()[role]), "success")
-    project.shares = shares or None
+    ainstein.set_shares(project, shares)
     db.session.commit()
     return redirect(url_for("ainstein.finish", code=project.code) + "#teilen")
 
@@ -508,7 +497,7 @@ def comment(code):
 
         comments.append({"id": secrets.token_hex(4), **people_keys.entry_for(current_user), "name": current_user.display_name,
                          "text": text, "box": f.get("box") if f.get("box") in ainstein.BOXES else "", "at": ainstein._now()})
-    project.comments = comments[-200:] or None
+    ainstein.set_comments(project, comments)
     db.session.commit()
     return redirect(url_for("ainstein.finish", code=project.code) + "#kommentare")
 
@@ -518,7 +507,7 @@ def comment(code):
 def delete(code):
     project = _get(code, "owner")
     name = project.name
-    db.session.delete(project)
+    ainstein.delete_project(project)
     db.session.commit()
     flash(de_en("Projekt „{name}“ gelöscht. Eine daraus erstellte Befragung bleibt bestehen.",
                 "Project “{name}” deleted. A survey made from it remains.", name=name), "success")

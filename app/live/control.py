@@ -4,7 +4,7 @@ import time
 from flask import abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, settings_page
+from app import autosave, settings_page, wizard
 from app.emails import is_email
 from app.extensions import db
 from app.ids import db_id
@@ -201,7 +201,7 @@ def control(code):
     if action in ("start", "new_run", "restart") and by_blocks(survey):  # "In Blöcken": the first block runs
         st["block"] = started[0] if started else None
     if action == "start" and survey.setup_step:  # "Präsentieren" at the end of the short wizard: the set-up is done
-        survey.setup_step = None
+        wizard.go_to(survey, None)
     _move(survey, st, action, ids, first, started)
     _change_blocks(survey, action)
     _switch(survey, st, action)

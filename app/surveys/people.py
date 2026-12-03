@@ -8,7 +8,19 @@ from app.extensions import db
 from app.ids import db_id
 from app.lang import de_en
 from app.models import Contact, SurveyGroup, SurveyMember, User, UserLogin, WorkGroup
-from app.surveys.base import ORCID_IN_TEXT, _add_member, _back_to, _remember_contact, bp, get_survey
+from app.surveys.base import (
+    ORCID_IN_TEXT,
+    _add_member,
+    _back_to,
+    _remember_contact,
+    bp,
+    get_survey,
+    make_showcase,
+    move_to_organisation,
+    number_members,
+    remove_former,
+    set_role,
+)
 
 # --- co-owners ---------------------------------------------------------------
 
@@ -168,8 +180,7 @@ def move_member(survey_id, member_id, direction):
     j = i - 1 if direction == "up" else i + 1
     if 0 <= j < len(members):
         members[i], members[j] = members[j], members[i]
-        for n, m in enumerate(members):
-            m.position = n
+        number_members(members)
         db.session.commit()
     return _back_to(survey, url_for("surveys.detail", survey_id=survey.id) + "#members")
 
@@ -201,9 +212,7 @@ def remove_member(survey_id, member_id):
                     "The last admin cannot be removed. Please make someone else an admin first."), "error")
         return _back_to(survey, url_for("surveys.detail", survey_id=survey.id) + "#members")
     if member.is_former:
-        survey.members.remove(member)  # a kept name the admins take out deliberately
-        for n, m in enumerate(survey.members):
-            m.position = n
+        remove_former(survey, member)
     else:
         from app import accounts
 
@@ -234,7 +243,7 @@ def set_member_role(survey_id, member_id):
             from app import invites
 
             invites.revoke_by(member.user_id, survey_id=survey.id)
-        member.role = role
+        set_role(member, role)
         db.session.commit()
         flash(de_en("{name}: Rolle „{role}“.", "{name}: role “{role}”.", name=member.display_name,
                     role=SurveyMember.roles()[role][0]), "success")
@@ -299,7 +308,7 @@ def set_group_access(survey_id):
         flash(de_en("Eine Gruppe kann eine Befragung ansehen oder bearbeiten; Admin wird nur, wer als Person beteiligt ist.",
                     "A group can view or edit a survey; only someone involved as a person becomes an admin."), "error")
         return _back_to(survey, url_for("surveys.detail", survey_id=survey.id) + "#members")
-    link.role = role
+    set_role(link, role)
     db.session.commit()
     flash(de_en("Gruppe „{name}“: Rolle „{role}“.", "Group “{name}”: role “{role}”.", name=link.group.name,
                 role=SurveyMember.roles()[role][0]), "success")
@@ -338,7 +347,7 @@ def set_showcase(survey_id):
     if request.form.get("state") == "on" and constructs.restricted_keys(survey):
         flash(constructs.permission_notice(), "error")
         return _back_to(survey, url_for("surveys.detail", survey_id=survey.id) + "#showcase")
-    survey.showcase = request.form.get("state") == "on"
+    make_showcase(survey, request.form.get("state") == "on")
     db.session.commit()
     if survey.showcase:
         flash(de_en("„{title}“ ist jetzt eine Beispielbefragung: Alle angemeldeten Forschenden können sie ansehen und "
@@ -368,10 +377,7 @@ def move_organisation(survey_id):
         return back
     if target.id == orgs.of(survey):
         return back
-    gone = [link.group.name for link in survey.group_links if orgs.of(link.group) != target.id]
-    survey.group_links = [link for link in survey.group_links if orgs.of(link.group) == target.id]
-    survey.org_id = None if target.key == orgs.MAIN else target.id
-    survey.org_showcase = False
+    gone = move_to_organisation(survey, target, target.key == orgs.MAIN, orgs.of)
     db.session.commit()
     from app import security_log
 
@@ -400,7 +406,7 @@ def set_org_showcase(survey_id):
     if request.form.get("state") == "on" and constructs.restricted_keys(survey):
         flash(constructs.permission_notice(), "error")
         return _back_to(survey, url_for("surveys.detail", survey_id=survey.id) + "#organisation")
-    survey.org_showcase = request.form.get("state") == "on"
+    make_showcase(survey, request.form.get("state") == "on", org=True)
     db.session.commit()
     flash(de_en("„{t}“ ist jetzt eine Beispielbefragung der Organisation.",
                 "“{t}” is now an example survey of the organisation.", t=survey.title) if survey.org_showcase else

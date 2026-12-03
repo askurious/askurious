@@ -205,7 +205,7 @@ def step(survey_id, key):
 
     survey = surveys.get_survey(survey_id)
     if survey.setup_step in wizard.FORMER_KEYS:  # a wizard left on one of the two former steps continues on the merged one
-        survey.setup_step = wizard.FORMER_KEYS[survey.setup_step]
+        wizard.go_to(survey, wizard.FORMER_KEYS[survey.setup_step])
         db.session.commit()
     if key in wizard.FORMER_KEYS:
         return redirect(_step_url(survey, wizard.FORMER_KEYS[key]))
@@ -248,13 +248,13 @@ def step(survey_id, key):
             return redirect(_step_url(survey, key) + "#consent-text")
         target = prev_key if action == "back" else next_key
         if action != "back" and (key == "fertig" or target is None):
-            survey.setup_step = None
+            wizard.go_to(survey, None)
             db.session.commit()
             way = ai_way(survey) if action == "ai" else None  # the second way on of the overview
             return redirect(way[0] if way else finish_url(survey))
         # remember the furthest step reached (for "Einrichtung fortsetzen")
         if survey.setup_step in keys and action != "back" and keys.index(target) > keys.index(survey.setup_step):
-            survey.setup_step = target
+            wizard.go_to(survey, target)
         db.session.commit()
         return redirect(_step_url(survey, target))
 

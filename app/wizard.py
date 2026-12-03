@@ -397,3 +397,9 @@ def _save(survey, key, form, lang):
             db.session.commit()
             _draft_consent(item, lang, "template" if action == "draft_template" else "ai")
     return None
+
+
+def go_to(survey, key):
+    """The step of the setup the survey continues at ("Einrichtung fortsetzen"); None: the setup is over.
+    The caller commits."""
+    survey.setup_step = key

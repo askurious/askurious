@@ -2,10 +2,11 @@
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
+from app import wizard
 from app.extensions import db
 from app.lang import de_en, english
-from app.live.base import TYPES, _day, _qr, _run, _survey, blocks, bp, join_url, state, types
-from app.models import Block, Survey, utcnow
+from app.live.base import TYPES, _day, _qr, _survey, blocks, bp, join_url, new_vote, state, types
+from app.models import utcnow
 
 # --- list and editing -------------------------------------------------------------------------------------------
 
@@ -135,24 +136,17 @@ def new():
         lang = lang if lang in surveys.LANGUAGE_NAMES else "de-du"
         title = (" ".join(request.form.get("title", "").split())[:300]
                  or de_en("Live-Abstimmung {d}", "Live poll {d}", d=_day(utcnow())))
-        survey = Survey(title=title, created_by_id=current_user.id,
-                        languages=[lang], default_language=lang, language_choice=False, allow_back=False,
-                        live={"block": None, "screen": None, "show": True, "run": _run(de_en("Durchgang 1", "Run 1")), "runs": [],
-                              "flow": "questions"},  # new live votes go question by question (Ralf, 2026-10-16; before: blocks, Philipp 2026-10-03); older ones keep theirs
-                        image_style={"key": "watercolor", "custom": ""},  # the first style, "Tusche & Aquarell" (2026-10-04)
-                        show_progress=False, setup_step="frage")
-        db.session.add(survey)
+        survey = new_vote(current_user, title, lang)
         surveys._add_member(survey, current_user, current_user.name)
-        survey.blocks.append(Block(position=0, titles={lang: "Block 1"}))
         db.session.flush()
         flow.normalize(survey)
         chosen = request.form.get("template", "")
         if chosen in templates():  # the card "Aus einer Vorlage": the questions at once, then "Fertig"
             _apply_template(survey, chosen)
-            survey.setup_step = "fertig"
+            wizard.go_to(survey, "fertig")
         db.session.commit()
         return redirect(url_for("live.step", code=survey.code, key=survey.setup_step))
-    from app import wizard, wizard_web
+    from app import wizard_web
 
     return render_template("live/new.html", survey=None, key="titel", steps=steps(), index=0, first=FIRST,
                            languages=surveys.LANGUAGE_NAMES, starts=wizard.starts("live"), start=wizard_web.start_of(),
@@ -173,7 +167,7 @@ def step(code, key):
     if request.method == "POST" and key == "frage" and request.form.get("wizard") in ("ai", "ai_apply"):
         return _wizard_ai(survey, page)
     if request.method == "POST" and key == "frage" and request.form.get("wizard") == "own":  # own questions: the editing page
-        survey.setup_step = None
+        wizard.go_to(survey, None)
         db.session.commit()
         return redirect(url_for("live.manage", code=code))
     if request.method == "POST" and key == "frage" and request.form.get("wizard") == "template":
@@ -182,7 +176,7 @@ def step(code, key):
             flash(de_en("Bitte eine Vorlage wählen.", "Please choose a template."), "error")
             return page(own="template")
         _apply_template(survey, chosen)
-        survey.setup_step = "fertig"
+        wizard.go_to(survey, "fertig")
         db.session.commit()
         return redirect(url_for("live.step", code=code, key="fertig"))
     if request.method == "POST":
@@ -192,10 +186,10 @@ def step(code, key):
                 if kind_key not in TYPES:
                     return redirect(url_for("live.step", code=code, key="frage"))
                 _add_first(survey, kind_key, request.form.get("question", ""))
-            survey.setup_step = "fertig"
+            wizard.go_to(survey, "fertig")
             db.session.commit()
             return redirect(url_for("live.step", code=code, key="fertig"))
-        survey.setup_step = None
+        wizard.go_to(survey, None)
         db.session.commit()
         return redirect(url_for("live.present" if request.form.get("wizard") == "present" else "live.manage", code=code))
     return page()
@@ -213,7 +207,7 @@ def _wizard_ai(survey, page):
                         "No slide selected. Please tick some or set the slides yourself."), "warning")
             return page(description=description, suggestions=live_ai.from_form_all(request.form))
         live_ai.apply(survey, blocks(survey)[0], chosen)
-        survey.setup_step = "fertig"
+        wizard.go_to(survey, "fertig")
         db.session.commit()
         return redirect(url_for("live.step", code=survey.code, key="fertig"))
     if not description:

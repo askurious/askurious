@@ -2188,3 +2188,59 @@ def end_all(survey):
         refresh(survey, person)
         n += end(person)
     return n
+
+
+def new_study(user, title, lang, sampling, plan, form):
+    """A new diary study of `user` (the form "Neue Tagebuchstudie"): its study plan, the project fields and, when the
+    blank form asked it, how people join; on into the setup wizard. The caller adds members and blocks and commits."""
+    survey = Survey(title=title, created_by_id=user.id, languages=[lang], default_language=lang, sampling=sampling,
+                    repeat_marker=False, setup_step="studienplan")
+    survey.study_plan = plan
+    _project_fields(survey, form)
+    if "join" in form:  # the question "Beitreten" of the blank form; a template joins with the shared code
+        survey.sampling = {**survey.sampling, **join_settings(form, survey.sampling)}
+    db.session.add(survey)
+    return survey
+
+
+def add_mood_part(survey, lang):
+    """The short survey "Moment", which asks only how the person feels."""
+    block = Block(position=len(survey.blocks), titles={lang: "Moment"}, settings={"part": "m1"})
+    block.items = [_mood_item(survey, lang)]
+    survey.blocks.append(block)
+
+
+def add_exit_part(survey, lang):
+    """The exit survey with one open question, once after the study period."""
+    closing = Block(position=len(survey.blocks), titles={lang: _EXIT_TITLE.get(lang, _EXIT_TITLE["en"])},
+                    settings={"part": EXIT})
+    closing.items = [_exit_item(survey, lang)]
+    survey.blocks.append(closing)
+
+
+def set_sampling(survey, **changes):
+    """Change settings of the study (how people join, test salt, …). The caller commits."""
+    survey.sampling = {**(survey.sampling or {}), **changes}
+
+
+def add_module(survey):
+    """A new module (by the participants, five a day). Returns its key; the caller commits."""
+    lang = survey.default_language
+    key = _new_key(survey)
+    set_sampling(survey, modules=modules(survey) + [
+        {"key": key, "name": {lang: "Meldung" if lang.startswith("de") else "Report"},
+         "trigger": {"t": "self", "label": {}, "max_per_day": 5}, "expires": 0, "days": [1, None], "notify": {}}])
+    return key
+
+
+def remove_module(survey, key):
+    """Remove a module; its blocks go to the entry part. The caller commits."""
+    set_sampling(survey, modules=[m for m in modules(survey) if m["key"] != key])
+    fix_parts(survey)
+
+
+def renew_test_codes(survey):
+    """New test codes: the earlier ones lead nowhere from now. The caller commits."""
+    import secrets
+
+    set_sampling(survey, test_salt=secrets.token_hex(8))

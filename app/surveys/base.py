@@ -555,3 +555,41 @@ def _hide_names(rows, survey):
         return [{**row, "key": _row_key(survey, row, True)} for row in rows]
     return [{**row, "key": _row_key(survey, row, False), "value": "" if row.get("value") else row.get("value"),
              "label": "", "flags": [] if row.get("flags") is not None else None} for row in rows]
+
+
+# What the tab "Beteiligte" changes (tests/platform/test_route_content.py). The caller commits.
+
+def number_members(members):
+    """The order of the members as listed."""
+    for n, m in enumerate(members):
+        m.position = n
+
+
+def remove_former(survey, member):
+    """A kept name of someone who left, taken out by the admins on purpose."""
+    survey.members.remove(member)
+    number_members(survey.members)
+
+
+def set_role(row, role):
+    """The role of a member or of a group's access."""
+    row.role = role
+
+
+def make_showcase(survey, on, org=False):
+    """An example survey for everyone (org False) or for the organisation."""
+    if org:
+        survey.org_showcase = on
+    else:
+        survey.showcase = on
+
+
+def move_to_organisation(survey, target, main, org_of):
+    """The survey into the organisation `target` (`main`: the platform's own); access of groups of other
+    organisations (`org_of(group)`, orgs.of) goes, and it is no example of the organisation any more. Returns the
+    names of the groups that lost access."""
+    gone = [link.group.name for link in survey.group_links if org_of(link.group) != target.id]
+    survey.group_links = [link for link in survey.group_links if org_of(link.group) == target.id]
+    survey.org_id = None if main else target.id
+    survey.org_showcase = False
+    return gone

@@ -19,7 +19,7 @@ from app import storage, theme
 from app.extensions import db
 from app.lang import de_en
 from app.media import upload_folder
-from app.models import Design, DesignGroupShare, DesignShare
+from app.models import Design, DesignEditor, DesignGroupShare, DesignShare
 
 MAX_NAME = 80
 MAX_DESIGNS = 100  # per researcher
@@ -216,3 +216,36 @@ def rights():
 def holder(uid):
     """For app.media, which stores by the folder name of a survey."""
     return types.SimpleNamespace(uid=uid)
+
+
+# What the owner changes on the page "Designs" (tests/platform/test_route_content.py). The caller commits.
+
+def rename(design, name):
+    design.name = _name(name)
+
+
+def delete(design):
+    """The design goes; surveys that used it keep their look. The caller removes its folder after the commit."""
+    db.session.delete(design)
+
+
+def unshare(design, user_id):
+    """The share with a person ends, and with it the right to edit."""
+    design.shares = [s for s in design.shares if s.user_id != user_id]
+    design.editors = [e for e in design.editors if e.user_id != user_id]
+
+
+def set_editor(design, user_id, allow):
+    """A person the design is shared with may change it (allow) or not any more."""
+    if not allow:
+        design.editors = [e for e in design.editors if e.user_id != user_id]
+    elif not any(e.user_id == user_id for e in design.editors):
+        design.editors.append(DesignEditor(user_id=user_id))
+
+
+def share_with_org(design, on):
+    design.org_shared = on
+
+
+def unshare_group(design, group_id):
+    design.group_shares = [s for s in design.group_shares if s.group_id != group_id]

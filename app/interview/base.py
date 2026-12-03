@@ -28,7 +28,7 @@ from flask import g, render_template
 
 from app.extensions import db
 from app.lang import de_en, english
-from app.models import Block, Item
+from app.models import Block, Item, Survey
 
 PARTS = {"guide": "Themenblock", "short": "Kurzfragebogen", "post": "Postskript"}
 # what each part offers to add (concept 3.2, decision I6)
@@ -771,3 +771,25 @@ CLOSED_EDITOR_PAGES = {"index", "flow_add", "flow_node", "loop_table", "preview_
                        "make_linked", "join_linked", "text_review_survey"}
 
 
+
+
+def new_guide(user, title, lang, st, research_question, plan):
+    """A new interview guide of `user` with its settings `st`, on into the setup wizard. The caller adds the project
+    fields and the member and commits."""
+    survey = Survey(title=title, created_by_id=user.id, languages=[lang], default_language=lang, language_choice=False,
+                    interview=st, research_question=research_question.strip()[:3000], erase_code=False, retention=None,
+                    setup_step="studienplan")
+    survey.study_plan = plan
+    db.session.add(survey)
+    return survey
+
+
+def set_state(survey, st):
+    """The settings of the guide (Survey.interview) as a whole. The caller commits."""
+    survey.interview = st
+
+
+def retitle(survey, title, research_question):
+    """Title and research question of the guide. The caller commits."""
+    survey.title = title
+    survey.research_question = research_question.strip()[:3000]

@@ -12,11 +12,12 @@ from app.editor.base import (
     _get_item,
     _is_consent_block,
     _lang,
-    _renumber,
     _require_draft,
     _unique_code,
     bp,
+    insert_item,
     not_draft_message,
+    set_content,
 )
 from app.editor.elements import _position
 from app.extensions import db
@@ -77,10 +78,7 @@ def ai_scale(survey_id, block_id):
     item = ai_scales.likert_item(survey, idea, drafted, _unique_code(survey, "KI"))
     stmts = item.config["statements"]
     step = undo.begin(survey)
-    rows = list(block.items)
-    rows.insert(_position(block, request.form.get("position")), item)
-    block.items = rows
-    _renumber(rows)
+    insert_item(block, item, _position(block, request.form.get("position")))
     db.session.flush()
     step.done(undo.both("KI-Skala „{code}“ eingefügt", "AI scale “{code}” inserted", code=item.code), item=item.id)
     db.session.commit()
@@ -115,7 +113,7 @@ def ai_more(survey_id, item_id):
         config["statements"].append({"id": sid, "code": "", "reverse": d["reverse"]})
         for l in survey.languages:
             texts.setdefault(l, {}).setdefault("statements", {})[sid] = d["text"].get(l, "")
-    item.config, item.texts = config, texts
+    set_content(item, config, texts)
     linked.save_template(item, current_user)  # an open linked element: the other uses in drafts take the change
     step.done(undo.both("KI-Items an „{code}“ angehängt", "AI items appended to “{code}”", code=item.code), page="item",
               item=item.id)
@@ -228,12 +226,12 @@ def ai_field_apply(survey_id, item_id, part):
         rows = _field_rows(request.form.get("rows"))
         n = ai_fields.append_options(item, rows) if part == "options" else ai_fields.append_statements(item, rows)
         if not n:
-            item.config, item.texts = config_before, texts_before
+            set_content(item, config_before, texts_before)
             return jsonify(error=de_en("Kein Vorschlag ausgewählt; nichts geändert.",
                                        "No suggestion chosen; nothing changed."))
         changed = answer_lock.refused(survey, item, shape_before)
         if changed:  # real answers in a survey opened for editing again: what they mean stays
-            item.config, item.texts = config_before, texts_before
+            set_content(item, config_before, texts_before)
             return jsonify(error=answer_lock.message(item, changed, outcome=de_en("Nichts wurde angehängt.",
                                                                                   "Nothing was appended.")))
         answer_lock.stamp_added(survey, item, config_before)  # an option added from now: -77 for earlier versions

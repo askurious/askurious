@@ -12,7 +12,7 @@ from app import autosave
 from app.diary import base as diary
 from app.extensions import db
 from app.lang import de_en
-from app.models import Block, Enrolment, Response, Survey, utcnow
+from app.models import Enrolment, Response, Survey, utcnow
 
 bp = Blueprint("diary", __name__, url_prefix="/diary")
 
@@ -44,30 +44,21 @@ def new():
         title = " ".join(request.form.get("title", "").split())[:300] or de_en("Tagebuchstudie", "Diary survey")
         chosen = request.form.get("template", "")
         chosen = chosen if chosen in diary.DIARY_TEMPLATES else None  # the card "Aus einer Vorlage"
-        survey = Survey(title=title, created_by_id=current_user.id, languages=[lang], default_language=lang,
-                        sampling=diary.from_template(chosen, lang) if chosen else diary.defaults(lang), repeat_marker=False,
-                        setup_step="studienplan")  # on into the setup wizard (app/wizard.py, Ralf 2026-10-27)
         from app import study_plan
 
-        survey.study_plan = study_plan.start_plan(request.form, lang)  # the country from the language (DDI)
-        diary._project_fields(survey, request.form)
-        if "join" in request.form:  # the question "Beitreten" of the blank form; a template joins with the shared code
-            survey.sampling = {**survey.sampling, **diary.join_settings(request.form, survey.sampling)}
-        db.session.add(survey)
+        # on into the setup wizard (app/wizard.py, Ralf 2026-10-27); the country from the language (DDI)
+        survey = diary.new_study(current_user, title, lang,
+                                 diary.from_template(chosen, lang) if chosen else diary.defaults(lang),
+                                 study_plan.start_plan(request.form, lang), request.form)
         surveys._add_member(survey, current_user, current_user.name)
         ensure_consent_block(survey, current_user)
         # two ticks on the page, both on (Ralf, 2026-10-11): age and gender once in the entry survey, and an exit
         # survey with one open question; the short survey "Moment" asks only how the person feels
         if request.form.get("demographics") or chosen:
             add_demographics(survey)
-        block = Block(position=len(survey.blocks), titles={lang: "Moment"}, settings={"part": "m1"})
-        block.items = [diary._mood_item(survey, lang)]
-        survey.blocks.append(block)
+        diary.add_mood_part(survey, lang)
         if request.form.get("exit") or chosen:
-            closing = Block(position=len(survey.blocks), titles={lang: diary._EXIT_TITLE.get(lang, diary._EXIT_TITLE["en"])},
-                            settings={"part": diary.EXIT})
-            closing.items = [diary._exit_item(survey, lang)]
-            survey.blocks.append(closing)
+            diary.add_exit_part(survey, lang)
         db.session.flush()
         flow.normalize(survey)
         codes = diary.make_invites(survey, diary._int(request.form.get("persons"), 20, 1, 500)) if diary.invite_only(survey) else []
@@ -145,7 +136,7 @@ def join_mode(survey_id):
     """How people join (one shared code or personal codes), from the block "Beitreten" of "Datenerhebung"; changeable
     at any time like on "Zeitplan" before (concept "Befragungstypen im Vergleich" 2026-10-17, T5)."""
     survey = _survey(survey_id, need="editor")
-    survey.sampling = {**(survey.sampling or {}), **diary.join_settings(request.form, survey.sampling)}
+    diary.set_sampling(survey, **diary.join_settings(request.form, survey.sampling))
     db.session.commit()
     flash(de_en("Beitreten gespeichert.", "Joining saved."), "success")
     return redirect(url_for("surveys.field", survey_id=survey.id) + "#links")
@@ -274,12 +265,8 @@ def add_module(survey_id):
 
     survey = _survey(survey_id, need="editor")
     if not diary.locked(survey) and len(diary.modules(survey)) < diary.MAX_MODULES:
-        lang = survey.default_language
         done = _step(survey, undo.both("Zeitplan: Kurzbefragung hinzugefügt", "Schedule: short survey added"))
-        key = diary._new_key(survey)
-        survey.sampling = {**survey.sampling, "modules": diary.modules(survey) + [
-            {"key": key, "name": {lang: "Meldung" if lang.startswith("de") else "Report"},
-             "trigger": {"t": "self", "label": {}, "max_per_day": 5}, "expires": 0, "days": [1, None], "notify": {}}]}
+        diary.add_module(survey)
         done()
         db.session.commit()
     return redirect(url_for("diary.schedule", survey_id=survey.id) + "#modules")
@@ -294,8 +281,7 @@ def remove_module(survey_id, key):
     survey = _survey(survey_id, need="editor")
     if not diary.locked(survey) and diary.module(survey, key) is not None:
         done = _step(survey, undo.both("Zeitplan: Kurzbefragung entfernt", "Schedule: short survey removed"))
-        survey.sampling = {**survey.sampling, "modules": [m for m in diary.modules(survey) if m["key"] != key]}
-        diary.fix_parts(survey)
+        diary.remove_module(survey, key)
         done()
         db.session.commit()
     return redirect(url_for("diary.schedule", survey_id=survey.id) + "#modules")
@@ -437,10 +423,8 @@ def release(survey_id, code):
 def renew_test_codes(survey_id):
     """New test codes (with and without fast forward): the earlier ones lead nowhere from now; test persons who
     joined with them stay (audit 2026-10-11, N2, decision 6a)."""
-    import secrets as random_codes
-
     survey = _survey(survey_id, need="editor")
-    survey.sampling = {**survey.sampling, "test_salt": random_codes.token_hex(8)}
+    diary.renew_test_codes(survey)
     db.session.commit()
     flash(de_en("Neue Testcodes erzeugt; die bisherigen gelten nicht mehr.",
                 "New test codes generated; the earlier ones no longer work."), "success")
