@@ -8173,3 +8173,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/acbc_logit.py (2 Funktionen: Wahlsätze aus Screening und Turnier, aggregiertes Modell) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Vier Listen sind vor ihren gemeinsamen Zuweisungen deklariert.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; estimate bei je 60 Testpersonen aus fünf ACBC-Einstellungen, in beiden Sprachen und mit Teilmengen gleich (40 Vergleiche).
+
+## 2026-12-03: Typen im Rechenkern, Schritt 34: Auswertung der ACA annotiert
+
+- app/aca_analysis.py (2 Funktionen: Teilnutzen einer Person mit Kalibrierung, Auswertung aller Personen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Fünf lokale Listen und Dicts deklarieren ihren Inhalt.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; analyse und person bei je 40 Testpersonen aus vier ACA-Einstellungen (mit und ohne Kalibrierung, mit und ohne Paarvergleiche), in beiden Sprachen, auch mit Abbrüchen vor der Wichtigkeit und vor der Kalibrierung, gleich (408 Vergleiche).
