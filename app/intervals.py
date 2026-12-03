@@ -44,7 +44,7 @@ EFRON = ("Efron, B., & Tibshirani, R. J. (1993). An introduction to the bootstra
          "https://doi.org/10.1201/9780429246593")
 
 
-def wilson(count: float, n: int | None) -> Interval | None:
+def wilson(count: float, n: float | None) -> Interval | None:
     """(low, high) of a share count / n, None below MIN_N."""
     if not n or n < MIN_N:
         return None

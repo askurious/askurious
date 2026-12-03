@@ -26,6 +26,8 @@ are weighted (the weights of the results page, without the marked participations
 numbers of answers, and the tests, which need unweighted data, are left out (audit 2026-10-05, I-1). Where Cochran's rule warns, the exact p takes the lead: Fisher's exact test for 2 x 2, a
 Monte Carlo permutation test for larger tables (I-3)."""
 import math
+from collections.abc import Callable, Container, Iterable, Mapping, Sequence, Sized
+from typing import Any
 
 from app import export, scales
 from app import group_tests as gt
@@ -33,6 +35,11 @@ from app import results as res
 from app.intervals import wilson
 from app.items.base import plain
 from app.lang import de_en
+
+Group = tuple[str, str]  # (code, label) of a group
+Block = dict[str, Any]  # one comparison of a column, a scale or the whole page
+Member = Sequence[str | None]  # the group code of every row of the table, None: no valid group answer
+Weights = Sequence[float] | None  # one weight per row of the table
 
 MIN_GROUP = 5  # as boards.MIN_CELL: a group with fewer answers is not shown on its own
 
@@ -73,28 +80,28 @@ OLEJNIK = ("Olejnik, S., & Algina, J. (2003). Generalized eta and omega squared 
            "for some common research designs. Psychological Methods, 8(4), 434–447. https://doi.org/10.1037/1082-989X.8.4.434")
 
 
-def choices(survey):
+def choices(survey: Any) -> list[tuple[str, list[tuple[str, str]]]]:
     """[(section, [(key, label)])] of the ways the results can be split by (app/groupvars.py)."""
     from app import groupvars
 
     return groupvars.choices(survey)
 
 
-def group_vars(survey):
+def group_vars(survey: Any) -> dict[str, Any]:
     """{key: group variable} (app/groupvars.py), for the groups of "Nur zeigen"."""
     from app import groupvars
 
     return groupvars.all_of(survey)
 
 
-def chosen(survey, value):
+def chosen(survey: Any, value: Any) -> Any:
     """The group variable named in the address (?gruppen=...), None if it is none of choices()."""
     from app import groupvars
 
     return groupvars.get(survey, value)
 
 
-def questions(survey):
+def questions(survey: Any) -> list[tuple[int, str]]:
     """[(item id, label)] of the single choice questions the results can be split by (boards.groupers): the
     profiles and covariates of the segments (app/segments.py) take only questions."""
     from app import boards
@@ -103,21 +110,21 @@ def questions(survey):
             for item in boards.groupers(survey).values()]
 
 
-def question(survey, value):
+def question(survey: Any, value: Any) -> Any:
     """The grouping question of that id, None if it is none of questions()."""
     from app import boards
 
     return boards.groupers(survey).get(f"item:{value}") if value and str(value).isdigit() else None
 
 
-def groups_of(item):
+def groups_of(item: Any) -> list[Group]:
     """[(code, label)] of the valid answers of the grouping question, in the order of the question."""
     gone = {str(m) for m in item.kind.missing_codes(item, item.code)}
     lang = item.survey.default_language
     return [(str(o["code"]), plain(o["label"])) for o in item.kind.options(item, lang) if str(o["code"]) not in gone]
 
 
-def table_of(survey, f, progress=None):
+def table_of(survey: Any, f: Mapping[str, Any], progress: Callable[..., Any] | None = None) -> Any:
     """export.rows of the data pool as the results page reads it, without what quality assurance marks."""
     table = export.rows(survey, f["all"], f["sources"], f["speeder"], f.get("speed_real", True),
                         speed_sources=f["sources"], with_hb=False, with_quality=False, progress=progress)
@@ -126,11 +133,11 @@ def table_of(survey, f, progress=None):
 
 # --- per column -----------------------------------------------------------------------------------------------------
 
-def _split(values, member, codes, weights=None):
+def _split(values: Sequence[Any], member: Member, codes: Iterable[str], weights: Weights = None) -> Any:
     """{group code: [values of its members]} (members without a valid group answer left out); with weights (one
     per row of the table) also {group code: [their weights]}."""
-    out = {c: [] for c in codes}
-    wts = {c: [] for c in codes}
+    out: dict[str, list[Any]] = {c: [] for c in codes}
+    wts: dict[str, list[float]] = {c: [] for c in codes}
     for i, (v, g) in enumerate(zip(values, member)):
         if g in out and v is not None:
             out[g].append(v)
@@ -139,12 +146,13 @@ def _split(values, member, codes, weights=None):
     return (out, wts) if weights is not None else out
 
 
-def _kept(by_group, groups):
+def _kept(by_group: Mapping[str, Sized], groups: Iterable[Group]) -> list[Group]:
     """The groups with enough answers to be shown on their own: [(code, label)]."""
     return [(c, label) for c, label in groups if len(by_group[c]) >= MIN_GROUP]
 
 
-def nominal(values, member, groups, rows, weights=None):
+def nominal(values: Sequence[Any], member: Member, groups: Sequence[Group], rows: Iterable[Mapping[str, Any]],
+            weights: Weights = None) -> Block:
     """Cross table of answers (rows: the frequency rows of the column, with label and "rest") by group. With weights
     the column percentages are weighted, the counts (cells, n) stay the numbers of answers, as on the page."""
     split = _split(values, member, [c for c, _ in groups], weights)
@@ -154,12 +162,12 @@ def nominal(values, member, groups, rows, weights=None):
     weighed = counts if wts is None else {c: gt.count(by_group[c], wts[c]) for c, _ in kept}
     wn = [sum(weighed[c].values()) for c, _ in kept]
     n = [sum(counts[c].values()) for c, _ in kept]
-    lines = []
+    lines: list[Block] = []
     for r in rows:
         cells = [counts[c].get(r["value"], 0) for c, _ in kept]
         if sum(cells):
             share = [weighed[c].get(r["value"], 0) / total if total else 0 for (c, _), total in zip(kept, wn)]
-            line = {"value": r["value"], "label": r.get("label") or r["value"], "rest": bool(r.get("rest")),
+            line: Block = {"value": r["value"], "label": r.get("label") or r["value"], "rest": bool(r.get("rest")),
                     "count": sum(cells), "cells": cells, "shares": share}
             if wts is not None:
                 line["w"] = sum(weighed[c].get(r["value"], 0) for c, _ in kept)
@@ -172,7 +180,8 @@ def nominal(values, member, groups, rows, weights=None):
             "test": gt.chi2_test([line["cells"] for line in lines], weights) if len(kept) >= 2 else None}
 
 
-def ordinal(values, member, groups, rows, weights=None):
+def ordinal(values: Sequence[Any], member: Member, groups: Sequence[Group], rows: Sequence[Mapping[str, Any]],
+            weights: Weights = None) -> Block:
     """Distribution and median per group of ordered answers (rows in scale order), tested on the ranks; with
     weights the distribution and median weighted and no test."""
     order = {r["value"]: i for i, r in enumerate(rows)}
@@ -180,7 +189,7 @@ def ordinal(values, member, groups, rows, weights=None):
     by_group, wts = split if weights is not None else (split, None)
     kept = _kept(by_group, groups)
     labels = {r["value"]: r.get("label") or "" for r in rows}
-    per = []
+    per: list[Block] = []
     for c, _ in kept:
         stats = res.ordinal_stats(by_group[c], labels, numeric_order=False, weights=None if wts is None else wts[c])
         per.append({"n": stats["n"], "median": stats["median"]["value"] if stats.get("median") else None,
@@ -189,14 +198,14 @@ def ordinal(values, member, groups, rows, weights=None):
     ranks = [[order[v] for v in by_group[c] if v in order] for c, _ in kept]
     test = None
     if len(kept) == 2:
-        test = gt.mann_whitney(*ranks, weights=weights)
+        test = gt.mann_whitney(*ranks, weights=weights)  # type: ignore[misc]  # ranks holds the two groups here
     elif len(kept) > 2:
         test = gt.kruskal_wallis(ranks, weights)
     return {"kind": "ordinal", "groups": kept, "per": per, "weighted": weights is not None,
             "levels": [{"value": r["value"], "label": r.get("label") or ""} for r in rows], "test": test}
 
 
-def metric(values, member, groups, weights=None):
+def metric(values: Sequence[Any], member: Member, groups: Sequence[Group], weights: Weights = None) -> Block:
     """n, M, SD and interval per group, Welch's t (two groups) or Welch's ANOVA (more)."""
     split = _split(values, member, [c for c, _ in groups], weights)
     by_group, wts = split if weights is not None else (split, None)
@@ -213,7 +222,8 @@ def metric(values, member, groups, weights=None):
     return {"kind": "metric", "groups": kept, "per": per, "test": test, "flat": flat, "weighted": weights is not None}
 
 
-def _ticks(table, member, groups, options, weights=None):
+def _ticks(table: Any, member: Member, groups: Sequence[Group], options: Iterable[tuple[str, bool, str, Any]],
+           weights: Weights = None) -> tuple[list[Group], list[int], list[Block]]:
     """Answers several of which can be given (options [(label, rest, column, value)], 0/1 per column; anything else: not
     asked or not answered): the groups with at least MIN_GROUP persons who answered, their n and per option the
     share ticked per group with its interval and a chi-square test (ticked or not by group). With weights the shares
@@ -222,7 +232,7 @@ def _ticks(table, member, groups, options, weights=None):
     answered = [any(res._num(r.get(c)) in (0, 1) for c in cols) for r in table]
     persons = _split([1 if a else None for a in answered], member, [c for c, _ in groups])
     kept = [(c, label) for c, label in groups if len(persons[c]) >= MIN_GROUP]
-    lines = []
+    lines: list[Block] = []
     for label, rest, col, value in options:
         split = _split([x if x in (0, 1) else None for x in (res._num(r.get(col)) for r in table)], member,
                        [c for c, _ in kept], weights)
@@ -246,13 +256,14 @@ def _ticks(table, member, groups, options, weights=None):
     return kept, [len(persons[c]) for c, _ in kept], lines
 
 
-def multi(item, table, member, groups, passes, weights=None):
+def multi(item: Any, table: Any, member: Member, groups: Sequence[Group], passes: Sequence[int | None] | None,
+          weights: Weights = None) -> list[Block]:
     """Multiple choice: per option the share of those who saw it and answered the question who ticked it, per group;
     a chi-square test per option (ticked or not by group). With weights the shares weighted, the counts as they are,
     no test."""
     lang = item.survey.default_language
     others = res.other_codes(item)
-    out = []
+    out: list[Block] = []
     for n in passes or [None]:
         suffix = f"_{n}" if n else ""
         options = [(plain(o["label"]), str(o["code"]) in others, f"{item.code}_{o['code']}{suffix}", str(o["code"]))
@@ -263,18 +274,19 @@ def multi(item, table, member, groups, passes, weights=None):
     return out
 
 
-def _coding_order(rows):
+def _coding_order(rows: Iterable[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
     """Categories as on the results page (coding.results): the most frequent first, "Sonstiges" and "nicht
     verwertbar" last and in this order, whatever their counts."""
     return sorted(rows, key=lambda r: (bool(r.get("rest")), 0 if r.get("rest") else -(r["w"] if "w" in r else r["count"]),
                                        int(r["value"]) if r.get("rest") else 0))
 
 
-def categories(codings, table, member, groups, weights=None):
+def categories(codings: Iterable[Mapping[str, Any]] | None, table: Any, member: Member, groups: Sequence[Group],
+               weights: Weights = None) -> list[Block]:
     """The categories of open answers (app/coding.py; codings: the lists of coding.results for one element) per
     group. The base is the persons with a categorised answer in that column. One category per answer: a cross table
     as for single choice; several: per category the share of the persons who got it, as for multiple choice."""
-    out = []
+    out: list[Block] = []
     for cl in codings or []:
         col = cl["code"]
         if cl["single"]:
@@ -293,7 +305,8 @@ def categories(codings, table, member, groups, weights=None):
 
 # --- the whole page -------------------------------------------------------------------------------------------------
 
-def _column_values(item, table, col, base, n, gone, kind):
+def _column_values(item: Any, table: Any, col: str, base: str, n: int | None, gone: Container[str],
+                   kind: str) -> list[Any]:
     """The values of one column of the results page for the comparison: answer keys (nominal, ordinal) or numbers
     (metric), the codes that count as missing left out; shares of a personal total in percent, as on the page."""
     raw = [r.get(col) for r in table]
@@ -308,17 +321,18 @@ def _column_values(item, table, col, base, n, gone, kind):
     return [res.valid_number(v, gone) for v in raw]
 
 
-def _scale_scores(item, codes, table):
+def _scale_scores(item: Any, codes: Sequence[str], table: Any) -> list[float | None]:
     """The scale score of every row (one participation; scales outside loops only), None where there is none."""
     hidden = {c: {str(m) for m in item.kind.missing_codes(item, c)} for c in codes}
-    out = []
+    out: list[float | None] = []
     for r in table:
         row = scales.values(item, codes, r, "", hidden)
         out.append(scales.score(row, scales.shown(item, codes, r, "", hidden)))
     return out
 
 
-def compute(survey, by, data, table, weights=None, sources=("real",), diary=False):
+def compute(survey: Any, by: Any, data: Mapping[str, Any], table: Any, weights: Weights = None,
+            sources: Sequence[str] = ("real",), diary: bool = False) -> Block:
     """The group comparisons of every question of `data` (results.compute of the same `table`), split by the
     single choice question `by`. Only numbers, texts and ids: kept with the results (results_store).
     weights: one weight per row of `table` for stage 3 (weighting; the caller keeps only the weighted rows, as
@@ -332,7 +346,7 @@ def compute(survey, by, data, table, weights=None, sources=("real",), diary=Fals
     groups = by.groups
     member = [by.member(r) for r in table]
     sizes = {c: sum(1 for g in member if g == c) for c, _ in groups}
-    out = {"by": by.id, "code": by.code, "question": by.title, "experiment": by.experiment, "note": by.note,
+    out: Block = {"by": by.id, "code": by.code, "question": by.title, "experiment": by.experiment, "note": by.note,
            "bins": getattr(by, "bounds", None) if by.id.startswith("klassen:") else None,
            "bins_origin": getattr(by, "origin", None), "item_id": by.item.id if by.item is not None else None,
            "assignment": groupvars.assignment_check(by, survey, sources) if by.experiment else None,
@@ -347,12 +361,12 @@ def compute(survey, by, data, table, weights=None, sources=("real",), diary=Fals
         item = entry["item"]
         if by.item is not None and item.id == by.item.id:
             continue
-        blocks = []
+        blocks: list[Block] = []
         loop_rows = export._loop_rows(item) or []
         passes = [n for n, _ in loop_rows]
         if entry.get("multi"):
             blocks += multi(item, table, member, shown, passes, weights)
-        bases = {}
+        bases: dict[str, tuple[str, int | None]] = {}
         for c, _ in item.kind.export_columns(item):
             for col, n in ([(f"{c}_{n}", n) for n in passes] or [(c, None)]):
                 bases[col] = (c, n)
@@ -389,7 +403,7 @@ def compute(survey, by, data, table, weights=None, sources=("real",), diary=Fals
     return out
 
 
-def corrected(test):
+def corrected(test: Mapping[str, Any]) -> tuple[float | None, float | None]:
     """(Ṽ, w̃) of a χ² test with its table shape: Cramér's V corrected for its bias (Bergsma, 2013) and the corrected
     φ (Cohen's w) it rests on, or (None, None) without the shape. Without a difference in the population V is not
     near 0 but about √(df / n): 17 answers in two groups of together 155 give V ≈ 0.32 from chance alone, and the
@@ -409,14 +423,14 @@ def corrected(test):
 SMALL, MEDIUM, LARGE = 0.1, 0.3, 0.5
 
 
-def verdict(size, p):
+def verdict(size: float, p: float | None) -> str:
     """The word of a row of the overview: "none" (p ≥ .05 or below a small effect), "small", "medium", "large"."""
     if p is None or p >= 0.05 or size < SMALL:
         return "none"
     return "small" if size < MEDIUM else "medium" if size < LARGE else "large"
 
 
-def _effect(kind, groups, test):
+def _effect(kind: str, groups: int, test: Mapping[str, Any]) -> tuple[str, Any, bool, float, str]:
     """(effect key, value, signed, size, test name) of one test: the effect size the block reports and its size on a
     common scale for sorting (r): Cramér's V by the bias-corrected φ (Cohen's w; Bergsma, 2013) when the table shape
     is known, else as it is, the rank-biserial r as it is, ε² and ω² by their root, the standardised difference δ* as
@@ -439,26 +453,26 @@ def _effect(kind, groups, test):
                                                              else "Welch F")
 
 
-def _p(test):
+def _p(test: Mapping[str, Any]) -> float | None:
     """The p that counts: the exact one where the χ² test has many small expected frequencies and one was computed."""
     if test.get("cochran") and isinstance(test.get("exact_p"), (int, float)):
         return test["exact_p"]
     return test.get("p")
 
 
-def _holm_of(ps, i):
+def _holm_of(ps: Sequence[float | None], i: int) -> float | None:
     """Holm's (1979) adjusted p of the i-th of the p values ps (None counts as 1): the j-th smallest times (k − j + 1),
     never smaller than the one before, at most 1."""
-    ps = [1.0 if v is None else v for v in ps]
-    k, last = len(ps), 0.0
-    for j, n in enumerate(sorted(range(k), key=lambda n: ps[n])):
-        last = min(1.0, max(last, (k - j) * ps[n]))
+    filled = [1.0 if v is None else v for v in ps]
+    k, last = len(filled), 0.0
+    for j, n in enumerate(sorted(range(k), key=lambda n: filled[n])):
+        last = min(1.0, max(last, (k - j) * filled[n]))
         if n == i:
             return last
     return None
 
 
-def overview(cmp, items):
+def overview(cmp: Mapping[str, Any] | None, items: Iterable[Mapping[str, Any]] | None) -> dict[str, Any]:
     """"Unterschiede auf einen Blick" (UI/UX audit 2026-10-07, S6): one row per tested comparison of the page, the
     largest effect first (on the common scale of _effect; equal ones in the order of the page). items: the entries of
     the results (results.compute), in the order of the page. A multiple choice gives one row per pass, for the option
@@ -466,6 +480,7 @@ def overview(cmp, items):
     for V the corrected Ṽ ("corrected"). Returns {"rows": [...], "untested": number of comparisons without a test}."""
     if not cmp or cmp.get("too_few"):
         return {"rows": [], "untested": 0}
+    rows: list[Block]
     rows, untested, order = [], 0, 0
     for entry in items or []:
         item = entry["item"]
@@ -496,7 +511,7 @@ def overview(cmp, items):
     return {"rows": rows, "untested": untested}
 
 
-def sources(cmp):
+def sources(cmp: Mapping[str, Any] | None) -> list[tuple[str, list[str]]]:
     """[(heading, [citations])] of the procedures the comparison shows, for the one fold of the page."""
     from app import groupvars
 
@@ -504,7 +519,7 @@ def sources(cmp):
         return []
     from app.lang import de_en
 
-    check = []
+    check: list[tuple[str, list[str]]] = []
     if cmp.get("assignment"):
         exact = ((cmp["assignment"].get("completion") or {}).get("exact"))
         check.append((de_en("Prüfung der Zuteilung eines Randomisierers (Sample Ratio Mismatch, Abschluss je "
@@ -517,7 +532,7 @@ def sources(cmp):
         return check
     blocks = [b for blocks in cmp["items"].values() for b in blocks]
     tests = [b for b in blocks if b.get("test")] + [r for b in blocks if b["kind"] == "multi" for r in b["rows"] if r.get("test")]
-    groups = []
+    groups: list[tuple[str, list[str]]] = []
     if any(b["kind"] in ("nominal", "multi") for b in blocks):
         groups.append((de_en("Gruppenvergleich nominaler Antworten: χ²-Unabhängigkeitstest, Cramérs V und die Regel für "
                              "kleine erwartete Häufigkeiten",
