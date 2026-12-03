@@ -519,7 +519,7 @@ def _saturated_stacks(p: int) -> tuple[Array, Array]:
     return dS, dm
 
 
-def fit_fiml(x: Array, cols: Sequence[str], spec: Mapping[str, Any], light: bool = False,
+def fit_fiml(rows: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], light: bool = False,
              start: npt.ArrayLike | None = None) -> Result:
     """The covariance-based model on all cases with at least one value in its columns (NaN = missing), by full
     information maximum likelihood (Enders & Bandalos, 2001), robust as MLR: sandwich errors from the casewise
@@ -527,7 +527,7 @@ def fit_fiml(x: Array, cols: Sequence[str], spec: Mapping[str, Any], light: bool
     information and B the cross-products of the cases' derivatives of the unrestricted (1) and the model (0). Returns
     what sem.fit_ml returns, with "n" all cases used, "n_complete" and "missing": "fiml"."""
     spec = sem.check(spec)
-    x = np.asarray(x, dtype=float)
+    x = np.asarray(rows, dtype=float)  # gaps as None or NaN
     x = x[~np.all(np.isnan(x), axis=1)]
     N, p = x.shape
     if N < 3 or p != len(cols):
