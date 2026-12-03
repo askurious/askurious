@@ -12,4 +12,7 @@ def help_url():
     if not pair:
         return None
     anchor = pair[0] if current() == "de" else pair[1]
-    return url_for("handbook.page", name=handbook.page_of(anchor) or "dialogs") + "#" + anchor
+    page = handbook.page_of(anchor)
+    if page is None:  # the heading is gone: better no help than a link to a page without it
+        return None
+    return url_for("handbook.page", name=page) + "#" + anchor

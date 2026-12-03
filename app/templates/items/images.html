@@ -72,7 +72,7 @@
     {{ ai_access_line(platform=true) }}
   </div>
   <div class="batch-progress" hidden data-batch-progress>
-    <div class="p-progress"><span data-bar style="width:0"></span></div>
+    <div class="p-progress"><span data-bar></span></div>
     <span data-status role="status"></span> <button type="button" class="button button-small button-secondary" data-cancel>{{ de_en("Abbrechen", "Cancel") }}</button>
   </div>
   <p class="muted small">{{ de_en("Die Bilder werden nacheinander erzeugt (je etwa 10 bis 60 Sekunden). Das Fenster muss dafür geöffnet bleiben; bereits erzeugte Bilder bleiben erhalten.", "The images are generated one after another (about 10 to 60 seconds each). The window has to stay open for this; images already generated are kept.") }}</p>
@@ -92,7 +92,7 @@
       {% call list_table("is-wide space-above") %}<thead><tr><th scope="col">{{ de_en("Datei", "File") }}</th><th scope="col">{{ de_en("Stufe", "Level") if levels_on else de_en("Kombination", "Combination") }}</th><th scope="col"></th></tr></thead><tbody data-multi-rows></tbody>{% endcall %}
       <div class="form-actions"><button type="button" class="button" data-multi-go></button>
         <button type="button" class="button button-secondary" data-multi-cancel>{{ de_en("Abbrechen", "Cancel") }}</button></div>
-      <div class="batch-progress" hidden data-multi-progress><div class="p-progress"><span data-bar style="width:0"></span></div><span data-status role="status"></span></div>
+      <div class="batch-progress" hidden data-multi-progress><div class="p-progress"><span data-bar></span></div><span data-status role="status"></span></div>
     </div>
   </div>
   {% endif %}

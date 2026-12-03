@@ -370,6 +370,7 @@ form.inline { display: inline; margin: 0; }
 .stack label > select { min-width: 0; }  /* a long option does not widen the page on a phone (S2) */
 .stack label, .label-title, legend { font-weight: 600; font-size: 0.95rem; }
 .hint { font-size: 0.85rem; font-weight: 400; color: var(--muted); margin-left: 6px; }
+.hint.hint-flush { margin-left: 0; }  /* a hint as its own paragraph, flush with the text */
 .hint.alt-missing { display: block; margin: -8px 0 0; }  /* an image without alternative text, under its field (accessibility D8) */
 label.check, .stack label.check { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; flex-wrap: wrap; }
 /* a box with one long text after it (a span): the text starts next to the box and wraps in itself (Ralf, 2026-10-05) */
@@ -981,6 +982,7 @@ section[id], [id^="item-"], [id^="block-"] { scroll-margin-top: 72px; }
 .cj-reverse .cj-over { color: var(--muted); }
 .batch-progress { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 0.85rem; }
 .batch-progress .p-progress { flex: 0 1 320px; margin: 0; height: 8px; background: var(--surface-3); border-radius: 4px; overflow: hidden; }
+.p-progress > span[data-bar] { width: 0; }  /* a progress bar starts empty; its script sets the width */
 .batch-progress .p-progress span { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }
 .batch-progress .p-progress { min-width: 120px; }
 .batch-progress.is-failed .p-progress span { background: var(--danger); }
@@ -3265,6 +3267,7 @@ a.pager-link:hover { background: var(--surface-3); }
 @media (max-width: 700px) { .cond-name { flex-basis: 100%; padding-top: 0; white-space: normal; } }
 /* instead of inline styles (UI/UX audit 2026-10-03, U51): how much of a row a field takes, a paragraph without margins, an empty state */
 .grow-1 { flex: 1 1 0; min-width: 0; }
+input.input-full { width: 100%; }  /* a text field as wide as its label (the labels of the endpoints of a scale) */
 .grow-2 { flex: 2 1 0; min-width: 0; }
 .flush { margin: 0; }
 .space-above { margin-top: 14px; }  /* a part that follows a form or a list, set apart */

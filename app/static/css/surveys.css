@@ -113,6 +113,11 @@ p.start-check { margin: 0 0 12px; }
 /* the course of a diary study on the results page: by day and by hour side by side, below each other on a phone */
 .diary-time { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
 .diary-qr svg { display: block; width: 100%; height: auto; }
+.diary-qr { background: #fff; }  /* a QR code stays dark on white, also in the dark look */
+.diary-qr-join { width: 180px; }
+.diary-qr-test { width: 140px; }
+.input-days { width: 5em; }  /* "Erinnerung nach … Tagen" of the invitations */
+.dummy-form { margin-top: 12px; max-width: 520px; }  /* "Testdaten": the form for dummy data */
 .pretest-link { display: grid; gap: 8px; margin-bottom: 10px; max-width: 720px; }
 .pretest-qr { width: 160px; margin: 0; }
 .basis-zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; margin: 0 0 4px; }

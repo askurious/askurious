@@ -123,6 +123,7 @@ The terms below are the ones a social scientist or a student meets first.
 | randomisation | Randomisierung | shows one (or more) of several blocks at random; balanced or purely random |
 | experimental conditions | Versuchsbedingungen | the cells of a between-subjects design that come from randomisations |
 | condition | Bedingung | shows blocks only for certain answers ("then" / "else") |
+| jump | Sprung | leads after an answer straight to a later question of the same block; what lies between is left out |
 | loop | Schleife | repeats blocks for each row of a table or each vignette; its columns are placeholders |
 | vignette, factor, level | Vignette, Faktor, Stufe | short descriptions built from factors and their levels (factorial survey) |
 | attribute, level | Merkmal, Stufe | the properties of a choice task (conjoint) and their values, e.g. price with €9, €12, €15 |
@@ -170,3 +171,9 @@ The terms below are the ones a social scientist or a student meets first.
 | group | Gruppe | a working group (chair, project) that shares surveys and designs; it owns nothing |
 | institution | Einrichtung | where a researcher works, taken from ORCID |
 | learning aids | Lernhilfen | the "Why?" folds and the glossary of statistics, for newcomers; switchable on Account › Display and language |
+| passkey | Passkey | signing in with fingerprint, face recognition, device PIN or security key, always in addition to ORCID or an email address with a password |
+| programme access, token | Programmzugang, Token | a token under Account › Connections with which scripts, programs and AI agents read or write in a person's name |
+| scope | Bereich | what a token may do, e.g. "read surveys" or "AI agent: edit drafts"; chosen when it is created |
+| webhook | Webhook | tells a program about an event of a survey, such as a completed participation; never answers |
+| AI agent (MCP) | KI-Agent (MCP) | your own AI program that reads surveys and edits drafts through the AI agent interface with a programme access |
+| programs with sign-in (OAuth) | Programme mit Anmeldung (OAuth) | programs that send people to sign in and so get a programme access in their name; allowed by the platform admins |

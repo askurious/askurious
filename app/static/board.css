@@ -83,6 +83,7 @@ body.board {
 .b-pairs .b-track { height: 11px; }
 .b-pairs .b-value { line-height: 1.25; }
 .b-fill-target, .b-swatch-target { background: var(--data-soft); }
+.b-swatch-reached { background: var(--accent); }
 
 /* columns */
 /* two rows shared by all columns (bars with their value, labels): every bar stands on the same line, however

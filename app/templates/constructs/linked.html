@@ -50,7 +50,7 @@
   {% if not info.uses %}<p class="muted">{{ de_en("Zurzeit verwendet keine Befragung dieses Element.", "No survey uses this element at the moment.") }}</p>{% endif %}
   {% set hidden = info.uses|rejectattr("visible")|selectattr("first")|list|length %}
   {% if info.hidden_uses %}<p class="muted small">{{ de_en("Weitere Verwendungen liegen außerhalb Ihres Zugriffs.", "Other uses are outside your access.") }}</p>{% endif %}
-  <p class="hint" style="margin-left:0">{{ de_en("Einfügen: im Fragebogen über die Liste „Verknüpfte Elemente“. Beim Duplizieren einer Befragung bleiben verknüpfte Elemente verknüpft.", "Insert: in the questionnaire from the list “Linked elements”. When a survey is duplicated, linked elements stay linked.") }}</p>
+  <p class="hint hint-flush">{{ de_en("Einfügen: im Fragebogen über die Liste „Verknüpfte Elemente“. Beim Duplizieren einer Befragung bleiben verknüpfte Elemente verknüpft.", "Insert: in the questionnaire from the list “Linked elements”. When a survey is duplicated, linked elements stay linked.") }}</p>
 </section>
 
 <section class="panel" id="auswertung">

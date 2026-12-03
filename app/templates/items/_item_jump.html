@@ -2,6 +2,7 @@
    a condition (_condition.html; app.js shows the ticks for what is asked), the target is picked from the later pages
    of the block; item_editor.js adds and removes rules. Needs: ij = item_jump.editor_view(...), meta_editable. #}
 {% from "_icons.html" import icon %}
+{% from "_learn.html" import why %}
 {% macro jump_line(n, rule, ij, editable) -%}
 {% set v = rule.view if rule else none %}
 {% set off = "" if editable else "disabled" %}
@@ -40,6 +41,7 @@
     <p class="muted small">{{ de_en("In diesem Block steht auf einer späteren Seite noch nichts, wohin ein Sprung gehen kann: einen Seitenumbruch hinter die Frage setzen.", "There is nothing on a later page of this block yet that a jump can go to: put a page break after the question.") }}</p>
     {% endif %}
     <p class="muted small">{{ de_en("Trifft eine Regel zu, entfällt alles zwischen dieser Seite und dem Ziel (mehrere Antworten angekreuzt: Eine davon genügt). Für entfallene Fragen gilt dasselbe wie bei „Nur zeigen, wenn …“: keine Pflicht, leere Seiten werden übersprungen, die Spalten im Export bleiben leer. In einen anderen Block führt eine Bedingung im Ablauf.", "If a rule holds, everything between this page and the target is left out (several answers ticked: one of them is enough). What “Show only if …” does to a question not shown holds here too: not required, empty pages are skipped, the columns in the export stay empty. A condition in the flow leads into another block.") }}</p>
+    {{ why("jump_or_condition") }}
   </details>
 </fieldset>
 {% endif %}

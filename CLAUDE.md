@@ -51,10 +51,12 @@ write one sentence: "Rechtstexte geprüft, keine Änderung nötig." (Ralf, 2026-
 
 ## Handbook with every tab and page change
 
-Ändert ein PR Reiter oder Seitenaufbau, ändert er das Handbuch mit: `app/data/handbook/de/dialogs.md` and
-`en/dialogs.md` describe every tab and page. Each tab of `surveys/_tabs.html` has a section there, linked as "Hilfe zu
-dieser Seite" from the menu "Hilfe und Werkzeuge" (`TAB_ANCHORS` and `PAGE_ANCHORS` in app/handbook.py);
-`tests/platform/test_handbook.py` refuses a tab without an anchor in both languages (UI/UX audit 2026-10-16, 156).
+Ändert ein PR Reiter oder Seitenaufbau, ändert er das Handbuch mit: the pages `app/data/handbook/<lang>/*.md` (`build`,
+`field`, `analysis`, `kinds`, `more` and the others of `handbook_md.PAGES`, German and English) describe every tab and
+page. Each tab of `surveys/_tabs.html` and each page of the menus outside a survey has a section there, linked as "Hilfe
+zu dieser Seite" from the menu "Hilfe und Werkzeuge" (`TAB_ANCHORS` and `PAGE_ANCHORS` in app/handbook.py);
+`tests/platform/test_handbook.py` refuses a tab or such a page without an anchor in both languages (UI/UX audit
+2026-10-16, 156).
 
 Ändert ein PR den Metadatenexport (DDI Lifecycle 4.0 in app/ddi.py: neue Einträge, Verweise oder Inhalte), zieht er
 die Abbildung „Askurious-Metadaten“ im Handbuch (/docs/metadata) mit: `tools/ddi_figure.py` anpassen und ausführen
@@ -349,6 +351,12 @@ block says in a comment why nothing happens; a line that breaks a rule on purpos
 <rule> -- <reason>`. ESLint is pinned in `tools/eslint/package.json` and its lock; the test installs it with `npm ci`
 into tools/eslint/node_modules (not in git) and is skipped without Node. After removing findings, `python
 tests/ui/test_eslint.py --update`; never raise a count by hand.
+
+`tests/ui/test_inline_styles.py` keeps looks out of the templates, by the same kind of ratchet
+(`tests/inline_styles_rest.json`; code quality review 2026-12-02, E11): an attribute `style="..."` stays only where it
+carries a value of the page (the width of a bar, a colour of the palette, a position; best as a CSS variable
+`style="--pct: {{ pct }}%"` that a rule uses). A fixed look is a class in app.css or the folder's sheet. The count per
+template only falls: `python tests/ui/test_inline_styles.py --update`; never raise a count by hand.
 
 ## Where tests go
 

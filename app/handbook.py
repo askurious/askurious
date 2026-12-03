@@ -63,7 +63,14 @@ PAGE_ANCHORS = {"dashboard": ("1-meine-befragungen", "1-my-surveys"), "wizard": 
                 "constructs": ("konstrukte", "constructs"), "groups": ("gruppen", "groups"), "designs": ("designs", "designs"),
                 "samplesize": ("stichprobengröße", "sample-size"), "accounts": ("konto", "account"), "ai_access": ("konto", "account"),
                 "element_types": ("elementtypen", "element-types"), "learning": ("21-lernhilfen", "21-learning-aids"),
-                "transcript_coding": ("interviews-kodieren", "coding-interviews")}
+                "transcript_coding": ("interviews-kodieren", "coding-interviews"),
+                # the pages of the account beyond its four (sign-in, second factor, set-up) and of its connections
+                "passkeys": ("konto", "account"), "twofactor": ("konto", "account"), "account_setup": ("konto", "account"),
+                "api_tokens": ("1-token-anlegen", "1-creating-a-token"), "webhooks": ("6-webhooks", "6-webhooks"),
+                "coscine": ("5-archivieren-und-veröffentlichen", "5-archiving-and-publishing"),
+                # the management of an organisation and the platform's Administration, each a section of its own
+                "org": ("verwaltung", "management"), "admin": ("administration", "administration"),
+                "ainstein": ("wo-ki-eingesetzt-wird", "where-ai-is-used")}
 
 
 def survey_kind(survey):

@@ -105,6 +105,22 @@ while True:
 
 Replace the address with that of your platform and 12 with the number of your survey (it is in the survey’s address and in `/api/v1/surveys`).
 
+**Connecting an AI agent.** The agent interface has the address `https://askurious.de/mcp` (MCP over Streamable HTTP). In an MCP client that lists servers with an address and headers, the token from Account › Connections goes in as a bearer token:
+
+```
+{
+  "mcpServers": {
+    "askurious": {
+      "type": "http",
+      "url": "https://askurious.de/mcp",
+      "headers": { "Authorization": "Bearer askpt_…" }
+    }
+  }
+}
+```
+
+What the fields are called (`mcpServers`, `type`) depends on the client; the address and the header stay the same. Without a token it works by sign-in (OAuth, see [section 7](#7-programs-with-sign-in-oauth)) if the platform admins have allowed the program: then only the address is in the configuration, the client opens the sign-in, and you choose scopes and surveys. The token belongs neither in the address nor in files others can see.
+
 ## 10. Reference
 
 Every request with its scope and its parameters; `{survey_id}` is the number of the survey or interview guide.
