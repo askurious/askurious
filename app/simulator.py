@@ -50,9 +50,12 @@ simulator's own "Rückgängig" (prev), in every state; not the arrows of the edi
 question back, normalised, which could change the key of its HB estimate.
 """
 import contextvars
+from collections.abc import Callable, Iterable, Sequence
 from decimal import Decimal
+from typing import Any, cast
 
 import numpy as np
+import numpy.typing as npt
 
 from app import choice_predict, storage, units
 from app.lang import de_en
@@ -60,14 +63,21 @@ from app.units import number
 
 # the language the shown numbers are written in (Mathe-Audit 2026-10-06, Z-1): the page's (1,299.5 and 33.3 in English,
 # 1.299,5 and 33,3 in German); the Word tables set German and convert themselves (word_tables, add_to_docx)
-_NUMBERS = contextvars.ContextVar("simulator_numbers", default=None)
+_NUMBERS: contextvars.ContextVar[str | None] = contextvars.ContextVar("simulator_numbers", default=None)
+
+Array = npt.NDArray[np.float64]
+State = dict[str, Any]  # a scenario as the page holds it (products or statements)
+Segments = tuple[dict[str, Any], int, dict[str, Any]]  # (stored latent class result, shown K, its view)
+# (question, scenario name, basis, persons, rows, kind, segment)
+Kept = dict[Any, tuple[str, dict[str, Any] | None]]  # {item id: (marker, view)} of the opening scenarios
+WordTable = tuple[str, str, str, int, list[dict[str, Any]], str, dict[str, Any] | None]
 
 
-def _lang():
+def _lang() -> str:
     return _NUMBERS.get() or units.page_lang()
 
 
-def _machine(x):
+def _machine(x: float) -> str:
     """A price for a field or the address: a decimal point, no thousands separators, no exponent and no digits lost
     (format "g" gave "12345.7" for 12345.67, taken over at the next "Berechnen", and "1.23457e+06"; Z-11)."""
     text = format(Decimal(repr(float(x))), "f")
@@ -101,27 +111,27 @@ RESULT_KEYS = (KEY, "lc", "hb_prior", "hb_scale")  # saved scenarios, the shown 
 #                                         (conjoint_hb.SCALE_KEY): settings of the results page
 
 
-def without_sim(config):
+def without_sim(config: dict[str, Any] | None) -> dict[str, Any]:
     """The config without the saved scenarios and the shown segments: what the questionnaire, its design and its
     results rest on."""
     config = config or {}
     return {k: v for k, v in config.items() if k not in RESULT_KEYS} if any(k in config for k in RESULT_KEYS) else config
 
 
-def saved(item):
+def saved(item: Any) -> list[dict[str, Any]]:
     return list(((item.config or {}).get(KEY) or {}).get("scenarios") or [])
 
 
-def can_undo(item):
+def can_undo(item: Any) -> bool:
     return ((item.config or {}).get(KEY) or {}).get("prev") is not None
 
 
-def _store(item, scenarios):
+def _store(item: Any, scenarios: list[dict[str, Any]]) -> None:
     old = saved(item)
     item.config = {**(item.config or {}), KEY: {"scenarios": scenarios, "prev": old}}
 
 
-def undo_last(item):
+def undo_last(item: Any) -> bool:
     """Back to the scenarios before the last change (and again forward: the change becomes the one to take back)."""
     box = (item.config or {}).get(KEY) or {}
     if box.get("prev") is None:
@@ -130,7 +140,7 @@ def undo_last(item):
     return True
 
 
-def clean(raw):
+def clean(raw: Any) -> dict[str, Any]:
     """The saved scenarios of a survey file: only the known shape, never an error (an unfit one is left out)."""
     if not isinstance(raw, dict) or not isinstance(raw.get("scenarios"), list):
         return {"scenarios": [], "prev": None}
@@ -146,7 +156,7 @@ def clean(raw):
             for p in s["products"][:MAX_PRODUCTS]:
                 if not isinstance(p, dict):
                     continue
-                levels = p.get("levels") if isinstance(p.get("levels"), dict) else {}
+                levels: Any = p.get("levels") if isinstance(p.get("levels"), dict) else {}
                 price = p.get("price")
                 products.append({"levels": {k: v for k, v in levels.items() if isinstance(k, str) and isinstance(v, str)},
                                  "price": price if type(price) in (int, float) else None})
@@ -163,7 +173,7 @@ def clean(raw):
 
 # --- the model of a question -------------------------------------------------------------------------------------
 
-def _hb_result(item, entry):
+def _hb_result(item: Any, entry: dict[str, Any] | None) -> dict[str, Any] | None:
     """The stored HB result if the page shows it as current, else None."""
     if (((entry or {}).get("hb") or {}).get("state")) != "current":
         return None
@@ -177,7 +187,7 @@ def _hb_result(item, entry):
     return result if result.get("format") == conjoint_hb.FORMAT and result.get("type") == item.type else None
 
 
-def _price(item):
+def _price(item: Any) -> tuple[int | None, Any]:
     """(index of the price attribute, its level numbers) if the price enters linearly, else (None, None)."""
     if item.type in ("cva", "aca"):  # part-worths per level, no price coefficient
         return None, None
@@ -189,7 +199,7 @@ def _price(item):
     return pa, numbers
 
 
-def _price_levels(numbers, price):
+def _price_levels(numbers: Sequence[float], price: float | None) -> list[int]:
     """The price levels a price stands for when checking prohibitions: the level(s) with that number, a price between
     two levels both neighbours (a prohibition of either holds for it; audit 2026-10-06, L-1), outside the levels the
     nearest level, the highest above them and the lowest below (audit 2026-10-10, W-5)."""
@@ -204,16 +214,16 @@ def _price_levels(numbers, price):
     return [n for n, x in enumerate(numbers) if x in near]
 
 
-def _summed(item):
+def _summed(item: Any) -> bool:
     """ACBC with a summed price: the price is no attribute but a row of its own (list price: base plus surcharges)."""
     return item.type == "acbc" and item.kind.price_on(item)
 
 
-def _list_price(item, levels):
+def _list_price(item: Any, levels: Sequence[int | None]) -> float:
     return float(item.kind.byo_price(item, [lv or 0 for lv in levels]))
 
 
-def _range(item, model, basis):
+def _range(item: Any, model: dict[str, Any], basis: str | None) -> tuple[float, float] | None:
     """(lowest, highest) price the simulator computes with, or None without a price: CBC the price levels, ACBC the
     prices shown in the study (stored with the HB result)."""
     pa, numbers = _price(item)
@@ -225,7 +235,7 @@ def _range(item, model, basis):
     return None
 
 
-def _cbc_model(item, entry):
+def _cbc_model(item: Any, entry: dict[str, Any] | None) -> tuple[Any, Any, Any]:
     """(model, pids, "hb" | "pooled") or (None, None, None). hb: the stored result (shares over its kept draws);
     pooled: the model of the aggregate logit as app/choice_predict.py builds it."""
     pa, numbers = _price(item)
@@ -248,7 +258,7 @@ CVA_LOGIT_RANGE = 6.0  # logit units the range of a rating scale stands for (Fes
 MIN_EXP, MAX_EXP = 0.1, 10.0
 
 
-def _cva_model(item, entry):
+def _cva_model(item: Any, entry: dict[str, Any] | None) -> tuple[dict[str, Any], list[Any], str] | tuple[None, None, None]:
     """The part-worths per person of a ratings-based conjoint in logit units ({"util": persons x levels, "spans"}),
     their pids and "persons"; (None, None, None) without any. The range of the scale stands for CVA_LOGIT_RANGE: 0 to
     10 or -4 to 4 of a pair alike."""
@@ -274,7 +284,7 @@ def _cva_model(item, entry):
     return {"util": util, "spans": spans, "hb": False}, [pid for pid, _ in people], "persons"
 
 
-def _maxdiff_model(item, entry):
+def _maxdiff_model(item: Any, entry: dict[str, Any] | None) -> tuple[dict[int, int], Array, list[Any], str] | None:
     """({statement index: column}, utilities draws x persons x columns, pids, "hb" | "pooled") or None; the pooled
     model is one draw of one person."""
     result = _hb_result(item, entry)
@@ -290,7 +300,7 @@ def _maxdiff_model(item, entry):
     return None
 
 
-def _weights(pids, weighting):
+def _weights(pids: Iterable[Any], weighting: dict[str, Any] | None) -> list[float] | None:
     """Weights per row (persons without one: 0), or None without weighting."""
     if not weighting:
         return None
@@ -300,14 +310,14 @@ def _weights(pids, weighting):
 
 # --- reading a scenario -----------------------------------------------------------------------------------------
 
-def _int(value):
+def _int(value: Any) -> int | None:
     try:
         return int(str(value))
     except (TypeError, ValueError):
         return None
 
 
-def _float(text):
+def _float(text: Any) -> float | None:
     """A price from the address or a saved scenario: as the number field sends it ("1299.5"); a decimal comma too,
     and with both separators the last one is the decimal mark ("1.299,99", "1,299.99"; N-5: the latter was 1,29999)."""
     if text is None:
@@ -325,13 +335,15 @@ def _float(text):
     return x if np.isfinite(x) else None
 
 
-def _cbc_default(item, counts, pa, numbers, j):
+def _cbc_default(item: Any, counts: Sequence[int], pa: int | None, numbers: Any,
+                 j: int) -> dict[str, Any]:
     levels = [None if a == pa else j % n if n else None for a, n in enumerate(counts)]
     price = numbers[j % len(numbers)] if pa is not None else _list_price(item, levels) if _summed(item) else None
     return {"levels": levels, "price": price, "price_text": None}
 
 
-def _cbc_from_saved(item, scenario, counts, pa, numbers):
+def _cbc_from_saved(item: Any, scenario: dict[str, Any], counts: Sequence[int], pa: int | None,
+                    numbers: Any) -> dict[str, Any]:
     attrs = item.config.get("attributes", [])
     products = []
     for j, p in enumerate((scenario.get("products") or [])[:MAX_PRODUCTS]):
@@ -351,13 +363,14 @@ def _cbc_from_saved(item, scenario, counts, pa, numbers):
     return {"products": products, "none": bool(scenario.get("none")), "opt": None}
 
 
-def _default_fixed(item, pa):
+def _default_fixed(item: Any, pa: int | None) -> set[int]:
     """Held at the start: the price of CBC (a free price ends at the lowest); ACBC none (a free price is the list
     price of each variant)."""
     return {pa} if pa is not None else set()
 
 
-def _cbc_from_args(item, args, counts, pa, numbers):
+def _cbc_from_args(item: Any, args: Any, counts: Sequence[int], pa: int | None,
+                   numbers: Any) -> dict[str, Any]:
     n = min(max(_int(args.get("sim_n")) or START_PRODUCTS, MIN_PRODUCTS), MAX_PRODUCTS)
     products = []
     for j in range(n):
@@ -382,7 +395,7 @@ def _cbc_from_args(item, args, counts, pa, numbers):
     values = args.getlist("sim_fix") if hasattr(args, "getlist") else args.get("sim_fix") or []
     fixed = ({a for a in (_int(v) for v in values) if a is not None and (0 <= a < len(counts) or a == PRICE_ROW)}
              if args.get("sim_fixset") == "1" else _default_fixed(item, pa))
-    choice = {"product": target if target is not None and 0 <= target < len(products) else 0, "fixed": fixed}
+    choice: dict[str, Any] = {"product": target if target is not None and 0 <= target < len(products) else 0, "fixed": fixed}
     opt = choice if (args.get("sim_opt") == "1" or act == "opt") and act != "optoff" else None
     if act == "add" and len(products) < MAX_PRODUCTS:
         products.append(_cbc_default(item, counts, pa, numbers, len(products)))
@@ -399,13 +412,15 @@ def _cbc_from_args(item, args, counts, pa, numbers):
             j = opt["product"]
             if key == "p" and (pa is not None or _summed(item)) and _float(value) is not None:
                 products[j]["price"], products[j]["price_text"] = _float(value), None
-            elif (_int(key) is not None and 0 <= _int(key) < len(counts) and _int(key) != pa
-                  and _int(value) is not None and 0 <= _int(value) < counts[_int(key)]):
-                products[j]["levels"][_int(key)] = _int(value)
+            else:
+                at, lv = _int(key), _int(value)
+                if at is not None and 0 <= at < len(counts) and at != pa and lv is not None and 0 <= lv < counts[at]:
+                    products[j]["levels"][at] = lv
     return {"products": products, "none": args.get("sim_none") == "1", "opt": opt, "choice": choice}
 
 
-def _state(item, args, own, read_args, from_saved, default):
+def _state(item: Any, args: Any, own: bool, read_args: Callable[[], State],
+           from_saved: Callable[[dict[str, Any]], State], default: Callable[[], State]) -> tuple[State, int | None]:
     scenarios = saved(item)
     if own:
         k = _int(args.get("sim_load"))
@@ -417,13 +432,13 @@ def _state(item, args, own, read_args, from_saved, default):
     return default(), None
 
 
-def _exp(value):
+def _exp(value: Any) -> float:
     """The exponent of a CVA scenario: a number from MIN_EXP to MAX_EXP, else 1."""
     x = value if type(value) in (int, float) else _float(str(value or ""))
     return float(x) if x is not None and MIN_EXP <= x <= MAX_EXP else 1.0
 
 
-def cbc_state(item, args, own=True):
+def cbc_state(item: Any, args: Any, own: bool = True) -> tuple[State, int | None]:
     """(scenario, index of the saved scenario shown or None) of a CBC question; a CVA question also with "exp", the
     exponent of the logit rule."""
     counts = item.kind.level_counts(item)
@@ -437,15 +452,15 @@ def cbc_state(item, args, own=True):
     return state, k
 
 
-def maxdiff_state(item, args, own=True):
+def maxdiff_state(item: Any, args: Any, own: bool = True) -> tuple[State, int | None]:
     n = len(item.config.get("statements", []))
     ids = [s["id"] for s in item.config.get("statements", [])]
 
-    def read_args():
+    def read_args() -> State:
         values = args.getlist("sim_s") if hasattr(args, "getlist") else args.get("sim_s") or []
         return {"statements": sorted({i for i in (_int(v) for v in values) if i is not None and 0 <= i < n})}
 
-    def from_saved(s):
+    def from_saved(s: dict[str, Any]) -> State:
         return {"statements": sorted(ids.index(x) for x in set(s.get("statements") or []) if x in ids)}
 
     return _state(item, args, own, read_args, from_saved, lambda: {"statements": list(range(min(n, 5)))})
@@ -453,16 +468,17 @@ def maxdiff_state(item, args, own=True):
 
 # --- shares -----------------------------------------------------------------------------------------------------
 
-def _pct(x):
+def _pct(x: Any) -> str | None:
     return None if x is None else number(100 * float(x), 1, _lang())
 
 
-def _per_person(rule, U):
+def _per_person(rule: Callable[[list[float]], Any], U: Any) -> Array:
     """A rule of app/choice_predict.py (shares, first_choice) applied to every row of U."""
     return np.array([rule(list(u)) for u in np.asarray(U, dtype=float)])
 
 
-def _rows(labels, P, weights, F=None, none_last=False):
+def _rows(labels: Sequence[dict[str, Any]], P: Array, weights: Sequence[float] | None, F: Array | None = None,
+          none_last: bool = False) -> list[dict[str, Any]] | None:
     """Rows per concept: share of preference (and first choice, F: per person, HB only), sorted by share of
     preference, "none" last."""
     draws = choice_predict.DRAWS if len(P) > 1 else 0
@@ -483,17 +499,17 @@ def _rows(labels, P, weights, F=None, none_last=False):
     return rows
 
 
-def _money(x):
+def _money(x: float) -> str:
     return number(x, 0 if float(x).is_integer() else 2, _lang())
 
 
-def _points(x):
+def _points(x: float) -> str:
     """A difference of shares in percentage points, signed, one decimal (no "−0,0")."""
     x = 100 * float(x)
     return number(0.0 if abs(x) < 0.05 else x, 1, _lang(), signed=True)
 
 
-def _notes(entry, basis):
+def _notes(entry: dict[str, Any] | None, basis: str) -> list[str]:
     """What the model says about the trust in its shares (W-4): with HB its warnings and the share of persons whose
     price coefficient is positive; with the pooled logit a price coefficient that is not clearly negative and the
     attributes whose part-worths only the prior (ridge) bounds."""
@@ -546,12 +562,12 @@ def _notes(entry, basis):
     return notes
 
 
-def _none_offered(item):
+def _none_offered(item: Any) -> bool:
     # dual response estimates the constant of "none" from the follow-up question (app/cbc_analysis.py)
     return item.type == "conjoint" and (bool(item.config.get("none")) or item.kind.dual(item))
 
 
-def _similar(products, pa, span):
+def _similar(products: Sequence[dict[str, Any]], pa: int | None, span: tuple[float, float] | None) -> list[str]:
     """Pairs of products ("A und B") that are the same in every attribute or differ in one only (or only in the
     price): the logit rule, also per person and draw, gives them together too much share of preference (IIA; audit
     2026-10-05, M-2)."""
@@ -567,7 +583,8 @@ def _similar(products, pa, span):
     return pairs
 
 
-def cbc_compute(item, entry, state, lang, weighting=None):
+def cbc_compute(item: Any, entry: dict[str, Any] | None, state: State, lang: str | None,
+                weighting: dict[str, Any] | None = None) -> dict[str, Any]:
     """Shares of a CBC scenario: {"rows", "basis", "persons", "error", "notes"}."""
     model, pids, basis = _cbc_model(item, entry)
     if model is None:
@@ -622,7 +639,7 @@ def cbc_compute(item, entry, state, lang, weighting=None):
             "_P": P, "_pids": pids, "_labels": labels, "_task": (profiles, prices, with_none)}
 
 
-def _no_weighted(basis):
+def _no_weighted(basis: str) -> str:
     if basis == "persons":
         return de_en("Keine gewichtete Person hat eigene Teilnutzen: ohne Gewichtung ansehen.",
                      "No weighted person has part-worths of their own: view without weighting.")
@@ -630,7 +647,7 @@ def _no_weighted(basis):
                  "No weighted person has an HB result: view without weighting.")
 
 
-def _params(model, basis, counts):
+def _params(model: dict[str, Any], basis: str, counts: Any) -> tuple[dict[str, Any], list[tuple[int, int, int]], float]:
     """(parameters as conjoint_hb.draw_parameters gives them: util draws x persons x levels, price, asc; spans;
     price centre) of either model; the pooled logit is one draw of one person."""
     if basis == "hb":
@@ -650,7 +667,8 @@ def _params(model, basis, counts):
              "asc": one(model.get("asc"))}, spans, model.get("center", 0.0))
 
 
-def cbc_optimize(item, entry, state, lang, weighting=None):
+def cbc_optimize(item: Any, entry: dict[str, Any] | None, state: State, lang: str | None,
+                 weighting: dict[str, Any] | None = None) -> dict[str, Any] | None:
     """"Produkt optimieren": the variants of one product (held attributes at its levels, every combination of the
     others) against the rest of the scenario. {"rows" (the best TOP_VARIANTS), "count", "criterion" ("sop": share of
     preference, "utility": alone, the mean utility), "free" (attribute labels), "error", "product"}."""
@@ -663,12 +681,12 @@ def cbc_optimize(item, entry, state, lang, weighting=None):
     attrs = item.kind.attributes(item, lang)
     counts = item.kind.level_counts(item)
     pa, numbers = _price(item)
-    span = _range(item, model, basis)
+    span: Any = _range(item, model, basis)  # indexed only where a price is held or listed (not None then)
     # ACBC: a free summed price follows the levels (list price of the variant), a held one stays as typed
     listed = pa is None and span is not None and PRICE_ROW not in opt["fixed"]
     j = opt["product"]
     product = state["products"][j]
-    out = {"product": LETTERS[j], "rows": None, "count": 0, "error": None, "criterion": "sop", "free": [],
+    out: dict[str, Any] = {"product": LETTERS[j], "rows": None, "count": 0, "error": None, "criterion": "sop", "free": [],
            "listed": listed}
     free = [a for a, n in enumerate(counts) if a not in opt["fixed"] and (n or a == pa)]
     if not free:
@@ -719,7 +737,7 @@ def cbc_optimize(item, entry, state, lang, weighting=None):
         ties = (rival >= top[:, :, None] - 1e-12).sum(axis=2)
     variants = list(itertools.product(*choices))
     # forbidden pairs of levels (prohibitions of the design) are no product
-    def profile(v):
+    def profile(v: Sequence[Any]) -> list[Any]:
         levels = list(product["levels"])
         for a, x in zip(free, v):
             if a != pa:
@@ -732,7 +750,7 @@ def cbc_optimize(item, entry, state, lang, weighting=None):
         # L-1; before, the price stood as None in the profile and such a prohibition never held)
         held = _price_levels(numbers, product["price"]) if pa is not None and pa not in free else None
         out["between"] = held is not None and not any(abs(x - product["price"]) < 1e-9 for x in numbers)
-        def allowed(v):
+        def allowed(v: Sequence[Any]) -> bool:
             levels = profile(v)
             if pa is None:
                 return item.kind.profile_allowed(item, levels)
@@ -746,7 +764,7 @@ def cbc_optimize(item, entry, state, lang, weighting=None):
             out["error"] = de_en("Jede Kombination enthält ein verbotenes Paar von Stufen.",
                                  "Every combination contains a prohibited pair of levels.")
             return out
-    list_prices = np.array([_list_price(item, profile(v)) for v in variants]) if listed else None
+    list_prices: Any = np.array([_list_price(item, profile(v)) for v in variants]) if listed else None
     if listed:
         # a list price outside the prices shown is no price the model knows: the variant is left out like a
         # forbidden pair, not computed with the nearest shown price (audit 2026-10-05, M-4)
@@ -854,7 +872,8 @@ def cbc_optimize(item, entry, state, lang, weighting=None):
     return out
 
 
-def maxdiff_compute(item, entry, state, lang, weighting=None):
+def maxdiff_compute(item: Any, entry: dict[str, Any] | None, state: State, lang: str | None,
+                    weighting: dict[str, Any] | None = None) -> dict[str, Any]:
     found = _maxdiff_model(item, entry)
     if found is None:
         return {"rows": None, "basis": None, "persons": 0, "error": None}
@@ -887,7 +906,7 @@ def maxdiff_compute(item, entry, state, lang, weighting=None):
 
 # --- the page ---------------------------------------------------------------------------------------------------
 
-def params(item, state):
+def params(item: Any, state: State) -> list[tuple[str, str]]:
     """The scenario as address parameters [(name, value)] (hidden fields of the save form)."""
     out = [("sim", str(item.id))]
     if item.type == "maxdiff":
@@ -906,13 +925,13 @@ def params(item, state):
     return out
 
 
-def _keep(args):
+def _keep(args: Any) -> list[tuple[str, Any]]:
     """The parameters of the page that are not the simulator's (pool, weighting, grouping)."""
     items = args.items(multi=True) if hasattr(args, "items") else []
     return [(k, v) for k, v in items if not k.startswith("sim") and k != "go"]
 
 
-def _segments_of(item, entry):
+def _segments_of(item: Any, entry: dict[str, Any] | None) -> Segments | None:
     """(stored latent class result, shown K, view of the segments) when the question has a current one with at
     least two segments (app/segments.py), else None."""
     view_ = (entry or {}).get("lc") or {}
@@ -927,7 +946,7 @@ def _segments_of(item, entry):
     return stored, segments.shown_k(item, stored), res
 
 
-def _segment_weighting(stored, K, seg, weighting):
+def _segment_weighting(stored: dict[str, Any], K: int, seg: int, weighting: dict[str, Any] | None) -> dict[str, Any]:
     """A weighting (as app/weights.py gives it to the simulator: {"pids": {pid: weight}}) that counts every person
     with the probability to belong to segment seg (1..K), times the weight of the page if there is one (concept
     latente-klassen-konzept.md, LK12: the HB persons stay as they are, the segment only weights them)."""
@@ -939,7 +958,7 @@ def _segment_weighting(stored, K, seg, weighting):
                      for pid, t in zip(stored["pids"], tau)}}
 
 
-def _class_shares(item, res, out, center):
+def _class_shares(item: Any, res: dict[str, Any], out: dict[str, Any], center: float) -> Array:
     """Shares per segment from the latent class parameters themselves (without HB): segments x products; CBC from
     the part-worths, price and constant of each segment, MaxDiff from its utilities."""
     K = res["K"]
@@ -948,18 +967,19 @@ def _class_shares(item, res, out, center):
         U = np.array([[util[i][c] if i in util else 0.0 for i in out.get("_chosen") or []] for c in range(K)])
     else:
         profiles, prices, with_none = out["_task"]
-        U = []
+        per_class = []
         for c in range(K):
             model = {"pw": {r["index"]: [lv["values"][c]["beta"] for lv in r["levels"]] for r in res["attributes"]},
                      "price": res["price"]["beta"][c] if res.get("price") else None, "center": center,
                      "asc": res["asc"][c]["beta"] if res.get("asc") and with_none else None}
-            U.append(choice_predict.task_utilities(model, profiles, prices, with_none))
-        U = np.array(U, dtype=float)
+            per_class.append(choice_predict.task_utilities(model, profiles, prices, with_none))
+        U = np.array(per_class, dtype=float)
     P = np.exp(U - U.max(axis=1, keepdims=True))
     return P / P.sum(axis=1, keepdims=True)
 
 
-def _segment_table(item, out, found, weighting):
+def _segment_table(item: Any, out: dict[str, Any], found: Segments,
+                   weighting: dict[str, Any] | None) -> dict[str, Any] | None:
     """Share of preference of every product in every segment: with HB the persons weighted with their membership
     (and the weight of the page), without HB from the parameters of the segments."""
     stored, K, res = found
@@ -1012,20 +1032,21 @@ def _segment_table(item, out, found, weighting):
     return out_
 
 
-def _small(total, effective):
+def _small(total: float, effective: float) -> bool:
     """A segment is small when the sum of its memberships or the effective number of its weights is under
     SMALL_SEGMENT: with memberships under 1 the effective number is never smaller than their sum, so alone it misses a
     blurred segment of few persons (audit 2026-10-06, L-5)."""
     return min(total, effective) < SMALL_SEGMENT
 
 
-def _effective(w):
+def _effective(w: Any) -> float:
     """Effective number of persons of weights w (Kish): (sum w)^2 / sum w^2."""
     w = np.asarray(w, dtype=float)
     return float(w.sum() ** 2 / (w ** 2).sum()) if (w ** 2).sum() > 0 else 0.0
 
 
-def _segment_size(stored, K, seg, pids, weighting):
+def _segment_size(stored: dict[str, Any], K: int, seg: int, pids: Sequence[Any],
+                  weighting: dict[str, Any] | None) -> dict[str, Any]:
     """The size of segment seg among the persons of the shares: the sum of their membership probabilities and the
     effective number of persons of the weights the shares use (audit 2026-10-05, M-5: nearly every person has a
     probability above 0, so the count of persons says little)."""
@@ -1039,14 +1060,14 @@ def _segment_size(stored, K, seg, pids, weighting):
     return {"sum": number(total, 1, _lang()), "effective": number(eff, 1, _lang()), "small": _small(counted, eff)}
 
 
-def _segment_name(found, segment):
+def _segment_name(found: Segments | None, segment: int | None) -> str | None:
     """The name of a saved scenario's segment in the shown solution, None without one."""
     if not found or not segment or segment > found[1]:
         return None
     return found[2]["segments"][segment - 1]["name"]
 
 
-def _chosen_segment(item, args, own):
+def _chosen_segment(item: Any, args: Any, own: bool) -> int:
     """The segment of the scenario: the list in the address, else the one a saved scenario was stored with (the one
     loaded, or the first when the page opens), else all persons (0)."""
     if own and args.get("sim_seg") is not None:
@@ -1058,7 +1079,8 @@ def _chosen_segment(item, args, own):
     return 0
 
 
-def view(item, entry, args, lang, weighting=None, editor=False):
+def view(item: Any, entry: dict[str, Any] | None, args: Any, lang: str | None, weighting: dict[str, Any] | None = None,
+         editor: bool = False) -> dict[str, Any] | None:
     """Everything the fold of one question shows, or None if the question has no simulator. With segments
     (app/segments.py) the list "Segment" weights the HB persons with their membership (sim_seg), and a table shows
     the shares in every segment."""
@@ -1070,7 +1092,7 @@ def view(item, entry, args, lang, weighting=None, editor=False):
     if seg:
         basis = _cbc_model(item, entry)[2] if item.type != "maxdiff" else ((_maxdiff_model(item, entry) or [None] * 4)[3])
         if basis in ("hb", "persons"):  # "persons": the part-worths per person of a CVA (or its HB)
-            weighting = _segment_weighting(lc_found[0], lc_found[1], seg, weighting)
+            weighting = _segment_weighting(*cast(Segments, lc_found)[:2], seg, weighting)
         else:
             seg = 0  # without HB there are no persons to weight: the table below shows the segments
     if item.type in ("conjoint", "acbc", "cva", "aca"):
@@ -1127,7 +1149,7 @@ def view(item, entry, args, lang, weighting=None, editor=False):
         marker = maxdiff_hb.running(item)
         out["hb_running"] = bool(marker and marker.get("state") == "running")
     if seg and out.get("_pids") is not None:
-        out["segment_size"] = _segment_size(lc_found[0], lc_found[1], seg, out["_pids"], weighting)
+        out["segment_size"] = _segment_size(*cast(Segments, lc_found)[:2], seg, out["_pids"], weighting)
     for key in [k for k in out if k.startswith("_")]:
         del out[key]  # the per-person arrays are not for the page
     out.update(item_id=item.id, kind=item.type, open=own,
@@ -1142,12 +1164,13 @@ def view(item, entry, args, lang, weighting=None, editor=False):
 TYPES = ("conjoint", "acbc", "maxdiff", "cva", "aca")
 
 
-def _part(entry):
+def _part(entry: Any) -> dict[str, Any] | None:
     """The part of a results entry the simulator rests on (results.compute: "cbc", "acbc", "cva" or "maxdiff")."""
     return entry.get({"cbc": "cbc", "acbc": "acbc", "cva": "cva", "aca": "aca"}.get(entry.get("kind"), "maxdiff"))
 
 
-def page(data, args, weighted=False, editor=False, kept=None):
+def page(data: dict[str, Any], args: Any, weighted: bool = False, editor: bool = False,
+         kept: Kept | None = None) -> dict[Any, dict[str, Any]]:
     """{item id: view} for the CBC and MaxDiff questions of the results page (results.compute()). kept: {item id:
     (marker, view)} of the scenarios a page opens with (no scenario of its own in the address), kept with the results
     under their fingerprint (surveys.results); a view whose marker still fits is taken from it, the others are computed
@@ -1163,19 +1186,19 @@ def page(data, args, weighted=False, editor=False, kept=None):
         lang = item.survey.default_language
         own = str(args.get("sim") or "") == str(item.id)
         marker = _opening_marker(item, part, lang, weighting) if kept is not None and not own else None
-        if marker is not None and item.id in kept and kept[item.id][0] == marker:
-            shown = kept[item.id][1]
+        if marker is not None and item.id in cast(Kept, kept) and cast(Kept, kept)[item.id][0] == marker:
+            shown = cast(Kept, kept)[item.id][1]
             shown = None if shown is None else {**shown, "editor": editor, "keep": _keep(args)}
         else:
             shown = view(item, part, args, lang, weighting, editor)
             if marker is not None:
-                kept[item.id] = (marker, None if shown is None else {k: v for k, v in shown.items() if k not in ("editor", "keep")})
+                cast(Kept, kept)[item.id] = (marker, None if shown is None else {k: v for k, v in shown.items() if k not in ("editor", "keep")})
         if shown is not None:
             out[item.id] = shown
     return out
 
 
-def _opening_marker(item, part, lang, weighting):
+def _opening_marker(item: Any, part: dict[str, Any], lang: str | None, weighting: dict[str, Any] | None) -> str:
     """What the scenario a page opens with rests on besides the kept results: the question with its saved scenarios
     and chosen segments, the HB and segment estimates as the page shows them (their state and key, the time and size
     of their files), the language and the weighting."""
@@ -1184,7 +1207,7 @@ def _opening_marker(item, part, lang, weighting):
 
     from app import maxdiff_hb, segments
 
-    def stamp(path):
+    def stamp(path: Any) -> list[int] | None:
         try:
             st = storage.stat(path)
         except OSError:
@@ -1198,7 +1221,7 @@ def _opening_marker(item, part, lang, weighting):
     return hashlib.sha256(json.dumps(basis, sort_keys=True, default=str).encode()).hexdigest()
 
 
-def sources(sims):
+def sources(sims: dict[Any, dict[str, Any]]) -> list[tuple[str, list[str]]]:
     """Source groups for the one fold of the page (results.page_sources)."""
     if not sims:
         return []
@@ -1250,7 +1273,7 @@ def sources(sims):
 
 # --- saving -----------------------------------------------------------------------------------------------------
 
-def scenario_from_form(item, form):
+def scenario_from_form(item: Any, form: Any) -> dict[str, Any]:
     """The scenario a save form sends, in the stored shape (ids, not positions)."""
     name = (form.get("sim_name") or "").strip()[:NAME_LEN]
     segment = _int(form.get("sim_seg")) or 0
@@ -1272,7 +1295,7 @@ def scenario_from_form(item, form):
     return {"name": name, "products": products, "none": bool(state["none"] and _none_offered(item)), **extra}
 
 
-def save(item, form):
+def save(item: Any, form: Any) -> tuple[int, None] | tuple[None, str]:
     """Store the scenario of the form under its name (the same name replaces it). (index, message or None)."""
     scenario = scenario_from_form(item, form)
     scenarios = saved(item)
@@ -1292,7 +1315,7 @@ def save(item, form):
     return k, None
 
 
-def delete(item, index):
+def delete(item: Any, index: int | None) -> str | None:
     scenarios = saved(item)
     if index is None or not 0 <= index < len(scenarios):
         return None
@@ -1347,7 +1370,7 @@ DOCX = {
 }
 
 
-def word_tables(data, lang="de"):
+def word_tables(data: dict[str, Any], lang: str = "de") -> list[WordTable]:
     """[(question, scenario name, basis, persons, rows, kind, segment)] of every saved scenario, without the weighting
     of the page (as the Word file) but with the segment the scenario was saved with, as the page shows it (audit
     2026-10-05, M-3). segment: None, or {"name", "state": "weighted" (with "size", "effective"), "gone" (no current
@@ -1360,7 +1383,7 @@ def word_tables(data, lang="de"):
         _NUMBERS.reset(token)
 
 
-def _word_tables(data):
+def _word_tables(data: dict[str, Any]) -> list[WordTable]:
     out = []
     for entry in data.get("items") or []:
         item = entry.get("item")
@@ -1379,7 +1402,7 @@ def _word_tables(data):
                     basis = (_maxdiff_model(item, part) or [None] * 4)[3] if item.type == "maxdiff" \
                         else _cbc_model(item, part)[2]
                     if basis == "hb":
-                        weighting = _segment_weighting(lc_found[0], lc_found[1], seg, None)
+                        weighting = _segment_weighting(*cast(Segments, lc_found)[:2], seg, None)
                         segment = {"name": name, "state": "weighted"}
                     else:
                         segment = {"name": name, "state": "no_hb"}
@@ -1392,15 +1415,15 @@ def _word_tables(data):
             if found.get("rows"):
                 persons = found["persons"]
                 if weighting is not None:
-                    size = _segment_size(lc_found[0], lc_found[1], seg, found["_pids"], weighting)
-                    segment.update(size=size["sum"], effective=size["effective"])
+                    size = _segment_size(*cast(Segments, lc_found)[:2], seg, found["_pids"], weighting)
+                    cast(dict[str, Any], segment).update(size=size["sum"], effective=size["effective"])
                     persons = len(found["_pids"])
                 out.append((entry.get("question") or item.code, scenario["name"], found["basis"], persons,
                             found["rows"], item.type, segment))
     return out
 
 
-def add_to_docx(doc, data, lang, number_from):
+def add_to_docx(doc: Any, data: dict[str, Any], lang: str, number_from: int) -> int:
     """One APA table per saved scenario after the tables already in `doc` (app/manuscript_tables.py)."""
     from docx.shared import Pt
 
@@ -1426,7 +1449,7 @@ def add_to_docx(doc, data, lang, number_from):
             _border(cell, ("top", "bottom"))
         sep = "; " if lang == "de" else ", "
 
-        def value(x, lo, hi):
+        def value(x: str, lo: str | None, hi: Any) -> str:
             text = x if lang == "de" else x.replace(",", ".")
             if lo is not None:
                 text += f" [{lo}{sep}{hi}]" if lang == "de" else f" [{lo.replace(',', '.')}{sep}{hi.replace(',', '.')}]"
