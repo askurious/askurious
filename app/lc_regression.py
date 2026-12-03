@@ -25,10 +25,15 @@ same for every class). Intervals of the class shares are not given.
 """
 import math
 import time
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 import numpy as np
 
 from app import latent_class as lc
+from app.latent_class import Array, Solution
+
+Run = tuple[float, Array, Array, Array, Array, int, bool]  # ll, B, s2, pi, tau, iterations, converged
 
 RIDGE = 1e-6       # times the mean diagonal of X'WX, added to keep a class solvable
 VAR_FLOOR = 1e-3   # the residual variance of a class stays above this share of the variance of all answers
@@ -40,7 +45,7 @@ DESARBO = ("DeSarbo, W. S., & Cron, W. L. (1988). A maximum likelihood methodolo
 class Data:
     """The rows of all persons stacked: X (rows x p), y, owner (person of every row), n persons."""
 
-    def __init__(self, persons):
+    def __init__(self, persons: Sequence[Mapping[str, Any]]) -> None:
         self.X = np.array([x for p in persons for x in p["X"]], dtype=float)
         self.y = np.array([v for p in persons for v in p["y"]], dtype=float)
         self.owner = np.array([n for n, p in enumerate(persons) for _ in p["y"]], dtype=int)
@@ -50,7 +55,7 @@ class Data:
         var = float(self.y.var()) if len(self.y) else 1.0
         self.floor = max(var, 1e-9) * VAR_FLOOR
 
-    def person_ll(self, B, s2):
+    def person_ll(self, B: Array, s2: Array) -> Array:
         """persons x classes: log L_nc."""
         out = np.empty((self.n, len(B)))
         for c in range(len(B)):
@@ -60,12 +65,12 @@ class Data:
         return out
 
 
-def n_params(p):
+def n_params(p: int) -> int:
     """Parameters per class: p coefficients and the variance."""
     return p + 1
 
 
-def _posterior(L, pi):
+def _posterior(L: Array, pi: Array) -> tuple[float, Array]:
     a = L + np.log(np.maximum(pi, 1e-300))
     m = a.max(axis=1, keepdims=True)
     e = np.exp(a - m)
@@ -73,7 +78,7 @@ def _posterior(L, pi):
     return float((m[:, 0] + np.log(s[:, 0])).sum()), e / s
 
 
-def _m_step(data, tau):
+def _m_step(data: Data, tau: Array) -> tuple[Array, Array, Array]:
     C = tau.shape[1]
     B = np.zeros((C, data.p))
     s2 = np.zeros(C)
@@ -89,7 +94,7 @@ def _m_step(data, tau):
     return B, s2, pi / pi.sum()
 
 
-def _run(data, tau, iterations, tol=lc.TOL):
+def _run(data: Data, tau: Array, iterations: int, tol: float = lc.TOL) -> Run:
     """EM from the memberships tau: (ll, B, s2, pi, tau, iterations, converged)."""
     B, s2, pi = _m_step(data, tau)
     ll, tau = _posterior(data.person_ll(B, s2), pi)
@@ -102,7 +107,7 @@ def _run(data, tau, iterations, tol=lc.TOL):
     return ll, B, s2, pi, tau, iterations, False
 
 
-def _robust(data, tau, B, s2):
+def _robust(data: Data, tau: Array, B: Array, s2: Array) -> Array:
     """Block-diagonal covariance of the coefficients (classes x p), the sandwich over persons given tau; padded with
     zeros for the C - 1 share parameters, the shape latent_class gives (no intervals of the shares from them)."""
     C, p = B.shape
@@ -122,7 +127,9 @@ def _robust(data, tau, B, s2):
     return cov
 
 
-def estimate(persons, kmax=None, starts=lc.STARTS, seed=1, progress=None, finished=None, on_solution=None):
+def estimate(persons: Sequence[Mapping[str, Any]], kmax: int | None = None, starts: int = lc.STARTS, seed: int = 1,
+             progress: Callable[[float], Any] | None = None, finished: Sequence[Solution] | None = None,
+             on_solution: Callable[[Solution], Any] | None = None) -> dict[str, Any]:
     """All solutions K = 1 .. kmax for persons [{"X": rows, "y": answers}]. Returns {"solutions", "persons", "sets",
     "seconds"}; each solution in the form of latent_class.estimate (K, ll, objective, criteria, pi, B, tau, cov,
     share_ci None, converged, iterations, found, runs, rlh None per class, G None) plus "sigma", the residual standard
@@ -135,7 +142,7 @@ def estimate(persons, kmax=None, starts=lc.STARTS, seed=1, progress=None, finish
     work = sum(C * (1 if C == 1 else starts + 1 + lc.KEEP) for C in range(len(finished) + 1, kmax + 1)) or 1
     done = 0
 
-    def tick(C):
+    def tick(C: int) -> None:
         nonlocal done
         done += C
         if progress:
@@ -149,7 +156,7 @@ def estimate(persons, kmax=None, starts=lc.STARTS, seed=1, progress=None, finish
             finals = [_run(data, np.ones((data.n, 1)), lc.MAX_ITER)]
             tick(C)
         else:
-            shorts = []
+            shorts: list[Run] = []
             for _ in range(starts):
                 shorts.append(_run(data, rng.dirichlet(np.ones(C), data.n), lc.SHORT))
                 tick(C)
@@ -171,10 +178,10 @@ def estimate(persons, kmax=None, starts=lc.STARTS, seed=1, progress=None, finish
         order = np.argsort(-pi, kind="stable")      # segment 1 = the largest
         B, s2, pi, tau = B[order], s2[order], pi[order], tau[:, order]
         found = sum(1 for r in finals if abs(r[0] - ll) < lc.SAME_LL)
-        sol = {"K": C, "ll": ll, "objective": ll, **lc.criteria(ll, C, k, data.n, tau), "pi": pi, "B": B, "tau": tau,
-               "cov": _robust(data, tau, B, s2), "converged": conv, "iterations": it, "found": found,
-               "runs": len(finals), "rlh": [None] * C, "share_ci": None, "G": None,
-               "sigma": [float(math.sqrt(v)) for v in s2]}
+        sol: Solution = {"K": C, "ll": ll, "objective": ll, **lc.criteria(ll, C, k, data.n, tau), "pi": pi, "B": B,
+                         "tau": tau, "cov": _robust(data, tau, B, s2), "converged": conv, "iterations": it,
+                         "found": found, "runs": len(finals), "rlh": [None] * C, "share_ci": None, "G": None,
+                         "sigma": [float(math.sqrt(v)) for v in s2]}
         solutions.append(sol)
         previous = sol
         if on_solution:
