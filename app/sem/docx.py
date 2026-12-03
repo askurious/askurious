@@ -4,6 +4,8 @@ effects where there are any, Table 3 the measurement model; the fit and what the
 numbers are those of the page (app/sem/model.py, its kept estimate and bootstrap). German with the decimal comma,
 English without a leading zero where a value cannot exceed 1 (app/manuscript_tables.py)."""
 import io
+from collections.abc import Container, Mapping, Sequence
+from typing import Any
 
 from docx import Document
 from docx.oxml.ns import qn
@@ -65,7 +67,7 @@ TEXT = {
 }
 
 
-def _p(p, lang):
+def _p(p: float | None, lang: str) -> str:
     if p is None:
         return "–"
     if p < 0.001:
@@ -74,7 +76,7 @@ def _p(p, lang):
     return text[1:] if text.startswith("0") else text
 
 
-def _title(doc, number, title, t):
+def _title(doc: Any, number: int, title: str, t: Mapping[str, str]) -> None:
     p = doc.add_paragraph()
     p.add_run(t["t1"].format(k=number)).bold = True
     p.paragraph_format.space_after = Pt(0)
@@ -82,7 +84,7 @@ def _title(doc, number, title, t):
     p.add_run(title).italic = True
 
 
-def _table(doc, head, rows, italic=()):
+def _table(doc: Any, head: Sequence[str], rows: Sequence[Sequence[str]], italic: Container[int] = ()) -> None:
     """An APA table: lines only above and below the head and at the end; the first column wide (the paths and
     statements), the numbers narrow."""
     table = doc.add_table(rows=1 + len(rows), cols=len(head))
@@ -107,14 +109,14 @@ def _table(doc, head, rows, italic=()):
                 _border(cell, ("bottom",))
 
 
-def _note(doc, text, t):
+def _note(doc: Any, text: str, t: Mapping[str, str]) -> None:
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(6)
     p.add_run(t["note"]).italic = True
     p.add_run(" " + text)
 
 
-def build(survey, result, boot=None, lang="de"):
+def build(survey: Any, result: dict[str, Any], boot: dict[str, Any] | None = None, lang: str = "de") -> bytes:
     """The tables as .docx bytes; result: sem_model.estimate of the page, boot: its bootstrap (boot_state result)."""
     lang = lang if lang in TEXT else "de"
     t = TEXT[lang]
@@ -131,7 +133,7 @@ def build(survey, result, boot=None, lang="de"):
     normal.element.rPr.rFonts.set(qn("w:eastAsia"), "Times New Roman")
     number = 1
     # Table 1: the paths, the hypotheses that named them
-    by_path = {}
+    by_path: dict[tuple[str, ...], list[Any]] = {}
     for n, entry in sorted((result.get("hyps") or {}).items()):
         for pair in entry.get("paths") or []:
             by_path.setdefault(tuple(pair), []).append(n)
@@ -192,7 +194,8 @@ def build(survey, result, boot=None, lang="de"):
                     x, m, y = e
                     legs = [sem_verdicts.path_row(result, x, m, boot), sem_verdicts.path_row(result, m, y, boot)]
             ps = [leg.get("p") for leg in legs if leg]
-            p = max(ps) if len(ps) == 2 and all(v is not None for v in ps) else None
+            known = [v for v in ps if v is not None]
+            p = max(known) if len(ps) == 2 and len(known) == 2 else None
             rows.append([f"{r['path']} ({t['hyp'].format(n=r['hyps'][0])})", fmt(r["std"], lang),
                          fmt_ci(r.get("boot_ci"), lang, bounded=False) or "–", _p(p, lang)])
         _table(doc, [t["via"], "β", "95% CI" if lang == "en" else "95-%-KI", "p"], rows, italic={1, 2, 3})

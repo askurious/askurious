@@ -1,13 +1,19 @@
 """A structural equation model as an R script (lavaan, seminr), so that the analysis can be repeated outside
 Askurious (app/sem/model.py)."""
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any, TypeVar
+
 from app import brand
 from app.sem import base as sem
 from app.sem import model as sem_model  # BOOT_DRAWS read when the script is written (tests set it)
 from app.sem.model import SINGLE, TIMES, build, method_of
 
+Spec = dict[str, Any]
+K = TypeVar("K")
+
 # --- the model as an R script (lavaan, seminr) -------------------------------------------------------------------
 
-def _r_name(text):
+def _r_name(text: str) -> str:
     import re
 
     name = re.sub(r"[^A-Za-z0-9_]", "_", text)
@@ -17,7 +23,7 @@ def _r_name(text):
 _R_ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
 
 
-def _r_str(text):
+def _r_str(text: object) -> str:
     r"""A text as an R string literal in double quotes: backslash and quote escaped, line breaks and tabs written as
     \n \r \t, other control characters left out. Answer codes and group names come from the editor or an
     imported survey file; put in raw, `2", system("…"), "x` ran as R code in the researcher's R session
@@ -31,14 +37,14 @@ def _r_str(text):
     return '"' + "".join(out) + '"'
 
 
-def _r_comment(text):
+def _r_comment(text: object) -> str:
     """A text for an R comment (also inside the single-quoted lavaan model): one line, without control characters,
     quotes or backslashes that would end the comment or the model string (audit 2026-10-13, DA-1)."""
     text = " ".join(str(text).split())
     return "".join(ch for ch in text if ch >= " " and ch not in "\x7f'\"\\`")
 
 
-def _r_unique(keys, make, used=()):
+def _r_unique(keys: Iterable[K], make: Callable[[K], str], used: Iterable[str] = ()) -> dict[K, str]:
     """{key: R name} with every name once: names that only differ in characters R does not take ("Größe" and
     "Grüße" both give "Gr__e") get a number (audit 2026-10-12, SEM-10 c). used: names already taken."""
     out, taken = {}, set(used)
@@ -53,7 +59,8 @@ def _r_unique(keys, make, used=()):
     return out
 
 
-def _r_lines(spec, names, mark=None, number=None):
+def _r_lines(spec: Spec, names: Mapping[str, str], mark: Mapping[tuple[str, str], list[str]] | None = None,
+             number: Any = None) -> dict[str, Any]:
     """The lavaan lines of a model: measurement, regressions with labels p1, p2, ... (the paths `mark` of a
     moderation by groups with one label per group instead: {(x, y): [labels]}), the free covariances of the exogenous
     variables, the covariances of relations without a direction. ({"lines", "labels"}.)"""
@@ -88,7 +95,7 @@ def _r_lines(spec, names, mark=None, number=None):
     return {"lines": out, "labels": labels}
 
 
-def _r_columns(spec, observed):
+def _r_columns(spec: Spec, observed: Mapping[str, str]) -> list[str]:
     """The data columns of a model in R (indicators and observed variables), without the columns of interaction
     terms, which are built from them."""
     products = spec.get("products") or {}
@@ -97,7 +104,8 @@ def _r_columns(spec, observed):
     return list(dict.fromkeys(out))
 
 
-def _r_invariance(survey, model, names, observed, en):
+def _r_invariance(survey: Any, model: Spec, names: Mapping[str, str], observed: Mapping[str, str],
+                  en: bool) -> list[str]:
     """R lines for the test of measurement invariance (point 4): the measurement model in the groups, level by level
     (group.equal), compared with the scaled difference test, and the fit of each level."""
     from app import study_plan
@@ -133,7 +141,7 @@ def _r_invariance(survey, model, names, observed, en):
     return lines
 
 
-def _r_single(spec, model, frame, en):
+def _r_single(spec: Spec, model: str, frame: str, en: bool) -> list[str]:
     """R lines that fix the error variance of each single question of the model at (1 - reliability) of its variance
     (divided by N, as the ML sample covariance), appended to the model string (SEM extensions 2026-10-17, 7)."""
     out = []
@@ -145,7 +153,7 @@ def _r_single(spec, model, frame, en):
     return out
 
 
-def _r_complete(frame, source, columns, en, rows=None):
+def _r_complete(frame: str, source: str, columns: Iterable[str], en: bool, rows: str | None = None) -> list[str]:
     """R lines that keep in `frame` the rows `rows` of `source` that are complete in the columns of a model
     (listwise, as the app: the products are centred over these cases; audit 2026-10-12, SEM-9 and SEM-3)."""
     quoted = ", ".join(_r_str(c) for c in columns)
@@ -158,7 +166,7 @@ def _r_complete(frame, source, columns, en, rows=None):
     return out
 
 
-def _r_products(spec, observed, en, frame="daten"):
+def _r_products(spec: Spec, observed: Mapping[str, str], en: bool, frame: str = "daten") -> list[str]:
     """R lines that build the columns of the interaction terms in the data frame `frame` as the app does (double mean
     centred products, Lin et al., 2010; in R with semTools::indProd), over the complete cases of the model, which
     `frame` holds (_r_complete)."""
@@ -170,7 +178,7 @@ def _r_products(spec, observed, en, frame="daten"):
                                         "Wechselwirkungen (Moderation): Produkte der zentrierten Indikatoren, erneut "
                                         "zentriert, über die vollständigen Fälle des Modells, wie in der App")]
 
-    def col(code):
+    def col(code: str) -> str:
         return observed.get(code) or _r_name(code)
 
     for name, part in products.items():
@@ -191,7 +199,8 @@ def _r_products(spec, observed, en, frame="daten"):
     return out + [""]
 
 
-def _r_conditional(model, names, labels, observed, en):
+def _r_conditional(model: Spec, names: Mapping[str, str], labels: Mapping[tuple[str, str], str],
+                   observed: Mapping[str, str], en: bool) -> list[str]:
     """R lines with the simple slopes of each interaction term and the conditional indirect effects of a moderated
     mediation, standardised from the model-implied SDs as on the results page (audit 2026-10-12, SEM-4, SEM-10 a,
     decision 8): w one SD below and above its mean, a 0/1 moderator at 0 and 1."""
@@ -225,7 +234,7 @@ def _r_conditional(model, names, labels, observed, en):
     return out
 
 
-def lavaan_syntax(survey):
+def lavaan_syntax(survey: Any) -> str | None:
     """The lines of the main model in lavaan syntax, as the R script writes them (SEM extensions 2026-10-17, point
     18): to paste into the SEM modules of JASP and jamovi (SEMLj) or into R. None without a model."""
     script = r_script(survey, "daten.rds", "en")
@@ -240,7 +249,7 @@ def lavaan_syntax(survey):
     return "\n".join(line.strip() for line in lines[start:end])
 
 
-def r_script(survey, rds_name, lang="de"):
+def r_script(survey: Any, rds_name: str, lang: str = "de") -> str | None:
     """An R script that reads the .rds export and fits the model of the plan with lavaan (and, for PLS, seminr), so
     that the numbers can be checked and taken further (concept E11). None when the survey has no model."""
     model = build(survey)
@@ -456,7 +465,7 @@ def r_script(survey, rds_name, lang="de"):
     return "\n".join(lines) + "\n"
 
 
-def _r_redundancy(model, latent, en):
+def _r_redundancy(model: Spec, latent: Mapping[str, Any], en: bool) -> list[str]:
     """R lines (seminr) of the redundancy analyses of the formative constructs (formative check 2026-10-26): each on
     its own complete cases, as on the results page."""
     out = []
