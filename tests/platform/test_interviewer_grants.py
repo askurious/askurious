@@ -38,7 +38,7 @@ def test_every_entry_names_a_table_its_rights_and_a_reason(app):
 
 
 def test_accounts_sign_in_and_the_other_survey_types_stay_closed():
-    closed = ("user_login", "login_session", "passkey", "auth_token", "agent_token", "data_token", "ai_access",
+    closed = ("user_login", "login_session", "passkey", "auth_token", "api_token", "ai_access",
               "access_log", "sign_in_orcid", "zenodo_connection", "coscine_connection", "account_job",
               "organisation", "organisation_member", "workgroup", "workgroup_member", "experiment_grant",
               "survey_invite", "contact_entry", "enrolment", "edit_step", "feedback")
