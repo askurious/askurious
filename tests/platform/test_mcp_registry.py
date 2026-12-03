@@ -58,3 +58,11 @@ def test_the_scopes_mcp_names_are_those_of_its_tools(app):
     images = {"agent:images"} if any(t.images for t in agent_tools.TOOLS.values()) else set()  # a tick, not a scope of a tool
     assert set(api_tokens.MCP_SCOPES) == {t.scope for t in agent_tools.TOOLS.values()} | images
     assert set(api_tokens.MCP_ASKED) == set(api_tokens.MCP_SCOPES) - {api_tokens.DATA_SCOPE}
+
+
+def test_every_tool_says_what_it_answers(app):
+    """outputSchema for each tool (MCP round 2, E2): every answer of the tests is checked against it
+    (tests/helpers/mcp_output.py)."""
+    for t in agent_tools.TOOLS.values():
+        assert t.output and t.output["type"] == "object" and set(t.output["required"]) <= set(t.output["properties"]), t.name
+        assert t.describe()["outputSchema"] == t.output

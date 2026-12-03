@@ -13,6 +13,7 @@ from app import limits
 from app.extensions import db
 from app.models import AccessLog, ApiToken, EditStep, once_hash, utcnow
 from tests.conftest import experiments_on
+from tests.helpers import mcp_output
 
 LEGACY_HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
 
@@ -33,7 +34,11 @@ def _rpc(api, token, method, params=None, msg_id=1, headers=None, path="/mcp"):
     body = {"jsonrpc": "2.0", "method": method, **({"id": msg_id} if msg_id is not None else {}),
             **({"params": params} if params is not None else {})}
     h = {**LEGACY_HEADERS, **({"Authorization": f"Bearer {token}"} if token else {}), **(headers or {})}
-    return api.post(path, data=json.dumps(body), headers=h)
+    response = api.post(path, data=json.dumps(body), headers=h)
+    found = response.get_json(silent=True) if response.status_code == 200 else None
+    if method == "tools/call" and isinstance(found, dict) and not (found.get("result") or {}).get("isError", True):
+        mcp_output.check(params["name"], found["result"]["structuredContent"])  # its outputSchema (E2)
+    return response
 
 
 def _modern(api, token, method, params=None, name=None, version="2026-07-28", **extra_headers):

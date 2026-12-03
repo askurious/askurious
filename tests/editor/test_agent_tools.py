@@ -10,6 +10,7 @@ from app import agent_tools, constructs
 from app.extensions import db
 from app.models import EditStep, Item, Response, Survey, SurveyMember, User
 from tests.conftest import add, experiments_on
+from tests.helpers import mcp_output
 
 ORCID = "0000-0000-0000-001X"
 OTHER = "0000-0002-1825-0097"
@@ -19,7 +20,9 @@ def _call(app, name, orcid=ORCID, scope="edit", token_id=7, surveys=None, **args
     with app.test_request_context():
         user = db.session.scalar(db.select(User).filter_by(orcid=orcid))
         agent = agent_tools.Agent(user, token_id, "Laptop", scope, surveys)
-        return agent_tools.call(agent, name, args)
+        result = agent_tools.call(agent, name, args)
+        mcp_output.check(name, {k: v for k, v in result.items() if k != "_picture"})  # its outputSchema (E2)
+        return result
 
 
 def _refused(app, name, **args):
