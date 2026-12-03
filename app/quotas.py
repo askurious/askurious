@@ -1508,223 +1508,331 @@ def _seen_by_all(survey, root, block_id):
 
 
 def check(survey):
-    """[(severity, message)] for the pre-launch check."""
-    from app import conditions, flow
-
-    problems = []
+    """[(severity, message)] for the pre-launch check. In steps over what _QuotaCheck has read once: conditions on
+    questions in loops, the quota calculations in the flow, the ends that wait for quotas, then each quota with its
+    sub-quotas and their conditions."""
     quotas = of(survey)
     check_nodes = nodes(survey)
     if not quotas and not check_nodes:
-        return problems
-    root = flow.tree(survey)
-    order = flow.block_order(root)
-    items = {i.id: i for b in survey.blocks for i in b.items}
-    item_block = {i.id: i.block_id for i in items.values()}
-    declared = __import__("app.panel.entry", fromlist=["config"]).config(survey)["params"]
-    params = {p["name"] for p in declared}
-    survey_params = {p["name"]: list(p.get("allowed") or []) for p in declared}
-    walk = [n for n, _, _ in flow.walk(root)]
-    def late(quota, before):
-        """[(cell, condition)] on questions that do not come before a place in the flow."""
-        return [(cell, cond) for cell in quota.cells for cond in cell.conds or []
-                if flow.source_id(cond.get("item")) in item_block and item_block[flow.source_id(cond.get("item"))] not in before]
-
-    in_loop = flow.loop_blocks(survey)
-    for quota in quotas:
-        for cell in quota.cells:
-            for cond in cell.conds or []:
-                if item_block.get(flow.source_id(cond.get("item"))) in in_loop:
-                    problems.append(("error", de_en("Quote „{quota}“, Teilquote „{cell}“: Die Bedingung „{cond}“ bezieht sich "
-                                                    "auf eine Frage in einer Schleife. Ihre Antworten gibt es je Durchgang; so "
-                                                    "bekäme niemand einen Platz in dieser Teilquote.",
-                                                    "Quota “{quota}”, sub-quota “{cell}”: the condition “{cond}” refers to a "
-                                                    "question in a loop. Its answers exist per round; so nobody would get a "
-                                                    "place in this sub-quota.", quota=quota.name, cell=cell.name,
-                                                    cond=cond_text(survey, cond, items=items))))
+        return []
+    c = _QuotaCheck(survey, quotas, check_nodes)
+    problems = c.loop_conditions()
     for node in check_nodes:
-        here = walk.index(node)
-        before = [n["block"] for n in walk[:here] if n["t"] == "block"]
-        checked = node_quotas(survey, node)
+        problems += c.calculation(node)
+    for node in c.walk:
+        if node["t"] == "end":
+            problems += c.end(node)
+    c.note_ends()
+    for quota in quotas:
+        problems += c.quota(quota)
+    return problems
+
+
+class _QuotaCheck:
+    """What check() reads once: the flow, the questions and their blocks, the URL parameters, where quotas are
+    calculated, ended and tested."""
+
+    def __init__(self, survey, quotas, check_nodes):
+        from app import flow
+        from app.panel import entry as panel
+
+        self.survey, self.quotas, self.check_nodes = survey, quotas, check_nodes
+        self.root = flow.tree(survey)
+        self.order = flow.block_order(self.root)
+        self.items = {i.id: i for b in survey.blocks for i in b.items}
+        self.item_block = {i.id: i.block_id for i in self.items.values()}
+        declared = panel.config(survey)["params"]
+        self.params = {p["name"] for p in declared}
+        self.survey_params = {p["name"]: list(p.get("allowed") or []) for p in declared}
+        self.walk = [n for n, _, _ in flow.walk(self.root)]
+        self.used = [q for n in check_nodes for q in n.get("quotas") or []]
+        self.by_id = {q.id: q for q in quotas}
+
+    def late(self, quota, before):
+        """[(cell, condition)] on questions that do not come before a place in the flow."""
+        from app import flow
+
+        return [(cell, cond) for cell in quota.cells for cond in cell.conds or []
+                if flow.source_id(cond.get("item")) in self.item_block
+                and self.item_block[flow.source_id(cond.get("item"))] not in before]
+
+    def before(self, node):
+        """The blocks before a place in the flow."""
+        here = self.walk.index(node)
+        return [n["block"] for n in self.walk[:here] if n["t"] == "block"]
+
+    def cond_text(self, cond):
+        return cond_text(self.survey, cond, items=self.items)
+
+    def loop_conditions(self):
+        """A condition on a question in a loop: its answers exist per round."""
+        from app import flow
+
+        problems = []
+        in_loop = flow.loop_blocks(self.survey)
+        for quota in self.quotas:
+            for cell in quota.cells:
+                for cond in cell.conds or []:
+                    if self.item_block.get(flow.source_id(cond.get("item"))) in in_loop:
+                        problems.append(("error", de_en("Quote „{quota}“, Teilquote „{cell}“: Die Bedingung „{cond}“ bezieht sich "
+                                                        "auf eine Frage in einer Schleife. Ihre Antworten gibt es je Durchgang; so "
+                                                        "bekäme niemand einen Platz in dieser Teilquote.",
+                                                        "Quota “{quota}”, sub-quota “{cell}”: the condition “{cond}” refers to a "
+                                                        "question in a loop. Its answers exist per round; so nobody would get a "
+                                                        "place in this sub-quota.", quota=quota.name, cell=cell.name,
+                                                        cond=self.cond_text(cond))))
+        return problems
+
+    # --- the quota calculations --------------------------------------------------------------------------------------
+
+    def calculation(self, node):
+        """A quota calculation: its quotas, its place (after a page all see, after the consent, not in a loop), its
+        link, the conditions it can already read."""
+        from app import flow
+
+        problems = []
+        before = self.before(node)
+        checked = node_quotas(self.survey, node)
         if not checked:
             problems.append(("error", de_en("Quotenberechnung ohne Quote: bitte in ihren Einstellungen eine Quote wählen.",
                                             "Quota calculation without a quota: please choose a quota in its settings.")))
-        if not before:
-            problems.append(("error", de_en("Die Quotenberechnung steht vor der ersten Seite. Bitte hinter die Einwilligung setzen; "
-                                            "Quoten, die nur von URL-Parametern abhängen, weisen volle Teilquoten trotzdem schon "
-                                            "beim Öffnen des Links ab.",
-                                            "The quota calculation comes before the first page. Please put it after the consent; "
-                                            "quotas that depend only on URL parameters still turn people away from full "
-                                            "sub-quotas as soon as the link is opened.")))
-        elif not any(_seen_by_all(survey, root, b) for b in before):
-            # the link opened shows the first page without storing anything: the place is taken with the first page
-            # sent (participate.page), so the person may answer that page and only then learn the quota is full
-            problems.append(("warning", de_en("Vor der Quotenberechnung steht keine Seite, die alle sehen: Die Blöcke davor "
-                                              "hängen an Bedingungen oder Randomisierungen. Wer keinen davon sieht, bekommt "
-                                              "den Quotenplatz erst mit der ersten abgeschickten Seite; ist die Teilquote voll, "
-                                              "endet die Teilnahme erst dann. Am besten steht die Einwilligung davor.",
-                                              "No page that everyone sees comes before the quota calculation: the blocks "
-                                              "before it depend on conditions or randomisation. Anyone who sees none of them gets "
-                                              "the quota place only with the first page sent; if the sub-quota is full, the "
-                                              "participation only ends then. Best put the consent before it.")))
-        if any(a["t"] == "loop" for a in flow.ancestors(root, node["id"])):
+        problems += self._place(before)
+        if any(a["t"] == "loop" for a in flow.ancestors(self.root, node["id"])):
             problems.append(("error", de_en("Eine Quotenberechnung kann nicht in einer Schleife stehen.",
                                             "A quota calculation cannot be inside a loop.")))
-        consent = survey.consent_item
-        if consent is not None and before and consent.block_id in order and consent.block_id not in before:
+        consent = self.survey.consent_item
+        if consent is not None and before and consent.block_id in self.order and consent.block_id not in before:
             problems.append(("warning", de_en("Die Quotenberechnung steht vor der Einwilligung.",
                                               "The quota calculation comes before the consent.")))
         if is_legacy(node):  # a survey started with a "Quotenprüfung": its link is still used
             from app.panel import entry as panel
 
-            error = panel.link_error(node.get("link"), panel.link_names(survey))
+            error = panel.link_error(node.get("link"), panel.link_names(self.survey))
             if error:
                 problems.append(("error", de_en("Quotenberechnung, Abschlusslink: {error}",
                                                 "Quota calculation, completion link: {error}", error=error)))
         for quota in checked:
-            for cell, cond in late(quota, before):
+            for cell, cond in self.late(quota, before):
                 problems.append(("error", de_en("Quote „{quota}“, Teilquote „{cell}“: Die Bedingung „{cond}“ bezieht sich "
                                                 "auf eine Frage, die erst nach der Quotenberechnung kommt.",
                                                 "Quota “{quota}”, sub-quota “{cell}”: the condition “{cond}” refers to a "
                                                 "question that only comes after the quota calculation.", quota=quota.name,
-                                                cell=cell.name, cond=cond_text(survey, cond, items=items))))
-    used = [q for n in check_nodes for q in n.get("quotas") or []]
-    # the ends: every trigger on quotas names them, and knows the person's cell where it stands
-    by_id = {q.id: q for q in quotas}
-    for node in walk:
-        if node["t"] != "end":
-            continue
-        here = walk.index(node)
-        before = [n["block"] for n in walk[:here] if n["t"] == "block"]
-        calculated = {q for n in walk[:here] if n["t"] == "quota" for q in n.get("quotas") or []}
+                                                cell=cell.name, cond=self.cond_text(cond))))
+        return problems
+
+    def _place(self, before):
+        if not before:
+            return [("error", de_en("Die Quotenberechnung steht vor der ersten Seite. Bitte hinter die Einwilligung setzen; "
+                                    "Quoten, die nur von URL-Parametern abhängen, weisen volle Teilquoten trotzdem schon "
+                                    "beim Öffnen des Links ab.",
+                                    "The quota calculation comes before the first page. Please put it after the consent; "
+                                    "quotas that depend only on URL parameters still turn people away from full "
+                                    "sub-quotas as soon as the link is opened."))]
+        if not any(_seen_by_all(self.survey, self.root, b) for b in before):
+            # the link opened shows the first page without storing anything: the place is taken with the first page
+            # sent (participate.page), so the person may answer that page and only then learn the quota is full
+            return [("warning", de_en("Vor der Quotenberechnung steht keine Seite, die alle sehen: Die Blöcke davor "
+                                      "hängen an Bedingungen oder Randomisierungen. Wer keinen davon sieht, bekommt "
+                                      "den Quotenplatz erst mit der ersten abgeschickten Seite; ist die Teilquote voll, "
+                                      "endet die Teilnahme erst dann. Am besten steht die Einwilligung davor.",
+                                      "No page that everyone sees comes before the quota calculation: the blocks "
+                                      "before it depend on conditions or randomisation. Anyone who sees none of them gets "
+                                      "the quota place only with the first page sent; if the sub-quota is full, the "
+                                      "participation only ends then. Best put the consent before it."))]
+        return []
+
+    # --- the ends ----------------------------------------------------------------------------------------------------
+
+    def end(self, node):
+        """An end: every trigger on quotas names them, and knows the person's cell where it stands."""
+        from app import flow
+
+        problems = []
+        here = self.walk.index(node)
+        before = self.before(node)
+        calculated = {q for n in self.walk[:here] if n["t"] == "quota" for q in n.get("quotas") or []}
         for case in flow.cases(node):
-            when = case.get("when")
-            if when not in ("quotafull", "cellfull", "nocell"):
+            if case.get("when") in ("quotafull", "cellfull", "nocell"):
+                problems += self._end_case(case, before, calculated)
+        return problems
+
+    def _end_case(self, case, before, calculated):
+        from app import flow
+
+        when = case.get("when")
+        label = flow.END_TRIGGERS[when][0]
+        named = [self.by_id[q] for q in flow.case_quotas(case) if q in self.by_id]
+        if not named:
+            return [("error", de_en("Ende ({label}) ohne Quote: bitte in seinen Einstellungen wählen, bei welchen "
+                                    "Quoten es greift.",
+                                    "End ({label}) without a quota: please choose in its settings for which "
+                                    "quotas it applies.", label=label))]
+        problems = []
+        if when == "cellfull":
+            codes = {c.code for c in named[0].cells}
+            if not [c for c in case.get("cells") or [] if c in codes]:
+                problems.append(("error", de_en("Ende ({label}) ohne Teilquote: bitte in seinen Einstellungen mindestens "
+                                                "eine Teilquote von „{quota}“ ankreuzen.",
+                                                "End ({label}) without a sub-quota: please tick at least one sub-quota "
+                                                "of “{quota}” in its settings.", label=label, quota=named[0].name)))
+        for quota in named:
+            if quota.id in calculated:
                 continue
-            label = flow.END_TRIGGERS[when][0]
-            named = [by_id[q] for q in flow.case_quotas(case) if q in by_id]
-            if not named:
-                problems.append(("error", de_en("Ende ({label}) ohne Quote: bitte in seinen Einstellungen wählen, bei welchen "
-                                                "Quoten es greift.",
-                                                "End ({label}) without a quota: please choose in its settings for which "
-                                                "quotas it applies.", label=label)))
-                continue
-            if when == "cellfull":
-                codes = {c.code for c in named[0].cells}
-                if not [c for c in case.get("cells") or [] if c in codes]:
-                    problems.append(("error", de_en("Ende ({label}) ohne Teilquote: bitte in seinen Einstellungen mindestens "
-                                                    "eine Teilquote von „{quota}“ ankreuzen.",
-                                                    "End ({label}) without a sub-quota: please tick at least one sub-quota "
-                                                    "of “{quota}” in its settings.", label=label, quota=named[0].name)))
-            for quota in named:
-                if quota.id in calculated:
-                    continue
-                # it looks at the state before the calculation: it must know the person's cell by then
-                for cell, cond in late(quota, before):
-                    problems.append(("error", de_en("Ende ({label}) vor der Berechnung von Quote „{quota}“: Die Bedingung "
-                                                    "„{cond}“ der Teilquote „{cell}“ bezieht sich auf eine Frage, die erst "
-                                                    "danach kommt.",
-                                                    "End ({label}) before the calculation of quota “{quota}”: the condition "
-                                                    "“{cond}” of the sub-quota “{cell}” refers to a question that only comes "
-                                                    "after it.", label=label, quota=quota.name,
-                                                    cond=cond_text(survey, cond, items=items), cell=cell.name)))
-    ended = {q for n in walk if n["t"] == "end" for q in end_quotas(n)} \
-        | {q for n in check_nodes if is_legacy(n) and n["full"] == "end" for q in n.get("quotas") or []}
-    tested = {str(c.get("item")).partition(":")[2] for n in walk if n["t"] == "branch" for c in flow.parts(n.get("cond"))
-              if str(c.get("item")).startswith(("q:", "qc:"))}
-    for quota in quotas:
+            # it looks at the state before the calculation: it must know the person's cell by then
+            for cell, cond in self.late(quota, before):
+                problems.append(("error", de_en("Ende ({label}) vor der Berechnung von Quote „{quota}“: Die Bedingung "
+                                                "„{cond}“ der Teilquote „{cell}“ bezieht sich auf eine Frage, die erst "
+                                                "danach kommt.",
+                                                "End ({label}) before the calculation of quota “{quota}”: the condition "
+                                                "“{cond}” of the sub-quota “{cell}” refers to a question that only comes "
+                                                "after it.", label=label, quota=quota.name,
+                                                cond=self.cond_text(cond), cell=cell.name)))
+        return problems
+
+    def note_ends(self):
+        """Which quotas an end (or the "Quotenprüfung" of an older survey) stops, and which a branch tests."""
+        from app import flow
+
+        walk = self.walk
+        self.ended = {q for n in walk if n["t"] == "end" for q in end_quotas(n)} \
+            | {q for n in self.check_nodes if is_legacy(n) and n["full"] == "end" for q in n.get("quotas") or []}
+        self.tested = {str(c.get("item")).partition(":")[2] for n in walk if n["t"] == "branch" for c in flow.parts(n.get("cond"))
+                       if str(c.get("item")).startswith(("q:", "qc:"))}
+
+    # --- each quota --------------------------------------------------------------------------------------------------
+
+    def quota(self, quota):
+        """A quota: calculated once, ending someone, with sub-quotas whose conditions can be read and differ, and
+        covering the answers (coverage)."""
         label = de_en("Quote „{name}“", "Quota “{name}”", name=quota.name)
-        if used.count(quota.id) > 1:
-            problems.append(("error", de_en("{label} wird an mehreren Stellen im Ablauf berechnet; jede Quote nur an einer.",
-                                            "{label} is calculated at several places in the flow; each quota only at one.",
-                                            label=label)))
-        if quota.id not in used:
-            problems.append(("warning", de_en("{label} wird nirgends berechnet: Im Ablauf fehlt eine Quotenberechnung dafür.",
-                                              "{label} is not calculated anywhere: the flow lacks a quota calculation for it.",
-                                              label=label)))
-        elif quota.id not in ended and str(quota.id) not in tested:
-            problems.append(("warning", de_en("{label} beendet niemanden: Ist sie voll, läuft die Teilnahme weiter. Im Ablauf "
-                                              "fehlt ein Ende mit dem Auslöser „Quote voll“ für diese Quote.",
-                                              "{label} ends nobody: when it is full, the participation carries on. The flow "
-                                              "lacks an end with the trigger “quota full” for this quota.", label=label)))
+        problems = self._use(quota, label)
         if not quota.cells:
             problems.append(("error", de_en("{label} hat keine Teilquote.", "{label} has no sub-quota.", label=label)))
         seen = {}
         for cell in quota.cells:
-            where = de_en("{label}, Teilquote „{cell}“", "{label}, sub-quota “{cell}”", label=label, cell=cell.name)
-            if not cell.conds:
-                problems.append(("error", de_en("{where}: ohne Bedingung.", "{where}: no condition.", where=where)))
-            if not cell.target:
-                problems.append(("error", de_en("{where}: ohne Soll.", "{where}: no target.", where=where)))
-            for cond in cell.conds or []:
-                ref, op, value = cond.get("item"), cond.get("op", "eq"), str(cond.get("value", ""))
-                if isinstance(ref, str) and ref.startswith("p:"):
-                    if ref[2:] not in params:
-                        problems.append(("error", de_en("{where}: Bedingung auf URL-Parameter „{name}“, der nicht deklariert ist.",
-                                                        "{where}: condition on the URL parameter “{name}”, which is not declared.",
-                                                        where=where, name=ref[2:])))
-                    continue
-                if ref in ("geo:country", "geo:state"):
-                    if not getattr(survey, "geo_ip", False):
-                        problems.append(("error", de_en("{where}: Bedingung auf Land oder Bundesland aus der IP-Adresse, aber die "
-                                                        "Einstellung dazu ist aus (Einstellungen, Einwilligung und Datenschutz).",
-                                                        "{where}: condition on the country or federal state from the IP address, "
-                                                        "but that setting is off (settings, consent and privacy).", where=where)))
-                    continue
-                item = items.get(flow.source_id(ref))
-                if item is None or (isinstance(ref, str) and item.type not in ("postal_code", "geolocation")):
-                    problems.append(("error", de_en("{where}: Die Frage einer Bedingung gibt es nicht mehr.",
-                                                    "{where}: the question of a condition no longer exists.", where=where)))
-                    continue
-                if isinstance(ref, str):  # the state of a postal code or of a location ("0": outside Germany)
-                    from app.items.federal_state import STATE_CODES
+            problems += self._cell(quota, cell, label, seen)
+        problems += [("warning", message) for message in coverage(self.survey, quota, self.items, params=self.survey_params)]
+        return problems
 
-                    codes = list(STATE_CODES) + (["0"] if item.type == "geolocation" else [])
-                else:
-                    codes = [c for c, _ in flow.answer_codes(item)]
-                wanted = flow.code_list(value) if op == "in" else [value] if op in ("eq", "ne", "contains") else []
-                missing = [v for v in wanted if codes and v not in codes]
-                if missing:
-                    problems.append(("error", de_en("{where}: „{missing}“ ist kein Antwortcode von {code} (vorhanden: {codes}).",
-                                                    "{where}: “{missing}” is not an answer code of {code} (available: {codes}).",
-                                                    where=where, missing=", ".join(missing), code=item.code,
-                                                    codes=", ".join(codes))))
-                # as the check of the conditions in the flow says it (flow.check)
-                if op == "nin" and codes and [v for v in flow.code_list(value) if v not in codes]:
-                    problems.append(("warning", de_en("{where}: Die Bedingung „{cond}“ nennt einen Wert, der kein Antwortcode "
-                                                      "von {code} ist (vorhanden: {codes}).",
-                                                      "{where}: the condition “{cond}” names a value that is not an answer code "
-                                                      "of {code} (available: {codes}).", where=where,
-                                                      cond=cond_text(survey, cond, items=items), code=item.code,
-                                                      codes=", ".join(codes))))
-                if item.type == "date_time" and not isinstance(ref, str):
-                    given = flow.bounds(value) if op == "between" else (value,) if op in ("eq", "ne", "lt", "gt", "le", "ge") else ()
-                    unread = [v for v in given if v and not item.kind.condition_ok(item, v)]
-                    if unread:
-                        example = {"year": "2000", "month": "05.2000", "time": "14:30"}.get(item.kind.asked(item), "23.05.2000")
-                        problems.append(("warning", de_en("{where}: „{value}“ lässt sich nicht mit den Antworten von {code} "
-                                                          "vergleichen (erwartet z. B. {example}); so trifft die Bedingung nie zu.",
-                                                          "{where}: “{value}” cannot be compared with the answers of {code} "
-                                                          "(expected e.g. {example}); so the condition never holds.",
-                                                          where=where, value=unread[0], code=item.code, example=example)))
-                if op == "between" and flow.bounds(value)[0] is None:
-                    problems.append(("error", de_en("{where}: „von … bis“ braucht zwei Werte.",
-                                                    "{where}: “from … to” needs two values.", where=where)))
-                for problem in conditions.number_problems(cond, item):
-                    problems.append(("warning", de_en("{where}: Bedingung „{cond}“: {problem}.", "{where}: condition “{cond}”: {problem}.",
-                                                      where=where, cond=cond_text(survey, cond, items=items), problem=problem)))
-                if op not in ("answered", "empty") and not value:
-                    problems.append(("error", de_en("{where}: Eine Bedingung hat keinen Wert.", "{where}: a condition has no value.",
-                                                    where=where)))
-            key = repr(sorted((str(c.get("item")), c.get("op"), str(c.get("value"))) for c in cell.conds or []))
-            if cell.conds and key in seen:
-                problems.append(("warning", de_en("{where}: dieselben Bedingungen wie Teilquote „{other}“; ",
-                                                  "{where}: the same conditions as sub-quota “{other}”; ", where=where, other=seen[key])
-                                 + (de_en("beide füllen sich abwechselnd.", "both fill in turn.") if quota.pick == "least"
-                                    else de_en("es zählt immer die erste passende Teilquote.",
-                                               "the first sub-quota that fits always counts."))))
-            seen.setdefault(key, cell.name)
-        problems += [("warning", message) for message in coverage(survey, quota, items, params=survey_params)]
-    return problems
+    def _use(self, quota, label):
+        used = self.used
+        if used.count(quota.id) > 1:
+            out = [("error", de_en("{label} wird an mehreren Stellen im Ablauf berechnet; jede Quote nur an einer.",
+                                   "{label} is calculated at several places in the flow; each quota only at one.",
+                                   label=label))]
+        else:
+            out = []
+        if quota.id not in used:
+            out.append(("warning", de_en("{label} wird nirgends berechnet: Im Ablauf fehlt eine Quotenberechnung dafür.",
+                                         "{label} is not calculated anywhere: the flow lacks a quota calculation for it.",
+                                         label=label)))
+        elif quota.id not in self.ended and str(quota.id) not in self.tested:
+            out.append(("warning", de_en("{label} beendet niemanden: Ist sie voll, läuft die Teilnahme weiter. Im Ablauf "
+                                         "fehlt ein Ende mit dem Auslöser „Quote voll“ für diese Quote.",
+                                         "{label} ends nobody: when it is full, the participation carries on. The flow "
+                                         "lacks an end with the trigger “quota full” for this quota.", label=label)))
+        return out
+
+    def _cell(self, quota, cell, label, seen):
+        """A sub-quota: a condition and a target, conditions that can be read, not the same as another's."""
+        problems = []
+        where = de_en("{label}, Teilquote „{cell}“", "{label}, sub-quota “{cell}”", label=label, cell=cell.name)
+        if not cell.conds:
+            problems.append(("error", de_en("{where}: ohne Bedingung.", "{where}: no condition.", where=where)))
+        if not cell.target:
+            problems.append(("error", de_en("{where}: ohne Soll.", "{where}: no target.", where=where)))
+        for cond in cell.conds or []:
+            problems += self._condition(cond, where)
+        key = repr(sorted((str(c.get("item")), c.get("op"), str(c.get("value"))) for c in cell.conds or []))
+        if cell.conds and key in seen:
+            problems.append(("warning", de_en("{where}: dieselben Bedingungen wie Teilquote „{other}“; ",
+                                              "{where}: the same conditions as sub-quota “{other}”; ", where=where, other=seen[key])
+                             + (de_en("beide füllen sich abwechselnd.", "both fill in turn.") if quota.pick == "least"
+                                else de_en("es zählt immer die erste passende Teilquote.",
+                                           "the first sub-quota that fits always counts."))))
+        seen.setdefault(key, cell.name)
+        return problems
+
+    def _condition(self, cond, where):
+        """One condition of a sub-quota: a declared URL parameter, the IP lookup switched on, a question that exists,
+        values it can have."""
+        from app import flow
+
+        ref = cond.get("item")
+        if isinstance(ref, str) and ref.startswith("p:"):
+            if ref[2:] not in self.params:
+                return [("error", de_en("{where}: Bedingung auf URL-Parameter „{name}“, der nicht deklariert ist.",
+                                        "{where}: condition on the URL parameter “{name}”, which is not declared.",
+                                        where=where, name=ref[2:]))]
+            return []
+        if ref in ("geo:country", "geo:state"):
+            if not getattr(self.survey, "geo_ip", False):
+                return [("error", de_en("{where}: Bedingung auf Land oder Bundesland aus der IP-Adresse, aber die "
+                                        "Einstellung dazu ist aus (Einstellungen, Einwilligung und Datenschutz).",
+                                        "{where}: condition on the country or federal state from the IP address, "
+                                        "but that setting is off (settings, consent and privacy).", where=where))]
+            return []
+        item = self.items.get(flow.source_id(ref))
+        if item is None or (isinstance(ref, str) and item.type not in ("postal_code", "geolocation")):
+            return [("error", de_en("{where}: Die Frage einer Bedingung gibt es nicht mehr.",
+                                    "{where}: the question of a condition no longer exists.", where=where))]
+        return self._codes(cond, item, where) + self._values(cond, item, where)
+
+    def _codes(self, cond, item, where):
+        """Values that are no answer codes of the question."""
+        from app import flow
+
+        ref, op, value = cond.get("item"), cond.get("op", "eq"), str(cond.get("value", ""))
+        if isinstance(ref, str):  # the state of a postal code or of a location ("0": outside Germany)
+            from app.items.federal_state import STATE_CODES
+
+            codes = list(STATE_CODES) + (["0"] if item.type == "geolocation" else [])
+        else:
+            codes = [c for c, _ in flow.answer_codes(item)]
+        problems = []
+        wanted = flow.code_list(value) if op == "in" else [value] if op in ("eq", "ne", "contains") else []
+        missing = [v for v in wanted if codes and v not in codes]
+        if missing:
+            problems.append(("error", de_en("{where}: „{missing}“ ist kein Antwortcode von {code} (vorhanden: {codes}).",
+                                            "{where}: “{missing}” is not an answer code of {code} (available: {codes}).",
+                                            where=where, missing=", ".join(missing), code=item.code,
+                                            codes=", ".join(codes))))
+        # as the check of the conditions in the flow says it (flow.check)
+        if op == "nin" and codes and [v for v in flow.code_list(value) if v not in codes]:
+            problems.append(("warning", de_en("{where}: Die Bedingung „{cond}“ nennt einen Wert, der kein Antwortcode "
+                                              "von {code} ist (vorhanden: {codes}).",
+                                              "{where}: the condition “{cond}” names a value that is not an answer code "
+                                              "of {code} (available: {codes}).", where=where,
+                                              cond=self.cond_text(cond), code=item.code,
+                                              codes=", ".join(codes))))
+        return problems
+
+    def _values(self, cond, item, where):
+        """Dates that cannot be compared, a range without two values, numbers out of reach, a missing value."""
+        from app import conditions, flow
+
+        ref, op, value = cond.get("item"), cond.get("op", "eq"), str(cond.get("value", ""))
+        problems = []
+        if item.type == "date_time" and not isinstance(ref, str):
+            given = flow.bounds(value) if op == "between" else (value,) if op in ("eq", "ne", "lt", "gt", "le", "ge") else ()
+            unread = [v for v in given if v and not item.kind.condition_ok(item, v)]
+            if unread:
+                example = {"year": "2000", "month": "05.2000", "time": "14:30"}.get(item.kind.asked(item), "23.05.2000")
+                problems.append(("warning", de_en("{where}: „{value}“ lässt sich nicht mit den Antworten von {code} "
+                                                  "vergleichen (erwartet z. B. {example}); so trifft die Bedingung nie zu.",
+                                                  "{where}: “{value}” cannot be compared with the answers of {code} "
+                                                  "(expected e.g. {example}); so the condition never holds.",
+                                                  where=where, value=unread[0], code=item.code, example=example)))
+        if op == "between" and flow.bounds(value)[0] is None:
+            problems.append(("error", de_en("{where}: „von … bis“ braucht zwei Werte.",
+                                            "{where}: “from … to” needs two values.", where=where)))
+        for problem in conditions.number_problems(cond, item):
+            problems.append(("warning", de_en("{where}: Bedingung „{cond}“: {problem}.", "{where}: condition “{cond}”: {problem}.",
+                                              where=where, cond=self.cond_text(cond), problem=problem)))
+        if op not in ("answered", "empty") and not value:
+            problems.append(("error", de_en("{where}: Eine Bedingung hat keinen Wert.", "{where}: a condition has no value.",
+                                            where=where)))
+        return problems
 
 
 MAX_POINTS = 20000  # combinations of answers the coverage check tries at most for one quota
