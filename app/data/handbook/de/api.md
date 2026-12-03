@@ -105,6 +105,22 @@ while True:
 
 Ersetzen Sie die Adresse durch die Ihrer Plattform und 12 durch die Nummer Ihrer Befragung (sie steht in der Adresse der Befragung und in `/api/v1/surveys`).
 
+**KI-Agent anbinden.** Die Agenten-Schnittstelle hat die Adresse `https://askurious.de/mcp` (MCP über Streamable HTTP). In einem MCP-Client, der Server mit Adresse und Headern einträgt, steht das Token aus Konto › Verbindungen als Bearer:
+
+```
+{
+  "mcpServers": {
+    "askurious": {
+      "type": "http",
+      "url": "https://askurious.de/mcp",
+      "headers": { "Authorization": "Bearer askpt_…" }
+    }
+  }
+}
+```
+
+Wie die Felder heißen (`mcpServers`, `type`), hängt vom Client ab; Adresse und Header bleiben dieselben. Ohne Token geht es per Anmeldung (OAuth, siehe [Abschnitt 7](#7-programme-mit-anmeldung-oauth)), wenn die Admins der Plattform das Programm zugelassen haben: Dann steht nur die Adresse in der Konfiguration, der Client öffnet die Anmeldung, und Sie wählen Bereiche und Befragungen. Das Token gehört weder in die Adresse noch in Dateien, die andere sehen.
+
 ## 10. Referenz
 
 Jeder Abruf mit seinem Bereich und seinen Angaben; `{survey_id}` ist die Nummer der Befragung oder des Leitfadens.

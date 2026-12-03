@@ -89,6 +89,43 @@ def test_every_tab_has_a_section_in_both_languages(app):
         assert a_de in de and a_en in en, (blueprint, a_de, a_en)
 
 
+# the blueprints whose pages a menu of the header leads to (base.html: the areas, "Hilfe und Werkzeuge", the menu at the
+# name with the account, the management of an organisation and Administration) and the pages those reach (sign-in and
+# connections of the account): each has its section of the handbook. Left out: "feedback" (the form to report a
+# problem, the list of Administration and the proposal of a construct are three different pages)
+MENU_BLUEPRINTS = ("dashboard", "wizard", "constructs", "groups", "designs", "samplesize", "element_types", "learning",
+                   "accounts", "ai_access", "passkeys", "twofactor", "account_setup", "api_tokens", "webhooks",
+                   "coscine", "org", "admin", "ainstein", "transcript_coding")
+
+
+def test_every_page_anchor_is_a_heading_and_every_menu_page_has_one(app):
+    """Handbook and learning aids 2026-12-03, E1: each anchor of PAGE_ANCHORS and TAB_ANCHORS is found by page_of in
+    German and English, and each blueprint of a menu page has one; "Hilfe zu dieser Seite" never links to a page
+    without the heading."""
+    from app.handbook import PAGE_ANCHORS, TAB_ANCHORS, page_of
+
+    with app.test_request_context():
+        pairs = list(PAGE_ANCHORS.values()) + [pair for kind in TAB_ANCHORS.values() for pair in kind.values()]
+        for a_de, a_en in pairs:
+            assert page_of(a_de, "de") is not None and page_of(a_en, "en") is not None, (a_de, a_en)
+        assert page_of("verwaltung", "de") == page_of("management", "en") == "more"
+        assert page_of("administration", "de") == page_of("administration", "en") == "more"
+    assert set(MENU_BLUEPRINTS) <= set(PAGE_ANCHORS), set(MENU_BLUEPRINTS) - set(PAGE_ANCHORS)
+    assert set(MENU_BLUEPRINTS) <= set(app.blueprints), set(MENU_BLUEPRINTS) - set(app.blueprints)
+
+
+def test_help_on_this_page_is_none_without_its_heading(app, monkeypatch):
+    """E1: an anchor whose heading is gone gives no "Hilfe zu dieser Seite" (before: a link to the overview)."""
+    from app import handbook, handbook_web
+
+    monkeypatch.setitem(handbook.PAGE_ANCHORS, "dashboard", ("gibt-es-nicht", "does-not-exist"))
+    with app.test_request_context("/dashboard/"):
+        assert handbook_web.help_url() is None
+    monkeypatch.undo()
+    with app.test_request_context("/dashboard/"):
+        assert handbook_web.help_url().endswith("#1-meine-befragungen")
+
+
 def _first_help_entry(page):
     menu = page.split('class="menu nav-menu help-menu"')[1].split("</details>")[0]
     return menu.split('<div class="nav-menu-panel">')[1].split("</a>")[0]

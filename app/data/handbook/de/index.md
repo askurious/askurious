@@ -123,6 +123,7 @@ Hier stehen die, denen Sozialwissenschaftlerinnen, Sozialwissenschaftler und Stu
 | Randomisierung | randomisation | zeigt einen (oder mehrere) von mehreren Blöcken zufällig; ausgeglichen oder rein zufällig |
 | Versuchsbedingungen | experimental conditions | die Zellen eines Between-Subject-Designs, die aus Randomisierungen entstehen |
 | Bedingung | condition | zeigt Blöcke nur bei bestimmten Antworten („dann“ / „sonst“) |
+| Sprung | jump | führt nach einer Antwort direkt zu einer späteren Frage desselben Blocks; was dazwischen liegt, entfällt |
 | Schleife | loop | wiederholt Blöcke je Tabellenzeile oder je Vignette; ihre Spalten sind Platzhalter |
 | Vignette, Faktor, Stufe | vignette, factor, level | kurze Beschreibungen aus Faktoren und ihren Stufen (faktorieller Survey) |
 | Merkmal, Stufe | attribute, level | die Eigenschaften einer Wahlaufgabe (Conjoint) und ihre Werte, z. B. Preis mit 9 €, 12 €, 15 € |
@@ -170,3 +171,9 @@ Hier stehen die, denen Sozialwissenschaftlerinnen, Sozialwissenschaftler und Stu
 | Gruppe | group | eine Arbeitsgruppe (Lehrstuhl, Projekt), die Befragungen und Designs teilt; sie besitzt nichts |
 | Einrichtung | institution | wo eine forschende Person arbeitet, aus ORCID übernommen |
 | Lernhilfen | learning aids | die „Warum?“-Erklärungen und das Glossar der Kennzahlen, für Einsteigende; abschaltbar unter Konto › Anzeige und Sprache |
+| Passkey | passkey | Anmelden mit Fingerabdruck, Gesichtserkennung, Geräte-PIN oder Sicherheitsschlüssel, immer zusätzlich zu ORCID oder E-Mail-Adresse und Passwort |
+| Programmzugang, Token | programme access, token | ein Token unter Konto › Verbindungen, mit dem Skripte, Programme und KI-Agenten im Namen einer Person lesen oder schreiben |
+| Bereich | scope | was ein Token darf, z. B. „Befragungen lesen“ oder „KI-Agent: Entwürfe bearbeiten“; beim Anlegen gewählt |
+| Webhook | webhook | meldet einem Programm ein Ereignis einer Befragung, etwa eine abgeschlossene Teilnahme; nie Antworten |
+| KI-Agent (MCP) | AI agent (MCP) | ein eigenes KI-Programm, das über die KI-Agenten-Schnittstelle mit einem Programmzugang Befragungen liest und Entwürfe bearbeitet |
+| Programme mit Anmeldung (OAuth) | programs with sign-in (OAuth) | Programme, die Personen zur Anmeldung schicken und so einen Programmzugang in deren Namen bekommen; von den Admins der Plattform zugelassen |

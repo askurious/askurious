@@ -51,10 +51,12 @@ write one sentence: "Rechtstexte geprüft, keine Änderung nötig." (Ralf, 2026-
 
 ## Handbook with every tab and page change
 
-Ändert ein PR Reiter oder Seitenaufbau, ändert er das Handbuch mit: `app/data/handbook/de/dialogs.md` and
-`en/dialogs.md` describe every tab and page. Each tab of `surveys/_tabs.html` has a section there, linked as "Hilfe zu
-dieser Seite" from the menu "Hilfe und Werkzeuge" (`TAB_ANCHORS` and `PAGE_ANCHORS` in app/handbook.py);
-`tests/platform/test_handbook.py` refuses a tab without an anchor in both languages (UI/UX audit 2026-10-16, 156).
+Ändert ein PR Reiter oder Seitenaufbau, ändert er das Handbuch mit: the pages `app/data/handbook/<lang>/*.md` (`build`,
+`field`, `analysis`, `kinds`, `more` and the others of `handbook_md.PAGES`, German and English) describe every tab and
+page. Each tab of `surveys/_tabs.html` and each page of the menus outside a survey has a section there, linked as "Hilfe
+zu dieser Seite" from the menu "Hilfe und Werkzeuge" (`TAB_ANCHORS` and `PAGE_ANCHORS` in app/handbook.py);
+`tests/platform/test_handbook.py` refuses a tab or such a page without an anchor in both languages (UI/UX audit
+2026-10-16, 156).
 
 Ändert ein PR den Metadatenexport (DDI Lifecycle 4.0 in app/ddi.py: neue Einträge, Verweise oder Inhalte), zieht er
 die Abbildung „Askurious-Metadaten“ im Handbuch (/docs/metadata) mit: `tools/ddi_figure.py` anpassen und ausführen

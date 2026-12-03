@@ -276,3 +276,16 @@ def test_paper_word_and_loading_by_block(app, client, survey):
         assert "Bei Nein: weiter mit „Gesund?“" in words
         # the pages of the block depend on an answer given in it: not loaded at once
         assert any("wieoft" in why and "raucher" in why for why in blockload.reasons(s, s.blocks[1]))
+
+
+def test_the_jump_weighs_itself_against_a_condition(app, client, survey):
+    """Handbook and learning aids 2026-12-03, E5: the field "Sprung" of the element page has its "Warum?" that sets
+    the jump against "Nur zeigen, wenn …" and a condition in the flow, in German and English, phase Planen."""
+    from app import learning
+
+    build(app, client)
+    html = client.get(f"{E}/items/2").data.decode()
+    jump = html.split('data-jumps data-jumps-max')[1].split("</fieldset>")[0]
+    assert "Warum? Sprung oder Bedingung?" in jump and "Dillman" in jump
+    assert "jump_or_condition" in learning.REASONS_EN and "jump_or_condition" in learning.REASON_PLACES
+    assert learning.REASON_PHASES.get("jump_or_condition", 0) == 0
