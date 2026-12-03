@@ -16,15 +16,20 @@ the Brown-Forsythe F* takes its place (Brown & Forsythe, 1974). Descriptive figu
 of the concept, weighting): weighted M and SD as on the results page (weights.mean, weights.sd) and the interval with
 the linearization standard error (weights.mean_se, t with the df of Kish's effective n); the tests are only defined without weights and return None with them."""
 import math
+from collections.abc import Iterable, Iterator, Sequence
+from typing import TYPE_CHECKING, Any
 
 from app import weights as weighting
 from app.intervals import Z as Z975
 from app.intervals import mean_ci, t_quantile  # noqa: F401 (t_quantile: one quantile function for the page)
 from app.scales import _betainc, _fraction
 
+if TYPE_CHECKING:
+    from fractions import Fraction
+
 # --- distributions ----------------------------------------------------------------------------------------------
 
-def gammaincc(a, x):
+def gammaincc(a: float, x: float) -> float:
     """Regularized upper incomplete gamma function Q(a, x) = 1 - P(a, x): below x = a + 1 the power series of P,
     above it Legendre's continued fraction of Q (Abramowitz & Stegun, 1964, 6.5.29 and 6.5.31); as upperGamma() in
     static/samplesize.js (rights review 2026-10-09)."""
@@ -42,12 +47,12 @@ def gammaincc(a, x):
     return scale * _fraction(lambda n: (-(n - 1) * (n - 1 - a), x + 2 * n - 1 - a), 1000, 1e-16)
 
 
-def chi2_sf(x, df):
+def chi2_sf(x: float, df: float) -> float | None:
     """P(X >= x) for a chi-square distribution with df degrees of freedom."""
     return gammaincc(df / 2, x / 2) if df > 0 else None
 
 
-def poisson_weights(half):
+def poisson_weights(half: float) -> Iterator[tuple[int, float]]:
     """(j, exp(-half) half^j / j!) for the j that count in a Poisson mixture with mean half > 0: a window of 12 SD
     plus 60 on each side of the mean, as far as that reaches; the weights outside it add less than 1e-15. Summing
     from j = 0 on cost a term per unit of half for nothing (code review 2026-10-15, A6)."""
@@ -57,7 +62,7 @@ def poisson_weights(half):
         yield j, math.exp(-half + (j * log_half if j else 0.0) - math.lgamma(j + 1))
 
 
-def ncx2_sf(x, df, lam):
+def ncx2_sf(x: float, df: float, lam: float) -> float:
     """P(X > x) of the noncentral chi-square distribution with df degrees of freedom and noncentrality lam: the
     Poisson mixture of central ones (one function for sem, power and power_pilot, code review 2026-10-15, A6).
     Q(df/2 + j, x/2) only once, then up by Q(a + 1, y) = Q(a, y) + y^a e^-y / Gamma(a + 1) (Abramowitz & Stegun,
@@ -65,7 +70,9 @@ def ncx2_sf(x, df, lam):
     half, y = lam / 2, x / 2
     if half <= 0:  # central: the Poisson weights are 1, 0, 0, ...
         return min(1.0, gammaincc(df / 2, y))
-    total, q, a = 0.0, None, None
+    total = 0.0
+    q: float | None = None
+    a: Any = None  # set with the first term
     for j, w in poisson_weights(half):
         if q is None:
             a = df / 2 + j
@@ -78,14 +85,14 @@ def ncx2_sf(x, df, lam):
     return min(1.0, total)
 
 
-def t_sf2(t, df):
+def t_sf2(t: float, df: float) -> float | None:
     """Two-sided p of a t value with df (also fractional) degrees of freedom."""
     if df <= 0 or not math.isfinite(t):
         return None
     return _betainc(df / 2, 0.5, df / (df + t * t))
 
 
-def f_sf(f, df1, df2):
+def f_sf(f: float, df1: float, df2: float) -> float | None:
     """P(F >= f) for an F distribution with df1 and df2 (also fractional) degrees of freedom."""
     if df1 <= 0 or df2 <= 0:
         return None
@@ -94,18 +101,18 @@ def f_sf(f, df1, df2):
     return _betainc(df2 / 2, df1 / 2, df2 / (df2 + df1 * f))
 
 
-def norm_sf2(z):
+def norm_sf2(z: float) -> float:
     """Two-sided p of a z value."""
     return math.erfc(abs(z) / math.sqrt(2))
 
 
 # --- descriptive figures, optionally weighted ---------------------------------------------------------------------
 
-def _weights(values, weights):
+def _weights(values: Sequence[Any], weights: Iterable[float] | None) -> list[float]:
     return [1.0] * len(values) if weights is None else [float(w) for w in weights]
 
 
-def describe(values, weights=None):
+def describe(values: Sequence[float | None], weights: Iterable[float] | None = None) -> dict[str, Any]:
     """n, M, SD and the 95 % t interval of M of numbers (None left out; the interval as on the page,
     intervals.mean_ci: from intervals.MIN_N values on). With weights the same figures as the results page
     (results.numeric_stats): weighted M, SD with the correction n / (n - 1) for sampling weights (weights.sd;
@@ -129,9 +136,9 @@ def describe(values, weights=None):
     return {"n": n, "mean": mean, "sd": sd, "ci": ci}
 
 
-def count(keys, weights=None):
+def count(keys: Sequence[Any], weights: Iterable[float] | None = None) -> dict[Any, float]:
     """{key: count} of the keys (None left out); with weights the sums of the weights."""
-    out = {}
+    out: dict[Any, float] = {}
     for k, w in zip(keys, _weights(keys, weights)):
         if k is not None:
             out[k] = out.get(k, 0) + w
@@ -140,7 +147,7 @@ def count(keys, weights=None):
 
 # --- tests --------------------------------------------------------------------------------------------------------
 
-def chi2_test(table, weights=None):
+def chi2_test(table: Sequence[Sequence[float]], weights: Any = None) -> dict[str, Any] | None:
     """Chi-square test of independence of a table [rows][columns] of counts. Rows and columns without any count
     are left out. Returns chi2, df, p, Cramér's V, n and Cochran's rule: "cochran" is True when more than 20 % of the
     expected counts are below 5 or one is below 1 (the p value is then unreliable). An exact p beside it
@@ -169,7 +176,7 @@ def chi2_test(table, weights=None):
     df = (len(rows) - 1) * (len(cols) - 1)
     v = math.sqrt(chi2 / (n * (min(len(rows), len(cols)) - 1)))
     # shape: rows and columns that count, for the bias-corrected V of the overview (compare.corrected_v, X53)
-    out = {"chi2": chi2, "df": df, "p": chi2_sf(chi2, df), "v": min(v, 1.0), "n": n, "shape": [len(rows), len(cols)],
+    out: dict[str, Any] = {"chi2": chi2, "df": df, "p": chi2_sf(chi2, df), "v": min(v, 1.0), "n": n, "shape": [len(rows), len(cols)],
            "cochran": tiny or small > 0.2 * len(rows) * len(cols), "exact": None, "exact_p": None}
     whole = [[int(o) for o in r] for r in rows]  # counts (1.0 from a column of 0/1 answers is one person)
     if whole != rows:
@@ -182,7 +189,7 @@ def chi2_test(table, weights=None):
     return out
 
 
-def fisher_2x2(table):
+def fisher_2x2(table: Sequence[Sequence[int]]) -> float:
     """Two-sided p of Fisher's exact test of a 2 x 2 table [[a, b], [c, d]]: the sum of the hypergeometric
     probabilities of all tables with the same margins that are not more probable than the one observed (Agresti,
     2013). A table counts as equally probable within a relative tolerance of 1e-7 (Askurious default): the sums of
@@ -194,7 +201,7 @@ def fisher_2x2(table):
     r1, r2, c1 = a + b, c + d, a + c
     low, high = max(0, c1 - r2), min(r1, c1)
 
-    def log_prob(x):  # log of C(r1, x) C(r2, c1 - x) without the common C(n, c1)
+    def log_prob(x: int) -> float:  # log of C(r1, x) C(r2, c1 - x) without the common C(n, c1)
         return (math.lgamma(r1 + 1) - math.lgamma(x + 1) - math.lgamma(r1 - x + 1)
                 + math.lgamma(r2 + 1) - math.lgamma(c1 - x + 1) - math.lgamma(r2 - c1 + x + 1))
 
@@ -220,7 +227,7 @@ SEED = 20261005  # the Monte Carlo permutation test draws the same tables every 
 DRAWS = 10_000   # tables drawn with the margins fixed (independent of n)
 
 
-def permutation_chi2(table, observed):
+def permutation_chi2(table: Sequence[Sequence[int]], observed: float) -> tuple[float, int]:
     """Monte Carlo p of the chi-square statistic of a table with fixed margins (Hope, 1968): random tables with the
     observed margins (each one the table of a random permutation of the cases), (1 + tables with chi2 >= observed) /
     (1 + draws). The tables are drawn cell by cell as hypergeometric counts, all draws at once (numpy), so the time
@@ -254,7 +261,7 @@ def permutation_chi2(table, observed):
     return (1 + hits) / (1 + DRAWS), DRAWS
 
 
-def _ranks(values):
+def _ranks(values: Sequence[Any]) -> tuple[list[float], int]:
     """Mid-ranks (1-based) of the values and the tie term sum(t^3 - t)."""
     order = sorted(range(len(values)), key=lambda i: values[i])
     ranks = [0.0] * len(values)
@@ -277,7 +284,7 @@ EXACT_GROUP = 50  # Mann-Whitney without ties: exact while both groups are small
 # S-9): _u_counts then takes at most about n1^2 n2 = 120 000 steps, a few milliseconds
 
 
-def _u_counts(n1, n2):
+def _u_counts(n1: int, n2: int) -> list[int]:
     """The number of orderings of n1 + n2 distinct values for every U of the first group: [count for U = 0 ...
     n1 n2], the coefficients of the Gaussian binomial coefficient [n1 + n2 over n1] in q (Mann & Whitney, 1947),
     built as the product of (1 - q^(n2 + i)) / (1 - q^i) for i = 1 ... n1 in whole numbers."""
@@ -292,7 +299,7 @@ def _u_counts(n1, n2):
     return poly
 
 
-def mann_whitney(x, y, weights=None):
+def mann_whitney(x: Sequence[float], y: Sequence[float], weights: Any = None) -> dict[str, Any] | None:
     """Mann-Whitney U of two groups (Mann & Whitney, 1947; Ralf, audit 2026-10-12, S-9): without ties the exact
     two-sided p while both groups are smaller than EXACT_GROUP (twice the smaller tail of the distribution of U, at
     most 1); with ties below EXACT_N cases the exact conditional permutation distribution (_tied_exact_p); else the
@@ -321,7 +328,7 @@ def mann_whitney(x, y, weights=None):
     return out
 
 
-def _tied_exact_p(ranks, n1):
+def _tied_exact_p(ranks: Sequence[float], n1: int) -> float:
     """Exact two-sided p of the Mann-Whitney test with ties (audit 2026-10-05, I-5): the permutation distribution of
     the sum of the first group's mid-ranks, conditional on the ties, counted over all ways to pick n1 of the n
     ranks (dynamic programming over the doubled, hence whole, mid-ranks); twice the smaller tail, at most 1
@@ -344,7 +351,7 @@ SPEARMAN_EXACT = 12  # Spearman without ties: exact distribution of S up to this
 _S_COUNTS: dict[int, list[int]] = {}
 
 
-def _s_counts(n):
+def _s_counts(n: int) -> list[int]:
     """Exact null distribution of S = sum (i - p_i)^2 over all n! permutations p of 0 ... n - 1: a list whose
     entry S is the number of permutations with that S. Dynamic programming over the set of ranks already given to
     the first i positions: for every such set (bit mask) a row of counts per partial S, one numpy step per rank
@@ -372,7 +379,7 @@ def _s_counts(n):
     return _S_COUNTS[n]
 
 
-def _rho_moments(n):
+def _rho_moments(n: int) -> tuple["Fraction", "Fraction", "Fraction"]:
     """Exact even moments E(rho^2), E(rho^4), E(rho^6) of Spearman's rho under independence without ties, as
     fractions. E(rho^2) = 1/(n - 1) and E(rho^4) = 3(25n^3 - 38n^2 - 35n + 72) / (25n(n + 1)(n - 1)^3) (Kendall &
     Gibbons, 1990). The moments of S are polynomials in n (David, Kendall & Stuart, 1951); the sixth central moment
@@ -392,7 +399,7 @@ def _rho_moments(n):
 _S_SERIES: dict[int, tuple[float, list[float]]] = {}
 
 
-def _s_series(n):
+def _s_series(n: int) -> tuple[float, list[float]]:
     """(alpha, [c_k m_k for k = 0 ... 3]) of the approximation in _s_tail: the density of rho is taken as the
     symmetric beta density on [-1, 1] with alpha = (n - 2)/2, w(x) ~ (1 - x^2)^(alpha - 1), the distribution of
     Pearson's r under normality, which already has the variance 1/(n - 1) of rho (Pitman, 1937), times an even
@@ -417,7 +424,7 @@ def _s_series(n):
     return _S_SERIES[n]
 
 
-def _s_tail(n, d):
+def _s_tail(n: int, d: float) -> float:
     """P(|S - E S| >= d) of Spearman's S for n > SPEARMAN_EXACT pairs without ties, from the density of _s_series:
     with x = 6(d - 1)/(n^3 - n) the integral of w(t) t^2k over |t| >= x is m_k I_(1 - x^2)(alpha, k + 1/2) (the
     regularized incomplete beta function, substituting u = t^2), so P = sum c_k m_k I_(1 - x^2)(alpha, k + 1/2).
@@ -434,7 +441,7 @@ def _s_tail(n, d):
     return min(1.0, max(0.0, p))
 
 
-def spearman_p(rho, n):
+def spearman_p(rho: float | None, n: int) -> float | None:
     """Two-sided p of Spearman's rank correlation rho of n pairs without ties (audit 2026-10-12, S-8, rewritten
     2026-10-22) from S = (n^3 - n)(1 - rho)/6, rounded to the nearest even number (S is always even; this takes
     out floating point noise of rho). Two-sided rule: the probability under independence of an S at least as far
@@ -456,7 +463,7 @@ def spearman_p(rho, n):
     return far / math.factorial(n)
 
 
-def kruskal_wallis(groups, weights=None):
+def kruskal_wallis(groups: Iterable[Sequence[float]], weights: Any = None) -> dict[str, Any] | None:
     """Kruskal-Wallis H of two or more groups (tie corrected, chi-square with k - 1 df) and epsilon squared
     H (n + 1) / (n^2 - 1) (Tomczak & Tomczak, 2014)."""
     if weights is not None:
@@ -479,7 +486,7 @@ def kruskal_wallis(groups, weights=None):
     return {"h": h, "df": df, "p": chi2_sf(h, df), "e2": min(h * (n + 1) / (n * n - 1), 1.0), "n": n}
 
 
-def _rescaled(groups):
+def _rescaled(groups: list[list[float | None]]) -> list[list[float | None]]:
     """The groups times one common power of two that brings the largest |value| near 1, when it lies far from 1
     (below 1e-50 or above 1e50); else unchanged. Squares of variances of values around 1e-100 underflow to 0 and
     the degrees of freedom of Welch became 0/0 (audit 2026-10-23, M4). t, df, p, F, ω² and the standardised
@@ -493,7 +500,7 @@ def _rescaled(groups):
     return [[None if v is None else math.ldexp(v, shift) for v in g] for g in groups]
 
 
-def welch_t(x, y, weights=None):
+def welch_t(x: Iterable[float], y: Iterable[float], weights: Any = None) -> dict[str, Any] | None:
     """Welch's t test of two groups (Welch, 1947) with the standardised difference d = delta* = (M1 - M2) / s and
     s = sqrt((SD1^2 + SD2^2) / 2), the average of both variances, and its 95 % interval from the variance of
     Bonett (2008), which does not assume equal variances either. Hedges' g with the pooled SD and its interval of
@@ -502,8 +509,8 @@ def welch_t(x, y, weights=None):
     2026-10-06, L-2). d is positive when the first group's mean is higher."""
     if weights is not None:
         return None
-    x, y = _rescaled([list(x), list(y)])  # nothing it returns is in the unit of the values (M4)
-    a, b = describe(x), describe(y)
+    xs, ys = _rescaled([list(x), list(y)])  # nothing it returns is in the unit of the values (M4)
+    a, b = describe(xs), describe(ys)
     n1, n2 = a["n"], b["n"]
     if n1 < 2 or n2 < 2:
         return None
@@ -528,7 +535,7 @@ def welch_t(x, y, weights=None):
             "n": n1 + n2}
 
 
-def welch_anova(groups, weights=None):
+def welch_anova(groups: Iterable[Iterable[float]], weights: Any = None) -> dict[str, Any] | None:
     """Welch's F test of two or more group means with unequal variances (Welch, 1951) and omega squared of the
     one-way ANOVA (Olejnik & Algina, 2003), set to 0 when negative. Welch weighs each group by n / SD^2: a group
     without variance (e.g. five times "5") has no weight then, and the Brown-Forsythe F* takes over ("method":
@@ -536,8 +543,8 @@ def welch_anova(groups, weights=None):
     or below two groups of two (app/compare.py names the groups without variance)."""
     if weights is not None:
         return None
-    groups = _rescaled([list(g) for g in groups])  # F, p and ω² do not change with the scale (M4)
-    stats = [describe(g) for g in groups if g]
+    scaled = _rescaled([list(g) for g in groups])  # F, p and ω² do not change with the scale (M4)
+    stats = [describe(g) for g in scaled if g]
     k = len(stats)
     if k < 2 or any(s["n"] < 2 for s in stats):
         return None
