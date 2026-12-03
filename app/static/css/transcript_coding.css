@@ -149,3 +149,6 @@ body.tc-dragging { cursor: grabbing; user-select: none; }
 .tc-map-pair:focus-visible { outline: none; }
 [data-tc-pair-dialog] .tc-info-actions + .tc-info-actions { margin-top: 8px; }
 [data-tc-pair-dialog] .form-actions, [data-tc-remove-dialog] .form-actions { margin-top: 12px; }
+
+/* "Einordnen" under "Bearbeiten" of a category (Drag-and-drop concept, E1) */
+.tc-order { margin-top: 0.75rem; }
