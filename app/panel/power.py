@@ -16,7 +16,11 @@ another effect (audit 2026-10-21, E5).
 Input: {"key", "panel": {"vars": [names], "waves", "betas": [[from, to, beta]], "hyps": [{"number", "from", "to",
 "direction"}]}, "n", "reps", "seed"}. Output: {"key", "n", "reps", "failed", "power": [[number, share]], "kind"}."""
 
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from typing import Any
+
 import numpy as np
+from numpy.typing import NDArray
 
 from app.sem import base as sem
 from app.sem import table as sem_table
@@ -26,10 +30,13 @@ RI_CORR = 0.3
 STABILITY = 0.4
 WITHIN_CORR = 0.2
 ALPHA = 0.05
+Array = NDArray[np.float64]
+Beta = tuple[str, str, float]  # (from, to, standardised cross-lagged path)
+
 FLOOR = 0.05  # the least residual variance of a wave, as a share of the within variance
 
 
-def _within(names, waves, betas):
+def _within(names: Sequence[str], waves: int, betas: Iterable[Beta]) -> tuple[list[Array], list[str]]:
     """(the covariances of the within parts per wave, the names whose residual variance had to be raised to FLOOR):
     every variable keeps variance 1 - RI_SHARE within while stability and paths explain less than that."""
     k = len(names)
@@ -38,7 +45,7 @@ def _within(names, waves, betas):
     for a, b, beta in betas:
         B[names.index(b), names.index(a)] = beta
     covs = [np.full((k, k), WITHIN_CORR * within) + np.eye(k) * (1 - WITHIN_CORR) * within]
-    raised = set()
+    raised: set[str] = set()
     for _ in range(1, waves):
         explained = B @ covs[-1] @ B.T
         left = within - np.diag(explained)
@@ -50,13 +57,13 @@ def _within(names, waves, betas):
     return covs, [n for n in names if n in raised]
 
 
-def too_large(names, waves, betas):
+def too_large(names: Iterable[str], waves: int | str, betas: Iterable[tuple[str, str, Any]]) -> list[str]:
     """The variables whose variance the expected effects would push above 1 (stability and cross-lagged paths explain
     more than the within variance minus FLOOR); [] when the planning assumptions hold (audit 2026-10-21, E5)."""
     return _within(list(names), int(waves), [(a, b, float(v)) for a, b, v in betas])[1]
 
 
-def population(names, waves, betas):
+def population(names: Sequence[str], waves: int, betas: Sequence[Beta]) -> tuple[Array, str]:
     """(the covariance matrix of the columns <v<k>>_t<t>, kind): the variables in the order of names, wave by wave
     inside each variable as panel_models.cross_table orders them."""
     k = len(names)
@@ -80,13 +87,13 @@ def population(names, waves, betas):
     return big[np.ix_(order, order)], kind
 
 
-def _hit(p, value, direction, alpha=ALPHA):
+def _hit(p: float | None, value: float, direction: str | None, alpha: float = ALPHA) -> bool:
     if p is None or p >= alpha:
         return False
     return not ((direction == "pos" and value <= 0) or (direction == "neg" and value >= 0))
 
 
-def run(inp, progress=None):
+def run(inp: Mapping[str, Any], progress: Callable[[float], Any] | None = None) -> dict[str, Any]:
     from app.panel import tables as panel_tables
 
     spec = inp["panel"]
