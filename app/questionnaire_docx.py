@@ -12,6 +12,8 @@ The questions, answers and what participants read on paper stay in the survey's 
 elements not on paper is in the language of the person who downloads (`ui`, app.lang.current(); German outside a request; concept "Mehrsprachige Oberfläche", E8)."""
 import io
 import re
+from collections.abc import Iterable, Mapping
+from typing import Any
 
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
@@ -30,18 +32,18 @@ from app.items.base import PLACEHOLDER, dont_know, plain
 _NOT_XML = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
 
 
-def _only_xml():
+def _only_xml() -> None:
     from docx.oxml.text.run import CT_R
 
     add_t = CT_R.add_t
     if getattr(add_t, "only_xml", False):
         return
 
-    def clean_add_t(self, text):
+    def clean_add_t(self: Any, text: str) -> Any:
         return add_t(self, _NOT_XML.sub("", text))
 
-    clean_add_t.only_xml = True
-    CT_R.add_t = clean_add_t
+    clean_add_t.only_xml = True  # type: ignore[attr-defined]  # the mark that the patch is in
+    CT_R.add_t = clean_add_t  # type: ignore[method-assign]  # every text of a document passes here
 
 
 _only_xml()
@@ -57,16 +59,20 @@ WIDTH = 17.0  # cm between the margins
 
 
 class Ctx:
-    def __init__(self, doc, lang, version, variables=None, ui="de"):
+    picture_bytes: int  # set by _picture once an image is in the document
+    picture_paths: set[str]
+
+    def __init__(self, doc: Any, lang: str, version: str, variables: Mapping[str, Any] | None = None,
+                 ui: str = "de") -> None:
         self.doc, self.lang, self.version, self.variables = doc, lang, version, variables or {}
         self.ui = ui  # the language of the frame texts: the downloader's (German or English)
 
-    def say(self, de, en, **values):
+    def say(self, de: str, en: str, **values: Any) -> str:
         """A frame text in the downloader's language, with its values filled in."""
         text = en if self.ui == "en" else de
         return text.format(**values) if values else text
 
-    def kind_label(self, kind):
+    def kind_label(self, kind: Any) -> str:
         """The element type's name in the downloader's language (ItemType.label is a Both, which reads the page
         language; `ui` may be given explicitly)."""
         from app.lang import Both
@@ -79,26 +85,26 @@ class Ctx:
                 return str(found)
         return str(kind.label)
 
-    def fill(self, value):
+    def fill(self, value: Any) -> str:
         """The text with the loop row's values put in for {{name}}; an answer to an earlier question (piping) is its
         text for an empty answer ({{code|text}}), or a gap."""
         value = str(value or "")
 
-        def sub(m):
+        def sub(m: re.Match[str]) -> str:
             if m.group(1) in self.variables:
                 return str(self.variables[m.group(1)])
             return m.group(2).strip() if m.group(2) is not None else "________"
 
         return PLACEHOLDER.sub(sub, value)
 
-    def text(self, value):
+    def text(self, value: Any) -> str:
         return plain(self.fill(value))
 
 
 # --- layout helpers ---------------------------------------------------------------------------
 
 
-def _small(paragraph, text, mono=False):
+def _small(paragraph: Any, text: str, mono: bool = False) -> Any:
     run = paragraph.add_run(text)
     run.font.size, run.font.color.rgb = Pt(8.5), GREY
     if mono:
@@ -106,26 +112,26 @@ def _small(paragraph, text, mono=False):
     return run
 
 
-def _note(doc, text):
+def _note(doc: Any, text: str) -> Any:
     p = doc.add_paragraph()
     run = p.add_run(text)
     run.italic, run.font.color.rgb, run.font.size = True, GREY, Pt(9)
     return p
 
 
-def _grid(table):
+def _grid(table: Any) -> None:
     table.style = "Table Grid"
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
 
 
-def _matrix(table):
+def _matrix(table: Any) -> list[Any]:
     """The cells of a table as rows of cells, read once: python-docx's table.cell(r, c) builds the list of all cells
     on every call, which made a large grid quadratic (performance audit 2026-10-09b, P3). The tables here have no
     merged cells, so tc[r][c] is the same cell as table.cell(r, c)."""
     return [row.cells for row in table.rows]
 
 
-def _widths(table, widths):
+def _widths(table: Any, widths: Iterable[float]) -> None:
     """Fixed column widths in cm (Word and LibreOffice ignore cell widths alone)."""
     table.autofit = False  # writes <w:tblLayout w:type="fixed"/> in its proper place
     total = table._tbl.tblPr.find(qn("w:tblW"))
@@ -138,7 +144,7 @@ def _widths(table, widths):
             cell.width = Cm(width)
 
 
-def _shade(cell, fill="EEF2F8"):
+def _shade(cell: Any, fill: str = "EEF2F8") -> None:
     shading = OxmlElement("w:shd")
     shading.set(qn("w:val"), "clear")
     shading.set(qn("w:color"), "auto")
@@ -146,21 +152,21 @@ def _shade(cell, fill="EEF2F8"):
     cell._tc.get_or_add_tcPr().append(shading)
 
 
-def _center(cell, text, size=10):
+def _center(cell: Any, text: str, size: float = 10) -> None:
     cell.text = ""
     p = cell.paragraphs[0]
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.add_run(text).font.size = Pt(size)
 
 
-def _runs(paragraph, text):
+def _runs(paragraph: Any, text: str) -> None:
     """One line of text with its **bold** parts bold; other formatting marks dropped."""
     for n, part in enumerate(re.split(r"\*\*(.+?)\*\*", text)):
         if part:
             paragraph.add_run(plain(part)).bold = n % 2 == 1
 
 
-def _paragraphs(ctx, text):
+def _paragraphs(ctx: Ctx, text: Any) -> None:
     """A longer text (consent, info) paragraph by paragraph, with list items ("- ") as bullets."""
     text = ctx.fill(text)
     for para in (text or "").replace("\r\n", "\n").split("\n\n"):
@@ -177,7 +183,7 @@ def _paragraphs(ctx, text):
 # --- items ------------------------------------------------------------------------------------
 
 
-def _question(ctx, item):
+def _question(ctx: Ctx, item: Any) -> dict[str, Any]:
     t = item.t(ctx.lang)
     p = ctx.doc.add_paragraph()
     p.paragraph_format.space_before, p.paragraph_format.keep_with_next = Pt(10), True
@@ -189,12 +195,12 @@ def _question(ctx, item):
     return t
 
 
-def _dk_label(lang):
+def _dk_label(lang: str) -> str:
     """The words of the "weiß nicht" answer as participants see them (templates/items/_dont_know.html)."""
     return "weiß nicht" if lang in ("de", "de-du") else "don't know"
 
 
-def _choice(ctx, item):
+def _choice(ctx: Ctx, item: Any) -> None:
     kind = item.kind
     mark = "☐" if item.type == "multiple_choice" else "○"
     for o in kind.options(item, ctx.lang):
@@ -205,7 +211,7 @@ def _choice(ctx, item):
             p.add_run("  ____________________")
 
 
-def _likert(ctx, item):
+def _likert(ctx: Ctx, item: Any) -> None:
     kind = item.kind
     labels = [ctx.text(l) for l in kind.labels(item, ctx.lang)]
     statements = kind.statements(item, ctx.lang)
@@ -233,7 +239,7 @@ def _likert(ctx, item):
             _center(tc[r][n], "○")
 
 
-def _side_by_side(ctx, item):
+def _side_by_side(ctx: Ctx, item: Any) -> None:
     """A table: the rows down the side, one column per question; its answers named in the head (concept side-by-side)."""
     kind = item.kind
     cols, statements = kind.columns(item), kind.statements(item, ctx.lang)
@@ -265,7 +271,7 @@ def _side_by_side(ctx, item):
             _center(tc[r][n], mark.strip())
 
 
-def _semantic(ctx, item):
+def _semantic(ctx: Ctx, item: Any) -> None:
     kind = item.kind
     points, pairs = item.config["points"], kind.pairs(item, ctx.lang)
     table = ctx.doc.add_table(rows=len(pairs), cols=points + 2)
@@ -288,7 +294,7 @@ def _semantic(ctx, item):
             _small(right.paragraphs[0], ("  nur wenn " if ctx.lang in ("de", "de-du") else "  only if ") + rows.text(item, pair, ctx.lang, "de" if ctx.lang in ("de", "de-du") else "en"))
 
 
-def _picture(ctx, item, variables=None):
+def _picture(ctx: Ctx, item: Any, variables: Mapping[str, Any] | None = None) -> bool:
     """The approved image of an image item (for a loop row: the one for its values) at most 14 cm wide; Word takes
     PNG, JPEG and GIF, anything else (WebP) is converted. Returns False if there is none."""
 
@@ -299,7 +305,7 @@ def _picture(ctx, item, variables=None):
     if not asset or not storage.isfile(path):
         return False
     try:
-        seen = getattr(ctx, "picture_paths", set())
+        seen: set[str] = getattr(ctx, "picture_paths", set())
         remaining = transfer.export_limit() - (0 if path in seen else getattr(ctx, "picture_bytes", 0))
         if remaining <= 0:
             raise transfer.ExportTooLarge(ctx.say("Die Bilder sind für den Word-Export zu groß. Bitte den Fragebogen als ZIP exportieren.",
@@ -338,7 +344,7 @@ def _picture(ctx, item, variables=None):
         return False
 
 
-def _image(ctx, item):
+def _image(ctx: Ctx, item: Any) -> None:
     """Image and image-to-mark items: the picture; outside a loop row, for a loop with one image per row, the
     first."""
     from app import loops
@@ -351,7 +357,7 @@ def _image(ctx, item):
     _picture(ctx, item, variables)
 
 
-def _warning(ctx, item):
+def _warning(ctx: Ctx, item: Any) -> None:
     """A red box: this element is not in the paper version."""
     table = ctx.doc.add_table(rows=1, cols=1)
     _grid(table)
@@ -366,7 +372,7 @@ def _warning(ctx, item):
     run.font.size, run.font.color.rgb = Pt(9), RGBColor(0x8A, 0x1C, 0x14)
 
 
-def _slider(ctx, item):
+def _slider(ctx: Ctx, item: Any) -> None:
     kind, t = item.kind, item.t(ctx.lang)
     c = item.config
     lo, hi = kind.show(item, c.get("min", 0), ctx.lang), kind.show(item, c.get("max", 100), ctx.lang)
@@ -391,7 +397,7 @@ def _slider(ctx, item):
         _center(tc[r][2], "Wert: ________" if ctx.lang in ("de", "de-du") else "Value: ________", size=9)
 
 
-def _write_in(ctx, item, total=None):
+def _write_in(ctx: Ctx, item: Any, total: Any = None) -> None:
     """Ranking and constant sum: a field before every option (a rank, or an amount and the total)."""
     for o in item.kind.options(item, ctx.lang):
         p = ctx.doc.add_paragraph()
@@ -403,7 +409,7 @@ def _write_in(ctx, item, total=None):
         p.add_run(("Summe" if ctx.lang in ("de", "de-du") else "Total") + f": {total}").bold = True
 
 
-def _lines(ctx, lines):
+def _lines(ctx: Ctx, lines: Iterable[Any]) -> None:
     for line in lines:
         text = ctx.text(line).strip().lstrip("-").strip()
         text = re.sub(r"`[^`]*`\s*", "", text).strip()  # variable names
@@ -412,7 +418,7 @@ def _lines(ctx, lines):
             p.paragraph_format.left_indent, p.paragraph_format.space_after = Cm(0.6), Pt(0)
 
 
-def _item(ctx, item):
+def _item(ctx: Ctx, item: Any) -> None:
     kind = item.kind
     if item.type == "page_break" or item.type in LIVE:
         return
@@ -484,11 +490,11 @@ def _item(ctx, item):
     _jumps(ctx, item)
 
 
-def _jumps(ctx, item):
+def _jumps(ctx: Ctx, item: Any) -> None:
     """Where a filter question goes on (app/item_jump.py), with the wording of the target."""
     from app import item_jump
 
-    def name(target):
+    def name(target: Any) -> str:
         words = ctx.text(target.t(ctx.lang).get("question") or "").strip()[:80]
         return f"„{words}“" if words else target.code
 
@@ -499,7 +505,7 @@ def _jumps(ctx, item):
 # --- blocks and the document ------------------------------------------------------------------
 
 
-def _pages(ctx, block):
+def _pages(ctx: Ctx, block: Any) -> None:
     pages = block.pages()
     for p_no, page in enumerate(pages, start=1):
         if p_no > 1:
@@ -508,7 +514,7 @@ def _pages(ctx, block):
             _item(ctx, item)
 
 
-def _print_block(ctx, block):
+def _print_block(ctx: Ctx, block: Any) -> None:
     """As participants see it: the title only where it is shown; a block in a loop once per table row."""
     from app import loops
 
@@ -522,7 +528,7 @@ def _print_block(ctx, block):
     ctx.variables = {}
 
 
-def build(survey, version="print", ui=None):
+def build(survey: Any, version: str = "print", ui: str | None = None) -> bytes:
     """The questionnaire for paper as .docx bytes; `version` only "print" (kept for the callers); `ui` the language of
     the frame texts ("de" or "en"; None: the downloader's, app.lang.current())."""
     from app import lang as ui_lang
