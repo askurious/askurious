@@ -18,13 +18,15 @@ Input is the wide export table (export.rows), so the data pool and speeder filte
 page apply; the answers themselves are read from the responses of the persons in it (by pid).
 """
 import statistics
+from collections.abc import Iterable, Mapping
+from typing import Any
 
 
-def _share(k, n):
+def _share(k: float, n: float) -> float | None:
     return k / n if n else None
 
 
-def _describe(values):
+def _describe(values: Iterable[float | None]) -> dict[str, Any]:
     xs = [v for v in values if v is not None]
     if not xs:
         return {"n": 0}
@@ -32,7 +34,7 @@ def _describe(values):
             "min": min(xs), "max": max(xs)}
 
 
-def answers_for(item, table):
+def answers_for(item: Any, table: Any) -> list[dict[str, Any]]:
     """The stored ACBC answers of the persons in the table (in table order)."""
     from app.choice_model import responses_for
 
@@ -40,14 +42,20 @@ def answers_for(item, table):
     return [a for a in answers if isinstance(a, dict) and a.get("concepts")]
 
 
-def analyse(item, answers, lang):
+def analyse(item: Any, answers: Iterable[Mapping[str, Any]], lang: str | None) -> dict[str, Any]:
     kind = item.kind
     attrs = kind.attributes(item, lang)
     cells = [[{"byo": 0, "shown": 0, "accepted": 0, "nogo_offered": 0, "nogo": 0, "must_asked": 0, "must": 0,
                "wins": 0} for _ in a["levels"]] for a in attrs]
     persons = screened = winners = ruled = 0
+    possible: list[int]
+    auto: list[int]
+    tour: list[int]
     possible, auto, tour = [], [], []
     sources = {"tour": 0, "single": 0, "byo": 0}
+    caps: list[float]
+    byo_prices: list[float]
+    win_prices: list[float]
     caps, cap_asked, cap_none, byo_prices, win_prices = [], 0, 0, [], []
     for answer in answers:
         byo = kind.byo_profile(item, answer)
@@ -104,9 +112,9 @@ def analyse(item, answers, lang):
                 cells[a][lv]["wins"] += 1
             if win.get("price") is not None:
                 win_prices.append(win["price"])
-    rows = []
+    rows: list[dict[str, Any]] = []
     for a, attr in enumerate(attrs):
-        levels = []
+        levels: list[dict[str, Any]] = []
         for lv, label in enumerate(attr["level_labels"]):
             c = cells[a][lv]
             levels.append({**c, "label": label, "byo_share": _share(c["byo"], persons),
