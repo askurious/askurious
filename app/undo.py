@@ -293,10 +293,12 @@ class _Recorder:
         made = [c.key for c in _elements(self.survey) if f"linked:{c.key}" in parts and parts[f"linked:{c.key}"][0] is None
                 and c.created_at is not None and c.created_at >= self.started]
         agent = _agent()
-        if agent is not None:  # made by an AI agent with the person's token (app/agent_tools.py): the history says so
+        if agent is not None and agent.get("batch"):  # one call of apply_changes: all its changes are one step
+            label, merge = agent["batch"]["label"], agent["batch"]["key"]
+        elif agent is not None:  # made by an AI agent with the person's token (app/agent_tools.py): the history says so
             label = both("KI-Agent (Token „{name}“): ", "AI agent (token “{name}”): ", name=agent["name"]) + label
             merge = None
-        if merge and self._continue(merge, label, parts, fresh):
+        if merge and self._continue(merge, label, parts, fresh, made):
             return None
         de, en = _names(label)
         step = EditStep(survey_id=self.survey.id, user_id=current_user.id, label=de,
@@ -309,7 +311,7 @@ class _Recorder:
         _prune(self.survey, current_user.id, step)
         return step
 
-    def _continue(self, merge, label, parts, fresh):
+    def _continue(self, merge, label, parts, fresh, made=()):
         """Join `parts` to the person's last step if it has the same merge key, is recent, nothing was taken back
         since and every part it shares with this change is still as that step left it. True if joined."""
         last = db.session.scalar(db.select(EditStep).filter_by(survey_id=self.survey.id, user_id=current_user.id)
@@ -328,8 +330,9 @@ class _Recorder:
             return True
         de, en = _names(label)
         data = {k: v for k, v in last.data.items() if k != "label_en"}
+        joined = sorted(set(last.data.get("made", [])) | set(made))
         last.data = {**data, "parts": old, "fresh": sorted(set(last.data.get("fresh", [])) | set(fresh)),
-                     **({"label_en": en} if en else {})}
+                     **({"made": joined} if joined else {}), **({"label_en": en} if en else {})}
         last.label = de
         last.need = _need_of(last.data)
         return True

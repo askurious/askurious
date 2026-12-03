@@ -34,6 +34,8 @@ app/api_queries.py and needs the scope of that request (surveys:read); or a tool
 reads what only the editor knows and needs agent:read. A token's scopes decide what it is offered (E2,
 api_tokens.mcp_scopes): agent:* stays for the editor's tools and images; agent:read counts as surveys:read here, so
 tokens made before keep their tools."""
+import re
+import secrets
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
@@ -42,7 +44,7 @@ from flask import abort, current_app, g, has_request_context, request, session, 
 from werkzeug.datastructures import MultiDict
 from werkzeug.exceptions import HTTPException
 
-from app import kind_access, storage
+from app import kind_access, limits, storage, undo
 from app.api_queries import UNTRUSTED_NOTE  # noqa: F401  (app/mcp.py names it here)
 from app.extensions import db
 from app.lang import de_en
@@ -1073,6 +1075,116 @@ def undo_last(agent, args):
     return {"undone": _plain(answer.get("label") or "")}
 
 
+# --- several changes at once (MCP round 2, E3) ---------------------------------------------------------------------
+
+BATCH_MAX = 50  # changes one call of apply_changes may hold
+# the tools a batch may run: each makes its undo step through the editor's view, so the batch becomes one step
+BATCH_TOOLS = ("add_block", "update_block", "add_item", "insert_construct", "update_item", "move_item", "delete_item",
+               "add_flow_node", "update_flow_node", "move_block", "remove_flow_node")
+REF = re.compile(r"^\$(\d+)((?:\.\w+)+)$")  # "$1.items.0.item_id": a value of the result of change 1
+
+
+def _resolved(value, results):
+    """`value` with references to results of earlier changes of the batch put in ("$n.key.0.key", n from 1)."""
+    if isinstance(value, list):
+        return [_resolved(v, results) for v in value]
+    if isinstance(value, dict):
+        return {k: _resolved(v, results) for k, v in value.items()}
+    found = REF.match(value) if isinstance(value, str) else None
+    if found is None:
+        return value
+    n, path = int(found.group(1)), found.group(2).split(".")[1:]
+    if not 1 <= n <= len(results):
+        raise ToolError(de_en("„{ref}“ verweist auf keine frühere Änderung.", "“{ref}” refers to no earlier change.",
+                              ref=value))
+    got = results[n - 1]
+    for key in path:
+        try:
+            got = got[int(key)] if isinstance(got, list) else got[key]
+        except (KeyError, IndexError, ValueError, TypeError):
+            raise ToolError(de_en("„{ref}“: Das Ergebnis von Änderung {n} hat das nicht.",
+                                  "“{ref}”: the result of change {n} has no such value.", ref=value, n=n)) from None
+    return got
+
+
+def _one_change(agent, survey, change, results):
+    """Run one change of a batch: its tool with the batch's survey and earlier results put in."""
+    if not isinstance(change, dict) or change.get("tool") not in BATCH_TOOLS:
+        raise ToolError(de_en("Jede Änderung braucht „tool“, eines von: {names}.",
+                              "Each change needs “tool”, one of: {names}.", names=", ".join(BATCH_TOOLS)))
+    args = _resolved(change.get("arguments") or {}, results)
+    if not isinstance(args, dict) or args.get("survey_id", survey.id) != survey.id:
+        raise ToolError(de_en("Alle Änderungen gelten der Befragung des Aufrufs.",
+                              "All changes apply to the survey of the call."))
+    found = TOOLS[change["tool"]]
+    args = {**args, "survey_id": survey.id}
+    _check_args(found, args)
+    if not limits.allow_agent_write(survey.id):
+        raise ToolError(de_en("Zu viele Änderungen an dieser Befragung in der letzten Stunde.",
+                              "Too many changes of this survey in the last hour."))
+    return found.run(agent, args)
+
+
+def _back(agent, survey, key):
+    """Take back the batch's step after a change failed (all changes so far are one step, the newest of the history);
+    whether that worked."""
+    steps = undo.history(survey, agent.user)["undo"]
+    top = steps[0] if steps else None
+    if top is None or (top.data or {}).get("merge") != key:
+        return True  # no change of the batch was kept
+    try:
+        answer = editor_call("editor.undo", survey, form={"only": str(top.id)}).json or {}
+    except ToolError:
+        return False
+    return bool(answer.get("done"))
+
+
+@tool("apply_changes", "Make several changes of a draft questionnaire in one call, in order: each change is "
+      "{tool, arguments} with tool one of add_block, update_block, add_item, insert_construct, update_item, move_item, "
+      "delete_item, add_flow_node, update_flow_node, move_block, remove_flow_node, and its arguments as that tool takes "
+      "them (survey_id comes from this call). A value \"$n.key\" (or \"$n.items.0.item_id\") stands for that value of "
+      "the result of change n (counted from 1), e.g. the number of an element added before. All or nothing: if a "
+      "change is refused, those before it are taken back and the answer names the change. The whole batch is one "
+      "step that undo takes back. At most 50 changes.",
+      {"survey_id": SURVEY_ID,
+       "changes": {"type": "array", "minItems": 1, "maxItems": BATCH_MAX, "items": {
+           "type": "object", "properties": {"tool": {"type": "string", "enum": list(BATCH_TOOLS)},
+                                            "arguments": {"type": "object"}},
+           "required": ["tool"], "additionalProperties": False}}},
+      ["survey_id", "changes"], role="editor", read_only=False, title=("Mehrere Änderungen", "Several changes"))
+def apply_changes(agent, args):
+    survey = _editable(agent, args)
+    changes = args["changes"]
+    if not changes or len(changes) > BATCH_MAX:
+        raise ToolError(de_en("Eine Liste von 1 bis {n} Änderungen, bitte.", "A list of 1 to {n} changes, please.",
+                              n=BATCH_MAX))
+    # every step the editor's views record in this call joins the first one (undo._Recorder.done, the merge key)
+    key = f"batch:{agent.token_id}:{secrets.token_hex(8)}"
+    label = undo.both("KI-Agent (Token „{name}“): {n} Änderungen auf einmal",
+                      "AI agent (token “{name}”): {n} changes at once", name=agent.name, n=len(changes))
+    g.agent = {**g.agent, "batch": {"key": key, "label": label}}
+    results = []
+    try:
+        for number, change in enumerate(changes, 1):
+            try:
+                results.append(_one_change(agent, survey, change, results))
+            except ToolError as e:
+                back = _back(agent, survey, key)
+                raise ToolError(de_en("Änderung {n} ({tool}) abgelehnt: {why}", "Change {n} ({tool}) refused: {why}",
+                                      n=number, tool=str(change.get("tool") if isinstance(change, dict) else "?"),
+                                      why=str(e)) + " " + (de_en("Nichts wurde geändert.", "Nothing was changed.")
+                                                           if back else de_en(
+                    "Die Änderungen davor ließen sich nicht zurücknehmen (jemand hat inzwischen gespeichert); bitte "
+                    "die Befragung neu lesen.", "The changes before it could not be taken back (someone saved in the "
+                    "meantime); please read the survey again."))) from None
+    finally:
+        g.agent = {k: v for k, v in g.agent.items() if k != "batch"}
+    steps = undo.history(survey, agent.user)["undo"]
+    step = steps[0] if steps and (steps[0].data or {}).get("merge") == key else None
+    return {"survey_id": survey.id, "applied": len(changes), "results": results,
+            "step": undo.label(step) if step is not None else None}
+
+
 # --- the survey itself -----------------------------------------------------------------------------------------------
 
 
@@ -1931,6 +2043,7 @@ OUTPUTS = {
     "move_item": answer({"item_id": INT, "block_id": INT, "position": INT}, MESSAGES),
     "delete_item": answer({"item_id": INT, "deleted": BOOL}, MESSAGES),
     "undo": answer({"undone": STR}),
+    "apply_changes": answer({"survey_id": INT, "applied": INT, "results": ARR, "step": TEXT_OR_NONE}),
     "create_survey": answer({"survey_id": INT, "title": STR, "languages": ARR, "blocks": ARR}),
     "update_survey": answer({"survey_id": INT, "title": STR}, MESSAGES),
     "set_image_style": answer({"survey_id": INT, "style": STR}, MESSAGES),
