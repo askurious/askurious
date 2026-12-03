@@ -179,6 +179,7 @@
   "app.choice_predict",
   "app.compare",
   "app.conjoint_design",
+  "app.containers",
   "app.cva_analysis",
   "app.cva_design",
   "app.diary.model",

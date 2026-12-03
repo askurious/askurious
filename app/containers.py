@@ -12,6 +12,7 @@ import json
 import os
 import re
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 from app.lang import de_en
 
@@ -43,7 +44,7 @@ UNITS = {"b": 1, "kib": 1024, "mib": 1024 ** 2, "gib": 1024 ** 3, "tib": 1024 **
          "kb": 1000, "mb": 1000 ** 2, "gb": 1000 ** 3, "tb": 1000 ** 4}
 
 
-def _bytes(text):
+def _bytes(text: str | None) -> float | None:
     """'1.254GiB' -> bytes; None for what docker writes when it has no value ('--')."""
     m = re.fullmatch(r"\s*([\d.]+)\s*([A-Za-z]+)\s*", text or "")
     if not m or m.group(2).lower() not in UNITS:
@@ -51,7 +52,7 @@ def _bytes(text):
     return float(m.group(1)) * UNITS[m.group(2).lower()]
 
 
-def _cores(text):
+def _cores(text: str | None) -> float | None:
     """'19.08%' -> 0.1908 cores."""
     try:
         return float((text or "").strip().rstrip("%")) / 100
@@ -59,13 +60,13 @@ def _cores(text):
         return None
 
 
-def _service(name):
+def _service(name: str | None) -> str:
     """'askurious-participant-a-1' (or '/askurious-…' from inspect) -> 'participant-a'."""
     m = re.fullmatch(r"/?[^-]+-(.+)-\d+", name or "")
     return m.group(1) if m else (name or "").lstrip("/")
 
 
-def _when(text):
+def _when(text: str | None) -> datetime | None:
     """docker's times (nanoseconds, Z) -> an aware datetime; None for docker's zero time."""
     m = re.match(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)", text or "")
     if not m or m.group(1).startswith("0001"):
@@ -73,9 +74,9 @@ def _when(text):
     return datetime.fromisoformat(m.group(1)).replace(tzinfo=timezone.utc)
 
 
-def _peaks(path, since):
+def _peaks(path: str, since: datetime) -> dict[str, float]:
     """The highest CPU of each service since `since`, from the history file (one line per minute)."""
-    peaks = {}
+    peaks: dict[str, float] = {}
     try:
         with open(path, encoding="utf-8") as f:  # storage: local (this container: /proc, cgroup)
             for line in f:
@@ -96,9 +97,9 @@ def _peaks(path, since):
     return peaks
 
 
-def _local_host():
+def _local_host() -> dict[str, Any]:
     """The machine the app runs on, when no file says more: cores, load, memory (where /proc tells it)."""
-    host = {"cpus": os.cpu_count(), "load": None, "mem_total": None, "mem_available": None}
+    host: dict[str, Any] = {"cpus": os.cpu_count(), "load": None, "mem_total": None, "mem_available": None}
     try:
         host["load"] = list(os.getloadavg())
     except (AttributeError, OSError):  # Windows
@@ -112,18 +113,19 @@ def _local_host():
     return host
 
 
-def shown(text):
+def shown(text: str | None) -> set[str] | None:
     """CONTAINER_SERVICES ("brand-participant,brand-researcher,db,...") -> the set of services to show; None (all)
     when empty. A further brand's installation shows its own containers and the shared ones, not the others'."""
     names = {n.strip() for n in (text or "").split(",") if n.strip()}
     return names or None
 
 
-def overview(path, now=None, only=None):
+def overview(path: str | None, now: datetime | None = None,
+             only: set[str] | None = None) -> dict[str, Any]:
     """What the section shows: {"containers": bool, "time", "stale", "host", "rows"}. `path` is CONTAINER_STATS;
     empty or missing file: no containers, only the local machine. `only`: the services to show (shown()), None: all."""
     now = now or datetime.now(timezone.utc)
-    data = None
+    data: Any = None
     if path:
         try:
             with open(path, encoding="utf-8") as f:  # storage: local (this container: /proc, cgroup)
@@ -135,8 +137,10 @@ def overview(path, now=None, only=None):
     host = data.get("host") or {}
     cpus = host.get("cpus") or None
     info = {_service(i.get("name")): i for i in data.get("info") or []}
-    peaks = _peaks(os.path.join(os.path.dirname(path), "containers-history.jsonl"), now - timedelta(hours=24))
-    rows = []
+    # path is set here: a dict was read from it
+    peaks = _peaks(os.path.join(os.path.dirname(path), "containers-history.jsonl"),  # type: ignore[type-var, arg-type]
+                   now - timedelta(hours=24))
+    rows: list[dict[str, Any]] = []
     for s in data.get("stats") or []:
         svc = _service(s.get("name"))
         if only is not None and svc not in only:
