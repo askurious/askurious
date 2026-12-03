@@ -8002,3 +8002,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - 20 feste `style="…"` der Templates sind jetzt Klassen: `hint-flush`, `input-full`, der leere Fortschrittsbalken (`.p-progress > span[data-bar]`) in app.css; `b-swatch-reached` in board.css; `qr-setup` in css/accounts.css; `diary-qr`, `diary-qr-join`/`-test`, `input-days`, `dummy-form` in css/surveys.css. Aussehen unverändert: die berechneten Stile aller Elemente (Breite, Höhe, max-width, Ränder, Hintergrund, display) auf sieben Seiten vorher und nachher gleich.
 - `tests/ui/test_inline_styles.py` zählt die style-Attribute je Template gegen `tests/inline_styles_rest.json` (172 → 152, nur sinkend; `--update`). Übrig sind Werte der Seite (Balkenbreiten, Farben, Positionen) und die Muster des Teilnehmenden-Looks (theme_sample, ACA-Aufgabe).
+
+## 2026-12-03: Typen im Rechenkern, Schritt 1: mypy als Sperrklinke
+
+- mypy 2.4.1 (requirements-dev.txt, `tools/mypy.ini`) prüft die 164 Module des Rechenkerns (Liste „core“ aus tests/layers_rest.json). `tests/platform/test_types.py` hält die Meldungen je Datei und Fehlercode in `tests/types_rest.json` (117 in 34 Dateien, nur sinkend; `--update`) und dazu die Liste „typed“: ein Modul darauf behält an jeder Funktion Annotationen (heute 2 Module ohne Funktionen; von 2896 Funktionen im Rechenkern ist noch keine ganz annotiert).
+- Die Meldungen: 105 `[assignment]` aus einer Ursache (die Klassenattribute von ItemType sind als None oder () deklariert, die Elementtypen setzen Werte), 10 `[var-annotated]` (leere dicts ohne Typ), 2 `[attr-defined]` (gewollte Funktionsattribute `optional`). Kein echter Fehler.
