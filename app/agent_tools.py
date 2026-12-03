@@ -2090,6 +2090,8 @@ OUTPUTS = {
     "undo": answer({"undone": STR}),
     "apply_changes": answer({"survey_id": INT, "applied": INT, "results": ARR, "step": TEXT_OR_NONE}),
     "redo": answer({"redone": STR}),
+    "generate_dummies": answer({"survey_id": INT, "requested": INT, **{"state": TEXT_OR_NONE, "failed_with": TEXT_OR_NONE, "dummy_participations": INT, "most": INT_OR_NONE}}),
+    "dummy_progress": answer({"survey_id": INT, **{"state": TEXT_OR_NONE, "failed_with": TEXT_OR_NONE, "dummy_participations": INT, "most": INT_OR_NONE}}),
     "create_survey": answer({"survey_id": INT, "title": STR, "languages": ARR, "blocks": ARR}),
     "update_survey": answer({"survey_id": INT, "title": STR}, MESSAGES),
     "set_image_style": answer({"survey_id": INT, "style": STR}, MESSAGES),
