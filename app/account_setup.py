@@ -67,10 +67,9 @@ def _current():
 
 
 def _finish():
-    from app.models import User
+    from app import accounts
 
-    user = db.session.get(User, current_user.id)
-    user.setup_due = False
+    accounts.setup_done(db.session.get(accounts.User, current_user.id))
     db.session.commit()
     session.pop("setup_step", None)
     goal = local_path(session.pop(NEXT_KEY, "") or "")

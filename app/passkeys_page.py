@@ -34,7 +34,7 @@ def sign_in():
     unknown passkey, a wrong origin, a used or expired one-time value and a missing user verification all get the
     same answer."""
     from app import accounts, auth, invites, joinlinks, limits, twofactor
-    from app.models import User, utcnow
+    from app.models import User
 
     data = request.get_json(silent=True)
     data = data if isinstance(data, dict) else {}
@@ -64,8 +64,8 @@ def sign_in():
     passkeys._used(row, found)
     session.pop(invites.SESSION_KEY, None)  # an invitation is taken only by the ORCID way it was opened for
     session.pop(joinlinks.SESSION_KEY, None)
-    user.is_admin = user.orcid in current_app.config["ADMIN_ORCIDS"]
-    user.last_login_at = utcnow()
+    accounts.mark_admin(user)
+    accounts.note_sign_in(user)
     db.session.commit()
     auth.remember(user, via=twofactor.VIA_PASSKEY)  # fresh: the person has just proved who they are
     return passkeys._answer({"ok": True, "next": nxt or url_for("dashboard.index")})
@@ -228,7 +228,6 @@ def add():
     from sqlalchemy.exc import IntegrityError
 
     from app import twofactor
-    from app.models import Passkey
 
     user = current_user._get_current_object()
     data = request.get_json(silent=True)
@@ -252,9 +251,7 @@ def add():
     known = passkeys._refused(de_en("Dieser Passkey ist schon hinterlegt.", "This passkey has already been added."))
     if passkeys.known(credential_id):
         return known
-    db.session.add(Passkey(user_id=user.id, credential_id=credential_id, public_key=key, user_handle=kept["handle"],
-                           sign_count=found.counter, name=passkeys.clean_name(kept.get("name")),
-                           backed_up=bool(found.is_backed_up())))
+    passkeys.keep(user, credential_id, key, kept["handle"], found.counter, kept.get("name"), bool(found.is_backed_up()))
     try:
         db.session.commit()
     except IntegrityError:  # the same passkey in two tabs at the same moment
@@ -287,7 +284,7 @@ def rename(passkey_id):
     if not name:
         flash(de_en("Bitte einen Namen für den Passkey angeben.", "Please enter a name for the passkey."), "error")
     else:
-        row.name = name
+        passkeys.rename(row, name)
         db.session.commit()
         flash(de_en("Name gespeichert.", "Name saved."), "success")
     return redirect(_back())
@@ -299,7 +296,7 @@ def remove(passkey_id):
     """Remove one passkey. ORCID or the password stay as the way in, so nobody locks themself out with it."""
     row = _own(passkey_id)
     user = current_user._get_current_object()
-    db.session.delete(row)
+    passkeys.remove(row)
     db.session.commit()
     passkeys._event("passkey_removed", account=user.id)
     passkeys.mail_changed(user, added=False)

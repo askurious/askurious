@@ -119,7 +119,7 @@ def store(survey_id):
         entry = coscine.upload(survey, client, project, resource, profile, values, ticked, current_user.name or "", room=room)
     except coscine.CoscineError as e:
         if isinstance(e, coscine.PartialUpload):  # noted, so the block "Coscine" names the incomplete folder
-            survey.coscine = {**state, "uploads": ([e.entry] + list(state.get("uploads") or []))[:coscine.MAX_UPLOADS]}
+            coscine.keep(survey, {"uploads": ([e.entry] + list(state.get("uploads") or []))[:coscine.MAX_UPLOADS]})
             db.session.commit()
             current_app.logger.warning("coscine: upload of survey %s broke off in %s", survey.id, e.entry["folder"])
         flash(str(e), "error")
@@ -127,8 +127,8 @@ def store(survey_id):
     kept = dict(state.get("values") or {})
     kept[profile.uri] = values
     auto, auto_off = coscine._auto_after_target(state, project_id, resource_id, current_user.id)
-    survey.coscine = {**state, "project": project_id, "resource": resource_id, "values": kept, **auto,
-                      "uploads": ([entry] + list(state.get("uploads") or []))[:coscine.MAX_UPLOADS], **coscine._space_state(entry)}
+    coscine.keep(survey, {"project": project_id, "resource": resource_id, "values": kept, **auto,
+                          "uploads": ([entry] + list(state.get("uploads") or []))[:coscine.MAX_UPLOADS], **coscine._space_state(entry)})
     db.session.commit()
     flash(de_en("{n} Dateien in Coscine abgelegt ({resource}, Ordner {folder}).", "{n} files stored in Coscine ({resource}, folder {folder}).",
                 n=len(entry["files"]), resource=entry["resource"], folder=entry["folder"]), "success")
@@ -155,9 +155,9 @@ def auto(survey_id):
                     "The automatic upload needs a stored Coscine token and a first upload by hand."), "error")
     else:
         # the target goes along: the token of this person writes only where they switched it on (Abgleich 2026-10-15 H2)
-        survey.coscine = {**state, "auto": {"on": True, "user_id": current_user.id, "name": current_user.name or "",
-                                            "project": state.get("project"), "resource": state.get("resource")}
-                          if on else {"on": False}}
+        coscine.keep(survey, {"auto": {"on": True, "user_id": current_user.id, "name": current_user.name or "",
+                                       "project": state.get("project"), "resource": state.get("resource")}
+                              if on else {"on": False}})
         db.session.commit()
         flash(de_en("Automatische Ablage in Coscine {when} eingeschaltet.", "Automatic upload to Coscine {when} switched on.",
                     when=coscine.auto_label(survey)) if on
@@ -205,7 +205,7 @@ def check_page(survey_id):
     bad = [r for r in rows if r["state"] in ("missing", "changed")]
     uploads[index] = {**entry, "check": {"at": coscine._now_shown(), "ok": not bad, "deep": deep,
                                          "extra": sum(1 for r in rows if r["state"] == "extra")}}
-    survey.coscine = {**state, "uploads": uploads}
+    coscine.keep(survey, {"uploads": uploads})
     db.session.commit()
     total = sum(int(f.get("size") or 0) for f in entry.get("files") or [])
     return render_template("coscine/check.html", survey=survey, entry=uploads[index], rows=rows, deep=deep,
@@ -377,7 +377,7 @@ def publish_page(survey_id):
         return render_template("coscine/publish.html", message=message, **view), 502
     note = {"at": coscine._now_shown(), "by": current_user.name or "", "by_id": current_user.id, "service": service.get("displayName") or "",
             "resource": entry.get("resource") or ""}
-    survey.coscine = {**state, "publications": ([note] + list(state.get("publications") or []))[:coscine.MAX_UPLOADS]}
+    coscine.keep(survey, {"publications": ([note] + list(state.get("publications") or []))[:coscine.MAX_UPLOADS]})
     db.session.commit()
     flash(de_en("Veröffentlichung bei {s} beantragt. Der Dienst meldet sich per Mail.",
                 "Publication requested from {s}. The service will reply by mail.", s=note["service"]), "success")
@@ -474,8 +474,7 @@ def pick_image(survey_id, item_id):
         return page
     step = undo.begin(survey)
     media.replace_item_asset(survey, item, Asset(key="", filename=name, source="upload", status=Asset.APPROVED))
-    item.config = {**item.config, "source": "upload",
-                   "coscine": {"ziel": value, "pfad": path, "at": coscine._now_shown()}}
+    coscine.mark_item(item, value, path)
     step.done(undo.both("Bild von „{code}“ aus Coscine übernommen", "Image of “{code}” taken from Coscine", code=item.code),
               page="item", item=item.id)
     try:

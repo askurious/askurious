@@ -515,6 +515,25 @@ def rules(survey):
     return {"flags": flags, "min": least if type(least) is int and 1 <= least <= len(FLAGS) else DEFAULT_MIN}
 
 
+_UNSET = object()
+
+
+def set_speeder(survey, pct=_UNSET, rule=_UNSET, rsi=_UNSET):
+    """The settings for speeders that were given: the share, the rule ("duration" or "rsi") and the limit of the
+    index in tenths. The caller commits."""
+    if pct is not _UNSET:
+        survey.speeder_pct = pct
+    if rule is not _UNSET:
+        survey.speeder_rule = rule
+    if rsi is not _UNSET:
+        survey.speeder_rsi = rsi
+
+
+def set_rules(survey, rules):
+    """The rules of the quality assurance. The caller commits."""
+    survey.quality_rules = rules
+
+
 def rules_from_form(form):
     least = form.get("qc_min", type=int)
     return {"flags": [k for k, _, _ in FLAGS if k in form.getlist("qc_flag")],

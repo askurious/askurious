@@ -347,6 +347,11 @@ def part_text(item, pid):
     return None
 
 
+def set_category(item, category):
+    """The definition, delimitation and aspects of the category of a guide question. The caller commits."""
+    item.config = {**(item.config or {}), "category": category}
+
+
 def set_part(item, pid, text):
     lang = item.block.survey.default_language
     texts = dict(item.texts or {})

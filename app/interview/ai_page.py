@@ -318,8 +318,8 @@ def categories_page(code):
                 continue
             rids = {rid for rid, _ in item.kind.rows(item, "aspects")}
             aspects = {rid: interview_ai._t(request.form.get(f"c{n}_a_{rid}"), 500) for rid in rids if interview_ai._t(request.form.get(f"c{n}_a_{rid}"), 500)}
-            item.config = {**(item.config or {}), "category": {"definition": interview_ai._t(request.form.get(f"c{n}_definition"), 1000),
-                                                               "delimit": interview_ai._t(request.form.get(f"c{n}_delimit"), 1000), "aspects": aspects}}
+            interview_ai.set_category(item, {"definition": interview_ai._t(request.form.get(f"c{n}_definition"), 1000),
+                                             "delimit": interview_ai._t(request.form.get(f"c{n}_delimit"), 1000), "aspects": aspects})
             changed.append(item)
         if not changed:
             flash(de_en("Nichts ausgewählt; nichts übernommen.", "Nothing selected; nothing accepted."), "warning")

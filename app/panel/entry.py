@@ -874,6 +874,12 @@ def _sign_from_form(survey, form):
     return sign, None
 
 
+def show_entered(survey, form):
+    """What was entered, on the survey for the page that shows it refused; the caller rolls back, nothing is
+    stored."""
+    survey.panel = as_entered(form, survey)
+
+
 def as_entered(form, survey=None):
     """The form's values without any check, in the shape of survey.panel: for showing a refused form again.
     The signing key is never taken from the form; the stored one stays."""

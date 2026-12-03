@@ -118,7 +118,7 @@ def pdf_page(code):
     """One page of the PDF as a picture (PNG or WebP, drawn in the browser): a presentation slide at the end of the
     last block, its alt text "Folie <n> aus <file>". JSON."""
     from app import media, undo
-    from app.editor import _renumber, _unique_code
+    from app.editor import _unique_code, set_items
     from app.models import Asset, Item
 
     survey = _survey(code, need="editor")
@@ -147,9 +147,7 @@ def pdf_page(code):
     item = Item(type="image", answer_mode="optional", code=_unique_code(survey, "F"),
                 config={**kind.default_config(), "slide": True}, texts={lang: {"question": "", "alt": alt}})
     item.assets.append(Asset(key="", filename=name, source="upload", status=Asset.APPROVED))
-    rows = list(block.items) + [item]
-    block.items = rows
-    _renumber(rows)
+    set_items(block, list(block.items) + [item])
     db.session.flush()
     step.done(undo.both("Präsentationsfolie {n} aus PDF übernommen", "Presentation slide {n} added from a PDF", n=number),
               item=item.id)

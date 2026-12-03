@@ -3,7 +3,6 @@ can import it (architecture review 2026-11-29, E5)."""
 import csv
 import io
 import re
-import secrets
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
@@ -127,8 +126,7 @@ def renew(invite_id):
         flash(de_en("Diese Einladung gilt nicht mehr. Bitte neu einladen.", "This invitation no longer holds. Please "
                     "invite again."), "error")
         return redirect(url_for("surveys.detail", survey_id=survey.id) + "#members")
-    token = secrets.token_urlsafe(32)
-    invite.token_hash = invites._hash(token)
+    token = invites.new_token(invite)
     db.session.commit()
     security_log.event("invitation_link_renewed", by=current_user.id, target=f"survey {survey.id}")
     return _shown(survey, [(invite, token)])

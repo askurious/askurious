@@ -2,7 +2,6 @@
 the interviewer's home and signing out. What a link may do and who holds it stands in app/interviewer.py, which has no
 pages (architecture review 2026-11-29, E5)."""
 import secrets
-from datetime import timedelta
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
@@ -10,7 +9,7 @@ from flask_login import current_user, login_required
 from app import autosave, hosts, interviewer
 from app.extensions import db
 from app.lang import de_en
-from app.models import InterviewerAccess, Response, new_pid, utcnow
+from app.models import InterviewerAccess, Response, utcnow
 
 bp = Blueprint("interviewer", __name__)
 
@@ -184,7 +183,7 @@ def change(code, aid, action):
         message = de_en("Alle Geräte von {name} abgemeldet.", "All devices of {name} signed out.", name=name)
     elif action == "extend":
         days = _number("days", interviewer.DEFAULT_DAYS, 1, 365)
-        access.expires_at = max(access.expires_at, utcnow()) + timedelta(days=days)
+        interviewer.extend(access, days)
         message = de_en("Zugang von {name} verlängert.", "Access of {name} extended.", name=name)
     else:  # the interviews stay, with the name (decision C)
         interviewer.delete_access(access)
@@ -355,15 +354,10 @@ def new(code):
         return back
     audio = bool(request.form.get("audio")) and access.may_record
     mode = request.form.get("mode") if request.form.get("mode") in interview.MODES else interview.state(survey)["mode"]
-    row = Response(survey_id=survey.id, language=survey.default_language, source="test" if request.form.get("trial") else "real",
-                   status=Response.ACTIVE, answers={}, pid=new_pid(survey.code), started_at=utcnow(), last_active_at=utcnow(),
-                   interview={"label": label, "by": None, "by_name": access.name, "access": access.id,
-                              "date": request.form.get("date", "")[:10],
-                              "mode": mode, "consent": interview_data.consent_of(request.form, audio),
-                              "marks": [], "elapsed": 0, "blocks": {}})
-    if not survey.erase_code:  # interviews get a deletion code to hand over (app/erasure.py)
-        survey.erase_code = True
-    db.session.add(row)
+    row = interview_data.begin(survey, {"label": label, "by": None, "by_name": access.name, "access": access.id,
+                                        "date": request.form.get("date", "")[:10],
+                                        "mode": mode, "consent": interview_data.consent_of(request.form, audio)},
+                               trial=bool(request.form.get("trial")))
     db.session.commit()
     return redirect(url_for("interview.conduct", code=survey.code, interview=row.id))
 

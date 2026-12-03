@@ -526,3 +526,8 @@ def note_upload_consent(row):
         return
     now = utcnow().isoformat(timespec="seconds")
     row.interview = {**(row.interview or {}), "consent": {**old, "all": old.get("all") or now, "upload": now, "audio": True}}
+
+
+def set_remote(row, remote):
+    """The state of the recording on another device. The caller commits."""
+    row.interview = {**(row.interview or {}), "remote": remote}

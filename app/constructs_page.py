@@ -262,7 +262,7 @@ def _linked_share_person(c):
     if request.form["action"] == "unshare_person":
         # the account by its id (field "user"), from a page of before by its key
         uid = request.form.get("user", type=int) or (known.id if known is not None else None)
-        c.person_shares = [s for s in c.person_shares if s.user_id != uid]
+        constructs.unshare_person(c, uid)
         db.session.commit()
         flash(de_en("Freigabe beendet. Befragungen, die das Element schon verwenden, behalten es.",
                     "Sharing ended. Surveys that already use the element keep it."), "success")
@@ -295,7 +295,7 @@ def _linked_share_group(c):
 
     group = db.session.get(WorkGroup, request.form.get("group", type=db_id) or 0)
     if request.form["action"] == "unshare":
-        c.group_shares = [s for s in c.group_shares if group is None or s.group_id != group.id]
+        constructs.unshare_group(c, group)
         db.session.commit()
         flash(de_en("Freigabe beendet. Befragungen, die das Element schon verwenden, behalten es.",
                     "Sharing ended. Surveys that already use the element keep it."), "success")

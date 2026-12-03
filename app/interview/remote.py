@@ -141,7 +141,7 @@ def stop(code, rid):
         r = remote(row)
         if r.get("state") in ("recording", "paused"):
             r["stop"] = True
-            row.interview = {**(row.interview or {}), "remote": r}
+            interview_audio.set_remote(row, r)
 
     interview_audio.retried(ask)
     return jsonify(status(row))

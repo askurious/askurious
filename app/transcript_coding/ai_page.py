@@ -70,7 +70,7 @@ def allow_ai(code, pid):
     from flask import flash, redirect, url_for
 
     survey, project, who = _in(code, pid, team_only=True)
-    project.ai_allowed = bool(request.form.get("ai_allowed"))
+    transcript_coding_ai.allow(project, bool(request.form.get("ai_allowed")))
     db.session.commit()
     flash(de_en("KI-Vorschläge erlaubt.", "AI suggestions allowed.") if project.ai_allowed
           else de_en("KI-Vorschläge ausgeschaltet.", "AI suggestions switched off."), "success")
@@ -85,7 +85,7 @@ def save_mask(code, pid):
 
     survey, project, who = _in(code, pid, team_only=True)
     terms = transcript_coding_ai.read_mask_terms(request.form.get("ai_mask"))
-    project.settings = {**(project.settings or {}), "ai_mask": terms}
+    transcript_coding_ai.set_mask(project, terms)
     db.session.commit()
     flash(de_en("Gespeichert: {n} Namen werden vor dem Senden ersetzt.", "Saved: {n} names are replaced before sending.",
                 n=len(terms)), "success")

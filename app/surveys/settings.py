@@ -26,6 +26,8 @@ from app.surveys.base import (
     apply_quality_options,
     bp,
     get_survey,
+    set_end_texts,
+    set_keep_test_runs,
 )
 from app.surveys.field import field
 from app.surveys.people import _search_people
@@ -175,7 +177,7 @@ PART_NAMES = ByLanguage({"befragung": "Befragung", "teilnahme": "Teilnahme", "da
 def update_test_runs(survey_id):
     """Feld, "Test- und Dummy-Daten": keep the test runs of the preview (or let each new one replace the last)."""
     survey = get_survey(survey_id)
-    survey.keep_test_runs = bool(request.form.get("keep_test_runs"))
+    set_keep_test_runs(survey, bool(request.form.get("keep_test_runs")))
     db.session.commit()
     flash(de_en("Gespeichert.", "Saved."), "success")
     return redirect(url_for("surveys.field", survey_id=survey.id) + "#testing")
@@ -268,7 +270,7 @@ def update_end_texts(survey_id):
         if not any(f"{k}_{lang}" in request.form for k in END_TEXT_KEYS):
             continue
         texts[lang] = {k: request.form.get(f"{k}_{lang}", "").strip()[:3000] for k in END_TEXT_KEYS}
-    survey.end_texts = texts
+    set_end_texts(survey, texts)
     if conflict:
         return edit_guard.show_again(lambda: detail(survey.id))
     _settings_saved(survey, "end_texts")

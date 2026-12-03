@@ -288,3 +288,21 @@ def method_checks(survey, tests, open_comments):
         checks.append((False, de_en("Dauer bis {m} Minuten", "Duration up to {m} minutes", m=LENGTH_MAX),
                        de_en("geschätzt etwa {n} Minuten", "estimated about {n} minutes", n=minutes), None, "length"))
     return checks
+
+
+def hide(user, key):
+    """A fold "Warum?" no longer appears for the person. The caller commits."""
+    hidden = list(user.learning_hidden or [])
+    if key not in hidden:
+        user.learning_hidden = hidden + [key]
+
+
+def unhide(user, key):
+    """One fold "Warum?" appears again. The caller commits."""
+    hidden = [k for k in (user.learning_hidden or []) if k != key]
+    user.learning_hidden = hidden or None
+
+
+def show_all(user):
+    """Every fold "Warum?" appears again. The caller commits."""
+    user.learning_hidden = None

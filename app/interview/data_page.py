@@ -10,7 +10,7 @@ from app.interview import data as interview_data
 from app.interview import data_web as interview_data_web
 from app.interviewer import interviewer_or_signed_in
 from app.lang import de_en
-from app.models import Response, new_pid, utcnow
+from app.models import Response, utcnow
 
 bp = Blueprint("interview_data", __name__, url_prefix="/guide")
 
@@ -80,14 +80,9 @@ def new(code):
         return back
     date = request.form.get("date", "")[:10]
     mode = request.form.get("mode") if request.form.get("mode") in interview.MODES else interview.state(survey)["mode"]
-    row = Response(survey_id=survey.id, language=survey.default_language, source="test" if request.form.get("trial") else "real",
-                   status=Response.ACTIVE, answers={}, pid=new_pid(survey.code), started_at=utcnow(), last_active_at=utcnow(),
-                   interview={"label": label, "by": current_user.id, "by_name": current_user.name or "", "date": date,
-                              "mode": mode, "consent": interview_data.consent_of(request.form, request.form.get("audio")),
-                              "marks": [], "elapsed": 0, "blocks": {}})
-    if not survey.erase_code:  # interviews get a deletion code to hand over (app/erasure.py)
-        survey.erase_code = True
-    db.session.add(row)
+    row = interview_data.begin(survey, {"label": label, "by": current_user.id, "by_name": current_user.name or "", "date": date,
+                                        "mode": mode, "consent": interview_data.consent_of(request.form, request.form.get("audio"))},
+                               trial=bool(request.form.get("trial")))
     db.session.commit()
     return redirect(url_for("interview.conduct", code=survey.code, interview=row.id))
 
@@ -144,7 +139,7 @@ def finish(code, rid):
             return redirect(url_for("interview.conduct", code=survey.code, interview=row.id))
 
         interview_screen.disconnect(row)  # the interviewee's screen ends with the interview
-        row.status, row.completed_at = Response.COMPLETED, utcnow()
+        interview_data.complete(row)
         db.session.commit()
     return render_template("interview/finished.html", survey=survey, row=row, code_=erasure.code_for(survey, row))
 
@@ -155,7 +150,7 @@ def reopen(code, rid):
     from app import interviewer
 
     survey, row = interviewer.row_for(code, rid)
-    row.status, row.completed_at = Response.ACTIVE, None
+    interview_data.reopen(row)
     db.session.commit()
     return redirect(url_for("interview.conduct", code=survey.code, interview=row.id))
 

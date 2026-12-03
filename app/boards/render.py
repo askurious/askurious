@@ -193,6 +193,18 @@ def embed_code(share):
             'style="width:100%;height:800px;border:0" loading="lazy" referrerpolicy="no-referrer"></iframe>')
 
 
+def put_at_end(board, share, label):
+    """The link shown on the end page of the survey (one per dashboard: it takes the place of the one before). The
+    share needs its id (flushed). The caller commits."""
+    share.label = share.label or label
+    board.settings = {**(board.settings or {}), "end_share": share.id}
+
+
+def revoke(share):
+    """A link of a dashboard revoked: it shows nothing from now on. The caller commits."""
+    share.revoked = True
+
+
 def end_share(board):
     """The link the end page of the survey shows for this dashboard (settings "end_share"), if it still works."""
     wanted = (board.settings or {}).get("end_share")

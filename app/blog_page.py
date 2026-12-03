@@ -2,7 +2,6 @@
 Administration > Blog. What an entry is, who sees it, its texts and the AI draft stand in app/blog.py, which has no
 pages (architecture review 2026-11-29, E5)."""
 import os
-import secrets
 from datetime import date
 from xml.sax.saxutils import escape as xml_escape
 
@@ -304,17 +303,7 @@ def admin_draft():
     except ai.AIError as e:
         flash(str(e), "error")
         return redirect(url_for("blog.admin_draft"))
-    entry = BlogPost(slug=f"entwurf-{secrets.token_hex(4)}", status=BlogPost.DRAFT, created_by_id=current_user.id,
-                     updated_by_id=current_user.id,
-                     category=data.get("category") if data.get("category") in blog.CATEGORIES else "feature",
-                     title_de=blog._one_line(data.get("title_de"), 200), title_en=blog._one_line(data.get("title_en"), 200),
-                     summary_de=blog._clean(data.get("summary_de"), 1000).strip(),
-                     summary_en=blog._clean(data.get("summary_en"), 1000).strip(),
-                     body_de=blog._clean(data.get("body_de"), 100_000).strip(), body_en=blog._clean(data.get("body_en"), 100_000).strip())
-    db.session.add(entry)
-    db.session.flush()
-    if entry.title_de:
-        entry.slug = blog.unique_slug(blog.slugify(entry.title_de), entry.id)
+    entry = blog.draft_from_ai(data, current_user)
     db.session.commit()
     flash(de_en("Entwurf geschrieben. Bitte lesen und anpassen, bevor Sie ihn veröffentlichen.",
                 "Draft written. Please read and adjust it before you publish it."), "success")

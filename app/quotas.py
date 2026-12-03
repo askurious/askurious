@@ -165,6 +165,21 @@ def _digits(raw):
     return raw.isascii() and raw.isdigit() and len(raw) < 12
 
 
+def set_weighting(survey, wanted):
+    """The weighting of the results (app/weights.py), set on the page "Quoten". The caller commits."""
+    survey.weighting = wanted
+
+
+def set_drop_marked(survey, wanted):
+    """Whether participations quality assurance marks fill no place (settle). The caller commits."""
+    survey.quota_drop_marked = wanted
+
+
+def revoke_share(share):
+    """A link to the state of the quotas revoked: it shows nothing from now on. The caller commits."""
+    share.revoked = True
+
+
 def add(survey):
     """A new, empty quota with a free code (q1, q2, ...)."""
     taken = {q.code for q in survey.quotas}

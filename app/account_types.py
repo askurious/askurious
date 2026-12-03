@@ -596,6 +596,11 @@ def requests_of(user):
                                    .order_by(AccountSupervisor.created_at, AccountSupervisor.id)).tuples())
 
 
+def take_back_request(row):
+    """A request to supervise that the person has not answered yet, taken back. The caller commits."""
+    db.session.delete(row)
+
+
 def request_supervision(user, sup, by=None):
     """`sup` is to supervise `user`, entered by an admin of the person's organisation (`by`; themself or someone
     else): a pending row, no rights yet; the person confirms or declines on "Konto" (answer_request). With mail

@@ -535,3 +535,10 @@ def claim_link(row):
         AuthToken.id == row.id, AuthToken.used_at.is_(None), AuthToken.expires_at > utcnow()
     ).values(used_at=utcnow()).execution_options(synchronize_session=False)).rowcount
     return claimed == 1
+
+
+def forget_reset_request(user):
+    """A request to reset the password is answered (a link was made). The caller commits."""
+    row = login_row(user)
+    if row is not None:
+        row.reset_requested_at = None

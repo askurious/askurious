@@ -633,3 +633,19 @@ def set_texts(entry, lang, by, title=None, summary=None, body=None):
             changed = True
     touched(entry, by, content=changed)
     return changed
+
+
+def draft_from_ai(data, by):
+    """A draft from what the AI wrote (DRAFT_SCHEMA), cleaned and cut to the lengths, with a slug from its German
+    title. The caller commits."""
+    entry = new_draft(by)
+    entry.category = data.get("category") if data.get("category") in CATEGORIES else "feature"
+    entry.title_de, entry.title_en = _one_line(data.get("title_de"), 200), _one_line(data.get("title_en"), 200)
+    entry.summary_de = _clean(data.get("summary_de"), 1000).strip()
+    entry.summary_en = _clean(data.get("summary_en"), 1000).strip()
+    entry.body_de = _clean(data.get("body_de"), 100_000).strip()
+    entry.body_en = _clean(data.get("body_en"), 100_000).strip()
+    db.session.flush()
+    if entry.title_de:
+        entry.slug = unique_slug(slugify(entry.title_de), entry.id)
+    return entry

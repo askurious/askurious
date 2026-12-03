@@ -164,7 +164,7 @@ def archive(survey_id):
         flash(de_en("Laufende Befragungen müssen vor dem Archivieren geschlossen werden.",
                     "Running surveys must be closed before archiving."), "error")
         return _to_field(survey)
-    survey.archived = request.form.get("archived") == "1"
+    lifecycle.set_archived(survey, request.form.get("archived") == "1")
     if survey.archived:
         lifecycle.cancel_plan(survey)  # an archived survey does not start at its planned moment (code review 2026-10-15, H4)
     db.session.commit()

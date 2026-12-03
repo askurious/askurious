@@ -100,6 +100,17 @@ class PartialUpload(CoscineError):
 # --- the connection ------------------------------------------------------------------------------------------
 
 
+def keep(survey, parts):
+    """Merges parts into what the survey notes about Coscine (target, uploads, checks, requests). The caller commits."""
+    survey.coscine = {**(survey.coscine or {}), **parts}
+
+
+def mark_item(item, value, path):
+    """An element whose image came from Coscine notes from where, so "neu holen" can take it anew. The caller
+    commits."""
+    item.config = {**item.config, "source": "upload", "coscine": {"ziel": value, "pfad": path, "at": _now_shown()}}
+
+
 def connection(user):
     return db.session.scalar(db.select(CoscineConnection).filter_by(user_id=user.id))
 

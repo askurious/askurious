@@ -155,13 +155,13 @@ def listen(code, rid, part):
     from werkzeug.wsgi import wrap_file
 
     joined = webm_duration.Joined(plan[0], full, plan[1], plan[3])  # jumps in the timestamps closed (M-04)
-    response = current_app.response_class(wrap_file(request.environ, joined), mimetype=found["mime"], direct_passthrough=True)
-    response.headers.set("Content-Disposition", "attachment" if download else "inline", filename=name)
+    resp = current_app.response_class(wrap_file(request.environ, joined), mimetype=found["mime"], direct_passthrough=True)
+    resp.headers.set("Content-Disposition", "attachment" if download else "inline", filename=name)
     stat = storage.stat(full)
-    response.last_modified = int(stat.st_mtime)
-    response.set_etag(f"wd2-{stat.st_size}-{stat.st_mtime_ns}")  # wd2: jumps closed since 2026-11-09
-    response.content_length = joined.length
-    return response.make_conditional(request, accept_ranges=True, complete_length=joined.length)
+    resp.last_modified = int(stat.st_mtime)
+    resp.set_etag(f"wd2-{stat.st_size}-{stat.st_mtime_ns}")  # wd2: jumps closed since 2026-11-09
+    resp.content_length = joined.length
+    return resp.make_conditional(request, accept_ranges=True, complete_length=joined.length)
 
 
 @bp.route("/<code>/interviews/<int:rid>/audio/delete", methods=["POST"])

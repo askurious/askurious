@@ -965,6 +965,19 @@ def size_static(filename):
         return None, None
 
 
+def approve(asset):
+    """An image approved for its place; another approved one of the same place is rejected. The caller commits."""
+    for other in asset.item.assets:
+        if other.key == asset.key and other.id != asset.id and other.status == type(asset).APPROVED:
+            other.status = type(asset).REJECTED
+    asset.status = type(asset).APPROVED
+
+
+def reject(asset):
+    """An image rejected. The caller commits."""
+    asset.status = type(asset).REJECTED
+
+
 def replace_item_asset(survey, item, asset):
     """Put `asset` on the element in place of the file with the same key: the old file goes once the change is
     committed, the new one if it is rolled back."""

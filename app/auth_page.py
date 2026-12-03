@@ -216,7 +216,7 @@ def set_password(token):
                             "Password saved. Platform admins need a code from an authenticator app besides the password: "
                             "please sign in with ORCID and set up the second factor under “Account › Profile and sign-in”."), "warning")
                 return redirect(url_for("auth.sign_in"))
-            user.last_login_at = used_at
+            accounts.note_sign_in(user, used_at)
             db.session.commit()
             auth.remember(user, via="link")
             flash(de_en("Passwort gespeichert. Sie sind angemeldet.", "Password saved. You are signed in."), "success")
@@ -450,7 +450,7 @@ def _connect(link, orcid, name, fresh=False):
         return back
     user = db.session.get(User, user_id)
     accounts.link_orcid(user, orcid, name)
-    user.is_admin = orcid in current_app.config["ADMIN_ORCIDS"]
+    accounts.mark_admin(user, orcid)
     db.session.commit()
     if fresh:
         session["signed_in_at"] = time.time()

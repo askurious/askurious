@@ -344,6 +344,28 @@ def store(user, r, provider, base, key, ids, valid_until, until_given):
     return r
 
 
+def set_model(r, name):
+    """The text model of an own access ("" for the platform's access); an earlier failure is forgotten. The caller
+    commits."""
+    r.text_model = name
+    r.last_error = None
+
+
+def set_models(r, ids):
+    """The models the provider offers, as it named them. The caller commits."""
+    r.models = ids
+
+
+def remove(r):
+    """Deletes the own access with its stored key. The caller commits."""
+    db.session.delete(r)
+
+
+def set_enabled(user, on):
+    """"Generative KI nutzen" of an account. The caller commits."""
+    user.ai_enabled = on
+
+
 def base_url_of(r):
     """The address to call for the access `r`: the fixed one of a preset, a typed one checked again."""
     if r.provider in PROVIDERS and PROVIDERS[r.provider]:

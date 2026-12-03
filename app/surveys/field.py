@@ -14,6 +14,7 @@ from app.surveys.base import (
     pool_counts,
     pool_frozen,
     pool_frozen_note,
+    renew_pretests,
     stored_pool,
 )
 from app.timeutil import last_day, to_local
@@ -128,7 +129,7 @@ def _live_digest(survey, rid):
 def revoke_pretest(survey_id):
     """Every pretest and phone link made so far stops working (they carry the generation they were made in)."""
     survey = get_survey(survey_id, need="editor")
-    survey.panel = {**(survey.panel or {}), "pretest_gen": int((survey.panel or {}).get("pretest_gen") or 0) + 1}
+    renew_pretests(survey)
     db.session.commit()
     flash(de_en("Alle bisherigen Pretest-Links sind ungültig, auch die aus der Vorschau fürs Handy.",
                 "All previous pretest links are invalid, also those from the preview for phones."), "success")

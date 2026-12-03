@@ -91,3 +91,8 @@ def access_token(user, target):
         except RuntimeError:
             return ""
     return secrets_box.decrypt(conn.access_token)
+
+
+def disconnect(conn):
+    """The connection to Zenodo ends; its stored keys are deleted. The caller commits."""
+    db.session.delete(conn)

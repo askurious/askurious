@@ -133,6 +133,11 @@ def _hold(survey):
     return survey
 
 
+def merge_config(item, parts):
+    """Merges parts into the settings of an element. The caller commits."""
+    item.config = {**item.config, **parts}
+
+
 def _get_item(survey, item_id):
     item = db.session.get(Item, item_id)
     if item is None or item.block.survey_id != survey.id:
@@ -172,6 +177,27 @@ def _back(survey, lang, anchor=""):
 def _renumber(rows):
     for i, r in enumerate(rows):
         r.position = i
+
+
+def store_flow(survey, root):
+    """The changed flow of a survey. The caller commits."""
+    survey.flow = root
+
+
+def set_items(block, rows):
+    """The elements of a block in this order, numbered anew. The caller commits."""
+    block.items = rows
+    _renumber(rows)
+
+
+def copy_block_look(block, source, titles):
+    """A copied block takes the titles (or keeps its own), the display settings and the settings of its source,
+    except the demographics. The caller commits."""
+    import copy
+
+    block.titles = titles or block.titles
+    block.show_title, block.randomize_items = source.show_title, source.randomize_items
+    block.settings = {k: v for k, v in copy.deepcopy(source.settings or {}).items() if k != "demographics"}
 
 
 def _place(item, target, pos=None):

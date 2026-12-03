@@ -3,7 +3,7 @@
 from flask import flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, edit_guard, undo
+from app import autosave, edit_guard, theme, theme_edit, undo
 from app.extensions import db
 from app.ids import db_id
 from app.lang import de_en
@@ -43,16 +43,12 @@ def theme_locked():
 
 def _theme_from(values, survey):
     """The theme a form or the query of the live preview describes (app/theme_edit.py)."""
-    from app import theme_edit
-
     return theme_edit.from_form(values, survey)
 
 
 def _take_platform_logo(survey, new):
     """An organisation design brings the logo of the survey's organisation (Ralf 2026-10-16: no logo per server any
     more), unless the survey already has one."""
-    from app import theme
-
     if new.get("preset") == theme.ORG and not new.get("logo"):
         theme.take_org_logo(survey, new)
 
@@ -62,8 +58,6 @@ def _take_platform_logo(survey, new):
 @autosave.aware
 def use_org_logo(survey_id):
     """The logo of the survey's organisation into its appearance (Ralf 2026-10-16)."""
-    from app import theme
-
     survey = get_survey(survey_id, need="editor")
     if not survey.is_editable:
         flash(theme_locked(), "error")
@@ -86,8 +80,6 @@ def _design_urls(survey):
 @bp.route("/<sid:survey_id>/design")
 @login_required
 def design(survey_id):
-    from app import theme
-
     survey = get_survey(survey_id)
     current = theme.of(survey)
     from app import designs, org_designs
@@ -112,16 +104,14 @@ def update_theme(survey_id):
         flash(theme_locked(), "error")
         return redirect(url_for("surveys.design", survey_id=survey.id))
     conflict = _settings_conflict(survey, "theme")
-    from app import theme
-
     before = theme.of(survey)
     if request.form.get("reset"):  # colours, font and corners; a logo stays (it has its own "Entfernen")
-        survey.theme = theme.clean({"logo": before.get("logo"), "partners": before.get("partners"),
-                                    "image_rights": before.get("image_rights")})
+        theme.set_theme(survey, theme.clean({"logo": before.get("logo"), "partners": before.get("partners"),
+                                             "image_rights": before.get("image_rights")}))
     else:
         new = _theme_from(request.form, survey)
         key = (new or {}).get("preset")
-        survey.theme = new
+        theme.set_theme(survey, new)
         if new and key != before["preset"]:
             _take_platform_logo(survey, new)
     if conflict:
@@ -132,8 +122,6 @@ def update_theme(survey_id):
         flash(de_en("Erscheinungsbild auf Standard gesetzt.", "Appearance set to the standard."), "undo")
     else:
         flash(de_en("Erscheinungsbild gespeichert.", "Appearance saved."), "success")
-    from app import theme_edit
-
     saved = theme.of(survey)
     ignored = [] if request.form.get("reset") else theme_edit.ignored_by_template(saved, request.form)
     if ignored:
@@ -151,8 +139,6 @@ def apply_theme_choice(survey, key):
     their designs ("design:12") for the survey. A template sets its colours and what it fixes, and font, corners and
     text size if it has a look of its own; logo and the choice "automatisch" stay. An organisation design and a design
     are copied whole. Returns (done, message for the researcher); nothing is committed here."""
-    from app import theme
-
     key = key or ""
     if not survey.is_editable:
         return False, theme_locked()
@@ -220,8 +206,6 @@ def choose_theme(survey_id):
 @login_required
 def theme_sample(survey_id):
     """A page with typical elements in the theme given by the query (the live preview while choosing colours)."""
-    from app import theme_edit
-
     survey = get_survey(survey_id)
     lang = request.args.get("lang") if request.args.get("lang") in survey.languages else survey.default_language
     return theme_edit.sample_page(survey, request.args, lang)
@@ -231,8 +215,6 @@ def theme_sample(survey_id):
 @login_required
 def theme_check(survey_id):
     """Contrast of the theme given by the query, for the list next to the live preview."""
-    from app import theme_edit
-
     return theme_edit.check(get_survey(survey_id), request.args)
 
 
@@ -253,8 +235,6 @@ def apply_design(survey_id):
         flash(de_en("Dieses Design steht Ihnen nicht zur Verfügung.", "This design is not available to you."), "error")
         return back
     from flask import g
-
-    from app import theme
 
     before = theme.of(survey)
     had_files = bool((before.get("logo") or {}).get("file") or before.get("partners"))
@@ -293,7 +273,7 @@ def save_design(survey_id):
 def _theme_files_step(survey_id, step, anchor):
     """One step on the files of the survey's theme (logo, partner logos; app/theme_edit.py): draft only, the new
     theme is stored, files that are no longer used are deleted after the commit."""
-    from app import media, theme_edit
+    from app import media
 
     survey = get_survey(survey_id)
     back = redirect(url_for("surveys.design", survey_id=survey.id) + anchor)
@@ -306,7 +286,7 @@ def _theme_files_step(survey_id, step, anchor):
         if str(e):
             flash(str(e), "error")
         return back
-    survey.theme = new
+    theme.set_theme(survey, new)
     _settings_saved(survey, "theme")
     db.session.commit()
     for name in gone:
@@ -320,16 +300,12 @@ def _theme_files_step(survey_id, step, anchor):
 def upload_logo(survey_id):
     """A logo for the survey pages, or its variant for dark backgrounds (variant=dark). The file is stored at
     once; texts, position and size belong to the form of the page."""
-    from app import theme_edit
-
     return _theme_files_step(survey_id, lambda s: theme_edit.upload_logo(s, request.form, request.files), "#logo")
 
 
 @bp.route("/<sid:survey_id>/design/logo/remove", methods=["POST"])
 @login_required
 def remove_logo(survey_id):
-    from app import theme_edit
-
     return _theme_files_step(survey_id, lambda s: theme_edit.remove_logo(s, request.form), "#logo")
 
 
@@ -337,8 +313,6 @@ def remove_logo(survey_id):
 @login_required
 def partner_logo(survey_id):
     """Add the logo of a funder or partner (upload), or remove one (remove=<position>)."""
-    from app import theme_edit
-
     return _theme_files_step(survey_id, lambda s: theme_edit.partner_logo(s, request.form, request.files), "#partner")
 
 
@@ -346,6 +320,4 @@ def partner_logo(survey_id):
 @login_required
 def logo_colours(survey_id):
     """The main colours of the survey's logo, as suggestions for the accent colour."""
-    from app import theme_edit
-
     return theme_edit.logo_colours(get_survey(survey_id))

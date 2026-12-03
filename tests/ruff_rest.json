@@ -107,7 +107,7 @@
   "SIM105": 2
  },
  "app/blog_page.py": {
-  "SLF001": 35
+  "SLF001": 29
  },
  "app/boards/base.py": {
   "B905": 1,
@@ -251,7 +251,7 @@
   "SLF001": 2
  },
  "app/coscine_page.py": {
-  "SLF001": 11
+  "SLF001": 10
  },
  "app/cva_analysis.py": {
   "B905": 4
@@ -539,7 +539,7 @@
   "SLF001": 18
  },
  "app/invite_links_page.py": {
-  "SLF001": 6
+  "SLF001": 5
  },
  "app/invite_links_web.py": {
   "SLF001": 1
@@ -825,7 +825,6 @@
   "SLF001": 3
  },
  "app/org_admin_page.py": {
-  "B007": 1,
   "SLF001": 34
  },
  "app/org_constructs.py": {

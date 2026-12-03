@@ -25,7 +25,7 @@ def update_panel(survey_id):
     links_before = (panel.config(survey)["redirects"], panel.config(survey)["modes"], panel.sign_config(survey))
     error = panel.update_from_form(survey, request.form)
     if error:
-        survey.panel = panel.as_entered(request.form, survey)  # on trial, for the page only
+        panel.show_entered(survey, request.form)  # on trial, for the page only
         return _refused(survey, "settings:panel", error, page=field)
     if conflict:
         return edit_guard.show_again(lambda: field(survey.id))

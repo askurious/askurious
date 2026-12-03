@@ -170,7 +170,7 @@ def revoke(link_id):
     if link is None or link.role != "member":
         abort(404)
     group = groups_mod_web._group(link.group_id, lead=True)
-    db.session.delete(link)
+    joinlinks.revoke(link)
     db.session.commit()
     flash(de_en("Link widerrufen; er gilt nicht mehr.", "Link revoked; it no longer works."), "success")
     return redirect(url_for("groups.detail", group_id=group.id) + "#join-links")

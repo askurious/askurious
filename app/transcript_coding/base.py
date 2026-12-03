@@ -1338,6 +1338,32 @@ def members(project):
     return list(db.session.scalars(db.select(CodingMember).filter_by(project_id=project.id).order_by(CodingMember.id)))
 
 
+def set_member_role(row, role):
+    """"Kodieren" or "Lesen" for a member. The caller commits."""
+    row.role = role
+
+
+def remove_member(row):
+    """A member leaves the team; what they coded stays. The caller commits."""
+    db.session.delete(row)
+
+
+def set_member_accesses(row, ids):
+    """The interviewer links whose interviews count as this member's own. The caller commits."""
+    row.access_ids = sorted(set(ids))
+
+
+def set_coders(project, mode, accesses, wanted):
+    """Which interviewer links code in the analysis: the mode ("alle" or the selected ones) and, with the selected
+    ones, the links of `accesses` not in `wanted` leave. Adding the wanted ones is the caller's. The caller commits."""
+    project.settings = {**(project.settings or {}), "interviewers": mode}
+    if mode != CODERS_SELECTED:  # with "alle" the ticks stay as they are, for switching back
+        return
+    for row in [m for m in members(project) if m.kind == CodingMember.INTERVIEWER]:
+        if row.access_id in accesses and row.access_id not in wanted:
+            db.session.delete(row)
+
+
 def member_name(row):
     from app.models import InterviewerAccess, User, WorkGroup
 

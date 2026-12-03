@@ -78,7 +78,7 @@ def callback():
 def disconnect(target):
     conn = zenodo_auth.connection(current_user, target)
     if conn is not None:
-        db.session.delete(conn)
+        zenodo_auth.disconnect(conn)
         db.session.commit()
         flash(de_en("Zenodo-Verbindung getrennt; die gespeicherten Schlüssel wurden gelöscht.",
                     "Zenodo connection removed; the stored keys were deleted."), "success")

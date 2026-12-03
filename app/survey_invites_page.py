@@ -111,7 +111,7 @@ def texts(survey_id):
             days.append(value)
     mail_cfg.update(texts=own, reminders=sorted(set(days))[:survey_invites.MAX_REMINDERS], only=request.form.get("only") == "1")
     stored["invite_mail"] = mail_cfg
-    survey.panel = stored
+    survey_invites.keep_settings(survey, stored)
     db.session.commit()
     flash(de_en("Gespeichert.", "Saved."), "success")
     return _back(survey)

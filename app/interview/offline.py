@@ -280,3 +280,8 @@ def summary(survey):
                     "until": p.get("until") or "", "live": live(p, now), "withdrawn": bool(p.get("withdrawn")),
                     "slots": len(slots), "synced": sum(1 for s in slots if s.get("rid"))})
     return out
+
+
+def switch(survey, on):
+    """The offline mode of a guide on or off. The caller commits."""
+    survey.interview = {**(survey.interview or {}), "offline": on}
