@@ -14,9 +14,13 @@ MaxDiff (ItemType.balanced_version).
 Pure functions, seeded: the same input gives the same design.
 """
 import random
+from collections.abc import Iterable, Mapping, Sequence
 from itertools import combinations
+from typing import Any
 
 from app.lang import de_en
+
+Pair = tuple[int, int]
 
 MIN_OPTIONS, MAX_OPTIONS = 3, 20
 FULL_UP_TO = 8          # up to this many options: all pairs for every person (28 pairs at 8)
@@ -27,18 +31,18 @@ FORD = ("Ford, L. R., Jr. (1957). Solution of a ranking problem from binary comp
         "Monthly, 64(8, Pt. 2), 28–33. https://doi.org/10.2307/2308513")
 
 
-def all_pairs(n):
+def all_pairs(n: int) -> int:
     return n * (n - 1) // 2
 
 
-def suggested_pairs(n):
+def suggested_pairs(n: int) -> int:
     """Pairs per person when left empty: all of them up to FULL_UP_TO options, else about PER_OPTION per option."""
     if n <= FULL_UP_TO:
         return all_pairs(n)
     return min(all_pairs(n), PER_OPTION * n // 2)
 
 
-def generate(n, pairs, n_versions=1, seed=None):
+def generate(n: int, pairs: int, n_versions: int = 1, seed: Any = None) -> list[list[list[int]]]:
     """versions[v] = [[first, second], ...] in page order (0-based option indices). Raises ValueError for
     impossible shapes."""
     if n < MIN_OPTIONS:
@@ -58,10 +62,11 @@ def generate(n, pairs, n_versions=1, seed=None):
     return versions
 
 
-def _choose(n, pairs, total, rng):
+def _choose(n: int, pairs: int, total: Mapping[Pair, int], rng: random.Random) -> list[Pair]:
     """The pairs of one incomplete version: CANDIDATES greedy tries, the best by (connected, spread of the option
     frequencies, spread of the pair counts over the versions)."""
-    best, best_key = None, None
+    best: list[Pair] = []  # the first try is always taken (CANDIDATES >= 1)
+    best_key: tuple[bool, int, int, float] | None = None
     for _ in range(CANDIDATES):
         freq = [0] * n
         left = set(total)
@@ -82,7 +87,7 @@ def _choose(n, pairs, total, rng):
     return best
 
 
-def _orient(chosen, n, rng):
+def _orient(chosen: Sequence[Pair], n: int, rng: random.Random) -> list[list[int]]:
     """Which option of each pair comes first: the one that stood first less often so far (random among ties)."""
     first = [0] * n
     shown = [0] * n
@@ -98,11 +103,11 @@ def _orient(chosen, n, rng):
     return out
 
 
-def _order(pairs, rng):
+def _order(pairs: Iterable[list[int]], rng: random.Random) -> list[list[int]]:
     """Page order: at each step a random pair that shares no option with the one before, where one is left."""
     left = list(pairs)
     rng.shuffle(left)
-    out = []
+    out: list[list[int]] = []
     while left:
         prev = set(out[-1]) if out else set()
         k = next((n for n, p in enumerate(left) if not prev & set(p)), 0)
@@ -110,11 +115,11 @@ def _order(pairs, rng):
     return out
 
 
-def connected(n, versions):
+def connected(n: int, versions: Iterable[Iterable[Sequence[int]]]) -> bool:
     """Whether the pairs of all given versions together connect all n options."""
     parent = list(range(n))
 
-    def root(i):
+    def root(i: int) -> int:
         while parent[i] != i:
             parent[i] = parent[parent[i]]
             i = parent[i]
@@ -126,7 +131,7 @@ def connected(n, versions):
     return len({root(i) for i in range(n)}) == 1
 
 
-def diagnostics(n, versions):
+def diagnostics(n: int, versions: Sequence[Sequence[Sequence[int]]]) -> dict[str, Any]:
     """Balance figures for the editor: per version the frequency range of the options, the largest difference between
     first and second place of an option, whether every version connects all options, and over all versions how often
     each pair was used."""

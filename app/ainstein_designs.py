@@ -9,6 +9,8 @@ capabilities(): the element types of Askurious, generated from the registry (app
 (app/element_types.py), so a new type reaches AInstein without touching this file; experimental types only when the researcher has them switched on (app/experimental.py).
 
 Both texts stay the same from turn to turn and stand early in the instructions, so the provider can cache them."""
+from typing import Any
+
 from app import experimental, items
 
 # The cards of DESIGNS by key, named (German, English) for the overview page "Elementtypen" and the fact sheets of the
@@ -114,13 +116,13 @@ DESIGNS = """\
   Does not fit when: frequencies or effects in a population are the question."""
 
 
-def capabilities(user=None):
+def capabilities(user: Any = None) -> str:
     """The element types as lines "- German name: what it is (fits: designs)" (one language, no keys; Philipp 2026-10-06),
     grouped as in the palette; experimental ones only when they are switched on for `user` (by default the one signed
     in). The whole fact sheet of the types the conversation names comes with the context (ainstein._context)."""
     from app import element_types
 
-    groups = {"items": [], "feedback": []}
+    groups: dict[str, list[str]] = {"items": [], "feedback": []}
     for t in items.all_types():
         if getattr(t, "interview_only", False):
             continue

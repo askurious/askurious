@@ -16,12 +16,17 @@ cannot be judged), suggested twice the parameters and a warning under 1.5 times,
 keeps enough degrees of freedom for stable part-worths."""
 import math
 import random
+from collections.abc import Sequence
+from typing import Any, cast
 
 import numpy as np
+import numpy.typing as npt
 
 from app import doe
 from app.conjoint_design import Budget, allowed_fn
 from app.lang import de_en
+
+Array = npt.NDArray[np.float64]
 
 MAX_TASKS = 40
 SUGGEST_FACTOR = 2.0   # suggested tasks per parameter (Festlegung von Askurious)
@@ -32,23 +37,24 @@ GREEN_SRINIVASAN = ("Green, P. E., & Srinivasan, V. (1990). Conjoint analysis in
                     "https://doi.org/10.1177/002224299005400402")
 
 
-def n_params(levels):
+def n_params(levels: Sequence[int]) -> int:
     """Constant plus L - 1 per attribute."""
     return 1 + sum(n - 1 for n in levels)
 
 
-def minimum(levels):
+def minimum(levels: Sequence[int]) -> int:
     return n_params(levels) + 1
 
 
-def suggested(levels, available=None):
+def suggested(levels: Sequence[int], available: int | None = None) -> int:
     """Tasks suggested for these levels: twice the parameters, at most MAX_TASKS and the profiles available."""
     n = max(minimum(levels), math.ceil(SUGGEST_FACTOR * n_params(levels)))
     n = min(n, MAX_TASKS)
     return min(n, available) if available else n
 
 
-def generate(levels, n, form, versions, forbidden=None, seed=None, budget=None):
+def generate(levels: Sequence[int], n: int, form: str, versions: int, forbidden: Any = None, seed: Any = None,
+             budget: Budget | None = None) -> list[Any]:
     """`versions` plans of n tasks: [[profile, ...]] for "single", [[[left, right], ...]] for "pairs"."""
     budget = budget or Budget(20)
     rng = random.Random(seed)
@@ -61,12 +67,12 @@ def generate(levels, n, form, versions, forbidden=None, seed=None, budget=None):
     return out
 
 
-def _diff_rows(coder, D):
+def _diff_rows(coder: Any, D: npt.NDArray[np.int_]) -> Array:
     X = coder.rows(D.reshape(-1, D.shape[-1]))[:, 1:].reshape(len(D), 2, -1)
     return np.hstack([np.ones((len(D), 1)), X[:, 0] - X[:, 1]])
 
 
-def _logdet(X):
+def _logdet(X: Array) -> float:
     """log det(X'X); a start that cannot estimate everything yet gets a small ridge, so the exchange can still climb."""
     sign, value = np.linalg.slogdet(X.T @ X)
     if sign > 0:
@@ -75,11 +81,12 @@ def _logdet(X):
     return value - 1e6 if sign > 0 else -np.inf
 
 
-def _differ(a, b, need):
+def _differ(a: Sequence[int], b: Sequence[int], need: int) -> bool:
     return sum(x != y for x, y in zip(a, b)) >= need
 
 
-def pairs(levels, n, forbidden=None, seed=None, n_starts=4, max_iter=20, budget=None):
+def pairs(levels: Sequence[int], n: int, forbidden: Any = None, seed: Any = None, n_starts: int = 4, max_iter: int = 20,
+          budget: Budget | None = None) -> list[Any]:
     """n pairs of profiles with large det(X'X) of the difference rows (see the module docstring)."""
     rng = random.Random(seed)
     ok = allowed_fn(forbidden)
@@ -94,7 +101,7 @@ def pairs(levels, n, forbidden=None, seed=None, n_starts=4, max_iter=20, budget=
     coder = doe._Coder(levels)
     budget = budget or Budget(10)
 
-    def random_profile():
+    def random_profile() -> list[int]:
         if pool is not None:
             return list(rng.choice(pool))
         for _ in range(1000):
@@ -103,24 +110,26 @@ def pairs(levels, n, forbidden=None, seed=None, n_starts=4, max_iter=20, budget=
                 return row
         raise ValueError(de_en("Keine erlaubte Kombination gefunden.", "No allowed combination found."))
 
-    def key(a, b):
+    def key(a: Sequence[int], b: Sequence[int]) -> tuple[tuple[int, ...], ...]:
         return tuple(sorted((tuple(a), tuple(b))))
 
-    best, best_value = None, -np.inf
+    best: npt.NDArray[np.int_] | None = None
+    best_value = -np.inf
     for start in range(n_starts):
-        D, seen = [], set()
+        found: list[list[list[int]]] = []
+        seen: set[tuple[tuple[int, ...], ...]] = set()
         tries = 0
-        while len(D) < n and tries < 50 * n:
+        while len(found) < n and tries < 50 * n:
             tries += 1
             a, b = random_profile(), random_profile()
             if _differ(a, b, need) and key(a, b) not in seen:
                 seen.add(key(a, b))
-                D.append([a, b])
-        if len(D) < n:
+                found.append([a, b])
+        if len(found) < n:
             raise ValueError(de_en("Es ließen sich nicht {n} verschiedene Paare finden. Bitte weniger Aufgaben verlangen "
                                    "oder weniger Kombinationen verbieten.", "{n} different pairs could not be found. "
                                    "Please request fewer tasks or prohibit fewer combinations.", n=n))
-        D = np.array(D)
+        D = np.array(found)
         X = _diff_rows(coder, D)
         value = _logdet(X)
         for _ in range(max_iter):
@@ -162,14 +171,15 @@ def pairs(levels, n, forbidden=None, seed=None, n_starts=4, max_iter=20, budget=
             best, best_value = D.copy(), value
         if budget.over():
             break
-    if np.linalg.matrix_rank(_diff_rows(coder, best)) < n_params(levels):
+    chosen = cast(npt.NDArray[np.int_], best)  # a start with a finite value was kept
+    if np.linalg.matrix_rank(_diff_rows(coder, chosen)) < n_params(levels):
         raise ValueError(de_en("Mit {n} Paaren lassen sich nicht alle Teilnutzen trennen. Mehr Aufgaben wählen oder weniger "
                                "Kombinationen verbieten.", "With {n} pairs the part-worths cannot all be separated. Choose "
                                "more tasks or prohibit fewer combinations.", n=n))
-    return best.tolist()
+    return chosen.tolist()
 
 
-def efficiency(versions, levels, form):
+def efficiency(versions: Sequence[Any] | None, levels: Sequence[int], form: str) -> float | None:
     """D-efficiency of the plans, 0 to 100, the smallest over the versions: for single profiles that of app/doe.py
     (100 = orthogonal and balanced); for pairs the same scale on the difference rows without the constant (a pair
     of two orthogonal profiles that differ in everything reaches about 200, so the figure is capped at 100)."""
@@ -190,7 +200,7 @@ def efficiency(versions, levels, form):
     return min(out)
 
 
-def level_frequency(versions, levels, form):
+def level_frequency(versions: Sequence[Any] | None, levels: Sequence[int], form: str) -> list[tuple[int, int]]:
     """Per attribute (rarest, most frequent) level count over all versions (both sides of a pair counted)."""
     counts = [[0] * n for n in levels]
     for plan in versions or []:

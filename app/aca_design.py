@@ -24,8 +24,11 @@ concepts (at least three answered): the logit of the purchase likelihood (5 to 9
 the part-worths are multiplied by the slope (at least 0.00001), so their sums approximate the logit of the likelihood."""
 import math
 import random
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 
 JOHNSON = ("Johnson, R. M. (1987). Adaptive conjoint analysis. In Sawtooth Software Conference Proceedings "
            "(pp. 253–265). Sawtooth Software.")
@@ -38,22 +41,28 @@ SAMPLES = 300          # level combinations sampled per pair
 MAX_PAIRS = 50         # Askurious default: more pairs tire the participant without changing the part-worths much
 CAL_TRIM = (5.0, 95.0)
 
+Array = npt.NDArray[np.float64]
+Attr = Mapping[str, Any]  # an attribute of the item config: "id", "levels", "aca_order"
+Concept = dict[int, int]  # {attribute index: level index}
+Pair = tuple[Concept, Concept]
+PartWorths = Sequence[Sequence[float]]  # per attribute, per level
 
-def suggested_pairs(levels):
+
+def suggested_pairs(levels: Sequence[int]) -> int:
     """Askurious default 3 (N - n - 1) - N (N levels, n attributes), within 6 and MAX_PAIRS: about three answers per
     part-worth beyond the self-explication, less the levels the prior already covers."""
     N, n = sum(levels), len(levels)
     return max(6, min(MAX_PAIRS, 3 * (N - n - 1) - N))
 
 
-def importance_weight(rating, points):
+def importance_weight(rating: float | None, points: int) -> float:
     """An importance rating of 1..points rescaled to 1..4 (Johnson, 1987); a missing one counts as the middle."""
     if rating is None or points < 2:
         return 2.5
     return 1.0 + 3.0 * (rating - 1) / (points - 1)
 
 
-def desirability(a, attr, ratings):
+def desirability(a: int, attr: Attr, ratings: Mapping[str, Any] | None) -> list[float]:
     """The raw desirabilities of attribute a: its ratings, or its order (best_first: the first level best)."""
     n = len(attr["levels"])
     order = attr.get("aca_order") or ""
@@ -68,7 +77,7 @@ def desirability(a, attr, ratings):
     return [float(v) if v is not None else mean for v in values]
 
 
-def prior(attrs, answer, imp_points):
+def prior(attrs: Sequence[Attr], answer: Mapping[str, Any] | None, imp_points: int) -> list[list[float]]:
     """Prior part-worths per attribute (lists of floats)."""
     out = []
     ratings = (answer or {}).get("r") or {}
@@ -83,7 +92,7 @@ def prior(attrs, answer, imp_points):
     return out
 
 
-def _offsets(attrs):
+def _offsets(attrs: Sequence[Attr]) -> tuple[list[int], int]:
     off, out = 0, []
     for attr in attrs:
         out.append(off)
@@ -91,7 +100,7 @@ def _offsets(attrs):
     return out, off
 
 
-def pair_row(attrs, pair):
+def pair_row(attrs: Sequence[Attr], pair: Sequence[Mapping[int, int]]) -> Array:
     """Level indicators of a pair: +1 for the levels of the first concept, -1 for those of the second."""
     offsets, total = _offsets(attrs)
     x = np.zeros(total)
@@ -101,7 +110,8 @@ def pair_row(attrs, pair):
     return x
 
 
-def update(attrs, pw_prior, pairs, answers):
+def update(attrs: Sequence[Attr], pw_prior: PartWorths, pairs: Sequence[Sequence[Mapping[int, int]]],
+           answers: Sequence[float]) -> Array:
     """The estimate during the interview: regression of the answers on the pairs, pulled to the prior by one row per
     level (solve (D'D + I) u = D'y + u0)."""
     u0 = np.array([x for row in pw_prior for x in row])
@@ -112,20 +122,21 @@ def update(attrs, pw_prior, pairs, answers):
     return np.linalg.solve(D.T @ D + np.eye(len(u0)), D.T @ y + u0)
 
 
-def _split(attrs, u):
+def _split(attrs: Sequence[Attr], u: Sequence[float] | Array) -> list[list[float]]:
     offsets, _ = _offsets(attrs)
     return [list(u[o:o + len(attr["levels"])]) for o, attr in zip(offsets, attrs)]
 
 
-def choose_pair(attrs, u, history, size, seed, k, allowed):
+def choose_pair(attrs: Sequence[Attr], u: Sequence[float] | Array, history: Sequence[Sequence[Mapping[int, int]]],
+                size: int, seed: Any, k: int, allowed: Callable[[Concept], bool]) -> Pair:
     """The k-th pair: ({attr index: level}, {attr index: level}). history: earlier pairs (for the balance of
     attributes and levels); allowed(profile dict) -> bool for the prohibitions within one concept."""
     rng = random.Random(f"aca:{seed}:{k}")
     usable = [a for a, attr in enumerate(attrs) if len(attr["levels"]) >= 2]
     size = max(1, min(size, len(usable)))
     used = {a: 0 for a in usable}
-    together = {}
-    level_used = {}
+    together: dict[tuple[int, int], int] = {}
+    level_used: dict[tuple[int, int], int] = {}
     for p in history:
         keys = sorted(p[0])
         for a in keys:
@@ -140,14 +151,16 @@ def choose_pair(attrs, u, history, size, seed, k, allowed):
     chosen = [order[0]]
     while len(chosen) < size:
         rest = [a for a in usable if a not in chosen]
-        best = min(rest, key=lambda a: (sum(together.get((min(a, b), max(a, b)), 0) for b in chosen), used.get(a, 0),
-                                        rng.random()))
-        chosen.append(best)
+        nearest = min(rest, key=lambda a: (sum(together.get((min(a, b), max(a, b)), 0) for b in chosen), used.get(a, 0),
+                                           rng.random()))
+        chosen.append(nearest)
     chosen.sort()
     pw = _split(attrs, u)
-    best, best_score = None, None
+    best: Pair | None = None
+    best_score: tuple[bool, float] | None = None
     for _ in range(SAMPLES):
-        left, right = {}, {}
+        left: Concept = {}
+        right: Concept = {}
         for a in chosen:
             n = len(attrs[a]["levels"])
             x, y = rng.sample(range(n), 2)
@@ -168,7 +181,7 @@ def choose_pair(attrs, u, history, size, seed, k, allowed):
     return best
 
 
-def pairs_estimate(attrs, pairs, answers):
+def pairs_estimate(attrs: Sequence[Attr], pairs: Sequence[Sequence[Mapping[int, int]]], answers: Sequence[float]) -> Array:
     """The pairs regression with identity augmentation (no prior): (D'D + I) u = D'y."""
     _, total = _offsets(attrs)
     if not pairs:
@@ -178,11 +191,12 @@ def pairs_estimate(attrs, pairs, answers):
     return np.linalg.solve(D.T @ D + np.eye(total), D.T @ y)
 
 
-def _sum_ranges(pw):
+def _sum_ranges(pw: PartWorths) -> float:
     return sum(max(r) - min(r) for r in pw)
 
 
-def final(attrs, pw_prior, pairs, answers):
+def final(attrs: Sequence[Attr], pw_prior: PartWorths, pairs: Sequence[Sequence[Mapping[int, int]]],
+          answers: Sequence[float]) -> list[list[float]]:
     """The combined part-worths (zero-centred per attribute) before calibration."""
     _, n = _offsets(attrs)
     t = len(pairs)
@@ -200,7 +214,8 @@ def final(attrs, pw_prior, pairs, answers):
     return out
 
 
-def calibrate(pw, concepts, likelihoods):
+def calibrate(pw: PartWorths, concepts: Sequence[Mapping[int, int]], likelihoods: Sequence[float | None]
+              ) -> tuple[float, float, float] | None:
     """(slope, intercept, r2) of logit(likelihood) on the concept utility, or None with fewer than three answers."""
     xs, ys = [], []
     for concept, p in zip(concepts, likelihoods):
@@ -224,7 +239,8 @@ def calibrate(pw, concepts, likelihoods):
     return b, a, r2
 
 
-def calibration_concepts(attrs, pw, count, size, seed, allowed):
+def calibration_concepts(attrs: Sequence[Attr], pw: PartWorths, count: int, size: int, seed: Any,
+                         allowed: Callable[[Concept], bool]) -> list[Concept]:
     """The concepts of the calibration (Johnson, 1987): the `size` most important attributes; first the worst, then the best
     combination, then concepts of middling attractiveness."""
     if count < 1:
@@ -251,7 +267,7 @@ def calibration_concepts(attrs, pw, count, size, seed, allowed):
     return out[:count]
 
 
-def importances(pw):
+def importances(pw: PartWorths) -> list[float | None]:
     ranges = [max(r) - min(r) for r in pw]
     total = sum(ranges)
     return [r / total if total > 0 else None for r in ranges]
