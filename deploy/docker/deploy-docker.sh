@@ -251,8 +251,10 @@ if [[ -z "${INSTANCE_OVERLAY_SRC:-}" ]] && "${SSH[@]}" "test -f ~/$ENV_DIR/overl
   echo "$TARGET needs the installation's own files: set INSTANCE_OVERLAY_SRC to the overlay folder of its private repository (instance_overlay/README.md)." >&2
   exit 1
 fi
-# an update from Administration > Server holds ~/askurious-env/update.lock while it runs (update.sh): no deploy beside it
-if ! "${SSH[@]}" "[ ! -e ~/$ENV_DIR/update.lock ] || ! command -v flock >/dev/null || flock -n ~/$ENV_DIR/update.lock true"; then
+# an update from Administration > Server holds ~/askurious-env/update.lock while it runs (update.sh): no deploy beside it.
+# The tick of every minute holds it too, for a few seconds: wait up to a minute for it (a deploy of 2026-12-03 stopped
+# on such a tick after a green suite), so only a real update stops the deploy
+if ! "${SSH[@]}" "[ ! -e ~/$ENV_DIR/update.lock ] || ! command -v flock >/dev/null || flock -w 60 ~/$ENV_DIR/update.lock true"; then
   echo "An update from Administration > Server is running on $TARGET: deploy again once it is done." >&2
   exit 1
 fi

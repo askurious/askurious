@@ -274,6 +274,8 @@ def test_update_sh_is_one_run_at_a_time_with_pipefail():
     assert "set -euo pipefail" in script and "flock -n 9" in script and "| grep -q" not in script
     deploy = open(os.path.join(HERE, "deploy", "docker", "deploy-docker.sh"), encoding="utf-8").read()
     assert "update.sh tick" in deploy and "echo 'release=$RELEASE'" in deploy
+    # the tick of every minute holds the lock a few seconds: the deploy waits for it instead of stopping at once
+    assert "flock -w 60 ~/$ENV_DIR/update.lock true" in deploy and "flock -n ~/$ENV_DIR/update.lock" not in deploy
 
 
 # --- the line release= and the page -------------------------------------------------------------------------------
