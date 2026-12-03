@@ -445,74 +445,33 @@ def _describe(survey, h, table, out, lang="de"):
     return out
 
 
+class _Fmt:
+    """The numbers of a test sentence in the language of the report."""
+
+    def __init__(self, lang):
+        self.lang = lang
+
+    def de(self, v, d=2):
+        return _de_lang(v, d, self.lang)
+
+    def p(self, p):
+        return _p_lang(p, self.lang)
+
+    def b(self, v):  # r, V, ω², ε²: no leading zero in English (B-20)
+        return _bounded_lang(v, 2, self.lang)
+
+
 def _evaluate_one(survey, h, table, lang="de"):
-    def _de(v, d=2):
-        return _de_lang(v, d, lang)
-
-    def _p(p):
-        return _p_lang(p, lang)
-
-    def _b(v):  # r, V, ω², ε²: no leading zero in English (B-20)
-        return _bounded_lang(v, 2, lang)
-
+    """One hypothesis: first what keeps it from a test here (_STOPS, each adds its note), then a correlation
+    (_correlation) or a comparison of groups (_group_comparison)."""
     out = {"text": h["text"], "kind": h.get("kind"), "direction": h.get("direction", ""),
            "explorative": bool(h.get("after_start")), "analysis": h.get("analysis") or study_plan.suggest(survey, h),
            "verdict": "offen", "sentence": "", "notes": [], "groups": [],
            "vars": _vars(survey, h) if survey is not None else [],
            "why": study_plan.test_reason(survey, h) if survey is not None else ""}
-    if h.get("kind") == "open":
-        out["notes"].append(de_en("Offene Forschungsfrage: kein Test, die Ergebnisse je Frage zeigen, was herauskam.",
-                                  "Open research question: no test; the results per question show what came out."))
-        return out
     if h.get("kind") == "descriptive":  # one value, share or ranking: reported, not tested (pre-test 2026-10-20, 6)
         return _describe(survey, h, table, out, lang)
-    if study_plan.same(h):  # a question tested against itself (UI/UX audit 2026-10-05, V1)
-        out["analysis"] = ""
-        named = study_plan.roles(h.get("kind"))  # the names by the kind of hypothesis (UI/UX audit 2026-10-09, X4)
-        out["notes"].append(de_en("Zuordnung prüfen: {iv} und {dv} sind dieselbe Frage („{code}“), ein Test "
-                                  "ist so nicht möglich. Bitte im Studienplan zwei verschiedene Fragen wählen.",
-                                  "Check the assignment: {iv} and {dv} are the same question "
-                                  "(“{code}”), so no test is possible. Please choose two different questions in the "
-                                  "research plan.", code=h['iv'], iv=named["iv"], dv=named["dv"]))
-        return out
-    if survey is not None and any(
-            (thing := study_plan._item(survey, h.get(role))) is not None
-            and not isinstance(thing, dict) and len(scales.subscale_groups(thing)) > 1
-            for role in ("iv", "dv")):
-        out.update(analysis="", why="", blocked="subscales")
-        out["notes"].append(de_en(
-            "Mehrere Subskalen: Ohne eindeutige Subskalenauswahl ist kein Test möglich. "
-            "Die Ergebnisse je Subskala stehen bei der Frage.",
-            "Multiple subscales: a test requires an explicit subscale selection. "
-            "Results for each subscale are shown with the question."))
-        return out
-    if out["analysis"] == "panel":  # tested in the cross-lagged panel model over the waves (app/panel/models.apply)
-        out["notes"].append(de_en("Geprüft im Block „Längsschnitt über die Wellen“.",
-                                  "Tested in the block “Longitudinal analysis over the waves”."))
-        return out
-    if out["analysis"] == "sem" and _diary(survey):
-        # a diary study has no structural equation model over its entries (they are no independent cases): a directed
-        # path between two variables is the multilevel model of the entries (app/diary/model.py), the rest in R
-        if h.get("kind") == "effect":
-            from app.diary import model as diary_model
-
-            xs, _ = _values(survey, h.get("iv"), table)
-            ys, _ = _values(survey, h.get("dv"), table)
-            if xs is not None and ys is not None and diary_model.evaluate(survey, h, table, xs, ys, out, lang):
-                return out
-        out["notes"].append(de_en("Tagebuchstudie: Vermittlung und Moderation über Einträge in Personen rechnet das "
-                                  "R-Skript (Reiter „Export“) als Zweiebenen-Modell.",
-                                  "Diary survey: mediation and moderation over entries within people are computed by "
-                                  "the R script (tab “Export”) as a two-level model."))
-        return out
-    if out["analysis"] == "sem":  # tested together in the structural equation model (app/sem/model.apply)
-        out["notes"].append(de_en("Geprüft im Strukturgleichungsmodell (experimentell).",
-                                  "Tested in the structural equation model (experimental)."))
-        return out
-    many = study_plan.multiple_note(survey, h) if survey is not None else ""
-    if many:  # a multiple choice question: no single variable (audit 2026-10-12, S-6)
-        out.update(analysis="", why="")
-        out["notes"].append(many)
+    if any(stop(survey, h, table, out, lang) for stop in _STOPS):
         return out
     xs, xl = _values(survey, h.get("iv"), table)
     ys, yl = _values(survey, h.get("dv"), table)
@@ -522,89 +481,165 @@ def _evaluate_one(survey, h, table, lang="de"):
                                   "{iv} or {dv} is missing in the research plan or in the questionnaire.",
                                   iv=named["iv"], dv=named["dv"]))
         return out
-    a = out["analysis"]
-    if a in ("r", "rho") and _diary(survey):
-        # entries within persons: the multilevel model (app/diary/model.py, concept 2026-10-17, E8)
-        from app.diary import model as diary_model
-
-        if diary_model.evaluate(survey, h, table, xs, ys, out, lang):
-            return out
-        out["notes"].append(_diary_note())
-        return out
-    if a in ("r", "rho"):
-        pairs = [(x, y) for x, y in zip(xs, ys) if isinstance(x, float) and isinstance(y, float)]
-        px, py = [x for x, _ in pairs], [y for _, y in pairs]
-        if a == "rho":
-            px, py = _ranks(px), _ranks(py)
-        r, n, p = scales.pearson(px, py)
-        exact = False
-        if a == "rho" and r is not None and len(set(px)) == n and len(set(py)) == n:
-            # without ties from the null distribution of S (audit 2026-10-12, S-8; group_tests.spearman_p); with
-            # ties t(n − 2)
-            p, exact = gt.spearman_p(r, n), True
-        if r is None:
-            out["notes"].append(de_en("Kein Test möglich: zu wenige Wertepaare oder keine Streuung.",
-                                      "No test possible: too few pairs of values or no variation."))
-        elif abs(r) > PERFECT:  # two columns that say the same: almost always a wrong link, not a finding (V2)
-            out.update(n=n)
-            out["notes"].append(_check_link(("r" if a == "r" else "r<sub>s</sub>") + f" = {_de(r)}"))
-            return out
-        out.update(n=n, p=p, effect=("r" if a == "r" else "ρ", r), verdict=_verdict(p, r, out["direction"]))
-        if r is not None:
-            out.update(tested=a, sizes=n)
-            sym = "r" if a == "r" else "r<sub>s</sub>"
-            out["sentence"] = f"{sym}({n - 2}) = {_b(r)}, {_p(p)}"
-        if a == "rho" and r is not None:
-            out["rank_p"] = exact
-            out["notes"].append(de_en("p ohne Bindungen aus der exakten Verteilung (bis {k} Paare), darüber aus einer "
-                                      "Beta-Näherung, angeglichen an die exakten Momente bis zum sechsten (Pitman, 1937; "
-                                      "David, Kendall & Stuart, 1951).",
-                                      "p without ties from the exact distribution (up to {k} pairs), above that from a "
-                                      "beta approximation fitted to the exact moments up to the sixth (Pitman, 1937; "
-                                      "David, Kendall & Stuart, 1951).", k=gt.SPEARMAN_EXACT)
-                                if exact else
-                                de_en("p aus der t-Verteilung mit n − 2 Freiheitsgraden (Näherung, da Bindungen).",
-                                      "p from the t distribution with n − 2 degrees of freedom (approximation, as there "
-                                      "are ties)."))
-        if a == "r":
-            out["notes"].append(de_en("Angenommen ist ein linearer Zusammenhang; bei Ausreißern oder Rangdaten ist die "
-                                      "Rangkorrelation (Spearman) robuster.",
-                                      "A linear relation is assumed; with outliers or rank data the rank correlation "
-                                      "(Spearman) is more robust."))
-        return out
+    if out["analysis"] in ("r", "rho"):
+        return _correlation(survey, h, table, out, lang, xs, ys)
     if xl == "metric" or (survey is not None and study_plan._scale_size(study_plan._item(survey, h.get("iv")))):
         out["notes"].append(de_en("Für einen Gruppenvergleich muss die erste Variable Gruppen bilden (Auswahl oder "
                                   "Randomisierung).", "For a group comparison the first variable must form groups (a "
                                   "choice or a randomisation)."))
         return out
-    xs = _codes(survey, h.get("iv"), table)
-    labels = _labels(survey, h.get("iv"))
-    keep = set(study_plan._keep(h))
-    if keep:  # "nur diese Gruppen vergleichen" in the study plan (UI/UX audit 2026-10-07, W1)
-        xs = [x if x in keep else None for x in xs]
-        out["notes"].append(de_en("Verglichen nur: {groups} (im Studienplan gewählt).",
-                                  "Only compared: {groups} (chosen in the research plan).",
-                                  groups=", ".join(labels.get(k, k).rstrip(":") for k in labels if k in keep)))
-    groups = _by_group(xs, ys)
-    keys = [k for k in labels if k in groups] + sorted(k for k in groups if k not in labels)
-    # rank tests compare distributions: their groups show the median, the others the mean (V9)
-    out["groups"] = [{"code": k, "label": labels.get(k, k), "n": len(groups[k]),
-                      "mean": gt.describe(groups[k])["mean"] if yl != "nominal" else None,
-                      "median": _median([v for v in groups[k] if isinstance(v, float)]) if yl != "nominal" else None}
-                     for k in keys]
-    dv_thing = study_plan._item(survey, h.get("dv")) if survey is not None else None
-    # a scale score is no answer of its own: its median stays a number (M2)
-    order = _order(dv_thing, h.get("dv")) if yl == "ordinal" and dv_thing is not None and not study_plan._scale_size(dv_thing) else None
-    if order:  # the median as the answer (its label), not as the place in the scale (S-2); between two answers both
-        names = [label for _, label in sorted(order.values())]
-        for g in out["groups"]:
-            xs_ = sorted(int(v) for v in groups[g["code"]] if isinstance(v, float))
-            if xs_:
-                lo, hi = xs_[(len(xs_) - 1) // 2], xs_[len(xs_) // 2]
-                g["median_text"] = names[lo] if lo == hi else f"{names[lo]}–{names[hi]}"
-    out["center"] = "Md" if a in ("u", "kw") else "M"
-    # one number of decimals for the line: none while every median is whole (answer codes), else one
-    out["median_places"] = 0 if all(g["median"] is None or float(g["median"]).is_integer() for g in out["groups"]) else 1
+    return _group_comparison(survey, h, table, out, lang, ys, yl)
+
+
+# --- what keeps a hypothesis from a test here: each returns True after its note ------------------------------------------
+
+
+def _stop_open(survey, h, table, out, lang):
+    if h.get("kind") != "open":
+        return False
+    out["notes"].append(de_en("Offene Forschungsfrage: kein Test, die Ergebnisse je Frage zeigen, was herauskam.",
+                              "Open research question: no test; the results per question show what came out."))
+    return True
+
+
+def _stop_same(survey, h, table, out, lang):
+    if not study_plan.same(h):  # a question tested against itself (UI/UX audit 2026-10-05, V1)
+        return False
+    out["analysis"] = ""
+    named = study_plan.roles(h.get("kind"))  # the names by the kind of hypothesis (UI/UX audit 2026-10-09, X4)
+    out["notes"].append(de_en("Zuordnung prüfen: {iv} und {dv} sind dieselbe Frage („{code}“), ein Test "
+                              "ist so nicht möglich. Bitte im Studienplan zwei verschiedene Fragen wählen.",
+                              "Check the assignment: {iv} and {dv} are the same question "
+                              "(“{code}”), so no test is possible. Please choose two different questions in the "
+                              "research plan.", code=h['iv'], iv=named["iv"], dv=named["dv"]))
+    return True
+
+
+def _stop_subscales(survey, h, table, out, lang):
+    if survey is None or not any(
+            (thing := study_plan._item(survey, h.get(role))) is not None
+            and not isinstance(thing, dict) and len(scales.subscale_groups(thing)) > 1
+            for role in ("iv", "dv")):
+        return False
+    out.update(analysis="", why="", blocked="subscales")
+    out["notes"].append(de_en(
+        "Mehrere Subskalen: Ohne eindeutige Subskalenauswahl ist kein Test möglich. "
+        "Die Ergebnisse je Subskala stehen bei der Frage.",
+        "Multiple subscales: a test requires an explicit subscale selection. "
+        "Results for each subscale are shown with the question."))
+    return True
+
+
+def _stop_panel(survey, h, table, out, lang):
+    if out["analysis"] != "panel":  # tested in the cross-lagged panel model over the waves (app/panel/models.apply)
+        return False
+    out["notes"].append(de_en("Geprüft im Block „Längsschnitt über die Wellen“.",
+                              "Tested in the block “Longitudinal analysis over the waves”."))
+    return True
+
+
+def _stop_sem(survey, h, table, out, lang):
+    if out["analysis"] != "sem":
+        return False
+    if not _diary(survey):  # tested together in the structural equation model (app/sem/model.apply)
+        out["notes"].append(de_en("Geprüft im Strukturgleichungsmodell (experimentell).",
+                                  "Tested in the structural equation model (experimental)."))
+        return True
+    # a diary study has no structural equation model over its entries (they are no independent cases): a directed
+    # path between two variables is the multilevel model of the entries (app/diary/model.py), the rest in R
+    if h.get("kind") == "effect":
+        from app.diary import model as diary_model
+
+        xs, _ = _values(survey, h.get("iv"), table)
+        ys, _ = _values(survey, h.get("dv"), table)
+        if xs is not None and ys is not None and diary_model.evaluate(survey, h, table, xs, ys, out, lang):
+            return True
+    out["notes"].append(de_en("Tagebuchstudie: Vermittlung und Moderation über Einträge in Personen rechnet das "
+                              "R-Skript (Reiter „Export“) als Zweiebenen-Modell.",
+                              "Diary survey: mediation and moderation over entries within people are computed by "
+                              "the R script (tab “Export”) as a two-level model."))
+    return True
+
+
+def _stop_multiple(survey, h, table, out, lang):
+    many = study_plan.multiple_note(survey, h) if survey is not None else ""
+    if not many:  # a multiple choice question: no single variable (audit 2026-10-12, S-6)
+        return False
+    out.update(analysis="", why="")
+    out["notes"].append(many)
+    return True
+
+
+_STOPS = (_stop_open, _stop_same, _stop_subscales, _stop_panel, _stop_sem, _stop_multiple)
+
+
+# --- a correlation -----------------------------------------------------------------------------------------------------
+
+
+def _correlation(survey, h, table, out, lang, xs, ys):
+    """Pearson's r or Spearman's rho; in a diary study the multilevel model of the entries within persons."""
+    a = out["analysis"]
+    if _diary(survey):
+        # entries within persons: the multilevel model (app/diary/model.py, concept 2026-10-17, E8)
+        from app.diary import model as diary_model
+
+        if not diary_model.evaluate(survey, h, table, xs, ys, out, lang):
+            out["notes"].append(_diary_note())
+        return out
+    fmt = _Fmt(lang)
+    pairs = [(x, y) for x, y in zip(xs, ys) if isinstance(x, float) and isinstance(y, float)]
+    px, py = [x for x, _ in pairs], [y for _, y in pairs]
+    if a == "rho":
+        px, py = _ranks(px), _ranks(py)
+    r, n, p = scales.pearson(px, py)
+    exact = False
+    if a == "rho" and r is not None and len(set(px)) == n and len(set(py)) == n:
+        # without ties from the null distribution of S (audit 2026-10-12, S-8; group_tests.spearman_p); with
+        # ties t(n − 2)
+        p, exact = gt.spearman_p(r, n), True
+    if r is None:
+        out["notes"].append(de_en("Kein Test möglich: zu wenige Wertepaare oder keine Streuung.",
+                                  "No test possible: too few pairs of values or no variation."))
+    elif abs(r) > PERFECT:  # two columns that say the same: almost always a wrong link, not a finding (V2)
+        out.update(n=n)
+        out["notes"].append(_check_link(("r" if a == "r" else "r<sub>s</sub>") + f" = {fmt.de(r)}"))
+        return out
+    out.update(n=n, p=p, effect=("r" if a == "r" else "ρ", r), verdict=_verdict(p, r, out["direction"]))
+    if r is not None:
+        out.update(tested=a, sizes=n)
+        sym = "r" if a == "r" else "r<sub>s</sub>"
+        out["sentence"] = f"{sym}({n - 2}) = {fmt.b(r)}, {fmt.p(p)}"
+    if a == "rho" and r is not None:
+        out["rank_p"] = exact
+        out["notes"].append(_rank_p_note(exact))
+    if a == "r":
+        out["notes"].append(de_en("Angenommen ist ein linearer Zusammenhang; bei Ausreißern oder Rangdaten ist die "
+                                  "Rangkorrelation (Spearman) robuster.",
+                                  "A linear relation is assumed; with outliers or rank data the rank correlation "
+                                  "(Spearman) is more robust."))
+    return out
+
+
+def _rank_p_note(exact):
+    if exact:
+        return de_en("p ohne Bindungen aus der exakten Verteilung (bis {k} Paare), darüber aus einer "
+                     "Beta-Näherung, angeglichen an die exakten Momente bis zum sechsten (Pitman, 1937; "
+                     "David, Kendall & Stuart, 1951).",
+                     "p without ties from the exact distribution (up to {k} pairs), above that from a "
+                     "beta approximation fitted to the exact moments up to the sixth (Pitman, 1937; "
+                     "David, Kendall & Stuart, 1951).", k=gt.SPEARMAN_EXACT)
+    return de_en("p aus der t-Verteilung mit n − 2 Freiheitsgraden (Näherung, da Bindungen).",
+                 "p from the t distribution with n − 2 degrees of freedom (approximation, as there "
+                 "are ties).")
+
+
+# --- a comparison of groups --------------------------------------------------------------------------------------------
+
+
+def _group_comparison(survey, h, table, out, lang, ys, yl):
+    """The groups of the first variable described, then compared by the planned test."""
+    groups, keys, labels = _described_groups(survey, h, table, out, ys, yl)
+    a = out["analysis"]
     if a not in ("t", "anova", "u", "kw", "chi2"):
         out["notes"].append(de_en("Nur beschrieben, ohne Test.", "Only described, without a test."))
         return out
@@ -622,85 +657,146 @@ def _evaluate_one(survey, h, table, lang="de"):
                                   "Fewer than two groups with at least {k} answers: no test.", k=MIN_GROUP))
         return out
     if a == "chi2":
-        cats = sorted({v for k in keys for v in groups[k]})
-        rows = [[sum(1 for v in groups[k] if v == c) for k in keys] for c in cats]
-        t = gt.chi2_test(rows) if len(cats) >= 2 else None
-        if t:
-            exact = t.get("cochran") and t.get("exact_p") is not None
-            p = t["exact_p"] if exact else t["p"]
-            out.update(n=t["n"], p=p, effect=("V", t["v"]), verdict=_verdict(p, None, ""), exact=t["exact"] if exact else None,
-                       tested="chi2", sizes=t["n"], df=t["df"])
-            out["sentence"] = f"χ²({t['df']}, N = {t['n']}) = {_de(t['chi2'])}, {_p(t['p'])}, V = {_b(t['v'])}"
-            if exact:
-                out["sentence"] = (f"χ²({t['df']}, N = {t['n']}) = {_de(t['chi2'])}, V = {_b(t['v'])}; "
-                                   f"{_exact_name(t, lang)}, {_p(p)}")
-                out["notes"].append(de_en("Viele erwartete Häufigkeiten unter 5: Das p des χ²-Tests ist dann nur eingeschränkt "
-                                          "verlässlich, Urteil und p stammen aus dem {test}.",
-                                          "Many expected frequencies under 5: the p of the χ² test is then of limited "
-                                          "reliability; verdict and p come from {test}.",
-                                          test=(EXACT_FROM_EN if english() else EXACT_FROM)[t['exact']]))
-        else:
-            out["notes"].append(de_en("Kein Test möglich: In den Gruppen kommt nur eine Antwort vor.",
-                                      "No test possible: only one answer occurs in the groups."))
-        return out
-    numeric = groups
-    small = [labels.get(k, k) for k in keys if len(numeric[k]) < SMALL_GROUP]
+        return _chi2(out, lang, groups, keys)
     if a in ("t", "u") and len(keys) > 2:
         a = "anova" if a == "t" else "kw"
-    t = None
-    if a == "t":
-        x, y = numeric[keys[0]], numeric[keys[1]]
-        t = gt.welch_t(x, y)
-        if t:
-            sign = (sum(x) / len(x) - sum(y) / len(y)) if x and y else None
-            out.update(n=t["n"], p=t["p"], effect=("δ*", t["d"]), verdict=_verdict(t["p"], sign, out["direction"]),
-                       tested="t", sizes=[len(x), len(y)])
-            out["sentence"] = f"t({_de(t['df'], 1)}) = {_de(t['t'])}, {_p(t['p'])}, δ* = {_de(t['d'])}"
-            out["notes"].append(de_en("Welch-Test: Verlangt keine gleichen Varianzen. „A“ ist „{a}“.",
-                                      "Welch's test: does not require equal variances. “A” is “{a}”.",
-                                      a=labels.get(keys[0], keys[0])))
-            if small:
-                u = gt.mann_whitney(x, y)
-                if u:
-                    out["notes"].append(de_en("Kleine Gruppen ({groups}: unter {k}): robust geprüft mit "
-                                              "Mann-Whitney-U, {p}, r = {r}.",
-                                              "Small groups ({groups}: under {k}): checked robustly with "
-                                              "Mann-Whitney U, {p}, r = {r}.",
-                                              groups=', '.join(small), k=SMALL_GROUP, p=_p(u['p']), r=_b(u['r'])))
-    elif a == "anova":
-        t = gt.welch_anova([numeric[k] for k in keys])
-        if t and t.get("omega2") is not None and t["omega2"] > PERFECT:
-            out.update(n=t["n"])
-            out["notes"].append(_check_link(f"ω² = {_de(t['omega2'])}"))
-            return out
-        if t:
-            out.update(n=t["n"], p=t["p"], effect=("ω²", t["omega2"]), verdict=_verdict(t["p"], None, ""),
-                       tested="anova", sizes=[len(numeric[k]) for k in keys])
-            out["sentence"] = f"F({t['df1']}, {_de(t['df2'], 1)}) = {_de(t['f'])}, {_p(t['p'])}, ω² = {_b(t['omega2'])}"
-            if small:
-                k = gt.kruskal_wallis([numeric[c] for c in keys])
-                if k:
-                    out["notes"].append(de_en("Kleine Gruppen: robust geprüft mit Kruskal-Wallis, {p}.",
-                                              "Small groups: checked robustly with Kruskal-Wallis, {p}.", p=_p(k['p'])))
-    elif a == "u":
-        x, y = numeric[keys[0]], numeric[keys[1]]
-        t = gt.mann_whitney(x, y)
-        if t:
-            out.update(n=t["n"], p=t["p"], effect=("r", t["r"]), verdict=_verdict(t["p"], t["r"], out["direction"]),
-                       tested="u", sizes=[len(x), len(y)])
-            # the exact p has no z: "exakter Test", as on the page (audit 2026-10-05, I-6)
-            how = ("exakter Test" if lang == "de" else "exact test") if t.get("exact") else f"z = {_de(t['z'])}"
-            out["sentence"] = f"U = {_de(t['u'], 1)}, {how}, {_p(t['p'])}, r = {_b(t['r'])}"
-    else:  # "kw"
-        t = gt.kruskal_wallis([numeric[k] for k in keys])
-        if t:
-            out.update(n=t["n"], p=t["p"], effect=("ε²", t["e2"]), verdict=_verdict(t["p"], None, ""),
-                       tested="kw", sizes=[len(numeric[k]) for k in keys])
-            out["sentence"] = f"H({t['df']}) = {_de(t['h'])}, {_p(t['p'])}, ε² = {_b(t['e2'])}"
-    if not t:
+    small = [labels.get(k, k) for k in keys if len(groups[k]) < SMALL_GROUP]
+    if not _NUMERIC_TESTS[a](out, _Fmt(lang), groups, keys, labels, small):
         out["notes"].append(de_en("Kein Test möglich: In den Gruppen streuen die Werte nicht.",
                                   "No test possible: the values do not vary in the groups."))
     return out
+
+
+def _described_groups(survey, h, table, out, ys, yl):
+    """(answers per group, the groups in their order, labels): the groups of the first variable (only those chosen in
+    the study plan) with their size, mean and median in out["groups"]."""
+    xs = _codes(survey, h.get("iv"), table)
+    labels = _labels(survey, h.get("iv"))
+    keep = set(study_plan._keep(h))
+    if keep:  # "nur diese Gruppen vergleichen" in the study plan (UI/UX audit 2026-10-07, W1)
+        xs = [x if x in keep else None for x in xs]
+        out["notes"].append(de_en("Verglichen nur: {groups} (im Studienplan gewählt).",
+                                  "Only compared: {groups} (chosen in the research plan).",
+                                  groups=", ".join(labels.get(k, k).rstrip(":") for k in labels if k in keep)))
+    groups = _by_group(xs, ys)
+    keys = [k for k in labels if k in groups] + sorted(k for k in groups if k not in labels)
+    # rank tests compare distributions: their groups show the median, the others the mean (V9)
+    out["groups"] = [{"code": k, "label": labels.get(k, k), "n": len(groups[k]),
+                      "mean": gt.describe(groups[k])["mean"] if yl != "nominal" else None,
+                      "median": _median([v for v in groups[k] if isinstance(v, float)]) if yl != "nominal" else None}
+                     for k in keys]
+    _median_texts(survey, h, out, groups, yl)
+    out["center"] = "Md" if out["analysis"] in ("u", "kw") else "M"
+    # one number of decimals for the line: none while every median is whole (answer codes), else one
+    out["median_places"] = 0 if all(g["median"] is None or float(g["median"]).is_integer() for g in out["groups"]) else 1
+    return groups, keys, labels
+
+
+def _median_texts(survey, h, out, groups, yl):
+    """The median as the answer (its label), not as the place in the scale (S-2); between two answers both. A scale
+    score is no answer of its own: its median stays a number (M2)."""
+    dv_thing = study_plan._item(survey, h.get("dv")) if survey is not None else None
+    order = _order(dv_thing, h.get("dv")) if yl == "ordinal" and dv_thing is not None and not study_plan._scale_size(dv_thing) else None
+    if not order:
+        return
+    names = [label for _, label in sorted(order.values())]
+    for g in out["groups"]:
+        xs_ = sorted(int(v) for v in groups[g["code"]] if isinstance(v, float))
+        if xs_:
+            lo, hi = xs_[(len(xs_) - 1) // 2], xs_[len(xs_) // 2]
+            g["median_text"] = names[lo] if lo == hi else f"{names[lo]}–{names[hi]}"
+
+
+def _chi2(out, lang, groups, keys):
+    fmt = _Fmt(lang)
+    cats = sorted({v for k in keys for v in groups[k]})
+    rows = [[sum(1 for v in groups[k] if v == c) for k in keys] for c in cats]
+    t = gt.chi2_test(rows) if len(cats) >= 2 else None
+    if not t:
+        out["notes"].append(de_en("Kein Test möglich: In den Gruppen kommt nur eine Antwort vor.",
+                                  "No test possible: only one answer occurs in the groups."))
+        return out
+    exact = t.get("cochran") and t.get("exact_p") is not None
+    p = t["exact_p"] if exact else t["p"]
+    out.update(n=t["n"], p=p, effect=("V", t["v"]), verdict=_verdict(p, None, ""), exact=t["exact"] if exact else None,
+               tested="chi2", sizes=t["n"], df=t["df"])
+    out["sentence"] = f"χ²({t['df']}, N = {t['n']}) = {fmt.de(t['chi2'])}, {fmt.p(t['p'])}, V = {fmt.b(t['v'])}"
+    if exact:
+        out["sentence"] = (f"χ²({t['df']}, N = {t['n']}) = {fmt.de(t['chi2'])}, V = {fmt.b(t['v'])}; "
+                           f"{_exact_name(t, lang)}, {fmt.p(p)}")
+        out["notes"].append(de_en("Viele erwartete Häufigkeiten unter 5: Das p des χ²-Tests ist dann nur eingeschränkt "
+                                  "verlässlich, Urteil und p stammen aus dem {test}.",
+                                  "Many expected frequencies under 5: the p of the χ² test is then of limited "
+                                  "reliability; verdict and p come from {test}.",
+                                  test=(EXACT_FROM_EN if english() else EXACT_FROM)[t['exact']]))
+    return out
+
+
+# the tests of numbers between groups: each fills `out` and returns its result (None: no test possible)
+def _welch(out, fmt, numeric, keys, labels, small):
+    x, y = numeric[keys[0]], numeric[keys[1]]
+    t = gt.welch_t(x, y)
+    if not t:
+        return t
+    sign = (sum(x) / len(x) - sum(y) / len(y)) if x and y else None
+    out.update(n=t["n"], p=t["p"], effect=("δ*", t["d"]), verdict=_verdict(t["p"], sign, out["direction"]),
+               tested="t", sizes=[len(x), len(y)])
+    out["sentence"] = f"t({fmt.de(t['df'], 1)}) = {fmt.de(t['t'])}, {fmt.p(t['p'])}, δ* = {fmt.de(t['d'])}"
+    out["notes"].append(de_en("Welch-Test: Verlangt keine gleichen Varianzen. „A“ ist „{a}“.",
+                              "Welch's test: does not require equal variances. “A” is “{a}”.",
+                              a=labels.get(keys[0], keys[0])))
+    if small:
+        u = gt.mann_whitney(x, y)
+        if u:
+            out["notes"].append(de_en("Kleine Gruppen ({groups}: unter {k}): robust geprüft mit "
+                                      "Mann-Whitney-U, {p}, r = {r}.",
+                                      "Small groups ({groups}: under {k}): checked robustly with "
+                                      "Mann-Whitney U, {p}, r = {r}.",
+                                      groups=', '.join(small), k=SMALL_GROUP, p=fmt.p(u['p']), r=fmt.b(u['r'])))
+    return t
+
+
+def _anova(out, fmt, numeric, keys, labels, small):
+    t = gt.welch_anova([numeric[k] for k in keys])
+    if t and t.get("omega2") is not None and t["omega2"] > PERFECT:
+        out.update(n=t["n"])
+        out["notes"].append(_check_link(f"ω² = {fmt.de(t['omega2'])}"))
+        return t
+    if not t:
+        return t
+    out.update(n=t["n"], p=t["p"], effect=("ω²", t["omega2"]), verdict=_verdict(t["p"], None, ""),
+               tested="anova", sizes=[len(numeric[k]) for k in keys])
+    out["sentence"] = f"F({t['df1']}, {fmt.de(t['df2'], 1)}) = {fmt.de(t['f'])}, {fmt.p(t['p'])}, ω² = {fmt.b(t['omega2'])}"
+    if small:
+        k = gt.kruskal_wallis([numeric[c] for c in keys])
+        if k:
+            out["notes"].append(de_en("Kleine Gruppen: robust geprüft mit Kruskal-Wallis, {p}.",
+                                      "Small groups: checked robustly with Kruskal-Wallis, {p}.", p=fmt.p(k['p'])))
+    return t
+
+
+def _mann_whitney(out, fmt, numeric, keys, labels, small):
+    x, y = numeric[keys[0]], numeric[keys[1]]
+    t = gt.mann_whitney(x, y)
+    if t:
+        out.update(n=t["n"], p=t["p"], effect=("r", t["r"]), verdict=_verdict(t["p"], t["r"], out["direction"]),
+                   tested="u", sizes=[len(x), len(y)])
+        # the exact p has no z: "exakter Test", as on the page (audit 2026-10-05, I-6)
+        how = ("exakter Test" if fmt.lang == "de" else "exact test") if t.get("exact") else f"z = {fmt.de(t['z'])}"
+        out["sentence"] = f"U = {fmt.de(t['u'], 1)}, {how}, {fmt.p(t['p'])}, r = {fmt.b(t['r'])}"
+    return t
+
+
+def _kruskal(out, fmt, numeric, keys, labels, small):
+    t = gt.kruskal_wallis([numeric[k] for k in keys])
+    if t:
+        out.update(n=t["n"], p=t["p"], effect=("ε²", t["e2"]), verdict=_verdict(t["p"], None, ""),
+                   tested="kw", sizes=[len(numeric[k]) for k in keys])
+        out["sentence"] = f"H({t['df']}) = {fmt.de(t['h'])}, {fmt.p(t['p'])}, ε² = {fmt.b(t['e2'])}"
+    return t
+
+
+_NUMERIC_TESTS = {"t": _welch, "anova": _anova, "u": _mann_whitney, "kw": _kruskal}
 
 
 def sources(hyps):
