@@ -34,7 +34,6 @@
  "app.groups_web:create": 25,
  "app.handbook_md:render": 23,
  "app.hb:estimate": 44,
- "app.hypotheses:_evaluate_one": 52,
  "app.interview.transcribe:_docx_text": 30,
  "app.interview.transcribe:work": 35,
  "app.invites_page:accept": 21,
