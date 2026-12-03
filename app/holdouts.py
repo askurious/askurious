@@ -24,6 +24,9 @@ per person and kept draw, averaged over the draws and then over the persons, as 
 2026-10-05, W-1) and the observed choice shares over the alternatives; both also for the aggregate logit, on the same
 persons (Orme, 2009). MaxDiff: the choice "most important" of the holdout set.
 """
+from collections.abc import Collection, Mapping, Sequence
+from typing import Any, cast
+
 import numpy as np
 
 from app import intervals
@@ -50,11 +53,16 @@ JOHNSON_ORME = ("Johnson, R. M., & Orme, B. K. (1996). How many questions should
 TYPES = ("conjoint", "maxdiff")
 WARMUP_MAX = 2  # warm-up tasks per study (E3)
 # per kind: most, answer key prefix, page meta key, form field prefix
-KINDS = {"holdouts": {"max": MAX, "answer": "h", "meta": "holdout", "form": "ho"},
+Order = list[tuple[str, int]]  # pages from page_order: ("w" | "t" | "h", index)
+Profiles = list[list[int]]  # level index per attribute of each alternative
+Result = dict[str, Any]
+Table = Sequence[Mapping[str, Any]]  # the export rows
+
+KINDS: dict[str, dict[str, Any]] = {"holdouts": {"max": MAX, "answer": "h", "meta": "holdout", "form": "ho"},
          "warmups": {"max": WARMUP_MAX, "answer": "w", "meta": "warmup", "form": "wu"}}
 
 
-def page_order(n_tasks, n_holdouts, n_warmups=0):
+def page_order(n_tasks: int, n_holdouts: int, n_warmups: int = 0) -> Order:
     """[("w", warm-up), ("t", task) or ("h", holdout)] in the order of the pages: the warm-up tasks first, the first
     holdout after task AFTER of the design (when there are more tasks than that), the others after the last task."""
     tasks = [("t", t) for t in range(n_tasks)]
@@ -67,13 +75,13 @@ def page_order(n_tasks, n_holdouts, n_warmups=0):
     return warm + tasks + hold
 
 
-def stored(item, kind="holdouts"):
+def stored(item: Any, kind: str = "holdouts") -> list[dict[str, Any]]:
     if item.type == "cva" and (item.config or {}).get("form") == "ranking":
         return []  # the ranking puts all offers on one page: no holdouts or warm-ups beside it
     return [h for h in (item.config or {}).get(kind) or [] if isinstance(h, dict)][:KINDS[kind]["max"]]
 
 
-def page_key(meta):
+def page_key(meta: Mapping[str, Any] | None) -> str:
     """The answer key of a page: "w<n>" (warm-up), "h<n>" (holdout) or "t<task>"."""
     meta = meta or {}
     if "warmup" in meta:
@@ -83,16 +91,17 @@ def page_key(meta):
     return f"t{meta.get('task', 0)}"
 
 
-def page_kind(meta):
+def page_kind(meta: Mapping[str, Any] | None) -> str | None:
     """"warmups", "holdouts" or None (a task of the design) for a page."""
     meta = meta or {}
     return "warmups" if "warmup" in meta else ("holdouts" if "holdout" in meta else None)
 
 
-def pages(order, active_holdouts, active_warmups, extra=None):
+def pages(order: Order, active_holdouts: Collection[int], active_warmups: Collection[int],
+          extra: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
     """Page metas from page_order, leaving out incomplete holdouts and warm-ups; "n": the number the page shows
     ("Aufgabe n von ..."). extra: keys every task page gets (e.g. {"v": version})."""
-    out = []
+    out: list[dict[str, Any]] = []
     for k, x in order:
         if (k == "h" and x not in active_holdouts) or (k == "w" and x not in active_warmups):
             continue
@@ -104,7 +113,8 @@ def pages(order, active_holdouts, active_warmups, extra=None):
     return out
 
 
-def timing(order, active_holdouts, active_warmups, unit=("Aufgabe", "Holdout-Aufgabe", "Aufwärmaufgabe")):
+def timing(order: Order, active_holdouts: Collection[int], active_warmups: Collection[int],
+           unit: Sequence[str] = ("Aufgabe", "Holdout-Aufgabe", "Aufwärmaufgabe")) -> list[tuple[str, str, str]]:
     """[(column suffix, label, paradata key)] of the pages in page_order, as timing_pages wants them. unit: the
     German labels of a task, a holdout and a warm-up (MaxDiff: "Set", "Holdout-Set", "Aufwärm-Set")."""
     out = []
@@ -118,7 +128,7 @@ def timing(order, active_holdouts, active_warmups, unit=("Aufgabe", "Holdout-Auf
     return out
 
 
-def alternatives(item, config=None):
+def alternatives(item: Any, config: Mapping[str, Any] | None = None) -> int:
     """Offers per holdout task: the options of a CBC task; the ratings-based conjoint (app/items/cva.py) one offer to
     rate, or two in its pairs."""
     config = item.config if config is None else config
@@ -129,7 +139,7 @@ def alternatives(item, config=None):
 
 # --- CBC -------------------------------------------------------------------------------------------------
 
-def cbc_profiles(item, h, kind="holdouts"):
+def cbc_profiles(item: Any, h: int, kind: str = "holdouts") -> Profiles | None:
     """Level indices (per attribute, config order) of each alternative of holdout (or warm-up) h; None if one is
     incomplete (a level removed since, or an alternative added)."""
     rows = stored(item, kind)
@@ -153,7 +163,7 @@ def cbc_profiles(item, h, kind="holdouts"):
     return out
 
 
-def cbc_active(item, kind="holdouts"):
+def cbc_active(item: Any, kind: str = "holdouts") -> list[tuple[int, Profiles]]:
     """[(holdout index, profiles)] of the complete holdouts (or warm-ups)."""
     out = []
     for h in range(len(stored(item, kind))):
@@ -163,7 +173,7 @@ def cbc_active(item, kind="holdouts"):
     return out
 
 
-def cbc_from_form(item, config, form, kind="holdouts"):
+def cbc_from_form(item: Any, config: Mapping[str, Any], form: Mapping[str, Any], kind: str = "holdouts") -> list[Result]:
     """The holdouts of the editor form: "ho_count" and per holdout, alternative and attribute a choice of level
     ("ho<h>_<j>_<attribute id>" = level id); warm-ups the same with "wu". config: the item's settings as this form
     leaves them."""
@@ -185,7 +195,7 @@ def cbc_from_form(item, config, form, kind="holdouts"):
     return out
 
 
-def cbc_level_choice(item, h, j, attr_index, kind="holdouts"):
+def cbc_level_choice(item: Any, h: int, j: int, attr_index: int, kind: str = "holdouts") -> int:
     """The level index shown as chosen in the editor for holdout h, alternative j: the stored one, else a rotation
     (alternative j gets level j of every attribute, holdout h shifts it by h) so new alternatives differ. Warm-ups
     rotate the other way round (from the last level), so they differ from the holdouts (E4)."""
@@ -203,7 +213,7 @@ def cbc_level_choice(item, h, j, attr_index, kind="holdouts"):
     return (j + h) % n
 
 
-def cbc_problems(item, kind="holdouts"):
+def cbc_problems(item: Any, kind: str = "holdouts") -> list[str]:
     """Holdouts (or warm-ups) that cannot be shown (block the start)."""
     if kind == "warmups":
         return [de_en("Aufwärmaufgabe {n}: für jede Option je Merkmal eine Stufe wählen",
@@ -214,13 +224,13 @@ def cbc_problems(item, kind="holdouts"):
             for h in range(len(stored(item))) if cbc_profiles(item, h) is None]
 
 
-def cbc_warnings(item, kind="holdouts"):
+def cbc_warnings(item: Any, kind: str = "holdouts") -> list[str]:
     """Identical alternatives and, where it is clear, dominated ones: the same levels except a higher price."""
     warm = kind == "warmups"
     rows = cbc_active(item, kind)
-    kind = item.kind
-    pa = kind.price_attribute(item)
-    numbers = kind.level_numbers(item, pa) if pa is not None else None
+    item_kind = item.kind
+    pa = item_kind.price_attribute(item)
+    numbers = item_kind.level_numbers(item, pa) if pa is not None else None
     out = []
     for h, profiles in rows:
         for i in range(len(profiles)):
@@ -252,7 +262,7 @@ def cbc_warnings(item, kind="holdouts"):
 
 # --- MaxDiff ---------------------------------------------------------------------------------------------
 
-def maxdiff_set(item, h, kind="holdouts"):
+def maxdiff_set(item: Any, h: int, kind: str = "holdouts") -> list[int] | None:
     """Statement indices of holdout (or warm-up) set h; None if incomplete (a statement removed, a repeated one, a
     size that no longer fits)."""
     rows = stored(item, kind)
@@ -264,10 +274,10 @@ def maxdiff_set(item, h, kind="holdouts"):
     found = [index.get(sid) for sid in ids[:k]]
     if len(found) < k or None in found or len(set(found)) < k:
         return None
-    return found
+    return cast(list[int], found)  # no None left
 
 
-def maxdiff_active(item, kind="holdouts"):
+def maxdiff_active(item: Any, kind: str = "holdouts") -> list[tuple[int, list[int]]]:
     out = []
     for h in range(len(stored(item, kind))):
         s = maxdiff_set(item, h, kind)
@@ -276,7 +286,7 @@ def maxdiff_active(item, kind="holdouts"):
     return out
 
 
-def maxdiff_from_form(item, config, form, kind="holdouts"):
+def maxdiff_from_form(item: Any, config: Mapping[str, Any], form: Mapping[str, Any], kind: str = "holdouts") -> list[Result]:
     """The holdout sets of the editor form: "ho_count" and per set and place a statement ("ho<h>_<p>" = its id);
     warm-up sets the same with "wu"."""
     f = KINDS[kind]["form"]
@@ -291,7 +301,7 @@ def maxdiff_from_form(item, config, form, kind="holdouts"):
     return out
 
 
-def maxdiff_choice(item, h, p, kind="holdouts"):
+def maxdiff_choice(item: Any, h: int, p: int, kind: str = "holdouts") -> int:
     """Statement index shown as chosen at place p of holdout set h: the stored one, else a rotation (warm-ups from
     the last statement backwards, so they differ from the holdouts)."""
     rows = stored(item, kind)
@@ -309,7 +319,7 @@ def maxdiff_choice(item, h, p, kind="holdouts"):
     return (h * k + p) % n
 
 
-def maxdiff_problems(item, kind="holdouts"):
+def maxdiff_problems(item: Any, kind: str = "holdouts") -> list[str]:
     if kind == "warmups":
         return [de_en("Aufwärm-Set {n}: {k} verschiedene Aussagen wählen", "Warm-up set {n}: choose {k} different statements",
                       n=h + 1, k=item.config.get('set_size', 4))
@@ -321,7 +331,7 @@ def maxdiff_problems(item, kind="holdouts"):
 
 # --- import of a survey file -----------------------------------------------------------------------------
 
-def import_fit(config, key, kind="holdouts"):
+def import_fit(config: Mapping[str, Any], key: str, kind: str = "holdouts") -> list[Any] | None:
     """Holdouts (or warm-ups) of a file kept only if they name what exists (level ids of the attributes, statement
     ids); None otherwise. key: "alts" (CBC) or "statements" (MaxDiff)."""
     rows = config.get(kind)
@@ -338,7 +348,7 @@ def import_fit(config, key, kind="holdouts"):
 
 # --- results page ----------------------------------------------------------------------------------------
 
-def score(chosen, utilities, person_shares=None):
+def score(chosen: Sequence[int], utilities: Sequence[Sequence[float]], person_shares: Any = None) -> Result | None:
     """chosen: index of the chosen alternative per person; utilities: per person the predicted utilities of the
     alternatives; person_shares: per person the predicted shares of preference (HB: averaged over the kept draws),
     else the logit rule on `utilities`. Hit rate (first choice hits, ties in equal parts) with Wilson interval, and
@@ -359,20 +369,20 @@ def score(chosen, utilities, person_shares=None):
             "mae": sum(abs(p - o) for p, o in zip(pred, obs)) / J, "pred": pred, "obs": obs}
 
 
-def _int(x):
+def _int(x: Any) -> int:
     try:
         return int(float(x))
     except (TypeError, ValueError):
         return 0
 
 
-def _new_id():
+def _new_id() -> str:
     from app.items.base import new_id
 
     return new_id("h")
 
 
-def _answers(table, column):
+def _answers(table: Table, column: str) -> dict[Any, int]:
     """{pid: whole number} of one export column."""
     out = {}
     for r in table:
@@ -382,7 +392,7 @@ def _answers(table, column):
     return out
 
 
-def cbc_view(item, table, entry):
+def cbc_view(item: Any, table: Table, entry: Any) -> Result | None:
     """Hit rates and share errors of the CBC holdouts, or None (no holdouts, no current HB result)."""
     from app import conjoint_hb
 
@@ -418,6 +428,7 @@ def cbc_view(item, table, entry):
         keep = [k for k, c in enumerate(chosen) if 0 <= c < J + with_none]
         pids, chosen = [pids[k] for k in keep], [chosen[k] for k in keep]
         hb_utils = [task_utilities(people[pid], profiles, prices, with_none) for pid in pids]
+        P: Any  # shares draws x persons x alternatives (numpy)
         P, _ = draw_shares(draw_utilities(params, result["spans"], profiles, prices, with_none, hb_center)) if pids \
             else (None, None)
         person_shares = P[[index[pid] for pid in pids]] if pids else None
@@ -431,7 +442,7 @@ def cbc_view(item, table, entry):
     return {"rows": rows, "none": with_none, "kind": "cbc"}
 
 
-def maxdiff_view(item, table, entry):
+def maxdiff_view(item: Any, table: Table, entry: Mapping[str, Any] | None) -> Result | None:
     """As cbc_view for the MaxDiff holdout sets: the choice "most important"."""
     from app import maxdiff_hb
 
