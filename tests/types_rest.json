@@ -197,6 +197,7 @@
   "app.holdouts",
   "app.hypotheses",
   "app.intervals",
+  "app.item_source",
   "app.items.maxdiff",
   "app.latent_class",
   "app.lc_regression",
