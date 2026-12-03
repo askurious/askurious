@@ -29,6 +29,8 @@ import json
 import random
 import re
 import secrets
+from collections.abc import Container, Iterable, Iterator, Mapping, Sequence
+from typing import Any
 
 from app import text_tools
 from app.items.attributes import AttributeLevels
@@ -39,12 +41,14 @@ NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,40}\Z")  # placeholder names (ap
 FIELDS = ("source", "attributes", "prohibitions", "texts", "plan")
 RESERVED = {"lang", "survey", "pid", "branch"}
 
-
-def is_vignettes(node):
-    return bool(node) and node.get("t") == "loop" and node.get("source") == "factors"
+Node = dict[str, Any]  # a node of the flow tree (here a loop)
 
 
-def new_node(n):
+def is_vignettes(node: Mapping[str, Any] | None) -> bool:
+    return node is not None and bool(node) and node.get("t") == "loop" and node.get("source") == "factors"
+
+
+def new_node(n: int) -> Node:
     """The fields of a vignette loop without factors yet (to_factors takes them over)."""
     from app.lang import de_en
 
@@ -55,7 +59,7 @@ def new_node(n):
 
 
 
-def _renamed(node, root, prefix, other):
+def _renamed(node: Node, root: Node, prefix: str, other: str) -> str | None:
     """A default name ("Schleife 2") follows the source ("Vignetten 1"); a name of the researcher's own stays."""
     if not re.fullmatch(rf"{other} \d+", node.get("name") or ""):
         return node.get("name")
@@ -63,13 +67,13 @@ def _renamed(node, root, prefix, other):
     return f"{prefix} {n + 1}"
 
 
-def _loops(root):
+def _loops(root: Node) -> list[Node]:
     from app import flow
 
     return [n for n, _, _ in flow.walk(root) if n["t"] == "loop"]
 
 
-def _factor_columns(node):
+def _factor_columns(node: Node) -> list[dict[str, Any]]:
     """The columns of a table that become factors: the ticked ones of a "Ausschnitt nach Versuchsplan", else every
     visible column; never the definitions ("<code>_def") and internal hints ("<code>_hint") of another column."""
     from app import loop_plan
@@ -83,7 +87,7 @@ def _factor_columns(node):
     return [c for c in columns if not c.get("hidden") and c["name"] not in extra]
 
 
-def from_table(survey, node):
+def from_table(survey: Any, node: Node) -> tuple[list[str], str]:
     """What to_factors makes of the table: (factor names, "decks" | "full" | "new"). "decks": a current
     "Ausschnitt nach Versuchsplan" becomes the plan as it is; "full": the rows are every combination once, the plan
     is all of them; "new": the plan is made afterwards ("Versuchsplan erzeugen")."""
@@ -104,7 +108,7 @@ def from_table(survey, node):
     return [c["name"] for c in cols], "full" if full else "new"
 
 
-def to_factors(survey, node, root):
+def to_factors(survey: Any, node: Node, root: Node) -> None:
     """Table to factors (the choice at the top of the loop page): the factor columns (_factor_columns) become factors,
     their values levels (labels in every language, "<code>_def" as definitions, "<code>_hint" as internal hints, each
     from the first row with the value). The plan as from_table says; with "decks" the rows keep their ids, so
@@ -122,7 +126,9 @@ def to_factors(survey, node, root):
     _, levels, candidates = loop_plan.factor_space(survey, probe) if cols else ([], [], [])
     rows = {r["id"]: r for r in node.get("rows") or []}
     fresh = new_node(1)
-    attrs, texts = [], {lang: {"attributes": {}, "levels": {}, "level_defs": {}} for lang in langs}
+    attrs: list[dict[str, Any]] = []
+    texts: dict[str, dict[str, dict[str, Any]]] = {lang: {"attributes": {}, "levels": {}, "level_defs": {}}
+                                                   for lang in langs}
     for j, c in enumerate(cols):
         aid, lv_ids = new_id(), [new_id() for _ in levels[j]]
         hint_col, def_col = by_name.get(f"{c['name']}_hint"), by_name.get(f"{c['name']}_def")
@@ -166,7 +172,7 @@ def to_factors(survey, node, root):
     node["name"] = name
 
 
-def to_table(survey, node, root):
+def to_table(survey: Any, node: Node, root: Node) -> None:
     """Factors to table: the rows written from the plan stay as a table to edit (texts in every language, the
     internal hints as an internal column). Several decks stay as a fixed selection per person (app/loop_plan.py),
     so everyone keeps getting one deck; a plan that is not current leaves only the columns."""
@@ -189,13 +195,13 @@ class Factors(AttributeLevels):
     """The factors of a vignette loop in the shape the conjoint helpers expect of an item (config, t, text,
     survey), so that their form parser and templates serve vignettes too."""
 
-    def __init__(self, survey, node):
+    def __init__(self, survey: Any, node: Node) -> None:
         self.survey = survey
         self.node = node
         self.config = {"attributes": node.get("attributes") or [], "prohibitions": node.get("prohibitions") or []}
         self.texts = node.get("texts") or {}
 
-    def t(self, lang=None):
+    def t(self, lang: str | None = None) -> dict[str, Any]:
         default = self.survey.default_language
         base = copy.deepcopy(self.texts.get(default, {}))
         if lang and lang != default:
@@ -204,28 +210,28 @@ class Factors(AttributeLevels):
                     base[k] = {**base.get(k, {}), **{kk: vv for kk, vv in v.items() if vv}}
         return base
 
-    def text(self, key, lang=None):
+    def text(self, key: str, lang: str | None = None) -> Any:
         return self.t(lang).get(key, {})
 
-    def has_real_answers(self, item):
+    def has_real_answers(self, item: Any) -> bool:
         return False
 
-    def long_columns(self, item):
+    def long_columns(self, item: Any) -> list[str]:
         return []
 
 
-def factors(survey, node):
+def factors(survey: Any, node: Node) -> Factors:
     return Factors(survey, node)
 
 
-def _slug(text):
+def _slug(text: Any) -> str:
     s = re.sub(r"[^A-Za-z0-9_]+", "_", str(text or "").translate(text_tools.UMLAUTS)).strip("_").lower()
     if not s or not s[0].isalpha():
         s = "f_" + s if s else "f"
     return s[:30]
 
 
-def _codes(attributes, labels):
+def _codes(attributes: list[dict[str, Any]], labels: Mapping[str, str]) -> None:
     """Placeholder names: the typed one if valid, else one made from the label; unique, never "_def"/"_hint"/"_code"
     endings of another factor and never a built-in placeholder."""
     taken = set()
@@ -241,7 +247,7 @@ def _codes(attributes, labels):
         a["code"] = code
 
 
-def update_from_form(survey, node, form, lang):
+def update_from_form(survey: Any, node: Node, form: Any, lang: str) -> None:
     """Save the editor: factors, levels, texts, prohibitions, plan settings, name and code. Structure only in the
     draft and in the default language, texts in every language (a running survey: only other languages)."""
     from app.items.base import CODE_RE
@@ -290,7 +296,7 @@ def update_from_form(survey, node, form, lang):
     materialize(survey, node)
 
 
-def _int(value, default, lo, hi):
+def _int(value: Any, default: int, lo: int, hi: int) -> int:
     value = str(value or "").strip()
     return max(lo, min(hi, int(value))) if value.isascii() and value.isdigit() else default
 
@@ -298,11 +304,11 @@ def _int(value, default, lo, hi):
 # --- plan ---------------------------------------------------------------------------------
 
 
-def level_counts(node):
+def level_counts(node: Mapping[str, Any]) -> list[int]:
     return [len(a.get("levels", [])) for a in node.get("attributes") or []]
 
 
-def signature(survey, node):
+def signature(survey: Any, node: Node) -> str:
     plan = node.get("plan") or {}
     shape = [level_counts(node), factors(survey, node).prohibitions(factors(survey, node)), plan.get("method"),
              plan.get("per_person"), plan.get("decks") if plan.get("method") != "full" else None]
@@ -313,7 +319,7 @@ def signature(survey, node):
     return hashlib.sha1(json.dumps(shape).encode()).hexdigest()[:12]
 
 
-def pairs(node):
+def pairs(node: Mapping[str, Any]) -> list[tuple[int, ...]]:
     """The two-way interactions the plan is made for, as pairs of factor indices (from plan["interactions"], pairs of
     factor ids); only pairs of factors that still exist."""
     index = {a["id"]: n for n, a in enumerate(node.get("attributes") or [])}
@@ -326,18 +332,18 @@ def pairs(node):
     return sorted(out)
 
 
-def plan_current(survey, node):
+def plan_current(survey: Any, node: Node) -> bool:
     plan = node.get("plan") or {}
     return bool(plan.get("profiles")) and plan.get("sig") == signature(survey, node)
 
 
-def universe_size(node):
+def universe_size(node: Node) -> int:
     from app import doe
 
     return doe.universe(level_counts(node)) if node.get("attributes") else 0
 
 
-def allowed_count(survey, node):
+def allowed_count(survey: Any, node: Node) -> int:
     from app import conjoint_design
 
     levels = level_counts(node)
@@ -346,7 +352,7 @@ def allowed_count(survey, node):
     return conjoint_design.n_allowed_profiles(levels, factors(survey, node).prohibitions(factors(survey, node)))
 
 
-def full_options(survey, node):
+def full_options(survey: Any, node: Node) -> list[int]:
     """Vignettes per person a complete plan allows: the divisors of the allowed combinations (equal decks)."""
     from app import doe
 
@@ -356,7 +362,7 @@ def full_options(survey, node):
     return [d for d in range(1, n + 1) if n % d == 0]
 
 
-def problems(survey, node):
+def problems(survey: Any, node: Node) -> list[str]:
     """What keeps a plan from being made (texts for the editor), empty when it can be."""
     out = []
     attrs = node.get("attributes") or []
@@ -369,13 +375,13 @@ def problems(survey, node):
     return out
 
 
-def has_real_answers(survey, node):
+def has_real_answers(survey: Any, node: Node) -> bool:
     """True if real participants answered a question of the loop: then its plan stays as it is (the answers are
     stored per row of the plan)."""
     return any(it.kind.has_real_answers(it) for it in _answer_items(survey, node))
 
 
-def generate(survey, node, seed=None, budget=None):
+def generate(survey: Any, node: Node, seed: Any = None, budget: Any = None) -> dict[str, Any]:
     """Make the plan from the current settings; raises ValueError with a text for the researcher. budget
     (conjoint_design.Budget): the searches stop with the best plan so far once it is over (budget.cut)."""
     from app import doe
@@ -441,7 +447,7 @@ def generate(survey, node, seed=None, budget=None):
     return plan
 
 
-def plan_stats(node):
+def plan_stats(node: Node) -> dict[str, Any]:
     """The figures of the stored plan. A split plan stored before the audit of 2026-10-05 (W-3) counted the factors
     between persons in the efficiency within the decks (always 0 there): such figures are computed anew."""
     from app import doe
@@ -460,12 +466,13 @@ def plan_stats(node):
         return stats
 
 
-def between(node):
+def between(node: Mapping[str, Any]) -> list[int]:
     """Indices of the factors that vary only between persons: every vignette of a deck has the same level."""
     return [n for n, a in enumerate(node.get("attributes") or []) if a.get("between")]
 
 
-def _split_plan(node, levels, forbidden, plan, rng, budget=None):
+def _split_plan(node: Node, levels: Sequence[int], forbidden: Sequence[Any], plan: Mapping[str, Any], rng: random.Random,
+                budget: Any = None) -> tuple[list[list[int]], list[list[int]], int]:
     """A plan whose decks each hold one combination of the between-person factors: per combination the same number
     of decks, the vignettes within them from a plan of the other factors (all their combinations or a D-optimal
     sample, blocked into decks). Returns (profiles, decks as index lists, number of decks)."""
@@ -501,7 +508,8 @@ def _split_plan(node, levels, forbidden, plan, rng, budget=None):
                                    "Vielfaches von {n} sein.", "The factors between people have {n} combinations: the "
                                    "number of decks has to be a multiple of {n}.", n=len(combos)))
         per_combo = n_decks // len(combos)
-    profiles, decks = [], []
+    profiles: list[list[int]] = []
+    decks: list[list[int]] = []
     for combo in combos:
         if plan.get("method") != "full":
             within = doe.d_optimal(w_levels, per_person * per_combo, w_forbidden, seed=rng.randrange(1 << 30), pairs=w_pairs,
@@ -520,7 +528,7 @@ def _split_plan(node, levels, forbidden, plan, rng, budget=None):
     return profiles, decks, len(decks)
 
 
-def materialize(survey, node):
+def materialize(survey: Any, node: Node) -> None:
     """Write the loop's columns and rows from the plan and the texts (no rows while the plan is not current)."""
     f = factors(survey, node)
     attrs = node.get("attributes") or []
@@ -551,12 +559,12 @@ def materialize(survey, node):
     node["mode"] = "all"
 
 
-def level_number_names(node):
+def level_number_names(node: Node) -> list[str]:
     """The placeholders of level_numbers ([] for anything but a vignette loop)."""
     return [f"{a['code']}_code" for a in node.get("attributes") or []] if is_vignettes(node) else []
 
 
-def level_numbers(node, row_id):
+def level_numbers(node: Node, row_id: str) -> dict[str, int]:
     """{"<factor>_code": number of the level from 1} of a row, as in the long format: what the address of an external
     section takes when a label is no value for the web app. {} for anything but a row of a vignette loop."""
     if not is_vignettes(node):
@@ -566,20 +574,21 @@ def level_numbers(node, row_id):
     return {} if profile is None else {f"{a['code']}_code": level + 1 for a, level in zip(node.get("attributes") or [], profile)}
 
 
-def deck_of(node, row_id):
+def deck_of(node: Node, row_id: str) -> int | None:
     for n, deck in enumerate((node.get("plan") or {}).get("decks_rows") or [], start=1):
         if row_id in deck:
             return n
     return None
 
 
-def choose_rows(survey, node, rng, counts):
+def choose_rows(survey: Any, node: Node, rng: random.Random, counts: Mapping[str, int]) -> list[str]:
     """The rows of one person: the least shown deck (ties at random), in random or plan order."""
     return pick_deck((node.get("plan") or {}).get("decks_rows") or [], {r["id"] for r in node.get("rows") or []},
                      counts, rng, node.get("order", "random"))
 
 
-def pick_deck(decks, known, counts, rng, order="random"):
+def pick_deck(decks: Iterable[Iterable[str]], known: Container[str], counts: Mapping[str, int], rng: random.Random,
+              order: str = "random") -> list[str]:
     """The deck shown least often to real participants so far (the count of its first row: a row belongs to one
     deck only), ties at random; its rows in random order or as planned. Also for table subsets (app/loop_plan.py).
 
@@ -588,18 +597,19 @@ def pick_deck(decks, known, counts, rng, order="random"):
     those of the picked deck (balance.keep), where it is the only one left; a choice among the tied ones would have
     used other random numbers then, and every later draw (order in the deck, statements, other loops) would differ
     from what the first page showed."""
-    decks = [[r for r in d if r in known] for d in decks]
-    decks = [d for d in decks if d]
-    if not decks:
+    usable = [[r for r in d if r in known] for d in decks]
+    usable = [d for d in usable if d]
+    if not usable:
         return []
-    rng.shuffle(decks)
-    picked = list(min(decks, key=lambda d: counts.get(d[0], 0)))
+    rng.shuffle(usable)
+    least = min(usable, key=lambda d: counts.get(d[0], 0))
+    picked = list(least)
     if order == "random":
         rng.shuffle(picked)
     return picked
 
 
-def check(survey, node, label, first):
+def check(survey: Any, node: Node, label: str, first: Any) -> list[tuple[str, str, None, Any]]:
     """Findings of the pre-launch check for one vignette loop (the loop check adds the general ones)."""
     out = []
     if not node.get("attributes"):
@@ -616,11 +626,11 @@ def check(survey, node, label, first):
 # --- translations ---------------------------------------------------------------------------
 
 
-def translation_get(survey, node, lang):
+def translation_get(survey: Any, node: Node, lang: str) -> dict[str, dict[str, str]]:
     """The texts of the factors in `lang` for the translation page: {"a": {factor: name}, "l": {level: label},
     "d": {level: definition}}."""
     t = (node.get("texts") or {}).get(lang, {})
-    out = {"a": {}, "l": {}, "d": {}}
+    out: dict[str, dict[str, str]] = {"a": {}, "l": {}, "d": {}}
     for a in node.get("attributes") or []:
         out["a"][a["id"]] = (t.get("attributes") or {}).get(a["id"], "")
         for l in a.get("levels", []):
@@ -629,7 +639,7 @@ def translation_get(survey, node, lang):
     return out
 
 
-def translation_put(survey, node, lang, values):
+def translation_put(survey: Any, node: Node, lang: str, values: Mapping[str, Any] | None) -> None:
     texts = copy.deepcopy(node.get("texts") or {})
     t = texts.setdefault(lang, {})
     for kind, bucket in (("a", "attributes"), ("l", "levels"), ("d", "level_defs")):
@@ -642,7 +652,7 @@ def translation_put(survey, node, lang, values):
 # --- preview --------------------------------------------------------------------------------
 
 
-def preview(survey, node, blocks, n, lang=None):
+def preview(survey: Any, node: Node, blocks: Iterable[Any], n: int, lang: str | None = None) -> list[tuple[str, str]]:
     """The texts of the loop's questions with the levels of vignette n put in: [(item code, text)], for the
     section "Vorschau" (the longest text of each element that uses a placeholder)."""
     from app.items.base import placeholders
@@ -667,7 +677,7 @@ def preview(survey, node, blocks, n, lang=None):
     return out
 
 
-def deck_table(survey, node, lang=None):
+def deck_table(survey: Any, node: Node, lang: str | None = None) -> list[tuple[int, list[tuple[int, list[str]]]]]:
     """[(deck number, [(vignette number, [level label per factor])])] for the preview."""
     f = factors(survey, node)
     t = f.t(lang)
@@ -692,19 +702,19 @@ CAMERON_MILLER = ("Cameron, A. C., & Miller, D. L. (2015). A practitioner's guid
                   "Human Resources, 50(2), 317–372. https://doi.org/10.3368/jhr.50.2.317")
 
 
-def nodes(survey):
+def nodes(survey: Any) -> list[Node]:
     from app import flow
 
     return [n for n, _, _ in flow.walk(flow.tree(survey)) if is_vignettes(n)]
 
 
-def _answer_items(survey, node):
+def _answer_items(survey: Any, node: Node) -> list[Any]:
     from app import loops
 
     return [it for b in loops.blocks_in(survey, node) for it in b.items if it.kind.collects_answer]
 
 
-def long_columns(survey, node):
+def long_columns(survey: Any, node: Node) -> list[str]:
     from app import external, webservice
 
     cols = ["deck", "position", "vignette"]
@@ -715,7 +725,7 @@ def long_columns(survey, node):
     return cols + external.long_columns(node) + webservice.long_columns(node)
 
 
-def long_rows(survey, node, response):
+def long_rows(survey: Any, node: Node, response: Any) -> Iterator[list[Any]]:
     """One row per vignette the person was shown: deck, position, vignette number, the level (number from 1 and
     label in the default language) of every factor, then the answers to the questions of the loop and what its
     external sections handed back and its web services gave."""
@@ -749,7 +759,7 @@ def long_rows(survey, node, response):
         yield row + [returned.get(c) for c in sections] + [called.get(c) for c in services]
 
 
-def _number(v):
+def _number(v: Any) -> float | None:
     if isinstance(v, bool) or v is None or v == "":
         return None
     try:
@@ -759,7 +769,7 @@ def _number(v):
     return x if x == x and abs(x) != float("inf") else None
 
 
-def analysis(survey, table):
+def analysis(survey: Any, table: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """Per vignette loop and numeric question: the mean per level of each factor with a 95 % interval and a
     regression of the answer on all factors (first level as reference) with standard errors clustered by person
     (CR1; Cameron & Miller, 2015), plus the intraclass correlation (one-way ANOVA estimator). From the rows of
@@ -781,7 +791,7 @@ def analysis(survey, table):
         by_id = dict(zip(plan.get("ids") or [], plan.get("profiles") or []))
         attrs = node.get("attributes") or []
         t = factors(survey, node).t()
-        entry = {"name": node.get("name") or node.get("code"), "code": node.get("code"), "questions": [], "skipped": []}
+        entry: dict[str, Any] = {"name": node.get("name") or node.get("code"), "code": node.get("code"), "questions": [], "skipped": []}
         for it in _answer_items(survey, node):
             cols = [c for c, _ in it.kind.export_columns(it)]
             if len(cols) != 1:
@@ -813,12 +823,13 @@ def analysis(survey, table):
     return out
 
 
-def _code(v):
+def _code(v: Any) -> str:
     """An answer as the text of its code ("-98" for -98.0), to compare with missing_codes."""
     return str(int(v)) if isinstance(v, float) and v.is_integer() else str(v)
 
 
-def _fit(item, obs, attrs, t, np, inter=()):
+def _fit(item: Any, obs: Sequence[tuple[Any, Sequence[int], float]], attrs: Sequence[Mapping[str, Any]],
+         t: Mapping[str, Any], np: Any, inter: Iterable[Sequence[int]] = ()) -> dict[str, Any]:
     from app import group_tests, intervals
 
     y = np.array([o[2] for o in obs], dtype=float)
@@ -835,7 +846,7 @@ def _fit(item, obs, attrs, t, np, inter=()):
                 continue
             ys = np.array([v for _, v in picked])
             m = float(ys.mean())
-            sums = {}  # the standard error of the mean, clustered by person
+            sums: dict[Any, float] = {}  # the standard error of the mean, clustered by person
             for g, v in picked:
                 sums[g] = sums.get(g, 0.0) + (v - m)
             g_n = len(sums)
@@ -865,7 +876,7 @@ def _fit(item, obs, attrs, t, np, inter=()):
         b = XtX_inv @ X.T @ y
         u = y - X @ b
         meat = np.zeros((K, K))
-        idx = {}
+        idx: dict[Any, list[int]] = {}
         for n, g in enumerate(groups):
             idx.setdefault(g, []).append(n)
         for members in idx.values():
@@ -886,9 +897,9 @@ def _fit(item, obs, attrs, t, np, inter=()):
             "coefs": coefs, "r2": r2, "icc": _icc(groups, y, np)}
 
 
-def _icc(groups, y, np):
+def _icc(groups: Sequence[Any], y: Any, np: Any) -> float | None:
     """ICC(1) from a one-way ANOVA with unequal group sizes: (MSB - MSW) / (MSB + (n0 - 1) MSW)."""
-    idx = {}
+    idx: dict[Any, list[float]] = {}
     for g, v in zip(groups, y):
         idx.setdefault(g, []).append(float(v))
     k, N = len(idx), len(y)
@@ -906,7 +917,7 @@ def _icc(groups, y, np):
 # --- documentation ----------------------------------------------------------------------------
 
 
-def describe(survey, node):
+def describe(survey: Any, node: Node) -> dict[str, Any]:
     """What codebook and method section say about a vignette loop: factors, plan, decks, prohibitions, AI marks."""
     from app import doe
 
@@ -928,7 +939,7 @@ def describe(survey, node):
             "order": node.get("order", "random")}
 
 
-def codebook_note(survey, node, lang=None):
+def codebook_note(survey: Any, node: Node, lang: str | None = None) -> str:
     """The note of a vignette loop in the codebook; lang: the reader's language (app.items.base.reader). The
     names and levels of the factors stay as the researchers wrote them."""
     from app.items.base import reader
@@ -961,9 +972,9 @@ def codebook_note(survey, node, lang=None):
     return "; ".join(parts)
 
 
-def _codebook_note_en(d):
+def _codebook_note_en(d: Mapping[str, Any]) -> str:
     """codebook_note() in English (decimal point)."""
-    def num(x):
+    def num(x: float | None) -> str:
         return "–" if x is None else f"{x:.1f}"
 
     parts = ["Vignettes: " + "; ".join(
@@ -991,7 +1002,7 @@ def _codebook_note_en(d):
     return "; ".join(parts)
 
 
-def methods_text(survey, node):
+def methods_text(survey: Any, node: Node) -> str:
     """German sentences for the method section."""
     d = describe(survey, node)
     if not d["factors"] or not d["current"]:
@@ -1024,7 +1035,7 @@ def methods_text(survey, node):
     return " ".join(out)
 
 
-def methods_text_en(survey, node):
+def methods_text_en(survey: Any, node: Node) -> str:
     """The same facts in English, for the AI that writes the method section (methods.facts_text)."""
     d = describe(survey, node)
     if not d["factors"] or not d["current"]:
@@ -1045,5 +1056,5 @@ def methods_text_en(survey, node):
             + ". Sources: Kuhfeld et al. (1994); Atzmüller & Steiner (2010); Auspurg & Hinz (2015).")
 
 
-def _de(x, places=1):
+def _de(x: float | None, places: int = 1) -> str:
     return "–" if x is None else f"{x:.{places}f}".replace(".", ",")
