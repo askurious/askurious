@@ -110,7 +110,7 @@ def test_a_registered_program_gets_a_token_of_the_person(app, client, survey):
     assert page.status_code == 200 and "Auswertung" in page.get_data(as_text=True)
     # a foreign address is never a way back
     assert client.get("/oauth/authorize", query_string={**query, "redirect_uri": "https://evil.example/cb"}).status_code == 400
-    r = client.post("/oauth/authorize?" + "&".join(f"{k}={v}" for k, v in query.items()), data={"answer": "allow"})
+    r = client.post("/oauth/authorize?" + "&".join(f"{k}={v}" for k, v in query.items()), data={"answer": "allow", "scope": query["scope"].split()})
     back = urlsplit(r.headers["Location"])
     values = parse_qs(back.query)
     assert back.netloc == "127.0.0.1:8765" and values["state"] == ["xyz"]
@@ -119,7 +119,7 @@ def test_a_registered_program_gets_a_token_of_the_person(app, client, survey):
             "redirect_uri": "http://127.0.0.1:8765/callback"}
     assert api.post("/oauth/token", data={**form, "code_verifier": "w" * 50}).status_code == 400   # wrong verifier
     assert api.post("/oauth/token", data={**form, "code_verifier": verifier}).get_json()["error"] == "invalid_grant"  # used
-    r = client.post("/oauth/authorize?" + "&".join(f"{k}={v}" for k, v in query.items()), data={"answer": "allow"})
+    r = client.post("/oauth/authorize?" + "&".join(f"{k}={v}" for k, v in query.items()), data={"answer": "allow", "scope": query["scope"].split()})
     code = parse_qs(urlsplit(r.headers["Location"]).query)["code"][0]
     token = api.post("/oauth/token", data={**form, "code": code, "code_verifier": verifier}).get_json()
     assert token["token_type"] == "Bearer" and token["scope"] == "surveys:read"

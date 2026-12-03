@@ -74,9 +74,14 @@ def _rpc_error(code, message, msg_id=None, status=200, data=None, headers=None):
     return response
 
 
-def _result(msg_id, result):
+CACHE = {"ttlMs": 0, "cacheScope": "private"}  # what the current revision demands of lists, discover and reads
+
+
+def _result(msg_id, result, cache=False):
+    """A JSON-RPC result. `cache`: a result the current revision may cache (discover, the lists, resources/read),
+    which must say how long and for whom: never kept here, since every answer depends on the token."""
     return jsonify({"jsonrpc": "2.0", "id": msg_id,
-                    "result": {"resultType": "complete", **result,
+                    "result": {"resultType": "complete", **(CACHE if cache else {}), **result,
                                "_meta": {**result.get("_meta", {}), "io.modelcontextprotocol/serverInfo": SERVER_INFO}}})
 
 
@@ -94,7 +99,8 @@ def _challenge(extra=""):
     from app import brand
 
     where = brand.public_base() + "/.well-known/oauth-protected-resource/mcp"
-    return f'Bearer realm="askurious", resource_metadata="{where}"' + (f", {extra}" if extra else "")
+    asked = " ".join(api_tokens.MCP_ASKED)  # MCP clients ask for what the challenge names before the list of 9728
+    return f'Bearer realm="askurious", resource_metadata="{where}", scope="{asked}"' + (f", {extra}" if extra else "")
 
 
 def _authorised():
@@ -240,7 +246,7 @@ def endpoint():
                     "prompts": {"listChanged": False}}
     if method == "server/discover":
         return _result(msg_id, {"supportedVersions": list(SUPPORTED), "capabilities": capabilities,
-                                "instructions": _instructions()})
+                                "instructions": _instructions()}, cache=True)
     if method == "initialize":
         asked = params.get("protocolVersion")
         return _result(msg_id, {"protocolVersion": asked if asked in LEGACY else LEGACY[0], "capabilities": capabilities,
@@ -248,17 +254,17 @@ def endpoint():
     if method == "ping":
         return _result(msg_id, {})
     if method == "tools/list":
-        return _result(msg_id, {"tools": [t.describe() for t in agent_tools.available(agent)]})
+        return _result(msg_id, {"tools": [t.describe() for t in agent_tools.available(agent)]}, cache=modern)
     if method == "tools/call":
         return _tool_call(msg_id, params, agent, owner, row)
     if method == "resources/list":
-        return _result(msg_id, {"resources": agent_resources.resources(agent)})
+        return _result(msg_id, {"resources": agent_resources.resources(agent)}, cache=modern)
     if method == "resources/templates/list":
-        return _result(msg_id, {"resourceTemplates": agent_resources.templates(agent)})
+        return _result(msg_id, {"resourceTemplates": agent_resources.templates(agent)}, cache=modern)
     if method == "resources/read":
-        return _resource_read(msg_id, params, agent, owner, row)
+        return _resource_read(msg_id, params, agent, owner, row, modern)
     if method == "prompts/list":
-        return _result(msg_id, {"prompts": agent_resources.prompts()})
+        return _result(msg_id, {"prompts": agent_resources.prompts()}, cache=modern)
     if method == "prompts/get":
         return _prompt_get(msg_id, params)
     return _rpc_error(METHOD_NOT_FOUND, f"Method not found: {method}", msg_id, 404 if modern else 200)
@@ -300,7 +306,7 @@ def _tool_call(msg_id, params, agent, owner, row):
                             **({"_meta": meta} if meta else {})})
 
 
-def _resource_read(msg_id, params, agent, owner, row):
+def _resource_read(msg_id, params, agent, owner, row, modern=False):
     """resources/read: through the tool behind a resource of a survey or of the editor (agent_resources.read), in the
     access log like a tool call."""
     uri = params.get("uri")
@@ -322,7 +328,7 @@ def _resource_read(msg_id, params, agent, owner, row):
         contents = [{**c, "_meta": {"de.askurious/untrustedContent": True, "de.askurious/note": agent_tools.UNTRUSTED_NOTE}}
                     for c in contents]
         meta["de.askurious/untrustedContent"] = True
-    return _result(msg_id, {"contents": contents, **({"_meta": meta} if meta else {})})
+    return _result(msg_id, {"contents": contents, **({"_meta": meta} if meta else {})}, cache=modern)
 
 
 def _prompt_get(msg_id, params):

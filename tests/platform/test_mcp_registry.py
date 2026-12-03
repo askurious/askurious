@@ -50,3 +50,11 @@ def test_the_handbook_names_the_tool(app, lang):
             assert f"<code>{entry.mcp.name}</code>" in page, (lang, entry.mcp.name)
     spec = app.test_client().get("/api/v1/openapi.json").get_json()
     assert spec["paths"]["/surveys/{survey_id}/codebook"]["get"]["x-mcp-tool"] == "get_codebook"
+
+
+def test_the_scopes_mcp_names_are_those_of_its_tools(app):
+    """/mcp describes the scopes of its tools (RFC 9728), and a 401 suggests them without agent:data: an MCP client
+    asks for what they name (probe 2026-12-03)."""
+    images = {"agent:images"} if any(t.images for t in agent_tools.TOOLS.values()) else set()  # a tick, not a scope of a tool
+    assert set(api_tokens.MCP_SCOPES) == {t.scope for t in agent_tools.TOOLS.values()} | images
+    assert set(api_tokens.MCP_ASKED) == set(api_tokens.MCP_SCOPES) - {api_tokens.DATA_SCOPE}

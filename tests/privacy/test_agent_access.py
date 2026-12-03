@@ -7,6 +7,8 @@ import json
 import re
 from datetime import timedelta
 
+import pytest
+
 from app import limits
 from app.extensions import db
 from app.models import AccessLog, ApiToken, EditStep, once_hash, utcnow
@@ -130,6 +132,36 @@ def test_current_revision_with_headers(app, client, survey):
     assert r.get_json()["error"]["code"] == -32022
     r = _modern(api, token, "completion/complete")
     assert r.status_code == 404 and r.get_json()["error"]["code"] == -32601
+
+
+@pytest.mark.parametrize("method", ["server/discover", "tools/list", "resources/list", "resources/templates/list",
+                                    "prompts/list"])
+def test_current_revision_says_how_long_a_list_may_be_kept(app, client, survey, method):
+    """2026-07-28 demands ttlMs and cacheScope of discover, the lists and resources/read; a client of that revision
+    (the MCP SDK 2.3) refused tools/list without them (probe 2026-12-03). Nothing is kept: every answer depends on the
+    token. The earlier revisions do not know the fields."""
+    _, token = _create(client)
+    api = app.test_client()
+    found = _modern(api, token, method).get_json()["result"]
+    assert found["ttlMs"] == 0 and found["cacheScope"] == "private"
+    read = _modern(api, token, "resources/read", {"uri": "askurious://surveys/1/questionnaire"},
+                   name="askurious://surveys/1/questionnaire").get_json()["result"]
+    assert read["ttlMs"] == 0 and read["cacheScope"] == "private"
+    if method != "server/discover":
+        assert "ttlMs" not in _rpc(api, token, method).get_json()["result"]
+
+
+def test_create_survey_only_offered_to_who_may_create(app, client, survey, monkeypatch):
+    """A token with agent:create of an account without the right to create surveys was offered create_survey, which
+    then refused (probe 2026-12-03)."""
+    from app import kind_access
+
+    _, token = _create(client, scope="create")
+    api = app.test_client()
+    assert "create_survey" in {t["name"] for t in _rpc(api, token, "tools/list").get_json()["result"]["tools"]}
+    monkeypatch.setattr(kind_access, "may_create", lambda user, kind: False)
+    names = {t["name"] for t in _rpc(api, token, "tools/list").get_json()["result"]["tools"]}
+    assert "create_survey" not in names and "add_item" in names
 
 
 def test_refusals(app, client, survey):

@@ -136,6 +136,13 @@ def check_request(args, base):
     return found, uri, scopes, (args.get("state") or "")[:500], challenge, resource_of(base, args.get("resource"))
 
 
+def chosen(scopes, ticked):
+    """The scopes the person left ticked on the consent page, of those the program asked for (probe 2026-12-03: a
+    program asks for all, and the person decides)."""
+    ticked = set(ticked)
+    return [s for s in scopes if s in ticked]
+
+
 def origin_of(found):
     """Where a program comes from, for the consent page: the host of its metadata document, or None for one the
     admins registered by hand."""
@@ -215,7 +222,8 @@ def resource_metadata(base, path):
     """The description of a protected resource (RFC 9728): /mcp or /api/v1."""
     from app import api_tokens, brand
 
-    scopes = [s for s in api_tokens.SCOPES if path == "/mcp" or s not in api_tokens.AGENT_SCOPES]
+    scopes = list(api_tokens.MCP_SCOPES) if path == "/mcp" else [s for s in api_tokens.SCOPES
+                                                                  if s not in api_tokens.AGENT_SCOPES]
     return {"resource": base + path, "authorization_servers": [base], "scopes_supported": scopes,
             "bearer_methods_supported": ["header"],
             "resource_name": f"{brand.name()} " + ("MCP" if path == "/mcp" else "API")}

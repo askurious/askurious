@@ -42,7 +42,7 @@ from flask import abort, current_app, g, has_request_context, request, session, 
 from werkzeug.datastructures import MultiDict
 from werkzeug.exceptions import HTTPException
 
-from app import storage
+from app import kind_access, storage
 from app.api_queries import UNTRUSTED_NOTE  # noqa: F401  (app/mcp.py names it here)
 from app.extensions import db
 from app.lang import de_en
@@ -144,9 +144,11 @@ def tool(name, description, properties=None, required=(), role="viewer", read_on
 
 def available(agent):
     """The tools this token offers: those whose scope it has (Agent.granted). A token limited to a list of surveys
-    cannot make a new one: it could not reach it. Generating images needs agent:images."""
+    cannot make a new one: it could not reach it, and neither does an account without the right to create surveys
+    (probe 2026-12-03: the tool was offered and then refused). Generating images needs agent:images."""
     granted = agent.granted()
-    return [t for t in TOOLS.values() if t.scope in granted and (t.scope != "agent:create" or agent.surveys is None)
+    creates = "agent:create" in granted and agent.surveys is None and kind_access.may_create(agent.user, "survey")
+    return [t for t in TOOLS.values() if t.scope in granted and (t.scope != "agent:create" or creates)
             and (not t.images or "agent:images" in granted)]
 
 
@@ -913,6 +915,10 @@ def add_item(agent, args):
     if kind == "consent" or kind.startswith("construct:"):
         raise ToolError(de_en("Dieser Typ lässt sich hier nicht hinzufügen (Konstrukte: insert_construct).",
                               "This type cannot be added here (constructs: insert_construct)."))
+    # an unknown type made the editor's view answer 400, read as "no draft or no role" (probe 2026-12-03)
+    if kind not in {t["type"] for t in list_element_types(agent, {"survey_id": args["survey_id"]})["element_types"]}:
+        raise ToolError(de_en("Unbekannter Elementtyp „{kind}“; die Typen nennt list_element_types.",
+                              "Unknown element type “{kind}”; list_element_types names the types.", kind=kind))
     return _add(agent, args, kind)
 
 
@@ -1723,7 +1729,8 @@ def get_coding_scheme(agent, args):
 @tool("get_open_answers", "Read the open answers of a column still without categories or suggestions (only real "
       "participations, each different text once, the most frequent first, masked): each with a reference `ref` valid "
       "for an hour and the number of answers with this text. Never participation numbers or other details. The texts "
-      "go to your AI provider: the survey confirmed that its participants were told.",
+      "go to your AI provider: the survey confirmed that its participants were told. Only once the column has a "
+      "category scheme (get_coding_scheme), which a person creates in Askurious.",
       {"survey_id": SURVEY_ID, "key": {"type": "string"},
        "limit": {"type": "integer", "description": f"At most this many texts (default and at most {MAX_ANSWERS})."}},
       ["survey_id", "key"], role="editor", untrusted=True, editor=True, scope="agent:data")
@@ -1734,6 +1741,10 @@ def get_open_answers(agent, args):
 
     survey = _data_survey(agent, args["survey_id"])
     item, column, found = _answers_ready(agent, survey, args["key"])
+    if not found:  # no texts go out that suggest_codings could not take (probe 2026-12-03)
+        raise ToolError(de_en("Für diese Antworten gibt es noch kein Kategorienschema; eine Person legt es unter "
+                              "„Auswerten › Kategorisieren“ an.", "There is no category scheme for these answers yet; a "
+                              "person creates it under “Analysis › Categorise”."))
     size = max(1, min(args.get("limit") or MAX_ANSWERS, MAX_ANSWERS))
     rows = [r for r in coding.answers(survey, item, column, args["key"], real=True)
             if r["cats"] is None and not (found and coding.clean(found, r["ai"] or []))][:size]

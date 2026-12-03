@@ -214,3 +214,9 @@ def test_interview_guide_is_refused_by_the_write_tools(app, client, on):
             with pytest.raises(agent_tools.ToolError):
                 agent_tools.editor_call("editor.add_block", guide)
     assert blocks(app, sid) == before
+
+
+def test_an_unknown_element_type_is_named(app, on):
+    """An unknown type got the answer "no draft, or your role is not enough" (probe 2026-12-03)."""
+    message = _refused(app, "add_item", survey_id=1, block_id=2, type="single")
+    assert "single" in message and "list_element_types" in message

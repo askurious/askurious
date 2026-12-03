@@ -77,7 +77,8 @@ def approve():
         found, uri, scopes, state, challenge, resource = oauth.check_request(request.args, brand.public_base())
     except oauth.Refused as e:
         return render_template("oauth/refused.html", reason=str(e)), 400
-    if request.form.get("answer") != "allow":
+    scopes = oauth.chosen(scopes, request.form.getlist("scope"))
+    if request.form.get("answer") != "allow" or not scopes:
         return redirect(oauth.back(uri, error="access_denied", state=state))
     surveys = request.form.getlist("survey", type=int) if request.form.get("limit") == "1" else None
     code = oauth.make_code(found, current_user, uri, scopes, surveys, challenge, resource)
