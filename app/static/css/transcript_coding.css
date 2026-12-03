@@ -152,3 +152,18 @@ body.tc-dragging { cursor: grabbing; user-select: none; }
 
 /* "Einordnen" under "Bearbeiten" of a category (Drag-and-drop concept, E1) */
 .tc-order { margin-top: 0.75rem; }
+
+/* the grips at the start and end of a coded passage (Drag-and-drop concept, E4; transcript_coding_code.js): no width
+   of their own, so the text does not move; a bar with a knob above (start) or below (end), dragged along the words */
+.tc-grip { position: relative; display: inline-block; width: 0; height: 1em; vertical-align: text-bottom; user-select: none;
+  -webkit-user-select: none; touch-action: none; cursor: ew-resize; outline: none; }
+.tc-grip::before { content: ""; position: absolute; left: -1.5px; top: -0.2em; width: 3px; height: 1.4em; border-radius: 2px;
+  background: var(--accent); }
+.tc-grip::after { content: ""; position: absolute; left: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent);
+  border: 2px solid var(--surface, #fff); box-sizing: border-box; }
+.tc-grip-start::after { top: calc(-0.2em - 10px); }
+.tc-grip-end::after { top: calc(1.2em - 2px); }
+.tc-grip:focus-visible::after { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+@media (pointer: coarse) { .tc-grip::after { left: -9px; width: 18px; height: 18px; } .tc-grip-start::after { top: calc(-0.2em - 16px); } }
+body.tc-sizing, body.tc-sizing .tc-hl { cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+body.tc-sizing .tc-grip { pointer-events: none; }

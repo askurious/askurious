@@ -520,7 +520,7 @@ def _categories(project, who):
 SPOTS = 30  # passages a category shows in the side of the coding view; the rest on the page "Stellen je Kategorie"
 
 
-def _json_coding(c, project, who):
+def json_coding(c, project, who):
     return {**{k: c.get(k) for k in ("id", "cat", "start", "end", "quote", "by_name", "at", "origin", "accepted_by", "adjusted")},
             "mine": may_change(project, who, c)}
 
@@ -570,7 +570,7 @@ def page_data(project, who, row):
 
     ok, _lost = placed(row, project, who)
     cats = live(project)
-    return {"text": transcript(row), "pos": line_numbers(transcript(row)), "codings": [_json_coding(c, project, who) for c in ok],
+    return {"text": transcript(row), "pos": line_numbers(transcript(row)), "codings": [json_coding(c, project, who) for c in ok],
             "categories": _categories(project, who), "anchors": {c.id: (c.anchor or {}).get("coding") for c in cats},
             "editable": {c.id: may_edit(project, c, who) for c in cats},
             "examples": {c.id: [e.get("coding") for e in (c.examples or []) if isinstance(e, dict)] for c in cats},
