@@ -172,6 +172,7 @@
   "app.ainstein_designs",
   "app.choice_predict",
   "app.conjoint_design",
+  "app.cva_analysis",
   "app.cva_design",
   "app.doe",
   "app.duration",
