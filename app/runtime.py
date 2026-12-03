@@ -10,6 +10,8 @@ Input validation (numbers, ranges, regex, consent ticks) always applies to given
 from collections import ChainMap
 from dataclasses import dataclass, field
 
+from app import external, flow, geoip, loops, pagetime, paradata, piping, quality, tempo, webservice
+from app import quotas as quota_mod
 from app.items.base import AnswerError
 from app.ui_i18n import tr
 
@@ -264,7 +266,6 @@ def _pages_shape(survey):
 def _signature(survey):
     """Changes whenever the structure of the flow or of the pages changes (only possible in draft). A corrected
     text does not change it: the participations under way keep their layout, their page and what was drawn."""
-    from app import flow
     from app.data_revision import stamp as revision
     from app.extensions import db
 
@@ -300,7 +301,6 @@ def _signature(survey):
 def _signature_vignette_texts(survey):
     """The signature as it was built until 2026-10-05: with the labels of vignette loops. Layouts drawn then carry
     it; they are still valid and get today's signature the next time they are read (ensure_layout)."""
-    from app import flow
 
     return _digest([_structure(flow.tree(survey), _WORDING_BEFORE)] + _pages_shape(survey))
 
@@ -308,7 +308,6 @@ def _signature_vignette_texts(survey):
 def _signature_with_texts(survey):
     """The signature as it was built before: over the whole flow, texts included. Layouts drawn then carry it;
     they are still valid and get today's signature the next time they are read (ensure_layout)."""
-    from app import flow
 
     return _digest([flow.tree(survey)] + _pages_shape(survey))
 
@@ -325,7 +324,6 @@ def build_layout(survey, rng, separate=True, keep=None, only=None):
     keeps its branches and randomisers, every other block and every marker (end, quota, web service, external
     section, separated section) is left out.
     """
-    from app import flow
 
     flow.normalize_for_reading(survey)
     blocks = {b.id: b for b in survey.blocks}
@@ -418,7 +416,6 @@ def _keep_orders(layout, old):
 def _name_randomizers(survey, layout, behind):
     """Each entry of the layout gets the randomizers behind a branch condition it lies in ("rand"): passing it means
     reaching them (reach). A block, an end, a quota calculation and an external section have one place in the flow."""
-    from app import flow
 
     places = {}
 
@@ -577,10 +574,8 @@ def applicable(survey, layout, index, answers, ahead=False, conds=None):
     questions apply (ItemType.applies): it counts as coming, so the button there says "Next", not "Submit".
     conds: flow.conditions_by_id(survey) (page_conditions), when the caller asks for several entries; otherwise read
     here, and only for an entry with conditions: it walks the whole flow (code review 2026-10-15, F7)."""
-    from app import flow, tempo
 
     spec = layout["pages"][index]
-    from app import quality
 
     # a condition on the pages sent too fast, or on the attention checks failed: those before this page
     answers = quality.at(tempo.at(answers, index), index)
@@ -610,7 +605,6 @@ def applicable(survey, layout, index, answers, ahead=False, conds=None):
 def page_conditions(survey, layout):
     """The flow's conditions for applicable over several entries of `layout`: read once, and not at all when no
     entry has one (code review 2026-10-15, F7)."""
-    from app import flow
 
     return flow.conditions_by_id(survey) if any(p.get("cond") for p in layout.get("pages") or []) else {}
 
@@ -659,7 +653,6 @@ def drop_skipped_answers(survey, response, extra=None, keep_ahead=False):
     answers on later pages stay as long as their pages still apply: the participant may have gone back.
     Answers outside the layout stay. `extra`: values the
     conditions may test besides the answers (URL parameters)."""
-    from app import flow, quality, tempo
 
     layout = response.layout or {}
     pages = layout.get("pages") or []
@@ -700,15 +693,12 @@ def builtin_variables(response, survey=None, lang=None):
     {{survey}} (its code) and what each randomizer drew for this person under its variable name ({{cond1}})."""
     out = {"pid": getattr(response, "pid", None) or "", "lang": lang or getattr(response, "language", None) or ""}
     if survey is not None:
-        from app import flow
 
         out["survey"] = survey.code or ""
         out.update({k: v for k, v in flow.branch_values(survey, response).items() if k not in out})
-        from app import webservice
 
         # what the web services of the flow gave this participation ({{ws1_temp}}, app/webservice.py)
         out.update({k: v for k, v in webservice.variables_of(survey, response).items() if k not in out})
-        from app import external
 
         # what the external sections handed back, the last return each ({{ext1_score}}, app/external.py)
         out.update({k: v for k, v in external.variables_of(survey, response).items() if k not in out})
@@ -819,8 +809,6 @@ def render_page(survey, response, position, lang, params=None, ext_barrier=()):
     pages = layout.get("pages") or []
     if not 0 <= position < len(pages) or is_marker(pages[position]):
         return None
-    from app import external, geoip, quality, tempo
-    from app import quotas as quota_mod
 
     view = {**{f"p:{k}": v for k, v in (params or {}).items()}, **quota_mod.view(survey, response),
             **quality.flow_view(survey, response), **tempo.flow_view(survey, response), **geoip.flow_view(survey, response),
@@ -853,37 +841,93 @@ def _step(survey, response, form, lang, method, validate=True, params=None, quot
     taken over (app/paper.py): no page times, no speed check, no address looked up, external sections passed.
     quiet: only the context of the current page, nothing noted (render_page). hold: a page sent while the survey is
     open for editing again (participate._keep_halted): its valid answers are kept as "Back" keeps them, and the
-    participation stays on the page."""
-    from app import external, flow, lifecycle
-    from app import quotas as quota_mod
-    from app.models import Response, display_seed, utcnow
+    participation stays on the page.
 
-    if response.status != Response.ACTIVE and response.layout:
-        # ended: nothing of it changes any more, also not after the questionnaire was changed (a new layout
-        # would give it conditions and orders the person never saw)
-        return Step(finished=True)
-    layout = dict(ensure_layout(survey, response))
-    if response.status != Response.ACTIVE:
-        return Step(finished=True)
-    if not layout["pages"] and not hasattr(response, "pid"):
-        response.status = Response.COMPLETED  # a separated section that no longer has pages
-        return Step(finished=True)
-    params = params or {}
-    # branches may test URL parameters and what the quota calculations decided (quotas.view)
-    from app import geoip, geoip_web, quality, tempo
+    The steps are those of _Turn: where the participation stands (an end, an external section, a marker), the page
+    with its answers and timers, then for a POST one kind of submit each (a page sent twice, more time, Back or a
+    change of language, the time limit run out, Next), and the context of the page shown."""
+    turn = _Turn(survey, response, form, lang, method, validate, params, quota_full, quota_tally, geo, ext_barrier,
+                 on_post, form_lang, catch_up, paper, quiet, hold)
+    return turn.run()
 
-    # ... and how many attention checks the answers so far failed (quality.flow_view), and which pages were
-    # sent too fast (tempo.flow_view)
-    param_view = {**{f"p:{k}": v for k, v in params.items()}, **quota_mod.view(survey, response),
-                  **quality.flow_view(survey, response), **tempo.flow_view(survey, response),
-                  **geoip.flow_view(survey, response),  # ... and country and state estimated from the IP address
-                  **external.flow_view(response)}  # ... and what the external sections handed back
-    answers = {**load_answers(response), **param_view}
 
-    def finish(status):
+class _Turn:
+    """One request of a participation: what _step reads once and what its steps change (the answers seen by the flow,
+    the position, the notes of the page)."""
+
+    def __init__(self, survey, response, form, lang, method, validate, params, quota_full, quota_tally, geo,
+                 ext_barrier, on_post, form_lang, catch_up, paper, quiet, hold):
+        self.survey, self.response, self.form, self.lang, self.method = survey, response, form, lang, method
+        self.validate, self.params, self.quota_full, self.quota_tally, self.geo = validate, params, quota_full, quota_tally, geo
+        self.ext_barrier, self.on_post, self.form_lang, self.catch_up = ext_barrier, on_post, form_lang, catch_up
+        self.paper, self.quiet, self.hold = paper, quiet, hold
+        self.errors, self.nudges, self.nudge_shown, self.tempo_note, self.hold_note = {}, {}, False, None, None
+
+    def run(self):
+        from app.models import Response
+
+        survey, response = self.survey, self.response
+        if response.status != Response.ACTIVE and response.layout:
+            # ended: nothing of it changes any more, also not after the questionnaire was changed (a new layout
+            # would give it conditions and orders the person never saw)
+            return Step(finished=True)
+        self.layout = dict(ensure_layout(survey, response))
+        if response.status != Response.ACTIVE:
+            return Step(finished=True)
+        if not self.layout["pages"] and not hasattr(response, "pid"):
+            response.status = Response.COMPLETED  # a separated section that no longer has pages
+            return Step(finished=True)
+        self.params = self.params or {}
+        self._views()
+        if not self.layout.get("pages"):  # nothing to show (a diary module without blocks): it ends at once (audit 2026-10-11, M9)
+            return self.finish(Response.COMPLETED)
+        position = min(response.position or 0, len(self.layout["pages"]) - 1)
+        outside = self._external(position)
+        if outside is not None:
+            return outside
+        # the current entry may not apply (e.g. the start, or answers changed after going back)
+        if is_marker(self.layout["pages"][position]) or not applicable(survey, self.layout, position, self.answers):
+            result = self.go_forward(position - 1 if position == 0 else position)
+            if response.status != Response.ACTIVE or response.position != position or self.catch_up:
+                return result
+        if self.catch_up or (self.quiet and self.method != "GET"):
+            return Step()
+        if not self.quiet:
+            reach(response, self.layout["pages"][position])  # this page is shown (or sent): its randomizers are reached
+        self._page(position)
+        if self.method == "POST":
+            answered = self._post(position)
+            if answered is not None:
+                return answered
+        else:
+            self.shown = self.page_answers()
+        return self._context(position)
+
+    def _views(self):
+        """What branches may test besides the answers: the URL parameters, what the quota calculations decided
+        (quotas.view), how many attention checks the answers so far failed (quality.flow_view), which pages were
+        sent too fast (tempo.flow_view), country and state estimated from the IP address and what the external
+        sections handed back."""
+
+        survey, response = self.survey, self.response
+        self.param_view = {**{f"p:{k}": v for k, v in self.params.items()}, **quota_mod.view(survey, response),
+                           **quality.flow_view(survey, response), **tempo.flow_view(survey, response),
+                           **geoip.flow_view(survey, response), **external.flow_view(response)}
+        self.answers = {**load_answers(response), **self.param_view}
+
+    def reload_answers(self):
+        self.answers = {**load_answers(self.response), **self.param_view}
+
+    # --- leaving the page: an end, a web service, the next page ------------------------------------------------------
+
+    def finish(self, status):
+        from app import lifecycle
+        from app.models import Response, utcnow
+
+        survey, response = self.survey, self.response
         response.layout = {**response.layout, "answer_drafts": {}}
         response.status = status
-        drop_skipped_answers(survey, response, param_view)
+        drop_skipped_answers(survey, response, self.param_view)
         external.forget_params(response)  # the URL parameters held while outside (none kept after the end)
         if status == Response.COMPLETED:
             response.completed_at = utcnow()  # before settle: quality assurance may judge the completion (speeder)
@@ -895,27 +939,29 @@ def _step(survey, response, form, lang, method, validate=True, params=None, quot
         # reserved places: completed, or free again (also when quality assurance marks the completion and the
         # survey says marked ones fill no place, quotas.settle)
         quota_mod.settle(response, status == Response.COMPLETED, survey)
-        if not response.is_preview and getattr(response, "source", "real") == "real":
+        real = not response.is_preview and getattr(response, "source", "real") == "real"
+        if real:
             from app import survey_invites_web
 
             survey_invites_web.ended(survey, commit=False)  # an entry of an invitation list: "teilgenommen", no reminders
         if status == Response.COMPLETED:
             if not response.is_preview:
                 lifecycle.close_if_sample_complete(survey)
-            if not response.is_preview and getattr(response, "source", "real") == "real":
+            if real:
                 from app import webhooks
 
                 webhooks.fire(survey, "response.completed")  # left for the container "jobs" (app/webhooks.py)
         return Step(redirect=True)
 
-    def web_service(index):
-        # a web service: this server calls it once, the person goes on at once (app/webservice.py). Not for a
-        # participation that is not stored yet (just opening the link: crawlers, link previews), and not before the
-        # consent if it passes on answers or URL parameters: it is called when the person goes forward from a later
-        # page (code audit 2026-10-08, W5)
-        from app import webservice
+    def web_service(self, index):
+        """A web service: this server calls it once, the person goes on at once (app/webservice.py). Not for a
+        participation that is not stored yet (just opening the link: crawlers, link previews), and not before the
+        consent if it passes on answers or URL parameters: it is called when the person goes forward from a later
+        page (code audit 2026-10-08, W5)."""
+        from app.items.base import Typed
 
-        spec = layout["pages"][index]
+        survey, response = self.survey, self.response
+        spec = self.layout["pages"][index]
         row = spec.get("row")
         node, _ = flow.find(flow.tree(survey), spec["ws"])
         if node is None or webservice.done(response, node["id"], row):
@@ -923,370 +969,466 @@ def _step(survey, response, form, lang, method, validate=True, params=None, quot
         if getattr(response, "id", None) is None and getattr(response, "source", "") != "dummy":
             return
         consent = survey.consent_item if webservice.private(node) else None
-        if consent is not None and consent.id not in answers:
+        if consent is not None and consent.id not in self.answers:
             return
-        from app import piping
-        from app.items.base import Typed
-
         lang = getattr(response, "language", None) or survey.default_language
         known = {**{k: Typed(v) for k, v in builtin_variables(response, survey, lang).items()},
-                 **{k: Typed(v) for k, v in params.items()}, "pid": builtin_variables(response)["pid"]}
+                 **{k: Typed(v) for k, v in self.params.items()}, "pid": builtin_variables(response)["pid"]}
         pass_values = {k: Typed(v) for k, v in external.row_values(survey, node, row).items()}
-        webservice.run(survey, response, node, ChainMap(pass_values, known, piping.values(survey, answers, lang, row=row, whole=True)),
-                       row)
+        webservice.run(survey, response, node,
+                       ChainMap(pass_values, known, piping.values(survey, self.answers, lang, row=row, whole=True)), row)
 
-    def go_forward(from_index):
+    def go_forward(self, from_index):
+        """From a page on: past web services, external sections already done, ends that do not hold for this person
+        and quota calculations, to the next page; or the end, or an external section to visit."""
         from app.items import voice
+        from app.models import Response
 
+        survey, layout, answers = self.survey, self.layout, self.answers
         voice.commit()  # the recordings of the page that is left forward (see step)
         for m in range(min(from_index, len(layout["pages"]) - 1) + 1):
             # web services passed before they could be called (see web_service)
             if "ws" in layout["pages"][m] and applicable(survey, layout, m, answers):
-                web_service(m)
+                self.web_service(m)
         n = next_index(survey, layout, from_index, answers)
         while n is not None and any(k in layout["pages"][n] for k in ("quota", "end", "ext", "ws")):
-            spec = layout["pages"][n]
-            reach(response, spec)
-            if "ws" in spec:
-                web_service(n)
-                n = next_index(survey, layout, n, answers)
-                continue
-            if "ext" in spec:
-                # an external section: the person stops here until the return link brings them back
-                node, _ = flow.find(flow.tree(survey), spec["ext"])
-                if node is not None and external.usable(node) and not external.passed(response, node["id"], spec.get("row")):
-                    response.position = n
-                    return Step(redirect=True)
-                n = next_index(survey, layout, n, answers)
-                continue
-            node, _ = flow.find(flow.tree(survey), spec.get("quota") or spec["end"])
-            simulate = node is not None and node["id"] in quota_full
-            if "end" in spec:
-                # an end ends those for whom one of its triggers holds; everybody else passes it. The trigger
-                # gives the status: screenout, quotafull, excluded
-                case = quota_mod.end_case(survey, response, node, answers, simulate, quota_tally) if node else {}
-                if paper and case is not None and flow.case_status(case) == Response.QUOTAFULL:
-                    case = None  # a paper sheet is filled in already: a full quota cannot stop it (E13)
-                if case is not None:
-                    response.position = n
-                    return finish(flow.case_status(case))
-                n = next_index(survey, layout, n, answers)
-                continue
-            # a quota calculation: the cell is found and a place taken, once. It ends nobody (only the
-            # "Quotenprüfung" of a survey started before does: a full quota, or nobody's cell)
-            outcome = quota_mod.pass_check(survey, response, node, answers, simulate, quota_tally) if node else None
-            if node and quota_mod.is_legacy(node) and ((outcome == "full" and node["full"] == "end" and not paper)
-                                                       or outcome == "none"):
-                response.position = n
-                return finish(Response.QUOTAFULL if outcome == "full" else Response.SCREENOUT)
-            decided = quota_mod.view(survey, response)
-            param_view.update(decided)
-            answers.update(decided)
-            n = next_index(survey, layout, n, answers)
+            stop, n = self._marker(n)
+            if stop is not None:
+                return stop
         if n is None:
-            return finish(Response.COMPLETED)
+            return self.finish(Response.COMPLETED)
+        self.response.position = n
         if "split" in layout["pages"][n]:
-            response.position = n
-            return finish(Response.COMPLETED)  # the separated section follows (participate.py)
-        response.position = n
+            return self.finish(Response.COMPLETED)  # the separated section follows (participate.py)
         return Step(redirect=True)
 
-    if not layout.get("pages"):  # nothing to show (a diary module without blocks): it ends at once (audit 2026-10-11, M9)
-        return finish(Response.COMPLETED)
-    position = min(response.position or 0, len(layout["pages"]) - 1)
-    if paper and "ext" in layout["pages"][position]:
-        return go_forward(position)  # a web app cannot be visited from paper
-    if "ext" in layout["pages"][position] and applicable(survey, layout, position, answers):
-        node, _ = flow.find(flow.tree(survey), layout["pages"][position]["ext"])
-        row = layout["pages"][position].get("row")
-        if node is not None and external.usable(node) and not external.passed(response, node["id"], row):
-            sent = method == "POST" and form.get("pos") in (None, page_token(response, position))
-            if sent and on_post is not None:
-                on_post()
-            if sent and getattr(response, "is_preview", False) and form.get("ext_back"):
-                # a test run or a simulated person: back at once, with the values given on the page
-                external.simulate(response, node, external.form_values(form), form.get("ext_seconds") or 0, utcnow(), row)
-                # a real return is a request of its own; here the condition right behind must see the values too
-                param_view.update(external.flow_view(response))
-                answers.update(external.flow_view(response))
-                return go_forward(position)
-            if sent and not getattr(response, "is_preview", False):
-                response.last_active_at = utcnow()
-                external.leave(response, node, response.last_active_at, params, row)  # holds the URL parameters
-            return Step(external={"node": node, "go": sent and not getattr(response, "is_preview", False),
-                                  "token": page_token(response, position), "row": row})
-    # the current entry may not apply (e.g. the start, or answers changed after going back)
-    if is_marker(layout["pages"][position]) or not applicable(survey, layout, position, answers):
-        result = go_forward(position - 1 if position == 0 else position)
-        if response.status != Response.ACTIVE or response.position != position or catch_up:
-            return result
-    if catch_up or (quiet and method != "GET"):
-        return Step()
-    if not quiet:
-        reach(response, layout["pages"][position])  # this page is shown (or sent): its randomizers are reached
-    block, all_items = page_at(survey, response, position)
-    pages = page_entries(layout)
-    errors, nudges, nudge_shown, tempo_note, hold_note = {}, {}, False, None, None
-    spec = layout["pages"][position]
-    from app import pagetime
+    def _marker(self, n):
+        """(a step that stops here or None, the next index) at a web service, an external section, an end or a
+        quota calculation."""
 
-    # a minimum or maximum time for the pages of this block (app/pagetime.py), and how long this one is on screen
-    times = pagetime.page_times(response, block, all_items, position) if not paper else None
-    on_screen = pagetime.waited(response, position, utcnow()) if times and not quiet else None
-    row = spec.get("row")
-    page_items = present(all_items, answers, row)  # without the questions that do not apply to this person
-    from app import feedback_lock
+        survey, response, spec = self.survey, self.response, self.layout["pages"][n]
+        reach(response, spec)
+        if "ws" in spec:
+            self.web_service(n)
+            return None, next_index(survey, self.layout, n, self.answers)
+        if "ext" in spec:
+            # an external section: the person stops here until the return link brings them back
+            node, _ = flow.find(flow.tree(survey), spec["ext"])
+            if node is not None and external.usable(node) and not external.passed(response, node["id"], spec.get("row")):
+                response.position = n
+                return Step(redirect=True), n
+            return None, next_index(survey, self.layout, n, self.answers)
+        node, _ = flow.find(flow.tree(survey), spec.get("quota") or spec["end"])
+        simulate = node is not None and node["id"] in self.quota_full
+        if "end" in spec:
+            return self._end(n, node, simulate)
+        return self._quota(n, node, simulate)
 
-    # answers fixed by feedback already seen (app/feedback_lock.py): what the page sends for them is dropped
-    fixed = feedback_lock.frozen(response, page_items, row) if not paper else set()
-    from app import loops, piping
-    from app.items.base import Typed
+    def _end(self, n, node, simulate):
+        """An end ends those for whom one of its triggers holds; everybody else passes it. The trigger gives the
+        status: screenout, quotafull, excluded."""
+        from app.models import Response
 
-    # answers to earlier pages ({{code}}, app/piping.py); a URL parameter or loop column of the same name wins
-    # (the pre-launch check reports such names)
-    # ... and of this page: kept current by the page's script while the person answers (piping.live)
-    # the answers are worked out only for the placeholders a text of the page asks for (piping.Values): below
-    # everything else, which wins over them as before
-    variables = ChainMap({**piping.live(page_items, answers, lang, row),
-                          # the language, the survey and what the randomizers drew; a URL parameter of the same name
-                          # wins, {{pid}} is always the participation id
-                          **{k: Typed(v) for k, v in builtin_variables(response, survey, lang).items()},
-                          **{k: Typed(v) for k, v in params.items()}, "pid": builtin_variables(response)["pid"],
-                          **(loops.variables(block, row, lang) if row else {})},
-                         piping.values(survey, answers, lang, row, skip={i.id for i in all_items}))
+        case = quota_mod.end_case(self.survey, self.response, node, self.answers, simulate, self.quota_tally) if node else {}
+        if self.paper and case is not None and flow.case_status(case) == Response.QUOTAFULL:
+            case = None  # a paper sheet is filled in already: a full quota cannot stop it (E13)
+        if case is not None:
+            self.response.position = n
+            return self.finish(flow.case_status(case)), n
+        return None, next_index(self.survey, self.layout, n, self.answers)
 
-    def page_answers():
+    def _quota(self, n, node, simulate):
+        """A quota calculation: the cell is found and a place taken, once. It ends nobody (only the "Quotenprüfung"
+        of a survey started before does: a full quota, or nobody's cell)."""
+        from app.models import Response
+
+        survey, response = self.survey, self.response
+        outcome = quota_mod.pass_check(survey, response, node, self.answers, simulate, self.quota_tally) if node else None
+        if node and quota_mod.is_legacy(node) and ((outcome == "full" and node["full"] == "end" and not self.paper)
+                                                   or outcome == "none"):
+            response.position = n
+            return self.finish(Response.QUOTAFULL if outcome == "full" else Response.SCREENOUT), n
+        decided = quota_mod.view(survey, response)
+        self.param_view.update(decided)
+        self.answers.update(decided)
+        return None, next_index(survey, self.layout, n, self.answers)
+
+    def _external(self, position):
+        """At an external section: on a paper sheet it is passed; else the person goes there (or a test run comes back
+        at once with the values given on the page). None where the position is no external section to visit."""
+        from app.models import utcnow
+
+        survey, response, form, spec = self.survey, self.response, self.form, self.layout["pages"][position]
+        if self.paper and "ext" in spec:
+            return self.go_forward(position)  # a web app cannot be visited from paper
+        if "ext" not in spec or not applicable(survey, self.layout, position, self.answers):
+            return None
+        node, _ = flow.find(flow.tree(survey), spec["ext"])
+        row = spec.get("row")
+        if node is None or not external.usable(node) or external.passed(response, node["id"], row):
+            return None
+        sent = self.method == "POST" and form.get("pos") in (None, page_token(response, position))
+        if sent and self.on_post is not None:
+            self.on_post()
+        preview = getattr(response, "is_preview", False)
+        if sent and preview and form.get("ext_back"):
+            # a test run or a simulated person: back at once, with the values given on the page
+            external.simulate(response, node, external.form_values(form), form.get("ext_seconds") or 0, utcnow(), row)
+            # a real return is a request of its own; here the condition right behind must see the values too
+            self.param_view.update(external.flow_view(response))
+            self.answers.update(external.flow_view(response))
+            return self.go_forward(position)
+        if sent and not preview:
+            response.last_active_at = utcnow()
+            external.leave(response, node, response.last_active_at, self.params, row)  # holds the URL parameters
+        return Step(external={"node": node, "go": sent and not preview,
+                              "token": page_token(response, position), "row": row})
+
+    # --- the page --------------------------------------------------------------------------------------------------
+
+    def _page(self, position):
+        """The page at `position`: its block and questions, its timers, the answers fixed by feedback, the values of
+        its placeholders."""
+        from app import feedback_lock
+        from app.items.base import Typed
+        from app.models import utcnow
+
+        survey, response, lang = self.survey, self.response, self.lang
+        self.block, self.all_items = page_at(survey, response, position)
+        self.pages = page_entries(self.layout)
+        self.spec = self.layout["pages"][position]
+        # a minimum or maximum time for the pages of this block (app/pagetime.py), and how long this one is on screen
+        self.times = pagetime.page_times(response, self.block, self.all_items, position) if not self.paper else None
+        self.on_screen = pagetime.waited(response, position, utcnow()) if self.times and not self.quiet else None
+        self.row = row = self.spec.get("row")
+        self.page_items = present(self.all_items, self.answers, row)  # without the questions that do not apply to this person
+        # answers fixed by feedback already seen (app/feedback_lock.py): what the page sends for them is dropped
+        self.fixed = feedback_lock.frozen(response, self.page_items, row) if not self.paper else set()
+        # answers to earlier pages ({{code}}, app/piping.py); a URL parameter or loop column of the same name wins
+        # (the pre-launch check reports such names)
+        # ... and of this page: kept current by the page's script while the person answers (piping.live)
+        # the answers are worked out only for the placeholders a text of the page asks for (piping.Values): below
+        # everything else, which wins over them as before
+        self.variables = ChainMap({**piping.live(self.page_items, self.answers, lang, row),
+                                   # the language, the survey and what the randomizers drew; a URL parameter of the
+                                   # same name wins, {{pid}} is always the participation id
+                                   **{k: Typed(v) for k, v in builtin_variables(response, survey, lang).items()},
+                                   **{k: Typed(v) for k, v in self.params.items()}, "pid": builtin_variables(response)["pid"],
+                                   **(loops.variables(self.block, row, lang) if row else {})},
+                                  piping.values(survey, self.answers, lang, row, skip={i.id for i in self.all_items}))
+        # no page times for the separated section: nothing about it is kept but its answers (it has no paradata)
+        self.timing = getattr(survey, "page_timing", False) and hasattr(response, "pid") and not self.paper
+
+    def page_answers(self):
         """All answers; inside a loop, the block's items show the answers of the current pass
         (also those on earlier pages of the pass, e.g. for a live comparison)."""
-        view = dict(row_view(answers, row))
+        row = self.row
+        view = dict(row_view(self.answers, row))
         if row:
-            for item in block.items:
-                view[item.id] = answers.get(answer_key(item.id, row))
-        drafts = layout.get("answer_drafts", {})
-        for item in page_items:
+            for item in self.block.items:
+                view[item.id] = self.answers.get(answer_key(item.id, row))
+        drafts = self.layout.get("answer_drafts", {})
+        for item in self.page_items:
             key = answer_key(item.id, row)
             if key in drafts:
                 view[item.id] = drafts[key]
         return view
 
-    # no page times for the separated section: nothing about it is kept but its answers (it has no paradata)
-    timing = getattr(survey, "page_timing", False) and hasattr(response, "pid") and not paper
-    from app import paradata
-    sent_qv = str(form.get("qv") or "") if method == "POST" else ""
-    shown_qv = int(sent_qv) if sent_qv.isdigit() else (survey.qversion or 1)  # a page without the field: as before
-    consent_item = next((i for i in page_items if i.type == "consent"), None) if method == "POST" and not paper else None
-    if method == "POST" and (form.get("pos") not in (None, page_token(response, position))
-                             or (not hold and str(shown_qv) != str(survey.qversion or 1))
-                             # agreeing to a wording of the consent that was corrected since the page was shown:
-                             # the page once more, with the text as it is now (items/consent.py, stale_wording)
-                             or (consent_item is not None and consent_item.kind.stale_wording(consent_item, form))):
-        # a page sent twice (double click, a pending automatic continue) or an older page from the browser
-        # history or another tab, or a page of an earlier version of the questionnaire (field "qv"): its answers
-        # belong to another page, so show the current one instead. While the survey waits (hold) its version is
-        # already the next one, and the page of the version before keeps its answers (participate._keep_halted)
-        return Step(redirect=True, stale=True)
-    if method == "POST":
-        response.shown_qv = shown_qv  # the version the answers of this page were given in (_note_shown_version)
-    if method == "POST" and on_post is not None:
-        on_post()
-    if method == "POST":
+    def page_key(self):
+
+        return paradata.page_key(self.all_items, self.spec) if self.timing else str(self.position)
+
+    def drop_invalid(self, item_ids):
+        """An answer changed into something invalid is not kept, and neither is the answer from before (it is not
+        what the person last gave): the question is open again."""
+        stored = dict(self.response.answers or {})
+        for item_id in item_ids:
+            stored.pop(answer_key(item_id, self.row), None)
+        self.response.answers = stored
+
+    # --- a page sent -------------------------------------------------------------------------------------------------
+
+    def _post(self, position):
+        """A page sent: dropped when stale, else one kind of submit (more time, Back or the language, the time limit,
+        Next). None when the page is shown again with what was sent."""
+        from app.models import utcnow
+
+        self.position = position
+        if self._stale(position):
+            return Step(redirect=True, stale=True)
+        response, form = self.response, self.form
+        response.shown_qv = self.shown_qv  # the version the answers of this page were given in (_note_shown_version)
+        if self.on_post is not None:
+            self.on_post()
         response.last_active_at = utcnow()
-        quota_mod.reclaim(survey, response)  # a reservation that ran out while the person was away
+        quota_mod.reclaim(self.survey, response)  # a reservation that ran out while the person was away
         # "Mehr Zeit" taken on this page (pagetime.extend): its cumulative extension count is retained, also for time_up
-        if times and not hold and form.get("time_more") and pagetime.extend(
-                response, position, times, paradata.page_key(all_items, spec) if timing else str(position),
-                form.get("time_more")):
-            times = pagetime.page_times(response, block, all_items, position)
-        if form.get("nav") == "time_more" and not hold:
+        if self.times and not self.hold and form.get("time_more") and pagetime.extend(
+                response, position, self.times, self.page_key(), form.get("time_more")):
+            self.times = pagetime.page_times(response, self.block, self.all_items, position)
+        if form.get("nav") == "time_more" and not self.hold:
             return Step(redirect=True)  # persist only the timer; never validate or discard in-progress answers
-        leaving = form.get("nav") == "back" and survey.allow_back and not hold
+        leaving = form.get("nav") == "back" and self.survey.allow_back and not self.hold
         # "Back" from a page shown while it was still allowed (switched off in the meantime): kept like "Back", but
         # the same page again, never taken as "Next" (audit data storage 2026-10-21, A3)
-        staying = hold or bool(form.get("set_lang")) or (form.get("nav") == "back" and not survey.allow_back)
-        drafts = dict(layout.get("answer_drafts", {}))
-        for item in page_items:
-            drafts.pop(answer_key(item.id, row), None)
-        layout["answer_drafts"] = drafts
-        response.layout = {**response.layout, "answer_drafts": drafts}
-        if timing:
-            page_key = paradata.page_key(all_items, spec)
-            # "Back" and a change of language leave the page without its first "Next": it is checked later
-            first_seconds = paradata.page_left(response, position, page_key, response.last_active_at,
-                                               forward=not (leaving or staying))
-            if page_key:  # for the speed index: which questions, statements and options this page showed
-                paradata.note_version(response, page_key, paradata.shown_version(all_items, page_items,
-                                                                                 row_view(answers, row)))
+        staying = self.hold or bool(form.get("set_lang")) or (form.get("nav") == "back" and not self.survey.allow_back)
+        self._clear_drafts()
+        self._note_page_time(leaving or staying)
         if leaving or staying:
-            # keep what is valid on this page without checking that it is complete; not the consent (never
-            # decided by "Back") nor tasks with pages of their own (choice tasks, the timed assignment),
-            # which restart or merge per page
-            keep = [_AsOptional(i) for i in page_items if i.type != "consent" and not i.kind.alone_on_page]
-            # numbers as the page that was sent writes them: "1.000" typed in German is 1000, also when the switch
-            # leads to English
-            back = evaluate(keep, form, form_lang or lang, nudge_acknowledged=True,
-                            meta=_answer_meta(layout, position, response), answers=row_view(answers, row))
-            # Incomplete multiple selections are drafts, never analysis answers. Only
-            # the minimum is relaxed; maximum, exclusivity and free-text checks remain.
-            for item in keep:
-                if item.type == "multiple_choice" and item.id in back.errors and item.id not in fixed:
-                    try:
-                        drafts[answer_key(item.id, row)] = item.kind.parse_answer(
-                            item, form, form_lang or lang, meta={"draft": True}, answers=row_view(answers, row))
-                    except (AnswerError, *UNREADABLE):
-                        pass
-            layout["answer_drafts"] = drafts
-            response.layout = {**response.layout, "answer_drafts": drafts}
-            feedback_lock.drop(back, fixed)
-            store_answers(response, back.answers, row)
-            if back.errors:
-                # an answer changed into something invalid is not kept, and neither is the answer from before (it
-                # is not what the person last gave): the question is open again
-                stored = dict(response.answers or {})
-                for item_id in back.errors:
-                    stored.pop(answer_key(item_id, row), None)
-                response.answers = stored
-            if leaving and not paper:  # not on a change of language: nothing was sent on, so nothing gets fixed (T-7)
-                feedback_lock.note_sent(response, page_items, row, load_answers(response))
-            param_view.update(quality.flow_view(survey, response))
-            if not leaving:
-                return Step(redirect=True)  # the same page again, in the other language (participate.page)
-            answers = {**load_answers(response), **param_view}
-            prev = previous_index(survey, layout, position, answers, quota_mod.passed(survey, response), ext_barrier)
-            if prev is not None:
-                response.position = prev
-                pagetime.left(response)
-            return Step(redirect=True)
-        if pagetime.time_up(times, on_screen, form):
-            # the timer of the page ran out: on with what is answered, nothing is asked for
-            # with the answers so far, like "Next" and "Back": a personal total, carried options and conditions on
-            # rows read them (ItemType.uses_answers)
-            given = evaluate([_AsOptional(i) for i in page_items], form, form_lang or lang, nudge_acknowledged=True,
-                             meta=_answer_meta(layout, position, response), answers=row_view(answers, row))
-            feedback_lock.drop(given, fixed)
-            store_answers(response, given.answers, row)
-            if given.errors:
-                # an answer changed into something invalid: not kept, nor the one from before (as with "Back",
-                # audit 2026-10-10, T-4)
-                stored = dict(response.answers or {})
-                for item_id in given.errors:
-                    stored.pop(answer_key(item_id, row), None)
-                response.answers = stored
-            if not paper:
-                feedback_lock.note_sent(response, page_items, row, load_answers(response))
-            pagetime.note_time_up(response, paradata.page_key(all_items, spec) if timing else str(position))
+            return self._back_or_stay(position, leaving)
+        if pagetime.time_up(self.times, self.on_screen, form):
+            return self._time_up(position)
+        return self._next(position)
+
+    def _stale(self, position):
+        """A page sent twice (double click, a pending automatic continue) or an older page from the browser history
+        or another tab, or a page of an earlier version of the questionnaire (field "qv"): its answers belong to
+        another page, so the current one is shown instead. While the survey waits (hold) its version is already the
+        next one, and the page of the version before keeps its answers (participate._keep_halted). Also agreeing to a
+        wording of the consent that was corrected since the page was shown: the page once more, with the text as it
+        is now (items/consent.py, stale_wording)."""
+        form, survey = self.form, self.survey
+        sent_qv = str(form.get("qv") or "")
+        self.shown_qv = int(sent_qv) if sent_qv.isdigit() else (survey.qversion or 1)  # a page without the field: as before
+        self.consent_item = next((i for i in self.page_items if i.type == "consent"), None) if not self.paper else None
+        return (form.get("pos") not in (None, page_token(self.response, position))
+                or (not self.hold and str(self.shown_qv) != str(survey.qversion or 1))
+                or (self.consent_item is not None and self.consent_item.kind.stale_wording(self.consent_item, form)))
+
+    def _clear_drafts(self):
+        drafts = dict(self.layout.get("answer_drafts", {}))
+        for item in self.page_items:
+            drafts.pop(answer_key(item.id, self.row), None)
+        self.layout["answer_drafts"] = drafts
+        self.response.layout = {**self.response.layout, "answer_drafts": drafts}
+
+    def _note_page_time(self, not_forward):
+        """The time on this page and which questions, statements and options it showed (for the speed index). "Back"
+        and a change of language leave the page without its first "Next": it is checked later."""
+
+        self.first_seconds = None
+        if not self.timing:
+            return
+        self.page_key_ = paradata.page_key(self.all_items, self.spec)
+        response = self.response
+        self.first_seconds = paradata.page_left(response, self.position, self.page_key_, response.last_active_at,
+                                                forward=not not_forward)
+        if self.page_key_:
+            paradata.note_version(response, self.page_key_, paradata.shown_version(
+                self.all_items, self.page_items, row_view(self.answers, self.row)))
+
+    def _back_or_stay(self, position, leaving):
+        """Back, a change of language or a page sent while the survey waits: what is valid on this page is kept
+        without checking that it is complete; not the consent (never decided by "Back") nor tasks with pages of their
+        own (choice tasks, the timed assignment), which restart or merge per page."""
+        from app import feedback_lock
+
+        response, form, lang, row = self.response, self.form, self.form_lang or self.lang, self.row
+        keep = [_AsOptional(i) for i in self.page_items if i.type != "consent" and not i.kind.alone_on_page]
+        # numbers as the page that was sent writes them: "1.000" typed in German is 1000, also when the switch
+        # leads to English
+        back = evaluate(keep, form, lang, nudge_acknowledged=True,
+                        meta=_answer_meta(self.layout, position, response), answers=row_view(self.answers, row))
+        self._keep_drafts(keep, back, lang)
+        feedback_lock.drop(back, self.fixed)
+        store_answers(response, back.answers, row)
+        if back.errors:
+            self.drop_invalid(back.errors)
+        if leaving and not self.paper:  # not on a change of language: nothing was sent on, so nothing gets fixed (T-7)
+            feedback_lock.note_sent(response, self.page_items, row, load_answers(response))
+        self.param_view.update(quality.flow_view(self.survey, response))
+        if not leaving:
+            return Step(redirect=True)  # the same page again, in the other language (participate.page)
+        self.reload_answers()
+        prev = previous_index(self.survey, self.layout, position, self.answers,
+                              quota_mod.passed(self.survey, response), self.ext_barrier)
+        if prev is not None:
+            response.position = prev
             pagetime.left(response)
-            param_view.update(quality.flow_view(survey, response))
-            drop_skipped_answers(survey, response, param_view, keep_ahead=True)
-            answers = {**load_answers(response), **param_view}
-            return go_forward(position)
-        # numbers as the page that was sent writes them, also when another tab switched the language (T-2)
-        result = evaluate(page_items, form, form_lang or lang, nudge_acknowledged=bool(form.get("nudge_ack")),
-                          meta=_answer_meta(layout, position, response), answers=row_view(answers, row))
-        feedback_lock.drop(result, fixed)
-        if not validate:
-            result.errors, result.nudges = {}, {}
-            for item in page_items:
-                # consent without the ticks still counts as "continue" when checks are off
-                if item.type == "consent" and form.get(f"i{item.id}") == "1":
-                    result.answers[item.id] = "1"
-        store_answers(response, result.answers, row)
-        if consent_item is not None and result.answers.get(consent_item.id) == "1":
-            # which wording the person agreed to, with the agreement itself (Ralf, 2026-11-27)
-            agreed = consent_item.kind.agreed_wording(consent_item, form)
-            if agreed is not None:
-                response.layout = {**response.layout, "consent_text": agreed}
-        if result.errors and not paper:
-            # an answer changed into something invalid: not kept, nor the one from before (it is not what the person
-            # last gave), as with "Back", the language switch and the timer (audit 2026-10-12, T-3). Not the consent
-            # nor tasks with pages of their own, whose earlier parts stay
-            dropped = ({i.id for i in page_items if i.type != "consent" and not i.kind.alone_on_page}
-                       & (set(result.errors) - set(result.answers)))
-            if dropped:
-                stored = dict(response.answers or {})
-                for item_id in dropped:
-                    stored.pop(answer_key(item_id, row), None)
-                response.answers = stored
-        if not result.declined and not paper:
-            feedback_lock.note_sent(response, page_items, row, load_answers(response))
-        param_view.update(quality.flow_view(survey, response))
-        if not result.declined and not paper:
-            geoip_web.note(survey, response, geo)  # once, with the page that agrees to take part
-            param_view.update(geoip.flow_view(survey, response))
-        answers = {**load_answers(response), **param_view}
+        return Step(redirect=True)
+
+    def _keep_drafts(self, keep, back, lang):
+        """Incomplete multiple selections are drafts, never analysis answers. Only the minimum is relaxed; maximum,
+        exclusivity and free-text checks remain."""
+        drafts = self.layout["answer_drafts"]
+        for item in keep:
+            if item.type == "multiple_choice" and item.id in back.errors and item.id not in self.fixed:
+                try:
+                    drafts[answer_key(item.id, self.row)] = item.kind.parse_answer(
+                        item, self.form, lang, meta={"draft": True}, answers=row_view(self.answers, self.row))
+                except (AnswerError, *UNREADABLE):
+                    pass
+        self.layout["answer_drafts"] = drafts
+        self.response.layout = {**self.response.layout, "answer_drafts": drafts}
+
+    def _time_up(self, position):
+        """The timer of the page ran out: on with what is answered, nothing is asked for; with the answers so far, like
+        "Next" and "Back": a personal total, carried options and conditions on rows read them (ItemType.uses_answers)."""
+        from app import feedback_lock
+
+        response, row = self.response, self.row
+        given = evaluate([_AsOptional(i) for i in self.page_items], self.form, self.form_lang or self.lang,
+                         nudge_acknowledged=True, meta=_answer_meta(self.layout, position, response),
+                         answers=row_view(self.answers, row))
+        feedback_lock.drop(given, self.fixed)
+        store_answers(response, given.answers, row)
+        if given.errors:  # as with "Back" (audit 2026-10-10, T-4)
+            self.drop_invalid(given.errors)
+        if not self.paper:
+            feedback_lock.note_sent(response, self.page_items, row, load_answers(response))
+        pagetime.note_time_up(response, self.page_key())
+        pagetime.left(response)
+        self.param_view.update(quality.flow_view(self.survey, response))
+        drop_skipped_answers(self.survey, response, self.param_view, keep_ahead=True)
+        self.reload_answers()
+        return self.go_forward(position)
+
+    def _next(self, position):
+        """Next: the answers checked and stored; on to the next page when they are complete and the page was not sent
+        too early or too fast, else the same page with its errors, nudges or note."""
+
+        result = self._taken(position)
         if result.declined:
             # Declining also discards anything answered before the consent (e.g. a screening)
-            response.answers = {str(i.id): result.answers[i.id] for i in page_items
+            from app.models import Response
+
+            response = self.response
+            response.answers = {str(i.id): result.answers[i.id] for i in self.page_items
                                 if i.type == "consent" and i.id in result.answers}
             response.layout = {**response.layout, "answer_drafts": {}}
             response.status = Response.DECLINED
             response.completed_at = None
             return Step(redirect=True)
-        if validate and pagetime.too_early(times, on_screen):
-            # "Next" before the minimum time of the page was over (the page holds its button until then)
-            hold_note = pagetime.message(lang, pagetime.remaining(times, on_screen)["min"])
-        elif timing:
-            # the first "Next" on this page came faster than it can be read: the page once more, with a note
-            fast = tempo.check(survey, response, block, page_items, page_key, first_seconds, lang, variables, spec, position,
-                               answers=row_view(answers, row))
-            if fast:
-                tempo_note = tempo.message(lang, survey, fast)
-            param_view.update(tempo.flow_view(survey, response))
-            answers = {**load_answers(response), **param_view}
-        if result.ok and not tempo_note and not hold_note:
-            pagetime.left(response)
+        self._speed()
+        if result.ok and not self.tempo_note and not self.hold_note:
+            pagetime.left(self.response)
             # answers to pages the answers so far skip (given before going back and changing a filter question)
             # must not steer the way: they could end the participation at a branch the person never took
-            drop_skipped_answers(survey, response, param_view, keep_ahead=True)
-            answers = {**load_answers(response), **param_view}
-            return go_forward(position)
-        shown = page_answers()
-        kinds = {i.id: i.kind for i in page_items}
-        for k, v in result.display.items():
-            # the failed input over what is stored (conjoint-like items keep their earlier parts)
-            shown[k] = kinds[k].merge_answer(shown[k], v) if k in kinds and shown.get(k) is not None else v
-        errors, nudges, nudge_shown = result.errors, result.nudges, bool(result.nudges)
+            drop_skipped_answers(self.survey, self.response, self.param_view, keep_ahead=True)
+            self.reload_answers()
+            return self.go_forward(position)
+        self._again(result)
+        return None
+
+    def _taken(self, position):
+        """The answers of the page checked (numbers as the page that was sent writes them, also when another tab
+        switched the language, T-2), stored and noted."""
+        from app import feedback_lock, geoip_web
+
+        response, form, row = self.response, self.form, self.row
+        result = evaluate(self.page_items, form, self.form_lang or self.lang, nudge_acknowledged=bool(form.get("nudge_ack")),
+                          meta=_answer_meta(self.layout, position, response), answers=row_view(self.answers, row))
+        feedback_lock.drop(result, self.fixed)
+        if not self.validate:
+            result.errors, result.nudges = {}, {}
+            for item in self.page_items:
+                # consent without the ticks still counts as "continue" when checks are off
+                if item.type == "consent" and form.get(f"i{item.id}") == "1":
+                    result.answers[item.id] = "1"
+        store_answers(response, result.answers, row)
+        consent = self.consent_item
+        if consent is not None and result.answers.get(consent.id) == "1":
+            # which wording the person agreed to, with the agreement itself (Ralf, 2026-11-27)
+            agreed = consent.kind.agreed_wording(consent, form)
+            if agreed is not None:
+                response.layout = {**response.layout, "consent_text": agreed}
+        if result.errors and not self.paper:
+            # not kept, nor the one from before, as with "Back", the language switch and the timer (audit 2026-10-12,
+            # T-3). Not the consent nor tasks with pages of their own, whose earlier parts stay
+            dropped = ({i.id for i in self.page_items if i.type != "consent" and not i.kind.alone_on_page}
+                       & (set(result.errors) - set(result.answers)))
+            if dropped:
+                self.drop_invalid(dropped)
+        if not result.declined and not self.paper:
+            feedback_lock.note_sent(response, self.page_items, row, load_answers(response))
+        self.param_view.update(quality.flow_view(self.survey, response))
+        if not result.declined and not self.paper:
+            geoip_web.note(self.survey, response, self.geo)  # once, with the page that agrees to take part
+            self.param_view.update(geoip.flow_view(self.survey, response))
+        self.reload_answers()
+        return result
+
+    def _speed(self):
+        """ "Next" before the minimum time of the page was over (the page holds its button until then), or the first
+        "Next" on this page faster than it can be read: the page once more, with a note."""
+
+        if self.validate and pagetime.too_early(self.times, self.on_screen):
+            self.hold_note = pagetime.message(self.lang, pagetime.remaining(self.times, self.on_screen)["min"])
+        elif self.timing:
+            fast = tempo.check(self.survey, self.response, self.block, self.page_items, self.page_key_,
+                               self.first_seconds, self.lang, self.variables, self.spec, self.position,
+                               answers=row_view(self.answers, self.row))
+            if fast:
+                self.tempo_note = tempo.message(self.lang, self.survey, fast)
+            self.param_view.update(tempo.flow_view(self.survey, self.response))
+            self.reload_answers()
+
+    def _again(self, result):
+        """The page comes again: the failed input over what is stored (conjoint-like items keep their earlier parts),
+        its errors and nudges, its texts with what was stored of its own answers just now."""
         from app.items.base import Live
 
-        # the page comes again: its texts show what was stored of its own answers just now
-        variables.update({k: v for k, v in piping.live(page_items, answers, lang, row).items() if isinstance(variables.get(k), Live)})
-    else:
-        shown = page_answers()
+        shown = self.page_answers()
+        kinds = {i.id: i.kind for i in self.page_items}
+        for k, v in result.display.items():
+            shown[k] = kinds[k].merge_answer(shown[k], v) if k in kinds and shown.get(k) is not None else v
+        self.shown = shown
+        self.errors, self.nudges, self.nudge_shown = result.errors, result.nudges, bool(result.nudges)
+        self.variables.update({k: v for k, v in piping.live(self.page_items, self.answers, self.lang, self.row).items()
+                               if isinstance(self.variables.get(k), Live)})
 
-    asset_vars = loops.variables(block, row, survey.default_language) if row else {}
-    if not paper and not quiet:
-        feedback_lock.note_shown(response, page_items, row, answers)  # the feedback on this page is seen now
-    conds = page_conditions(survey, layout)
-    remaining = [n for n in pages if n > position and applicable(survey, layout, n, answers, ahead=True, conds=conds)]
-    if layout.get("after_split"):
-        remaining = remaining or ["split"]  # the separated section still follows
-    if timing and not quiet:
-        paradata.page_shown(response, position, utcnow())
-    hold = None
-    if times:
-        if not quiet:
-            pagetime.shown(response, position, utcnow())
-        hold = {**pagetime.remaining(times, None if quiet else pagetime.waited(response, position, utcnow())),
-                **pagetime.offer(times)}
-        if not validate:
+    # --- the page shown ----------------------------------------------------------------------------------------------
+
+    def _context(self, position):
+        """What the template of the page needs: the page and its place, the answers and errors, timers and notes."""
+        from app import feedback_lock
+        from app.models import display_seed, utcnow
+
+        survey, response, layout, spec, row = self.survey, self.response, self.layout, self.spec, self.row
+        page_items, errors = self.page_items, self.errors
+        asset_vars = loops.variables(self.block, row, survey.default_language) if row else {}
+        if not self.paper and not self.quiet:
+            feedback_lock.note_shown(response, page_items, row, self.answers)  # the feedback on this page is seen now
+        conds = page_conditions(survey, layout)
+        remaining = [n for n in self.pages if n > position and applicable(survey, layout, n, self.answers, ahead=True, conds=conds)]
+        if layout.get("after_split"):
+            remaining = remaining or ["split"]  # the separated section still follows
+        if self.timing and not self.quiet:
+            paradata.page_shown(response, position, utcnow())
+        hold = self._timer(position)
+        prev = layout["pages"][position - 1] if position > 0 else None
+        block_start = (prev is None or is_marker(prev) or prev.get("block") != spec.get("block")
+                       or prev.get("iter") != spec.get("iter"))  # first page of this block (or loop pass)
+        can_back = previous_index(survey, layout, position, self.answers, quota_mod.passed(survey, response),
+                                  self.ext_barrier) is not None
+        notes = not self.tempo_note and not self.hold_note
+        return Step(context=dict(
+            block=self.block, page_items=page_items, page=self.pages.index(position) + 1, page_count=len(self.pages),
+            can_back=can_back, block_start=block_start, page_token=page_token(response, position),
+            keep_key=keep_key(response, position), is_last=not remaining, answers=self.shown, errors=errors,
+            # a page that holds "Next" does not go on by itself with the last answer
+            auto_advance=auto_advance_ok(survey, page_items) and notes and not (hold and hold["min"]),
+            auto_next=auto_next_ok(page_items, spec) and not errors and notes and not hold,  # the countdown stands in the navigation
+            nudges=self.nudges, nudge_shown=self.nudge_shown, tempo_note=self.tempo_note or self.hold_note, hold=hold,
+            variables=self.variables, asset_vars=asset_vars,
+            stmt_orders=statement_orders(response, row), page_meta=spec,
+            cj_state={int(k): v for k, v in (layout.get("cj") or {}).items()},
+            crowd_seed=display_seed(response),  # per participant: crowd sample, sides, option order (models.display_seed)
+            # answers fixed by feedback: read-only on the page; and those a feedback element will fix (a note says so)
+            locked_items=feedback_lock.frozen(response, page_items, row) if not self.paper else set(),
+            lock_hint=feedback_lock.hinted(response, page_items, row, survey) if not self.paper else set(),
+        ))
+
+    def _timer(self, position):
+        """What the page's timer holds: the minimum and maximum left, "more time" offered; None without a timer."""
+        from app.models import utcnow
+
+        if not self.times:
+            return None
+        if not self.quiet:
+            pagetime.shown(self.response, position, utcnow())
+        hold = {**pagetime.remaining(self.times, None if self.quiet else pagetime.waited(self.response, position, utcnow())),
+                **pagetime.offer(self.times)}
+        if not self.validate:
             hold["min"] = 0  # a test run without checks is not held either
-    prev = layout["pages"][position - 1] if position > 0 else None
-    block_start = (prev is None or is_marker(prev) or prev.get("block") != spec.get("block")
-                   or prev.get("iter") != spec.get("iter"))  # first page of this block (or loop pass)
-    can_back = previous_index(survey, layout, position, answers, quota_mod.passed(survey, response),
-                              ext_barrier) is not None
-    return Step(context=dict(
-        block=block, page_items=page_items, page=pages.index(position) + 1, page_count=len(pages), can_back=can_back,
-        block_start=block_start, page_token=page_token(response, position), keep_key=keep_key(response, position),
-        is_last=not remaining, answers=shown, errors=errors,
-        # a page that holds "Next" does not go on by itself with the last answer
-        auto_advance=auto_advance_ok(survey, page_items) and not tempo_note and not hold_note and not (hold and hold["min"]),
-        auto_next=auto_next_ok(page_items, spec) and not errors and not tempo_note and not hold,  # the countdown stands in the navigation
-        nudges=nudges, nudge_shown=nudge_shown, tempo_note=tempo_note or hold_note, hold=hold,
-        variables=variables, asset_vars=asset_vars,
-        stmt_orders=statement_orders(response, row), page_meta=spec,
-        cj_state={int(k): v for k, v in (layout.get("cj") or {}).items()},
-        crowd_seed=display_seed(response),  # per participant: crowd sample, sides, option order (models.display_seed)
-        # answers fixed by feedback: read-only on the page; and those a feedback element will fix (a note says so)
-        locked_items=feedback_lock.frozen(response, page_items, row) if not paper else set(),
-        lock_hint=feedback_lock.hinted(response, page_items, row, survey) if not paper else set(),
-    ))
+        return hold
