@@ -10,6 +10,8 @@ count, else the bit rate of the first frame). Unknown or unreadable files give N
 import struct
 import threading
 from collections import OrderedDict
+from collections.abc import Callable, Iterator
+from typing import IO
 
 from app import storage, webm_duration
 
@@ -19,7 +21,7 @@ CACHE_SIZE = 512
 TAIL = 65536
 
 
-def seconds(full, mime):
+def seconds(full: str, mime: str | None) -> float | None:
     try:
         stat = storage.stat(full)
     except OSError:
@@ -44,13 +46,13 @@ def seconds(full, mime):
     return value
 
 
-def _webm(f, size, full):
+def _webm(f: IO[bytes], size: int, full: str) -> float | None:
     found = webm_duration.seconds(full)  # a recorder's WebM without Duration
     if found is not None:
         return found
     buf = f.read(min(size, TAIL))  # a WebM that names its length in Info
     eid, esize, pos = webm_duration._element(buf, 0)
-    pos += esize
+    pos += esize  # type: ignore[operator]  # unknown size: TypeError, seconds() gives None
     eid, _ssize, pos = webm_duration._element(buf, pos)
     if eid != webm_duration.SEGMENT:
         return None
@@ -63,18 +65,18 @@ def _webm(f, size, full):
             inner, end = pos, pos + esize
             while inner < end:
                 cid, csize, inner = webm_duration._element(buf, inner)
-                data = buf[inner:inner + csize]
+                data = buf[inner:inner + csize]  # type: ignore[operator]  # unknown size: as above
                 if cid == webm_duration.TIMECODE_SCALE:
                     scale = int.from_bytes(data, "big") or 1000000
                 elif cid == webm_duration.DURATION:
                     duration = struct.unpack(">f" if csize == 4 else ">d", data)[0]
-                inner += csize
+                inner += csize  # type: ignore[operator]  # unknown size: as above
             return duration * scale / 1e9 if duration else None
         pos += esize
     return None
 
 
-def _boxes(f, start, end):
+def _boxes(f: IO[bytes], start: int, end: int) -> Iterator[tuple[bytes, int, int]]:
     pos = start
     while pos + 8 <= end:
         f.seek(pos)
@@ -91,7 +93,7 @@ def _boxes(f, start, end):
         pos += size
 
 
-def _mp4(f, size, full):
+def _mp4(f: IO[bytes], size: int, full: str) -> float | None:
     for kind, start, end in _boxes(f, 0, size):
         if kind == b"moov":
             for inner, istart, _iend in _boxes(f, start, end):
@@ -109,7 +111,7 @@ def _mp4(f, size, full):
     return None
 
 
-def _ogg(f, size, full):
+def _ogg(f: IO[bytes], size: int, full: str) -> float | None:
     head = f.read(min(size, 4096))
     if b"OpusHead" in head:
         at = head.index(b"OpusHead")
@@ -128,7 +130,7 @@ def _ogg(f, size, full):
     return (granule - skip) / rate if granule > skip else None
 
 
-def _wav(f, size, full):
+def _wav(f: IO[bytes], size: int, full: str) -> float | None:
     head = f.read(12)
     if head[:4] != b"RIFF" or head[8:12] != b"WAVE":
         return None
@@ -153,7 +155,7 @@ _RATES = {(True, 3): [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 25
 _SAMPLE = {3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000]}
 
 
-def _mp3(f, size, full):
+def _mp3(f: IO[bytes], size: int, full: str) -> float | None:
     head = f.read(10)
     start = 0
     if head[:3] == b"ID3":
@@ -186,4 +188,5 @@ def _mp3(f, size, full):
     return (size - start - at) * 8 / bitrate
 
 
-READERS = {"audio/webm": _webm, "audio/mp4": _mp4, "audio/ogg": _ogg, "audio/wav": _wav, "audio/mpeg": _mp3}
+READERS: dict[str | None, Callable[[IO[bytes], int, str], float | None]] = {
+    "audio/webm": _webm, "audio/mp4": _mp4, "audio/ogg": _ogg, "audio/wav": _wav, "audio/mpeg": _mp3}
