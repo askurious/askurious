@@ -29,9 +29,17 @@ import math
 import os
 import re
 import zipfile
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from typing import Any
 
 from app import pdf_fonts, storage, variants
 from app.items.base import plain
+
+Node = dict[str, Any]  # a node of the flow
+Order = Sequence[tuple[Node, int]]  # [(node, depth)] of the flow in its order
+Styles = Mapping[str, Any]  # the paragraph styles of _styles
+Note = tuple[str, str]  # (colour key, text) beside an element in part 2
+Choice = Mapping[Any, Iterable[int]]  # {randomisation id: indices of its drawn levels}
 
 # The notes of part 2 take the colours of the researcher pages (app/static/app.css, read below, so the two never drift
 # apart): conditions in the blue of conditions there (.badge-cond), instruments in the green of constructs
@@ -52,7 +60,8 @@ CHECKS = {"integer": ("Ganze Zahl", "Whole number"), "decimal": ("Dezimalzahl", 
 CHOICES = ("single_choice", "multiple_choice", "federal_state")  # answered by ticking one or more options
 INDENT = 6  # mm per level of the flow in part 2 (inside a condition, a randomisation, a loop)
 PAD = 6  # pt: reportlab's frame keeps this padding inside the margins
-LOGO_MM = {"s": 9, "m": 12, "l": 16}  # height of the survey's logo on the first page, by its size
+# height of the survey's logo on the first page, by its size
+LOGO_MM: dict[str | None, int] = {"s": 9, "m": 12, "l": 16}
 NAME = "survey-material.pdf"
 FORMAT = 2  # of this PDF, in its footer: a new format gives other bytes for the same questionnaire (app/prereg.py)
 # the letters' colours of a randomisation: Okabe & Ito's safe set, darkened to 4.5 : 1 on white. The letter stands in the
@@ -70,42 +79,42 @@ ROUND_ORDER = {"likert": ("Aussagen in zufälliger Reihenfolge", "Statements in 
 
 
 @functools.lru_cache(maxsize=1)
-def tokens():
+def tokens() -> dict[str, str]:
     """{token: value} of the light token block of app.css (the first ":root"), with FALLBACK for what is missing. The
     Docker image serves the style sheet minified, so comments are removed before reading."""
     path = os.path.join(os.path.dirname(__file__), "static", "app.css")
     try:
         with open(path, encoding="utf-8") as f:  # storage: local (the code)
             text = re.sub(r"/\*.*?\*/", "", f.read(), flags=re.S)
-        block = re.search(r":root\s*\{([^}]*)\}", text).group(1)
+        block = re.search(r":root\s*\{([^}]*)\}", text).group(1)  # type: ignore[union-attr]  # none: caught below
         found = {k: v.strip() for k, v in re.findall(r"(--[a-z0-9-]+)\s*:\s*([^;]+)", block)}
     except (OSError, AttributeError):
         found = {}
     return {k: found.get(k, v) if re.fullmatch(r"#[0-9a-fA-F]{6}", found.get(k, "")) else v for k, v in FALLBACK.items()}
 
 
-def colours():
+def colours() -> dict[str, str]:
     """{role: #rrggbb} of the notes in part 2, the same in the legend."""
     return {role: tokens()[token] for role, token in ROLES.items()}
 
 
-def _cap(text):
+def _cap(text: Any) -> str:
     """A text after a colon starts with a capital (house style)."""
     text = str(text or "")
     return text[:1].upper() + text[1:]
 
 
-def _safe(text):
+def _safe(text: Any) -> str:
     """Escaped for a Paragraph, every character in a font that has it (app/pdf_fonts.py)."""
     return pdf_fonts.markup(text)
 
 
-def Paragraph(text, style, **kw):
+def Paragraph(text: str, style: Any, **kw: Any) -> Any:
     """reportlab's Paragraph, set right to left or broken between Chinese characters where the text needs it."""
     return pdf_fonts.paragraph(text, style, **kw)
 
 
-def _words(text):
+def _words(text: str | None) -> str:
     """A text of the questionnaire as plain words: without its formatting marks, line breaks kept."""
     return _safe(plain(text or "")).replace("\n", "<br/>")
 
@@ -114,12 +123,15 @@ TAGS = {"b": ("<b>", "</b>"), "i": ("<i>", "</i>"), "u": ("<u>", "</u>"), "sub":
         "sup": ("<super>", "</super>"), "small": ('<font size="8">', "</font>")}
 
 
-def tokens_markup(tokens, open_tag="", close_tag=""):
+def tokens_markup(tokens: Iterable[tuple[str, Any]], open_tag: str = "", close_tag: str = "") -> str:
     """Words of app/variants.py as markup, each stretch of one style in its tags, between open_tag and close_tag (a
     mark around them; line breaks stay outside it, so a mark never runs over an empty line)."""
+    out: list[str]
+    run: list[str]
+    style: Any
     out, run, style = [], [], None
 
-    def flush():
+    def flush() -> None:
         if run:
             text = _safe("".join(run))
             for name in style or ():
@@ -140,7 +152,7 @@ def tokens_markup(tokens, open_tag="", close_tag=""):
     return "".join(out)
 
 
-def _rich(text):
+def _rich(text: str | None) -> str:
     """A text of the questionnaire as participants read it: paragraphs, bold, italic, high and low. Right-to-left text
     stays plain: it is ordered as a whole, not word by word (app/pdf_fonts.py)."""
     text = text or ""
@@ -148,28 +160,28 @@ def _rich(text):
 
 
 class _Doc:
-    def __init__(self, survey, ui, public):
+    def __init__(self, survey: Any, ui: str | None, public: bool) -> None:
         from app import export
 
         self.survey, self.ui, self.public = survey, ui, public
         self.lang = survey.default_language
         self.withheld = export.withheld(survey) if public else set()
-        self.numbers = {}
+        self.numbers: dict[Any, int] = {}
         self.accent, self.logo = _look(survey)
         self.levels = _levels(survey)  # {block id: (randomisation, index of the level)}
-        self.pictures = {}
+        self.pictures: dict[str, tuple[Any, ...]] = {}
 
-    def say(self, de, en):
+    def say(self, de: str, en: str) -> str:
         return en if self.ui == "en" else de
 
 
-def _levels(survey):
+def _levels(survey: Any) -> dict[Any, tuple[Node, int]]:
     """{block id: (randomisation, index of its level)}: the innermost randomisation a block lies in."""
     from app import flow
 
-    out = {}
+    out: dict[Any, tuple[Node, int]] = {}
 
-    def rec(node, here):
+    def rec(node: Node, here: tuple[Node, int] | None) -> None:
         for i, child in enumerate(node.get("children") or []):
             mine = (node, i) if node.get("t") == "rand" else here
             if child.get("t") == "block":
@@ -182,35 +194,35 @@ def _levels(survey):
     return out
 
 
-def level_letter(i):
+def level_letter(i: int) -> str:
     return "ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i] if i < 26 else str(i + 1)
 
 
-def level_colour(i):
+def level_colour(i: int) -> str:
     return LEVEL_COLOURS[i % len(LEVEL_COLOURS)]
 
 
-def level_tint(i):
+def level_tint(i: int) -> str:
     """The level's colour, very light: behind words, with dark text on it."""
     red, green, blue = (int(level_colour(i)[k:k + 2], 16) for k in (1, 3, 5))
     return "#{:02x}{:02x}{:02x}".format(*(round(255 - (255 - c) * 0.2) for c in (red, green, blue)))
 
 
-def level_name(survey, node, i):
+def level_name(survey: Any, node: Node, i: int) -> str:
     """What the data hold for this level (app/export.py, the column of the randomisation)."""
     from app import flow
 
     return plain(flow.child_label(survey, node["children"][i]))
 
 
-def level_tag(doc, node, i):
+def level_tag(doc: _Doc, node: Node, i: int) -> str:
     """cond1 = A: Gewinn-Framing (Stufe 1 von 3), with the letter in the text: never in colour alone."""
     return doc.say("{code} = {letter}: {name} (Stufe {i} von {n})", "{code} = {letter}: {name} (level {i} of {n})").format(
         code=node.get("code"), letter=level_letter(i), name=level_name(doc.survey, node, i), i=i + 1,
         n=len(node.get("children") or []))
 
 
-def _look(survey):
+def _look(survey: Any) -> tuple[str, tuple[str, float, float, str] | None]:
     """(accent, logo) of the survey's design (app/theme.py; an organisation design is one): the accent made readable
     on white paper (4.5 : 1), for the headings and the line in the head; the logo as (path, width, height in mm,
     position) or None. Without a design of its own: the blue of the researcher pages and no logo. An SVG logo is left
@@ -230,7 +242,7 @@ def _look(survey):
     return accent, (path, width, width * max(1, logo.get("h", 1)) / max(1, logo.get("w", 1)), logo.get("position", "left"))
 
 
-def _styles(accent):
+def _styles(accent: str) -> dict[str, Any]:
     from reportlab.lib.enums import TA_LEFT
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 
@@ -258,7 +270,7 @@ def _styles(accent):
     return out
 
 
-def page_table(rows, **options):
+def page_table(rows: list[list[Any]], **options: Any) -> Any:
     """reportlab's Table whose rows stay whole, unless one is taller than a page (a long prompt or consent text): only
     that may split, since a row split over a page loses its place on the line and leaves half a question behind."""
     from reportlab.lib.units import mm
@@ -269,16 +281,16 @@ def page_table(rows, **options):
     return Table(rows, splitInRow=1, **options) if max(whole._rowHeights) > ROW_MM * mm else whole
 
 
-def _swatch(colour):
+def _swatch(colour: str) -> Any:
     """A small filled square in a note colour, for the legend (a drawn square: the standard fonts have no glyph for it)."""
     from reportlab.lib.units import mm
     from reportlab.platypus import Flowable
 
     class Swatch(Flowable):
-        def wrap(self, *_):
+        def wrap(self, *_: Any) -> tuple[float, float]:
             return 2.8 * mm, 2.8 * mm
 
-        def draw(self):
+        def draw(self) -> None:
             self.canv.setFillColor(colour)
             self.canv.setStrokeColor(colour)
             self.canv.rect(0, 0.3 * mm, 2.8 * mm, 2.8 * mm, stroke=0, fill=1)
@@ -289,7 +301,7 @@ def _swatch(colour):
 # --- what an element shows ------------------------------------------------------------------------------------
 
 
-def _answers(doc, item, annotated=False):
+def _answers(doc: _Doc, item: Any, annotated: bool = False) -> list[str]:
     """[markup line] of what a participant answers with, as on the page; annotated (part 2): with the codes the data
     hold."""
     kind, lang = item.kind, doc.lang
@@ -328,7 +340,7 @@ def _answers(doc, item, annotated=False):
     return []
 
 
-def _line(line, annotated):
+def _line(line: str, annotated: bool) -> str:
     """A line of the questionnaire file (Markdown) as markup: the `codes` in it are for those who read the data, so
     part 1 leaves them out and part 2 shows them in the colour of variables."""
     parts = re.split(r"`([^`]*)`", line)
@@ -338,7 +350,7 @@ def _line(line, annotated):
                    for n, part in enumerate(parts))
 
 
-def _label(doc, item):
+def _label(doc: _Doc, item: Any) -> str:
     from app.lang import Both
 
     label = item.kind.label
@@ -347,7 +359,8 @@ def _label(doc, item):
     return str(label)
 
 
-def _element(doc, styles, item, annotated=False, picture_mm=PICTURE_MM):
+def _element(doc: _Doc, styles: Styles, item: Any, annotated: bool = False,
+             picture_mm: float = PICTURE_MM) -> list[Any]:
     """[Paragraph] of one element as participants see it (annotated: with the codes of the answers); an image at most
     picture_mm wide."""
 
@@ -375,12 +388,12 @@ def _element(doc, styles, item, annotated=False, picture_mm=PICTURE_MM):
 # --- what part 2 adds -----------------------------------------------------------------------------------------
 
 
-def _notes(doc, item):
+def _notes(doc: _Doc, item: Any) -> list[Note]:
     """[(colour key, text)] beside an element in part 2."""
     from app import constructs, export, item_condition, item_jump
     from app import rows as row_logic
 
-    out = []
+    out: list[Note] = []
     if item.kind.collects_answer:
         columns = [c for c, _ in export._plain_columns(item)]
         shown = ", ".join(columns[:12]) + (" ..." if len(columns) > 12 else "")
@@ -417,21 +430,22 @@ def _notes(doc, item):
     if key:
         c = constructs.find(key)
         source = getattr(c, "citation", "") if c else ""
-        name = (getattr(c, "name", "") if c else "") or key
-        out.append(("source", doc.say("Instrument: ", "Instrument: ") + _cap(name) + (f"; {source}" if source else "")))
+        instrument = (getattr(c, "name", "") if c else "") or key
+        out.append(("source", doc.say("Instrument: ", "Instrument: ") + _cap(instrument)
+                    + (f"; {source}" if source else "")))
     return out
 
 
 # --- images ----------------------------------------------------------------------------------------------------
 
 
-def picture_asset(item):
+def picture_asset(item: Any) -> Any:
     """The approved image of an image element; of a loop, the first: the prompt says what differs per row."""
     approved = [a for a in item.assets if a.status == "approved"]
     return item.kind.asset_for(item) or (approved[0] if approved else None)
 
 
-def _picture(doc, item):
+def _picture(doc: _Doc, item: Any) -> tuple[Any, ...]:
     """(JPEG bytes, width, height) of an image element, or (None, why it is not shown). Participants see approved images
     only, so nothing else stands here either; the public version shows an image only with the declared rights of the
     public archive (app/asset_rights.py). The same image gives the same bytes: no date or metadata in it."""
@@ -446,7 +460,7 @@ def _picture(doc, item):
     path = asset_rights.path(doc.survey, asset)
     if path in doc.pictures:
         return doc.pictures[path]
-    found = None, doc.say("Bilddatei fehlt", "Image file missing")
+    found: tuple[Any, ...] = None, doc.say("Bilddatei fehlt", "Image file missing")
     try:
         with storage.open(path, "rb") as source:
             raw = source.read()
@@ -463,7 +477,7 @@ def _picture(doc, item):
     return found
 
 
-def media_sheet(rgba):
+def media_sheet(rgba: Any) -> Any:
     """The image on white paper, without what the file carried besides its pixels."""
     from PIL import Image as PILImage
 
@@ -472,7 +486,7 @@ def media_sheet(rgba):
     return sheet
 
 
-def picture_flowables(doc, styles, item, width_mm):
+def picture_flowables(doc: _Doc, styles: Styles, item: Any, width_mm: float) -> list[Any]:
     """[flowable] of an image element: the picture, or a grey field that says why it is missing."""
     from reportlab.lib.units import mm
     from reportlab.platypus import Image, Spacer, Table, TableStyle
@@ -486,7 +500,7 @@ def picture_flowables(doc, styles, item, width_mm):
     return [Spacer(1, 3), Image(io.BytesIO(data), width=width_mm * mm, height=width_mm * mm * height / max(1, width), hAlign="LEFT")]
 
 
-def picture_prompt(item):
+def picture_prompt(item: Any) -> str:
     """The prompt that made an AI image (the asset's: what went to the model, style included), or "" for an upload."""
     asset = picture_asset(item)
     if asset is not None and asset.source != "ai":
@@ -494,7 +508,7 @@ def picture_prompt(item):
     return (asset.prompt if asset is not None else "") or (item.config or {}).get("prompt", "")
 
 
-def _picture_origin(doc, item):
+def _picture_origin(doc: _Doc, item: Any) -> str:
     """One line on where an image comes from."""
     asset = picture_asset(item)
     if asset is None:
@@ -508,7 +522,7 @@ def _picture_origin(doc, item):
         doc.say("; erzeugt am {d}", "; generated on {d}").format(d=asset.created_at.date().isoformat()) if asset.created_at else "")
 
 
-def _picture_notes(doc, item):
+def _picture_notes(doc: _Doc, item: Any) -> list[Note]:
     """The notes beside an image: what it is, how it was made (in the public version too, Philipp 2026-11-04)."""
     out = [("variable", doc.say("Bild: ", "Image: ") + item.code), ("source", _picture_origin(doc, item))]
     prompt = picture_prompt(item)
@@ -520,7 +534,7 @@ def _picture_notes(doc, item):
     return out
 
 
-def _flow_note(doc, node):
+def _flow_note(doc: _Doc, node: Node) -> Note | None:
     """(colour key, text) for a node of the flow that is no block, or None."""
     from app import flow
 
@@ -552,16 +566,16 @@ def _flow_note(doc, node):
     return None
 
 
-def _end_cases(doc, node):
+def _end_cases(doc: _Doc, node: Node) -> str:
     """The triggers of an end by their names (app/flow.py), each once and in their order: an end with a link per
     quota cell holds one trigger per cell, which reads as a count ("Teilquote voll (29 Zellen)")."""
     from app import flow
 
-    counts = {}
+    counts: dict[str, int] = {}
     for case in flow.cases(node):
         when = case.get("when") if case.get("when") in flow.END_TRIGGERS else "screenout"
         counts[when] = counts.get(when, 0) + (max(1, len(case.get("cells") or [])) if when == "cellfull" else 1)
-    names = []
+    names: list[str] = []
     for when, n in counts.items():
         name = doc.say(flow.END_TRIGGERS[when][0], flow.END_TRIGGERS_EN[when])
         if when == "cellfull" and n > 1:
@@ -573,10 +587,12 @@ def _end_cases(doc, node):
 # --- the document ---------------------------------------------------------------------------------------------
 
 
-def _ordered_blocks(survey):
+def _ordered_blocks(survey: Any) -> list[tuple[Node, int]]:
     """[(node, depth)] of the flow in its order; blocks of the survey the flow does not name come last."""
     from app import flow
 
+    out: list[tuple[Node, int]]
+    seen: set[Any]
     out, seen = [], set()
     for node, _, depth in flow.walk(flow.tree(survey)):
         out.append((node, depth))
@@ -586,14 +602,16 @@ def _ordered_blocks(survey):
     return out
 
 
-def _one_path(survey, choice=None):
+def _one_path(survey: Any, choice: Choice | None = None) -> list[tuple[Node, int]]:
     """[(node, depth)] of the flow with the first k levels of every randomisation, or those of `choice` ({randomisation id:
     indices of its levels}): one path through the survey. Blocks the flow does not name come last, as in _ordered_blocks."""
     from app import flow
 
+    out: list[tuple[Node, int]]
+    seen: set[Any]
     out, seen = [], set()
 
-    def rec(node, depth):
+    def rec(node: Node, depth: int) -> None:
         children = node.get("children") or []
         if node.get("t") == "rand":
             picked = (choice or {}).get(node.get("id"), range(max(node.get("k", 1), 1)))
@@ -610,14 +628,14 @@ def _one_path(survey, choice=None):
     return out + [({"t": "block", "block": b.id}, 0) for b in survey.blocks if b.id not in seen and b.id not in named]
 
 
-def randomisations(survey):
+def randomisations(survey: Any) -> list[Node]:
     """The randomisations of the flow in its order, each with at least two levels."""
     from app import flow
 
     return [n for n in flow.walk_nodes(survey, "rand") if len(n.get("children") or []) > 1]
 
 
-def combinations(node):
+def combinations(node: Node) -> int:
     """How many assignments the randomisations under a node can give together: independent ones multiply, the levels of
     one are alternatives. Behind a condition a randomisation counts as if reached, so this is the number of
     assignments, not of paths a person can take (concept 5.1, settled here). It says as much as `assignments` yields,
@@ -637,12 +655,12 @@ def combinations(node):
     return sum(math.prod(subset) for subset in itertools.combinations(inner, k))
 
 
-def assignments(node):
+def assignments(node: Node) -> Iterator[dict[Any, tuple[int, ...]]]:
     """Every {randomisation id: indices of its drawn levels} under a node. Call it only for a survey `variants_of` has
     found small enough. Order within a level set does not count: "shuffle" gives no new variant."""
     children = node.get("children") or []
 
-    def together(nodes):
+    def together(nodes: Sequence[Node]) -> Iterator[dict[Any, tuple[int, ...]]]:
         for parts in itertools.product(*[list(assignments(child)) for child in nodes]):
             yield {key: value for part in parts for key, value in part.items()}
 
@@ -655,14 +673,14 @@ def assignments(node):
             yield {node.get("id"): picked, **rest}
 
 
-def variants_of(survey):
+def variants_of(survey: Any) -> int:
     """How many variants of the questionnaire its randomisations give."""
     from app import flow
 
     return combinations(flow.tree(survey))
 
 
-def _number(doc, order, blocks):
+def _number(doc: _Doc, order: Order, blocks: Mapping[Any, Any]) -> None:
     n = 0
     for node, _ in order:
         block = blocks.get(node.get("block")) if node.get("t") == "block" else None
@@ -672,13 +690,14 @@ def _number(doc, order, blocks):
                 doc.numbers[item.id] = n
 
 
-def _part(doc, styles, order, blocks, annotated):
+def _part(doc: _Doc, styles: Styles, order: Order, blocks: Mapping[Any, Any], annotated: bool) -> list[Any]:
     """The flowables of part 1 or part 2. In part 2 what a condition, a randomisation or a loop holds is indented
     under its note (INDENT per level), so a reader sees which blocks it rules."""
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
     from reportlab.platypus import Indenter
 
+    out: list[Any]
     out, width = [], 174 * mm
     last_block = max((n for n, (node, _) in enumerate(order) if node.get("t") == "block"), default=-1)
     for n, (node, depth) in enumerate(order):
@@ -696,12 +715,13 @@ def _part(doc, styles, order, blocks, annotated):
     return out
 
 
-def _node(doc, styles, node, after_last_block, blocks, annotated, width):
+def _node(doc: _Doc, styles: Styles, node: Node, after_last_block: bool, blocks: Mapping[Any, Any], annotated: bool,
+          width: float) -> list[Any]:
     """[flowable] of one node of the flow: a block with its elements, or (part 2) the note of any other node."""
     from reportlab.lib.units import mm
     from reportlab.platypus import CondPageBreak, KeepTogether, Spacer, TableStyle
 
-    out = []
+    out: list[Any] = []
     if node.get("t") != "block":
         if after_last_block and node.get("t") == "split":
             return out  # a separated section with no block behind it shows nothing
@@ -748,11 +768,12 @@ def _node(doc, styles, node, after_last_block, blocks, annotated, width):
     return out
 
 
-def _legend(doc, styles):
+def _legend(doc: _Doc, styles: Styles) -> Any:
     """The legend of part 2: a drawn square in each note colour and what it marks."""
     from reportlab.lib.units import mm
     from reportlab.platypus import Table, TableStyle
 
+    rows: tuple[tuple[str, str], ...]
     rows = (("logic", doc.say("Anzeigelogik und Bedingungen", "Display logic and conditions")),
             ("random", doc.say("Zufallsreihenfolgen, Randomisierungen, Schleifen", "Random orders, randomisations, loops")),
             ("check", doc.say("Pflichtangaben, Prüfungen, Enden", "Required answers, checks, ends")),
@@ -769,7 +790,7 @@ def _legend(doc, styles):
     return table
 
 
-def build(survey, ui=None, public=False, compare=None):
+def build(survey: Any, ui: str | None = None, public: bool = False, compare: str | None = None) -> bytes:
     """The PDF as bytes. ui: the language of the frame ("de"/"en"; None: the page's, German
     outside a request); public: for a deposit, without the wording of instruments that may not be passed on
     (export.withheld); compare: how part 3 shows the differences between conditions (study_conditions.MODES; None: study_conditions.DEFAULT, for
@@ -777,7 +798,7 @@ def build(survey, ui=None, public=False, compare=None):
     return _render(survey, ui, public, compare)
 
 
-def variant_name(survey, choice, number, total):
+def variant_name(survey: Any, choice: Choice, number: int, total: int) -> str:
     """variante-03-von-09_cond1-B_cond2-A.pdf: the file says which conditions it shows."""
     width = len(str(total))
     parts = [f"{node.get('code')}-" + "".join(level_letter(i) for i in choice[node["id"]])
@@ -785,17 +806,17 @@ def variant_name(survey, choice, number, total):
     return f"variante-{number:0{width}d}-von-{total}_" + "_".join(parts) + ".pdf"
 
 
-def variants_zip(survey, ui=None, compare=None):
+def variants_zip(survey: Any, ui: str | None = None, compare: str | None = None) -> bytes:
     """The ZIP of the material: the PDF of `build` and one PDF per variant, which holds what a person in that variant
     saw and nothing else. An image is encoded once for all of them. The same questionnaire gives the same bytes (fixed dates in the ZIP)."""
     from app import flow
 
     main = _render(survey, ui, False, compare)
     found = list(assignments(flow.tree(survey)))
-    pictures = {}
+    pictures: dict[str, tuple[Any, ...]] = {}
     out = io.BytesIO()
 
-    def add(z, name, body):
+    def add(z: zipfile.ZipFile, name: str, body: bytes) -> None:
         info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
         info.compress_type = zipfile.ZIP_DEFLATED
         z.writestr(info, body)
@@ -808,7 +829,9 @@ def variants_zip(survey, ui=None, compare=None):
     return out.getvalue()
 
 
-def _render(survey, ui, public, compare, variant=None, pictures=None):
+def _render(survey: Any, ui: str | None, public: bool, compare: str | None,
+            variant: tuple[Choice, int, int] | None = None,
+            pictures: dict[str, tuple[Any, ...]] | None = None) -> bytes:
     """variant: (choice, its number, how many), for a PDF of that one variant only; pictures: encoded images to share."""
     from reportlab.lib.units import mm
     from reportlab.platypus import Image, Spacer
@@ -827,7 +850,7 @@ def _render(survey, ui, public, compare, variant=None, pictures=None):
     plain_title = plain(survey.title_in(doc.lang) if hasattr(survey, "title_in") else survey.title)
     title = _safe(plain_title)
     version, maker = survey.qversion or 1, brand.name()
-    story = []
+    story: list[Any] = []
     if doc.logo:  # the survey's logo, as on its pages: never altered, only scaled
         path, w, h, position = doc.logo
         story += [Image(path, width=w * mm, height=h * mm,
@@ -844,7 +867,8 @@ def _render(survey, ui, public, compare, variant=None, pictures=None):
     return _finish(doc, story, plain_title, version, maker)
 
 
-def _variant_story(doc, styles, variant, rands, order, blocks):
+def _variant_story(doc: _Doc, styles: Styles, variant: tuple[Choice, int, int], rands: Sequence[Node], order: Order,
+                   blocks: Mapping[Any, Any]) -> list[Any]:
     """The flowables of a PDF of one variant: which it is, and the questionnaire as that person saw it."""
     from app import study_conditions
 
@@ -854,12 +878,14 @@ def _variant_story(doc, styles, variant, rands, order, blocks):
             + _part(doc, styles, order, blocks, annotated=False))
 
 
-def _full_story(doc, styles, survey, rands, order, blocks, compare):
+def _full_story(doc: _Doc, styles: Styles, survey: Any, rands: Sequence[Node], order: Order,
+                blocks: Mapping[Any, Any], compare: str | None) -> list[Any]:
     """The flowables of the whole material: the three parts."""
     from reportlab.platypus import PageBreak, Spacer
 
     from app import study_conditions
 
+    story: list[Any]
     story = [Paragraph(_safe(doc.say("Teil 1 zeigt den Fragebogen, wie Teilnehmende ihn sehen (Pflichtfragen mit *). "
                                       + "Teil 2 zeigt ihn mit Anmerkungen neben jedem Element:",
                                       "Part 1 shows the questionnaire as participants see it (required questions with *). "
@@ -885,7 +911,7 @@ def _full_story(doc, styles, survey, rands, order, blocks, compare):
     return story
 
 
-def _finish(doc, story, plain_title, version, maker):
+def _finish(doc: _Doc, story: list[Any], plain_title: str, version: Any, maker: Any) -> bytes:
     """The PDF of a story, with the head and foot of every page."""
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.units import mm
@@ -894,7 +920,7 @@ def _finish(doc, story, plain_title, version, maker):
     muted = tokens()["--muted"]
     width, height = A4
 
-    def frame(canvas, _doc):
+    def frame(canvas: Any, _doc: Any) -> None:
         """A thin line in the accent at the head of every page; at the foot title and version, the name of the tool
         in the serif of its mark, and the page number."""
         canvas.saveState()
@@ -918,13 +944,13 @@ def _finish(doc, story, plain_title, version, maker):
     return out.getvalue()
 
 
-def _plain_footer(title, version, doc):
+def _plain_footer(title: Any, version: Any, doc: _Doc) -> str:
     code = doc.survey.code or doc.survey.id  # the survey's code, as in its address
     return (f"{str(title or '')[:90]} ({code}) | " + doc.say("Fassung {v}", "version {v}").format(v=version)
             + f" | Format {FORMAT}")
 
 
-def _quality(doc):
+def _quality(doc: _Doc) -> str:
     """The speeder rule of the survey in one sentence (app/export.rule_text), as the codebook names it."""
     from app import export
 
