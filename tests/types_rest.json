@@ -177,6 +177,7 @@
   "app.group_tests",
   "app.hb",
   "app.hb_chains",
+  "app.holdouts",
   "app.hypotheses",
   "app.learning_texts",
   "app.maxdiff_design",
