@@ -13,6 +13,7 @@ from app import agent_tools, ai, flow, media
 from app.extensions import db
 from app.models import AccessLog, Asset, EditStep, Item, Survey, User
 from tests.conftest import experiments_on
+from tests.helpers import mcp_output
 
 ORCID = "0000-0000-0000-001X"
 
@@ -20,7 +21,9 @@ ORCID = "0000-0000-0000-001X"
 def _call(app, tool, /, scope="edit", token_id=7, images=True, **args):  # `name` is an argument of some tools
     with app.test_request_context():
         user = db.session.scalar(db.select(User).filter_by(orcid=ORCID))
-        return agent_tools.call(agent_tools.Agent(user, token_id, "Laptop", scope, images=images), tool, args)
+        result = agent_tools.call(agent_tools.Agent(user, token_id, "Laptop", scope, images=images), tool, args)
+        mcp_output.check(tool, {k: v for k, v in result.items() if k != "_picture"})  # its outputSchema (E2)
+        return result
 
 
 def _refused(app, tool, /, **args):
