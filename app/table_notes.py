@@ -35,8 +35,6 @@ NOTES = {
     "update_request": "Aufträge der Plattform-Admins an den Aktualisierungsdienst: prüfen oder einspielen, "
                       "Version, Sicherung ja/nein, Konto",
     "update_run": "Protokoll der Aktualisierungen: wer, wann, von, nach, Sicherung, Ergebnis, Dauer",
-    "data_token": "Lese-Token für den Datenzugang aus R und Python, nur als Prüfsumme",
-    "agent_token": "Token der KI-Agenten-Schnittstelle (MCP) je Person, nur als Prüfsumme",
     "api_token": "Token der Programmzugänge (/api/v1) je Person mit Bereichen, nur als Prüfsumme",
     "oauth_client": "Programme mit Anmeldung (OAuth 2.1): Name, Rücksprungadressen, erlaubte Bereiche",
     "oauth_code": "Kurzlebige Codes von OAuth 2.1 bis zum Tausch gegen ein Token, nur als Prüfsumme",
@@ -164,8 +162,6 @@ NOTES_EN = {  # NOTES in English, for the page in English
     "update_request": "Requests of the platform admins to the server's update service: check or bring in, "
                       "version, backup yes/no, account",
     "update_run": "Protocol of updates: who, when, from, to, backup, result, duration",
-    "data_token": "Read tokens for data access from R and Python, stored only as a hash",
-    "agent_token": "Tokens of the AI agent interface (MCP) per person, stored only as a hash",
     "api_token": "Tokens of the programme access (/api/v1) per person with scopes, stored only as a hash",
     "oauth_client": "Programs with sign-in (OAuth 2.1): name, redirect addresses, allowed scopes",
     "oauth_code": "Short-lived codes of OAuth 2.1 until they are exchanged for a token, stored only as a hash",

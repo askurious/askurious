@@ -165,8 +165,8 @@ class GroupJoinLink(db.Model):
 class ApiToken(db.Model):
     """A personal token of the programme access (app/api_tokens.py, app/api/; concept api-konzept.md, E3 to E5):
     a script or a program reads under /api/v1 what its person may read, within the token's scopes ("surveys:read",
-    "data:read", ...; app/api_tokens.SCOPES), and the MCP endpoint takes its agent scopes. It replaces the read tokens
-    (data_token) and the agent tokens (agent_token); those keep working until they expire. Only the hash is stored;
+    "data:read", ...; app/api_tokens.SCOPES), and the MCP endpoint takes its agent scopes. It replaced the read tokens
+    (data_token) and the agent tokens (agent_token), whose tables 0139 dropped. Only the hash is stored;
     the token is shown once. The role in each survey is checked at every request. `surveys`: the survey ids it is
     limited to, or None for all of the person's surveys. Revoking removes the row."""
 
