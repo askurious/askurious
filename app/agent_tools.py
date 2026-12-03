@@ -42,7 +42,7 @@ from flask import abort, current_app, g, has_request_context, request, session, 
 from werkzeug.datastructures import MultiDict
 from werkzeug.exceptions import HTTPException
 
-from app import storage
+from app import kind_access, storage
 from app.api_queries import UNTRUSTED_NOTE  # noqa: F401  (app/mcp.py names it here)
 from app.extensions import db
 from app.lang import de_en
@@ -96,6 +96,7 @@ class Tool:
     images: bool = False  # offered only to a token with the tick "generate images"
     api: str | None = None  # the request of /api/v1 whose logic it shares (endpoint in app/api/registry.py)
     editor: bool = False  # a reading tool of the editor (no request of /api/v1 answers it)
+    output: dict | None = None  # JSON schema of what it answers (structuredContent; OUTPUTS at the end of the module)
 
     def titles(self):
         """(German, English)."""
@@ -110,7 +111,7 @@ class Tool:
         """The tool as MCP's tools/list gives it (and a WebMCP wrapper would register it)."""
         title = self.titles()[1]
         return {"name": self.name, "title": title, "description": self.description,
-                "inputSchema": self.schema,
+                "inputSchema": self.schema, **({"outputSchema": self.output} if self.output else {}),
                 "annotations": {"title": title, "readOnlyHint": self.read_only,
                                 "destructiveHint": self.consequential, "idempotentHint": self.read_only,
                                 "openWorldHint": False},
@@ -144,9 +145,11 @@ def tool(name, description, properties=None, required=(), role="viewer", read_on
 
 def available(agent):
     """The tools this token offers: those whose scope it has (Agent.granted). A token limited to a list of surveys
-    cannot make a new one: it could not reach it. Generating images needs agent:images."""
+    cannot make a new one: it could not reach it, and neither does an account without the right to create surveys
+    (probe 2026-12-03: the tool was offered and then refused). Generating images needs agent:images."""
     granted = agent.granted()
-    return [t for t in TOOLS.values() if t.scope in granted and (t.scope != "agent:create" or agent.surveys is None)
+    creates = "agent:create" in granted and agent.surveys is None and kind_access.may_create(agent.user, "survey")
+    return [t for t in TOOLS.values() if t.scope in granted and (t.scope != "agent:create" or creates)
             and (not t.images or "agent:images" in granted)]
 
 
@@ -913,6 +916,10 @@ def add_item(agent, args):
     if kind == "consent" or kind.startswith("construct:"):
         raise ToolError(de_en("Dieser Typ lässt sich hier nicht hinzufügen (Konstrukte: insert_construct).",
                               "This type cannot be added here (constructs: insert_construct)."))
+    # an unknown type made the editor's view answer 400, read as "no draft or no role" (probe 2026-12-03)
+    if kind not in {t["type"] for t in list_element_types(agent, {"survey_id": args["survey_id"]})["element_types"]}:
+        raise ToolError(de_en("Unbekannter Elementtyp „{kind}“; die Typen nennt list_element_types.",
+                              "Unknown element type “{kind}”; list_element_types names the types.", kind=kind))
     return _add(agent, args, kind)
 
 
@@ -1723,7 +1730,8 @@ def get_coding_scheme(agent, args):
 @tool("get_open_answers", "Read the open answers of a column still without categories or suggestions (only real "
       "participations, each different text once, the most frequent first, masked): each with a reference `ref` valid "
       "for an hour and the number of answers with this text. Never participation numbers or other details. The texts "
-      "go to your AI provider: the survey confirmed that its participants were told.",
+      "go to your AI provider: the survey confirmed that its participants were told. Only once the column has a "
+      "category scheme (get_coding_scheme), which a person creates in Askurious.",
       {"survey_id": SURVEY_ID, "key": {"type": "string"},
        "limit": {"type": "integer", "description": f"At most this many texts (default and at most {MAX_ANSWERS})."}},
       ["survey_id", "key"], role="editor", untrusted=True, editor=True, scope="agent:data")
@@ -1734,6 +1742,10 @@ def get_open_answers(agent, args):
 
     survey = _data_survey(agent, args["survey_id"])
     item, column, found = _answers_ready(agent, survey, args["key"])
+    if not found:  # no texts go out that suggest_codings could not take (probe 2026-12-03)
+        raise ToolError(de_en("Für diese Antworten gibt es noch kein Kategorienschema; eine Person legt es unter "
+                              "„Auswerten › Kategorisieren“ an.", "There is no category scheme for these answers yet; a "
+                              "person creates it under “Analysis › Categorise”."))
     size = max(1, min(args.get("limit") or MAX_ANSWERS, MAX_ANSWERS))
     rows = [r for r in coding.answers(survey, item, column, args["key"], real=True)
             if r["cats"] is None and not (found and coding.clean(found, r["ai"] or []))][:size]
@@ -1870,3 +1882,82 @@ def suggest_passages(agent, args):
     fresh = coding_ai_t.place_passages(project, api_queries.team(agent.user), row, text, start, text[start:end],
                                        coding_ai_t._categories(project), args["passages"])
     return {"survey_id": survey.id, "project_id": project.id, "suggested": len(fresh)}
+
+
+# --- what each tool answers (MCP concept round 2, E2) ----------------------------------------------------------------
+# The outputSchema of tools/list: the keys of structuredContent with their kinds. A client checks the answer against
+# it, so it holds for every answer that is not an error (tests/helpers/mcp_output.py checks every call of the tests
+# against it); what lies deeper (a block, an element, a column) is described by the tool's text.
+
+
+def _kinds(*kinds):
+    return {"type": list(kinds) if len(kinds) > 1 else kinds[0]}
+
+
+STR, INT, BOOL, NUM, ARR, OBJ = (_kinds(k) for k in ("string", "integer", "boolean", "number", "array", "object"))
+TEXT_OR_NONE, INT_OR_NONE, BOOL_OR_NONE = _kinds("string", "null"), _kinds("integer", "null"), _kinds("boolean", "null")
+ANY = {}  # a value whose kind depends on the element (a code, a name the person may have left empty)
+
+
+def answer(required, optional=None):
+    """The schema of an answer: the keys always there and those only sometimes there (messages, notes)."""
+    return {"type": "object", "properties": {**required, **(optional or {})}, "required": list(required)}
+
+
+MESSAGES = {"messages": ARR}
+NEXT = {"next": TEXT_OR_NONE}
+OUTPUTS = {
+    "list_surveys": answer({"surveys": ARR, **NEXT}),
+    "get_survey": answer({"survey": OBJ, "blocks": ARR, "flow": ANY, "design_check": ARR}),
+    "get_codebook": answer({"survey_id": INT, "columns": ARR, **NEXT}),
+    "get_field": answer({"survey_id": INT, "status": STR, "opened_at": TEXT_OR_NONE, "closed_at": TEXT_OR_NONE,
+                         "close_reason": TEXT_OR_NONE, "field_end": TEXT_OR_NONE, "max_responses": INT_OR_NONE,
+                         "completed": INT, "counts": OBJ, "quotas": ARR, "stopped_on_page": ARR}),
+    "check_survey": answer({"survey_id": INT, "can_start": BOOL_OR_NONE, "findings": ARR}),
+    "get_results": answer({"survey_id": INT, "computed": BOOL, "computed_at": TEXT_OR_NONE, "items": ARR, **NEXT}),
+    "get_translation": answer({"survey_id": INT, "language": STR, "items": ARR, **NEXT}),
+    "set_translation": answer({"survey_id": INT, "items": ARR}),
+    "get_item": answer({"item": OBJ, "design_check": ARR},
+                       {"fields": OBJ, "controls": OBJ, "base": TEXT_OR_NONE, "images": OBJ}),
+    "list_element_types": answer({"element_types": ARR}),
+    "list_constructs": answer({"constructs": ARR}),
+    "add_block": answer({"block_id": INT}, MESSAGES),
+    "update_block": answer({"block_id": INT}, MESSAGES),
+    "add_item": answer({"items": ARR, "design_check": ARR}, MESSAGES),
+    "insert_construct": answer({"items": ARR, "design_check": ARR}, MESSAGES),
+    "update_item": answer({"item_id": INT, "code": TEXT_OR_NONE},
+                          {"base": TEXT_OR_NONE, "problems": ARR, "code_problem": STR, "source": TEXT_OR_NONE,
+                           "size": TEXT_OR_NONE, **MESSAGES}),
+    "move_item": answer({"item_id": INT, "block_id": INT, "position": INT}, MESSAGES),
+    "delete_item": answer({"item_id": INT, "deleted": BOOL}, MESSAGES),
+    "undo": answer({"undone": STR}),
+    "create_survey": answer({"survey_id": INT, "title": STR, "languages": ARR, "blocks": ARR}),
+    "update_survey": answer({"survey_id": INT, "title": STR}, MESSAGES),
+    "set_image_style": answer({"survey_id": INT, "style": STR}, MESSAGES),
+    "add_flow_node": answer({"node_id": STR, "kind": STR, "name": ANY, "code": ANY}, MESSAGES),
+    "update_flow_node": answer({"node_id": STR}, MESSAGES),
+    "move_block": answer({"node_id": STR}),
+    "remove_flow_node": answer({"node_id": STR, "removed": BOOL}, MESSAGES),
+    "generate_image": answer({"survey_id": INT, "item_id": INT, "asset_id": INT, "status": STR, "model": TEXT_OR_NONE,
+                              "prompt": TEXT_OR_NONE, "style": ANY, "images_left_today": ANY}),
+    "get_image": answer({"asset_id": INT, "item_id": INT, "status": STR, "prompt": TEXT_OR_NONE}),
+    "construct_access": answer({"construct_key": STR, "allowed": BOOL, "permission_required": BOOL,
+                                "wording_shared": BOOL}, {"reason": STR}),
+    "get_guide": answer({"survey_id": INT, "title": STR, "editable": BOOL, "parts": ARR}),
+    "add_guide_topic": answer({"survey_id": INT, "block_id": INT, "title": STR}),
+    "rename_guide_topic": answer({"survey_id": INT, "block_id": INT, "title": STR}),
+    "add_guide_question": answer({"survey_id": INT, "item_id": INT, "code": STR}),
+    "add_guide_subquestion": answer({"survey_id": INT, "item_id": INT, "code": STR, "sub_of": INT}),
+    "update_guide_question": answer({"survey_id": INT, "item_id": INT}),
+    "delete_guide_question": answer({"survey_id": INT, "deleted": INT}),
+    "list_coding_columns": answer({"survey_id": INT, "columns": ARR}),
+    "get_coding_scheme": answer({"survey_id": INT, "key": STR, "single": BOOL, "categories": ARR}),
+    "get_open_answers": answer({"survey_id": INT, "key": STR, "batch": STR, "answers": ARR}),
+    "suggest_codings": answer({"survey_id": INT, "key": STR, "suggested": INT}),
+    "list_transcripts": answer({"survey_id": INT, "analyses": ARR}),
+    "get_transcript_section": answer({"survey_id": INT, "project_id": INT, "section": INT, "text": STR,
+                                      "categories": ARR}),
+    "suggest_passages": answer({"survey_id": INT, "project_id": INT, "suggested": INT}),
+}
+for _name, _schema in OUTPUTS.items():
+    TOOLS[_name].output = _schema

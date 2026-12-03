@@ -66,7 +66,7 @@ def r_src(value):
     return dict(value)
 
 
-r_src.optional = True  # a row may leave it out (see items.base.r_dict)
+r_src.optional = True  # type: ignore[attr-defined]  # a row may leave it out (see items.base.r_dict)
 
 
 def key_of(item):

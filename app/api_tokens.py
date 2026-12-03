@@ -50,6 +50,13 @@ SCOPES = {
 }
 AGENT_SCOPES = ("agent:read", "agent:edit", "agent:create", "agent:images", "agent:data")
 DATA_SCOPE = "agent:data"  # answer texts and transcripts for coding (MCP concept E9): a tick of its own, off per organisation
+# the scopes some tool of the MCP endpoint needs (tests/platform/test_mcp_registry.py keeps it equal to agent_tools):
+# what /mcp describes as its scopes (RFC 9728); an MCP client asks for them when nothing else says which (probe
+# 2026-12-03: it asked for every scope, interviews and audio included)
+MCP_SCOPES = ("surveys:read", "data:read", "drafts:write", *AGENT_SCOPES)
+# what a 401 of /mcp suggests to ask for (WWW-Authenticate scope, which MCP clients take first): every tool except the
+# answer texts for coding, which a program asks for by name
+MCP_ASKED = tuple(s for s in MCP_SCOPES if s != DATA_SCOPE)
 
 
 def scope_label(scope):

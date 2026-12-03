@@ -14,7 +14,7 @@
 <section class="panel res-run">
   <p>{{ de_en("Die Ergebnisse werden berechnet: zum ersten Mal, oder weil sich die Datengrundlage seit der letzten Berechnung geändert hat.", "The results are being calculated: for the first time, or because the data basis has changed since the last calculation.") }}</p>
   <div class="batch-progress is-waiting" data-results-progress data-url="{{ url_for('surveys.results_progress', survey_id=survey.id) }}">
-    <div class="p-progress" role="progressbar" aria-label="{{ de_en('Ergebnisse berechnen', 'Calculate results') }}" aria-valuemin="0" aria-valuemax="100"><span data-bar style="width:0"></span></div>
+    <div class="p-progress" role="progressbar" aria-label="{{ de_en('Ergebnisse berechnen', 'Calculate results') }}" aria-valuemin="0" aria-valuemax="100"><span data-bar></span></div>
     <span data-status role="status">{{ de_en("Die Ergebnisse werden berechnet …", "The results are being calculated …") }}</span>
   </div>
   <noscript><button class="button" form="results-form">{{ icon("chart", 16) }} {{ de_en("Ergebnisse berechnen", "Calculate results") }}</button></noscript>

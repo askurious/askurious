@@ -4,6 +4,7 @@ import contextvars
 import copy
 import re
 import secrets
+from typing import Any
 
 from markupsafe import Markup, escape
 
@@ -632,12 +633,12 @@ class ItemType:
     # Results page (app/results.py): "auto" = per export column, numbers get M/Md/SD/Gini, anything else
     # counts answers; "categorical" = frequencies; "scale" = like auto plus Cronbach's alpha over the
     # item's columns; None = not summarised (e.g. feedback, conjoint: needs its own model)
-    result_kind = "auto"
+    result_kind: str | None = "auto"
     # Measurement level of the answer columns ("nominal" | "ordinal" | "metric"): decides which statistics
     # the results page shows and the SPSS measurement level. The first entry is the default; with more
     # than one the editor offers a switch (config "level"). None: follows from the data (see
     # export_spss._spss_dictionary), e.g. feedback elements; types with mixed columns override column_level.
-    levels = None
+    levels: tuple[str, ...] | None = None
 
     def level_choices(self, item):
         """The levels the editor offers for this item (a switch only with more than one)."""
@@ -672,11 +673,11 @@ class ItemType:
     # Editor: tabs over the item form as [(key, title, hint)] (elements carry data-cj-tab="key"),
     # and a panel below the form (e.g. the conjoint design)
     editor_tabs = None
-    panel_template = None
+    panel_template: str | None = None
     auto_next_hint = Both("sobald die Antwort vollständig ist", "as soon as the answer is complete")
     # Long-format export (one row per response and shown alternative): file prefix, what a row is (export page)
     # and a line for the README of the data package; see long_columns and long_rows
-    long_export = None
+    long_export: str | None = None
     long_export_label = ""
     long_export_note = ""
     long_private = False  # the long format holds what a public data package leaves out without the tick (exact positions)
@@ -685,7 +686,7 @@ class ItemType:
     # and statements, so the structure is locked once real participants have data (design_locked)
     design_lock = False
     # what the type can do and what it is for (FactSheet above); every registered type has one (tests/items/test_element_types.py)
-    fact_sheet = None
+    fact_sheet: FactSheet | None = None
 
     @property
     def search_words(self):
@@ -711,18 +712,18 @@ class ItemType:
 
     # config keys that say how a stored answer is read: the number of scale points, the range, the reversal. Like the
     # codes they stay as they are once real answers exist (answer_shape, editor.edit_item)
-    scale_keys = ()
+    scale_keys: tuple[str, ...] = ()
     # further config keys that say how export, codebook and results read a stored answer ("weiß nicht", the mode of
     # Bild markieren, ...; audit 2026-10-10, N-3): fixed as well once real answers exist (read_shape, READ_WORDS)
-    read_keys = ()
+    read_keys: tuple[str, ...] = ()
     # lists of elements (config keys) to which nothing may be added once real answers exist: in a Q sort and a ranking
     # a new statement or option changes the task itself (the forced distribution, the number of ranks), not only what
     # can be chosen (audit 2026-10-12, M-4, M-7; elsewhere adding stays allowed, decisions.md T-32)
-    closed_lists = ()
+    closed_lists: tuple[str, ...] = ()
     # lists of elements whose rows added in a survey opened for editing again carry "since": the questionnaire version
     # from which they are shown; earlier participations get -77 (not shown) in their columns, not 0 (audit 2026-10-12,
     # N-5; app/answer_lock.py stamp_added)
-    since_lists = ()
+    since_lists: tuple[str, ...] = ()
 
     def answer_shape(self, item):
         """What stored answers mean, as a comparable value: the variable name, the code and reversal of every element
@@ -941,7 +942,7 @@ class ItemType:
     # Settings of this type in a survey file (app/transfer.py): {config key: rule}, see the r_... rules above.
     # None: the type has not said what it takes, and is not read from a file at all. A new setting belongs here
     # with the bounds update_from_form gives it, or it is left out when a file is read in.
-    import_rules = None
+    import_rules: dict[str, Any] | None = None
 
     def import_config(self, config):
         """The settings of a file as this type stores them: (config, names of settings the editor would not
@@ -1101,7 +1102,7 @@ class ItemType:
 
     # the export label of <code>_unchanged for a type whose starting state is itself a complete answer (ranking: the
     # start order, constant sum: the even split), else None (UI/UX audit 2026-10-16, 105)
-    kept_start_label = None
+    kept_start_label: str | None = None
 
     def kept_start(self, item, answer, order):
         """1 if the answer is the starting state the page showed, confirmed without a change; 0 if it was changed;

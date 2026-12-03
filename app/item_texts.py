@@ -14,14 +14,14 @@ its own lang and dir on the page, and the preview can mark it as not translated 
 """
 import copy
 
-EMPTY = ("", None, [], {})
+EMPTY: tuple[object, ...] = ("", None, [], {})
 
 
 def empty(value):
     return value is None or (isinstance(value, (str, list, dict)) and not value)
 
 
-_DEFAULTS = {}
+_DEFAULTS: dict[tuple[str, str], dict] = {}  # (type, language): its default texts
 
 
 def defaults(kind, lang):

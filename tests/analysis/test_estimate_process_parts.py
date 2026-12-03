@@ -101,7 +101,8 @@ def test_probe_state_before_and_after_its_beats(app):
         started, beat = now - timedelta(minutes=12), now - timedelta(seconds=5)
         maxdiff_hb._write(path, {"asked": started.isoformat(), "started": started.isoformat(), "beat": beat.isoformat()})
         state = estimate.probe_state(app)
-        assert state["alive"] is True and state["age"] == 5 and state["minutes"] == 11.9                # from the start to the last beat
+        assert state["alive"] is True and 5 <= state["age"] < 3 * estimate.PROBE_BEAT                  # the clock runs on under load
+        assert state["minutes"] == 11.9                                               # from the start to the last beat
         old = now - timedelta(seconds=3 * estimate.PROBE_BEAT + 1)
         maxdiff_hb._write(path, {"asked": started.isoformat(), "started": started.isoformat(), "beat": old.isoformat()})
         assert estimate.probe_state(app)["alive"] is False                            # silent for three beats

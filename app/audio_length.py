@@ -13,7 +13,7 @@ from collections import OrderedDict
 
 from app import storage, webm_duration
 
-_cache = OrderedDict()
+_cache: OrderedDict[tuple[str, int, int], float | None] = OrderedDict()  # (path, size, mtime): seconds
 _lock = threading.Lock()
 CACHE_SIZE = 512
 TAIL = 65536

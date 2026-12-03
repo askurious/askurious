@@ -63,6 +63,22 @@ def test_open_answers_only_once_the_participants_were_told(app, client, survey):
     assert bad["isError"] is True
 
 
+def test_no_texts_go_out_before_there_is_a_scheme(app, client, survey):
+    """Texts went to the agent while suggest_codings could not take a suggestion yet (probe 2026-12-03)."""
+    key = _survey(app, client)
+    experiments_on(client, "coding", "agent")
+    with app.app_context():
+        db.session.add(Response(survey_id=1, source="real", is_preview=False, status=Response.COMPLETED, pid="pm",
+                                qversion=1, answers={"2": "Zu teuer"}, layout={}, started_at=datetime(2026, 11, 2)))
+        db.session.commit()
+    client.post(f"/surveys/1/categorise/{key}/ai/informed", data={"informed": "1", "to": "agent"})
+    got = _result(_tool(app.test_client(), _data_token(client), "get_open_answers", survey_id=1, key=key))
+    assert got["isError"] and "Kategorienschema" in got["content"][0]["text"] and "Zu teuer" not in str(got)
+    with app.app_context():
+        assert not db.session.scalar(db.select(db.func.count(AccessLog.id)).where(
+            AccessLog.detail.like("%Texte übertragen%")))
+
+
 def test_the_organisation_switches_it_off(app, client, survey, monkeypatch):
     _survey(app, client)
     experiments_on(client, "coding", "agent")

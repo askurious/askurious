@@ -77,7 +77,7 @@ def test_a_client_named_by_its_document_only_from_a_listed_domain(app, client, s
     assert client.get("/oauth/authorize", query_string={**query, "redirect_uri": "https://evil.example/cb"}).status_code == 400
     assert client.get("/oauth/authorize", query_string={**query, "resource": "https://elsewhere.example/mcp"}) \
         .status_code == 302                                                            # invalid_target back to it
-    r = client.post("/oauth/authorize?" + "&".join(f"{k}={v}" for k, v in query.items()), data={"answer": "allow"})
+    r = client.post("/oauth/authorize?" + "&".join(f"{k}={v}" for k, v in query.items()), data={"answer": "allow", "scope": query["scope"].split()})
     code = parse_qs(urlsplit(r.headers["Location"]).query)["code"][0]
     api = app.test_client()
     answer = api.post("/oauth/token", data={"grant_type": "authorization_code", "code": code, "client_id": DOC,
@@ -103,6 +103,37 @@ def test_a_document_that_does_not_name_itself_is_refused(app, client, survey, mo
              "code_challenge_method": "S256"}
     r = client.get("/oauth/authorize", query_string=query)
     assert r.status_code == 400 and "ungültig" in r.get_data(as_text=True)
+
+
+def test_the_person_picks_the_scopes(app, client, survey, monkeypatch):
+    """An MCP client asks for every scope the resource names (the MCP SDK 2.3, probe 2026-12-03): the 401 of /mcp
+    suggests the scopes of the tools without the answer texts for coding, /mcp names only the scopes of its tools, and
+    the person unticks on the consent page what the program shall not get; agent:data stays unticked until ticked."""
+    from app import api_tokens
+
+    _document(monkeypatch)
+    experiments_on(client, "agent")
+    client.post("/admin/programs/domains", data={"domain": "example.org"})
+    base = _base(app)
+    challenge = _rpc(app.test_client(), None, "tools/list").headers["WWW-Authenticate"]
+    asked = challenge.split('scope="')[1].split('"')[0].split()
+    assert "agent:edit" in asked and "agent:data" not in asked and "audio:read" not in asked
+    mcp = app.test_client().get("/.well-known/oauth-protected-resource/mcp").get_json()
+    assert mcp["scopes_supported"] == list(api_tokens.MCP_SCOPES) and "interviews:read" not in mcp["scopes_supported"]
+    verifier, pkce = _pkce()
+    query = {"response_type": "code", "client_id": DOC, "redirect_uri": BACK, "scope": " ".join(mcp["scopes_supported"]),
+             "state": "s", "code_challenge": pkce, "code_challenge_method": "S256", "resource": base + "/mcp"}
+    page = client.get("/oauth/authorize", query_string=query).get_data(as_text=True)
+    assert 'value="agent:edit" checked' in page and 'value="agent:data">' in page
+    url = "/oauth/authorize?" + "&".join(f"{k}={v}" for k, v in query.items())
+    nothing = client.post(url, data={"answer": "allow"})
+    assert "error=access_denied" in nothing.headers["Location"]                       # nothing ticked: nothing given
+    r = client.post(url, data={"answer": "allow", "scope": ["surveys:read", "agent:read", "audio:read"]})
+    code = parse_qs(urlsplit(r.headers["Location"]).query)["code"][0]
+    answer = app.test_client().post("/oauth/token", data={"grant_type": "authorization_code", "code": code,
+                                                          "client_id": DOC, "redirect_uri": BACK,
+                                                          "code_verifier": verifier}).get_json()
+    assert answer["scope"] == "surveys:read agent:read"                                # audio:read was not asked
 
 
 def test_registered_programs_may_ask_agent_scopes(app, client, survey):

@@ -341,7 +341,7 @@ def _tied_exact_p(ranks, n1):
 
 
 SPEARMAN_EXACT = 12  # Spearman without ties: exact distribution of S up to this n (Askurious default, see _s_counts)
-_S_COUNTS = {}
+_S_COUNTS: dict[int, list[int]] = {}
 
 
 def _s_counts(n):
@@ -389,7 +389,7 @@ def _rho_moments(n):
             mu6_s * Fraction(6, n ** 3 - n) ** 6)
 
 
-_S_SERIES = {}
+_S_SERIES: dict[int, tuple[float, list[float]]] = {}
 
 
 def _s_series(n):
