@@ -701,6 +701,21 @@ def get_results(agent, args):
     return {"survey_id": survey.id, **found, "items": items, "next": after}
 
 
+@tool("get_model_estimates", "Read the model results of a survey in numbers, as far as its results page computed them "
+      "(nothing is estimated here): per hierarchical Bayes element (CBC, ACBC, MaxDiff) its state (current; stale: the "
+      "data changed since, open the results page to estimate anew), persons, part-worths per level and importances "
+      "per attribute (means with interval) or MaxDiff scores; the fit of the current structural equation model (CB: "
+      "chi2, df, CFI, RMSEA, SRMR; R², reliability); the counts of the quality assurance (null until its page was "
+      "opened). Fewer than 5 persons come as \"< 5\" without figures. Needs the scope data:read and the role Edit.",
+      {"survey_id": SURVEY_ID}, ["survey_id"], role="editor", untrusted=True, api="api.model_results",
+      scope="data:read")
+def get_model_estimates(agent, args):
+    from app import api_queries
+
+    survey = _survey(agent, args["survey_id"], "editor")
+    return {"survey_id": survey.id, **api_queries.model_results(survey)}
+
+
 TRANSLATION_LANG = {"type": "string", "description": "A language of the survey other than its default language."}
 
 
@@ -2074,6 +2089,8 @@ OUTPUTS = {
     "check_survey": answer({"survey_id": INT, "can_start": BOOL_OR_NONE, "findings": ARR}),
     "get_results": answer({"survey_id": INT, "computed": BOOL, "computed_at": TEXT_OR_NONE, "items": ARR, **NEXT},
                           {"job": STR, "retry_after": INT_OR_NONE}),
+    "get_model_estimates": answer({"survey_id": INT, "hb": ARR, "sem": _kinds("object", "null"),
+                                 "quality": _kinds("object", "null")}),
     "get_translation": answer({"survey_id": INT, "language": STR, "items": ARR, **NEXT}),
     "set_translation": answer({"survey_id": INT, "items": ARR}),
     "get_item": answer({"item": OBJ, "design_check": ARR},

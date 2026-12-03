@@ -102,3 +102,49 @@ def test_a_failed_job_is_not_started_again_at_once(app, client, survey, monkeypa
     assert found["computed"] is False and found["job"] == "failed" and found["retry_after"] is None
     with app.app_context():
         assert background_jobs.run_waiting() == 0                                        # nothing new queued
+
+
+def test_model_results_only_what_is_kept_and_small_numbers_hidden(app, client, survey, monkeypatch):
+    """get_model_estimates and GET /results/models (MCP round 2, E7): nothing is estimated; the HB figures of an element,
+    the fit of the current SEM version and the counts of the quality page as far as they are kept; under 5 persons
+    "< 5" without figures."""
+    from app import maxdiff_hb, quality
+    from app.sem import versions as sem_versions
+
+    experiments_on(client, "agent")
+    add(client, "maxdiff")
+    token = _token(client, ["data:read"])
+    api = app.test_client()
+    empty = _result(_tool(api, token, "get_model_estimates", survey_id=1))["structuredContent"]
+    assert empty["hb"] == [] and empty["sem"] is None and empty["quality"] is None
+    persons = {"n": 12}
+    monkeypatch.setattr(maxdiff_hb, "load", lambda item: {"stored": True})
+    monkeypatch.setattr(maxdiff_hb, "current", lambda item: {"pids": list(range(persons["n"]))})
+    monkeypatch.setattr(maxdiff_hb, "summary", lambda res, labels: {
+        "rows": [{"label": "Preis", "score": 31.23456, "lo": 28.0, "hi": 34.5, "u": 1.2}], "anchored": False,
+        "converged": True, "rlh": {"mean": 0.61, "chance": 0.25}})
+    monkeypatch.setattr(sem_versions, "page", lambda survey: {"current": type("V", (), {"number": 2, "figures": {
+        "n": 40, "method": "cb", "fit": {"chi2": 3.1, "df": 2, "cfi": 0.99, "rmsea": 0.03, "srmr": 0.02},
+        "r2": {"Absicht": 0.4}, "measure": {}, "paths": [["Einstellung", "Absicht", 0.5, 0.001]]}})()})
+    monkeypatch.setattr(quality, "kept_patterns", lambda survey, pool: {
+        "n": 40, "speeders": 3, "marked": 6, "rows": [{"column": "qc_straight", "label": "Geradeaus", "notable": 7}]})
+    found = _result(_tool(api, token, "get_model_estimates", survey_id=1))["structuredContent"]
+    hb = found["hb"][0]
+    assert hb["state"] == "current" and hb["persons"] == 12 and hb["statements"][0]["score"] == 31.2346
+    assert found["sem"]["fit"]["cfi"] == 0.99 and found["sem"]["paths"][0] == {"from": "Einstellung", "to": "Absicht",
+                                                                               "std": 0.5, "p": 0.001}
+    assert found["quality"]["speeders"] == "< 5" and found["quality"]["marked"] == 6
+    same = api.get("/api/v1/surveys/1/results/models", headers={"Authorization": f"Bearer {token}"}).get_json()
+    assert same["hb"] == found["hb"] and same["sem"] == found["sem"]                          # the same function
+    persons["n"] = 3
+    small = _result(_tool(api, token, "get_model_estimates", survey_id=1))["structuredContent"]["hb"][0]
+    assert small["persons"] == "< 5" and "statements" not in small
+    monkeypatch.setattr(maxdiff_hb, "current", lambda item: None)
+    assert _result(_tool(api, token, "get_model_estimates", survey_id=1))["structuredContent"]["hb"][0]["state"] == "stale"
+
+
+def test_model_results_need_data_read(app, client, survey):
+    experiments_on(client, "agent")
+    reading = _token(client, ["surveys:read"])
+    tools = {t["name"] for t in _result(_rpc(app.test_client(), reading, "tools/list"))["tools"]}
+    assert "get_model_estimates" not in tools

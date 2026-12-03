@@ -1184,6 +1184,14 @@ def _from_store(survey, pool, key):
     return kept[0]
 
 
+def kept_patterns(survey, pool):
+    """The figures of the page Qualitätssicherung (summary()) if they are kept, else None: never computed here
+    (api_queries.model_results reads them for programs and AI agents)."""
+    key = _page_key(survey, pool)
+    found = _PAGE.get(key) or _from_store(survey, pool, key)
+    return found.get("patterns") if isinstance(found, dict) else None
+
+
 def kept(survey, pool):
     """Whether page() can answer without reading the participations (kept in this process or on the server): the
     page then answers in the request also from REPORT_JOB_THRESHOLD participations on (app/report_jobs.py)."""

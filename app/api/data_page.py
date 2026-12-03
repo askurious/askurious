@@ -44,6 +44,18 @@ def results_summary(survey_id):
     return _send_back(jsonify(api_queries.results_summary(api.survey(survey_id))))
 
 
+@bp.get("/surveys/<sid:survey_id>/results/models")
+@doc("data", "data:read", "Die Modellergebnisse in Zahlen, soweit die Seite „Ergebnisse“ sie berechnet hat: Teilnutzen "
+     "und Wichtigkeiten der Hierarchical-Bayes-Schätzungen (CBC, ACBC, MaxDiff), die Güte des aktuellen "
+     "Strukturgleichungsmodells und die Zahlen der Qualitätssicherung; nichts wird neu berechnet, unter 5 Personen „< 5“ "
+     "ohne Werte", "The model results in numbers, as far as the page “Results” computed them: part-worths and "
+     "importances of the hierarchical Bayes estimates (CBC, ACBC, MaxDiff), the fit of the current structural equation "
+     "model and the counts of the quality assurance; nothing is computed anew, under 5 persons “< 5” without values",
+     (SURVEY_ID,), mcp=Mcp("get_model_estimates", "Modellergebnisse lesen", "Read model results"))
+def model_results(survey_id):
+    return _send_back(jsonify(api_queries.model_results(api.survey(survey_id))))
+
+
 @bp.get("/surveys/<sid:survey_id>/data.sav")
 @doc("data", "data:read", "Der Datensatz als SPSS-Datei (.sav) mit Variablen- und Wertelabels",
      "The data set as SPSS file (.sav) with variable and value labels", (SURVEY_ID, *POOL),

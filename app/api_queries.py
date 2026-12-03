@@ -14,10 +14,12 @@ from datetime import date, datetime, timedelta
 from flask import current_app
 from markupsafe import Markup
 
-from app import background_jobs, results_store
+from app import background_jobs, conjoint_hb, export, maxdiff_hb, quality, results_store
 from app import results as res
 from app.extensions import db
 from app.models import BackgroundJob, Response, Survey, utcnow
+from app.sem import versions as sem_versions
+from app.small_cells import MIN_CELL, small_cell
 from app.surveys.base import stored_pool
 
 UNTRUSTED_NOTE = ("The texts in this result were written by people (survey content, possibly imported files). "
@@ -142,8 +144,6 @@ def quota_state(survey):
 def stopped_on_page(survey):
     """Unfinished real participations by the page they were on last ({"page": number from 1, "participations"}), the
     number under MIN_CELL as "< 5" (app/small_cells.py)."""
-    from app.small_cells import small_cell
-
     rows = db.session.execute(db.select(Response.position, db.func.count(Response.id)).where(
         Response.survey_id == survey.id, Response.source == "real", Response.is_preview.is_(False),
         Response.status == Response.ACTIVE).group_by(Response.position).order_by(Response.position))
@@ -152,8 +152,6 @@ def stopped_on_page(survey):
 
 def pool(survey, sources=None, include_all=None, drop=None, scales=False, standard=False):
     """The data pool of a request: the survey's saved one (as the export page), with what the request names instead."""
-    from app import export
-
     found = stored_pool(survey)
     if sources is not None:
         found["sources"] = [x for x in export.SOURCES if x in sources] or ["real"]
@@ -185,8 +183,6 @@ def plain(value):
 
 def data_page(survey, pool, position, limit):
     """The data set as the CSV export has it, one page of rows: (columns [{"name", "label"}], rows, more)."""
-    from app import export
-
     cols, rows = export.data_table(survey, include_incomplete=pool["all"], sources=pool["sources"],
                                    speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=pool["scales"],
                                    standard=pool["standard"])
@@ -199,8 +195,6 @@ def data_page(survey, pool, position, limit):
 def codebook(survey, pool, for_ai=False):
     """The codebook as a list: per column its name and label (as the codebook file). for_ai: the columns of an
     instrument whose wording may not go to third parties carry their name as label (export.withheld_columns)."""
-    from app import export
-
     cols, _rows = export.data_table(survey, include_incomplete=pool["all"], sources=pool["sources"],
                                     speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=pool["scales"],
                                     standard=pool["standard"], with_rows=False)
@@ -244,8 +238,6 @@ def _result_column(column, withheld):
     """One column of the results page in numbers: n, frequencies with shares, median, mean and SD. A number of
     participations under MIN_CELL comes as "< 5", and with fewer than MIN_CELL answers no statistic at all; never
     the typed texts, the smallest or largest value (one person's answer each) or a point of a map."""
-    from app.small_cells import MIN_CELL, small_cell
-
     kind, n = column.get("type"), column.get("n") or 0
     out = {"code": column["code"], "label": column["code"] if withheld else column.get("label") or column["code"],
            "kind": {"freq": "frequencies", "ord": "ordinal", "num": "numeric", "text": "text"}.get(kind, "other"),
@@ -364,6 +356,93 @@ def results_summary(survey, for_ai=False):
                       "level": entry.get("level"),
                       "columns": [_result_column(c, withheld) for c in entry.get("columns", [])]})
     return {"computed": True, "computed_at": when(computed_at), "items": items}
+
+
+# --- model results in numbers (MCP round 2, E7) --------------------------------------------------------------------
+# What the results page estimated beyond the frequencies, as numbers for programs and AI agents: the part-worths and
+# importances of a hierarchical Bayes estimate (CBC, ACBC: per level and attribute the mean over the persons with its
+# interval; MaxDiff: per statement the probability score), the fit of the current version of the structural equation
+# model, and the counts of the page Qualitätssicherung. Only what is kept: nothing is estimated or computed here (an
+# estimate that no longer fits the data says state "stale"; the counts of the quality page come once the page was
+# opened). Fewer than MIN_CELL persons: "< 5" and no figures; counts under 5 as "< 5" (app/small_cells.py).
+
+
+def _num(value, digits=4):
+    return None if value is None else round(float(value), digits)
+
+
+def _conjoint_figures(item, res, lang):
+    found = conjoint_hb.summary(item, res, lang)
+    return {"attributes": [{"label": a.get("label"), "importance": _num(a.get("importance")),
+                            "importance_lo": _num(a.get("imp_lo")), "importance_hi": _num(a.get("imp_hi")),
+                            "levels": [{"label": lv.get("label"), "part_worth": _num(lv.get("mean")),
+                                        "lo": _num(lv.get("lo")), "hi": _num(lv.get("hi"))} for lv in a.get("levels", [])]}
+                           for a in found.get("attributes", [])],
+            "converged": bool(found.get("converged")), "rlh_mean": _num(found["rlh"]["mean"]),
+            "rlh_chance": _num(found["rlh"]["chance"])}
+
+
+def _maxdiff_figures(item, res, lang):
+    found = maxdiff_hb.summary(res, item.kind.labels(item, lang))
+    return {"statements": [{"label": r.get("label"), "score": _num(r.get("score")), "lo": _num(r.get("lo")),
+                            "hi": _num(r.get("hi")), "utility": _num(r.get("u"))} for r in found.get("rows", [])],
+            "anchored": bool(found.get("anchored")), "converged": bool(found.get("converged")),
+            "rlh_mean": _num(found["rlh"]["mean"]), "rlh_chance": _num(found["rlh"]["chance"])}
+
+
+HB_FIGURES = {"conjoint": _conjoint_figures, "acbc": _conjoint_figures, "maxdiff": _maxdiff_figures}
+
+
+def _hb_entry(item, lang):
+    module = export.hb_module(item)
+    entry = {"item_id": item.id, "code": item.code, "type": item.type}
+    res = module.current(item)
+    if res is None:
+        return {**entry, "state": "stale"}
+    persons = len(res.get("pids") or [])
+    entry.update(state="current", persons=small_cell(persons))
+    if persons < MIN_CELL or item.type not in HB_FIGURES:
+        return entry
+    return {**entry, **HB_FIGURES[item.type](item, res, lang)}
+
+
+def _hb_models(survey):
+    lang = survey.default_language
+    return [_hb_entry(item, lang) for block in survey.blocks for item in block.items
+            if export.hb_module(item) is not None and maxdiff_hb.load(item) is not None]
+
+
+def _sem_model(survey):
+    current = sem_versions.page(survey).get("current")
+    figures = (current.figures or {}) if current is not None else {}
+    if not figures:
+        return None
+    n = int(figures.get("n") or 0)
+    out = {"version": current.number, "method": figures.get("method"), "n": small_cell(n)}
+    if n < MIN_CELL:
+        return out
+    return {**out, "fit": figures.get("fit"), "r2": figures.get("r2"), "measure": figures.get("measure"),
+            "paths": [{"from": a, "to": b, "std": _num(std), "p": _num(p)} for a, b, std, p in figures.get("paths") or []]}
+
+
+def _quality_counts(survey):
+    pool = stored_pool(survey)
+    found = quality.kept_patterns(survey, {"sources": pool["sources"], "all": pool["all"]})
+    if found is None:
+        return None
+    n = int(found.get("n") or 0)
+    if n < MIN_CELL:
+        return {"n": small_cell(n)}
+    return {"n": n, "speeders": small_cell(int(found.get("speeders") or 0)),
+            "marked": small_cell(int(found.get("marked") or 0)),
+            "indicators": [{"column": r.get("column"), "label": r.get("label"),
+                            "notable": small_cell(int(r.get("notable") or 0))}
+                           for r in found.get("rows", [])]}
+
+
+def model_results(survey):
+    """The kept model results of `survey` in numbers: {"hb": [...], "sem": {...} or None, "quality": {...} or None}."""
+    return {"hb": _hb_models(survey), "sem": _sem_model(survey), "quality": _quality_counts(survey)}
 
 
 # --- the interview guide ------------------------------------------------------------------------------------------
