@@ -85,6 +85,8 @@ def test_the_laser_dot_shows_briefly_and_is_not_a_stroke(app, client, monkeypatc
 
     code, sid, block, (first, _) = _deck(app, client)
     steer(client, code, action="start")
+    # long enough for a loaded machine: two seconds between saving and reading were once too short (PG run 2026-12-03)
+    monkeypatch.setattr(ink, "LASER_SECONDS", 3600)
     _save(client, code, first, laser=[0.4, 0.5])
     got = _ink(client, code, first)
     assert got["laser"] == [0.4, 0.5] and got["strokes"] == [] and got["rev"] == 0

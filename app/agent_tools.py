@@ -1025,23 +1025,37 @@ def delete_item(agent, args):
     return _done(result, item_id=args["item_id"], deleted=True)
 
 
-@tool("undo", "Take back this agent's last change of a draft. Works only while the newest step in your undo history "
-      "is one this token made; changes made by people are taken back in the editor.",
+def _undoable(agent, args):
+    """The survey whose last step the agent takes back: a draft questionnaire as _editable, or a draft interview guide
+    (its tools write steps of the agent too, _guide_draft); a running guide or a live poll stays closed."""
+    survey = _survey(agent, args["survey_id"], "editor")
+    if survey.interview is None or survey.live is not None:
+        _draft(survey)
+    elif not survey.is_editable:
+        from app.editor.base import not_draft_message
+
+        raise ToolError(not_draft_message())
+    return survey
+
+
+@tool("undo", "Take back this agent's last change of a draft questionnaire or draft interview guide. Works only while "
+      "the newest step in your undo history is one this token made; changes made by people are taken back in the "
+      "editor or on the guide page. Not for live polls or running guides.",
       {"survey_id": SURVEY_ID}, ["survey_id"], role="editor", read_only=False, title=("Rückgängig", "Undo"))
 def undo_last(agent, args):
     from app import undo
     from app.models import EditStep
 
-    survey = _editable(agent, args)
+    survey = _undoable(agent, args)
     steps = undo.history(survey, agent.user)["undo"]
     if not steps:
         raise ToolError(de_en("Es gibt nichts mehr zurückzunehmen.", "There is nothing more to undo."))
     top = db.session.get(EditStep, steps[0].id)
     if agent.token_id is None or (top.data or {}).get("agent") != agent.token_id:
         raise ToolError(de_en("Der letzte Schritt im Verlauf stammt nicht von diesem Agenten („{step}“); "
-                              "zurücknehmen lässt er sich im Editor.",
+                              "zurücknehmen lässt er sich im Editor bzw. auf der Leitfadenseite.",
                               "The last step in the history was not made by this agent (“{step}”); it can be "
-                              "undone in the editor.", step=undo.label(top)))
+                              "undone in the editor or on the guide page.", step=undo.label(top)))
     result = editor_call("editor.undo", survey, form={"only": str(top.id)})
     answer = result.json or {}
     if answer.get("stale"):

@@ -2,6 +2,7 @@ import os
 import shutil
 import sqlite3
 import sys
+import time
 
 # One BLAS/OpenMP thread per test process, set before anything imports numpy. Otherwise each xdist worker starts
 # a thread per logical CPU for every matrix step, and a few parallel runs fill all cores of the machine.
@@ -49,11 +50,22 @@ def _pg_url(name):
 
 def _pg_admin(*statements):
     from sqlalchemy import create_engine
+    from sqlalchemy.exc import OperationalError
 
     engine = create_engine(PG_SERVER, isolation_level="AUTOCOMMIT")
     with engine.connect() as connection:
         for statement in statements:
-            connection.exec_driver_sql(statement)
+            # DROP ... WITH (FORCE) ends the sessions it finds, but a connection of the test before (a job's process,
+            # a pool closing late) can come in again meanwhile: "is being accessed by other users" (PG run of the
+            # deploy 2026-12-03, one setup error in 7317). Such a drop tries again a few times.
+            for attempt in range(5):
+                try:
+                    connection.exec_driver_sql(statement)
+                    break
+                except OperationalError as error:
+                    if attempt == 4 or "being accessed by other users" not in str(error):
+                        raise
+                    time.sleep(0.5)
     engine.dispose()
 
 

@@ -62,3 +62,31 @@ def test_guide_tools_refuse_a_questionnaire_and_a_running_guide(app, client, sur
     item_id = first(app, sid)
     r = _tool(api, token, "update_guide_question", survey_id=sid, item_id=item_id, question="x").get_json()["result"]
     assert r["isError"] is True
+
+
+def test_undo_takes_back_the_agents_own_last_step_of_a_guide(app, client):
+    code, sid = make(app, client)
+    experiments_on(client, "agent")
+    _, token = _create(client, scope="edit")
+    api = app.test_client()
+    topic = next(p for p in _ok(_tool(api, token, "get_guide", survey_id=sid))["parts"] if p["part"] == "guide")
+    question = _ok(_tool(api, token, "add_guide_question", survey_id=sid, block_id=topic["block_id"],
+                         question="Was hat sich verändert?"))
+    with app.app_context():
+        step = db.session.scalars(db.select(EditStep).filter_by(survey_id=sid).order_by(EditStep.id.desc())).first()
+        assert step.data.get("agent") is not None and step.label.startswith("KI-Agent (Token ")
+    undone = _ok(_tool(api, token, "undo", survey_id=sid))
+    assert undone["undone"]
+    with app.app_context():
+        assert db.session.get(Item, question["item_id"]) is None                       # the question is gone again
+    # a step of the person on top: the agent does not take it back
+    _ok(_tool(api, token, "add_guide_question", survey_id=sid, block_id=topic["block_id"], question="Noch eine?"))
+    assert client.post(f"/surveys/{sid}/editor/blocks/{topic['block_id']}/items",
+                       data={"type": "guide_question"}).status_code == 302
+    refused = _tool(api, token, "undo", survey_id=sid).get_json()["result"]
+    assert refused["isError"] is True and "nicht von diesem Agenten" in refused["content"][0]["text"]
+    # a running guide stays closed
+    with app.app_context():
+        db.session.get(Survey, sid).status = Survey.RUNNING
+        db.session.commit()
+    assert _tool(api, token, "undo", survey_id=sid).get_json()["result"]["isError"] is True

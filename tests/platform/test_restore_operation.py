@@ -151,8 +151,8 @@ def test_s4_accounts_tokens_and_participations_go_again_by_the_apps_way(app, cli
     monkeypatch.setattr(coding, "forget", lambda s, rows: forgotten.append([r.id for r in rows]) or real_forget(s, rows))
     with app.app_context():
         dry = tool.apply(db.engine, saved)
-    tokens = {k: v for k, v in dry["tokens"].items() if k != "data_token"}  # data_token: no model since 2026-12-02
-    assert dry["accounts_named"] == [other_id] and tokens == {"auth_token": 0, "login_session": 1, "passkey": 0}
+    assert dry["accounts_named"] == [other_id]
+    assert dry["tokens"] == {"auth_token": 0, "login_session": 1, "passkey": 0}  # data_token: dropped in 0139
     assert dry["links"]["api_token"] == 1
     assert dry["codings"] == [1] and not forgotten
     with app.app_context():

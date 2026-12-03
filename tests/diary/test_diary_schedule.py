@@ -141,7 +141,9 @@ def test_an_entry_stays_fast_with_the_largest_schedule_allowed(app, client):
     right = phone.post(API + "/entry", json={"module": "m1", "due": millis}, headers=_bearer(secret))
     took = clock.process_time() - began
     assert wrong.status_code == 400
-    assert right.status_code in (200, 400)  # 400 if the newest prompt belongs to another module
+    # 400 if the newest prompt belongs to another module; 410 between midnight and the first prompt of the day, when
+    # the newest prompt is yesterday's and over with its day (deploy run 2026-12-03, 02:20)
+    assert right.status_code in (200, 400, 410)
     assert took < 2.0, f"two entries took {took:.2f} s"
 
 
