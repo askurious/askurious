@@ -121,6 +121,18 @@ Ersetzen Sie die Adresse durch die Ihrer Plattform und 12 durch die Nummer Ihrer
 
 Wie die Felder heißen (`mcpServers`, `type`), hängt vom Client ab; Adresse und Header bleiben dieselben. Ohne Token geht es per Anmeldung (OAuth, siehe [Abschnitt 7](#7-programme-mit-anmeldung-oauth)), wenn die Admins der Plattform das Programm zugelassen haben: Dann steht nur die Adresse in der Konfiguration, der Client öffnet die Anmeldung, und Sie wählen Bereiche und Befragungen. Das Token gehört weder in die Adresse noch in Dateien, die andere sehen.
 
+**Nur einen Teil der Werkzeuge laden.** Ein Client, der nicht alle Werkzeuge braucht, nennt die Gruppen in der Adresse, zum Beispiel `https://askurious.de/mcp?tools=read,design`. Dann bietet die Schnittstelle nur deren Werkzeuge an, dazu die Ressourcen, die zu ihnen gehören, und die Vorlagen, deren Werkzeuge alle darin liegen; ein Werkzeug außerhalb wird abgelehnt. Ohne `tools` gibt es wie bisher alle Werkzeuge, die die Bereiche des Tokens erlauben. Die Gruppen engen nur ein, sie geben kein Recht dazu:
+
+| Gruppe | Werkzeuge |
+|---|---|
+| `read` (auch `lesen`) | Befragungen, Fragebogen, Codebuch, Stand der Datenerhebung, Prüfung, Übersetzung lesen, Ergebnisse, Modellergebnisse |
+| `design` (auch `entwerfen`) | Fragebogen und Ablauf im Entwurf bearbeiten, Bausteine und Konstrukte, Übersetzung schreiben, Bildstil und Bilder, `apply_changes`, `undo`, `redo`, neuer Entwurf |
+| `guide` (auch `leitfaden`) | Interviewleitfaden lesen und im Entwurf bearbeiten |
+| `test` (auch `testen`) | Dummy-Teilnahmen erzeugen und ihren Fortschritt sehen |
+| `data` (auch `daten`) | Kodierhilfe: offene Antworten und Transkripte (eigener Bereich, experimentell) |
+
+Ein Agent, der Entwürfe bearbeitet, braucht meist `read,design`; `undo` und `redo` gehören zu `design`, auch für Leitfäden. Ein unbekannter Gruppenname wird mit der Liste der Gruppen abgelehnt. Das Token und die Anmeldung gelten für `…/mcp` mit jeder Auswahl.
+
 ## 10. Referenz
 
 Jeder Abruf mit seinem Bereich und seinen Angaben; `{survey_id}` ist die Nummer der Befragung oder des Leitfadens.

@@ -23,6 +23,8 @@ import csv
 import io
 import re
 import zipfile
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 from app import text_tools
 from app.items.base import plain
@@ -31,6 +33,7 @@ NAME = "ergebnistabellen.zip"
 SHOWN = "wie_angezeigt"
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 OVERVIEW = "Übersicht"
+Shown = tuple[str, str, list[str] | None, list[list[str]]]  # (title, section id, head, rows) of a shown table
 
 # file -> (columns, German description, English description); the order is the order in README and tabellen.csv
 FILES = {
@@ -143,14 +146,14 @@ FILES = {
 class Tables:
     """The rows of every core file, in the order they are found."""
 
-    def __init__(self):
-        self.rows = {name: [] for name in FILES}
+    def __init__(self) -> None:
+        self.rows: dict[str, list[dict[str, Any]]] = {name: [] for name in FILES}
 
-    def add(self, file, /, **values):
+    def add(self, file: str, /, **values: Any) -> None:
         self.rows[file].append(values)
 
 
-def _cell(value):
+def _cell(value: Any) -> str:
     """A value as the files write it: empty for nothing, 1/0 for yes/no, a decimal point, no rounding."""
     if value is None:
         return ""
@@ -168,15 +171,15 @@ def _cell(value):
     return str(value)
 
 
-def _text(value):
+def _text(value: Any) -> str:
     return " ".join(plain(str(value)).split()) if value not in (None, "") else ""
 
 
-def _pair(pair):
+def _pair(pair: Sequence[Any] | None) -> tuple[Any, Any]:
     return (pair[0], pair[1]) if pair and len(pair) >= 2 else (None, None)
 
 
-def csv_bytes(columns, rows, separator="comma"):
+def csv_bytes(columns: Sequence[str], rows: Iterable[Any], separator: str | None = "comma") -> bytes:
     """One file: UTF-8 with a byte order mark (Excel), the chosen separator, values as _cell writes them."""
     out = io.StringIO()
     w = csv.writer(out, delimiter=";" if separator == "semicolon" else ",", lineterminator="\r\n")
@@ -188,7 +191,7 @@ def csv_bytes(columns, rows, separator="comma"):
 
 # --- the core files -----------------------------------------------------------------------------------------------
 
-def _frequencies(t, e):
+def _frequencies(t: Tables, e: dict[str, Any]) -> None:
     code = e["item"].code
     for c in e.get("columns") or []:
         if c.get("type") not in ("freq", "ord") or not c.get("n"):
@@ -213,7 +216,7 @@ def _frequencies(t, e):
                   n_gueltig=r.get("n"), fehlend=False)
 
 
-def _numbers(t, e):
+def _numbers(t: Tables, e: dict[str, Any]) -> None:
     for c in e.get("columns") or []:
         if c.get("type") != "num" or not c.get("n"):
             continue
@@ -223,7 +226,7 @@ def _numbers(t, e):
               min=c.get("min"), max=c.get("max"), ci_low=lo, ci_high=hi, gini=c.get("gini"))
 
 
-def _scales(t, e):
+def _scales(t: Tables, e: dict[str, Any]) -> None:
     code = e["item"].code
     found = ([("", e["scale"])] if e.get("scale") else []) + [(s.get("name") or "", s) for s in e.get("subscales") or []]
     for name, s in found:
@@ -239,13 +242,13 @@ def _scales(t, e):
                   trennschaerfe=r.get("rit"), alpha_ohne=r.get("alpha_without"), ladung=r.get("loading"))
 
 
-def _figures(t, code, model, pairs):
+def _figures(t: Tables, code: str, model: str, pairs: Iterable[tuple[str, Any]]) -> None:
     for name, value in pairs:
         if value is not None:
             t.add("wahlmodell_kennwerte.csv", frage=code, modell=model, kennwert=name, wert=value)
 
 
-def _logit(t, code, m):
+def _logit(t: Tables, code: str, m: dict[str, Any] | None) -> None:
     if not m or not m.get("attributes"):
         return
     _figures(t, code, "logit", [("personen", m.get("persons")), ("entscheidungen", m.get("sets")),
@@ -267,7 +270,7 @@ def _logit(t, code, m):
         t.add("wahlmodell_logit.csv", frage=code, art="konstante", beta=m["asc"], se=m.get("asc_se"))
 
 
-def _hb_levels(t, code, hb, scale):
+def _hb_levels(t: Tables, code: str, hb: dict[str, Any], scale: str) -> None:
     for a in hb.get("attributes") or []:
         base = {"frage": code, "skala": scale, "merkmal_code": a.get("code"), "merkmal": _text(a.get("label"))}
         for n, lv in enumerate(a.get("levels") or [], start=1):
@@ -285,7 +288,7 @@ def _hb_levels(t, code, hb, scale):
               ci_high=asc.get("hi"), sd=asc.get("sd"), q1=asc.get("q1"), median=asc.get("median"), q3=asc.get("q3"))
 
 
-def _hb(t, code, hb):
+def _hb(t: Tables, code: str, hb: dict[str, Any] | None) -> None:
     if not hb:
         return
     conv, settings, rlh = hb.get("convergence") or {}, hb.get("settings") or {}, hb.get("rlh") or {}
@@ -318,7 +321,7 @@ def _hb(t, code, hb):
         _hb_levels(t, code, hb["diffs"], "normiert")
 
 
-def _search(t, code, res):
+def _search(t: Tables, code: str, res: dict[str, Any] | None) -> None:
     if not res or not res.get("rows"):
         return
     conf = res.get("confirm") or {}
@@ -332,7 +335,7 @@ def _search(t, code, res):
               delta_ll=c.get("mean"), status=r.get("status"), ergebnis=_text(r.get("status_label")))
 
 
-def _segments(t, code, lc):
+def _segments(t: Tables, code: str, lc: Any) -> None:
     res = (lc or {}).get("result")
     if not res:
         return
@@ -347,7 +350,7 @@ def _segments(t, code, lc):
         t.add("segmente.csv", frage=code, segment=s["index"] + 1, name=_text(s.get("name")), anteil=s.get("share"),
               ci_low=s.get("lo"), ci_high=s.get("hi"), personen=s.get("persons"), sicher=s.get("sure"), rlh=s.get("rlh"))
 
-    def per_segment(values):
+    def per_segment(values: Sequence[Any] | None) -> list[tuple[int, str, Any]]:
         return [(c, names[c] if c < len(names) else "", v) for c, v in enumerate(values or [])]
 
     for a in res.get("attributes") or []:
@@ -384,7 +387,7 @@ def _segments(t, code, lc):
     if means:
         # the individual HB values per segment (segments._hb_means): mean, SD and n of the people whose most likely
         # segment it is; CBC and ACBC on both scales. A view kept in the earlier form has the weighted means only.
-        def hb_rows(rows, sizes, skala):
+        def hb_rows(rows: Iterable[dict[str, Any]] | None, sizes: Sequence[Any], skala: str | None) -> None:
             for row in rows or []:
                 levels = row.get("levels") or [{"label": row.get("label"), "values": row.get("values"), "sd": row.get("sd")}]
                 for n, lv in enumerate(levels, start=1):
@@ -441,7 +444,7 @@ def _segments(t, code, lc):
                           sd=v.get("sd"))
 
 
-def core(data):
+def core(data: dict[str, Any]) -> Tables:
     """Tables with the rows of every core file, from the kept results of results.compute()."""
     t = Tables()
     for e in data.get("items") or []:
@@ -461,12 +464,12 @@ def core(data):
 
 # --- the tables of the results page as they stand there ------------------------------------------------------------
 
-def _slug(text, most=48):
+def _slug(text: str | None, most: int = 48) -> str:
     text = re.sub(r"[^a-z0-9]+", "-", (text or "").lower().translate(text_tools.UMLAUTS)).strip("-")
     return text[:most].rstrip("-") or "tabelle"
 
 
-def shown(root):
+def shown(root: Any) -> list[tuple[str, str, list[str], list[list[str]]]]:
     """[(title, section id, head, rows)] of every table of the results page (an lxml tree, results_pdf.page_tree), in
     the page's order, the cells as plain text."""
     from app import results_pdf as pdf
@@ -487,13 +490,13 @@ def shown(root):
 
 # --- the ZIP -------------------------------------------------------------------------------------------------------
 
-def _basis(survey, ui, data, pool, computed_at):
+def _basis(survey: Any, ui: str | None, data: Any, pool: Any, computed_at: Any) -> list[str]:
     """What the tables stand on, as lines: the title, the data basis, what is left out, when it was computed."""
     from app import brand, timeutil
 
     en = ui == "en"
 
-    def say(de, en_text, **values):
+    def say(de: str, en_text: str, **values: Any) -> str:
         return (en_text if en else de).format(**values)
 
     sources = {"real": say("echte Teilnahmen", "real participations"), "test": say("Testdurchläufe", "test runs"),
@@ -518,11 +521,12 @@ def _basis(survey, ui, data, pool, computed_at):
     return lines
 
 
-def _readme(survey, ui, data, pool, computed_at, files, n_shown, separator, book=False):
+def _readme(survey: Any, ui: str | None, data: Any, pool: Any, computed_at: Any, files: Iterable[tuple[str, int]], n_shown: int,
+            separator: str | None, book: bool = False) -> str:
     """The text of README.txt; book: of the sheet "README" of the Excel file, which speaks of sheets."""
     en = ui == "en"
 
-    def say(de, en_text, **values):
+    def say(de: str, en_text: str, **values: Any) -> str:
         return (en_text if en else de).format(**values)
 
     lines = _basis(survey, ui, data, pool, computed_at)
@@ -575,7 +579,8 @@ def _readme(survey, ui, data, pool, computed_at, files, n_shown, separator, book
     return "\r\n".join(lines) + "\r\n"
 
 
-def _gather(survey, ui, data, pool, computed_at, page):
+def _gather(survey: Any, ui: str | None, data: Any, pool: Any, computed_at: Any,
+            page: bool) -> tuple[str, Any, Any, Any, Tables, list[tuple[str, int]], list[Shown]]:
     """What both files are written from: (ui, data, pool, computed_at, the core tables, [(core file, rows)],
     [(title, section, head or None, rows)] of the tables as shown, the rows of a table all of one width)."""
     from app import results_pdf
@@ -595,7 +600,8 @@ def _gather(survey, ui, data, pool, computed_at, page):
     return reader(ui), data, pool, computed_at, tables, files, found
 
 
-def build(survey, ui=None, separator="comma", data=None, pool=None, computed_at=None, page=True):
+def build(survey: Any, ui: str | None = None, separator: str = "comma", data: Any = None, pool: Any = None,
+          computed_at: Any = None, page: bool = True) -> bytes:
     """The ZIP as bytes. ui: the language of README and of the tables as shown ("de"/"en"; None: the page's).
     page: also the tables of the results page (needs a request of a person, as the report)."""
     ui, data, pool, computed_at, tables, files, shown_tables = _gather(survey, ui, data, pool, computed_at, page)
@@ -623,12 +629,12 @@ def build(survey, ui=None, separator="comma", data=None, pool=None, computed_at=
 
 # --- the Excel file ------------------------------------------------------------------------------------------------
 
-def sheet_name(file):
+def sheet_name(file: str) -> str:
     """The sheet of a core file: its name without ".csv" (all under Excel's 31 characters)."""
     return file[:-4] if file.endswith(".csv") else file
 
 
-def _value(value):
+def _value(value: Any) -> Any:
     """A value as a sheet takes it: a number stays a number (unrounded), yes/no becomes 1/0, nothing and what Excel
     cannot hold as a number (NaN, infinite) an empty cell."""
     if value is None:
@@ -647,7 +653,7 @@ def _value(value):
     return value if isinstance(value, int) else str(value)
 
 
-def _widths(head, rows, least=8, most=60):
+def _widths(head: Sequence[Any], rows: Iterable[Sequence[Any]], least: int = 8, most: int = 60) -> list[int]:
     """Column widths in characters from what stands in the column, within limits."""
     widths = [len(str(h)) for h in head]
     for r in rows:
@@ -656,7 +662,8 @@ def _widths(head, rows, least=8, most=60):
     return [min(most, max(least, w + 2)) for w in widths]
 
 
-def build_xlsx(survey, ui=None, data=None, pool=None, computed_at=None, page=True):
+def build_xlsx(survey: Any, ui: str | None = None, data: Any = None, pool: Any = None, computed_at: Any = None,
+               page: bool = True) -> bytes:
     """The Excel file as bytes: the sheets "README" and "tabellen", a sheet per core table (named as its file in the
     ZIP, numbers as numbers) and a sheet per table of the results page as it stands there ("001-…", cells as text).
     ui and page as for build()."""
@@ -683,13 +690,14 @@ def build_xlsx(survey, ui=None, data=None, pool=None, computed_at=None, page=Tru
                           ("tabellen", head, index, _widths(head, index))] + sheets)
 
 
-def _overview(survey, ui, data, pool, computed_at, files, index):
+def _overview(survey: Any, ui: str | None, data: Any, pool: Any, computed_at: Any, files: Iterable[tuple[str, int]],
+              index: Sequence[Sequence[Any]]) -> tuple[Any, ...]:
     """The first sheet: the title of the survey, the data basis and the contents; every name of a sheet jumps there."""
     from app import xlsx
 
     en = ui == "en"
     title, *basis = _basis(survey, ui, data, pool, computed_at)
-    core_text = {sheet_name(name): FILES[name][2 if en else 1] for name, _ in files}
+    core_text = {sheet_name(name): FILES[name][2] if en else FILES[name][1] for name, _ in files}
     rows = [[title.split(": ", 1)[0]]] + [[line] for line in basis] + [
         [""], ["Contents" if en else "Inhalt"], ["Sheet", "Content", "Rows"] if en else ["Blatt", "Inhalt", "Zeilen"]]
     start = len(rows) + 2  # the row of the first entry: the title is row 1
@@ -710,11 +718,11 @@ def _overview(survey, ui, data, pool, computed_at, files, index):
             {"page": True, "styles": styles, "links": links, "merge": merge, "heights": heights})
 
 
-def filename(survey):
+def filename(survey: Any) -> str:
     from app import export
 
     return export.filename(survey, "ergebnistabellen")[:-4] + ".zip"
 
 
-def filename_xlsx(survey):
+def filename_xlsx(survey: Any) -> str:
     return filename(survey)[:-4] + ".xlsx"
