@@ -53,6 +53,9 @@ VERSIONS = {
         ("get", "/surveys/{survey_id}/results/summary"): ("results_summary", ('survey_id',)),
         ("get", "/surveys/{survey_id}/guide"): ("guide", ('survey_id',)),
     },
+    (1, 3): {  # the model results in numbers, also an MCP tool (MCP round 2, E7, 2026-12-03)
+        ("get", "/surveys/{survey_id}/results/models"): ("model_results", ('survey_id',)),
+    },
 }
 
 
