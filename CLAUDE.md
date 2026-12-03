@@ -350,6 +350,12 @@ block says in a comment why nothing happens; a line that breaks a rule on purpos
 into tools/eslint/node_modules (not in git) and is skipped without Node. After removing findings, `python
 tests/ui/test_eslint.py --update`; never raise a count by hand.
 
+`tests/ui/test_inline_styles.py` keeps looks out of the templates, by the same kind of ratchet
+(`tests/inline_styles_rest.json`; code quality review 2026-12-02, E11): an attribute `style="..."` stays only where it
+carries a value of the page (the width of a bar, a colour of the palette, a position; best as a CSS variable
+`style="--pct: {{ pct }}%"` that a rule uses). A fixed look is a class in app.css or the folder's sheet. The count per
+template only falls: `python tests/ui/test_inline_styles.py --update`; never raise a count by hand.
+
 ## Where tests go
 
 The tests live in one folder per area: `tests/accounts`, `analysis`, `dashboards`, `diary`, `editor`, `exports`,

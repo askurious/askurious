@@ -16,7 +16,7 @@
   </fieldset></form>
   {% if survey.status != "running" %}<p class="muted small flush">{{ de_en("Beitreten geht wie die Teilnahme an einem Fragebogen erst, wenn die Datenerhebung läuft (oben „Starten“). Ausprobieren können Sie die Tagebuchstudie schon jetzt mit dem Testcode.", "Like taking part in a questionnaire, joining works only once data collection is running (“Start” above). You can try the diary survey now with the test code.") }}</p>{% endif %}
   <div class="diary-join">
-    <div class="diary-qr" style="width:180px;background:#fff">{{ qr }}</div>
+    <div class="diary-qr diary-qr-join">{{ qr }}</div>
     <div class="stack">
       <p class="flush">{{ de_en("Beitrittscode", "Join code") }}: <strong class="mono">{{ survey.code }}</strong></p>
       <p class="flush"><a href="{{ join_url }}">{{ join_url }}</a></p>
@@ -30,7 +30,7 @@
     <h3 class="flush">{{ de_en("Testcode für Sie und weitere Beteiligte", "Test code for you and other people involved") }}</h3>
     <div class="diary-tests">
     <div class="diary-join">
-      <div class="diary-qr" style="width:140px;background:#fff">{{ test_qr }}</div>
+      <div class="diary-qr diary-qr-test">{{ test_qr }}</div>
       <div class="stack">
         <p class="flush">{{ de_en("Testcode", "Test code") }}: <strong class="mono">{{ test_code }}</strong></p>
         <p class="muted small flush">{{ de_en("Mit diesem Code treten Sie schon im Entwurf bei. Ihre Einträge zählen als Testdurchläufe (Quelle „Test“), nicht als echte Teilnahmen; im Entwurf ändern Sie dabei weiter Fragebogen und Zeitplan. Geben Sie den Testcode nicht an Teilnehmende weiter.",
@@ -38,7 +38,7 @@
       </div>
     </div>
     <div class="diary-join">
-      <div class="diary-qr" style="width:140px;background:#fff">{{ fast_qr }}</div>
+      <div class="diary-qr diary-qr-test">{{ fast_qr }}</div>
       <div class="stack">
         <p class="flush">{{ de_en("Testcode mit Zeitraffer", "Test code with fast forward") }}: <strong class="mono">{{ fast_code }}</strong></p>
         <p class="muted small flush">{{ de_en("Wie der Testcode, aber ein Studientag vergeht in zehn Minuten: Abfragen, Ablauf, Erinnerungen und Abschluss kommen entsprechend schneller, so erleben Sie die ganze Tagebuchstudie in kurzer Zeit. Die Zeiten dieser Testperson im Export sind Zeiten im Zeitraffer.",

@@ -308,7 +308,7 @@
     {% elif t.view == "compare" %}
     {# how the sample is spread over the groups, next to how the targets spread it #}
     {% set top = geo.pair_top(t.rows) %}
-    <ul class="b-legend b-legend-row"><li><span class="b-swatch b-swatch-target"></span>{{ ui("Soll", "Target") }}</li><li><span class="b-swatch" style="background: var(--accent)"></span>{{ ui("erreicht", "reached") }}</li></ul>
+    <ul class="b-legend b-legend-row"><li><span class="b-swatch b-swatch-target"></span>{{ ui("Soll", "Target") }}</li><li><span class="b-swatch b-swatch-reached"></span>{{ ui("erreicht", "reached") }}</li></ul>
     <ul class="b-bars b-pairs">
       {% for r in t.rows %}
       <li><span class="b-label">{{ r.label }}</span>

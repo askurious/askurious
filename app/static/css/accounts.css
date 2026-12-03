@@ -23,3 +23,5 @@
 .ai-model-row > select, .ai-model-row > input { flex: 1 1 260px; min-width: 0; }
 /* "Konto": the experimental features a site admin switched on, as a list without ticks (app/experimental.py) */
 .feature-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+/* "Zweiten Faktor einrichten": the QR code of the authenticator app at a size a phone reads well */
+.qr-setup { max-width: 220px; }

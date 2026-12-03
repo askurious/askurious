@@ -36,8 +36,8 @@
     <label class="check"><input type="checkbox" name="show_value" value="1" {% if c.show_value %}checked{% endif %} {% if not structural %}disabled{% endif %}> {{ de_en("gewählten Wert anzeigen", "show the chosen value") }}</label>
     <label class="check"><input type="hidden" name="ratio_shown" value="1"><input type="checkbox" name="ratio" value="1" {% if c.get("ratio", c.format == "currency") %}checked{% endif %}> {{ de_en("Beträge oder Anzahlen", "Amounts or counts") }} <span class="hint">{{ de_en("Werte mit echtem Nullpunkt; nur dann zeigen die Ergebnisse den Gini-Koeffizienten", "values with a true zero; only then do the results show the Gini coefficient") }}</span></label>
     <div class="row-fields">
-      <label class="grow-1">{{ de_en("Beschriftung links", "Label on the left") }} <input name="left" value="{{ t.get('left', '') }}" placeholder="{{ de_en('z. B. stark gesunken', 'e.g. decreased a lot') }}" style="width:100%"></label>
-      <label class="grow-1">{{ de_en("Beschriftung rechts", "Label on the right") }} <input name="right" value="{{ t.get('right', '') }}" placeholder="{{ de_en('z. B. stark gestiegen', 'e.g. increased a lot') }}" style="width:100%"></label>
+      <label class="grow-1">{{ de_en("Beschriftung links", "Label on the left") }} <input name="left" value="{{ t.get('left', '') }}" placeholder="{{ de_en('z. B. stark gesunken', 'e.g. decreased a lot') }}" class="input-full"></label>
+      <label class="grow-1">{{ de_en("Beschriftung rechts", "Label on the right") }} <input name="right" value="{{ t.get('right', '') }}" placeholder="{{ de_en('z. B. stark gestiegen', 'e.g. increased a lot') }}" class="input-full"></label>
     </div>
     <p class="muted small">{{ de_en("Die Regler haben keinen Startwert: Der Griff erscheint erst bei der ersten Berührung (kein Anker-Effekt). Anders als bei der Konstantsumme sind die Werte unabhängig voneinander.", "The sliders have no starting value: the handle only appears at the first touch (no anchoring effect). Unlike the constant sum, the values are independent of each other.") }}</p>
   </div>

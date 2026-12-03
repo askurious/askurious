@@ -13,7 +13,7 @@
       "Scan this QR code. Without a camera: enter the key below by hand (time-based, 6 digits, 30 seconds).") }}</li>
     <li>{{ de_en("Den Code, den die App jetzt zeigt, hier eingeben.", "Enter the code the app shows now here.") }}</li>
   </ol>
-  <div class="qr" style="max-width:220px">{{ qr }}</div>
+  <div class="qr qr-setup">{{ qr }}</div>
   <p class="small">{{ de_en("Schlüssel", "Key") }}: <code>{{ secret }}</code></p>
   <form method="post" action="{{ url_for('twofactor.setup') }}" class="row" autocomplete="off">
     {{ csrf() }}<input type="hidden" name="next" value="{{ nxt }}">
