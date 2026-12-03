@@ -2,11 +2,16 @@
 tables of loops."""
 import csv
 import io
+from collections.abc import Callable, Iterable, Iterator
+from typing import Any
 
 from app import export
 
+Node = dict[str, Any]  # a node of the flow (a loop)
 
-def long_csv(survey, item, include_incomplete=False, separator="comma", sources=("real",), drop_speeders=False):
+
+def long_csv(survey: Any, item: Any, include_incomplete: bool = False, separator: str = "comma",
+             sources: Any = ("real",), drop_speeders: bool = False) -> str:
     """Long format (item types with long_export): one row per response and shown alternative for choice
     models, e.g. conjoint: response x task x alternative (+ "none"); one row per marker for a map. drop_speeders: without the
     participations the data file marks as speeders (same median, same threshold)."""
@@ -14,13 +19,13 @@ def long_csv(survey, item, include_incomplete=False, separator="comma", sources=
                  separator, sources, drop_speeders)
 
 
-def vignettes_long_csv(survey, node, include_incomplete=False, separator="comma", sources=("real",), drop_speeders=False,
-                       open_answers=True):
+def vignettes_long_csv(survey: Any, node: Any, include_incomplete: bool = False, separator: str = "comma",
+                       sources: Any = ("real",), drop_speeders: bool = False, open_answers: bool = True) -> str:
     """Long format of a vignette loop (app/vignettes.py): one row per person and vignette shown. open_answers=False
     (a public package without the tick): without the columns of open answers, as data.csv leaves them out."""
     from app import vignettes
 
-    hidden = set()
+    hidden: set[str] = set()
     if not open_answers:
         for it in vignettes._answer_items(survey, node):
             hidden.update(export.open_item_columns(it))
@@ -36,7 +41,7 @@ def vignettes_long_csv(survey, node, include_incomplete=False, separator="comma"
                  include_incomplete, separator, sources, drop_speeders, hidden)
 
 
-def loop_long_nodes(survey):
+def loop_long_nodes(survey: Any) -> list[Any]:
     """The loops with a long format of their own: every loop with a table except vignette loops (those have theirs,
     vignettes_long_csv), in flow order."""
     from app import vignettes
@@ -44,13 +49,13 @@ def loop_long_nodes(survey):
     return [n for n in loop_tables(survey) if not vignettes.is_vignettes(n)]
 
 
-def _loop_answer_items(survey, node):
+def _loop_answer_items(survey: Any, node: Any) -> list[Any]:
     from app import loops
 
     return [it for b in loops.blocks_in(survey, node) for it in b.items if it.kind.collects_answer]
 
 
-def loop_long_columns(survey, node):
+def loop_long_columns(survey: Any, node: Node) -> list[str]:
     """position (of the pass for this person), zeile (number of the table row, as the suffix _n of the data file),
     every column of the table in the default language, then the answer columns of the loop's questions and what its
     external sections handed back, without the suffix. A table column named like another column gets _2, _3 …"""
@@ -72,7 +77,7 @@ def loop_long_columns(survey, node):
     return cols + answers
 
 
-def loop_long_rows(survey, node, response):
+def loop_long_rows(survey: Any, node: Node, response: Any) -> Iterator[list[Any]]:
     """One row per pass the person went through, in the order shown (`<code>_order` of the data file): position,
     row number, the row's values, the answers given in that pass. A row taken out of the table since keeps its
     answers, with "?" as row number and empty values."""
@@ -104,11 +109,11 @@ def loop_long_rows(survey, node, response):
         yield line
 
 
-def loop_long_csv(survey, node, include_incomplete=False, separator="comma", sources=("real",), drop_speeders=False,
-                  open_answers=True):
+def loop_long_csv(survey: Any, node: Node, include_incomplete: bool = False, separator: str = "comma",
+                  sources: Any = ("real",), drop_speeders: bool = False, open_answers: bool = True) -> str:
     """Long format of a loop (not a vignette loop): one row per person and pass. open_answers=False (a public
     package without the tick): without the columns of open answers, as data.csv leaves them out."""
-    hidden = set()
+    hidden: set[str] = set()
     if not open_answers:
         for it in _loop_answer_items(survey, node):
             hidden.update(export.open_item_columns(it))
@@ -124,12 +129,12 @@ def loop_long_csv(survey, node, include_incomplete=False, separator="comma", sou
                  include_incomplete, separator, sources, drop_speeders, hidden)
 
 
-def loop_table_name(loop):
+def loop_table_name(loop: Node) -> str:
     """The file name of a loop's table in the packages (Zenodo, pre-registration) and in the codebook's note."""
     return f"{loop['code']}_table.csv"
 
 
-def loop_table_rows(survey, loop, languages=True):
+def loop_table_rows(survey: Any, loop: Node, languages: bool = True) -> list[list[Any]]:
     """The table of a loop node as [header, row, ...]: one row per pass,
     "zeile" first (the number of the suffix _n and of <code>_order), then every column in table order, the
     internal ones too, in the default language. A current plan adds "im_plan" (0/1) and "deck" (D-optimal subset,
@@ -143,7 +148,7 @@ def loop_table_rows(survey, loop, languages=True):
     rows = loop.get("rows") or []
     others = [lg for lg in survey.languages if lg != default] if languages else []
     shown = [c for c in columns if not c.get("hidden")]
-    decks = []
+    decks: list[Any] = []
     plan = vignettes.is_vignettes(loop)
     if plan:
         decks = (loop.get("plan") or {}).get("decks_rows") or [] if vignettes.plan_current(survey, loop) else []
@@ -156,7 +161,7 @@ def loop_table_rows(survey, loop, languages=True):
     if decks:
         head.append("deck")
     head += [f"{c['name']}_{lg}" for lg in others for c in shown]
-    seen = set()  # a column named like one of these (zeile, deck, kurz_en): the later one gets _2, _3 …
+    seen: set[str] = set()  # a column named like one of these (zeile, deck, kurz_en): the later one gets _2, _3 …
     for i, name in enumerate(head):
         n, unique = 1, name
         while unique in seen:
@@ -164,9 +169,9 @@ def loop_table_rows(survey, loop, languages=True):
             unique = f"{name}_{n}"
         head[i] = unique
         seen.add(unique)
-    out = [head]
+    out: list[list[Any]] = [head]
     for n, row in enumerate(rows, start=1):
-        line = [n] + [loops.value(loop, row, c, default, default) for c in columns]
+        line: list[Any] = [n] + [loops.value(loop, row, c, default, default) for c in columns]
         if decks and not plan:
             line.append(1 if row["id"] in deck_of else 0)
         if decks:
@@ -176,7 +181,7 @@ def loop_table_rows(survey, loop, languages=True):
     return out
 
 
-def loop_table_csv(survey, loop, separator="comma"):
+def loop_table_csv(survey: Any, loop: Node, separator: str = "comma") -> str:
     """loop_table_rows() as CSV in the writing of the data and the codebook (UTF-8 with BOM, CRLF)."""
     buf = io.StringIO()
     buf.write("﻿")
@@ -186,11 +191,11 @@ def loop_table_csv(survey, loop, separator="comma"):
     return buf.getvalue()
 
 
-def loop_table_tsv(survey, loop):
+def loop_table_tsv(survey: Any, loop: Node) -> str:
     """loop_table_rows() without the translations as tab separated text, as Excel puts cells on the clipboard: pastes
     into Excel and Word as a table whatever the separator of the CSV files (decisions.md, "Schleifentabelle
     auffindbar", 2026-10-10)."""
-    def cell(v):
+    def cell(v: Any) -> str:
         v = str(v)
         return '"' + v.replace('"', '""') + '"' if any(ch in v for ch in '\t\n\r"') else v
 
@@ -198,21 +203,23 @@ def loop_table_tsv(survey, loop):
                    for row in loop_table_rows(survey, loop, languages=False))
 
 
-def loop_tables(survey):
+def loop_tables(survey: Any) -> list[Any]:
     """The loop nodes with a table to export, in flow order."""
     from app import loops
 
     return [n for n in loops.nodes(survey) if n.get("columns") and n.get("rows")]
 
 
-def long_pool(survey, include_incomplete=False, sources=("real",), drop_speeders=False, *, responses=None):
+def long_pool(survey: Any, include_incomplete: bool = False, sources: Any = ("real",), drop_speeders: bool = False, *,
+              responses: Any = None) -> list[tuple[int, Any]]:
     """[(resp_id, response)] of the long formats: resp_id counts the whole pool, so it stays the same with and
     without the speeders."""
     from app import quality
 
     pool = responses if responses is not None else export._responses(survey, include_incomplete, sources)
-    speed = export.Speed(survey, sources, responses=pool) if drop_speeders else None
-    patterns = quality.context(survey, export._items(survey), pool) if drop_speeders else None
+    # both read only where drop_speeders is set
+    speed: Any = export.Speed(survey, sources, responses=pool) if drop_speeders else None
+    patterns: Any = quality.context(survey, export._items(survey), pool) if drop_speeders else None
     out = []
     for n, r in enumerate(pool, start=1):
         if drop_speeders and (speed.speeder(r)
@@ -222,7 +229,8 @@ def long_pool(survey, include_incomplete=False, sources=("real",), drop_speeders
     return out
 
 
-def _long(survey, columns, rows_of, include_incomplete, separator, sources, drop_speeders, hidden=()):
+def _long(survey: Any, columns: Iterable[str], rows_of: Callable[[Any], Iterable[Any]], include_incomplete: bool,
+          separator: str, sources: Any, drop_speeders: bool, hidden: Iterable[str] = ()) -> str:
     semicolon = separator == "semicolon"
     buf = io.StringIO()
     buf.write("\ufeff")
