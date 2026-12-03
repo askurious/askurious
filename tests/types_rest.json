@@ -167,6 +167,8 @@
  ],
  "messages": {},
  "typed": [
+  "app.hb",
+  "app.hb_chains",
   "app.learning_texts",
   "app.variable_names"
  ]
