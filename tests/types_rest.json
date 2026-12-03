@@ -196,6 +196,7 @@
   "app.power",
   "app.psm_analysis",
   "app.results_tables",
+  "app.sample_model",
   "app.samplesize",
   "app.scales",
   "app.sem.base",
