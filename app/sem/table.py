@@ -18,11 +18,17 @@ of columns (`same`: the same statement in every wave), so that equal parameters 
 in the units of the data. Checked against independently computed reference values
 (tests/analysis/test_sem_reference_values.py)."""
 import math
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from typing import Any, cast
 
 import numpy as np
+import numpy.typing as npt
 
 from app.sem import base as sem
 from app.sem import means as sem_means
+from app.sem.base import Array, Result
+
+Row = tuple[str, str, Any, float | None, str | None]  # (op, lhs, rhs, value, label); rhs None only for "~1"
 
 OPS = ("=~", "~", "~~", "~1")
 
@@ -31,7 +37,7 @@ class TableError(sem.SemError):
     pass
 
 
-def row(op, lhs, rhs=None, value=None, label=None):
+def row(op: str, lhs: str, rhs: str | None = None, value: float | None = None, label: str | None = None) -> Row:
     """One row of the table, as a tuple (op, lhs, rhs, value, label)."""
     if op not in OPS:
         raise TableError("unknown")
@@ -42,11 +48,11 @@ class Model:
     """The RAM form of a table: variables manifest (the columns) then latent; per row its cell ("A" j -> i, "S" i, j or
     "m" i) and the joint parameter it belongs to (-1 when fixed)."""
 
-    def __init__(self, table, cols):
-        self.table = [row(*r) if len(r) != 5 else (r[0], r[1], r[2], None if r[3] is None else float(r[3]), r[4])
+    def __init__(self, table: Iterable[Sequence[Any]], cols: Sequence[str]) -> None:
+        self.table: list[Row] = [row(*r) if len(r) != 5 else (r[0], r[1], r[2], None if r[3] is None else float(r[3]), r[4])
                       for r in table]
         self.manifest = list(cols)
-        latent = []
+        latent: list[str] = []
         for op, lhs, rhs, _, _ in self.table:
             for v in (lhs, rhs):
                 if v is not None and v not in self.manifest and v not in latent:
@@ -55,9 +61,10 @@ class Model:
         self.names = self.manifest + latent
         self.index = {v: k for k, v in enumerate(self.names)}
         self.p, self.m = len(self.manifest), len(self.names)
-        self.cells = []  # per row: (kind, i, j)
-        self.place = []  # per row: the joint parameter, -1 fixed
-        labels, Q = {}, 0
+        self.cells: list[tuple[str, int, int]] = []  # per row: (kind, i, j)
+        place: list[int] = []  # per row: the joint parameter, -1 fixed
+        labels: dict[str, int] = {}
+        Q = 0
         seen = set()
         for op, lhs, rhs, value, label in self.table:
             if op == "=~":
@@ -74,19 +81,19 @@ class Model:
             seen.add(cell)
             self.cells.append(cell)
             if value is not None:
-                self.place.append(-1)
+                place.append(-1)
             elif label is not None and label in labels:
-                self.place.append(labels[label])
+                place.append(labels[label])
             else:
                 if label is not None:
                     labels[label] = Q
-                self.place.append(Q)
+                place.append(Q)
                 Q += 1
         self.Q = Q
-        self.place = np.array(self.place)
+        self.place = np.array(place)
         self.labels = labels
 
-    def unit_factors(self, unit):
+    def unit_factors(self, unit: Array) -> Array:
         """Per row the factor from the scaled columns back to the units of the data: a latent variable has the unit
         of its first indicator (the first "=~" row); A[i, j] g_i / g_j, S[i, j] g_i g_j, m[i] g_i."""
         g = np.ones(self.m)
@@ -105,7 +112,7 @@ class Model:
             out.append(g[i] / g[j] if kind == "A" else g[i] * g[j] if kind == "S" else g[i])
         return np.array(out)
 
-    def fixed(self, scale):
+    def fixed(self, scale: Array) -> tuple[Array, Array, Array]:
         """The fixed parts of A, S and m in the scaled units (scale: the factor of each row)."""
         A, S, m = np.zeros((self.m, self.m)), np.zeros((self.m, self.m)), np.zeros(self.m)
         for (op, _, _, value, _), (kind, i, j), f in zip(self.table, self.cells, scale):
@@ -120,7 +127,7 @@ class Model:
                 m[i] = v
         return A, S, m
 
-    def matrices(self, theta):
+    def matrices(self, theta: Array) -> tuple[Array, Array, Array]:
         A, S, m = self.A0.copy(), self.S0.copy(), self.m0.copy()
         for (kind, i, j), k in zip(self.cells, self.place):
             if k < 0:
@@ -133,11 +140,11 @@ class Model:
                 m[i] = theta[k]
         return A, S, m
 
-    def prepare(self, scale):
+    def prepare(self, scale: Array) -> None:
         self.scale = scale
         self.A0, self.S0, self.m0 = self.fixed(scale)
 
-    def implied(self, theta):
+    def implied(self, theta: Array) -> tuple[Array, Array, Array, Array, Array]:
         """(Sigma, mu, B, the covariance and the means of all variables)."""
         A, S, m = self.matrices(theta)
         B = np.linalg.inv(np.eye(self.m) - A)
@@ -145,7 +152,7 @@ class Model:
         mu_all = B @ m
         return full[:self.p, :self.p], mu_all[:self.p], B, full, mu_all
 
-    def derivatives(self, theta):
+    def derivatives(self, theta: Array) -> sem_means.Stacks:
         """Sigma, mu and the stacks dSigma (Q, p, p), dmu (Q, p)."""
         sigma, mu, B, full, mu_all = self.implied(theta)
         FB, FC = B[:self.p], full[:self.p]
@@ -168,19 +175,19 @@ class Model:
                 dm[k] += FB[:, i]
         return sigma, mu, dS, dm
 
-    def start(self, var, mean):
+    def start(self, var: Array, mean: Array) -> Array:
         """Start values in the scaled units: loadings 1, regressions and covariances 0, the variance of a manifest
         variable half of its own, of a latent one half of its first indicator's (a tenth when its first loading is
         fixed at 0, a slope), intercepts the means of the data, the mean of a latent variable the mean of its first
         indicator with a fixed loading and a fixed intercept (else 0)."""
         theta = np.zeros(self.Q)
-        first = {}
+        first: dict[str, tuple[str, float | None]] = {}
         for (op, lhs, rhs, value, _) in self.table:
             if op == "=~" and lhs not in first:
                 first[lhs] = (rhs, value)
         fixed_icept = {lhs for (op, lhs, _, value, _) in self.table if op == "~1" and value is not None}
 
-        def var_of(v, depth=0):
+        def var_of(v: str, depth: int = 0) -> float:
             k = self.index[v]
             if k < self.p:
                 return var[k]
@@ -210,7 +217,7 @@ class Model:
         return theta
 
 
-def _gradient(pats, sigma, mu, dS, dm, N):
+def _gradient(pats: Sequence[sem_means.Pattern], sigma: Array, mu: Array, dS: Array, dm: Array, N: int) -> Array:
     """The gradient of F = -2 log L / N alone (sem_means._grad_info without the information): per pattern
     vec(S_oo^-1 (Sigma_oo - C - e e') S_oo^-1) against the stack dSigma, so p² per parameter instead of p³."""
     Q = len(dS)
@@ -226,7 +233,8 @@ def _gradient(pats, sigma, mu, dS, dm, N):
     return grad
 
 
-def _observed_info(make, theta, pats, N):
+def _observed_info(make: Callable[[Array], sem_means.Stacks], theta: Array, pats: Sequence[sem_means.Pattern],
+                   N: int) -> Array:
     """Half the Hessian of F by central differences of the analytic gradient (as sem_means._observed_info)."""
     Q = len(theta)
     out = np.zeros((Q, Q))
@@ -239,7 +247,7 @@ def _observed_info(make, theta, pats, N):
     return 0.5 * (out + out.T) / 2
 
 
-def _units(x, cols, same):
+def _units(x: Array, cols: Sequence[str], same: Iterable[Sequence[str]] | None) -> Array:
     """The SD of each column; the columns of one group in `same` share the mean of their SDs."""
     with np.errstate(all="ignore"):
         unit = np.nanstd(x, axis=0)
@@ -252,7 +260,7 @@ def _units(x, cols, same):
     return unit
 
 
-def _shared_scale(model, unit):
+def _shared_scale(model: Model, unit: Array) -> Array | None:
     """The factor of each row; rows of one label need the same factor, else the columns share one SD."""
     scale = model.unit_factors(unit)
     for k in range(model.Q):
@@ -262,7 +270,8 @@ def _shared_scale(model, unit):
     return scale
 
 
-def fit(x, cols, table, same=None, robust=True, light=False, start=None):
+def fit(x: Array, cols: Sequence[str], table: Iterable[Sequence[Any]], same: Iterable[Sequence[str]] | None = None,
+        robust: bool = True, light: bool = False, start: npt.ArrayLike | None = None) -> Result:
     """The model of the table on the data x (n x p, columns cols, NaN = missing). Returns {"converged", "n",
     "n_complete", "df", "chi2", "p", "scaled": {"c", "chi2", "p"} | None, "cfi", "tli", "rmsea", "rmsea_ci", "srmr",
     "rows": [{"op", "lhs", "rhs", "label", "free", "est", "se", "z", "p", "std"}] per row of the table, "theta",
@@ -291,7 +300,7 @@ def fit(x, cols, table, same=None, robust=True, light=False, start=None):
     else:
         theta = model.start(np.nanvar(xs, axis=0), np.nanmean(xs, axis=0))
 
-    def total(t):
+    def total(t: Array) -> float:
         try:
             sigma, mu, _, _, _ = model.implied(t)
         except np.linalg.LinAlgError:
@@ -335,6 +344,7 @@ def fit(x, cols, table, same=None, robust=True, light=False, start=None):
     if light:
         return {"converged": True, "n": N, "theta": (theta * jscale).tolist(), "f": f,
                 "admissible": not _problems(model, theta)}
+    sigma1 = cast(Array, sigma1)  # the EM ran: only a light fit goes without
     sigma, mu, dS, dm = model.derivatives(theta)
     a0 = _observed_info(model.derivatives, theta, pats, N)
     problems = []
@@ -362,7 +372,7 @@ def fit(x, cols, table, same=None, robust=True, light=False, start=None):
         scores1, _ = sem_means._scores(pats, sigma1, mu1, dS1, dm1, N)
         rows1, cols1 = np.tril_indices(p)
 
-        def make1(t):
+        def make1(t: Array) -> sem_means.Stacks:
             sig = np.zeros((p, p))
             sig[rows1, cols1] = t[p:]
             sig = sig + np.tril(sig, -1).T
@@ -400,7 +410,7 @@ def fit(x, cols, table, same=None, robust=True, light=False, start=None):
     return out
 
 
-def _joint(model, scale):
+def _joint(model: Model, scale: Array) -> Array:
     """The factor of each joint parameter (that of its first row)."""
     out = np.ones(model.Q)
     for k in range(model.Q - 1, -1, -1):
@@ -408,7 +418,7 @@ def _joint(model, scale):
     return out
 
 
-def _std_values(model, theta):
+def _std_values(model: Model, theta: Array) -> Array:
     """The completely standardised value of every row (Bollen, 1989): loadings and regressions times sd_from / sd_to,
     (residual) variances by the total variance, covariances by the root of both (residual) variances, means by the total
     SD."""
@@ -429,7 +439,7 @@ def _std_values(model, theta):
     return np.array(out)
 
 
-def _rows(model, theta, vcov, scale, jscale):
+def _rows(model: Model, theta: Array, vcov: Array, scale: Array, jscale: Array) -> list[dict[str, Any]]:
     """The rows of the table with estimate, error, z, p (free rows) and the standardised value with its error by the
     delta method (numerical derivatives)."""
     std = _std_values(model, theta)
@@ -455,7 +465,7 @@ def _rows(model, theta, vcov, scale, jscale):
     return out
 
 
-def _r2(model, theta):
+def _r2(model: Model, theta: Array) -> dict[str, float]:
     """R² of every variable with a regression or a loading leading to it."""
     _, S, _ = model.matrices(theta)
     _, _, _, full, _ = model.implied(theta)
@@ -471,7 +481,7 @@ def _r2(model, theta):
     return out
 
 
-def _problems(model, theta):
+def _problems(model: Model, theta: Array) -> list[str]:
     """"heywood": a free (residual) variance below 0; "latent_pd": the covariances of the latent variables not
     positive definite (e.g. a random intercept and a slope correlating above 1)."""
     A, S, _ = model.matrices(theta)
@@ -490,7 +500,7 @@ def _problems(model, theta):
     return out
 
 
-def find(fit_out, op, lhs, rhs=None):
+def find(fit_out: Mapping[str, Any], op: str, lhs: str, rhs: str | None = None) -> dict[str, Any] | None:
     """The row of a fit for (op, lhs, rhs); "~~" in either order."""
     for r in fit_out.get("rows") or ():
         if r["op"] == op and ((r["lhs"], r["rhs"]) == (lhs, rhs) or (op == "~~" and (r["lhs"], r["rhs"]) == (rhs, lhs))):
@@ -498,7 +508,7 @@ def find(fit_out, op, lhs, rhs=None):
     return None
 
 
-def wald_equal(fit_out, groups):
+def wald_equal(fit_out: Mapping[str, Any], groups: Iterable[Sequence[tuple[str, str, str | None]]]) -> Result | None:
     """The Wald test that the free rows in each group are equal ([[(op, lhs, rhs), ...], ...]): {"chi2", "df", "p"}
     from the joint covariance of the estimates (in a fit without the equality)."""
     theta, vcov = np.asarray(fit_out["theta"]), np.asarray(fit_out["vcov"])
@@ -521,7 +531,7 @@ def wald_equal(fit_out, groups):
     return {"chi2": chi2, "df": len(C), "p": sem._chi2_p(chi2, len(C))}
 
 
-def lavaan_syntax(table, cols=None):
+def lavaan_syntax(table: Iterable[Row], cols: Sequence[str] | None = None) -> str:
     """The table as lavaan syntax for lavaan() (nothing added on its own; meanstructure from the "~1" rows)."""
     lines = []
     for op, lhs, rhs, value, label in table:

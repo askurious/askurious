@@ -234,7 +234,7 @@ def fit(y: Array, cluster: npt.ArrayLike, cols: Sequence[str], within: Sequence[
     p = model.p
     df = p * (p + 1) + p - model.Q
     chi2 = float(f - f_sat) if ok_sat else None
-    out = {"converged": True, "n": int(st.N), "persons": int(st.J), "df": df, "chi2": chi2, "q": model.Q,
+    out: Result = {"converged": True, "n": int(st.N), "persons": int(st.J), "df": df, "chi2": chi2, "q": model.Q,
            "p": sem._chi2_p(chi2, df) if chi2 is not None and df > 0 else None, "deviance": float(f)}
     # the baseline: variances within, variances and means between (the independence model of both levels)
     bw = [sem_table.row("~~", c, c) for c in cols]

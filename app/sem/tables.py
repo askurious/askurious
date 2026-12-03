@@ -1,6 +1,9 @@
 """The tables of the block "Strukturgleichungsmodell" (app/sem/model.py): paths, loadings, reliability and validity,
 fit indices, with the orientation marks of the measurement model."""
 
+from collections.abc import Mapping, Sequence
+from typing import Any
+
 from app.lang import de_en, english
 from app.sem import base as sem
 from app.sem.bootstrap import modmed_index
@@ -16,11 +19,11 @@ AVE_MIN, CR_MIN, HTMT_MAX = 0.5, 0.7, 0.85
 CFI_MIN, RMSEA_MAX, SRMR_MAX = 0.95, 0.06, 0.08
 
 
-def path_table(result, boot=None):
+def path_table(result: Mapping[str, Any], boot: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
     """[{"from", "to", "hyps": [numbers], "std", "ci", "p", "boot_ci", "sig"}] of every path of the model, the
     hypotheses that named it first; the interval of PLS and of an indirect effect from the bootstrap."""
     names = result.get("nodes") or {}
-    by_path = {}
+    by_path: dict[tuple[str, str], list[int]] = {}
     for n, entry in sorted((result.get("hyps") or {}).items()):
         for pair in entry.get("paths") or []:
             by_path.setdefault(tuple(pair), []).append(n)
@@ -39,7 +42,7 @@ def path_table(result, boot=None):
                      "f2": (fit.get("f2") or {}).get((a, b)), "vif": (fit.get("vif") or {}).get((a, b)),
                      "control": a in (result.get("controls") or {}) and not by_path.get((a, b))})
     # the relations without a direction of the hypotheses (F4), as "A ↔ B" with their (residual) correlation
-    by_cov = {}
+    by_cov: dict[tuple[str, str], list[int]] = {}
     for n, entry in sorted((result.get("hyps") or {}).items()):
         for pair in entry.get("cov") or []:
             by_cov.setdefault(tuple(pair), []).append(n)
@@ -55,13 +58,13 @@ def path_table(result, boot=None):
     return rows
 
 
-def moderation_table(result, boot=None):
+def moderation_table(result: Mapping[str, Any], boot: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
     """[{"hyps", "label", "kind": "product" | "groups" | "modmed", "std" | "diff", "ci", "p", "lines": [(label,
     slope)], "plot": {"lines": [...]}, "error"}] of the moderations (F2, stage 3): each interaction term with its
     simple slopes, the path in each group with their difference or joint test, the index of a moderated mediation."""
     names = result.get("names") or result.get("nodes") or {}
 
-    def label(v):
+    def label(v: str) -> str:
         return names.get(v, (v, v))[1]
 
     rows = []
@@ -106,14 +109,14 @@ def moderation_table(result, boot=None):
     return rows
 
 
-def _slope_plot(lines, width=220, height=120):
+def _slope_plot(lines: Sequence[tuple[str, float]], width: int = 220, height: int = 120) -> dict[str, Any] | None:
     """Lines of the slopes from x = −1 SD to +1 SD in a small picture (y in SD of the outcome, centred)."""
     if not lines:
         return None
     top = max(0.5, max(abs(s) for _, s in lines) * 1.15)
     pad = 10
 
-    def y(v):
+    def y(v: float) -> float:
         return round(height / 2 - v / top * (height / 2 - pad), 1)
 
     return {"width": width, "height": height,
@@ -121,12 +124,12 @@ def _slope_plot(lines, width=220, height=120):
                       for text, s in lines]}
 
 
-def indirect_table(result, boot=None):
+def indirect_table(result: Mapping[str, Any], boot: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
     names = result.get("nodes") or {}
     rows = []
     for n, entry in sorted((result.get("hyps") or {}).items()):
         for t in entry.get("indirect") or []:
-            row = indirect_row(result, *t, boot=boot)
+            row = indirect_row(result, t[0], t[1], t[2], boot=boot)
             if row:
                 rows.append({"hyps": [n], "path": " → ".join(names.get(v, (v, v))[1] for v in t), "std": row["std"],
                              "delta_ci": row.get("ci") if result.get("method") != "pls" else None,
@@ -138,7 +141,7 @@ VIF_MAX = 5.0  # collinearity: from a VIF of 5 critical (Hair et al., 2022); bel
 F2_STEPS = (0.02, 0.15, 0.35)  # small, medium, large (Cohen, 1988)
 
 
-def f2_word(v):
+def f2_word(v: float | None) -> str:
     """The size of an f² in words (Cohen, 1988)."""
     if v is None:
         return ""
@@ -154,7 +157,7 @@ def f2_word(v):
 R2_STEPS = (0.25, 0.50, 0.75)  # weak, moderate, substantial (Hair et al., 2011)
 
 
-def r2_word(v):
+def r2_word(v: float | None) -> str:
     """The size of an R² in words (Hair et al., 2011; what counts as high depends on the field)."""
     if v is None:
         return ""
@@ -167,7 +170,7 @@ def r2_word(v):
     return de_en("sehr schwach", "very weak")
 
 
-def r2_table(result):
+def r2_table(result: Mapping[str, Any]) -> list[dict[str, Any]]:
     """[{"label", "r2", "r2_adj", "word"}] of the explained variables (PLS: with the adjusted R², point 13)."""
     fit = result.get("fit") or {}
     names = result.get("nodes") or {}
@@ -176,7 +179,7 @@ def r2_table(result):
             for v, r2 in (fit.get("r2") or {}).items() if v in names]
 
 
-def total_table(result, boot=None):
+def total_table(result: Mapping[str, Any], boot: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
     """[{"from", "to", "direct", "indirect", "total", "ci"}] of the pairs a route over a variable in between joins
     (two-step check 2026-10-26, E8): the total effect = direct + indirect, its interval from the bootstrap; "stale"
     when a bootstrap is there but from before the total effects. Interaction terms left out."""
@@ -204,7 +207,7 @@ FORMATIVE_MANY = 8  # with more statements small weights without significance be
 ALPHA = 0.05
 
 
-def formative_verdict(weight_p, loading, loading_p):
+def formative_verdict(weight_p: float | None, loading: float | None, loading_p: float | None) -> str | None:
     """Where a formative statement stands (Cenfetelli & Bassellier, 2009; Hair et al., 2022): "weight" (its weight
     is significant: relative contribution), "loading" (loading from 0.50: absolute contribution), "content" (loading
     below 0.50 but significant: keep only for a reason of content), "check" (neither: whether to leave it out, which
@@ -220,7 +223,7 @@ def formative_verdict(weight_p, loading, loading_p):
     return "check"
 
 
-def formative_words():
+def formative_words() -> dict[str, tuple[str, str]]:
     """{verdict key: (word, kind of the mark)} for the page and the Word file."""
     return {"weight": (de_en("behalten · Gewicht signifikant", "keep · weight significant"), "ok"),
             "loading": (de_en("behalten · Ladung ab 0,50", "keep · loading 0.50 or more"), "ok"),
@@ -228,7 +231,7 @@ def formative_words():
             "check": (de_en("Weglassen prüfen", "consider leaving out"), "bad")}
 
 
-def formative_table(result, boot=None):
+def formative_table(result: Mapping[str, Any], boot: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
     """[{"lv", "label", "many", "items": [{"code", "text", "weight", "ci", "p", "loading", "loading_ci",
     "loading_p", "vif", "vif_level", "verdict", "sign"}]}] of the formative constructs (PLS mode B, point 9;
     formative check 2026-10-26, E3, E4, E7): weights and loadings with their bootstrap interval and p, the VIF of
@@ -258,7 +261,7 @@ def formative_table(result, boot=None):
     return out
 
 
-def redundancy_table(result, boot=None):
+def redundancy_table(result: Mapping[str, Any], boot: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
     """[{"label", "global", "kind", "n", "path", "r2", "ci", "ok", "error"}] of the redundancy analyses
     (formative check 2026-10-26, E1, E2): "ok" when the path reaches REDUNDANCY_MIN (Chin, 1998; Hair et al.,
     2022); the interval from the bootstrap."""
@@ -275,14 +278,14 @@ def redundancy_table(result, boot=None):
     return out
 
 
-def redundancy_missing(result):
+def redundancy_missing(result: Mapping[str, Any]) -> list[str]:
     """[label] of the formative constructs without a redundancy analysis (no global measure chosen)."""
     names = result.get("nodes") or {}
     done = {r["lv"] for r in result.get("redundancy") or []}
     return [names.get(lv, (lv, lv))[1] for lv in (result.get("fit") or {}).get("formative") or {} if lv not in done]
 
 
-def htmt_interval(result, boot=None):
+def htmt_interval(result: Mapping[str, Any], boot: Mapping[str, Any] | None = None) -> dict[tuple[str, str], float]:
     """{(label a, label b): upper bound} of the one-sided 95 % bootstrap interval of each HTMT (Franke & Sarstedt,
     2019): below 0.85 the two constructs are told apart (point 13). Empty without a bootstrap."""
     names = result.get("nodes") or {}
@@ -294,7 +297,7 @@ PREDICT_WORDS = {"high": ("hoch", "high"), "medium": ("mittel", "medium"), "low"
                  "none": ("keine", "none")}
 
 
-def predict_table(result):
+def predict_table(result: Mapping[str, Any]) -> dict[str, Any] | None:
     """PLSpredict for the page (point 13): {"items": [...], "constructs": [(label, word)], "folds"} or None."""
     found = result.get("predict")
     if not found:
@@ -308,7 +311,7 @@ def predict_table(result):
             "folds": found.get("folds")}
 
 
-def htmt_mixed(result):
+def htmt_mixed(result: Mapping[str, Any]) -> list[tuple[str, str]]:
     """[(label a, label b)] of the construct pairs whose correlations between their statements have mixed signs: they
     cancel in the mean of the original HTMT, which can then look better than the measurement is (audit 2026-10-23,
     R-M1). Interaction terms left out, as in measurement_table."""
@@ -325,7 +328,7 @@ REL_MAX = 0.95  # α or CR above it: the statements say almost the same (Hair et
 ALPHA_MIN = 0.70
 
 
-def measurement_table(result):
+def measurement_table(result: Mapping[str, Any]) -> tuple[list[dict[str, Any]], list[tuple[str, str, float | None]]]:
     """[{"name", "label", "items": [{"code", "text", "std", "level"}], "alpha", "rho_a", "ave", "cr", "htmt_max",
     "flags"}] and the HTMT pairs [(a, b, value)]. "level" of a loading: "low" below LOADING_DROP, "mid" up to
     LOADING_REFL (two-step check 2026-10-26, E8); flags "rel_high" when α or CR exceed REL_MAX, "alpha" below 0.70."""
@@ -376,7 +379,7 @@ def measurement_table(result):
     return out, pairs
 
 
-def trace_view(result, boot=None):
+def trace_view(result: Mapping[str, Any], boot: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """The "Rechenweg" of an estimate (trace 2026-10-26): [{"state", "text", "anchor"}] from the data over the
     algorithm to the checks, and "spark": the points of a small line of the largest weight change per PLS iteration
     (log scale), or None."""
@@ -433,13 +436,13 @@ def trace_view(result, boot=None):
     return {"steps": steps, "spark": spark}
 
 
-def _loading_level(v):
+def _loading_level(v: float) -> str | None:
     if v is None or v < 0:
         return None  # a negative loading has its own mark
     return "low" if v < LOADING_DROP else "mid" if v < LOADING_REFL else None
 
 
-def step_checks(result, boot=None):
+def step_checks(result: Mapping[str, Any], boot: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """The two steps of the evaluation (two-step check 2026-10-26, E1, E2): first the measurement model, then the
     structural model (Hair et al., 2022). {"one": [(state, text)], "two": [...], "one_warn": bool}; state "ok",
     "warn" or "" (a number to read, not a criterion). Counts only, no overall verdict."""
@@ -449,7 +452,7 @@ def step_checks(result, boot=None):
     reflective = [c for c in mtable if c.get("ave") is not None]
     one, two = [], []
 
-    def count(ok, total, text):
+    def count(ok: int, total: int, text: str) -> None:
         if total:
             one.append(("ok" if ok == total else "warn", text.format(k=ok, n=total)))
 
@@ -465,7 +468,7 @@ def step_checks(result, boot=None):
             and not set(pair) & set((result.get("spec") or {}).get("products") or {})}
     if htmt:
         ok = sum(1 for pair, v in htmt.items()
-                 if ((upper.get(pair) or {}).get("upper95") if upper.get(pair) else v) < HTMT_MAX)
+                 if (upper[pair].get("upper95") if upper.get(pair) else v) < HTMT_MAX)
         count(ok, len(htmt), de_en("HTMT unter 0,85: {k} von {n} Paaren", "HTMT below 0.85: {k} of {n} pairs"))
     red = [r for r in redundancy_table(result, boot) if r.get("path") is not None]
     count(sum(1 for r in red if r["ok"]), len(red),
@@ -483,8 +486,7 @@ def step_checks(result, boot=None):
         bad = sum(1 for v in vifs if v >= VIF_MAX)
         two.append(("warn" if bad else "ok", de_en("VIF der Einflussgrößen unter 5: {k} von {n}",
                                                    "VIF of the predictors below 5: {k} of {n}", k=len(vifs) - bad, n=len(vifs))))
-    rows = [path_row(result, r["from"], r["to"], boot) for r in fit.get("paths") or []]
-    rows = [r for r in rows if r]
+    rows = [r for r in (path_row(result, r["from"], r["to"], boot) for r in fit.get("paths") or []) if r]
     if rows and (cb or boot):
         sig = sum(1 for r in rows if r.get("p") is not None and r["p"] < ALPHA)
         two.append(("", de_en("Pfade mit p < ,05: {k} von {n}", "paths with p < .05: {k} of {n}", k=sig, n=len(rows))))
@@ -501,7 +503,7 @@ def step_checks(result, boot=None):
     return {"one": one, "two": two, "one_warn": any(s == "warn" for s, _ in one)}
 
 
-def weak_measurement(table):
+def weak_measurement(table: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """The constructs of measurement_table whose measurement does not carry the paths (UI/UX audit 2026-10-09, X54):
     CR under CR_MIN or a statement with a negative loading (often a statement not reversed).
     [{"label", "cr", "low": bool, "negative": [codes]}], empty if every construct holds."""
@@ -513,7 +515,7 @@ def weak_measurement(table):
     return out
 
 
-def fit_marks(fit):
+def fit_marks(fit: Mapping[str, Any] | None) -> dict[str, bool]:
     """{"cfi": True/False, ...}: whether each index meets the orientation of Hu & Bentler (1999)."""
     if not fit or fit.get("method") != "ml" or not fit.get("df"):
         return {}
@@ -527,7 +529,7 @@ def fit_marks(fit):
             "rmsea_r": rob.get("rmsea") is not None and rob["rmsea"] <= RMSEA_MAX}
 
 
-def residual_table(result):
+def residual_table(result: Mapping[str, Any]) -> list[dict[str, Any]]:
     """The largest residual correlations of the covariance-based model (sem.RESIDUAL_TOP), [{"a", "b", "text_a",
     "text_b", "value", "large"}] with the statements' texts; large: above sem.RESIDUAL_MARK. Empty for PLS."""
     fit = result.get("fit") or {}
@@ -545,7 +547,7 @@ def residual_table(result):
     return out[:5]
 
 
-def jn_region(result, mod):
+def jn_region(result: Mapping[str, Any], mod: Mapping[str, str]) -> dict[str, Any] | None:
     """The Johnson-Neyman region of a moderation by a number or construct (covariance-based): where w lies (in SD of
     w from its mean, model-implied SD) the path x -> y is significant at .05. {"kind", "bounds": [SD, ...]} (see
     sem.slope_region) or None (PLS, a 0/1 moderator, no errors)."""
@@ -565,12 +567,12 @@ def jn_region(result, mod):
 JN_RANGE = 3.0  # Johnson-Neyman bounds beyond ±3 SD of the moderator are named as such: hardly anyone lies there
 
 
-def jn_text(region, w):
+def jn_text(region: Mapping[str, Any] | None, w: str) -> str:
     """The Johnson-Neyman region in words for the page."""
     if not region:
         return ""
 
-    def at(v):
+    def at(v: float) -> str:
         shown = f"{v:+.2f}".replace("-", "−")
         if not english():
             shown = shown.replace(".", ",")
@@ -594,7 +596,7 @@ def jn_text(region, w):
                  w=w, a=at(b[0]))
 
 
-def error_text(result):
+def error_text(result: Mapping[str, Any]) -> str:
     """Why there is no estimate, in words."""
     reason = result.get("error")
     if reason == "few":
@@ -609,7 +611,7 @@ def error_text(result):
                      "Too few complete participations: {n} of at least {need} (set by Askurious: at least {min}, and "
                      "{k} per freely estimated parameter).",
                      n=result.get("n", 0), need=result.get("need"), min=MIN_N, k=PER_PARAMETER)
-    texts = {
+    texts: dict[Any, tuple[str, str]] = {
         "covpath": ("Zwischen zwei Größen stehen ein Pfad und ein Zusammenhang ohne Richtung zugleich; das lässt sich "
                     "nicht schätzen.", "Two variables are linked by a path and by a relationship without a direction "
                     "at once; that cannot be estimated."),
