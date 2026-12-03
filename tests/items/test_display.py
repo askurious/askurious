@@ -25,7 +25,9 @@ def _as_other(client, affiliation=""):
 def _display(client, orcid=None):
     with client.application.app_context():
         query = db.select(User).filter_by(orcid=orcid) if orcid else db.select(User).order_by(User.id).limit(1)
-        return db.session.scalar(query).display
+        saved = dict(db.session.scalar(query).display or {})
+    # the look of an account only; the marks beside it (join_notices.SEEN since #448) are not part of it
+    return {k: v for k, v in saved.items() if k not in display.NOT_LOOK}
 
 
 def test_clean_keeps_known_values_only():
