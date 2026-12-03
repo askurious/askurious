@@ -6,7 +6,7 @@ document.querySelectorAll("[data-speed]").forEach(function (box) {
   var range = box.querySelector("[data-speed-range]"), svg = box.querySelector("svg");
   var realBox = box.querySelector("[data-speed-real]"), base = box.querySelector("[data-speed-base]");
   var NS = "http://www.w3.org/2000/svg", W = 600, H = 166, PAD = 26, TOP = 20;  // TOP: room for the label of the median
-  var times, median, top, bw, nb = 30, bars, fast, binned, ymax, cut, shade;
+  var times, median, top, bw, nb = 30, fast, binned, ymax, cut, shade;
   // every duration of the box as "1:36 Min.", as the median (UI/UX audit 2026-10-09, X62: not "1,6 Min." beside "3:13 Min.")
   function fmt(s) {
     var r = Math.round(s);
@@ -39,9 +39,9 @@ document.querySelectorAll("[data-speed]").forEach(function (box) {
     ymax = Math.max.apply(null, bins) || 1;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     shade = el("rect", { x: PAD, y: TOP, height: H - PAD - TOP, class: "speed-zone" });
-    bars = bins.map(function (n, i) {
+    bins.forEach(function (n, i) {
       var h = (H - PAD - TOP - 4) * n / ymax;
-      return el("rect", { x: x(i * bw) + 1, y: H - PAD - h, width: Math.max(1, x(bw) - PAD - 2), height: h, class: "speed-bar" });
+      el("rect", { x: x(i * bw) + 1, y: H - PAD - h, width: Math.max(1, x(bw) - PAD - 2), height: h, class: "speed-bar" });
     });
     // the speeders of a bin in red, as high as their number: a bar the limit cuts is red in part, not neutral
     fast = bins.map(function (n, i) {

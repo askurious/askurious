@@ -7991,3 +7991,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - `tests/platform/test_import_cycles.py` liest jeden Import zwischen Modulen von app/, oben im Modul und in Funktionen, und hält in `tests/cycles_rest.json` die Importe der App in Funktionen je Modul (6774 in 495 Modulen), den größten Zyklus (406 Module, alle Importe gezählt) und die Zyklen auf Modulebene (4); alles nur sinkend (`--update`).
 - ruff prüft jetzt auch SLF001 (Zugriff auf `_privat` eines anderen Moduls oder Objekts; Tests und Migrationen ausgenommen). Die 1563 Befunde von heute stehen in `tests/ruff_rest.json`: die einmalige Erhöhung, weil die Regel neu ist; ab jetzt sinkt die Liste nur.
+
+## 2026-12-03: ESLint für die Browser-Skripte als Sperrklinke
+
+- `tools/eslint/` (ESLint 10.16.0, @eslint/js 10.0.1, globals 17.15.0, fest über package-lock.json) mit `eslint.config.mjs`: empfohlene Regeln, `===` statt `==` (`== null` erlaubt). Die gemeinsamen Helfer von app.js und participant.js und die Skripte mit eigenem Objekt (AskuriousAudioStore, AskuriousOffline, AskuriousMic, QRichText) sind als Globale benannt.
+- `tests/ui/test_eslint.py` vergleicht die Befunde je Datei und Regel mit `tests/eslint_rest.json` (nur sinkend; `--update`), installiert ESLint beim ersten Lauf mit `npm ci` nach tools/eslint/node_modules (nicht in git) und wird ohne Node übersprungen.
+- 41 Befunde behoben, Verhalten unverändert: ungenutzte Variablen und Funktionen entfernt, doppelt deklarierte Variablen umbenannt, nutzlose Startwerte weggelassen, leere catch-Blöcke mit Kommentar, unsichtbare Zeichen in regulären Ausdrücken als `\uXXXX`. Übrig: 4 Steuerzeichen-Ausdrücke in richtext.js (Platzhalter `\x00`–`\x03`, gewollt).

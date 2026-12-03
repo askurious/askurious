@@ -9,7 +9,7 @@
   // language and with the values filled in (UI/UX audit 2026-10-05, V33)
   function uiT(de, en, values) {
     if (window.uiT) return window.uiT(de, en, values);
-    var lang = document.documentElement.lang || "de", t = {};
+    var lang = document.documentElement.lang || "de", t;
     try { t = JSON.parse((document.body && document.body.getAttribute("data-ui")) || "{}"); } catch (e) { t = {}; }
     var text = t[en] || (lang === "de" ? de : en);
     Object.keys(values || {}).forEach(function (k) { text = text.split("{" + k + "}").join(values[k]); });
@@ -131,7 +131,7 @@
     var count = box.querySelector("[data-map-count]"), centerBtn = box.querySelector("[data-map-center]");
     var map = baseMap(L, box, cfg), max = cfg.max || 1, uid = 0, active = null;
     var markers = [];  // {id, lat, lon, q, marker, card}
-    var stored = [];
+    var stored;
     try { stored = JSON.parse(input.value || "[]") || []; } catch (e) { stored = []; }
 
     function sync() {

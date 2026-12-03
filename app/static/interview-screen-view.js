@@ -10,7 +10,7 @@
   // --- the frame "Ergebnis ändern" (screen_edit.html): saves a moment after a change, tells the interview view ---
   var edit = document.querySelector("[data-ivs-edit-page]");
   if (edit) {
-    var note = edit.querySelector("[data-ivs-edit-note]"), timer = null, running = false, again = false;
+    var note = edit.querySelector("[data-ivs-edit-note]"), editTimer = null, running = false, again = false;
     function tell(kind) {
       try { window.parent.postMessage({ ivs: kind, task: edit.querySelector("[name=task]").value, height: document.documentElement.scrollHeight }, window.location.origin); } catch (e) { /* not in a frame */ }
     }
@@ -29,7 +29,7 @@
         })
         .catch(function () { running = false; note.textContent = edit.getAttribute("data-failed"); });
     }
-    function later() { if (timer) clearTimeout(timer); timer = setTimeout(send, 700); }
+    function later() { if (editTimer) clearTimeout(editTimer); editTimer = setTimeout(send, 700); }
     edit.addEventListener("change", later);
     edit.addEventListener("input", later);
     edit.addEventListener("click", function (e) { if (e.target.closest("button")) later(); });  // ranking: ↑ ↓

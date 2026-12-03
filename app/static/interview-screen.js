@@ -24,7 +24,6 @@
     box.innerHTML = t ? t.innerHTML : "";
   }
   if (current === "ended") return;
-  var timer = null;
   function ask() {
     fetch(box.getAttribute("data-state"), { credentials: "same-origin", headers: { "X-Requested-With": "fetch" } })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -34,11 +33,11 @@
           window.location.reload();
           return;
         }
-        timer = setTimeout(ask, document.hidden ? every * 3 : every);
+        setTimeout(ask, document.hidden ? every * 3 : every);
       })
-      .catch(function () { timer = setTimeout(ask, every * 2); });
+      .catch(function () { setTimeout(ask, every * 2); });
   }
-  timer = setTimeout(ask, every);
+  setTimeout(ask, every);
   var form = box.querySelector("[data-ivs-form]");
   if (!form) return;
   var note = form.querySelector("[data-ivs-note]");

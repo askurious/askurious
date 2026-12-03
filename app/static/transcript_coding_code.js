@@ -84,8 +84,8 @@
       if (!line.length) p.appendChild(document.createElement("br"));
       var bounds = points.filter(function (x) { return x > start && x < end; });
       var edges = [start].concat(bounds, [end]);
-      for (var i = 0; i < edges.length - 1; i++) {
-        var s = edges[i], e = edges[i + 1];
+      for (var k = 0; k < edges.length - 1; k++) {
+        var s = edges[k], e = edges[k + 1];
         if (e <= s) continue;
         var span = document.createElement("span");
         span.textContent = text.slice(s, e);

@@ -6,7 +6,7 @@
 (function () {
   var section = document.querySelector("[data-dash-examples]");
   if (!section) return;
-  try { var kept = localStorage.getItem("dash-examples"); if (kept) section.open = kept === "open"; } catch (e) {}
+  try { var kept = localStorage.getItem("dash-examples"); if (kept) section.open = kept === "open"; } catch (e) { /* storage blocked (private window): this visit only */ }
   section.addEventListener("toggle", function () {
     try { localStorage.setItem("dash-examples", section.open ? "open" : "closed"); } catch (e) { /* this visit only */ }
   });

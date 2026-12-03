@@ -40,7 +40,7 @@
       if (!nextSize) return;
       html.setAttribute("data-iv-size", String(nextSize));
       html.style.setProperty("--iv-bar-zoom", String(parseInt(html.getAttribute("data-size") || "100", 10) / nextSize));
-      try { localStorage.setItem("askurious-iv-size", String(nextSize)); } catch (e) {}
+      try { localStorage.setItem("askurious-iv-size", String(nextSize)); } catch (e) { /* storage blocked (private window): this visit only */ }
       showSize();
     });
   });
@@ -343,7 +343,7 @@
     skipNote.hidden = false;
   }
   function applyFilters() {
-    var changed = false;
+    var changed;
     steps.forEach(function (s, n) {
       var off = filtered(n);
       s.classList.toggle("is-filtered", off);

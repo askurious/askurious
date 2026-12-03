@@ -9,7 +9,7 @@
   var mm = window.matchMedia ? function (q) { return matchMedia(q).matches; } : function () { return false; };
   if (mode === "light" || mode === "dark") t = mode;
   else if (!mode) {
-    try { t = localStorage.getItem("theme"); } catch (e) {}
+    try { t = localStorage.getItem("theme"); } catch (e) { /* storage blocked (private window): this visit only */ }
     if (t !== "dark" && t !== "light") t = root.getAttribute("data-default-mode");
   }
   if (t !== "dark" && t !== "light") t = mm("(prefers-color-scheme: dark)") ? "dark" : "light";
@@ -17,7 +17,7 @@
   // the text size of the interview view only (interview/conduct.html, data-iv-page), kept on this device
   if (root.hasAttribute("data-iv-page")) {
     var size = null;
-    try { size = localStorage.getItem("askurious-iv-size"); } catch (e) {}
+    try { size = localStorage.getItem("askurious-iv-size"); } catch (e) { /* storage blocked (private window): this visit only */ }
     if (/^(90|100|112|125|140|160)$/.test(size || "")) {
       root.setAttribute("data-iv-size", size);
       root.style.setProperty("--iv-bar-zoom", String(parseInt(root.getAttribute("data-size") || "100", 10) / parseInt(size, 10)));

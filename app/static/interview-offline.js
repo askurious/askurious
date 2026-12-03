@@ -54,11 +54,6 @@
   function get(store, k) { return tx(store, "readonly", function (s) { return s.get(k); }); }
   function put(store, k, v) { return tx(store, "readwrite", function (s) { return s.put(v, k); }); }
   function del(store, k) { return tx(store, "readwrite", function (s) { return s.delete(k); }); }
-  function all(store) {
-    return tx(store, "readonly", function (s) { return s.getAllKeys(); }).then(function (keys) {
-      return Promise.all((keys || []).map(function (k) { return get(store, k).then(function (v) { return [k, v]; }); }));
-    });
-  }
 
   // --- crypto ----------------------------------------------------------------------------------------------------------
   function derive(pin, salt) {
@@ -88,7 +83,7 @@
   };
 
   // --- unlock ----------------------------------------------------------------------------------------------------------
-  function unlock(pin, first) {
+  function unlock(pin) {
     return get("meta", "lock").then(function (lock) {
       if (!lock) {
         var salt = crypto.getRandomValues(new Uint8Array(16));
@@ -378,7 +373,7 @@
       var pin = lockForm.querySelector("[data-kit-pin]").value, again = lockForm.querySelector("[data-kit-pin2]").value;
       if (first && pin !== again) { say(de_en("Die beiden PINs sind verschieden.", "The two PINs differ."), true); return; }
       say(de_en("Wird entsperrt …", "Unlocking …"));
-      unlock(pin, first).then(function () { return remember(); }).then(opened, function () {
+      unlock(pin).then(function () { return remember(); }).then(opened, function () {
         say(de_en("PIN falsch.", "Wrong PIN."), true);
       });
     });

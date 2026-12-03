@@ -1,0 +1,10 @@
+{
+  "name": "askurious-eslint",
+  "private": true,
+  "description": "ESLint for app/static/*.js (tests/ui/test_eslint.py)",
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.15.0"
+  }
+}
