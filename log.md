@@ -8033,3 +8033,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/vignettes.py (66 Funktionen) und app/vignette_positions.py tragen an allen Funktionen Annotationen und stehen unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
 - Ohne Wirkung auf die Rechnung: leere Startwerte mit Typ (Texte, Profile, Decks, Summen je Person), `usable` statt Neuzuweisung von `decks` in `pick_deck`, `is_vignettes` prüft zuerst auf None. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen bis auf diese Stellen gleich; `is_vignettes`, 600 Deck-Ziehungen von `pick_deck` und `_split_plan` (voll und D-optimal, mit Faktor zwischen Personen und Verbot) mit festen Seeds bitgleich.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 7: Marktsimulator annotiert
+
+- app/simulator.py (69 Funktionen) trägt an allen Funktionen Annotationen (`numpy.typing` für die Anteile) und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- Ohne Wirkung auf die Rechnung: `per_class` statt Typwechsel der Liste `U` in den Anteilen je Segment, beim Übernehmen einer Variante („take“) Eigenschaft und Stufe einmal gelesen statt fünfmal, `cast` dort, wo das Segment oder der Speicher der Startansichten sicher vorhanden ist. Preisspanne und Listenpreise der Optimierung als `Any` (nur dort indiziert, wo ein Preis festgehalten oder gelistet ist). Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen bis auf diese Stellen gleich; 2000 zufällige Szenarien mit „take“-Aktionen und 50 Latent-Class-Anteile bitgleich.

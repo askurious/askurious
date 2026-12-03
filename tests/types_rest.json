@@ -192,6 +192,7 @@
   "app.sem.tables",
   "app.sem.twolevel",
   "app.sem.verdicts",
+  "app.simulator",
   "app.variable_names",
   "app.vignette_positions",
   "app.vignettes"
