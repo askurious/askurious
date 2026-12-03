@@ -46,3 +46,59 @@ def test_results_in_numbers_with_small_cells(app, client, survey):
     assert "texts" not in str(found) and "min" not in column
     same = api.get("/api/v1/surveys/1/results/summary", headers={"Authorization": f"Bearer {token}"}).get_json()
     assert next(e for e in same["items"] if e["item_id"] == item_id)["columns"][0]["n"] == 8   # the same function
+
+
+def test_a_large_survey_is_computed_as_a_job_and_asked_again(app, client, survey):
+    """MCP round 2, E6: from REPORT_JOB_THRESHOLD on the results are a job of the container "jobs" (api_queries.kept_summary);
+    the answer says how far it is, and the next call after the job gives the results. API and MCP alike."""
+    from app import background_jobs
+
+    experiments_on(client, "agent")
+    add(client, "single_choice")
+    item_id = _answers(app)
+    app.config.update(REPORT_JOB_THRESHOLD=5, BACKGROUND_QUEUE=True)
+    token = _token(client, ["data:read"])
+    api = app.test_client()
+    headers = {"Authorization": f"Bearer {token}"}
+    first = _result(_tool(api, token, "get_results", survey_id=1))["structuredContent"]
+    assert first["computed"] is False and first["job"] == "waiting" and first["retry_after"] == 10
+    again = api.get("/api/v1/surveys/1/results/summary", headers=headers).get_json()
+    assert again["computed"] is False and again["job"] == "waiting"                        # one job, not two
+    with app.app_context():
+        assert background_jobs.run_waiting() == 1
+    done = _result(_tool(api, token, "get_results", survey_id=1))["structuredContent"]
+    assert done["computed"] is True and any(e["item_id"] == item_id for e in done["items"])
+    assert api.get("/api/v1/surveys/1/results/summary", headers=headers).get_json()["computed"] is True
+
+
+def test_without_the_container_a_large_survey_is_computed_within_the_call(app, client, survey):
+    experiments_on(client, "agent")
+    add(client, "single_choice")
+    _answers(app)
+    app.config["REPORT_JOB_THRESHOLD"] = 5
+    token = _token(client, ["data:read"])
+    found = _result(_tool(app.test_client(), token, "get_results", survey_id=1))["structuredContent"]
+    assert found["computed"] is True and found["items"]
+
+
+def test_a_failed_job_is_not_started_again_at_once(app, client, survey, monkeypatch):
+    from app import api_queries, background_jobs
+
+    experiments_on(client, "agent")
+    add(client, "single_choice")
+    _answers(app)
+    app.config.update(REPORT_JOB_THRESHOLD=5, BACKGROUND_QUEUE=True)
+
+    def broken(_survey):
+        raise RuntimeError("no")
+
+    monkeypatch.setattr(api_queries, "compute_summary", broken)
+    token = _token(client, ["data:read"])
+    api = app.test_client()
+    _tool(api, token, "get_results", survey_id=1)
+    with app.app_context():
+        background_jobs.run_waiting()
+    found = _result(_tool(api, token, "get_results", survey_id=1))["structuredContent"]
+    assert found["computed"] is False and found["job"] == "failed" and found["retry_after"] is None
+    with app.app_context():
+        assert background_jobs.run_waiting() == 0                                        # nothing new queued

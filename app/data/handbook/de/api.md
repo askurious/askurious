@@ -38,7 +38,7 @@ Fehler kommen als Problem Details nach RFC 9457 (`application/problem+json`) mit
 
 Listen kommen seitenweise: `{"items": [...], "next": "…"}`. Den Wert von `next` geben Sie als `cursor` an die nächste Anfrage; ist er `null`, ist die Liste zu Ende. `limit` wählt 1 bis 200 Einträge je Seite (Standard 50).
 
-Den Datensatz einer großen Befragung berechnet der Server als Auftrag. Mit dem Header `Prefer: respond-async` antwortet er sofort mit 202 und einer Adresse im Header `Location`, die Sie wieder abrufen, bis die Datei da ist; ohne den Header wartet die Anfrage eine Weile.
+Den Datensatz einer großen Befragung berechnet der Server als Auftrag. Mit dem Header `Prefer: respond-async` antwortet er sofort mit 202 und einer Adresse im Header `Location`, die Sie wieder abrufen, bis die Datei da ist; ohne den Header wartet die Anfrage eine Weile. Die Ergebnisse je Frage (`results/summary`, das Werkzeug `get_results`) einer großen Befragung rechnet der Server im Hintergrund: Bis sie fertig sind, sagt die Antwort `computed: false`, wie weit der Auftrag ist (`job`: `waiting`, `running` oder `failed`) und nach wie vielen Sekunden Sie wieder fragen (`retry_after`).
 
 ## 5. Schreiben
 
