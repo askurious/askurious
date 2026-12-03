@@ -112,7 +112,7 @@ def words(text, speaker=""):
 # the word counts per transcript and speaker filter, kept per process while the transcript stays the same: they do not
 # depend on the search, and counting 40 long interviews took most of the time of every search (code review
 # 2026-10-07, I10). Kept per survey: a deletion (erasure, retention, the survey deleted) drops them with forget().
-_counted = {}
+_counted: dict[tuple, Counter] = {}  # (survey, row, speaker, hash of the text): its words
 _COUNTED_MAX = 400
 
 

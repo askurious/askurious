@@ -8007,3 +8007,7 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - mypy 2.4.1 (requirements-dev.txt, `tools/mypy.ini`) prüft die 164 Module des Rechenkerns (Liste „core“ aus tests/layers_rest.json). `tests/platform/test_types.py` hält die Meldungen je Datei und Fehlercode in `tests/types_rest.json` (117 in 34 Dateien, nur sinkend; `--update`) und dazu die Liste „typed“: ein Modul darauf behält an jeder Funktion Annotationen (heute 2 Module ohne Funktionen; von 2896 Funktionen im Rechenkern ist noch keine ganz annotiert).
 - Die Meldungen: 105 `[assignment]` aus einer Ursache (die Klassenattribute von ItemType sind als None oder () deklariert, die Elementtypen setzen Werte), 10 `[var-annotated]` (leere dicts ohne Typ), 2 `[attr-defined]` (gewollte Funktionsattribute `optional`). Kein echter Fehler.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 2: ItemType und Zwischenspeicher annotiert
+
+- Die Klassenattribute von `ItemType` (app/items/base.py) haben Typen (`levels: tuple[str, ...] | None`, `fact_sheet: FactSheet | None`, `import_rules: dict[str, Any] | None` usw.), die leeren Zwischenspeicher und Tabellen der Kern-Module (item_texts, webm_duration, audio_length, interview/search, group_tests) ebenso; das Funktionsattribut `optional` in rows.py und carry.py trägt `# type: ignore[attr-defined]`. Meldungen von mypy im Rechenkern 117 → 0; Verhalten unverändert.

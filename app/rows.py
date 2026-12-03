@@ -39,7 +39,7 @@ def r_when(value):
     return {"item": ref, "op": op, "value": text}
 
 
-r_when.optional = True  # a row may leave it out (see items.base.r_dict)
+r_when.optional = True  # type: ignore[attr-defined]  # a row may leave it out (see items.base.r_dict)
 
 
 def partial(row):

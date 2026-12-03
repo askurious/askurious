@@ -36,7 +36,7 @@ BLOCK = 0xA1
 # Children of a Segment: an unknown-size Cluster ends where one of these begins.
 LEVEL1 = {INFO, SEEKHEAD, CUES, CLUSTER, 0x1654AE6B, 0x1254C367, 0x1941A469, 0x1043A770}
 
-_cache = OrderedDict()
+_cache: OrderedDict[tuple[str, int, int], tuple | None] = OrderedDict()  # (path, size, mtime): the plan
 _lock = threading.Lock()
 CACHE_SIZE = 64
 
