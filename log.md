@@ -8306,3 +8306,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/audio_length.py (7 Funktionen: Länge mit Zwischenspeicher, WebM, MP4-Boxen, MP4, Ogg, WAV, MP3) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. READERS ist als `dict[str | None, Callable[...]]` annotiert (die Aufrufer geben auch None als MIME-Typ); in _webm drei `# type: ignore[operator]` mit Grund: ein Element unbekannter Größe (None) wirft dort TypeError, den seconds() wie jeden anderen Lesefehler zu „keine Länge“ macht, wie bisher.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; in den Tests der Aufnahmelänge jeder Aufruf von seconds mit alt und neu verglichen, dazu 20 000 zufällig veränderte Dateien der fünf Formate (Werte, None und Fehler): alle gleich.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 61: Texte der Teilnahmeseiten annotiert
+
+- app/ui_i18n.py (9 Funktionen: Deutsch, Sprache und Richtung der Seite, tr, Datum, Tag und Monat, pick, _walk, Texte der Skripte) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. In pick ein `# type: ignore[index]` mit Grund (die Sprache ist dort ein Schlüssel der Tabelle, also ein str).
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; in zehn Testdateien zu Sprachen, Teilnahme und Barrierefreiheit jeder Aufruf der neun Funktionen mit alt und neu verglichen (7 410 Aufrufe), dazu jeder Text des Katalogs in allen 16 Sprachwerten, 3000 zufällige Tabellen für pick sowie Daten und Skripttexte je Sprache (27 368 Fälle): alle gleich.
