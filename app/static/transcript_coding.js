@@ -24,6 +24,28 @@ window.tcAfterOptions = function (select, rows, preset) {
   select.closest("label").hidden = !rows.length;  // nothing there yet: it simply comes first
 };
 
+// "Einordnen" in the fold "Bearbeiten" of a category (Drag-and-drop concept, E1): the same choices as for a new
+// category, without the category itself; chosen is its place now ("am Anfang", after the one before it, "am Ende").
+// The form posts to the route of dragging between siblings, so "Rückgängig" takes it back the same way.
+(function () {
+  function fillOrder() {
+    var el = document.getElementById("tc-siblings"), lists = {};
+    try { lists = el ? JSON.parse(el.textContent) : {}; } catch (e) { /* no lists: the forms stay hidden */ }
+    document.querySelectorAll("form[data-tc-order]").forEach(function (f) {
+      var id = f.getAttribute("data-tc-order"), all = lists[f.getAttribute("data-tc-order-of")] || [];
+      var at = all.findIndex(function (r) { return String(r[0]) === id; });
+      var rest = all.filter(function (r) { return String(r[0]) !== id; });
+      var select = f.querySelector("[data-tc-order-after]");
+      window.tcAfterOptions(select, rest, null);
+      if (at > 0) select.value = at === all.length - 1 ? "" : String(all[at - 1][0]);
+      else if (rest.length) select.value = "start";
+      f.hidden = at < 0 || !rest.length;  // alone on its level: nothing to reorder
+    });
+  }
+  fillOrder();
+  document.addEventListener("tc:redrawn", fillOrder);
+})();
+
 (function () {
   var projectForm = document.querySelector("[data-tc-new-project]");
   if (projectForm) {

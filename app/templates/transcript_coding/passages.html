@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/transcript_coding.css') }}">{% endblock %}
 {% from "transcript_coding/_parts.html" import head, category_options with context %}
+{% from "_icons.html" import icon %}
 {# The passages of one or more categories over the interviews the reader sees (app/transcript_coding/review.py,
    passages), each with its interview and a way into the coding view. #}
 {% block title %}{{ de_en("Stellen je Kategorie", "Passages per category") }} · {{ project.name }} · {{ survey.title }}{% endblock %}
@@ -16,11 +17,27 @@
   {% if rows %}
   <ul class="tc-passages">
   {% for r, c in rows %}
-    <li><p>„{{ c.quote }}“</p>
+    <li data-tc-passage><p>„{{ c.quote }}“</p>
       <p class="muted small">{% if wanted|length > 1 %}<strong>{{ names.get(c.cat, "") }}</strong> · {% endif %}{{ where.get(c.id) or de_en("Interview {label}", "Interview {label}", label=r.interview.label) }} · {{ c.by_name }}
-        · <a href="{{ url_for('transcript_coding.page', code=survey.code, pid=project.id, rid=r.id, at=c.start ~ '-' ~ c.end) }}">{{ de_en("im Transkript", "in the transcript") }}</a></p></li>
+        · <a href="{{ url_for('transcript_coding.page', code=survey.code, pid=project.id, rid=r.id, at=c.start ~ '-' ~ c.end) }}">{{ de_en("im Transkript", "in the transcript") }}</a>
+        {# its author or the team, as in the coding view (Drag-and-drop concept, E5) #}
+        {% if not who.reads and (who.team or c.by == who.key) %}· <button type="button" class="button button-small button-secondary" data-tc-recode="{{ url_for('transcript_coding.recode_passage', code=survey.code, pid=project.id, rid=r.id, cid=c.id) }}" data-cat="{{ c.cat }}">{{ de_en("Andere Kategorie …", "Other category …") }}</button>{% endif %}</p></li>
   {% endfor %}
   </ul>
+  {% if not who.reads %}
+  {# "Andere Kategorie …": the category tree to search (tc_picker.js); a choice moves the passage, as in the coding
+     view, with "Rückgängig" in the message (transcript_coding_passages.js) #}
+  <dialog class="person-dialog xp-dialog" data-tc-recode-dialog aria-labelledby="tc-recode-title">
+    <div class="xp-dialog-head"><h2 id="tc-recode-title">{{ de_en("Andere Kategorie", "Other category") }}</h2>
+      <button type="button" class="xp-close" data-dialog-close aria-label="{{ de_en('Schließen', 'Close') }}">{{ icon("x", 18) }}</button></div>
+    <p class="muted small" data-tc-recode-quote></p>
+    <label class="visually-hidden" for="tc-recode-pick">{{ de_en("Kategorie", "Category") }}</label>
+    <select id="tc-recode-pick" data-tc-pick>{% for label, items in groups %}{% for cid, name, level in items %}<option value="{{ cid }}" data-level="{{ level }}"{% if level == 1 %} data-main="1"{% endif %} data-path="{{ name }}">{{ name }}</option>{% endfor %}{% endfor %}</select>
+    <div class="form-actions"><button type="button" class="button button-secondary" data-dialog-close>{{ de_en("Abbrechen", "Cancel") }}</button></div>
+  </dialog>
+  {% endif %}
   {% else %}<p class="muted">{{ de_en("Noch keine Stellen in dieser Kategorie.", "No passages in this category yet.") }}</p>{% endif %}
 </section>
+{% if rows and not who.reads %}<script src="{{ url_for('static', filename='tc_picker.js') }}" defer></script>
+<script src="{{ url_for('static', filename='transcript_coding_passages.js') }}" defer></script>{% endif %}
 {% endblock %}

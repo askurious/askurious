@@ -78,6 +78,13 @@
     </fieldset>
     {{ autosave_bar(small=true, quiet=true) }}
   </form>
+  {# "Einordnen": the place among the categories of the same level without dragging (Drag-and-drop concept, E1);
+     the options from the page's list of each level (transcript_coding.js) #}
+  {% if may_move(cat) %}<form method="post" action="{{ url_for('transcript_coding.order_category', code=survey.code, pid=project.id, cid=cat.id) }}" class="row-fields tc-order" data-tc-order="{{ cat.id }}" data-tc-order-of="{{ cat.parent_id if cat.kind == 'sub' else cat.kind }}" hidden>
+    {{ csrf() }}
+    <label>{{ de_en("Einordnen", "Position") }} <select name="after" data-tc-order-after></select></label>
+    <div><button class="button button-small button-secondary">{{ de_en("Umstellen", "Reorder") }}</button></div>
+  </form>{% endif %}
   </details>
   {% elif not who.reads %}
   {% if own_proposal(cat) %}<p class="muted small">{{ de_en("Ihr Vorschlag wartet auf eine Entscheidung.", "Your proposal is waiting for a decision.") }}</p>

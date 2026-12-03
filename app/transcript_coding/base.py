@@ -1077,13 +1077,29 @@ def move(project, cat, who, parent_id):
     return None
 
 
+def _order_group(project, cat):
+    """The categories `cat` is ordered among (reorder): those under the same one, or the main categories and candidates."""
+    return [c for c in live(project) if c.parent_id == cat.parent_id and
+            (c.kind == CodingCategory.SUB) == (cat.kind == CodingCategory.SUB)]
+
+
+def before_for(project, cat, after):
+    """"Einordnen" in the fold "Bearbeiten" of a category (after_value: "start", the id of a sibling, None for the end)
+    as reorder() takes it: the sibling `cat` then stands before, None for the end. An id that is no sibling (a list
+    that changed meanwhile) means the end, as in _place."""
+    rest = [c for c in _order_group(project, cat) if c.id != cat.id]
+    if after == "start":
+        return rest[0].id if rest else None
+    at = next((n + 1 for n, c in enumerate(rest) if c.id == after), len(rest))
+    return rest[at].id if at < len(rest) else None
+
+
 def reorder(project, cat, who, before_id):
     """Put `cat` among the categories under the same one (or the main categories) before `before_id`, at the end for
     None (dragging between siblings, Ralf 2026-10-28). One step in the history, to take back. Returns a problem or None."""
     if not may_move(project, cat, who):
         return de_en("Hauptkategorien ändern nur die Forschenden.", "Only the researchers change main categories.")
-    siblings = [c for c in live(project) if c.parent_id == cat.parent_id and
-                (c.kind == CodingCategory.SUB) == (cat.kind == CodingCategory.SUB)]
+    siblings = _order_group(project, cat)
     if before_id is not None and before_id not in {c.id for c in siblings}:
         return de_en("Nur zwischen Kategorien derselben Ebene.", "Only between categories of the same level.")
     before = {c.id: c.position for c in siblings}

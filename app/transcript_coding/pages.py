@@ -356,16 +356,23 @@ def move_category(code, pid, cid):
 @bp.route("/<code>/interviews/coding/<int:pid>/categories/<int:cid>/order", methods=["POST"])
 @transcript_coding.signed_in_or_coder
 def order_category(code, pid, cid):
-    """Dragging between siblings (list and map): `before` the sibling to stand before, empty for the end."""
+    """Dragging between siblings (list and map): `before` the sibling to stand before, empty for the end; "Einordnen"
+    in the fold "Bearbeiten" sends `after` instead, as the dialog "Neue Kategorie" does (Drag-and-drop concept, E1)."""
     survey, project, who = transcript_coding._in(code, pid)
     cat = _category(project, cid)
-    raw = str(request.form.get("before", ""))
-    problem = transcript_coding.reorder(project, cat, who, int(raw) if raw.isdigit() else None)
+    if "after" in request.form:
+        before = transcript_coding.before_for(project, cat, transcript_coding.after_value(request.form.get("after")))
+    else:
+        raw = str(request.form.get("before", ""))
+        before = int(raw) if raw.isdigit() else None
+    problem = transcript_coding.reorder(project, cat, who, before)
     if problem:
         db.session.rollback()
         flash(problem, "error")
     else:
         db.session.commit()
+        if not request.form.get("json"):
+            flash(de_en("„{name}“ eingeordnet.", "“{name}” repositioned.", name=cat.name), "success")
     if request.form.get("json"):
         return jsonify(ok=not problem, error=str(problem or ""))
     return redirect(transcript_coding._project_url(survey, project, f"k{cat.id}", view="categories"))
