@@ -168,6 +168,7 @@
  "messages": {},
  "typed": [
   "app.aca_design",
+  "app.acbc_analysis",
   "app.acbc_design",
   "app.ainstein_designs",
   "app.cbc_analysis",
