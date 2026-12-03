@@ -475,6 +475,36 @@ def _chance(log_ratio: float | Array) -> float | Array:
     return np.exp(np.minimum(np.nan_to_num(log_ratio, nan=-np.inf), 0.0))
 
 
+class _Likelihood:
+    """The likelihood of estimate() in the betas of the random columns (N x k): with columns common to all persons
+    (`fixed`) at their current values gam[0] (a list shared with estimate, which moves them) or at g; without them that of
+    Data itself."""
+
+    def __init__(self, data: Data, k: int, gam: list[Array]) -> None:
+        self.data, self.k, self.gam = data, k, gam
+        self.kf = len(gam[0])
+
+    def full(self, Bm: Array, g: Array | None = None) -> Array:
+        return np.hstack([Bm, np.broadcast_to(self.gam[0] if g is None else g, (len(Bm), self.kf))])
+
+    def loglik_grad(self, Bm: Array) -> tuple[Array, Array]:
+        if not self.kf:
+            return self.data.loglik_grad(Bm)
+        ll_, G_ = self.data.loglik_grad(self.full(Bm))
+        return ll_, G_[:, :self.k]
+
+    def loglik(self, Bm: Array, g: Array | None = None) -> Array:
+        return self.data.loglik(self.full(Bm, g) if self.kf else Bm)
+
+    def information(self, Bm: Array) -> tuple[Array, Array | None]:
+        """Information per person in the random columns and, with fixed columns, the summed one of these."""
+        if not self.kf:
+            return self.data.information(Bm), None
+        Ha = self.data.information(self.full(Bm))
+        k = self.k
+        return Ha[:, :k, :k], Ha[:, k:, k:].sum(axis=0)
+
+
 def estimate(person_sets: Sequence[Sequence[ChoiceSet]], k: int, burn: int = 10000, draws: int = 10000, thin: int = 10,
              seed: int | Sequence[int] = 1, prior_cov: npt.ArrayLike | None = None, prior_df: int | None = None,
              init: npt.ArrayLike | None = None, target: float = TARGET,
@@ -511,29 +541,8 @@ def estimate(person_sets: Sequence[Sequence[ChoiceSet]], k: int, burn: int = 100
     n = data.n
     gam = [np.zeros(kf)]                     # the current values of the fixed parameters (none without `fixed`)
 
-    if kf:
-        def full(Bm: Array, g: Array | None = None) -> Array:
-            return np.hstack([Bm, np.broadcast_to(gam[0] if g is None else g, (len(Bm), kf))])
-
-        def loglik_grad(Bm: Array) -> tuple[Array, Array]:
-            ll_, G_ = data.loglik_grad(full(Bm))
-            return ll_, G_[:, :k]
-
-        def loglik(Bm: Array, g: Array | None = None) -> Array:
-            return data.loglik(full(Bm, g))
-
-        def information(Bm: Array) -> tuple[Array, Array | None]:
-            Ha = data.information(full(Bm))
-            return Ha[:, :k, :k], Ha[:, k:, k:].sum(axis=0)
-    else:
-        def loglik_grad(Bm: Array) -> tuple[Array, Array]:
-            return data.loglik_grad(Bm)
-
-        def loglik(Bm: Array, g: Array | None = None) -> Array:
-            return data.loglik(Bm)
-
-        def information(Bm: Array) -> tuple[Array, Array | None]:
-            return data.information(Bm), None
+    lik = _Likelihood(data, k, gam)
+    loglik_grad, loglik, information = lik.loglik_grad, lik.loglik, lik.information
     prior_cov = np.eye(k) if prior_cov is None else np.asarray(prior_cov, dtype=float)
     if prior not in PRIORS:
         raise ValueError(f"unknown prior {prior!r}")
@@ -551,8 +560,7 @@ def estimate(person_sets: Sequence[Sequence[ChoiceSet]], k: int, burn: int = 100
         df_warm = k + 5
         S0_warm = fixed_scale(prior_cov, df_warm)
         df0 = df_warm if warm_until else df_hw
-        if warm_until:
-            S0 = S0_warm                     # without a warm-up S0 comes from a in the first iteration
+        S0 = S0_warm                         # without a warm-up replaced by S0(a) in the first iteration
     else:
         df0 = prior_df or k + 5
         S0 = fixed_scale(prior_cov, df0, wide=prior == "wide")  # prior mean of Sigma = prior_cov (default)

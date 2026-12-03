@@ -158,7 +158,10 @@ def test_h5_acceptance_per_person_stays_near_the_target():
     sets, k, _ = person_sets(versions, answers)
     src = inspect.getsource(hb.estimate)
     src = src.replace("accepted_kept += int(accept.sum())", "accepted_kept += int(accept.sum()); per_person += accept")
-    src = src.replace("    kept, kept_draws = [], []", "    kept, kept_draws = [], []\n    per_person = np.zeros(n)")
+    for anchor in ("accepted_kept += int(accept.sum())", "    kept_draws: list[Array] = []",
+                   '        "seconds": time.monotonic() - started,'):
+        assert anchor in src, anchor  # the counting below hooks in there
+    src = src.replace("    kept_draws: list[Array] = []", "    kept_draws: list[Array] = []\n    per_person = np.zeros(n)")
     src = src.replace('        "seconds": time.monotonic() - started,',
                       '        "seconds": time.monotonic() - started,\n        "per_person": per_person / max(draws, 1),')
     ns = dict(vars(hb))
