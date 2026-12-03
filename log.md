@@ -8266,3 +8266,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 ## 2026-12-03: Typen im Rechenkern, Schritt 52: Tätigkeiten des Verarbeitungsverzeichnisses annotiert
 
 - app/privacy_activities.py (_activities, die einzige Funktion) trägt ihre Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf den Import; in den Tests des Datenschutzkonzepts jeder Aufruf von alt und neu gleich (22 Aufrufe).
+
+## 2026-12-03: Typen im Rechenkern, Schritt 53: Entwurf des Methodenteils annotiert
+
+- app/methods_text.py (17 Funktionen: Zahlen, Ausschlüsse, Stichprobe, Instrumente, Auswertung, Strukturgleichungsmodell, Ergebnisse je Hypothese, Markdown und Word) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typnamen `Texts`, `Section`, `Plan`; `sem` von _result_lines als `Callable | Literal[False] | None` (False: kein Modell).
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; in den Tests von Studienplan, Hypothesen, Power, Panel, Tagebuch und englischen Seiten jeder Aufruf von alt und neu verglichen (72 Aufrufe, Word nach Absätzen): alle gleich.

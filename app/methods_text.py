@@ -7,8 +7,14 @@ control marks), the sentences are plain templates the researcher rewrites. Word 
 Markdown.
 """
 import io
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, Literal
 
 from app import item_source, study_plan
+
+Texts = Mapping[str, str]  # TEXT of one language
+Section = tuple[str, list[str]]  # (heading, [paragraphs])
+Plan = Mapping[str, Any]  # study_plan.plan_of()
 
 TEXT = {
     "de": {
@@ -227,21 +233,21 @@ ANALYSES_EN = {"r": "Pearson correlation", "rho": "Spearman rank correlation", "
 VERDICT_EN = {"unterstützt": "supported", "nicht unterstützt": "not supported", "Gegenteil": "opposite", "offen": "open", "beschrieben": "described"}
 
 
-def _num(v, lang, d=2):
+def _num(v: float | None, lang: str, d: int = 2) -> str:
     """v with d decimals rounded half up (0,125 -> 0,13; Mathe-Audit 2026-10-06, Z-9), a decimal comma in German."""
     from app.units import decimal_text
 
     return "–" if v is None else decimal_text(v, d, lang=lang)
 
 
-def _bounded(v, lang):
+def _bounded(v: float | None, lang: str) -> str:
     """_num of α or ω, which cannot exceed 1: in English without the leading zero (APA, as manuscript_tables.fmt with
     bounded=True); German keeps it (audit 2026-10-10, B-20)."""
     text = _num(v, lang)
     return text.replace("0.", ".", 1) if lang == "en" else text
 
 
-def exclusions(survey, summary, lang="de"):
+def exclusions(survey: Any, summary: Mapping[str, Any], lang: str = "de") -> str:
     """The paragraph on exclusions from quality.summary (the page "Qualitätskontrolle")."""
     from app import export
 
@@ -251,7 +257,7 @@ def exclusions(survey, summary, lang="de"):
         return t["excl_none"].format(n=n)
     rule = (export.rule_text(survey, lang) if export.speeder_rule(survey) == "rsi"
             else (f"unter {survey.speeder_pct} % der Median-Dauer" if lang == "de" else f"below {survey.speeder_pct}% of the median time"))
-    parts = []
+    parts: list[str] = []
     if speeders:
         parts.append(t["speeders"].format(k=speeders, rule=rule))
     if marked - speeders > 0:
@@ -259,12 +265,14 @@ def exclusions(survey, summary, lang="de"):
     return t["excl"].format(n=n, marked=marked, parts="; ".join(parts))
 
 
-def _sentence(text):
+def _sentence(text: str) -> str:
     text = text.strip()
     return text if text.endswith((".", "?", "!")) else text + "."
 
 
-def sections(survey, data, table, summary, lang="de", n=None, facts=None, sem=None):
+def sections(survey: Any, data: Mapping[str, Any] | None, table: Any, summary: Mapping[str, Any] | None,
+             lang: str = "de", n: int | None = None, facts: Mapping[str, Any] | None = None,
+             sem: Callable[[], Any] | None = None) -> list[Section]:
     """[(heading, [paragraphs])] of the draft. n: the completed participations of the data pool (default: the real
     ones). facts: the kept facts of the method page (methods.facts) of the same pool: their sentences on choice
     experiments, Standort and tasks stand in for those made from `table`, which is then only needed for the
@@ -273,7 +281,7 @@ def sections(survey, data, table, summary, lang="de", n=None, facts=None, sem=No
     analysis and results."""
     t = TEXT[lang]
     plan = study_plan.plan_of(survey)
-    out = [(t["sample"], _sample_paragraphs(survey, plan, t, lang, n))]
+    out: list[Section] = [(t["sample"], _sample_paragraphs(survey, plan, t, lang, n))]
     measures = _measures(survey, data, table, facts, t, lang)
     if measures:
         out.append((t["instruments"], measures))
@@ -293,11 +301,11 @@ def sections(survey, data, table, summary, lang="de", n=None, facts=None, sem=No
     return out
 
 
-def _sample_paragraphs(survey, plan, t, lang, n):
+def _sample_paragraphs(survey: Any, plan: Plan, t: Texts, lang: str, n: int | None) -> list[str]:
     """Who took part, how they were recruited, when, and the planned power."""
     from app.surveys import pool_counts
 
-    sample = []
+    sample: list[str] = []
     target = plan["sample"]["target"]
     sample.append(t["n"].format(title=survey.title, n=pool_counts(survey)["real"] if n is None else n,
                                 target=t["target"].format(target=target) if target else ""))
@@ -318,13 +326,14 @@ def _sample_paragraphs(survey, plan, t, lang, n):
     return sample
 
 
-def _measures(survey, data, table, facts, t, lang):
+def _measures(survey: Any, data: Mapping[str, Any] | None, table: Any, facts: Mapping[str, Any] | None, t: Texts,
+              lang: str) -> list[str]:
     """A sentence per scale or construct, then those of the method page on choice experiments, Standort, voice
     messages, tasks and coded open answers."""
     from app import constructs, methods
     from app.items.base import plain
 
-    measures = []
+    measures: list[str] = []
     rows = {(r["code"], r.get("sub")): r for r in ((data or {}).get("overview") or {}).get("rows", [])}
     for block in survey.blocks:
         for item in block.items:
@@ -347,12 +356,12 @@ def _measures(survey, data, table, facts, t, lang):
     return measures
 
 
-def _method_page_sentences(survey, table, facts, lang):
+def _method_page_sentences(survey: Any, table: Any, facts: Mapping[str, Any] | None, lang: str) -> list[str]:
     """The sentences of the method page (app/methods.py) on choice experiments and Standort: kept with its facts, or
     made from the table."""
     from app import coding, methods
 
-    out = []
+    out: list[str] = []
     for c in facts["choice"] if facts is not None else methods._choice(survey, table):
         out.append(c["text_de"] if lang == "de" else methods._choice_en(c) + ".")
     for loc in facts["location"] if facts is not None else methods._location(survey, table):
@@ -367,12 +376,12 @@ def _method_page_sentences(survey, table, facts, lang):
     return out
 
 
-def _analysis_paragraphs(survey, plan, t, lang):
+def _analysis_paragraphs(survey: Any, plan: Plan, t: Texts, lang: str) -> tuple[list[str], bool]:
     """(the paragraphs on how each hypothesis is tested, whether the structural equation model is used)."""
     from app.sem import model as sem_model
 
     hyps = plan["hypotheses"]
-    analysis = []
+    analysis: list[str] = []
     for i, h in enumerate(hyps, 1):
         a = h.get("analysis") or study_plan.suggest(survey, h)
         test = ANALYSES_EN.get(a, a) if lang == "en" else study_plan.ANALYSES.get(a, "–")
@@ -388,7 +397,7 @@ def _analysis_paragraphs(survey, plan, t, lang):
     return analysis, uses_sem
 
 
-def _tests_sentence(survey, plan, t):
+def _tests_sentence(survey: Any, plan: Plan, t: Texts) -> str:
     from app.compare import MIN_GROUP
 
     tests = t["tests"].format(min_group=MIN_GROUP)
@@ -399,11 +408,12 @@ def _tests_sentence(survey, plan, t):
     return tests
 
 
-def _waves_and_diary(survey, plan, t):
+def _waves_and_diary(survey: Any, plan: Plan, t: Texts) -> list[str]:
     """The models over the waves of a panel (app/panel/models.py) and the multilevel model of a diary study
     (app/diary/model.py)."""
     from app import wave_list
 
+    out: list[str]
     hyps, out = plan["hypotheses"], []
     linked = len(wave_list.of(survey))
     if linked >= 2:
@@ -422,7 +432,7 @@ def _waves_and_diary(survey, plan, t):
     return out
 
 
-def _sem_paragraphs(survey, plan, t, lang):
+def _sem_paragraphs(survey: Any, plan: Plan, t: Texts, lang: str) -> list[str]:
     """The structural equation model: its method, what it estimates, the options of the study plan, an exploratory
     version."""
     from app.sem import model as sem_model
@@ -457,8 +467,9 @@ def _sem_paragraphs(survey, plan, t, lang):
     return out
 
 
-def _sem_cb_options(plan, t, lang):
+def _sem_cb_options(plan: Plan, t: Texts, lang: str) -> list[str]:
     """Covariance-based: second-order factors, compared alternatives, ordered categories or FIML."""
+    out: list[str]
     opts, out = plan["sem"], []
     if opts["second"]:
         out.append(t["sem_second"].format(c=", ".join(opts["second"])))
@@ -475,7 +486,7 @@ def _sem_cb_options(plan, t, lang):
     return out
 
 
-def _sem_pls_options(opts, t):
+def _sem_pls_options(opts: Mapping[str, Any], t: Texts) -> list[str]:
     """PLS: higher-order constructs (2026-10-26), formative constructs and their redundancy analysis."""
     out = [t["sem_pls_more"]]
     if opts["second"] or opts["hoc"]:
@@ -488,7 +499,8 @@ def _sem_pls_options(opts, t):
     return out
 
 
-def _result_lines(survey, table, hyps, t, lang, sem):
+def _result_lines(survey: Any, table: Any, hyps: Sequence[Any], t: Texts, lang: str,
+                  sem: Callable[[], Any] | Literal[False] | None) -> list[str]:
     """The result of each hypothesis as a sentence, with the fit of the structural equation model first. sem: the
     function giving the model kept for the results page, None to estimate it here, False when no model is used."""
     from app import hypotheses
@@ -502,7 +514,7 @@ def _result_lines(survey, table, hyps, t, lang, sem):
         boot = sem_bootstrap.boot_state(survey, sem_result) or {}
         sem_verdicts.apply(found, sem_result, hyps, boot.get("result"), lang)
     hypotheses.with_holm(survey, found, lang)
-    lines = []
+    lines: list[str] = []
     if sem_result is not None and sem_verdicts.fit_sentence(sem_result.get("fit"), lang):
         lines.append(t["sem_fit"].format(n=sem_result["n"], fit=sem_verdicts.fit_sentence(sem_result["fit"], lang)))
     for i, r in enumerate(found, 1):
@@ -514,7 +526,7 @@ def _result_lines(survey, table, hyps, t, lang, sem):
     return lines
 
 
-def markdown(survey, parts, lang="de"):
+def markdown(survey: Any, parts: Sequence[Section], lang: str = "de") -> str:
     t = TEXT[lang]
     lines = [f"# {t['title']}", "", f"_{t['draft']}_", ""]
     for heading, paragraphs in parts:
@@ -522,7 +534,7 @@ def markdown(survey, parts, lang="de"):
     return "\n".join(lines)
 
 
-def docx(survey, parts, lang="de"):
+def docx(survey: Any, parts: Sequence[Section], lang: str = "de") -> bytes:
     """The draft as .docx bytes (python-docx; ImportError when it is missing on the server)."""
     from docx import Document
     from docx.shared import Pt
