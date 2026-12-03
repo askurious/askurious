@@ -235,6 +235,7 @@
   "app.sem.verdicts",
   "app.simulator",
   "app.study_conditions",
+  "app.table_notes",
   "app.variable_names",
   "app.vignette_positions",
   "app.vignettes"

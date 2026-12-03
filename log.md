@@ -8254,3 +8254,7 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/study_conditions.py (26 Funktionen: Hinweiskästen, Tabelle der Zuweisung, Elemente je Stufe, die vier Darstellungen der Unterschiede, Bilder, Teil 3) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typnamen `Node`, `Styles`, `Seg` aus app/variants.py.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; in den Tests des Befragungsmaterials, der Varianten, der Schriften und der Präregistrierung jeder Aufruf von alt und neu verglichen (Texte, Stile und Tabellenbefehle der Bausteine; 751 Aufrufe): alle gleich.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 50: Tabellennotizen annotiert
+
+- app/table_notes.py (note, die einzige Funktion) trägt ihre Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich.
