@@ -796,3 +796,38 @@ def test_plan_selects_keep_their_name_with_learning_aids(app, client, survey):
     # no label holds both a button and a field any more
     for label in re.findall(r"<label\b[^>]*>(.*?)</label>", page, re.S):
         assert not ("<button" in label and re.search(r"<(select|input|textarea)\b", label)), label[:200]
+
+
+def test_an_ordinal_instrument_with_subscales_is_named_not_a_crash(app, client, survey):
+    """A Likert matrix with two subscales at the ordinal level has no scale score (scales.groups) and no total across
+    its subscales (hypotheses._values): the model names it with the message of the hypotheses instead of a TypeError
+    (Ralf 2026-12-03, "SEM-Subskalen beheben")."""
+    add(client, "likert")                                                                      # 2: two subscales
+    form = [("code", "tech"), ("question", "Technik"), ("points", "7"), ("labeling", "full"), ("level", "ordinal"),
+            ("subscales_shown", "1"), ("checks_shown", "1"), ("subscales", "1")]
+    for k in range(6):
+        form += [("stmt_id", f"s{k + 1}"), ("stmt_code", ""), ("stmt_text", f"Aussage {k + 1}"),
+                 ("stmt_subscale", "AB"[k // 3])]
+    client.post(f"{E}/items/2", data=MultiDict(form))
+    _scale(client, 3, "einst", 3)
+    _scale(client, 4, "absicht", 3)
+    rng = random.Random(5)
+    with app.app_context():
+        s = db.session.get(Survey, 1)
+        tech = study_plan._item(s, "tech")
+        assert study_plan._level(tech) == "ordinal" and len(tech.config["statements"]) == 6
+        for _ in range(200):
+            s.responses.append(Response(source="real", status=Response.COMPLETED, answers={
+                str(n): {f"s{k + 1}": rng.randint(1, 7) for k in range(6 if n == 2 else 3)} for n in (2, 3, 4)}))
+        db.session.commit()
+    client.post("/surveys/1/researchdesign", data=MultiDict({
+        "research_question": "Technik", "goal": "correlation", "design": "cross", "h_id": ["", ""],
+        "h_text": ["Technik wirkt auf Einstellung", "Einstellung wirkt auf Absicht"], "h_kind": ["effect", "effect"],
+        "h_dir": ["pos", "pos"], "h_iv": ["tech", "einst"], "h_dv": ["einst", "absicht"], "h_mv": ["", ""],
+        "h_analysis": ["sem", "sem"], "sem_method": "cb"}))
+    page = client.get("/surveys/1/results?go=1").data.decode() + client.get("/surveys/1/results/model?go=1").data.decode()
+    note = "Nicht im Modell: „tech“ hat mehrere Subskalen; ohne eindeutige Subskalenauswahl ist kein Test möglich"
+    assert note in page, page[page.find('id="hypothesen"'):][:3000]
+    assert sem_verdicts.ERRORS["subscales"][1].startswith("has multiple subscales; a test requires an explicit")
+    with app.app_context():
+        assert sem_model.variable(db.session.get(Survey, 1), "tech") == {"code": "tech", "error": "subscales"}
