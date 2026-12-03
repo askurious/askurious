@@ -204,6 +204,7 @@
 ["/surveys/<sid:survey_id>/categorise/<key>/ai/take", "coding.ai_take_proposal", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/categorise/<key>/assign", "coding.assign_route", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/categorise/<key>/merge", "coding.merge", ["POST"], {}, true, null],
+["/surveys/<sid:survey_id>/categorise/<key>/order", "coding.order", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/categorise/<key>/remove/<int:cat_id>", "coding.remove", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/categorise/<key>/scheme", "coding.update_scheme", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/categorise/<key>/second", "coding.second_page", ["GET"], {}, true, null],
@@ -211,6 +212,7 @@
 ["/surveys/<sid:survey_id>/categorise/<key>/second/start", "coding.second_start", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/categorise/<key>/second/stop", "coding.second_stop", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/categorise/<key>/split/<int:cat_id>", "coding.split", ["POST"], {}, true, null],
+["/surveys/<sid:survey_id>/categorise/<key>/undo", "coding.undo", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/export/kodierleitfaden.md", "coding.guide", ["GET"], {}, true, null]
 ],
 "compute": [

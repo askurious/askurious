@@ -181,9 +181,6 @@
  "app/coding_check.py": {
   "SLF001": 4
  },
- "app/coding_page.py": {
-  "SLF001": 7
- },
  "app/comment_shots.py": {
   "SIM105": 1,
   "SIM115": 1

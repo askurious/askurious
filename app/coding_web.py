@@ -2,7 +2,7 @@
 from app import coding
 
 
-def _target(survey, key):
+def target(survey, key):
     from flask import abort
 
     found = coding.find(survey, key)

@@ -20,6 +20,7 @@ In detail:
 - **Analyses**: every question of the conjoint family is listed here with its state and opens its own page (see “Conjoint analysis” below).
 - **Choice models** (on the page of the conjoint analysis): counts, aggregate logit and hierarchical Bayes (HB) per person, importance and part-worths, willingness to pay, segments (latent class), interactions between attributes, a market simulator.
 - **Longitudinal analysis over the waves** (with linked waves, on a page of its own): means per wave, measurement invariance over time, growth curves and the cross-lagged panel model (from three waves the RI-CLPM), computed on a button over all linked people; visible with read access to every wave.
+- **Categorising open answers** (experimental, button “Categorise” at the question): the order of your own categories decides the keys 1 to 9, the results and the columns in the export; change it at the handle ⋮⋮ by dragging (with a finger on the handle) or with Alt+↑ and Alt+↓ on the handle. It counts at once, the codes stay, “Other” and “not usable” stay last. Dragged onto the middle of another category, a dialog asks whether to merge the two; without a mouse this works as before with “Merge or split categories”. **Undo** takes reordering and merging back (in the message or above the categories) as long as the categories were not changed since; assignments set anew in the meantime stay as they are.
 
 ![Scales at a glance: scale scores with α, ω and correlations](img/results-overview.jpg)
 

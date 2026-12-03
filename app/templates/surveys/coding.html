@@ -20,13 +20,23 @@
 
 <section class="panel" id="kategorien">
   <h2>{{ de_en("Kategorien", "Categories") }}{% if scheme %} <span class="hint">{{ de_en("Taste", "key") }} 1–9 {{ de_en("in dieser Reihenfolge", "in this order") }}</span>{% endif %}</h2>
+  {% if undo_step %}
+  {# the last reordering or merging, to take back while nothing else changed the categories (Drag-and-drop concept, E2/E3) #}
+  <form method="post" action="{{ url_for('coding.undo', survey_id=survey.id, key=key) }}" class="coding-undo" data-coding-undo>
+    {{ csrf() }}<span class="hint">{{ de_en("Zuletzt: „{a}“ in „{b}“ zusammengelegt.", "Last: “{a}” merged into “{b}”.", a=undo_step.source, b=undo_step.target) if undo_step.kind == "merge" else de_en("Zuletzt: Reihenfolge geändert.", "Last: order changed.") }}</span>
+    <button class="button button-small button-secondary">{{ icon("undo", 14) }} {{ de_en("Rückgängig", "Undo") }}</button>
+  </form>
+  {% endif %}
   {% if scheme %}
   <form method="post" action="{{ url_for('coding.update_scheme', survey_id=survey.id, key=key) }}" class="stack coding-scheme" data-autosave-form>
     {{ csrf() }}<input type="hidden" name="base" value="{{ base }}" data-guard-key="coding">
     <label class="check"><input type="checkbox" name="single" value="1"{% if scheme.single %} checked{% endif %}> {{ de_en("nur eine Kategorie je Antwort", "only one category per answer") }}</label>
-    <ol class="plain coding-cats">
+    {# the own categories are dragged by their handle ⋮⋮ (finger: hold it a moment) or moved with Alt+↑/↓ on it; onto
+       another category: merged after asking (coding.js, Drag-and-drop concept E2/E3) #}
+    <ol class="plain coding-cats" data-coding-order="{{ url_for('coding.order', survey_id=survey.id, key=key) }}">
       {% for c in scheme.cats %}
-      <li class="coding-cat">
+      <li class="coding-cat" data-coding-cat="{{ c.id }}" data-name="{{ c.name }}"{% if c.fixed %} data-fixed{% endif %}>
+        {% if not c.fixed %}<button type="button" class="drag-handle coding-grab" data-coding-grab title="{{ de_en('Ziehen zum Umsortieren, auf eine andere Kategorie zum Zusammenlegen; mit der Tastatur Alt+↑ und Alt+↓', 'Drag to reorder, onto another category to merge; with the keyboard Alt+↑ and Alt+↓') }}" aria-label="{{ de_en('„{name}“ verschieben (Alt+Pfeil nach oben oder unten)', 'Move “{name}” (Alt+arrow up or down)', name=c.name) }}">⋮⋮</button>{% else %}<span class="coding-grab-space" aria-hidden="true"></span>{% endif %}
         <span class="coding-key" aria-hidden="true">{{ loop.index if loop.index <= 9 else "" }}</span>
         <div class="coding-cat-fields">
           <div class="coding-cat-row">
@@ -61,8 +71,8 @@
   {% if own %}
   <details class="coding-change">
     <summary>{{ de_en("Kategorien zusammenlegen oder teilen", "Merge or split categories") }}</summary>
-    <form method="post" action="{{ url_for('coding.merge', survey_id=survey.id, key=key) }}" class="coding-add"
-          data-confirm="{{ de_en('Kategorien zusammenlegen?', 'Merge the categories?') }}" data-confirm-note="{{ de_en('Alle Antworten der ersten bekommen die zweite; die erste verschwindet. Das lässt sich nicht rückgängig machen.', 'Every answer of the first gets the second; the first disappears. This cannot be undone.') }}" data-confirm-ok="{{ de_en('Zusammenlegen', 'Merge') }}">
+    <form method="post" action="{{ url_for('coding.merge', survey_id=survey.id, key=key) }}" class="coding-add" data-coding-merge
+          data-confirm="{{ de_en('Kategorien zusammenlegen?', 'Merge the categories?') }}" data-confirm-note="{{ de_en('Alle Antworten der ersten bekommen die zweite; die erste verschwindet.', 'Every answer of the first gets the second; the first disappears.') }}" data-confirm-ok="{{ de_en('Zusammenlegen', 'Merge') }}">
       {{ csrf() }}<input type="hidden" name="base" value="{{ base }}" data-guard-key="coding">
       <label class="field">{{ de_en("Kategorie", "Category") }} <select name="source">{% for c in own %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
       <label class="field">{{ de_en("aufgehen lassen in", "merge into") }} <select name="target">{% for c in scheme.cats %}<option value="{{ c.id }}"{% if loop.index == 2 %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>

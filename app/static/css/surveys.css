@@ -163,3 +163,14 @@ p.start-check { margin: 0 0 12px; }
 .erase-why { border: 0; padding: 0; margin: 8px 0; display: grid; gap: 4px; flex-basis: 100%; }
 .erase-why legend { font-weight: 600; margin-bottom: 4px; }
 .erase-why input[type="text"] { max-width: 520px; }
+
+/* "Kategorisieren": the handle of an own category, the places to drop it, the last step to take back (Drag-and-drop concept, E2/E3) */
+.coding-grab { flex: 0 0 auto; background: none; border: 0; height: 24px; touch-action: none; }
+.coding-grab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.coding-grab-space { flex: 0 0 16px; }
+.coding-cat.is-dragged { opacity: 0.45; }
+.coding-cat.is-before { box-shadow: 0 -3px 0 var(--accent); }
+.coding-cat.is-after { box-shadow: 0 3px 0 var(--accent); }
+.coding-cat.is-drop { outline: 2px dashed var(--accent); outline-offset: 2px; border-radius: 6px; }
+.coding-ghost { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; padding: 4px 10px; border-radius: 6px; background: var(--surface, #fff); border: 1px solid var(--border); box-shadow: 0 4px 12px rgb(0 0 0 / 15%); }
+.coding-undo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }

@@ -32,6 +32,17 @@ def _not_blind(survey, key):
         abort(403)
 
 
+def _open(survey_id, key):
+    """The survey of a page "Kategorisieren" for an editor, its question and column; 404/403 as every route here."""
+    from app import surveys
+
+    survey = surveys.get_survey(survey_id, need="editor")
+    experimental_web.require("coding", survey)
+    item, column, _ = coding_web.target(survey, key)
+    _not_blind(survey, key)
+    return survey, item, column
+
+
 @bp.route("/<sid:survey_id>/categorise/<key>")
 @login_required
 def page(survey_id, key):
@@ -40,7 +51,7 @@ def page(survey_id, key):
 
     survey = surveys.get_survey(survey_id, need="editor")
     experimental_web.require("coding", survey)
-    item, column, label = coding_web._target(survey, key)
+    item, column, label = coding_web.target(survey, key)
     if coding_check.blind_for(survey, key, current_user):  # the second coder does not see the first coding
         return redirect(url_for("coding.second_page", survey_id=survey.id, key=key))
     found = coding.scheme(survey, key)
@@ -54,7 +65,7 @@ def page(survey_id, key):
                            coders=coding_check.candidates(survey, current_user),
                            sample_n=coding_check.sample_size(sum(1 for r in rows if "real" in r["sources"])), check_sources=(coding_check.KRIPPENDORFF, coding_check.HAYES),
                            coding_ai_on=coding_ai.available(), ai_needs_own=coding_ai.needs_own(), ai_own=coding_ai.own(), proposals=(found or {}).get("proposals") or [],
-                           base=coding.version(survey.codings), ai_informed=coding.ai_informed(survey, ai_access.recipient_key()),
+                           base=coding.version(survey.codings), undo_step=coding.undoable(survey, key), ai_informed=coding.ai_informed(survey, ai_access.recipient_key()),
                            ai_notice={lang: coding.ai_notice(lang, own=coding_ai.own() is not None) for lang in ("de", "en")},
                            ai_to=ai_access.recipient(), ai_may_confirm=ai_access.may_confirm(survey),
                            ai_pending=coding.ai_pending(survey) if coding_ai.available() else [])
@@ -67,12 +78,7 @@ def update_scheme(survey_id, key):
     """The form of the categories: names, definitions, examples, main categories, the tick "nur eine"."""
     from flask import g
 
-    from app import surveys
-
-    survey = surveys.get_survey(survey_id, need="editor")
-    experimental_web.require("coding", survey)
-    item, column, _ = coding_web._target(survey, key)
-    _not_blind(survey, key)
+    survey, item, column = _open(survey_id, key)
     try:
         coding.check_base(survey, request.form)
         problem = coding.save_scheme(survey, key, request.form)
@@ -95,12 +101,7 @@ def update_scheme(survey_id, key):
 @login_required
 def add(survey_id, key):
     """"Kategorie hinzufügen"; the first one also lays out the scheme with "Sonstiges" and "nicht verwertbar"."""
-    from app import surveys
-
-    survey = surveys.get_survey(survey_id, need="editor")
-    experimental_web.require("coding", survey)
-    item, column, _ = coding_web._target(survey, key)
-    _not_blind(survey, key)
+    survey, item, column = _open(survey_id, key)
     coding.check_base(survey, request.form)
     problem = coding.add_category(survey, key, request.form.get("name", ""))
     if problem:
@@ -113,12 +114,7 @@ def add(survey_id, key):
 @bp.route("/<sid:survey_id>/categorise/<key>/remove/<int:cat_id>", methods=["POST"])
 @login_required
 def remove(survey_id, key, cat_id):
-    from app import surveys
-
-    survey = surveys.get_survey(survey_id, need="editor")
-    experimental_web.require("coding", survey)
-    item, column, _ = coding_web._target(survey, key)
-    _not_blind(survey, key)
+    survey, item, column = _open(survey_id, key)
     coding.check_base(survey, request.form)
     problem = coding.remove_category(survey, key, cat_id)
     if problem:
@@ -134,12 +130,7 @@ def remove(survey_id, key, cat_id):
 @login_required
 def merge(survey_id, key):
     """"Zusammenlegen": one category into another."""
-    from app import surveys
-
-    survey = surveys.get_survey(survey_id, need="editor")
-    experimental_web.require("coding", survey)
-    item, column, _ = coding_web._target(survey, key)
-    _not_blind(survey, key)
+    survey, item, column = _open(survey_id, key)
     coding.check_base(survey, request.form)
     try:
         source, target = int(request.form.get("source", "")), int(request.form.get("target", ""))
@@ -151,7 +142,48 @@ def merge(survey_id, key):
     else:
         coding_check.remember(survey, item, column, key)  # alpha may be rescored: its interval anew, once (P4)
         db.session.commit()
-        flash(de_en("Kategorien zusammengelegt.", "Categories merged."), "success")
+        flash(de_en("Kategorien zusammengelegt. Rückgängig steht über den Kategorien.",
+                    "Categories merged. Undo is above the categories."), "success")
+    return redirect(url_for("coding.page", survey_id=survey.id, key=key) + "#kategorien")
+
+
+@bp.route("/<sid:survey_id>/categorise/<key>/order", methods=["POST"])
+@login_required
+def order(survey_id, key):
+    """The order of the own categories (handle ⋮⋮ or Alt+arrow, coding.js): `ids` in their new order. JSON with the
+    new version of the schemes (`base`) for the page's forms."""
+    survey, _, _ = _open(survey_id, key)
+    coding.check_base(survey, request.form)
+    ids = [int(v) for v in request.form.getlist("ids") if str(v).isdigit()]
+    problem = coding.reorder_categories(survey, key, ids)
+    if problem:
+        db.session.rollback()
+        return jsonify(status="error", message=problem), 400
+    db.session.commit()
+    return jsonify(status="saved", base=str(coding.version(survey.codings)),
+                   message=de_en("Reihenfolge gespeichert.", "Order saved."),
+                   undo=url_for("coding.undo", survey_id=survey.id, key=key))
+
+
+@bp.route("/<sid:survey_id>/categorise/<key>/undo", methods=["POST"])
+@login_required
+def undo(survey_id, key):
+    """"Rückgängig" after reordering or merging (Drag-and-drop concept, E2 and E3); JSON for the page's script, a
+    redirect without it."""
+    survey, item, column = _open(survey_id, key)
+    problem, kept = coding.undo_step(survey, key)
+    if problem:
+        db.session.rollback()
+        message = problem
+    else:
+        coding_check.remember(survey, item, column, key)  # alpha as it was before the merge
+        db.session.commit()
+        message = de_en("Zurückgenommen.", "Taken back.") if not kept else de_en(
+            "Zurückgenommen. {n} inzwischen neu gesetzte Zuordnungen bleiben, wie sie sind.",
+            "Taken back. {n} assignments set anew in the meantime stay as they are.", n=kept)
+    if request.accept_mimetypes.best == "application/json":
+        return jsonify(status="error" if problem else "saved", message=message), 400 if problem else 200
+    flash(message, "error" if problem else "success")
     return redirect(url_for("coding.page", survey_id=survey.id, key=key) + "#kategorien")
 
 
@@ -159,12 +191,7 @@ def merge(survey_id, key):
 @login_required
 def split(survey_id, key, cat_id):
     """"Teilen": a new category beside one, its answers marked to be checked again."""
-    from app import surveys
-
-    survey = surveys.get_survey(survey_id, need="editor")
-    experimental_web.require("coding", survey)
-    item, column, _ = coding_web._target(survey, key)
-    _not_blind(survey, key)
+    survey, item, column = _open(survey_id, key)
     coding.check_base(survey, request.form)
     problem = coding.split_category(survey, key, cat_id, request.form.get("name", ""))
     if problem:
@@ -185,7 +212,7 @@ def assign_route(survey_id, key):
 
     survey = surveys.get_survey(survey_id, need="editor")
     experimental_web.require("coding", survey)
-    item, column, _ = coding_web._target(survey, key)
+    item, column, _ = coding_web.target(survey, key)
     cats = []
     for value in request.form.getlist("cat"):
         try:
