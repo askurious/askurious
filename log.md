@@ -8262,3 +8262,7 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 ## 2026-12-03: Typen im Rechenkern, Schritt 51: Liste aller Funktionen annotiert
 
 - app/feature_list.py (groups, die einzige Funktion) trägt ihre Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typname `Group`. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf den Typnamen; in den Tests der Seite jeder Aufruf von alt und neu gleich.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 52: Tätigkeiten des Verarbeitungsverzeichnisses annotiert
+
+- app/privacy_activities.py (_activities, die einzige Funktion) trägt ihre Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf den Import; in den Tests des Datenschutzkonzepts jeder Aufruf von alt und neu gleich (22 Aufrufe).
