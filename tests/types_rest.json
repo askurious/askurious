@@ -181,6 +181,7 @@
   "app.maxdiff_design",
   "app.paired_design",
   "app.results_tables",
+  "app.samplesize",
   "app.scales",
   "app.sem.base",
   "app.sem.diagram",
