@@ -8158,3 +8158,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/person_statistics.py (6 Funktionen: Mittel je Person, Mittel einer Matrix je Person, Korrelation innerhalb der Personen, Taylor-Varianz über Personen, Intervalle eines Mittels und eines Anteils) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. `Interval` kommt aus app/intervals.py; vier lokale Dicts deklarieren ihren Inhalt.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; alle sechs Funktionen bei 4000 Zufallsfällen (fehlende Werte, Gewichte 0 und None, Personen mit einem Eintrag) gleich (24000 Vergleiche).
+
+## 2026-12-03: Typen im Rechenkern, Schritt 31: Poweranalyse der Wahlaufgaben annotiert
+
+- app/power_choice.py (6 Funktionen: Information einer Wahl, Kovarianz, Varianzen je Person für Conjoint, MaxDiff und Paarvergleich, nötige Personen) trägt an allen Funktionen Annotationen mit numpy.typing und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typnamen `Array`, `Variances`; `labels`, `var` und `price` sind vor ihrer gemeinsamen Zuweisung deklariert. `numbers` in `conjoint` ist als `Any` deklariert: mypy sieht nicht, dass es nur gelesen wird, wo `scale` gesetzt ist, und `scale` gibt es nur mit Zahlen (wie in cbc_analysis).
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; conjoint (mit linearem Preis, gleichen Preisen, ohne Preis), maxdiff, paired (Wahl, Unentschieden, Stärke), _set_info, _covariance und needed bei 400 Zufallsfällen gleich (2400 Vergleiche).
