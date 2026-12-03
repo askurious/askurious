@@ -9,19 +9,20 @@ SQLite (app/migrations.py)."""
 import json
 import os
 from datetime import datetime, timedelta, timezone
+from typing import Any
 
 STALE = timedelta(hours=9)  # every four hours: as the status page (backup=age:/stamps/backup-ok:9), two runs missed
 KEEP_DAYS = {"regular": 14, "before-deploy": 30}  # backup.sh, as the privacy page says; others (a rename) by hand
 
 
-def _when(text):
+def _when(text: str | None) -> datetime | None:
     try:
         return datetime.fromisoformat((text or "").replace("Z", "+00:00"))
     except ValueError:
         return None
 
 
-def overview(stats_path, database, now=None):
+def overview(stats_path: str | None, database: str | None, now: datetime | None = None) -> dict[str, Any] | None:
     """None without a list; else time, run, ok, offsite (with the time of the last copy that went through and
     whether it is older than STALE; audit 2026-10-18, CFG-03), encrypt (the dumps on the server encrypted), stale,
     the dumps of `database` (newest first), the uploads snapshots and the sums."""
@@ -35,7 +36,7 @@ def overview(stats_path, database, now=None):
         return None
     now = now or datetime.now(timezone.utc)
     time = _when(raw.get("time"))
-    dumps = []
+    dumps: list[dict[str, Any]] = []
     for d in raw.get("dumps") or []:
         # a brand sees its own database only; dumps without one (a rename) belong to the platform
         if (d.get("database") or "askurious") != (database or "askurious"):
