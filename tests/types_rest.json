@@ -194,6 +194,7 @@
   "app.pagetime",
   "app.paired_analysis",
   "app.paired_design",
+  "app.person_statistics",
   "app.power",
   "app.psm_analysis",
   "app.results_tables",

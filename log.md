@@ -8153,3 +8153,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/lc_regression.py (9 Funktionen und Methoden: die Klasse `Data`, E- und M-Schritt, EM-Lauf, Sandwich-Kovarianz, Schätzung über alle K) trägt an allen Funktionen Annotationen mit numpy.typing und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Die Typnamen `Array` und `Solution` kommen aus app/latent_class.py, neu ist `Run`; eine lokale Liste und das Lösungs-Dict deklarieren ihren Inhalt.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; estimate (mit Personen ohne Antworten, Wiederaufnahme nach K = 1), Fortschritt, on_solution und n_params bei 20 Zufallsdatensätzen gleich (54 Vergleiche, Arrays bitgleich).
+
+## 2026-12-03: Typen im Rechenkern, Schritt 30: Statistik über Personen annotiert
+
+- app/person_statistics.py (6 Funktionen: Mittel je Person, Mittel einer Matrix je Person, Korrelation innerhalb der Personen, Taylor-Varianz über Personen, Intervalle eines Mittels und eines Anteils) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. `Interval` kommt aus app/intervals.py; vier lokale Dicts deklarieren ihren Inhalt.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; alle sechs Funktionen bei 4000 Zufallsfällen (fehlende Werte, Gewichte 0 und None, Personen mit einem Eintrag) gleich (24000 Vergleiche).
