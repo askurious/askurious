@@ -9,28 +9,30 @@ warning in the pre-launch check (app/design.py), never an error, so that a prete
 
 The methods draft and the README of the data export name the source next to the construct citations."""
 import re
+from collections.abc import Mapping
+from typing import Any
 
 SCALE_TYPES = ("likert", "semantic", "slider")
 MAX_TEXT = 600
 
 
-def applies(item):
+def applies(item: Any) -> bool:
     return item.type in SCALE_TYPES
 
 
-def stored(item):
+def stored(item: Any) -> dict[str, Any]:
     raw = (item.config or {}).get("source")
     return raw if isinstance(raw, dict) else {}
 
 
-def construct_citation(item):
+def construct_citation(item: Any) -> str | None:
     from app import constructs
 
     info = constructs.info(item)
     return ((info or {}).get("citation") or "").strip() if info else None
 
 
-def text(item):
+def text(item: Any) -> str:
     """The source to cite: the construct's, else the one typed in, else "" (also for "selbst formuliert")."""
     if not applies(item):
         return ""
@@ -40,11 +42,11 @@ def text(item):
     return (stored(item).get("text") or "").strip()
 
 
-def own(item):
+def own(item: Any) -> bool:
     return bool(stored(item).get("own"))
 
 
-def missing(item):
+def missing(item: Any) -> bool:
     """True for a scale whose source nobody gave: not from the toolbox, no source, not ticked as self-written."""
     if not applies(item) or construct_citation(item) is not None:
         return False
@@ -53,11 +55,11 @@ def missing(item):
     return not (stored(item).get("text") or "").strip() and not own(item)
 
 
-def _apa(meta, doi):
+def _apa(meta: Mapping[str, Any], doi: str) -> str:
     """A reference in APA style from the record doi.org gave (app/citations.fetch)."""
     authors = meta.get("authors") or []
 
-    def name(a):
+    def name(a: list[str]) -> str:
         family, given = (a + ["", ""])[:2]
         initials = " ".join(p[0] + "." for p in re.split(r"[\s-]+", given) if p)
         return f"{family}, {initials}".strip().rstrip(",")
@@ -75,7 +77,7 @@ def _apa(meta, doi):
     return " ".join(parts)
 
 
-def from_form(item, form):
+def from_form(item: Any, form: Any) -> None:
     """Store what the editor sent (fields item_source, item_source_own). A bare DOI is looked up once."""
     if not applies(item) or "item_source_shown" not in form:
         return
@@ -104,18 +106,19 @@ def from_form(item, form):
 
 
 
-def takeable(item, lang):
+def takeable(item: Any, lang: str | None) -> list[dict[str, Any]]:
     """The constructs whose items can be taken into the scale `item` (editor, "Items aus den Konstrukten übernehmen";
     user test 2026-10-27, point 8): [{"key", "name", "by", "same", "items": [statement texts]}], scales only."""
     from app import construct_families, constructs
 
     families = construct_families.all_()
-    out = []
+    out: list[dict[str, Any]] = []
     for c in constructs.search():
         spec = c.spec or {}
         if spec.get("type") not in SCALE_TYPES or constructs.is_linked_key(c.key):
             continue
         texts = spec.get("texts") or {}
+        words: Any  # the texts of one language
         words = texts.get(lang) or texts.get("de" if lang == "de-du" else "en") or texts.get("en") or next(iter(texts.values()), {})
         stexts = (words or {}).get("statements") or {}
         statements = [stexts.get(s["id"], "") for s in (spec.get("config") or {}).get("statements", []) if not s.get("check")]
