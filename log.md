@@ -8316,3 +8316,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/item_source.py (10 Funktionen: Skalen erkennen, gespeicherte Quelle, Zitat des Konstrukts, Text, selbst formuliert, fehlende Quelle, APA aus doi.org, Formular, übernehmbare Konstrukte) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. In takeable die Deklaration `words: Any` auf einer eigenen Zeile.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; in fünf Testdateien (Quelle und Einfügen der Items, Konstrukte, Feldänderungen, Elementeditoren, offene Spalten) jeder Aufruf der neun Funktionen mit alt und neu verglichen (412 Aufrufe; from_form von derselben Einstellung aus), dazu 20 000 zufällige doi.org-Einträge für _apa: alle gleich. Einzige Abweichung im Vergleichslauf: test_a_doi_is_completed_once zählt die Abfragen bei doi.org und sah die doppelte des Vergleichs; im normalen Lauf grün.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 63: Fortschritt langer Anfragen annotiert
+
+- app/progress.py (5 Funktionen: Pfad der Notiz, reporter mit report, read, clear) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; in den Tests der Ergebnisseite jeder Aufruf von _path, reporter, read und clear mit alt und neu verglichen (218 Aufrufe), dazu die geschriebenen Notizen von report beider Fassungen: alle gleich.
