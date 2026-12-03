@@ -525,74 +525,111 @@ def build(survey, lang=None, public=False, open_answers=False, material=()):
     notes in the codebook part ("de"/"en"; None: the reader's). public: for a deposit (Zenodo, Coscine): the columns
     of its codebook.csv, without the wording of instruments that have no general publication permission
     (export.withheld); open_answers: the deposit holds the open answers (export.codebook_rows); material: the names
-    of the other files of a deposit, written as OtherMaterial."""
-    from app import export
+    of the other files of a deposit, written as OtherMaterial.
 
-    doc = _Doc(survey)
-    langs = _languages(survey)
-    withheld = export.withheld(survey) if public else set()
+    Built by _Build in the order of its parts: the questionnaire and its flow, the concepts, the variables and how
+    derived ones are made, the schemes, instrument and data collection, the population, the people and materials,
+    the study, then everything written in the order of the schema."""
+    b = _Build(survey, lang, public, open_answers)
+    b.questionnaire()
+    b.concepts()
+    b.variables()
+    b.generation()
+    b.schemes()
+    b.instrument()
+    b.collection()
+    b.universe()
+    b.people()
+    b.materials(material)
+    b.study_unit()
+    return b.write()
 
-    study, study_id = doc.item("StudyUnit")
-    collection, collection_id = doc.item("DataCollection")
-    instrument, instrument_id = doc.item("Instrument")
-    method_id = None
 
-    # -- questions, flow and code lists
-    questions, constructs_, categories, code_lists = [], [], {}, {}
-    question_of = {}  # column -> question item id
+class _Build:
+    """The parts of one DDI document while build() makes them."""
 
-    def code_list(pairs, missing):
+    def __init__(self, survey, lang, public, open_answers):
+        from app import export
+
+        self.survey, self.public = survey, public
+        self.doc = _Doc(survey)
+        self.langs = _languages(survey)
+        self.withheld = export.withheld(survey) if public else set()
+        self.study, self.study_id = self.doc.item("StudyUnit")
+        self.collection_el, self.collection_id = self.doc.item("DataCollection")
+        self.instrument_el, self.instrument_id = self.doc.item("Instrument")
+        self.method, self.method_id = None, None
+        # -- questions, flow and code lists
+        self.questions, self.constructs_, self.categories, self.code_lists = [], [], {}, {}
+        self.question_of = {}  # column -> question item id
+        self.book = _codebook(survey, lang, public, open_answers)
+        self.column_item = _columns_by_item(survey)
+
+    def code_list(self, pairs, missing):
         """The id of the CodeList of these (code, label) pairs; equal lists are written once."""
+        doc, survey = self.doc, self.survey
         key = tuple(pairs) + (("missing",) + tuple(sorted(missing)),)
-        if key in code_lists:
-            return code_lists[key]
+        if key in self.code_lists:
+            return self.code_lists[key]
         el, ident = doc.item("CodeList", repr(key))
         _lang(el, "Label", {survey.default_language: " / ".join(label for _, label in pairs)[:250]})
         for code, label in pairs:
             cat_key = (code, label, code in missing)
-            if cat_key not in categories:  # one Category per answer, shared by the lists that use it
+            if cat_key not in self.categories:  # one Category per answer, shared by the lists that use it
                 cat, cat_id = doc.item("Category", repr(cat_key))
                 _lang(cat, "Label", {survey.default_language: label})
                 if code in missing:
                     _sub(cat, "IsMissing", "true")
-                categories[cat_key] = (cat_id, cat)
-            cat_id = categories[cat_key][0]
+                self.categories[cat_key] = (cat_id, cat)
+            cat_id = self.categories[cat_key][0]
             c, _ = doc.item("Code", repr((key, code)))
             c.tag = _q("Code")
             el.append(c)
             doc.ref(c, "CategoryReference", "Category", cat_id)
             _sub(_sub(c, "Value"), "StringValue", code)
-        code_lists[key] = (ident, el)
-        return code_lists[key]
+        self.code_lists[key] = (ident, el)
+        return self.code_lists[key]
 
-    book = _codebook(survey, lang, public, open_answers)
-    column_item = _columns_by_item(survey)
-
-    def response_domain(parent, col, row, item):
+    def response_domain(self, parent, col, row, item):
         pairs = _pairs(row)
         missing = {str(m) for m in item.kind.missing_codes(item, _base_column(item, col))} if item else set()
         if pairs:
-            ident, _ = code_list(pairs, missing)
+            ident, _ = self.code_list(pairs, missing)
             dom = _sub(parent, "ResponseDomain")
             dom.set(f"{{{XSI}}}type", "ddi:CodeDomainType")
-            doc.ref(dom, "CodeListReference", "CodeList", ident)
+            self.doc.ref(dom, "CodeListReference", "CodeList", ident)
             return
         kind = _kind(row, item, col)
         dom = _sub(parent, "ResponseDomain")
         dom.set(f"{{{XSI}}}type", {"date": "ddi:DateTimeDomainType", "number": "ddi:NumericDomainType"}.get(
             kind, "ddi:TextDomainType"))
 
-    top, top_id = doc.item("Sequence", "survey")
-    _lang(top, "ConstructName", {"en": "questionnaire"})
-    blocks = []
-    badges = _badges(survey)
-    number = {b.id: n for n, b in enumerate(survey.blocks, start=getattr(survey, "block_start", 1))}
+    # --- the questionnaire and its flow -------------------------------------------------------------------------------
 
-    def block_sequence(block):
-        n = number[block.id]
+    def questionnaire(self):
+        """The flow (app/flow.py) as constructs: a branch as IfThenElse with its condition as an expression, its "else"
+        as the else part, a randomizer as Split, a loop as Loop; blocks the tree does not reach follow at the end."""
+        from app import flow as flow_mod
+
+        survey, doc = self.survey, self.doc
+        self.top, self.top_id = doc.item("Sequence", "survey")
+        _lang(self.top, "ConstructName", {"en": "questionnaire"})
+        self.blocks = []
+        self.badges = _badges(survey)
+        self.number = {b.id: n for n, b in enumerate(survey.blocks, start=getattr(survey, "block_start", 1))}
+        self.by_id = {b.id: b for b in survey.blocks}
+        self.seen, self.branches = set(), {}
+        top_refs = self.walk((flow_mod.tree(survey) or {}).get("children"))
+        top_refs += [("Sequence", self.block_sequence(b)) for b in survey.blocks if b.id not in self.seen]
+        for kind, ident in top_refs:
+            doc.ref(self.top, "ControlConstructReference", kind, ident)
+
+    def block_sequence(self, block):
+        doc = self.doc
+        n = self.number[block.id]
         seq, seq_id = doc.item("Sequence", f"block-{block.id}")
-        _lang(seq, "Label", {lng: (block.titles or {}).get(lng) for lng in langs})
-        flow_text = "; ".join(badges.get(block.id, []))
+        _lang(seq, "Label", {lng: (block.titles or {}).get(lng) for lng in self.langs})
+        flow_text = "; ".join(self.badges.get(block.id, []))
         if flow_text:
             _lang(seq, "Description", {"en": f"Block {n}. Flow: {flow_text}"})
         if block.randomize_items:
@@ -602,222 +639,249 @@ def build(survey, lang=None, public=False, open_answers=False, material=()):
             for item in page:
                 if item.type == "page_break":
                     continue
-                children += _item_constructs(doc, survey, item, langs, withheld, public, book, question_of, questions,
-                                             constructs_, response_domain, column_item)
+                children += _item_constructs(doc, self.survey, item, self.langs, self.withheld, self.public, self.book,
+                                             self.question_of, self.questions, self.constructs_, self.response_domain,
+                                             self.column_item)
         for kind, ident in children:
             doc.ref(seq, "ControlConstructReference", kind, ident)
-        blocks.append((seq_id, seq))
+        self.blocks.append((seq_id, seq))
         return seq_id
 
-    # the flow (app/flow.py) as constructs: a branch as IfThenElse with its condition as an expression, its "else" as
-    # the else part, a randomizer as Split, a loop as Loop; blocks the tree does not reach follow at the end
-    by_id = {b.id: b for b in survey.blocks}
-    seen, branches = set(), {}
-
-    def sequence_of(kind_key, refs):
-        seq, seq_id = doc.item("Sequence", kind_key)
+    def sequence_of(self, kind_key, refs):
+        seq, seq_id = self.doc.item("Sequence", kind_key)
         for kind, ident in refs:
-            doc.ref(seq, "ControlConstructReference", kind, ident)
-        constructs_.append(("Sequence", seq_id, seq))
+            self.doc.ref(seq, "ControlConstructReference", kind, ident)
+        self.constructs_.append(("Sequence", seq_id, seq))
         return seq_id
 
-    def walk(nodes):
+    def walk(self, nodes):
         refs = []
         for node in nodes or []:
-            t = node.get("t")
-            if t == "block" and node.get("block") in by_id and node["block"] not in seen:
-                seen.add(node["block"])
-                refs.append(("Sequence", block_sequence(by_id[node["block"]])))
-            elif t == "branch":
-                then_id = sequence_of(f"then-{node.get('id')}", walk(node.get("children")))
-                ite, ite_id = doc.item("IfThenElse", f"branch-{node.get('id')}")
-                _condition(ite, survey, node.get("cond") or {}, "IfCondition")
-                doc.ref(ite, "ThenConstructReference", "Sequence", then_id)
-                branches[node.get("id")] = ite
-                constructs_.append(("IfThenElse", ite_id, ite))
-                refs.append(("IfThenElse", ite_id))
-            elif t == "else":
-                else_id = sequence_of(f"else-{node.get('id')}", walk(node.get("children")))
-                if node.get("of") in branches:
-                    doc.ref(branches[node["of"]], "ElseConstructReference", "Sequence", else_id)
-                else:
-                    refs.append(("Sequence", else_id))
-            elif t == "rand":
-                split, split_id = doc.item("Split", f"rand-{node.get('id')}")
-                _lang(split, "ConstructName", {"en": node.get("code") or "randomizer"})
-                kids = [c for c in node.get("children") or [] if c.get("t") != "else"]
-                k = node.get("k") or 1
-                _lang(split, "Description", {"en": f"Random assignment: each participant gets {k} of the {len(kids)} "
-                                                    f"parts below" + (", balanced" if node.get("balanced") else "")
-                                                    + (", in random order" if node.get("shuffle") else "")
-                                                    + f"; the part shown is in the column {node.get('code') or ''}"
-                                                    + (f", its code in {node.get('code')}_level" if k == 1 and k < len(kids) else "")
-                                                    + (f", one 0/1 column per part as {node.get('code')}_<code>" if 1 < k < len(kids) else "")
-                                                    + "."})
-                _sub(_sub(split, "TypeOfSequence"), "StringValue", "RandomSubset")
-                for n, child in enumerate(kids):
-                    inner = walk([child])
-                    if len(inner) == 1:
-                        doc.ref(split, "ControlConstructReference", inner[0][0], inner[0][1])
-                    elif inner:
-                        doc.ref(split, "ControlConstructReference", "Sequence",
-                                sequence_of(f"rand-{node.get('id')}-{n}", inner))
-                constructs_.append(("Split", split_id, split))
-                refs.append(("Split", split_id))
-            elif t == "loop":
-                body_id = sequence_of(f"loop-{node.get('id')}", walk(node.get("children")))
-                loop, loop_id = doc.item("Loop", f"loop-{node.get('id')}")
-                _lang(loop, "ConstructName", {"en": node.get("code") or "loop"})
-                how = ("all rows" if (node.get("mode") or "all") == "all" else f"{node.get('k') or 1} rows") + \
-                    (", in random order" if node.get("order") == "random" else "")
-                _lang(loop, "Description", {"en": f"Once per selected row of the loop table ({how}); the answers of "
-                                                   f"pass n are in the columns <name>_n, the order in {node.get('code') or 'loop'}_order."})
-                cond = _sub(loop, "LoopWhile")
-                _lang(cond, "Description", {"en": "while rows of the loop table are left"})
-                command = _sub(cond, "Command")
-                _sub(_sub(command, "ProgramLanguage"), "StringValue", PROGRAM_LANGUAGE)
-                _sub(command, "CommandContent", f"rows_left({node.get('code') or 'loop'})")
-                doc.ref(loop, "ControlConstructReference", "Sequence", body_id)
-                constructs_.append(("Loop", loop_id, loop))
-                refs.append(("Loop", loop_id))
+            step = _DDI_NODES.get(node.get("t"))
+            if step is not None:
+                refs += step(self, node)
         return refs
 
-    from app import flow as flow_mod
+    def walk_block(self, node):
+        if node.get("block") in self.by_id and node["block"] not in self.seen:
+            self.seen.add(node["block"])
+            return [("Sequence", self.block_sequence(self.by_id[node["block"]]))]
+        return []
 
-    top_refs = walk((flow_mod.tree(survey) or {}).get("children"))
-    top_refs += [("Sequence", block_sequence(b)) for b in survey.blocks if b.id not in seen]
-    for kind, ident in top_refs:
-        doc.ref(top, "ControlConstructReference", kind, ident)
+    def walk_branch(self, node):
+        doc = self.doc
+        then_id = self.sequence_of(f"then-{node.get('id')}", self.walk(node.get("children")))
+        ite, ite_id = doc.item("IfThenElse", f"branch-{node.get('id')}")
+        _condition(ite, self.survey, node.get("cond") or {}, "IfCondition")
+        doc.ref(ite, "ThenConstructReference", "Sequence", then_id)
+        self.branches[node.get("id")] = ite
+        self.constructs_.append(("IfThenElse", ite_id, ite))
+        return [("IfThenElse", ite_id)]
 
-    # -- the validated constructs the questions come from, one Concept each
-    concepts = {}  # construct key -> (id, element)
-    concept_of = {}  # item id -> concept id
-    for it in {i.id: i for i in column_item.values()}.values():
-        found = construct_of(it)
-        if not found:
-            continue
-        key, name, source, construct_doi = found
-        if key not in concepts:
-            concept, concept_id = doc.item("Concept", f"construct-{key}")
-            _lang(concept, "ConceptName", {"en": name})
-            words = "; ".join(p for p in (source, f"https://doi.org/{construct_doi}" if construct_doi else "") if p)
-            if words:
-                _lang(concept, "Description", {"en": words})
-            concepts[key] = (concept_id, concept)
-        concept_of[it.id] = concepts[key][0]
+    def walk_else(self, node):
+        else_id = self.sequence_of(f"else-{node.get('id')}", self.walk(node.get("children")))
+        if node.get("of") in self.branches:
+            self.doc.ref(self.branches[node["of"]], "ElseConstructReference", "Sequence", else_id)
+            return []
+        return [("Sequence", else_id)]
 
-    # -- variables (a column worked out from others: its inputs here, its calculation as GenerationInstruction)
-    made = derived(survey, book, column_item)
-    from app import weights as weights_mod
+    def walk_rand(self, node):
+        doc = self.doc
+        split, split_id = doc.item("Split", f"rand-{node.get('id')}")
+        _lang(split, "ConstructName", {"en": node.get("code") or "randomizer"})
+        kids = [c for c in node.get("children") or [] if c.get("t") != "else"]
+        _lang(split, "Description", {"en": _rand_text(node, len(kids))})
+        _sub(_sub(split, "TypeOfSequence"), "StringValue", "RandomSubset")
+        for n, child in enumerate(kids):
+            inner = self.walk([child])
+            if len(inner) == 1:
+                doc.ref(split, "ControlConstructReference", inner[0][0], inner[0][1])
+            elif inner:
+                doc.ref(split, "ControlConstructReference", "Sequence",
+                        self.sequence_of(f"rand-{node.get('id')}-{n}", inner))
+        self.constructs_.append(("Split", split_id, split))
+        return [("Split", split_id)]
 
-    weight_col = weights_mod.COLUMN[0] if weights_mod.active(survey) else None
-    variables = []
-    for row in book:
+    def walk_loop(self, node):
+        doc = self.doc
+        body_id = self.sequence_of(f"loop-{node.get('id')}", self.walk(node.get("children")))
+        loop, loop_id = doc.item("Loop", f"loop-{node.get('id')}")
+        _lang(loop, "ConstructName", {"en": node.get("code") or "loop"})
+        how = ("all rows" if (node.get("mode") or "all") == "all" else f"{node.get('k') or 1} rows") + \
+            (", in random order" if node.get("order") == "random" else "")
+        _lang(loop, "Description", {"en": f"Once per selected row of the loop table ({how}); the answers of "
+                                           f"pass n are in the columns <name>_n, the order in {node.get('code') or 'loop'}_order."})
+        cond = _sub(loop, "LoopWhile")
+        _lang(cond, "Description", {"en": "while rows of the loop table are left"})
+        command = _sub(cond, "Command")
+        _sub(_sub(command, "ProgramLanguage"), "StringValue", PROGRAM_LANGUAGE)
+        _sub(command, "CommandContent", f"rows_left({node.get('code') or 'loop'})")
+        doc.ref(loop, "ControlConstructReference", "Sequence", body_id)
+        self.constructs_.append(("Loop", loop_id, loop))
+        return [("Loop", loop_id)]
+
+    # --- concepts, variables, derived columns ------------------------------------------------------------------------
+
+    def concepts(self):
+        """The validated constructs the questions come from, one Concept each."""
+        self.concepts_ = {}  # construct key -> (id, element)
+        self.concept_of = {}  # item id -> concept id
+        for it in {i.id: i for i in self.column_item.values()}.values():
+            found = construct_of(it)
+            if not found:
+                continue
+            key, name, source, construct_doi = found
+            if key not in self.concepts_:
+                concept, concept_id = self.doc.item("Concept", f"construct-{key}")
+                _lang(concept, "ConceptName", {"en": name})
+                words = "; ".join(p for p in (source, f"https://doi.org/{construct_doi}" if construct_doi else "") if p)
+                if words:
+                    _lang(concept, "Description", {"en": words})
+                self.concepts_[key] = (concept_id, concept)
+            self.concept_of[it.id] = self.concepts_[key][0]
+
+    def variables(self):
+        """A variable per column of the codebook (a column worked out from others: its inputs here, its calculation as
+        GenerationInstruction)."""
+        from app import weights as weights_mod
+
+        self.made = derived(self.survey, self.book, self.column_item)
+        self.weight_col = weights_mod.COLUMN[0] if weights_mod.active(self.survey) else None
+        self.variables_ = [self._variable(row) for row in self.book]
+
+    def _variable(self, row):
+        doc, survey = self.doc, self.survey
         col = row[0]
         var, var_id = doc.item("Variable", col)
         _lang(var, "VariableName", {"en": col})
         _lang(var, "Label", {survey.default_language: row[1] or col})
         if row[4]:
             _lang(var, "Description", {survey.default_language: row[4]})
-        item = column_item.get(col)
-        for source in (made.get(col) or ("", "", []))[2]:
+        item = self.column_item.get(col)
+        for source in (self.made.get(col) or ("", "", []))[2]:
             if source != col:
                 doc.ref(var, "SourceVariableReference", "Variable", doc.ident("Variable", source))
-        if item is not None and item.id in concept_of:
-            doc.ref(var, "ConceptReference", "Concept", concept_of[item.id])
-        if col in question_of:
-            doc.ref(var, "QuestionReference", "QuestionItem", question_of[col])
-        rep = _sub(var, "VariableRepresentation")
+        if item is not None and item.id in self.concept_of:
+            doc.ref(var, "ConceptReference", "Concept", self.concept_of[item.id])
+        if col in self.question_of:
+            doc.ref(var, "QuestionReference", "QuestionItem", self.question_of[col])
+        self._representation(_sub(var, "VariableRepresentation"), row, item, col)
+        if col == self.weight_col:
+            _sub(var, "IsWeight", "true")
+        return var_id, var
+
+    def _representation(self, rep, row, item, col):
         pairs = _pairs(row)
         if pairs:
             missing = {str(m) for m in item.kind.missing_codes(item, _base_column(item, col))} if item else set()
-            ident, _ = code_list(pairs, missing)
+            ident, _ = self.code_list(pairs, missing)
             value = _sub(rep, "ValueRepresentation")
             value.set(f"{{{XSI}}}type", "ddi:CodeRepresentationBaseType")
-            doc.ref(value, "CodeListReference", "CodeList", ident)
-        else:
-            kind = _kind(row, item, col)
-            value = _sub(rep, "ValueRepresentation")
-            value.set(f"{{{XSI}}}type", {"date": "ddi:DateTimeRepresentationBaseType",
-                                         "number": "ddi:NumericRepresentationBaseType"}.get(
-                kind, "ddi:TextRepresentationBaseType"))
-        if col == weight_col:
-            _sub(var, "IsWeight", "true")
-        variables.append((var_id, var))
-    instructions = []
-    for col, (words, command, inputs) in made.items():
-        if col == weight_col:
-            continue
-        gen, gen_id = doc.item("GenerationInstruction", f"derived-{col}")
-        _lang(gen, "Description", {"en": f"{col}: {words}"})
-        for source in inputs:
-            doc.ref(gen, "InputVariableReference", "Variable", doc.ident("Variable", source))
-        code = _sub(gen, "CommandCode")
-        _lang(code, "Description", {"en": words})
-        if command:
-            cmd = _sub(code, "Command")
-            _sub(_sub(cmd, "ProgramLanguage"), "StringValue", PROGRAM_LANGUAGE)
-            _sub(cmd, "CommandContent", command)
-        _sub(gen, "IsDerived", "true")
-        instructions.append(gen)
-    weighting = None
-    if weight_col and weight_col in made:
-        weighting, _ = doc.item("Weighting")
-        _lang(weighting, "Description", {"en": made[weight_col][0]})
+            self.doc.ref(value, "CodeListReference", "CodeList", ident)
+            return
+        kind = _kind(row, item, col)
+        value = _sub(rep, "ValueRepresentation")
+        value.set(f"{{{XSI}}}type", {"date": "ddi:DateTimeRepresentationBaseType",
+                                     "number": "ddi:NumericRepresentationBaseType"}.get(
+            kind, "ddi:TextRepresentationBaseType"))
 
-    # -- schemes and products
-    qscheme, qscheme_id = doc.item("QuestionScheme")
-    for ident, _ in questions:
-        doc.ref(qscheme, "QuestionItemReference", "QuestionItem", ident)
-    cscheme, cscheme_id = doc.item("ControlConstructScheme")
-    for kind, ident, _ in constructs_:
-        doc.ref(cscheme, "ControlConstructReference", kind, ident)
-    for seq_id, _ in blocks:
-        doc.ref(cscheme, "ControlConstructReference", "Sequence", seq_id)
-    doc.ref(cscheme, "ControlConstructReference", "Sequence", top_id)
-    catscheme, catscheme_id = doc.item("CategoryScheme")
-    for ident, _ in categories.values():
-        doc.ref(catscheme, "CategoryReference", "Category", ident)
-    clscheme, clscheme_id = doc.item("CodeListScheme")
-    for ident, _ in code_lists.values():
-        doc.ref(clscheme, "CodeListReference", "CodeList", ident)
-    vscheme, vscheme_id = doc.item("VariableScheme")
-    for ident, _ in variables:
-        doc.ref(vscheme, "VariableReference", "Variable", ident)
-    logical, logical_id = doc.item("LogicalProduct")
-    doc.ref(logical, "CategorySchemeReference", "CategoryScheme", catscheme_id)
-    doc.ref(logical, "CodeListSchemeReference", "CodeListScheme", clscheme_id)
-    doc.ref(logical, "VariableSchemeReference", "VariableScheme", vscheme_id)
-    physical, physical_id = doc.item("PhysicalInstance")
-    data_citation = _sub(physical, "Citation")  # the languages of the data file: those of the survey
-    _lang(data_citation, "Title", {"en": data_file_name(survey, public)})
-    for lng in langs:
-        _sub(_sub(data_citation, "Language"), "StringValue", lng)
-    _sub(_sub(_sub(physical, "DataFileIdentification"), "DataFileURI"), "AnyURIValue", quote(data_file_name(survey, public)))
+    def generation(self):
+        """How each derived column is made, and the weighting."""
+        doc = self.doc
+        self.instructions = []
+        for col, (words, command, inputs) in self.made.items():
+            if col == self.weight_col:
+                continue
+            gen, gen_id = doc.item("GenerationInstruction", f"derived-{col}")
+            _lang(gen, "Description", {"en": f"{col}: {words}"})
+            for source in inputs:
+                doc.ref(gen, "InputVariableReference", "Variable", doc.ident("Variable", source))
+            code = _sub(gen, "CommandCode")
+            _lang(code, "Description", {"en": words})
+            if command:
+                cmd = _sub(code, "Command")
+                _sub(_sub(cmd, "ProgramLanguage"), "StringValue", PROGRAM_LANGUAGE)
+                _sub(cmd, "CommandContent", command)
+            _sub(gen, "IsDerived", "true")
+            self.instructions.append(gen)
+        self.weighting = None
+        if self.weight_col and self.weight_col in self.made:
+            self.weighting, _ = doc.item("Weighting")
+            _lang(self.weighting, "Description", {"en": self.made[self.weight_col][0]})
 
-    # -- instrument and data collection
-    _lang(instrument, "Label", {lng: _title(survey, lng) for lng in langs})
-    _code_value(instrument, "TypeOfInstrument", "TypeOfInstrument",
-                "Questionnaire.Semistructured" if getattr(survey, "interview", None) is not None
-                else "Questionnaire.Structured")
-    doc.ref(instrument, "ControlConstructReference", "Sequence", top_id)
-    for lng in langs:
-        _sub(_sub(instrument, "FieldedLanguages"), "StringValue", lng)
+    # --- schemes and products ----------------------------------------------------------------------------------------
 
-    target, sample_words = sample_facts(survey)
-    sample_el = sample_id = None
-    if target or sample_words:  # the planned sample of the research plan
-        sample_el, sample_id = doc.item("Sample")
-        _lang(sample_el, "Label", {"en": "Planned sample"})
-        if sample_words:
-            _lang(sample_el, "Description", {"en": sample_words[0].upper() + sample_words[1:] + "."})
-        if target:
-            size = _sub(_sub(sample_el, "OverallTargetSampleSize"), "PrimaryPopulation")
-            _sub(size, "NumberOfUnits", str(target))
-    tm, sp, how = time_method(survey), sampling(survey), _method_text(survey)
-    note = ((_plan(survey).get("sample") or {}).get("note") or "").strip()
-    if tm or sp or how or note:
-        method, method_id = doc.item("Methodology")
+    def schemes(self):
+        doc = self.doc
+        self.qscheme, self.qscheme_id = doc.item("QuestionScheme")
+        for ident, _ in self.questions:
+            doc.ref(self.qscheme, "QuestionItemReference", "QuestionItem", ident)
+        self.cscheme, self.cscheme_id = doc.item("ControlConstructScheme")
+        for kind, ident, _ in self.constructs_:
+            doc.ref(self.cscheme, "ControlConstructReference", kind, ident)
+        for seq_id, _ in self.blocks:
+            doc.ref(self.cscheme, "ControlConstructReference", "Sequence", seq_id)
+        doc.ref(self.cscheme, "ControlConstructReference", "Sequence", self.top_id)
+        self.catscheme, catscheme_id = doc.item("CategoryScheme")
+        for ident, _ in self.categories.values():
+            doc.ref(self.catscheme, "CategoryReference", "Category", ident)
+        self.clscheme, clscheme_id = doc.item("CodeListScheme")
+        for ident, _ in self.code_lists.values():
+            doc.ref(self.clscheme, "CodeListReference", "CodeList", ident)
+        self.vscheme, vscheme_id = doc.item("VariableScheme")
+        for ident, _ in self.variables_:
+            doc.ref(self.vscheme, "VariableReference", "Variable", ident)
+        self.logical, self.logical_id = doc.item("LogicalProduct")
+        doc.ref(self.logical, "CategorySchemeReference", "CategoryScheme", catscheme_id)
+        doc.ref(self.logical, "CodeListSchemeReference", "CodeListScheme", clscheme_id)
+        doc.ref(self.logical, "VariableSchemeReference", "VariableScheme", vscheme_id)
+        self._physical()
+
+    def _physical(self):
+        survey, public = self.survey, self.public
+        self.physical, self.physical_id = self.doc.item("PhysicalInstance")
+        data_citation = _sub(self.physical, "Citation")  # the languages of the data file: those of the survey
+        _lang(data_citation, "Title", {"en": data_file_name(survey, public)})
+        for lng in self.langs:
+            _sub(_sub(data_citation, "Language"), "StringValue", lng)
+        _sub(_sub(_sub(self.physical, "DataFileIdentification"), "DataFileURI"), "AnyURIValue",
+             quote(data_file_name(survey, public)))
+
+    # --- instrument and data collection ------------------------------------------------------------------------------
+
+    def instrument(self):
+        survey, instrument = self.survey, self.instrument_el
+        _lang(instrument, "Label", {lng: _title(survey, lng) for lng in self.langs})
+        _code_value(instrument, "TypeOfInstrument", "TypeOfInstrument",
+                    "Questionnaire.Semistructured" if getattr(survey, "interview", None) is not None
+                    else "Questionnaire.Structured")
+        self.doc.ref(instrument, "ControlConstructReference", "Sequence", self.top_id)
+        for lng in self.langs:
+            _sub(_sub(instrument, "FieldedLanguages"), "StringValue", lng)
+        self._sample()
+        self._methodology()
+
+    def _sample(self):
+        """The planned sample of the research plan."""
+        target, sample_words = sample_facts(self.survey)
+        self.sample_el = self.sample_id = None
+        if target or sample_words:
+            self.sample_el, self.sample_id = self.doc.item("Sample")
+            _lang(self.sample_el, "Label", {"en": "Planned sample"})
+            if sample_words:
+                _lang(self.sample_el, "Description", {"en": sample_words[0].upper() + sample_words[1:] + "."})
+            if target:
+                size = _sub(_sub(self.sample_el, "OverallTargetSampleSize"), "PrimaryPopulation")
+                _sub(size, "NumberOfUnits", str(target))
+
+    def _methodology(self):
+        survey, doc = self.survey, self.doc
+        tm, sp, how = time_method(survey), sampling(survey), _method_text(survey)
+        note = ((_plan(survey).get("sample") or {}).get("note") or "").strip()
+        if not (tm or sp or how or note):
+            return
+        method, self.method_id = doc.item("Methodology")
+        self.method = method
         if how:
             _lang(method, "Description", {"en": how})
         if note:  # the researchers' own words, in the survey's language
@@ -828,179 +892,219 @@ def build(survey, lang=None, public=False, open_answers=False, material=()):
             procedure = doc.inner(method, "SamplingProcedure")
             _code_value(procedure, "TypeOfSamplingProcedure", "SamplingProcedure", sp)
             _lang(procedure, "Description", {"en": sampling_text(survey)})
-            if sample_el is not None:
-                doc.ref(procedure, "SampleReference", "Sample", sample_id)
-    _lang(collection, "Label", {lng: _title(survey, lng) for lng in langs})
-    if method_id:
-        doc.ref(collection, "MethodologyReference", "Methodology", method_id)
-    event = doc.inner(collection, "CollectionEvent")
-    if survey.opened_at:
-        date = _sub(event, "DataCollectionDate")
-        _sub(date, "StartDate", f"{survey.opened_at:%Y-%m-%d}")
-        if survey.closed_at:
-            _sub(date, "EndDate", f"{survey.closed_at:%Y-%m-%d}")
-        if wave(survey):  # the wave of a panel
-            _sub(date, "Cycle", str(wave(survey)[0]))
-    for term in modes(survey):
-        mode = doc.inner(event, "ModeOfCollection", term)
-        _code_value(mode, "TypeOfModeOfCollection", "ModeOfCollection", term)
-        _lang(mode, "Description", {"en": mode_text(term)})
-    doc.ref(event, "InstrumentReference", "Instrument", instrument_id)
-    doc.ref(collection, "QuestionSchemeReference", "QuestionScheme", qscheme_id)
-    doc.ref(collection, "ControlConstructSchemeReference", "ControlConstructScheme", cscheme_id)
-    ischeme = None
-    if doc.instructions:  # the hints for the interviewers
-        ischeme, ischeme_id = doc.item("InterviewerInstructionScheme")
-        _lang(ischeme, "Label", {"en": "Hints for the interviewers"})
-        for ident, _ in doc.instructions:
-            doc.ref(ischeme, "InstructionReference", "Instruction", ident)
-        doc.ref(collection, "InterviewerInstructionSchemeReference", "InterviewerInstructionScheme", ischeme_id)
-    doc.ref(collection, "InstrumentReference", "Instrument", instrument_id)
+            if self.sample_el is not None:
+                doc.ref(procedure, "SampleReference", "Sample", self.sample_id)
 
-    # -- the population the survey speaks for (research plan, "Grundgesamtheit")
-    universe_id = None
-    population = population_text(survey)
-    if population:
-        universe, universe_id = doc.item("Universe")
-        _lang(universe, "Label", {survey.default_language: population})
-        region = (_plan(survey).get("sample") or {}).get("region")
-        if region:
-            _lang(universe, "GeographyOfUniverse", {survey.default_language: region})
-        _sub(universe, "IsInclusive", "true")
+    def collection(self):
+        survey, doc, collection = self.survey, self.doc, self.collection_el
+        _lang(collection, "Label", {lng: _title(survey, lng) for lng in self.langs})
+        if self.method_id:
+            doc.ref(collection, "MethodologyReference", "Methodology", self.method_id)
+        self._event(doc.inner(collection, "CollectionEvent"))
+        doc.ref(collection, "QuestionSchemeReference", "QuestionScheme", self.qscheme_id)
+        doc.ref(collection, "ControlConstructSchemeReference", "ControlConstructScheme", self.cscheme_id)
+        self.ischeme = None
+        if doc.instructions:  # the hints for the interviewers
+            self.ischeme, ischeme_id = doc.item("InterviewerInstructionScheme")
+            _lang(self.ischeme, "Label", {"en": "Hints for the interviewers"})
+            for ident, _ in doc.instructions:
+                doc.ref(self.ischeme, "InstructionReference", "Instruction", ident)
+            doc.ref(collection, "InterviewerInstructionSchemeReference", "InterviewerInstructionScheme", ischeme_id)
+        doc.ref(collection, "InstrumentReference", "Instrument", self.instrument_id)
 
-    # -- the people with an ORCID, the publications, the conditions of use
-    people = []  # (id, element) of an Individual per creator with ORCID
-    for name, _, orcid in creators(survey):
-        if not orcid:
-            continue
-        person, person_id = doc.item("Individual", f"orcid-{orcid}")
-        ident = _sub(person, "IndividualIdentification")
-        _lang(_sub(ident, "IndividualName"), "FullName", {"en": name})
-        researcher = _sub(ident, "ResearcherID")
-        _sub(_sub(researcher, "TypeOfID"), "StringValue", "ORCID")
-        _sub(researcher, "ResearcherIdentification", orcid)
-        _sub(researcher, "URI", f"https://orcid.org/{orcid}")
-        people.append((orcid, person_id, person))
-    person_of = {orcid: ident for orcid, ident, _ in people}
-    orgs = {}  # name -> (id, element): the institutions of the team
-    for name in organizations(survey):
-        org, org_id = doc.item("Organization", name)
-        # the name as written in the team, marked "en" like the names of the people and the publisher
-        _lang(_sub(_sub(org, "OrganizationIdentification"), "OrganizationName"), "MultilingualStringValue", {"en": name})
-        orgs[name] = (org_id, org)
-    relations = []  # (id, element): a creator with ORCID and their institution
-    for name, affiliation, orcid in creators(survey):
-        if not orcid or affiliation not in orgs:
-            continue
-        relation, relation_id = doc.item("Relation", f"orcid-{orcid}-{affiliation}")
-        doc.ref(_sub(relation, "SourceObject"), "IndividualReference", "Individual", person_of[orcid])
-        target = _sub(relation, "TargetObject")
-        doc.ref(target, "OrganizationReference", "Organization", orgs[affiliation][0])
-        _lang(_sub(target, "Role"), "Description", {"en": "Affiliation"})
-        _lang(relation, "Description", {"en": f"{name} is affiliated with {affiliation}."})
-        relations.append((relation_id, relation))
-    oscheme = None
-    if orgs:
-        oscheme, _ = doc.item("OrganizationScheme")
-        _lang(oscheme, "Label", {"en": "Team and institutions"})
-        for org_id, _ in orgs.values():
-            doc.ref(oscheme, "OrganizationReference", "Organization", org_id)
-        for _, person_id, _ in people:
-            doc.ref(oscheme, "IndividualReference", "Individual", person_id)
-        for relation_id, _ in relations:
-            doc.ref(oscheme, "RelationReference", "Relation", relation_id)
-    materials = []
-    for pub_doi, title in publications(survey):
-        publication, material_id = doc.item("OtherMaterial", f"doi-{pub_doi.lower()}")
-        _sub(_sub(publication, "TypeOfMaterial"), "StringValue", "Publication")
-        cited = _sub(publication, "Citation")
-        _lang(cited, "Title", {"en": title or pub_doi})
-        number = _sub(cited, "InternationalIdentifier")
-        _sub(number, "IdentifierContent", pub_doi)
-        _sub(_sub(number, "ManagingAgency"), "StringValue", "DOI")
-        _sub(publication, "ExternalURLReference", f"https://doi.org/{quote(pub_doi, safe='/:;()._-')}")
-        materials.append((material_id, publication))
-    for name in material:  # the other files of a deposit
-        if name not in PACKAGE_MATERIAL:
-            continue
-        file_material, material_id = doc.item("OtherMaterial", f"file-{name}")
-        _sub(_sub(file_material, "TypeOfMaterial"), "StringValue", "Documentation")
-        _lang(file_material, "Description", {"en": PACKAGE_MATERIAL[name]})
-        _lang(_sub(file_material, "Citation"), "Title", {"en": name})
-        _sub(file_material, "ExternalURLReference", quote(name))
-        materials.append((material_id, file_material))
-    conditions = access_text(survey)
-    archive_id = None
-    if conditions:
-        conditions_of_use, archive_id = doc.item("Archive")
-        _lang(conditions_of_use, "Label", {"en": "Conditions of use"})
-        access = doc.inner(_sub(conditions_of_use, "ArchiveSpecific"), "DefaultAccess")
-        _lang(access, "AccessConditions", {"en": conditions})
+    def _event(self, event):
+        """The collection event: its dates (and the wave of a panel), its modes, its instrument."""
+        survey, doc = self.survey, self.doc
+        if survey.opened_at:
+            date = _sub(event, "DataCollectionDate")
+            _sub(date, "StartDate", f"{survey.opened_at:%Y-%m-%d}")
+            if survey.closed_at:
+                _sub(date, "EndDate", f"{survey.closed_at:%Y-%m-%d}")
+            if wave(survey):  # the wave of a panel
+                _sub(date, "Cycle", str(wave(survey)[0]))
+        for term in modes(survey):
+            mode = doc.inner(event, "ModeOfCollection", term)
+            _code_value(mode, "TypeOfModeOfCollection", "ModeOfCollection", term)
+            _lang(mode, "Description", {"en": mode_text(term)})
+        doc.ref(event, "InstrumentReference", "Instrument", self.instrument_id)
 
-    # -- the study, its parts in the order of the schema
-    number = _sub(study, "UserID")  # the study number under the agency
-    _sub(number, "StringValue", study_number(survey))
-    _sub(_sub(number, "TypeOfUserID"), "StringValue", doc.agency)
-    for material_id, _ in materials:
-        doc.ref(study, "RelatedOtherMaterialReference", "OtherMaterial", material_id)
-    software = _sub(study, "Software")
-    _lang(software, "SoftwareName", {"en": brand.name()})
-    citation = _sub(study, "Citation")
-    _lang(citation, "Title", {lng: _title(survey, lng) for lng in langs})
-    for name, affiliation, orcid in creators(survey):
-        creator = _sub(citation, "Creator")
-        creator_name = _sub(creator, "CreatorName")
-        _lang(creator_name, "Name", {"en": name})
-        if affiliation:
-            _sub(creator_name, "Affiliation", affiliation)
-        if orcid:
-            doc.ref(creator, "CreatorReference", "Individual", person_of[orcid])
-    publisher_name, from_institution = publisher(survey)
-    if publisher_name:
-        published = _sub(citation, "Publisher")
-        _lang(_sub(published, "PublisherName"), "Name", {"en": publisher_name})
-        if from_institution and publisher_name in orgs:
-            doc.ref(published, "PublisherReference", "Organization", orgs[publisher_name][0])
-    for lng in langs:
-        _sub(_sub(citation, "Language"), "StringValue", lng)
-    if doi(survey):
-        number = _sub(citation, "InternationalIdentifier")
-        _sub(number, "IdentifierContent", doi(survey))
-        _sub(_sub(number, "ManagingAgency"), "StringValue", "DataCite")
-    abstract = " ".join((survey.description or "").split())
-    if abstract:
-        _lang(study, "Abstract", {survey.default_language: abstract})
-    if universe_id:
-        doc.ref(study, "UniverseReference", "Universe", universe_id)
-    panel = series(survey)
-    if panel:
-        statement = _sub(study, "SeriesStatement")
-        _lang(statement, "SeriesName", {survey.default_language: panel["name"]})
-        _lang(statement, "SeriesDescription", {"en": "Panel waves: " + series_text(panel)})
-    line, _, grant = funding(survey)
-    if line or grant:
-        money = _sub(study, "FundingInformation")
-        if grant:
-            _sub(money, "GrantNumber", grant)
-        if line:
-            _lang(money, "Description", {survey.default_language: line})
-    sample = _plan(survey).get("sample") or {}
-    country, region = sample.get("country") or "", sample.get("region") or ""
-    from app import study_plan
+    def universe(self):
+        """The population the survey speaks for (research plan, "Grundgesamtheit")."""
+        survey = self.survey
+        self.universe_el = self.universe_id = None
+        population = population_text(survey)
+        if population:
+            self.universe_el, self.universe_id = self.doc.item("Universe")
+            _lang(self.universe_el, "Label", {survey.default_language: population})
+            region = (_plan(survey).get("sample") or {}).get("region")
+            if region:
+                _lang(self.universe_el, "GeographyOfUniverse", {survey.default_language: region})
+            _sub(self.universe_el, "IsInclusive", "true")
 
-    archive = study_plan.archive_of(_plan(survey).get("archive"))
-    if country or region or survey.opened_at or archive["keywords"] or archive["topic"]:
-        coverage = _sub(study, "Coverage")
-        if archive["keywords"] or archive["topic"]:  # topic of the CESSDA Topic Classification, the keywords
-            topical = doc.inner(coverage, "TopicalCoverage")
-            if archive["topic"]:
-                subject = _sub(topical, "Subject")
-                _sub(subject, "MultilingualStringValue", study_plan.topic_name(archive["topic"], "en")).set(XML_LANG, "en")
-                _sub(subject, "ControlledVocabularyID", archive["topic"])
-            for word in archive["keywords"]:
-                _sub(_sub(topical, "Keyword"), "MultilingualStringValue", word).set(XML_LANG, survey.default_language)
+    # --- the people with an ORCID, the publications, the conditions of use --------------------------------------------
+
+    def people(self):
+        doc = self.doc
+        self.people_ = []  # (orcid, id, element) of an Individual per creator with ORCID
+        for name, _, orcid in creators(self.survey):
+            if not orcid:
+                continue
+            person, person_id = doc.item("Individual", f"orcid-{orcid}")
+            ident = _sub(person, "IndividualIdentification")
+            _lang(_sub(ident, "IndividualName"), "FullName", {"en": name})
+            researcher = _sub(ident, "ResearcherID")
+            _sub(_sub(researcher, "TypeOfID"), "StringValue", "ORCID")
+            _sub(researcher, "ResearcherIdentification", orcid)
+            _sub(researcher, "URI", f"https://orcid.org/{orcid}")
+            self.people_.append((orcid, person_id, person))
+        self.person_of = {orcid: ident for orcid, ident, _ in self.people_}
+        self.orgs = {}  # name -> (id, element): the institutions of the team
+        for name in organizations(self.survey):
+            org, org_id = doc.item("Organization", name)
+            # the name as written in the team, marked "en" like the names of the people and the publisher
+            _lang(_sub(_sub(org, "OrganizationIdentification"), "OrganizationName"), "MultilingualStringValue", {"en": name})
+            self.orgs[name] = (org_id, org)
+        self._relations()
+
+    def _relations(self):
+        """A creator with ORCID and their institution, and the scheme of the team."""
+        doc = self.doc
+        self.relations = []  # (id, element)
+        for name, affiliation, orcid in creators(self.survey):
+            if not orcid or affiliation not in self.orgs:
+                continue
+            relation, relation_id = doc.item("Relation", f"orcid-{orcid}-{affiliation}")
+            doc.ref(_sub(relation, "SourceObject"), "IndividualReference", "Individual", self.person_of[orcid])
+            target = _sub(relation, "TargetObject")
+            doc.ref(target, "OrganizationReference", "Organization", self.orgs[affiliation][0])
+            _lang(_sub(target, "Role"), "Description", {"en": "Affiliation"})
+            _lang(relation, "Description", {"en": f"{name} is affiliated with {affiliation}."})
+            self.relations.append((relation_id, relation))
+        self.oscheme = None
+        if self.orgs:
+            self.oscheme, _ = doc.item("OrganizationScheme")
+            _lang(self.oscheme, "Label", {"en": "Team and institutions"})
+            for org_id, _ in self.orgs.values():
+                doc.ref(self.oscheme, "OrganizationReference", "Organization", org_id)
+            for _, person_id, _ in self.people_:
+                doc.ref(self.oscheme, "IndividualReference", "Individual", person_id)
+            for relation_id, _ in self.relations:
+                doc.ref(self.oscheme, "RelationReference", "Relation", relation_id)
+
+    def materials(self, material):
+        """The publications, the other files of a deposit, the conditions of use."""
+        doc = self.doc
+        self.materials_ = []
+        for pub_doi, title in publications(self.survey):
+            publication, material_id = doc.item("OtherMaterial", f"doi-{pub_doi.lower()}")
+            _sub(_sub(publication, "TypeOfMaterial"), "StringValue", "Publication")
+            cited = _sub(publication, "Citation")
+            _lang(cited, "Title", {"en": title or pub_doi})
+            number = _sub(cited, "InternationalIdentifier")
+            _sub(number, "IdentifierContent", pub_doi)
+            _sub(_sub(number, "ManagingAgency"), "StringValue", "DOI")
+            _sub(publication, "ExternalURLReference", f"https://doi.org/{quote(pub_doi, safe='/:;()._-')}")
+            self.materials_.append((material_id, publication))
+        for name in material:  # the other files of a deposit
+            if name not in PACKAGE_MATERIAL:
+                continue
+            file_material, material_id = doc.item("OtherMaterial", f"file-{name}")
+            _sub(_sub(file_material, "TypeOfMaterial"), "StringValue", "Documentation")
+            _lang(file_material, "Description", {"en": PACKAGE_MATERIAL[name]})
+            _lang(_sub(file_material, "Citation"), "Title", {"en": name})
+            _sub(file_material, "ExternalURLReference", quote(name))
+            self.materials_.append((material_id, file_material))
+        conditions = access_text(self.survey)
+        self.archive_id = self.conditions_of_use = None
+        if conditions:
+            self.conditions_of_use, self.archive_id = doc.item("Archive")
+            _lang(self.conditions_of_use, "Label", {"en": "Conditions of use"})
+            access = doc.inner(_sub(self.conditions_of_use, "ArchiveSpecific"), "DefaultAccess")
+            _lang(access, "AccessConditions", {"en": conditions})
+
+    # --- the study, its parts in the order of the schema ----------------------------------------------------------------
+
+    def study_unit(self):
+        survey, doc, study = self.survey, self.doc, self.study
+        number = _sub(study, "UserID")  # the study number under the agency
+        _sub(number, "StringValue", study_number(survey))
+        _sub(_sub(number, "TypeOfUserID"), "StringValue", doc.agency)
+        for material_id, _ in self.materials_:
+            doc.ref(study, "RelatedOtherMaterialReference", "OtherMaterial", material_id)
+        software = _sub(study, "Software")
+        _lang(software, "SoftwareName", {"en": brand.name()})
+        self._citation(_sub(study, "Citation"))
+        abstract = " ".join((survey.description or "").split())
+        if abstract:
+            _lang(study, "Abstract", {survey.default_language: abstract})
+        if self.universe_id:
+            doc.ref(study, "UniverseReference", "Universe", self.universe_id)
+        self._series_and_funding()
+        self._coverage()
+        _code_value(study, "AnalysisUnit", "AnalysisUnit", "Individual")
+        _code_value(study, "KindOfData", "KindOfData",
+                    "Qualitative" if getattr(survey, "interview", None) is not None else "Quantitative")
+        doc.ref(study, "DataCollectionReference", "DataCollection", self.collection_id)
+        doc.ref(study, "LogicalProductReference", "LogicalProduct", self.logical_id)
+        doc.ref(study, "PhysicalInstanceReference", "PhysicalInstance", self.physical_id)
+        if self.archive_id:
+            doc.ref(study, "ArchiveReference", "Archive", self.archive_id)
+
+    def _citation(self, citation):
+        """Title, creators, publisher, languages and DOI of the study."""
+        survey, doc = self.survey, self.doc
+        _lang(citation, "Title", {lng: _title(survey, lng) for lng in self.langs})
+        for name, affiliation, orcid in creators(survey):
+            creator = _sub(citation, "Creator")
+            creator_name = _sub(creator, "CreatorName")
+            _lang(creator_name, "Name", {"en": name})
+            if affiliation:
+                _sub(creator_name, "Affiliation", affiliation)
+            if orcid:
+                doc.ref(creator, "CreatorReference", "Individual", self.person_of[orcid])
+        publisher_name, from_institution = publisher(survey)
+        if publisher_name:
+            published = _sub(citation, "Publisher")
+            _lang(_sub(published, "PublisherName"), "Name", {"en": publisher_name})
+            if from_institution and publisher_name in self.orgs:
+                doc.ref(published, "PublisherReference", "Organization", self.orgs[publisher_name][0])
+        for lng in self.langs:
+            _sub(_sub(citation, "Language"), "StringValue", lng)
+        if doi(survey):
+            number = _sub(citation, "InternationalIdentifier")
+            _sub(number, "IdentifierContent", doi(survey))
+            _sub(_sub(number, "ManagingAgency"), "StringValue", "DataCite")
+
+    def _series_and_funding(self):
+        survey, study = self.survey, self.study
+        panel = series(survey)
+        if panel:
+            statement = _sub(study, "SeriesStatement")
+            _lang(statement, "SeriesName", {survey.default_language: panel["name"]})
+            _lang(statement, "SeriesDescription", {"en": "Panel waves: " + series_text(panel)})
+        line, _, grant = funding(survey)
+        if line or grant:
+            money = _sub(study, "FundingInformation")
+            if grant:
+                _sub(money, "GrantNumber", grant)
+            if line:
+                _lang(money, "Description", {survey.default_language: line})
+
+    def _coverage(self):
+        """Topic and keywords (CESSDA Topic Classification), country and region, the time of the survey."""
+        from app import study_plan
+
+        survey = self.survey
+        sample = _plan(survey).get("sample") or {}
+        country, region = sample.get("country") or "", sample.get("region") or ""
+        archive = study_plan.archive_of(_plan(survey).get("archive"))
+        if not (country or region or survey.opened_at or archive["keywords"] or archive["topic"]):
+            return
+        coverage = _sub(self.study, "Coverage")
+        if archive["keywords"] or archive["topic"]:
+            self._topical(coverage, archive)
         if country or region:
-            spatial = doc.inner(coverage, "SpatialCoverage")
+            spatial = self.doc.inner(coverage, "SpatialCoverage")
             if region:
                 _lang(spatial, "Description", {survey.default_language: region})
             if country:  # ISO 3166-1 alpha-2, as the CESSDA list CountryNamesAndCodes
@@ -1008,51 +1112,76 @@ def build(survey, lang=None, public=False, open_answers=False, material=()):
                 _sub(code, "StringValue", country)
                 _sub(code, "ControlledVocabularyURI", COUNTRY_VOCABULARY)
         if survey.opened_at:
-            temporal = doc.inner(coverage, "TemporalCoverage")
+            temporal = self.doc.inner(coverage, "TemporalCoverage")
             date = _sub(temporal, "ReferenceDate")
             _sub(date, "StartDate", f"{survey.opened_at:%Y-%m-%d}")
             if survey.closed_at:
                 _sub(date, "EndDate", f"{survey.closed_at:%Y-%m-%d}")
-    _code_value(study, "AnalysisUnit", "AnalysisUnit", "Individual")
-    _code_value(study, "KindOfData", "KindOfData",
-                "Qualitative" if getattr(survey, "interview", None) is not None else "Quantitative")
-    doc.ref(study, "DataCollectionReference", "DataCollection", collection_id)
-    doc.ref(study, "LogicalProductReference", "LogicalProduct", logical_id)
-    doc.ref(study, "PhysicalInstanceReference", "PhysicalInstance", physical_id)
-    if archive_id:
-        doc.ref(study, "ArchiveReference", "Archive", archive_id)
 
-    # -- write: the top-level reference, then the items in the order of the schema (ItemContainer is a choice list)
-    doc.ref(doc.root, "TopLevelReference", "StudyUnit", study_id)
-    items = ([("StudyUnit", study), ("DataCollection", collection), ("Instrument", instrument)]
-             + ([("Archive", conditions_of_use)] if archive_id else [])
-             + [("Individual", el) for _, _, el in people]
-             + [("Instruction", el) for _, el in doc.instructions]
-             + ([("InterviewerInstructionScheme", ischeme)] if ischeme is not None else [])
-             + [("Organization", el) for _, el in orgs.values()]
-             + ([("OrganizationScheme", oscheme)] if oscheme is not None else [])
-             + [("Relation", el) for _, el in relations]
-             + [("OtherMaterial", el) for _, el in materials]
-             + [("Concept", el) for _, el in concepts.values()]
-             + ([("Methodology", method)] if method_id else [])
-             + [("QuestionScheme", qscheme), ("ControlConstructScheme", cscheme), ("LogicalProduct", logical),
-                ("CategoryScheme", catscheme), ("CodeListScheme", clscheme), ("VariableScheme", vscheme),
-                ("PhysicalInstance", physical)]
-             + [("Sequence", top)] + [("Sequence", s) for _, s in blocks]
-             + [(kind, el) for kind, _, el in constructs_]
-             + [("QuestionItem", el) for _, el in questions]
-             + [("CodeList", el) for _, el in code_lists.values()]
-             + [("Category", el) for _, el in categories.values()]
-             + [("Variable", el) for _, el in variables]
-             + ([("Universe", universe)] if universe_id else [])
-             + [("GenerationInstruction", el) for el in instructions]
-             + ([("Weighting", weighting)] if weighting is not None else [])
-             + ([("Sample", sample_el)] if sample_el is not None else []))
-    for kind, el in _schema_order(items):
-        doc.root.append(el)
-    ET.register_namespace("ddi", NS)
-    ET.register_namespace("xsi", XSI)
-    return ET.tostring(doc.root, encoding="utf-8", xml_declaration=True)
+    def _topical(self, coverage, archive):
+        from app import study_plan
+
+        topical = self.doc.inner(coverage, "TopicalCoverage")
+        if archive["topic"]:
+            subject = _sub(topical, "Subject")
+            _sub(subject, "MultilingualStringValue", study_plan.topic_name(archive["topic"], "en")).set(XML_LANG, "en")
+            _sub(subject, "ControlledVocabularyID", archive["topic"])
+        for word in archive["keywords"]:
+            _sub(_sub(topical, "Keyword"), "MultilingualStringValue", word).set(XML_LANG, self.survey.default_language)
+
+    # --- write ---------------------------------------------------------------------------------------------------------
+
+    def write(self):
+        """The top-level reference, then the items in the order of the schema (ItemContainer is a choice list)."""
+        doc = self.doc
+        doc.ref(doc.root, "TopLevelReference", "StudyUnit", self.study_id)
+        items = ([("StudyUnit", self.study), ("DataCollection", self.collection_el), ("Instrument", self.instrument_el)]
+                 + ([("Archive", self.conditions_of_use)] if self.archive_id else [])
+                 + [("Individual", el) for _, _, el in self.people_]
+                 + [("Instruction", el) for _, el in doc.instructions]
+                 + ([("InterviewerInstructionScheme", self.ischeme)] if self.ischeme is not None else [])
+                 + [("Organization", el) for _, el in self.orgs.values()]
+                 + ([("OrganizationScheme", self.oscheme)] if self.oscheme is not None else [])
+                 + [("Relation", el) for _, el in self.relations]
+                 + [("OtherMaterial", el) for _, el in self.materials_]
+                 + [("Concept", el) for _, el in self.concepts_.values()]
+                 + ([("Methodology", self.method)] if self.method_id else [])
+                 + [("QuestionScheme", self.qscheme), ("ControlConstructScheme", self.cscheme),
+                    ("LogicalProduct", self.logical), ("CategoryScheme", self.catscheme),
+                    ("CodeListScheme", self.clscheme), ("VariableScheme", self.vscheme),
+                    ("PhysicalInstance", self.physical)]
+                 + [("Sequence", self.top)] + [("Sequence", s) for _, s in self.blocks]
+                 + [(kind, el) for kind, _, el in self.constructs_]
+                 + [("QuestionItem", el) for _, el in self.questions]
+                 + [("CodeList", el) for _, el in self.code_lists.values()]
+                 + [("Category", el) for _, el in self.categories.values()]
+                 + [("Variable", el) for _, el in self.variables_]
+                 + ([("Universe", self.universe_el)] if self.universe_id else [])
+                 + [("GenerationInstruction", el) for el in self.instructions]
+                 + ([("Weighting", self.weighting)] if self.weighting is not None else [])
+                 + ([("Sample", self.sample_el)] if self.sample_el is not None else []))
+        for _, el in _schema_order(items):
+            doc.root.append(el)
+        ET.register_namespace("ddi", NS)
+        ET.register_namespace("xsi", XSI)
+        return ET.tostring(doc.root, encoding="utf-8", xml_declaration=True)
+
+
+def _rand_text(node, n_kids):
+    """The description of a randomizer: how many parts each participant gets and where the export says which."""
+    k = node.get("k") or 1
+    return (f"Random assignment: each participant gets {k} of the {n_kids} "
+            f"parts below" + (", balanced" if node.get("balanced") else "")
+            + (", in random order" if node.get("shuffle") else "")
+            + f"; the part shown is in the column {node.get('code') or ''}"
+            + (f", its code in {node.get('code')}_level" if k == 1 and k < n_kids else "")
+            + (f", one 0/1 column per part as {node.get('code')}_<code>" if 1 < k < n_kids else "")
+            + ".")
+
+
+# the kinds of nodes of the flow that become constructs; others are passed over
+_DDI_NODES = {"block": _Build.walk_block, "branch": _Build.walk_branch, "else": _Build.walk_else,
+              "rand": _Build.walk_rand, "loop": _Build.walk_loop}
 
 
 def _schema_order(items):

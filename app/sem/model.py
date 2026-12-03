@@ -196,219 +196,312 @@ def build(survey, every=False):
     """every: every hypothesis with a predictor and an outcome, not only those for the model (the dummy answers
     drawn from the plan, app/dummy_plan.py). The model of the survey: {"mode": "structural" | "measurement", "spec", "vars": {code: info}, "nodes":
     {node: (code, label)}, "hyps": {number: {"paths": [(a, b)], "indirect": [(x, m, y)], "errors": [...]}},
-    "notes": [...]}, or None when there is nothing to estimate."""
-    from app import study_plan
+    "notes": [...]}, or None when there is nothing to estimate.
 
-    plan = study_plan.plan_of(survey)
-    hyps = [(n, h) for n, h in enumerate(plan["hypotheses"], 1)
-            if wanted(h) or (every and not study_plan.untested(h) and h.get("iv") and h.get("dv"))]
-    infos, nodes, out_hyps = {}, {}, {}
-    latent, observed, paths, indirect, cov = {}, [], [], [], []
-    higher = {}  # factors of the second order (point 8): {instrument: [its subscales]}
-    second = set(plan["sem"]["second"])  # with PLS too: disjoint two-stage (higher-order constructs 2026-10-26)
-    # constructs of a higher order over several scales (PLS, E6): a hypothesis naming one of them names the whole
-    hoc_of = {m: g for g in plan["sem"]["hoc"] for m in g["parts"]} if method_of(survey) == "pls" else {}
-    products, groups, legs = {}, {}, {}
+    Built by _Model in steps: each hypothesis into paths, covariances and moderations (_Model.hypothesis), the
+    control variables, the relations without a direction that a path already links, then either the measurement
+    model of every scale (when no hypothesis gives a path) or the structural model with its group models."""
+    m = _Model(survey, every)
+    for n, h in m.hyps:
+        m.out_hyps[n] = m.hypothesis(n, h)
+    m.add_controls()
+    m.drop_clashes()
+    if not m.paths and not m.cov and not m.groups:
+        return m.measurement()
+    m.prune()
+    m.make_spec()
+    return m.structural()
+
+
+class _Model:
+    """The model of a survey while build() puts it together."""
+
     # roles a variable with more than two groups cannot take (stage 3): what is explained, what mediates
-    explained = {"mediation": (1, 2), "moderation": (2,), "correlation": ()}
-    # the moderations last: whether x and w are explained by a path is known only once the other paths are there
-    hyps = [p for p in hyps if p[1].get("kind") != "moderation"] + [p for p in hyps if p[1].get("kind") == "moderation"]
-    by_groups = method_of(survey) != "pls"  # two groups as moderator: compared in two groups (covariance-based)
+    EXPLAINED = {"mediation": (1, 2), "moderation": (2,), "correlation": ()}
 
-    def use(code):
-        if code in hoc_of and code not in infos:
-            infos[code] = _hoc_info(survey, hoc_of[code], infos, latent, nodes, higher)
+    def __init__(self, survey, every):
+        from app import study_plan
+
+        self.survey = survey
+        plan = study_plan.plan_of(survey)
+        hyps = [(n, h) for n, h in enumerate(plan["hypotheses"], 1)
+                if wanted(h) or (every and not study_plan.untested(h) and h.get("iv") and h.get("dv"))]
+        # the moderations last: whether x and w are explained by a path is known only once the other paths are there
+        self.hyps = ([p for p in hyps if p[1].get("kind") != "moderation"]
+                     + [p for p in hyps if p[1].get("kind") == "moderation"])
+        self.infos, self.nodes, self.out_hyps = {}, {}, {}
+        self.latent, self.observed, self.paths, self.indirect, self.cov = {}, [], [], [], []
+        self.higher = {}  # factors of the second order (point 8): {instrument: [its subscales]}
+        self.second = set(plan["sem"]["second"])  # with PLS too: disjoint two-stage (higher-order constructs 2026-10-26)
+        self.pls = method_of(survey) == "pls"
+        # constructs of a higher order over several scales (PLS, E6): a hypothesis naming one of them names the whole
+        self.hoc_of = {m: g for g in plan["sem"]["hoc"] for m in g["parts"]} if self.pls else {}
+        self.products, self.groups, self.legs = {}, {}, {}
+        self.by_groups = not self.pls  # two groups as moderator: compared in two groups (covariance-based)
+        self.opts = study_plan.plan_of(survey)["sem"]
+        self.controls, self.control_errors = {}, []
+
+    def use(self, code):
+        """The information on a variable, its nodes taken into the model on first use."""
+        infos = self.infos
+        if code in self.hoc_of and code not in infos:
+            infos[code] = _hoc_info(self.survey, self.hoc_of[code], infos, self.latent, self.nodes, self.higher)
             return infos[code]
         if code not in infos:
-            infos[code] = variable(survey, code) if code else {"code": "", "error": "missing"}
-            info = infos[code]
-            if "error" not in info:
-                if info["kind"] == "latent":
-                    for name, title, items in info["parts"]:
-                        latent[name] = [c for c, _, _ in items]
-                        nodes[name] = (code, title)
-                    if code in second and len(info["parts"]) >= 2:
-                        info["higher"] = code
-                        higher[code] = [name for name, _, _ in info["parts"]]
-                        nodes[code] = (code, code)
-                elif info.get("dummies"):  # more than two groups: one 0/1 column per group but the first (stage 3)
-                    for name, title, _ in info["dummies"]:
-                        observed.append(name)
-                        nodes[name] = (code, title)
-                else:
-                    observed.append(code)
-                    nodes[code] = (code, code)
+            infos[code] = variable(self.survey, code) if code else {"code": "", "error": "missing"}
+            if "error" not in infos[code]:
+                self._take(code, infos[code])
         return infos[code]
 
-    def link(a_nodes, b_nodes, into):
+    def _take(self, code, info):
+        if info["kind"] == "latent":
+            for name, title, items in info["parts"]:
+                self.latent[name] = [c for c, _, _ in items]
+                self.nodes[name] = (code, title)
+            if code in self.second and len(info["parts"]) >= 2:
+                info["higher"] = code
+                self.higher[code] = [name for name, _, _ in info["parts"]]
+                self.nodes[code] = (code, code)
+        elif info.get("dummies"):  # more than two groups: one 0/1 column per group but the first (stage 3)
+            for name, title, _ in info["dummies"]:
+                self.observed.append(name)
+                self.nodes[name] = (code, title)
+        else:
+            self.observed.append(code)
+            self.nodes[code] = (code, code)
+
+    def link(self, a_nodes, b_nodes, into):
         for a in a_nodes:
             for b in b_nodes:
-                if (a, b) not in paths:
-                    paths.append((a, b))
+                if (a, b) not in self.paths:
+                    self.paths.append((a, b))
                 into.append((a, b))
 
-    for n, h in hyps:
+    # --- the hypotheses --------------------------------------------------------------------------------------------
+
+    def hypothesis(self, n, h):
+        """The entry of one hypothesis: its paths, indirect effects, covariances and errors."""
         entry = {"paths": [], "indirect": [], "cov": [], "errors": [], "kind": h.get("kind")}
-        codes = ([h.get("iv"), h.get("mv"), h.get("dv")] if h.get("kind") == "mediation" else
-                 [h.get("iv"), h.get("wv"), h.get("dv")] if h.get("kind") == "moderation" else [h.get("iv"), h.get("dv")])
-        found = [use(c) for c in codes]
-        bad = [f for f in found if "error" in f]
-        # two parts of one construct of a higher order are one variable in the model
-        if len(set((hoc_of[c]["id"] if c in hoc_of else c) for c in codes if c)) < len(codes) or not all(codes):
-            entry["errors"].append("roles")
-        elif bad:
-            entry["errors"] += [(f["code"], f["error"]) for f in bad]
-        elif [f for k, f in enumerate(found) if f.get("dummies") and k in explained.get(h.get("kind"), (1,))]:
-            entry["errors"] += [(f["code"], "groups_role") for k, f in enumerate(found)
-                                if f.get("dummies") and k in explained.get(h.get("kind"), (1,))]
-        elif h.get("kind") == "mediation":
-            x, m, y = (_nodes(f) for f in found)
-            if len(x) == len(m) == len(y) == 1:  # its legs, for a moderated mediation (stage 3)
-                legs[(h.get("iv"), h.get("mv"))] = {"stage": "a", "x": x[0], "m": m[0], "y": y[0], "number": n}
-                legs[(h.get("mv"), h.get("dv"))] = {"stage": "b", "x": x[0], "m": m[0], "y": y[0], "number": n}
-            link(x, m, entry["paths"])
-            link(m, y, entry["paths"])
-            link(x, y, [])  # the direct effect: in the model, reported beside the indirect one
-            entry["direct"] = [(a, b) for a in x for b in y]
-            for a in x:
-                for b in m:
-                    for c in y:
-                        indirect.append((a, b, c))
-                        entry["indirect"].append((a, b, c))
-        elif h.get("kind") == "moderation" and any(f.get("higher") for f in found):
+        kind = h.get("kind")
+        codes = ([h.get("iv"), h.get("mv"), h.get("dv")] if kind == "mediation" else
+                 [h.get("iv"), h.get("wv"), h.get("dv")] if kind == "moderation" else [h.get("iv"), h.get("dv")])
+        found = [self.use(c) for c in codes]
+        error = self._errors(h, codes, found)
+        if error:
+            entry["errors"] += error
+        elif kind == "mediation":
+            self._mediation(n, h, entry, found)
+        elif kind == "moderation" and any(f.get("higher") for f in found):
             entry["errors"].append("higher_moderation")
-        elif h.get("kind") == "moderation":
-            _moderation(n, entry, found, paths, latent, observed, nodes, products, groups, link, by_groups, legs)
-        elif h.get("kind") == "correlation" and h.get("analysis") == "sem":  # without a direction (F4)
-            for a in _nodes(found[0]):
-                for b in _nodes(found[1]):
-                    if (a, b) not in cov and (b, a) not in cov:
-                        cov.append((a, b))
-                    entry["cov"].append((a, b))
+        elif kind == "moderation":
+            _moderation(n, entry, found, self.paths, self.latent, self.observed, self.nodes, self.products,
+                        self.groups, self.link, self.by_groups, self.legs)
+        elif kind == "correlation" and h.get("analysis") == "sem":  # without a direction (F4)
+            self._correlation(entry, found)
         else:
-            link(_nodes(found[0]), _nodes(found[1]), entry["paths"])
-        out_hyps[n] = entry
-    # control variables (SEM extensions 2026-10-17, point 6): a path onto every variable the hypotheses explain,
-    # without a hypothesis of their own and outside Holm's correction
-    opts = study_plan.plan_of(survey)["sem"]
-    controls, control_errors = {}, []
-    explained_nodes = list(dict.fromkeys(b for _, b in paths))
-    for code in opts["controls"] if explained_nodes else ():
-        info = use(code)
-        if "error" in info:
-            control_errors.append((code, info["error"]))
-            continue
-        mine = _nodes(info)
-        if set(mine) & set(explained_nodes):  # explained in the model itself: no control
-            control_errors.append((code, "control_explained"))
-            continue
-        for c in mine:
-            controls[c] = code
-            for b in explained_nodes:
-                if (c, b) not in paths and b not in products:
-                    paths.append((c, b))
-    # a relation without a direction between two that a path already links: the model cannot tell them apart
-    clash = [(a, b) for a, b in cov if (a, b) in paths or (b, a) in paths]
-    if clash:
-        cov = [pair for pair in cov if pair not in clash]
-        for entry in out_hyps.values():
+            self.link(_nodes(found[0]), _nodes(found[1]), entry["paths"])
+        return entry
+
+    def _errors(self, h, codes, found):
+        """What keeps a hypothesis out of the model: its roles, its variables, a variable of groups in a role it
+        cannot take."""
+        # two parts of one construct of a higher order are one variable in the model
+        if len(set((self.hoc_of[c]["id"] if c in self.hoc_of else c) for c in codes if c)) < len(codes) or not all(codes):
+            return ["roles"]
+        bad = [f for f in found if "error" in f]
+        if bad:
+            return [(f["code"], f["error"]) for f in bad]
+        roles = self.EXPLAINED.get(h.get("kind"), (1,))
+        return [(f["code"], "groups_role") for k, f in enumerate(found) if f.get("dummies") and k in roles]
+
+    def _mediation(self, n, h, entry, found):
+        x, m, y = (_nodes(f) for f in found)
+        if len(x) == len(m) == len(y) == 1:  # its legs, for a moderated mediation (stage 3)
+            self.legs[(h.get("iv"), h.get("mv"))] = {"stage": "a", "x": x[0], "m": m[0], "y": y[0], "number": n}
+            self.legs[(h.get("mv"), h.get("dv"))] = {"stage": "b", "x": x[0], "m": m[0], "y": y[0], "number": n}
+        self.link(x, m, entry["paths"])
+        self.link(m, y, entry["paths"])
+        self.link(x, y, [])  # the direct effect: in the model, reported beside the indirect one
+        entry["direct"] = [(a, b) for a in x for b in y]
+        for a in x:
+            for b in m:
+                for c in y:
+                    self.indirect.append((a, b, c))
+                    entry["indirect"].append((a, b, c))
+
+    def _correlation(self, entry, found):
+        for a in _nodes(found[0]):
+            for b in _nodes(found[1]):
+                if (a, b) not in self.cov and (b, a) not in self.cov:
+                    self.cov.append((a, b))
+                entry["cov"].append((a, b))
+
+    def add_controls(self):
+        """Control variables (SEM extensions 2026-10-17, point 6): a path onto every variable the hypotheses explain,
+        without a hypothesis of their own and outside Holm's correction."""
+        explained_nodes = list(dict.fromkeys(b for _, b in self.paths))
+        for code in self.opts["controls"] if explained_nodes else ():
+            info = self.use(code)
+            if "error" in info:
+                self.control_errors.append((code, info["error"]))
+                continue
+            mine = _nodes(info)
+            if set(mine) & set(explained_nodes):  # explained in the model itself: no control
+                self.control_errors.append((code, "control_explained"))
+                continue
+            for c in mine:
+                self.controls[c] = code
+                for b in explained_nodes:
+                    if (c, b) not in self.paths and b not in self.products:
+                        self.paths.append((c, b))
+
+    def drop_clashes(self):
+        """A relation without a direction between two that a path already links: the model cannot tell them apart."""
+        clash = [(a, b) for a, b in self.cov if (a, b) in self.paths or (b, a) in self.paths]
+        if not clash:
+            return
+        self.cov = [pair for pair in self.cov if pair not in clash]
+        for entry in self.out_hyps.values():
             if any(pair in clash for pair in entry["cov"]):
                 entry["errors"].append("both")
                 entry["cov"] = []
-    mode = "structural"
-    if not paths and not cov and not groups:
-        mode = "measurement"
-        latent, observed, nodes = {}, [], {}
+
+    # --- the measurement model -----------------------------------------------------------------------------------------
+
+    def measurement(self):
+        """No hypothesis gives a path: the measurement model of every scale of the survey, or None."""
+        self.latent, self.observed, self.nodes = {}, [], {}
         skipped = []
-        for block in survey.blocks:
+        for block in self.survey.blocks:
             for item in block.items:
-                info = variable(survey, item.code) if item.kind.result_kind == "scale" else None
-                if info and info.get("error") == "single":  # the subscales of one statement stay out, with a note
-                    skipped += info.pop("single")
-                    info.pop("error")
-                if info and info.get("kind") == "latent" and info["parts"]:
-                    infos[item.code] = info
-                    for name, title, items in info["parts"]:
-                        latent[name] = [c for c, _, _ in items]
-                        nodes[name] = (item.code, title)
+                skipped += self._scale_of(item)
+        latent = self.latent
         # one construct is identified from three statements; two-statement ones need a partner
         if not latent or (len(latent) == 1 and len(next(iter(latent.values()))) < 3):
             return None
-    used = {a for p in paths + cov for a in p}
-    if mode == "structural":
-        # constructs only a failed hypothesis named stay out
-        grouped = {v for g in groups.values() for v in g["x"] + g["y"]}
-        higher = {h: parts for h, parts in higher.items() if h in used or h in grouped}
-        lowers = {p for parts in higher.values() for p in parts}
-        latent = {k: v for k, v in latent.items() if k in used or k in grouped or k in lowers}
-        observed = [o for o in observed if o in used or o in grouped
-                    or any(o == g["w"] or o in g["w_nodes"] for g in groups.values())]
-        nodes = {k: v for k, v in nodes.items() if k in latent or k in observed or k in higher}
-    # statements left out with a reason (model versions 2026-10-26, E8); a construct keeps at least two
-    for lv, items in latent.items():
-        kept = [i for i in items if i not in opts["dropped"]]
-        if len(kept) >= 2 and len(kept) < len(items):
-            latent[lv] = kept
-    spec = {"latent": latent, "observed": observed, "paths": paths, "indirect": list(dict.fromkeys(indirect))}
-    if higher and mode == "structural":
-        spec["higher"] = higher
-    if cov:
-        spec["cov"] = cov
-    if products:
-        spec["products"] = products
-    modmed = [e["modmed"] for e in out_hyps.values() if e.get("modmed")]
-    if modmed:
-        spec["modmed"] = modmed
-    single = {}
-    if mode == "structural" and method_of(survey) != "pls":  # PLS has no measurement error to take out
-        in_products = {v for part in products.values() for v in (part["x"], part["w"])}
-        for code, rel in opts["single"].items():
-            info = infos.get(code) or {}
-            if info.get("kind") == "observed" and not info.get("coding") and not info.get("dummies")                     and code in observed and code not in in_products:
-                single[code] = rel
-    if method_of(survey) != "pls" and opts["ordinal"] and not products and mode == "structural":
-        spec["ordinal"] = True  # ordered categories with WLSMV (point 3); complete cases, so no FIML beside it
-    elif method_of(survey) != "pls" and opts["missing"] == "fiml" and not products and mode == "structural":
-        spec["missing"] = "fiml"  # cases with gaps by full information ML (point 2); interactions need complete cases
-    if method_of(survey) == "pls":  # scales whose statements form the construct (mode B, point 9)
-        formative = [n for code in opts["formative"] if (infos.get(code) or {}).get("kind") == "latent"
-                     for n in _own_nodes(survey, code, infos) if n in latent]
-        # a construct of a higher order formed by its parts (reflective-formative type, E7)
-        formative += [h for h in opts["higher_formative"] if h in higher]
-        if formative:
-            spec["formative"] = formative
-            redundancy, global_vars = _redundancy_entries(survey, opts, infos, latent, formative, higher)
-        else:
-            redundancy, global_vars = [], {}
-    else:
-        redundancy, global_vars = [], {}
-    if mode == "measurement":
+        self._drop_statements()
+        spec = {"latent": latent, "observed": self.observed, "paths": self.paths,
+                "indirect": list(dict.fromkeys(self.indirect))}
+        modmed = [e["modmed"] for e in self.out_hyps.values() if e.get("modmed")]
+        if modmed:
+            spec["modmed"] = modmed
+        redundancy, global_vars = self._formative(spec)
         try:
             spec = sem.check(spec)
         except sem.SemError as e:
-            return {"mode": mode, "error": e.reason, "hyps": out_hyps, "vars": infos, "nodes": nodes, "skipped": skipped}
-        return {"mode": mode, "spec": spec, "vars": infos, "nodes": nodes, "names": nodes, "hyps": out_hyps,
-                "skipped": skipped, "redundancy": redundancy, "global_vars": global_vars}
-    # the main model: without what only the moderations by two groups name (they have models of their own)
-    used_lowers = {p for h, parts in higher.items() if h in used for p in parts}
-    main = {**spec, "latent": {k: v for k, v in latent.items() if k in used or k in used_lowers},
-            "observed": [o for o in observed if o in used],
-            **({"higher": {h: parts for h, parts in higher.items() if h in used}} if higher else {})}
-    try:
-        main = sem.check(_single_items(main, single))
-        group_models = {n: {**g, "spec": sem.check(_single_items(_group_spec(spec, g), single))}
-                        for n, g in groups.items()}
-    except sem.SemError as e:
-        return {"mode": mode, "error": e.reason, "hyps": out_hyps, "vars": infos, "nodes": nodes}
-    shown = set(main["latent"]) | set(main["observed"]) | set(main.get("higher") or {})
-    # "nodes": what the diagram of the main model draws; "names": every variable, for the moderations by groups
-    out = {"mode": mode, "spec": main, "vars": infos, "nodes": {k: v for k, v in nodes.items() if k in shown},
-           "names": nodes, "hyps": out_hyps, "controls": controls, "control_errors": control_errors}
-    if group_models:
-        out["groups"] = group_models
-    out["redundancy"] = [e for e in redundancy if e["lv"] in (main.get("formative") or ())]
-    out["global_vars"] = global_vars
-    return out
+            return {"mode": "measurement", "error": e.reason, "hyps": self.out_hyps, "vars": self.infos,
+                    "nodes": self.nodes, "skipped": skipped}
+        return {"mode": "measurement", "spec": spec, "vars": self.infos, "nodes": self.nodes, "names": self.nodes,
+                "hyps": self.out_hyps, "skipped": skipped, "redundancy": redundancy, "global_vars": global_vars}
+
+    def _scale_of(self, item):
+        """A scale of the survey into the measurement model; the subscales of one statement it leaves out."""
+        info = variable(self.survey, item.code) if item.kind.result_kind == "scale" else None
+        skipped = []
+        if info and info.get("error") == "single":  # the subscales of one statement stay out, with a note
+            skipped += info.pop("single")
+            info.pop("error")
+        if info and info.get("kind") == "latent" and info["parts"]:
+            self.infos[item.code] = info
+            for name, title, items in info["parts"]:
+                self.latent[name] = [c for c, _, _ in items]
+                self.nodes[name] = (item.code, title)
+        return skipped
+
+    def _drop_statements(self):
+        """Statements left out with a reason (model versions 2026-10-26, E8); a construct keeps at least two."""
+        for lv, items in self.latent.items():
+            kept = [i for i in items if i not in self.opts["dropped"]]
+            if len(kept) >= 2 and len(kept) < len(items):
+                self.latent[lv] = kept
+
+    def _formative(self, spec):
+        """PLS: the scales whose statements form the construct (mode B, point 9) and the constructs of a higher order
+        formed by their parts (reflective-formative type, E7); (redundancy entries, global variables)."""
+        if not self.pls:
+            return [], {}
+        infos, latent, higher = self.infos, self.latent, self.higher
+        formative = [n for code in self.opts["formative"] if (infos.get(code) or {}).get("kind") == "latent"
+                     for n in _own_nodes(self.survey, code, infos) if n in latent]
+        formative += [h for h in self.opts["higher_formative"] if h in higher]
+        if not formative:
+            return [], {}
+        spec["formative"] = formative
+        return _redundancy_entries(self.survey, self.opts, infos, latent, formative, higher)
+
+    # --- the structural model ------------------------------------------------------------------------------------------
+
+    def prune(self):
+        """Constructs only a failed hypothesis named stay out."""
+        self.used = used = {a for p in self.paths + self.cov for a in p}
+        groups = self.groups
+        grouped = {v for g in groups.values() for v in g["x"] + g["y"]}
+        self.higher = {h: parts for h, parts in self.higher.items() if h in used or h in grouped}
+        lowers = {p for parts in self.higher.values() for p in parts}
+        self.latent = {k: v for k, v in self.latent.items() if k in used or k in grouped or k in lowers}
+        self.observed = [o for o in self.observed if o in used or o in grouped
+                         or any(o == g["w"] or o in g["w_nodes"] for g in groups.values())]
+        self.nodes = {k: v for k, v in self.nodes.items() if k in self.latent or k in self.observed or k in self.higher}
+
+    def make_spec(self):
+        self._drop_statements()
+        spec = {"latent": self.latent, "observed": self.observed, "paths": self.paths,
+                "indirect": list(dict.fromkeys(self.indirect))}
+        if self.higher:
+            spec["higher"] = self.higher
+        if self.cov:
+            spec["cov"] = self.cov
+        if self.products:
+            spec["products"] = self.products
+        modmed = [e["modmed"] for e in self.out_hyps.values() if e.get("modmed")]
+        if modmed:
+            spec["modmed"] = modmed
+        if not self.pls and self.opts["ordinal"] and not self.products:
+            spec["ordinal"] = True  # ordered categories with WLSMV (point 3); complete cases, so no FIML beside it
+        elif not self.pls and self.opts["missing"] == "fiml" and not self.products:
+            spec["missing"] = "fiml"  # cases with gaps by full information ML (point 2); interactions need complete cases
+        self.redundancy, self.global_vars = self._formative(spec)
+        self.spec = spec
+
+    def _single(self):
+        """Single statements with a known reliability (not with PLS, which has no measurement error to take out)."""
+        if self.pls:
+            return {}
+        in_products = {v for part in self.products.values() for v in (part["x"], part["w"])}
+        single = {}
+        for code, rel in self.opts["single"].items():
+            info = self.infos.get(code) or {}
+            if (info.get("kind") == "observed" and not info.get("coding") and not info.get("dummies")
+                    and code in self.observed and code not in in_products):
+                single[code] = rel
+        return single
+
+    def structural(self):
+        """The main model, without what only the moderations by two groups name (they have models of their own), and
+        the models of the groups."""
+        spec, used, higher, single = self.spec, self.used, self.higher, self._single()
+        used_lowers = {p for h, parts in higher.items() if h in used for p in parts}
+        main = {**spec, "latent": {k: v for k, v in self.latent.items() if k in used or k in used_lowers},
+                "observed": [o for o in self.observed if o in used],
+                **({"higher": {h: parts for h, parts in higher.items() if h in used}} if higher else {})}
+        try:
+            main = sem.check(_single_items(main, single))
+            group_models = {n: {**g, "spec": sem.check(_single_items(_group_spec(spec, g), single))}
+                            for n, g in self.groups.items()}
+        except sem.SemError as e:
+            return {"mode": "structural", "error": e.reason, "hyps": self.out_hyps, "vars": self.infos,
+                    "nodes": self.nodes}
+        shown = set(main["latent"]) | set(main["observed"]) | set(main.get("higher") or {})
+        # "nodes": what the diagram of the main model draws; "names": every variable, for the moderations by groups
+        out = {"mode": "structural", "spec": main, "vars": self.infos,
+               "nodes": {k: v for k, v in self.nodes.items() if k in shown},
+               "names": self.nodes, "hyps": self.out_hyps, "controls": self.controls,
+               "control_errors": self.control_errors}
+        if group_models:
+            out["groups"] = group_models
+        out["redundancy"] = [e for e in self.redundancy if e["lv"] in (main.get("formative") or ())]
+        out["global_vars"] = self.global_vars
+        return out
 
 
 def _own_nodes(survey, code, infos):
