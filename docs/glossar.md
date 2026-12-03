@@ -36,6 +36,10 @@ Begriffe, die die Oberfläche für Forschende einheitlich verwendet. Entstanden 
 | **Bitte erneut versuchen.** | die feste Formel nach einem Fehler, englisch „Please try again.“; kurze Anweisungen im Infinitiv („Bitte … angeben.“), ganze Sätze mit „Sie“ (UI/UX-Audit 16.10.2026, 55) | Bitte versuchen Sie es erneut |
 | **ankreuzen**, **einschalten**, **markiert** | ankreuzen: ein Kästchen; einschalten: ein Schalter; markiert: nur Teilnahmen der Qualitätssicherung und Markierungen in Bildern (UI/UX-Audit 16.10.2026, 55) | anhaken, angehakt |
 | **Passkey** | dritter Anmeldeweg neben ORCID und E-Mail-Adresse mit Passwort, immer zusätzlich zu einem der beiden: anmelden mit Fingerabdruck, Gesichtserkennung, Geräte-PIN oder Sicherheitsschlüssel (app/passkeys.py); Mehrzahl „Passkeys“; ein Passkey wird **hinzugefügt** und **entfernt**, er ist **synchronisiert** oder liegt **nur auf diesem Gerät**; die Oberfläche nennt keine Hersteller, Betriebssystem-Funktionen oder Passwortmanager | Zugangsschlüssel (für einen Passkey), WebAuthn (in der Oberfläche), Passkey löschen (er wird entfernt) |
+| **Programmzugang**, **Token**, **Bereich** | ein Token unter Konto › Verbindungen („Token anlegen“), mit dem Skripte, Programme und KI-Agenten im Namen einer Person lesen oder schreiben (app/api_tokens.py); beim Anlegen werden Name, Laufzeit, die **Bereiche** (was das Token darf, z. B. „Befragungen lesen“, „KI-Agent: Entwürfe bearbeiten“) und die Befragungen gewählt; Mehrzahl „Programmzugänge“ | API-Key (für ein Token) |
+| **Webhook** | eine Adresse eines Programms, der Askurious ein Ereignis einer Befragung (Teilnahme abgeschlossen, Datenerhebung beendet, Transkript fertig) als signierte Meldung schickt, nie Antworten; angelegt unter „Export › Webhooks“ mit „Webhook anlegen“ | |
+| **KI-Agent**, **KI-Agenten-Schnittstelle** | ein KI-Programm außerhalb von Askurious, das über die KI-Agenten-Schnittstelle (MCP, Adresse `/mcp`) mit einem Programmzugang Befragungen liest und Entwürfe bearbeitet (app/mcp.py, app/agent_tools.py); seine Schritte stehen im Verlauf als „KI-Agent (Token „…“)“ | |
+| **Programme mit Anmeldung (OAuth)** | Programme, die Personen zur Anmeldung zu Askurious schicken und so einen Programmzugang in deren Namen bekommen; registriert oder per Domain zugelassen von den Admins der Plattform unter Administration › Server | |
 | **Kontonummer** | die laufende Nummer der ersten zwölf Konten auf der Seite „Konto“ (UI/UX-Audit 16.10.2026, 22) | Karteikartennummer |
 | **Testdurchlauf** | ein Durchgang in der Vorschau (oder über einen Pretest-Link); gespeichert mit `source = test` | Testlauf, Testläufe, Testdaten, Testphase |
 | **Durchgang** | ein Abschnitt der Datenerhebung: in einer Live-Abstimmung jede Runde mit dem Publikum, in einem Fragebogen ab „Neuer Durchgang“ (Reiter „Datenerhebung“); Menschenmenge, Streubild und Vergleiche zählen nur den aktuellen, die Daten bleiben alle, der Export nennt ihn in der Spalte `run`; nicht zu verwechseln mit einer Welle, die eine eigene Befragung ist | |
@@ -207,6 +211,10 @@ Die Oberfläche für Forschende und Admins gibt es auch auf Englisch (Konto › 
 | anmelden | sign in | log in (für anmelden) |
 | Kontonummer | account number | index card number |
 | Passkey, Passkey hinzufügen, synchronisiert, nur auf diesem Gerät | passkey, add passkey, synchronised, on this device only | passcode (für einen Passkey), synced (für synchronisiert) |
+| Programmzugang, Token, Bereich, Token anlegen | programme access, token, scope, create token | API key (für ein Token) |
+| Webhook, Webhook anlegen | webhook, create webhook | |
+| KI-Agent, KI-Agenten-Schnittstelle | AI agent, AI agent interface | |
+| Programme mit Anmeldung (OAuth) | programs with sign-in (OAuth) | |
 | Testdurchlauf | test run | test data |
 | Durchgang | run | |
 | Merkmal, Stufe, Kovariate | attribute, level, covariate | feature (für ein Merkmal), characteristic (für ein Merkmal) |

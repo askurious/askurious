@@ -560,6 +560,13 @@ REASONS = {
         "Antworten aller Durchgänge lassen sich direkt vergleichen. Kopien lohnen sich, wenn sich die Fragen je Kontext "
         "unterscheiden; jede Kopie bekommt eigene Variablennamen.",
         (AUSPURG_HINZ,)),
+    "jump_or_condition": (
+        "Sprung oder Bedingung?",
+        "Ein Sprung passt zu einer Filterfrage, nach der im selben Block nur wenige Folgefragen nicht für alle gelten. "
+        "Einzelne Fragen blenden Sie besser an der Frage mit „Nur zeigen, wenn …“ aus, ganze Blöcke mit einer "
+        "Bedingung im Ablauf, die auch zurück oder in andere Blöcke führt. Filterführung erspart Teilnehmenden "
+        "unpassende Fragen, aber jede entfallene Frage gibt fehlende Werte, die bei der Auswertung zu bedenken sind.",
+        (DILLMAN,)),
     "ink_slides": (
         "Auf Folien schreiben?",
         "Anstreichen und Zeigen lenkt den Blick auf das, worum es gerade geht; eine Meta-Analyse findet dafür einen "
@@ -1372,6 +1379,12 @@ REASONS_EN = {
         "If the same questions are to be asked about several scenarios or products, a loop is usually better: it shows "
         "the block per table row, in random order if wished against order effects, and the answers of all passes can be "
         "compared directly. Copies pay off when the questions differ per context; each copy gets variable names of its own."),
+    "jump_or_condition": (
+        "Jump or condition?",
+        "A jump suits a filter question after which only a few follow-up questions in the same block do not apply to "
+        "everyone. Single questions are better hidden on the question itself with “Show only if …”, whole blocks with a "
+        "condition in the flow, which can also lead back or into other blocks. Filtering spares participants questions "
+        "that do not fit, but every question left out gives missing values that the analysis has to take into account."),
     "interview_task": (
         "Why a task in an interview?",
         "A small task gets people talking where a question alone finds little answer: they sort or order first and then "
@@ -2061,6 +2074,7 @@ REASON_PLACES = {
     "ddi_export": ("Export, Dokumentation, DDI Lifecycle 4.0", "export, documentation, DDI Lifecycle 4.0"),
     "validated_scale": ("Konstrukte einfügen", "inserting constructs"),
     "copy_or_loop": ("Fragebogen, Block duplizieren oder Schleife", "questionnaire, duplicating a block or a loop"),
+    "jump_or_condition": ("Elementseite, Sprung", "element page, jump"),
     "ink_slides": ("Live-Abstimmung, Präsentieren", "live poll, present"),
     "sem_two_steps": ("Ergebnisse, Strukturgleichungsmodell, Schritt 1", "results, structural equation model, step 1"),
     "sem_drop": ("Ergebnisse, Messmodell, in neuer Version weglassen", "results, measurement model, leave out in a new version"),
