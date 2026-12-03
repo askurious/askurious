@@ -167,13 +167,14 @@ def variable(survey: Any, code: str) -> Info:
             shown = {str(o["code"]): o["label"] for o in thing.kind.options(thing, thing.survey.default_language)}
         except (AttributeError, KeyError, TypeError):
             pass
-        codes = tuple(str(o.get("code")) for o in options)
+        option_codes = tuple(str(o.get("code")) for o in options)
         if len(options) == 2:
-            return {"code": code, "label": label, "kind": "observed", "coding": codes, "item": thing,
+            return {"code": code, "label": label, "kind": "observed", "coding": option_codes, "item": thing,
                     "coded": de_en("0 = „{a}“, 1 = „{b}“", "0 = “{a}”, 1 = “{b}”",
-                                   a=plain(shown.get(codes[0], codes[0])), b=plain(shown.get(codes[1], codes[1])))}
+                                   a=plain(shown.get(option_codes[0], option_codes[0])),
+                                   b=plain(shown.get(option_codes[1], option_codes[1])))}
         if len(options) > 2:
-            return many(codes, shown, False)
+            return many(option_codes, shown, False)
         return {"code": code, "error": "groups"}
     return {"code": code, "error": "level"}
 

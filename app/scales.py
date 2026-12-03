@@ -20,10 +20,20 @@ alpha it does not assume that every statement measures the scale equally well (H
 statements a one-factor model is not identified: no omega."""
 import math
 import statistics
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, cast
 
 from app import text_tools, units
 from app.lang import de_en
 from app.rows import NOT_SHOWN
+
+if TYPE_CHECKING:  # numpy only for the types: the module imports it where it computes
+    import numpy as np
+    import numpy.typing as npt
+
+    Array = npt.NDArray[np.float64]
+
+Group = tuple[str | None, list[str]]  # (subscale name or None, codes)
 
 CRONBACH = ("Cronbach, L. J. (1951). Coefficient alpha and the internal structure of tests. Psychometrika, 16(3), "
             "297–334. https://doi.org/10.1007/BF02310555")
@@ -48,7 +58,7 @@ GELDHOF = ("Geldhof, G. J., Preacher, K. J., & Zyphur, M. J. (2014). Reliability
            "confirmatory factor analysis framework. Psychological Methods, 19(1), 72–91. https://doi.org/10.1037/a0032138")
 
 
-def scored_codes(item):
+def scored_codes(item: Any) -> list[str]:
     """The export columns of a scale item that belong to the scale: without attention checks (rows of the matrix,
     no part of the scale) and without statements made from the options of an earlier question (app/carry.py: a
     battery of questions about different things)."""
@@ -60,7 +70,7 @@ def scored_codes(item):
     return [c for c in cols if c not in checks and c not in made]
 
 
-def groups(item):
+def groups(item: Any) -> Sequence[Group]:
     """[(subscale name or None, [codes])]: the scales of an item, [] if it has none (not a scale type, fewer than
     two scored statements, or not measured as metric)."""
     if item.kind.result_kind != "scale":
@@ -71,12 +81,12 @@ def groups(item):
     return subscale_groups(item, scored) or [(None, scored)]
 
 
-def subscale_groups(item, scored=None):
+def subscale_groups(item: Any, scored: Iterable[str] | None = None) -> list[tuple[str, list[str]]]:
     """[(subscale name, [codes])] of an instrument with subscales (BFI-10, IE-4, ...), [] without. Only scored
     statements: an attention check or a carried statement with a subscale (possible from a survey file) is no part
     of it."""
     scored = set(scored_codes(item) if scored is None else scored)
-    subs = {}
+    subs: dict[str, list[str]] = {}
     for i, st in enumerate(item.config.get("statements", []) if item.type == "likert" else []):
         code = item.kind.statement_code(item, i, st)
         if st.get("subscale") and code in scored:
@@ -91,7 +101,7 @@ def subscale_groups(item, scored=None):
 MIN_SHOWN = 2  # a score over the statements a person saw needs at least this many of them
 
 
-def subscale_warnings(item):
+def subscale_warnings(item: Any) -> list[str]:
     """Hints for a matrix whose statements (pairs) belong to subscales: a subscale needs two scored statements for a
     score and its reliability, and a scored statement without a subscale counts in no score at all (the scales of
     such an item are its subscales, subscale_groups)."""
@@ -124,7 +134,7 @@ def subscale_warnings(item):
     return out
 
 
-def subscale_from_form(form, prefix, row_id, before):
+def subscale_from_form(form: Any, prefix: str, row_id: str, before: dict[str, Any] | None) -> str | None:
     """The subscale of one statement (pair) from the editor: the field "<prefix>_subscale" of its row while the box
     "subscales" is ticked, none when it is not. A form without the editor's marker "subscales_shown" (other code
     that sends a matrix) keeps what the row had."""
@@ -137,11 +147,12 @@ def subscale_from_form(form, prefix, row_id, before):
     return " ".join(name.split())[:100] or None
 
 
-def _missing(item, codes):
+def _missing(item: Any, codes: Iterable[str]) -> dict[str, set[str]]:
     return {c: {str(m) for m in item.kind.missing_codes(item, c)} for c in codes}
 
 
-def values(item, codes, row, suffix="", hidden=None):
+def values(item: Any, codes: Sequence[str], row: Mapping[str, Any], suffix: str = "",
+           hidden: dict[str, set[str]] | None = None) -> list[float | None]:
     """The answers of one row (one loop pass: suffix "_<n>") to the statements, None where there is none or it
     counts as missing ("weiß nicht", -77 not shown)."""
     from app.results import valid_number
@@ -150,7 +161,8 @@ def values(item, codes, row, suffix="", hidden=None):
     return [valid_number(row.get(c + suffix), hidden[c]) for c in codes]
 
 
-def shown(item, codes, row, suffix="", hidden=None):
+def shown(item: Any, codes: Sequence[str], row: Mapping[str, Any], suffix: str = "",
+          hidden: dict[str, set[str]] | None = None) -> list[bool]:
     """Per statement: was it shown to the person of this row? False only for -77 in the column of a statement
     with a condition (app/rows.py)."""
     from app.results import _key
@@ -161,13 +173,13 @@ def shown(item, codes, row, suffix="", hidden=None):
             for c in codes]
 
 
-def partial(item, codes):
+def partial(item: Any, codes: Iterable[str]) -> bool:
     """Do some statements count -77 as missing (shown only under a condition)? Then a score is the mean over the
     statements seen."""
     return any(_missing(item, codes).values())
 
 
-def score(vals, seen=None):
+def score(vals: Sequence[float | None], seen: Sequence[bool] | None = None) -> float | None:
     """The score of one person from values() and shown(): the mean over the statements shown, None if one of them
     has no answer or fewer than MIN_SHOWN were shown. Without seen every statement counts as shown (complete
     rows only)."""
@@ -175,31 +187,33 @@ def score(vals, seen=None):
     given = [v for v, s in zip(vals, seen) if s]
     if len(given) < min(MIN_SHOWN, len(vals)) or not given or any(v is None for v in given):
         return None
-    return statistics.fmean(given)
+    return statistics.fmean(cast(list[float], given))  # no None among them (checked above)
 
 
-def row_score(item, codes, row, suffix="", hidden=None):
+def row_score(item: Any, codes: Sequence[str], row: Mapping[str, Any], suffix: str = "",
+              hidden: dict[str, set[str]] | None = None) -> float | None:
     """The score of one export row (one loop pass) over `codes`."""
     hidden = _missing(item, codes) if hidden is None else hidden
     return score(values(item, codes, row, suffix, hidden), shown(item, codes, row, suffix, hidden))
 
 
-def subscale_names(item):
+def subscale_names(item: Any) -> list[str]:
     """The names of the subscales of a Likert matrix or a semantic differential, [] without."""
     return [name for name, _ in subscale_groups(item)] if item.type in ("likert", "semantic") else []
 
 
-def feedback_codes(item, subscale=None):
+def feedback_codes(item: Any, subscale: str | None = None) -> list[str]:
     """The statements the live feedback places a person on: those of the chosen subscale (the first one if none
     or an unknown one is chosen; subscales measure different things, a mean over all of them would mix them);
     every scored statement of an item without subscales."""
     found = subscale_groups(item) if item.type in ("likert", "semantic") else []
     if found:
-        return dict(found).get(subscale) or found[0][1]
+        by_name: dict[str | None, list[str]] = dict(found)
+        return by_name.get(subscale) or found[0][1]
     return scored_codes(item)
 
 
-def answer_score(item, answer, subscale=None):
+def answer_score(item: Any, answer: Any, subscale: str | None = None) -> float | None:
     """The score of one stored answer of a Likert matrix or a semantic differential (reverse items recoded): the
     mean over the statements of feedback_codes with the rule of the results page (row_score)."""
     if not isinstance(answer, dict):
@@ -209,7 +223,7 @@ def answer_score(item, answer, subscale=None):
 
 
 
-def _fit_state(s, psi):
+def _fit_state(s: "Array", psi: "Array") -> tuple["Array", float, Any, Any]:
     """For unique variances psi: the loadings that are maximum likelihood given them (first eigenvector of
     Psi^-1/2 S Psi^-1/2, Joreskog, 1967), the discrepancy F = log|Sigma| + tr(S Sigma^-1), its gradient in psi (the
     loadings adapt, so only the direct part counts) and Sigma^-1. Gradient None if Sigma is not positive definite."""
@@ -226,7 +240,7 @@ def _fit_state(s, psi):
     return lam, logdet + float(np.sum(s * inv)), np.diag(inv @ (sigma - s) @ inv), inv
 
 
-def _gradients(s, psis):
+def _gradients(s: "Array", psis: "Array") -> "Array | None":
     """The gradient of _fit_state for each row of unique variances in psis, computed as one stack of matrices; None
     if Sigma is not positive definite for one of them."""
     import numpy as np
@@ -242,7 +256,8 @@ def _gradients(s, psis):
     return np.diagonal(inv @ (sigma - s[None, :, :]) @ inv, axis1=1, axis2=2)
 
 
-def _fit_psi(s, psi, lo, hi, steps=100, expected=False):
+def _fit_psi(s: "Array", psi: "Array", lo: "Array", hi: "Array", steps: int = 100,
+             expected: bool = False) -> tuple["Array", "Array", float] | None:
     """Minimise F over the unique variances in [lo, hi]: Newton steps on the concentrated discrepancy (Hessian from
     differences of the gradient), a line search, a variance at a bound stays there while the gradient pushes out.
     (loadings, unique variances, F) once the gradient vanishes, None if that is not reached.
@@ -275,8 +290,8 @@ def _fit_psi(s, psi, lo, hi, steps=100, expected=False):
             stalled = np.max(np.abs(new_psi - psi) / hi) < 1e-12
             psi, (lam, f, grad, inv) = new_psi, new
             if stalled:
-                free = ~(((psi <= lo) & (grad > 0)) | ((psi >= hi) & (grad < 0)))
-                return (lam, psi, f) if np.max(np.abs(grad[free] * psi[free]), initial=0.0) < 1e-7 else None
+                inner = ~(((psi <= lo) & (grad > 0)) | ((psi >= hi) & (grad < 0)))
+                return (lam, psi, f) if np.max(np.abs(grad[inner] * psi[inner]), initial=0.0) < 1e-7 else None
             continue
         # central differences of the gradient, all 2 x free shifted points in one batch of matrices (the same
         # operations as _fit_state, stacked: one call of each instead of one per point)
@@ -307,15 +322,15 @@ def _fit_psi(s, psi, lo, hi, steps=100, expected=False):
         stalled = np.max(np.abs(new_psi - psi) / hi) < 1e-12
         psi, (lam, f, grad, inv) = new_psi, new
         if stalled:  # no further progress: accept only a (nearly) stationary point
-            free = ~(((psi <= lo) & (grad > 0)) | ((psi >= hi) & (grad < 0)))
-            return (lam, psi, f) if np.max(np.abs(grad[free] * psi[free]), initial=0.0) < 1e-7 else None
+            inner = ~(((psi <= lo) & (grad > 0)) | ((psi >= hi) & (grad < 0)))
+            return (lam, psi, f) if np.max(np.abs(grad[inner] * psi[inner]), initial=0.0) < 1e-7 else None
     return None
 
 
 SCORING_K = 12  # below, the differenced Hessian converges in fewer steps than the scoring saves (measured)
 
 
-def _one_factor(s, start=None):
+def _one_factor(s: "Array", start: "Array | None" = None) -> tuple["Array", "Array"] | None:
     """(loadings, unique variances) of the one-factor model fitted by maximum likelihood to the covariance matrix s,
     None if there is no trustworthy solution. start: unique variances to begin with (the bootstrap of
     app/intervals.py starts from the fit of the whole sample: a few Newton steps instead of two full searches)."""
@@ -371,7 +386,7 @@ def _one_factor(s, start=None):
     return lam, psi
 
 
-def mcdonald_omega(matrix, start=None):
+def mcdonald_omega(matrix: Sequence[Sequence[float]], start: "Array | None" = None) -> float | None:
     """McDonald's omega for rows of complete answers, from a one-factor model fitted by maximum likelihood to the
     covariance matrix (n - 1; omega does not depend on it): omega = (sum lambda)^2 / ((sum lambda)^2 + sum psi). The
     denominator is the variance of the sum the model implies, not the observed one (1'S1; McDonald, 1999);
@@ -392,7 +407,7 @@ def mcdonald_omega(matrix, start=None):
     return omega_of_cov(np.cov(np.asarray(matrix, dtype=float), rowvar=False), start)
 
 
-def omega_of_cov(s, start=None):
+def omega_of_cov(s: "Array", start: "Array | None" = None) -> float | None:
     """mcdonald_omega from the covariance matrix of the answers (the bootstrap of app/intervals.py weighs the rows
     of a draw instead of copying them); None where a statement does not vary or there is no trustworthy fit."""
     import numpy as np
@@ -415,7 +430,7 @@ def omega_of_cov(s, start=None):
 OMEGA_STABLE = 30
 
 
-def omega_small(n, k):
+def omega_small(n: int, k: int) -> bool:
     """True if omega of k statements from n complete cases counts as a small-sample estimate."""
     return bool(n) and n < max(OMEGA_STABLE, 3 * k)
 
@@ -426,7 +441,7 @@ ITEM_RIT_LOW = 0.30
 LIENERT = "Lienert, G. A., & Raatz, U. (1998). Testaufbau und Testanalyse (6. Aufl.). Beltz, Psychologie Verlags Union."
 
 
-def reversed_codes(item):
+def reversed_codes(item: Any) -> set[str]:
     """The export columns of the reverse statements (pairs) of a Likert matrix or a semantic differential."""
     if item.type == "likert":
         return {item.kind.statement_code(item, i, s) for i, s in enumerate(item.config.get("statements", []))
@@ -436,7 +451,7 @@ def reversed_codes(item):
     return set()
 
 
-def item_range(item, code):
+def item_range(item: Any, code: str) -> tuple[float, float] | None:
     """(lowest, highest) possible answer of a statement, from the levels of its scale; None if unknown."""
     try:
         levels = [float(v) for v in (item.kind.result_column(item, code)[2] or {})]
@@ -445,7 +460,8 @@ def item_range(item, code):
     return (min(levels), max(levels)) if len(levels) > 1 else None
 
 
-def item_analysis(matrix, ranges=None):
+def item_analysis(matrix: Sequence[Sequence[float]],
+                  ranges: Sequence[tuple[float, float] | None] | None = None) -> list[dict[str, Any]]:
     """Per statement of a scale (rows of complete answers, reverse statements recoded): n, M, SD (n - 1), difficulty
     P = (M - min) / (max - min) * 100 over the possible range ((min, max) per column in `ranges`, None if unknown),
     corrected item-total correlation r_it (with the sum of the other statements), alpha without the statement (from
@@ -459,7 +475,7 @@ def item_analysis(matrix, ranges=None):
         return []
     x = np.asarray(matrix, dtype=float)
     total = x.sum(axis=1)
-    loadings = [None] * k
+    loadings: list[float | None] = [None] * k
     if k >= 3 and n >= k + 2:
         s = np.cov(x, rowvar=False)
         fit = _one_factor(s) if np.all(np.diag(s) > 0) else None
@@ -483,7 +499,7 @@ def item_analysis(matrix, ranges=None):
     return out
 
 
-def spearman_brown(matrix):
+def spearman_brown(matrix: Sequence[Sequence[float]]) -> float | None:
     """The reliability of a scale of two statements (Eisinga et al., 2013): 2r / (1 + r) from the Pearson r of the
     two (rows of complete answers); None without two columns, below three rows or without variance."""
     if not matrix or len(matrix[0]) != 2:
@@ -494,7 +510,7 @@ def spearman_brown(matrix):
     return 2 * r / (1 + r)
 
 
-def pearson(xs, ys):
+def pearson(xs: Iterable[float | None], ys: Iterable[float | None]) -> tuple[float | None, int, float | None]:
     """(r, n, p) over the pairs where both have a value; r and p None below three pairs or without variance.
     p two-sided from the t distribution with n - 2 degrees of freedom."""
     pairs = [(x, y) for x, y in zip(xs, ys) if x is not None and y is not None
@@ -534,7 +550,7 @@ def pearson(xs, ys):
 _TINY = 1e-300
 
 
-def _fraction(part, steps, tol):
+def _fraction(part: Callable[[int], tuple[float, float]], steps: int, tol: float) -> float:
     """Value of the continued fraction 1 / (b(1) + a(2) / (b(2) + a(3) / (b(3) + ...))), part(n) = (a(n), b(n)), by
     the modified Lentz method (Lentz, 1976; Thompson & Barnett, 1986), until a step changes it by less than tol.
     The same helper as fraction() in static/samplesize.js (rights review 2026-10-09)."""
@@ -553,7 +569,7 @@ def _fraction(part, steps, tol):
     return value
 
 
-def _betainc(a, b, x):
+def _betainc(a: float, b: float, x: float) -> float:
     """Regularized incomplete beta function I_x(a, b) by its continued fraction (Abramowitz & Stegun, 1964, 26.5.8),
     which converges fast below x = (a + 1) / (a + b + 2); above it I_x(a, b) = 1 - I_(1-x)(b, a).
     Mathematical definitions: https://dlmf.nist.gov/8.17.E22 (fraction), .E23 (coefficients), .E4 (symmetry).
@@ -567,11 +583,11 @@ def _betainc(a, b, x):
     return 1.0 - _beta_fraction(b, a, 1 - x)
 
 
-def _beta_fraction(a, b, x):
+def _beta_fraction(a: float, b: float, x: float) -> float:
     front = math.exp(math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(x) + b * math.log1p(-x))
 
     # the partial numerators: d(2k) = k(b - k)x / ((a + 2k - 1)(a + 2k)), d(2k + 1) = -(a + k)(a + b + k)x / ((a + 2k)(a + 2k + 1))
-    def coefficient(j):
+    def coefficient(j: int) -> float:
         k = j // 2
         if j == 0:  # only b(1) of the first step is used
             return 0.0
@@ -584,7 +600,7 @@ def _beta_fraction(a, b, x):
 
 # --- scale scores as columns of the data export -----------------------------------------------------------------
 
-def _ascii(name):
+def _ascii(name: str) -> str:
     import re
     import unicodedata
 
@@ -593,7 +609,7 @@ def _ascii(name):
     return re.sub(r"[^a-z0-9]+", "", name.lower())[:16] or "sub"
 
 
-def export_scales(items, taken):
+def export_scales(items: Iterable[Any], taken: set[str]) -> list[tuple[Any, list[tuple[str, str, str | None, list[str]]]]]:
     """Per item with a scale: [(item, [(column, label, subscale name, codes)])]. The column is <code>_m for one
     scale, <code>_<subscale>_m per subscale; a name that is taken already gets a number."""
     from app.items.base import plain
@@ -618,7 +634,8 @@ def export_scales(items, taken):
     return out
 
 
-def export_values(item, found, row, passes):
+def export_values(item: Any, found: Iterable[tuple[str, str, str | None, list[str]]], row: dict[str, Any],
+                  passes: Iterable[int]) -> dict[str, float | None]:
     """{column: score} for one export row; in a loop one column per pass (<column>_<n>)."""
     out = {}
     for col, _, _, codes in found:
@@ -629,7 +646,7 @@ def export_values(item, found, row, passes):
     return out
 
 
-def codebook_note(item, codes, lang=None):
+def codebook_note(item: Any, codes: Iterable[str], lang: str | None = None) -> str:
     """The note of a scale score column in the codebook; lang: the reader's language (app.items.base.reader)."""
     from app.items.base import reader
 
