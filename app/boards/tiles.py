@@ -823,168 +823,219 @@ def _level_means(item, aid, table, lang):
 
 def _reduce(data):
     """The numbers of a tile as a link may show them (rules 2 to 4 of the module text); what the rules do not
-    let through is not part of the result."""
-    shape, n = data["shape"], data["n"]
-    data["few"] = n < tile_min()
+    let through is not part of the result. One step per shape of tile (_REDUCE_SHAPES); the others are numbers
+    (_reduce_numbers)."""
+    data["few"] = data["n"] < tile_min()
     other = set(data.pop("_other", ()))  # options with a text field ("Anderes, und zwar"): last when sorted
-    if shape == "cats":
-        rows = data.pop("_rows")
-        if not data["few"]:
-            rows, data["merged"], ok = merge_small(rows)
-            data["few"] = not ok
-        if not data["few"]:
-            data["rows"] = [{"label": label, "count": count, "share": count / n, **({"other": True} if label in other else {})}
-                            for label, count in rows]
-            if data["merged"]:  # the last row: the answers put together
-                data["rows"][-1].update(label=tr(_lang(), "Weitere Antworten", "Other answers"), rest=True)
-    elif shape == "words":  # only words named MIN_CELL times or more; the rest is left out, not put together
-        rows = data.pop("_rows")
-        kept = [(label, count) for label, count in rows if count >= max(MIN_CELL, cell_min())][:CLOUD_MAX]
-        data["dropped"] = len(kept) < len(rows)
-        if not data["few"]:
-            data["few"] = not kept
-        if not data["few"]:
-            top = kept[0][1]
-            data["rows"] = [{"label": label, "count": count, "share": count / n, "size": count / top} for label, count in kept]
-    elif shape == "highlight":  # a word marked by fewer than MIN_CELL people counts as unmarked; the text always stays
-        tokens = data.pop("_tokens")
-        data["tokens"] = [{"text": t["text"]} if t.get("n") is None or data["few"] else
-                          {"text": t["text"], "shares": [c / n if c >= max(MIN_CELL, cell_min()) else 0 for c in t["counts"]],
-                           "counts": [c if c >= max(MIN_CELL, cell_min()) else 0 for c in t["counts"]]} for t in tokens]
-        data["word"] = [t.get("n") is not None for t in tokens]
-        if not data["few"]:
-            data["top"] = [[(t["text"], t["counts"][i]) for t in sorted((t for t in data["tokens"] if t.get("counts") and t["counts"][i]),
-                                                                       key=lambda t: -t["counts"][i])[:8]] for i in range(len(data["cats"]))]
-            data["dropped"] = any(0 < c < max(MIN_CELL, cell_min()) for t in tokens if t.get("n") is not None for c in t["counts"])
-    elif shape == "states":
-        rows = data.pop("_rows")
-        cells = data.pop("_cells", None)
-        if cells is not None and not data["few"]:
-            data["heat"], data["heat_left"] = _heat(cells)
-        if not data["few"]:
-            kept, merged, ok = merge_small([(code, count) for code, _, count in rows])
-            data["few"] = not ok
-        if not data["few"]:
-            counts = dict(kept)
-            data["rows"] = [{"code": code, "label": label, "count": counts[code], "share": counts[code] / n}
-                            for code, label, _ in rows if code in counts]
-            if merged:  # which states were put together is said, how many answers each has is not
-                rest = [label for code, label, _ in rows if code not in counts]
-                data["rest"] = {"count": counts[OTHERS], "share": counts[OTHERS] / n, "labels": rest,
-                                "codes": [code for code, _, _ in rows if code not in counts]}
-    elif shape == "dist":
-        rows = data.pop("_rows")
-        if not data["few"]:
-            groups = merge_adjacent([c for _, c in rows])
-            data["few"] = len(groups) < 2
-            if not data["few"]:
-                data["merged"] = any(a != b for a, b, _ in groups)
-                data["rows"] = [{"label": rows[a][0] if a == b else _join(rows[a][0], rows[b][0]), "count": c, "share": c / n}
-                                for a, b, c in groups]
-    elif shape == "score":
-        for row in data["rows"]:
-            score = row.pop("_score")
-            if not data["few"]:
-                row["score"] = score
-        if not data["few"]:
-            data["rows"] = sorted((r for r in data["rows"] if r["score"] is not None), key=lambda r: -r["score"])
-    elif shape == "conjoint":
-        whole = data.pop("_whole", False)
-        for attribute in data["attributes"]:
-            counts = [level.pop("_count", None) for level in attribute["levels"]]
-            shares = [level.pop("_share") for level in attribute["levels"]]
-            if data["few"]:
-                continue
-            # no small cells: a share that rests on 1 to MIN_CELL - 1 choices or people is not shown. Where the
-            # shares of an attribute add up to the whole (adaptive: every preferred variant has one level of
-            # it), a single hidden share would follow from the others: the next smallest is hidden with it
-            hidden = {i for i, c in enumerate(counts) if c is not None and 0 < c < cell_min()}
-            while whole and hidden and sum(counts[i] for i in hidden) < cell_min():
-                named = [i for i, c in enumerate(counts) if i not in hidden and c]
-                if not named:
-                    break
-                hidden.add(min(named, key=lambda i: counts[i]))
-            for i, level in enumerate(attribute["levels"]):
-                level["share"] = None if i in hidden else shares[i]
-                if i in hidden:
-                    level["small"] = True
-        if data["few"]:  # the importances rest on the same answers as the shares: none without them
-            data["importances"] = []
-            for attribute in data["attributes"]:
-                attribute["importance"] = None
-    elif shape == "points":
-        for row in data["rows"]:
-            value = row.pop("_value")
-            if not data["few"]:
-                row["value"] = value
-    elif shape == "multi":
-        rows = data.pop("_rows")
-        if data.pop("_drop_unseen", False):  # side-by-side matrix: a row nobody answered has no share
-            rows = [r for r in rows if r[2]]
-        if not data["few"]:
-            data["rows"] = []
-            for label, count, seen in rows:
-                low, high = 0 < count < cell_min(), 0 < seen - count < cell_min()  # nearly nobody, nearly everybody
-                data["rows"].append({"label": label, "small": low or high, "high": high, **({"other": True} if label in other else {}),
-                                     **({} if low or high or not seen else {"count": count, "share": count / seen})})
-    elif shape == "scale":
-        for row in data["rows"]:
-            counts, mean, sd = row.pop("_counts"), row.pop("_mean"), row.pop("_sd")
-            row["few"] = row["n"] < tile_min()
-            if row["few"]:
-                row.pop("n")
-                continue
-            groups = merge_adjacent(counts)
-            row["few"] = len(groups) < 2
-            if row["few"]:
-                row.pop("n")
-                continue
-            row["segs"] = [{"a": a, "b": b, "count": c, "share": c / row["n"]} for a, b, c in groups]
-            if data.get("ordinal"):
-                # the median of the levels as shown (a reversed statement in its recoded order, as the results
-                # page and the codebook read it); no mean and SD on an ordinal scale
-                levels = data["levels"]
-                k = len(counts)
-                order = [(k - 1 - b, k - 1 - a, c) for a, b, c in reversed(groups)] if row.get("reverse") else groups
-                row["median"] = _median(order, levels[::-1] if row.get("reverse") else levels, data.get("first", 1))[1]
-                mean = sd = None
-            elif any(a != b for a, b, _ in groups):
-                # levels were put together: the exact mean next to them would give the single levels back
-                # (n times the mean is the sum). Mean and SD are taken from the levels as shown
-                k, first = len(counts), data.get("first", 1)
-                values = [first + ((k - 1 - (a + b) / 2) if row.get("reverse") else (a + b) / 2) for a, b, _ in groups]
-                mean = sum(v * c for v, (_, _, c) in zip(values, groups)) / row["n"]
-                sd = math.sqrt(sum(c * (v - mean) ** 2 for v, (_, _, c) in zip(values, groups)) / (row["n"] - 1))
-            row["mean"], row["sd"] = mean, sd
-            data["merged"] = data.get("merged") or any(a != b for a, b, _ in groups)
-        data["few"] = data["few"] or all(r["few"] for r in data["rows"])
-        data["n"] = max((r.get("n", 0) for r in data["rows"]), default=0) if not data["few"] else None
-    else:
-        scale = data.pop("_scale")
-        for row in data["rows"]:
-            xs = row.pop("_xs")
-            row["few"] = row["n"] < tile_min()
-            if row["few"]:
-                row.pop("n")
-                continue
-            row["mean"], row["median"] = statistics.fmean(xs), statistics.median(xs)
-            row["sd"] = statistics.stdev(xs) if len(xs) > 1 else None
-            # decimals per measure as on the results page (V71): none from 1.000 on, medians of whole answers none
-            from app import units
-
-            # whole answers (age, minutes): one decimal is enough outside (UI/UX audit 2026-10-09, X65: "57,3 Jahre")
-            row["places"] = units.stat_places([row["mean"]])
-            if row["places"] and units.whole(xs):
-                row["places"] = 1
-            row["md_places"] = (0 if row["median"] == int(row["median"]) else min(row["places"], 1)) if units.whole(xs) else row["places"]
-            if shape == "num":
-                bins, places = _classes(xs, scale)
-                groups = merge_adjacent([c for _, _, c in bins])
-                if len(groups) > 1:
-                    data["bins"] = [{"label": _span(bins[a], bins[b], places), "count": c, "share": c / row["n"]} for a, b, c in groups]
+    _REDUCE_SHAPES.get(data["shape"], _reduce_numbers)(data, data["n"], other)
     if data["few"]:
         data["n"] = None
     return data
+
+
+def _reduce_cats(data, n, other):
+    rows = data.pop("_rows")
+    if not data["few"]:
+        rows, data["merged"], ok = merge_small(rows)
+        data["few"] = not ok
+    if not data["few"]:
+        data["rows"] = [{"label": label, "count": count, "share": count / n, **({"other": True} if label in other else {})}
+                        for label, count in rows]
+        if data["merged"]:  # the last row: the answers put together
+            data["rows"][-1].update(label=tr(_lang(), "Weitere Antworten", "Other answers"), rest=True)
+
+
+def _reduce_words(data, n, other):
+    """Only words named MIN_CELL times or more; the rest is left out, not put together."""
+    rows = data.pop("_rows")
+    kept = [(label, count) for label, count in rows if count >= max(MIN_CELL, cell_min())][:CLOUD_MAX]
+    data["dropped"] = len(kept) < len(rows)
+    if not data["few"]:
+        data["few"] = not kept
+    if not data["few"]:
+        top = kept[0][1]
+        data["rows"] = [{"label": label, "count": count, "share": count / n, "size": count / top} for label, count in kept]
+
+
+def _reduce_highlight(data, n, other):
+    """A word marked by fewer than MIN_CELL people counts as unmarked; the text always stays."""
+    tokens = data.pop("_tokens")
+    data["tokens"] = [{"text": t["text"]} if t.get("n") is None or data["few"] else
+                      {"text": t["text"], "shares": [c / n if c >= max(MIN_CELL, cell_min()) else 0 for c in t["counts"]],
+                       "counts": [c if c >= max(MIN_CELL, cell_min()) else 0 for c in t["counts"]]} for t in tokens]
+    data["word"] = [t.get("n") is not None for t in tokens]
+    if not data["few"]:
+        data["top"] = [[(t["text"], t["counts"][i]) for t in sorted((t for t in data["tokens"] if t.get("counts") and t["counts"][i]),
+                                                                   key=lambda t, i=i: -t["counts"][i])[:8]] for i in range(len(data["cats"]))]
+        data["dropped"] = any(0 < c < max(MIN_CELL, cell_min()) for t in tokens if t.get("n") is not None for c in t["counts"])
+
+
+def _reduce_states(data, n, other):
+    rows = data.pop("_rows")
+    cells = data.pop("_cells", None)
+    if cells is not None and not data["few"]:
+        data["heat"], data["heat_left"] = _heat(cells)
+    if not data["few"]:
+        kept, merged, ok = merge_small([(code, count) for code, _, count in rows])
+        data["few"] = not ok
+    if data["few"]:
+        return
+    counts = dict(kept)
+    data["rows"] = [{"code": code, "label": label, "count": counts[code], "share": counts[code] / n}
+                    for code, label, _ in rows if code in counts]
+    if merged:  # which states were put together is said, how many answers each has is not
+        rest = [label for code, label, _ in rows if code not in counts]
+        data["rest"] = {"count": counts[OTHERS], "share": counts[OTHERS] / n, "labels": rest,
+                        "codes": [code for code, _, _ in rows if code not in counts]}
+
+
+def _reduce_dist(data, n, other):
+    rows = data.pop("_rows")
+    if data["few"]:
+        return
+    groups = merge_adjacent([c for _, c in rows])
+    data["few"] = len(groups) < 2
+    if not data["few"]:
+        data["merged"] = any(a != b for a, b, _ in groups)
+        data["rows"] = [{"label": rows[a][0] if a == b else _join(rows[a][0], rows[b][0]), "count": c, "share": c / n}
+                        for a, b, c in groups]
+
+
+def _reduce_score(data, n, other):
+    for row in data["rows"]:
+        score = row.pop("_score")
+        if not data["few"]:
+            row["score"] = score
+    if not data["few"]:
+        data["rows"] = sorted((r for r in data["rows"] if r["score"] is not None), key=lambda r: -r["score"])
+
+
+def _reduce_conjoint(data, n, other):
+    whole = data.pop("_whole", False)
+    for attribute in data["attributes"]:
+        counts = [level.pop("_count", None) for level in attribute["levels"]]
+        shares = [level.pop("_share") for level in attribute["levels"]]
+        if data["few"]:
+            continue
+        hidden = _hidden_levels(counts, whole)
+        for i, level in enumerate(attribute["levels"]):
+            level["share"] = None if i in hidden else shares[i]
+            if i in hidden:
+                level["small"] = True
+    if data["few"]:  # the importances rest on the same answers as the shares: none without them
+        data["importances"] = []
+        for attribute in data["attributes"]:
+            attribute["importance"] = None
+
+
+def _hidden_levels(counts, whole):
+    """No small cells: a share that rests on 1 to MIN_CELL - 1 choices or people is not shown. Where the shares of an
+    attribute add up to the whole (adaptive: every preferred variant has one level of it), a single hidden share would
+    follow from the others: the next smallest is hidden with it."""
+    hidden = {i for i, c in enumerate(counts) if c is not None and 0 < c < cell_min()}
+    while whole and hidden and sum(counts[i] for i in hidden) < cell_min():
+        named = [i for i, c in enumerate(counts) if i not in hidden and c]
+        if not named:
+            break
+        hidden.add(min(named, key=lambda i: counts[i]))
+    return hidden
+
+
+def _reduce_points(data, n, other):
+    for row in data["rows"]:
+        value = row.pop("_value")
+        if not data["few"]:
+            row["value"] = value
+
+
+def _reduce_multi(data, n, other):
+    rows = data.pop("_rows")
+    if data.pop("_drop_unseen", False):  # side-by-side matrix: a row nobody answered has no share
+        rows = [r for r in rows if r[2]]
+    if data["few"]:
+        return
+    data["rows"] = []
+    for label, count, seen in rows:
+        low, high = 0 < count < cell_min(), 0 < seen - count < cell_min()  # nearly nobody, nearly everybody
+        data["rows"].append({"label": label, "small": low or high, "high": high, **({"other": True} if label in other else {}),
+                             **({} if low or high or not seen else {"count": count, "share": count / seen})})
+
+
+def _reduce_scale(data, n, other):
+    for row in data["rows"]:
+        _reduce_scale_row(data, row)
+    data["few"] = data["few"] or all(r["few"] for r in data["rows"])
+    data["n"] = max((r.get("n", 0) for r in data["rows"]), default=0) if not data["few"] else None
+
+
+def _reduce_scale_row(data, row):
+    """One statement of a scale: its levels as segments, put together where small, and what may be said of its
+    centre."""
+    counts, mean, sd = row.pop("_counts"), row.pop("_mean"), row.pop("_sd")
+    row["few"] = row["n"] < tile_min()
+    if row["few"]:
+        row.pop("n")
+        return
+    groups = merge_adjacent(counts)
+    row["few"] = len(groups) < 2
+    if row["few"]:
+        row.pop("n")
+        return
+    row["segs"] = [{"a": a, "b": b, "count": c, "share": c / row["n"]} for a, b, c in groups]
+    if data.get("ordinal"):
+        # the median of the levels as shown (a reversed statement in its recoded order, as the results
+        # page and the codebook read it); no mean and SD on an ordinal scale
+        levels = data["levels"]
+        k = len(counts)
+        order = [(k - 1 - b, k - 1 - a, c) for a, b, c in reversed(groups)] if row.get("reverse") else groups
+        row["median"] = _median(order, levels[::-1] if row.get("reverse") else levels, data.get("first", 1))[1]
+        mean = sd = None
+    elif any(a != b for a, b, _ in groups):
+        # levels were put together: the exact mean next to them would give the single levels back
+        # (n times the mean is the sum). Mean and SD are taken from the levels as shown
+        k, first = len(counts), data.get("first", 1)
+        values = [first + ((k - 1 - (a + b) / 2) if row.get("reverse") else (a + b) / 2) for a, b, _ in groups]
+        mean = sum(v * c for v, (_, _, c) in zip(values, groups)) / row["n"]
+        sd = math.sqrt(sum(c * (v - mean) ** 2 for v, (_, _, c) in zip(values, groups)) / (row["n"] - 1))
+    row["mean"], row["sd"] = mean, sd
+    data["merged"] = data.get("merged") or any(a != b for a, b, _ in groups)
+
+
+def _reduce_numbers(data, n, other):
+    """Numbers: mean, median and SD per row; for a single number also its distribution in classes."""
+    scale = data.pop("_scale")
+    for row in data["rows"]:
+        xs = row.pop("_xs")
+        row["few"] = row["n"] < tile_min()
+        if row["few"]:
+            row.pop("n")
+            continue
+        _number_figures(row, xs)
+        if data["shape"] == "num":
+            bins, places = _classes(xs, scale)
+            groups = merge_adjacent([c for _, _, c in bins])
+            if len(groups) > 1:
+                data["bins"] = [{"label": _span(bins[a], bins[b], places), "count": c, "share": c / row["n"]} for a, b, c in groups]
+
+
+def _number_figures(row, xs):
+    """Mean, median and SD with their decimals as on the results page (V71): none from 1.000 on, medians of whole
+    answers none."""
+    from app import units
+
+    row["mean"], row["median"] = statistics.fmean(xs), statistics.median(xs)
+    row["sd"] = statistics.stdev(xs) if len(xs) > 1 else None
+    # whole answers (age, minutes): one decimal is enough outside (UI/UX audit 2026-10-09, X65: "57,3 Jahre")
+    row["places"] = units.stat_places([row["mean"]])
+    if row["places"] and units.whole(xs):
+        row["places"] = 1
+    row["md_places"] = (0 if row["median"] == int(row["median"]) else min(row["places"], 1)) if units.whole(xs) else row["places"]
+
+
+_REDUCE_SHAPES = {"cats": _reduce_cats, "words": _reduce_words, "highlight": _reduce_highlight,
+                  "states": _reduce_states, "dist": _reduce_dist, "score": _reduce_score,
+                  "conjoint": _reduce_conjoint, "points": _reduce_points, "multi": _reduce_multi,
+                  "scale": _reduce_scale}
 
 
 def _join(first, last):
