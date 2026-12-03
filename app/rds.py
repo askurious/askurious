@@ -20,7 +20,9 @@ Every column carries its description as attribute "label" (shown by RStudio's vi
 import gzip
 import io
 import struct
+from collections.abc import Mapping, Sequence
 from datetime import date
+from typing import Any
 
 from app.omv import finite_number
 
@@ -32,52 +34,54 @@ NA_REAL = struct.pack(">Q", 0x7FF00000000007A2)  # R's NA: a NaN with the payloa
 WRITER, MIN_READER = 0x00040201, 0x00020300      # written "by" R 4.2.1, readable from R 2.3.0
 EPOCH = date(1970, 1, 1)
 
+Attrs = Sequence[tuple[str, bytes]] | None  # the attributes of a vector: (name, serialized value)
 
-def _int(n):
+
+def _int(n: int) -> bytes:
     return struct.pack(">i", n)
 
 
-def _char(text):
+def _char(text: Any) -> bytes:
     if text is None:
         return _int(CHAR) + _int(-1)  # NA_character_
     data = str(text).replace("\0", "").encode("utf-8")
     return _int(CHAR | ((ASCII if data.isascii() else UTF8) << 12)) + _int(len(data)) + data
 
 
-def _strings(texts, attrs=None):
+def _strings(texts: Sequence[Any], attrs: Attrs = None) -> bytes:
     return _vector(STR, len(texts), b"".join(_char(t) for t in texts), attrs)
 
 
-def _ints(numbers, attrs=None):
+def _ints(numbers: Sequence[int | None], attrs: Attrs = None) -> bytes:
     return _vector(INT, len(numbers), b"".join(_int(NA_INT if n is None else n) for n in numbers), attrs)
 
 
-def _reals(numbers, attrs=None):
+def _reals(numbers: Sequence[float | None], attrs: Attrs = None) -> bytes:
     return _vector(REAL, len(numbers), b"".join(NA_REAL if n is None else struct.pack(">d", n) for n in numbers), attrs)
 
 
-def _vector(kind, length, body, attrs=None):
+def _vector(kind: int, length: int, body: bytes, attrs: Attrs = None) -> bytes:
     """A vector with its attributes ([(name, serialized value)]); one named "class" makes it an object."""
     attrs = attrs or []
     flags = kind | (HAS_ATTR if attrs else 0) | (IS_OBJECT if any(name == "class" for name, _ in attrs) else 0)
     return _int(flags) + _int(length) + body + _pairlist(attrs)
 
 
-def _pairlist(attrs):
+def _pairlist(attrs: Sequence[tuple[str, bytes]]) -> bytes:
     if not attrs:
         return b""
     out = b"".join(_int(LIST | HAS_TAG) + _int(SYM) + _char(name) + value for name, value in attrs)
     return out + _int(NILVALUE)
 
 
-def _days(value):
+def _days(value: Any) -> float | None:
     try:
         return float((date.fromisoformat(str(value)[:10]) - EPOCH).days)
     except ValueError:
         return None
 
 
-def _column(var, values):
+def _column(var: Mapping[str, Any], values: Sequence[Any]) -> bytes:
     label = [("label", _strings([var["label"]]))] if var.get("label") else []
     kind, labels = var["kind"], var.get("value_labels") or {}
     if kind == "str":
@@ -98,7 +102,7 @@ def _column(var, values):
     return _reals(numbers, label)
 
 
-def write(variables, rows):
+def write(variables: Sequence[Mapping[str, Any]], rows: Sequence[Sequence[Any]]) -> bytes:
     """The .rds file as bytes: a data frame with one column per variable. `rows` are lists of values in the
     order of `variables` (None or "" = missing)."""
     columns = b"".join(_column(var, [row[n] for row in rows]) for n, var in enumerate(variables))
