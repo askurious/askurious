@@ -197,6 +197,7 @@
   "app.maxdiff_analysis",
   "app.maxdiff_design",
   "app.mixed",
+  "app.omv",
   "app.pagetime",
   "app.paired_analysis",
   "app.paired_design",
