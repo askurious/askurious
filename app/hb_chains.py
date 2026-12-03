@@ -32,10 +32,18 @@ import queue as queue_module
 import threading
 import time
 import traceback
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, cast
 
 import numpy as np
+import numpy.typing as npt
 
 from app import hb
+from app.choice_model import ChoiceSet
+from app.hb import Array
+
+Progress = Callable[[float], object]
+Task = tuple[Sequence[Sequence[ChoiceSet]], int, dict[str, Any]]  # (person_sets, k, keyword arguments of hb.estimate)
 
 CHAINS = 4           # chains per estimation (Ralf, 2026-11-24)
 WAIT = 5.0           # seconds between two looks at the chain processes while no message comes
@@ -46,7 +54,7 @@ _OWN = {"beta", "person_stat", "rlh", "chance_rlh", "loglik", "persons", "sets",
         "rho"}
 
 
-def chains_of(cfg):
+def chains_of(cfg: Mapping[str, Any] | None) -> int:
     """How many chains the settings ask for: "chains" (settings since 2026-11-24), else one, as every result before."""
     try:
         return max(1, int((cfg or {}).get("chains") or 1))
@@ -54,7 +62,7 @@ def chains_of(cfg):
         return 1
 
 
-def processes(chains):
+def processes(chains: int) -> int:
     """Processes for `chains` chains: HB_CHAIN_PROCESSES, else the cores this process may use; at most `chains`."""
     wanted = os.environ.get("HB_CHAIN_PROCESSES")
     try:
@@ -74,12 +82,12 @@ class Moments:
     their squares, so that averaged over the kept draws (as hb.estimate does) they give the sums of each half. The halves
     are those of hb.estimate: the first and the last `half` kept draws, the middle one dropped for an odd number."""
 
-    def __init__(self, inner, kept, k):
+    def __init__(self, inner: Callable[[Array], npt.ArrayLike] | None, kept: int, k: int) -> None:
         self.inner, self.kept, self.k = inner, int(kept), int(k)
         self.half = self.kept // 2
         self.index = 0
 
-    def __call__(self, B):
+    def __call__(self, B: Array) -> Array:
         index, self.index = self.index, self.index + 1
         zero = np.zeros_like(B)
         if index < self.half:
@@ -91,7 +99,7 @@ class Moments:
         own = [np.asarray(self.inner(B), dtype=float)] if self.inner is not None else []
         return np.column_stack(own + parts)
 
-    def split(self, stat, kept):
+    def split(self, stat: Array, kept: int) -> tuple[Array | None, Array, Array]:
         """(the caller's person_stat or None, sums 2 x n x k, squares 2 x n x k) from the averaged stat of one chain."""
         k = self.k
         moments = stat[:, -4 * k:] * kept
@@ -101,7 +109,7 @@ class Moments:
         return inner, sums, squares
 
 
-def person_rhat(sums, squares, h):
+def person_rhat(sums: Array, squares: Array, h: int) -> Array:
     """Classic split-R-hat per person and parameter over M parts (the halves of all chains) from their sums and sums of
     squares (arrays M x n x k, h draws per part; Gelman et al., 2013; Vehtari et al., 2021, eq. 1 to 4, without rank
     normalisation): persons x parameters, nan where a part does not vary or fewer than 4 draws per part. For M = 2 the
@@ -118,7 +126,7 @@ def person_rhat(sums, squares, h):
     return np.where(W > 0, value, np.nan)
 
 
-def _chain_args(chains, chain, kwargs, k):
+def _chain_args(chains: int, chain: int, kwargs: dict[str, Any], k: int) -> tuple[dict[str, Any], Moments]:
     """The arguments of hb.estimate for one chain: its random stream, its share of the iterations and of the kept draws
     of all betas, and person_stat with the moments for the split-R-hat per person."""
     draws = int(kwargs.get("draws", 10000)) // chains
@@ -130,7 +138,8 @@ def _chain_args(chains, chain, kwargs, k):
             "keep": math.ceil(keep / chains) if keep else keep, "person_stat": moments}, moments
 
 
-def _run_chain(messages, chain, person_sets, k, kwargs):
+def _run_chain(messages: Any, chain: int, person_sets: Sequence[Sequence[ChoiceSet]], k: int,
+               kwargs: dict[str, Any]) -> None:
     """In a process of its own: one chain (or one run of in_processes), its progress and its result (or the error) as
     messages. At the lowest priority (app/estimate.py), also when the waiting process is a web process's thread; it ends
     itself once the waiting process is gone (killed with its job), instead of computing on for nobody."""
@@ -140,7 +149,7 @@ def _run_chain(messages, chain, person_sets, k, kwargs):
     parent = multiprocessing.parent_process()
     last = [-1.0]
 
-    def progress(fraction):
+    def progress(fraction: float) -> None:
         if fraction - last[0] >= 0.02 or fraction >= 1:
             if parent is not None and not parent.is_alive():
                 os._exit(1)
@@ -153,13 +162,14 @@ def _run_chain(messages, chain, person_sets, k, kwargs):
         messages.put(("error", chain, f"{type(e).__name__}: {e}\n{traceback.format_exc()}"))
 
 
-def _fixed(kwargs):
+def _fixed(kwargs: Mapping[str, Any]) -> list[int]:
     """The columns common to all persons (hb.estimate's `fixed`), sorted, or []."""
     fixed = kwargs.get("fixed")
     return sorted({int(j) for j in fixed}) if fixed is not None and len(fixed) else []
 
 
-def estimate(person_sets, k, chains=CHAINS, progress=None, workers=None, **kwargs):
+def estimate(person_sets: Sequence[Sequence[ChoiceSet]], k: int, chains: int = CHAINS, progress: Progress | None = None,
+             workers: int | None = None, **kwargs: Any) -> dict[str, Any]:
     """hb.estimate in `chains` chains, merged (module text). Every keyword argument goes to hb.estimate as given, but
     seed, draws and keep, which are shared out over the chains; workers: processes (None: processes()). With one chain
     exactly hb.estimate, plus "chains": 1."""
@@ -181,7 +191,8 @@ def estimate(person_sets, k, chains=CHAINS, progress=None, workers=None, **kwarg
     return out
 
 
-def _in_processes(person_sets, k, chain_kwargs, workers, progress):
+def _in_processes(person_sets: Sequence[Sequence[ChoiceSet]], k: int, chain_kwargs: list[dict[str, Any]], workers: int,
+                  progress: Progress | None) -> list[dict[str, Any]]:
     """The chains in up to `workers` processes at once; their results in chain order (in_processes)."""
     return in_processes([(person_sets, k, kw) for kw in chain_kwargs], workers, progress, "HB chain")
 
@@ -191,7 +202,7 @@ THREAD_VARS = ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
 _env_lock = threading.Lock()
 
 
-def _start_one_thread(p):
+def _start_one_thread(p: Any) -> None:
     """Start process p with THREAD_VARS at 1 (read by numpy when the new process imports it); this process's
     environment is restored at once."""
     with _env_lock:
@@ -208,7 +219,8 @@ def _start_one_thread(p):
                     os.environ[v] = x
 
 
-def in_processes(tasks, workers, progress=None, label="HB run"):
+def in_processes(tasks: Sequence[Task], workers: int, progress: Progress | None = None,
+                 label: str = "HB run") -> list[dict[str, Any]]:
     """hb.estimate(person_sets, k, **kwargs) for every task (person_sets, k, kwargs) in up to `workers` processes at once
     ("spawn", lowest priority, one BLAS thread each); the results in the order of the tasks, so they are the same as one
     after another in this process (every run has its own seed in kwargs). progress(fraction): the mean of the runs'
@@ -217,7 +229,9 @@ def in_processes(tasks, workers, progress=None, label="HB run"):
     ctx = multiprocessing.get_context("spawn")
     messages = ctx.Queue()
     waiting = list(range(len(tasks)))
-    running, results, fractions = {}, {}, [0.0] * len(tasks)
+    running: dict[int, Any] = {}             # chain: its process
+    results: dict[int, dict[str, Any]] = {}
+    fractions = [0.0] * len(tasks)
     reported = -1.0
     try:
         while len(results) < len(tasks):
@@ -256,7 +270,8 @@ def in_processes(tasks, workers, progress=None, label="HB run"):
     return [results[c] for c in range(len(tasks))]
 
 
-def _take(kind, c, value, results, fractions, running, label="HB chain"):
+def _take(kind: str, c: int, value: Any, results: dict[int, dict[str, Any]], fractions: list[float],
+          running: dict[int, Any], label: str = "HB chain") -> None:
     if kind == "error":
         raise RuntimeError(f"{label} {c} failed: {value}")
     if kind == "progress":
@@ -269,12 +284,12 @@ def _take(kind, c, value, results, fractions, running, label="HB chain"):
         p.join(timeout=WAIT)
 
 
-def _mean(values):
+def _mean(values: Sequence[Any]) -> Any:
     arrays = [np.asarray(v, dtype=float) for v in values]
     return sum(arrays) / len(arrays)
 
 
-def _numeric(v):
+def _numeric(v: object) -> bool:
     if isinstance(v, (bool, np.bool_)):
         return False
     if isinstance(v, (int, float, np.integer, np.floating)):
@@ -282,16 +297,16 @@ def _numeric(v):
     return isinstance(v, np.ndarray) and v.dtype.kind in "fiu"
 
 
-def _fit(person_sets, k, beta, fixed, gamma):
+def _fit(person_sets: Sequence[Sequence[ChoiceSet]], k: int, beta: Array, fixed: list[int],
+         gamma: Array | None) -> tuple[Array, Array, Array]:
     """(log-likelihood per person, RLH, chance RLH) at the posterior means: the betas and, for the columns common to all
     persons, their means gamma (columns ordered as hb.estimate orders them: the others first)."""
     if fixed:
         free = [j for j in range(k) if j not in set(fixed)]
         order = free + fixed
-        from app.choice_model import ChoiceSet
-
         person_sets = [[ChoiceSet(np.asarray(s.X, dtype=float)[:, order], s.chosen) for s in sets] for sets in person_sets]
-        beta = np.hstack([beta, np.broadcast_to(gamma, (len(beta), len(fixed)))])
+        # gamma: the means of the fixed columns, always there when they are
+        beta = np.hstack([beta, np.broadcast_to(cast(Array, gamma), (len(beta), len(fixed)))])
     data = hb.Data(person_sets, k)
     ll = data.loglik(beta)
     with np.errstate(invalid="ignore", divide="ignore"):
@@ -299,7 +314,8 @@ def _fit(person_sets, k, beta, fixed, gamma):
     return ll, rlh, np.exp(data.chance_loglik() / data.sets_per_person)
 
 
-def merge(results, moments, person_sets, k, kwargs):
+def merge(results: list[dict[str, Any]], moments: list[Moments], person_sets: Sequence[Sequence[ChoiceSet]], k: int,
+          kwargs: Mapping[str, Any]) -> dict[str, Any]:
     """One result of the shape of hb.estimate from the chains' results (module text). With columns common to all
     persons (`fixed`): their means averaged, their interval from the draws of all chains, their kept draws ("fixed_draws")
     taken like "draws"."""
@@ -308,12 +324,12 @@ def merge(results, moments, person_sets, k, kwargs):
     kept = [r["kept"] for r in results]
     total = sum(kept)
     beta = _mean([r["beta"] for r in results])
-    out = {}
+    out: dict[str, Any] = {}
     # keys a later hb.estimate adds (and mu, sigma_diag, spread, prior_a, the traces): by kind
     for key, value in first.items():
         if key in _OWN:
             continue
-        values = [r.get(key) for r in results]
+        values: list[Any] = [r.get(key) for r in results]
         if key.endswith("_trace") and all(isinstance(v, np.ndarray) for v in values):
             out[key] = np.concatenate(values)
         elif all(v is not None and _numeric(v) for v in values) and len({np.shape(v) for v in values}) == 1:
@@ -344,9 +360,9 @@ def merge(results, moments, person_sets, k, kwargs):
     flagged = sum(1 for r in results for z in (r["geweke_mu"] or []) if z is not None and abs(z) > mu_limit)
     halves = [r["ll_halves"] for r in results]
     summaries = [r["summaries"] for r in results]
-    draws = [r["draws"] for r in results if r["draws"] is not None]
+    chain_draws = [r["draws"] for r in results if r["draws"] is not None]
     keep = kwargs.get("keep", hb.KEEP_DRAWS)
-    draws = np.concatenate(draws) if draws else None
+    draws = np.concatenate(chain_draws) if chain_draws else None
     chosen = None
     if draws is not None and keep and len(draws) > keep:
         chosen = np.unique(np.linspace(0, len(draws) - 1, keep).round().astype(int))
@@ -356,8 +372,8 @@ def merge(results, moments, person_sets, k, kwargs):
         trace = out["fixed_trace"]
         if len(trace):
             out["fixed_lo"], out["fixed_hi"] = np.percentile(trace, [2.5, 97.5], axis=0)
-        f_draws = [r.get("fixed_draws") for r in results if r.get("fixed_draws") is not None]
-        f_draws = np.concatenate(f_draws) if f_draws else None
+        chain_f = [r["fixed_draws"] for r in results if r.get("fixed_draws") is not None]
+        f_draws = np.concatenate(chain_f) if chain_f else None
         out["fixed_draws"] = f_draws[chosen] if f_draws is not None and chosen is not None else f_draws
     fit_ll, rlh, chance = _fit(person_sets, k, beta, fixed, out.get("fixed"))
     settings = {**first["settings"], "seed": kwargs.get("seed", 1), "draws": int(kwargs.get("draws", 10000)),
@@ -382,14 +398,14 @@ def merge(results, moments, person_sets, k, kwargs):
     return out
 
 
-def _avg(values):
-    values = [v for v in values if v is not None]
-    return float(np.mean(values)) if values else None
+def _avg(values: Sequence[float | None]) -> float | None:
+    present = [v for v in values if v is not None]
+    return float(np.mean(present)) if present else None
 
 
 # --- texts -----------------------------------------------------------------------------------------------------
 
-def length_text(settings, lang):
+def length_text(settings: Mapping[str, Any] | None, lang: str) -> str:
     """Length of the run for the codebook and the method lines: "4 Ketten mit je 5.000 Burn-in und 5.000 Iterationen"
     ("4 chains of 5,000 burn-in and 5,000 iterations each"); for a result of one chain the words as before
     ("5000 Burn-in, 20000 Iterationen")."""

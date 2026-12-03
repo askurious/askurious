@@ -107,10 +107,17 @@ Used for MaxDiff (app/maxdiff_hb.py), CBC and ACBC (app/conjoint_hb.py) and the 
 """
 import math
 import time
+from collections.abc import Callable, Sequence
+from typing import Any, cast, overload
 
 import numpy as np
+import numpy.typing as npt
 
 from app.choice_model import TRAIN, ChoiceSet
+
+Array = npt.NDArray[np.float64]
+Index = npt.NDArray[np.int_]
+Blocks = list[tuple[Index, Array]]  # (indices of a group, its block of prior_cov), hw_blocks
 
 GEWEKE_ALPHA = 0.05  # level of the Geweke-type comparison of the halves (limits in geweke_limits)
 MU_PRIOR_SD = 5.0   # prior sd of the population means, in units of prior_cov (logit scale)
@@ -166,17 +173,17 @@ class Data:
     their non-zero entries, so a utility costs one multiplication per non-zero cell (MaxDiff rows have
     one, effects-coded conjoint rows a few)."""
 
-    def __init__(self, person_sets, k):
+    def __init__(self, person_sets: Sequence[Sequence[ChoiceSet]], k: int) -> None:
         # a choice outside its set (an index past the alternatives) would be read as another alternative, or
         # wrap around to the last one: left out (code review 2026-10-15, C5)
         person_sets = [[s for s in sets if 0 <= s.chosen < len(s.X)] for sets in person_sets]
         self.n, self.k = len(person_sets), k
         self.sets_per_person = np.array([len(sets) for sets in person_sets], dtype=float)
-        by_size = {}
+        by_size: dict[int, list[tuple[int, ChoiceSet]]] = {}
         for p, sets in enumerate(person_sets):
             for s in sets:
                 by_size.setdefault(len(s.X), []).append((p, s))
-        self.groups = []
+        self.groups: list[dict[str, Any]] = []
         for size, group in sorted(by_size.items()):
             X = np.stack([s.X for _, s in group])                    # sets x alternatives x params
             owner = np.array([p for p, _ in group])
@@ -187,16 +194,17 @@ class Data:
                                 "val": X[s_idx, j_idx, c_idx], "grad_at": owner[s_idx] * k + c_idx,
                                 "chosen_at": np.arange(len(group)) * size + chosen})
 
-    def _probabilities(self, g, B):
+    def _probabilities(self, g: dict[str, Any], B: Array) -> tuple[Array, Array, Array]:
         """Utilities (shifted by the row maximum), choice probabilities and the sums of exp of one group of sets."""
-        v = np.bincount(g["cell"], weights=g["val"] * B.ravel()[g["grad_at"]],
-                        minlength=g["sets"] * g["size"]).reshape(g["sets"], g["size"])
+        # float: bincount with weights (its stub says integers)
+        v = cast(Array, np.bincount(g["cell"], weights=g["val"] * B.ravel()[g["grad_at"]],
+                                    minlength=g["sets"] * g["size"]).reshape(g["sets"], g["size"]))
         v -= v.max(axis=1, keepdims=True)
         e = np.exp(v)
         total = e.sum(axis=1)
         return v, e / total[:, None], total
 
-    def loglik_grad(self, B):
+    def loglik_grad(self, B: Array) -> tuple[Array, Array]:
         """Log-likelihood per person (N) and its gradient (N x k) for the betas B."""
         n, k = B.shape
         ll, G = np.zeros(n), np.zeros(n * k)
@@ -208,7 +216,7 @@ class Data:
             G -= np.bincount(g["grad_at"], weights=g["val"] * p[g["cell"]], minlength=n * k)
         return ll, G.reshape(n, k)
 
-    def information(self, B):
+    def information(self, B: Array) -> Array:
         """Logit information per person at the betas B (N x k x k): sum over sets of sum_j p_j (x_j - xbar)(x_j - xbar)'."""
         n, k = B.shape
         H = np.zeros((n, k, k))
@@ -221,7 +229,7 @@ class Data:
             np.add.at(H, g["owner"], np.matmul(np.transpose(D * p[:, :, None], (0, 2, 1)), D))
         return H
 
-    def loglik(self, B):
+    def loglik(self, B: Array) -> Array:
         """Log-likelihood per person (length N) for the betas B (N x k)."""
         ll = np.zeros(self.n)
         for g in self.groups:
@@ -232,7 +240,7 @@ class Data:
             ll += np.bincount(g["owner"], weights=lp, minlength=self.n)
         return ll
 
-    def chance_loglik(self):
+    def chance_loglik(self) -> Array:
         """Log-likelihood per person if every alternative were equally likely."""
         ll = np.zeros(self.n)
         for g in self.groups:
@@ -240,13 +248,13 @@ class Data:
         return ll
 
 
-def rlh(data, B):
+def rlh(data: Data, B: Array) -> Array:
     """Root likelihood per person: geometric mean of the probabilities of the chosen alternatives."""
     with np.errstate(invalid="ignore", divide="ignore"):
         return np.exp(data.loglik(B) / data.sets_per_person)
 
 
-def _inv_wishart(rng, df, scale):
+def _inv_wishart(rng: np.random.Generator, df: float, scale: Array) -> Array:
     """One draw of Sigma ~ IW(df, scale): Sigma^-1 ~ Wishart(df, scale^-1) by the Bartlett decomposition."""
     k = len(scale)
     L = np.linalg.cholesky(np.linalg.inv(scale))
@@ -257,36 +265,36 @@ def _inv_wishart(rng, df, scale):
     return np.linalg.inv(LA @ LA.T)
 
 
-def hw_blocks(prior_cov, groups=None):
+def hw_blocks(prior_cov: npt.ArrayLike, groups: Sequence[npt.ArrayLike] | None = None) -> Blocks:
     """[(index array, block P_g of prior_cov)] of the hierarchical prior; groups None: every parameter its own group.
     The groups must cover every parameter once and prior_cov must be zero between them (block diagonal)."""
     prior_cov = np.asarray(prior_cov, dtype=float)
     k = len(prior_cov)
-    groups = [np.array([j]) for j in range(k)] if groups is None else [np.asarray(g, dtype=int).ravel() for g in groups]
-    every = np.sort(np.concatenate(groups)) if groups else np.array([], dtype=int)
+    index = [np.array([j]) for j in range(k)] if groups is None else [np.asarray(g, dtype=int).ravel() for g in groups]
+    every = np.sort(np.concatenate(index)) if index else np.array([], dtype=int)
     if len(every) != k or np.any(every != np.arange(k)):
         raise ValueError("prior_groups must cover every parameter exactly once")
     inside = np.zeros((k, k), dtype=bool)
-    for g in groups:
+    for g in index:
         inside[np.ix_(g, g)] = True
     if np.any(np.abs(prior_cov[~inside]) > 1e-12):
         raise ValueError("prior_cov must be block diagonal along prior_groups")
-    return [(g, prior_cov[np.ix_(g, g)]) for g in groups]
+    return [(g, prior_cov[np.ix_(g, g)]) for g in index]
 
 
-def fixed_scale(prior_cov, df, wide=False):
+def fixed_scale(prior_cov: npt.ArrayLike, df: float, wide: bool = False) -> Array:
     """Scale of the inverse Wishart prior of Sigma with df degrees of freedom: (df - k - 1) prior_cov, so that its mean is
     prior_cov (default), or df prior_cov ("wide", Rossi et al., 2005), whose mean is df / (df - k - 1) prior_cov."""
     prior_cov = np.asarray(prior_cov, dtype=float)
     return (df if wide else df - len(prior_cov) - 1) * prior_cov
 
 
-def hw_df(k, nu=HW_NU):
+def hw_df(k: int, nu: int = HW_NU) -> int:
     """Degrees of freedom of the inverse Wishart of Sigma | a (Huang & Wand, 2013): nu + k - 1."""
     return nu + k - 1
 
 
-def hw_scale(blocks, a, k, nu=HW_NU):
+def hw_scale(blocks: Blocks, a: Array, k: int, nu: float = HW_NU) -> Array:
     """Scale of the inverse Wishart of Sigma | a: 2 nu blockdiag(P_g / a_g)."""
     S = np.zeros((k, k))
     for (g, P), a_g in zip(blocks, a):
@@ -294,7 +302,8 @@ def hw_scale(blocks, a, k, nu=HW_NU):
     return S
 
 
-def hw_conditional(Si, blocks, df, nu=HW_NU, scale=HW_SCALE):
+def hw_conditional(Si: Array, blocks: Blocks, df: float, nu: float = HW_NU,
+                   scale: float = HW_SCALE) -> tuple[Array, Array]:
     """(shapes, rates) of a_g | Sigma ~ IG(1/2 + m_g df / 2, nu trace(P_g (Sigma^-1)_gg) + 1 / scale^2), Si = Sigma^-1.
     The density of Sigma | a carries |S0(a)|^(df/2), which is prod a_g^(-m_g df/2) times constants, and
     exp(-tr(S0(a) Si) / 2) = exp(-sum_g nu trace(P_g Si_gg) / a_g); the prior IG(1/2, 1/scale^2) adds 1/2 and 1/scale^2.
@@ -305,7 +314,7 @@ def hw_conditional(Si, blocks, df, nu=HW_NU, scale=HW_SCALE):
     return shapes, rates
 
 
-def _gamma_above(rng, shapes, lower):
+def _gamma_above(rng: np.random.Generator, shapes: Array, lower: Array) -> Array:
     """One draw per entry of Gamma(shape, 1) truncated to values of at least `lower` (exact): plain rejection where the
     bound lies at or below the shape, else rejection from an exponential shifted to the bound, its rate the optimal
     one for the truncated gamma (Dagpunar, 1978); for a shape of at most 1 the rate 1."""
@@ -328,7 +337,7 @@ def _gamma_above(rng, shapes, lower):
     return out
 
 
-def _draw_mu(rng, mean, Sigma, n, prior_prec):
+def _draw_mu(rng: np.random.Generator, mean: Array, Sigma: Array, n: int, prior_prec: Array) -> Array:
     """One draw of mu | betas, Sigma for the prior mu ~ N(0, prior_prec^-1): N(V n Sigma^-1 mean, V) with
     V = (prior_prec + n Sigma^-1)^-1; `mean` is the mean of the n betas."""
     s_inv = np.linalg.inv(Sigma)
@@ -337,7 +346,7 @@ def _draw_mu(rng, mean, Sigma, n, prior_prec):
     return V @ (n * s_inv @ mean) + np.linalg.cholesky(V) @ rng.standard_normal(len(mean))
 
 
-def person_rhat(sums, squares, h):
+def person_rhat(sums: Array, squares: Array, h: int) -> Array:
     """Classic split-R-hat (Gelman et al., 2013; Vehtari et al., 2021, eq. 1 to 4, without rank normalisation) of
     every person's betas from the sums and sums of squares of the two halves of the kept draws (arrays 2 x n x k,
     h draws per half): persons x parameters, nan where a half does not vary or fewer than 4 draws per half."""
@@ -353,7 +362,7 @@ def person_rhat(sums, squares, h):
     return np.where(W > 0, value, np.nan)
 
 
-def geweke(x, batches=BATCHES):
+def geweke(x: npt.ArrayLike, batches: int = BATCHES) -> float | None:
     """z for "the mean of the first half equals the mean of the second half" of a chain (1-d), with the
     variance of each half mean from batch means (robust to autocorrelation). None if too short."""
     x = np.asarray(x, dtype=float)
@@ -361,7 +370,7 @@ def geweke(x, batches=BATCHES):
     if h < 2 * batches:
         return None
 
-    def var_of_mean(y):
+    def var_of_mean(y: Array) -> float:
         means = np.array([c.mean() for c in np.array_split(y, batches)])
         return means.var(ddof=1) / batches
 
@@ -369,7 +378,7 @@ def geweke(x, batches=BATCHES):
     return float((x[:h].mean() - x[-h:].mean()) / se) if se > 0 else 0.0
 
 
-def geweke_limits(k, batches=BATCHES):
+def geweke_limits(k: int, batches: int = BATCHES) -> tuple[float, float]:
     """(limit for the log-likelihood, limit for each of the k population means) of the Geweke-type comparison
     (Ralf, 2026-11-23; before a fixed 3.5 for both, one mean allowed beyond it).
     Each z divides by a standard error from only `batches` batch means per half, so it follows Student's t with
@@ -383,7 +392,7 @@ def geweke_limits(k, batches=BATCHES):
     return t_quantile(1 - GEWEKE_ALPHA / 2, df), t_quantile(1 - GEWEKE_ALPHA / (2 * max(int(k), 1)), df)
 
 
-def geweke_check(lls, mus):
+def geweke_check(lls: npt.ArrayLike, mus: npt.ArrayLike) -> dict[str, Any]:
     """The Geweke-type comparison of the halves of the kept draws, JSON-ready: z of the log-likelihood and of every
     population mean (columns of mus), the limits of geweke_limits, the number of means beyond theirs. Passed
     ("converged") when it could be checked and no mean is beyond its limit; a log-likelihood beyond its limit is
@@ -399,10 +408,10 @@ def geweke_check(lls, mus):
     checked = z_ll is not None
     return {"checked": checked, "converged": checked and flagged == 0, "geweke_ll": z_ll, "geweke_mu": z_mu,
             "geweke_mu_flagged": flagged, "geweke_ll_limit": round(ll_limit, 3), "geweke_mu_limit": round(mu_limit, 3),
-            "geweke_ll_hint": bool(checked and abs(z_ll) > ll_limit)}
+            "geweke_ll_hint": bool(z_ll is not None and abs(z_ll) > ll_limit)}
 
 
-def acceptance_warning(acc):
+def acceptance_warning(acc: float | None) -> str | None:
     """The note for an acceptance rate outside ACCEPT_OK, None inside."""
     if acc is None or ACCEPT_OK[0] <= acc <= ACCEPT_OK[1]:
         return None
@@ -415,7 +424,7 @@ def acceptance_warning(acc):
                  a=number(acc, 2, page_lang()), t=number(TARGET, 2, page_lang()))
 
 
-def pack_draws(draws):
+def pack_draws(draws: npt.ArrayLike | None) -> dict[str, Any] | None:
     """Kept draws of the betas (draws x persons x parameters) for the stored JSON result: float16 (three significant
     digits, plenty for shares), base64. About 100 draws x 1000 persons x 10 parameters = 2.7 MB of text."""
     import base64
@@ -426,7 +435,7 @@ def pack_draws(draws):
     return {"shape": list(a.shape), "dtype": "<f2", "data": base64.b64encode(a.tobytes()).decode("ascii")}
 
 
-def unpack_draws(packed):
+def unpack_draws(packed: dict[str, Any] | None) -> Array | None:
     """The array of pack_draws (float64), None for a result without draws."""
     import base64
 
@@ -436,31 +445,44 @@ def unpack_draws(packed):
     return a.astype(float).reshape(packed["shape"])
 
 
-def _quad(D, P):
+def _quad(D: Array, P: Array) -> Array:
     """d' P d per row of D (N x k); P one k x k matrix or one per row (N x k x k)."""
     if P.ndim == 2:
         return ((D @ P) * D).sum(axis=1)
     return (np.matmul(P, D[:, :, None])[:, :, 0] * D).sum(axis=1)
 
 
-def _apply(M, X):
+def _apply(M: Array, X: Array) -> Array:
     """M_n x_n per row: M (N x k x k), X (N x k)."""
     return np.matmul(M, X[:, :, None])[:, :, 0]
 
 
-def _adapt(step, rate, target):
+@overload
+def _adapt(step: float, rate: float, target: float) -> float: ...
+@overload
+def _adapt(step: Array, rate: Array, target: float) -> Array: ...
+def _adapt(step: float | Array, rate: float | Array, target: float) -> float | Array:
     """Step size(s) after a batch of the burn-in: larger when more than `target` was accepted, at most x e^0.6."""
     return step * np.exp(2 * np.clip(rate - target, -0.3, 0.3))
 
 
-def _chance(log_ratio):
+@overload
+def _chance(log_ratio: float) -> float: ...
+@overload
+def _chance(log_ratio: Array) -> Array: ...
+def _chance(log_ratio: float | Array) -> float | Array:
     """Acceptance probability min(1, exp(log_ratio)): what the settling phase steers by (less noisy than 0 or 1)."""
     return np.exp(np.minimum(np.nan_to_num(log_ratio, nan=-np.inf), 0.0))
 
 
-def estimate(person_sets, k, burn=10000, draws=10000, thin=10, seed=1, prior_cov=None, prior_df=None,
-             init=None, target=TARGET, summary=None, person_stat=None, progress=None, keep=KEEP_DRAWS, spread=None,
-             prior="iw", prior_groups=None, prior_scale=HW_SCALE, fixed=None, fixed_prior=None):
+def estimate(person_sets: Sequence[Sequence[ChoiceSet]], k: int, burn: int = 10000, draws: int = 10000, thin: int = 10,
+             seed: int | Sequence[int] = 1, prior_cov: npt.ArrayLike | None = None, prior_df: int | None = None,
+             init: npt.ArrayLike | None = None, target: float = TARGET,
+             summary: Callable[[Array], npt.ArrayLike] | None = None,
+             person_stat: Callable[[Array], Array] | None = None, progress: Callable[[float], object] | None = None,
+             keep: int = KEEP_DRAWS, spread: Callable[[Array], npt.ArrayLike] | None = None, prior: str = "iw",
+             prior_groups: Sequence[npt.ArrayLike] | None = None, prior_scale: float = HW_SCALE,
+             fixed: Sequence[int] | None = None, fixed_prior: npt.ArrayLike | None = None) -> dict[str, Any]:
     """Run the sampler. person_sets: [[ChoiceSet]] per person (every person at least one set).
     summary(B) -> 1-d array: evaluated at every kept draw (e.g. the mean scores over persons), returned as
     an array (kept draws x length). person_stat(B) -> array (N x q): averaged over the kept draws (posterior
@@ -490,23 +512,27 @@ def estimate(person_sets, k, burn=10000, draws=10000, thin=10, seed=1, prior_cov
     gam = [np.zeros(kf)]                     # the current values of the fixed parameters (none without `fixed`)
 
     if kf:
-        def full(Bm, g=None):
+        def full(Bm: Array, g: Array | None = None) -> Array:
             return np.hstack([Bm, np.broadcast_to(gam[0] if g is None else g, (len(Bm), kf))])
 
-        def loglik_grad(Bm):
+        def loglik_grad(Bm: Array) -> tuple[Array, Array]:
             ll_, G_ = data.loglik_grad(full(Bm))
             return ll_, G_[:, :k]
 
-        def loglik(Bm, g=None):
+        def loglik(Bm: Array, g: Array | None = None) -> Array:
             return data.loglik(full(Bm, g))
 
-        def information(Bm):
+        def information(Bm: Array) -> tuple[Array, Array | None]:
             Ha = data.information(full(Bm))
             return Ha[:, :k, :k], Ha[:, k:, k:].sum(axis=0)
     else:
-        loglik_grad, loglik = data.loglik_grad, data.loglik
+        def loglik_grad(Bm: Array) -> tuple[Array, Array]:
+            return data.loglik_grad(Bm)
 
-        def information(Bm):
+        def loglik(Bm: Array, g: Array | None = None) -> Array:
+            return data.loglik(Bm)
+
+        def information(Bm: Array) -> tuple[Array, Array | None]:
             return data.information(Bm), None
     prior_cov = np.eye(k) if prior_cov is None else np.asarray(prior_cov, dtype=float)
     if prior not in PRIORS:
@@ -524,13 +550,15 @@ def estimate(person_sets, k, burn=10000, draws=10000, thin=10, seed=1, prior_cov
         warm_until = int(burn * HW_WARM)
         df_warm = k + 5
         S0_warm = fixed_scale(prior_cov, df_warm)
-        df0, S0 = (df_warm, S0_warm) if warm_until else (df_hw, None)
+        df0 = df_warm if warm_until else df_hw
+        if warm_until:
+            S0 = S0_warm                     # without a warm-up S0 comes from a in the first iteration
     else:
         df0 = prior_df or k + 5
         S0 = fixed_scale(prior_cov, df0, wide=prior == "wide")  # prior mean of Sigma = prior_cov (default)
     mu_prec = np.linalg.inv(MU_PRIOR_SD ** 2 * prior_cov)  # prior precision of mu (prior mean 0)
     if init is None:
-        init = fit([s for sets in person_sets for s in sets], k + kf, ridge=0.1)[0]
+        init = np.asarray(fit([s for sets in person_sets for s in sets], k + kf, ridge=0.1)[0], dtype=float)
         if kf:
             gam[0] = np.array(init[k:], dtype=float)
             init = init[:k]
@@ -542,21 +570,29 @@ def estimate(person_sets, k, burn=10000, draws=10000, thin=10, seed=1, prior_cov
     if kf:
         f_prior = np.eye(kf) if fixed_prior is None else np.asarray(fixed_prior, dtype=float)
         f_prec = np.linalg.inv(MU_PRIOR_SD ** 2 * f_prior)
-        f_chol = None
         f_step = 2.38 / math.sqrt(kf)        # random walk: the optimal scale for a normal target (Roberts et al., 1997)
         f_tally = f_kept = 0
         f_log_sum = 0.0
-        f_trace, f_draws = [], []
+        f_rows: list[Array] = []            # the fixed parameters of every kept draw
+        f_draws: list[Array] = []
     eps = np.ones(n)                         # step size per person
     shift = 1.0                              # step of the joint shift, in units of the summed information
     scale = 0.1 / math.sqrt(k)               # step of the joint scaling, on the log scale
     tally, shift_tally, scale_tally = np.zeros(n), 0, 0
-    P = C = R = shift_prec = shift_cov = shift_chol = None
+    # proposal shapes, set in the first iteration (below)
+    P: Array
+    C: Array
+    R: Array
+    shift_prec: Array
+    shift_cov: Array
+    shift_chol: Array
+    f_chol: Array
     total = burn + draws
     settle = burn - int(burn * SETTLE)       # first iteration of the settling phase of the step sizes
-    log_sums = [np.zeros(n), 0.0, 0.0]       # sums of log eps, log shift, log scale over the settling phase
+    log_eps_sum, log_shift_sum, log_scale_sum = np.zeros(n), 0.0, 0.0  # sums over the settling phase
     keep_every = max(1, (draws // thin) // keep) if keep else 0
-    kept, kept_draws = [], []                # (mu, loglik, Sigma diagonal) per kept draw; betas of every keep_every-th
+    kept: list[tuple[Array, float, Array]] = []  # (mu, loglik, Sigma diagonal) per kept draw
+    kept_draws: list[Array] = []             # the betas of every keep_every-th
     # split-R-hat of every person's betas from running sums over the two halves of the kept draws (first and last
     # `half_kept`, the middle draw dropped for an odd number), so no draws of all persons are stored
     n_keep_total = draws // thin
@@ -582,7 +618,7 @@ def estimate(person_sets, k, burn=10000, draws=10000, thin=10, seed=1, prior_cov
         Si = np.linalg.inv(Sigma)
         if it and it == burn // 2:
             H, Hf = information(B)
-        if C is None or (it < settle and (it % ADAPT_EVERY == 0 or it == burn // 2)):
+        if it == 0 or (it < settle and (it % ADAPT_EVERY == 0 or it == burn // 2)):
             # proposal shape per person, fixed after burn-in (it depends on Sigma at that time, not on the betas)
             P = H + Si
             C = np.linalg.inv(P)
@@ -651,13 +687,13 @@ def estimate(person_sets, k, burn=10000, draws=10000, thin=10, seed=1, prior_cov
             if kf:
                 f_step *= math.exp(gain * (float(_chance(log_f)) - SCALE_TARGET))
                 f_log_sum += math.log(f_step)
-            log_sums[0] += np.log(eps)
-            log_sums[1] += math.log(shift)
-            log_sums[2] += math.log(scale)
+            log_eps_sum += np.log(eps)
+            log_shift_sum += math.log(shift)
+            log_scale_sum += math.log(scale)
             if it == burn - 1:
                 count = burn - settle
-                eps = np.exp(log_sums[0] / count)
-                shift, scale = math.exp(log_sums[1] / count), math.exp(log_sums[2] / count)
+                eps = np.exp(log_eps_sum / count)
+                shift, scale = math.exp(log_shift_sum / count), math.exp(log_scale_sum / count)
                 if kf:
                     f_step = math.exp(f_log_sum / count)
         elif it < burn:
@@ -690,7 +726,7 @@ def estimate(person_sets, k, burn=10000, draws=10000, thin=10, seed=1, prior_cov
                     half_sums[part] += B
                     half_squares[part] += B * B
                 if kf:
-                    f_trace.append(gam[0].copy())
+                    f_rows.append(gam[0].copy())
                 if keep_every and (len(kept) - 1) % keep_every == 0 and len(kept_draws) < keep:
                     kept_draws.append(B.copy())
                     if kf:
@@ -713,14 +749,14 @@ def estimate(person_sets, k, burn=10000, draws=10000, thin=10, seed=1, prior_cov
     # only gives a hint (geweke_check). A mean that drifts because the data set no limit is named by the separation
     # notes of the models.
     if kf:
-        f_trace = np.array(f_trace) if n_kept else np.empty((0, kf))
+        f_trace = np.array(f_rows) if n_kept else np.empty((0, kf))
         g_mean = f_trace.mean(axis=0) if n_kept else gam[0]
         gw = geweke_check(lls, np.hstack([mus.reshape(len(mus), k), f_trace]) if n_kept else np.empty((0, k + kf)))
         fit_ll = loglik(beta, g_mean)
     else:
         gw = geweke_check(lls, mus.reshape(len(mus), k) if n_kept else np.empty((0, k)))
         fit_ll = data.loglik(beta)
-    half = n_kept // 2
+    middle = n_kept // 2
     out = {
         "beta": beta, "mu": mus.mean(axis=0) if n_kept else mu,
         "sigma_diag": np.array([s for _, _, s in kept]).mean(axis=0) if n_kept else np.diag(Sigma),
@@ -730,7 +766,7 @@ def estimate(person_sets, k, burn=10000, draws=10000, thin=10, seed=1, prior_cov
         "chance_rlh": np.exp(data.chance_loglik() / data.sets_per_person),
         "loglik": float(fit_ll.sum()), "persons": n, "sets": int(data.sets_per_person.sum()),
         "kept": n_kept, **gw,
-        "ll_halves": [float(lls[:half].mean()), float(lls[-half:].mean())] if half else None,
+        "ll_halves": [float(lls[:middle].mean()), float(lls[-middle:].mean())] if middle else None,
         "ll_trace": lls, "mu_trace": mus,
         "sigma_trace": np.array([s for _, _, s in kept]) if n_kept else np.empty((0, k)),
         "person_rhat": person_rhat(half_sums, half_squares, half_kept), "summaries": np.array(summaries) if summaries else None,
@@ -753,7 +789,7 @@ def estimate(person_sets, k, burn=10000, draws=10000, thin=10, seed=1, prior_cov
     return out
 
 
-def _rlh_of(ll, data):
+def _rlh_of(ll: Array, data: Data) -> Array:
     """rlh() from a log-likelihood per person already computed."""
     with np.errstate(invalid="ignore", divide="ignore"):
         return np.exp(ll / data.sets_per_person)
