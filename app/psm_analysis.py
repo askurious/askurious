@@ -30,14 +30,24 @@ curve jump at a price, so the straight piece is taken from inside the stretch (i
 ends), not from the values at the two prices."""
 import bisect
 import math
+from collections.abc import Iterable, Mapping, Sequence
+from typing import TYPE_CHECKING, Any
 
 from app import units
 from app.items.base import MAX_NUMBER
 
+if TYPE_CHECKING:
+    import numpy as np
+    from numpy.typing import NDArray
+
+Case = dict[str, Any]  # {tc, c, e, te, nms_c, nms_e, person}: a price None where it is missing
+Table = Sequence[Mapping[str, Any]]  # the export rows
+Result = dict[str, Any]
+
 KEYS = ("tc", "c", "e", "te")
 
 
-def _num(v):
+def _num(v: Any) -> float | None:
     if v in (None, "") or isinstance(v, bool):
         return None
     try:
@@ -47,7 +57,7 @@ def _num(v):
     return number if math.isfinite(number) and abs(number) <= MAX_NUMBER else None  # prices stored before the limit
 
 
-def cases(table, item, passes=(), persons=None):
+def cases(table: Table, item: Any, passes: Iterable[Any] = (), persons: Sequence[Any] | None = None) -> list[Case]:
     """[{tc, c, e, te, nms_c, nms_e, person}] from export rows (loop passes are separate cases; person: the number of
     the row, for the bootstrap over persons). persons: the owner of each row where several rows belong to one person
     (the entries of a diary study, results.compute person_ids): their rows are drawn together (audit storage and
@@ -64,18 +74,18 @@ def cases(table, item, passes=(), persons=None):
     return out
 
 
-def consistent(case):
+def consistent(case: Mapping[str, Any]) -> bool:
     """All four prices, none below the one before (TC <= C <= E <= TE)."""
-    v = [case.get(k) for k in KEYS]
+    v: list[Any] = [case.get(k) for k in KEYS]
     return all(x is not None for x in v) and v[0] <= v[1] <= v[2] <= v[3]
 
 
-def curves(good):
+def curves(good: Sequence[Mapping[str, Any]]) -> dict[str, list[float]]:
     """{"prices": [...], "too_cheap": [...], "not_cheap": [...], "not_expensive": [...], "too_expensive": [...]}."""
     prices = sorted({c[k] for c in good for k in KEYS})
     n = len(good)
 
-    def share(key, above):
+    def share(key: str, above: bool) -> list[float]:
         """Per price the share of answers on the counted side of it, an answer exactly at the price counting
         half. The answers are sorted once and each price is looked up in them; counting every answer at every
         price took seconds where nearly every answer names a price of its own (dummy data)."""
@@ -93,7 +103,7 @@ def curves(good):
             "too_expensive": share("te", False)}
 
 
-def intersection(prices, falling, rising):
+def intersection(prices: Sequence[float], falling: Sequence[float], rising: Sequence[float]) -> float | None:
     """Price where a falling and a rising curve cross (first crossing), or None. Where both run
     level over several prices, the middle of that stretch rather than its first price."""
     for i, p in enumerate(prices):
@@ -115,7 +125,7 @@ def intersection(prices, falling, rising):
 POINTS = (("PMC", "tc", "c"), ("OPP", "tc", "te"), ("IPP", "e", "c"), ("PME", "e", "te"))  # (point, falling, rising)
 
 
-def _crossing(prices, d):
+def _crossing(prices: "NDArray[np.float64]", d: "NDArray[np.float64]") -> float | None:
     """intersection() on numpy arrays, d = falling - rising: the same rules, without a loop over the prices."""
     import numpy as np
 
@@ -133,7 +143,7 @@ def _crossing(prices, d):
     return float(prices[i - 1] + (prices[i] - prices[i - 1]) * d0 / (d0 - d[i]))
 
 
-def _points_of(values):
+def _points_of(values: Mapping[str, "NDArray[np.float64]"]) -> dict[str, float | None]:
     """The four price points of consistent cases given as arrays {tc, c, e, te}: curves() and intersection() in numpy."""
     import numpy as np
 
@@ -147,7 +157,8 @@ def _points_of(values):
     return {name: _crossing(prices, curve[f] - curve[r]) for name, f, r in POINTS}
 
 
-def point_intervals(good, draws=None, seed=None):
+def point_intervals(good: Sequence[Mapping[str, Any]], draws: int | None = None,
+                    seed: Any = None) -> dict[str, tuple[float, float] | None] | None:
     """95 % percentile bootstrap intervals of the price points (Efron & Tibshirani, 1993): persons are drawn with
     replacement, each with all of their consistent cases (loop passes), and the points are computed anew on the
     price grid of the draw. {point: (low, high) or None}; None below intervals.MIN_BOOT persons."""
@@ -166,7 +177,7 @@ def point_intervals(good, draws=None, seed=None):
     counts = np.bincount(owner, minlength=len(persons))
     starts = np.concatenate([[0], np.cumsum(counts)[:-1]])
     rng = np.random.default_rng(intervals.SEED)
-    found = {name: [] for name, _, _ in POINTS}
+    found: dict[str, list[float | None]] = {name: [] for name, _, _ in POINTS}
     m = len(persons)
     for _ in range(draws):
         pick = rng.integers(0, m, m)
@@ -178,7 +189,7 @@ def point_intervals(good, draws=None, seed=None):
     return {name: intervals.percentile(values, draws) for name, values in found.items()}
 
 
-def probability(case, price, weights):
+def probability(case: Mapping[str, Any], price: float, weights: Sequence[float]) -> float:
     """NMS purchase probability (0 … 1) of one person at `price`. Ties (R-1): C = E takes the weight of
     "expensive" at the price, TC = C and E = TE the weight of "cheap" or "expensive" (closed intervals)."""
     wc, we = weights[int(case["nms_c"]) - 1] / 100, weights[int(case["nms_e"]) - 1] / 100
@@ -197,7 +208,7 @@ def probability(case, price, weights):
 NMS_CELLS = 2_000_000  # persons x prices computed at once (16 MB)
 
 
-def _trial(usable, prices, weights):
+def _trial(usable: Sequence[Mapping[str, Any]], prices: Sequence[float], weights: Sequence[float]) -> list[float]:
     """Mean purchase probability per price: probability() of every person at every price, computed for all
     persons at once per stretch of prices (numpy) instead of one call per person and price. The same
     operations in the same order, and the mean is summed exactly as before, so the numbers are the same."""
@@ -220,7 +231,7 @@ def _trial(usable, prices, weights):
     return trial
 
 
-def nms(good, prices, weights):
+def nms(good: Iterable[Mapping[str, Any]], prices: Sequence[float], weights: Sequence[float]) -> Result | None:
     usable = [c for c in good if c.get("nms_c") in (1, 2, 3, 4, 5) and c.get("nms_e") in (1, 2, 3, 4, 5)]
     if not usable:
         return None
@@ -244,7 +255,7 @@ def nms(good, prices, weights):
         slope = (tb - ta) / (b - a)
         pieces.append((p0, p1, ta + slope * (p0 - a), slope))
     best_r = max(range(len(prices)), key=lambda i: revenue[i])
-    top = (prices[best_r], revenue[best_r], trial[best_r], None)
+    top: tuple[float, float, float, str | None] = (prices[best_r], revenue[best_r], trial[best_r], None)
     for p0, p1, t0, slope in pieces:
         if slope < 0:  # p * (t0 + slope * (p - p0)) peaks at its vertex
             p = (slope * p0 - t0) / (2 * slope)
@@ -255,7 +266,7 @@ def nms(good, prices, weights):
     # the curve drawn below reaches it, so the figures do too (audit 2026-10-12, W-3)
     limits = [(p1, t0 + slope * (p1 - p0), "below") for p0, p1, t0, slope in pieces] + [
         (p0, t0, "above") for p0, p1, t0, slope in pieces]
-    peak = {"price": prices[best_t], "value": trial[best_t], "price_to": prices[last_t] if last_t > best_t else None,
+    peak: dict[str, Any] = {"price": prices[best_t], "value": trial[best_t], "price_to": prices[last_t] if last_t > best_t else None,
             "side": None}
     for p, t, side in limits:
         if t > peak["value"] + 1e-9:
@@ -263,7 +274,7 @@ def nms(good, prices, weights):
         if p * t > top[1] + 1e-9:
             top = (p, p * t, t, side)
     # the curve for the charts: at a jump the limit from the left, the value at the price, the limit from the right
-    curve = []
+    curve: list[tuple[float, float]] = []
     for i, p in enumerate(prices):
         ends = ([pieces[i - 1][2] + pieces[i - 1][3] * (p - pieces[i - 1][0])] if i else []) + [trial[i]]             + ([pieces[i][2]] if i < len(pieces) else [])
         for t in ends:
@@ -276,7 +287,7 @@ def nms(good, prices, weights):
             "max_revenue": {"price": top[0], "value": top[1], "trial": top[2], "side": top[3]}}
 
 
-def _axis_range(cv):
+def _axis_range(cv: Mapping[str, list[float]]) -> tuple[float, float]:
     """x-axis from the price where fewer than 98 % call it too cheap to the one where 98 % call it
     too expensive, so single extreme answers do not squash the chart."""
     prices = cv["prices"]
@@ -289,7 +300,7 @@ def _axis_range(cv):
 MAX_TICKS = 50  # never more ticks on an axis, whatever the range
 
 
-def nice_ticks(lo, hi, count=6):
+def nice_ticks(lo: float, hi: float, count: int = 6) -> list[float]:
     """Round tick values from lo to hi. Counted, not added up (code review 2026-10-07, C6): with a step below the
     resolution of the prices (very large prices on a narrow axis) adding never got past hi, and the tolerance is
     relative to the step, so a tiny span gives no flood of ticks."""
@@ -301,7 +312,7 @@ def nice_ticks(lo, hi, count=6):
     step = next(m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= raw)
     first = -(-lo // step) * step
     last = math.floor((hi - first) / step + 1e-9)
-    ticks = []
+    ticks: list[float] = []
     for i in range(min(last, MAX_TICKS - 1) + 1):
         t = round(first + i * step, 10) + 0.0  # + 0.0: no "-0" label
         if not ticks or t != ticks[-1]:  # equal once rounded (below the resolution of large numbers): once
@@ -309,12 +320,12 @@ def nice_ticks(lo, hi, count=6):
     return ticks
 
 
-def analyse(table, item, passes=()):
+def analyse(table: Table, item: Any, passes: Iterable[Any] = ()) -> Result:
     """Everything the results page shows for one PSM item, or None without usable answers."""
     all_cases = cases(table, item, passes)
     complete = [c for c in all_cases if all(c[k] is not None for k in KEYS)]
     good = [c for c in complete if consistent(c)]
-    out = {"n_cases": len(all_cases), "n_complete": len(complete), "n": len(good),
+    out: Result = {"n_cases": len(all_cases), "n_complete": len(complete), "n": len(good),
            "n_inconsistent": len(complete) - len(good), "curves": None, "points": {}, "nms": None,
            # the share of the complete answers that the order rule leaves out, shown next to the count
            "share_inconsistent": (len(complete) - len(good)) / len(complete) if complete else None}
@@ -344,7 +355,7 @@ W, H = 640, 300
 MAX_POINTS = 300
 
 
-def thin(indices, most=MAX_POINTS):
+def thin(indices: Iterable[int], most: int = MAX_POINTS) -> list[int]:
     """At most `most` of the indices, evenly spread over them, the first and the last always among them."""
     indices = list(indices)
     if len(indices) <= most:
@@ -354,20 +365,21 @@ def thin(indices, most=MAX_POINTS):
 PAD = {"l": 44, "r": 16, "t": 34, "b": 36}  # price point labels sit above the plot
 
 
-def chart(prices, series, x_range, y_max=1.0, markers=None):
+def chart(prices: Sequence[float], series: Iterable[tuple[str, Sequence[float]]], x_range: tuple[float, float],
+          y_max: float | None = 1.0, markers: Mapping[str, float | None] | None = None) -> Result:
     """Polylines in SVG coordinates. series: [(key, values)]; markers: {label: price}."""
     lo, hi = x_range
     y_max = y_max or 1.0
     iw, ih = W - PAD["l"] - PAD["r"], H - PAD["t"] - PAD["b"]
 
-    def x(v):
+    def x(v: float) -> float:
         return PAD["l"] + (min(max(v, lo), hi) - lo) / (hi - lo or 1) * iw
 
-    def y(v):
+    def y(v: float) -> float:
         return PAD["t"] + ih - v / y_max * ih
 
     idx = thin(i for i, pr in enumerate(prices) if lo <= pr <= hi)
-    lines = []
+    lines: list[dict[str, Any]] = []
     for key, values in series:
         pts = " ".join(f"{x(prices[i]):.1f},{y(values[i]):.1f}" for i in idx)
         end = idx[-1] if idx else 0
@@ -391,7 +403,7 @@ def chart(prices, series, x_range, y_max=1.0, markers=None):
     # every price on the axis with the same decimals, as many as the finest tick needs (0,125 not 0,12; P-1)
     x_values = nice_ticks(lo, hi)
     x_ticks = list(zip((x(v) for v in x_values), units.tick_labels(x_values, most=4)))
-    marks = [{"label": k, "price": v, "x": x(v)} for k, v in (markers or {}).items() if v is not None and lo <= v <= hi]
+    marks: list[dict[str, Any]] = [{"label": k, "price": v, "x": x(v)} for k, v in (markers or {}).items() if v is not None and lo <= v <= hi]
     for n, m in enumerate(sorted(marks, key=lambda m: m["x"])):
         m["label_y"] = PAD["t"] - 20 + 12 * (n % 2)  # above the plot; neighbours alternate in height
     data = [[prices[i]] + [values[i] for _, values in series] for i in idx]

@@ -185,6 +185,7 @@
   "app.maxdiff_design",
   "app.paired_design",
   "app.power",
+  "app.psm_analysis",
   "app.results_tables",
   "app.samplesize",
   "app.scales",
