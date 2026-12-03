@@ -13,10 +13,16 @@ Hessian of the REML deviance in them, both by central differences.
 Predictors are split as Enders and Tofighi (2007) advise: within persons (the entry's value minus the person's
 mean, CWC) and between persons (the person's mean). ICC(1) of the outcome from the model without predictors."""
 import math
+from collections.abc import Callable, Iterable, Sequence
+from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
 
 from app.scales import _betainc
+
+Array = NDArray[np.float64]
+Values = Any  # what np.asarray takes (a list or an array): ArrayLike loses its narrowing on the reassignment below
 
 BATES = ("Bates, D., Mächler, M., Bolker, B., & Walker, S. (2015). Fitting linear mixed-effects models using lme4. "
          "Journal of Statistical Software, 67(1), 1–48. https://doi.org/10.18637/jss.v067.i01")
@@ -39,13 +45,13 @@ class MixedError(ValueError):
 class _Data:
     """The cross-products per person that the REML deviance needs."""
 
-    def __init__(self, y, X, Z, groups):
+    def __init__(self, y: Array, X: Array, Z: Array, groups: NDArray[Any]) -> None:
         self.n, self.p = X.shape
         self.q = Z.shape[1]
         order = np.argsort(groups, kind="stable")
         y, X, Z, groups = y[order], X[order], Z[order], groups[order]
         cuts = np.flatnonzero(np.diff(groups)) + 1
-        self.blocks = []
+        self.blocks: list[tuple[Array, Array, Array]] = []  # per person Z'Z, Z'X, Z'y
         for idx in np.split(np.arange(self.n), cuts):
             Zi, Xi, yi = Z[idx], X[idx], y[idx]
             self.blocks.append((Zi.T @ Zi, Zi.T @ Xi, Zi.T @ yi))
@@ -53,13 +59,13 @@ class _Data:
         self.m = len(self.blocks)
 
 
-def _lower(theta, q):
+def _lower(theta: ArrayLike, q: int) -> Array:
     L = np.zeros((q, q))
     L[np.tril_indices(q)] = theta  # the lower triangle row by row
     return L
 
 
-def _parts(theta, d):
+def _parts(theta: ArrayLike, d: _Data) -> tuple[float, Array, Array, float]:
     """(log det of the H_i summed, X'H^-1X, X'H^-1y, y'H^-1y) for the relative factor theta."""
     L = _lower(theta, d.q)
     logdet = 0.0
@@ -78,7 +84,7 @@ def _parts(theta, d):
     return logdet, xhx, xhy, yhy
 
 
-def _profiled(theta, d):
+def _profiled(theta: ArrayLike, d: _Data) -> float:
     """The REML deviance with beta and sigma² profiled out (Bates et al., 2015)."""
     logdet, xhx, xhy, yhy = _parts(theta, d)
     sign, ldx = np.linalg.slogdet(xhx)
@@ -92,7 +98,7 @@ def _profiled(theta, d):
     return logdet + ldx + k * (1 + math.log(2 * math.pi * r2 / k))
 
 
-def _deviance(varpar, d):
+def _deviance(varpar: Array, d: _Data) -> float:
     """The REML deviance (-2 log restricted likelihood) at theta and sigma (varpar = theta + [sigma])."""
     theta, sigma = varpar[:-1], varpar[-1]
     if sigma <= 0:
@@ -107,13 +113,14 @@ def _deviance(varpar, d):
     return (d.n - d.p) * math.log(2 * math.pi * s2) + logdet + ldx + r2 / s2
 
 
-def _vcov(varpar, d):
+def _vcov(varpar: Array, d: _Data) -> Array:
     theta, sigma = varpar[:-1], varpar[-1]
     _, xhx, _, _ = _parts(theta, d)
     return sigma * sigma * np.linalg.inv(xhx)
 
 
-def _nelder_mead(f, x0, step=0.5, tol=1e-10, max_iter=4000):
+def _nelder_mead(f: Callable[[Array], float], x0: Array, step: float = 0.5, tol: float = 1e-10,
+                 max_iter: int = 4000) -> tuple[Array, float]:
     n = len(x0)
     pts = [np.asarray(x0, dtype=float)]
     for i in range(n):
@@ -147,7 +154,7 @@ def _nelder_mead(f, x0, step=0.5, tol=1e-10, max_iter=4000):
     return pts[i], vals[i]
 
 
-def _canonical(theta, q):
+def _canonical(theta: ArrayLike, q: int) -> Array:
     """The relative factor with a non-negative diagonal (the likelihood does not see the sign of a column)."""
     L = _lower(theta, q)
     for j in range(q):
@@ -156,7 +163,8 @@ def _canonical(theta, q):
     return L[np.tril_indices(q)]
 
 
-def fit(y, X, groups, names, Z=None, z_names=("(Intercept)",)):
+def fit(y: Values, X: Values, groups: Values, names: Sequence[str], Z: Values | None = None,
+        z_names: Iterable[str] = ("(Intercept)",)) -> dict[str, Any]:
     """REML fit of y on the columns of X (with an intercept column first), random effects Z (default: a random
     intercept) per group. Returns {"n", "groups", "fixed": [{"name", "est", "se", "df", "t", "p"}], "sigma",
     "G": q x q covariance of the random effects, "theta", "reml", "converged", "singular"}."""
@@ -197,7 +205,7 @@ def fit(y, X, groups, names, Z=None, z_names=("(Intercept)",)):
             "reml": float(crit), "singular": singular, "converged": bool(np.isfinite(crit)), "z_names": list(z_names)}
 
 
-def _satterthwaite(varpar, d, singular):
+def _satterthwaite(varpar: Array, d: _Data, singular: bool) -> list[float | None]:
     """The Satterthwaite degrees of freedom of each fixed effect (Satterthwaite, 1946;
     Kuznetsova et al., 2017)."""
     k = len(varpar)
@@ -240,7 +248,7 @@ def _satterthwaite(varpar, d, singular):
     return out
 
 
-def _t_p(t, df):
+def _t_p(t: float, df: float) -> float:
     """Two-sided t probability, using the shared beta integral (scales._betainc).
 
     I_{df / (df + t²)}(df/2, 1/2); no separate continued-fraction implementation here.
@@ -249,7 +257,7 @@ def _t_p(t, df):
     return float(_betainc(df / 2, 0.5, x))
 
 
-def icc(y, groups):
+def icc(y: ArrayLike, groups: ArrayLike) -> float:
     """ICC(1) of y from the model with a random intercept only: tau² / (tau² + sigma²)."""
     y = np.asarray(y, dtype=float)
     res = fit(y, np.ones((len(y), 1)), groups, ["(Intercept)"])
