@@ -180,6 +180,7 @@
   "app.conjoint_design",
   "app.cva_analysis",
   "app.cva_design",
+  "app.diary.scales",
   "app.doe",
   "app.duration",
   "app.efa",

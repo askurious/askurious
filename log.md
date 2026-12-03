@@ -8199,3 +8199,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/panel/tables.py (6 Funktionen: Wachstumskurve, Messinvarianz über die Wellen, Knoten, Messmodell latenter Variablen, CLPM und RI-CLPM) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. `Row` kommt aus app/sem/table.py; fünf lokale Listen deklarieren ihren Inhalt.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; alle sechs Funktionen bei 1500 Zufallsfällen (1 bis 5 Wellen, mit und ohne Prädiktoren und quadratischen Term, alle Invarianzstufen und eine unbekannte, Variablen mit und ohne Aussagen, CLPM und RI-CLPM, gleiche Pfade an und aus) gleich (10474 Vergleiche).
+
+## 2026-12-03: Typen im Rechenkern, Schritt 39: Skalen der Tagebuchstudie annotiert
+
+- app/diary/scales.py (2 Funktionen: die Tabellen der zweistufigen Faktorenanalyse, die Skalen der Module mit ω innerhalb und zwischen Personen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. `Row` kommt aus app/sem/table.py; vier lokale Listen und Dicts deklarieren ihren Inhalt.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; in test_diary_multilevel (60 Personen, zwei Skalen, beide geschätzt) lieferte die alte Funktion bei jedem Aufruf dasselbe wie die neue (scales 1, tables 2 Aufrufe).
