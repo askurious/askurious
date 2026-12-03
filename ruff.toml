@@ -4,15 +4,22 @@ target-version = "py312"
 extend-exclude = ["migrations/versions"]
 
 [lint]
-select = ["E9", "F", "B", "I", "BLE", "SIM"]
+# SLF001: a module reaches into the private names (_x) of another (code quality review 2026-12-02, E5)
+select = ["E9", "F", "B", "I", "BLE", "SIM", "SLF001"]
+
+[lint.flake8-self]
+# names with an underscore that belong to the public interface of their library
+extend-ignore-names = ["_get_current_object", "_asdict", "_replace", "_fields", "_make", "_meta", "_sa_instance_state"]
 
 [lint.isort]
 known-first-party = ["app", "config", "tests"]
 
 [lint.per-file-ignores]
 # a test module names the fixtures it uses as parameters with the same names as the imported fixtures
-"tests/**" = ["F811"]
+"tests/**" = ["F811", "SLF001"]  # tests look into private parts on purpose
 # the helpers of the former audit and review files: tests/<area>/test_<area>_audit_findings.py takes its names from them
 "tests/helpers/audit_*.py" = ["F401"]
 # the steps of create_app import listeners and parts in the order they are installed (CLAUDE.md, app/factory)
 "app/factory/*.py" = ["I001"]
+# migrations read the private parts of alembic and of the app on purpose
+"migrations/**" = ["SLF001"]

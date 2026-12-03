@@ -6,50 +6,92 @@
   "BLE001": 2
  },
  "app/account_types.py": {
-  "BLE001": 2
+  "BLE001": 2,
+  "SLF001": 4
  },
  "app/accounts.py": {
   "SIM105": 1
  },
+ "app/accounts_page.py": {
+  "SLF001": 8
+ },
+ "app/accounts_web.py": {
+  "SLF001": 1
+ },
  "app/admin/pages.py": {
-  "B905": 2
+  "B905": 2,
+  "SLF001": 26
+ },
+ "app/admin/people.py": {
+  "SLF001": 1
+ },
+ "app/admin/survey_list.py": {
+  "SLF001": 2
+ },
+ "app/agent_tools.py": {
+  "SLF001": 3
  },
  "app/ai.py": {
   "BLE001": 1
  },
  "app/ai_access.py": {
   "BLE001": 1,
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 2
  },
  "app/ai_access_page.py": {
-  "BLE001": 2
+  "BLE001": 2,
+  "SLF001": 2
  },
  "app/ai_chat.py": {
-  "BLE001": 2
+  "BLE001": 2,
+  "SLF001": 1
+ },
+ "app/ai_chat_page.py": {
+  "SLF001": 1
  },
  "app/ai_fields.py": {
   "SIM905": 1
  },
  "app/ainstein.py": {
-  "B905": 3
+  "B905": 3,
+  "SLF001": 1
  },
  "app/ainstein_page.py": {
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 43
  },
  "app/answer_lock.py": {
   "B905": 1
  },
+ "app/api/base.py": {
+  "SLF001": 4
+ },
  "app/api/drafts_page.py": {
   "B904": 2
  },
+ "app/api/me_page.py": {
+  "SLF001": 1
+ },
  "app/api/surveys_page.py": {
-  "B904": 1
+  "B904": 1,
+  "SLF001": 2
+ },
+ "app/api_queries.py": {
+  "SLF001": 2
  },
  "app/audio_length.py": {
-  "BLE001": 1
+  "BLE001": 1,
+  "SLF001": 4
  },
  "app/audit.py": {
   "BLE001": 1
+ },
+ "app/auth_page.py": {
+  "SLF001": 16
+ },
+ "app/background.py": {
+  "SLF001": 2
  },
  "app/balance.py": {
   "B905": 2
@@ -65,29 +107,53 @@
   "SIM105": 2
  },
  "app/blog_page.py": {
-  "B905": 1
+  "B905": 1,
+  "SLF001": 38
  },
  "app/boards/base.py": {
-  "B905": 1
+  "B905": 1,
+  "SLF001": 5
  },
  "app/boards/compute.py": {
   "B905": 6,
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 2
  },
  "app/boards/pages.py": {
   "BLE001": 1
  },
+ "app/boards/public_wording.py": {
+  "SLF001": 1
+ },
+ "app/boards/render_web.py": {
+  "SLF001": 6
+ },
  "app/boards/tiles.py": {
-  "B905": 10
+  "B905": 10,
+  "SLF001": 15
  },
  "app/bounded.py": {
-  "SIM105": 2
+  "SIM105": 2,
+  "SLF001": 3
+ },
+ "app/browser_receipts.py": {
+  "SLF001": 1
+ },
+ "app/bulk_invites.py": {
+  "SLF001": 4
+ },
+ "app/carry.py": {
+  "SLF001": 1
  },
  "app/cbc_analysis.py": {
   "B905": 1
  },
+ "app/cdif.py": {
+  "SLF001": 7
+ },
  "app/census.py": {
-  "B905": 2
+  "B905": 2,
+  "SLF001": 7
  },
  "app/choice_model.py": {
   "B007": 1,
@@ -98,27 +164,49 @@
   "SIM300": 1
  },
  "app/cleanup.py": {
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 3
  },
  "app/coding.py": {
   "B007": 1,
-  "B905": 4
+  "B905": 4,
+  "SLF001": 9
+ },
+ "app/coding_ai.py": {
+  "SLF001": 8
+ },
+ "app/coding_ai_page.py": {
+  "SLF001": 1
+ },
+ "app/coding_check.py": {
+  "SLF001": 4
+ },
+ "app/coding_page.py": {
+  "SLF001": 7
  },
  "app/comment_shots.py": {
   "SIM105": 1,
   "SIM115": 1
  },
+ "app/comments_web.py": {
+  "SLF001": 4
+ },
  "app/compare.py": {
-  "B905": 9
+  "B905": 9,
+  "SLF001": 7
  },
  "app/compute.py": {
   "BLE001": 4,
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 14
  },
  "app/compute_node.py": {
   "B007": 1,
   "BLE001": 3,
   "SIM105": 1
+ },
+ "app/compute_page.py": {
+  "SLF001": 6
  },
  "app/conditions.py": {
   "SIM114": 1,
@@ -127,42 +215,59 @@
  "app/conjoint_hb.py": {
   "B007": 2,
   "B023": 2,
-  "B905": 3
+  "B905": 3,
+  "SLF001": 4
  },
  "app/conjoint_interactions.py": {
   "B007": 2,
   "B023": 1,
   "B905": 5,
-  "SIM300": 1
+  "SIM300": 1,
+  "SLF001": 9
  },
  "app/construct_catalog.py": {
   "B905": 1,
   "BLE001": 1
  },
+ "app/construct_compose.py": {
+  "SLF001": 2
+ },
  "app/construct_pool.py": {
-  "B905": 5
+  "B905": 5,
+  "SLF001": 2
  },
  "app/constructs.py": {
-  "BLE001": 2
+  "BLE001": 2,
+  "SLF001": 1
+ },
+ "app/contact.py": {
+  "SLF001": 1
  },
  "app/containers.py": {
   "SIM105": 1
  },
  "app/cookies.py": {
-  "BLE001": 1
+  "BLE001": 1,
+  "SLF001": 3
  },
  "app/coscine.py": {
-  "SIM114": 1
+  "SIM114": 1,
+  "SLF001": 2
+ },
+ "app/coscine_page.py": {
+  "SLF001": 12
  },
  "app/cva_analysis.py": {
   "B905": 4
  },
  "app/cva_design.py": {
   "B007": 1,
-  "B905": 1
+  "B905": 1,
+  "SLF001": 2
  },
  "app/cva_hb.py": {
-  "B905": 2
+  "B905": 2,
+  "SLF001": 6
  },
  "app/data_flow_docx.py": {
   "B905": 2
@@ -173,18 +278,53 @@
  "app/dbmove.py": {
   "B904": 5,
   "BLE001": 4,
-  "SIM105": 2
+  "SIM105": 2,
+  "SLF001": 2
+ },
+ "app/ddi.py": {
+  "SLF001": 2
+ },
+ "app/ddi_codebook.py": {
+  "SLF001": 12
+ },
+ "app/demo_webapp.py": {
+  "SLF001": 3
  },
  "app/design.py": {
   "B905": 2
+ },
+ "app/designs_page.py": {
+  "SLF001": 3
  },
  "app/diary/ai.py": {
   "B905": 1,
   "SIM102": 1
  },
+ "app/diary/ai_page.py": {
+  "SLF001": 1
+ },
+ "app/diary/api.py": {
+  "SLF001": 1
+ },
+ "app/diary/api_page.py": {
+  "SLF001": 117
+ },
+ "app/diary/api_web.py": {
+  "SLF001": 4
+ },
  "app/diary/base.py": {
   "BLE001": 1,
-  "SIM105": 2
+  "SIM105": 2,
+  "SLF001": 2
+ },
+ "app/diary/model.py": {
+  "SLF001": 1
+ },
+ "app/diary/pages.py": {
+  "SLF001": 13
+ },
+ "app/diary/scales.py": {
+  "SLF001": 1
  },
  "app/dummy.py": {
   "B007": 1,
@@ -199,27 +339,72 @@
   "B007": 2,
   "B905": 3
  },
+ "app/editor/duplicating.py": {
+  "SLF001": 2
+ },
+ "app/editor/flow.py": {
+  "SLF001": 2
+ },
+ "app/editor/preview_page.py": {
+  "SLF001": 3
+ },
+ "app/editor/preview_web.py": {
+  "SLF001": 1
+ },
  "app/editor/share.py": {
   "SIM102": 1
  },
+ "app/element_types_page.py": {
+  "SLF001": 1
+ },
+ "app/email_confirmation.py": {
+  "SLF001": 4
+ },
  "app/errors.py": {
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 1
  },
  "app/estimate.py": {
-  "SIM105": 2
+  "SIM105": 2,
+  "SLF001": 11
  },
  "app/export.py": {
   "SIM115": 2,
-  "SIM300": 1
+  "SIM300": 1,
+  "SLF001": 3
+ },
+ "app/export_documents.py": {
+  "SLF001": 1
+ },
+ "app/export_long.py": {
+  "SLF001": 4
+ },
+ "app/export_spss.py": {
+  "SLF001": 3
  },
  "app/export_tables.py": {
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 6
  },
  "app/external.py": {
-  "B905": 1
+  "B905": 1,
+  "SLF001": 2
+ },
+ "app/factory/database.py": {
+  "SLF001": 1
  },
  "app/factory/failures.py": {
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 2
+ },
+ "app/factory/pages.py": {
+  "SLF001": 1
+ },
+ "app/factory/routing.py": {
+  "SLF001": 1
+ },
+ "app/feedback_page.py": {
+  "SLF001": 3
  },
  "app/feedback_shots.py": {
   "SIM105": 1
@@ -228,14 +413,27 @@
   "B007": 1,
   "SIM108": 1
  },
+ "app/geoip.py": {
+  "SLF001": 1
+ },
  "app/group_tests.py": {
   "B905": 7
  },
+ "app/groups_page.py": {
+  "SLF001": 19
+ },
+ "app/groups_web.py": {
+  "SLF001": 2
+ },
  "app/groupvars.py": {
-  "B905": 4
+  "B905": 4,
+  "SLF001": 2
  },
  "app/handbook.py": {
   "B023": 5
+ },
+ "app/handbook_page.py": {
+  "SLF001": 5
  },
  "app/hb.py": {
   "B905": 2
@@ -248,44 +446,110 @@
  "app/hb_convergence.py": {
   "B905": 1
  },
+ "app/heavy.py": {
+  "SLF001": 1
+ },
  "app/holdouts.py": {
   "B905": 3
  },
+ "app/hosts.py": {
+  "SLF001": 1
+ },
  "app/hypotheses.py": {
-  "B905": 3
+  "B905": 3,
+  "SLF001": 16
  },
  "app/image_rights.py": {
   "SIM105": 1
+ },
+ "app/intervals.py": {
+  "SLF001": 1
+ },
+ "app/interview/ai.py": {
+  "SLF001": 3
+ },
+ "app/interview/ai_page.py": {
+  "SLF001": 41
+ },
+ "app/interview/ai_web.py": {
+  "SLF001": 1
  },
  "app/interview/audio.py": {
   "SIM105": 2
  },
  "app/interview/audio_page.py": {
   "B905": 1,
-  "SIM102": 1
+  "SIM102": 1,
+  "SLF001": 6
+ },
+ "app/interview/audio_web.py": {
+  "SLF001": 1
  },
  "app/interview/base.py": {
   "B007": 1,
   "B905": 2
  },
  "app/interview/data.py": {
-  "B007": 1
+  "B007": 1,
+  "SLF001": 2
+ },
+ "app/interview/data_page.py": {
+  "SLF001": 5
+ },
+ "app/interview/data_web.py": {
+  "SLF001": 2
  },
  "app/interview/gate.py": {
   "B007": 1
  },
+ "app/interview/offline_page.py": {
+  "SLF001": 14
+ },
+ "app/interview/pages.py": {
+  "SLF001": 30
+ },
  "app/interview/results.py": {
-  "B007": 1
+  "B007": 1,
+  "SLF001": 1
+ },
+ "app/interview/results_page.py": {
+  "SLF001": 7
+ },
+ "app/interview/screen_page.py": {
+  "SLF001": 13
  },
  "app/interview/search.py": {
   "SIM905": 1
  },
+ "app/interview/search_page.py": {
+  "SLF001": 1
+ },
  "app/interview/summaries.py": {
-  "SIM102": 1
+  "SIM102": 1,
+  "SLF001": 2
  },
  "app/interview/transcribe.py": {
   "B023": 1,
-  "SIM105": 2
+  "SIM105": 2,
+  "SLF001": 2
+ },
+ "app/interview/transcribe_page.py": {
+  "SLF001": 19
+ },
+ "app/interviewer.py": {
+  "SLF001": 4
+ },
+ "app/interviewer_page.py": {
+  "SLF001": 19
+ },
+ "app/invite_links_page.py": {
+  "SLF001": 6
+ },
+ "app/invite_links_web.py": {
+  "SLF001": 1
+ },
+ "app/invites_page.py": {
+  "SLF001": 12
  },
  "app/item_jump.py": {
   "B905": 1
@@ -304,7 +568,8 @@
   "SIM102": 1
  },
  "app/items/calc.py": {
-  "SIM114": 1
+  "SIM114": 1,
+  "SLF001": 1
  },
  "app/items/card_sort.py": {
   "B905": 2
@@ -315,9 +580,13 @@
  "app/items/conjoint.py": {
   "B905": 2
  },
+ "app/items/consent.py": {
+  "SLF001": 1
+ },
  "app/items/constant_sum.py": {
   "B905": 1,
-  "SIM102": 1
+  "SIM102": 1,
+  "SLF001": 4
  },
  "app/items/cva.py": {
   "B905": 2
@@ -333,6 +602,9 @@
  },
  "app/items/federal_state.py": {
   "B905": 1
+ },
+ "app/items/geolocation.py": {
+  "SLF001": 1
  },
  "app/items/guide_question.py": {
   "B905": 4,
@@ -381,7 +653,8 @@
  "app/items/sample_compare.py": {
   "B007": 1,
   "B023": 2,
-  "B905": 1
+  "B905": 1,
+  "SLF001": 1
  },
  "app/items/scale_profile.py": {
   "B905": 1
@@ -412,39 +685,78 @@
   "SIM115": 1
  },
  "app/jobs.py": {
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 6
+ },
+ "app/joinlinks_page.py": {
+  "SLF001": 5
+ },
+ "app/joinlinks_web.py": {
+  "SLF001": 1
+ },
+ "app/key_strength.py": {
+  "SLF001": 1
+ },
+ "app/kind_access.py": {
+  "SLF001": 2
  },
  "app/latent_class.py": {
   "B905": 1,
   "SIM105": 1
  },
+ "app/lifecycle.py": {
+  "SLF001": 2
+ },
  "app/limits.py": {
-  "BLE001": 1
+  "BLE001": 1,
+  "SLF001": 1
+ },
+ "app/linked.py": {
+  "SLF001": 1
  },
  "app/linked_pool.py": {
   "B007": 1,
   "B023": 5,
-  "B905": 2
+  "B905": 2,
+  "SLF001": 3
  },
  "app/live/audience_page.py": {
   "B905": 1,
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 64
+ },
+ "app/live/audience_web.py": {
+  "SLF001": 5
  },
  "app/live/base.py": {
   "SIM905": 1
  },
  "app/live/control.py": {
-  "SIM102": 1
+  "SIM102": 1,
+  "SLF001": 4
+ },
+ "app/live/devices.py": {
+  "SLF001": 4
  },
  "app/live/ink.py": {
   "B905": 1,
   "SIM105": 1
  },
+ "app/live/manage.py": {
+  "SLF001": 1
+ },
+ "app/live/notes.py": {
+  "SLF001": 1
+ },
  "app/live/screen.py": {
   "B905": 2
  },
  "app/live/screen_page.py": {
-  "B905": 3
+  "B905": 3,
+  "SLF001": 1
+ },
+ "app/live/setup.py": {
+  "SLF001": 1
  },
  "app/live_ai.py": {
   "B905": 1
@@ -466,7 +778,8 @@
   "SIM103": 1
  },
  "app/manuscript_tables.py": {
-  "B007": 1
+  "B007": 1,
+  "SLF001": 1
  },
  "app/maxdiff_analysis.py": {
   "B023": 2,
@@ -484,40 +797,91 @@
  "app/media.py": {
   "B905": 2,
   "BLE001": 1,
-  "SIM105": 8
+  "SIM105": 8,
+  "SLF001": 2
+ },
+ "app/methods.py": {
+  "SLF001": 9
+ },
+ "app/methods_text.py": {
+  "SLF001": 5
  },
  "app/migrations.py": {
   "SIM103": 1
+ },
+ "app/min_age.py": {
+  "SLF001": 2
  },
  "app/models/questionnaire.py": {
   "B905": 1
  },
  "app/monitoring_feed.py": {
-  "B905": 1
+  "B905": 1,
+  "SLF001": 3
+ },
+ "app/monitoring_feed_page.py": {
+  "SLF001": 2
+ },
+ "app/offline_answers.py": {
+  "SLF001": 1
+ },
+ "app/org_admin.py": {
+  "SLF001": 3
  },
  "app/org_admin_page.py": {
-  "B007": 1
+  "B007": 1,
+  "SLF001": 34
+ },
+ "app/org_constructs.py": {
+  "SLF001": 2
+ },
+ "app/org_delete.py": {
+  "SLF001": 2
+ },
+ "app/org_links.py": {
+  "SLF001": 1
+ },
+ "app/org_links_page.py": {
+  "SLF001": 4
+ },
+ "app/org_links_web.py": {
+  "SLF001": 4
+ },
+ "app/orgs.py": {
+  "SLF001": 4
  },
  "app/pagetime.py": {
   "B905": 2
  },
+ "app/paired_hb.py": {
+  "SLF001": 6
+ },
  "app/panel/entry.py": {
   "B007": 1,
   "B905": 5,
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 1
+ },
+ "app/panel/entry_web.py": {
+  "SLF001": 2
  },
  "app/panel/models.py": {
-  "B905": 4
+  "B905": 4,
+  "SLF001": 13
  },
  "app/panel/tables.py": {
   "B905": 2
  },
  "app/paper.py": {
   "B007": 2,
-  "SIM105": 4
+  "SIM105": 4,
+  "SLF001": 1
  },
  "app/paper_digits.py": {
   "B905": 1
+ },
+ "app/paper_page.py": {
+  "SLF001": 11
  },
  "app/paper_pdf.py": {
   "B905": 3
@@ -525,8 +889,21 @@
  "app/paper_scan.py": {
   "B905": 1
  },
+ "app/participant_erase.py": {
+  "SLF001": 1
+ },
+ "app/participate_page.py": {
+  "SLF001": 121
+ },
  "app/participate_web.py": {
-  "B905": 1
+  "B905": 1,
+  "SLF001": 7
+ },
+ "app/passkeys_page.py": {
+  "SLF001": 51
+ },
+ "app/pdf_fonts.py": {
+  "SLF001": 2
  },
  "app/person_statistics.py": {
   "B905": 5
@@ -535,7 +912,8 @@
   "B905": 1
  },
  "app/plan_model.py": {
-  "BLE001": 1
+  "BLE001": 1,
+  "SLF001": 6
  },
  "app/plugins.py": {
   "BLE001": 1
@@ -548,7 +926,8 @@
  },
  "app/power_pilot.py": {
   "B905": 2,
-  "SIM300": 1
+  "SIM300": 1,
+  "SLF001": 11
  },
  "app/prereg.py": {
   "BLE001": 1
@@ -569,39 +948,65 @@
   "BLE001": 2
  },
  "app/quality.py": {
-  "B905": 1
+  "B905": 1,
+  "SLF001": 3
+ },
+ "app/quality_web.py": {
+  "SLF001": 4
  },
  "app/questionnaire_docx.py": {
-  "B905": 2
+  "B905": 2,
+  "SLF001": 4
+ },
+ "app/quota_views.py": {
+  "SLF001": 3
  },
  "app/quotas.py": {
   "B023": 1,
   "B905": 16,
-  "SIM102": 1
+  "SIM102": 1,
+  "SLF001": 7
  },
  "app/report_jobs.py": {
   "BLE001": 1,
   "SIM105": 2,
-  "SIM117": 1
+  "SIM117": 1,
+  "SLF001": 3
+ },
+ "app/report_jobs_web.py": {
+  "SLF001": 14
  },
  "app/request_values.py": {
   "B905": 1
  },
  "app/results.py": {
-  "B905": 17
+  "B905": 17,
+  "SLF001": 6
  },
  "app/results_pdf.py": {
-  "B905": 7
+  "B905": 7,
+  "SLF001": 2
  },
  "app/results_store.py": {
   "BLE001": 2,
-  "SIM105": 2
+  "SIM105": 2,
+  "SLF001": 1
  },
  "app/results_tables.py": {
-  "B905": 1
+  "B905": 1,
+  "SLF001": 3
+ },
+ "app/retention.py": {
+  "SLF001": 1
+ },
+ "app/rows.py": {
+  "SLF001": 1
  },
  "app/samplesize.py": {
   "B905": 1
+ },
+ "app/samplesize_page.py": {
+  "SLF001": 1
  },
  "app/sav.py": {
   "B905": 9
@@ -613,7 +1018,8 @@
  "app/seal.py": {
   "B007": 1,
   "B905": 1,
-  "BLE001": 2
+  "BLE001": 2,
+  "SLF001": 2
  },
  "app/seal_verify.py": {
   "BLE001": 3
@@ -621,7 +1027,8 @@
  "app/segments.py": {
   "B905": 6,
   "SIM105": 2,
-  "SIM108": 1
+  "SIM108": 1,
+  "SLF001": 22
  },
  "app/sem/base.py": {
   "B007": 10,
@@ -629,43 +1036,75 @@
   "B905": 6,
   "SIM108": 1
  },
+ "app/sem/bootstrap.py": {
+  "SLF001": 2
+ },
  "app/sem/means.py": {
   "B007": 2,
-  "B905": 3
+  "B905": 3,
+  "SLF001": 20
  },
  "app/sem/model.py": {
   "B905": 4,
   "BLE001": 8,
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 7
  },
  "app/sem/ordinal.py": {
   "B007": 4,
-  "B905": 2
+  "B905": 2,
+  "SLF001": 9
+ },
+ "app/sem/planning.py": {
+  "SLF001": 1
  },
  "app/sem/r_script.py": {
   "B007": 1
  },
  "app/sem/table.py": {
   "B007": 10,
-  "B905": 7
+  "B905": 7,
+  "SLF001": 14
  },
  "app/sem/tables.py": {
-  "B905": 2
+  "B905": 2,
+  "SLF001": 2
  },
  "app/sem/twolevel.py": {
   "B007": 4,
-  "B905": 1
+  "B905": 1,
+  "SLF001": 8
  },
  "app/sem/verdicts.py": {
-  "B905": 3
+  "B905": 3,
+  "SLF001": 2
  },
  "app/sem/versions.py": {
   "B007": 1
  },
+ "app/sessions.py": {
+  "SLF001": 2
+ },
+ "app/settings_page.py": {
+  "SLF001": 6
+ },
+ "app/signin.py": {
+  "SLF001": 2
+ },
+ "app/signup_links.py": {
+  "SLF001": 1
+ },
+ "app/signup_links_page.py": {
+  "SLF001": 9
+ },
+ "app/signup_links_web.py": {
+  "SLF001": 3
+ },
  "app/simulator.py": {
   "B023": 2,
   "B905": 9,
-  "SIM300": 1
+  "SIM300": 1,
+  "SLF001": 4
  },
  "app/snapshots.py": {
   "SIM105": 1
@@ -679,7 +1118,11 @@
   "SIM117": 1
  },
  "app/storage_usage.py": {
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 2
+ },
+ "app/study_material.py": {
+  "SLF001": 2
  },
  "app/study_plan.py": {
   "B007": 1,
@@ -687,14 +1130,40 @@
   "SIM105": 1
  },
  "app/study_plan_page.py": {
-  "B905": 1
+  "B905": 1,
+  "SLF001": 9
+ },
+ "app/study_plan_web.py": {
+  "SLF001": 2
+ },
+ "app/study_templates.py": {
+  "SLF001": 1
+ },
+ "app/submissions.py": {
+  "SLF001": 3
  },
  "app/survey_invites.py": {
   "B023": 2,
   "B905": 1
  },
+ "app/survey_invites_web.py": {
+  "SLF001": 1
+ },
+ "app/surveys/analysis.py": {
+  "SLF001": 1
+ },
+ "app/surveys/data.py": {
+  "SLF001": 1
+ },
+ "app/surveys/estimates.py": {
+  "SLF001": 1
+ },
+ "app/surveys/exports.py": {
+  "SLF001": 1
+ },
  "app/surveys/results.py": {
-  "B905": 1
+  "B905": 1,
+  "SLF001": 3
  },
  "app/surveys/seal.py": {
   "BLE001": 1
@@ -702,42 +1171,88 @@
  "app/svg_png.py": {
   "B905": 1
  },
+ "app/tables_web.py": {
+  "SLF001": 1
+ },
  "app/tempo.py": {
   "B905": 3
  },
  "app/theme.py": {
-  "B905": 2
+  "B905": 2,
+  "SLF001": 1
  },
  "app/theme_edit.py": {
   "SIM102": 1
  },
  "app/transcript_coding/base.py": {
   "B905": 2,
-  "SIM108": 1
+  "SIM108": 1,
+  "SLF001": 5
+ },
+ "app/transcript_coding/cases_page.py": {
+  "SLF001": 1
  },
  "app/transcript_coding/double.py": {
   "B905": 5
  },
+ "app/transcript_coding/double_page.py": {
+  "SLF001": 4
+ },
  "app/transcript_coding/export.py": {
   "B905": 2
+ },
+ "app/transcript_coding/memos_page.py": {
+  "SLF001": 3
+ },
+ "app/transcript_coding/memos_web.py": {
+  "SLF001": 2
+ },
+ "app/transcript_coding/pages.py": {
+  "SLF001": 51
  },
  "app/transcript_coding/review.py": {
   "B905": 1,
   "BLE001": 1
  },
+ "app/transcript_coding/review_page.py": {
+  "SLF001": 8
+ },
  "app/transcript_coding/review_web.py": {
-  "SIM114": 1
+  "SIM114": 1,
+  "SLF001": 1
+ },
+ "app/transcript_coding/view_page.py": {
+  "SLF001": 20
+ },
+ "app/transcript_coding/view_web.py": {
+  "SLF001": 3
+ },
+ "app/transcript_export.py": {
+  "SLF001": 5
  },
  "app/transfer.py": {
   "B905": 1,
   "BLE001": 2,
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 7
  },
  "app/translations.py": {
   "B007": 1
  },
+ "app/translations_page.py": {
+  "SLF001": 4
+ },
+ "app/twofactor_page.py": {
+  "SLF001": 7
+ },
+ "app/twofactor_web.py": {
+  "SLF001": 3
+ },
  "app/ui_i18n.py": {
   "B905": 1
+ },
+ "app/undo.py": {
+  "SLF001": 1
  },
  "app/variants.py": {
   "B905": 4
@@ -748,32 +1263,49 @@
  },
  "app/vignettes.py": {
   "B905": 12,
-  "SIM300": 1
+  "SIM300": 1,
+  "SLF001": 1
  },
  "app/vignettes_ai.py": {
-  "B905": 2
+  "B905": 2,
+  "SLF001": 2
  },
  "app/waves.py": {
-  "B905": 2
+  "B905": 2,
+  "SLF001": 3
+ },
+ "app/waves_web.py": {
+  "SLF001": 1
  },
  "app/webservice.py": {
   "B007": 1,
   "B905": 1,
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 1
  },
  "app/weights.py": {
   "B007": 1,
   "B905": 11
  },
+ "app/wizard.py": {
+  "SLF001": 3
+ },
  "app/wizard_page.py": {
-  "B905": 1
+  "B905": 1,
+  "SLF001": 16
  },
  "app/zenodo.py": {
   "BLE001": 1
  },
+ "app/zenodo_auth_page.py": {
+  "SLF001": 2
+ },
  "deploy/docker/isolation/transition.py": {
   "B007": 1,
   "SIM102": 1
+ },
+ "deploy/docker/reapply_erasures.py": {
+  "SLF001": 8
  },
  "deploy/docker/update_service.py": {
   "SIM105": 3
@@ -1486,9 +2018,11 @@
   "SIM115": 1
  },
  "tools/handbook_shots/seed.py": {
-  "B905": 3
+  "B905": 3,
+  "SLF001": 1
  },
  "tools/pg_suite.py": {
-  "SIM105": 1
+  "SIM105": 1,
+  "SLF001": 2
  }
 }
