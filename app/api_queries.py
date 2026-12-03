@@ -413,7 +413,7 @@ def _hb_models(survey):
 
 
 def _sem_model(survey):
-    current = sem_versions.page(survey).get("current")
+    current = (sem_versions.page(survey) or {}).get("current")  # None: no version yet
     figures = (current.figures or {}) if current is not None else {}
     if not figures:
         return None
