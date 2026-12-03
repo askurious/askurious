@@ -8229,3 +8229,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/export_spss.py (19 Funktionen samt inneren: das Wörterbuch der Spalten, fehlende Werte für SPSS, die Syntax mit CSV, .sav, .rds, .omv) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typnamen `Columns`, `Rows`, `Meta`, `Dictionary`, `Span`; in text_pairs ein `# type: ignore[union-attr]` mit Grund (jedes Muster passte, all(found) davor).
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; in den Tests der Exporte, Wellen, Elemente und Teilnahme jeder Aufruf von alt und neu verglichen (3314 Aufrufe, ZIP nach Inhalt, .sav ohne Zeitstempel, auch die geänderten Zeilen): alle gleich.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 45: Langformate annotiert
+
+- app/export_long.py (15 Funktionen: Langformate der Wahlaufgaben, Vignetten und Schleifen, Schleifentabellen als CSV und zum Einfügen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typname `Node`; in long_pool `speed: Any` und `patterns: Any` mit Kommentar (nur gelesen, wo drop_speeders gesetzt ist).
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; in den Tests der Exporte, Schleifen, externen Abschnitte, Webdienste und Vignetten jeder Aufruf von alt und neu verglichen (1132 Aufrufe): alle gleich.
