@@ -8204,3 +8204,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/diary/scales.py (2 Funktionen: die Tabellen der zweistufigen Faktorenanalyse, die Skalen der Module mit ω innerhalb und zwischen Personen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. `Row` kommt aus app/sem/table.py; vier lokale Listen und Dicts deklarieren ihren Inhalt.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; in test_diary_multilevel (60 Personen, zwei Skalen, beide geschätzt) lieferte die alte Funktion bei jedem Aufruf dasselbe wie die neue (scales 1, tables 2 Aufrufe).
+
+## 2026-12-03: Typen im Rechenkern, Schritt 40: Mehrebenenmodell der Tagebuchstudie annotiert
+
+- app/diary/model.py (10 Funktionen: Person und Zeit je Zeile, Formatierung, die Prüfung einer Hypothese mit Mehrebenenmodell oder einem Wertepaar je Person, die R-Zeilen, ICC, Quellen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. `lang` ist als str annotiert (die Formatierer aus app/hypotheses.py verlangen einen Text; jeder Aufrufer gibt ihn). Fünf lokale Listen und Dicts sind deklariert.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; in test_diary_multilevel, test_person_as_unit, test_diary_reliability_labels und einem Lauf mit 12 bis 40 Personen, zeitverzögert, zufälliger Steigung und vertauschten Variablen in beiden Sprachen lieferte die alte Funktion bei jedem Aufruf dasselbe, samt dem gefüllten Ergebnis (evaluate 13, r_code 10, _person_and_time 13 Aufrufe).
