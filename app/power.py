@@ -16,7 +16,9 @@ same power. All tests two-sided, as the results per hypothesis (app/hypotheses.p
 not there; the quantiles come from app/intervals.py, the incomplete beta and gamma functions from app/scales.py and
 app/group_tests.py. tests/analysis/test_power.py checks the numbers against samplesize.js."""
 import math
+from collections.abc import Callable
 from functools import lru_cache
+from typing import Any, cast
 
 import numpy as np
 
@@ -26,6 +28,7 @@ from app.scales import _betainc
 
 ARE = 3 / math.pi  # rank tests against t-test and ANOVA under normal data (Lehmann, 2006)
 MAX_N = 10_000_000
+Sizes = Any  # the cases (a number) or the group sizes (a list), by the analysis
 
 LENTH = ("Lenth, R. V. (1989). Algorithm AS 243: Cumulative distribution function of the non-central t distribution. "
          "Journal of the Royal Statistical Society: Series C (Applied Statistics), 38(1), 185–189. "
@@ -37,7 +40,7 @@ BONETT_WRIGHT = ("Bonett, D. G., & Wright, T. A. (2000). Sample size requirement
 
 # --- distributions ------------------------------------------------------------------------------------------------
 
-def _nct_cdf(t, df, delta):
+def _nct_cdf(t: float, df: float, delta: float) -> float:
     """P(T' <= t) of the noncentral t distribution for t >= 0 (Lenth, 1989; summed in full as samplesize.js)."""
     x = t * t / (t * t + df)
     if not delta:  # central t: the Poisson weights below are 1, 0, 0, … only in the limit (PA-1)
@@ -57,7 +60,7 @@ def _nct_cdf(t, df, delta):
     return min(1.0, max(0.0, norm + total / 2))
 
 
-def t_power(df, delta, alpha=0.05, onesided=False):
+def t_power(df: float, delta: float, alpha: float = 0.05, onesided: bool = False) -> float:
     """Power of a t-test with df degrees of freedom and noncentrality delta."""
     if df <= 0:
         return 0.0
@@ -66,7 +69,7 @@ def t_power(df, delta, alpha=0.05, onesided=False):
     return up if onesided else up + (1 - _nct_cdf(c, df, -delta))
 
 
-def _ncf_sf(x, d1, d2, lam):
+def _ncf_sf(x: float, d1: float, d2: float, lam: float) -> float:
     """P(F' > x) of the noncentral F distribution (Poisson mixture of central F)."""
     y = d2 / (d2 + d1 * x)
     half = lam / 2
@@ -75,7 +78,7 @@ def _ncf_sf(x, d1, d2, lam):
     return min(1.0, sum(w * _betainc(d2 / 2, d1 / 2 + j, y) for j, w in poisson_weights(half)))
 
 
-def f_power(d1, d2, lam, alpha=0.05):
+def f_power(d1: float, d2: float, lam: float, alpha: float = 0.05) -> float:
     """Power of an F test with d1, d2 degrees of freedom and noncentrality lam."""
     if d1 <= 0 or d2 <= 0:
         return 0.0
@@ -83,25 +86,25 @@ def f_power(d1, d2, lam, alpha=0.05):
 
 
 @lru_cache(maxsize=256)
-def _chi2_quantile(alpha, df):
+def _chi2_quantile(alpha: float, df: float) -> float:
     lo, hi = 0.0, df + 40 * math.sqrt(2 * df) + 100
     for _ in range(200):
         mid = (lo + hi) / 2
-        if chi2_sf(mid, df) > alpha:
+        if cast(float, chi2_sf(mid, df)) > alpha:  # df > 0 here (chi2_power): a number
             lo = mid
         else:
             hi = mid
     return (lo + hi) / 2
 
 
-def chi2_power(N, df, w, alpha=0.05):
+def chi2_power(N: float, df: float, w: float, alpha: float = 0.05) -> float:
     """Power of the chi-square test with df degrees of freedom, N persons, effect size w (Cohen, 1988)."""
     if df <= 0 or N <= df:
         return 0.0
     return ncx2_sf(_chi2_quantile(alpha, df), df, w * w * N)  # central (w = 0): the power is alpha (PA-1)
 
 
-def _r_probability(a, b, n, rho, steps=4000):
+def _r_probability(a: float, b: float, n: float, rho: float, steps: int = 4000) -> float:
     """P(a < r < b) of the sample correlation of n pairs; with r = sin θ the integrand is smooth (as samplesize.js)."""
     t0, t1 = math.asin(a), math.asin(b)
     th = np.linspace(t0, t1, steps + 1)
@@ -123,7 +126,7 @@ def _r_probability(a, b, n, rho, steps=4000):
     return float(np.sum(val * weights) * (t1 - t0) / steps / 3)
 
 
-def corr_power(n, rho, alpha=0.05, onesided=False):
+def corr_power(n: float, rho: float, alpha: float = 0.05, onesided: bool = False) -> float:
     """Exact power of the test of H0: rho = 0 (t-test of r with n - 2 degrees of freedom)."""
     if n < 4:
         return 0.0
@@ -134,7 +137,7 @@ def corr_power(n, rho, alpha=0.05, onesided=False):
     return up if onesided else up + _r_probability(-1, -rc, n, rho)
 
 
-def smallest(power, target, lo):
+def smallest(power: Callable[[int], float], target: float, lo: int) -> int | None:
     """The smallest whole n >= lo with power(n) >= target (power grows with n); None when beyond MAX_N."""
     if power(lo) >= target:
         return lo
@@ -152,7 +155,7 @@ def smallest(power, target, lo):
     return hi
 
 
-def _invert(f, target, lo, hi):
+def _invert(f: Callable[[float], float], target: float, lo: float, hi: float) -> float:
     """x with f(x) = target for an increasing f on [lo, hi] (bisection)."""
     for _ in range(80):
         mid = (lo + hi) / 2
@@ -175,12 +178,12 @@ COHEN = {"r": (0.1, 0.3, 0.5), "d": (0.2, 0.5, 0.8), "f": (0.1, 0.25, 0.4), "w":
 LIMITS = {"r": (0.01, 0.95), "d": (0.01, 5.0), "f": (0.01, 3.0), "w": (0.01, 3.0), "β": (0.01, 0.95)}
 
 
-def measure(analysis):
+def measure(analysis: str) -> str | None:
     """"r", "d", "f" or "w" for an analysis of the plan, None where no test is planned (describe, open)."""
     return MEASURES.get(analysis)
 
 
-def valid_effect(analysis, effect):
+def valid_effect(analysis: str, effect: float | None) -> bool:
     m = measure(analysis)
     if m is None or effect is None:
         return False
@@ -189,7 +192,8 @@ def valid_effect(analysis, effect):
 
 
 @lru_cache(maxsize=1024)
-def needed(analysis, effect, power=0.8, alpha=0.05, groups=2, df=1):
+def needed(analysis: str, effect: float, power: float = 0.8, alpha: float = 0.05, groups: int | None = 2,
+           df: int | None = 1) -> int | None:
     """Completed participations (all groups together) for a hypothesis tested with `analysis` (a key of
     study_plan.ANALYSES) to reach `power` at a true effect of `effect` (r, d, f or w; see MEASURES); groups: groups
     of an ANOVA, Kruskal-Wallis (equal sizes); df: of a chi-square test. None when no number comes about."""
@@ -216,7 +220,7 @@ def needed(analysis, effect, power=0.8, alpha=0.05, groups=2, df=1):
     return None
 
 
-def detectable(analysis, sizes, power=0.8, alpha=0.05, df=1):
+def detectable(analysis: str, sizes: Sizes, power: float = 0.8, alpha: float = 0.05, df: int | None = 1) -> float | None:
     """The smallest effect (r, d, f or w) the test of `analysis` finds with `power` in data of the given group sizes
     (one number for a correlation or a chi-square test: the cases; a list of group sizes for t, U, ANOVA and
     Kruskal-Wallis). None when the data are too few for the power. Sensitivity analysis (Lakens, 2022), not the
@@ -251,15 +255,16 @@ def detectable(analysis, sizes, power=0.8, alpha=0.05, df=1):
         f = (lambda w: chi2_power(n, k, w, alpha))
     if f(hi) < power:
         return None
+    effect: float | None  # Spearman: None when no r fits the cases
     effect = _invert(f, power, lo / 10, hi)
     if analysis == "rho":
         effect = _rho_detectable(effect, int(sizes if not isinstance(sizes, (list, tuple)) else sum(sizes)), power, alpha)
     return effect
 
 
-def _rho_detectable(r_pearson, n, power, alpha):
+def _rho_detectable(r_pearson: float, n: int, power: float, alpha: float) -> float | None:
     """For Spearman: the r whose Pearson n, inflated by 1 + r²/2 (Bonett & Wright, 2000), is the n at hand."""
-    def cases(r):
+    def cases(r: float) -> float:
         base = smallest(lambda m: corr_power(m, r, alpha), power, 4)
         return MAX_N if base is None else (base - 3) * (1 + r * r / 2) + 3
     lo, hi = r_pearson, 0.95
@@ -276,7 +281,7 @@ def _rho_detectable(r_pearson, n, power, alpha):
     return hi
 
 
-def power_at(analysis, effect, sizes, alpha=0.05, df=1):
+def power_at(analysis: str, effect: float, sizes: Sizes, alpha: float = 0.05, df: int | None = 1) -> float | None:
     """The power the test had for a given effect in data of the given group sizes (for "geplant war …")."""
     if not valid_effect(analysis, effect) or analysis == "sem":
         return None
