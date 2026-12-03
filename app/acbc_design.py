@@ -19,18 +19,21 @@ so the concepts are computed once (when the BYO page is submitted) and stored in
 """
 import math
 import random
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from typing import Any
 
 JOHNSON_ORME_2007 = ("Johnson, R. M., & Orme, B. K. (2007). A new approach to adaptive CBC. In Proceedings of the Sawtooth "
                      "Software Conference. Sawtooth Software.")
 
 
-def allowed_fn(forbidden):
+def allowed_fn(forbidden: Any) -> Callable[[Sequence[int]], bool]:
     from app.conjoint_design import allowed_fn as fn
 
     return fn(forbidden)
 
 
-def screening_concepts(levels, byo, n, min_changes, max_changes, forbidden=None, seed=0):
+def screening_concepts(levels: Sequence[int], byo: Sequence[int], n: int, min_changes: int, max_changes: int,
+                       forbidden: Any = None, seed: Any = 0) -> list[list[int]]:
     """n profiles (lists of level indices) near the BYO profile."""
     rng = random.Random(seed)
     ok = allowed_fn(forbidden)
@@ -78,7 +81,8 @@ def screening_concepts(levels, byo, n, min_changes, max_changes, forbidden=None,
     return out
 
 
-def summed_price(components, profile, base, variation=0.0, step=1.0, rng=None):
+def summed_price(components: Sequence[Sequence[float]], profile: Sequence[int], base: float, variation: float = 0.0,
+                 step: float = 1.0, rng: random.Random | None = None) -> float:
     """Base plus the price components of the chosen levels, varied by +/- variation (share)."""
     raw = base + sum(components[j][lv] for j, lv in enumerate(profile))
     if rng is not None and variation:
@@ -87,12 +91,13 @@ def summed_price(components, profile, base, variation=0.0, step=1.0, rng=None):
     return round(round(raw / step) * step, 2)
 
 
-def tournament_tasks(n):
+def tournament_tasks(n: int) -> int:
     """Number of tasks (of up to three concepts) to find one winner among n concepts."""
     return max(0, math.ceil((n - 1) / 2))
 
 
-def tournament(pool, choices, shown=None):
+def tournament(pool: Iterable[int], choices: Mapping[int, Any], shown: Mapping[int, Iterable[int]] | None = None
+               ) -> tuple[list[tuple[int, list[int], Any]], list[int], int | None]:
     """Replay the tournament: pool = concept indices in presentation order, choices = {round: chosen
     concept}, shown = {round: group} as written when the round's page was saved (these win over the
     replay; audit data storage and calculations 2026-10-21, D1). Returns [(round, group, chosen or None)]
@@ -123,7 +128,7 @@ def tournament(pool, choices, shown=None):
     return rounds, queue, (queue[0] if queue else None)
 
 
-def tournament_pool(possible, cap, seed=0):
+def tournament_pool(possible: Iterable[int], cap: int, seed: Any = 0) -> list[int]:
     """The concepts that enter the tournament: the "possible" ones in random order, at most cap."""
     pool = list(possible)
     random.Random(seed).shuffle(pool)

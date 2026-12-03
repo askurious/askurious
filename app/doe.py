@@ -18,11 +18,18 @@ Coding: orthonormal contrasts scaled so that a balanced, orthogonal design gives
 in one profile, as for conjoint (conjoint_design.allowed_fn)."""
 import itertools
 import random
+from collections.abc import Callable, Iterable, Sequence
+from typing import Any, cast
 
 import numpy as np
+import numpy.typing as npt
 
 from app.conjoint_design import Budget, allowed_fn
 from app.lang import de_en
+
+Array = npt.NDArray[np.float64]
+Plan = npt.NDArray[np.int_]  # profiles x factors, level indices
+Pairs = Iterable[Sequence[int]] | None  # two-way interactions: pairs of factor indices
 
 AUSPURG_HINZ = ("Auspurg, K., & Hinz, T. (2015). Factorial survey experiments (Quantitative Applications in the Social "
                 "Sciences, Vol. 175). SAGE.")
@@ -55,13 +62,13 @@ PER_PERSON_HINT = 10  # "no more than 10 vignettes per respondent" (Gutfleisch, 
 N_MAX = 5000
 
 
-def n_params(levels, pairs=()):
+def n_params(levels: Sequence[int], pairs: Pairs = ()) -> int:
     """Parameters of the model: intercept, L - 1 per factor and (La - 1)(Lb - 1) per two-way interaction in
     `pairs` (pairs of factor indices)."""
     return 1 + sum(n - 1 for n in levels) + sum((levels[a] - 1) * (levels[b] - 1) for a, b in pairs or ())
 
 
-def _coding(n):
+def _coding(n: int) -> Array:
     """Orthonormal contrasts for n levels, scaled so that balanced levels give columns of mean 0 and variance 1."""
     H = np.zeros((n, n - 1))
     for j in range(1, n):
@@ -74,40 +81,40 @@ class _Coder:
     """Model rows: intercept, the contrasts of each factor, then for each pair of `pairs` the products of their
     contrasts (two-way interactions; products of orthonormal contrasts are orthonormal again in a full design)."""
 
-    def __init__(self, levels, pairs=()):
+    def __init__(self, levels: Sequence[int], pairs: Pairs = ()) -> None:
         self.levels = list(levels)
         self.pairs = [tuple(p) for p in pairs or ()]
         self.codes = [_coding(n) for n in levels]
         self.starts = np.cumsum([1] + [n - 1 for n in levels])
         self.main = 1 + sum(n - 1 for n in levels)  # columns up to and with the main effects
 
-    def rows(self, D):
+    def rows(self, D: npt.ArrayLike) -> Array:
         D = np.asarray(D, dtype=int).reshape(-1, len(self.levels))
         main = [self.codes[j][D[:, j]] for j in range(len(self.levels))]
         inter = [np.einsum("ni,nj->nij", main[a], main[b]).reshape(len(D), -1) for a, b in self.pairs]
         return np.hstack([np.ones((len(D), 1))] + main + inter)
 
-    def row(self, profile):
+    def row(self, profile: Any) -> Array:
         return self.rows([profile])[0]
 
 
-def allowed_profiles(levels, forbidden=None):
+def allowed_profiles(levels: Sequence[int], forbidden: Any = None) -> list[list[int]]:
     ok = allowed_fn(forbidden)
     return [list(p) for p in itertools.product(*[range(n) for n in levels]) if ok(p)]
 
 
-def universe(levels):
+def universe(levels: Sequence[int]) -> int:
     total = 1
     for n in levels:
         total *= n
     return total
 
 
-def full_factorial(levels, forbidden=None):
+def full_factorial(levels: Sequence[int], forbidden: Any = None) -> list[list[int]]:
     return allowed_profiles(levels, forbidden)
 
 
-def d_efficiency(D, levels, pairs=()):
+def d_efficiency(D: npt.ArrayLike, levels: Sequence[int], pairs: Pairs = ()) -> float:
     """D-efficiency of the profiles D for the model (main effects and `pairs`), 0 to 100 (100: orthogonal and
     balanced)."""
     X = _Coder(levels, pairs).rows(D)
@@ -115,7 +122,7 @@ def d_efficiency(D, levels, pairs=()):
     return 0.0 if sign <= 0 else float(min(100.0, 100 * np.exp(logdet / X.shape[1])))
 
 
-def deck_efficiency(D, levels, size, pairs=()):
+def deck_efficiency(D: npt.ArrayLike, levels: Sequence[int], size: int, pairs: Pairs = ()) -> float:
     """D-efficiency of the model within decks of `size` consecutive profiles (deck as a fixed block), 0 to
     100 on the same scale as d_efficiency."""
     X = _Coder(levels, pairs).rows(D)[:, 1:]
@@ -127,13 +134,14 @@ def deck_efficiency(D, levels, size, pairs=()):
     return 0.0 if sign <= 0 else float(min(100.0, 100 * np.exp(logdet / X.shape[1])))
 
 
-def _hard(budget, seconds):
+def _hard(budget: Budget | None, seconds: float) -> Budget:
     """The hard limit checked inside the loops (code review 2026-10-15, B2): the caller's budget, else twice the
     time after which no further start begins."""
     return budget if budget is not None else Budget(2 * seconds)
 
 
-def d_optimal(levels, n, forbidden=None, n_starts=4, seed=None, max_iter=30, seconds=6.0, pairs=(), budget=None):
+def d_optimal(levels: Sequence[int], n: int, forbidden: Any = None, n_starts: int = 4, seed: Any = None, max_iter: int = 30,
+              seconds: float = 6.0, pairs: Pairs = (), budget: Budget | None = None) -> list[Any]:
     """n different allowed profiles with large det(X'X) (coordinate exchange). Raises ValueError if n is larger
     than the allowed profiles or smaller than the parameters. Starts after the first one only while `seconds`
     have not passed; the exchange stops with the best plan so far once `budget` is over (budget.cut)."""
@@ -163,10 +171,11 @@ def d_optimal(levels, n, forbidden=None, n_starts=4, seed=None, max_iter=30, sec
             best, best_eff = D.copy(), eff
         if time.monotonic() > until or budget.over():
             break
-    return best.tolist()
+    return cast(Plan, best).tolist()  # an efficiency is at least 0: the first start is always kept
 
 
-def _start(levels, n, rng, ok, pool):
+def _start(levels: Sequence[int], n: int, rng: random.Random, ok: Callable[[Any], bool],
+           pool: list[list[int]] | None) -> Plan:
     """A random start of n different allowed profiles, levels about balanced where the prohibitions allow."""
     if pool is not None and len(pool) <= 4 * n:
         return np.array(rng.sample(pool, n))
@@ -185,18 +194,20 @@ def _start(levels, n, rng, ok, pool):
             row[j] = rng.randrange(levels[j])
             tries += 1
         if tries >= 1000:  # crowded: take any unused allowed profile
-            row = next((list(q) for q in (pool or []) if tuple(q) not in seen), None)
-            if row is None:  # no list of all profiles (too many) or none left (code review 2026-10-15, B3)
+            unused = next((list(q) for q in (pool or []) if tuple(q) not in seen), None)
+            if unused is None:  # no list of all profiles (too many) or none left (code review 2026-10-15, B3)
                 raise ValueError(de_en("Es ließen sich nicht {n} verschiedene erlaubte Vignetten finden. Bitte weniger "
                                        "Vignetten verlangen oder weniger Kombinationen verbieten.", "{n} different allowed "
                                        "vignettes could not be found. Please request fewer vignettes or prohibit fewer "
                                        "combinations.", n=n))
+            row = unused
         seen.add(tuple(row))
         D.append(row)
     return np.array(D)
 
 
-def _exchange(D, levels, coder, ok, rng, max_iter, budget=None):
+def _exchange(D: Plan, levels: Sequence[int], coder: _Coder, ok: Callable[[Any], bool], rng: random.Random, max_iter: int,
+              budget: Budget | None = None) -> Plan:
     """Change single levels while det(X'X) grows, never to a forbidden or a repeated profile. The ratio of the
     determinants for replacing row x by y is (1 + y'Ay)(1 - x'Ax) + (x'Ay)^2 with A the inverse of X'X. Stops early
     once the budget is over."""
@@ -248,7 +259,9 @@ def _exchange(D, levels, coder, ok, rng, max_iter, budget=None):
     return D
 
 
-def d_optimal_rows(profiles, levels, n, n_starts=4, seed=None, max_iter=30, seconds=6.0, pairs=(), budget=None):
+def d_optimal_rows(profiles: Sequence[Sequence[int]], levels: Sequence[int], n: int, n_starts: int = 4, seed: Any = None,
+                   max_iter: int = 30, seconds: float = 6.0, pairs: Pairs = (), budget: Budget | None = None
+                   ) -> list[int] | None:
     """Indices of n of the given profiles (rows of an existing table, repeats possible) with large det(X'X):
     exchange of a chosen row against a candidate (Fedorov, 1972). Raises ValueError if n is out of range. Stops
     with the best choice so far once `budget` is over."""
@@ -306,7 +319,9 @@ def d_optimal_rows(profiles, levels, n, n_starts=4, seed=None, max_iter=30, seco
     return best
 
 
-def blocks(D, levels, n_decks, n_starts=3, seed=None, max_pass=12, seconds=8.0, partners=96, pairs=(), budget=None):
+def blocks(D: Sequence[Any] | Plan, levels: Sequence[int], n_decks: int, n_starts: int = 3, seed: Any = None,
+           max_pass: int = 12, seconds: float = 8.0, partners: int = 96, pairs: Pairs = (), budget: Budget | None = None
+           ) -> list[list[int]]:
     """Order of the profiles so that consecutive groups of len(D) / n_decks are the decks: pairwise swaps between
     decks while the within-deck information grows (each profile tries at most `partners` others per pass; all
     starts together stop after about `seconds`, the swaps at once when `budget` is over). Returns the list of decks
@@ -380,7 +395,8 @@ def blocks(D, levels, n_decks, n_starts=3, seed=None, max_pass=12, seconds=8.0, 
     return [best[t * size:(t + 1) * size] for t in range(n_decks)]
 
 
-def stats(D, levels, decks, pairs=(), between=()):
+def stats(D: npt.ArrayLike, levels: Sequence[int], decks: Sequence[Sequence[int]], pairs: Sequence[Sequence[int]] = (),
+          between: Iterable[int] = ()) -> dict[str, Any]:
     """Figures of a plan: D-efficiency of the sample and within the decks, the largest correlation of two factors
     (overall and within decks), the spread of the level counts within the decks, distinct profiles.
     between: indices of factors that vary only between persons (one level per deck, a split plan). Within a deck they
@@ -393,7 +409,7 @@ def stats(D, levels, decks, pairs=(), between=()):
     full = coder.rows(ordered)
     X = full[:, 1:coder.main]  # correlations of the main effects
 
-    def max_corr(Xs):
+    def max_corr(Xs: Array) -> float:
         if len(Xs) < 3 or Xs.shape[1] < 2:
             return 0.0
         C = np.corrcoef(Xs, rowvar=False)
