@@ -338,7 +338,7 @@ def _plain(message):
 # Audit 2026-10-18, V-MCP.
 EDITOR_CALL_ENDPOINTS = frozenset({
     "editor.add_block", "editor.update_block", "editor.add_item", "editor.edit_item", "editor.place_item",
-    "editor.move_item", "editor.delete_item", "editor.undo", "editor.flow_add", "editor.flow_node",
+    "editor.move_item", "editor.delete_item", "editor.undo", "editor.redo", "editor.flow_add", "editor.flow_node",
     "editor.image_settings", "editor.generate", "editor.item_images_generate", "surveys.update_meta",
     "surveys.update_image_style",
 })
@@ -1047,32 +1047,49 @@ def _undoable(agent, args):
     return survey
 
 
-@tool("undo", "Take back this agent's last change of a draft questionnaire or draft interview guide. Works only while "
-      "the newest step in your undo history is one this token made; changes made by people are taken back in the "
-      "editor or on the guide page. Not for live polls or running guides.",
-      {"survey_id": SURVEY_ID}, ["survey_id"], role="editor", read_only=False, title=("Rückgängig", "Undo"))
-def undo_last(agent, args):
+def _own_step(agent, args, again):
+    """Take back (again: redo) the newest step of the person's history, if this token made it."""
     from app import undo
     from app.models import EditStep
 
     survey = _undoable(agent, args)
-    steps = undo.history(survey, agent.user)["undo"]
+    steps = undo.history(survey, agent.user)["redo" if again else "undo"]
     if not steps:
-        raise ToolError(de_en("Es gibt nichts mehr zurückzunehmen.", "There is nothing more to undo."))
+        raise ToolError(de_en("Es gibt nichts mehr zu wiederholen.", "There is nothing more to redo.") if again
+                        else de_en("Es gibt nichts mehr zurückzunehmen.", "There is nothing more to undo."))
     top = db.session.get(EditStep, steps[0].id)
     if agent.token_id is None or (top.data or {}).get("agent") != agent.token_id:
-        raise ToolError(de_en("Der letzte Schritt im Verlauf stammt nicht von diesem Agenten („{step}“); "
-                              "zurücknehmen lässt er sich im Editor bzw. auf der Leitfadenseite.",
-                              "The last step in the history was not made by this agent (“{step}”); it can be "
-                              "undone in the editor or on the guide page.", step=undo.label(top)))
-    result = editor_call("editor.undo", survey, form={"only": str(top.id)})
+        raise ToolError(de_en("Der nächste Schritt im Verlauf stammt nicht von diesem Agenten („{step}“); "
+                              "das geht im Editor bzw. auf der Leitfadenseite.",
+                              "The next step in the history was not made by this agent (“{step}”); that is done "
+                              "in the editor or on the guide page.", step=undo.label(top)))
+    form = {"only": str(top.id)}
+    result = (editor_call("editor.redo", survey, form=form) if again
+              else editor_call("editor.undo", survey, form=form))
     answer = result.json or {}
     if answer.get("stale"):
         raise ToolError(de_en("Der Verlauf hat sich inzwischen geändert; bitte noch einmal.",
                               "The history has changed in the meantime; please try again."))
     if not answer.get("done"):
-        raise ToolError(answer.get("error") or de_en("Nicht zurückgenommen.", "Not undone."))
-    return {"undone": _plain(answer.get("label") or "")}
+        raise ToolError(answer.get("error") or (de_en("Nicht wiederholt.", "Not redone.") if again
+                                                 else de_en("Nicht zurückgenommen.", "Not undone.")))
+    return _plain(answer.get("label") or "")
+
+
+@tool("undo", "Take back this agent's last change of a draft questionnaire or draft interview guide. Works only while "
+      "the newest step in your undo history is one this token made; changes made by people are taken back in the "
+      "editor or on the guide page. Not for live polls or running guides.",
+      {"survey_id": SURVEY_ID}, ["survey_id"], role="editor", read_only=False, title=("Rückgängig", "Undo"))
+def undo_last(agent, args):
+    return {"undone": _own_step(agent, args, again=False)}
+
+
+@tool("redo", "Make again the change this agent took back last with undo (draft questionnaire or draft interview "
+      "guide). Works only while the next step to redo in your history is one this token made and nothing was "
+      "changed since: a new change ends what can be redone.",
+      {"survey_id": SURVEY_ID}, ["survey_id"], role="editor", read_only=False, title=("Wiederholen", "Redo"))
+def redo_last(agent, args):
+    return {"redone": _own_step(agent, args, again=True)}
 
 
 # --- several changes at once (MCP round 2, E3) ---------------------------------------------------------------------
