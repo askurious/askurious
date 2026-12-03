@@ -269,14 +269,34 @@ def sections(survey, data, table, summary, lang="de", n=None, facts=None, sem=No
     ones). facts: the kept facts of the method page (methods.facts) of the same pool: their sentences on choice
     experiments, Standort and tasks stand in for those made from `table`, which is then only needed for the
     hypotheses (audit 2026-10-10, Q-Rest). sem: a function giving the structural equation model of the same pool as
-    the results page keeps it (None: estimated here from `table`)."""
-    from app import constructs, hypotheses, methods
-    from app.items.base import plain
-    from app.surveys import pool_counts
-
+    the results page keeps it (None: estimated here from `table`). In sections: sample, instruments, exclusions,
+    analysis and results."""
     t = TEXT[lang]
     plan = study_plan.plan_of(survey)
-    out = []
+    out = [(t["sample"], _sample_paragraphs(survey, plan, t, lang, n))]
+    measures = _measures(survey, data, table, facts, t, lang)
+    if measures:
+        out.append((t["instruments"], measures))
+    cleaning = [exclusions(survey, summary, lang)] if summary else []
+    if plan["rules"]:
+        cleaning.append(t["rules"].format(rules=plan["rules"]))
+    if cleaning:
+        out.append((t["exclusions"], cleaning))
+    hyps = plan["hypotheses"]
+    if hyps:
+        analysis, uses_sem = _analysis_paragraphs(survey, plan, t, lang)
+        out.append((t["analysis"], analysis))
+        if table is not None:
+            lines = _result_lines(survey, table, hyps, t, lang, sem if uses_sem else False)
+            if lines:
+                out.append((t["results"], lines))
+    return out
+
+
+def _sample_paragraphs(survey, plan, t, lang, n):
+    """Who took part, how they were recruited, when, and the planned power."""
+    from app.surveys import pool_counts
+
     sample = []
     target = plan["sample"]["target"]
     sample.append(t["n"].format(title=survey.title, n=pool_counts(survey)["real"] if n is None else n,
@@ -295,7 +315,14 @@ def sections(survey, data, table, summary, lang="de", n=None, facts=None, sem=No
                  for i, p in ps["rows"] if p["n"]]
         sample.append(t["power"].format(parts="; ".join(parts), h=", ".join(f"H{i}" for i in ps["by"]), n=ps["n"],
                                         e=ps["exclusions"], c=ps["completions"]))
-    out.append((t["sample"], sample))
+    return sample
+
+
+def _measures(survey, data, table, facts, t, lang):
+    """A sentence per scale or construct, then those of the method page on choice experiments, Standort, voice
+    messages, tasks and coded open answers."""
+    from app import constructs, methods
+    from app.items.base import plain
 
     measures = []
     rows = {(r["code"], r.get("sub")): r for r in ((data or {}).get("overview") or {}).get("rows", [])}
@@ -315,132 +342,176 @@ def sections(survey, data, table, summary, lang="de", n=None, facts=None, sem=No
             elif info:
                 measures.append(t["single"].format(label=label, code=item.code)
                                 + (f" ({info['citation']})" if info.get("citation") else ""))
-    if table is not None or facts is not None:  # the sentences of the method page (app/methods.py) on choice
-        # experiments and Standort: kept with its facts, or made from the table
-        for c in facts["choice"] if facts is not None else methods._choice(survey, table):
-            measures.append(c["text_de"] if lang == "de" else methods._choice_en(c) + ".")
-        for loc in facts["location"] if facts is not None else methods._location(survey, table):
-            measures.append(methods.location_de(loc) if lang == "de" else methods.location_en(loc) + ".")
-        # voice messages (G7); facts kept before they existed have none
-        for v in (facts.get("voice") or []) if facts is not None else methods._voice(survey, table):
-            measures.append(methods.voice_de(v) if lang == "de" else methods.voice_en(v) + ".")
-        for task in facts["tasks"] if facts is not None else methods._tasks(survey, table):
-            measures.append(task["text_de"] if lang == "de" else task["text_en"] + ".")
-        from app import coding  # categorised open answers
+    if table is not None or facts is not None:
+        measures += _method_page_sentences(survey, table, facts, lang)
+    return measures
 
-        for c in coding.methods_sentences(survey):
-            measures.append(c["text_de"] if lang == "de" else c["text_en"])
-    if measures:
-        out.append((t["instruments"], measures))
 
-    cleaning = [exclusions(survey, summary, lang)] if summary else []
-    if plan["rules"]:
-        cleaning.append(t["rules"].format(rules=plan["rules"]))
-    if cleaning:
-        out.append((t["exclusions"], cleaning))
+def _method_page_sentences(survey, table, facts, lang):
+    """The sentences of the method page (app/methods.py) on choice experiments and Standort: kept with its facts, or
+    made from the table."""
+    from app import coding, methods
+
+    out = []
+    for c in facts["choice"] if facts is not None else methods._choice(survey, table):
+        out.append(c["text_de"] if lang == "de" else methods._choice_en(c) + ".")
+    for loc in facts["location"] if facts is not None else methods._location(survey, table):
+        out.append(methods.location_de(loc) if lang == "de" else methods.location_en(loc) + ".")
+    # voice messages (G7); facts kept before they existed have none
+    for v in (facts.get("voice") or []) if facts is not None else methods._voice(survey, table):
+        out.append(methods.voice_de(v) if lang == "de" else methods.voice_en(v) + ".")
+    for task in facts["tasks"] if facts is not None else methods._tasks(survey, table):
+        out.append(task["text_de"] if lang == "de" else task["text_en"] + ".")
+    for c in coding.methods_sentences(survey):  # categorised open answers
+        out.append(c["text_de"] if lang == "de" else c["text_en"])
+    return out
+
+
+def _analysis_paragraphs(survey, plan, t, lang):
+    """(the paragraphs on how each hypothesis is tested, whether the structural equation model is used)."""
+    from app.sem import model as sem_model
 
     hyps = plan["hypotheses"]
-    if hyps:
-        analysis = []
-        for i, h in enumerate(hyps, 1):
-            a = h.get("analysis") or study_plan.suggest(survey, h)
-            test = ANALYSES_EN.get(a, a) if lang == "en" else study_plan.ANALYSES.get(a, "–")
-            analysis.append(t["hyp"].format(i=i, text=_sentence(h["text"]), test=test)
-                            + (t["explorative"] if h.get("after_start") else ""))
-        if any((h.get("analysis") or study_plan.suggest(survey, h)) not in ("describe", "") and not study_plan.untested(h)
-               for h in hyps):
-            from app.compare import MIN_GROUP
+    analysis = []
+    for i, h in enumerate(hyps, 1):
+        a = h.get("analysis") or study_plan.suggest(survey, h)
+        test = ANALYSES_EN.get(a, a) if lang == "en" else study_plan.ANALYSES.get(a, "–")
+        analysis.append(t["hyp"].format(i=i, text=_sentence(h["text"]), test=test)
+                        + (t["explorative"] if h.get("after_start") else ""))
+    if any((h.get("analysis") or study_plan.suggest(survey, h)) not in ("describe", "") and not study_plan.untested(h)
+           for h in hyps):
+        analysis.append(_tests_sentence(survey, plan, t))
+    analysis += _waves_and_diary(survey, plan, t)
+    uses_sem = sem_model.in_use(survey) and survey.sampling is None
+    if uses_sem:
+        analysis += _sem_paragraphs(survey, plan, t, lang)
+    return analysis, uses_sem
 
-            tests = t["tests"].format(min_group=MIN_GROUP)
-            k = len(study_plan.tested(survey))
-            if plan.get("holm") and k >= 2:  # the sentence on no correction gives way to the one on Holm (PA5)
-                tests = tests.replace(" Für mehrere Hypothesen wurde nicht korrigiert.", " " + t["holm"].format(k=k))                              .replace(" No correction was applied for multiple hypotheses.", " " + t["holm"].format(k=k))
-            analysis.append(tests)
-        from app import wave_list
-        from app.sem import bootstrap as sem_bootstrap
-        from app.sem import model as sem_model
-        from app.sem import verdicts as sem_verdicts
 
-        linked = len(wave_list.of(survey))
-        if linked >= 2:  # the models over the waves (app/panel/models.py)
-            from app.panel import models as panel_models
+def _tests_sentence(survey, plan, t):
+    from app.compare import MIN_GROUP
 
-            analysis.append(t["waves"].format(k=linked))
-            if panel_models.settings(survey)["vars"]:
-                analysis.append(t["waves_models"])
-            if any(h.get("kind") == "lagged" for h in hyps):
-                analysis.append(t["lagged"])
-        if survey.sampling is not None and any(
-                (h.get("analysis") or study_plan.suggest(survey, h)) in ("r", "rho") or h.get("kind") == "effect" for h in hyps):
-            opts = plan["diary"]  # the multilevel model of a diary study (app/diary/model.py)
-            analysis.append(t["mixed"].format(slope=t["mixed_slope"] if opts["slope"] else "",
-                                              lag=t["mixed_lag"] if opts["lagged"] else ""))
-        uses_sem = sem_model.in_use(survey) and survey.sampling is None
-        if uses_sem:
-            analysis.append(t["sem_pls" if sem_model.method_of(survey) == "pls" else "sem_cb"].format(draws=sem_model.BOOT_DRAWS))
-            if any(h.get("kind") == "mediation" for h in hyps):
-                analysis.append(t["sem_ind"].format(draws=sem_model.BOOT_DRAWS))
-            if any(h.get("kind") == "correlation" and h.get("analysis") == "sem" for h in hyps):
-                analysis.append(t["sem_cov"])
-            if any(h.get("kind") == "moderation" for h in hyps):
-                analysis.append(t["sem_mod"])
-            opts = plan["sem"]
-            if opts["controls"]:
-                analysis.append(t["sem_controls"].format(c=", ".join(opts["controls"])))
-            if opts["second"] and sem_model.method_of(survey) != "pls":
-                analysis.append(t["sem_second"].format(c=", ".join(opts["second"])))
-            if opts["alternative"] and sem_model.method_of(survey) != "pls":
-                numbers = {h.get("id"): n for n, h in enumerate(plan["hypotheses"], 1)}
-                left = [(f"H{numbers.get(k[2:], '?')}" if k[0] == "h" else
-                         (f"den direkten Effekt in H{numbers.get(k[2:], '?')}" if lang == "de" else
-                          f"the direct effect in H{numbers.get(k[2:], '?')}")) for k in opts["alternative"]]
-                analysis.append(t["sem_compare"].format(c=", ".join(left)))
-            if opts["ordinal"] and sem_model.method_of(survey) != "pls":
-                analysis.append(t["sem_wlsmv"])
-            elif opts["missing"] == "fiml" and sem_model.method_of(survey) != "pls":
-                analysis.append(t["sem_fiml"])
-            if opts["invariance"]:
-                group = (("die Sprache der Befragung" if lang == "de" else "the language of the survey")
-                         if opts["invariance"] == study_plan.LANG_GROUPS else opts["invariance"])
-                analysis.append(t["sem_invariance"].format(g=group))
-            from app.sem import versions as sem_versions
+    tests = t["tests"].format(min_group=MIN_GROUP)
+    k = len(study_plan.tested(survey))
+    if plan.get("holm") and k >= 2:  # the sentence on no correction gives way to the one on Holm (PA5)
+        tests = tests.replace(" Für mehrere Hypothesen wurde nicht korrigiert.", " " + t["holm"].format(k=k)) \
+            .replace(" No correction was applied for multiple hypotheses.", " " + t["holm"].format(k=k))
+    return tests
 
-            versions = sem_versions.page(survey)  # an exploratory version is named as one (model versions 2026-10-26)
-            if versions and versions["exploratory"]:
-                analysis.append(t["sem_exploratory"].format(k=versions["current"].number, m=versions["main"].number, c="; ".join(
-                    sem_versions.changes(versions["main"].settings, versions["current"].settings))))
-            if sem_model.method_of(survey) == "pls":
-                analysis.append(t["sem_pls_more"])
-                if opts["second"] or opts["hoc"]:  # higher-order constructs (2026-10-26)
-                    analysis.append(t["sem_higher"].format(c=", ".join(opts["second"] + [g["name"] for g in opts["hoc"]])))
-                if opts["formative"]:
-                    analysis.append(t["sem_formative"].format(c=", ".join(opts["formative"])))
-                    if opts["global"]:  # the redundancy analysis (formative check 2026-10-26)
-                        analysis.append(t["sem_redundancy"].format(
-                            c=", ".join(f"{c} → {g}" for c, g in opts["global"].items())))
-            if opts["single"] and sem_model.method_of(survey) != "pls":
-                rel = (lambda r: f"{r:.2f}" if lang == "en" else f"{r:.2f}".replace(".", ","))
-                analysis.append(t["sem_single"].format(c=", ".join(f"{c}: {rel(r)}" for c, r in opts["single"].items())))
-        out.append((t["analysis"], analysis))
-        if table is not None:
-            found = hypotheses.evaluate(survey, table, lang, correct=False)
-            sem_result = ((sem() if sem else sem_model.estimate(survey, table)) if uses_sem else None)
-            if sem_result is not None:  # the results page's model on the same pool, with its bootstrap if there is one
-                boot = sem_bootstrap.boot_state(survey, sem_result) or {}
-                sem_verdicts.apply(found, sem_result, hyps, boot.get("result"), lang)
-            hypotheses.with_holm(survey, found, lang)
-            lines = []
-            if sem_result is not None and sem_verdicts.fit_sentence(sem_result.get("fit"), lang):
-                lines.append(t["sem_fit"].format(n=sem_result["n"], fit=sem_verdicts.fit_sentence(sem_result["fit"], lang)))
-            for i, r in enumerate(found, 1):
-                if r.get("sentence"):
-                    verdict = r["verdict"] if lang == "de" else VERDICT_EN.get(r["verdict"], r["verdict"])
-                    sentence = r["sentence"].replace("<sub>s</sub>", "s")
-                    lines.append(t["result"].format(i=i, verdict=verdict, sentence=sentence)
-                                 + (" " + t["sensitivity"] + " " + r["sensitivity"]["text"] if r.get("sensitivity") else ""))
-            if lines:
-                out.append((t["results"], lines))
+
+def _waves_and_diary(survey, plan, t):
+    """The models over the waves of a panel (app/panel/models.py) and the multilevel model of a diary study
+    (app/diary/model.py)."""
+    from app import wave_list
+
+    hyps, out = plan["hypotheses"], []
+    linked = len(wave_list.of(survey))
+    if linked >= 2:
+        from app.panel import models as panel_models
+
+        out.append(t["waves"].format(k=linked))
+        if panel_models.settings(survey)["vars"]:
+            out.append(t["waves_models"])
+        if any(h.get("kind") == "lagged" for h in hyps):
+            out.append(t["lagged"])
+    if survey.sampling is not None and any(
+            (h.get("analysis") or study_plan.suggest(survey, h)) in ("r", "rho") or h.get("kind") == "effect" for h in hyps):
+        opts = plan["diary"]
+        out.append(t["mixed"].format(slope=t["mixed_slope"] if opts["slope"] else "",
+                                     lag=t["mixed_lag"] if opts["lagged"] else ""))
     return out
+
+
+def _sem_paragraphs(survey, plan, t, lang):
+    """The structural equation model: its method, what it estimates, the options of the study plan, an exploratory
+    version."""
+    from app.sem import model as sem_model
+    from app.sem import versions as sem_versions
+
+    hyps, opts = plan["hypotheses"], plan["sem"]
+    pls = sem_model.method_of(survey) == "pls"
+    out = [t["sem_pls" if pls else "sem_cb"].format(draws=sem_model.BOOT_DRAWS)]
+    if any(h.get("kind") == "mediation" for h in hyps):
+        out.append(t["sem_ind"].format(draws=sem_model.BOOT_DRAWS))
+    if any(h.get("kind") == "correlation" and h.get("analysis") == "sem" for h in hyps):
+        out.append(t["sem_cov"])
+    if any(h.get("kind") == "moderation" for h in hyps):
+        out.append(t["sem_mod"])
+    if opts["controls"]:
+        out.append(t["sem_controls"].format(c=", ".join(opts["controls"])))
+    if not pls:
+        out += _sem_cb_options(plan, t, lang)
+    if opts["invariance"]:
+        group = (("die Sprache der Befragung" if lang == "de" else "the language of the survey")
+                 if opts["invariance"] == study_plan.LANG_GROUPS else opts["invariance"])
+        out.append(t["sem_invariance"].format(g=group))
+    versions = sem_versions.page(survey)  # an exploratory version is named as one (model versions 2026-10-26)
+    if versions and versions["exploratory"]:
+        out.append(t["sem_exploratory"].format(k=versions["current"].number, m=versions["main"].number, c="; ".join(
+            sem_versions.changes(versions["main"].settings, versions["current"].settings))))
+    if pls:
+        out += _sem_pls_options(opts, t)
+    if opts["single"] and not pls:
+        rel = (lambda r: f"{r:.2f}" if lang == "en" else f"{r:.2f}".replace(".", ","))
+        out.append(t["sem_single"].format(c=", ".join(f"{c}: {rel(r)}" for c, r in opts["single"].items())))
+    return out
+
+
+def _sem_cb_options(plan, t, lang):
+    """Covariance-based: second-order factors, compared alternatives, ordered categories or FIML."""
+    opts, out = plan["sem"], []
+    if opts["second"]:
+        out.append(t["sem_second"].format(c=", ".join(opts["second"])))
+    if opts["alternative"]:
+        numbers = {h.get("id"): n for n, h in enumerate(plan["hypotheses"], 1)}
+        left = [(f"H{numbers.get(k[2:], '?')}" if k[0] == "h" else
+                 (f"den direkten Effekt in H{numbers.get(k[2:], '?')}" if lang == "de" else
+                  f"the direct effect in H{numbers.get(k[2:], '?')}")) for k in opts["alternative"]]
+        out.append(t["sem_compare"].format(c=", ".join(left)))
+    if opts["ordinal"]:
+        out.append(t["sem_wlsmv"])
+    elif opts["missing"] == "fiml":
+        out.append(t["sem_fiml"])
+    return out
+
+
+def _sem_pls_options(opts, t):
+    """PLS: higher-order constructs (2026-10-26), formative constructs and their redundancy analysis."""
+    out = [t["sem_pls_more"]]
+    if opts["second"] or opts["hoc"]:
+        out.append(t["sem_higher"].format(c=", ".join(opts["second"] + [g["name"] for g in opts["hoc"]])))
+    if opts["formative"]:
+        out.append(t["sem_formative"].format(c=", ".join(opts["formative"])))
+        if opts["global"]:  # the redundancy analysis (formative check 2026-10-26)
+            out.append(t["sem_redundancy"].format(
+                c=", ".join(f"{c} → {g}" for c, g in opts["global"].items())))
+    return out
+
+
+def _result_lines(survey, table, hyps, t, lang, sem):
+    """The result of each hypothesis as a sentence, with the fit of the structural equation model first. sem: the
+    function giving the model kept for the results page, None to estimate it here, False when no model is used."""
+    from app import hypotheses
+    from app.sem import bootstrap as sem_bootstrap
+    from app.sem import model as sem_model
+    from app.sem import verdicts as sem_verdicts
+
+    found = hypotheses.evaluate(survey, table, lang, correct=False)
+    sem_result = (sem() if sem else sem_model.estimate(survey, table)) if sem is not False else None
+    if sem_result is not None:  # the results page's model on the same pool, with its bootstrap if there is one
+        boot = sem_bootstrap.boot_state(survey, sem_result) or {}
+        sem_verdicts.apply(found, sem_result, hyps, boot.get("result"), lang)
+    hypotheses.with_holm(survey, found, lang)
+    lines = []
+    if sem_result is not None and sem_verdicts.fit_sentence(sem_result.get("fit"), lang):
+        lines.append(t["sem_fit"].format(n=sem_result["n"], fit=sem_verdicts.fit_sentence(sem_result["fit"], lang)))
+    for i, r in enumerate(found, 1):
+        if r.get("sentence"):
+            verdict = r["verdict"] if lang == "de" else VERDICT_EN.get(r["verdict"], r["verdict"])
+            sentence = r["sentence"].replace("<sub>s</sub>", "s")
+            lines.append(t["result"].format(i=i, verdict=verdict, sentence=sentence)
+                         + (" " + t["sensitivity"] + " " + r["sensitivity"]["text"] if r.get("sensitivity") else ""))
+    return lines
 
 
 def markdown(survey, parts, lang="de"):

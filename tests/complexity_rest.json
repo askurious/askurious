@@ -50,7 +50,6 @@
  "app.mcp:endpoint": 23,
  "app.methods:draft": 33,
  "app.methods:facts_text": 22,
- "app.methods_text:sections": 48,
  "app.paper:evaluate": 31,
  "app.paper_pdf:_build_sheet": 28,
  "app.quality:values": 21,
