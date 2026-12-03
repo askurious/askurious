@@ -199,6 +199,7 @@
   "app.paired_analysis",
   "app.paired_design",
   "app.panel.power",
+  "app.panel.tables",
   "app.person_statistics",
   "app.plan_model",
   "app.power",

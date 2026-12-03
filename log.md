@@ -8194,3 +8194,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/panel/power.py (5 Funktionen: Kovarianzen der Within-Anteile je Welle, zu große Effekte, Populationsmatrix, Treffer, Simulation) trägt an allen Funktionen Annotationen mit numpy.typing und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typnamen `Array`, `Beta`; eine lokale Menge deklariert ihren Inhalt.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; too_large (auch mit Text statt Zahlen), population und _within bei 400 Zufallsmodellen (1 bis 4 Variablen, 2 bis 5 Wellen), run bei 6 Simulationen mit Fortschritt und _hit über alle Fälle gleich (1266 Vergleiche, Arrays bitgleich).
+
+## 2026-12-03: Typen im Rechenkern, Schritt 38: Modelltabellen der Panelmodelle annotiert
+
+- app/panel/tables.py (6 Funktionen: Wachstumskurve, Messinvarianz über die Wellen, Knoten, Messmodell latenter Variablen, CLPM und RI-CLPM) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. `Row` kommt aus app/sem/table.py; fünf lokale Listen deklarieren ihren Inhalt.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; alle sechs Funktionen bei 1500 Zufallsfällen (1 bis 5 Wellen, mit und ohne Prädiktoren und quadratischen Term, alle Invarianzstufen und eine unbekannte, Variablen mit und ohne Aussagen, CLPM und RI-CLPM, gleiche Pfade an und aus) gleich (10474 Vergleiche).
