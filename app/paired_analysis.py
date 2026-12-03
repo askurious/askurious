@@ -34,13 +34,22 @@ preferring i to j (same source).
 Input is the wide export table (export.rows), as for MaxDiff.
 """
 import math
+from collections.abc import Iterable, Mapping, Sequence
 from itertools import combinations
+from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from app.choice_model import MIN_PERSONS, Z95, ChoiceSet, critical, fit, once
 from app.lang import de_en
 from app.maxdiff_analysis import RIDGE, axis
+
+Array = NDArray[np.float64]
+Answered = Sequence[tuple[int, int, int]]  # (first, second, category from the view of the first), 0-based
+Persons = Sequence[tuple[Any, int | None, Answered]]  # per row (pid, version index, answered pairs)
+Counted = tuple[Array, Array, Array, Array, Array, Array, int]  # counts()
+Result = dict[str, Any]
 
 DRAWS = 2000
 BRADLEY_TERRY = ("Bradley, R. A., & Terry, M. E. (1952). Rank analysis of incomplete block designs: I. The method of "
@@ -64,7 +73,7 @@ SOURCES = (BRADLEY_TERRY, CATTELAN)
 MAX_MATRIX = 15  # the table option x option on the page up to this many options
 
 
-def categories(answer, steps=5):
+def categories(answer: str | None, steps: int = 5) -> list[int]:
     """The categories of an answer form: "choice" -1, +1; "tie" -1, 0, +1; "strength" -m .. +m."""
     if answer == "choice":
         return [-1, 1]
@@ -76,20 +85,20 @@ def categories(answer, steps=5):
 
 # --- reading the wide export ------------------------------------------------------------------------------------
 
-def _num(x):
+def _num(x: Any) -> int | None:
     try:
         return int(float(x))
     except (TypeError, ValueError):
         return None
 
 
-def persons_from_table(item, table):
+def persons_from_table(item: Any, table: Any) -> list[tuple[Any, int | None, list[tuple[int, int, int]]]]:
     """Per row of the wide export (pid, version index or None, [(first, second, c)]) with 0-based option indices and c
     from the point of view of the option shown first. Parsed once per table; the result is shared, not to change."""
     return once(table, ("paired", item.id), lambda: _persons(item, table))
 
 
-def _persons(item, table):
+def _persons(item: Any, table: Any) -> list[tuple[Any, int | None, list[tuple[int, int, int]]]]:
     code = item.code
     versions = (item.config.get("design") or {}).get("versions") or []
     strength = item.config.get("answer") == "strength"
@@ -120,7 +129,7 @@ def _persons(item, table):
 
 # --- counts -----------------------------------------------------------------------------------------------------
 
-def counts(n, persons):
+def counts(n: int, persons: Persons) -> Counted:
     """Per option comparisons, wins, losses, ties (arrays), per ordered pair [i][j] the row's wins plus half its ties
     and the number of comparisons, and the number of persons with at least one answered pair."""
     comp, win, loss, tie = (np.zeros(n) for _ in range(4))
@@ -149,7 +158,7 @@ def counts(n, persons):
     return comp, win, loss, tie, pw, pn, people
 
 
-def person_scores(n, answered):
+def person_scores(n: int, answered: Answered) -> list[float | None]:
     """One person's (wins - losses) / comparisons per option (None if not compared), for the export."""
     comp, bal = [0] * n, [0] * n
     for a, b, c in answered:
@@ -163,7 +172,7 @@ def person_scores(n, answered):
 
 # --- consistency ------------------------------------------------------------------------------------------------
 
-def triads(n, answered):
+def triads(n: int, answered: Answered) -> tuple[int, int, float | None]:
     """(circular triads, decided triples, zeta or None) of one person. zeta only when every pair is decided."""
     beats = {}
     for a, b, c in answered:
@@ -185,12 +194,12 @@ def triads(n, answered):
     return circular, triples, zeta
 
 
-def random_like(circular, triples):
+def random_like(circular: int, triples: int) -> bool:
     """Not fewer circular triads than random choices give (a quarter of the decided triples), with at least one."""
     return triples > 0 and circular >= max(1, triples / 4)
 
 
-def agreement(n, persons):
+def agreement(n: int, persons: Persons) -> tuple[float | None, int]:
     """Kendall's u over the persons who decided every pair (None with fewer than two such persons)."""
     full = [answered for _, _, answered in persons
             if len({(min(a, b), max(a, b)) for a, b, c in answered if c}) == n * (n - 1) // 2]
@@ -210,7 +219,8 @@ def agreement(n, persons):
 
 # --- the model --------------------------------------------------------------------------------------------------
 
-def parameters(n, persons, cats, comp=None):
+def parameters(n: int, persons: Persons, cats: Sequence[int],
+               comp: Array | None = None) -> tuple[list[int], dict[int, int], int, int, dict[int, int]]:
     """(estimated options, {option: column}, k, delta column, {|c|: theta column}): one utility per compared option
     except the reference (the last), then delta, then theta_0 .. theta_(m-1) where the answer form has them. `comp`:
     the comparisons per option from counts() when the caller has them already (audit 2026-10-10, P8)."""
@@ -233,12 +243,13 @@ def parameters(n, persons, cats, comp=None):
     return est, col, k, delta, theta
 
 
-def _used(persons, cats):
+def _used(persons: Persons, cats: Sequence[int]) -> set[int]:
     """The steps (|c|) of the answer form that occur among the answers."""
     return {abs(c) for _, _, answered in persons for _, _, c in answered if c in cats}
 
 
-def choice_sets(n, persons, cats, comp=None):
+def choice_sets(n: int, persons: Persons, cats: Sequence[int],
+                comp: Array | None = None) -> tuple[list[ChoiceSet], list[int], int, int, dict[int, int]]:
     """One ChoiceSet per answered pair (its categories as alternatives, those of the steps somebody answered), with the
     person for clustering."""
     est, col, k, delta, theta = parameters(n, persons, cats, comp)
@@ -267,34 +278,35 @@ def choice_sets(n, persons, cats, comp=None):
     return sets, est, k, delta, theta
 
 
-def components(n, persons):
+def components(n: int, persons: Persons) -> list[list[int]]:
     """Groups of options linked through answered pairs; one group = connected."""
     parent = list(range(n))
 
-    def root(i):
+    def root(i: int) -> int:
         while parent[i] != i:
             parent[i] = parent[parent[i]]
             i = parent[i]
         return i
 
-    seen = set()
+    seen: set[int] = set()
     for _, _, answered in persons:
         for a, b, _ in answered:
             seen.update((a, b))
             parent[root(a)] = root(b)
-    groups = {}
+    groups: dict[int, list[int]] = {}
     for i in sorted(seen):
         groups.setdefault(root(i), []).append(i)
     return list(groups.values())
 
 
-def worths(u):
+def worths(u: Array) -> Array:
     """100 · exp(u) / sum exp(u) over the last axis."""
     e = np.exp(u - u.max(axis=-1, keepdims=True))
     return 100 * e / e.sum(axis=-1, keepdims=True)
 
 
-def model(n, persons, labels, cats, counted=None):
+def model(n: int, persons: Persons, labels: Sequence[str], cats: Sequence[int],
+          counted: Counted | None = None) -> Result | None:
     """The adjacent-categories Bradley-Terry model for the results page (dict), or None without data. `counted`: the
     result of counts() when the caller has it already, so one build counts once (audit 2026-10-10, P8)."""
     comp, win, loss, tie, pw, pn, people = counted or counts(n, persons)
@@ -318,7 +330,7 @@ def model(n, persons, labels, cats, counted=None):
     penalty = RIDGE * (M.T @ M)
     separated = [i for i in est if comp[i] and (win[i] == comp[i] or loss[i] == comp[i])]
     ridge = bool(separated)
-    info = {}
+    info: dict[str, Any] = {}
     beta, cov, ll, converged, iterations = fit(sets, k, ridge=penalty if ridge else 0.0, info=info)
     if not ridge and (not converged or cov is None or np.max(np.abs(beta)) > 15):
         ridge = True
@@ -375,7 +387,7 @@ def model(n, persons, labels, cats, counted=None):
         warnings.append(de_en("{n} Option(en) nie verglichen; sie fehlen im Modell.",
                               "{n} option(s) never compared; they are missing from the model.", n=n - m))
     place = {j: x for x, j in enumerate(keep)}
-    rows = []
+    rows: list[Result] = []
     for j, i in enumerate(est):
         x = place.get(j)
         out = i in separated and scaled
@@ -396,14 +408,15 @@ def model(n, persons, labels, cats, counted=None):
     return result
 
 
-def chart(model_, width=720, label_w=250, value_w=56, row_h=24, bar_h=14):
+def chart(model_: Mapping[str, Any], width: int = 720, label_w: int = 250, value_w: int = 56, row_h: int = 24,
+          bar_h: int = 14) -> Result:
     """Bars of the values (0 at the left) with their 95 % intervals, as the MaxDiff scores (maxdiff_analysis.chart)."""
     from app.maxdiff_analysis import chart as md_chart
 
     return md_chart(model_, width, label_w, value_w, row_h, bar_h)
 
 
-def analyse(item, table, labels):
+def analyse(item: Any, table: Any, labels: Sequence[str]) -> Result:
     """Everything the results page shows of a paired comparison."""
     n = len(labels)
     persons = persons_from_table(item, table)
@@ -411,7 +424,7 @@ def analyse(item, table, labels):
     cats = categories(answer, item.config.get("steps", 5))
     counted = counts(n, persons)
     comp, win, loss, tie, pw, pn, people = counted
-    rows = []
+    rows: list[Result] = []
     for i in range(n):
         rows.append({"n": i + 1, "label": labels[i], "comparisons": int(comp[i]), "wins": int(win[i]),
                      "losses": int(loss[i]), "ties": int(tie[i]),
@@ -451,7 +464,7 @@ def analyse(item, table, labels):
     return out
 
 
-def _hist(zetas, bins=10):
+def _hist(zetas: Iterable[float], bins: int = 10) -> list[int]:
     """Counts of zeta in ten classes from 0 to 1 (1 itself in the last)."""
     out = [0] * bins
     for z in zetas:
