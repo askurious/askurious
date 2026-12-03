@@ -21,6 +21,9 @@ The answer is {row id: {column id: value}} (and rows.HIDDEN: the rows not shown)
 left empty is its number, a column's is s1, s2, ...
 """
 
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
+
 from app import carry, rows
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
@@ -68,38 +71,41 @@ SINGLE_POINTS = tuple(range(2, 11))
 LIST_POINTS = tuple(range(2, 21))  # answers of a drop-down list or a multiple choice column
 MAX_TEXT = 200
 PART_RE = __import__("re").compile(r"^[A-Za-z0-9_]{1,30}\Z")  # the part of a variable name a row or column adds
+Col = dict[str, Any]  # a column of config["columns"]
+Row = dict[str, Any]  # a row of config["rows"]
+Cells = dict[str, Any]  # the answers of one row: {column id: value}
 r_when_col = r_maybe(r_dict(col=r_id, codes=r_list(LIST_POINTS[-1], r_int(1, LIST_POINTS[-1]), low=1)))
 
 
-def column_defaults(kind="single"):
+def column_defaults(kind: str = "single") -> Col:
     return {"id": _new_id(), "code": "", "kind": kind, "points": 5 if kind == "single" else 3,
             "anchors": "agree" if kind == "single" else "custom", "labeling": "full", "level": LEVELS[kind][0],
             "required": False, "dont_know": False, "number": "integer", "min": None, "max": None}
 
 
-def kind_names():
+def kind_names() -> list[tuple[str, str]]:
     return [(k, KIND_NAMES[k][1] if english() else KIND_NAMES[k][0]) for k in KINDS]
 
 
-def has_labels(col):
+def has_labels(col: Col) -> bool:
     return col.get("kind") in ("single", "multi", "dropdown")
 
 
-def points_of(col):
+def points_of(col: Col) -> int:
     allowed = SINGLE_POINTS if col.get("kind") == "single" else LIST_POINTS
     p = col.get("points")
     return p if isinstance(p, int) and p in allowed else (5 if col.get("kind") == "single" else 3)
 
 
-def column_code(index, col):
+def column_code(index: int, col: Col) -> str:
     return col.get("code") or f"s{index + 1}"
 
 
-def row_code(index, row):
+def row_code(index: int, row: Row) -> str:
     return row.get("code") or str(index + 1)
 
 
-def cell_applies(col, cells):
+def cell_applies(col: Col, cells: Cells | None) -> bool:
     """Whether a column is asked in a row with these answers so far (E10): always without a condition, otherwise once
     the column it depends on has one of its answers. A column whose own condition fails has no value, so a chain of
     conditions falls with its first link."""
@@ -109,7 +115,7 @@ def cell_applies(col, cells):
     return (cells or {}).get(when.get("col")) in (when.get("codes") or [])
 
 
-def clean_when(col, earlier):
+def clean_when(col: Col, earlier: Iterable[Col]) -> dict[str, Any] | None:
     """The condition of a column as stored: only on a choice or drop-down column to its left (earlier: the columns
     before it) and only with answers that column has; None otherwise."""
     when = col.get("when")
@@ -170,21 +176,21 @@ class SideBySide(ItemType):
 
     # --- settings -----------------------------------------------------------------------------------------------
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         first, second = column_defaults("single"), column_defaults("single")
         first.update(points=2, anchors="custom", level="nominal")
         return {"rows": [{"id": _new_id(), "code": ""}], "columns": [first, second], "randomize": False}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         return {"question": "", "rows": {}, "titles": {}, "labels": {}, "units": {}}
 
-    def columns(self, item):
+    def columns(self, item: Any) -> list[Col]:
         return [c for c in read_cfg(item).get("columns", []) if c.get("kind") in KINDS]
 
-    def column(self, item, cid):
+    def column(self, item: Any, cid: str | None) -> Col | None:
         return next((c for c in self.columns(item) if c["id"] == cid), None)
 
-    def labels(self, item, col, lang):
+    def labels(self, item: Any, col: Col, lang: str | None) -> list[str]:
         """The labels of the answers of a column in `lang`, as many as it has points; with "nur Endpunkte" the ones in
         between are empty."""
         from app.items.likert import anchor_labels, shown_labels
@@ -196,10 +202,10 @@ class SideBySide(ItemType):
         found = (found + [""] * n)[:n]
         return shown_labels(found, col.get("labeling")) if col.get("kind") == "single" else found
 
-    def title(self, item, col, lang=None):
+    def title(self, item: Any, col: Col, lang: str | None = None) -> str:
         return (item.t(lang).get("titles") or {}).get(col["id"], "")
 
-    def when_text(self, item, col, lang=None, ui=None):
+    def when_text(self, item: Any, col: Col, lang: str | None = None, ui: str | None = None) -> str:
         """The condition of a column in words: „Genutzt?“ = ja (several answers with " / "); the quotation marks of
         the reader's language ui ("de"/"en"; None: the page's), “Used?” = yes on an English page (X86)."""
         from app.items.base import plain
@@ -215,29 +221,29 @@ class SideBySide(ItemType):
         en = ui == "en" if ui is not None else english()
         return f"“{title}” = {said}" if en else f"„{title}“ = {said}"
 
-    def unit(self, item, col, lang=None):
+    def unit(self, item: Any, col: Col, lang: str | None = None) -> str:
         return (item.t(lang).get("units") or {}).get(col["id"], "")
 
-    def anchor_names(self):
+    def anchor_names(self) -> Any:
         from app.items.likert import Likert
 
         return Likert().anchor_names()
 
-    def anchor_presets(self, lang):
+    def anchor_presets(self, lang: str | None) -> Any:
         from app.items.likert import Likert
 
         return Likert().anchor_presets(lang)
 
-    def kind_names(self):
+    def kind_names(self) -> list[tuple[str, str]]:
         return kind_names()
 
-    def level_names(self, col):
+    def level_names(self, col: Col) -> list[tuple[str, str]]:
         from app.items.base import level_labels
 
         names = level_labels()
         return [(lv, names[lv]) for lv in LEVELS[col.get("kind", "single")]]
 
-    def preview_empty(self, item):
+    def preview_empty(self, item: Any) -> tuple[str, None] | None:
         if any(c.get("id") for c in self.columns(item)) and read_cfg(item).get("rows"):
             texts = item.text("rows") or {}
             if any(texts.get(r["id"]) for r in read_cfg(item).get("rows", [])):
@@ -245,7 +251,7 @@ class SideBySide(ItemType):
         return de_en("Die Vorschau erscheint, sobald die erste Zeile eingetragen ist.",
                      "The preview appears as soon as the first row is entered."), None
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         config = dict(item.config or {})
         texts = dict(item.texts or {})
         lt = dict(texts.get(lang, {}))
@@ -253,7 +259,7 @@ class SideBySide(ItemType):
         row_texts = dict(lt.get("rows") or {})
         titles, labels, units = dict(lt.get("titles") or {}), dict(lt.get("labels") or {}), dict(lt.get("units") or {})
         before_cols = {c["id"]: c for c in config.get("columns", [])}
-        relabelled = set()  # columns whose labels follow a new number of points or answer scale
+        relabelled: set[str] = set()  # columns whose labels follow a new number of points or answer scale
 
         ids, codes, values = form.getlist("row_id"), form.getlist("row_code"), form.getlist("row_text")
         if structural:
@@ -269,7 +275,7 @@ class SideBySide(ItemType):
             config["rows"] = new_rows[:MAX_ROWS]
             config["randomize"] = bool(form.get("randomize"))
 
-            columns = []
+            columns: list[Col] = []
             for cid in form.getlist("col_id")[:MAX_COLUMNS + 1]:
                 title = form.get(f"col_title_{cid}", "").strip()
                 code = form.get(f"col_code_{cid}", "").strip()
@@ -348,7 +354,7 @@ class SideBySide(ItemType):
             carry.from_form(item, form)
         carry.sync(item)
 
-    def _relabel(self, texts, lang, col, current):
+    def _relabel(self, texts: dict[str, Any], lang: str, col: Col, current: list[str] | None) -> list[str]:
         """New labels for a column whose number of points, answer scale or kind changed: the standard labels of the
         answer scale in every language, or own labels resized (both ends stay). Writes the other languages into
         `texts` and returns those of `lang` (current: its labels so far)."""
@@ -356,7 +362,7 @@ class SideBySide(ItemType):
 
         n = points_of(col)
 
-        def fitted(code_lang, labels):
+        def fitted(code_lang: str, labels: list[str] | None) -> list[str]:
             if col["kind"] == "single" and col.get("anchors") not in (None, "custom"):
                 return anchor_labels(code_lang, n, col["anchors"])
             return resize_labels(labels, n) if labels else [""] * n
@@ -367,10 +373,10 @@ class SideBySide(ItemType):
                 texts[code_lang] = {**per, "labels": {**(per.get("labels") or {}), col["id"]: fitted(code_lang, found)}}
         return fitted(lang, current)
 
-    def carry_view(self, item, lang):
+    def carry_view(self, item: Any, lang: str | None) -> Any:
         return carry.editor_view(item, lang)
 
-    def row_conditions(self, item, lang):
+    def row_conditions(self, item: Any, lang: str | None) -> Any:
         """The editor's part "Zeilen nur manchen zeigen" (app/rows.py)."""
         from app.items.base import plain
 
@@ -378,13 +384,13 @@ class SideBySide(ItemType):
         return rows.editor_view(item, [(r, plain(texts.get(r["id"], "")), f"{item.code}_…_{row_code(i, r)}")
                                        for i, r in enumerate(read_cfg(item).get("rows", [])) if not r.get("src")], lang)
 
-    def remap_config(self, config, twin):
+    def remap_config(self, config: dict[str, Any], twin: Any) -> dict[str, Any]:
         config = carry.remap(self.key, config, twin)
         if not any(r.get("when") for r in config.get("rows", [])):
             return config
         return {**config, "rows": rows.remap(config["rows"], twin)}
 
-    def answer_shape(self, item):
+    def answer_shape(self, item: Any) -> dict[str, Any]:
         """Codes of rows and columns, and per column its kind, points and number type: once real answers exist they
         stay as they are (ItemType.answer_shape)."""
         shape = super().answer_shape(item)
@@ -392,11 +398,11 @@ class SideBySide(ItemType):
                                       for c in self.columns(item)]}
         return shape
 
-    def read_shape(self, item):
+    def read_shape(self, item: Any) -> dict[str, Any]:
         """Per column "weiß nicht" and its condition: switched off, -98 would count as a value; a condition set or
         changed later would export answered cells as -77 "nicht gefragt", as the condition is read from the answer
         and not stored per cell (audit 2026-10-10, N-3; decision E10 of the side-by-side matrix)."""
-        out = {}
+        out: dict[str, Any] = {}
         for c in self.columns(item):
             out[f"dont_know|{c['id']}"] = bool(c.get("dont_know"))
             out[f"when|{c['id']}"] = c.get("when") or None
@@ -404,8 +410,8 @@ class SideBySide(ItemType):
 
     # --- check ----------------------------------------------------------------------------------------------------
 
-    def validate(self, item):
-        problems = []
+    def validate(self, item: Any) -> list[str]:
+        problems: list[str] = []
         c = read_cfg(item)
         all_rows, cols = c.get("rows", []), self.columns(item)
         if not all_rows:
@@ -440,7 +446,7 @@ class SideBySide(ItemType):
             problems.append(de_en("Variablennamen der Zellen sind nicht eindeutig", "the variable names of the cells are not unique"))
         return problems + rows.problems(item, all_rows, lambda i, r: row_code(i, r), "Zeile") + carry.problems(item)
 
-    def check_warnings(self, item):
+    def check_warnings(self, item: Any) -> list[str]:
         """E4: hints that do not block the start."""
         out = super().check_warnings(item)
         cols = self.columns(item)
@@ -461,7 +467,8 @@ class SideBySide(ItemType):
 
     # --- page -----------------------------------------------------------------------------------------------------
 
-    def statements(self, item, lang, order=None, answers=None):
+    def statements(self, item: Any, lang: str | None, order: Sequence[str] | None = None,
+                   answers: Any = None) -> list[dict[str, Any]]:
         """The rows this person sees, in the order shown (as Likert.statements)."""
         rtexts = item.t(lang).get("rows", {})
         all_rows = read_cfg(item).get("rows", [])
@@ -473,14 +480,15 @@ class SideBySide(ItemType):
             found.sort(key=lambda r: rank.get(r["id"], len(rank)))
         return found
 
-    def order_codes(self, item):
+    def order_codes(self, item: Any) -> dict[str, str] | None:
         if not read_cfg(item).get("randomize"):
             return None
         return {r["id"]: f"{item.code}_{row_code(i, r)}" for i, r in enumerate(read_cfg(item).get("rows", []))}
 
-    def layout(self, item, lang):
+    def layout(self, item: Any, lang: str | None) -> dict[str, Any]:
         """What the page needs per column: kind, points, labels, title, unit, and the width the table takes on a
         computer (below it the rows show as cards, E6)."""
+        out: list[dict[str, Any]]
         out, width = [], 160
         for i, col in enumerate(self.columns(item)):
             kind = col["kind"]
@@ -497,14 +505,14 @@ class SideBySide(ItemType):
                         "when": col.get("when")})
         return {"columns": out, "width": width}
 
-    def applies(self, item, answers):
+    def applies(self, item: Any, answers: Any) -> bool:
         all_rows = read_cfg(item).get("rows", [])
         return (not all_rows or len(rows.hidden(all_rows, answers, item.survey)) < len(all_rows)) and carry.applies(item, answers)
 
-    def one_click(self, item):
+    def one_click(self, item: Any) -> bool:
         return False  # several columns: the page waits for "Next"
 
-    def _cell(self, item, col, raw, lang):
+    def _cell(self, item: Any, col: Col, raw: Sequence[Any], lang: str | None) -> Any:
         """The stored value of one cell from the form (raw: a list of the sent values), None if empty; raises
         AnswerError for a value that is no answer of the column."""
         kind = col["kind"]
@@ -540,7 +548,7 @@ class SideBySide(ItemType):
             raise AnswerError(tr(lang, "Die Antwort ist zu lang.", "The answer is too long."))
         return text or None
 
-    def range_hint(self, col, lang):
+    def range_hint(self, col: Col, lang: str | None) -> str:
         from app.items.base import number_text
 
         lo, hi = col.get("min"), col.get("max")
@@ -551,12 +559,17 @@ class SideBySide(ItemType):
             return tr(lang, "Bitte geben Sie eine Zahl ab {lo} ein.", "Please enter a number of at least {lo}.", lo=number_text(lo, lang))
         return tr(lang, "Bitte geben Sie eine Zahl bis {hi} ein.", "Please enter a number of at most {hi}.", hi=number_text(hi, lang))
 
-    def field(self, item, row, col):
+    def field(self, item: Any, row: Row, col: Col) -> str:
         return f"i{item.id}_{row['id']}_{col['id']}"
 
-    def parse_answer(self, item, form, lang="de", meta=None, answers=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Any = None,
+                     answers: Any = None) -> dict[str, Any]:
         all_rows = read_cfg(item).get("rows", [])
         gone = rows.hidden(all_rows, answers, item.survey)
+        answer: dict[str, Any]
+        error: AnswerError | None
+        bad: Any  # (row id, column id) of the first error, set with it
+        open_: dict[str, list[str]]
         answer, error, bad, open_ = {}, None, None, {}
         if gone:
             answer[rows.HIDDEN] = sorted(gone)
@@ -564,7 +577,7 @@ class SideBySide(ItemType):
         for row in all_rows:
             if row["id"] in gone:
                 continue
-            cells = {}
+            cells: Cells = {}
             for col in cols:
                 if not cell_applies(col, cells):
                     continue  # not asked in this row (E10): an answer sent anyway (no script) is dropped
@@ -590,28 +603,30 @@ class SideBySide(ItemType):
         if error is None and not missing:
             return answer
         names = {r["id"]: plain(r["text"]) for r in self.statements(item, lang, answers=answers)}
-        said = []
+        said: list[str] = []
         if error is not None:
-            col = self.column(item, bad[1])
+            col = self.column(item, bad[1])  # type: ignore[assignment]  # a column of cols: found
             said.append(f"{error} ({self.where(item, col, [bad[0]], names, lang)})")
         if missing and (item.required or any(c.get("required") for c in cols)):
-            where = ", ".join(self.where(item, self.column(item, cid), rids, names, lang) for cid, rids in open_.items())
+            where = ", ".join(
+                self.where(item, self.column(item, cid), rids, names, lang)  # type: ignore[arg-type]  # as above
+                for cid, rids in open_.items())
             said.append(tr(lang, "Bitte füllen Sie alle Pflichtfelder aus (noch offen: {n} – {where}).",
                            "Please fill in all required fields ({n} still open – {where}).", n=missing, where=where))
         raise AnswerError(" ".join(said))
 
-    def where(self, item, col, row_ids, names, lang):
+    def where(self, item: Any, col: Col, row_ids: Sequence[str], names: Mapping[str, str], lang: str | None) -> str:
         """Which cells a message means, in words: „Genutzt?“ bei Bus, or „Genutzt?“ in 3 Zeilen (X35)."""
         title = plain(self.title(item, col, lang))
         if len(row_ids) == 1:
             return tr(lang, "„{col}“ bei {row}", "“{col}” for {row}", col=title, row=names.get(row_ids[0], ""))
         return tr(lang, "„{col}“ in {n} Zeilen", "“{col}” in {n} rows", col=title, n=len(row_ids))
 
-    def cell_marks(self, item, cells, lang, every=False):
+    def cell_marks(self, item: Any, cells: Any, lang: str | None, every: bool = False) -> dict[str, str]:
         """{column id: message} of the cells of one row the page marks after a failed "Next" (X35): a value that is
         no answer with what is wrong, a required cell left empty with "" (`every`, the nudge: every empty cell that
         is asked). A cell whose condition does not hold is never marked."""
-        out = {}
+        out: dict[str, str] = {}
         cells = cells if isinstance(cells, dict) else {}
         for col in self.columns(item):
             if not cell_applies(col, cells):
@@ -627,10 +642,10 @@ class SideBySide(ItemType):
                     out[col["id"]] = str(e)
         return out
 
-    def display_value(self, item, form, meta=None):
-        out = {}
+    def display_value(self, item: Any, form: Any, meta: Any = None) -> dict[str, Any]:
+        out: dict[str, Any] = {}
         for row in read_cfg(item).get("rows", []):
-            cells = {}
+            cells: Cells = {}
             for col in self.columns(item):
                 raw = [v for v in form.getlist(self.field(item, row, col)) if v not in (None, "")]
                 if not raw:
@@ -645,24 +660,24 @@ class SideBySide(ItemType):
                 out[row["id"]] = cells
         return out
 
-    def is_missing(self, item, answer):
+    def is_missing(self, item: Any, answer: Any) -> bool:
         if not isinstance(answer, dict):
             return True
         gone = rows.hidden_in(answer)
-        def open_in(cells):
+        def open_in(cells: Cells) -> bool:
             return not cells or any(cell_applies(c, cells) and cells.get(c["id"]) in (None, "", []) for c in self.columns(item))
 
         return any(open_in(answer.get(r["id"]) or {}) for r in read_cfg(item).get("rows", []) if r["id"] not in gone)
 
     # --- export ---------------------------------------------------------------------------------------------------
 
-    def _cells(self, item):
+    def _cells(self, item: Any) -> list[tuple[str, Col, Row, int | None]]:
         """[(export column, column, row, answer number or None)] in the order of the export: column by column. Built
         once per element while an export plan is open (exports and results.compute; code review 2026-10-15, A9)."""
         return prepared(item, "sbs_cells", lambda: self._list_cells(item))
 
-    def _list_cells(self, item):
-        out = []
+    def _list_cells(self, item: Any) -> list[tuple[str, Col, Row, int | None]]:
+        out: list[tuple[str, Col, Row, int | None]] = []
         all_rows = read_cfg(item).get("rows", [])
         for ci, col in enumerate(self.columns(item)):
             for ri, row in enumerate(all_rows):
@@ -673,22 +688,22 @@ class SideBySide(ItemType):
                     out.append((base, col, row, None))
         return out
 
-    def _cell_of(self, item, column):
+    def _cell_of(self, item: Any, column: str) -> tuple[Any, Any, Any]:
         """(column, row, answer number) of an export column: looked up in a dict built once per element while an
         export plan is open (exports and results.compute); a linear search per column made up to 4000 columns
         quadratic (code review 2026-10-15, A9)."""
         index = prepared(item, "sbs_cell_of", lambda: {name: (col, row, k) for name, col, row, k in self._cells(item)})
         return index.get(column, (None, None, None))
 
-    def open_columns(self, item):
+    def open_columns(self, item: Any) -> list[str]:
         return [c for c, _ in self.export_columns(item) if self.lists_texts(item, c)]  # the columns "Kurztext"
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         from app.items.base import plain
 
         lang = None
         rtexts = item.text("rows") or {}
-        out = []
+        out: list[tuple[str, str]] = []
         for name, col, row, k in self._cells(item):
             label = f"{plain(rtexts.get(row['id'], ''))} – {plain(self.title(item, col, lang))}"
             if k is not None:
@@ -700,9 +715,9 @@ class SideBySide(ItemType):
             out.append((name, label))
         return out
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         gone = rows.hidden_in(answer)
-        out = {}
+        out: dict[str, Any] = {}
         for name, col, row, k in self._cells(item):
             if answer is None:
                 out[name] = None
@@ -723,7 +738,7 @@ class SideBySide(ItemType):
                 out[name] = v
         return out
 
-    def column_level(self, item, column):
+    def column_level(self, item: Any, column: str) -> str | None:
         col, _, k = self._cell_of(item, column)
         if col is None:
             return None
@@ -731,18 +746,18 @@ class SideBySide(ItemType):
             return "nominal"
         return col.get("level") if col.get("level") in LEVELS[col["kind"]] else LEVELS[col["kind"]][0]
 
-    def missing_codes(self, item, column):
+    def missing_codes(self, item: Any, column: str) -> tuple[int, ...]:
         col, row, k = self._cell_of(item, column)
         if col is None:
             return ()
         found = (rows.NOT_SHOWN,) if rows.partial(row) or col.get("when") else ()
         return found + ((DONT_KNOW_CODE,) if col.get("dont_know") and col["kind"] == "single" else ())
 
-    def lists_texts(self, item, column):
+    def lists_texts(self, item: Any, column: str) -> bool:
         col, _, _ = self._cell_of(item, column)
         return col is not None and col["kind"] == "text"
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[str | None, str, dict[str, str] | None]:
         """Results page: answers with their labels in the order of the column; numbers as numbers, texts listed."""
         col, _, k = self._cell_of(item, column)
         if col is None:
@@ -759,15 +774,18 @@ class SideBySide(ItemType):
             return "auto", self.unit(item, col, lang), None
         return "auto", "", None
 
-    def is_ratio(self, item):
+    def is_ratio(self, item: Any) -> bool:
         return False
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]] | None:
         """(type, value labels, notes) of one cell: value labels in the survey language `lang`, notes in the reader's
         language `ui`. The type is a key of export.TYPES_EN."""
         col, row, k = self._cell_of(item, column)
         if col is None:
             return None
+        notes: list[str]
+        missing: list[str]
         notes, values, missing = [], "", []
         if rows.partial(row):
             missing.append(in_lang(ui, "{n} = nicht gezeigt", "{n} = not shown", n=rows.NOT_SHOWN))
@@ -825,8 +843,8 @@ class SideBySide(ItemType):
             notes.append(in_lang(ui, "Pflichtangabe", "required"))
         return typ, values, notes
 
-    def questionnaire_lines(self, item, lang):
-        lines = []
+    def questionnaire_lines(self, item: Any, lang: str | None) -> list[str]:
+        lines: list[str] = []
         for i, col in enumerate(self.columns(item)):
             what = self.title(item, col, lang)
             if has_labels(col):
@@ -838,14 +856,14 @@ class SideBySide(ItemType):
 
     # --- piping: one value per cell (E15) ---------------------------------------------------------------------------
 
-    def pipe_parts(self, item, lang):
+    def pipe_parts(self, item: Any, lang: str | None) -> list[tuple[str, str]]:
         from app.items.base import plain
 
         rtexts = item.text("rows", lang) or {}
         return [(name, f"{plain(rtexts.get(row['id'], ''))} – {plain(self.title(item, col, lang))}")
                 for name, col, row, k in self._cells(item) if k is None]
 
-    def pipe_part_text(self, item, answer, name, lang):
+    def pipe_part_text(self, item: Any, answer: Any, name: str, lang: str | None) -> str:
         from app.items.base import number_text, typed_text
 
         col, row, k = self._cell_of(item, name)
@@ -865,8 +883,8 @@ class SideBySide(ItemType):
 
     # --- dummy data, duration -----------------------------------------------------------------------------------------
 
-    def dummy_fields(self, item, rng, meta, answers=None):
-        fields = {}
+    def dummy_fields(self, item: Any, rng: Any, meta: Any, answers: Any = None) -> dict[str, Any]:
+        fields: dict[str, Any] = {}
         for row in self.statements(item, None, answers=answers):
             for col in self.columns(item):
                 name = self.field(item, row, col)
@@ -876,14 +894,14 @@ class SideBySide(ItemType):
                 elif kind == "multi":
                     fields[name] = [str(k) for k in range(1, points_of(col) + 1) if rng.random() < 0.4] or ["1"]
                 elif kind == "number":
-                    lo = col.get("min") if col.get("min") is not None else 0
+                    lo: Any = col.get("min") if col.get("min") is not None else 0
                     hi = col.get("max") if col.get("max") is not None else max(lo, 0) + 100
                     fields[name] = str(int(rng.uniform(lo, hi)) if col.get("number") != "decimal" else round(rng.uniform(lo, hi), 1))
                 else:
                     fields[name] = rng.choice(["ok", "gut", "geht so"])
         return fields
 
-    def seconds(self, item, read):
+    def seconds(self, item: Any, read: float) -> float:
         """About 3 s per answer field and row plus reading the rows and column questions."""
         n_rows = len(read_cfg(item).get("rows", []))
         return 4 + n_rows * (2 + 3 * len(self.columns(item)))
