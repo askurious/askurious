@@ -16,12 +16,14 @@ most one value in missing).
 """
 import re
 import struct
+from collections.abc import Iterable, Mapping, MutableMapping, Sequence
 from datetime import datetime
+from typing import Any
 
 SYSMIS = -1.7976931348623157e308
 HIGHEST = 1.7976931348623157e308
 LOWEST = struct.unpack("<d", bytes.fromhex("feffffffffffefff"))[0]  # second-lowest double
-MEASURES = {"nominal": 1, "ordinal": 2, "scale": 3}
+MEASURES: dict[str | None, int] = {"nominal": 1, "ordinal": 2, "scale": 3}
 RESERVED = {"ALL", "AND", "BY", "EQ", "GE", "GT", "LE", "LT", "NE", "NOT", "OR", "TO", "WITH"}
 MAX_STRING = 255     # bytes of a plain string variable (and of what one segment of a very long one holds)
 MAX_LONG = 32767     # bytes of a very long string
@@ -29,14 +31,17 @@ SEGMENT = 252        # SPSS counts the segments of a very long string per 252 by
 EPOCH = datetime(1582, 10, 14)  # dates are seconds since then
 # format type and width of the date variables: SDATE10 (1987/05/23), TIME5 (14:30), DATETIME17 (23-MAY-1987 14:30),
 # MOYR8 (MAY 1987)
-DATE_FORMATS = {"date": (39, 10), "time": (21, 5), "datetime": (22, 17), "month": (28, 8)}
+DATE_FORMATS: dict[str, tuple[int, int]] = {"date": (39, 10), "time": (21, 5), "datetime": (22, 17), "month": (28, 8)}
 
 
-def _i(*values):
+Var = Mapping[str, Any]  # one variable, see above
+
+
+def _i(*values: int) -> bytes:
     return struct.pack(f"<{len(values)}i", *values)
 
 
-def _cut(text, limit):
+def _cut(text: Any, limit: int) -> bytes:
     """UTF-8 bytes of text, at most `limit` bytes, never cutting a character in half."""
     data = str(text or "").encode("utf-8")
     if len(data) <= limit:
@@ -44,11 +49,11 @@ def _cut(text, limit):
     return data[:limit].decode("utf-8", "ignore").encode("utf-8")
 
 
-def _pad(data, size, fill=b" "):
+def _pad(data: bytes, size: int, fill: bytes = b" ") -> bytes:
     return data + fill * (size - len(data))
 
 
-def valid_name(name, taken):
+def valid_name(name: Any, taken: set[str]) -> str:
     """An SPSS variable name (letters, digits, _ . @ # $; starts with a letter; max. 64 bytes), unique."""
     n = re.sub(r"[^A-Za-z0-9_.@#$]", "_", str(name or "")) or "v"
     if not n[0].isalpha():
@@ -65,27 +70,29 @@ def valid_name(name, taken):
     return n
 
 
-def spss_names(names):
+def spss_names(names: Iterable[Any]) -> dict[str, str]:
     """{name: SPSS variable name} for the columns of one file (valid_name): a reserved word (TO, BY, ...) gets "v_"
     in front, a name over 64 bytes is cut, and one that then equals another gets "_2", "_3". The result depends on
     the set of names only, not on their order, so the .sav, the .sps and the codebook agree: names that are valid
     already keep themselves, the others follow in sorted order."""
-    names = list(dict.fromkeys(str(n) for n in names))
-    valid = [n for n in names if valid_name(n, set()) == n]
-    count = {}
+    unique = list(dict.fromkeys(str(n) for n in names))
+    valid = [n for n in unique if valid_name(n, set()) == n]
+    count: dict[str, int] = {}
     for n in valid:
         count[n.upper()] = count.get(n.upper(), 0) + 1
+    out: dict[str, str]
+    taken: set[str]
     out, taken = {}, set()
     for n in valid:
         if count[n.upper()] == 1:  # SPSS does not tell case apart: two such names are renamed below
             out[n] = n
             taken.add(n.upper())
-    for n in sorted(n for n in names if n not in out):
+    for n in sorted(n for n in unique if n not in out):
         out[n] = valid_name(n, taken)
     return out
 
 
-def _segments(width):
+def _segments(width: int) -> list[int]:
     """Widths of the segments a string variable of `width` bytes is stored in: itself up to 255 bytes, else
     segments of width 255 and a shorter last one (each segment holds 255 bytes of the text, the last the rest)."""
     if width <= MAX_STRING:
@@ -94,8 +101,10 @@ def _segments(width):
     return [MAX_STRING] * (n - 1) + [width - (n - 1) * SEGMENT]
 
 
-def _short_names(names):
+def _short_names(names: Sequence[str]) -> list[str]:
     """Unique 8-byte names for the dictionary; the long names follow in record 7.13."""
+    out: list[str]
+    taken: set[str]
     out, taken = [], set()
     for i, name in enumerate(names):
         short = re.sub(r"[^A-Z0-9_]", "", name.upper())[:8]
@@ -106,11 +115,12 @@ def _short_names(names):
     return out
 
 
-def _segment_names(shorts, parts):
+def _segment_names(shorts: Sequence[str], parts: Sequence[Sequence[int]]) -> list[list[str]]:
     """Per variable the 8-byte names of the further segments of a very long string (none for the others)."""
+    out: list[list[str]]
     taken, out = set(shorts), []
     for short, widths in zip(shorts, parts):
-        names = []
+        names: list[str] = []
         for k in range(1, len(widths)):
             name, n = short[:8 - len(str(k))] + str(k), 0
             while name in taken:
@@ -122,7 +132,7 @@ def _segment_names(shorts, parts):
     return out
 
 
-def date_number(kind, text):
+def date_number(kind: str | None, text: Any) -> float | None:
     """A date or time written as ISO text as the number SPSS keeps: seconds since 14 October 1582, a time of
     day in seconds since midnight; a month is its first day. None if the text is no such date."""
     try:
@@ -134,7 +144,7 @@ def date_number(kind, text):
         return None
 
 
-def _format(var):
+def _format(var: Var) -> int:
     if var.get("date"):
         typ, width = DATE_FORMATS[var["date"]]
         return (typ << 16) | (width << 8)
@@ -143,7 +153,7 @@ def _format(var):
     return (5 << 16) | (min(int(var.get("print_width") or 8), 40) << 8) | var.get("decimals", 0)
 
 
-def _string_missing(var):
+def _string_missing(var: Var) -> list[bytes]:
     """The missing values of a string variable as SPSS keeps them: at most three, each padded to 8 bytes (longer
     codes cannot be declared)."""
     if var["kind"] != "str":
@@ -152,7 +162,7 @@ def _string_missing(var):
     return [_pad(c, 8) for c in codes[:3]]
 
 
-def _missing(var):
+def _missing(var: Var) -> tuple[list[bytes], int]:
     """([8-byte values], n_missing_values) of the variable record: numbers up to three discrete values, or with
     missing_range (low, high; low None = LOWEST) -2 for the range alone and -3 with one discrete value; strings up
     to 8 bytes wide up to three values (wider strings: record 7.22, n 0 here)."""
@@ -169,7 +179,8 @@ def _missing(var):
     return [struct.pack("<d", v) for v in discrete], len(discrete)
 
 
-def write(variables, rows, file_label=""):
+def write(variables: Sequence[MutableMapping[str, Any]], rows: Sequence[Sequence[Any]],
+          file_label: Any = "") -> bytes:
     """The .sav file as bytes. `rows` are lists of values in the order of `variables` (None = missing)."""
     for var in variables:
         if var["kind"] == "str":
@@ -184,6 +195,7 @@ def write(variables, rows, file_label=""):
            now.strftime("%d %b %y").encode("ascii"), now.strftime("%H:%M:%S").encode("ascii"),
            _pad(_cut(file_label, 64), 64), b"\0\0\0"]
 
+    positions: list[int]
     index, positions = 1, []  # dictionary index (1-based, counting continuation records) per variable
     for var, short, widths, sizes, names in zip(variables, shorts, parts, units, more):
         positions.append(index)
@@ -202,7 +214,7 @@ def write(variables, rows, file_label=""):
                 out.append(_i(2, -1, 0, 0, 0, 0) + b" " * 8)
             index += size
 
-    long_labels = []  # value labels of strings over 8 bytes go into record 7.21
+    long_labels: list[MutableMapping[str, Any]] = []  # value labels of strings over 8 bytes go into record 7.21
     for var, pos in zip(variables, positions):
         labels = var.get("value_labels") or {}
         if not labels or (var["kind"] == "str" and var["width"] > MAX_STRING):
@@ -219,7 +231,7 @@ def write(variables, rows, file_label=""):
 
     out.append(_i(7, 3, 4, 8, 20, 0, 0, -1, 1, 1, 2, 65001))                         # machine integers
     out.append(_i(7, 4, 8, 3) + struct.pack("<3d", SYSMIS, HIGHEST, LOWEST))         # machine floats
-    display = []
+    display: list[int] = []
     for var, widths in zip(variables, parts):
         for width in widths:  # one entry per segment
             shown = (DATE_FORMATS[var["date"]][1] if var.get("date") else 8) if var["kind"] == "num" else min(max(width, 8), 40)
@@ -241,14 +253,14 @@ def write(variables, rows, file_label=""):
     if long_missing:
         out.append(_i(7, 22, 1, len(long_missing)) + long_missing)
     if long_labels:
-        rec = b""
+        long_rec = b""
         for var in long_labels:
             name, width = var["name"].encode("utf-8"), var["width"]
-            rec += _i(len(name)) + name + _i(width, len(var["value_labels"]))
+            long_rec += _i(len(name)) + name + _i(width, len(var["value_labels"]))
             for value, text in var["value_labels"].items():
                 data = _cut(text, 120)
-                rec += _i(width) + _pad(_cut(value, width), width) + _i(len(data)) + data
-        out.append(_i(7, 21, 1, len(rec)) + rec)
+                long_rec += _i(width) + _pad(_cut(value, width), width) + _i(len(data)) + data
+        out.append(_i(7, 21, 1, len(long_rec)) + long_rec)
     out.append(_i(999, 0))
 
     for row in rows:
