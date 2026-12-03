@@ -44,7 +44,7 @@ from flask import abort, current_app, g, has_request_context, request, session, 
 from werkzeug.datastructures import MultiDict
 from werkzeug.exceptions import HTTPException
 
-from app import kind_access, limits, storage, undo
+from app import dummy, kind_access, limits, storage, undo
 from app.api_queries import UNTRUSTED_NOTE  # noqa: F401  (app/mcp.py names it here)
 from app.extensions import db
 from app.lang import de_en
@@ -1202,6 +1202,34 @@ def apply_changes(agent, args):
             "step": undo.label(step) if step is not None else None}
 
 
+# --- a test run with dummy data (MCP round 2, E5) ------------------------------------------------------------------
+
+
+@tool("generate_dummies", "Fill a draft with dummy participations in the background (a test run), to see whether questionnaire, flow "
+      "and results work out: random answers along the flow, as the button \"Create dummy data\" makes them, marked "
+      "as dummies (source \"dummy\") and kept apart from real data. Needs a pre-launch check without errors "
+      "(check_survey). n: how many (1 to 500; a survey has at most the server's limit of dummies in all). One run per "
+      "survey at a time; ask dummy_progress how far it is, then read get_results.",
+      {"survey_id": SURVEY_ID, "n": {"type": "integer", "minimum": 1, "maximum": 500}}, ["survey_id", "n"],
+      role="editor", read_only=False, title=("Dummy-Daten erzeugen", "Create dummy data"))
+def generate_dummies(agent, args):
+    survey = _editable(agent, args)
+    try:
+        n = dummy.start_run(survey, agent.user, args["n"])
+    except dummy.RunRefused as e:
+        raise ToolError(str(e)) from None
+    return {"survey_id": survey.id, "requested": n, **dummy.run_status(survey)}
+
+
+@tool("dummy_progress", "How far the test run of a survey is: state (waiting, running, done, failed; null when no run "
+      "is queued, e.g. it was done within generate_dummies), how many dummy participations the survey has now, and the "
+      "most it may have (null: no limit).",
+      {"survey_id": SURVEY_ID}, ["survey_id"], role="viewer", editor=True, title=("Stand der Dummy-Daten", "Dummy data progress"))
+def dummy_progress(agent, args):
+    survey = _survey(agent, args["survey_id"], "viewer")
+    return {"survey_id": survey.id, **dummy.run_status(survey)}
+
+
 # --- the survey itself -----------------------------------------------------------------------------------------------
 
 
@@ -2062,6 +2090,8 @@ OUTPUTS = {
     "undo": answer({"undone": STR}),
     "apply_changes": answer({"survey_id": INT, "applied": INT, "results": ARR, "step": TEXT_OR_NONE}),
     "redo": answer({"redone": STR}),
+    "generate_dummies": answer({"survey_id": INT, "requested": INT, **{"state": TEXT_OR_NONE, "failed_with": TEXT_OR_NONE, "dummy_participations": INT, "most": INT_OR_NONE}}),
+    "dummy_progress": answer({"survey_id": INT, **{"state": TEXT_OR_NONE, "failed_with": TEXT_OR_NONE, "dummy_participations": INT, "most": INT_OR_NONE}}),
     "create_survey": answer({"survey_id": INT, "title": STR, "languages": ARR, "blocks": ARR}),
     "update_survey": answer({"survey_id": INT, "title": STR}, MESSAGES),
     "set_image_style": answer({"survey_id": INT, "style": STR}, MESSAGES),
