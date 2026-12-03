@@ -5,7 +5,6 @@
  "app.boards.compute:_build": 34,
  "app.boards.compute:sample": 23,
  "app.boards.tiles:_compare": 24,
- "app.boards.tiles:_reduce": 50,
  "app.bounded:request": 25,
  "app.census:apply": 21,
  "app.choice_model:summarise": 25,
