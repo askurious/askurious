@@ -63,6 +63,30 @@ def test_reorder_among_siblings_and_take_it_back(app, client):
     assert _names(app, pid, main) == ["A", "B", "C", "D"]
 
 
+def test_einordnen_in_the_fold_bearbeiten_reorders_without_dragging(app, client):
+    """Drag-and-drop concept, E1: the fold "Bearbeiten" has "Einordnen" with the choices of a new category; it goes
+    through the route of dragging between siblings, one step in the history, taken back with "Rückgängig"."""
+    code, pid, rid, base, main, bea = _setup(app, client)
+    a, b, c = (_sub(client, base, main, n) for n in ("A", "B", "C"))
+    page = client.get(f"{base}?view=categories").data.decode()
+    assert f'data-tc-order="{c}" data-tc-order-of="{main}"' in page and "data-tc-order-after" in page
+    r = client.post(f"{base}/categories/{c}/order", data={"after": "start"})
+    assert r.status_code == 302 and _names(app, pid, main) == ["C", "A", "B"]
+    assert "„C“ eingeordnet." in client.get(r.headers["Location"]).data.decode()
+    client.post(f"{base}/categories/{c}/order", data={"after": str(a)})               # directly after A
+    assert _names(app, pid, main) == ["A", "C", "B"]
+    client.post(f"{base}/categories/{a}/order", data={"after": ""})                   # to the end
+    assert _names(app, pid, main) == ["C", "B", "A"]
+    client.post(f"{base}/categories/{a}/order", data={"after": str(main)})            # no sibling: the end, nothing moves
+    assert _names(app, pid, main) == ["C", "B", "A"]
+    client.post(f"{base}/undo")
+    assert _names(app, pid, main) == ["A", "C", "B"]
+    # a member without the right to move main categories sees no "Einordnen" at them
+    client.post(f"{base}/settings", data={"name": "Seminar", "question": "", "visibility": "all", "mains_fixed": "1"})
+    page = bea.get(f"{base}?view=categories").data.decode()
+    assert f'data-tc-order="{main}"' not in page
+
+
 def test_merge_and_harmonise_then_take_back_exactly(app, client):
     code, pid, rid, base, main, bea = _setup(app, client)
     a = _sub(client, base, main, "Müdigkeit", definition="müde sein")

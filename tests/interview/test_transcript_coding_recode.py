@@ -84,3 +84,39 @@ def test_move_a_passage_ask_notice_and_back(app, client):
         db.session.commit()
         assert all(not (e.data or {}).get("quote") and not (e.data or {}).get("where")
                    for e in db.session.scalars(db.select(CodingEvent).filter_by(project_id=pid, kind="recoded")))
+
+
+def test_other_category_on_passages_per_category(app, client):
+    """Drag-and-drop concept, E5: "Stellen je Kategorie" offers "Andere Kategorie …" at the passages one may move (own
+    ones; the team all), through the route of the coding view, with its "Rückgängig"."""
+    code, _sid = _guide(app, client)
+    a, _ = open_link(app, code, add(client, code, "Anna Neu"))
+    rid = begin(a, code)
+    text = "I: Wie war das?\nB: Anstrengend, sehr anstrengend.\nI: Und dann?\nB: Dann wurde es besser."
+    _transcript(app, rid, text)
+    pid = _new(client, code, start="empty")
+    base = f"/guide/{code}/interviews/coding/{pid}"
+    _decide(client, base)
+    client.post(f"{base}/categories/new", data={"kind": "main", "name": "Belastung"})
+    with app.app_context():
+        main = db.session.scalar(db.select(CodingCategory.id).filter_by(project_id=pid, kind="main"))
+    for name in ("Erschöpfung", "Zeitdruck"):
+        client.post(f"{base}/categories/new", data={"kind": "sub", "parent": main, "name": name, "definition": "x"})
+    with app.app_context():
+        ids = dict(db.session.execute(db.select(CodingCategory.name, CodingCategory.id).filter_by(project_id=pid)).all())
+    tired, rush = ids["Erschöpfung"], ids["Zeitdruck"]
+    g, _ = open_link(app, code, add(client, code, "Gruppe 1", has_interview="1", may_interview="", may_code="all"))
+    start, later = text.index("Anstrengend"), text.index("besser")
+    theirs = g.post(f"{base}/i/{rid}/codings", json={"start": start, "end": start + 11, "cat": tired}, headers=FETCH).json["coding"]
+    ours = client.post(f"{base}/i/{rid}/codings", json={"start": later, "end": later + 6, "cat": tired}, headers=FETCH).json["coding"]
+
+    page = client.get(f"{base}/passages?cat={tired}").data.decode()                   # the team: both
+    assert page.count("data-tc-recode=") == 2 and "data-tc-recode-dialog" in page and "transcript_coding_passages.js" in page
+    assert f'<option value="{rush}"' in page
+    page = g.get(f"{base}/passages?cat={tired}").data.decode()                         # a coder: the own one
+    assert page.count("data-tc-recode=") == 1 and f"/codings/{theirs['id']}/recode" in page
+
+    d = client.post(f"{base}/i/{rid}/codings/{ours['id']}/recode", json={"cat": rush}, headers=FETCH).json
+    assert d["ok"] and _codings(app, rid)[ours["id"]]["cat"] == rush
+    assert f"/codings/{ours['id']}/recode" not in client.get(f"{base}/passages?cat={tired}").data.decode()
+    assert client.post(d["undo_url"], headers=FETCH).json["ok"] and _codings(app, rid)[ours["id"]]["cat"] == tired

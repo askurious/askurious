@@ -38,6 +38,7 @@ PAGE_SCRIPTS = {
     "comment_images.js": "data-comment-shot",
     "data.js": "data-seal-check",
     "transcript_upload.js": "data-upload-pending",
+    "transcript_coding_passages.js": "data-tc-recode-dialog",
 }
 
 
