@@ -358,6 +358,13 @@ carries a value of the page (the width of a bar, a colour of the palette, a posi
 `style="--pct: {{ pct }}%"` that a rule uses). A fixed look is a class in app.css or the folder's sheet. The count per
 template only falls: `python tests/ui/test_inline_styles.py --update`; never raise a count by hand.
 
+`tests/platform/test_types.py` runs mypy (pinned in requirements-dev.txt, `tools/mypy.ini`) over the computing core,
+the modules under "core" of tests/layers_rest.json, by the same kind of ratchet (`tests/types_rest.json`; code
+quality review 2026-12-02, E6): the messages per file and error code only fall (`python tests/platform/test_types.py
+--update`), and a module under "typed" keeps an annotation on every parameter and return. New functions in the core
+carry annotations; numpy arrays as `npt.NDArray[np.float64]` (numpy.typing). A real error mypy finds is reported to
+Ralf before it is fixed: it may change a result.
+
 ## Where tests go
 
 The tests live in one folder per area: `tests/accounts`, `analysis`, `dashboards`, `diary`, `editor`, `exports`,
