@@ -20,11 +20,17 @@ every column of the model must be ordinal (at most MAX_CATEGORIES answers; a 0/1
 variable may not have paths leaving it while it is explained itself (its error variance would reach further), and
 interaction terms, single questions with a reliability, formative constructs and FIML do not combine with it."""
 import math
+from collections.abc import Mapping, Sequence
 from statistics import NormalDist
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 
 from app.sem import base as sem
+from app.sem.base import Array, Result
+
+Codes = npt.NDArray[np.intp]  # the categories of a column as 0 .. K-1
 
 MAX_CATEGORIES = 10
 BOUND = 8.0  # stands in for an infinite threshold
@@ -53,22 +59,22 @@ _ANGLE_LIMIT = 0.95  # Askurious default: up to |r| = 0.95 the angle integral, a
 _erf = np.vectorize(math.erf)
 
 
-def phi(x):
+def phi(x: npt.ArrayLike) -> Array:
     return np.exp(-0.5 * np.asarray(x, dtype=float) ** 2) / math.sqrt(2 * math.pi)
 
 
-def Phi(x):
+def Phi(x: npt.ArrayLike) -> Array:
     return 0.5 * (1 + _erf(np.asarray(x, dtype=float) / math.sqrt(2)))
 
 
-def _owen_t(h, a):
+def _owen_t(h: Array, a: Array) -> Array:
     """Owen's T(h, a) = 1/(2 pi) int_0^a exp(-h^2 (1 + t^2) / 2) / (1 + t^2) dt for 0 <= a <= 1 (flat arrays)."""
     t = a[None, :] * (_NODES[:, None] + 1) / 2  # (points, m)
     q = 1 + t * t
     return a / 2 * (_WEIGHTS @ (np.exp(-0.5 * (h * h)[None, :] * q) / q)) / (2 * math.pi)
 
 
-def _owen_t_ratio(x, y):
+def _owen_t_ratio(x: Array, y: Array) -> Array:
     """T(x, y / x) for flat arrays x, y, not both 0 in one place. Up to |y / x| = 1 the integral itself; beyond it
     T(x, a) = sign(a) (1/4 - (Phi(|x|) - 1/2) (Phi(|y|) - 1/2) - T(|y|, |x / y|)) (Owen, 1956), which keeps the
     integral on (0, 1) and needs no division by x (x = 0 gives T(0, +-inf) = +-1/4)."""
@@ -87,7 +93,7 @@ def _owen_t_ratio(x, y):
     return out
 
 
-def bvn(h, k, r):
+def bvn(h: npt.ArrayLike, k: npt.ArrayLike, r: float) -> Array:
     """P(X < h, Y < k) of the standard bivariate normal with correlation r (arrays h, k of one shape).
 
     |r| <= 0.95: d P / d r is the density; with r = sin(t) and integrated over the angle from 0,
@@ -128,31 +134,31 @@ def bvn(h, k, r):
     return np.clip(out, 0.0, 1.0).reshape(shape)
 
 
-def bvn_density(h, k, r):
+def bvn_density(h: npt.ArrayLike, k: npt.ArrayLike, r: float) -> Array:
     """The density of the standard bivariate normal with correlation r at (h, k)."""
     h, k = np.asarray(h, dtype=float), np.asarray(k, dtype=float)
     q = 1 - r * r
     return np.exp(-(h * h - 2 * r * h * k + k * k) / (2 * q)) / (2 * math.pi * math.sqrt(q))
 
 
-def _codes(column):
+def _codes(column: Array) -> tuple[Codes, int]:
     """The categories of a column as 0 .. K-1 and K."""
     values = np.unique(column)
     return np.searchsorted(values, column), len(values)
 
 
-def thresholds(codes, K):
+def thresholds(codes: Codes, K: int) -> Array:
     """tau_1 .. tau_{K-1} from the cumulative shares of the categories 0 .. K-1."""
     counts = np.bincount(codes, minlength=K)
     cum = np.cumsum(counts)[:-1] / len(codes)
     return np.array([_N.inv_cdf(min(max(c, 1e-10), 1 - 1e-10)) for c in cum])
 
 
-def _bounds(tau):
+def _bounds(tau: Array) -> Array:
     return np.concatenate([[-BOUND], tau, [BOUND]])
 
 
-def _cells(ta, tb, r):
+def _cells(ta: Array, tb: Array, r: float) -> tuple[Array, Array, tuple[Array, Array, Array]]:
     """The probabilities of all cells (Ka, Kb) and their derivatives by r, by the upper and the lower thresholds."""
     a, b = _bounds(ta), _bounds(tb)
     H, K = np.meshgrid(a, b, indexing="ij")
@@ -163,7 +169,7 @@ def _cells(ta, tb, r):
     return np.maximum(pi, 1e-300), dpi, (H, K, F)
 
 
-def polychoric(ca, Ka, cb, Kb, ta, tb, start=0.0):
+def polychoric(ca: Codes, Ka: int, cb: Codes, Kb: int, ta: Array, tb: Array, start: float = 0.0) -> tuple[float, Array]:
     """The ML correlation of two ordinal columns (codes ca, cb) with their thresholds fixed (Olsson, 1979): Fisher
     scoring on r. Returns (r, the cell table n_ij)."""
     n = np.zeros((Ka, Kb))
@@ -184,13 +190,13 @@ def polychoric(ca, Ka, cb, Kb, ta, tb, start=0.0):
     return r, n
 
 
-def _edge_slope(t, other, r):
+def _edge_slope(t: Array, other: Array, r: float) -> Array:
     """The slope of Phi2(t, other; r) along t: phi(t) times the conditional probability
     Phi((other - r t) / sqrt(1 - r^2)) of the other coordinate below its bound."""
     return phi(t) * Phi((other - r * t) / math.sqrt(1 - r * r))
 
 
-def _on_thresholds(category, at_upper, at_lower, K):
+def _on_thresholds(category: Codes, at_upper: Array, at_lower: Array, K: int) -> Array:
     """Per case the derivatives by the K - 1 inner thresholds of a quantity that rises with the upper bound of the
     case's category (by at_upper) and falls with its lower bound (by at_lower). Category c lies between the bounds c
     and c + 1; the outer bounds (+-BOUND) are no parameters and drop."""
@@ -202,7 +208,7 @@ def _on_thresholds(category, at_upper, at_lower, K):
     return out[:, 1:-1]
 
 
-def _threshold_influence(category, tau):
+def _threshold_influence(category: Codes, tau: Array) -> Array:
     """The influence of each case on the thresholds of one statement, (N, K - 1): its score of the univariate
     likelihood, sum log P(category), times the inverse information. The thresholds are this likelihood's maximum
     (Olsson, 1979, first step); the information is taken as the mean outer product of the scores (Muthén et al.,
@@ -216,7 +222,7 @@ def _threshold_influence(category, tau):
     return np.linalg.solve(info, score.T).T
 
 
-def _correlation_influence(ca, cb, ta, tb, r, inf_a, inf_b):
+def _correlation_influence(ca: Codes, cb: Codes, ta: Array, tb: Array, r: float, inf_a: Array, inf_b: Array) -> Array:
     """The influence of each case on the polychoric correlation of one pair, (N,), with the thresholds estimated
     first (two-step estimator, Olsson, 1979; Muthén, 1984). The correlation solves mean s_r(r, tau) = 0; a first-order
     expansion in r and in the thresholds gives
@@ -237,7 +243,7 @@ def _correlation_influence(ca, cb, ta, tb, r, inf_a, inf_b):
     return (s_r - inf_a @ (s_r @ u_a / n) - inf_b @ (s_r @ u_b / n)) / float(s_r @ s_r / n)
 
 
-def moments(x):
+def moments(x: npt.ArrayLike) -> Result:
     """Thresholds, polychoric correlations and their asymptotic covariance Gamma of the complete ordinal data x
     (N, p): {"tau": [arrays], "r": matrix, "pairs": [(a, b)], "gamma": (pairs x pairs), "codes", "K"}.
     Gamma is the mean product of the cases' influence values on the correlations (Muthén, 1984; Muthén et al., 1997):
@@ -271,7 +277,7 @@ class _Delta:
     statements and of explained observed variables (1 minus what the model explains) and with the variance of an
     observed exogenous variable fixed at 1."""
 
-    def __init__(self, spec, cols):
+    def __init__(self, spec: sem.Spec, cols: Sequence[str]) -> None:
         self.full = sem._Ram(spec, cols)
         self.ram = ram = sem._Ram(spec, cols)
         endo = sem.endogenous(spec)
@@ -287,7 +293,7 @@ class _Delta:
         ram.free = [ram.free[k] for k in self.kept]
         ram.q = len(ram.free)
 
-    def expand(self, theta):
+    def expand(self, theta: Array) -> Array:
         """The full parameter vector (sem._Ram of the spec): an error variance is 1 minus the common part, the
         variance of an observed exogenous variable 1."""
         full = np.zeros(self.full.q)
@@ -304,14 +310,15 @@ class _Delta:
         return full
 
 
-def delta_ok(spec):
+def delta_ok(spec: Mapping[str, Any]) -> bool:
     """Whether the delta form can take the model: no observed variable that is explained and explains."""
     spec = sem.check(spec)
     endo = sem.endogenous(spec)
     return not any(o in endo and any(a == o for a, _ in spec["paths"]) for o in spec["observed"])
 
 
-def fit_wlsmv(x, cols, spec, light=False, start=None, found=None):
+def fit_wlsmv(x: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], light: bool = False,
+              start: npt.ArrayLike | None = None, found: Mapping[str, Any] | None = None) -> Result:
     """The model on the complete cases x (N, p) with every column ordinal. Returns what sem.fit_ml returns (values on
     the scale of the latent responses: every statement with variance 1), with "estimator": "wlsmv"."""
     spec = sem.check(spec)
@@ -421,7 +428,7 @@ def fit_wlsmv(x, cols, spec, light=False, start=None, found=None):
     return out
 
 
-def ordinal_columns(x, max_categories=MAX_CATEGORIES):
+def ordinal_columns(x: npt.ArrayLike, max_categories: int = MAX_CATEGORIES) -> bool:
     """Whether every column of x has at most max_categories different values (and at least two)."""
     x = np.asarray(x, dtype=float)
     return all(2 <= len(np.unique(x[:, j])) <= max_categories for j in range(x.shape[1]))

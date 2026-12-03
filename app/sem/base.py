@@ -50,11 +50,21 @@ Both: AVE and composite reliability of the standardised loadings (Fornell & Larc
 correlations (Henseler et al., 2015), R² of each endogenous construct, indirect effects as products of the
 standardised paths (x -> m -> y)."""
 import math
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from functools import lru_cache
+from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 
 from app.group_tests import ncx2_sf
+
+Array = npt.NDArray[np.float64]
+Spec = dict[str, Any]          # a model as check() returns it (or the raw one it reads)
+Result = dict[str, Any]        # a fit, a report, a bootstrap: JSON-like, keyed by name
+Label = tuple[str, ...]        # ("path", a, b), ("loading", lv, item), ...
+Pair = tuple[str, str]
+Betas = Mapping[Any, float]   # planned standardised paths {(from, to): beta}
 
 ROSSEEL = ("Rosseel, Y. (2012). lavaan: An R package for structural equation modeling. Journal of Statistical "
            "Software, 48(2), 1–36. https://doi.org/10.18637/jss.v048.i02")
@@ -181,14 +191,14 @@ class SemError(ValueError):
     """A model that cannot be estimated at all (no data, a construct without indicators, ...): `reason` is a key
     for the page."""
 
-    def __init__(self, reason):
+    def __init__(self, reason: str) -> None:
         super().__init__(reason)
         self.reason = reason
 
 
 # --- the model ----------------------------------------------------------------------------------------------------
 
-def check(spec):
+def check(spec: Mapping[str, Any]) -> Spec:
     """The model in a fixed form: {"latent": {name: [indicators]}, "observed": [names], "paths": [(from, to)],
     "indirect": [(x, m, y)]}. Raises SemError for a model that names unknown variables or has no path and no
     construct."""
@@ -201,7 +211,7 @@ def check(spec):
         if len(parts) < 2 or any(p not in latent for p in parts):
             raise SemError("indicators")
     known = set(latent) | set(observed) | set(higher)
-    paths = []
+    paths: list[Pair] = []
     for a, b in spec.get("paths") or []:
         if a not in known or b not in known or a == b:
             raise SemError("unknown")
@@ -225,7 +235,7 @@ def check(spec):
         raise SemError("empty")
     if _cyclic(paths):
         raise SemError("cyclic")
-    out = {"latent": latent, "observed": observed, "paths": paths, "indirect": indirect}
+    out: Spec = {"latent": latent, "observed": observed, "paths": paths, "indirect": indirect}
     if higher:
         out["higher"] = higher
     if single:
@@ -258,13 +268,13 @@ def check(spec):
     return out
 
 
-def _cyclic(paths):
-    graph = {}
+def _cyclic(paths: Iterable[Pair]) -> bool:
+    graph: dict[str, list[str]] = {}
     for a, b in paths:
         graph.setdefault(a, []).append(b)
-    state = {}
+    state: dict[str, int] = {}
 
-    def visit(v):
+    def visit(v: str) -> bool:
         state[v] = 1
         for w in graph.get(v, ()):
             if state.get(w) == 1 or (w not in state and visit(w)):
@@ -275,23 +285,23 @@ def _cyclic(paths):
     return any(v not in state and visit(v) for v in list(graph))
 
 
-def columns(spec):
+def columns(spec: Mapping[str, Any]) -> list[str]:
     """The data columns a model needs, in the order fit_ml and fit_pls expect them: the indicators of each construct,
     then the observed variables."""
     spec = check(spec)
     return [i for items in spec["latent"].values() for i in items] + spec["observed"]
 
 
-def endogenous(spec):
+def endogenous(spec: Mapping[str, Any]) -> set[str]:
     return {b for _, b in spec["paths"]}
 
 
-def lower(spec):
+def lower(spec: Mapping[str, Any]) -> set[str]:
     """The constructs of the first order under a factor of the second order: explained by it, so never exogenous."""
     return {p for parts in (spec.get("higher") or {}).values() for p in parts}
 
 
-def cov_value(values, a, b):
+def cov_value(values: Mapping[Any, Any], a: str, b: str) -> Any:
     """The value of the covariance of a and b in a dict keyed by ("covariance", x, y), in either order."""
     found = values.get(("covariance", a, b))
     return found if found is not None else values.get(("covariance", b, a))
@@ -303,7 +313,7 @@ class _Ram:
     """The RAM form of a model: variable order manifest (columns) then latent; the free parameters as (matrix, i, j)
     with "A" (j -> i) or "S" (symmetric)."""
 
-    def __init__(self, spec, cols):
+    def __init__(self, spec: Spec, cols: Sequence[str]) -> None:
         self.spec = spec
         self.manifest = list(cols)
         self.latent = list(spec["latent"]) + list(spec.get("higher") or {})
@@ -312,7 +322,7 @@ class _Ram:
         self.p, self.m = len(self.manifest), len(self.names)
         self.F = np.hstack([np.eye(self.p), np.zeros((self.p, len(self.latent)))])
         self.A0, self.S0 = np.zeros((self.m, self.m)), np.zeros((self.m, self.m))
-        self.free = []  # (kind, i, j, label)
+        self.free: list[tuple[str, int, int, Label]] = []  # (kind, i, j, label)
         endo = endogenous(spec) | lower(spec)
         for lv, items in list(spec["latent"].items()) + list((spec.get("higher") or {}).items()):
             f = self.index[lv]
@@ -350,7 +360,7 @@ class _Ram:
                 self.free.append(("S", self.index[b], self.index[a], ("covariance", a, b)))
         self.q = len(self.free)
 
-    def factors(self, unit):
+    def factors(self, unit: Array) -> Array:
         """Per free parameter the factor from columns in units of their SD (unit: the SD of each column) back to the
         units of the data: a construct has the unit of its marker; A[i, j] * g_i / g_j, S[i, j] * g_i * g_j."""
         g = np.ones(self.m)
@@ -359,7 +369,7 @@ class _Ram:
             g[self.index[lv]] = unit[self.index[items[0]]]
         return np.array([g[i] / g[j] if kind == "A" else g[i] * g[j] for kind, i, j, _ in self.free])
 
-    def matrices(self, theta):
+    def matrices(self, theta: Array) -> tuple[Array, Array]:
         A, S = self.A0.copy(), self.S0.copy()
         for value, (kind, i, j, _) in zip(theta, self.free):
             if kind == "A":
@@ -368,14 +378,14 @@ class _Ram:
                 S[i, j] = S[j, i] = value
         return A, S
 
-    def implied(self, theta):
+    def implied(self, theta: Array) -> tuple[Array, Array, Array]:
         """(Sigma of the observed, B = (I - A)^-1, covariance of all variables)."""
         A, S = self.matrices(theta)
         B = np.linalg.inv(np.eye(self.m) - A)
         full = B @ S @ B.T
         return full[:self.p, :self.p], B, full
 
-    def derivatives(self, theta):
+    def derivatives(self, theta: Array) -> tuple[Array, Array]:
         """Sigma and the stack of dSigma/dtheta_k (q, p, p)."""
         sigma, B, full = self.implied(theta)
         FB, FC = B[:self.p], full[:self.p]
@@ -392,7 +402,7 @@ class _Ram:
             out[k] = d + d.T
         return sigma, out
 
-    def start(self, s):
+    def start(self, s: Array) -> Array:
         """Start values: a construct's variance 60 % of its marker's, loadings from the covariances with the marker,
         residuals what is left (at least a tenth), paths and covariances 0."""
         theta = np.zeros(self.q)
@@ -423,19 +433,19 @@ class _Ram:
         return theta
 
 
-def _vech_index(p):
+def _vech_index(p: int) -> tuple[npt.NDArray[np.intp], npt.NDArray[np.intp]]:
     rows, cols = np.tril_indices(p)
     return rows, cols
 
 
-def _trace_products(m):
+def _trace_products(m: Array) -> Array:
     """[tr(m_k m_l)] of a stack of q p x p matrices, as one matrix product: einsum("kij,lji->kl") took most of an
     estimate of 100 statements (code review 2026-10-15, A3)."""
     q = len(m)
     return m.reshape(q, -1) @ m.transpose(0, 2, 1).reshape(q, -1).T
 
 
-def _discrepancy(sigma, s, logdet_s, p):
+def _discrepancy(sigma: Array, s: Array, logdet_s: float, p: int) -> tuple[float, Array | None]:
     sign, logdet = np.linalg.slogdet(sigma)
     if sign <= 0:
         return math.inf, None
@@ -450,11 +460,11 @@ def _discrepancy(sigma, s, logdet_s, p):
 CHUNK = 256
 
 
-def _wmean(x, w):
+def _wmean(x: Array, w: Array | None) -> Array:
     return x.mean(axis=0) if w is None else (w @ x) / len(x)
 
 
-def _centred_products(x, w=None):
+def _centred_products(x: Array, w: Array | None = None) -> Iterator[Array]:
     """Blocks of rows (x_i - m)(x_i - m)' - S, half-vectorised (lower triangle with the diagonal); S = their mean.
     With sampling weights w (mean 1) the weighted mean and S, each row times its weight (Asparouhov, 2005)."""
     rows, cols = _vech_index(x.shape[1])
@@ -466,7 +476,7 @@ def _centred_products(x, w=None):
         yield d if w is None else d * w[start:start + CHUNK, None]
 
 
-def _meat(x, wd, w=None):
+def _meat(x: Array, wd: Array, w: Array | None = None) -> Array:
     """wd' Gamma wd."""
     out = np.zeros((wd.shape[1], wd.shape[1]))
     for d in _centred_products(x, w):
@@ -475,7 +485,7 @@ def _meat(x, wd, w=None):
     return out / len(x)
 
 
-def _trace_w_gamma(x, inv, w=None):
+def _trace_w_gamma(x: Array, inv: Array, w: Array | None = None) -> float:
     """tr(W Gamma) with W = 1/2 D'(Sigma^-1 x Sigma^-1) D: vech(A)' W vech(B) = 1/2 tr(Sigma^-1 A Sigma^-1 B), so
     with M_i = c_i c_i' - S it is the mean of 1/2 tr(Sigma^-1 M_i Sigma^-1 M_i) = 1/2 (mean of (c_i' Sigma^-1 c_i)^2
     - tr(Sigma^-1 S Sigma^-1 S)). With weights w (mean 1): M_i times w_i, the cross term no longer cancels."""
@@ -496,14 +506,14 @@ def _trace_w_gamma(x, inv, w=None):
 TOLERANCE = 1e-7  # rmsea_ci: relative width of the bracket at which the bisection stops
 
 
-def rmsea_ci(t, df, n, level=0.90):
+def rmsea_ci(t: float, df: int, n: float, level: float = 0.90) -> tuple[float, float] | tuple[None, None]:
     """The interval of the RMSEA (Steiger, 1990): the noncentralities lam at which T is the upper and the lower
     (1 - level) / 2 quantile, then sqrt(lam / (df N))."""
     if df <= 0:
         return None, None
     tail = (1 - level) / 2
 
-    def solve(target):  # lam with P(X > t | lam) = target; 0 if even lam = 0 lies above
+    def solve(target: float) -> float:  # lam with P(X > t | lam) = target; 0 if even lam = 0 lies above
         if ncx2_sf(t, df, 0.0) >= target:
             return 0.0
         lo, hi = 0.0, max(10.0, 2 * t)
@@ -522,11 +532,12 @@ def rmsea_ci(t, df, n, level=0.90):
     return math.sqrt(solve(tail) / (df * n)), math.sqrt(solve(1 - tail) / (df * n))
 
 
-def _normal_p(z):
+def _normal_p(z: float) -> float:
     return math.erfc(abs(z) / math.sqrt(2))
 
 
-def fit_ml(x, cols, spec, robust=True, start=None, light=False, weights=None):
+def fit_ml(x: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], robust: bool = True,
+           start: npt.ArrayLike | None = None, light: bool = False, weights: npt.ArrayLike | None = None) -> Result:
     """The covariance-based model on the complete cases x (n x p, columns cols as columns(spec)). Returns a dict,
     see the module text; light: only the estimates (the bootstrap), no errors, no fit. weights: sampling weights of
     the cases (SEM extensions 2026-10-17, point 5): the weighted covariances, the robust parts with each case's
@@ -550,7 +561,7 @@ def fit_ml(x, cols, spec, robust=True, start=None, light=False, weights=None):
     if np.any(np.diag(s) <= 0):
         raise SemError("constant")
     # every column in units of its SD (SEM-2): estimated in those units, the values back in the data's afterwards
-    unit = np.sqrt(np.diag(s))
+    unit: Array = np.sqrt(np.diag(s))
     s = s / np.outer(unit, unit)
     x = x / unit
     factor = ram.factors(unit)
@@ -572,7 +583,7 @@ def fit_ml(x, cols, spec, robust=True, start=None, light=False, weights=None):
     return out
 
 
-def _optimise(ram, s, logdet_s, start=None):
+def _optimise(ram: _Ram, s: Array, logdet_s: float, start: npt.ArrayLike | None = None) -> tuple[Array, float, bool]:
     """Fisher scoring of F_ML for the covariance matrix s: (theta, F, converged)."""
     p = ram.p
     theta = ram.start(s) if start is None else np.array(start, dtype=float)
@@ -612,13 +623,13 @@ def _optimise(ram, s, logdet_s, start=None):
     return theta, f, converged
 
 
-def _standardised(ram, theta):
+def _standardised(ram: _Ram, theta: Array) -> dict[Label, float]:
     """{label: standardised value} of every free parameter (and the fixed marker loadings), plus R² per endogenous
     variable: the completely standardised solution (Bollen, 1989)."""
     A, S = ram.matrices(theta)
     _, _, full = ram.implied(theta)
     sd = np.sqrt(np.maximum(np.diag(full), 1e-300))
-    out = {}
+    out: dict[Label, float] = {}
     for lv, items in list(ram.spec["latent"].items()) + list((ram.spec.get("higher") or {}).items()):
         f = ram.index[lv]
         for item in items:
@@ -644,7 +655,7 @@ def _standardised(ram, theta):
     return out
 
 
-def _identified(hess):
+def _identified(hess: Array) -> bool:
     """Is the information matrix invertible? Judged in correlation form D^-1/2 I D^-1/2 (D = diag I), so that the
     units of the parameters do not count (SEM-2)."""
     dg = np.diag(hess)
@@ -657,7 +668,7 @@ def _identified(hess):
     return bool(np.isfinite(cond) and cond <= 1e12)
 
 
-def _inadmissible(ram, theta, std):
+def _inadmissible(ram: _Ram, theta: Array, std: Mapping[Label, float]) -> list[str]:
     """The problems of a solution: "heywood" (a negative variance or a standardised loading above 1), "latent_pd"
     (the covariance matrix of the constructs and observed variables of the structural model is not positive definite,
     e.g. two constructs correlate above 1; SEM-3)."""
@@ -682,7 +693,8 @@ def _inadmissible(ram, theta, std):
     return out
 
 
-def _ml_report(ram, spec, x, s, theta, f, n, robust, factor=None, unit=None, w=None):
+def _ml_report(ram: _Ram, spec: Spec, x: Array, s: Array, theta: Array, f: float, n: int, robust: bool,
+               factor: Array | None = None, unit: Array | None = None, w: Array | None = None) -> Result:
     """The full report of an estimate in units of the SD (x, s scaled); factor takes the unstandardised values and
     errors back to the units of the data (fit_ml), unit (the SD of each column) the model-implied SDs."""
     p, q = ram.p, ram.q
@@ -702,7 +714,7 @@ def _ml_report(ram, spec, x, s, theta, f, n, robust, factor=None, unit=None, w=N
     if df < 0:
         problems.append("identified")
     vcov = bread / n
-    scaled = None
+    scaled: Result | None = None
     if robust:
         off = (rows != cols).astype(float)
         # W Delta: column k = 1/2 D' vec(Sigma^-1 dSigma_k Sigma^-1)
@@ -743,7 +755,7 @@ def _ml_report(ram, spec, x, s, theta, f, n, robust, factor=None, unit=None, w=N
     return out
 
 
-def _tables(ram, spec, theta, vcov, factor, unit, corr):
+def _tables(ram: _Ram, spec: Spec, theta: Array, vcov: Array, factor: Array, unit: Array | None, corr: Array) -> Result:
     """The estimates of a covariance-based fit for the pages (fit_ml; FIML in app/sem/means.py): loadings, paths,
     indirect effects, R², covariances with standardised values and delta-method errors from vcov (the covariance
     of theta in units of the SD), the quality of the measurement (corr: the correlations of the columns), the
@@ -751,7 +763,7 @@ def _tables(ram, spec, theta, vcov, factor, unit, corr):
     solution ("inadmissible")."""
     q = ram.q
     se = np.sqrt(np.maximum(np.diag(vcov), 0.0))
-    out = {}
+    out: Result = {}
     # estimates, standardised values with delta-method errors
     std = _standardised(ram, theta)
     keys = list(std)
@@ -770,7 +782,7 @@ def _tables(ram, spec, theta, vcov, factor, unit, corr):
     for lv, parts in (spec.get("higher") or {}).items():  # second order: the constructs of the first as its indicators
         rows_ = []
         for part in parts:
-            key = ("loading", lv, part)
+            key: Label = ("loading", lv, part)
             value, error = est.get(key, (1.0, None))
             rows_.append({"item": part, "est": value, "se": error, "std": std[key], "std_se": std_se[key],
                           "p": _normal_p(value / error) if error else None, "residual": std[("variance", part, part)]})
@@ -819,7 +831,7 @@ def _tables(ram, spec, theta, vcov, factor, unit, corr):
     return out
 
 
-def _baseline_scaling(x, s, w=None):
+def _baseline_scaling(x: Array, s: Array, w: Array | None = None) -> float | None:
     """The Satorra-Bentler scaling factor c_B of the independence model (only the variances free, Sigma_B = diag S):
     tr(U_B Gamma) / df_B as for the model (Brosseau-Liard & Savalei, 2014). x, s in units of the SD."""
     p = s.shape[0]
@@ -839,7 +851,8 @@ def _baseline_scaling(x, s, w=None):
     return (_trace_w_gamma(x, inv, w) - float(np.sum(bread * meat.T))) / base_df
 
 
-def _robust_fit(x, s, chi2, df, n, c, base_chi2, base_df, w=None):
+def _robust_fit(x: Array, s: Array, chi2: float, df: int, n: int, c: float, base_chi2: float, base_df: int,
+                w: Array | None = None) -> Result | None:
     """CFI, TLI and RMSEA corrected for non-normal data with the scaling factors c (model) and c_B (independence
     model) of the Satorra-Bentler test: RMSEA = sqrt(max(T - c df, 0) / (N df))
     (Brosseau-Liard et al., 2012), CFI = 1 - max(T - c df, 0) / max(T - c df, T_B - c_B df_B, 0) and TLI = 1 -
@@ -848,11 +861,11 @@ def _robust_fit(x, s, chi2, df, n, c, base_chi2, base_df, w=None):
     if not c or c <= 0:
         return None
     c_base = _baseline_scaling(x, s, w)
-    out = {"c": c, "c_base": c_base}
+    out: Result = {"c": c, "c_base": c_base}
     d_model = chi2 - c * df
     out["rmsea"] = math.sqrt(max(d_model, 0.0) / (n * df))
     lo, hi = rmsea_ci(chi2 / c, df, n)
-    out["rmsea_ci"] = (lo * math.sqrt(c), hi * math.sqrt(c)) if lo is not None else (None, None)
+    out["rmsea_ci"] = (lo * math.sqrt(c), hi * math.sqrt(c)) if lo is not None and hi is not None else (None, None)
     if c_base and c_base > 0:
         d_base = base_chi2 - c_base * base_df
         top = max(d_model, d_base, 0.0)
@@ -865,7 +878,7 @@ RESIDUAL_TOP = 10  # the largest residual correlations kept for the diagnosis
 RESIDUAL_MARK = 0.10  # Festlegung nach Kline (2016): an absolute correlation residual above .10 points at misfit
 
 
-def _largest_residuals(s, sigma, names):
+def _largest_residuals(s: Array, sigma: Array, names: Sequence[str]) -> list[tuple[str, str, float]]:
     """The largest differences between the observed correlations and those the model implies (residual
     correlations after Bollen, 1989: both matrices as correlations), off the diagonal: [(a, b, residual)] largest first.
     Only a diagnosis: freeing what they point at fits the model to chance (MacCallum et al., 1992)."""
@@ -876,7 +889,7 @@ def _largest_residuals(s, sigma, names):
     return [(names[i[k]], names[j[k]], float(diff[i[k], j[k]])) for k in order]
 
 
-def slope_region(b1, b3, v11, v13, v33, z=Z975):
+def slope_region(b1: float, b3: float, v11: float, v13: float, v33: float, z: float = Z975) -> Result:
     """Johnson-Neyman (Johnson & Neyman, 1936; Hayes, 2022): where the slope b1 + b3 w of x -> y is significant at
     the two-sided level of z, from the covariance of b1 and b3 (v11, v13, v33). (b1 + b3 w)^2 > z^2 (v11 + 2 w v13 +
     w^2 v33) is a quadratic a w^2 + b w + c > 0. Returns {"kind": "all" | "none" | "outside" | "inside" | "above" |
@@ -899,7 +912,7 @@ def slope_region(b1, b3, v11, v13, v33, z=Z975):
     return {"kind": "outside" if a > 0 else "inside", "bounds": [lo, hi]}
 
 
-def path_cov(fit, pairs):
+def path_cov(fit: Mapping[str, Any], pairs: Sequence[Sequence[str]]) -> Array | None:
     """The (robust) covariance matrix of the unstandardised paths `pairs` of a covariance-based fit, or None."""
     found = fit.get("path_vcov") or {}
     names = [tuple(p) for p in found.get("paths") or []]
@@ -909,7 +922,7 @@ def path_cov(fit, pairs):
     return np.asarray(found["matrix"], dtype=float)[np.ix_(idx, idx)]
 
 
-def wald(fit, pairs):
+def wald(fit: Mapping[str, Any], pairs: Sequence[Sequence[str]]) -> tuple[float, int, float | None] | None:
     """The joint Wald test that all paths `pairs` are 0 (covariance-based fit_ml result): (chi2, df, p) or None."""
     found = fit.get("path_vcov") or {}
     names = [tuple(p) for p in found.get("paths") or []]
@@ -917,7 +930,7 @@ def wald(fit, pairs):
         return None
     idx = [names.index(tuple(p)) for p in pairs]
     v = np.asarray(found["matrix"], dtype=float)[np.ix_(idx, idx)]
-    est = {(r["from"], r["to"]): r["est"] for r in fit.get("paths") or []}
+    est: dict[tuple[str, ...], float] = {(r["from"], r["to"]): r["est"] for r in fit.get("paths") or []}
     b = np.array([est[tuple(p)] for p in pairs])
     try:
         chi2 = float(b @ np.linalg.solve(v, b))
@@ -926,18 +939,18 @@ def wald(fit, pairs):
     return chi2, len(pairs), _chi2_p(chi2, len(pairs))
 
 
-def _ncx2_cdf_close(t, df, n, eps=0.05):
+def _ncx2_cdf_close(t: float, df: int, n: float, eps: float = 0.05) -> float:
     """P(T <= t) under RMSEA = eps (the test of close fit, Browne & Cudeck): its complement is the p of close fit."""
     return 1 - ncx2_sf(t, df, eps * eps * df * n)
 
 
-def _chi2_p(chi2, df):
+def _chi2_p(chi2: float, df: int) -> float | None:
     from app.group_tests import chi2_sf
 
     return chi2_sf(chi2, df) if df > 0 else None
 
 
-def _latent_sds(ram, theta, unit=None):
+def _latent_sds(ram: _Ram, theta: Array, unit: Array | None = None) -> dict[str, float]:
     """{variable: model-implied SD} of every construct and observed variable of the model, in the units of the data:
     a construct in the unit of its marker, so that an interaction term (marker: the product of the markers of x and
     w) has the unit of the product. For simple slopes and conditional effects (audit 2026-10-12, SEM-4)."""
@@ -951,7 +964,7 @@ def _latent_sds(ram, theta, unit=None):
             for v in ram.latent + ram.spec["observed"]}
 
 
-def _latent_correlations(ram, theta):
+def _latent_correlations(ram: _Ram, theta: Array) -> Result:
     _, _, full = ram.implied(theta)
     names = ram.latent + ram.spec["observed"]
     idx = [ram.index[v] for v in names]
@@ -963,7 +976,8 @@ def _latent_correlations(ram, theta):
 
 # --- measurement quality, both approaches -------------------------------------------------------------------------
 
-def quality(spec, loadings, corr, cols, sds=None):
+def quality(spec: Mapping[str, Any], loadings: Mapping[str, Sequence[Mapping[str, Any]]], corr: Array, cols: Sequence[str],
+            sds: npt.ArrayLike | None = None) -> Result:
     """Per construct AVE and composite reliability of the standardised loadings (Fornell & Larcker, 1981), and HTMT
     for each pair of constructs (Henseler et al., 2015): the mean correlation between their indicators over the
     geometric mean of the mean correlations within each. This is the original HTMT, not HTMT+ (Ringle et al., 2023,
@@ -972,7 +986,7 @@ def quality(spec, loadings, corr, cols, sds=None):
     favourable: "htmt_mixed" lists such pairs [a, b] for a warning. corr: the correlations of the columns cols.
     "alpha": Cronbach's α of each reflective construct (two-step check 2026-10-26), from the covariances when sds
     (the SD of each column) is given, else standardised."""
-    out = {"ave": {}, "cr": {}, "htmt": {}, "htmt_mixed": [], "alpha": {}}
+    out: Result = {"ave": {}, "cr": {}, "htmt": {}, "htmt_mixed": [], "alpha": {}}
     single = set(spec.get("single") or {}) | set(spec.get("formative") or ())  # AVE, CR, HTMT need reflective ones
     loadings = {lv: rows for lv, rows in loadings.items() if lv not in single}
     for lv, rows in loadings.items():
@@ -994,7 +1008,7 @@ def quality(spec, loadings, corr, cols, sds=None):
         total = float(np.sum(sub))
         out["alpha"][lv] = k / (k - 1) * (1 - float(np.trace(sub)) / total) if total > 0 else None
 
-    def within(items):
+    def within(items: Sequence[str]) -> float:
         idx = [pos[i] for i in items]
         sub = corr[np.ix_(idx, idx)]
         return float(np.mean(sub[np.triu_indices(len(idx), 1)]))
@@ -1014,12 +1028,12 @@ def quality(spec, loadings, corr, cols, sds=None):
 
 # --- PLS-SEM ------------------------------------------------------------------------------------------------------
 
-def _standardise(v):
+def _standardise(v: Array) -> Array:
     sd = v.std(axis=0)
     return (v - v.mean(axis=0)) / np.where(sd > 0, sd, 1.0)
 
 
-def _pls_two_stage(x, cols, spec, light):
+def _pls_two_stage(x: Array, cols: Sequence[str], spec: Spec, light: bool) -> Result:
     """PLS with interaction terms by the two-stage approach (Hair et al., 2022; Becker et al., 2018): the model
     without the interactions gives the construct scores, the product of the standardised scores of x and w enters
     the second stage as a variable with one indicator."""
@@ -1048,7 +1062,7 @@ def _pls_two_stage(x, cols, spec, light):
     return out
 
 
-def _pls_higher(x, cols, spec, light=False, scores=False):
+def _pls_higher(x: Array, cols: Sequence[str], spec: Spec, light: bool = False, scores: bool = False) -> Result:
     """PLS with constructs of a higher order by the disjoint two-stage approach (Becker et al., 2012; Sarstedt et al.,
     2019): stage 1 puts the constructs of the lower order (spec["higher"] {H: [lower ones]}) where H stands, each
     linked to everything H is linked to, and gives their scores; stage 2 takes these scores as the indicators of H
@@ -1060,7 +1074,7 @@ def _pls_higher(x, cols, spec, light=False, scores=False):
     lowers = [l for parts in higher.values() for l in parts]
     formative = set(spec.get("formative") or ())
 
-    def swap(v):
+    def swap(v: str) -> list[str]:
         return higher.get(v, [v])
 
     paths1, cov1 = [], []
@@ -1110,7 +1124,8 @@ def _pls_higher(x, cols, spec, light=False, scores=False):
     return out
 
 
-def fit_pls(x, cols, spec, light=False, scores=False):
+def fit_pls(x: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], light: bool = False,
+            scores: bool = False) -> Result:
     """PLS path modelling: mode A, path weighting scheme. Observed variables are constructs with one indicator.
     Interaction terms (spec["products"]) in two stages (_pls_two_stage); scores: the light result carries the
     construct scores."""
@@ -1144,7 +1159,7 @@ def fit_pls(x, cols, spec, light=False, scores=False):
     weights = {v: np.ones(len(idx)) for v, idx in blocks.items()}
     formative = set(spec.get("formative") or ())
 
-    def scores(w):
+    def scores(w: Mapping[str, Array]) -> dict[str, Array]:
         out = {}
         for v, idx in blocks.items():
             s = z[:, idx] @ w[v]
@@ -1207,7 +1222,7 @@ def fit_pls(x, cols, spec, light=False, scores=False):
                 "loadings": {lv: [r["std"] for r in rows] for lv, rows in loadings.items()},
                 "weights": {lv: [float(w) for w in weights[lv]] for lv in formative},
                 **({"scores": y} if scores else {})}
-    out = {"method": "pls", "converged": converged, "n": n, "iterations": it + 1, "problems": [] if converged else ["converge"],
+    out: Result = {"method": "pls", "converged": converged, "n": n, "iterations": it + 1, "problems": [] if converged else ["converge"],
            "trace": {"changes": changes, "tol": PLS_TOL, "scheme": "path" if spec["paths"] else "factor"}}
     out["paths"] = [{"from": a, "to": b, "std": est[(a, b)], "se": None, "p": None, "ci": None} for a, b in spec["paths"]]
     out["indirect"] = [{"x": a, "m": m, "y": b, "std": indirect[(a, m, b)], "se": None, "p": None, "ci": None}
@@ -1230,17 +1245,17 @@ def fit_pls(x, cols, spec, light=False, scores=False):
     return out
 
 
-def _r2_of(target, xs):
+def _r2_of(target: Array, xs: Array) -> float:
     coef = np.linalg.lstsq(xs, target, rcond=None)[0]
     fitted = xs @ coef
     return float(1 - np.sum((target - fitted) ** 2) / np.sum((target - target.mean()) ** 2))
 
 
-def _pls_structure(y, preds, r2, n):
+def _pls_structure(y: Mapping[str, Array], preds: Mapping[str, list[str]], r2: Mapping[str, float], n: int) -> Result:
     """The figures of the structural model of PLS (Hair et al., 2022, ch. 6): R² adjusted for the number of
     predictors, f² of each path (the change of R² without it, Cohen, 1988) and the VIF of the predictors of each
     target (collinearity, from 5 critical). y: the standardised construct scores."""
-    out = {"r2_adj": {}, "f2": {}, "vif": {}}
+    out: dict[str, dict[Any, float | None]] = {"r2_adj": {}, "f2": {}, "vif": {}}
     for v, ps in preds.items():
         if not ps:
             continue
@@ -1258,7 +1273,7 @@ def _pls_structure(y, preds, r2, n):
     return out
 
 
-def _block_vif(zb):
+def _block_vif(zb: Array) -> list[float] | list[None]:
     """The VIF of each indicator of a formative block: the diagonal of the inverse of their correlation matrix."""
     if zb.shape[1] < 2:
         return [1.0] * zb.shape[1]
@@ -1272,7 +1287,8 @@ def _block_vif(zb):
 PREDICT_FOLDS = 10
 
 
-def pls_predict(x, cols, spec, folds=PREDICT_FOLDS, seed=1):
+def pls_predict(x: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], folds: int = PREDICT_FOLDS,
+                seed: int = 1) -> Result | None:
     """PLSpredict (Shmueli et al., 2019): k-fold cross-validated predictions of the indicators of the endogenous
     constructs from the exogenous ones ("earliest antecedents": through the total effects of the paths), against
     the mean of the training cases (Q²_predict) and a linear model of the same indicators on all indicators of the
@@ -1295,7 +1311,7 @@ def pls_predict(x, cols, spec, folds=PREDICT_FOLDS, seed=1):
     blocks.update({h: [i for l in parts for i in spec["latent"][l]] for h, parts in higher.items()})
     endo = endogenous(spec)
     exo = [v for v in blocks if v not in endo]
-    order = []
+    order: list[str] = []
     while len(order) < len(blocks):  # topological: what explains before what it explains
         for v in blocks:
             if v not in order and all(a in order for a, b in spec["paths"] if b == v):
@@ -1304,9 +1320,9 @@ def pls_predict(x, cols, spec, folds=PREDICT_FOLDS, seed=1):
     lm_inputs = [pos[i] for v in exo for i in blocks[v]]
     rng = np.random.default_rng(seed)
     fold = rng.permutation(np.arange(n) % folds)
-    err = {t: [] for t in targets}
-    err_lm = {t: [] for t in targets}
-    err_mean = {t: [] for t in targets}
+    err: dict[tuple[str, str], list[float]] = {t: [] for t in targets}
+    err_lm: dict[tuple[str, str], list[float]] = {t: [] for t in targets}
+    err_mean: dict[tuple[str, str], list[float]] = {t: [] for t in targets}
     for k in range(folds):
         train, test = x[fold != k], x[fold == k]
         try:
@@ -1323,7 +1339,7 @@ def pls_predict(x, cols, spec, folds=PREDICT_FOLDS, seed=1):
         loads = {lv: {r["item"]: r["std"] for r in rows} for lv, rows in rows_of.items()}
         paths = {(r["from"], r["to"]): r["std"] for r in fit["paths"]}
 
-        def score(v, z_new, z_train):
+        def score(v: str, z_new: Array, z_train: Array) -> Array:
             """The standardised score of v for z_new, scaled like the training cases' scores."""
             if v in higher:
                 parts = higher[v]
@@ -1361,7 +1377,8 @@ def pls_predict(x, cols, spec, folds=PREDICT_FOLDS, seed=1):
             beta = np.linalg.lstsq(xs_train, train[:, j], rcond=None)[0]
             err_lm[(v, item)] += list(test[:, j] - xs_test @ beta)
             err_mean[(v, item)] += list(test[:, j] - mean[j])
-    items, better = [], {}
+    items: list[Result] = []
+    better: dict[str, list[bool]] = {}
     for v, item in targets:
         e, e_lm, e_0 = (np.array(err[(v, item)]), np.array(err_lm[(v, item)]), np.array(err_mean[(v, item)]))
         rmse, rmse_lm = float(np.sqrt(np.mean(e ** 2))), float(np.sqrt(np.mean(e_lm ** 2)))
@@ -1377,7 +1394,9 @@ def pls_predict(x, cols, spec, folds=PREDICT_FOLDS, seed=1):
 
 # --- bootstrap (estimation process) -------------------------------------------------------------------------------
 
-def bootstrap(x, cols, spec, method, draws=2000, seed=1, progress=None, start=None, weights=None):
+def bootstrap(x: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], method: str, draws: int = 2000, seed: int = 1,
+              progress: Callable[[int, int], object] | None = None, start: npt.ArrayLike | None = None,
+              weights: npt.ArrayLike | None = None) -> Result:
     """Percentile intervals of the standardised paths and indirect effects (Preacher & Hayes, 2008) and, for PLS,
     bootstrap standard errors with a normal p (Hair et al., 2022). Rows drawn with replacement, fixed seed; a draw
     that does not converge is left out and counted ("failed"; Askurious default: a draw without an estimate adds
@@ -1390,20 +1409,20 @@ def bootstrap(x, cols, spec, method, draws=2000, seed=1, progress=None, start=No
     weights = None if weights is None else np.asarray(weights, dtype=float)
     n = len(x)
     rng = np.random.default_rng(seed)
-    path_vals = {pair: [] for pair in spec["paths"]}
-    ind_vals = {t: [] for t in spec["indirect"]}
-    cov_vals = {pair: [] for pair in spec.get("cov", ())}
-    mm_vals = {t: [] for t in spec.get("modmed", ())}
-    w_vals = {(lv, i): [] for lv in spec.get("formative", ())
+    path_vals: dict[Pair, list[float]] = {pair: [] for pair in spec["paths"]}
+    ind_vals: dict[tuple[str, ...], list[float]] = {t: [] for t in spec["indirect"]}
+    cov_vals: dict[Pair, list[float]] = {pair: [] for pair in spec.get("cov", ())}
+    mm_vals: dict[tuple[str, ...], list[float]] = {t: [] for t in spec.get("modmed", ())}
+    w_vals: dict[Pair, list[float]] = {(lv, i): [] for lv in spec.get("formative", ())
               for i in (spec["latent"].get(lv) or (spec.get("higher") or {}).get(lv) or ())} if method == "pls" else {}
-    l_vals = {k: [] for k in w_vals}  # their loadings too: the absolute contribution (Cenfetelli & Bassellier, 2009)
+    l_vals: dict[Pair, list[float]] = {k: [] for k in w_vals}  # their loadings too: the absolute contribution (Cenfetelli & Bassellier, 2009)
     routes = total_routes(spec["paths"], skip=set(spec.get("products") or {}))
-    t_vals = {pair: [] for pair in routes}  # total effects (two-step check 2026-10-26)
+    t_vals: dict[Pair, list[float]] = {pair: [] for pair in routes}  # total effects (two-step check 2026-10-26)
     reflective = [lv for lv in spec["latent"] if lv not in (spec.get("single") or {}) and lv not in
                   spec.get("formative", ()) and lv not in (spec.get("products") or {})]
     pos = {c: k for k, c in enumerate(cols)}
     items_r = [i for lv in reflective for i in spec["latent"][lv]]
-    htmt_vals = {(a, b): [] for i, a in enumerate(reflective) for b in reflective[i + 1:]}
+    htmt_vals: dict[Pair, list[float]] = {(a, b): [] for i, a in enumerate(reflective) for b in reflective[i + 1:]}
     failed = inadmissible = 0
     for draw in range(draws):
         rows = rng.integers(0, n, n)
@@ -1464,7 +1483,7 @@ def bootstrap(x, cols, spec, method, draws=2000, seed=1, progress=None, start=No
         if progress and (draw + 1) % 50 == 0:
             progress(draw + 1, draws)
 
-    def summary(values):
+    def summary(values: Sequence[float]) -> Result | None:
         if len(values) < 2:
             return None
         v = np.array(values)
@@ -1483,7 +1502,7 @@ def bootstrap(x, cols, spec, method, draws=2000, seed=1, progress=None, start=No
             "htmt": {k: summary(v) for k, v in htmt_vals.items()}}
 
 
-def rho_a(w, s):
+def rho_a(w: npt.ArrayLike, s: npt.ArrayLike) -> float | None:
     """ρ_A of a construct of mode A (Dijkstra & Henseler, 2015): (w'w)² · w'(S − diag S)w / w'(ww' − diag ww')w with
     the outer weights w (scaled to a composite of variance 1) and the correlations S of its indicators."""
     w = np.asarray(w, dtype=float)
@@ -1495,10 +1514,10 @@ def rho_a(w, s):
     return float((w @ w) ** 2 * (w @ (s - np.diag(np.diag(s))) @ w) / den)
 
 
-def total_routes(paths, skip=()):
+def total_routes(paths: Iterable[Pair], skip: Iterable[str] | set[str] = ()) -> list[Pair]:
     """[(a, b)] of the pairs that a route over at least one variable in between joins (paths [(from, to)], an
     acyclic model; skip: variables left out, the interaction terms): where a total effect differs from the direct one."""
-    succ = {}
+    succ: dict[str, list[str]] = {}
     for a, b in paths:
         if a not in skip and b not in skip:
             succ.setdefault(a, []).append(b)
@@ -1513,7 +1532,7 @@ def total_routes(paths, skip=()):
     return out
 
 
-def total_effects(values, pairs):
+def total_effects(values: Mapping[Pair, float], pairs: Iterable[Pair]) -> dict[Pair, dict[str, float]]:
     """{(a, b): {"direct", "indirect", "total"}} of the standardised paths `values` {(from, to): β} for the pairs
     (total_routes): total = (I − B)⁻¹ − I, indirect = total − direct (Hair et al., 2022)."""
     names = sorted({v for p in values for v in p})
@@ -1531,7 +1550,8 @@ def total_effects(values, pairs):
     return out
 
 
-def redundancy_spec(lv, items, glob, glob_items, parts=None):
+def redundancy_spec(lv: str, items: Sequence[str], glob: str, glob_items: Sequence[str],
+                    parts: Mapping[str, Sequence[str]] | None = None) -> Spec:
     """The model of the redundancy analysis of a formative construct (Chin, 1998; Hair et al., 2022): the construct
     in mode B explains a global measure of the same construct, a single question (glob_items of one column, observed)
     or a reflective scale (mode A). Its path is the convergent validity. parts {lower: [items]}: lv is a construct of
@@ -1543,7 +1563,7 @@ def redundancy_spec(lv, items, glob, glob_items, parts=None):
                   "indirect": [], "formative": [lv], **({"higher": {lv: list(parts)}} if parts else {})})
 
 
-def redundancy(x, cols, spec):
+def redundancy(x: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any]) -> Result:
     """The path and R² of the redundancy model `spec` (redundancy_spec) on the complete cases x: {"path", "r2",
     "converged"}. From a path of 0.70 (R² 0.50) the construct counts as convergent valid (Hair et al., 2022)."""
     fit = fit_pls(x, cols, spec, light=True)
@@ -1559,7 +1579,7 @@ MACCALLUM = ("MacCallum, R. C., Browne, M. W., & Sugawara, H. M. (1996). Power a
              "https://doi.org/10.1037/1082-989X.1.2.130")
 
 
-def rmsea_power(n, df, eps0=0.05, eps1=0.08, alpha=0.05):
+def rmsea_power(n: float, df: int, eps0: float = 0.05, eps1: float = 0.08, alpha: float = 0.05) -> float:
     """Power of the test of not-close fit against eps0 when the population RMSEA is eps1 (eps1 > eps0: rejecting
     close fit of a model that fits badly)."""
     if df <= 0 or n <= 1:
@@ -1569,7 +1589,7 @@ def rmsea_power(n, df, eps0=0.05, eps1=0.08, alpha=0.05):
     return ncx2_sf(crit, df, lam1)
 
 
-def _ncx2_quantile(prob, df, lam):
+def _ncx2_quantile(prob: float, df: int, lam: float) -> float:
     lo, hi = 0.0, df + lam + 20 * math.sqrt(2 * (df + 2 * lam)) + 100
     for _ in range(100):
         mid = (lo + hi) / 2
@@ -1581,7 +1601,8 @@ def _ncx2_quantile(prob, df, lam):
 
 
 @lru_cache(maxsize=256)
-def rmsea_n(df, power=0.8, eps0=0.05, eps1=0.08, alpha=0.05, top=100_000):
+def rmsea_n(df: int, power: float = 0.8, eps0: float = 0.05, eps1: float = 0.08, alpha: float = 0.05,
+            top: int = 100_000) -> int | None:
     """The smallest N with rmsea_power >= power, None above top. Cached: the study plan asks for it on every view
     (code review 2026-10-15, A7)."""
     if df <= 0:
@@ -1608,14 +1629,15 @@ MACKINNON = ("MacKinnon, D. P., Lockwood, C. M., Hoffman, J. M., West, S. G., & 
 PLAN_LOADING = 0.7  # standardised loading assumed for planning (Festlegung von Askurious; Wolf et al., 2013: .5 to .8)
 
 
-def population(spec, betas, loading=PLAN_LOADING):
+def population(spec: Mapping[str, Any], betas: Betas, loading: float = PLAN_LOADING) -> Array | None:
     """The covariance matrix (columns(spec)) of a planned model in standardised form: every structural variable has
     variance 1, exogenous ones are uncorrelated, a path has its standardised beta (missing: 0), each indicator loads
     `loading`. None when the betas leave an endogenous variable no room (R² of 1 or more)."""
     spec = check(spec)
     lowers = lower(spec)
     structural = [v for v in spec["latent"] if v not in lowers] + list(spec.get("higher") or {}) + spec["observed"]
-    order, done = [], set()
+    order: list[str] = []
+    done: set[str] = set()
     while len(order) < len(structural):  # topological: a variable after everything that points at it
         for v in structural:
             if v not in done and all(a in done for a, b in spec["paths"] if b == v):
@@ -1667,7 +1689,8 @@ def population(spec, betas, loading=PLAN_LOADING):
     return sigma
 
 
-def path_noncentrality(spec, betas, path, loading=PLAN_LOADING):
+def path_noncentrality(spec: Mapping[str, Any], betas: Betas, path: Sequence[str],
+                       loading: float = PLAN_LOADING) -> float | None:
     """F_ML of the model with `path` fixed at 0, fitted to the planned population (Satorra & Saris, 1985): the
     noncentrality of the test of that path is (N - 1) F. None when the planned model is not possible."""
     spec = check(spec)
@@ -1682,23 +1705,25 @@ def path_noncentrality(spec, betas, path, loading=PLAN_LOADING):
     return max(f, 0.0) if converged else None
 
 
-def _one_df_power(lam, alpha=0.05):
+def _one_df_power(lam: float, alpha: float = 0.05) -> float:
     from app.power import _chi2_quantile
 
     return ncx2_sf(_chi2_quantile(alpha, 1), 1, lam)
 
 
-def path_n(spec, betas, paths, power=0.8, alpha=0.05, loading=PLAN_LOADING):
+def path_n(spec: Mapping[str, Any], betas: Betas, paths: Sequence[Sequence[str]], power: float = 0.8,
+           alpha: float = 0.05, loading: float = PLAN_LOADING) -> int | None:
     """The N for which the test of every path in `paths` reaches `power` (one path: its Wald/likelihood ratio test;
     two paths a -> m -> b: joint significance of both, power(a) x power(b), MacKinnon et al., 2002). None when a path
     has no effect or the planned model is not possible."""
     fs = [path_noncentrality(spec, betas, path, loading) for path in paths]
     if any(f is None or f <= 1e-12 for f in fs):
         return None
+    found = [f for f in fs if f is not None]  # all of them (above)
 
-    def reached(n):
+    def reached(n: int) -> float:
         out = 1.0
-        for f in fs:
+        for f in found:
             out *= _one_df_power((n - 1) * f, alpha)
         return out
 
@@ -1718,7 +1743,8 @@ def path_n(spec, betas, paths, power=0.8, alpha=0.05, loading=PLAN_LOADING):
 
 
 
-def groups_noncentrality(spec, betas, path, values, loading=PLAN_LOADING):
+def groups_noncentrality(spec: Mapping[str, Any], betas: Betas, path: Sequence[str],
+                         values: Sequence[float], loading: float = PLAN_LOADING) -> float | None:
     """The planned test of a moderation by groups (audit 2026-10-12, decision 9): the model in len(values) groups of
     equal size with the loadings equal across groups, the path `path` at values[g] in group g, every indicator loading
     `loading` as for the other paths. Returns c with the noncentrality of the joint Wald test "the same path in all
@@ -1765,7 +1791,8 @@ def groups_noncentrality(spec, betas, path, values, loading=PLAN_LOADING):
         return None
 
 
-def groups_n(spec, betas, path, values, power=0.8, alpha=0.05, loading=PLAN_LOADING):
+def groups_n(spec: Mapping[str, Any], betas: Betas, path: Sequence[str], values: Sequence[float],
+             power: float = 0.8, alpha: float = 0.05, loading: float = PLAN_LOADING) -> int | None:
     """The N (all groups together, equal sizes) at which the joint Wald test of groups_noncentrality reaches `power`
     (χ² with G - 1 df; Satorra & Saris, 1985). None when the plan is not possible or the groups do not differ."""
     from app.power import _chi2_quantile
@@ -1776,7 +1803,7 @@ def groups_n(spec, betas, path, values, power=0.8, alpha=0.05, loading=PLAN_LOAD
     df = len(values) - 1
     crit = _chi2_quantile(alpha, df)
 
-    def reached(n):
+    def reached(n: int) -> bool:
         return ncx2_sf(crit, df, n * c) >= power
 
     lo, hi = 1, 1
@@ -1795,7 +1822,7 @@ def groups_n(spec, betas, path, values, power=0.8, alpha=0.05, loading=PLAN_LOAD
 
 # --- several groups (a moderator with two groups, modell-zeichnen-konzept.md F2) -------------------------------------
 
-def fit_ml_groups(xs, cols, spec, robust=True):
+def fit_ml_groups(xs: Sequence[npt.ArrayLike], cols: Sequence[str], spec: Mapping[str, Any], robust: bool = True) -> Result:
     """The covariance-based model in several groups at once (Jöreskog, 1971): the same model in each group, the
     loadings equal across groups (metric invariance, Meredith, 1993), everything else free per group. xs: the
     complete cases of each group (columns cols as columns(spec)). Columns in units of their SD over all groups.
@@ -1803,24 +1830,24 @@ def fit_ml_groups(xs, cols, spec, robust=True):
     "diff": {(a, b): {"est", "se", "z", "p"}} (the difference of each path, group 2 minus group 1, in the units of
     the data), "problems", "admissible"}."""
     spec = check(spec)
-    xs = [np.asarray(x, dtype=float) for x in xs]
-    if len(xs) < 2 or any(len(x) < 3 or x.shape[1] != len(cols) for x in xs):
+    data = [np.asarray(x, dtype=float) for x in xs]
+    if len(data) < 2 or any(len(x) < 3 or x.shape[1] != len(cols) for x in data):
         raise SemError("data")
     ram = _Ram(spec, cols)
-    pooled = np.vstack([x - x.mean(axis=0) for x in xs])
+    pooled = np.vstack([x - x.mean(axis=0) for x in data])
     unit = pooled.std(axis=0)
     if np.any(unit <= 0):
         raise SemError("constant")
-    xs = [x / unit for x in xs]
-    ss = [np.cov(x, rowvar=False, bias=True) for x in xs]
-    ns = np.array([len(x) for x in xs], dtype=float)
+    data = [x / unit for x in data]
+    ss = [np.cov(x, rowvar=False, bias=True) for x in data]
+    ns = np.array([len(x) for x in data], dtype=float)
     weights = ns / ns.sum()
     shared = [k for k, (_, _, _, label) in enumerate(ram.free) if label[0] == "loading"]
     own = [k for k in range(ram.q) if k not in shared]
-    G = len(xs)
+    G = len(data)
     Q = len(shared) + G * len(own)
 
-    def select(g):  # theta of group g from the joint vector
+    def select(g: int) -> npt.NDArray[np.intp]:  # theta of group g from the joint vector
         idx = np.empty(ram.q, dtype=int)
         for i, k in enumerate(shared):
             idx[k] = i
@@ -1843,7 +1870,7 @@ def fit_ml_groups(xs, cols, spec, robust=True):
     for g in range(1, G):  # own parameters from each group's start
         theta[sel[g][own]] = starts[g][own]
 
-    def total(t):
+    def total(t: Array) -> float:
         f = 0.0
         for g in range(G):
             sigma = ram.implied(t[sel[g]])[0]
@@ -1901,7 +1928,7 @@ def fit_ml_groups(xs, cols, spec, robust=True):
         info[np.ix_(idx, idx)] += ns[g] * ig
         if robust:
             wd = 0.5 * np.stack([(inv @ dk @ inv)[rows, cols_] * (1 + off) for dk in d], axis=1)
-            meat[np.ix_(idx, idx)] += ns[g] * _meat(xs[g], wd)
+            meat[np.ix_(idx, idx)] += ns[g] * _meat(data[g], wd)
     problems = []
     if not _identified(info):
         problems.append("identified")
@@ -1912,7 +1939,7 @@ def fit_ml_groups(xs, cols, spec, robust=True):
     df = G * len(rows) - Q
     chi2 = float(ns.sum() * f)
     factor = ram.factors(unit)
-    out = {"method": "ml", "converged": True, "n": [int(n) for n in ns], "df": df, "chi2": chi2,
+    out: Result = {"method": "ml", "converged": True, "n": [int(n) for n in ns], "df": df, "chi2": chi2,
            "p": _chi2_p(chi2, df) if df > 0 else None, "groups": [], "diff": {}}
     for g in range(G):
         tg = theta[sel[g]]
@@ -1935,18 +1962,19 @@ def fit_ml_groups(xs, cols, spec, robust=True):
         for g in range(1, G):
             contrast[g - 1, sel[g][k]], contrast[g - 1, sel[0][k]] = 1.0, -1.0
         d = contrast @ theta
+        same: float | None
         try:
-            chi2 = float(d @ np.linalg.solve(contrast @ vcov @ contrast.T, d))
+            same = float(d @ np.linalg.solve(contrast @ vcov @ contrast.T, d))
         except np.linalg.LinAlgError:
-            chi2 = None
-        out["joint"][(label[1], label[2])] = {"chi2": chi2, "df": G - 1,
-                                              "p": _chi2_p(chi2, G - 1) if chi2 is not None else None}
+            same = None
+        out["joint"][(label[1], label[2])] = {"chi2": same, "df": G - 1,
+                                              "p": _chi2_p(same, G - 1) if same is not None else None}
     out["problems"] = sorted(set(problems))
     out["admissible"] = not out["problems"]
     return out
 
 
-def model_df(spec):
+def model_df(spec: Mapping[str, Any]) -> int:
     """The degrees of freedom of the covariance-based model (for the planning, before there are data)."""
     spec = check(spec)
     cols = columns(spec)
