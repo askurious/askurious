@@ -20,14 +20,21 @@ fixed SEED) for the 95 % interval. That interval holds only the sampling spread 
 person's utilities is averaged into the shares, not added to the interval.
 """
 import math
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
+
+Array = NDArray[np.float64]
+Model = dict[str, Any]  # {"pw", "price", "center", "asc"} (and "ww"), see above
+Profile = Sequence[int | None]  # level index per attribute (config order), None: the attribute not shown
 
 DRAWS = 1000
 SEED = 1
 
 
-def concept_utility(model, profile, price=None):
+def concept_utility(model: Mapping[str, Any], profile: Profile, price: float | None = None) -> float:
     """Utility of one concept: profile = level index per attribute (config order); price in currency units for a
     linear price attribute (None: that attribute counts as part-worths, if it has any)."""
     u = sum(values[profile[a]] for a, values in model["pw"].items())
@@ -41,10 +48,11 @@ def concept_utility(model, profile, price=None):
     return u
 
 
-def interaction_utilities(terms, levels, prices=None, center=0.0):
+def interaction_utilities(terms: Iterable[Mapping[str, Any]] | None, levels: Mapping[Any, Any], prices: ArrayLike | None = None,
+                          center: float = 0.0) -> Any:
     """The utility the interactions add (app/conjoint_hb.interaction_terms), draws x variants, or 0 without any.
     levels: {attribute: level per variant (array, -1 for not shown)}; prices: price per variant (None: no price term)."""
-    out = 0
+    out: Any = 0  # 0, or an array draws x variants
     for t in terms or []:
         if t["kind"] == "levels":
             la, lb = levels.get(t["a"]), levels.get(t["b"])
@@ -63,19 +71,20 @@ def interaction_utilities(terms, levels, prices=None, center=0.0):
     return out
 
 
-def none_utility(model):
+def none_utility(model: Mapping[str, Any]) -> float:
     """Utility of "none of these" (the constant), 0 without one."""
     return model.get("asc") or 0.0
 
 
-def task_utilities(model, profiles, prices=None, with_none=False):
+def task_utilities(model: Mapping[str, Any], profiles: Sequence[Profile], prices: Sequence[float | None] | None = None,
+                   with_none: bool = False) -> list[float]:
     """Utilities of the alternatives of one task (and of "none" last)."""
     prices = prices or [None] * len(profiles)
     out = [concept_utility(model, p, x) for p, x in zip(profiles, prices)]
     return out + [none_utility(model)] if with_none else out
 
 
-def shares(utilities):
+def shares(utilities: Sequence[float]) -> list[float]:
     """Logit shares (share of preference of one person)."""
     top = max(utilities)
     e = [math.exp(u - top) for u in utilities]
@@ -83,14 +92,14 @@ def shares(utilities):
     return [x / total for x in e]
 
 
-def first_choice(utilities):
+def first_choice(utilities: Sequence[float]) -> list[float]:
     """1 for the alternative with the highest utility, ties split evenly."""
     top = max(utilities)
     best = [j for j, u in enumerate(utilities) if u >= top - 1e-12]
     return [1 / len(best) if j in best else 0.0 for j in range(len(utilities))]
 
 
-def draw_shares(U):
+def draw_shares(U: ArrayLike) -> tuple[Array, Array]:
     """U: utilities draws x persons x alternatives. (share of preference per person: the logit rule at every draw,
     averaged over the draws; first choice per person: the share of draws in which the alternative has the highest
     utility, ties split evenly), each persons x alternatives."""
@@ -102,7 +111,8 @@ def draw_shares(U):
     return P, F
 
 
-def draw_utilities(params, spans, profiles, prices=None, with_none=False, center=0.0):
+def draw_utilities(params: Mapping[str, Any], spans: Iterable[Sequence[int]], profiles: Sequence[Profile],
+                   prices: Sequence[float | None] | None = None, with_none: bool = False, center: float = 0.0) -> Array:
     """Utilities draws x persons x alternatives of one task (and of "none" last) from conjoint_hb.draw_parameters():
     the same rule as concept_utility, at every draw."""
     util, price, asc = params["util"], params.get("price"), params.get("asc")
@@ -111,8 +121,9 @@ def draw_utilities(params, spans, profiles, prices=None, with_none=False, center
     for profile, x in zip(profiles, prices):
         u = np.zeros(util.shape[:2])
         for a, start, _ in spans:
-            if profile[a] is not None:
-                u = u + util[:, :, start + profile[a]]
+            level = profile[a]
+            if level is not None:
+                u = u + util[:, :, start + level]
         if price is not None and x is not None:
             u = u + price * (x - center)
         if params.get("ww"):  # the same for everyone: draws x 1, broadcast over the persons
@@ -127,7 +138,7 @@ def draw_utilities(params, spans, profiles, prices=None, with_none=False, center
     return np.stack(out, axis=2)
 
 
-def hb_models(result):
+def hb_models(result: Mapping[str, Any]) -> dict[Any, Model]:
     """{pid: model} of a stored conjoint HB result (posterior means per person)."""
     out = {}
     for n, pid in enumerate(result["pids"]):
@@ -145,7 +156,7 @@ def hb_models(result):
     return out
 
 
-def pooled_model(model, attribute_codes, price_center=0.0):
+def pooled_model(model: Mapping[str, Any], attribute_codes: Sequence[str], price_center: float = 0.0) -> Model:
     """The model of the aggregate logit (choice_model.summarise() result); attribute_codes: code per attribute in
     config order (its rows name attributes by code)."""
     index = {code: a for a, code in enumerate(attribute_codes)}
@@ -157,7 +168,7 @@ def pooled_model(model, attribute_codes, price_center=0.0):
 BLOCK = 1_000_000  # bootstrap_means: numbers of the count matrix drawn at once
 
 
-def _weighted_only(P, weights):
+def _weighted_only(P: ArrayLike, weights: ArrayLike | None) -> tuple[Array, Array]:
     """(P, weights) as arrays, with weights only the persons of a weight above 0: a person without a weight
     (weighting.pids misses them) drawn into a bootstrap sample took the place of a person who counts and made the
     interval too wide (code review 2026-10-15, C12)."""
@@ -169,7 +180,8 @@ def _weighted_only(P, weights):
     return P[keep], w[keep]
 
 
-def mean_shares(P, weights=None, draws=DRAWS, seed=SEED):
+def mean_shares(P: ArrayLike, weights: ArrayLike | None = None, draws: int = DRAWS,
+                seed: int = SEED) -> tuple[Array | None, Array | None, Array | None]:
     """(mean, lower, upper) per alternative of the person shares P (persons x alternatives), weighted if weights are
     given; lower and upper: 2.5th and 97.5th percentile of the mean over `draws` bootstrap samples of persons, None
     for a single row (the pooled model) or draws=0."""
@@ -184,7 +196,7 @@ def mean_shares(P, weights=None, draws=DRAWS, seed=SEED):
     return mean, lo, hi
 
 
-def bootstrap_means(P, weights=None, draws=DRAWS, seed=SEED):
+def bootstrap_means(P: ArrayLike, weights: ArrayLike | None = None, draws: int = DRAWS, seed: int = SEED) -> Array:
     """The (weighted) mean of the person shares P (persons x alternatives) in each of `draws` bootstrap samples of
     persons: samples x alternatives. The same samples for every column, so differences between columns and ranks
     within a sample are paired (the interval of mean_shares comes from the same samples)."""
