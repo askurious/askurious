@@ -8,6 +8,9 @@ values use str.format fields ("{n} words marked") and pass the values as keyword
 """
 import json
 import os
+from collections.abc import Mapping
+from datetime import date
+from typing import Any
 
 from markupsafe import Markup
 
@@ -24,11 +27,11 @@ except (OSError, ValueError):
 GERMAN = ("de", "de-du")  # "de-du": German with the informal "du"; the catalog holds only the texts that differ
 
 
-def german(lang):
+def german(lang: str | None) -> bool:
     return lang in GERMAN
 
 
-def html_lang(lang):
+def html_lang(lang: str | None) -> str:
     """The value for <html lang>: the language tag without the variant of address."""
     return "de" if lang == "de-du" else (lang or "de")
 
@@ -36,13 +39,13 @@ def html_lang(lang):
 RTL = ("ar",)  # survey languages written from right to left
 
 
-def html_dir(lang):
+def html_dir(lang: str | None) -> str:
     """The value for <html dir>: "rtl" for Arabic, else "ltr" (participant.css mirrors the page with logical properties;
     figures, maps, sliders and timed sorting tasks stay left to right)."""
     return "rtl" if lang in RTL else "ltr"
 
 
-def tr(lang, de, en, **values):
+def tr(lang: str | None, de: str, en: str, **values: Any) -> str:
     """The text in `lang`: German, English, or the catalog's translation of the English text."""
     if lang == "de":
         text = de
@@ -56,7 +59,7 @@ def tr(lang, de, en, **values):
     return Markup(text) if isinstance(de, Markup) else text
 
 
-def date_text(day, lang):
+def date_text(day: date, lang: str | None) -> str:
     """A date as it is written in `lang`: 06.10.2026 (German, Polish, Russian, Turkish), 06/10/2026 (Spanish, French,
     Italian, Portuguese, Arabic), 06-10-2026 (Dutch), 2026年10月6日 (Chinese); English keeps 2026-10-06, the same in
     British and American English."""
@@ -71,7 +74,7 @@ def date_text(day, lang):
     return day.isoformat()[:10]
 
 
-def day_month(day, lang):
+def day_month(day: date, lang: str | None) -> str:
     """Day and month without the year, for the axis of a figure: 2.10. (German), 02.10, 02/10, 02-10, 10月2日, 10-02."""
     if german(lang):
         return f"{day.day}.{day.month}."
@@ -86,15 +89,15 @@ def day_month(day, lang):
     return day.strftime("%m-%d")
 
 
-def pick(table, lang):
+def pick(table: Mapping[str, Any], lang: str | None) -> Any:
     """A table of texts by language ({"de": ..., "en": ...}; strings, or lists and dicts of them) in `lang`: its
     own entry if it has one, else each English text through the catalog, as tr() does."""
     if lang in table:
-        return table[lang]
+        return table[lang]  # type: ignore[index]  # a key of the table: a str
     return _walk(table.get("de"), table["en"], lang)
 
 
-def _walk(de, en, lang):
+def _walk(de: Any, en: Any, lang: str | None) -> Any:
     if isinstance(en, str):
         return tr(lang, de if isinstance(de, str) else en, en)
     if isinstance(en, (list, tuple)):
@@ -131,7 +134,7 @@ JS_TEXTS = ("All terms sorted. You can continue.", "new pile", "This column is f
             "and")
 
 
-def for_js(lang):
+def for_js(lang: str | None) -> dict[str, str]:
     """{English: text} for the scripts of the participant pages (participant.js: uiT)."""
     if lang in ("de", "en", None):
         return {}

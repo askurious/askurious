@@ -245,6 +245,7 @@
   "app.study_conditions",
   "app.study_material",
   "app.table_notes",
+  "app.ui_i18n",
   "app.variable_names",
   "app.vignette_positions",
   "app.vignettes",
