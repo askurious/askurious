@@ -123,7 +123,8 @@ def scheme(survey, key):
         return None
     cats = [c for c in found.get("cats") or [] if isinstance(c, dict) and isinstance(c.get("id"), int)]
     cats.sort(key=lambda c: (c["id"] in FIXED, c["id"] if c["id"] in FIXED else 0))
-    return {**found, "single": bool(found.get("single")), "cats": cats, "next": int(found.get("next") or 1)}
+    kept = {k: v for k, v in found.items() if k != UNDO}  # the last step to take back: undoable() reads it
+    return {**kept, "single": bool(found.get("single")), "cats": cats, "next": int(found.get("next") or 1)}
 
 
 def plan(survey, loops=False, hide=None):
@@ -189,6 +190,11 @@ def new_scheme():
 # Keys of survey.codings beside the columns: VERSION counts every change of the schemes (audit 2026-10-10, L-9),
 # AI_OK holds who confirmed that participants were told about the AI coding help (B-1).
 VERSION, AI_OK = "_v", "_ai"
+# Inside a scheme: the last step of reordering or merging, to take back (Drag-and-drop concept, E2 and E3): the
+# scheme as it was before ("before"), the version the step left ("v"; any later change of the schemes ends it), and
+# for merging the categories each changed unit had before and after ("rows": {response id: {key: [before, after]}}).
+# Any other save of the scheme drops it, and so does a deletion of participations (empty_quoted).
+UNDO = "undo"
 
 
 class Conflict(Exception):
@@ -216,7 +222,7 @@ def check_base(survey, form):
         raise Conflict()
 
 
-def _store(survey, key, found):
+def _store(survey, key, found, undo=None):
     """Writes one entry of survey.codings, counting the version up. survey.codings is one JSON value: two people at
     work at once (first and second coder) would overwrite each other's change without a word (audit 2026-10-10, L-9),
     so the version the database holds now must be the one this request read; otherwise Conflict. (Within one request
@@ -226,6 +232,9 @@ def _store(survey, key, found):
     now = db.session.execute(db.select(Survey.codings).where(Survey.id == survey.id).with_for_update()).scalar()
     if version(now) != version(survey.codings):
         raise Conflict()
+    found = {k: v for k, v in found.items() if k != UNDO}
+    if undo is not None:
+        found[UNDO] = {**undo, "v": version(survey.codings) + 1}
     survey.codings = {**(survey.codings or {}), key: found, VERSION: version(survey.codings) + 1}
 
 
@@ -493,7 +502,7 @@ def merge_categories(survey, key, source_id, target_id):
     ids = {c["id"] for c in (found or {}).get("cats", [])}
     if found is None or source_id not in ids or target_id not in ids or source_id == target_id or source_id in FIXED:
         return de_en("Diese Kategorien lassen sich nicht zusammenlegen.", "These categories cannot be merged.")
-    compared = False
+    compared, rows = False, {}
     for r in _responses(survey):
         coding = dict(r.coding or {})
         for sub in subkeys(coding, key):
@@ -502,6 +511,7 @@ def merge_categories(survey, key, source_id, target_id):
                 if got and source_id in got:
                     merged = sorted({target_id if c == source_id else c for c in got})
                     coding[sub + slot] = merged[:1] if found["single"] else merged
+                    rows.setdefault(str(r.id), {})[sub + slot] = [got, coding[sub + slot]]
                     compared = compared or slot in (SECOND, FROZEN)
         if coding != (r.coding or {}):
             r.coding = coding
@@ -510,8 +520,60 @@ def merge_categories(survey, key, source_id, target_id):
     note = de_en("zusammengelegt mit „{name}“", "merged with “{name}”", name=source["name"])
     cats = [{**c, "merged": ((c.get("merged") or "") + "; " + note).strip("; ")} if c is target else c
             for c in found["cats"] if c["id"] != source_id]
-    _store(survey, key, _rescored({**found, "cats": cats}, compared))
+    _store(survey, key, _rescored({**found, "cats": cats}, compared),
+           undo={"kind": "merge", "before": found, "rows": rows, "source": source["name"], "target": target["name"]})
     return None
+
+
+def reorder_categories(survey, key, ids):
+    """Puts the own categories of `key` in the order `ids` (dragging the handle ⋮⋮ or Alt+arrow on the page,
+    Drag-and-drop concept E2): it decides the keys 1 to 9, the order of the results and of the export columns. The
+    codes stay as they are; "Sonstiges" and "nicht verwertbar" stay last. Returns an error text or None."""
+    found = scheme(survey, key)
+    own = [c for c in (found or {}).get("cats", []) if c["id"] not in FIXED]
+    if found is None or sorted(ids) != sorted(c["id"] for c in own):
+        return de_en("Die Reihenfolge passt nicht mehr zu den Kategorien. Bitte die Seite neu laden.",
+                     "The order no longer fits the categories. Please reload the page.")
+    by_id = {c["id"]: c for c in own}
+    cats = [by_id[i] for i in ids] + [c for c in found["cats"] if c["id"] in FIXED]
+    if [c["id"] for c in cats] == [c["id"] for c in found["cats"]]:
+        return None
+    _store(survey, key, {**found, "cats": cats}, undo={"kind": "order", "before": found})
+    return None
+
+
+def undoable(survey, key):
+    """The last step of reordering or merging that can still be taken back: {"kind", "source", "target"} or None
+    once anything else changed the schemes since."""
+    step = ((survey.codings or {}).get(key) or {}).get(UNDO)
+    if not isinstance(step, dict) or step.get("v") != version(survey.codings):
+        return None
+    return {"kind": step.get("kind"), "source": step.get("source", ""), "target": step.get("target", "")}
+
+
+def undo_step(survey, key):
+    """Takes the last reordering or merging back (undoable): the scheme as it was, and after merging every unit that
+    still has the categories the merge gave it gets its old ones again (a unit ticked anew since keeps the new
+    choice). Returns (problem or None, number of units left as they were)."""
+    step = ((survey.codings or {}).get(key) or {}).get(UNDO)
+    if undoable(survey, key) is None:
+        return de_en("Seither wurden die Kategorien geändert; das lässt sich nicht mehr zurücknehmen.",
+                     "The categories were changed since; this can no longer be taken back."), 0
+    kept = 0
+    for r in _responses(survey):
+        changes = (step.get("rows") or {}).get(str(r.id))
+        if not changes:
+            continue
+        coding = dict(r.coding or {})
+        for k, (before, after) in changes.items():
+            if coding.get(k) == after:
+                coding[k] = before
+            else:
+                kept += 1
+        if coding != (r.coding or {}):
+            r.coding = coding
+    _store(survey, key, step.get("before") or {})
+    return None, kept
 
 
 def split_category(survey, key, cat_id, name):
@@ -823,7 +885,7 @@ def forget(survey, responses):
         found = survey.codings.get(key)
         if not isinstance(found, dict):
             continue
-        proposals = proposals or "proposals" in found
+        proposals = proposals or "proposals" in found or UNDO in found
         uplan = unit_plan(item, col, key)
         gone = [norm(text) for r in responses for _, text in units(item, uplan, r) if text]
         for c in found.get("cats") or []:
@@ -864,7 +926,7 @@ def empty_quoted(survey, hits):
             if example and _digest(example) in quoted:
                 c = {**c, "example": ""}
             cats.append(c)
-        new = {k: v for k, v in found.items() if k != "proposals"}
+        new = {k: v for k, v in found.items() if k not in ("proposals", UNDO)}
         new["cats"] = cats
         if new != found:
             codings[key], changed = new, True
