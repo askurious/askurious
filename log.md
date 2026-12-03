@@ -8143,3 +8143,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/pagetime.py (25 Funktionen: Zeiten eines Blocks aus Einstellungen und Formular, Zeiten einer Seite, „Mehr Zeit“, die Uhr der Seite, zu früh und abgelaufen, Restzeit, Hinweis, Exportspalten und Codebuch) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typname `Times`; zwei lokale Listen und Dicts deklarieren ihren Inhalt.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; alle Funktionen bei 3000 Zufallsfällen (Einstellungen mit gültigen und ungültigen Werten, Formulare, Seiten mit Einwilligung und eigenen Seiten, Uhr auf dieser und einer anderen Seite, „Mehr Zeit“ als Zahl, Text und True, Testdaten) gleich, samt den geänderten paradata (74372 Vergleiche).
+
+## 2026-12-03: Typen im Rechenkern, Schritt 28: Stichprobenmodell annotiert
+
+- app/sample_model.py (10 Funktionen: Abschlüsse, verwertbare Teilnahmen, Einladungen, das Modell aus gespeicherten Werten und aus dem Studienplan, Werte für den Rechner, die Texte der Zeile) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typname `Model`. In `numbers` ist `usable` beim Aufruf von `completions` nie None (beide None kehren vorher zurück), was mypy nicht sieht: `# type: ignore[arg-type]` mit dieser Begründung.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; completions, usable_of, invitations, numbers, text, basis_text, lead_text, reserve_text und for_calculator bei 6000 Zufallsfällen in beiden Sprachen gleich (86425 Vergleiche).

@@ -12,6 +12,8 @@ section show the same line through the macro sample_line (templates/_sample.html
 The pre-launch check (study_plan.findings) compares the stored targets against the same function.
 """
 import math
+from collections.abc import Mapping
+from typing import Any
 
 from app.lang import de_en
 
@@ -19,29 +21,32 @@ from app.lang import de_en
 # a probability panel; Ralf 2026-10-27)
 RESPONSE_FOR = ("panel", "random")
 
+Model = dict[str, Any]  # the sample model: numbers() and what of() adds
 
-def completions(usable, exclusions):
+
+def completions(usable: float, exclusions: float | None) -> int:
     """The completions to plan for so that `usable` remain after `exclusions` % are left out (rounded up; the same
     formula as samplesize.js)."""
     share = 1 - min(max(exclusions or 0, 0), 90) / 100
     return math.ceil(usable / share - 1e-9)
 
 
-def usable_of(completed, exclusions):
+def usable_of(completed: float, exclusions: float | None) -> int:
     """The usable participations that `completed` completions leave at `exclusions` % (rounded down): the inverse
     of completions(), so that a target made from n usable ones gives n back."""
     share = 1 - min(max(exclusions or 0, 0), 90) / 100
     return max(0, math.floor(completed * share + 1e-9))
 
 
-def invitations(completed, response):
+def invitations(completed: float, response: float | None) -> int | None:
     """The invitations that bring `completed` completions at a response rate of `response` %, None without a rate."""
     if not response:
         return None
     return math.ceil(completed / (response / 100) - 1e-9)
 
 
-def numbers(usable, exclusions, response=None, completed=None):
+def numbers(usable: int | None, exclusions: float | None, response: float | None = None,
+            completed: int | None = None) -> Model:
     """The model from its stored values: {"usable", "completions", "exclusions", "response", "invite"}. completed:
     a target given as completions (it stays as it is; usable then follows from it). Neither: the numbers are None
     (the calculator fills them in the browser)."""
@@ -49,14 +54,14 @@ def numbers(usable, exclusions, response=None, completed=None):
         return {"usable": None, "completions": None, "exclusions": exclusions, "response": response or None,
                 "invite": None}
     if completed is None:
-        completed = completions(usable, exclusions)
+        completed = completions(usable, exclusions)  # type: ignore[arg-type]  # not None: both None returned above
     elif usable is None:
         usable = usable_of(completed, exclusions)
     return {"usable": usable, "completions": completed, "exclusions": exclusions, "response": response or None,
             "invite": invitations(completed, response)}
 
 
-def of(survey):
+def of(survey: Any) -> Model | None:
     """The sample model of a survey, None while nothing gives a number: numbers() plus "basis" ("power": the power
     analysis of the study plan sets the usable participations; "target": the sample target of the plan; "end":
     the end of data collection after completions), "by" (the hypotheses whose power analysis sets the number),
@@ -84,7 +89,7 @@ def of(survey):
     return out
 
 
-def for_calculator(survey):
+def for_calculator(survey: Any) -> dict[str, Any]:
     """What the calculator (/sample-size/) shows of the survey's model next to its own result: the expected
     exclusions and the response rate of a panel (both None without a survey)."""
     if survey is None:
@@ -96,7 +101,7 @@ def for_calculator(survey):
             "response": sample.get("response") if sample.get("recruitment") in RESPONSE_FOR else None}
 
 
-def text(m, lang=None):
+def text(m: Mapping[str, Any], lang: str | None = None) -> str:
     """The line of the model as plain text, in the language of the page or `lang`: "84 verwertbar · 94 Abschlüsse ·
     bei 10 % Ausschlüssen" ("84 usable · 94 completions · at 10% exclusions"), with " · 188 einladen bei 50 %
     Rücklauf" for a panel with a response rate. The same words as the macro sample_line."""
@@ -116,7 +121,7 @@ def text(m, lang=None):
     return " · ".join(parts)
 
 
-def basis_text(m):
+def basis_text(m: Mapping[str, Any]) -> str:
     """Where the usable participations come from, for the hint beside the line."""
     if m["basis"] == "power":
         return de_en("aus der Poweranalyse ({h})", "from the power analysis ({h})", h=", ".join(f"H{i}" for i in m["by"]))
@@ -125,7 +130,7 @@ def basis_text(m):
     return de_en("aus dem Feldende", "from the end of data collection")
 
 
-def reserve_text(m):
+def reserve_text(m: Mapping[str, Any] | None) -> str:
     """A stored sample target that differs from the completions of the power analysis, said in one sentence (UI/UX
     audit 2026-10-09, X5): "Ziel 120 liegt über den 94 nötigen Abschlüssen (Reserve +26)."; "" where they agree or
     where no power analysis sets the number."""
@@ -146,6 +151,6 @@ def reserve_text(m):
                  "Target {t} is below the {n} completions needed ({d} short).", t=t, n=n, d=d)
 
 
-def lead_text(m):
+def lead_text(m: Mapping[str, Any]) -> str:
     """The short text in front of the line: where the target is set."""
     return de_en("Feldende:", "End of data collection:") if m["basis"] == "end" else de_en("Studienplan:", "Research plan:")
