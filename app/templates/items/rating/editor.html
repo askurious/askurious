@@ -32,8 +32,8 @@
     </div>
     {% with dk_export="-98" %}{% include "items/_dont_know_field.html" %}{% endwith %}
     <div class="row-fields">
-      <label class="grow-1">{{ de_en("Beschriftung links", "Label on the left") }} <input name="left" value="{{ t.get('left', '') }}" placeholder="{{ de_en('z. B. gar nicht', 'e.g. not at all') }}" style="width:100%"></label>
-      <label class="grow-1">{{ de_en("Beschriftung rechts", "Label on the right") }} <input name="right" value="{{ t.get('right', '') }}" placeholder="{{ de_en('z. B. sehr', 'e.g. very') }}" style="width:100%"></label>
+      <label class="grow-1">{{ de_en("Beschriftung links", "Label on the left") }} <input name="left" value="{{ t.get('left', '') }}" placeholder="{{ de_en('z. B. gar nicht', 'e.g. not at all') }}" class="input-full"></label>
+      <label class="grow-1">{{ de_en("Beschriftung rechts", "Label on the right") }} <input name="right" value="{{ t.get('right', '') }}" placeholder="{{ de_en('z. B. sehr', 'e.g. very') }}" class="input-full"></label>
     </div>
     <p class="muted small" data-when="slider">{{ de_en("Der Regler hat keinen Startwert: Der Griff erscheint erst bei der ersten Berührung (kein Anker-Effekt).", "The slider has no starting value: the handle only appears at the first touch (no anchoring effect).") }}</p>
   </div>

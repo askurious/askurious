@@ -57,8 +57,8 @@
     </fieldset>
     {% endfor %}
     <div class="row">
-      <label>{{ de_en("1. Erinnerung nach", "1st reminder after") }} <input type="number" name="reminder1" min="1" max="60" value="{{ st.reminders[0] if st.reminders|length > 0 else '' }}" style="width: 5em"> {{ de_en("Tagen", "days") }}</label>
-      <label>{{ de_en("2. Erinnerung nach", "2nd reminder after") }} <input type="number" name="reminder2" min="1" max="60" value="{{ st.reminders[1] if st.reminders|length > 1 else '' }}" style="width: 5em"> {{ de_en("Tagen", "days") }}</label>
+      <label>{{ de_en("1. Erinnerung nach", "1st reminder after") }} <input type="number" name="reminder1" min="1" max="60" value="{{ st.reminders[0] if st.reminders|length > 0 else '' }}" class="input-days"> {{ de_en("Tagen", "days") }}</label>
+      <label>{{ de_en("2. Erinnerung nach", "2nd reminder after") }} <input type="number" name="reminder2" min="1" max="60" value="{{ st.reminders[1] if st.reminders|length > 1 else '' }}" class="input-days"> {{ de_en("Tagen", "days") }}</label>
     </div>
     {{ why("reminders") }}
     <label class="check"><input type="checkbox" name="only" value="1" {% if st.only %}checked{% endif %}> {{ de_en("Nur mit persönlichem Link teilnehmen (jeder Link für eine Teilnahme)", "Take part only with a personal link (each link for one participation)") }}</label>
