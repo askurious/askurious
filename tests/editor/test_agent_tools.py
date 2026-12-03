@@ -223,3 +223,57 @@ def test_an_unknown_element_type_is_named(app, on):
     """An unknown type got the answer "no draft, or your role is not enough" (probe 2026-12-03)."""
     message = _refused(app, "add_item", survey_id=1, block_id=2, type="single")
     assert "single" in message and "list_element_types" in message
+
+
+def test_a_batch_is_one_step_and_all_or_nothing(app, client, on):
+    """apply_changes (MCP round 2, E3): changes in order, later ones name results of earlier ones, one undo step."""
+    with app.app_context():
+        items_before = db.session.scalar(db.select(db.func.count(Item.id)))
+    done = _call(app, "apply_changes", survey_id=1, changes=[
+        {"tool": "add_block", "arguments": {"title": "Freizeit"}},
+        {"tool": "add_item", "arguments": {"block_id": "$1.block_id", "type": "text_input"}},
+        {"tool": "update_item", "arguments": {"item_id": "$2.items.0.item_id", "fields": {"code": "hobby"}}}])
+    assert done["applied"] == 3 and done["results"][2]["code"] == "hobby"
+    with app.app_context():
+        steps = db.session.scalars(db.select(EditStep)).all()
+        assert len(steps) == 1 and steps[0].label == "KI-Agent (Token „Laptop“): 3 Änderungen auf einmal"
+        assert steps[0].data["agent"] == 7
+    assert _call(app, "undo", survey_id=1)["undone"]
+    with app.app_context():
+        assert db.session.scalar(db.select(db.func.count(Item.id))) == items_before
+        assert db.session.scalar(db.select(Item).filter_by(code="hobby")) is None
+
+    # a refused change takes back those before it: nothing stays
+    refused = _refused(app, "apply_changes", survey_id=1, changes=[
+        {"tool": "add_item", "arguments": {"block_id": 2, "type": "text_input"}},
+        {"tool": "add_item", "arguments": {"block_id": 2, "type": "no_such_type"}}])
+    assert "Änderung 2 (add_item) abgelehnt" in refused and "Nichts wurde geändert" in refused
+    with app.app_context():
+        assert db.session.scalar(db.select(db.func.count(Item.id))) == items_before
+
+
+def test_a_batch_names_what_it_cannot_do(app, client, on):
+    assert "keine frühere Änderung" in _refused(app, "apply_changes", survey_id=1, changes=[
+        {"tool": "add_item", "arguments": {"block_id": "$1.block_id", "type": "text_input"}}])
+    assert "Jede Änderung braucht" in _refused(app, "apply_changes", survey_id=1, changes=[{"tool": "delete_survey"}])
+    assert "Befragung des Aufrufs" in _refused(app, "apply_changes", survey_id=1, changes=[
+        {"tool": "add_block", "arguments": {"survey_id": 2}}])
+    too_many = [{"tool": "add_block", "arguments": {}}] * (agent_tools.BATCH_MAX + 1)
+    assert "1 bis 50" in _refused(app, "apply_changes", survey_id=1, changes=too_many)
+
+
+def test_a_long_batch_stays_one_step(app, client, on):
+    """More changes than the history keeps (undo.KEEP) still make one step, which takes all of them back."""
+    from app import undo
+    from app.models import Block
+
+    with app.app_context():
+        blocks = db.session.scalar(db.select(db.func.count(Block.id)))
+    _call(app, "apply_changes", survey_id=1,
+          changes=[{"tool": "add_block", "arguments": {"title": f"B{n}"}} for n in range(undo.KEEP + 5)])
+    with app.app_context():
+        assert db.session.scalar(db.select(db.func.count(EditStep.id))) == 1
+        assert db.session.scalar(db.select(db.func.count(Block.id))) == blocks + undo.KEEP + 5
+    _call(app, "undo", survey_id=1)
+    with app.app_context():
+        assert db.session.scalar(db.select(db.func.count(Block.id))) == blocks
