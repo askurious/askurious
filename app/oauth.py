@@ -89,13 +89,25 @@ def client(client_id):
 RESOURCES = ("/mcp", "/api/v1")  # the protected resources a token may be bound to (RFC 8707)
 
 
+def _canonical(value):
+    """A resource as stored: without a trailing slash, and the MCP address without its choice of tool groups
+    (…/mcp?tools=read stands for …/mcp: the groups are what a client loads, not a right; MCP round 3, E2)."""
+    from urllib.parse import parse_qs, urlsplit
+
+    value = (value or "").rstrip("/")
+    parts = urlsplit(value)
+    if parts.query and parts.path.rstrip("/") == "/mcp" and not parts.fragment             and set(parse_qs(parts.query, keep_blank_values=True)) == {"tools"}:
+        return value.split("?", 1)[0].rstrip("/")
+    return value
+
+
 def resource_of(base, value):
     """The resource a request names, checked (None for none); Refused("invalid_target") for another."""
     if not value:
         return None
-    if value.rstrip("/") not in {base + path for path in RESOURCES}:
+    if _canonical(value) not in {base + path for path in RESOURCES}:
         raise Refused("invalid_target", de_en("Unbekannte Ressource.", "Unknown resource."))
-    return value.rstrip("/")
+    return _canonical(value)
 
 
 def bound_elsewhere(token_row, base, path):
@@ -185,7 +197,7 @@ def exchange(form):
     verifier = form.get("code_verifier") or ""
     if (found is None or not found.active or form.get("client_id") not in (found.client_id, found.metadata_url)
             or row.redirect_uri != form.get("redirect_uri") or row.expires_at < utcnow()
-            or (form.get("resource") and form.get("resource").rstrip("/") != row.resource)
+            or (form.get("resource") and _canonical(form.get("resource")) != row.resource)
             or not 43 <= len(verifier) <= 128 or not secrets.compare_digest(_pkce(verifier), row.challenge)):
         raise Refused("invalid_grant", "code, client, redirect_uri or code_verifier do not match")
     user = db.session.get(User, row.user_id)
