@@ -8107,3 +8107,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/cbc_analysis.py (8 Funktionen: Aufgaben einer Antwort, Zählungen je Stufe, Wahlsätze für das aggregierte Logit samt Dual Response, Schätzung, Test der Linearität des Preises) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler (die Preiszahlen sind None ohne Preismerkmal und werden nur gelesen, wo es eine Preisskala gibt; das sagt eine Deklaration). Typnamen `Task`, `Sets`, `Result`.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 21: explorative Faktorenanalyse annotiert
+
+- app/efa.py (7 Funktionen: Parallelanalyse, iterierte Hauptachsen, Oblimin-Rotation per Quasi-Newton, Gesamtauswertung) trägt an allen Funktionen Annotationen mit numpy.typing (`Array = NDArray[np.float64]`, `ArrayLike` für Eingaben) und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- Ohne Wirkung auf das Verhalten: in oblimin sagen zwei Deklarationen und ein `cast`, dass Steigung und rotierte Ladungen dort nie None sind (der Start M = I und jeder angenommene Schritt haben Achsen, die auseinanderstehen). Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe, Typnamen und den `cast`; analyze und oblimin bei 60 Zufallsdatensätzen (1–3 Faktoren, 30–400 Fälle, auch gerundete Antworten, mit und ohne vorgegebenes k) bitgleich.
