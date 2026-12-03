@@ -18,14 +18,16 @@ import json
 import math
 import struct
 import zipfile
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 INT_MISSING = -2147483648
 INT_MAX = 2147483647
 MAX_STRING = 511  # texts cut to 511 bytes plus the terminator: longer ones jamovi does not read whole
-MEASURES = {"nominal": "Nominal", "ordinal": "Ordinal", "continuous": "Continuous"}
+MEASURES: dict[str | None, str] = {"nominal": "Nominal", "ordinal": "Ordinal", "continuous": "Continuous"}
 
 
-def _cut(text, limit=MAX_STRING):
+def _cut(text: Any, limit: int = MAX_STRING) -> bytes:
     """UTF-8 bytes of text without zero bytes, at most `limit` bytes, never cutting a character in half."""
     data = str(text).replace("\0", "").encode("utf-8")
     if len(data) <= limit:
@@ -33,7 +35,7 @@ def _cut(text, limit=MAX_STRING):
     return data[:limit].decode("utf-8", "ignore").encode("utf-8")
 
 
-def finite_number(value):
+def finite_number(value: Any) -> float | None:
     """The value as a float, None if it is missing or not a finite number."""
     if value in (None, ""):
         return None
@@ -44,12 +46,15 @@ def finite_number(value):
     return number if math.isfinite(number) else None
 
 
-def _whole(number):
+def _whole(number: float | None) -> bool:
     return number is None or (number.is_integer() and -INT_MAX <= number <= INT_MAX)
 
 
-def write(variables, rows, creator="Askurious"):
+def write(variables: Sequence[Mapping[str, Any]], rows: Sequence[Sequence[Any]], creator: str = "Askurious") -> bytes:
     """The .omv file as bytes. `rows` are lists of values in the order of `variables` (None = missing)."""
+    fields: list[dict[str, Any]]
+    xdata: dict[str, Any]
+    names: dict[Any, str]  # value labels by code: whole numbers for an int column, texts for a text column
     fields, xdata, data, strings = [], {}, io.BytesIO(), io.BytesIO()
     for n, var in enumerate(variables):
         values = [row[n] for row in rows]
@@ -87,7 +92,7 @@ def write(variables, rows, creator="Askurious"):
             data.write(struct.pack(f"<{len(texts)}i", *[INT_MISSING if t is None else index[t] for t in texts]))
         else:
             data_type, measure, typ = "Text", "ID", "string"
-            offsets = []
+            offsets: list[int] = []
             for v in values:
                 text = b"" if v is None else _cut(v)
                 if not text:
