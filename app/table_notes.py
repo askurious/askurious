@@ -257,7 +257,7 @@ NOTES_EN = {  # NOTES in English, for the page in English
 }
 
 
-def note(table):
+def note(table: str) -> str:
     from app.lang import english
 
     if english():
