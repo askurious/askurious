@@ -180,6 +180,7 @@
   "app.hb_chains",
   "app.holdouts",
   "app.hypotheses",
+  "app.intervals",
   "app.learning_texts",
   "app.maxdiff_design",
   "app.paired_design",
