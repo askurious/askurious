@@ -16,6 +16,8 @@ runs in the C library, which no other thread can interrupt; both end in TooSlow 
 import socket
 import threading
 import time
+from collections.abc import Callable
+from typing import Any
 
 import requests
 import requests.api
@@ -41,14 +43,14 @@ class TooSlow(requests.Timeout):
     """The whole call took longer than allowed."""
 
 
-def _shutdown(sock):
+def _shutdown(sock: socket.socket) -> None:
     try:
         sock.shutdown(socket.SHUT_RDWR)
     except OSError:
         pass
 
 
-def _shut(response):
+def _shut(response: Any) -> None:
     """Close the socket under a streamed response from another thread, so a read waiting on it returns at once."""
     raw = getattr(response, "raw", None)
     for sock in (getattr(getattr(raw, "_connection", None), "sock", None),
@@ -65,13 +67,15 @@ class _Guard:
     the same connection, and shutting it down ends a read waiting on any of its handles. The duplicates are closed
     when the call ends; the watchdog only shuts them down and never closes a handle another thread may still use."""
 
-    def __init__(self, deadline):
+    socks: list[socket.socket]
+
+    def __init__(self, deadline: float) -> None:
         self.deadline, self.over, self.lock, self.socks = deadline, False, threading.Lock(), []
 
-    def rest(self):
+    def rest(self) -> float:
         return self.deadline - time.monotonic()
 
-    def add(self, sock):
+    def add(self, sock: socket.socket) -> None:
         dup = sock.dup()
         with self.lock:
             self.socks.append(dup)
@@ -79,14 +83,14 @@ class _Guard:
         if over:
             _shutdown(dup)
 
-    def shut(self):
+    def shut(self) -> None:
         with self.lock:
             self.over = True
             socks = list(self.socks)
         for sock in socks:
             _shutdown(sock)
 
-    def close(self):
+    def close(self) -> None:
         with self.lock:
             socks, self.socks = self.socks, []
         for sock in socks:
@@ -101,12 +105,12 @@ class _Guarded:
     waits at most the rest of the time for each address of the host (the connect timeout is capped); looking up the
     name (DNS) is not bounded here: it runs in the C library and cannot be interrupted from another thread."""
 
-    _guard = None
+    _guard: Any = None  # the _Guard of the call, set on the class _session() makes
 
-    def _new_conn(self):
+    def _new_conn(self) -> socket.socket:
         if self._guard.over or self._guard.rest() <= 0:
             raise TooSlow("the whole call took too long")
-        sock = super()._new_conn()
+        sock: socket.socket = super()._new_conn()  # type: ignore[misc]  # a mixin: urllib3's connection follows it
         try:
             self._guard.add(sock)
         except OSError:
@@ -121,22 +125,22 @@ class _Guarded:
 class _Adapter(HTTPAdapter):
     """An HTTPAdapter whose connection pools build guarded connections, directly and through an HTTP proxy."""
 
-    def __init__(self, pools):
+    def __init__(self, pools: dict[str, type]) -> None:
         self._pools = pools
         super().__init__()
 
-    def init_poolmanager(self, *args, **kwargs):
+    def init_poolmanager(self, *args: Any, **kwargs: Any) -> None:
         super().init_poolmanager(*args, **kwargs)
         self.poolmanager.pool_classes_by_scheme = self._pools
 
-    def proxy_manager_for(self, proxy, **proxy_kwargs):
+    def proxy_manager_for(self, proxy: str, **proxy_kwargs: Any) -> Any:
         manager = super().proxy_manager_for(proxy, **proxy_kwargs)
         if manager.pool_classes_by_scheme is poolmanager.pool_classes_by_scheme:  # not SOCKS: it has its own pools
             manager.pool_classes_by_scheme = self._pools
         return manager
 
 
-def _session(guard):
+def _session(guard: _Guard) -> requests.Session:
     """A requests session whose connections report their sockets to `guard`."""
     conn = type("GuardedHTTPConnection", (_Guarded, HTTPConnection), {"_guard": guard})
     sconn = type("GuardedHTTPSConnection", (_Guarded, HTTPSConnection), {"_guard": guard})
@@ -149,7 +153,8 @@ def _session(guard):
     return session
 
 
-def _capped(timeout, rest):
+def _capped(timeout: float | tuple[float | None, float | None] | None,
+            rest: float) -> float | tuple[float, float]:
     """requests' timeout (seconds, (connect, read) or None) with each part at most `rest` seconds."""
     rest = max(rest, 0.001)
     if isinstance(timeout, tuple):
@@ -158,13 +163,15 @@ def _capped(timeout, rest):
     return min(timeout or rest, rest)
 
 
-def request(method, url, *, max_bytes, seconds, via=None, **kwargs):
+def request(method: str, url: str, *, max_bytes: int, seconds: float, via: Callable[..., Any] | None = None,
+            **kwargs: Any) -> requests.Response:
     """requests.request with a limit on the whole call (`seconds`) and on the answer (`max_bytes`). Returns the
     response with its content read; raises TooSlow or TooLarge (both requests.RequestException) besides what requests
     raises. kwargs go to requests (timeout per read: at most `seconds`). via: the function that sends, called as
     via(url, stream=True, timeout=..., **kwargs) (e.g. requests.post); default requests.request with `method`."""
     deadline = time.monotonic() + seconds
     timeout = _capped(kwargs.pop("timeout", None), seconds)  # no single wait longer than the whole call
+    held: dict[str, Any]  # the response, for the watchdog
     over, done, held = threading.Event(), threading.Event(), {}
     guard = _Guard(deadline)
     sender = requests.request if via is None else via
@@ -173,11 +180,11 @@ def request(method, url, *, max_bytes, seconds, via=None, **kwargs):
     if sends is not False:  # requests itself, not a stand-in: through a session whose sockets the watchdog can shut
         session = _session(guard)
         if sends is not None:
-            method = sends
+            method = sends  # type: ignore[assignment]  # a str here: _SENDERS holds str or None, False is the default
             if method == "HEAD":
                 kwargs.setdefault("allow_redirects", False)  # as requests.head
 
-    def watch():
+    def watch() -> None:
         if not done.wait(seconds):  # the call did not end in time: shut its connection, in whatever phase it is
             over.set()
             guard.shut()
@@ -223,7 +230,7 @@ def request(method, url, *, max_bytes, seconds, via=None, **kwargs):
         response._content = bytes(data)
         response._content_consumed = True
         if not hasattr(type(response), "content"):  # a stand-in of the tests that streams: its content at hand too
-            response.content = response._content
+            response.content = response._content  # type: ignore[misc]  # a stand-in, not a requests.Response
         return response
     except requests.RequestException as e:
         if (over.is_set() or time.monotonic() >= deadline) and not isinstance(e, (TooSlow, TooLarge)):

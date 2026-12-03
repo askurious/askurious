@@ -8183,3 +8183,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/plan_model.py (5 Funktionen: Kürzen, eine Variable der Zeichnung, alle Variablen, die Zeile unter der Zeichnung, die Daten der Seite) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Vier lokale Listen und Dicts deklarieren ihren Inhalt.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf den Import; in den Tests von test_plan_model, test_plan_model_text, test_editor_audit_findings, test_sem_survey und test_study_plan_hypotheses lieferte bei jedem Aufruf die alte Funktion dasselbe wie die neue (variables 26, status 13, data 12, _info 81, _short 345 Aufrufe).
+
+## 2026-12-03: Typen im Rechenkern, Schritt 36: Begrenzte Aufrufe nach außen annotiert
+
+- app/bounded.py (15 Funktionen und Methoden: Sockets schließen, der Wächter einer Anfrage, die bewachten Verbindungen und ihr Adapter, die Sitzung, die Grenzen je Wartezeit, `request` mit Gesamtzeit und Größengrenze) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Deklariert sind die Sockets des Wächters, `_guard` der Verbindungen und `held`.
+- Drei Stellen, die mypy meldete, sind keine Fehler und tragen `# type: ignore` mit Begründung: `super()._new_conn()` im Mixin (die Verbindung von urllib3 folgt ihm in der Reihenfolge der Klassen), `method = sends` (die Werte von `_SENDERS` sind Text oder None, False ist nur der Ersatzwert von next) und `response.content = ...` (nur für Stellvertreter der Tests, die kein requests.Response sind). `method` ist als str annotiert: jeder Aufrufer gibt eine Methode.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; _capped bei 20000 Zufallsfällen gleich; die Tests der Gesamtzeit, der Größengrenzen und der Mailadressen laufen grün.
