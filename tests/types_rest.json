@@ -184,6 +184,7 @@
   "app.holdouts",
   "app.hypotheses",
   "app.intervals",
+  "app.latent_class",
   "app.learning_texts",
   "app.maxdiff_analysis",
   "app.maxdiff_design",

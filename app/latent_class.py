@@ -33,8 +33,15 @@ in one segment only stays finite. Without Z the shares are the same for everyone
 """
 import math
 import time
+from collections.abc import Callable, Sequence
+from typing import Any
 
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
+
+Array = NDArray[np.float64]
+Solution = dict[str, Any]  # one K of estimate(), see there
+Run = tuple[float, float, Array, Array, Array, int, bool]  # objective, ll, B, pi (or G), tau, iterations, converged
 
 STARTS = 50      # random starts per K (Masyn, 2013: 50 to 100 or more; Ralf, 2026-10-06)
 SHORT = 25       # EM iterations of a start before the best ones are chosen
@@ -113,13 +120,13 @@ class Data:
     """The choice sets of all persons, stacked by number of alternatives: [(X sets x alternatives x params, chosen,
     owner: person index per set)], plus the number of persons, sets per person and the chance log-likelihood."""
 
-    def __init__(self, person_sets, k):
+    def __init__(self, person_sets: Sequence[Sequence[Any]], k: int) -> None:
         # a choice outside its set (-1, or an index past the alternatives) would be read as another alternative by
         # NumPy indexing: left out, as in hb.Data (audit data storage and calculations 2026-10-21, D7)
         person_sets = [[s for s in sets if isinstance(s.chosen, (int, np.integer)) and 0 <= s.chosen < len(s.X)]
                        for sets in person_sets]
         self.k, self.n = k, len(person_sets)
-        by_size = {}
+        by_size: dict[int, list[tuple[Any, int]]] = {}
         for p, sets in enumerate(person_sets):
             for s in sets:
                 by_size.setdefault(len(s.X), []).append((s, p))
@@ -130,7 +137,7 @@ class Data:
         for X, _, owner in self.groups:
             np.add.at(self.chance, owner, -math.log(X.shape[1]))
 
-    def person_ll(self, B):
+    def person_ll(self, B: Array) -> Array:
         """log L_nc: persons x classes, for parameters B (classes x params)."""
         out = np.zeros((self.n, len(B)))
         for X, chosen, owner in self.groups:
@@ -140,7 +147,7 @@ class Data:
             np.add.at(out, owner, lp)
         return out
 
-    def derivatives(self, B, tau):
+    def derivatives(self, B: Array, tau: Array) -> tuple[Array, Array, Array]:
         """For every class c at once: the value, gradient and Hessian of sum_s tau_(n(s), c) log p_s(beta_c) (the
         weight of a person applies to all its sets). Returns (values C, gradients C x k, Hessians C x k x k)."""
         C, k = B.shape
@@ -161,7 +168,7 @@ class Data:
                 hess[c] -= Z.T @ Z
         return value, grad, hess
 
-    def values(self, B, tau):
+    def values(self, B: Array, tau: Array) -> Array:
         """The first part of derivatives(): sum_s tau log p_s(beta_c) per class."""
         value = np.zeros(len(B))
         for X, chosen, owner in self.groups:
@@ -170,7 +177,7 @@ class Data:
             value += (tau[owner] * (v[np.arange(len(chosen)), chosen] - np.log(np.exp(v).sum(axis=1)))).sum(axis=0)
         return value
 
-    def class_value(self, b, w):
+    def class_value(self, b: Array, w: Array) -> float:
         total = 0.0
         for X, chosen, owner in self.groups:
             v = X @ b
@@ -178,7 +185,7 @@ class Data:
             total += float(w[owner] @ (v[np.arange(len(chosen)), chosen] - np.log(np.exp(v).sum(axis=1))))
         return total
 
-    def person_scores(self, B, tau):
+    def person_scores(self, B: Array, tau: Array) -> Array:
         """Gradient of each person's log sum_c pi_c L_nc with respect to every beta_c: persons x (classes x params)."""
         C, k = B.shape
         out = np.zeros((self.n, C, k))
@@ -194,7 +201,7 @@ class Data:
         return (out * tau[:, :, None]).reshape(self.n, C * k)
 
 
-def _posterior(L, pi):
+def _posterior(L: Array, pi: Array) -> tuple[Array, float]:
     """(tau, log-likelihood) from log L_nc and the shares."""
     A = L + np.log(np.maximum(pi, 1e-300))
     m = A.max(axis=1, keepdims=True)
@@ -203,7 +210,7 @@ def _posterior(L, pi):
     return s / total, float((m[:, 0] + np.log(total[:, 0])).sum())
 
 
-def _shares(Z, G):
+def _shares(Z: Array, G: Array) -> Array:
     """Class shares per person (persons x classes) of the covariate logit."""
     V = Z @ G
     V = V - V.max(axis=1, keepdims=True)
@@ -211,16 +218,16 @@ def _shares(Z, G):
     return E / E.sum(axis=1, keepdims=True)
 
 
-def _pi_of(pi, Z):
+def _pi_of(pi: Array, Z: Array | None) -> Array:
     """The shares the E-step uses: the vector, or with covariates the shares of every person (pi holds G then)."""
     return pi if Z is None else _shares(Z, pi)
 
 
-def _gamma_penalty(G):
+def _gamma_penalty(G: Array) -> float:
     return 0.5 * GAMMA_RIDGE * float((G[1:, 1:] ** 2).sum())
 
 
-def _gamma_step(Z, tau, G):
+def _gamma_step(Z: Array, tau: Array, G: Array) -> Array:
     """One Newton step (halved until it does not fall) of the multinomial logit of the memberships tau on Z,
     segment 1 the reference, the prior on the slopes."""
     n, r = Z.shape
@@ -228,7 +235,7 @@ def _gamma_step(Z, tau, G):
     if C == 1:
         return G
 
-    def value(Gx):
+    def value(Gx: Array) -> float:
         V = Z @ Gx
         m = V.max(axis=1, keepdims=True)
         return float((tau * (V - m - np.log(np.exp(V - m).sum(axis=1, keepdims=True)))).sum()) - _gamma_penalty(Gx)
@@ -258,14 +265,14 @@ def _gamma_step(Z, tau, G):
     return G
 
 
-def _objective(data, B, pi, P, Z=None):
+def _objective(data: Data, B: Array, pi: Array, P: Array, Z: Array | None = None) -> tuple[float, float, Array]:
     """Penalised log-likelihood, unpenalised log-likelihood and tau."""
     tau, ll = _posterior(data.person_ll(B), _pi_of(pi, Z))
     extra = _gamma_penalty(pi) if Z is not None else 0.0
     return ll - 0.5 * float(sum(b @ P @ b for b in B)) - extra, ll, tau
 
 
-def _m_step(data, B, tau, P):
+def _m_step(data: Data, B: Array, tau: Array, P: Array) -> Array:
     """One Newton step per class on its tau-weighted, penalised logit, halved until it does not fall."""
     value, grad, hess = data.derivatives(B, tau)
     steps = np.zeros_like(B)
@@ -277,7 +284,7 @@ def _m_step(data, B, tau, P):
         except np.linalg.LinAlgError:
             pass
 
-    def penalised(values, M):
+    def penalised(values: Array, M: Array) -> Array:
         return values - 0.5 * np.einsum("ck,kl,cl->c", M, P, M)
 
     old = penalised(value, B)
@@ -296,7 +303,7 @@ def _m_step(data, B, tau, P):
     return out
 
 
-def _run(data, B, pi, P, iterations, tol=TOL, Z=None):
+def _run(data: Data, B: Array, pi: Array, P: Array, iterations: int, tol: float = TOL, Z: Array | None = None) -> Run:
     """EM from (B, pi) for at most `iterations` steps: (objective, ll, B, pi, tau, iterations, converged). With
     covariates Z, pi is the matrix G of the share logit."""
     obj, ll, tau = _objective(data, B, pi, P, Z)
@@ -316,7 +323,7 @@ def _run(data, B, pi, P, iterations, tol=TOL, Z=None):
     return obj, ll, B, pi, tau, iterations, False
 
 
-def _from_tau(data, tau, P, base, Z=None):
+def _from_tau(data: Data, tau: Array, P: Array, base: Array, Z: Array | None = None) -> tuple[Array, Array]:
     """A start: shares and one M-step from the memberships tau, every class beginning at the pooled solution; with
     covariates the share logit starts with the intercepts of these shares and no slopes."""
     B = np.repeat(base[None], tau.shape[1], axis=0)
@@ -328,7 +335,7 @@ def _from_tau(data, tau, P, base, Z=None):
     return _m_step(data, B, tau, P), pi
 
 
-def _sandwich(data, B, pi, P, Z=None):
+def _sandwich(data: Data, B: Array, pi: Array, P: Array, Z: Array | None = None) -> Array | None:
     """Cluster-robust covariance of (beta_1 .. beta_K, then the share logit: alpha_2 .. alpha_K, with covariates
     g_2 .. g_K one after the other, r values each) or None (see the module text)."""
     C, k = B.shape
@@ -344,7 +351,7 @@ def _sandwich(data, B, pi, P, Z=None):
     if Z is not None:
         mask[1:, :] = GAMMA_RIDGE
 
-    def scores(theta):
+    def scores(theta: Array) -> tuple[Array, Array]:
         Bt = theta[:C * k].reshape(C, k)
         Gt = np.column_stack([np.zeros(r), theta[C * k:].reshape(C - 1, r).T]) if C > 1 else np.zeros((r, 1))
         p = _shares(Zs, Gt)
@@ -381,7 +388,7 @@ def _sandwich(data, B, pi, P, Z=None):
     return cov if np.all(np.isfinite(cov)) else bread
 
 
-def share_intervals(pi, cov, C, k):
+def share_intervals(pi: Array, cov: Array | None, C: int, k: int) -> list[tuple[float, float]] | None:
     """95 % intervals of the class shares by the delta method from the covariance of alpha: [(lo, hi)] or None."""
     if cov is None or C < 2:
         return None
@@ -395,7 +402,7 @@ def share_intervals(pi, cov, C, k):
             for p, v in zip(pi, var)]
 
 
-def criteria(ll, C, k, n, tau, r=1):
+def criteria(ll: float, C: int, k: int, n: int, tau: Array, r: int = 1) -> dict[str, Any]:
     p = C * k + (C - 1) * r
     entropy = None
     if C > 1:
@@ -405,13 +412,16 @@ def criteria(ll, C, k, n, tau, r=1):
             "caic": -2 * ll + p * (math.log(n) + 1), "entropy": entropy}
 
 
-def k_max(n, k, limit=K_MAX):
+def k_max(n: int, k: int, limit: int = K_MAX) -> int:
     """The most classes for n persons and k parameters per class (LK4), at least 1."""
     return max(1, min(limit, n // (PER_PARAMETER * max(k, 1))))
 
 
-def estimate(person_sets, k, penalty, base=None, kmax=None, starts=STARTS, seed=1, progress=None, sandwich=True,
-             finished=None, on_solution=None, Z=None):
+def estimate(person_sets: Sequence[Sequence[Any]], k: int, penalty: ArrayLike | None, base: ArrayLike | None = None,
+             kmax: int | None = None, starts: int = STARTS, seed: int = 1,
+             progress: Callable[[float], Any] | None = None, sandwich: bool = True,
+             finished: Sequence[Solution] | None = None, on_solution: Callable[[Solution], Any] | None = None,
+             Z: ArrayLike | None = None) -> dict[str, Any]:
     """All solutions K = 1 .. kmax. person_sets: [[ChoiceSet]] per person; penalty: prior precision (k x k);
     base: a pooled solution to start every class from (zeros if None). Every K draws its starts from its own random
     stream (seed, K), so a run that resumes after K - 1 (finished: the solutions already found, in this module's
@@ -432,12 +442,13 @@ def estimate(person_sets, k, penalty, base=None, kmax=None, starts=STARTS, seed=
     work = sum(C * (1 if C == 1 else starts + 1 + KEEP) for C in range(len(finished) + 1, kmax + 1)) or 1
     done = 0
 
-    def tick(C, steps=1):
+    def tick(C: int, steps: int = 1) -> None:
         nonlocal done
         done += C * steps
         if progress:
             progress(min(done / work, 0.99))
 
+    G: Array | None  # the share logit of a K with covariates (also the K - 1 one while splitting)
     solutions = list(finished)
     previous = solutions[-1] if solutions else None
     for C in range(len(solutions) + 1, kmax + 1):
@@ -448,7 +459,7 @@ def estimate(person_sets, k, penalty, base=None, kmax=None, starts=STARTS, seed=
             finals = [(obj, ll, B, pi, tau, it, conv)]
             tick(C)
         else:
-            shorts = []
+            shorts: list[Run] = []
             for _ in range(starts):
                 B, pi = _from_tau(data, rng.dirichlet(np.ones(C), data.n), P, base, Z)
                 shorts.append(_run(data, B, pi, P, SHORT, Z=Z))
@@ -487,7 +498,7 @@ def estimate(person_sets, k, penalty, base=None, kmax=None, starts=STARTS, seed=
         rlh = [float(np.exp(L[modal == c, c] / data.sets[modal == c]).mean()) if (modal == c).any() else None
                for c in range(C)]
         cov = _sandwich(data, B, pi if G is None else G, P, Z) if sandwich else None
-        sol = {"K": C, "ll": ll, "objective": obj, **criteria(ll, C, k, data.n, tau, nz), "pi": pi, "B": B, "tau": tau,
+        sol: Solution = {"K": C, "ll": ll, "objective": obj, **criteria(ll, C, k, data.n, tau, nz), "pi": pi, "B": B, "tau": tau,
                "cov": cov, "converged": conv, "iterations": it, "found": found, "runs": len(finals), "rlh": rlh,
                "share_ci": share_intervals(pi, cov, C, k) if G is None else None, "G": G}
         solutions.append(sol)
@@ -499,16 +510,16 @@ def estimate(person_sets, k, penalty, base=None, kmax=None, starts=STARTS, seed=
             "seconds": time.time() - t0}
 
 
-def too_small(share, n):
+def too_small(share: float, n: int) -> bool:
     """True if a class of this share of n persons is below the smallest size: MIN_SHARE of the persons or MIN_CLASS
     persons, whichever is more (expected persons, sum of tau)."""
     return share * n < max(MIN_SHARE * n, MIN_CLASS)
 
 
-def suggest(solutions):
+def suggest(solutions: Sequence[Solution]) -> int:
     """The K with the smallest BIC among the solutions whose smallest class is not too_small and whose best LL was
     found at least twice; K = 1 if none is left. The others stay selectable (a small class can make sense)."""
-    ok = []
+    ok: list[Solution] = []
     for s in solutions:
         n = len(s["tau"])
         if s["K"] == 1 or (not too_small(min(s["pi"]), n) and s["found"] >= min(2, s["runs"])):
