@@ -10,14 +10,20 @@ per position, the order a person saw:
   <col>_p<k>             each answer column of the loop's questions at position k
 The per-vignette columns of those questions are left out of the files; <loop>_order stays."""
 import re
+from collections.abc import Collection, Iterable
+from typing import Any
+
+# per vignette loop: (node, deck size, {vignette: profile}, its question codes, {vignette: deck}, other codes)
+Plan = tuple[dict[str, Any], int, dict[int, list[int]], list[str], dict[int, int], list[str]]
+Column = tuple[str, str]
 
 
-def _plans(survey):
+def _plans(survey: Any) -> list[Plan]:
     """Per current vignette loop: (node, size of a deck, {vignette number: profile}, the codes of its questions,
     {vignette number: deck number}, the codes of every other question of the survey)."""
     from app import loops, vignettes
 
-    out = []
+    out: list[Plan] = []
     for node in vignettes.nodes(survey):
         if not vignettes.plan_current(survey, node):
             continue
@@ -35,14 +41,14 @@ def _plans(survey):
     return out
 
 
-def _split(col, numbers):
+def _split(col: str, numbers: Collection[int]) -> tuple[str, int] | tuple[None, None]:
     m = re.fullmatch(r"(.+)_(\d+)", col)
     if m and int(m.group(2)) in numbers:
         return m.group(1), int(m.group(2))
     return None, None
 
 
-def _owned(col, base, codes, others):
+def _owned(col: str, base: str, codes: Iterable[str], others: Iterable[str]) -> bool:
     """Whether `col` (base `base` plus a vignette number) is an answer column of a question in the loop. The question
     whose code is the longest beginning of the column owns it: an item "bew_ges" (columns bew_ges_1 ...) or "bew_2"
     outside the loop keeps its columns even if the loop has an item "bew" (audit 2026-10-12, W-1)."""
@@ -51,7 +57,7 @@ def _owned(col, base, codes, others):
     return mine > theirs
 
 
-def columns(survey, cols):
+def columns(survey: Any, cols: list[Column]) -> list[Column]:
     """[(column, label)] with the per-vignette columns of vignette loops replaced by columns per position."""
     plans = _plans(survey)
     if not plans:
@@ -59,7 +65,9 @@ def columns(survey, cols):
     out = list(cols)
     for node, size, profiles, codes, _, others in plans:
         numbers = set(profiles)
-        bases, labels, drop = [], {}, set()
+        bases: list[str] = []
+        labels: dict[str, str] = {}
+        drop: set[str] = set()
         for col, label in out:
             base, n = _split(col, numbers)
             if base and _owned(col, base, codes, others):
@@ -74,7 +82,7 @@ def columns(survey, cols):
     return out
 
 
-def _new_columns(node, size, bases, labels):
+def _new_columns(node: dict[str, Any], size: int, bases: Iterable[str], labels: dict[str, str]) -> list[Column]:
     code = node["code"]
     new = [(f"{code}_deck", f"Vignetten „{node.get('name') or code}“: Deck")]
     for k in range(1, size + 1):
@@ -86,7 +94,7 @@ def _new_columns(node, size, bases, labels):
     return new
 
 
-def rows(survey, data):
+def rows(survey: Any, data: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Add the values per position to each row dict of export.rows() (in place); returns the rows."""
     plans = _plans(survey)
     if not plans:
@@ -97,7 +105,7 @@ def rows(survey, data):
         for row in data:
             shown = [int(x) for x in str(row.get(f"{code}_order") or "").split("|") if x.isdigit()]
             row[f"{code}_deck"] = deck_of.get(shown[0]) if shown else None
-            bases = {}
+            bases: dict[str, dict[int | None, Any]] = {}
             for col in list(row):
                 base, n = _split(col, set(profiles))
                 if base and _owned(col, base, codes, others):
@@ -113,7 +121,7 @@ def rows(survey, data):
     return data
 
 
-def codebook(survey, book, lang=None):
+def codebook(survey: Any, book: list[tuple[Any, ...]], lang: str | None = None) -> list[tuple[Any, ...]]:
     """Codebook rows (variable, label, type, values, notes) with the per-vignette rows of vignette loops replaced.
     lang: the reader's language of the notes (app.items.base.reader); the type stays the German key ("Zahl"), which
     export.type_text names in the reader's language."""
@@ -126,7 +134,9 @@ def codebook(survey, book, lang=None):
     out = list(book)
     for node, size, profiles, codes, _, others in plans:
         numbers = set(profiles)
-        first, drop, order = {}, set(), []
+        first: dict[str, tuple[Any, ...]] = {}
+        drop: set[str] = set()
+        order: list[str] = []
         for row in out:
             base, n = _split(row[0], numbers)
             if base and _owned(row[0], base, codes, others):
@@ -135,7 +145,7 @@ def codebook(survey, book, lang=None):
                     first[base] = row
                     order.append(base)
         labels = {b: re.sub(r"\s*\[[^\]]*\]$", "", str(first[b][1])) for b in order}
-        new = []
+        new: list[tuple[Any, ...]] = []
         attrs = node.get("attributes") or []
         # the factor of each level column as the columns are made (_new_columns): a match on the end of the name took
         # "alter" for the column of "x_alter" (code review 2026-10-15, C8)
@@ -158,7 +168,7 @@ def codebook(survey, book, lang=None):
                     from app import vignettes
 
                     f = vignettes.factors(survey, node)
-                    labels_a = next((x["level_labels"] for x in f.attributes(f) if x["id"] == a["id"]), [])
+                    labels_a: list[Any] = next((x["level_labels"] for x in f.attributes(f) if x["id"] == a["id"]), [])
                     values = "; ".join(f"{i} = {l}" for i, l in enumerate(labels_a, start=1))
                 new.append((col, label, "Zahl", values, in_lang(ui, "Stufe des Faktors", "level of the factor")))
         kept = [r for r in out if r[0] not in drop]
@@ -167,7 +177,7 @@ def codebook(survey, book, lang=None):
     return out
 
 
-def hidden(survey, names):
+def hidden(survey: Any, names: Iterable[str]) -> set[str]:
     """The columns of open answers that a public file leaves out (export.open_columns), with the columns per position
     of every hidden per-vignette column added."""
     names = set(names)
