@@ -212,6 +212,7 @@
   "app.results_tables",
   "app.sample_model",
   "app.samplesize",
+  "app.sav",
   "app.scales",
   "app.sem.base",
   "app.sem.diagram",

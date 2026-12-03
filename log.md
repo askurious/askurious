@@ -8219,3 +8219,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/rds.py (10 Funktionen: die Bausteine der R-Serialisierung, Datum als Tage, eine Spalte mit Labels von haven, die .rds-Datei) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typname `Attrs`.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; write bei 4000 Zufallsdatensätzen (Zahlen, ganze Zahlen über 32 Bit, Texte, Datumsangaben mit ungültigen Tagen, Wertelabels, NaN, Unendlich, Nullbytes, null Spalten und null Zeilen) nach dem Entpacken Byte für Byte gleich.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 43: SPSS-Datei (.sav) annotiert
+
+- app/sav.py (13 Funktionen: Namen für SPSS, Segmente sehr langer Texte, Datum als Zahl, Formate, fehlende Werte, die .sav-Datei) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typname `Var`; `MEASURES` als `dict[str | None, int]` (ein fehlendes Messniveau fragt mit None); zwei Namen neu, weil eine Variable zwei Arten trug: in spss_names die Liste ohne Doppelte `unique` (vorher der Parameter `names` selbst), in write der Satz 7.21 `long_rec` (vorher `rec`, das oben eine Liste war).
+- Nur Annotationen und diese Namen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe, Typnamen und die beiden Namen; write bei 3000 Zufallsdateien (Zahlen, Texte bis über 32767 Bytes, Datumsarten, Wertelabels, fehlende Werte und Bereiche, ungültige Werte), spss_names und date_number Byte für Byte bzw. Wert für Wert gleich.
