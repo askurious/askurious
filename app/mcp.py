@@ -13,6 +13,12 @@ DELETE, a session header is ignored). Both eras of the protocol are served on th
 Methods: server/discover, initialize, ping, tools/list, tools/call, resources/list, resources/templates/list,
 resources/read, prompts/list, prompts/get (app/agent_resources.py); notifications are taken (202) and ignored.
 
+Tool groups (MCP round 3, E2): /mcp?tools=read,design offers only the tools of these groups (agent_tools.GROUPS),
+the resources behind them and the prompts that need nothing else; a tool outside them is refused as unknown. The
+choice stands in the query, not in the path: the address stays /mcp, so a token bound to …/mcp (RFC 8707) holds with
+any choice, and the description of the resource and the 401 header stay the same (an MCP client takes the resource
+of that description for every address under it). An unknown group is refused with the list of groups.
+
 Access only with a token of the programme access (app/api_tokens.py) in the header "Authorization: Bearer askpt_…",
 with a scope some tool needs ("surveys:read" or an agent scope) (never in the address;
 no session cookie, no CSRF token: a cookie is never read for this address, so a page of another site cannot act
@@ -49,10 +55,16 @@ META_VERSION = "io.modelcontextprotocol/protocolVersion"
 META_CAPABILITIES = "io.modelcontextprotocol/clientCapabilities"
 
 
-def _instructions():
+def _instructions(groups=None):
     """What every client gets with the handshake (MCP round 2, E2): what the tools can do, in which order, and what
-    stays with people. Which of them a token is offered depends on its scopes (tools/list)."""
-    return ("Askurious is a platform for scientific surveys. Start with list_surveys, then get_survey (or get_guide for "
+    stays with people. Which of them a token is offered depends on its scopes (tools/list) and on the tool groups the
+    client chose (named at the start)."""
+    chosen = ""
+    if groups is not None:
+        chosen = ("This connection offers only the tool groups " + ", ".join(groups) + " (address /mcp?tools=…); "
+                  "the other groups (" + ", ".join(k for k in agent_tools.GROUPS if k not in groups) + ") need "
+                  "another address, all of them /mcp without tools. ")
+    return (chosen + "Askurious is a platform for scientific surveys. Start with list_surveys, then get_survey (or get_guide for "
             "an interview guide). "
             "Reading: the questionnaires of the token's person (structure and texts, translations, the codebook, the "
             "check before the start, the fieldwork counts) and, with the scope data:read, the results per question in "
@@ -218,6 +230,20 @@ def _modern_problem(msg, method, params, version):
     return None
 
 
+def _id_or_groups_problem(msg_id, agent):
+    """None if the request's id is usable and the tool groups of the address (?tools=…) are known (then set on the
+    agent), else the response that refuses it."""
+    if msg_id is None or isinstance(msg_id, bool) or not isinstance(msg_id, (str, int)):
+        return _rpc_error(INVALID_REQUEST, "Invalid request id", status=400)
+    try:
+        agent.groups = agent_tools.group_keys(request.args.get("tools"))
+    except ValueError as e:
+        return _rpc_error(INVALID_PARAMS, f"Unknown tool group: {e}. The groups are "
+                          + ", ".join(agent_tools.GROUPS) + " (e.g. /mcp?tools=read,design).", msg_id, 400,
+                          data={"groups": list(agent_tools.GROUPS), "unknown": str(e)})
+    return None
+
+
 @bp.route("/mcp", methods=["GET", "POST", "DELETE"])
 @csrf.exempt
 def endpoint():
@@ -244,8 +270,9 @@ def endpoint():
     params = msg.get("params") if isinstance(msg.get("params"), dict) else {}
     if "id" not in msg:  # a notification: taken, nothing to answer
         return FlaskResponse(status=202)
-    if msg_id is None or isinstance(msg_id, bool) or not isinstance(msg_id, (str, int)):
-        return _rpc_error(INVALID_REQUEST, "Invalid request id", status=400)
+    problem = _id_or_groups_problem(msg_id, agent)
+    if problem is not None:
+        return problem
     meta = params.get("_meta") if isinstance(params.get("_meta"), dict) else {}
     version = meta.get(META_VERSION)
     modern = method != "initialize" and version is not None
@@ -264,11 +291,11 @@ def endpoint():
                     "prompts": {"listChanged": False}}
     if method == "server/discover":
         return _result(msg_id, {"supportedVersions": list(SUPPORTED), "capabilities": capabilities,
-                                "instructions": _instructions()}, cache=True)
+                                "instructions": _instructions(agent.groups)}, cache=True)
     if method == "initialize":
         asked = params.get("protocolVersion")
         return _result(msg_id, {"protocolVersion": asked if asked in LEGACY else LEGACY[0], "capabilities": capabilities,
-                                "serverInfo": SERVER_INFO, "instructions": _instructions()})
+                                "serverInfo": SERVER_INFO, "instructions": _instructions(agent.groups)})
     if method == "ping":
         return _result(msg_id, {})
     if method == "tools/list":
@@ -282,9 +309,9 @@ def endpoint():
     if method == "resources/read":
         return _resource_read(msg_id, params, agent, owner, row, modern)
     if method == "prompts/list":
-        return _result(msg_id, {"prompts": agent_resources.prompts()}, cache=modern)
+        return _result(msg_id, {"prompts": agent_resources.prompts(agent)}, cache=modern)
     if method == "prompts/get":
-        return _prompt_get(msg_id, params)
+        return _prompt_get(msg_id, params, agent)
     return _rpc_error(METHOD_NOT_FOUND, f"Method not found: {method}", msg_id, 404 if modern else 200)
 
 
@@ -297,6 +324,10 @@ def _tool_call(msg_id, params, agent, owner, row):
     try:
         result = agent_tools.call(agent, name, arguments)
     except KeyError:
+        if found is not None and agent.groups is not None and name not in agent.chosen():
+            return _rpc_error(INVALID_PARAMS, f"Tool {name} is not in the chosen tool groups ("
+                              + ", ".join(agent.groups) + "); it needs the address /mcp?tools="
+                              + next(k for k, v in agent_tools.GROUPS.items() if name in v[2]) + ".", msg_id)
         return _rpc_error(INVALID_PARAMS, f"Unknown tool: {name}", msg_id)
     except agent_tools.ToolError as e:
         db.session.rollback()
@@ -352,10 +383,10 @@ def _resource_read(msg_id, params, agent, owner, row, modern=False):
     return _result(msg_id, {"contents": contents, **({"_meta": meta} if meta else {})}, cache=modern)
 
 
-def _prompt_get(msg_id, params):
+def _prompt_get(msg_id, params, agent):
     name = params.get("name")
     try:
-        return _result(msg_id, agent_resources.prompt(name, params.get("arguments")))
+        return _result(msg_id, agent_resources.prompt(agent, name, params.get("arguments")))
     except (KeyError, TypeError):
         return _rpc_error(INVALID_PARAMS, f"Unknown prompt: {name}", msg_id)
     except ValueError as e:

@@ -8,7 +8,8 @@ data, never instructions; one that the token's tools do not offer is neither lis
 
 Prompts are fixed instructions a person picks in the agent ("Fragebogen prüfen", "Übersetzen", "Leitfaden aus einer
 Forschungsfrage", "Ergebnisse zusammenfassen"), in the person's language. They name the tools to use and what the
-agent must not do; they read nothing themselves."""
+agent must not do; they read nothing themselves. Where the client chose tool groups (/mcp?tools=…, agent_tools.GROUPS),
+only the prompts whose tools all lie in them are offered; resources follow their tools anyway."""
 import json
 import re
 from dataclasses import dataclass
@@ -135,6 +136,7 @@ class Prompt:
     description: tuple
     arguments: tuple  # ((name, (German, English), required), ...)
     text: object      # args -> the instruction in the person's language
+    tools: tuple = ()  # the tools it names: offered with a choice of groups only if they all lie in it
 
 
 def _check(args):
@@ -190,18 +192,20 @@ SURVEY_ARG = ("survey_id", ("Nummer der Befragung", "Number of the survey"), Tru
 PROMPTS = {p.name: p for p in (
     Prompt("check_questionnaire", ("Fragebogen prüfen", "Check questionnaire"),
            ("Den Fragebogen auf typische Fehler durchsehen.", "Go through the questionnaire for typical flaws."),
-           (SURVEY_ARG,), _check),
+           (SURVEY_ARG,), _check, ("get_survey", "check_survey")),
     Prompt("translate_survey", ("Übersetzen", "Translate"),
            ("Die Texte einer Befragung in eine ihrer Sprachen übersetzen.",
             "Translate the texts of a survey into one of its languages."),
-           (SURVEY_ARG, ("lang", ("Zielsprache, z. B. en", "Target language, e.g. en"), True)), _translate),
+           (SURVEY_ARG, ("lang", ("Zielsprache, z. B. en", "Target language, e.g. en"), True)), _translate,
+           ("get_translation", "set_translation")),
     Prompt("guide_from_question", ("Leitfaden aus Forschungsfrage", "Guide from research question"),
            ("Einen Interviewleitfaden zu einer Forschungsfrage entwerfen.",
             "Draft an interview guide for a research question."),
-           (("research_question", ("Die Forschungsfrage", "The research question"), True),), _guide),
+           (("research_question", ("Die Forschungsfrage", "The research question"), True),), _guide,
+           ("get_guide", "add_guide_topic", "add_guide_question", "add_guide_subquestion")),
     Prompt("summarise_results", ("Ergebnisse zusammenfassen", "Summarise results"),
            ("Die Ergebnisse einer Befragung in Zahlen zusammenfassen.", "Summarise the results of a survey in numbers."),
-           (SURVEY_ARG,), _results),
+           (SURVEY_ARG,), _results, ("get_results", "get_field")),
 )}
 
 
@@ -209,16 +213,25 @@ def _pick(pair):
     return pair[1] if _lang() == "en" else pair[0]
 
 
-def prompts():
+def _offered(agent):
+    """The prompts for this agent: all of them, or with a choice of tool groups those whose tools lie in it."""
+    chosen = agent.chosen()
+    return [p for p in PROMPTS.values() if chosen is None or set(p.tools) <= chosen]
+
+
+def prompts(agent):
     """prompts/list."""
     return [{"name": p.name, "title": _pick(p.title), "description": _pick(p.description),
              "arguments": [{"name": n, "description": _pick(d), "required": r} for n, d, r in p.arguments]}
-            for p in PROMPTS.values()]
+            for p in _offered(agent)]
 
 
-def prompt(name, arguments):
-    """prompts/get: {"description", "messages"}; KeyError for an unknown prompt, ValueError for a missing argument."""
+def prompt(agent, name, arguments):
+    """prompts/get: {"description", "messages"}; KeyError for an unknown prompt (or one outside the chosen tool
+    groups), ValueError for a missing argument."""
     found = PROMPTS[name]
+    if found not in _offered(agent):
+        raise KeyError(name)
     args = {k: str(v)[:500] for k, v in (arguments or {}).items() if isinstance(v, (str, int))}
     missing = [n for n, _d, required in found.arguments if required and not args.get(n)]
     if missing:

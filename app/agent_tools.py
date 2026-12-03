@@ -73,6 +73,11 @@ class Agent:
     surveys: list | None = None
     images: bool = False  # the token's tick "generate images" (generate_image)
     scopes: tuple | None = None  # the scopes of a token of the programme access (app/api_tokens.py)
+    groups: tuple | None = None  # the tool groups the client chose (/mcp?tools=…, GROUPS); None = all
+
+    def chosen(self):
+        """The names of the tools in the groups the client chose (group_tools); None without a choice."""
+        return group_tools(self.groups)
 
     def granted(self):
         """The scopes this agent's tools are measured against (api_tokens.mcp_scopes)."""
@@ -125,6 +130,48 @@ class Tool:
 
 TOOLS = {}
 
+# The tool groups (MCP round 3, E2): a client loads only what it needs with /mcp?tools=read,design. Every tool is in
+# exactly one group (tests/platform/test_mcp_registry.py); without a choice all tools are offered, as before. The
+# groups only narrow what the token's scopes offer, never widen it. key: ((German, English) title, German alias, tools)
+GROUPS = {
+    "read": (("Lesen", "Read"), "lesen",
+             ("list_surveys", "get_survey", "get_codebook", "get_field", "check_survey", "get_results",
+              "get_model_estimates", "get_translation")),
+    "design": (("Entwerfen", "Design"), "entwerfen",
+               ("set_translation", "get_item", "list_element_types", "list_constructs", "construct_access",
+                "add_block", "update_block", "add_item", "insert_construct", "update_item", "move_item",
+                "delete_item", "undo", "redo", "apply_changes", "create_survey", "update_survey", "set_image_style",
+                "add_flow_node", "update_flow_node", "move_block", "remove_flow_node", "generate_image",
+                "get_image")),
+    "guide": (("Leitfaden", "Interview guide"), "leitfaden",
+              ("get_guide", "add_guide_topic", "rename_guide_topic", "add_guide_question", "add_guide_subquestion",
+               "update_guide_question", "delete_guide_question")),
+    "test": (("Testen", "Test"), "testen", ("generate_dummies", "dummy_progress")),
+    "data": (("Daten (Kodierhilfe)", "Data (coding help)"), "daten",
+             ("list_coding_columns", "get_coding_scheme", "get_open_answers", "suggest_codings", "list_transcripts",
+              "get_transcript_section", "suggest_passages")),
+}
+
+
+def group_keys(text):
+    """The group keys of the address parameter `tools` ("read,design"; the German names count as well): a tuple,
+    None without a choice. Raises ValueError with the unknown names."""
+    if text is None:
+        return None
+    alias = {german: key for key, (_title, german, _tools) in GROUPS.items()}
+    names = [n.strip().lower() for n in text.split(",") if n.strip()]
+    unknown = [n for n in names if n not in GROUPS and n not in alias]
+    if unknown or not names:
+        raise ValueError(", ".join(unknown) or "(empty)")
+    return tuple(dict.fromkeys(alias.get(n, n) for n in names))
+
+
+def group_tools(groups):
+    """The names of the tools in these groups; None (no choice) for all."""
+    if groups is None:
+        return None
+    return {name for key in groups for name in GROUPS[key][2]}
+
 
 class ToolError(Exception):
     """A call the tool refuses or cannot do; the message goes back to the agent (isError), in the person's language."""
@@ -148,11 +195,13 @@ def tool(name, description, properties=None, required=(), role="viewer", read_on
 def available(agent):
     """The tools this token offers: those whose scope it has (Agent.granted). A token limited to a list of surveys
     cannot make a new one: it could not reach it, and neither does an account without the right to create surveys
-    (probe 2026-12-03: the tool was offered and then refused). Generating images needs agent:images."""
+    (probe 2026-12-03: the tool was offered and then refused). Generating images needs agent:images. A choice of
+    tool groups (Agent.groups) leaves only the tools of those groups."""
     granted = agent.granted()
     creates = "agent:create" in granted and agent.surveys is None and kind_access.may_create(agent.user, "survey")
+    chosen = group_tools(agent.groups)
     return [t for t in TOOLS.values() if t.scope in granted and (t.scope != "agent:create" or creates)
-            and (not t.images or "agent:images" in granted)]
+            and (not t.images or "agent:images" in granted) and (chosen is None or t.name in chosen)]
 
 
 @contextmanager

@@ -121,6 +121,18 @@ Replace the address with that of your platform and 12 with the number of your su
 
 What the fields are called (`mcpServers`, `type`) depends on the client; the address and the header stay the same. Without a token it works by sign-in (OAuth, see [section 7](#7-programs-with-sign-in-oauth)) if the platform admins have allowed the program: then only the address is in the configuration, the client opens the sign-in, and you choose scopes and surveys. The token belongs neither in the address nor in files others can see.
 
+**Loading only some of the tools.** A client that does not need all tools names the groups in the address, for example `https://askurious.de/mcp?tools=read,design`. Then the interface offers only their tools, the resources that belong to them and the prompts whose tools all lie in them; a tool outside is refused. Without `tools` there are all tools the token's scopes allow, as before. The groups only narrow; they grant no right:
+
+| Group | Tools |
+|---|---|
+| `read` (also `lesen`) | surveys, questionnaire, codebook, state of fieldwork, check, reading translations, results, model results |
+| `design` (also `entwerfen`) | editing questionnaire and flow in a draft, element types and constructs, writing translations, image style and images, `apply_changes`, `undo`, `redo`, new draft |
+| `guide` (also `leitfaden`) | reading an interview guide and editing it as a draft |
+| `test` (also `testen`) | generating dummy participations and seeing their progress |
+| `data` (also `daten`) | coding help: open answers and transcripts (own scope, experimental) |
+
+An agent that edits drafts usually needs `read,design`; `undo` and `redo` belong to `design`, for guides as well. An unknown group name is refused with the list of groups. The token and the sign-in hold for `…/mcp` with any choice.
+
 ## 10. Reference
 
 Every request with its scope and its parameters; `{survey_id}` is the number of the survey or interview guide.
