@@ -688,7 +688,8 @@ def check_survey(agent, args):
 @tool("get_results", "Read the results of a survey summarised per question, as the results page computes them for the "
       "survey's saved data pool: n, frequencies with shares, median, mean and SD. Numbers of participations under 5 "
       "come as \"< 5\" (and then no statistic); never typed texts, single values or rows of the data set. Needs the "
-      "scope data:read and the role Edit. computed=false: the survey is large, open its results page once. Long lists "
+      "scope data:read and the role Edit. computed=false: the survey is large and its results are being computed in "
+      "the background (job: waiting, running; failed: try again later); call again after retry_after seconds. Long lists "
       "come page by page (`next`).", {"survey_id": SURVEY_ID, **PAGING}, ["survey_id"], role="editor", untrusted=True,
       api="api.results_summary", scope="data:read")
 def get_results(agent, args):

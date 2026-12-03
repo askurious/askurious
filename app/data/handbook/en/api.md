@@ -38,7 +38,7 @@ Errors come as problem details after RFC 9457 (`application/problem+json`) with 
 
 Lists come page by page: `{"items": [...], "next": "…"}`. Pass the value of `next` as `cursor` to the next request; when it is `null`, the list is complete. `limit` chooses 1 to 200 entries per page (50 by default).
 
-The server computes the data set of a large survey as a job. With the header `Prefer: respond-async` it answers at once with 202 and an address in the header `Location`, which you ask again until the file is there; without the header the request waits a while.
+The server computes the data set of a large survey as a job. With the header `Prefer: respond-async` it answers at once with 202 and an address in the header `Location`, which you ask again until the file is there; without the header the request waits a while. The results per question (`results/summary`, the tool `get_results`) of a large survey are computed in the background: until they are ready the answer says `computed: false`, how far the job is (`job`: `waiting`, `running` or `failed`) and after how many seconds to ask again (`retry_after`).
 
 ## 5. Writing
 
