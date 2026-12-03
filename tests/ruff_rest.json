@@ -59,7 +59,7 @@
  },
  "app/ainstein_page.py": {
   "SIM105": 1,
-  "SLF001": 43
+  "SLF001": 40
  },
  "app/answer_lock.py": {
   "B905": 1
@@ -290,7 +290,7 @@
   "B905": 2
  },
  "app/designs_page.py": {
-  "SLF001": 3
+  "SLF001": 2
  },
  "app/diary/ai.py": {
   "B905": 1,
@@ -303,7 +303,7 @@
   "SLF001": 1
  },
  "app/diary/api_page.py": {
-  "SLF001": 117
+  "SLF001": 116
  },
  "app/diary/api_web.py": {
   "SLF001": 4
@@ -317,7 +317,7 @@
   "SLF001": 1
  },
  "app/diary/pages.py": {
-  "SLF001": 13
+  "SLF001": 7
  },
  "app/diary/scales.py": {
   "SLF001": 1
@@ -719,7 +719,7 @@
  "app/live/audience_page.py": {
   "B905": 1,
   "SIM105": 1,
-  "SLF001": 64
+  "SLF001": 63
  },
  "app/live/audience_web.py": {
   "SLF001": 5
@@ -877,7 +877,7 @@
   "B905": 1
  },
  "app/paper_page.py": {
-  "SLF001": 11
+  "SLF001": 9
  },
  "app/paper_pdf.py": {
   "B905": 3

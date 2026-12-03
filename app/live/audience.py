@@ -270,3 +270,57 @@ def count_vote(row, up):
     change = LiveQuestion.votes + 1 if up else db.case((LiveQuestion.votes > 0, LiveQuestion.votes - 1), else_=0)
     db.session.execute(db.update(LiveQuestion).where(LiveQuestion.id == row.id).values(votes=change)
                        .execution_options(synchronize_session=False))
+
+
+def store_page(survey, response, block_id, items, values, times):
+    """The answers to a page of a block (flow "In Blöcken"). A page sent again: an answer emptied there is gone, not
+    the old one kept (audit 2026-10-10, T-5); a question whose countdown ran out is not in `values` and keeps its
+    answer. A page sent again with the same answer keeps the answer time it had (the points); a changed one takes
+    the new time (Ralf, audit 2026-10-23, DS-05). The caller commits."""
+    stored = dict(response.answers or {})
+    emptied = [k for k, v in values.items() if v in (None, "", [])]
+    for k in emptied:
+        stored.pop(k, None)
+    response.answers = {**stored, **{k: v for k, v in values.items() if v not in (None, "", [])}}
+    layout = dict(response.layout or {})
+    if emptied and layout.get("live_times"):
+        layout["live_times"] = {k: v for k, v in layout["live_times"].items() if k not in emptied}
+    block = next((b for b in blocks(survey) if b.id == block_id), None)
+    block_pages = pages(block) if block is not None else []
+    done = (_done(response, block, block_pages) if block is not None else set()) | {i.id for i in items}
+    layout["live_done"] = {**(layout.get("live_done") or {}), str(block_id): sorted(done)}
+    # the number of pages answered, as before
+    layout["live_pages"] = {**(layout.get("live_pages") or {}),
+                            str(block_id): sum(all(i.id in done for i in page) for page in block_pages)}
+    old_times = layout.get("live_times") or {}
+    times = {k: t for k, t in times.items() if not (k in old_times and stored.get(k) == values.get(k))}
+    if times:
+        layout["live_times"] = {**old_times, **times}
+    response.layout = layout
+    response.completed_at = utcnow()
+
+
+def store_answer(response, item, value, seconds=None):
+    """One answer of "Frage für Frage"; `seconds` from the question coming up to this answer (points of the quiz),
+    None to keep the time it had. The caller commits."""
+    response.answers = {**(response.answers or {}), str(item.id): value}
+    response.completed_at = utcnow()
+    if seconds is not None:
+        layout = dict(response.layout or {})
+        layout["live_times"] = {**(layout.get("live_times") or {}), str(item.id): seconds}
+        response.layout = layout
+
+
+def set_nick(response, name, team):
+    """The name (and team) a device answers under. The caller commits."""
+    response.layout = {**(response.layout or {}), "live_nick": name, "live_team": team}
+
+
+def drop_answer(row, item):
+    """A word taken back: the answer to `item` goes from the participation. The caller commits."""
+    row.answers = {k: v for k, v in (row.answers or {}).items() if k != str(item.id)}
+
+
+def delete_word(row):
+    """A further word (a participation of its own) taken back. The caller commits."""
+    db.session.delete(row)

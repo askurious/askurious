@@ -5,7 +5,7 @@ from flask import Blueprint, abort, url_for
 
 from app.extensions import db, json_given
 from app.lang import de_en, english
-from app.models import Response, Survey, utcnow
+from app.models import Block, Response, Survey, utcnow
 
 # the presenters' pages under /presenter/, the participants' under /live/ (the short address on the screen, with the
 # code page at /live/; Philipp, 2026-10-04)
@@ -406,3 +406,17 @@ def moderated(st, item_id, run_id=None):
         else:
             out.append({k for where, keys in kept.items() if where.endswith(f":{item_id}") for k in keys})
     return tuple(out)
+
+
+def new_vote(user, title, lang):
+    """A new live vote of `user` with one empty block, at the wizard's step "Frage". New live votes go question by
+    question (Ralf, 2026-10-16; before: blocks, Philipp 2026-10-03); the first image style is "Tusche & Aquarell"
+    (2026-10-04). The caller adds the member and commits."""
+    survey = Survey(title=title, created_by_id=user.id, languages=[lang], default_language=lang, language_choice=False,
+                    allow_back=False,
+                    live={"block": None, "screen": None, "show": True, "run": _run(de_en("Durchgang 1", "Run 1")),
+                          "runs": [], "flow": "questions"},
+                    image_style={"key": "watercolor", "custom": ""}, show_progress=False, setup_step="frage")
+    db.session.add(survey)
+    survey.blocks.append(Block(position=0, titles={lang: "Block 1"}))
+    return survey

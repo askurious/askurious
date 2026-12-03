@@ -44,6 +44,7 @@ from datetime import datetime, timedelta, timezone
 from flask import jsonify
 
 from app import secrets_box
+from app.diary import access as diary_access
 from app.diary import base as diary
 from app.extensions import db
 from app.models import Enrolment, Response, Survey, new_pid, utcnow
@@ -102,7 +103,6 @@ def _rejoin(survey, code):
     if person is None:  # another phone used the release at the same moment
         return _refuse("used", 409)
     secret = secrets.token_urlsafe(32)
-    from app.diary import access as diary_access
 
     if diary_access.lock_person(person) is None or person.status == Enrolment.LEFT:
         return _refuse("used", 409)
@@ -334,7 +334,6 @@ def _entry_url(survey, response):
     padding = "".join("\t" if byte & (1 << bit) else " " for byte in secrets.token_bytes(16) for bit in range(8))
     token = secrets_box.seal(PURPOSE, (json.dumps([response.pid, stamp], separators=(",", ":")) + padding).encode(),
                              secrets_box.PARTICIPANT)
-    from app.diary import access as diary_access
 
     diary_access.issue(survey, response, token)
     return hosts.url_for("diary_api.open_entry", uid=survey.code, token=token, _external=True)
@@ -360,3 +359,39 @@ def entry_response(uid, token):
     fresh = utcnow().replace(tzinfo=timezone.utc).timestamp() - int(stamp or 0) <= ENTRY_SECONDS
     response = db.session.scalar(db.select(Response).filter_by(pid=pid, survey_id=survey.id)) if pid and fresh else None
     return survey, response
+
+
+def enrol(survey, secret, source, lang, tz, fast=False):
+    """A new person of the study (the app's "join"); `fast`: a study day in ten minutes, from now (diary.virtual).
+    The caller commits."""
+    person = Enrolment(survey_id=survey.id, secret_hash=_hash(secret), pid=new_pid(survey.code), source=source,
+                       status=Enrolment.PENDING, language=lang, tz=tz, created_at=utcnow())
+    if fast:
+        person.settings = {"clock": {"t0": utcnow().replace(microsecond=0).isoformat(), "factor": diary.FAST_FACTOR}}
+    db.session.add(person)
+    return person
+
+
+def synced(person, lang=None):
+    """The app fetched the study now, in `lang` when it says one. The caller commits."""
+    if lang:
+        person.language = lang
+    person.last_sync_at = utcnow()
+
+
+def offline_page_fetched(person):
+    """When the phone last fetched the offline page: an answer sent later cannot have begun before it (audit
+    2026-10-11, M1). The caller commits."""
+    person.settings = {**(person.settings or {}), "offline_at": utcnow().replace(microsecond=0).isoformat()}
+
+
+def adopt(report, uid):
+    """An open report becomes the entry the phone sends under its own id. The caller commits."""
+    report.uuid = uid
+
+
+def leave(person):
+    """A person who leaves without entries: its access ends and its row goes. The caller commits."""
+
+    diary_access.revoke(person)
+    db.session.delete(person)

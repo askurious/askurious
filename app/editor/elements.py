@@ -33,14 +33,19 @@ from app.editor.base import (
     _hold,
     _is_consent_block,
     _lang,
-    _renumber,
     _require_draft,
     _unique_code,
+    append_construct,
     bp,
+    insert_item,
     not_draft_message,
+    replace_with_construct,
+    set_answer_mode,
+    try_meta,
+    unlock,
 )
 from app.extensions import db
-from app.items.base import CODE_RE, LEVEL_LABELS, TEXT_MAX, new_id, too_long_text
+from app.items.base import CODE_RE, LEVEL_LABELS, TEXT_MAX, too_long_text
 from app.lang import de_en
 from app.models import Item, utcnow
 from app.surveys import LANGUAGE_NAMES, get_survey
@@ -122,10 +127,7 @@ def add_item(survey_id, block_id):
         from app import scale_default
 
         scale_default.apply_new(survey, item)  # a new scale starts from the survey's standard (user test 2026-10-27)
-    rows = list(block.items)
-    rows.insert(_position(block, request.form.get("position")), item)
-    block.items = rows
-    _renumber(rows)
+    insert_item(block, item, _position(block, request.form.get("position")))
     db.session.flush()
     step.done(undo.both("Seitenumbruch eingefügt", "Page break inserted") if kind_key == "page_break"
               else undo.both("„{code}“ hinzugefügt ({kind})", "“{code}” added ({kind})", code=item.code, kind=undo.named(item.kind)),
@@ -355,10 +357,7 @@ def _save_item(survey, item, lang, can_edit, meta_editable, structural):
     step = undo.begin(survey)
     if meta_editable:
         code_problem = _rename(survey, item, request.form.get("code", "").strip(), lang, say, held=renaming)
-        mode = request.form.get("answer_mode", "optional")
-        item.answer_mode = mode if mode in Item.ANSWER_MODES else "optional"
-        if item.type == "consent":
-            item.answer_mode = "required"
+        set_answer_mode(item, request.form.get("answer_mode", "optional"))
     changed_parts, config_before, all_texts_before = _apply_structure(survey, item, lang, can_edit, structural, say)
     _apply_settings(survey, item, lang, can_edit, meta_editable, structural, say, changed_parts, config_before)
     item_texts.tidy(item)  # a draft keeps only what was changed, not copies of standard wordings (S9)
@@ -667,11 +666,9 @@ def item_frame(survey_id, item_id):
                       and not item.kind.design_locked(item))
         try:
             code = request.form.get("code", "").strip()
-            if structural and CODE_RE.match(code):
-                item.code = code
             mode = request.form.get("answer_mode")
-            if structural and mode in Item.ANSWER_MODES and item.type != "consent":
-                item.answer_mode = mode
+            try_meta(item, code if structural and CODE_RE.match(code) else None,
+                     mode if structural and mode in Item.ANSWER_MODES and item.type != "consent" else None)
             if not linked.text_locked(item, lang):
                 item.kind.update_from_form(item, request.form, lang, structural)
                 _read_lock(item, request.form, structural)
@@ -712,31 +709,14 @@ def take_construct(survey_id, item_id):
     if mode == "replace":
         used = edit_guard.taken_codes(survey, but=(item.id,))
         code = base if base not in used else _unique_code(survey, base)
-        item.type, item.config, item.texts, item.code = kind_key, config, texts, code
+        replace_with_construct(item, kind_key, config, texts, code)
         if code != base:
             from app import duplicate
 
             duplicate.number_rows(kind_key, item.config, code)
         message = de_en("„{code}“ ist jetzt „{name}“.", "“{code}” is now “{name}”.", code=code, name=name)
     else:
-        own = copy.deepcopy(item.config)
-        own_texts = copy.deepcopy(item.texts or {})
-        taken = {s.get("code") for s in own.get("statements", []) if s.get("code")}
-        for s in config.get("statements", []):
-            if s.get("check"):
-                continue
-            new = {"id": new_id(), "code": "" if s.get("code") in taken else s.get("code", ""),
-                   "reverse": bool(s.get("reverse"))}
-            own.setdefault("statements", []).append(new)
-            for code_lang, words in texts.items():
-                text = ((words or {}).get("statements") or {}).get(s["id"])
-                if text:
-                    own_texts.setdefault(code_lang, {}).setdefault("statements", {})[new["id"]] = text
-        cited = (source.citation or "").strip()
-        before = (own.get("source") or {}).get("text") or ""
-        if cited and cited not in before:  # the source of the items: the construct's citation, after any given
-            own["source"] = {"text": f"{before}; {cited}" if before else cited, "own": bool((own.get("source") or {}).get("own"))}
-        item.config, item.texts = own, own_texts
+        append_construct(item, config, texts, source.citation)
         message = de_en("Aussagen aus „{name}“ angehängt; als eigene Skala ohne Abzeichen.",
                         "Statements from “{name}” added; as a scale of its own without the badge.", name=name)
     step.done(undo.both("Konstrukt „{name}“ in „{code}“ übernommen", "Construct “{name}” taken into “{code}”",
@@ -755,11 +735,9 @@ def unlock_construct(survey_id, item_id):
     lang = _lang(survey)
     if not _require_draft(survey):
         return _back(survey, lang)
-    config = copy.deepcopy(item.config)
-    if "construct" in config:
+    if "construct" in (item.config or {}):
         step = undo.begin(survey)
-        config["construct"]["unlocked"] = True
-        item.config = config
+        unlock(item)
         is_linked = linked.is_linked(item)
         step.done(undo.both("Verknüpftes Element „{code}“ entsperrt", "Linked element “{code}” unlocked", code=item.code)
                   if is_linked else

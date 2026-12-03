@@ -104,3 +104,13 @@ def set_done(item, done):
     """Mark `item` done or open again. The caller commits."""
     item.status = "done" if done else "new"
     item.done_at = utcnow() if done else None
+
+
+def add_complaint(survey, tag, message, contact, page):
+    """A complaint about a survey from its participants' side (Art. 16 DSA): always kept and listed on /feedback/.
+    The caller commits."""
+    item = Feedback(severity=Feedback.COMPLAINT, tag=tag, survey_id=survey.id,
+                    message=f"Befragung {survey.code} „{survey.title}“\n\n{message[:5000]}", contact=contact[:200],
+                    page=page)
+    db.session.add(item)
+    return item

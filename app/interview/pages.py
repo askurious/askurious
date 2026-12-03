@@ -10,7 +10,6 @@ from app.interview import base as interview
 from app.interview import base_web as interview_web
 from app.interviewer import interviewer_or_signed_in
 from app.lang import de_en, english
-from app.models import Survey
 
 bp = Blueprint("interview", __name__, url_prefix="/guide")
 
@@ -41,20 +40,17 @@ def new():
         st = {**interview.DEFAULTS, "template": key, "order": order,
               "target": request.form.get("target") if request.form.get("target") in interview.TARGETS else "",
               "mode": request.form.get("mode") if request.form.get("mode") in interview.MODES else "praesenz"}
-        survey = Survey(title=title, created_by_id=current_user.id,
-                        languages=[lang], default_language=lang, language_choice=False, interview=st,
-                        research_question=request.form.get("research_question", "").strip()[:3000],
-                        erase_code=False, retention=None, setup_step="studienplan")  # on into the setup wizard
         from app import study_plan
         from app.diary.base import _project_fields
 
-        survey.study_plan = study_plan.start_plan(request.form, lang)  # the country from the language (DDI)
+        # on into the setup wizard; the country of the study plan from the language (DDI)
+        survey = interview.new_guide(current_user, title, lang, st, request.form.get("research_question", ""),
+                                     study_plan.start_plan(request.form, lang))
         _project_fields(survey, request.form)
-        db.session.add(survey)
         surveys._add_member(survey, current_user, current_user.name)
         db.session.flush()
         short_when = interview.build_template(survey, key)
-        survey.interview = {**st, "short": short_when}
+        interview.set_state(survey, {**st, "short": short_when})
         interview.reflow(survey)
         db.session.commit()
         flash(de_en("Interviewleitfaden angelegt.", "Interview guide created."), "success")
@@ -388,8 +384,7 @@ def settings(code):
             db.session.rollback()
             flash(de_en("Der Titel darf nicht leer sein.", "The title must not be empty."), "error")
             return back
-        survey.title = title
-        survey.research_question = request.form.get("research_question", "").strip()[:3000]
+        interview.retitle(survey, title, request.form.get("research_question", ""))
     else:
         st = interview.state(survey)
         form = request.form
@@ -405,7 +400,7 @@ def settings(code):
             codes = {i.code for i in __import__("app.interview.data", fromlist=["form_items"]).form_items(survey, "short")}
             st.update(head_title=" ".join(form.get("head_title", "").split())[:120],
                       **{k: form.get(k) if form.get(k) in codes else "" for k in ("head_job", "head_age", "head_gender")})
-        survey.interview = st
+        interview.set_state(survey, st)
         last = max((b.position for b in survey.blocks), default=-1)
         if st["short"] != "off" and interview.form_block(survey, "short") is None:  # switched on again: an empty part
             interview._add_block(survey, "Kurzfragebogen", "short", last + 1)
@@ -551,7 +546,7 @@ def version_zenodo(code, name):
     except zenodo.ZenodoError as e:
         flash(str(e), "error")
         return back
-    survey.interview = {**st, "versions": [{**v, "zenodo": got} if v.get("name") == name else v for v in st["versions"]]}
+    interview.set_state(survey, {**st, "versions": [{**v, "zenodo": got} if v.get("name") == name else v for v in st["versions"]]})
     db.session.commit()
     return back
 

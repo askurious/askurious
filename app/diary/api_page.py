@@ -10,7 +10,7 @@ from app.diary import api as diary_api
 from app.diary import api_web as diary_api_web
 from app.diary import base as diary
 from app.extensions import csrf, db
-from app.models import Enrolment, Response, Survey, new_pid, utcnow
+from app.models import Enrolment, Response, Survey, utcnow
 
 bp = Blueprint("diary_api", __name__)
 
@@ -58,13 +58,9 @@ def enrol():
     if test == "rejoin":
         return diary_api._rejoin(survey, data["code"])
     secret = secrets.token_urlsafe(32)
-    person = Enrolment(survey_id=survey.id, secret_hash=diary_api._hash(secret), pid=new_pid(survey.code),
-                       source="test" if test in ("test", "fast") else "real",
-                       status=Enrolment.PENDING, language=diary_api._lang(survey, data.get("lang")), tz=diary_api._tz(data.get("tz")),
-                       created_at=utcnow())
-    if test == "fast":  # a study day in ten minutes, from now (diary.virtual; the app gets the clock with the study)
-        person.settings = {"clock": {"t0": utcnow().replace(microsecond=0).isoformat(), "factor": diary.FAST_FACTOR}}
-    db.session.add(person)
+    # "fast": a study day in ten minutes (the app gets the clock with the study)
+    person = diary_api.enrol(survey, secret, "test" if test in ("test", "fast") else "real",
+                             diary_api._lang(survey, data.get("lang")), diary_api._tz(data.get("tz")), fast=test == "fast")
     db.session.flush()
     if test == "invite" and not diary.use_invite(survey, data["code"], person):  # a personal code joins one person (N4)
         db.session.rollback()
@@ -87,11 +83,9 @@ def study():
         return diary_api._refuse("unknown", 400)
     if data.get("tz"):  # from the person's next day (diary.set_tz, decision 2a)
         diary.set_tz(person, diary_api._tz(data["tz"]))
-    if data.get("lang"):
-        person.language = diary_api._lang(survey, data["lang"])
     if "quiet" in data:  # the quiet hours set in the app, from the person's next day (random prompts keep out of them)
         diary.set_quiet(person, data["quiet"])
-    person.last_sync_at = utcnow()
+    diary_api.synced(person, diary_api._lang(survey, data["lang"]) if data.get("lang") else None)
     out = diary.study_json(survey, person, person.language)
     db.session.commit()
     return diary_api._ok(**out)
@@ -223,8 +217,7 @@ def offline_form(part):
     person = diary_access.lock_person(person)
     if person is None or not secrets.compare_digest(person.secret_hash or "", secret or ""):
         return diary_api._refuse("unauthorised", 401)
-    # when the phone last fetched the page: an answer sent later cannot have begun before it (audit 2026-10-11, M1)
-    person.settings = {**(person.settings or {}), "offline_at": utcnow().replace(microsecond=0).isoformat()}
+    diary_api.offline_page_fetched(person)
     snapshot = SimpleNamespace(part=part, layout=drawn, qversion=qversion, language=lang)
     items = [i for b in survey.blocks if diary.part_of(b) == part for i in b.items]
     version = offline_answers.capture(survey, person, snapshot, items)
@@ -301,7 +294,7 @@ def offline_entry():
     adopted = diary_api._open_report(person, part, diary.local_date(person, started)) \
         if known is None and checked["same"] is None and due is None else None
     if adopted is not None and uid:
-        adopted.uuid = uid  # the phone asks again under its own id after a lost reply
+        diary_api.adopt(adopted, uid)  # the phone asks again under its own id after a lost reply
     response = known or checked["same"] or adopted or diary_api._new_entry(survey, person, part, checked["occasion"], uid=uid)
     if response is None:  # the same prompt or answer at the same moment from another request
         db.session.expire_all()
@@ -373,8 +366,7 @@ def erase():
         from app.diary import access as diary_access
 
         if diary_access.lock_person(person) is not None:
-            diary_access.revoke(person)
-            db.session.delete(person)
+            diary_api.leave(person)
         db.session.commit()
     return diary_api._ok(status="erased")
 

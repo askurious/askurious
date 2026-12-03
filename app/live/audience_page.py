@@ -40,7 +40,7 @@ from app.live.scores import (
     quiz_of,
     shared_places,
 )
-from app.models import Response, Survey, utcnow
+from app.models import Response, Survey
 from app.ui_i18n import tr
 
 
@@ -186,31 +186,7 @@ def _block_answer(survey, st):
         return _busy(survey)
     response = response or audience_web._response(survey, st, create=True)
     _keep_nick(survey, st, response)
-    # a page sent again (after _rejoin it shows what was given): an answer emptied there is gone, not the old one
-    # kept (audit 2026-10-10, T-5); a question whose countdown ran out is not in `values` and keeps its answer
-    stored = dict(response.answers or {})
-    emptied = [k for k, v in values.items() if v in (None, "", [])]
-    for k in emptied:
-        stored.pop(k, None)
-    response.answers = {**stored, **{k: v for k, v in values.items() if v not in (None, "", [])}}
-    layout = dict(response.layout or {})
-    if emptied and layout.get("live_times"):
-        layout["live_times"] = {k: v for k, v in layout["live_times"].items() if k not in emptied}
-    block = next((b for b in blocks(survey) if b.id == block_id), None)
-    block_pages = pages(block) if block is not None else []
-    done = (audience._done(response, block, block_pages) if block is not None else set()) | {i.id for i in items}
-    layout["live_done"] = {**(layout.get("live_done") or {}), str(block_id): sorted(done)}
-    # the number of pages answered, as before
-    layout["live_pages"] = {**(layout.get("live_pages") or {}),
-                            str(block_id): sum(all(i.id in done for i in page) for page in block_pages)}
-    # a page sent again with the same answer keeps the answer time it had (the points); a changed one takes the
-    # new time (Ralf, audit 2026-10-23, DS-05)
-    old_times = layout.get("live_times") or {}
-    times = {k: t for k, t in times.items() if not (k in old_times and stored.get(k) == values.get(k))}
-    if times:
-        layout["live_times"] = {**old_times, **times}
-    response.layout = layout
-    response.completed_at = utcnow()
+    audience.store_page(survey, response, block_id, items, values, times)
     db.session.commit()
     return jsonify(ok=True, **({"late": late} if late else {}))
 
@@ -352,7 +328,7 @@ def nickname(code):
         audience_web._drop_old_runs(survey, st)
         session[audience._nick_key(survey, st)] = {"name": name, "team": team}
         return jsonify(ok=True, name=name)
-    response.layout = {**(response.layout or {}), "live_nick": name, "live_team": team}
+    audience.set_nick(response, name, team)
     db.session.commit()
     return jsonify(ok=True, name=name)
 
@@ -507,17 +483,13 @@ def answer(code):
     if extra:
         response = audience_web._new_response(survey, st, extra=True, main=response)
     before = (response.answers or {}).get(str(item.id))
-    response.answers = {**(response.answers or {}), str(item.id): value}
-    response.completed_at = utcnow()
     opened = (st.get("opened") or {}).get(str(item.id))
     kept = ((response.layout or {}).get("live_times") or {}).get(str(item.id))
     # seconds from the question coming up to this answer (points of the quiz). The same answer sent again (a retry
     # after a lost reply, a second tap) keeps the time it had: it lowered the points; an answer changed on purpose
     # takes the new time (Ralf, audit 2026-10-23, DS-05)
-    if quiz_of(st, item) and opened and not (kept is not None and before == value):
-        layout = dict(response.layout or {})
-        layout["live_times"] = {**(layout.get("live_times") or {}), str(item.id): round(time.time() - opened, 2)}
-        response.layout = layout
+    timed = quiz_of(st, item) and opened and not (kept is not None and before == value)
+    audience.store_answer(response, item, value, round(time.time() - opened, 2) if timed else None)
     if multi:
         devices_web.write(survey, st, "sent", {**(devices_web.read(survey, st, "sent", {}) or {}), str(item.id): sent + 1})
     db.session.commit()
@@ -553,11 +525,11 @@ def withdraw(code):
         from app import participant_erase
 
         participant_erase.prove("live_word")  # the function deletes further words only (app/participant_erase.py)
-        db.session.delete(row)
+        audience.delete_word(row)
         _flush_deleted("live_word")
     else:
         pid = None
-        row.answers = {k: v for k, v in (row.answers or {}).items() if k != str(item.id)}
+        audience.drop_answer(row, item)
     _forget_responses()
     sent = max(0, audience._sent(survey, st, item) - 1)
     devices_web.write(survey, st, "sent", {**(devices_web.read(survey, st, "sent", {}) or {}), str(item.id): sent})

@@ -31,11 +31,14 @@ from app.editor.base import (
     _refuse_consent,
     _require_draft,
     bp,
+    new_block,
     palette_types,
+    set_block,
+    set_block_settings,
+    set_level_of,
 )
 from app.extensions import db
 from app.lang import de_en
-from app.models import Block
 from app.surveys import LANGUAGE_NAMES, get_survey
 
 
@@ -146,13 +149,12 @@ def add_block(survey_id):
 
         _hold(survey)
         step = undo.begin(survey)
-        block = Block(position=len(survey.blocks), titles={lang: survey.next_block_title()})
         from app.diary import base as diary
 
         part = request.form.get("part", "")
-        if diary.is_diary(survey) and part in diary.part_keys(survey):  # "+ Block" in the section of a part
-            block.settings = {"part": part}
-        survey.blocks.append(block)
+        # "+ Block" in the section of a part
+        block = new_block(survey, {lang: survey.next_block_title()},
+                          part if diary.is_diary(survey) and part in diary.part_keys(survey) else None)
         db.session.flush()
         flow.normalize(survey)
         step.done(undo.both("Block „{name}“ angelegt", "Block “{name}” created", name=_block_name(block, lang)), block=block.id)
@@ -172,7 +174,7 @@ def scale_default(survey_id):
     if not survey.can(current_user, "editor"):
         abort(403)
     step = undo.begin(survey)
-    survey.scale_default = sd.from_form(request.form)
+    sd.set_default(survey, sd.from_form(request.form))
     n = sd.apply_all(survey) if request.form.get("apply") and survey.is_editable else 0
     step.done(undo.both("Standard der Skalen geändert", "Standard of the scales changed"))
     db.session.commit()
@@ -202,16 +204,14 @@ def update_block(survey_id, block_id):
         return not only or field in only
 
     if sent("title"):
-        block.titles = {**(block.titles or {}), lang: request.form.get("title", "").strip()[:300]}
+        set_block(block, title=request.form.get("title", ""), lang=lang)
     if survey.is_editable:
-        if sent("show_title"):
-            block.show_title = bool(request.form.get("show_title"))
-        if sent("randomize_items"):
-            block.randomize_items = bool(request.form.get("randomize_items"))
+        set_block(block, show_title=bool(request.form.get("show_title")) if sent("show_title") else None,
+                  randomize_items=bool(request.form.get("randomize_items")) if sent("randomize_items") else None)
         from app import tempo
 
         if tempo.mode(survey) == "blocks" and sent("tempo_hint"):  # the tick is only on the page then
-            block.settings = {**(block.settings or {}), "tempo_hint": bool(request.form.get("tempo_hint"))}
+            set_block_settings(block, {**(block.settings or {}), "tempo_hint": bool(request.form.get("tempo_hint"))})
         from app import pagetime
 
         # how long each page of the block stays at least, and after how long it goes on by itself
@@ -222,10 +222,10 @@ def update_block(survey_id, block_id):
                 flash(de_en("Die Höchstzeit muss länger sein als die Mindestzeit. Die Eingabe wurde nicht übernommen.",
                             "The maximum time must be longer than the minimum time. The input was not applied."), "warning")
             else:
-                block.settings = merged
+                set_block_settings(block, merged)
         if sent(pagetime.ESSENTIAL):  # "Die Zeit gehört zum Versuch": no "Mehr Zeit" on its pages (D4)
             kept = {k: v for k, v in (block.settings or {}).items() if k != pagetime.ESSENTIAL}
-            block.settings = {**kept, **({pagetime.ESSENTIAL: True} if request.form.get(pagetime.ESSENTIAL) else {})}
+            set_block_settings(block, {**kept, **({pagetime.ESSENTIAL: True} if request.form.get(pagetime.ESSENTIAL) else {})})
     step.done(undo.both("Block in „{name}“ umbenannt", "Block renamed to “{name}”", name=_block_name(block, lang))
               if block.titles.get(lang, "") != old_name
               else undo.both("Einstellung am Block „{name}“ geändert", "Setting of block “{name}” changed",
@@ -239,15 +239,13 @@ def update_block(survey_id, block_id):
 def set_level(survey_id, item_id):
     """The one-click fix of the pre-launch check (UI/UX audit 2026-10-05, V17): an element's measurement level, e.g.
     "ordinal" for ja / eher ja / eher nein / nein; one step for "Rückgängig"."""
-    from sqlalchemy.orm.attributes import flag_modified
 
     survey = get_survey(survey_id)
     item = _get_item(survey, item_id)
     level = request.form.get("level", "")
     if _require_draft(survey) and level in item.kind.level_choices(item):
         step = undo.begin(survey)
-        item.config = {**(item.config or {}), "level": level}
-        flag_modified(item, "config")
+        set_level_of(item, level)
         step.done(undo.both("Messniveau von {code} auf „{level}“ gesetzt", "Level of measurement of {code} set to “{level}”",
                         code=item.code, level=level), block=item.block_id)
         db.session.commit()

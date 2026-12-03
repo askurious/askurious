@@ -768,3 +768,29 @@ def _org_of(user):
     from app import orgs
 
     return orgs.affiliation_of(user)
+
+
+# What "Konto" changes of the account itself (tests/platform/test_route_content.py). The caller commits.
+
+def rename(user, name):
+    """The name under which the person appears in the lists of people involved."""
+    user.name = name
+
+
+def set_learning_aids(user, on):
+    user.learning_aids = on
+
+
+def set_display(user, **values):
+    """Settings kept in User.display beside the look (mail notices, language of the interface)."""
+    user.display = dict(user.display or {}, **values)
+
+
+def set_look(user, display):
+    """The look as a whole (display.kept)."""
+    user.display = display
+
+
+def end_sessions(login):
+    """Every session of the account ends at its next request (UserLogin.session_version)."""
+    login.session_version = (login.session_version or 0) + 1

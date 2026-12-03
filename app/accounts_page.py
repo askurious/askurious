@@ -118,7 +118,7 @@ def details():
                     "Please enter a name: it is how you appear in the lists of people involved."), "error")
     else:
         user = _me()
-        user.name = name
+        accounts.rename(user, name)
         db.session.commit()
         flash(de_en("Angaben gespeichert.", "Details saved."), "success")
     return redirect(url_for("accounts.index"))
@@ -130,7 +130,7 @@ def details():
 def learning_aids():
     """The switch "Lernhilfen" (app/learning.py)."""
     user = _me()
-    user.learning_aids = request.form.get("on") == "1"
+    accounts.set_learning_aids(user, request.form.get("on") == "1")
     db.session.commit()
     flash(de_en("Lernhilfen eingeschaltet.", "Learning aids switched on.") if user.learning_aids
           else de_en("Lernhilfen ausgeschaltet.", "Learning aids switched off."), "success")
@@ -143,7 +143,7 @@ def learning_aids():
 def mail_notices():
     """The switch "Hinweise per E-Mail" (app/invites.py, M5a); shown only with mail switched on."""
     user = _me()
-    user.display = dict(user.display or {}, mail_notices=request.form.get("on") == "1")
+    accounts.set_display(user, mail_notices=request.form.get("on") == "1")
     db.session.commit()
     flash(de_en("Hinweise per E-Mail eingeschaltet.", "Notices by email switched on.") if user.display["mail_notices"]
           else de_en("Hinweise per E-Mail ausgeschaltet.", "Notices by email switched off."), "success")
@@ -175,7 +175,7 @@ def display_settings():
     if not display.allowed(user, data["look"]):
         flash(de_en("Diesen Farbstil können Sie nicht wählen.", "You cannot choose this colour style."), "error")
         return redirect(url_for("accounts.appearance") + "#anzeige")
-    user.display = display.kept(user, data)
+    accounts.set_look(user, display.kept(user, data))
     db.session.commit()
     flash(de_en("Darstellung gespeichert.", "Appearance saved."), "success")
     return redirect(url_for("accounts.appearance") + "#anzeige")
@@ -191,7 +191,7 @@ def display_mode():
     mode = request.form.get("mode")
     if mode not in ("light", "dark"):
         abort(400)
-    user.display = display.kept(user, dict(display.of(user), mode=mode))
+    accounts.set_look(user, display.kept(user, dict(display.of(user), mode=mode)))
     db.session.commit()
     return "", 204
 
@@ -209,7 +209,7 @@ def language():
     chosen = request.form.get("lang")
     if chosen not in lang.LANGUAGES:
         abort(400)
-    user.display = dict(user.display or {}, lang=chosen)
+    accounts.set_display(user, lang=chosen)
     db.session.commit()
     g.ui_lang = chosen  # the message already in the new language
     flash(de_en("Sprache gespeichert.", "Language saved."), "success")
@@ -405,8 +405,7 @@ def sign_out_everywhere():
     from app import auth, passwords, sessions
 
     user = _me()
-    row = passwords.login_row(user, create=True)
-    row.session_version = (row.session_version or 0) + 1
+    accounts.end_sessions(passwords.login_row(user, create=True))
     sessions.end_all(user.id)
     from app import account_access, account_access_web
 

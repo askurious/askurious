@@ -327,3 +327,107 @@ def palette_types(survey, user):
             kinds.append(t)
         kinds += [p for p in PRESETS.values() if p.base == t.key and not p.live_only]
     return sorted(kinds, key=lambda t: (t.key != "consent", -counts.get(t.key, 0)))  # stable: ties as before
+
+
+# What the editor's pages change in blocks and elements (tests/platform/test_route_content.py: a route changes no row
+# itself). The caller holds the undo step and commits.
+
+def insert_item(block, item, position):
+    """`item` into `block` at `position`, the elements numbered anew."""
+    rows = list(block.items)
+    rows.insert(position, item)
+    block.items = rows
+    _renumber(rows)
+
+
+def set_answer_mode(item, mode):
+    """Optional, required …; a consent is always required."""
+    item.answer_mode = "required" if item.type == "consent" else (mode if mode in Item.ANSWER_MODES else "optional")
+
+
+def try_meta(item, code, mode):
+    """The code and answer mode of the editor's unsaved form, for the preview (the caller rolls back)."""
+    if code is not None:
+        item.code = code
+    if mode is not None:
+        item.answer_mode = mode
+
+
+def replace_with_construct(item, kind_key, config, texts, code):
+    """The element becomes the construct: type, settings, wordings and code."""
+    item.type, item.config, item.texts, item.code = kind_key, config, texts, code
+
+
+def append_construct(item, config, texts, citation):
+    """The statements of a construct (settings `config`, wordings `texts`) after the element's own, as a scale of its
+    own; its citation becomes the source of the items, after any given."""
+    import copy
+
+    own = copy.deepcopy(item.config)
+    own_texts = copy.deepcopy(item.texts or {})
+    taken = {s.get("code") for s in own.get("statements", []) if s.get("code")}
+    for s in config.get("statements", []):
+        if s.get("check"):
+            continue
+        new = {"id": new_id(), "code": "" if s.get("code") in taken else s.get("code", ""),
+               "reverse": bool(s.get("reverse"))}
+        own.setdefault("statements", []).append(new)
+        for code_lang, words in texts.items():
+            text = ((words or {}).get("statements") or {}).get(s["id"])
+            if text:
+                own_texts.setdefault(code_lang, {}).setdefault("statements", {})[new["id"]] = text
+    cited = (citation or "").strip()
+    before = (own.get("source") or {}).get("text") or ""
+    if cited and cited not in before:
+        own["source"] = {"text": f"{before}; {cited}" if before else cited, "own": bool((own.get("source") or {}).get("own"))}
+    item.config, item.texts = own, own_texts
+
+
+def unlock(item):
+    """Structural changes to a validated construct allowed; it is then reported as adapted. Returns whether it was
+    one."""
+    import copy
+
+    config = copy.deepcopy(item.config)
+    if "construct" not in config:
+        return False
+    config["construct"]["unlocked"] = True
+    item.config = config
+    return True
+
+
+def set_level_of(item, level):
+    """The measurement level of an element (the one-click fix of the pre-launch check)."""
+    from sqlalchemy.orm.attributes import flag_modified
+
+    item.config = {**(item.config or {}), "level": level}
+    flag_modified(item, "config")
+
+
+def new_block(survey, titles, part=None):
+    """A block at the end; in a diary study, `part` puts it into the section of that part."""
+    block = Block(position=len(survey.blocks), titles=titles)
+    if part:
+        block.settings = {"part": part}
+    survey.blocks.append(block)
+    return block
+
+
+def set_block(block, title=None, lang=None, show_title=None, randomize_items=None):
+    """The name of a block in one language and its two ticks; None leaves a field as it is."""
+    if title is not None:
+        block.titles = {**(block.titles or {}), lang: title.strip()[:300]}
+    if show_title is not None:
+        block.show_title = show_title
+    if randomize_items is not None:
+        block.randomize_items = randomize_items
+
+
+def set_block_settings(block, settings):
+    """The settings of a block (tempo hint, page times, …) as a whole."""
+    block.settings = settings
+
+
+def set_content(item, config, texts):
+    """Settings and wordings of an element as a whole (an AI suggestion taken, or the state before put back)."""
+    item.config, item.texts = config, texts

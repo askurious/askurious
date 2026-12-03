@@ -8,7 +8,7 @@ from flask_login import current_user, login_required
 from app import autosave, heavy, paper, paper_pdf, paper_scan, storage
 from app.extensions import db
 from app.lang import de_en
-from app.models import PaperPage, PaperRun, PaperSheet, Response, utcnow
+from app.models import PaperPage, PaperRun, PaperSheet, Response
 
 bp = Blueprint("paper", __name__, url_prefix="/surveys")
 
@@ -49,9 +49,7 @@ def _sheet(survey, sheet_id):
 def save_settings(survey_id):
     survey = _survey(survey_id)
     review, keep = request.form.get("review"), request.form.get("keep")
-    # merged: the confirmation of the AI reading (ai_ok) stays (code review 2026-10-15, J3)
-    survey.paper = {**(survey.paper or {}), "review": review if review in paper.REVIEW else "all",
-                    "keep": keep if keep in paper.KEEP else "30"}
+    paper.set_settings(survey, review, keep)
     db.session.commit()
     flash(de_en("Gespeichert.", "Saved."), "success")
     return _back(survey)
@@ -171,24 +169,7 @@ def sheet_save(survey_id, sheet_id):
 
 
 def _save_sheet(survey, sheet):
-    found = paper.evaluate(survey, sheet)
-    values = dict(sheet.values or {})
-    for g in found["groups"].values():
-        boxes = [e for e in g["fields"] if e["k"] == "box"]
-        key = f"g_{g['key']}"
-        if boxes and key in request.form:
-            chosen = set(request.form.getlist(key))
-            for e in boxes:
-                want = "x" if e["v"] in chosen else "o"
-                if want != e["state"] or str(e["i"]) in values:
-                    values[str(e["i"])] = want
-        for e in g["fields"]:
-            if e["k"] == "write" and f"w_{e['i']}" in request.form:
-                typed = request.form.get(f"w_{e['i']}", "").strip()[:2000]
-                if typed != (values.get(str(e["i"])) or ""):
-                    values["_ai"] = [i for i in values.get("_ai") or [] if i != e["i"]]  # changed by hand
-                values[str(e["i"])] = typed
-    sheet.values = values
+    paper.set_values(sheet, paper.typed_values(survey, sheet, paper.evaluate(survey, sheet), request.form))
     action = request.form.get("action")
     if action == "take":
         found = paper.evaluate(survey, sheet)
@@ -204,7 +185,7 @@ def _save_sheet(survey, sheet):
             return redirect(url_for("paper.sheet_page", survey_id=survey.id, sheet_id=sheet.id))
         if paper.settings(survey)["review"] == "four" and paper._consent_state(survey, found) != "no":
             if sheet.checked_by is None:  # the first check: a second person takes it over
-                sheet.checked_by, sheet.checked_at = current_user.id, utcnow()
+                paper.first_check(sheet, current_user)
                 db.session.commit()
                 flash(de_en("Erste Prüfung gespeichert. Übernommen wird der Bogen, wenn eine zweite Person ihn prüft.",
                             "First check saved. The sheet is accepted once a second person checks it."), "success")
@@ -216,10 +197,8 @@ def _save_sheet(survey, sheet):
                       "error")
                 db.session.commit()
                 return redirect(url_for("paper.sheet_page", survey_id=survey.id, sheet_id=sheet.id))
-            values = dict(sheet.values or {})
-            values["_second"] = True  # who checked second is not kept, only that someone else did
-            sheet.values = values
-        sheet.checked_at = utcnow()
+            paper.second_check(sheet)
+        paper.checked_now(sheet)
         try:
             response = paper.take_over(survey, sheet, found, current_user if sheet.checked_by is None else None)
         except paper.Changed as e:  # raised before anything of a participation was made: the typed values are kept
@@ -258,8 +237,7 @@ def ai_informed(survey_id):
         flash(de_en("Diesen KI-Dienst nutzt keine beteiligte Person mehr.", "No one involved uses this AI service any more."),
               "error")
     else:  # K3: the confirmation names its recipient
-        survey.paper = {**(survey.paper or {}), "ai_ok": ai_access.confirm(paper.settings(survey)["ai_ok"], to["key"],
-                                                                           to["name"], current_user.id)}
+        paper.set_ai_ok(survey, ai_access.confirm(paper.settings(survey)["ai_ok"], to["key"], to["name"], current_user.id))
         db.session.commit()
     return redirect(paper._local(request.form.get("back")) or url_for("surveys.field", survey_id=survey.id) + "#paper")
 
@@ -302,8 +280,7 @@ def sheet_discard(survey_id, sheet_id):
         if sheet.state in ("scanned", "review") and not survey.can(current_user, "admin"):
             db.session.rollback()
             abort(403)
-        paper.drop_scans(survey, sheet)
-        sheet.state = "discarded"
+        paper.discard(survey, sheet)
         db.session.commit()
     flash(de_en("Bogen verworfen.", "Sheet discarded."), "success")
     return _back(survey)
@@ -343,9 +320,7 @@ def sheet_erase(survey_id, sheet_id):
             if response is not None and response.survey_id == survey.id and response.channel == "paper":
                 erasure.erase(survey, [response], "request", reason=reason)  # commits
                 sheet = paper._locked(sheet_id)
-        paper.drop_scans(survey, sheet)
-        paper._drop_doubles(survey, sheet)
-        sheet.state, sheet.destroy, sheet.response_id = "erased", True, None
+        paper.mark_erased(survey, sheet)
         db.session.commit()
     flash(de_en("Bogen {n} gelöscht. Bitte vernichten Sie auch das Papier.", "Sheet {n} deleted. Please destroy the paper too.",
                 n=paper_pdf.sheet_number(sheet.key)), "success")
@@ -362,7 +337,7 @@ def sheet_destroyed(survey_id, sheet_id):
     get_survey(survey_id, need="admin")
     survey = _survey(survey_id)
     sheet = _sheet(survey, sheet_id)
-    sheet.destroy = False
+    paper.paper_destroyed(sheet)
     db.session.commit()
     return _back(survey)
 
@@ -376,8 +351,7 @@ def page_remove(survey_id, page_id):
         abort(404)
     if not survey.can(current_user, "admin"):
         abort(403)
-    paper._remove_file(survey, page.filename)
-    db.session.delete(page)
+    paper.remove_page(survey, page)
     db.session.commit()
     return _back(survey)
 

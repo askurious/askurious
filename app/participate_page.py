@@ -6,7 +6,7 @@ from flask import Blueprint, abort, current_app, g, make_response, redirect, ren
 from flask_wtf.csrf import CSRFError
 from sqlalchemy.exc import IntegrityError, OperationalError
 
-from app import participate, participate_web, runtime
+from app import feedback, participate, participate_web, runtime
 from app.extensions import csrf, db
 from app.models import Response, Survey, new_pid, utcnow
 
@@ -501,7 +501,6 @@ def complaint(uid):
     needed; reachable from the privacy page, also once the survey is closed."""
     from app import limits, notify
     from app.links import local_path
-    from app.models import Feedback
     from app.ui_i18n import tr
 
     survey = _survey(uid)
@@ -533,10 +532,9 @@ def complaint(uid):
             # over the daily cap of the survey a complaint is still kept (a flood from many senders must not lock
             # real ones out), but Slack hears only once that more are waiting in Askurious
             cap, before = current_app.config["COMPLAINTS_PER_DAY"], limits.complaints_today(survey)
-            item = Feedback(severity=Feedback.COMPLAINT, tag=participate.COMPLAINT_KINDS[kind][0], survey_id=survey.id,
-                            message=f"Befragung {survey.code} „{survey.title}“\n\n{message[:5000]}",
-                            contact=(f"{name} <{email}>" if name and email else name or email)[:200],
-                            page=url_for("participate.page", uid=survey.public_key))
+            item = feedback.add_complaint(survey, participate.COMPLAINT_KINDS[kind][0], message,
+                                          f"{name} <{email}>" if name and email else name or email,
+                                          url_for("participate.page", uid=survey.public_key))
             # The confirmation of receipt (Art. 16(4) DSA) goes to an address nobody confirmed, so the form must not
             # be a way to mail strangers (audit 2026-10-18, BIZ-03): a fixed text with only the survey's code and the
             # case number (never the title, which researchers set freely and which could carry spam), at most
@@ -544,7 +542,6 @@ def complaint(uid):
             # survey is over its daily cap. The complaint itself is always kept and listed on /feedback/, and the
             # page confirms it with the case number: the limits cut the flood of mails, never a real complaint.
             mail_ok = bool(email) and (not cap or before < cap) and limits.allow_complaint_mail(email)
-            db.session.add(item)
             db.session.commit()
             if mail_ok:
                 from app import mail
@@ -651,7 +648,7 @@ def come_back(uid):
     now = utcnow()
     held = external.held_params(response)  # the URL parameters of the start, held while the person was outside
     if response.status == Response.ACTIVE and external.come_back(response, node, data[2], request.args, now, data[3]):
-        response.last_active_at = now
+        participate.seen(response, now)
         db.session.commit()
         # this browser continues the participation: the one that left, or another one (the web app opened elsewhere)
         session.permanent = True
@@ -841,7 +838,7 @@ def crowd(uid, item_id):
     if "error" in out:
         db.session.rollback()
         return jsonify(out), 400
-    response.last_active_at = utcnow()
+    participate.seen(response)
     db.session.commit()
     return jsonify(out)
 
@@ -873,7 +870,7 @@ def chat(uid, item_id):
     body = request.get_json(silent=True) if request.is_json else None
     message = (body or {}).get("message") if isinstance(body, dict) else request.form.get("message")
     out, status = ai_chat.send(survey, response, item, message if isinstance(message, str) else "", lang)
-    response.last_active_at = utcnow()
+    participate.seen(response)
     db.session.commit()
     return jsonify(out), status
 
@@ -944,8 +941,7 @@ def _store_first_page(survey, uid, lang, pending):
         return _used_page(survey, lang, "repeat")
     response = participate._new_response(survey, pending.get("lang") or lang, pending, stored=True)
     # the page that was shown: not the first entry of the layout if that one did not apply to this person
-    response.position = participate._shown_position(response, pending)
-    db.session.add(response)
+    participate.store_first(response, participate._shown_position(response, pending))
     try:
         db.session.flush()
     except IntegrityError:
@@ -1151,7 +1147,7 @@ def _take_step(survey, response, uid):
             from app import paradata
 
             paradata.note_language(response, lang)
-        response.language = lang
+        participate.set_language(response, lang)
     sent_lang = request.form.get("page_lang") if request.method == "POST" else None
     if sent_lang not in survey.languages:
         sent_lang = shown_in if shown_in in survey.languages else lang
@@ -1166,7 +1162,7 @@ def _take_step(survey, response, uid):
         block_run = None  # an older block or another tab: the page sent is handled as any other (stale)
     form = request.form
     if block_run:
-        response.position = block_run[0]  # the whole block came along: "Back", the language and the end start there
+        participate.set_position(response, block_run[0])  # the whole block came along: "Back", the language and the end start there
         # the page token then names that first page, or "Back" and the language switch after a page of the block
         # failed its check would be taken for a page sent twice (code review 2026-10-15, F2)
         form = form.copy()
@@ -1210,7 +1206,7 @@ def _drop_declined(survey, response, lang):
         from app import participant_erase
 
         participant_erase.prove("declined")  # the function deletes declined participations only
-    db.session.delete(response)
+    participate.drop(response)
     from app import balance
 
     balance.unnote(survey, response.layout)  # its assignment no longer counts (taken away, not all read again)
