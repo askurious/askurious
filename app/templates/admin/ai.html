@@ -69,6 +69,24 @@
 </section>
 {% endif %}
 <section class="panel"><h2>{{ de_en("Nach Elementtyp", "By element type") }} <span class="hint">{{ de_en("nur Aufrufe, die zu einem Element gehören", "only calls that belong to an element") }}</span></h2>{{ table(r.by_item, none, de_en("Typ", "Type")) }}</section>
+{# the AI agents' tool calls over /mcp (MCP round 2, E8; app/tool_usage.py): per tool and day, without accounts #}
+<section class="panel" id="agent-tools"><h2>{{ de_en("Werkzeuge der KI-Agenten", "AI agents' tools") }} <span class="hint">{{ de_en("Aufrufe über die Agentenschnittstelle (MCP) im gewählten Zeitraum, nach ganzen Tagen; ohne Konten und Inhalte", "calls over the agent interface (MCP) in the chosen period, by whole days; without accounts or contents") }}</span></h2>
+{% if r.tools.tools %}
+<div class="res-scroll">
+{% call list_table("is-num") %}
+  <thead><tr><th>{{ de_en("Werkzeug", "Tool") }}</th><th>{{ de_en("Aufrufe", "Calls") }}</th><th>{{ de_en("Abgelehnt", "Refused") }}</th><th>{{ de_en("Fehler", "Errors") }}</th></tr></thead>
+  <tbody>
+  {% for t in r.tools.tools %}
+    <tr><td><code>{{ t.tool }}</code></td><td>{{ n(t.calls) }}</td><td>{{ n(t.refused) if t.refused else "–" }}</td><td>{{ n(t.failed) if t.failed else "–" }}</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th>{{ de_en("Zusammen", "Total") }}</th><td>{{ n(r.tools.total.calls) }}</td><td>{{ n(r.tools.total.refused) }}</td><td>{{ n(r.tools.total.failed) }}</td></tr></tfoot>
+{% endcall %}
+</div>
+{% else %}
+<p class="hint">{{ de_en("Im gewählten Zeitraum hat kein KI-Agent ein Werkzeug aufgerufen.", "No AI agent called a tool in the chosen period.") }}</p>
+{% endif %}
+</section>
 <section class="panel">
   <h2>{{ de_en("Preise", "Prices") }} <span class="hint">{{ de_en("für die Kostenschätzung; aus der Preisliste des Anbieters übernehmen", "for the cost estimate; take them from the provider's price list") }}</span></h2>
   <form method="post" action="{{ url_for('admin.ai_usage', period=r.period, since=r.since.isoformat() if r.since else none) }}" class="stack" data-autosave-form>

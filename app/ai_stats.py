@@ -8,7 +8,7 @@ from datetime import timedelta
 
 from flask import current_app
 
-from app import storage
+from app import storage, tool_usage
 from app.extensions import db
 from app.lang import de_en, english
 
@@ -254,6 +254,7 @@ def report(period=DEFAULT, since=None, now=None):
         "unit": "€" if table_has_any(table) else de_en("Aufrufe", "calls"),
         **known_models(table),
         "models": models, "prices": table,
+        "tools": tool_usage.report(start, now),  # the AI agents' tool calls (MCP round 2, E8)
     }
 
 

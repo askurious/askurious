@@ -297,6 +297,20 @@ class ResearcherActivity(db.Model):
     n: Mapped[int] = mapped_column(default=0)
 
 
+class ToolUse(db.Model):
+    """How often the tools of the AI agent interface (/mcp, app/agent_tools.py) were called on one local day: per tool
+    the calls, those refused (a check of the tool said no) and those that failed (an error of the server). No account,
+    no token, no survey, no arguments or answers (app/tool_usage.py; MCP round 2, E8). Kept tool_usage.KEEP_DAYS."""
+
+    __tablename__ = "tool_use"
+
+    day: Mapped[str] = mapped_column(String(10), primary_key=True)  # local date, YYYY-MM-DD
+    tool: Mapped[str] = mapped_column(String(60), primary_key=True)
+    calls: Mapped[int] = mapped_column(default=0)
+    refused: Mapped[int] = mapped_column(default=0)
+    failed: Mapped[int] = mapped_column(default=0)
+
+
 class EditMark(db.Model):
     """Who has a part of a survey open in an editor and who saved it last (see app/edit_guard.py).
 
