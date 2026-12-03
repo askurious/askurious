@@ -208,6 +208,7 @@
   "app.power",
   "app.power_choice",
   "app.psm_analysis",
+  "app.rds",
   "app.results_tables",
   "app.sample_model",
   "app.samplesize",
