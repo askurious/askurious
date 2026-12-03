@@ -24,11 +24,21 @@ all persons; individual utilities by hierarchical Bayes use the same coding (app
 Input is the wide export table (export.rows), so the data pool and speeder filter of the results page apply.
 """
 import math
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from app.choice_model import MIN_PERSONS, Z95, ChoiceSet, critical, fit
 from app.lang import de_en
+
+Array = NDArray[np.float64]
+Versions = Sequence[Sequence[Sequence[int]]]  # per version per set the statement indices shown
+Tasks = Mapping[int, tuple[int | None, int | None]]  # per set (best index, worst index), 0-based
+Answers = Sequence[tuple[int | None, Tasks]]  # per person (version index, tasks)
+Anchor = Sequence[int]  # per statement 1 = ticked in the anchor question
+Result = dict[str, Any]
 
 RIDGE = 0.1   # weak normal prior (sd about 3) on the centred utilities when a statement is always best or worst
 DRAWS = 2000  # simulation draws for the intervals of the probability scores
@@ -41,7 +51,7 @@ LATTERY = ("Lattery, K. (2010). Anchoring maximum difference scaling against a t
 SOURCES = (LOUVIERE, MARLEY)
 
 
-def counts(n_items, versions, answers):
+def counts(n_items: int, versions: Versions, answers: Answers) -> tuple[Array, Array, Array, int]:
     """answers: [(version index, {task index: (best index, worst index)})] with 0-based indices.
     Returns arrays shown, best, worst (length n_items) and the number of persons with at least one set."""
     shown = np.zeros(n_items)
@@ -66,13 +76,13 @@ def counts(n_items, versions, answers):
     return shown, best, worst, persons
 
 
-def scores(shown, best, worst):
+def scores(shown: Array, best: Array, worst: Array) -> tuple[Array, Array, Array]:
     """(best - worst) / shown, best / shown, worst / shown; NaN where a statement was never shown."""
     with np.errstate(divide="ignore", invalid="ignore"):
         return (best - worst) / shown, best / shown, worst / shown
 
 
-def person_scores(n_items, sets_of_version, tasks):
+def person_scores(n_items: int, sets_of_version: Sequence[Sequence[int]], tasks: Tasks) -> list[float | None]:
     """One person's (best - worst) / shown per statement (None if not shown), for the export. The same counting
     as counts() and scores(), in plain Python: it runs once per participation of an export, where the arrays cost
     more than the sums (code review 2026-10-07, R4)."""
@@ -90,7 +100,7 @@ def person_scores(n_items, sets_of_version, tasks):
     return [round((best[i] - worst[i]) / shown[i], 4) if shown[i] else None for i in range(n_items)]
 
 
-def persons_from_table(item, table):
+def persons_from_table(item: Any, table: Any) -> list[tuple[Any, int | None, dict[int, tuple[int, int]], list[int] | None]]:
     """Parse the wide export rows of one MaxDiff item: per row (pid, version index or None,
     {task index: (best index, worst index)}, anchor answers or None), all 0-based. Parsed once per table
     (the model and the HB status of the results page both ask); the result is shared, not to be changed."""
@@ -99,13 +109,13 @@ def persons_from_table(item, table):
     return once(table, ("maxdiff", item.id), lambda: _persons_from_table(item, table))
 
 
-def _persons_from_table(item, table):
+def _persons_from_table(item: Any, table: Any) -> list[tuple[Any, int | None, dict[int, tuple[int, int]], list[int] | None]]:
     code, c = item.code, item.config
     n_sets = item.kind.n_sets(item)
     n_items = len(c.get("statements", []))
     out = []
 
-    def num(x):
+    def num(x: Any) -> int | None:
         try:
             return int(float(x))
         except (TypeError, ValueError):
@@ -127,14 +137,14 @@ def _persons_from_table(item, table):
     return out
 
 
-def from_table(item, table):
+def from_table(item: Any, table: Any) -> tuple[list[tuple[int | None, Tasks]], list[list[int] | None]]:
     """Parse the wide export rows of one MaxDiff item into counts() input and anchor answers, one entry
     per row (None where the anchoring question was not answered)."""
     persons = persons_from_table(item, table)
     return [(v, tasks) for _, v, tasks, _ in persons], [a for _, _, _, a in persons]
 
 
-def parameters(n_items, versions, answers, anchored):
+def parameters(n_items: int, versions: Versions, answers: Answers, anchored: bool) -> tuple[list[int], dict[int, int], int, int | None]:
     """Parameters of the MNL: one utility per shown statement except the reference (the last shown one),
     then the threshold if anchored. Returns (estimated statement indices, {statement: column}, number of
     parameters, index of the threshold parameter or None); k = 0 with fewer than two shown statements."""
@@ -147,16 +157,17 @@ def parameters(n_items, versions, answers, anchored):
     return est, col, len(col) + (1 if anchored else 0), thr
 
 
-def task_sets(versions, v, tasks, col, k, person=None):
+def task_sets(versions: Versions, v: int | None, tasks: Tasks, col: Mapping[int, int], k: int,
+              person: Any = None) -> list[ChoiceSet]:
     """Choice sets of one person's answered sets: best among the shown statements, worst (dummies -1)
     among the rest."""
-    def row(i, sign=1.0):
+    def row(i: int, sign: float = 1.0) -> Array:
         x = np.zeros(k)
         if i in col:
             x[col[i]] = sign
         return x
 
-    sets = []
+    sets: list[ChoiceSet] = []
     if v is None or not 0 <= v < len(versions):
         return sets
     for t, (b, w) in tasks.items():
@@ -171,7 +182,8 @@ def task_sets(versions, v, tasks, col, k, person=None):
     return sets
 
 
-def anchor_sets(anchor, est, col, k, thr, person=None):
+def anchor_sets(anchor: Anchor, est: Sequence[int], col: Mapping[int, int], k: int, thr: int,
+                person: Any = None) -> list[ChoiceSet]:
     """One person's anchor answers: per statement a choice between it and the threshold."""
     t_row = np.zeros(k)
     t_row[thr] = 1.0
@@ -184,7 +196,7 @@ def anchor_sets(anchor, est, col, k, thr, person=None):
     return out
 
 
-def usable_anchors(versions, answers, anchors):
+def usable_anchors(versions: Versions, answers: Answers, anchors: Sequence[Anchor | None]) -> list[tuple[Any, Anchor]]:
     """The anchor answers that enter the model: when they come one per person (aligned with answers),
     only of persons with at least one usable set; [(person, anchor)]."""
     if len(anchors) != len(answers):
@@ -193,7 +205,8 @@ def usable_anchors(versions, answers, anchors):
             if a is not None and counts(len(a), versions, [(v, tasks)])[3]]
 
 
-def choice_sets(n_items, versions, answers, anchors):
+def choice_sets(n_items: int, versions: Versions, answers: Answers,
+                anchors: Sequence[Anchor | None]) -> tuple[list[ChoiceSet], list[int], int, int | None]:
     """Choice sets of the MNL (see parameters()), each with its person. Returns (sets, estimated
     statement indices, number of parameters, index of the threshold parameter or None)."""
     used = usable_anchors(versions, answers, anchors)
@@ -207,17 +220,17 @@ def choice_sets(n_items, versions, answers, anchors):
     return sets, est, k, thr
 
 
-def components(n_items, versions, answers):
+def components(n_items: int, versions: Versions, answers: Answers) -> list[list[int]]:
     """Groups of statements linked through the answered sets (union-find); one group = connected design."""
     parent = list(range(n_items))
 
-    def root(i):
+    def root(i: int) -> int:
         while parent[i] != i:
             parent[i] = parent[parent[i]]
             i = parent[i]
         return i
 
-    seen = set()
+    seen: set[int] = set()
     for v, tasks in answers:
         if v is None or not 0 <= v < len(versions):
             continue
@@ -230,13 +243,13 @@ def components(n_items, versions, answers):
             seen.update(s)
             for i in s[1:]:
                 parent[root(i)] = root(s[0])
-    groups = {}
+    groups: dict[int, list[int]] = {}
     for i in sorted(seen):
         groups.setdefault(root(i), []).append(i)
     return list(groups.values())
 
 
-def disconnected_note(blocks, anchored=False):
+def disconnected_note(blocks: Sequence[Sequence[int]], anchored: bool = False) -> str:
     """The note for statements that fall apart into groups (components) never shown together: no model scores,
     neither of the aggregate MNL nor of the HB estimate (app/maxdiff_hb.py)."""
     groups = " | ".join(", ".join(str(i + 1) for i in g) for g in blocks)
@@ -256,7 +269,7 @@ def disconnected_note(blocks, anchored=False):
                      "the threshold per statement and is not enough as the only common scale.") if anchored else ""))
 
 
-def prob_scores(u, a, extra=None):
+def prob_scores(u: Array, a: float, extra: Any = None) -> tuple[Array, Any]:
     """Probability scores of zero-centred utilities u (last axis): the logit probability of being chosen as best
     against a - 1 statements of mean utility 0 (see the module docstring), rescaled to sum 100 over the
     statements; extra (the threshold) goes through the same transformation and factor."""
@@ -267,7 +280,8 @@ def prob_scores(u, a, extra=None):
     return p * f, np.exp(extra) / (np.exp(extra) + a - 1) * f[..., 0]
 
 
-def mnl(n_items, versions, answers, anchors, labels, set_size):
+def mnl(n_items: int, versions: Versions, answers: Answers, anchors: Sequence[Anchor | None],
+        labels: Sequence[str], set_size: int) -> Result | None:
     """Aggregate MNL for the results page (dict), or None without enough data."""
     sets, est, k, thr = choice_sets(n_items, versions, answers, anchors)
     if not sets:
@@ -283,6 +297,7 @@ def mnl(n_items, versions, answers, anchors, labels, set_size):
     M = np.zeros((m, k))
     M[np.arange(m - 1), np.arange(m - 1)] = 1.0
     M[:, :m - 1] -= 1.0 / m
+    t_vec: Any  # None without a threshold; set exactly where `threshold` is
     t_vec = None
     if thr is not None:
         t_vec = np.zeros(k)
@@ -294,7 +309,7 @@ def mnl(n_items, versions, answers, anchors, labels, set_size):
     anchor_flat = thr is not None and len({bool(x) for _, a in usable_anchors(versions, answers, anchors)
                                            for x in a}) < 2
     ridge = bool(separated or anchor_flat)
-    info = {}
+    info: dict[str, Any] = {}
     beta, cov, ll, converged, iterations = fit(sets, k, ridge=penalty if ridge else 0.0, info=info)
     if not ridge and (not converged or cov is None or np.max(np.abs(beta)) > 15):
         ridge = True  # separation the counts do not show (e.g. a group of statements always ahead)
@@ -375,8 +390,8 @@ def mnl(n_items, versions, answers, anchors, labels, set_size):
         warnings.append(de_en("{n} Aussage(n) nie gezeigt; sie fehlen im Modell.",
                               "{n} statement(s) never shown; they are missing from the model.", n=n_items - m))
     bw = scores(shown, best, worst)[0]
-    rows = []
-    sure = [None] * m  # is the statement clearly above or below the threshold (95 % interval of the difference)?
+    rows: list[Result] = []
+    sure: list[bool | None] = [None] * m  # is the statement clearly above or below the threshold (95 % interval of the difference)?
     if threshold is not None and cov is not None and anchor_flat:
         sure = [False] * m  # the threshold is set by the prior: no statement is clearly above or below it
     elif threshold is not None and cov is not None:
@@ -387,7 +402,7 @@ def mnl(n_items, versions, answers, anchors, labels, set_size):
     for j, i in enumerate(est):
         n = place.get(j)
 
-        def at(values):
+        def at(values: Any) -> float | None:
             return None if values is None or n is None else float(values[n])
 
         out = i in separated and scaled  # left out of the scale: "über allen" / "unter allen" instead of numbers
@@ -410,7 +425,8 @@ def mnl(n_items, versions, answers, anchors, labels, set_size):
     return result
 
 
-def chart(model, width=720, label_w=250, value_w=56, row_h=24, bar_h=14):
+def chart(model: Mapping[str, Any], width: int = 720, label_w: int = 250, value_w: int = 56, row_h: int = 24,
+          bar_h: int = 14) -> Result:
     """Geometry of the horizontal bar chart of the probability scores (0 at the left, in row order),
     whiskers for the 95 % interval and a vertical line for the anchor threshold, in SVG pixels."""
     rows, t = [r for r in model["rows"] if r["score"] is not None], model["threshold"]  # not the statements off the scale
@@ -418,6 +434,7 @@ def chart(model, width=720, label_w=250, value_w=56, row_h=24, bar_h=14):
     step, top = axis(max(reach, default=0))
     x0, x1 = label_w, width - value_w
     scale = (x1 - x0) / top
+    tx: Any  # a number where there is a threshold (t), else None
     tx = x0 + t["score"] * scale if t else None
     top_y = 20 if t else 6  # room for the threshold label
     out = []
@@ -442,7 +459,7 @@ def chart(model, width=720, label_w=250, value_w=56, row_h=24, bar_h=14):
             "threshold_x": round(tx, 1) if t else None}
 
 
-def axis(x, max_ticks=5):
+def axis(x: float, max_ticks: int = 5) -> tuple[float, float]:
     """Round axis for 0..x: (step, end) with step 1, 2, 2.5 or 5 x 10^k and at most max_ticks steps."""
     if x <= 0:
         return 1.0, 1.0
@@ -456,7 +473,7 @@ def axis(x, max_ticks=5):
     return 10.0 ** (e + 2), 10.0 ** (e + 2)
 
 
-def analyse(item, table, labels):
+def analyse(item: Any, table: Any, labels: Sequence[str]) -> Result:
     """Rows for the results page, sorted by score (highest first)."""
     design = (item.config.get("design") or {}).get("versions") or []
     n_items = len(labels)
@@ -465,7 +482,7 @@ def analyse(item, table, labels):
     bw, bs, ws = scores(shown, best, worst)
     anchors_given = [a for a in anchors if a is not None]
     anchor = np.array(anchors_given).mean(axis=0) if anchors_given else None
-    rows = []
+    rows: list[Result] = []
     for i in range(n_items):
         rows.append({"n": i + 1, "label": labels[i], "shown": int(shown[i]), "best": int(best[i]), "worst": int(worst[i]),
                      "score": None if np.isnan(bw[i]) else float(bw[i]),

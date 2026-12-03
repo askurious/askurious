@@ -185,6 +185,7 @@
   "app.hypotheses",
   "app.intervals",
   "app.learning_texts",
+  "app.maxdiff_analysis",
   "app.maxdiff_design",
   "app.mixed",
   "app.paired_design",
