@@ -8244,3 +8244,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/paradata.py (17 Funktionen samt inneren: Fokus und Einfügen, Gerätekategorien, Seitenschlüssel und Seitenzeiten, Seitenversion, Sprachwechsel, Zeitspalten) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
 - Nur Annotationen und Importe. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe; in 507 Tests der Teilnahme, Seitenzeiten, Qualität und Exporte jeder Aufruf von alt und neu verglichen, die ändernden vom selben Stand aus samt dem Stand danach (2445 Aufrufe), dazu 20 000 Zufallsfolgen aus collect, note_focus, page_left, note_version, note_language und page_shown: alle gleich.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 48: Piping annotiert
+
+- app/piping.py (22 Funktionen samt der Methoden von Values: Quellen, Werte bei Bedarf, Werte derselben Seite, frühere Fragen, Umbenennen, Prüfung vor dem Start) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typname `Problem`; Deklarationen der Attribute von Values.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; in den Tests von Editor, Schleifen, Piping, Elementen und Teilnahme jeder Aufruf von alt und neu verglichen (3698 Aufrufe; Values ganz ausgerechnet an einem eigenen Exemplar, Live samt seiner Angaben fürs Skript): alle gleich.

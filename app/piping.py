@@ -20,15 +20,18 @@ The pre-launch check (check) names references to unknown or later questions, to 
 matrix, a ranking), names that are also URL parameters or loop columns, order made random by a randomizer, and
 references without a text for an empty answer to questions that may stay empty. A question that gets a new
 variable name takes the references to it along (renamed)."""
-from collections.abc import Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
+from typing import Any
 
 from app.items.base import Typed, rename_placeholder
 
+Problem = tuple[str, str, Any, Any]  # (severity, message, item id, block id)
 
-def sources(survey):
+
+def sources(survey: Any) -> dict[str, Any]:
     """{name: item} of what can stand in a text: the questions whose answer is a text of its own (by their
     code), and the single values of the answers that have several (by the names of pipe_parts)."""
-    found = {}
+    found: dict[str, Any] = {}
     for block in survey.blocks:
         for item in block.items:
             if not (item.kind.collects_answer or item.kind.computed):
@@ -40,7 +43,7 @@ def sources(survey):
     return found
 
 
-def label(item, name, lang):
+def label(item: Any, name: str, lang: str) -> str:
     """What the value `name` of a question is, in words: the question, or for one value of several its own name
     with the question behind it ("Preis „günstig“ – Was darf der Apfel kosten?")."""
     from app.items.base import plain
@@ -52,11 +55,12 @@ def label(item, name, lang):
     return f"{part} – {question}" if question else part
 
 
-def _whole(item, name):
+def _whole(item: Any, name: str) -> bool:
     return name == item.code and item.kind.pipeable(item)
 
 
-def values(survey, answers, lang, row=None, skip=(), whole=False):
+def values(survey: Any, answers: Mapping[Any, Any], lang: str, row: Any = None, skip: Collection[Any] = (),
+           whole: bool = False) -> "Values":
     """{name: Typed text} of everything in sources() ("" without an answer), as load_answers() gives the
     answers; `row`: the current pass of a loop; `skip`: ids of the items on the current page (their answers
     are not final yet); `whole`: for a web service, what was typed stays as it is, not one line of at most 200
@@ -69,32 +73,35 @@ class Values(Mapping):
     """The values of values(), each worked out on first use and then kept; sources() too is read only once a
     name is asked for that nothing above it in the step's variables has (runtime.step)."""
 
-    def __init__(self, survey, answers, lang, row=None, skip=(), whole=False):
+    def __init__(self, survey: Any, answers: Mapping[Any, Any], lang: str, row: Any = None, skip: Collection[Any] = (),
+                 whole: bool = False) -> None:
         self._survey, self._answers, self._lang, self._row, self._skip = survey, answers, lang, row, skip
         self._whole = whole
+        self._found: dict[str, Any] | None
+        self._done: dict[str, Typed]
         self._found, self._done = None, {}
 
     @property
-    def _sources(self):
+    def _sources(self) -> dict[str, Any]:
         if self._found is None:
             self._found = sources(self._survey)
         return self._found
 
-    def __getitem__(self, name):
+    def __getitem__(self, name: str) -> Typed:
         if name not in self._done:
             self._done[name] = self._value(name, self._sources[name])  # KeyError for a name that is none
         return self._done[name]
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[str]:
         return iter(self._sources)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self._sources)
 
-    def __contains__(self, name):
+    def __contains__(self, name: object) -> bool:
         return name in self._sources
 
-    def _value(self, name, item):
+    def _value(self, name: str, item: Any) -> Typed:
         answers, lang, row = self._answers, self._lang, self._row
         if item.kind.computed:  # a Rechenwert: worked out from the answers so far, wherever it stands
             return Typed(item.kind.computed_text(item, answers, lang) or "")
@@ -111,12 +118,12 @@ class Values(Mapping):
         return Typed(text or "")
 
 
-def live(page_items, answers, lang, row=None):
+def live(page_items: Iterable[Any], answers: Mapping[Any, Any], lang: str, row: Any = None) -> dict[str, Any]:
     """{name: Live text} of the questions on the page whose answer the page's script can show in a text of the
     same page (ItemType.pipe_live), with what is stored of them so far (a page somebody came back to)."""
     from app.items.base import Live
 
-    out = {}
+    out: dict[str, Any] = {}
     for item in page_items:
         spec = item.kind.pipe_live(item, lang) if item.kind.collects_answer and item.kind.pipeable(item) else None
         if not spec:
@@ -128,12 +135,14 @@ def live(page_items, answers, lang, row=None):
     return out
 
 
-def live_only(item):
+def live_only(item: Any) -> set[str]:
     """The placeholders that stand only in the question or info text of `item` (in every language): there a
     same-page answer can go in live; statements, options and labels are plain texts."""
     from app.items.base import placeholders
     from app.text_tools import strings
 
+    inside: set[str]
+    elsewhere: set[str]
     inside, elsewhere = set(), set()
     for per in (item.texts or {}).values():
         for key, value in (per or {}).items():
@@ -142,7 +151,7 @@ def live_only(item):
     return inside - elsewhere
 
 
-def same_page(survey, item):
+def same_page(survey: Any, item: Any) -> list[str]:
     """Names of the answers of the same page that a text of `item` can show live, in the order of the page."""
     pos = _positions(survey)
     here = pos.get(item.id)
@@ -154,19 +163,19 @@ def same_page(survey, item):
             and other.kind.pipeable(other) and other.kind.pipe_live(other, lang)]
 
 
-def names(survey):
+def names(survey: Any) -> set[str]:
     """Every name a text may use for an answer: the codes of all questions (the pre-launch check says which of
     them cannot go into a text) and the names of single values."""
     return {i.code for b in survey.blocks for i in b.items} | set(sources(survey))
 
 
-def _positions(survey):
+def _positions(survey: Any) -> dict[Any, tuple[int, int]]:
     """{item id: (block number in the flow, page number in the block)}."""
     from app import flow
     from app.runtime import split_alone
 
     order = {b: n for n, b in enumerate(flow.block_order(flow.tree(survey)))}
-    out = {}
+    out: dict[Any, tuple[int, int]] = {}
     for block in survey.blocks:
         for page_no, items in enumerate(split_alone(block.pages())):
             for item in items:
@@ -174,14 +183,14 @@ def _positions(survey):
     return out
 
 
-def _loop_id(survey, block):
+def _loop_id(survey: Any, block: Any) -> Any:
     from app import loops
 
     node = loops.node_of(block)
     return node["id"] if node else None
 
 
-def earlier(survey, item):
+def earlier(survey: Any, item: Any) -> list[str]:
     """Names of what `item` can show of the questions before it (on earlier pages), in flow order."""
     pos = _positions(survey)
     here = pos.get(item.id)
@@ -195,7 +204,7 @@ def earlier(survey, item):
     return [code for _, _, code in sorted(found)]
 
 
-def _shuffled_apart(survey, a, b):
+def _shuffled_apart(survey: Any, a: Any, b: Any) -> bool:
     """True if a randomizer with a random order holds the two blocks in different branches."""
     from app import flow
 
@@ -205,7 +214,7 @@ def _shuffled_apart(survey, a, b):
     return any(n["t"] == "rand" and n.get("shuffle") and flow.node_id(n) in outer_b for n in outer_a)
 
 
-def _may_stay_empty(survey, source, block):
+def _may_stay_empty(survey: Any, source: Any, block: Any) -> str:
     """Why the answer to `source` can be missing where a question of `block` shows it ("" if it cannot)."""
     from app import flow
 
@@ -218,7 +227,7 @@ def _may_stay_empty(survey, source, block):
     return ""
 
 
-def renamed(survey, old, new, touched=None):
+def renamed(survey: Any, old: Any, new: Any, touched: list[Any] | None = None) -> list[str]:
     """The question with the variable name `old` is now called `new`: every {{old}} in the texts of the
     questionnaire follows, in all languages. Returns the codes of the questions whose texts changed; `touched`, a
     list, gets their ids. Nothing changes where the name also belongs to a URL parameter, or to a column of the
@@ -236,12 +245,12 @@ def renamed(survey, old, new, touched=None):
         return sorted({code for a, b in zip(old, new) for code in renamed(survey, a, b, touched)})
     if old == new or old in BUILTIN_VARIABLES | {p["name"] for p in panel.config(survey)["params"]}:
         return []
-    users = []
+    users: list[Any] = []
     for block in survey.blocks:
         if loops.active(block) and old in {c["name"] for c in loops.config(block)["columns"]}:
             continue
         users += [item for item in block.items if old in item.kind.used_placeholders(item)]
-    changed = []
+    changed: list[str] = []
     for item in sorted(users, key=lambda i: i.id or 0):
         if item.id is not None and edit_guard.lock(item) is None:
             continue  # deleted meanwhile
@@ -253,7 +262,7 @@ def renamed(survey, old, new, touched=None):
     return changed
 
 
-def check(survey):
+def check(survey: Any) -> list[Problem]:
     """[(severity, message, item id, block id)] for the {{code}} references to answers."""
     from app import loops
     from app.items.base import BUILTIN_VARIABLES
@@ -263,7 +272,7 @@ def check(survey):
     by_code = {**{i.code: i for b in survey.blocks for i in b.items}, **pipeable}
     params = BUILTIN_VARIABLES | {p["name"] for p in panel.config(survey)["params"]}
     pos = _positions(survey)
-    problems = []
+    problems: list[Problem] = []
     for block in survey.blocks:
         columns = {c["name"] for c in loops.config(block)["columns"]} if loops.active(block) else set()
         for item in block.items:
