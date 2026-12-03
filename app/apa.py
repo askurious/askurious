@@ -9,9 +9,13 @@ The rules are heuristics over that order; a string they cannot read is shown as 
 """
 import re
 import unicodedata
+from collections.abc import Iterable
 from functools import lru_cache
+from typing import Any
 
 from markupsafe import Markup, escape
+
+Ref = dict[str, Any]  # {"key", "short", "narrative", "html", "sort", "source"}, see ref()
 
 _HEAD = re.compile(r"^(?P<authors>.+?)\.? \((?P<year>(?:1[5-9]|20)\d\d[a-z]?|o\. ?J\.|n\.d\.)(?:, [^)]*)?\)\. (?P<rest>.*)$", re.S)
 _INITIALS = re.compile(r"^(?:[A-ZÀ-Þ][a-z]?\.(?:[ -](?=[A-ZÀ-Þ]))?)+$")
@@ -28,7 +32,7 @@ _CHAPTER = re.compile(r"^(?P<title>.+?[.?!…]) In (?P<eds>.+?\((?:Hrsg|Eds?)\.\
 _BOOK = re.compile(r"^(?P<title>.+?)(?P<paren> [(\[][^()\[\]]*[)\]])?\.(?: (?P<after>.*))?$", re.S)
 
 
-def _families(authors):
+def _families(authors: str) -> list[str] | None:
     """The family names of "Family, I. I., Family, I., & Family, I.", or None for a group author."""
     parts = re.split(r",\s(?:&\s)?|\s&\s", authors.strip().rstrip("."))
     if len(parts) < 2 or len(parts) % 2:
@@ -39,25 +43,25 @@ def _families(authors):
     return [n.strip() for n in names]
 
 
-def _plain(text):
+def _plain(text: str) -> str:
     """For sorting: without accents, case-folded (APA sorts Ä as A)."""
     return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c)).casefold()
 
 
-def _link(url):
+def _link(url: str) -> Markup:
     return Markup('<a href="{0}" target="_blank" rel="noopener">{0}</a>').format(url)
 
 
-def _tail(text):
+def _tail(text: str | None) -> Markup:
     """Publisher, series, DOI or URL after the italic part; each address becomes a link."""
     out, at = Markup(""), 0
     for m in _LINK.finditer(text or ""):
-        out += escape(text[at:m.start()]) + _link(m.group())
+        out += escape(text[at:m.start()]) + _link(m.group())  # type: ignore[index]  # a match: text is not None
         at = m.end()
     return out + escape((text or "")[at:])
 
 
-def _body(rest):
+def _body(rest: str) -> Markup:
     """The part after "(Year). " in APA 7 with italics: journal and volume, or the title of a book, report or
     proceedings."""
     rest = rest.strip()
@@ -87,7 +91,7 @@ _MONTHS = {"Januar": "January", "Februar": "February", "März": "March", "April"
 _RETRIEVED = re.compile(r" (?P<url>https?://\S+) \(abgerufen am (?P<day>\d{1,2})\. (?P<month>\w+) (?P<year>\d{4})\)\.?$")
 
 
-def _english(source):
+def _english(source: str) -> str:
     """A citation written with the German APA elements in their English form for an English page (UI/UX audit
     2026-10-07, W109): "o. J." becomes "n.d.", "(abgerufen am 3. Oktober 2026)" after the address "Retrieved
     October 3, 2026, from <address>", "(Hrsg.)" "(Eds.)" and "S." before pages "pp."; a label in front of a reference
@@ -106,7 +110,7 @@ def _english(source):
     return re.sub(r"(\(|, )S\. (?=\d)", r"\1pp. ", source)
 
 
-def ref(source):
+def ref(source: Any) -> Ref:
     """{"key", "short", "narrative", "html", "sort"} of one full citation. short: "Conrad et al., 2017" for the
     parentheses, narrative: "Conrad et al. (2017)" for a sentence; key: the anchor of its entry (ref-<key>). On an
     English page with the German APA elements in English (n.d., Retrieved …, and)."""
@@ -116,7 +120,7 @@ def ref(source):
 
 
 @lru_cache(maxsize=4096)
-def _ref(source, language):
+def _ref(source: str, language: str | None) -> Ref:
     if language == "en":
         source = _english(source)
     m = _HEAD.match(source)
@@ -143,11 +147,11 @@ def _ref(source, language):
             "html": Markup(head) + _body(m["rest"]), "sort": _plain(f"{authors} {year} {m['rest']}"), "source": source}
 
 
-def _flat(sources):
+def _flat(sources: Any) -> list[Any]:
     """Citations from a string, a list of them, or groups [(heading, [citations])]."""
     if isinstance(sources, str):
         return [sources]
-    out = []
+    out: list[Any] = []
     for s in sources or []:
         if isinstance(s, (tuple, list)) and len(s) == 2 and isinstance(s[0], str) and not isinstance(s[1], str):
             out.extend(_flat(s[1]))
@@ -156,9 +160,11 @@ def _flat(sources):
     return out
 
 
-def cite(sources, narrative=False, link=True):
+def cite(sources: Any, narrative: bool = False, link: bool = True) -> Markup:
     """The short reference of one or more citations: "(Conrad et al., 2017; Greszki et al., 2014)", each linked to
     its entry in the list at the end of the page; narrative: "Conrad et al. (2017)" for a sentence."""
+    refs: list[Ref]
+    seen: set[str]
     refs, seen = [], set()
     for s in _flat(sources):
         r = ref(s)
@@ -169,7 +175,7 @@ def cite(sources, narrative=False, link=True):
         return Markup("")
     refs.sort(key=lambda r: r["sort"])
 
-    def one(r, text):
+    def one(r: Ref, text: str) -> Markup:
         if not link:
             return escape(text)
         return Markup('<a class="cite" href="#ref-{}">{}</a>').format(r["key"], text)
@@ -179,12 +185,12 @@ def cite(sources, narrative=False, link=True):
     return Markup('<span class="cite-group">(') + Markup("; ").join(one(r, r["short"]) for r in refs) + Markup(")</span>")
 
 
-def references(sources):
+def references(sources: Iterable[Any] | None) -> list[Ref]:
     """The reference list of a page: each citation once (the fuller one when a work stands twice), sorted by author
     and year. sources: a list of citations or groups [(heading, [citations])]; for groups each entry also carries
     what it is cited for ("uses", in the order of the page)."""
     groups = [(None, [s]) if isinstance(s, str) else s for s in (sources or [])]
-    entries = {}
+    entries: dict[str, Ref] = {}
     for heading, cited in groups:
         for s in _flat(cited):
             r = ref(s)

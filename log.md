@@ -8234,3 +8234,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/export_long.py (15 Funktionen: Langformate der Wahlaufgaben, Vignetten und Schleifen, Schleifentabellen als CSV und zum Einfügen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typname `Node`; in long_pool `speed: Any` und `patterns: Any` mit Kommentar (nur gelesen, wo drop_speeders gesetzt ist).
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; in den Tests der Exporte, Schleifen, externen Abschnitte, Webdienste und Vignetten jeder Aufruf von alt und neu verglichen (1132 Aufrufe): alle gleich.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 46: Quellen im APA-Stil annotiert
+
+- app/apa.py (12 Funktionen: Familiennamen, Sortierschlüssel, Links, Kursivsatz, englische Form, Kurzbeleg, Literaturliste) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Typname `Ref`; in _tail ein `# type: ignore[index]` mit Grund (ein Treffer heißt, der Text ist nicht None).
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe und Typnamen; _ref, _flat und _tail über alle 11 941 Textkonstanten von app/ mit Klammer und 3000 veränderte davon, je in Deutsch, Englisch und ohne Sprache, gleich (44 832 Aufrufe); in den Tests der Quellen, Planung und englischen Seiten jeder Aufruf von alt und neu verglichen (7823 Aufrufe): alle gleich.
