@@ -159,8 +159,9 @@ def variable(survey: Any, code: str) -> Info:
     level = study_plan._level(thing)
     label = _question(thing)
     if level in ("metric", "ordinal"):
-        if (thing.type in ("likert", "semantic") and (level == "metric" or study_plan._scale_size(thing))
-                and len(scales.subscale_groups(thing)) > 1):  # no total across distinct constructs, as hypotheses._values
+        # no total across distinct constructs, as hypotheses._values (a Likert matrix with subscales has the two
+        # statements that make it a scale there)
+        if (thing.type == "likert" or thing.type == "semantic" and level == "metric") and len(scales.subscale_groups(thing)) > 1:
             return {"code": code, "error": "subscales"}
         return {"code": code, "label": label, "kind": "observed", "coding": None, "item": thing}
     if level == "nominal":
