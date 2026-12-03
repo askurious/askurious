@@ -139,6 +139,11 @@ def new_key(access):
     return key
 
 
+def extend(access, days):
+    """A link valid `days` longer, counted from now when it has ended. The caller commits."""
+    access.expires_at = max(access.expires_at, utcnow()) + timedelta(days=days)
+
+
 def sign_out(access):
     access.revision, access.devices = _revision(), []
 

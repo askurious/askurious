@@ -17,9 +17,10 @@ from app.editor.base import (
     _is_consent_block,
     _lang,
     _refuse_consent,
-    _renumber,
     _require_draft,
     bp,
+    copy_block_look,
+    set_items,
 )
 from app.extensions import db
 from app.lang import de_en
@@ -81,8 +82,7 @@ def duplicate_item(survey_id, item_id):
     rows = list(block.items)
     at = rows.index(run[-1]) + 1
     rows[at:at] = [new for _, new in pairs]
-    block.items = rows
-    _renumber(rows)
+    set_items(block, rows)
     db.session.flush()
     duplicate.rewire(pairs)
     new = pairs[0][1]
@@ -104,8 +104,6 @@ def duplicate_item(survey_id, item_id):
 @bp.route("/blocks/<int:block_id>/duplicate", methods=["POST"])
 @login_required
 def duplicate_block(survey_id, block_id):
-    import copy
-
     from app import loops
 
     survey = get_survey(survey_id)
@@ -137,13 +135,9 @@ def duplicate_block(survey_id, block_id):
     name = _block_name(source, lang)
     block = _block_beside(survey, source, "after", lang)  # in the flow right after it, in the same group
     # a name of its own gets a number; a standard name ("Block 2") the next standard name
-    block.titles = {l: _title(survey, t, l) for l, t in (source.titles or {}).items()
-                    if t and not re.fullmatch(r"Block \d+", t)} or block.titles
-    block.show_title, block.randomize_items = source.show_title, source.randomize_items
-    block.settings = {k: v for k, v in copy.deepcopy(source.settings or {}).items() if k != "demographics"}
-    rows = [new for _, new in pairs]
-    block.items = rows
-    _renumber(rows)
+    copy_block_look(block, source, {l: _title(survey, t, l) for l, t in (source.titles or {}).items()
+                                    if t and not re.fullmatch(r"Block \d+", t)})
+    set_items(block, [new for _, new in pairs])
     db.session.flush()
     duplicate.rewire(pairs)
     step.done(undo.both("Block „{name}“ dupliziert", "Block “{name}” duplicated", name=name), block=block.id)

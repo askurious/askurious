@@ -53,7 +53,7 @@ def seal_enable(survey_id):
     off = request.form.get("off") or (request.form.get("toggle") and not request.form.get("on"))
     if off:
         if survey.seal and not seal.has_chain(survey):
-            survey.seal = False
+            seal.switch_off(survey)
             db.session.commit()
             flash(de_en("Die Siegelkette ist ausgeschaltet.", "The seal chain is switched off."), "success")
         return redirect(url_for("surveys.detail", survey_id=survey.id) + "#seal")

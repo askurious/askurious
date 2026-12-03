@@ -17,6 +17,7 @@ from app.surveys.base import (
     pool_frozen,
     pool_frozen_note,
     pool_unfinished,
+    set_bins,
     stored_pool,
 )
 from app.surveys.estimates import _hb_part, _lc_part, _omega_part, _sim_part
@@ -535,7 +536,7 @@ def results_sem_layout(survey_id):
     plan = survey.study_plan if isinstance(survey.study_plan, dict) else {}
     places = {**study_plan.plan_of(survey)["layout"]["nodes"], **moved}
     step = undo.begin(survey, layout=True)
-    survey.study_plan = {**plan, "layout": study_plan.layout_of({"nodes": places})}
+    study_plan.store(survey, {**plan, "layout": study_plan.layout_of({"nodes": places})})
     name = str(sent.get("name") or "")[:80]
     made = step.done(undo.both("Pfaddiagramm: {name} verschoben", "Path diagram: {name} moved", name=name) if name
                      else undo.both("Pfaddiagramm angeordnet", "Path diagram arranged"), page="results")
@@ -1001,10 +1002,7 @@ def results_bins(survey_id):
     for note in units.entry_notes():  # "1,000" in German: read as 1, said after saving (Mathe-Audit 2026-10-06, Z-4)
         flash(note, "warning")
     step = undo.begin(survey)
-    bins = {k: v for k, v in ((survey.data_pool or {}).get("bins") or {}).items() if k != str(item.id)}
-    if bounds:
-        bins[str(item.id)] = bounds
-    survey.data_pool = {**(survey.data_pool or {}), "bins": bins}
+    set_bins(survey, item, bounds)
     step.done(undo.both("Klassen geändert", "Classes changed"), page="quality", node="pool", merge=autosave.merge("bins"))
     db.session.commit()
     return redirect(url_for("surveys.results", survey_id=survey.id, gruppen=f"klassen:{item.id}") + "#groups")

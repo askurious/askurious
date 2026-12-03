@@ -134,7 +134,7 @@ def _file(survey_id, kind):
         body = export.csv_file(survey, include_incomplete=pool["all"], separator=sep, sources=pool["sources"],
                                speed_sources=pool["sources"], drop_speeders=pool["drop"], scales=scales,
                                standard=standard) if kind == "csv" else csv_body(survey, what, pool, sep, scales, standard)
-    row.last_used_at = utcnow()
+    api_tokens.used(row)
     db.session.commit()
     g.audit_survey = survey  # written down as surveys.export_csv and export_rds are, with the token's name
     audit.done(user=owner, detail=f"Token „{row.name}“")

@@ -1205,3 +1205,8 @@ def _transcript_ready(survey_id):
     survey = db.session.get(Survey, survey_id)
     if survey is not None:
         webhooks.fire(survey, "transcript.done")
+
+
+def keep(row, interview):
+    """The interview's data with its changed transcript (and what moves with the text). The caller commits."""
+    row.interview = interview

@@ -39,7 +39,7 @@ def new():
         item = Feedback(user_id=current_user.id, message=message[:5000], page=page,
                         severity=int(severity) if severity in ("1", "2", "3") else 1)
         refused = feedback._attach(item, request.files.get("shot"))
-        db.session.add(item)
+        feedback.add(item)
         db.session.commit()
         notify.feedback(item)
         flash(de_en("Danke! Ihre Rückmeldung ist angekommen.", "Thank you! Your feedback has arrived."), "success")
@@ -72,8 +72,8 @@ def scale():
         else:
             lines = [f"{label}: {values[k]}" for k, label in feedback.SCALE_FIELDS]
             lines.append(f"DOI: https://doi.org/{doi.group(1)}")
-            db.session.add(Feedback(user_id=current_user.id, message="\n\n".join(lines)[:5000], severity=1,
-                                    page=url_for("constructs.index"), tag=Feedback.SCALE_TAG))
+            feedback.add(Feedback(user_id=current_user.id, message="\n\n".join(lines)[:5000], severity=1,
+                                  page=url_for("constructs.index"), tag=Feedback.SCALE_TAG))
             db.session.commit()
             flash(de_en("Danke für den Vorschlag! Wir prüfen die Skala anhand der Quelle.",
                         "Thank you for the suggestion! We will check the scale against the source."), "success")

@@ -283,19 +283,16 @@ def outside(org_id):
     if again:
         return again
     if request.form.get("action") == "withdraw":
-        rows = orgs.open_from_outside(org.id)
-        for kind, row in rows:
-            db.session.delete(row)
+        n = orgs.withdraw_from_outside(org.id)
         db.session.commit()
-        org_admin._log("organisation_outside_withdrawn", target=f"org {org.id}", count=len(rows))
-        flash(de_en("{n} Links und Einladungen zurückgezogen.", "{n} links and invitations withdrawn.", n=len(rows)),
+        org_admin._log("organisation_outside_withdrawn", target=f"org {org.id}", count=n)
+        flash(de_en("{n} Links und Einladungen zurückgezogen.", "{n} links and invitations withdrawn.", n=n),
               "success")
         return back
     scope = request.form.get("invite_scope")
     if scope not in orgs.SCOPES:
         abort(400)
-    floor = orgs.platform_scope(org)
-    org.invite_scope_own = None if orgs.SCOPES.index(scope) <= orgs.SCOPES.index(floor) else scope
+    orgs.set_own_scope(org, scope)
     db.session.commit()
     org_admin._log("organisation_outside", target=f"org {org.id}", scope=orgs.scope_of(org))
     flash(de_en("Gespeichert: {s}.", "Saved: {s}.", s=orgs.scope_label(orgs.scope_of(org))), "success")
@@ -314,7 +311,7 @@ def names_choice(org_id):
         return again
     if org.names_mode != "admins":
         abort(403)
-    org.names_hidden_own = request.form.get("hidden") == "1"
+    orgs.set_names_hidden(org, request.form.get("hidden") == "1")
     db.session.commit()
     org_admin._log("organisation_names", target=f"org {org.id}", hidden=org.names_hidden_own)
     flash(de_en("Gespeichert.", "Saved."), "success")
@@ -604,7 +601,7 @@ def _supervisor_action(org, user, action):
         if gone is None:
             asked = next(((row, sup) for row, sup in account_types.requests_of(user) if sup.id == chosen), None)
             if asked is not None:
-                db.session.delete(asked[0])
+                account_types.take_back_request(asked[0])
                 db.session.commit()
                 flash(de_en("Anfrage an {who} zurückgenommen.", "Request to {who} taken back.", who=user.display_name),
                       "success")
@@ -1136,7 +1133,7 @@ def design_action(org_id):
         if not name:
             flash(de_en("Bitte einen Kurznamen angeben.", "Please give a short name."), "error")
             return back
-        org.name, org.long_name = name, " ".join((request.form.get("long_name") or "").split())[:200]
+        orgs.set_names(org, name, request.form.get("long_name"))
         db.session.commit()
         org_admin._log("organisation_renamed", target=f"org {org.id}")
         flash(de_en("Namen gespeichert. Neue Beteiligte bekommen den ausführlichen Namen in ihre Befragungstexte; "

@@ -121,7 +121,7 @@ def quota_weighting(survey_id):
     wanted = weights.from_form(request.form)
     if wanted != survey.weighting:
         step = undo.begin(survey)
-        survey.weighting = wanted
+        quotas.set_weighting(survey, wanted)
         step.done(undo.both("Gewichtung geändert", "Weighting changed") if wanted
                   else undo.both("Gewichtung ausgeschaltet", "Weighting switched off"),
                   page="quotas", merge=autosave.merge("weighting"))
@@ -194,7 +194,7 @@ def quota_marked(survey_id):
     wanted = bool(request.form.get("drop_marked"))
     if wanted != bool(survey.quota_drop_marked):
         step = undo.begin(survey)
-        survey.quota_drop_marked = wanted
+        quotas.set_drop_marked(survey, wanted)
         step.done(undo.both("Quoten: Markierte Teilnahmen füllen keinen Platz", "Quotas: marked participations fill no place") if wanted
                   else undo.both("Quoten: Markierte Teilnahmen füllen ihren Platz", "Quotas: marked participations fill their place"),
                   page="quotas")
@@ -485,7 +485,7 @@ def quota_share_revoke(survey_id, share_id):
     share = next((s for s in survey.quota_shares if s.id == share_id), None)
     if share is None:
         abort(404)
-    share.revoked = True
+    quotas.revoke_share(share)
     db.session.commit()
     flash(de_en("Link widerrufen: Er zeigt ab sofort nichts mehr.", "Link revoked: it shows nothing from now on."), "success")
     return redirect(url_for("flow_page.quotas", survey_id=survey.id) + "#quota-shares")

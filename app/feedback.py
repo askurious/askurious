@@ -106,6 +106,11 @@ def set_done(item, done):
     item.done_at = utcnow() if done else None
 
 
+def add(item):
+    """A new piece of feedback. The caller commits."""
+    db.session.add(item)
+
+
 def add_complaint(survey, tag, message, contact, page):
     """A complaint about a survey from its participants' side (Art. 16 DSA): always kept and listed on /feedback/.
     The caller commits."""

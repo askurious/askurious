@@ -145,6 +145,22 @@ def _handle(user):
     return rows[0].user_handle if rows else _encode(secrets.token_bytes(32))
 
 
+def keep(user, credential_id, key, handle, sign_count, name, backed_up):
+    """A new passkey of the account. The caller commits."""
+    db.session.add(Passkey(user_id=user.id, credential_id=credential_id, public_key=key, user_handle=handle,
+                           sign_count=sign_count, name=clean_name(name), backed_up=backed_up))
+
+
+def rename(row, name):
+    """A passkey's new name (already cleaned). The caller commits."""
+    row.name = name
+
+
+def remove(row):
+    """One passkey removed. The caller commits."""
+    db.session.delete(row)
+
+
 def remove_all(user, by=None):
     """Remove every passkey of the account (a site admin on the account's page; accounts.delete). Returns how many
     went; the caller commits."""

@@ -71,6 +71,18 @@ def authorised(invite):
                                     and maker.orcid in current_app.config["ADMIN_ORCIDS"])
 
 
+def new_token(invite):
+    """A new link for an invitation; the old one stops working. Returns the token, shown once. The caller commits."""
+    token = secrets.token_urlsafe(32)
+    invite.token_hash = _hash(token)
+    return token
+
+
+def withdraw(invite):
+    """An invitation withdrawn: its link no longer works. The caller commits."""
+    db.session.delete(invite)
+
+
 def revoke_by(user_id, survey_id=None, group_id=None):
     query = db.delete(MemberInvite).where(MemberInvite.created_by_id == user_id)
     if survey_id is not None:

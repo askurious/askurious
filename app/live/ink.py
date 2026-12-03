@@ -105,6 +105,36 @@ def _row(survey, run_id, item_id):
     return db.session.scalar(db.select(LiveInk).filter_by(survey_id=survey.id, run_id=run_id, item_id=item_id))
 
 
+def ink_row(survey, run_id, item_id):
+    """The strokes of one slide in one run, a new empty row if there are none yet. The caller commits."""
+    row = _row(survey, run_id, item_id)
+    if row is None:
+        row = LiveInk(survey_id=survey.id, run_id=run_id, item_id=item_id, strokes=[], rev=0)
+        db.session.add(row)
+    return row
+
+
+def too_full(strokes):
+    """Whether the strokes of a slide are over the limits (E10)."""
+    return len(strokes) > MAX_STROKES or len(json.dumps(strokes, separators=(",", ":"))) > MAX_BYTES
+
+
+def draw(row, strokes, laser):
+    """New strokes (None: unchanged, else a new revision) and the laser dot ([x, y] or None: off; anything else
+    leaves it). The caller commits."""
+    if strokes is not None:
+        row.strokes = strokes
+        row.rev = (row.rev or 0) + 1
+    if laser is None:
+        row.laser = None
+    elif isinstance(laser, list) and len(laser) == 2:
+        try:
+            row.laser = [round(_clamp(laser[0], 0, 1), 4), round(_clamp(laser[1], 0, 1), 4), round(time.time(), 2)]
+        except (TypeError, ValueError):
+            pass
+    row.updated_at = utcnow()
+
+
 def revisions(survey, run_id):
     """{slide id: (revision, drawn within ACTIVE_SECONDS)} of a run, for the screen's state (one query)."""
     since = utcnow() - timedelta(seconds=ACTIVE_SECONDS)
@@ -156,26 +186,13 @@ def ink_save(code):
     except ValueError:
         return jsonify(ok=False, error=de_en("Ungültige Striche.", "Invalid strokes.")), 400
     for attempt in (1, 2):  # two requests may create the row at once: the second one finds it
-        row = _row(survey, run_id, item.id)
-        if row is None:
-            row = LiveInk(survey_id=survey.id, run_id=run_id, item_id=item.id, strokes=[], rev=0)
-            db.session.add(row)
-        if ops:
-            strokes = apply_ops(row.strokes, ops)
-            if len(strokes) > MAX_STROKES or len(json.dumps(strokes, separators=(",", ":"))) > MAX_BYTES:
-                db.session.rollback()
-                return jsonify(ok=False, error=de_en("Auf dieser Folie ist kein Platz für weitere Striche. Bitte „Folie leeren“ oder einige Striche radieren.",
-                                                     "There is no room for more strokes on this slide. Please use “Clear slide” or erase some strokes.")), 413
-            row.strokes = strokes
-            row.rev = (row.rev or 0) + 1
-        if laser is None:
-            row.laser = None
-        elif isinstance(laser, list) and len(laser) == 2:
-            try:
-                row.laser = [round(_clamp(laser[0], 0, 1), 4), round(_clamp(laser[1], 0, 1), 4), round(time.time(), 2)]
-            except (TypeError, ValueError):
-                pass
-        row.updated_at = utcnow()
+        row = ink_row(survey, run_id, item.id)
+        strokes = apply_ops(row.strokes, ops) if ops else None
+        if strokes is not None and too_full(strokes):
+            db.session.rollback()
+            return jsonify(ok=False, error=de_en("Auf dieser Folie ist kein Platz für weitere Striche. Bitte „Folie leeren“ oder einige Striche radieren.",
+                                                 "There is no room for more strokes on this slide. Please use “Clear slide” or erase some strokes.")), 413
+        draw(row, strokes, laser)
         try:
             db.session.commit()
             return jsonify(ok=True, rev=row.rev)

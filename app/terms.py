@@ -349,3 +349,9 @@ def needs_acceptance(user):
     return user.is_authenticated and user.terms_version != version()
 
 
+
+
+def accept(user, at):
+    """The person accepted the terms of use in their current version at `at`. The caller commits."""
+    user.terms_version = version()
+    user.terms_accepted_at = at

@@ -5,6 +5,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import current_user, login_required
 
 from app import autosave, brand, kind_access
+from app import groups as groups_mod
 from app.admin import base as admin
 from app.extensions import db
 from app.lang import de_en
@@ -1495,7 +1496,6 @@ def _groups_part():
 @bp.route("/groups/<int:group_id>", methods=["POST"])
 @autosave.aware
 def group_action(group_id):
-    from app import groups as groups_mod
     from app.models import WorkGroup
 
     group = db.session.get(WorkGroup, group_id)
@@ -1584,14 +1584,13 @@ def group_action(group_id):
         elif orgs.group_name_taken(name, group.org_id, without=group.id):
             flash(orgs.name_taken_said(name), "error")
         else:
-            group.name = name
+            groups_mod.rename(group, name)
             db.session.commit()
             flash(de_en("Name gespeichert.", "Name saved."), "success")
     return _back("admin.groups", "gruppen")
 
 
 def groups_new_form():
-    from app import groups as groups_mod
     from app import orgs
 
     return groups_mod.new_form(orgs.get(orgs.for_new(current_user)))
@@ -1649,7 +1648,7 @@ def group_lead(group_id):
     if member is None:
         flash(de_en("Bitte ein Mitglied der Gruppe wählen.", "Please choose a member of the group."), "error")
     elif member.role != "lead":
-        member.role = "lead"
+        groups_mod.make_lead(member)
         db.session.commit()
         flash(de_en("{name} leitet jetzt die Gruppe „{g}“.", "{name} now leads the group “{g}”.", name=member.display_name,
                     g=group.name), "success")
@@ -1987,12 +1986,11 @@ def _organisation_admins(org, action, page, back):
 
         shown = orgs.display_name(person.orcid)
         session["org_removed"] = {"org": org.id, "orcid": person.orcid, "name": shown}
-        db.session.delete(row)
-        orgs.forget()
+        orgs.drop_admin(row, entirely=True)
         said = de_en("{n} ist nicht mehr Admin und nicht mehr in der Organisation „{o}“.",
                      "{n} is no longer an admin of the organisation “{o}” nor in it.", n=shown, o=org.name)
     else:
-        row.role = "member"
+        orgs.drop_admin(row)
         said = de_en("{n} ist nicht mehr Admin der Organisation „{o}“.",
                      "{n} is no longer an admin of the organisation “{o}”.", n=user.display_name, o=org.name)
     db.session.commit()

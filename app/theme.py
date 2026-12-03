@@ -272,6 +272,11 @@ def _name(value):
     return value if isinstance(value, str) else None
 
 
+def set_theme(survey, data):
+    """The theme of a survey (already cleaned). The caller commits."""
+    survey.theme = data
+
+
 def clean(data):
     """A stored theme from untrusted input (form, older versions, a file read in): unknown keys and invalid
     values fall back to the standard. Returns None for "no theme" (the standard look)."""

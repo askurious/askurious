@@ -210,6 +210,11 @@ def _no_store(page):
     return response
 
 
+def revoke(link):
+    """A join link revoked: it no longer works. The caller commits."""
+    db.session.delete(link)
+
+
 def revoke_lead_links(group):
     """A site admin takes back the open lead links of a group (audit 2026-10-10, A5). Returns how many."""
     return db.session.execute(db.delete(GroupJoinLink).where(GroupJoinLink.group_id == group.id,

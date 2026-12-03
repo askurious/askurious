@@ -408,6 +408,23 @@ def moderated(st, item_id, run_id=None):
     return tuple(out)
 
 
+def keep_state(survey, st):
+    """The state of a live vote (what shows, the runs, the settings). The caller commits."""
+    survey.live = st
+
+
+def set_title(survey, title):
+    """A live vote's title (no project field: the groups tell who it belongs to). The caller commits."""
+    survey.title = title
+
+
+def set_thanks(survey, lang, text):
+    """The thanks at the end in one language. The caller commits."""
+    texts = dict(survey.end_texts or {})
+    texts[lang] = {**(texts.get(lang) or {}), "thanks": text}
+    survey.end_texts = texts
+
+
 def new_vote(user, title, lang):
     """A new live vote of `user` with one empty block, at the wizard's step "Frage". New live votes go question by
     question (Ralf, 2026-10-16; before: blocks, Philipp 2026-10-03); the first image style is "Tusche & Aquarell"

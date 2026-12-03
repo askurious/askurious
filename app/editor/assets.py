@@ -3,7 +3,7 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app import ai, media, undo
-from app.editor.base import _get_item, _lang, _require_draft, bp
+from app.editor.base import _get_item, _lang, _require_draft, bp, merge_config
 from app.editor.images import _has_image_set, _weg
 from app.extensions import db
 from app.lang import de_en
@@ -66,7 +66,7 @@ def upload(survey_id, item_id):
         return _item_page(survey, item, lang)
     step = undo.begin(survey)
     media.replace_item_asset(survey, item, Asset(key="", filename=name, source="upload", status=Asset.APPROVED))
-    item.config = {**item.config, "source": "upload"}
+    merge_config(item, {"source": "upload"})
     # the file itself is outside the history: only the setting "uploaded, not generated" can be taken back
     step.done(undo.both("Bildquelle von „{code}“ auf „hochgeladen“ gestellt", "Image source of “{code}” set to “uploaded”",
                     code=item.code), page="item", item=item.id)
@@ -86,7 +86,7 @@ def image_settings(survey_id, item_id):
         return _item_page(survey, item, _lang(survey))
     step = undo.begin(survey)
     if request.form.get("source") == "upload":
-        item.config = {**item.config, "source": "upload"}
+        merge_config(item, {"source": "upload"})
     else:
         item.kind.update_ai_settings(item, request.form)
     step.done(undo.both("Bild-Prompt von „{code}“ geändert", "Image prompt of “{code}” changed", code=item.code), page="item",
@@ -147,12 +147,9 @@ def review_asset(survey_id, asset_id, action):
     item = asset.item
     if _require_draft(survey):
         if action == "approve":
-            for other in item.assets:
-                if other.key == asset.key and other.id != asset.id and other.status == Asset.APPROVED:
-                    other.status = Asset.REJECTED
-            asset.status = Asset.APPROVED
+            media.approve(asset)
         elif action == "reject":
-            asset.status = Asset.REJECTED
+            media.reject(asset)
         elif action == "delete":
             media.delete_after_commit(survey, asset.filename)
             item.assets.remove(asset)

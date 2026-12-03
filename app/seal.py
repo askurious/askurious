@@ -1396,3 +1396,8 @@ def _verify_state(survey, seq, prefix):
             "newer": len(data["entries"]) - len(upto),
             # the chain in numbers up to the cited entry and today (E3); the entries never change, so this is kept
             "counts": counts(upto), "counts_now": counts(data["entries"])}
+
+
+def switch_off(survey):
+    """The seal chain off, for a survey that has none yet. The caller commits."""
+    survey.seal = False

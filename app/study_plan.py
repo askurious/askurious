@@ -1836,3 +1836,8 @@ def markdown(survey, lang=None):
     if plan["rules"]:
         lines += [t("## Ausschlussregeln", "## Exclusion rules"), "", plan["rules"], ""]
     return "\n".join(lines)
+
+
+def store(survey, plan):
+    """The changed study plan of a survey. The caller commits."""
+    survey.study_plan = plan

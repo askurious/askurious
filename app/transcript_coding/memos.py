@@ -108,6 +108,21 @@ def _clean(text):
     return text[:TEXT_MAX]
 
 
+def rewrite(memo, text):
+    """A memo's new text (already cleaned). The caller commits."""
+    memo.text, memo.updated_at = text, utcnow()
+
+
+def delete(memo):
+    """A memo goes to the bin; it can come back on its day (restore). The caller commits."""
+    memo.deleted_at = utcnow()
+
+
+def restore(memo):
+    """A deleted memo back. The caller commits."""
+    memo.deleted_at = None
+
+
 def forget_coding(project, row, coding_id):
     """A coded passage removed: its memos go with it."""
     db.session.execute(db.delete(CodingMemo).where(CodingMemo.project_id == project.id, CodingMemo.response_id == row.id,

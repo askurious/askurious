@@ -350,3 +350,8 @@ def endpoint_url():
 def setup_command(token):
     """The line that adds the server to Claude Code (README, section "AI agent interface (MCP)")."""
     return f'claude mcp add --transport http askurious {endpoint_url()} --header "Authorization: Bearer {token}"'
+
+
+def used(row):
+    """When a token was last used. The caller commits."""
+    row.last_used_at = utcnow()

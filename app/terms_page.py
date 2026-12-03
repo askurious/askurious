@@ -18,8 +18,7 @@ def show():
             abort(403)
         if request.form.get("accept") != "1":
             return redirect(url_for("terms.show", error=1, next=request.form.get("next") or None))
-        current_user.terms_version = terms.version()
-        current_user.terms_accepted_at = utcnow()
+        terms.accept(current_user, utcnow())
         db.session.commit()
         nxt = request.form.get("next", "")
         return redirect(local_path(nxt) or url_for("dashboard.index"))

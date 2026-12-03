@@ -3,7 +3,7 @@ from flask import Blueprint, abort, current_app, flash, g, redirect, render_temp
 from flask_login import current_user, login_required
 
 from app import ai, autosave, design, edit_guard, trash, undo
-from app.editor.base import _CANNOT_PLACE, _back, _lang, _malformed, _require_draft, bp, new_id
+from app.editor.base import _CANNOT_PLACE, _back, _lang, _malformed, _require_draft, bp, new_id, store_flow
 from app.extensions import db
 from app.lang import de_en
 from app.surveys import LANGUAGE_NAMES, get_survey
@@ -47,7 +47,7 @@ def flow_loop_node(survey_id, nid):
             db.session.rollback()
             flash(str(e), "error")
             return redirect(here + "#auswahl")
-        survey.flow = root
+        store_flow(survey, root)
         step.done(undo.both("Schleife „{name}“ Versuchsplan erzeugt", "Loop “{name}”: experimental design generated",
                         name=mine.get("name") or undo.both("Schleife", "Loop")), page="loop", node=nid)
         db.session.commit()
@@ -179,7 +179,7 @@ def _switch_source(survey, nid, lang, to):
         vignettes.to_factors(survey, mine, root)
     else:
         vignettes.to_table(survey, mine, root)
-    survey.flow = root
+    store_flow(survey, root)
     step.done(undo.both("Schleife „{name}“: {source} als Quelle", "Loop “{name}”: {source} as source",
                     name=mine.get("name") or undo.both("Schleife", "Loop"),
                     source=undo.both("Faktoren und Stufen", "factors and levels") if to == "factors" else undo.both("Tabelle", "table")),
@@ -267,7 +267,7 @@ def flow_vignettes_node(survey_id, nid):
                 db.session.rollback()
                 flash(str(e), "error")
                 return redirect(here + "#plan")
-            survey.flow = root
+            store_flow(survey, root)
             step.done(undo.both("Versuchsplan der Schleife „{name}“ erzeugt", "Experimental design of the loop “{name}” generated",
                             name=mine.get("name") or undo.both("Vignetten", "Vignettes")), page="loop", node=nid)
             db.session.commit()
@@ -295,7 +295,7 @@ def flow_vignettes_node(survey_id, nid):
         root = copy.deepcopy(flow.tree(survey))
         mine, _ = flow.find(root, nid)
         vignettes.update_from_form(survey, mine, request.form, lang)
-        survey.flow = root
+        store_flow(survey, root)
         if conflict:
             return edit_guard.show_again(lambda: _vignettes_page_html(survey, flow.find(flow.tree(survey), nid)[0], lang))
         edit_guard.saved(survey, key)
@@ -368,7 +368,7 @@ def _vignettes_ai(survey, node, nid, lang, action, here):
         db.session.rollback()
         flash(de_en("Nichts angekreuzt: nichts übernommen.", "Nothing ticked: nothing accepted."), "warning")
         return redirect(here)
-    survey.flow = root
+    store_flow(survey, root)
     step.done(undo.both("Schleife „{name}“: {what}", "Loop “{name}”: {what}",
                     name=mine.get("name") or undo.both("Vignetten", "Vignettes"), what=what), page="loop", node=nid)
     db.session.commit()

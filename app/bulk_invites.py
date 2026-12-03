@@ -268,9 +268,7 @@ def one_time_link(group_id, user_id):
     from app import brand
 
     token = passwords.new_link_token(user, current_user)
-    row = passwords.login_row(user)
-    if row is not None:
-        row.reset_requested_at = None
+    passwords.forget_reset_request(user)
     db.session.commit()
     security_log.event("one_time_link_by_lead", account=user.id, by=current_user.id, target=f"group {group.id}")
     link = brand.public_base() + url_for("auth.set_password", token=token)

@@ -35,7 +35,7 @@ from app.boards.base import (
     widths,
 )
 from app.boards.compute import forget, sample, state
-from app.boards.render import _survey, embed_code, end_share, live_shares, share_url
+from app.boards.render import _survey, embed_code, end_share, live_shares, put_at_end, revoke, share_url
 from app.boards.render_web import _board, _live, _page
 from app.boards.tiles import SPLIT_SHAPES, _known, candidates, from_form, is_text, split_vars, template_tiles, tiles_of
 from app.extensions import db
@@ -238,8 +238,7 @@ def share_add(survey_id, board_id):
         at_end = False
     if at_end:  # one link per dashboard: a new one takes the place of the one before
         db.session.flush()
-        share.label = share.label or de_en("Endseite der Befragung", "End page of the survey")
-        board.settings = {**(board.settings or {}), "end_share": share.id}
+        put_at_end(board, share, de_en("Endseite der Befragung", "End page of the survey"))
     db.session.commit()
     flash(de_en("Link angelegt. Er zeigt nur zusammengefasste Zahlen und lässt sich jederzeit widerrufen.",
                 "Link created. It shows only summarised figures and can be revoked at any time.")
@@ -326,7 +325,7 @@ def share_revoke(survey_id, board_id, share_id):
     share = next((s for s in board.shares if s.id == share_id), None)
     if share is None:
         abort(404)
-    share.revoked = True
+    revoke(share)
     db.session.commit()
     flash(de_en("Link widerrufen: Er zeigt ab sofort nichts mehr.", "Link revoked: from now on it shows nothing."), "success")
     return redirect(url_for("boards.designer", survey_id=survey.id, board_id=board.id) + "#links")

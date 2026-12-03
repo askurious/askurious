@@ -96,8 +96,7 @@ def model():
     if name and r.models and name not in r.models:
         flash(de_en("Bitte ein Modell aus der Liste wählen.", "Please choose a model from the list."), "error")
         return _back()
-    r.text_model = name
-    r.last_error = None
+    ai_access.set_model(r, name)
     db.session.commit()
     flash(de_en("Modell gespeichert.", "Model saved."), "success")
     return _back()
@@ -116,7 +115,7 @@ def check():
         c = ai_access.client(r)
         ids = ai_access.model_ids(c)
         if ids:
-            r.models = ids
+            ai_access.set_models(r, ids)
             db.session.commit()
         if not r.text_model:
             raise ai_access.AccessError(de_en("Bitte zuerst ein Modell wählen.", "Please choose a model first."))
@@ -141,7 +140,7 @@ def remove():
     """Deletes the stored key; also when the feature is off, so nobody keeps a key they cannot see."""
     r = ai_access.row(current_user)
     if r is not None:
-        db.session.delete(r)
+        ai_access.remove(r)
         db.session.commit()
         flash(de_en("Eigener KI-Zugang entfernt; der gespeicherte Schlüssel wurde gelöscht. Beim Anbieter bleibt er "
                     "gültig, bis er dort widerrufen wird oder abläuft.", "Own AI access removed; the stored key was "
@@ -166,7 +165,7 @@ def page():
 @autosave.aware
 def switch():
     """"Generative KI nutzen" (E4): saved on the click; the page draws itself anew (what shows depends on it)."""
-    current_user.ai_enabled = request.form.get("ai_enabled") == "1"
+    ai_access.set_enabled(current_user, request.form.get("ai_enabled") == "1")
     db.session.commit()
     flash(de_en("Gespeichert.", "Saved."), "success")
     return redirect(url_for("ai_access.page"))

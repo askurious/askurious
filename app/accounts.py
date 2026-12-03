@@ -248,6 +248,17 @@ def _rekey_projects(old_id, new_id=None, owner_id=None):
                                 if c.get("user_id") == old_id else c for c in comments]
 
 
+def mark_admin(user, orcid=None):
+    """A platform admin is whoever's ORCID iD the settings name (ADMIN_ORCIDS), checked anew at each sign-in. The
+    caller commits."""
+    user.is_admin = (orcid or user.orcid) in current_app.config["ADMIN_ORCIDS"]
+
+
+def note_sign_in(user, at=None):
+    """When the account last signed in. The caller commits."""
+    user.last_login_at = at or utcnow()
+
+
 def link_orcid(user, orcid, name=""):
     """Connect an ORCID iD to an account without one: the iD replaces the account's internal key wherever a
     person is known by key. Where the iD was already entered (someone added it to a survey or a group before
@@ -794,3 +805,8 @@ def set_look(user, display):
 def end_sessions(login):
     """Every session of the account ends at its next request (UserLogin.session_version)."""
     login.session_version = (login.session_version or 0) + 1
+
+
+def setup_done(user):
+    """The first steps after a new account are done. The caller commits."""
+    user.setup_due = False

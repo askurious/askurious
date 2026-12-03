@@ -413,6 +413,20 @@ def new_run(survey, name=""):
     return unique
 
 
+def set_archived(survey, on):
+    """A survey into the archive or out of it. The caller commits."""
+    survey.archived = on
+
+
+def last_by(survey, who):
+    """Who made the last change of status (for the timeline and the log), when it was not a signed-in person. The
+    caller commits."""
+    log = list(survey.status_log or [])
+    if log:
+        log[-1] = {**log[-1], "by": who}
+        survey.status_log = log
+
+
 def note(survey, event, reason=""):
     """An entry in the status log that changes no state, e.g. "links": completion links changed in the field
     (app/timeline.py shows it as a marker)."""

@@ -26,12 +26,15 @@ from app.live.base import (
     bp,
     by_blocks,
     clean_teams,
+    keep_state,
     lock_state,
     moderation_key,
     options,
     questions,
     reaction_choices,
     reaction_set,
+    set_thanks,
+    set_title,
     standard_thanks,
     state,
 )
@@ -72,7 +75,7 @@ def settings(code):
             db.session.rollback()
             flash(de_en("Der Titel darf nicht leer sein.", "The title must not be empty."), "error")
             return back
-        survey.title = title  # no project field (Ralf, 2026-10-04: the groups tell who it belongs to)
+        set_title(survey, title)
         lang = request.form.get("language")
         if lang in surveys.LANGUAGE_NAMES and lang != survey.default_language:
             _switch_language(survey, lang)
@@ -113,14 +116,13 @@ def settings(code):
         # the slides on the phones are saved when the form carries "slides_shown" (always since 2026-10-17)
         # "multi" is set on each word cloud now (its element editor); the former tick stays as it was stored
         shown = [k for k in OPTIONS if k != "multi" and (k not in SLIDES_OPTIONS or request.form.get("slides_shown"))]
-        survey.live = {**state(survey), **{k: bool(request.form.get(k)) for k in shown}, "contact_email": email, "flow": flow_choice, "teams": teams,
-                       **({"emojis": [e for e in REACTION_CHOICES if e in request.form.getlist("emoji")]}
-                          if request.form.get("emojis_shown") else {})}
+        keep_state(survey, {**state(survey), **{k: bool(request.form.get(k)) for k in shown}, "contact_email": email,
+                            "flow": flow_choice, "teams": teams,
+                            **({"emojis": [e for e in REACTION_CHOICES if e in request.form.getlist("emoji")]}
+                               if request.form.get("emojis_shown") else {})})
         lang = survey.default_language
         if survey.can(current_user, "admin"):
-            texts = dict(survey.end_texts or {})
-            texts[lang] = {**(texts.get(lang) or {}), "thanks": request.form.get("end_text", "").strip()[:3000]}
-            survey.end_texts = texts
+            set_thanks(survey, lang, request.form.get("end_text", "").strip()[:3000])
     if conflict:
         return edit_guard.show_again(lambda: settings(survey.code))
     from app import undo
@@ -210,7 +212,7 @@ def control(code):
     _change_runs(survey, st, action, first, gone_pids)
     _follow_up(survey, st, action, ids, was_screen, was_block)
     st["at"] = time.time()  # the participants' pages notice every change
-    survey.live = st
+    keep_state(survey, st)
     db.session.commit()
     if gone_pids:  # kept results and states of the dashboards counted them too (audit 2026-10-05, I-16)
         from app import erasure

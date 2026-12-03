@@ -352,6 +352,11 @@ def upload(survey, client, open_answers=False):
             "open_answers": bool(open_answers)}
 
 
+def keep(survey, state):
+    """The state of the survey's deposit (upload, refresh). The caller commits."""
+    survey.zenodo = state
+
+
 def refresh(survey, client):
     """The deposit's state as Zenodo has it now: still a draft, or published by the researchers (with its DOI)."""
     state = survey.zenodo or {}

@@ -21,25 +21,25 @@ def serve(survey_uid, filename):
         abort(404)
     folder = storage.media(survey_uid)
     # media go in ranges (Safari asks for them; seeking loads from the place sought): send_file answers 206
-    response = send_from_directory(folder, filename, max_age=media.MEDIA_MAX_AGE, mimetype=media.MEDIA_TYPES.get(ext), conditional=True)
+    resp = send_from_directory(folder, filename, max_age=media.MEDIA_MAX_AGE, mimetype=media.MEDIA_TYPES.get(ext), conditional=True)
     # private: the browser keeps it a day, no shared cache or CDN keeps it at all, so an image withdrawn (its rights,
     # a logo) is gone from the address once it is deleted; until 2026-10-18 public, a year and immutable (audit
     # 2026-10-18, INJ-3). The ETag keeps asking again cheap.
-    response.cache_control.public = False
-    response.cache_control.private = True
-    if current_app.config.get("MEDIA_X_ACCEL") and response.status_code in (200, 206):
+    resp.cache_control.public = False
+    resp.cache_control.private = True
+    if current_app.config.get("MEDIA_X_ACCEL") and resp.status_code in (200, 206):
         from urllib.parse import quote
 
-        response.close()
-        response.response = []
-        response.direct_passthrough = False
-        response.headers.pop("Content-Length", None)
-        response.headers["X-Accel-Redirect"] = "/_protected_media/" + quote(survey_uid, safe="") + "/" + quote(filename, safe="")
-    response.headers["X-Content-Type-Options"] = "nosniff"
+        resp.close()
+        resp.response = []
+        resp.direct_passthrough = False
+        resp.headers.pop("Content-Length", None)
+        resp.headers["X-Accel-Redirect"] = "/_protected_media/" + quote(survey_uid, safe="") + "/" + quote(filename, safe="")
+    resp.headers["X-Content-Type-Options"] = "nosniff"
     if filename.lower().endswith(".svg"):
         # an SVG is a document: opened by its address it must not run or load anything (logos are cleaned on
         # upload and shown with <img>, where nothing runs anyway; this is the last line)
-        response.headers["Content-Type"] = "image/svg+xml"
-        response.headers["Content-Security-Policy"] = ("default-src 'none'; style-src 'unsafe-inline'; sandbox; "
-                                                       "frame-ancestors 'self'")
-    return response
+        resp.headers["Content-Type"] = "image/svg+xml"
+        resp.headers["Content-Security-Policy"] = ("default-src 'none'; style-src 'unsafe-inline'; sandbox; "
+                                                   "frame-ancestors 'self'")
+    return resp

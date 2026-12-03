@@ -196,7 +196,7 @@ def edit(code, rid):
                 iv["codings"] = correction.refit(survey, row, text)
             if changed and iv.get("highlights"):  # so does what is printed bold in the coding view
                 iv["highlights"] = correction.refit_marks(row, text)
-            row.interview = {**iv, "transcript": tr, **({"transcript_head": head} if head else {})}
+            interview_transcribe.keep(row, {**iv, "transcript": tr, **({"transcript_head": head} if head else {})})
 
         try:
             interview_audio.retried(work)
@@ -250,7 +250,7 @@ def take_draft(code, rid):
                 iv["codings"] = correction.refit(survey, row, text)
             if iv.get("highlights"):
                 iv["highlights"] = correction.refit_marks(row, text)
-        row.interview = {**iv, "transcript": tr}
+        interview_transcribe.keep(row, {**iv, "transcript": tr})
 
     if interview_transcribe.state(row).get("draft") is not None:
         interview_audio.retried(work)

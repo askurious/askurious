@@ -204,12 +204,12 @@ def zenodo_upload(survey_id):
     try:
         client = zenodo.Client(token, target)
         if request.form.get("action") == "refresh":  # published on Zenodo by the researchers? (Askurious never publishes)
-            survey.zenodo = zenodo.refresh(survey, client)
+            zenodo.keep(survey, zenodo.refresh(survey, client))
             flash(de_en("Auf Zenodo veröffentlicht. DOI: {doi}", "Published on Zenodo. DOI: {doi}", doi=survey.zenodo.get('doi'))
                   if survey.zenodo["state"] == "published"
                   else de_en("Auf Zenodo noch ein Entwurf.", "Still a draft on Zenodo."), "success")
         else:
-            survey.zenodo = zenodo.upload(survey, client, open_answers=bool(request.form.get("include_open_answers")))
+            zenodo.keep(survey, zenodo.upload(survey, client, open_answers=bool(request.form.get("include_open_answers"))))
             flash(de_en("Entwurf auf Zenodo angelegt bzw. aktualisiert. Bitte dort prüfen und dort veröffentlichen; erst dann "
                         "wird die DOI vergeben.",
                         "Draft created or updated on Zenodo. Please check and publish it there; only then is the DOI "

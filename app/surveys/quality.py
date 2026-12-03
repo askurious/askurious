@@ -3,6 +3,7 @@ from flask import flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from app import autosave, report_jobs_web, undo
+from app import quality as patterns
 from app.extensions import db
 from app.lang import de_en
 from app.surveys.base import bp, get_survey, pool_counts, pool_frozen, pool_frozen_note, stored_pool
@@ -13,8 +14,6 @@ def _kept_page(survey, **_):
     the page when what it computes from the participations is kept (quality.kept: in this process or on the server).
     Otherwise the first computation runs in a report process and the page waits for it, as the results do
     (performance audit 2026-10-18, PERF rest: 4.6 s at 5000, 8.4 s at 10 000 participations in the request)."""
-    from app import quality as patterns
-
     return request.method != "GET" or patterns.kept(survey, stored_pool(survey))
 
 
@@ -37,15 +36,14 @@ def quality(survey_id):
         if "source" in form and not _save_pool(survey, form):
             return redirect(url_for("surveys.quality", survey_id=survey.id))
         if "speeder" in form:  # no slider before the first completed participation
-            survey.speeder_pct = export.speeder_pct(form.get("speeder"))
+            patterns.set_speeder(survey, pct=export.speeder_pct(form.get("speeder")))
         if form.get("speeder_rule") in ("duration", "rsi") and survey.page_timing:  # the index needs page times
-            survey.speeder_rule = form.get("speeder_rule")
+            patterns.set_speeder(survey, rule=form.get("speeder_rule"))
         if "speeder_rsi" in form:
-            survey.speeder_rsi = export.rsi_tenths(form.get("speeder_rsi"))
-        from app import quality as patterns
+            patterns.set_speeder(survey, rsi=export.rsi_tenths(form.get("speeder_rsi")))
         from app import quality_web as patterns_web
 
-        survey.quality_rules = patterns.rules_from_form(form)
+        patterns.set_rules(survey, patterns.rules_from_form(form))
         what = autosave.what()
         step.done(undo.both("Qualitätssicherung: {what} geändert", "Quality assurance: {what} changed", what=what) if what
                   else undo.both("Qualitätssicherung geändert", "Quality assurance changed"), page="quality",
@@ -59,7 +57,6 @@ def quality(survey_id):
                     "flags also to every export.", rule=rule), "success")
         return redirect(url_for("surveys.quality", survey_id=survey.id))
     pool = stored_pool(survey)
-    from app import quality as patterns
     from app import quality_web as patterns_web
 
     page = patterns_web.page(survey, pool)

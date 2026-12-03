@@ -201,7 +201,7 @@ def switch(code):
     if not interview_offline.offered(survey, None):
         abort(404)
     interview_offline._hold(survey)
-    survey.interview = {**(survey.interview or {}), "offline": bool(request.form.get("on"))}
+    interview_offline.switch(survey, bool(request.form.get("on")))
     db.session.commit()
     flash(de_en("Offline-Modus für diesen Leitfaden eingeschaltet.", "Offline mode switched on for this guide.") if interview_offline.switched_on(survey)
           else de_en("Offline-Modus für diesen Leitfaden ausgeschaltet.", "Offline mode switched off for this guide."), "success")

@@ -21,7 +21,7 @@ from datetime import timedelta
 
 from app.extensions import db, json_given
 from app.lang import de_en, english
-from app.models import Response, utcnow
+from app.models import Response, new_pid, utcnow
 
 PREFIXES = {"I": "I (Interview)", "E": "E (Expertin, Experte)", "P": "P (Person)", "B": "B (befragte Person)"}
 CONSENT_FORMS = {"schriftlich": "schriftlich (unterschrieben)", "muendlich": "mündlich, auf der Aufnahme"}
@@ -295,3 +295,25 @@ def sorts(survey, modes):
             "audio": (lambda r: sum(int(p.get("bytes") or 0) for p in (r.interview or {}).get("audio") or []) or None, "desc"),
             "transcript": lambda r: STAGE_ORDER.index(transcript_stage(r)),
             "due": lambda r: due(survey, r)}
+
+
+def begin(survey, interview, trial=False):
+    """A new interview of the survey with what the form named (label, who, date, mode, consent); interviews get a
+    deletion code to hand over (app/erasure.py). The caller commits."""
+    row = Response(survey_id=survey.id, language=survey.default_language, source="test" if trial else "real",
+                   status=Response.ACTIVE, answers={}, pid=new_pid(survey.code), started_at=utcnow(), last_active_at=utcnow(),
+                   interview={**interview, "marks": [], "elapsed": 0, "blocks": {}})
+    if not survey.erase_code:
+        survey.erase_code = True
+    db.session.add(row)
+    return row
+
+
+def complete(row):
+    """The interview ended. The caller commits."""
+    row.status, row.completed_at = Response.COMPLETED, utcnow()
+
+
+def reopen(row):
+    """An ended interview taken up again. The caller commits."""
+    row.status, row.completed_at = Response.ACTIVE, None

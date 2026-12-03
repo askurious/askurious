@@ -1318,3 +1318,13 @@ def reset_to_catalogue(c):
 def of_key(key):
     """The construct with this key, or None."""
     return db.session.scalar(db.select(Construct).filter_by(key=key))
+
+
+def unshare_person(c, user_id):
+    """A construct no longer shared with that account; surveys that use it keep it. The caller commits."""
+    c.person_shares = [s for s in c.person_shares if s.user_id != user_id]
+
+
+def unshare_group(c, group):
+    """A construct no longer shared with that group (None, an unknown group: nothing changes). The caller commits."""
+    c.group_shares = [s for s in c.group_shares if group is None or s.group_id != group.id]

@@ -559,6 +559,32 @@ def _hide_names(rows, survey):
 
 # What the tab "Beteiligte" changes (tests/platform/test_route_content.py). The caller commits.
 
+def set_bins(survey, item, bounds):
+    """The classes of a numeric question for the groups of the results (none: back to the standard). The caller
+    commits."""
+    bins = {k: v for k, v in ((survey.data_pool or {}).get("bins") or {}).items() if k != str(item.id)}
+    if bounds:
+        bins[str(item.id)] = bounds
+    survey.data_pool = {**(survey.data_pool or {}), "bins": bins}
+
+
+def renew_pretests(survey):
+    """Every pretest and phone link made so far stops working: they carry the generation they were made in
+    (editor.preview.pretest_generation). The caller commits."""
+    panel = survey.panel or {}
+    survey.panel = {**panel, "pretest_gen": int(panel.get("pretest_gen") or 0) + 1}
+
+
+def set_keep_test_runs(survey, keep):
+    """Whether the test runs of the preview are kept (or each new one replaces the last). The caller commits."""
+    survey.keep_test_runs = keep
+
+
+def set_end_texts(survey, texts):
+    """The texts of the end page, per language. The caller commits."""
+    survey.end_texts = texts
+
+
 def number_members(members):
     """The order of the members as listed."""
     for n, m in enumerate(members):

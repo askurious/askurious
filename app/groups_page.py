@@ -135,8 +135,7 @@ def edit(group_id):
     elif orgs.group_name_taken(name, group.org_id, without=group.id):
         flash(orgs.name_taken_said(name), "error")
     else:
-        group.name = name
-        group.description = (request.form.get("description") or "").strip()[:groups.MAX_DESCRIPTION]
+        groups.rename(group, name, request.form.get("description") or "")
         db.session.commit()
         flash(de_en("Gruppe gespeichert.", "Group saved."), "success")
     return groups_web._back(group)
@@ -222,7 +221,7 @@ def set_role(group_id, member_id):
             from app import invites
 
             invites.revoke_by(member.user_id, group_id=group.id)
-        member.role = role
+        groups.set_role(member, role)
         db.session.commit()
         flash(de_en("{name}: Rolle „{role}“.", "{name}: role “{role}”.", name=member.display_name,
                     role=WorkGroupMember.roles()[role][0]), "success")

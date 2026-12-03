@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 
 from flask import Blueprint, abort, current_app, request
 
+from app import feedback, lifecycle
 from app.extensions import csrf, db
 
 bp = Blueprint("slack", __name__, url_prefix="/slack")
@@ -47,7 +48,6 @@ def _answer(url, payload):
 @bp.route("/aktion", methods=["POST"])
 @csrf.exempt
 def action():
-    from app import lifecycle
     from app.models import Feedback, Survey, utcnow
     from app.notify import blocks
     from app.timeutil import to_local
@@ -80,12 +80,10 @@ def action():
             outcome = "Befragung läuft nicht (mehr); nichts pausiert."
         else:
             lifecycle.close(survey, "paused")
-            log = list(survey.status_log or [])
-            log[-1] = {**log[-1], "by": f"Slack: {who}"}  # who paused, for the timeline and the log
-            survey.status_log = log
+            lifecycle.last_by(survey, f"Slack: {who}")
             outcome = f":double_vertical_bar: pausiert von {who}, {now}"
     elif act.get("action_id") == "done":
-        item.status = "done"
+        feedback.set_done(item, True)
         outcome = f":white_check_mark: erledigt von {who}, {now}"
     else:
         return ""

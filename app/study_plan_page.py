@@ -177,7 +177,7 @@ def pilot(survey_id):
         if survey.status != "draft" and study_plan._changes(before, plan):
             plan["deviations"].append({"at": study_plan._today(), "what": "Erwarteter Effekt aus Vorstudie",
                                        "by": getattr(current_user, "name", "") or "", "by_id": getattr(current_user, "id", None)})
-        survey.study_plan = plan
+        study_plan.store(survey, plan)
         db.session.commit()
         flash(de_en("Erwarteten Effekt übernommen.", "Expected effect applied."), "success")
         return redirect(url_for("study_plan.page", survey_id=survey.id))
@@ -213,7 +213,7 @@ def take_target(survey_id):
             if survey.status != "draft" and study_plan._changes(before, plan):
                 plan["deviations"].append({"at": study_plan._today(), "what": "Stichprobe",
                                            "by": getattr(current_user, "name", "") or "", "by_id": getattr(current_user, "id", None)})
-            survey.study_plan = plan
+            study_plan.store(survey, plan)
             db.session.commit()
             flash(de_en("Stichprobenziel {n} in den Studienplan übernommen.",
                         "Sample target {n} taken into the research plan.", n=n), "success")
@@ -304,7 +304,7 @@ def assign(survey_id):
         plan["deviations"].append({"at": study_plan._today(),
                                    "what": f"Zuordnung von {code} geändert",
                                    "by": getattr(current_user, "name", "") or "", "by_id": getattr(current_user, "id", None)})
-    survey.study_plan = plan
+    study_plan.store(survey, plan)
     db.session.commit()
     flash(de_en("Zuordnung gespeichert.", "Assignment saved."), "success")
     from app.links import local_path

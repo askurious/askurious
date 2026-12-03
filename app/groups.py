@@ -106,8 +106,16 @@ def end_shares_of_user(group, owner):
     return kept
 
 
-def rename(group, name):
+def rename(group, name, description=None):
+    """A group's new name and, when given, its description (cut to its length). The caller commits."""
     group.name = name
+    if description is not None:
+        group.description = description.strip()[:MAX_DESCRIPTION]
+
+
+def set_role(member, role):
+    """A member's role in the group. The caller commits."""
+    member.role = role
 
 
 def set_course(group, account_type, until):
@@ -137,7 +145,7 @@ def set_may_create(group, wanted, by):
 
 def make_lead(member):
     """Make a member of a group one of its leads."""
-    member.role = "lead"
+    set_role(member, "lead")
 
 
 def remove(group):

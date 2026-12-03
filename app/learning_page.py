@@ -28,10 +28,8 @@ def hide(key):
 
     if key not in learning.REASONS:
         abort(404)
-    hidden = list(current_user.learning_hidden or [])
-    if key not in hidden:
-        current_user.learning_hidden = hidden + [key]
-        db.session.commit()
+    learning.hide(current_user, key)
+    db.session.commit()
     return jsonify(ok=True)
 
 
@@ -45,10 +43,8 @@ def unhide(key):
 
     if key not in learning.REASONS:
         abort(404)
-    hidden = list(current_user.learning_hidden or [])
-    if key in hidden:
-        current_user.learning_hidden = [k for k in hidden if k != key] or None
-        db.session.commit()
+    learning.unhide(current_user, key)
+    db.session.commit()
     return jsonify(ok=True)
 
 
@@ -60,7 +56,7 @@ def show_hidden():
 
     from app.extensions import db
 
-    current_user.learning_hidden = None
+    learning.show_all(current_user)
     db.session.commit()
     flash(de_en("Alle Erklärungen „Warum?“ werden wieder gezeigt.", "All “Why?” explanations are shown again."), "success")
     return redirect(url_for("accounts.appearance") + "#lernhilfen")

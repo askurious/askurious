@@ -490,3 +490,8 @@ def listed(survey):
     """The invitations of `survey` for the list to download, without those who opted out (their address is gone)."""
     return [i for i in db.session.scalars(db.select(SurveyInvite).filter_by(survey_id=survey.id).order_by(SurveyInvite.id))
             if i.status != SurveyInvite.OPTOUT]
+
+
+def keep_settings(survey, panel):
+    """The settings of the survey's links and invitations by mail (Survey.panel). The caller commits."""
+    survey.panel = panel

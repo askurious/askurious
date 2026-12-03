@@ -247,7 +247,7 @@ def withdraw(invite_id):
     else:
         groups_web._group(invite.group_id, lead=True)
         goal = url_for("groups.detail", group_id=invite.group_id)
-    db.session.delete(invite)
+    invites.withdraw(invite)
     db.session.commit()
     flash(de_en("Einladung zurückgezogen; der Link gilt nicht mehr.", "Invitation withdrawn; the link no longer works."),
           "success")

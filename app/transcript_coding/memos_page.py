@@ -4,7 +4,7 @@ from flask import abort, flash, jsonify, redirect, request, url_for
 
 from app.extensions import db
 from app.lang import de_en
-from app.models import CodingMemo, utcnow
+from app.models import CodingMemo
 from app.transcript_coding import memos as transcript_coding_memos
 from app.transcript_coding import memos_web as transcript_coding_memos_web
 from app.transcript_coding.base import _in, signed_in_or_coder
@@ -65,7 +65,7 @@ def edit_memo(code, pid, mid):
     if not text:
         return _answer(False, survey, project, error=de_en("Bitte einen Text eingeben.", "Please enter a text."), status=400)
     if text != memo.text:
-        memo.text, memo.updated_at = text, utcnow()
+        transcript_coding_memos.rewrite(memo, text)
         db.session.commit()
     return _answer(True, survey, project, memo, who)
 
@@ -75,7 +75,7 @@ def edit_memo(code, pid, mid):
 def delete_memo(code, pid, mid):
     survey, project, who = _in(code, pid)
     memo = _memo(project, who, mid)
-    memo.deleted_at = utcnow()
+    transcript_coding_memos.delete(memo)
     transcript_coding_memos.purge()
     db.session.commit()
     return _answer(True, survey, project, memo, who)
@@ -87,6 +87,6 @@ def restore_memo(code, pid, mid):
     """"Rückgängig" after deleting: the memo comes back while its day has not passed."""
     survey, project, who = _in(code, pid)
     memo = _memo(project, who, mid, include_deleted=True)
-    memo.deleted_at = None
+    transcript_coding_memos.restore(memo)
     db.session.commit()
     return _answer(True, survey, project, memo, who)

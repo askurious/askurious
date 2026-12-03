@@ -529,7 +529,7 @@ def member_role(code, pid, mid):
     role = request.form.get("role")
     if row is None or row.project_id != project.id or row.kind == CodingMember.INTERVIEWER or role not in transcript_coding.ROLES:
         abort(404)
-    row.role = role
+    transcript_coding.set_member_role(row, role)
     db.session.commit()
     flash(de_en("Gespeichert.", "Saved."), "success")
     return redirect(transcript_coding._project_url(survey, project, "mitglieder"))
@@ -542,7 +542,7 @@ def remove_member(code, pid, mid):
     row = db.session.get(CodingMember, mid)
     if row is None or row.project_id != project.id:
         abort(404)
-    db.session.delete(row)
+    transcript_coding.remove_member(row)
     db.session.commit()
     flash(de_en("Mitglied entfernt. Seine Kategorien bleiben.", "Member removed. Their categories stay."), "success")
     return redirect(transcript_coding._project_url(survey, project, "mitglieder"))
@@ -560,7 +560,7 @@ def member_interviews(code, pid, mid):
     if row is None or row.project_id != project.id or row.kind == CodingMember.INTERVIEWER:
         abort(404)
     known = {a.id for a in interviewer.accesses(survey)}
-    row.access_ids = sorted({a for a in request.form.getlist("access", type=int) if a in known})
+    transcript_coding.set_member_accesses(row, [a for a in request.form.getlist("access", type=int) if a in known])
     db.session.commit()
     flash(de_en("Gespeichert.", "Saved."), "success")
     return redirect(transcript_coding._project_url(survey, project, "mitglieder"))
@@ -585,11 +585,8 @@ def interviewers(code, pid):
         mode = transcript_coding.coder_mode(project)
     elif mode == transcript_coding.CODERS_SELECTED and transcript_coding.coder_mode(project) == transcript_coding.CODERS_ALL:
         wanted = set(accesses)  # just switched over: everyone who coded here so far stays, then untick
-    project.settings = {**(project.settings or {}), "interviewers": mode}
-    if mode == transcript_coding.CODERS_SELECTED:  # with "alle" the ticks stay as they are, for switching back
-        for row in [m for m in transcript_coding.members(project) if m.kind == CodingMember.INTERVIEWER]:
-            if row.access_id in accesses and row.access_id not in wanted:
-                db.session.delete(row)
+    transcript_coding.set_coders(project, mode, accesses, wanted)
+    if mode == transcript_coding.CODERS_SELECTED:
         for aid in wanted:
             add_member(project, CodingMember.INTERVIEWER, current_user, access=accesses[aid])
     step.done(undo.both("Interviewende in „{name}“", "Interviewers in “{name}”", name=project.name), page="coding",

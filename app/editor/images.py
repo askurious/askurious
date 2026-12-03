@@ -3,7 +3,7 @@ from flask import abort, flash, jsonify, redirect, render_template, request, url
 from flask_login import current_user, login_required
 
 from app import ai, autosave, media, undo
-from app.editor.base import _get_item, _lang, _require_draft, bp
+from app.editor.base import _get_item, _lang, _require_draft, bp, merge_config
 from app.extensions import db
 from app.lang import de_en
 from app.models import Asset
@@ -174,7 +174,7 @@ def item_media_upload(survey_id, item_id):
     files = dict((item.config or {}).get("files") or {})
     files[key] = {"kind": kind, "mime": mime, "bytes": size, "seconds": seconds,
                   "name": " ".join((piece.filename or "").split())[:200]}
-    item.config = {**item.config, "files": files}  # the file is outside the history (as an uploaded image)
+    merge_config(item, {"files": files})  # the file is outside the history (as an uploaded image)
     db.session.commit()
     return jsonify(ok=True, kind=kind, seconds=seconds, bytes=size)
 
@@ -281,7 +281,7 @@ def item_images_scene(survey_id, item_id):
         abort(403)
     if _require_draft(survey):
         step = undo.begin(survey)
-        item.config = {**item.config, "scene": request.form.get("scene", "").strip()[:2000]}
+        merge_config(item, {"scene": request.form.get("scene", "").strip()[:2000]})
         step.done(undo.both("Grundprompt der Bilder von {code}", "Base prompt of the images of {code}", code=item.code),
                   item=item.id, merge=autosave.merge(f"scene:{item.id}"))
         db.session.commit()

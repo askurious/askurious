@@ -346,3 +346,13 @@ def taken_from_ai(project, rows):
                 cid = resolve(c.get("cat"))
                 out[cid] = out.get(cid, 0) + 1
     return out
+
+
+def allow(project, on):
+    """"KI-Vorschläge erlauben" of an analysis. The caller commits."""
+    project.ai_allowed = on
+
+
+def set_mask(project, terms):
+    """The names replaced before anything of the analysis goes to an AI (read_mask_terms). The caller commits."""
+    project.settings = {**(project.settings or {}), "ai_mask": terms}

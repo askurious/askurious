@@ -1223,6 +1223,41 @@ def rename(org, name, long_name=None, description=None):
     return name
 
 
+def drop_admin(row, entirely=False):
+    """An admin of the organisation becomes a member again, or, `entirely` (an iD without an account), leaves it as
+    a whole. The caller commits."""
+    if entirely:
+        db.session.delete(row)
+        forget()
+    else:
+        row.role = "member"
+
+
+def set_names(org, name, long_name):
+    """The short and the full name of an organisation (the short one already cut and not empty). The caller commits."""
+    org.name, org.long_name = name, " ".join((long_name or "").split())[:200]
+
+
+def withdraw_from_outside(org_id):
+    """Ends the join links and invitations that rest because their makers may no longer bring anyone in
+    (open_from_outside). Returns how many. The caller commits."""
+    rows = open_from_outside(org_id)
+    for _, row in rows:
+        db.session.delete(row)
+    return len(rows)
+
+
+def set_own_scope(org, scope):
+    """Who brings people in from outside, as the organisation's admins chose: only stricter than the platform's
+    setting, else nothing of its own. The caller commits."""
+    org.invite_scope_own = None if SCOPES.index(scope) <= SCOPES.index(platform_scope(org)) else scope
+
+
+def set_names_hidden(org, hidden):
+    """Whether members see each other's names, as the organisation's admins chose (app/names.py). The caller commits."""
+    org.names_hidden_own = hidden
+
+
 def set_limits(org, kinds_cap, no_create, max_accounts, invite_scope, invite_in, names_mode, basis):
     """The limits the admins of an organisation work within and the switches for invitations across the fence (A10,
     A16, A17). A value that is none of the known ones leaves what stands."""
