@@ -20,6 +20,7 @@ import functools
 import os
 import re
 from html import escape, unescape
+from typing import Any
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "fonts")
 EXTRA_DIR = "/usr/share/fonts/askurious"  # where deploy/docker/Dockerfile puts the large fonts
@@ -41,12 +42,12 @@ _CJK = re.compile("[⺀-鿿가-힯豈-﫿＀-￯]")
 _TAG = re.compile(r"<[^>]+>")
 
 
-def extra_dir():
+def extra_dir() -> str:
     return os.environ.get("PDF_FONT_DIR") or EXTRA_DIR
 
 
 @functools.lru_cache(maxsize=None)
-def _registered(folder):
+def _registered(folder: str) -> dict[str, list[str]]:
     """Register the fonts once per process: {"regular": [...], "bold": [...], "italic": [...]} as fallback chains."""
     from reportlab.lib.fonts import addMapping
     from reportlab.pdfbase import pdfmetrics
@@ -58,16 +59,16 @@ def _registered(folder):
         for italic in (0, 1):
             addMapping(REGULAR, bold, italic, BOLD if bold else ITALIC if italic else REGULAR)
     chains = {"regular": [REGULAR], "bold": [BOLD], "italic": [ITALIC]}
-    for family, regular, bold in EXTRA:
+    for family, regular, bold_file in EXTRA:
         path = os.path.join(folder, regular)
         if not os.path.isfile(path):  # storage: local (fonts of this computer)
             continue
         try:
             pdfmetrics.registerFont(TTFont(family, path))
             bold_name = family
-            if os.path.isfile(os.path.join(folder, bold)):  # storage: local (fonts of this computer)
+            if os.path.isfile(os.path.join(folder, bold_file)):  # storage: local (fonts of this computer)
                 bold_name = family + "-Bold"
-                pdfmetrics.registerFont(TTFont(bold_name, os.path.join(folder, bold)))
+                pdfmetrics.registerFont(TTFont(bold_name, os.path.join(folder, bold_file)))
         except Exception:  # noqa: BLE001 - a broken file is left out: its characters stay "?" as without it
             continue
         for b in (0, 1):
@@ -79,7 +80,7 @@ def _registered(folder):
     return chains
 
 
-def file_of(name):
+def file_of(name: str) -> str:
     """The TrueType file of a registered font name (for Pillow, app/svg_png.py)."""
     from reportlab.pdfbase import pdfmetrics
 
@@ -87,24 +88,24 @@ def file_of(name):
     return pdfmetrics.getFont(name).face.filename
 
 
-def register():
+def register() -> dict[str, list[str]]:
     """Make the fonts known to reportlab (once); returns the fallback chains."""
     return _registered(extra_dir())
 
 
-def font(bold=False, italic=False):
+def font(bold: bool = False, italic: bool = False) -> str:
     """The name of the text font for a style."""
     register()
     return BOLD if bold else ITALIC if italic else REGULAR
 
 
-def available(family):
+def available(family: str) -> bool:
     """Whether a large font of the image ("NotoSansArabic", "NotoSansSC") is there."""
     return family in register()["regular"]
 
 
 @functools.lru_cache(maxsize=None)
-def _covers(name, ch):
+def _covers(name: str, ch: str) -> bool:
     if name in STANDARD:
         try:
             ch.encode("cp1252")
@@ -116,7 +117,7 @@ def _covers(name, ch):
     return ord(ch) in pdfmetrics.getFont(name).face.charToGlyph
 
 
-def _chain(base):
+def _chain(base: str) -> list[str]:
     chains = register()
     if base in (BOLD, "Helvetica-Bold", "Times-Bold", "Courier-Bold", "Courier-BoldOblique"):
         rest = chains["bold"]
@@ -127,7 +128,7 @@ def _chain(base):
     return [base] + [name for name in rest if name != base]
 
 
-def shape(text):
+def shape(text: Any) -> str:
     """Arabic letters in their joined forms (logical order kept); other texts as they are."""
     text = str(text or "")
     if not _ARABIC.search(text):
@@ -139,18 +140,18 @@ def shape(text):
     return arabic_reshaper.reshape(text)
 
 
-def has_rtl(text):
+def has_rtl(text: Any) -> bool:
     """Whether any character of the text reads right to left."""
     return bool(_RTL.search(str(text or "")))
 
 
-def rtl(text):
+def rtl(text: Any) -> bool:
     """Whether a text reads from right to left: its first letter is Arabic or Hebrew (Unicode bidi rule P2)."""
     first = _STRONG.search(str(text or ""))
     return bool(first and _RTL.match(first.group(0)))
 
 
-def visual(line, base=None):
+def visual(line: Any, base: str | None = None) -> str:
     """One line in the order it is drawn from left to right: joined Arabic forms, right-to-left runs turned round.
     `base` "R" or "L"; by default the direction of the line's first letter."""
     line = shape(line)
@@ -163,15 +164,16 @@ def visual(line, base=None):
     return get_display(line, base_dir=base or ("R" if rtl(line) else "L"))
 
 
-def runs(text, base=REGULAR):
+def runs(text: Any, base: str = REGULAR) -> list[tuple[str, str]]:
     """[(font name, text)]: the text split where the font has to change, each run in the first font of the chain
     (`base`, then Noto Sans, Arabic, Chinese) that has its characters; a character none has is "?" in `base`.
     Spaces, digits and punctuation stay in the font of the run they are in when that font has them."""
     register()
     chain = _chain(base)
-    out = []
+    out: list[tuple[str, list[str]]] = []
     for ch in str(text or ""):
         current = out[-1][0] if out else None
+        name: str | None
         if ch in "\n\t":  # no font has them, and they are no missing letters: the caller's to handle
             name = current or base
         elif current and not ch.isalpha() and _covers(current, ch):
@@ -187,14 +189,14 @@ def runs(text, base=REGULAR):
     return [(name, "".join(chars)) for name, chars in out]
 
 
-def width(text, size, base=REGULAR):
+def width(text: Any, size: float, base: str = REGULAR) -> float:
     """Width in points of a line as draw() sets it."""
     from reportlab.pdfbase.pdfmetrics import stringWidth
 
     return sum(stringWidth(part, name, size) for name, part in runs(visual(text), base))
 
 
-def draw(c, x, y, text, size, base=REGULAR, anchor="start"):
+def draw(c: Any, x: float, y: float, text: Any, size: float, base: str = REGULAR, anchor: str = "start") -> None:
     """Draw one line on a reportlab canvas at (x, y), anchor "start", "middle" or "end" (of the line drawn); the
     canvas keeps its font afterwards."""
     from reportlab.pdfbase.pdfmetrics import stringWidth
@@ -210,7 +212,8 @@ def draw(c, x, y, text, size, base=REGULAR, anchor="start"):
     c.setFont(*keep)
 
 
-def strings(x, y, text, size, base=REGULAR, anchor="start", **kw):
+def strings(x: float, y: float, text: Any, size: float, base: str = REGULAR, anchor: str = "start",
+            **kw: Any) -> list[Any]:
     """[reportlab.graphics String] of one line for a Drawing (one String per font run), anchor "start", "middle" or
     "end"; kw as for String (fillColor, ...)."""
     from reportlab.graphics.shapes import String
@@ -219,31 +222,31 @@ def strings(x, y, text, size, base=REGULAR, anchor="start", **kw):
     parts = runs(visual(text), base)
     total = sum(stringWidth(part, name, size) for name, part in parts)
     x -= total / 2 if anchor == "middle" else total if anchor == "end" else 0
-    out = []
+    out: list[Any] = []
     for name, part in parts:
         out.append(String(x, y, part, fontName=name, fontSize=size, textAnchor="start", **kw))
         x += stringWidth(part, name, size)
     return out
 
 
-def markup(text, base=REGULAR, order=True):
+def markup(text: Any, base: str = REGULAR, order: bool = True) -> str:
     """A plain text escaped for a reportlab Paragraph whose style font is `base`, runs in another font as <font> tags.
     A text that reads left to right gets its right-to-left words in visual order; a right-to-left text keeps its
     reading order (paragraph() orders it line by line). `order` False: the text is in visual order already."""
     text = str(text or "")
     if order and _RTL.search(text):
         text = shape(text) if rtl(text) else visual(text, "L")
-    out = []
+    out: list[str] = []
     for name, part in runs(text, base):
         part = escape(part, quote=False)
         out.append(part if name == base else f'<font face="{name}">{part}</font>')
     return "".join(out)
 
 
-def lines(text, size, width_pt, base=REGULAR):
+def lines(text: Any, size: float, width_pt: float, base: str = REGULAR) -> list[str]:
     """The text broken into lines no wider than `width_pt`: at spaces, inside a word only when it is wider than the
     line, between any two Chinese characters; its own line breaks kept."""
-    out = []
+    out: list[str] = []
     for para in str(text or "").split("\n"):
         words = re.findall(r"[⺀-鿿가-힯豈-﫿＀-￯]|[^\s⺀-鿿가-힯"
                            r"豈-﫿＀-￯]+|\s+", para)
@@ -263,11 +266,11 @@ def lines(text, size, width_pt, base=REGULAR):
     return out
 
 
-def _plain(text):
+def _plain(text: Any) -> str:
     return unescape(_TAG.sub("", str(text or "").replace("<br/>", "\n").replace("<br />", "\n")))
 
 
-def paragraph(text, style, **kw):
+def paragraph(text: Any, style: Any, **kw: Any) -> Any:
     """A reportlab Paragraph of `text` (Paragraph markup, as markup() makes it): Chinese breaks between characters, a
     text that reads right to left is broken into lines here and set right-aligned in visual order (its inline tags
     other than line breaks are dropped then)."""
@@ -284,7 +287,7 @@ def paragraph(text, style, **kw):
 
 
 @functools.lru_cache(maxsize=None)
-def _rtl_paragraph_class():
+def _rtl_paragraph_class() -> Any:
     from reportlab.lib.enums import TA_RIGHT
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.platypus import Paragraph
@@ -292,7 +295,9 @@ def _rtl_paragraph_class():
     class RtlParagraph(Paragraph):
         """A right-to-left paragraph: broken into lines for the width it gets, each line in visual order."""
 
-        def __init__(self, text, style=None, *args, _plain=None, **kw):
+        _rtl_text: str | None  # None while Paragraph.__init__ runs again in wrap
+
+        def __init__(self, text: Any, style: Any = None, *args: Any, _plain: str | None = None, **kw: Any) -> None:
             if _plain is None:  # the halves of split() are plain paragraphs of finished lines
                 super().__init__(text, style, *args, **kw)
                 return
@@ -300,7 +305,7 @@ def _rtl_paragraph_class():
             self._rtl_style = ParagraphStyle(style.name + "-rtl", parent=style, alignment=TA_RIGHT)
             super().__init__(markup(visual(_plain, "R"), style.fontName, order=False), self._rtl_style, *args, **kw)
 
-        def wrap(self, availWidth, availHeight):
+        def wrap(self, availWidth: float, availHeight: float) -> tuple[float, float]:
             if getattr(self, "_rtl_text", None) is not None:
                 st = self._rtl_style
                 room = availWidth - st.leftIndent - st.rightIndent
@@ -315,5 +320,5 @@ def _rtl_paragraph_class():
     return RtlParagraph
 
 
-def _RtlParagraph(plain, style, **kw):
+def _RtlParagraph(plain: str, style: Any, **kw: Any) -> Any:
     return _rtl_paragraph_class()(None, style, _plain=plain, **kw)
