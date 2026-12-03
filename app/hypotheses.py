@@ -365,9 +365,9 @@ def sensitivity(survey: Any, h: Hyp, out: Result, lang: str = "de") -> Result:
                      if en else f" Geplant war {planned_text}: Dafür waren die Daten groß genug.")
         else:
             # never the aim it misses (Z-10): 0.797 against 80 % reads 79,7 % (one decimal, cut off), 0.598 60 %
-            got = (at or 0) * 100
-            got = (f"{units.number(got, 0, lang)}{sign}" if units.round_half_up(got) < round(level * 100)
-                   else f"{units.number(int(got * 10) / 10, 1, lang)}{sign}")
+            share = (at or 0) * 100
+            got = (f"{units.number(share, 0, lang)}{sign}" if units.round_half_up(share) < round(level * 100)
+                   else f"{units.number(int(share * 10) / 10, 1, lang)}{sign}")
             text += (f" Planned was {planned_text}: for it the test had only {got} power."
                      if en else f" Geplant war {planned_text}: Dafür hatte der Test nur {got} Power.")
             if out.get("verdict") == "nicht unterstützt":
