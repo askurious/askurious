@@ -1033,7 +1033,7 @@ def _standardise(v: Array) -> Array:
     return (v - v.mean(axis=0)) / np.where(sd > 0, sd, 1.0)
 
 
-def _pls_two_stage(x: Array, cols: Sequence[str], spec: Spec, light: bool) -> Result:
+def _pls_two_stage(x: Array, cols: Sequence[str], spec: Spec, light: bool, scores: bool = False) -> Result:
     """PLS with interaction terms by the two-stage approach (Hair et al., 2022; Becker et al., 2018): the model
     without the interactions gives the construct scores, the product of the standardised scores of x and w enters
     the second stage as a variable with one indicator."""
@@ -1055,7 +1055,7 @@ def _pls_two_stage(x: Array, cols: Sequence[str], spec: Spec, light: bool) -> Re
     extra = [_standardise(raw[name]) for name in products]
     x2 = np.column_stack([xb] + extra)
     spec2 = {**base, "observed": base["observed"] + list(products), "paths": spec["paths"]}
-    out = fit_pls(x2, keep + list(products), spec2, light=light)
+    out = fit_pls(x2, keep + list(products), spec2, light=light, scores=scores)
     if "latent_sd" in out:  # the term is the standardised product: in units of x · w its SD is that of the product
         for name, part in products.items():
             out["latent_sd"][name] = float(raw[name].std()) * out["latent_sd"][part["x"]] * out["latent_sd"][part["w"]]
@@ -1136,7 +1136,7 @@ def fit_pls(x: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], ligh
             raise SemError("higher_products")
         return _pls_higher(x, cols, spec, light, scores)
     if spec.get("products"):
-        return _pls_two_stage(x, cols, spec, light)
+        return _pls_two_stage(x, cols, spec, light, scores)
     n, p = x.shape
     if n < 3 or p != len(cols):
         raise SemError("data")
@@ -1159,7 +1159,7 @@ def fit_pls(x: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], ligh
     weights = {v: np.ones(len(idx)) for v, idx in blocks.items()}
     formative = set(spec.get("formative") or ())
 
-    def scores(w: Mapping[str, Array]) -> dict[str, Array]:
+    def score_of(w: Mapping[str, Array]) -> dict[str, Array]:
         out = {}
         for v, idx in blocks.items():
             s = z[:, idx] @ w[v]
@@ -1170,7 +1170,7 @@ def fit_pls(x: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], ligh
     converged = False
     changes = []  # the largest change of an outer weight per iteration: the "Rechenweg" (trace 2026-10-26)
     for it in range(PLS_ITER):
-        y = scores(weights)
+        y = score_of(weights)
         new = {}
         for v, idx in blocks.items():
             inner = np.zeros(n)
@@ -1199,7 +1199,7 @@ def fit_pls(x: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], ligh
         if change < PLS_TOL:
             converged = True
             break
-    y = scores(weights)
+    y = score_of(weights)
     est = {}
     r2 = {}
     for v in names:
