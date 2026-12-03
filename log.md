@@ -7989,5 +7989,5 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 ## 2026-12-02: Importzyklen und Zugriffe auf private Namen als Sperrklinken
 
-- `tests/platform/test_import_cycles.py` liest jeden Import zwischen Modulen von app/, oben im Modul und in Funktionen, und hält in `tests/cycles_rest.json` die Importe der App in Funktionen je Modul (6758 in 495 Modulen), den größten Zyklus (406 Module, alle Importe gezählt) und die Zyklen auf Modulebene (4); alles nur sinkend (`--update`).
+- `tests/platform/test_import_cycles.py` liest jeden Import zwischen Modulen von app/, oben im Modul und in Funktionen, und hält in `tests/cycles_rest.json` die Importe der App in Funktionen je Modul (6759 in 495 Modulen), den größten Zyklus (406 Module, alle Importe gezählt) und die Zyklen auf Modulebene (4); alles nur sinkend (`--update`).
 - ruff prüft jetzt auch SLF001 (Zugriff auf `_privat` eines anderen Moduls oder Objekts; Tests und Migrationen ausgenommen). Die 1563 Befunde von heute stehen in `tests/ruff_rest.json`: die einmalige Erhöhung, weil die Regel neu ist; ab jetzt sinkt die Liste nur.
