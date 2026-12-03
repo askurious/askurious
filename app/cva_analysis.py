@@ -24,15 +24,21 @@ holdout is among their best rated ones; chance is the share the best rated make 
 holdouts; Festlegung von Askurious for ratings)."""
 import math
 import statistics
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
 
 import numpy as np
 
 from app.intervals import t_quantile
 
+Fit = dict[str, Any]  # {"constant", "pw", "importance", "r2", "n", "flat"} of one person (fit_person)
+Result = dict[str, Any]
+Row = tuple[list[float], float]  # model row and answer of one task
+
 R2_LOW = 0.3   # a fit below this is flagged on the results page (Festlegung von Askurious)
 
 
-def effects_row(profile, levels):
+def effects_row(profile: Sequence[int | None], levels: Sequence[int]) -> list[float]:
     """Effects coding of one profile: per attribute L - 1 columns, the last level -1 in all of them."""
     out = []
     for lv, n in zip(profile, levels):
@@ -45,7 +51,7 @@ def effects_row(profile, levels):
     return out
 
 
-def part_worths(beta, levels):
+def part_worths(beta: Sequence[float], levels: Iterable[int]) -> list[list[float]]:
     """The zero-centred part-worths per attribute from the effects coefficients (without the constant)."""
     out, k = [], 0
     for n in levels:
@@ -55,7 +61,7 @@ def part_worths(beta, levels):
     return out
 
 
-def importances(pw):
+def importances(pw: Sequence[Sequence[float]]) -> list[float | None]:
     """The share of each attribute's range in the sum of ranges; None for all when the ranges are only rounding noise
     (audit 2026-10-23, M6: a flat person got importances normalised from ~1e-16 noise)."""
     ranges = [max(p) - min(p) for p in pw]
@@ -66,7 +72,7 @@ def importances(pw):
     return [r / total for r in ranges]
 
 
-def rows_of(item, answer, versions=None):
+def rows_of(item: Any, answer: Any, versions: Sequence[Any] | None = None) -> list[Row]:
     """[(x, y)] of one answer: the model row and the answer of every task answered, in page order."""
     answer = answer if isinstance(answer, dict) else {}
     kind = item.kind
@@ -94,7 +100,7 @@ def rows_of(item, answer, versions=None):
     return out
 
 
-def fit_person(rows, levels):
+def fit_person(rows: Sequence[Row], levels: Sequence[int]) -> Fit | None:
     """{"constant", "pw", "importance", "r2", "n", "flat"} or None when the tasks do not identify every part-worth."""
     p = 1 + sum(n - 1 for n in levels)
     if len(rows) < p + 1:
@@ -119,26 +125,26 @@ def fit_person(rows, levels):
             "flat": flat}
 
 
-def person_values(item, answer):
+def person_values(item: Any, answer: Any) -> Fit | None:
     """fit_person for one stored answer (the export uses it)."""
     return fit_person(rows_of(item, answer), item.kind.level_counts(item))
 
 
-def _mean_ci(values):
-    values = [v for v in values if v is not None and math.isfinite(v)]
-    n = len(values)
+def _mean_ci(values: Iterable[float | None]) -> tuple[float | None, float | None, float | None, float | None]:
+    found = [v for v in values if v is not None and math.isfinite(v)]
+    n = len(found)
     if not n:
         return None, None, None, None
-    m = sum(values) / n
+    m = sum(found) / n
     if n < 2:
         return m, None, None, None
-    sd = math.sqrt(sum((v - m) ** 2 for v in values) / (n - 1))
+    sd = math.sqrt(sum((v - m) ** 2 for v in found) / (n - 1))
     se = sd / math.sqrt(n)
     q = t_quantile(0.975, n - 1)
     return m, se, m - q * se, m + q * se
 
 
-def analyse(item, responses, lang):
+def analyse(item: Any, responses: Iterable[Any], lang: str) -> Result:
     """The results of one CVA over the given responses (choice_model.responses_for)."""
     from app.choice_model import charts
     from app.items.base import plain
@@ -180,7 +186,7 @@ def analyse(item, responses, lang):
                             "ordered": kind.levels_ordered(item, a)})
     r2s = sorted(f["r2"] for f in usable if f["r2"] is not None)
     constant = _mean_ci([f["constant"] for f in usable])
-    model = {"attributes": model_attrs, "q": q or 1.96, "t_df": n - 1 if n > 1 else None, "warnings": [],
+    model: Result = {"attributes": model_attrs, "q": q or 1.96, "t_df": n - 1 if n > 1 else None, "warnings": [],
              "persons": n, "price": None, "wtp_ok": False, "constant": constant[0],
              "r2_mean": sum(r2s) / len(r2s) if r2s else None, "r2_median": statistics.median(r2s) if r2s else None}
     if n < 2:
@@ -190,30 +196,30 @@ def analyse(item, responses, lang):
     return out
 
 
-def _one_person():
+def _one_person() -> str:
     from app.lang import de_en
 
     return de_en("Nur eine Person mit eigenen Werten: Intervalle gibt es erst ab zwei Personen.",
                  "Only one person with values of their own: intervals need at least two people.")
 
 
-def predict(fit, profiles):
+def predict(fit: Mapping[str, Any], profiles: Sequence[Sequence[int]]) -> float:
     """The answer one person's values predict for a task: the rating of the offer, or for a pair the category from the
     point of view of the first offer."""
     u = [sum(fit["pw"][a][lv] for a, lv in enumerate(p)) for p in profiles]
     return fit["constant"] + (u[0] - u[1] if len(u) == 2 else u[0])
 
 
-def _pearson(x, y):
+def _pearson(x: Sequence[float], y: Sequence[float]) -> float | None:
     if len(x) < 3:
         return None
-    x, y = np.array(x, dtype=float), np.array(y, dtype=float)
-    if x.std() == 0 or y.std() == 0:
+    xs, ys = np.array(x, dtype=float), np.array(y, dtype=float)
+    if xs.std() == 0 or ys.std() == 0:
         return None
-    return float(np.corrcoef(x, y)[0, 1])
+    return float(np.corrcoef(xs, ys)[0, 1])
 
 
-def holdout_view(item, responses, fits):
+def holdout_view(item: Any, responses: Iterable[Any], fits: Sequence[Mapping[str, Any]]) -> Result | None:
     """Per holdout the fit of the predictions (module docstring), or None without holdouts or values."""
     from app import holdouts, intervals
 
@@ -221,13 +227,15 @@ def holdout_view(item, responses, fits):
     if not active or not fits:
         return None
     by_pid = {f["pid"]: f for f in fits}
-    given = {}  # pid -> {h: answer}
+    given: dict[Any, dict[int, Any]] = {}  # pid -> {h: answer}
     for r in responses:
         answer = (r.answers or {}).get(str(item.id))
         if r.pid in by_pid and isinstance(answer, dict):
             given[r.pid] = {h: answer.get(f"h{h}") for h, _ in active
                             if isinstance(answer.get(f"h{h}"), (int, float)) and not isinstance(answer.get(f"h{h}"), bool)}
     pairs = item.kind.form(item) == "pairs"
+    rows: list[Result]
+    per_person: dict[Any, dict[int, tuple[float, float]]]  # pid -> {h: (predicted, observed)}
     rows, per_person = [], {}
     for h, profiles in active:
         pred, obs = [], []
@@ -238,7 +246,7 @@ def holdout_view(item, responses, fits):
                 obs.append(float(answers[h]))
                 per_person.setdefault(pid, {})[h] = (p, float(answers[h]))
         n = len(obs)
-        row = {"h": h + 1, "n": n, "obs": sum(obs) / n if n else None, "pred": sum(pred) / n if n else None,
+        row: Result = {"h": h + 1, "n": n, "obs": sum(obs) / n if n else None, "pred": sum(pred) / n if n else None,
                "mae": sum(abs(p - o) for p, o in zip(pred, obs)) / n if n else None, "r": _pearson(pred, obs),
                "side": None}
         if pairs:
