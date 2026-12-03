@@ -8286,3 +8286,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/questionnaire_docx.py (35 Funktionen: Kontext, Absätze, Bilder, Fragen je Elementart, Druck- und Bildschirmfassung) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Ctx deklariert `picture_bytes` und `picture_paths` auf Klassenebene; das Abfangen von `CT_R.add_t` trägt zwei `# type: ignore` mit Grund (Attribut an der Funktion, Methode der Klasse ersetzt).
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; in den Tests der Fragebogen-Dokumente, des Exports und der englischen Seiten jeder Aufruf von build und _dk_label mit alt und neu verglichen (Word-Dateien Teil für Teil im ZIP): alle gleich.
+
+## 2026-12-03: Typen im Rechenkern, Schritt 57: Auslastung der Container annotiert
+
+- app/containers.py (8 Funktionen: Größen und Kerne aus docker stats, Dienstname, Zeiten, Spitzen der letzten 24 Stunden, eigener Rechner, Übersicht) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. In overview ein `# type: ignore[type-var, arg-type]` mit Grund (der Pfad ist dort gesetzt, aus ihm wurde ein dict gelesen); der Aufruf von _peaks dafür auf zwei Zeilen umbrochen.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf Importe; in den Tests der Container jeder Aufruf aller acht Funktionen mit alt und neu verglichen (167 Aufrufe): alle gleich.
