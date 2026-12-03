@@ -515,3 +515,20 @@ def _external_values(survey, response):
     return {**panel_web.values(survey), **runtime.builtin_variables(response, survey), **panel.extra_values(survey, response)}
 
 
+
+
+def count_decline(survey, change):
+    """One decline more (change=1) or less (-1) for `survey`, counted by the database in one step (declines at the same
+    moment were lost), never below 0 and without moving the survey's "last changed" (code review 2026-10-07, D3).
+    The caller commits."""
+    stmt = db.update(Survey).where(Survey.id == survey.id)
+    if change < 0:
+        stmt = stmt.where(Survey.declined_count > 0).values(declined_count=Survey.declined_count - 1)
+    else:
+        stmt = stmt.values(declined_count=db.func.coalesce(Survey.declined_count, 0) + 1)
+    db.session.execute(stmt.values(updated_at=Survey.updated_at).execution_options(synchronize_session=False))
+
+
+def response_of_pid(survey, pid):
+    """The participation of `survey` with this person code, or None."""
+    return db.session.scalar(db.select(Response).filter_by(pid=pid, survey_id=survey.id))

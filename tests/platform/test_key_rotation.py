@@ -326,7 +326,7 @@ def test_every_place_that_locks_a_secret_is_known_to_the_rotation():
     root = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "app")
     rotated = {  # module: what key_rotation.rotate covers
         "account_jobs.py": "account_jobs", "ai_access.py": "ai_access", "ai_chat.py": "ai_chat_access",
-        "coscine_page.py": "coscine", "email_confirmation.py": "email_confirmation", "external.py": "surveys",
+        "coscine.py": "coscine", "email_confirmation.py": "email_confirmation", "external.py": "surveys",
         "monitoring_feed.py": "site_settings", "panel/entry.py": "surveys", "shared_tokens.py": "dashboard_links, quota_links",
         "twofactor_page.py": "totp", "webhooks.py": "webhooks", "webservice.py": "surveys", "zenodo_auth.py": "zenodo",
     }

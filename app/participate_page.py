@@ -593,10 +593,7 @@ def again(uid):
     from app.panel import entry_web as panel_web
 
     if browser_receipts.undo_decline(survey, session.pop(participate._declined_key(survey), None)):
-        # counted by the database in one step, never below 0, without moving "last changed" (as the decline)
-        db.session.execute(db.update(Survey).where(Survey.id == survey.id, Survey.declined_count > 0)
-                           .values(declined_count=Survey.declined_count - 1, updated_at=Survey.updated_at)
-                           .execution_options(synchronize_session=False))
+        participate.count_decline(survey, -1)
         db.session.commit()
     session.pop(participate._pending_key(survey), None)
     response = _current_response(survey)
@@ -641,7 +638,7 @@ def come_back(uid):
 
     survey = _survey(uid)
     data = external.read_token(request.args.get("t"))
-    response = db.session.scalar(db.select(Response).filter_by(pid=data[0], survey_id=survey.id)) if data else None
+    response = participate.response_of_pid(survey, data[0]) if data else None
     node = flow.find(flow.tree(survey), data[1])[0] if data else None
     mine = _current_response(survey)
     if response is None or response.is_preview or node is None or node.get("t") != external.NODE:
@@ -1217,12 +1214,7 @@ def _drop_declined(survey, response, lang):
     from app import balance
 
     balance.unnote(survey, response.layout)  # its assignment no longer counts (taken away, not all read again)
-    # counted by the database in one step (declines at the same moment were lost), and without moving the
-    # survey's "last changed" (code review 2026-10-07, D3)
-    db.session.execute(db.update(Survey).where(Survey.id == survey.id)
-                       .values(declined_count=db.func.coalesce(Survey.declined_count, 0) + 1,
-                               updated_at=Survey.updated_at)
-                       .execution_options(synchronize_session=False))
+    participate.count_decline(survey, 1)
     session.pop(participate._session_key(survey), None)
     session.pop(participate._pid_key(survey), None)
     from app import browser_receipts

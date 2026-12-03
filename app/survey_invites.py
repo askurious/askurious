@@ -474,3 +474,19 @@ def state(survey):
              for lang in langs}
     return {"counts": counts(survey), "reminders": s["reminders"], "only": s["only"], "langs": langs, "texts": texts,
             "per_day": current_app.config.get("INVITES_PER_DAY"), "max_list": MAX_LIST}
+
+
+def to_send(survey, kind):
+    """The query of the invitations a send reaches: "invite" those never sent, "reminder" those sent at least once
+    that have not taken part yet."""
+    if kind == "invite":
+        return db.select(SurveyInvite).filter_by(survey_id=survey.id, status=SurveyInvite.OPEN, sends=0)
+    return db.select(SurveyInvite).filter(
+        SurveyInvite.survey_id == survey.id, SurveyInvite.status.in_((SurveyInvite.OPEN, SurveyInvite.STARTED)),
+        SurveyInvite.sends >= 1)
+
+
+def listed(survey):
+    """The invitations of `survey` for the list to download, without those who opted out (their address is gone)."""
+    return [i for i in db.session.scalars(db.select(SurveyInvite).filter_by(survey_id=survey.id).order_by(SurveyInvite.id))
+            if i.status != SurveyInvite.OPTOUT]

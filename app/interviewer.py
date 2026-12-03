@@ -29,7 +29,7 @@ from flask_login import current_user
 
 from app.extensions import db
 from app.lang import de_en
-from app.models import InterviewerAccess, Response, Survey, utcnow
+from app.models import CodingKey, InterviewerAccess, Response, Survey, utcnow
 
 SESSION_KEY = "iv"
 DAYS = (30, 90, 180, 365)  # how long a new access holds (decision F: 90 by default)
@@ -523,3 +523,17 @@ def whisper_on(access):
 
     by = db.session.get(User, access.created_by_id) if access.created_by_id else None
     return ai_access.ai_on(by) if by is not None else True
+
+
+def access_of_key(key):
+    """The interviewer access of a link's key, or None."""
+    if not key:
+        return None
+    return db.session.scalar(db.select(InterviewerAccess).filter_by(token_hash=_digest(key)))
+
+
+def delete_access(access):
+    """Delete an interviewer access with its keys 1 to 9; the interviews stay, with the name (decision C).
+    The caller commits."""
+    db.session.execute(db.delete(CodingKey).where(CodingKey.actor_key == f"i:{access.id}"))
+    db.session.delete(access)

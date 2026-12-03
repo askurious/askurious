@@ -20,6 +20,7 @@ from flask import g, request
 
 from app.extensions import db
 from app.lang import english
+from app.models import AccessLog
 
 KEEP_DAYS = 365
 # every endpoint of the blueprint "api" (app/api/): one action, written when its token was accepted, with the token's
@@ -322,11 +323,14 @@ def register(app):
 
 def sweep(now):
     """Remove rows older than KEEP_DAYS and rows of actions that are no longer written down (housekeeping)."""
-    from app.models import AccessLog
-
     gone = db.session.execute(db.delete(AccessLog).where(
         db.or_(AccessLog.at < now - timedelta(days=KEEP_DAYS), AccessLog.action.not_in(set(ACTIONS.values()) | {API_ACTION[0]} | set(FORMER))))).rowcount
     if gone:
         db.session.commit()  # commit: job
     return gone
 
+
+
+def log_query():
+    """The query of the whole access log, for the paged list in Administration (sorted and searched there)."""
+    return db.select(AccessLog)

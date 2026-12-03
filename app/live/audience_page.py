@@ -361,10 +361,6 @@ def nickname(code):
 def react(code):
     """Emojis for the screen (package G): up to REACTION_BURST in one request (quick clicks, collected by the
     phone), at most one request every REACTION_GAP seconds per device."""
-    from datetime import timedelta
-
-    from app.models import LiveFeedback, LiveReaction
-
     survey = audience_web._public(code)
     stale = _stale_run(state(survey))
     if stale is not None:
@@ -380,13 +376,7 @@ def react(code):
     if not limits.allow_live("react"):
         return jsonify(ok=False, error="slow"), 429
     devices_web.write(survey, state(survey), "reaction", now)
-    db.session.add_all([LiveReaction(survey_id=survey.id, emoji=e) for e in emojis])
-    # counted for the slide on the screen, for the presenter view and the review (no device named, like "Unklar" was)
-    st = state(survey)
-    db.session.add_all([LiveFeedback(survey_id=survey.id, run_id=st["run"]["id"], item_id=st.get("screen"), kind="e:" + e)
-                        for e in emojis])
-    db.session.execute(db.delete(LiveReaction).where(LiveReaction.survey_id == survey.id,
-                                                     LiveReaction.created_at < utcnow() - timedelta(minutes=2)))
+    audience.add_reactions(survey, state(survey), emojis)
     db.session.commit()
     return jsonify(ok=True)
 
@@ -406,8 +396,6 @@ def qa_list(code):
 @public_bp.route("/<code>/qa", methods=["POST"])
 def qa_ask(code):
     """A question from the audience; with "premod" or a swear word it waits for the presenter."""
-    from app.models import LiveQuestion
-
     survey = audience_web._public(code)
     st = state(survey)
     stale = _stale_run(st)
@@ -421,25 +409,21 @@ def qa_ask(code):
         return jsonify(ok=False, error="empty"), 400
     if (devices_web.read(survey, st, "asked", 0) or 0) >= QA_PER_DEVICE:
         return jsonify(ok=False, error="many"), 429
-    from datetime import timedelta
-
     from flask import current_app
 
     from app import limits
 
     cfg = current_app.config
-    in_run = db.select(db.func.count(LiveQuestion.id)).filter(LiveQuestion.survey_id == survey.id,
-                                                              LiveQuestion.run_id == st["run"]["id"])
     if not limits.allow_live("qa") or not limits.allow_live_run("qa", survey, st["run"]["id"]):
         return jsonify(ok=False, error="many"), 429
-    if cfg["LIVE_RUN_QUESTIONS"] and db.session.scalar(in_run) >= cfg["LIVE_RUN_QUESTIONS"]:
+    if cfg["LIVE_RUN_QUESTIONS"] and audience.questions_asked(survey, st["run"]["id"]) >= cfg["LIVE_RUN_QUESTIONS"]:
         # turns nobody away (S5 of the audit 2026-10-06): reported; with a flood they wait for the presenter (below)
         limits.note_cap(survey, "live_qa", st["run"])
     # a flood (many questions within a minute, a script or a whole room) waits for the presenter, whatever the setting
-    flood = cfg["LIVE_QA_FLOOD"] and db.session.scalar(in_run.filter(
-        LiveQuestion.created_at >= utcnow() - timedelta(minutes=1))) >= cfg["LIVE_QA_FLOOD"]
+    flood = (cfg["LIVE_QA_FLOOD"]
+             and audience.questions_asked(survey, st["run"]["id"], minutes=1) >= cfg["LIVE_QA_FLOOD"])
     status = "pending" if opts["premod"] or flood or (opts["filter"] and _bad(text)) else "open"
-    db.session.add(LiveQuestion(survey_id=survey.id, run_id=st["run"]["id"], text=text, status=status, item_id=st["screen"]))
+    audience.add_question(survey, st, text, status)
     devices_web.write(survey, st, "asked", (devices_web.read(survey, st, "asked", 0) or 0) + 1)
     db.session.commit()
     return jsonify(ok=True, pending=status == "pending")
@@ -465,16 +449,12 @@ def qa_vote(code, qid):
         return jsonify(ok=False, error="slow"), 429
     if qid not in voted and not devices.allow_sender(survey, st, f"qa-{qid}"):  # BIZ-02: per network and question
         return jsonify(ok=False, error="slow"), 429
-    # counted by the database in one step: in a lecture hall many vote for the same question within a second, and
-    # two requests that both read n wrote n + 1 (code review 2026-10-07, D3)
-    if qid in voted:
-        voted.remove(qid)
-        change = db.case((LiveQuestion.votes > 0, LiveQuestion.votes - 1), else_=0)
-    else:
+    up = qid not in voted
+    if up:
         voted.append(qid)
-        change = LiveQuestion.votes + 1
-    db.session.execute(db.update(LiveQuestion).where(LiveQuestion.id == row.id).values(votes=change)
-                       .execution_options(synchronize_session=False))
+    else:
+        voted.remove(qid)
+    audience.count_vote(row, up)  # in one step of the database (code review 2026-10-07, D3)
     devices_web.write(survey, st, "votes", voted)
     db.session.commit()  # also expires the row: its count is read again below
     return jsonify(ok=True, votes=row.votes, voted=qid in voted)

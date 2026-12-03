@@ -40,6 +40,7 @@ from zoneinfo import ZoneInfo
 from flask import current_app
 from markupsafe import Markup
 
+from app.diary import access as diary_access
 from app.extensions import db
 from app.lang import de_en, english
 from app.models import CODE_ALPHABET, Block, Enrolment, Response, Survey, utcnow
@@ -1905,8 +1906,6 @@ def sweep(now=None):
     with what they began; persons none of whose entries is left (a retention period took them) go too. Commits by
     itself, only if something went."""
     from app import erasure
-    from app.diary import access as diary_access
-
     now = now or utcnow()
     old = db.session.scalars(db.select(Enrolment).where(Enrolment.status == Enrolment.PENDING,
                                                          Enrolment.created_at < now - timedelta(days=PENDING_DAYS))).all()
@@ -2177,3 +2176,15 @@ def _new_key(survey):
     while f"m{n}" in used:
         n += 1
     return f"m{n}"
+
+
+def end_all(survey):
+    """End the participation of every person of the study ("Alle beenden"), each under its lock. Returns how many
+    people it ended for; the caller commits."""
+    n = 0
+    for person in db.session.scalars(db.select(Enrolment).filter_by(survey_id=survey.id).order_by(Enrolment.id)).all():
+        if diary_access.lock_person(person) is None:
+            continue
+        refresh(survey, person)
+        n += end(person)
+    return n

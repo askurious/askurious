@@ -43,6 +43,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import jsonify
 
+from app import secrets_box
 from app.diary import base as diary
 from app.extensions import db
 from app.models import Enrolment, Response, Survey, new_pid, utcnow
@@ -343,3 +344,19 @@ def participate_lang(survey):
     from app import participate_web
 
     return participate_web._pick_language(survey)
+
+
+def entry_response(uid, token):
+    """(survey, response) of an entry address (/s/<uid>/e/<token>) still within ENTRY_SECONDS, or (survey, None);
+    (None, None) when `uid` is no diary study. Any survey state: a test person opens a draft (the caller decides)."""
+    survey = db.session.scalar(db.select(Survey).filter_by(code=(uid or "").lower()))
+    if not diary.is_diary(survey):
+        return None, None
+    raw = secrets_box.unseal(PURPOSE, token, secrets_box.PARTICIPANT) if len(token) < 400 else None
+    try:
+        pid, stamp = json.loads(raw) if raw else (None, 0)
+    except (ValueError, TypeError):
+        pid, stamp = None, 0
+    fresh = utcnow().replace(tzinfo=timezone.utc).timestamp() - int(stamp or 0) <= ENTRY_SECONDS
+    response = db.session.scalar(db.select(Response).filter_by(pid=pid, survey_id=survey.id)) if pid and fresh else None
+    return survey, response

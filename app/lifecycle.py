@@ -15,7 +15,7 @@ from sqlalchemy.orm.exc import StaleDataError
 from app import storage
 from app.extensions import db
 from app.lang import de_en
-from app.models import Survey, utcnow
+from app.models import Response, Survey, utcnow
 
 DEFAULT_FIELD_DAYS = 30
 _DOOMED = "folders_to_remove"  # session.info: folders of deleted surveys, removed after the commit
@@ -991,3 +991,22 @@ def close_if_sample_complete(survey):
                 db.session.expire(cell, ["running", "done", "refused", "over", "freed", "closed"])
         if _quotas_exhausted(survey):
             close(survey, "quota")
+
+
+# Who is in a survey right now, for the live picture of the page "Datenerhebung" (surveys.field_live)
+
+def active_since(survey, since):
+    """(id, last seen) of every real participation still running and seen since `since` (no preview, test or
+    dummy); only ids and times, the layouts are the large part."""
+    seen_at = db.func.coalesce(Response.last_active_at, Response.started_at)
+    return db.session.execute(db.select(Response.id, seen_at).filter(
+        Response.survey_id == survey.id, Response.status == Response.ACTIVE, Response.is_preview.is_(False),
+        Response.source == "real", seen_at >= since)).all()
+
+
+def where(ids):
+    """{id: (layout, position)} of these participations."""
+    if not ids:
+        return {}
+    return {rid: (layout, position) for rid, layout, position in db.session.execute(
+        db.select(Response.id, Response.layout, Response.position).filter(Response.id.in_(ids)))}

@@ -552,3 +552,84 @@ ARTICLE_LIMIT = 2_000  # characters: a text longer than this is no list of keywo
 MAX_CHANGES_SHOWN = 12  # corrections named in the message after "Textkorrekturen"
 
 
+
+
+# ---- what the pages of Administration > Blog change (app/blog_page.py); the caller commits ----
+
+def all_posts():
+    """Every entry for the list of Administration > Blog: drafts and published ones, the newest first."""
+    return db.session.scalars(db.select(BlogPost).order_by(BlogPost.status, BlogPost.published_at.desc(),
+                                                           BlogPost.updated_at.desc())).all()
+
+
+def by_slug(slug):
+    return db.session.scalar(db.select(BlogPost).filter_by(slug=slug))
+
+
+def renamed(slug):
+    """The entry that had this address before it was renamed, or None."""
+    old = db.session.get(BlogSlug, slug)
+    return db.session.get(BlogPost, old.post_id) if old is not None else None
+
+
+def has_image(post_id, name):
+    return bool(db.session.scalar(db.select(BlogImage.id).filter_by(post_id=post_id, filename=name)))
+
+
+def new_draft(by):
+    entry = BlogPost(slug=f"entwurf-{secrets.token_hex(4)}", status=BlogPost.DRAFT, created_by_id=by.id,
+                     updated_by_id=by.id)
+    db.session.add(entry)
+    return entry
+
+
+def touched(entry, by, content=False):
+    """Note who changed the entry and when; `content`: its texts changed, which a published entry shows."""
+    if content and entry.status == BlogPost.PUBLISHED:
+        entry.content_changed_at = utcnow()
+    entry.updated_at, entry.updated_by_id = utcnow(), by.id
+
+
+def publish(entry, by):
+    if entry.published_at is None:
+        entry.published_at = utcnow()
+    entry.status = BlogPost.PUBLISHED
+    touched(entry, by)
+
+
+def withdraw(entry, by):
+    entry.status = BlogPost.DRAFT
+    touched(entry, by)
+
+
+def delete_post(entry):
+    """Delete an entry with its images (the files go after the commit, image_root()/<id>)."""
+    db.session.delete(entry)
+
+
+def describe_image(entry, img, alt_de, alt_en, as_cover, by):
+    """The alternative texts of a new image, and whether it is the cover."""
+    img.alt_de, img.alt_en = _one_line(alt_de, 300), _one_line(alt_en, 300)
+    if as_cover:
+        db.session.flush()
+        entry.cover_image_id = img.id
+    touched(entry, by)
+
+
+def delete_image(entry, img, by):
+    if entry.cover_image_id == img.id:
+        entry.cover_image_id = None
+    _remove_file(img)
+    db.session.delete(img)
+    touched(entry, by)
+
+
+def set_texts(entry, lang, by, title=None, summary=None, body=None):
+    """Title, teaser and text of one language (de, en); None leaves a field as it is. True when one changed."""
+    changed = False
+    for field, value in (("title", title), ("summary", summary), ("body", body)):
+        if value is not None and getattr(entry, f"{field}_{lang}") != value:
+            setattr(entry, f"{field}_{lang}", value)
+            changed = True
+    touched(entry, by, content=changed)
+    return changed

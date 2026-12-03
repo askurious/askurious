@@ -502,8 +502,7 @@ def add_members(code, pid):
 
         key = " ".join(request.form.get("person", "").split())
         known = people_keys.account(key, create=False) if key else None
-        already = known is not None and db.session.scalar(db.select(CodingMember.id).filter_by(
-            project_id=project.id, kind=CodingMember.PERSON, user_id=known.id)) is not None
+        already = known is not None and transcript_coding.is_member(project, known)
         # as sharing elsewhere: only a person who can sign in, within what both organisations allow; asked before an
         # account is made for the key
         problem = orgs.sharing_refused(current_user, survey, key, admits=True) if key and not already else None

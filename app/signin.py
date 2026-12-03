@@ -111,7 +111,10 @@ def add(orcid, note, by):
 
 
 def account_of(orcid, pending=False):
-    """The account of an iD: one that has signed in (pending False) or one only named so far (pending True)."""
+    """The account of an iD: one that has signed in (pending False), one only named so far (pending True), or
+    either (pending None)."""
+    if pending is None:
+        return db.session.scalar(db.select(User).filter_by(orcid=orcid))
     return db.session.scalar(db.select(User).filter_by(orcid=orcid, pending=pending))
 
 

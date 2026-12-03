@@ -409,3 +409,9 @@ def _mail_factor_on(user):
                         "now on signing in with a password asks for a code from an authenticator app. If this was not "
                         "you, please tell the platform admins at once.\n\n{link}",
                         name=user.name, link=brand.public_base() + "/account/") + mail.signature())
+
+
+def switch_off(user):
+    """Forget the secret and the backup codes of `user`; the caller commits."""
+    row = _row(user)
+    row.totp_box, row.totp_step, row.totp_backup = None, None, None
