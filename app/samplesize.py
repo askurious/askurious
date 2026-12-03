@@ -9,6 +9,9 @@ weights) and a subgroup share; tests and estimates also the other way round (sma
 Opened from a survey (?survey=<id>), conjoint and MaxDiff values are taken from its items and "Als Ziel
 übernehmen" returns the number to the survey's start form (not saved)."""
 
+from collections.abc import Mapping
+from typing import Any
+
 from app.conjoint_design import SOURCES as CONJOINT_SOURCES  # Orme (2010); Johnson & Orme (1996)
 from app.lang import de_en, english
 from app.maxdiff_design import SETS_SOURCES as MAXDIFF_SOURCES
@@ -110,7 +113,7 @@ SOURCES_EN = [
 ]
 
 
-def sources():
+def sources() -> list[tuple[str, list[str]]]:
     """SOURCES with their headings in the language of the page; the model test of a structural equation model only
     as well (for everyone since 2026-10-11)."""
     from app.sem import base as sem
@@ -126,7 +129,7 @@ PREFILL = {"effect": (0.01, 3), "f": (0.01, 2), "w": (0.01, 2), "power": (0.5, 0
            "cols": (1, 30), "df": (1, 5000), "alpha": (0.001, 0.1), "excl": (0, 90)}
 
 
-def _holm(prefill):
+def _holm(prefill: Mapping[str, Any]) -> dict[str, Any] | None:
     """The extra choice of α for a hypothesis of a study plan with Holm's correction (PA-5): {"value", "text" (0,025),
     "k" (hypotheses, None when α is no .05 / k)}, None for the levels the list has anyway."""
     alpha = prefill.get("alpha")
