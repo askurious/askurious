@@ -199,6 +199,7 @@
   "app.hb_chains",
   "app.holdouts",
   "app.hypotheses",
+  "app.image_rights",
   "app.intervals",
   "app.interview.results",
   "app.item_source",
