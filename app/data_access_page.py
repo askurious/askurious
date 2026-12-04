@@ -8,7 +8,7 @@ addresses keep their endpoint names, which the description of the interface name
 from flask import Blueprint, current_app, g, jsonify, request
 from flask import Response as FlaskResponse
 
-from app import api_tokens, audit, heavy, limits
+from app import api_tokens, audit, brand, heavy, limits, oauth
 from app.api.registry import POOL, SEP, SURVEY_ID, Param, doc
 from app.extensions import db
 from app.lang import de_en
@@ -73,8 +73,6 @@ def _programme_access(survey_id, value):
     if row.expires_at < utcnow():
         return _refuse(401, de_en("Das Token ist abgelaufen; unter „Konto › Verbindungen“ lässt sich ein neues anlegen.",
                                   "The token has expired; a new one can be created under “Account › Connections”."))
-    from app import brand, oauth
-
     if oauth.bound_elsewhere(row, brand.public_base(), "/api/v1"):
         # a token a program asked for /mcp only (RFC 8707): an AI agent gets aggregates there, never the data set
         return _refuse(401, de_en("Dieses Token gilt nicht für /api/v1.", "This token does not hold for /api/v1."))

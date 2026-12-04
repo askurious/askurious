@@ -26,7 +26,7 @@ import zipfile
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from app import text_tools
+from app import export, text_tools
 from app.items.base import plain
 
 NAME = "ergebnistabellen.zip"
@@ -168,8 +168,6 @@ def _cell(value: Any) -> str:
             return _cell(value.item())
         except (AttributeError, ValueError):
             pass
-    from app import export
-
     return export.safe_text(str(value))  # a text Excel would run as a formula gets an apostrophe, as in export.py
 
 
@@ -622,8 +620,6 @@ def build(survey: Any, ui: str | None = None, separator: str = "comma", data: An
         for name, head, body in found:
             lines = io.StringIO()
             w = csv.writer(lines, delimiter=";" if separator == "semicolon" else ",", lineterminator="\r\n")
-            from app import export
-
             if head:
                 w.writerow([export.safe_text(c) for c in head])
             w.writerows([export.safe_text(c) for c in r] for r in body)
@@ -723,8 +719,6 @@ def _overview(survey: Any, ui: str | None, data: Any, pool: Any, computed_at: An
 
 
 def filename(survey: Any) -> str:
-    from app import export
-
     return export.filename(survey, "ergebnistabellen")[:-4] + ".zip"
 
 
