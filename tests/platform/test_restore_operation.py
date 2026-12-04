@@ -228,13 +228,13 @@ def test_s4_rollback_without_start(tmp_path):
     w.commit("second", push=True)
     assert w.run().returncode == 0
     log_before = w.text("docker.log")
-    out = w.run("rollback", "--no-start")
+    out = w.run("rollback", "--no-start", ROLLBACK_WITHOUT_DB="1")      # the fake database names no version
     assert out.returncode == 0, out.stdout + out.stderr
     new = w.text("docker.log")[len(log_before):]
     assert "tag askurious:previous askurious:latest" in new and "up -d" not in new and "restart" not in new
     assert "restart.sh --no-build" in out.stdout and "nothing started" in out.stdout
     assert w.text("askurious", "app", "deployed_at.txt") == first           # the code from before is in place
-    assert w.run("rollback", "--now").returncode == 2
+    assert w.run("rollback", "--now", ROLLBACK_WITHOUT_DB="1").returncode == 2
 
 
 # --- B2: a brand's own database half switched on ------------------------------------------------------------------------
