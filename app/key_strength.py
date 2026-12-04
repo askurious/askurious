@@ -20,6 +20,8 @@ import functools
 import math
 import re
 from collections import Counter
+from collections.abc import Mapping
+from typing import Any
 
 MIN_LENGTH = 16
 GOOD_LENGTH = 32
@@ -34,7 +36,7 @@ NAMES = ("SECRET_KEY", "TOKEN_KEY", "POOL_KEY", "DIARY_KEY", "RESEARCHER_SESSION
 WARN_NAMES = ("COMPUTE_SECRET", "CRON_KEY")
 
 
-def bits(key):
+def bits(key: str) -> float:
     """Shannon's estimate of the key's randomness: its length times the entropy of its characters' frequencies."""
     if not key:
         return 0.0
@@ -51,7 +53,7 @@ GUESS_WORDS = (
 _SEPARATORS = re.compile(r"[\s\-_.,;:+/|]+")
 
 
-def _passphrase(key):
+def _passphrase(key: str) -> bool:
     """Words with blanks or separators between them ("correct horse battery staple"): a random key of the usual tools
     has no blank, and between its "-" and "_" (token_urlsafe) stand mixed letters and digits, never whole words."""
     if re.search(r"\s", key):
@@ -62,14 +64,14 @@ def _passphrase(key):
 
 
 @functools.lru_cache(maxsize=1)
-def _words():
+def _words() -> frozenset[str]:
     from app import passwords
 
     return frozenset({w for w in GUESS_WORDS} | {w for w in passwords.CONTEXT if len(w) >= 4}
                      | {w for w in passwords._common() if len(w) >= 5 and w.isalpha()})
 
 
-def _rest(key):
+def _rest(key: str) -> str:
     """The key without the words of the guess list and, once there was such a word, without the years 1900 to 2099
     and the separators between them (in a random key of digits a "2015" is no year). The key as it is without one."""
     text = key.casefold()
@@ -82,7 +84,7 @@ def _rest(key):
     return _SEPARATORS.sub("", text)
 
 
-def verdict(key):
+def verdict(key: str) -> str | None:
     """None for a strong key, "short" below MIN_LENGTH and "trivial" for one character over and over (0 bits; both
     refused on a server), "weak" below GOOD_LENGTH or GOOD_BITS, shaped like a passphrase, or with too little left
     besides words of the guess list (warned)."""
@@ -98,10 +100,10 @@ def verdict(key):
     return None
 
 
-def findings(config):
+def findings(config: Mapping[str, Any]) -> list[tuple[str, str]]:
     """[(name, "short"|"trivial"|"weak")] for every key that is set and not strong; empty settings are not checked (TOKEN_KEY,
     POOL_KEY and DIARY_KEY fall back to SECRET_KEY). Never contains a key itself."""
-    out = []
+    out: list[tuple[str, str]] = []
     for name in NAMES:
         values = [(name, config.get(name) or "")]
         values += [(f"{name}_FALLBACKS", v) for v in (config.get(f"{name}_FALLBACKS") or [])]
@@ -112,7 +114,7 @@ def findings(config):
     return out
 
 
-def check(app, local):
+def check(app: Any, local: bool) -> list[tuple[str, str]]:
     """At the start (create_app): refuses keys that are too short or trivial on a server, names weak ones in the log.
     The development key is checked before this (create_app) and passes here on this computer."""
     from config import DEV_SECRET_KEY
@@ -146,7 +148,7 @@ def check(app, local):
     return found
 
 
-def separation_gaps(config):
+def separation_gaps(config: Mapping[str, Any]) -> list[str]:
     """What still ties the participants' side to the researchers' where the two run apart (SIDE set, the Docker
     server): without RESEARCHER_SESSION_KEY a break-in on the participants' side signs researchers' and admins'
     sessions with SECRET_KEY; without PARTICIPANT_TOKEN_KEY it needs TOKEN_KEY, which opens every stored secret.
@@ -156,7 +158,7 @@ def separation_gaps(config):
     key was set where it counts (2026-11-30)."""
     if not config.get("SIDE"):
         return []
-    gaps = []
+    gaps: list[str] = []
     if config.get("SIDE") == "researcher" and not config.get("WORKER_ONLY") and not config.get("RESEARCHER_SESSION_KEY"):
         gaps.append("RESEARCHER_SESSION_KEY is empty")
     if not config.get("PARTICIPANT_TOKEN_KEY"):
