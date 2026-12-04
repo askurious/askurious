@@ -122,8 +122,9 @@ def sign_in_code():
 @bp.route("/forgot-password", methods=["GET", "POST"])
 def forgot_password():
     """"Passwort vergessen?": the person leaves the address they sign in with. With e-mail (app/mail.py) a link valid
-    for an hour goes to that address; without, the site admins see the request under Administration > Personen and
-    pass a new one-time link on. The answer is the
+    for an hour goes to that address; without, the site admins see the request under Administration > Personen, and
+    the admins of the person's organisation under Verwaltung > Personen (org_admin.reset_requests), and pass a new
+    one-time link on. The answer is the
     same for every address and also once the sender asked too often (limits.allow_reset), so the page says nothing
     about which addresses have an account."""
     from app import limits, mail, passwords
@@ -144,12 +145,12 @@ def forgot_password():
                         "arrives shortly (valid for {hours} hour). Your current password stays valid until then.",
                         hours=passwords.RESET_HOURS), "success")
             return redirect(url_for("auth.sign_in"))
-        flash(de_en("Anfrage gesendet. Gehört die Adresse zu einem Konto, sehen die Admins der Plattform Ihre Anfrage und "
-                    "geben Ihnen einen Link, mit dem Sie ein neues Passwort setzen. Askurious selbst schreibt Ihnen keine "
-                    "E-Mail. Ihr bisheriges Passwort gilt bis dahin weiter.",
-                    "Request sent. If the address belongs to an account, the platform admins see your request and give "
-                    "you a link to set a new password. Askurious itself does not email you. Your current password stays "
-                    "valid until then."), "success")
+        flash(de_en("Anfrage gesendet. Gehört die Adresse zu einem Konto, sehen die Admins Ihrer Organisation und der "
+                    "Plattform Ihre Anfrage und geben Ihnen einen Link, mit dem Sie ein neues Passwort setzen. Askurious "
+                    "selbst schreibt Ihnen keine E-Mail. Ihr bisheriges Passwort gilt bis dahin weiter.",
+                    "Request sent. If the address belongs to an account, the admins of your organisation and of the "
+                    "platform see your request and give you a link to set a new password. Askurious itself does not "
+                    "email you. Your current password stays valid until then."), "success")
         return redirect(url_for("auth.sign_in"))
     return render_template("auth/forgot_password.html", email="")
 

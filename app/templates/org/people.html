@@ -30,6 +30,30 @@
 {% macro bad(key, field) %}{% set problem = g.get("form_error") %}{% if problem and problem.key == key and problem.field == field %} aria-invalid="true" aria-describedby="{{ key }}-error"{% endif %}{% endmacro %}
 {% set problem = g.get("form_error") %}
 {% include "org/_tabs.html" %}
+{% if requests %}{# "Passwort vergessen?" without e-mail: the requests of the accounts managed here (Ralf 2026-12-04) #}
+<section class="panel" id="passwort-anfragen">
+  <h2>{{ de_en("Passwort vergessen", "Forgotten passwords") }} <span class="hint">{{ de_en("Anfragen von der Anmeldeseite; Askurious schreibt niemanden an, den Link geben Sie selbst weiter", "requests from the sign-in page; Askurious writes to nobody, you pass the link on yourself") }}</span></h2>
+  <div class="org-people-box">{% call list_table("is-num admin-people") %}
+    <thead><tr><th>{{ de_en("Person", "Person") }}</th><th>{{ de_en("E-Mail-Adresse", "Email address") }}</th><th>{{ de_en("angefragt", "requested") }}</th><th></th></tr></thead>
+    <tbody>
+    {% for u, login in requests %}
+      <tr><td class="admin-name"><a href="{{ url_for('org.account', org_id=org.id, user_id=u.id) }}">{{ u.display_name }}</a></td>
+        <td>{{ login.email }}</td>
+        <td>{{ login.reset_requested_at|localdt }}</td>
+        <td><div class="button-row">
+          {% if not u.has_orcid %}<form class="inline" method="post" action="{{ url_for('org.account', org_id=org.id, user_id=u.id) }}">
+            {{ csrf() }}<input type="hidden" name="action" value="link">
+            <button class="button button-secondary button-small">{{ de_en("Einmal-Link erzeugen", "Create one-time link") }}</button>
+          </form>{% endif %}
+          <form class="inline" method="post" action="{{ url_for('org.account', org_id=org.id, user_id=u.id) }}">
+            {{ csrf() }}<input type="hidden" name="action" value="request_done"><input type="hidden" name="back" value="list">
+            <button class="button button-secondary button-small">{{ de_en("Erledigt", "Done") }}</button>
+          </form></div></td></tr>
+    {% endfor %}
+    </tbody>
+  {% endcall %}</div>
+</section>
+{% endif %}
 <section class="panel" id="personen">
   <h2>{{ de_en("Personen der Organisation", "People of the organisation") }} <span class="hint">{{ page.total }}</span></h2>
   {% if new_link %}<div class="join-link-new" id="neuer-link" role="status">
@@ -69,6 +93,7 @@
     {% for r in rows %}{% set u = r.user %}{% set p = r.period %}
       <tr><td class="admin-name">{% if r.managed %}<a href="{{ url_for('org.account', org_id=org.id, user_id=u.id) }}">{{ u.display_name }}</a>{% else %}{{ u.display_name }}{% endif %} {{ orcid_link(u.orcid, unauth=False) }}
           {% if r.member and r.member.role == "admin" %} <span class="badge">{{ de_en("Admin", "Admin") }}</span>{% endif %}{% if r.deletion %} <span class="badge badge-error">{{ de_en("Löschung fällig", "deletion due") if r.deletion_due else de_en("Löschung am {d}", "deletion on {d}", d=r.deletion.due_at|localdate) }}</span>{% elif r.blocked %} <span class="badge badge-error">{{ de_en("gesperrt", "blocked") }}</span>{% endif %}
+          {% if r.managed and r.login and r.login.reset_requested_at %}<a class="badge badge-pending" href="#passwort-anfragen">{{ de_en("Passwort vergessen", "forgot password") }}</a>{% endif %}
           {% if r.home %}{% if r.kinds and "create" in r.kinds.values() %}<span class="badge" title="{{ de_en('legt eigene Befragungen an: ', 'creates own surveys: ') }}{% for k, v in r.kinds.items() if v == 'create' %}{{ kind_label(k) }}{{ ', ' if not loop.last }}{% endfor %}">{{ de_en("legt an", "creates") }}</span>{% endif %}
           {% if p.type %}<span class="badge" title="{{ de_en('Nutzertyp', 'User type') }}">{{ account_type_name(p.type) }}</span>{% endif %}
           {% if p.expired %}<span class="badge badge-error">{{ de_en("abgelaufen am {d}", "ended on {d}", d=p.until|localdate) }}</span>

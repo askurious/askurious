@@ -5,20 +5,20 @@
 <h1>{{ de_en("Verwaltung", "Management") }} · {{ org.name }}</h1>
 {% set org_groups = [
   (de_en("Inhalte", "Contents"), [
-    ("surveys", url_for('org.surveys', org_id=org.id), de_en("Befragungen", "Surveys")),
-    ("constructs", url_for('org.constructs', org_id=org.id), de_en("Konstrukte", "Constructs"))]),
+    ("surveys", url_for('org.surveys', org_id=org.id), de_en("Befragungen", "Surveys"), 0),
+    ("constructs", url_for('org.constructs', org_id=org.id), de_en("Konstrukte", "Constructs"), 0)]),
   (de_en("Personen", "People"), [
-    ("people", url_for('org.people', org_id=org.id), de_en("Personen", "People")),
-    ("groups", url_for('org.groups', org_id=org.id), de_en("Gruppen", "Groups")),
-    ("types", url_for('org.types', org_id=org.id), de_en("Nutzertypen", "User types"))]),
+    ("people", url_for('org.people', org_id=org.id), de_en("Personen", "People"), org_reset_count(org, current_user)),
+    ("groups", url_for('org.groups', org_id=org.id), de_en("Gruppen", "Groups"), 0),
+    ("types", url_for('org.types', org_id=org.id), de_en("Nutzertypen", "User types"), 0)]),
   (de_en("Erscheinungsbild", "Appearance"), [
-    ("design", url_for('org.design', org_id=org.id), de_en("Design", "Design"))])] %}
+    ("design", url_for('org.design', org_id=org.id), de_en("Design", "Design"), 0)])] %}
 <nav class="admin-tabs" data-grouped aria-label="{{ de_en('Bereiche der Verwaltung', 'Areas of management') }}">
   {% for label, tabs in org_groups %}
   <div class="tab-group" role="group" aria-label="{{ label }}" title="{{ label }}">
     <div class="tab-group-links">
-    {% for key, href, name in tabs %}
-      <a class="{{ 'is-active' if active == key else '' }}" {% if active == key %}aria-current="page"{% endif %} href="{{ href }}">{{ name }}</a>
+    {% for key, href, name, waiting in tabs %}
+      <a class="{{ 'is-active' if active == key else '' }}" {% if active == key %}aria-current="page"{% endif %} href="{{ href }}">{{ name }}{% if waiting %} <span class="badge badge-pending" title="{{ de_en('Anfragen „Passwort vergessen?“', 'Requests “Forgot your password?”') }}">{{ waiting }}</span>{% endif %}</a>
     {% endfor %}
     </div>
   </div>

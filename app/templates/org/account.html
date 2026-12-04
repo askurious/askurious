@@ -65,11 +65,14 @@
   {% endfor %}
 
   <h3>{{ de_en("Zugang", "Access") }}</h3>
+  {% if row.reset_requested_at %}<p id="passwort-anfrage"><span class="badge badge-pending">{{ de_en("Passwort vergessen", "forgot password") }}</span> {{ de_en("angefragt am {d}; ein Einmal-Link erledigt die Anfrage.", "requested on {d}; a one-time link answers the request.", d=row.reset_requested_at|localdt) }}</p>{% endif %}
   <div class="button-row">
     {% if not deletion %}<form method="post" class="inline">{{ csrf() }}<input type="hidden" name="action" value="{{ 'unblock' if blocked else 'block' }}">
       <button class="button button-secondary button-small">{{ de_en("Entsperren", "Unblock") if blocked else de_en("Sperren", "Block") }}</button></form>{% endif %}
     {% if row.email and not user.has_orcid %}<form method="post" class="inline">{{ csrf() }}<input type="hidden" name="action" value="link">
       <button class="button button-secondary button-small">{{ de_en("Einmal-Link erzeugen", "Create one-time link") }}</button></form>{% endif %}
+    {% if row.reset_requested_at %}<form method="post" class="inline">{{ csrf() }}<input type="hidden" name="action" value="request_done">
+      <button class="button button-secondary button-small">{{ de_en("Anfrage erledigt", "Request done") }}</button></form>{% endif %}
   </div>
 
   <h3>{{ de_en("Löschen", "Deletion") }}</h3>
