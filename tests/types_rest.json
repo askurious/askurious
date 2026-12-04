@@ -201,6 +201,7 @@
   "app.export_long",
   "app.export_spss",
   "app.feature_list",
+  "app.feedback_lock",
   "app.group_tests",
   "app.hb",
   "app.hb_chains",
