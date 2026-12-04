@@ -13,6 +13,7 @@ everything, for the case that someone opens the file's address directly.
 import math
 import re
 import xml.etree.ElementTree as ET
+from typing import Any
 
 from app.lang import de_en
 
@@ -75,13 +76,13 @@ class Refused(ValueError):
     """The file is no SVG a logo can be made of (message for the researcher, in the language of the page)."""
 
 
-def looks_like_svg(data):
+def looks_like_svg(data: bytes) -> bool:
     head = data[:2048].lstrip(b"\xef\xbb\xbf").lstrip()
     return head.startswith(b"<svg") or (head.startswith(b"<?xml") and b"<svg" in data[:4096]) or (
         head.startswith(b"<!--") and b"<svg" in data[:4096])
 
 
-def _safe_value(name, value):
+def _safe_value(name: str, value: str) -> str | None:
     value = value.strip()
     if len(value) > 20000 and name not in ("d", "points"):
         return None
@@ -94,7 +95,7 @@ def _safe_value(name, value):
     return value
 
 
-def _safe_style(value):
+def _safe_style(value: str) -> str:
     """A style attribute: the same properties as attributes, checked one by one."""
     kept = []
     for part in value.split(";"):
@@ -106,11 +107,11 @@ def _safe_style(value):
     return "; ".join(kept)
 
 
-def _local(tag):
+def _local(tag: str) -> str:
     return tag.split("}", 1)[1] if tag.startswith("{") else tag
 
 
-def _copy(source, count, depth=1):
+def _copy(source: ET.Element, count: list[int], depth: int = 1) -> ET.Element:
     count[0] += 1
     if count[0] > MAX_ELEMENTS:
         raise Refused(de_en("Die SVG-Datei ist zu umfangreich für ein Logo.", "The SVG file is too large for a logo."))
@@ -153,14 +154,16 @@ def _copy(source, count, depth=1):
     return target
 
 
-def _drawn(root):
+def _drawn(root: ET.Element) -> int:
     """How many elements the browser draws once every <use> is replaced by what it points at. A file of 2 KB
     can nest <use> so that this is a hundred billion (each level uses the one below ten times); the tab of
     everyone who sees the logo would hang. Refused beyond MAX_DRAWN, and for a <use> that points at itself."""
     by_id = {e.get("id"): e for e in root.iter() if e.get("id")}
+    sizes: dict[int, int]
+    open_: set[int]
     sizes, open_ = {}, set()
 
-    def size(element, depth=1):
+    def size(element: ET.Element, depth: int = 1) -> int:
         key = id(element)
         if key in sizes:
             return sizes[key]
@@ -188,7 +191,7 @@ def _drawn(root):
     return size(root)
 
 
-def clean(data):
+def clean(data: bytes) -> tuple[bytes, int, int]:
     """(bytes of the cleaned SVG, width, height) or Refused. Width and height are the size the drawing asks for
     (from viewBox, else width/height), for the <img> element."""
     if len(data) > MAX_BYTES:
@@ -213,6 +216,8 @@ def clean(data):
         raise Refused(de_en("Die Datei ist keine SVG-Grafik.", "The file is no SVG graphic."))
     out = _copy(root, [0])
     _drawn(out)
+    width: float | None
+    height: Any  # set together with width: a number whenever width is one
     width = height = None
     box = (out.get("viewBox") or "").replace(",", " ").split()
     if len(box) == 4:
