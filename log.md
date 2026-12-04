@@ -8565,3 +8565,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - app/answer_lock.py (Antwortsperre für Fragen mit echten Antworten in einer wieder geöffneten Befragung: 13 Funktionen von note über refused_shape und stamp_added bis freeze_on_reopen, samt `_Shown`) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
 - Deklaration: `rows` in stamp_added.
 - Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf den Import. In sechs Testdateien (Antwortsperre, Wiederöffnen, IDs, Elemente im Feld, Übernahme, Rückgängig) jeder Aufruf der nicht verändernden Funktionen alt gegen neu (1053 Aufrufe): alle gleich. Dazu 6000 Zufallsrunden mit Fragebögen in Version 1 bis 3, geänderten Codes, Umpolungen, Stufenzahlen und Formeln, neuen und alten Zeilen mit „since“; stamp_added und freeze_on_reopen auf je eigener Kopie (165 366 Aufrufe): alle gleich.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 106: Bild annotiert
+
+- app/items/image.py (Bild, hochgeladen oder mit KI erzeugt: asset_key und 14 Methoden samt der inneren Funktion `sub` in full_prompt) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- Deklaration: `problems` in validate. Der Kommentar an `sub` steht jetzt in der Zeile darüber, sonst wäre die Zeile mit der Signatur auf 145 Zeichen gewachsen.
+- Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. In 14 Testdateien jeder Aufruf alt gegen neu (360 Aufrufe, 14 der 15 Funktionen): alle gleich. Dazu 6000 Zufallsrunden mit Prompts mit und ohne Platzhalter und Ersatztext, Schleifenzeilen bis zu gehashten Schlüsseln, freigegebenen und offenen Bildern, Alternativtexten je Sprache und Editorformularen, verändernde Methoden auf je eigener Kopie (96 000 Aufrufe): alle gleich.
