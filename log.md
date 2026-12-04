@@ -8908,7 +8908,7 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - E12: Hochgeladene Scans zeigen ihren Lesefortschritt laufend wie die Transkription (neue Route paper.upload_status).
 - E24: Knoten im Ablauf mit Zeiger statt HTML5-Drag-and-Drop, damit auch auf Touch-Geräten.
 
-## 2026-12-04: UX-Prüfung, Paket D: Wortlaut (#675)
+## 2026-12-04: UX-Prüfung, Paket D: Wortlaut (#676)
 
 - E34: design.html sagt „Farbschema“; Glossar an das Kontomenü angeglichen („Profil und Anmeldung“, „Anzeige und Sprache“).
 - E35: Live-Präsentation nennt „Export“, „Text der Endseite“ und „Merge permanently“; das von der Plattform bereitgestellte Organisationsdesign heißt „Designvorschlag“ statt „Vorlage“ (auch im Glossar und Handbuch).
