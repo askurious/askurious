@@ -8,13 +8,15 @@ and an end in the flow. This module builds that end at a click: behind the block
 kind "screenout" (Screen-out), both marked by MARK so that they can be found, follow a changed minimum age and be
 taken out again.
 """
+from typing import Any
+
 from app import flow
 from app.lang import de_en
 
 MARK = "min_age"
 
 
-def age_item(survey):
+def age_item(survey: Any) -> Any:
     """The first question for the age in years in the order of the flow, or None."""
     from app.groupvars import _is_age
 
@@ -25,16 +27,16 @@ def age_item(survey):
     return None
 
 
-def node(survey):
+def node(survey: Any) -> dict[str, Any] | None:
     """The condition this module built, or None."""
     return next((n for n, _, _ in flow.walk(flow.tree(survey)) if n["t"] == "branch" and n.get("by") == MARK), None)
 
 
-def _label(age):
+def _label(age: Any) -> str:
     return de_en("Jünger als {n}", "Younger than {n}", n=age)
 
 
-def apply(survey, age):
+def apply(survey: Any, age: Any) -> bool:
     """Build (or move and update) the screen-out behind the age question; False without an age question or age."""
     import copy
 
@@ -55,7 +57,7 @@ def apply(survey, age):
     return True
 
 
-def follow(survey, age):
+def follow(survey: Any, age: Any) -> None:
     """A changed minimum age: the screen-out built here takes the new value; without a minimum age it goes."""
     if node(survey) is None or not survey.is_editable:
         return
@@ -65,7 +67,7 @@ def follow(survey, age):
         remove(survey)
 
 
-def remove(survey):
+def remove(survey: Any) -> None:
     import copy
 
     root = copy.deepcopy(flow.tree(survey))
@@ -74,7 +76,7 @@ def remove(survey):
         flow.normalize(survey)
 
 
-def _drop(root):
+def _drop(root: dict[str, Any]) -> bool:
     """Take the marked condition (with its end) out of the tree; whatever else stands in it stays in its place."""
     for n, parent, _ in list(flow.walk(root)):
         if n["t"] == "branch" and n.get("by") == MARK and parent is not None:
