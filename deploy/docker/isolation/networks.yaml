@@ -54,6 +54,7 @@ services:
         web=https:https://${PARTICIPANT_HOST:-ask.askurious.de}/healthz,
         cert=tls:${PARTICIPANT_HOST:-ask.askurious.de}:443,
         backup=age:/stamps/backup-ok:9,
+        wartung=absent:/stamps/wartung,
         ${INTERVIEWER_HOST:+interviewer-a=http:http://interviewer-a:8000/healthz,interviewer-b=http:http://interviewer-b:8000/healthz,interviewer-web=https:https://${INTERVIEWER_HOST}/healthz,}
         ${BRAND_STATUS_CHECKS:-}
   certbot:

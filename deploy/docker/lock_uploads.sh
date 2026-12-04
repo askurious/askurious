@@ -46,7 +46,8 @@ for stage in "$folder"/[0-9]*.stage; do
     if encrypt "$f" "$folder/blobs/$sha.$tool"; then blobs_new=$((blobs_new + 1)); else ok=0; break; fi
   done
   if [ "$ok" = 1 ] && encrypt "$stage/manifest.jsonl" "$folder/$stamp.manifest.$tool"; then
-    grep -o '"sha256": "[0-9a-f]\{64\}"' "$stage/manifest.jsonl" | grep -o '[0-9a-f]\{64\}' | sort -u \
+    # an installation without uploads has an empty manifest: grep finds nothing there, which is no failure
+    { grep -o '"sha256": "[0-9a-f]\{64\}"' "$stage/manifest.jsonl" || true; } | { grep -o '[0-9a-f]\{64\}' || true; } | sort -u \
       > "$folder/$stamp.hashes.part"
     # every content the manifest names must be in the store before the stage goes
     missing=$(while read -r sha; do [ -f "$folder/blobs/$sha.$tool" ] || echo "$sha"; done < "$folder/$stamp.hashes.part")

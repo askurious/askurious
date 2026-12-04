@@ -50,10 +50,29 @@ def _post(url, payload, logger):
         logger.warning("Slack message not sent: %s", type(e).__name__)
 
 
+def slack_address(url):
+    """Whether `url` is an address of Slack itself (https, hooks.slack.com, port 443), as slack_actions takes the
+    response_url of a click."""
+    from urllib.parse import urlsplit
+
+    try:
+        parts = urlsplit(str(url or ""))
+        port = parts.port
+    except ValueError:
+        return False
+    return parts.scheme == "https" and parts.hostname == "hooks.slack.com" and port in (None, 443) \
+        and not parts.username and not parts.password
+
+
 def _run(job):
     """The job "slack" in the container "jobs": the message of its payload to the channel (the address from the
-    configuration there) or, for an answer to a click in Slack, to the address Slack gave for it."""
-    url = job.payload.get("url") or current_app.config.get("SLACK_WEBHOOK_URL")
+    configuration there) or, for an answer to a click in Slack, to the address Slack gave for it. Any other address
+    in a job is never called: the queue is written by other containers too (app/participant_grants.py)."""
+    given = job.payload.get("url")
+    if given and not slack_address(given):
+        current_app.logger.warning("Slack job %s: address refused", job.id)
+        return
+    url = given or current_app.config.get("SLACK_WEBHOOK_URL")
     if not url:
         return  # switched off since the message was queued
     if job.id is None:  # without the queue (tests, development): once, within the request, as before

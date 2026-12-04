@@ -184,7 +184,6 @@ x-app-settings: &app-settings
   SQLITE_JOURNAL:
   START_LIMIT:
   START_WINDOW:
-  STATUS_JSON_TOKEN:
   STORAGE_BACKEND:
   STORAGE_GATE_WAIT:
   STUDY_CODE_LIMIT:
@@ -306,6 +305,8 @@ x-researcher-secrets: &researcher-secrets
   # a researcher's or admin's session with it. Empty: SECRET_KEY as before (BETRIEB.md, "Schlüssel der Forschenden")
   RESEARCHER_SESSION_KEY:
   RESEARCHER_SESSION_KEY_FALLBACKS:
+  # the link of the monitoring feed to the status page's JSON (app/monitoring_feed.py): a researchers' page only
+  STATUS_JSON_TOKEN:
 
 # Hardening of every container built from the app image (audit 2026-10-13, SV-3/DP-5; CIS Docker 5.3, 5.12, 5.25):
 # no capabilities at all (the app runs as UID 1000 on port 8000 and needs none), no gaining of rights through setuid
@@ -782,6 +783,7 @@ services:
       WHISPER_TOKEN: ""
       SLACK_SIGNING_SECRET: ""
       CRON_KEY: ""
+      STATUS_JSON_TOKEN: ""
       MAIL_PASSWORD: ""
     volumes:
       - instance-brand:/app/instance

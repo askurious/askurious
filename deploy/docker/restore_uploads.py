@@ -11,8 +11,22 @@ files and ends with exit 1 if one is missing or does not match."""
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
+
+SUM = re.compile(r"[0-9a-f]{64}")
+
+
+def safe_path(rel, target):
+    """Whether the path of the manifest stays under `target` on this machine, Windows included: no absolute path,
+    no drive, no backslash, no ".." (a manifest made on a server that was broken into is encrypted, not signed)."""
+    if not isinstance(rel, str) or not rel or rel.startswith("/") or "\\" in rel or ":" in rel \
+            or any(part in ("", ".", "..") for part in rel.split("/")):
+        return False
+    root = os.path.realpath(target)
+    out = os.path.realpath(os.path.join(root, *rel.split("/")))
+    return os.path.commonpath([root, out]) == root and out != root
 
 
 def decrypt(path, identity=None):
@@ -32,8 +46,8 @@ def main(folder, stamp, target, identity=None):
             continue
         entry = json.loads(line)
         rel = entry["path"]
-        if rel.startswith("/") or ".." in rel.split("/"):
-            print(f"skipped, unsafe path: {rel}", file=sys.stderr)
+        if not safe_path(rel, target) or not SUM.fullmatch(str(entry.get("sha256"))):
+            print(f"skipped, unsafe path or sum: {rel}", file=sys.stderr)
             bad += 1
             continue
         blob = os.path.join(folder, "blobs", f"{entry['sha256']}.{suffix}")
