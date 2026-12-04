@@ -78,7 +78,11 @@ def test_members_see_each_other_as_numbers_without_orcid(app, client):
     assert f"Mitglied {first}" in again               # the number stays
 
 
-def test_admins_site_admins_and_leads_see_names(app, client):
+def test_admins_site_admins_and_leads_see_names(app, client, monkeypatch):
+    from app import orcid_api
+
+    # adding by iD without a name asks the ORCID registry for it: the answer here, not from pub.orcid.org
+    monkeypatch.setattr(orcid_api, "lookup", lambda orcid: {"orcid": orcid, "name": "Anna Alpha", "affiliation": ""})
     clients = _setup(app)
     with app.test_request_context("/dashboard/"):
         anna, bert, admin, me = _user(ANNA), _user(BERT), _user(ORG_ADMIN), _user(ME)
