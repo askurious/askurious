@@ -221,6 +221,7 @@
   "app.items.psm",
   "app.items.q_sort",
   "app.items.ranking",
+  "app.items.rating",
   "app.items.sample_map",
   "app.items.semantic",
   "app.items.side_by_side",

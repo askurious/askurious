@@ -5,6 +5,7 @@ The slider has no starting value: the handle appears on first touch, so there is
 anchor at the start position and "not answered" stays distinguishable from "middle".
 """
 import math
+from typing import Any, overload
 
 from app import units
 from app.items import register
@@ -30,7 +31,13 @@ STAR_POINTS = (5, 7, 10)
 NUMBERS_POINTS = 21  # a row of numbers: at most this many buttons, in the editor and from a survey file (M-12)
 
 
-def _num(value, default=None):
+@overload
+def _num(value: Any) -> float | None: ...
+@overload
+def _num(value: Any, default: float) -> float: ...
+
+
+def _num(value: Any, default: float | None = None) -> float | None:
     try:
         number = float(str(value).replace(",", "."))
     except (TypeError, ValueError):
@@ -46,7 +53,7 @@ class Rating(ItemType):
                     "step": r_num(1e-6, 1e9), "show_value": r_flag, "reverse": r_flag,
                     "dont_know": r_flag}
 
-    def import_problems(self, item):
+    def import_problems(self, item: Any) -> list[str]:
         c = read_cfg(item)
         if c["style"] == "numbers" and self._numbers_problem(c):  # one button per whole number, as the editor checks
             return [self._numbers_problem(c)]
@@ -76,21 +83,21 @@ class Rating(ItemType):
     levels = ("ordinal", "metric")
     max_numbers = NUMBERS_POINTS  # the page draws a longer row as a slider (participant.html)
 
-    def one_click(self, item):
+    def one_click(self, item: Any) -> bool:
         # a slider has no clear "done" moment; the tick "weiß nicht" sends nothing by itself
         return read_cfg(item).get("style") != "slider" and not dont_know(item)
 
-    def default_level(self, item):
+    def default_level(self, item: Any) -> str:
         return "metric" if read_cfg(item).get("style") == "slider" else "ordinal"
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {"style": "smileys", "points": 5, "min": 0, "max": 100, "step": 1, "show_value": True, "reverse": False,
                 "dont_know": False}  # a tick "weiß nicht", set apart; counts as missing (V41)
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, str]:
         return {"question": "", "left": "", "right": ""}
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         texts = dict(item.texts or {})
         texts[lang] = {
             **texts.get(lang, {}),
@@ -126,23 +133,23 @@ class Rating(ItemType):
 
     # --- scale ---------------------------------------------------------------------
 
-    def answer_shape(self, item):
+    def answer_shape(self, item: Any) -> dict[str, Any]:
         """The values an answer can take and the reversal stay once real answers exist (ItemType.answer_shape); the
         style may change as long as the values stay (smileys and stars with the same number of points)."""
         return {**super().answer_shape(item),
                 "scale": {"bounds": list(self.bounds(item)), "reverse": bool(read_cfg(item).get("reverse"))}}
 
-    def bounds(self, item):
+    def bounds(self, item: Any) -> tuple[Any, Any]:
         c = read_cfg(item)
         if c["style"] in ("smileys", "stars"):
             return 1, c.get("points", 5)
         return c.get("min", 0), c.get("max", 100)
 
-    def is_integer(self, item):
+    def is_integer(self, item: Any) -> bool:
         c = read_cfg(item)
         return c["style"] != "slider" or float(c.get("step", 1)).is_integer() and float(c.get("min", 0)).is_integer()
 
-    def on_scale(self, item, value):
+    def on_scale(self, item: Any, value: Any) -> bool:
         """Is the value one the page offers? Whole steps for stars, smileys and the row of numbers, the grid
         of the slider otherwise (2.5 of 5 stars cannot be clicked)."""
         c = read_cfg(item)
@@ -155,15 +162,15 @@ class Rating(ItemType):
             return True
         return abs(steps - round(steps)) < 1e-6
 
-    def values(self, item):
+    def values(self, item: Any) -> list[int]:
         lo, hi = self.bounds(item)
         return list(range(int(lo), int(hi) + 1))
 
-    def scale_values(self, item, column):
+    def scale_values(self, item: Any, column: str) -> list[int] | None:
         return self.values(item) if read_cfg(item)["style"] != "slider" and self.is_integer(item) else None
 
     @staticmethod
-    def _numbers_problem(c):
+    def _numbers_problem(c: dict[str, Any]) -> str:
         """What is wrong with the range of a row of numbers, "" if nothing: whole bounds, "from" below "to", at most
         NUMBERS_POINTS buttons; the same rule for the editor and a survey file (audit 2026-10-12, M-12: the file
         allowed 101 points, the editor 21, and 0.5 to 5.5 was cut to 0 to 5)."""
@@ -178,15 +185,15 @@ class Rating(ItemType):
                          "row of numbers at most {n} points (use a slider otherwise)", n=NUMBERS_POINTS)
         return ""
 
-    def smiley(self, index, points):
+    def smiley(self, index: int, points: int) -> dict[str, float]:
         """Geometry for face `index` (0-based): mouth curvature -1 (sad) .. 1 (happy), hue red -> green."""
         t = index / (points - 1)
         curve = -1 + 2 * t
         return {"ctrl_y": round(25 + 7 * curve, 2), "hue": round(4 + 116 * t)}
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         c = read_cfg(item)
-        problems = []
+        problems: list[str] = []
         if c["style"] == "numbers" and self._numbers_problem(c):
             problems.append(self._numbers_problem(c))
         elif c["style"] == "slider":
@@ -200,12 +207,12 @@ class Rating(ItemType):
                                   code=DONT_KNOW_CODE))
         return problems
 
-    def missing_codes(self, item, column):
+    def missing_codes(self, item: Any, column: str) -> tuple[int, ...]:
         return (DONT_KNOW_CODE,) if dont_know(item) else ()
 
     # --- answers ---------------------------------------------------------------------
 
-    def parse_answer(self, item, form, lang="de", meta=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Any = None) -> float | str | None:
         if dont_know(item) and form.get(f"i{item.id}_dk"):  # the tick wins over a value left on the page
             return DONT_KNOW
         raw = form.get(f"i{item.id}", "").strip()
@@ -219,27 +226,27 @@ class Rating(ItemType):
             raise AnswerError(tr(lang, "Ungültige Bewertung.", "Invalid rating."))
         return int(value) if self.is_integer(item) and float(value).is_integer() else value
 
-    def display_value(self, item, form, meta=None):
+    def display_value(self, item: Any, form: Any, meta: Any = None) -> float | str | None:
         if form.get(f"i{item.id}_dk"):
             return DONT_KNOW
         v = _num(form.get(f"i{item.id}", ""))
         return None if v is None else (int(v) if float(v).is_integer() else v)
 
-    def pipeable(self, item):
+    def pipeable(self, item: Any) -> bool:
         return True
 
-    def pipe_text(self, item, answer, lang):
+    def pipe_text(self, item: Any, answer: Any, lang: str | None) -> str:
         from app.items.base import number_text
 
         return number_text(answer, lang) if isinstance(answer, (int, float)) else ""
 
-    def pipe_live(self, item, lang):
+    def pipe_live(self, item: Any, lang: str | None) -> dict[str, str]:
         return {"kind": "value", "field": f"i{item.id}", "comma": "" if units.writes_like_english(lang) else "1"}
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         return [(item.code, item.text("question") + (" (rekodiert)" if read_cfg(item).get("reverse") else ""))]
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         if answer == DONT_KNOW:
             return {item.code: DONT_KNOW_CODE}
         if answer is not None and read_cfg(item).get("reverse"):
