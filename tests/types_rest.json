@@ -208,6 +208,7 @@
   "app.items.drill_down",
   "app.items.maxdiff",
   "app.items.paired",
+  "app.items.psm",
   "app.items.ranking",
   "app.items.sample_map",
   "app.items.side_by_side",
