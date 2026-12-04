@@ -12,6 +12,9 @@ by OWN_BASE + n (101, 102, ... in the order they were made), which is also their
 
 Export: <code>_<card> = the code of the card's group (empty = not sorted), with "rank" also <code>_<card>_rank
 (1 = top of its group), with own groups <code>_own<n> = the name of own group n."""
+from collections.abc import Sequence
+from typing import Any
+
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
     ID_RE,
@@ -46,7 +49,7 @@ RUGG = ("Rugg, G., & McGeorge, P. (1997). The sorting techniques: A tutorial pap
 COXON = "Coxon, A. P. M. (1999). Sorting data: Collection and analysis. Sage. https://doi.org/10.4135/9781412983440"
 
 
-def own_code(n):
+def own_code(n: int) -> str:
     return str(OWN_BASE + n)
 
 
@@ -90,29 +93,29 @@ class CardSort(_Choice):
     import_rules = {"options": OPTION_RULES, "layout": LAYOUT_RULE, "groups": GROUP_RULES, "mode": r_one(*MODES),
                     "max_own": r_int(1, MAX_OWN), "rank": r_flag, "randomize": r_flag}
 
-    def source_groups(self, item):
+    def source_groups(self, item: Any) -> list[tuple[str, list[str]]]:
         return [(de_en("Sortierverfahren", "Sorting techniques"), [RUGG, COXON])]
 
-    def references(self, item):
+    def references(self, item: Any) -> list[str]:
         return [RUGG, COXON]
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {**super().default_config(), "groups": [{"id": new_id(), "code": str(i)} for i in (1, 2)],
                 "mode": "closed", "max_own": 8, "rank": False, "randomize": True}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         return {**super().default_texts(lang), "groups": {}}
 
     # --- editor -----------------------------------------------------------------------------------
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         super().update_from_form(item, form, lang, structural)
         config, texts = dict(item.config), dict(item.texts or {})
         lt = dict(texts.get(lang, {}))
         labels = dict(lt.get("groups", {}))
         ids, codes, names = form.getlist("group_id"), form.getlist("group_code"), form.getlist("group_label")
         if structural:
-            groups = []
+            groups: list[dict[str, str]] = []
             for gid, code, name in zip(ids, codes, names):
                 if not (code.strip() or name.strip()) or len(groups) >= MAX_GROUPS:
                     continue
@@ -129,7 +132,7 @@ class CardSort(_Choice):
         texts[lang] = lt
         item.config, item.texts = config, texts
 
-    def _update_extra_config(self, config, form):
+    def _update_extra_config(self, config: dict[str, Any], form: Any) -> None:
         config["mode"] = form.get("mode") if form.get("mode") in MODES else "closed"
         n = form.get("max_own", "")
         config["max_own"] = max(1, min(MAX_OWN, int(n))) if n.isascii() and n.isdigit() else config.get("max_own", 8)
@@ -137,7 +140,7 @@ class CardSort(_Choice):
         config["randomize"] = bool(form.get("randomize"))
         config.pop("layout", None)
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         problems = [p.replace("Antwortoptionen", "Karten").replace("Antwortoption", "Karte").replace("Antwortcodes", "Codes der Karten")
                     .replace("answer options", "cards").replace("answer option", "card").replace("answer codes", "card codes")
                     for p in super().validate(item)]
@@ -161,33 +164,34 @@ class CardSort(_Choice):
                                       "the codes {codes} are reserved for own piles (101, 102 …)", codes=", ".join(taken)))
         return problems
 
-    def given(self, item):
+    def given(self, item: Any) -> list[dict[str, Any]]:
         """The groups the researcher gives (none in an open sort)."""
         return [] if (item.config or {}).get("mode") == "open" else list((item.config or {}).get("groups", []))
 
-    def groups(self, item, lang):
+    def groups(self, item: Any, lang: str | None) -> list[dict[str, Any]]:
         return [{**g, "label": (item.t(lang).get("groups") or {}).get(g["id"], "")} for g in self.given(item)]
 
-    def own_allowed(self, item):
+    def own_allowed(self, item: Any) -> int:
         """How many own groups a person may make (0 in a closed sort)."""
         c = item.config or {}
         return 0 if c.get("mode", "closed") == "closed" else int(c.get("max_own") or 8)
 
-    def ordered_options(self, item, lang, start_order=None):
+    def ordered_options(self, item: Any, lang: str | None,
+                        start_order: Sequence[str] | None = None) -> list[dict[str, Any]]:
         opts = self.options(item, lang)
         if start_order:
             rank = {oid: n for n, oid in enumerate(start_order)}
             return sorted(opts, key=lambda o: rank.get(o["id"], len(rank)))
         return opts
 
-    def order_codes(self, item):
+    def order_codes(self, item: Any) -> dict[str, str] | None:
         if not item.config.get("randomize", True):  # the order of the stack
             return None
         return {o["id"]: f"{item.code}_{o['code']}" for o in item.config.get("options", [])}
 
     # --- participant side ---------------------------------------------------------------------------
 
-    def _read(self, item, form):
+    def _read(self, item: Any, form: Any) -> tuple[dict[str, list[str]], dict[str, str]]:
         """The sort a page sent, cleaned: ({group: [card codes]}, {own group: name}). Unknown groups and cards are
         dropped, a card counts in its first group only, own groups without cards are left out and the others
         numbered 101, 102, ... in the order they were made."""
@@ -199,6 +203,9 @@ class CardSort(_Choice):
         cards = {o["code"] for o in item.config.get("options", [])}
         given = {g["code"] for g in self.given(item)}
         allowed = self.own_allowed(item)
+        seen: set[str]
+        out: dict[str, list[str]]
+        own: dict[str, str]
         seen, out, own = set(), {}, {}
         # own groups: every number key that is not a given group (the page numbers them 101 ...; an older page or
         # a given group with a high code may have pushed them further), in the order of their numbers
@@ -219,7 +226,7 @@ class CardSort(_Choice):
             out[key] = picked
         return out, own
 
-    def parse_answer(self, item, form, lang="de", meta=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Any = None) -> dict[str, Any] | None:
         sorts, own = self._read(item, form)
         sorted_ = {c for cards in sorts.values() for c in cards}
         if item.required and any(o["code"] not in sorted_ for o in item.config.get("options", [])):
@@ -230,17 +237,17 @@ class CardSort(_Choice):
             return None
         return {"s": sorts, **({"own": own} if own else {})}
 
-    def display_value(self, item, form, meta=None):
+    def display_value(self, item: Any, form: Any, meta: Any = None) -> dict[str, Any] | None:
         sorts, own = self._read(item, form)
         return {"s": sorts, "own": own} if sorts else None
 
-    def is_missing(self, item, answer):
+    def is_missing(self, item: Any, answer: Any) -> bool:
         if not isinstance(answer, dict) or not answer.get("s"):
             return True
         sorted_ = {c for cards in answer["s"].values() for c in cards}
         return any(o["code"] not in sorted_ for o in item.config.get("options", []))
 
-    def soft_warning(self, item, answer, lang):
+    def soft_warning(self, item: Any, answer: Any, lang: str | None) -> str | None:
         """"Hinweis": an own group without a name is asked about once."""
         if item.nudge and isinstance(answer, dict) and any(not n for n in (answer.get("own") or {}).values()):
             return tr(lang, "Einer Ihrer Stapel hat noch keinen Namen. Sie können ihn eintragen oder trotzdem weitergehen.",
@@ -249,12 +256,12 @@ class CardSort(_Choice):
 
     # --- export ------------------------------------------------------------------------------------
 
-    def open_columns(self, item):
+    def open_columns(self, item: Any) -> list[str]:
         return [c for c, _ in self.export_columns(item) if self._column_kind(item, c) == "own"]  # names of own groups
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         labels = item.text("options") or {}
-        cols = []
+        cols: list[tuple[str, str]] = []
         for o in item.config.get("options", []):
             name = plain(labels.get(o["id"], o["code"]))
             cols.append((f"{item.code}_{o['code']}", f"„{name}“: Stapel"))
@@ -264,10 +271,10 @@ class CardSort(_Choice):
                  for n in range(1, self.own_allowed(item) + 1)]
         return cols
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         sorts = (answer or {}).get("s") or {}
         where = {c: (g, n) for g, cards in sorts.items() for n, c in enumerate(cards, start=1)}
-        out = {}
+        out: dict[str, Any] = {}
         for o in item.config.get("options", []):
             found = where.get(o["code"])
             out[f"{item.code}_{o['code']}"] = found[0] if found else None
@@ -279,13 +286,13 @@ class CardSort(_Choice):
             out[f"{item.code}_own{n}"] = (names.get(key) or None) if key in sorts else None
         return out
 
-    def _column_kind(self, item, column):
+    def _column_kind(self, item: Any, column: str) -> str | None:
         """"card", "rank" or "own" for an export column of this item, else None: looked up in the columns the
         export makes, not read from the ending (a card coded "a_rank" is a card, not the rank of card "a")."""
         return prepared(item, "card_sort_kinds", lambda: self._column_kinds(item)).get(column)
 
-    def _column_kinds(self, item):
-        kinds = {}
+    def _column_kinds(self, item: Any) -> dict[str, str]:
+        kinds: dict[str, str] = {}
         for o in item.config.get("options", []):
             kinds.setdefault(f"{item.code}_{o['code']}", "card")
             if item.config.get("rank"):
@@ -294,17 +301,18 @@ class CardSort(_Choice):
             kinds.setdefault(f"{item.code}_own{n}", "own")
         return kinds
 
-    def column_level(self, item, column):
+    def column_level(self, item: Any, column: str) -> str:
         return "ordinal" if self._column_kind(item, column) == "rank" else "nominal"
 
-    def lists_texts(self, item, column):
+    def lists_texts(self, item: Any, column: str) -> bool:
         return self._column_kind(item, column) == "own"
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[None, str, None]:
         """Results page: the cards and names in the table of the sort (results()), not one by one."""
         return None, "", None
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]] | None:
         kind = self._column_kind(item, column)
         if kind == "rank":
             return "Rang", in_lang(ui, "1 bis {n}", "1 to {n}", n=len(item.config.get("options", []))), [
@@ -329,7 +337,7 @@ class CardSort(_Choice):
 
     # --- results -----------------------------------------------------------------------------------
 
-    def results(self, item, table, lang, passes=()):
+    def results(self, item: Any, table: Any, lang: str | None, passes: Sequence[Any] = ()) -> dict[str, Any]:
         """Results page: per card the share of persons who put it into each given group (and into an own one),
         how often two cards ended up in the same group (share of the persons who sorted both), and the names of
         own groups with how often each was given. In a loop every pass counts as one sort."""
@@ -339,7 +347,7 @@ class CardSort(_Choice):
         groups = self.groups(item, lang)
         own_n = self.own_allowed(item)
         suffixes = [f"_{n}" for n in passes] or [""]
-        sorts = []
+        sorts: list[tuple[dict[str, str], list[str]]] = []
         for row in table:
             for s in suffixes:
                 found = {o["code"]: row.get(f"{item.code}_{o['code']}{s}") for o in cards}
@@ -348,7 +356,7 @@ class CardSort(_Choice):
                     names = [row.get(f"{item.code}_own{n}{s}") for n in range(1, own_n + 1)]
                     sorts.append((found, [str(x).strip() for x in names if x not in (None, "")]))
         given = [g["code"] for g in groups]
-        rows = []
+        rows: list[dict[str, Any]] = []
         for o in cards:
             placed = [found[o["code"]] for found, _ in sorts if o["code"] in found]
             counts = Counter(placed)
@@ -358,9 +366,9 @@ class CardSort(_Choice):
             top = max(shares + ([own / n] if own_n and n else []), default=None, key=lambda v: v or 0)
             rows.append({"label": plain(o["label"]) or o["code"], "code": o["code"], "n": n, "shares": shares,
                          "own": own / n if n and own_n else None, "top": top})
-        pairs = []
+        pairs: list[list[float | None]] = []
         for i, a in enumerate(cards):
-            line = []
+            line: list[float | None] = []
             for j, b in enumerate(cards):
                 if i == j:
                     line.append(None)
@@ -368,14 +376,14 @@ class CardSort(_Choice):
                 both = [f for f, _ in sorts if a["code"] in f and b["code"] in f]
                 line.append(sum(1 for f in both if f[a["code"]] == f[b["code"]]) / len(both) if both else None)
             pairs.append(line)
-        names = Counter(" ".join(n.lower().split()) for _, ns in sorts for n in ns)
+        name_counts = Counter(" ".join(n.lower().split()) for _, ns in sorts for n in ns)
         return {"persons": len(sorts), "groups": [plain(g["label"]) or g["code"] for g in groups], "own": bool(own_n),
                 "rows": rows, "labels": [r["label"] for r in rows], "pairs": pairs,
-                "names": names.most_common(30)}
+                "names": name_counts.most_common(30)}
 
     # --- dummy data, duration ------------------------------------------------------------------------
 
-    def dummy_fields(self, item, rng, meta, answers=None):
+    def dummy_fields(self, item: Any, rng: Any, meta: Any, answers: Any = None) -> dict[str, str]:
         import json
 
         codes = [o["code"] for o in item.config.get("options", [])]
@@ -385,12 +393,12 @@ class CardSort(_Choice):
         keys = given + own
         if not codes or not keys:
             return {}
-        sorts = {}
+        sorts: dict[str, list[str]] = {}
         for c in codes:
             sorts.setdefault(rng.choice(keys), []).append(c)
         names = {k: f"Dummy-Stapel {k}" for k in sorts if k in own}
         return {f"i{item.id}": json.dumps({"s": sorts, "own": names})}
 
-    def seconds(self, item, read):
+    def seconds(self, item: Any, read: float) -> float:
         n = len(item.config.get("options", []))
         return read + 4 * n + (8 * min(self.own_allowed(item), 4) if self.own_allowed(item) else 0) + (2 * n if item.config.get("rank") else 0)
