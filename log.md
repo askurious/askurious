@@ -8547,3 +8547,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - app/items/position2d.py (2D-Positionierung, Wahrnehmungskarte: `_coord` und 16 Methoden) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
 - Deklarationen: `cols` in export_columns, `out` in export_values und map_points, `pts` in map_points (ohne Wert; mypy sieht nicht, dass nach dem Filter nur Zahlen bleiben).
 - Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. In neun Testdateien jeder Aufruf alt gegen neu (1011 Aufrufe, 15 der 17 Funktionen): alle gleich. Dazu 6000 Zufallsrunden über alle Funktionen mit gültigen, kaputten und randnahen Koordinaten, „kann ich nicht einschätzen“, Pflichtfragen, Durchgängen einer Schleife und Editorformularen, verändernde Methoden auf je eigener Kopie (108 000 Aufrufe): alle gleich.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 103: Lückentext annotiert
+
+- app/items/cloze.py (Lückentext: gap_sizes, clean und 21 Methoden samt der inneren Funktion `gap` in text_html) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- Deklarationen: `import_rules` (leeres dict), `problems` in validate, `fields` in text_html, `out` und `found` in results.
+- Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. In elf Testdateien jeder Aufruf alt gegen neu (799 Aufrufe, 22 der 23 Funktionen): alle gleich. Dazu 6000 Zufallsrunden über alle Funktionen mit Lücken in drei Breiten, Texten in mehreren Sprachen, Markup und Platzhaltern, Steuerzeichen, Trennzeichen und zu langen Eingaben, Piping je Lücke und Editorformularen, update_from_form auf je eigener Kopie (150 000 Aufrufe): alle gleich.

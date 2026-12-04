@@ -211,6 +211,7 @@
   "app.items.attributes",
   "app.items.calc",
   "app.items.card_sort",
+  "app.items.cloze",
   "app.items.constant_sum",
   "app.items.date_time",
   "app.items.discounting",
