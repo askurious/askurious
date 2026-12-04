@@ -50,7 +50,7 @@ def split(citation: str | None) -> list[str]:
     if len(years) < 2:
         return [text] if text else []
     starts = [0]
-    for prev, year in zip(years, years[1:]):
+    for prev, year in zip(years, years[1:], strict=False):
         # the next reference starts after the ". " that is followed by nothing but its author list (and a label
         # like "Dokumentation: "); the earliest such point after the previous year, so the whole list is taken
         start = None
@@ -62,7 +62,7 @@ def split(citation: str | None) -> list[str]:
         if start is not None:
             starts.append(start)
     starts.append(len(text))
-    return [text[a:b].strip() for a, b in zip(starts, starts[1:]) if text[a:b].strip()]
+    return [text[a:b].strip() for a, b in zip(starts, starts[1:], strict=False) if text[a:b].strip()]
 
 
 def _authors(text: str) -> list[tuple[str, str]]:
@@ -189,7 +189,7 @@ def bibtex(items: list[dict[str, Any]]) -> str:
     types = {"article": "article", "chapter": "incollection", "zis": "misc", "preprint": "misc",
              "unpublished": "unpublished", "misc": "misc", "report": "techreport"}
     lines = ["% Literatur der Konstrukte, aus Askurious exportiert (UTF-8)", ""]
-    for key, e in zip(_keys(items), items):
+    for key, e in zip(_keys(items), items, strict=True):
         fields: list[tuple[str, str]] = []
         if e["authors"]:
             fields.append(("author", " and ".join(_bib_name(f, g) for f, g in e["authors"])))

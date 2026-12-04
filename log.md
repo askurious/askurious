@@ -8842,3 +8842,11 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Keine Stelle, die heute still kürzt und mit strict=True ein anderes Ergebnis gäbe.
 - Vorher-nachher: Syntaxbaum aller 15 Dateien gleich, sobald strict von zip() weggelassen wird. In den Tests der Module (138 Testdateien, die Rechentests von HB, SEM, Panel, Simulator und Holdouts auch mit --full) hat kein strict=True ausgelöst.
 - tests/ruff_rest.json: B905 524 → 494, ruff gesamt 2600 → 2570.
+
+## 2026-12-04: zip() mit strict in 7 Kernmodulen (B905, dritte Gruppe)
+
+- Die 7 Kernmodule mit je drei Stellen. strict=True, wo die Listen nach dem Code gleich lang sind: ein Zitierschlüssel je Eintrag (bibliography), zwei Profile über dieselben Merkmale, eine Wahl je Person und je Alternative (holdouts), Gruppe und Wert je Zeile derselben Tabelle, Namen und Größen der zu kleinen Gruppen, x und y je Zeile (hypotheses), Werte und gezeigt je Aussage, x und y je Person (scales), je Gruppe n, Kovarianz und log-Determinante, Zeilen und Spalten von np.tril_indices (sem/means), Ergebnisse und Hypothesen des Plans (sem/verdicts: die gespeicherten Ergebnisse tragen den Plan in ihrem Schlüssel, also gleich viele), Gruppen und ihre Fallzahlen und Pfade, englische und deutsche Vorgaben des Schiebereglers (je 6).
+- strict=False, wo Kürzen gewollt ist: Nachbarpaare (bibliography) und die Zeilen der Editorformulare (slider, scales).
+- Keine Stelle, die heute still kürzt und mit strict=True ein anderes Ergebnis gäbe.
+- Vorher-nachher: Syntaxbaum aller 7 Dateien gleich, sobald strict von zip() weggelassen wird. In den Tests der Module (190 Testdateien, die Rechentests von SEM und Holdouts auch mit --full) hat kein strict=True ausgelöst.
+- tests/ruff_rest.json: B905 494 → 473, ruff gesamt 2570 → 2549.

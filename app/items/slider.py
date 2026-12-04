@@ -101,7 +101,7 @@ class Slider(ItemType):
     # the editor's lists, labelled in the language of the page
     @property
     def presets(self) -> list[tuple[Any, ...]]:
-        return [(en, *rest) for en, (_, *rest) in zip(PRESET_LABELS_EN, PRESETS)] if english() else PRESETS
+        return [(en, *rest) for en, (_, *rest) in zip(PRESET_LABELS_EN, PRESETS, strict=True)] if english() else PRESETS
 
     @property
     def formats(self) -> dict[str, str]:
@@ -140,7 +140,8 @@ class Slider(ItemType):
                 start = snap(start, config["min"], config["max"], config["step"])
             config["start"] = start  # outside the range it is kept, so the pre-launch check names it
             rows = []
-            for rid, code, text in zip(ids, codes, values):
+            # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+            for rid, code, text in zip(ids, codes, values, strict=False):
                 if not (code.strip() or text.strip()):
                     continue
                 rid = rid or _new_id()
@@ -149,7 +150,8 @@ class Slider(ItemType):
             config["rows"] = rows
         else:
             known = {r["id"] for r in config.get("rows", [])}
-            for rid, text in zip(ids, values):
+            # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+            for rid, text in zip(ids, values, strict=False):
                 if rid in known:
                     rtexts[rid] = text.strip()
         lt["rows"] = rtexts

@@ -119,7 +119,7 @@ def apply(hyps: list[dict[str, Any]] | None, result: Mapping[str, Any] | None, p
         return hyps
     fit = result.get("fit") or {}
     admissible = fit.get("admissible", False)
-    for n, (out, h) in enumerate(zip(hyps, plan_hyps), 1):
+    for n, (out, h) in enumerate(zip(hyps, plan_hyps, strict=True), 1):
         if not wanted(h):
             continue
         entry = (result.get("hyps") or {}).get(n) or {}
@@ -299,7 +299,8 @@ def _moderation_result(number: int, out: dict[str, Any], entry: Mapping[str, Any
                                       "(Festlegung von Askurious).",
                                       "Too few complete participations per group: {counts}, {need} needed in each "
                                       "(set by Askurious).",
-                                      counts=", ".join(f"{n} ({a})" for n, a in zip(g["n"], labels)), need=GROUP_MIN))
+                                      counts=", ".join(f"{n} ({a})" for n, a in zip(g["n"], labels, strict=True)),
+                                      need=GROUP_MIN))
             return
         if g.get("error"):
             out["notes"].append(de_en("Kein Ergebnis: ", "No result: ") + error_text({"error": g["error"]}))
@@ -321,7 +322,7 @@ def _moderation_result(number: int, out: dict[str, Any], entry: Mapping[str, Any
         elif not g.get("admissible"):
             out["notes"].append(de_en("Die Lösung in den Gruppen ist nicht zulässig: kein Urteil.",
                                       "The solution in the groups is not admissible: no verdict."))
-        betas = "; ".join(f"β({a}) = {_num(v, lang)}" for a, v in zip(labels, g["paths"][pairs[0]]))
+        betas = "; ".join(f"β({a}) = {_num(v, lang)}" for a, v in zip(labels, g["paths"][pairs[0]], strict=True))
         if two:
             diff = g["diff"][pairs[0]]
             out["sentence"] = (f"{betas}; Δb = {_num(diff['est'], lang)}, "
