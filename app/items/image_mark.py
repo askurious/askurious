@@ -16,6 +16,8 @@ export <code>_<area> = 1/0/-1). <code>_n counts the chosen or rated areas. The a
 import json
 import math
 import re
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
@@ -55,7 +57,7 @@ MAX_LINE_POINTS = 400    # per line, after thinning in the browser
 HEX = re.compile(r"^#[0-9a-fA-F]{6}\Z")
 
 
-def _xy(p):
+def _xy(p: Any) -> list[float] | None:
     """A coordinate pair clamped to the image, or None."""
     try:
         x, y = float(p[0]), float(p[1])
@@ -66,7 +68,7 @@ def _xy(p):
     return [round(min(max(x, 0.0), 1.0), 4), round(min(max(y, 0.0), 1.0), 4)]
 
 
-def box_of(value):
+def box_of(value: Any) -> list[float] | None:
     """A rectangle [x, y, w, h] relative to the image from "x,y,w,h" (the editor) or a list (a survey file), cut to
     the image; None if it is no rectangle or smaller than 1 % of the image in either direction."""
     parts = value.split(",") if isinstance(value, str) else value
@@ -85,7 +87,7 @@ def box_of(value):
     return [round(x, 4), round(y, 4), round(w, 4), round(h, 4)]
 
 
-def _box_rule(value):
+def _box_rule(value: Any) -> list[float]:
     box = box_of(value)
     if box is None:
         raise Unfit
@@ -126,34 +128,34 @@ class ImageMark(Image):
     )
     collects_answer = True
     @property
-    def modes(self):
+    def modes(self) -> dict[str, str]:
         """The kinds of marking, named in the language of the page (the editor's list)."""
         return MODES_EN if english() else MODES
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {**super().default_config(), "mode": "points", "min": None, "max": None, "color": DEFAULT_COLOR}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, str]:
         return {"question": "", "alt": ""}
 
     # --- hot spot: areas set beforehand ------------------------------------------------------------------
 
-    def read_shape(self, item):
+    def read_shape(self, item: Any) -> dict[str, Any]:
         """The mode and the rectangle of every area: an area moved would let earlier answers stand for another part
         of the image (audit 2026-10-12, N-5)."""
         return {**super().read_shape(item),
                 **{f"box|{a['id']}": a.get("box") for a in (item.config or {}).get("areas") or [] if "id" in a}}
 
-    def on_areas(self, item):
+    def on_areas(self, item: Any) -> bool:
         """True for the hot spot modes ("areas", "rate")."""
         return (item.config or {}).get("mode") in AREA_MODES
 
-    def areas(self, item, lang=None):
+    def areas(self, item: Any, lang: str | None = None) -> list[dict[str, Any]]:
         """[{"id", "code", "box", "label"}] in the order of the editor."""
         labels = item.t(lang).get("areas") or {}
         return [{**a, "label": labels.get(a["id"], "")} for a in (item.config or {}).get("areas", [])]
 
-    def _areas_from_form(self, item, form, lang, structural):
+    def _areas_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         """The rows of the editor's list of areas: area_id, area_code, area_label, area_box ("x,y,w,h"). A row
         without a rectangle is dropped; an empty code gets the next free number."""
         texts = dict(item.texts or {})
@@ -161,7 +163,7 @@ class ImageMark(Image):
         labels = dict(lt.get("areas") or {})
         rows = list(zip(form_ids(form.getlist("area_id")), form.getlist("area_code"), form.getlist("area_label"), form.getlist("area_box")))
         if structural:
-            areas = []
+            areas: list[dict[str, Any]] = []
             since = {a["id"]: a["since"] for a in (item.config or {}).get("areas", []) if a.get("since")}
             for aid, code, label, box in rows:
                 box = box_of(box)
@@ -189,10 +191,10 @@ class ImageMark(Image):
         texts[lang] = lt
         item.texts = texts
 
-    def area_column(self, item, area):
+    def area_column(self, item: Any, area: Mapping[str, Any]) -> str:
         return f"{item.code}_{area['code']}"
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         texts = dict(item.texts or {})
         texts[lang] = {**texts.get(lang, {}), "question": form.get("question", "").strip(),
                        "alt": form.get("alt", "").strip()}
@@ -210,12 +212,12 @@ class ImageMark(Image):
         if "area_id" in form:
             self._areas_from_form(item, form, lang, structural)
 
-    def limits(self, item):
+    def limits(self, item: Any) -> tuple[int, int]:
         c = item.config
         lo, hi = c.get("min") or 0, c.get("max") or MAX_MARKS
         return lo, max(hi, lo or 1)
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         problems = super().validate(item)
         lo, hi = item.config.get("min"), item.config.get("max")
         if lo and hi and lo > hi:
@@ -240,11 +242,11 @@ class ImageMark(Image):
                                       "at least {lo} required, but there are only {n} areas", lo=lo, n=len(areas)))
         return problems
 
-    def _parse(self, item, raw):
+    def _parse(self, item: Any, raw: str | None) -> list[Any]:
         data = load_json(raw or "[]", [])
         if not isinstance(data, list):
             return []
-        marks = []
+        marks: list[Any] = []
         for m in data[:MAX_MARKS]:
             if item.config.get("mode") == "lines":
                 line = [p for p in (_xy(q) for q in (m if isinstance(m, list) else [])[:MAX_LINE_POINTS]) if p]
@@ -259,7 +261,7 @@ class ImageMark(Image):
             base = sum(min(2, len(line)) for line in marks)
             interior = sum(max(0, len(line) - 2) for line in marks)
             budget = 5000 - base
-            bounded = []
+            bounded: list[Any] = []
             for line in marks:
                 n = min(2, len(line)) + (budget * max(0, len(line) - 2) // interior)
                 bounded.append([line[round(j * (len(line) - 1) / (n - 1))] for j in range(n)]
@@ -267,12 +269,12 @@ class ImageMark(Image):
             marks = bounded
         return marks
 
-    def _read_areas(self, item, form):
+    def _read_areas(self, item: Any, form: Any) -> list[str] | dict[str, int]:
         """The areas a page sent: [codes] (mode "areas", field i<id> once per chosen area) or {code: 1 | -1}
         (mode "rate", field i<id>_<area code> = "1", "-1" or "0")."""
         codes = [a["code"] for a in (item.config or {}).get("areas", [])]
         if item.config.get("mode") == "rate":
-            out = {}
+            out: dict[str, int] = {}
             for code in codes:
                 value = form.get(f"i{item.id}_{code}", "")
                 if value in ("1", "-1"):
@@ -281,7 +283,7 @@ class ImageMark(Image):
         sent = set(form.getlist(f"i{item.id}"))
         return [code for code in codes if code in sent]
 
-    def _parse_areas(self, item, form, lang):
+    def _parse_areas(self, item: Any, form: Any, lang: str | None) -> list[str] | dict[str, int]:
         chosen = self._read_areas(item, form)
         lo, hi = self.limits(item)
         rate = item.config.get("mode") == "rate"
@@ -300,7 +302,8 @@ class ImageMark(Image):
                               else tr(lang, "Bitte wählen Sie höchstens {n} Bereiche.", "Please choose at most {n} areas.", n=hi))
         return chosen
 
-    def parse_answer(self, item, form, lang="de", meta=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de",
+                     meta: Any = None) -> list[Any] | dict[str, int] | None:
         if self.on_areas(item):
             return self._parse_areas(item, form, lang)
         marks = self._parse(item, form.get(f"i{item.id}"))
@@ -311,7 +314,7 @@ class ImageMark(Image):
         lo, hi = self.limits(item)
         lines = item.config.get("mode") == "lines"
 
-        def at_least(n):
+        def at_least(n: int) -> str:
             if lines:
                 return (tr(lang, "Bitte markieren Sie mindestens {n} Linien.", "Please mark at least {n} lines.", n=n) if n > 1
                         else tr(lang, "Bitte markieren Sie mindestens eine Linie.", "Please mark at least one line."))
@@ -325,16 +328,17 @@ class ImageMark(Image):
             raise AnswerError(at_least(lo))
         return marks[:hi]
 
-    def display_value(self, item, form, meta=None):
+    def display_value(self, item: Any, form: Any, meta: Any = None) -> list[Any] | dict[str, int] | None:
         if self.on_areas(item):
             return self._read_areas(item, form) or None
         return self._parse(item, form.get(f"i{item.id}")) or None
 
-    def pooled(self, item):
+    def pooled(self, item: Any) -> dict[str, Any]:
         """The marks so far for the overview in the editor: the data pool of the results page (completed real
         participations, without what quality assurance marks; no preview, test or dummy data)."""
         from app import balance
 
+        marks: list[Any]
         marks, n = [], 0
         if self.on_areas(item):  # the results page shows the areas with their shares
             return {"n": 0, "marks": []}
@@ -344,7 +348,7 @@ class ImageMark(Image):
                 marks.extend(a)
         return {"n": n, "marks": marks[:20000]}
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         if self.on_areas(item):
             rate = item.config.get("mode") == "rate"
             question = plain(item.text("question") or "")
@@ -354,13 +358,13 @@ class ImageMark(Image):
         return [(f"{item.code}_n", f"Anzahl {what} (0 = „kann hier nichts markieren“)"),
                 (item.code, f"{what} als JSON, relativ zum Bild (0–1, von links oben)")]
 
-    def fixed_summary(self, item, answer, lang):
+    def fixed_summary(self, item: Any, answer: Any, lang: str | None) -> list[tuple[str, str]]:
         """The marks in words for an answer fixed by feedback (UI/UX audit 2026-10-17, W-A03): the chosen or rated
         areas by their labels, else the number of points or lines."""
         if self.on_areas(item):
             if item.config.get("mode") == "rate":
                 rated = answer if isinstance(answer, dict) else {}
-                words = {1: tr(lang, "gefällt", "like"), -1: tr(lang, "gefällt nicht", "dislike")}
+                words: dict[Any, str] = {1: tr(lang, "gefällt", "like"), -1: tr(lang, "gefällt nicht", "dislike")}
                 return [(plain(a["label"]) or a["code"], words.get(rated.get(a["code"]), tr(lang, "neutral", "neutral")))
                         for a in self.areas(item, lang)]
             chosen = [plain(a["label"]) or a["code"] for a in self.areas(item, lang)
@@ -373,7 +377,7 @@ class ImageMark(Image):
             return [("", tr(lang, "Gezogene Linien: {n}", "Lines drawn: {n}", n=len(marks)))]
         return [("", tr(lang, "Markierte Stellen: {n}", "Spots marked: {n}", n=len(marks)))]
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         if self.on_areas(item):
             areas = (item.config or {}).get("areas", [])
             if answer is None or not isinstance(answer, (list, dict)):
@@ -387,32 +391,33 @@ class ImageMark(Image):
 
     # --- hot spot: codebook, results, dummy data --------------------------------------------------------
 
-    def export_response_values(self, item, answer, response):
+    def export_response_values(self, item: Any, answer: Any, response: Any) -> dict[str, int]:
         """Hot spot: -77 (not shown) for the areas added after the version this participation answered, not 0
         (audit 2026-10-12, N-5)."""
         if not self.on_areas(item) or not isinstance(answer, (list, dict)):
             return {}
         return {f"{item.code}_{code}": NOT_SHOWN for code in unseen_since(item, "areas", response)}
 
-    def missing_codes(self, item, column):
+    def missing_codes(self, item: Any, column: str) -> tuple[int, ...]:
         area = self._area_of(item, column) if self.on_areas(item) else None
         return (NOT_SHOWN,) if area is not None and isinstance(area.get("since"), int) else ()
 
-    def _area_of(self, item, column):
+    def _area_of(self, item: Any, column: str) -> dict[str, Any] | None:
         return next((a for a in (item.config or {}).get("areas", []) if self.area_column(item, a) == column), None)
 
-    def column_level(self, item, column):
+    def column_level(self, item: Any, column: str) -> str:
         if self.on_areas(item) and self._area_of(item, column):
             return "ordinal" if item.config.get("mode") == "rate" else "nominal"
         return super().column_level(item, column)
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[str | None, str, dict[str, str] | None]:
         """Results page: the areas in the picture and table of results(), not one by one."""
         if self.on_areas(item):
             return None, "", None
         return super().result_column(item, column)
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]] | None:
         if not self.on_areas(item):
             return None
         rate = item.config.get("mode") == "rate"
@@ -433,27 +438,28 @@ class ImageMark(Image):
                 where, in_lang(ui, "0 heißt auch: nicht angetippt", "0 also means: not tapped")] + later
         return "Auswahl", in_lang(ui, "1 = gewählt; 0 = nicht gewählt", "1 = chosen; 0 = not chosen"), [where] + later
 
-    def results(self, item, table, lang, passes=()):
+    def results(self, item: Any, table: Any, lang: str | None, passes: Sequence[Any] = ()) -> dict[str, Any]:
         """Results page: per area the share of persons who chose it (mode "areas") or who liked and disliked it
         (mode "rate"), over the persons who sent the page (also without a choice: 0 for every area); in a loop every
         pass counts as one answer."""
         suffixes = [f"_{n}" for n in passes] or [""]
-        answers = []
-        for row in table:
+        answers: list[dict[str, Any]] = []
+        for record in table:
             for sfx in suffixes:
-                if row.get(f"{item.code}_n{sfx}") not in (None, ""):
-                    answers.append({a["code"]: row.get(f"{self.area_column(item, a)}{sfx}") for a in item.config.get("areas", [])})
+                if record.get(f"{item.code}_n{sfx}") not in (None, ""):
+                    answers.append({a["code"]: record.get(f"{self.area_column(item, a)}{sfx}")
+                                    for a in item.config.get("areas", [])})
         n = len(answers)
 
-        def share(code, value):
+        def share(code: str, value: str) -> float | None:
             seen = [a for a in answers if str(a.get(code)) != str(NOT_SHOWN)]  # an area added later (N-5)
             return sum(1 for a in seen if str(a.get(code)) == value) / len(seen) if seen else None
 
         rate = item.config.get("mode") == "rate"
-        rows = []
+        rows: list[dict[str, Any]] = []
         for a in self.areas(item, lang):
             x, y, w, h = a["box"]
-            row = {"label": plain(a["label"]) or a["code"], "code": a["code"],
+            row: dict[str, Any] = {"label": plain(a["label"]) or a["code"], "code": a["code"],
                    "x": x * 100, "y": y * 100, "w": w * 100, "h": h * 100}
             if rate:
                 row.update(like=share(a["code"], "1"), dislike=share(a["code"], "-1"))
@@ -463,7 +469,7 @@ class ImageMark(Image):
             rows.append(row)
         return {"persons": n, "rate": rate, "rows": rows}
 
-    def dummy_fields(self, item, rng, meta, answers=None):
+    def dummy_fields(self, item: Any, rng: Any, meta: Any, answers: Any = None) -> dict[str, Any] | None:
         """Hot spot modes: a random valid answer; the other modes keep the generic dummy answer (app/dummy.py)."""
         if not self.on_areas(item):
             return None
