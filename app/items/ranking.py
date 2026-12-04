@@ -4,6 +4,9 @@ The starting order is random by default (fixed once per response, see runtime.bu
 so it does not bias the answer. Because the starting order is itself a complete order, an
 answer only counts once the participant has moved something or confirmed "Reihenfolge passt so";
 that makes "Pflicht" and "Hinweis" meaningful. Export: one column per option with its rank."""
+from collections.abc import Iterable, Sequence
+from typing import Any
+
 from app import rows
 from app.items import register
 from app.items.base import (
@@ -24,7 +27,7 @@ class Ranking(_Choice):
     code_answer = False  # not a code to compare with: a condition only asks "answered or not" (X17)
     import_rules = {"options": OPTION_RULES, "layout": LAYOUT_RULE, "randomize": r_flag, **CARRY_RULES}
 
-    def missing_codes(self, item, column):
+    def missing_codes(self, item: Any, column: str) -> tuple[int, ...]:
         return (rows.NOT_SHOWN,) if column in self.partial_columns(item) else ()
     label = Both("Rangfolge", "Ranking")
     codes_in_columns = True
@@ -47,14 +50,15 @@ class Ranking(_Choice):
     )
     levels = ("ordinal", "metric")  # ranks; metric shows mean ranks
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {**super().default_config(), "randomize": True}
 
-    def _update_extra_config(self, config, form):
+    def _update_extra_config(self, config: dict[str, Any], form: Any) -> None:
         config["randomize"] = bool(form.get("randomize"))
         config.pop("layout", None)
 
-    def parse_answer(self, item, form, lang="de", meta=None, answers=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Any = None,
+                     answers: Any = None) -> list[str] | None:
         codes = [o["code"] for o in self.visible(item, answers)]  # carried options: the ones this person sees
         order = list(dict.fromkeys(c for c in form.getlist(f"i{item.id}") if c in codes))
         if not form.get(f"i{item.id}_touched") or sorted(order) != sorted(codes):
@@ -63,7 +67,7 @@ class Ranking(_Choice):
             return None
         return order
 
-    def soft_warning(self, item, answer, lang):
+    def soft_warning(self, item: Any, answer: Any, lang: str | None) -> str | None:
         """The given start order, neither moved nor confirmed: asked once instead of losing it as missing (an
         optional question; a required one says so as an error; UI/UX audit 2026-10-05, V37)."""
         if answer is None and not item.required:
@@ -73,12 +77,13 @@ class Ranking(_Choice):
                       "“Next” continues without an answer.")
         return None
 
-    def display_value(self, item, form, meta=None):
+    def display_value(self, item: Any, form: Any, meta: Any = None) -> list[str] | None:
         codes = [o["code"] for o in item.config.get("options", [])]
         order = list(dict.fromkeys(c for c in form.getlist(f"i{item.id}") if c in codes))
         return order if order and form.get(f"i{item.id}_touched") else None
 
-    def ordered_options(self, item, lang, answer=None, start_order=None, answers=None):
+    def ordered_options(self, item: Any, lang: str | None, answer: Any = None, start_order: Any = None,
+                        answers: Any = None) -> list[dict[str, Any]]:
         """Options in the order to show: the given answer, else the (random) start order. answers: see options."""
         opts = self.options(item, lang, answers)
         if isinstance(answer, list) and answer and {o["code"] for o in opts} == set(answer):
@@ -89,7 +94,7 @@ class Ranking(_Choice):
             return sorted(opts, key=lambda o: rank.get(o["id"], len(rank)))
         return opts
 
-    def own_order(self, item, answer, answers=None):
+    def own_order(self, item: Any, answer: Any, answers: Any = None) -> list[str] | None:
         """The stored order if it names the options this person sees, else None (not answered)."""
         codes = {o["code"] for o in self.visible(item, answers)}
         return answer if isinstance(answer, list) and answer and set(answer) == codes else None
@@ -97,7 +102,7 @@ class Ranking(_Choice):
     # the start order is a complete order: whether it was kept as it was, its own column (UI/UX audit 2026-10-16, 105)
     kept_start_label = "Startreihenfolge unverändert bestätigt (1 = ja, 0 = geändert)"
 
-    def kept_start(self, item, answer, order):
+    def kept_start(self, item: Any, answer: Any, order: Any) -> int | None:
         if not isinstance(answer, list) or not answer:
             return None
         code_of = {o["id"]: o["code"] for o in item.config.get("options", [])}
@@ -106,20 +111,20 @@ class Ranking(_Choice):
                  else [o["code"] for o in item.config.get("options", []) if o["code"] in seen])
         return int(answer == start)
 
-    def order_codes(self, item):
+    def order_codes(self, item: Any) -> dict[str, str] | None:
         if not item.config.get("randomize", True):  # the start order; keeping it is a valid answer
             return None
         return {o["id"]: f"{item.code}_{o['code']}" for o in item.config.get("options", [])}
 
     # piping: what stands on a rank (<code>_rank1 = the label of the option put first); the data set holds it
     # the other way round, a rank per option
-    def pipeable(self, item):
+    def pipeable(self, item: Any) -> bool:
         return False
 
-    def pipe_parts(self, item, lang):
+    def pipe_parts(self, item: Any, lang: str | None) -> list[tuple[str, str]]:
         return [(f"{item.code}_rank{n}", f"Platz {n}") for n in range(1, len(item.config.get("options", [])) + 1)]
 
-    def pipe_part_text(self, item, answer, name, lang):
+    def pipe_part_text(self, item: Any, answer: Any, name: str, lang: str | None) -> str:
         from app.items.base import plain
 
         prefix = f"{item.code}_rank"
@@ -130,12 +135,13 @@ class Ranking(_Choice):
         chosen = next((o for o in item.config.get("options", []) if 1 <= n <= len(answer) and o["code"] == answer[n - 1]), None)
         return (plain(labels.get(chosen["id"], "")) or chosen["code"]) if chosen else ""
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         labels = item.text("options") or {}
         return [(f"{item.code}_{o['code']}", f"Rang von „{labels.get(o['id'], o['code'])}“ (1 = oben)")
                 for o in item.config.get("options", [])]
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]]:
         n = len(item.config.get("options", []))
         notes = [in_lang(ui, "1 = oben", "1 = top")] + ([in_lang(
             ui, "zufällige Startreihenfolge, siehe Spalte {col} (in einer Schleife mit der Nummer des Durchgangs am Ende)",
@@ -143,14 +149,15 @@ class Ranking(_Choice):
             col=f"{item.code}_order")] if self.order_codes(item) else [])
         return "Rang", in_lang(ui, "1 bis {n}", "1 to {n}", n=n), notes + self._carry_note(item, column, ui)
 
-    def normalized(self, item, table, passes=()):
+    def normalized(self, item: Any, table: Iterable[Any],
+                   passes: Iterable[int] = ()) -> dict[str, tuple[list[float], int]]:
         """Ranks made comparable when people rank different numbers of options (carried options, R-6): per
         option the values (k - r) / (k - 1) of everyone who ranked it among k >= 2 options (1 = top, 0 = bottom),
         and how many put it first. {code: ([values], top count)}; in a loop every pass counts."""
         from app import results
 
         codes = [o["code"] for o in item.config.get("options", [])]
-        out = {c: ([], 0) for c in codes}
+        out: dict[str, tuple[list[float], int]] = {c: ([], 0) for c in codes}
         for row in table:
             for s in [f"_{n}" for n in passes] or [""]:
                 ranks = {}
@@ -167,7 +174,8 @@ class Ranking(_Choice):
                     out[c] = (values, top + (r == 1))
         return out
 
-    def results(self, item, table, lang, passes=()):
+    def results(self, item: Any, table: Iterable[Any], lang: str | None,
+                passes: Iterable[int] = ()) -> list[dict[str, Any]] | None:
         """Results page, only for rankings where not everyone saw every option: per option the mean normalised
         rank and the share put first, among those who saw it; best first. None otherwise (mean ranks compare)."""
         import statistics
@@ -184,7 +192,8 @@ class Ranking(_Choice):
                         "mean": statistics.fmean(values) if values else None, "top": top / len(values) if values else None})
         return sorted(out, key=lambda r: (r["mean"] is None, -(r["mean"] or 0)))
 
-    def summary(self, item, table, lang, passes=(), persons=None):
+    def summary(self, item: Any, table: Iterable[Any], lang: str | None, passes: Iterable[int] = (),
+                persons: Sequence[Any] | None = None) -> list[dict[str, Any]]:
         """Results page, rankings everyone saw in full (UI/UX audit 2026-10-05, V56): per option the mean rank with
         its 95 % t-interval and the share put first; best (lowest mean rank) first. In a loop every pass counts, but
         the interval is over persons (cluster-robust, intervals.cluster_mean_ci): passes and the entries of one
@@ -198,6 +207,8 @@ class Ranking(_Choice):
         out = []
         for o in self.options(item, lang):
             cols = [f"{item.code}_{o['code']}_{n}" for n in passes] or [f"{item.code}_{o['code']}"]
+            values: list[float]
+            groups: dict[Any, list[float]]
             values, groups = [], {}
             for n, r in enumerate(table):
                 for c in cols:
@@ -217,7 +228,7 @@ class Ranking(_Choice):
                         "top": sum(1 for v in values if v == 1) / len(values) if values else None})
         return sorted(out, key=lambda r: (r["mean"] is None, r["mean"] or 0))
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         rank = {code: n for n, code in enumerate(answer or [], start=1)}
         # a ranking holds every option the person saw: a carried option that is not in it was not shown
         return {f"{item.code}_{o['code']}": rank.get(o["code"], rows.NOT_SHOWN if rank and rows.partial(o) else None)
