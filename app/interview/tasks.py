@@ -29,6 +29,9 @@ per task and, like the transcript export, a line at the time mark in the transcr
 in italics and without a speaker in Word and PDF (switchable off like the time marks; the transcript head names these
 insertions, so the transcript still follows Dresing & Pehl, 2018); the category system a code "Aufgabe" per task
 under its Leitfrage, to mark the talk about it."""
+from collections.abc import Iterable
+from typing import Any
+
 from app.items.base import DONT_KNOW, plain
 
 TIME_KEY = "tasks"  # Response.interview[TIME_KEY]
@@ -37,14 +40,14 @@ BARTON = ("Barton, K. C. (2015). Elicitation techniques: Getting people to talk 
           "about. Theory & Research in Social Education, 43(2), 179–205. https://doi.org/10.1080/00933104.2015.1034392")
 
 
-def tasks(survey):
+def tasks(survey: Any) -> list[Any]:
     """The tasks of the Themenblöcke in the order of the guide."""
     from app.interview import base as interview
 
     return [i for b in interview.guide_blocks(survey) for i in b.items if i.type in interview.TASK_ITEM_TYPES]
 
 
-def kind_name(item, ui=None):
+def kind_name(item: Any, ui: str | None = None) -> str:
     """The kind of task in the reader's language: Rangfolge, Kartensortierung, Likert-Bewertung, Bildauswahl."""
     from app.interview import base as interview
     from app.items.base import reader
@@ -54,13 +57,13 @@ def kind_name(item, ui=None):
     return names.get(key) or str(item.kind.label)
 
 
-def name(item, lang=None):
+def name(item: Any, lang: str | None = None) -> str:
     """The task's short name: its question (shortened), else its code."""
     text = " ".join(plain(item.text("question", lang) or "").split())
     return (text[:NAME_MAX - 1].rstrip() + "…" if len(text) > NAME_MAX else text) or item.code
 
 
-def result_text(item, answer, lang):
+def result_text(item: Any, answer: Any, lang: str | None) -> str:
     """The result as a line of text in the survey's language: "1 Preis, 2 Qualität, 3 Marke" (ranking), "Pile: card,
     card; Pile: card" (card sort), "Statement: 4 (agree)" (Likert), the label chosen (image choice); "" for none."""
     if answer in (None, "", [], {}):
@@ -72,7 +75,7 @@ def result_text(item, answer, lang):
     if item.type == "card_sort" and isinstance(answer, dict):
         groups = {g["code"]: plain(g["label"]) or g["code"] for g in item.kind.groups(item, lang)}
         own = answer.get("own") or {}
-        parts = []
+        parts: list[str] = []
         for key, cards in (answer.get("s") or {}).items():
             pile = groups.get(key) or own.get(key) or key
             parts.append(f"{pile}: " + ", ".join(by_code.get(c, c) for c in cards))
@@ -95,13 +98,13 @@ def result_text(item, answer, lang):
     return str(answer)
 
 
-def times(row):
+def times(row: Any) -> dict[str, int]:
     """{item id (str): seconds on the interview clock when its result was first given}"""
     raw = (row.interview or {}).get(TIME_KEY) or {}
     return {k: int(v["t"]) for k, v in raw.items() if isinstance(v, dict) and isinstance(v.get("t"), int)} if isinstance(raw, dict) else {}
 
 
-def note_time(row, item, answered, seconds):
+def note_time(row: Any, item: Any, answered: Any, seconds: Any) -> None:
     """Keep (or forget) when the result of `item` was first given; the caller stores the row."""
     raw = dict((row.interview or {}).get(TIME_KEY) or {})
     key = str(item.id)
@@ -112,7 +115,7 @@ def note_time(row, item, answered, seconds):
     row.interview = {**(row.interview or {}), TIME_KEY: raw}
 
 
-def note_by(row, item, by):
+def note_by(row: Any, item: Any, by: str | None) -> None:
     """Keep who gave the result of `item` (app/interview/screen.py): "screen" marks it as given on the interviewee's
     own screen, with the clock when it was shown there ("s"); a later change in the interview view keeps that mark
     and adds "changed" (E8: "vom Interviewenden geändert"). A result entered in the view alone stays unmarked."""
@@ -132,19 +135,20 @@ def note_by(row, item, by):
     row.interview = {**(row.interview or {}), TIME_KEY: raw}
 
 
-def stamp(seconds):
+def stamp(seconds: int) -> str:
     return f"#{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}-0#"
 
 
-def line(item, answer, lang, ui="de", seconds=None):
+def line(item: Any, answer: Any, lang: str | None, ui: str | None = "de", seconds: int | None = None) -> str:
     """[Aufgabe „Wichtigkeit“: 1 Preis, 2 Qualität, 3 Marke] #00:23:10-0# (the time mark only with `seconds`)."""
     head = f"Task “{name(item, lang)}”" if ui == "en" else f"Aufgabe „{name(item, lang)}“"
     text = f"[{head}: {result_text(item, answer, lang)}]"
     return text + (f" {stamp(seconds)}" if seconds is not None else "")
 
 
-def inserts(survey, row, ui="de", marks=True):
+def inserts(survey: Any, row: Any, ui: str | None = "de", marks: bool = True) -> list[tuple[int, str]]:
     """[(seconds, line)] of the tasks of an interview with a result and a time, in the order of the clock."""
+    out: list[tuple[int, str]]
     when, lang, out = times(row), survey.default_language, []
     for item in tasks(survey):
         answer = (row.answers or {}).get(str(item.id))
@@ -155,7 +159,7 @@ def inserts(survey, row, ui="de", marks=True):
     return sorted(out, key=lambda x: x[0])
 
 
-def merge(text, extra):
+def merge(text: str | None, extra: Iterable[tuple[int, str]]) -> tuple[list[str], set[int]]:
     """The lines of a transcript with the lines `extra` ([(seconds, line)]) put in at their time: after the last line
     whose time mark (the last one in it, Dresing & Pehl put it at the end of a turn) is not later than the task's
     time; before the first line if every mark is later, at the end if the transcript has none. ([lines], {indices of
@@ -163,17 +167,19 @@ def merge(text, extra):
     import re
 
     lines = (text or "").replace("\r\n", "\n").split("\n")
-    marks = []
+    marks: list[int | None] = []
     for raw in lines:
         found = re.findall(r"#(\d{1,2}):(\d{2}):(\d{2})-\d#", raw)
         marks.append(max(int(h) * 3600 + int(m) * 60 + int(s) for h, m, s in found) if found else None)
-    at = []
+    at: list[tuple[int, str]] = []
     for t, text_ in extra:
         known = [n for n, m in enumerate(marks) if m is not None]
-        after = [n for n in known if marks[n] <= t]
+        after = [n for n in known if marks[n] <= t]  # type: ignore[operator]  # known: only lines with a mark
         at.append((after[-1] + 1 if after else (0 if known else len(lines)), text_))
+    out: list[str]
+    put: set[int]
     out, put = [], set()
-    by_place = {}
+    by_place: dict[int, list[str]] = {}
     for place, text_ in at:
         by_place.setdefault(place, []).append(text_)
     for n in range(len(lines) + 1):
@@ -185,7 +191,7 @@ def merge(text, extra):
     return out, put
 
 
-def with_lines(survey, row, text, ui="de"):
+def with_lines(survey: Any, row: Any, text: str | None, ui: str | None = "de") -> str | None:
     """The transcript text with the task lines put in (the .qdpx project's document), as one text."""
     extra = inserts(survey, row, ui)
     return "\n".join(merge(text, extra)[0]) if extra else text
