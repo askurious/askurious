@@ -21,16 +21,16 @@ CODE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,31}$")
 SENTENCE_END = re.compile(r"[.!?…:\"“”»«)]$")
 
 
-def _numbered(line):
+def _numbered(line: str) -> tuple[str, bool]:
     m = NUMBER.match(line)
     return (line[m.end():].strip(), True) if m else (line, False)
 
 
-def parse(text):
+def parse(text: str | None) -> list[tuple[str, str, bool]]:
     """[(code, text, reversed)] of the pasted list, at most MAX_STATEMENTS."""
     raw = (text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
     sep = "\t" if any("\t" in line for line in raw) else None
-    rows = []  # (code, text) per line, None for an empty line
+    rows: list[tuple[str, str] | None] = []  # (code, text) per line, None for an empty line
     for line in raw:
         line = line.strip()
         if not line:
@@ -48,7 +48,7 @@ def parse(text):
                 code, line = first.strip(), rest.strip()
         rows.append((code, " ".join(line.split())))
     has_numbers = sum(1 for r in rows if r and _numbered(r[1])[1]) >= 2
-    out = []  # [code, text]
+    out: list[list[str]] = []  # [code, text]
     open_ = False  # the statement above may go on
     started = not has_numbers  # with numbers, what comes before the first one is a heading
     for r in rows:
@@ -73,7 +73,7 @@ def parse(text):
         else:
             out.append([code, line])
         open_ = True
-    result = []
+    result: list[tuple[str, str, bool]] = []
     for code, line in out[:MAX_STATEMENTS]:
         reverse = bool(REVERSED.search(line))
         line = REVERSED.sub("", line).strip()
