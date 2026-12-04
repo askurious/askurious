@@ -1,6 +1,8 @@
 """Minimise recognisable contact details before AI calls; this is not complete anonymisation."""
 import re
 import secrets
+from collections.abc import Callable
+from typing import Any
 
 EMAIL = re.compile(r"(?<![\w@])[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+", re.UNICODE)
 URL = re.compile(r"(?:https?://|www\.)[^\s<>\"']+", re.IGNORECASE)
@@ -9,7 +11,7 @@ PHONE = re.compile(r"(?<!\w)(?:\+|00)?\d(?:[\d ()/.-]{5,}\d)(?!\w)")
 IBAN = re.compile(r"(?<![A-Za-z0-9])[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?(?![A-Za-z0-9])")
 
 
-def contact_details(text, replace):
+def contact_details(text: str, replace: Callable[[str, str], str]) -> str:
     text = URL.sub(lambda m: replace(m.group(), "URL"), text)
     text = IBAN.sub(lambda m: replace(m.group(), "IBAN") if sum(c.isdigit() for c in m.group()) >= 8 else m.group(), text)
     text = EMAIL.sub(lambda m: replace(m.group(), "EMAIL"), text)
@@ -17,18 +19,18 @@ def contact_details(text, replace):
                      else m.group(), text)
 
 
-def redact(text):
+def redact(text: Any) -> str:
     return contact_details(text if isinstance(text, str) else "", lambda value, kind: f"[{kind}]")
 
 
 class TranslationMask:
     """Reversible, call-specific placeholders. The mapping never leaves the server."""
-    def __init__(self, survey):
+    def __init__(self, survey: Any) -> None:
         from app.items import get
 
-        self.values = {}
+        self.values: dict[str, str] = {}
         self.prefix = "__ASKURI_" + secrets.token_hex(8) + "_"
-        self.people = set()
+        self.people: set[str] = set()
         for member in getattr(survey, "members", []):
             self.people.update(value for value in (member.display_name, member.affiliation) if value)
             if member.user:
@@ -43,7 +45,7 @@ class TranslationMask:
 
         self.people.update(escape(value, quote=True) for value in list(self.people))
 
-    def _keep(self, value, kind="PERSON"):
+    def _keep(self, value: str, kind: str = "PERSON") -> str:
         for token, known in self.values.items():
             if known == value:
                 return token
@@ -51,13 +53,13 @@ class TranslationMask:
         self.values[token] = value
         return token
 
-    def mask(self, text):
+    def mask(self, text: str) -> str:
         # Longest first: replacing a person's short name must not expose the rest of their affiliation.
         for value in sorted(self.people, key=len, reverse=True):
             text = re.sub(r"(?<!\w)" + re.escape(value) + r"(?!\w)", lambda m: self._keep(m.group()), text)
         return contact_details(text, self._keep)
 
-    def restore(self, text, source):
+    def restore(self, text: str, source: str) -> str | None:
         expected = {token for token in self.values if token in source}
         found = set(re.findall(re.escape(self.prefix) + r"\d+__", text))
         if expected != found or any(text.count(token) != source.count(token) for token in expected):
