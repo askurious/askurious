@@ -9,7 +9,7 @@
 {% with active="database" %}{% include "admin/_tabs.html" %}{% endwith %}
 <section class="panel" id="programme">
   <h2>{{ de_en("Programme mit Anmeldung (OAuth)", "Programs with sign-in (OAuth)") }}</h2>
-  <p class="muted small">{{ de_en("Ein registriertes Programm schickt Personen zur Anmeldung hierher; wer zustimmt, gibt ihm einen Programmzugang in eigenem Namen. Nur mit PKCE, ohne Geheimnis des Programms.", "A registered program sends people here to sign in; whoever agrees gives it a programme access in their own name. PKCE only, without a secret of the program.") }} <a href="{{ url_for('handbook.page', name='api') }}#{{ de_en('7-programme-mit-anmeldung-oauth', '7-programs-with-sign-in-oauth') }}">{{ de_en("Beschreibung", "Description") }}</a></p>
+  <p class="muted small">{{ de_en("Ein registriertes Programm schickt Personen zur Anmeldung hierher; wer zustimmt, gibt ihm einen Programmzugang in eigenem Namen. Nur mit PKCE, ohne Geheimnis des Programms.", "A registered program sends people here to sign in; whoever agrees gives it a program access in their own name. PKCE only, without a secret of the program.") }} <a href="{{ url_for('handbook.page', name='api') }}#{{ de_en('7-programme-mit-anmeldung-oauth', '7-programs-with-sign-in-oauth') }}">{{ de_en("Beschreibung", "Description") }}</a></p>
   {% if clients %}
   <ul class="export-list">
     {% for c in clients %}

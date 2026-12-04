@@ -171,7 +171,7 @@ def test_the_site_admins_template_is_a_starting_point_only(client, survey):
     org_id = _main(client)
     url = f"/admin/orgs/{org_id}/template"
     page = client.get(f"/admin/orgs/{org_id}").data.decode()
-    assert "Design der Einrichtung" in page and 'name="rwth"' not in page and "Keine Vorlage." in page
+    assert "Design der Einrichtung" in page and 'name="rwth"' not in page and "Kein Designvorschlag." in page
     assert 'name="rwth"' not in client.get("/admin/orgs").data.decode()              # no tick "RWTH" any more
     # without an organisation design the template becomes it
     assert "als Organisationsdesign übernommen" in _upload(client, url, _file("rwth"), action=None)
@@ -183,10 +183,10 @@ def test_the_site_admins_template_is_a_starting_point_only(client, survey):
     got = _org(client)
     assert got["light"]["name"] == "Papier" and got["t_light"]["name"] == "Salbei"
     page = client.get(f"/org/{org_id}/design").data.decode()
-    assert "Vorlage übernehmen" in page
+    assert "Designvorschlag übernehmen" in page
     client.post(f"/org/{org_id}/design", data={"action": "design_template"})
     assert _org(client)["light"]["name"] == "Salbei"
-    assert "Vorlage übernehmen" not in client.get(f"/org/{org_id}/design").data.decode()
+    assert "Designvorschlag übernehmen" not in client.get(f"/org/{org_id}/design").data.decode()
     assert client.get(f"/admin/orgs/{org_id}/template/light.json").status_code == 200
     client.post(url, data={"action": "remove", "mode": "light"})
     assert _org(client)["t_light"] is None and _org(client)["light"]["name"] == "Salbei"

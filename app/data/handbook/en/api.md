@@ -1,16 +1,16 @@
-# Programme access (interface)
+# Program access (interface)
 
-With programme access a script or program loads surveys, data sets, interviews and metadata straight from Askurious, without downloading by hand each time. The interface lives under `/api/v1`, speaks JSON and gives the same files as the buttons under “Export”. Its description is machine-readable at [/api/v1/openapi.json](/api/v1/openapi.json) (OpenAPI 3.1) and below as a reference; both are made from the same list of requests.
+With program access a script or program loads surveys, data sets, interviews and metadata straight from Askurious, without downloading by hand each time. The interface lives under `/api/v1`, speaks JSON and gives the same files as the buttons under “Export”. Its description is machine-readable at [/api/v1/openapi.json](/api/v1/openapi.json) (OpenAPI 3.1) and below as a reference; both are made from the same list of requests.
 
 ## 1. Creating a token
 
-Under Account › Connections › **Programme access**, “Create token” opens a dialog: a name (what for), the validity (90 days by default, at most 365), the **scopes** and the surveys (all or only chosen ones). You also confirm that data leave the platform through the token and that you are responsible for the program. Creating one needs a recent sign-in.
+Under Account › Connections › **Program access**, “Create token” opens a dialog: a name (what for), the validity (90 days by default, at most 365), the **scopes** and the surveys (all or only chosen ones). You also confirm that data leave the platform through the token and that you are responsible for the program. Creating one needs a recent sign-in.
 
 Under each token, **Recent calls** unfolds the last 20 requests and tool calls from the access log: time, kind, survey and scope or tool.
 
 The token (it starts with `askpt_`) is shown exactly once; Askurious stores only a checksum. Keep it as an environment variable, for example `ASKURIOUS_TOKEN` in the file `.Renviron`, not in the script.
 
-A token stands for you: it reads what you may read, and never more. Your role in each survey is checked at every request. The token ends when it expires, when it is revoked, when you change your password, with “Sign out everywhere”, when the account is blocked or its period ends, when the account is deleted and when the admins of your organisation switch programme access off.
+A token stands for you: it reads what you may read, and never more. Your role in each survey is checked at every request. The token ends when it expires, when it is revoked, when you change your password, with “Sign out everywhere”, when the account is blocked or its period ends, when the account is deleted and when the admins of your organisation switch program access off.
 
 ## 2. Scopes
 
@@ -62,7 +62,7 @@ AI agents (MCP clients) sign in in the same way. Without registration this works
 
 The address names the version (`/api/v1`). Version 1 only adds: new requests, new parameters with a default, new fields in answers. When something goes away, the headers `Deprecation` and `Sunset` announce it at least six months before.
 
-Agent tokens from before (`askat_…`) are no longer taken by the agent interface; the read tokens of a survey from before no longer exist. New tokens are always programme access tokens.
+Agent tokens from before (`askat_…`) are no longer taken by the agent interface; the read tokens of a survey from before no longer exist. New tokens are always program access tokens.
 
 ## 9. Examples
 

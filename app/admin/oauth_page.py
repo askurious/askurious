@@ -1,5 +1,5 @@
 """Administration > Server › Programme (OAuth): the platform's admins register programs that may ask people for a
-token of the programme access (app/oauth.py; api-konzept.md E3). The block links from the tab "Server"."""
+token of the program access (app/oauth.py; api-konzept.md E3). The block links from the tab "Server"."""
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 

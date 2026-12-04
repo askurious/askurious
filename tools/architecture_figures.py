@@ -103,7 +103,7 @@ def compose_services():
 
 # the people in front: (x, w, class, title, line, what they ask)
 CLIENTS = [
-    (30, 230, "res", "Researchers and admins", "browsers, programmes, AI agents", "main address, /api/v1, /mcp"),
+    (30, 230, "res", "Researchers and admins", "browsers, programs, AI agents", "main address, /api/v1, /mcp"),
     (272, 246, "par", "Participants", "browsers, diary app", "participants' address"),
     (530, 238, "int", "Interviewers", "without an account, by link", "own address (optional)"),
     (780, 150, "box", "Status page", "open to read", "status address"),

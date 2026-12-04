@@ -300,7 +300,7 @@ def with_standard():
 
 def csv_body(survey, kind, pool, sep, scales, standard=False):
     """The data set ("data") or the codebook ("codebook") as CSV for a data pool: the button of the export page and
-    a token of the programme access (app/data_access_page.py) get the same file."""
+    a token of the program access (app/data_access_page.py) get the same file."""
     from app import export
 
     sources = pool["sources"]

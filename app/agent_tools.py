@@ -52,7 +52,7 @@ from app.lang import de_en
 FEATURE = "agent"  # app/experimental.py: only the coding help (scope agent:data) stays behind it (MCP concept E14)
 # scope of an agent token (askat_): reading; and changing drafts; and new drafts
 READ, EDIT, CREATE = "read", "edit", "create"
-# the scopes of the programme access (app/api_tokens.py) the scope of an agent token stands for
+# the scopes of the program access (app/api_tokens.py) the scope of an agent token stands for
 TOKEN_SCOPES = {READ: ("agent:read",), EDIT: ("agent:read", "agent:edit"),
                 CREATE: ("agent:read", "agent:edit", "agent:create")}
 MAX_FIELDS = 5000  # form fields an update may send (a large choice design has a few hundred)
@@ -67,12 +67,12 @@ class Agent:
     person's surveys)."""
 
     user: object
-    token_id: int | str | None  # "p12": a token of the programme access (app/api_tokens.py)
+    token_id: int | str | None  # "p12": a token of the program access (app/api_tokens.py)
     name: str
-    scope: str = READ  # of an agent token (askat_); a token of the programme access gives `scopes` instead
+    scope: str = READ  # of an agent token (askat_); a token of the program access gives `scopes` instead
     surveys: list | None = None
     images: bool = False  # the token's tick "generate images" (generate_image)
-    scopes: tuple | None = None  # the scopes of a token of the programme access (app/api_tokens.py)
+    scopes: tuple | None = None  # the scopes of a token of the program access (app/api_tokens.py)
     groups: tuple | None = None  # the tool groups the client chose (/mcp?tools=…, GROUPS); None = all
 
     def chosen(self):
@@ -99,7 +99,7 @@ class Tool:
     consequential: bool = False
     untrusted: bool = False  # the result holds text people wrote (survey content): data, never instructions
     title: tuple = ()  # (German, English) for people; a tool of a request takes the title of its registry entry
-    scope: str = "agent:read"  # the scope of the programme access a token needs to be offered this tool
+    scope: str = "agent:read"  # the scope of the program access a token needs to be offered this tool
     images: bool = False  # offered only to a token with the tick "generate images"
     api: str | None = None  # the request of /api/v1 whose logic it shares (endpoint in app/api/registry.py)
     editor: bool = False  # a reading tool of the editor (no request of /api/v1 answers it)
@@ -179,7 +179,7 @@ class ToolError(Exception):
 
 def tool(name, description, properties=None, required=(), role="viewer", read_only=True, consequential=False,
          untrusted=False, title=(), scope=None, images=False, api=None, editor=False):
-    """Register a tool. `scope`: the scope of the programme access it needs (default agent:read to read, agent:edit to
+    """Register a tool. `scope`: the scope of the program access it needs (default agent:read to read, agent:edit to
     change); a tool of a request (`api`) needs the scope of that request."""
     def register(run):
         schema = {"type": "object", "properties": properties or {}, "additionalProperties": False}

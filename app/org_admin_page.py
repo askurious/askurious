@@ -338,7 +338,7 @@ def names_choice(org_id):
 @bp.route("/<int:org_id>/people/programme-access", methods=["POST"])
 @autosave.aware
 def api_choice(org_id):
-    """Whether the accounts at home in this organisation may use the programme access (app/api_tokens.py,
+    """Whether the accounts at home in this organisation may use the program access (app/api_tokens.py,
     api-konzept.md E13): switched off, their tokens stop at once and no new ones are made."""
     from app import api_tokens
 

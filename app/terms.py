@@ -75,7 +75,7 @@ CHANGES = (
     ("2026-12-02", "Dienste Dritter (Abschnitt 6): Programmzugänge, Webhooks und Programme mit Anmeldung: Über ein "
                    "persönliches Token oder ein zugelassenes Programm lädt ein Programm Ihrer Wahl Daten in Ihrem Namen; "
                    "dafür sind Sie verantwortlich wie für einen Download von Hand.",
-     "Third-party services (section 6): programme access, webhooks and programs with sign-in: through a personal "
+     "Third-party services (section 6): program access, webhooks and programs with sign-in: through a personal "
      "token or an allowed program a program of your choice loads data in your name; you are responsible for it as for "
      "a download by hand.", (6,)),
     ("2026-11-18", "Anonymität (Abschnitt 3): „Interviews kodieren“ ist jetzt für alle Forschenden da; wer Transkripte "

@@ -8879,3 +8879,39 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Ralf: „Vignetten-Export beheben“. long_rows (Langformat der Vignetten): Ein gespeicherter Plan, dessen Profile nicht mehr eine Stufe je Faktor haben (vor dem Hinzufügen oder Entfernen eines Faktors gemacht), gibt leere Faktorzellen. Vorher kürzte zip() die Zeile, und jede Antwort rutschte in die Spalten der Faktoren. Test in tests/analysis/test_vignettes.py; er schlägt mit dem alten Code fehl.
 - level_numbers und deck_table (Vorschau) paaren bei so einem Plan wie bisher bis zur kürzeren Liste: strict=False mit Kommentar.
 - Damit haben die Kernmodule keine Stelle mehr ohne strict.
+
+## 2026-12-04: UX-Prüfung, Paket A: Defekte im Web (#671)
+
+- Ralf: „alles wie empfohlen umsetzen“ (Prüfung mit 54 Punkten E1–E54, Pakete A–F).
+- E27: Kaputte Regeln in app.css und css/public.css repariert (lose `}`, Deklarationen außerhalb einer Regel, fehlender Anfang von `@media (prefers-reduced-motion: no-preference)`). Neuer Test tests/ui/test_css_syntax.py prüft jedes Stylesheet auf ganze Regeln.
+- E28–E30, E32: Dunkelmodus (Variablen-Chips, Badge „ausgemustert“), gemeinsamer Fokusring und `--on-accent` in live.css und transcript_coding.css, live.css nicht mehr doppelt geladen.
+- E33: Zwei deutsche Texte in der englischen Oberfläche übersetzt (Tooltip des Anteilsbalkens, Vollbild-Hinweis).
+- E1, E37: „Alle anderen Sitzungen beenden“ fragt rot nach; neun Dialoge nennen ihr Verb statt „OK“; vier rote Rückfragen haben jetzt einen roten Knopf.
+- E5: Der Dialog des Konstrukt-Pools lädt erst nach dem letzten erfolgreichen Speichern neu.
+
+## 2026-12-04: UX-Prüfung, Paket B: Teilnehmende und Barrierefreiheit (#673)
+
+- E13: Kartensortierung, Q-Sort, 2D-Position, Karte und Konstantsumme behalten ihren Stand beim Neuladen.
+- E14: Interview-Bildschirm nennt Fehler je Frage (aria-invalid, aria-describedby, Übersicht bei mehreren).
+- E15–E19: Tagebuch-Beitritt bei geschlossener Studie neutral, Live-Folien mit ↑ ↓, IAT nennt die Tasten (E/I auch auf anderen Belegungen), Suchfeld übernimmt Fehlerzustand, Live mit einer Statuszeile.
+- E20 (Ralf: wie empfohlen): eigener Link „Barrierefreiheit“ in der Fußzeile neben „Datenschutz & Impressum“; ersetzt die Entscheidung vom 13.10.2026, die Erklärung nur über die Datenschutzseite zu verlinken.
+- E21–E23: „Aufgabe beenden“ fragt nach, Textfeld von „Anderes, und zwar“ neben dem Label, 2D-Position sagt die Koordinaten an.
+- E26 (nur ARIA): aria-current an option entfernt, Radiogruppe der Markierung ohne Löschknopf, PSM-Meldung außerhalb des Labels, Endpunkt-Likert mit „n von m“.
+
+## 2026-12-04: UX-Prüfung, Paket C: Forschende (#674)
+
+- E3: Häkchen und Zeiten in den Block-Einstellungen speichern im Hintergrund; Seite und geöffnete Faltung bleiben, ↶ ↷ und Kopfzeile folgen.
+- E4: „Standard der Skalen“ speichert selbst, Leserolle sieht die Felder gesperrt; „Festlegen und auf alle Skalen anwenden“ bleibt ein eigener Knopf.
+- E8: Eingebetteter Element-Editor (Live, Leitfaden) ohne eigene ↶ ↷; er meldet seine Speicherungen an den Kopf der Seite.
+- E9: ↶ ↷ auch auf „Interviews“.
+- E11: Querverweis im Export auf „Ergebnisse“, „Alle aufklappen“ in den Einstellungen von Live und Leitfaden.
+- E12: Hochgeladene Scans zeigen ihren Lesefortschritt laufend wie die Transkription (neue Route paper.upload_status).
+- E24: Knoten im Ablauf mit Zeiger statt HTML5-Drag-and-Drop, damit auch auf Touch-Geräten.
+
+## 2026-12-04: UX-Prüfung, Paket D: Wortlaut (#675)
+
+- E34: design.html sagt „Farbschema“; Glossar an das Kontomenü angeglichen („Profil und Anmeldung“, „Anzeige und Sprache“).
+- E35: Live-Präsentation nennt „Export“, „Text der Endseite“ und „Merge permanently“; das von der Plattform bereitgestellte Organisationsdesign heißt „Designvorschlag“ statt „Vorlage“ (auch im Glossar und Handbuch).
+- E36: Englisch einheitlich „program access“ statt „programme access“ (Studiengang bleibt „degree programme“).
+- E38 (Ralf: wie empfohlen): Startseite sagt „Leitfragen“ statt „Kernfragen“; „Drei Arten zu fragen“ bleibt, bis die iOS-App im App Store ist.
+- E53: Tagebuch nennt „Android und iPhone“ erst, wenn DIARY_IOS_APP_URL gesetzt ist; „Forschungsteam“ → „die Forschenden“ (mit allen Teilnahmesprachen).

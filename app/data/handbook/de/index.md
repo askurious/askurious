@@ -172,7 +172,7 @@ Hier stehen die, denen Sozialwissenschaftlerinnen, Sozialwissenschaftler und Stu
 | Einrichtung | institution | wo eine forschende Person arbeitet, aus ORCID übernommen |
 | Lernhilfen | learning aids | die „Warum?“-Erklärungen und das Glossar der Kennzahlen, für Einsteigende; abschaltbar unter Konto › Anzeige und Sprache |
 | Passkey | passkey | Anmelden mit Fingerabdruck, Gesichtserkennung, Geräte-PIN oder Sicherheitsschlüssel, immer zusätzlich zu ORCID oder E-Mail-Adresse und Passwort |
-| Programmzugang, Token | programme access, token | ein Token unter Konto › Verbindungen, mit dem Skripte, Programme und KI-Agenten im Namen einer Person lesen oder schreiben |
+| Programmzugang, Token | program access, token | ein Token unter Konto › Verbindungen, mit dem Skripte, Programme und KI-Agenten im Namen einer Person lesen oder schreiben |
 | Bereich | scope | was ein Token darf, z. B. „Befragungen lesen“ oder „KI-Agent: Entwürfe bearbeiten“; beim Anlegen gewählt |
 | Webhook | webhook | meldet einem Programm ein Ereignis einer Befragung, etwa eine abgeschlossene Teilnahme; nie Antworten |
 | KI-Agent (MCP) | AI agent (MCP) | ein eigenes KI-Programm, das über die KI-Agenten-Schnittstelle mit einem Programmzugang Befragungen liest und Entwürfe bearbeitet |

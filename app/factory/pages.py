@@ -243,7 +243,7 @@ def install(app):
 
     _blueprint(app, "data_access", "app.data_access_page")  # read tokens for R and Python (export page)
 
-    _blueprint(app, "api_tokens", "app.api_tokens_page")  # tokens of the programme access (page "Konto")
+    _blueprint(app, "api_tokens", "app.api_tokens_page")  # tokens of the program access (page "Konto")
     _blueprint(app, "webhooks", "app.webhooks_page")  # notifications of programs, per survey (export page)
     _blueprint(app, "oauth", "app.oauth_page")  # programs registered for OAuth 2.1 (app/oauth.py)
     _blueprint(app, "mcp", "app.mcp")  # the MCP endpoint for AI agents (for everyone)

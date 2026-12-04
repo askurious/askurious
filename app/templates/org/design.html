@@ -48,9 +48,9 @@
   <p class="muted small">{{ de_en("Der Standard der Organisation: Neue Befragungen beginnen damit, mit einem dunklen dazu wechseln sie nach der Einstellung des Geräts zwischen hell und dunkel. Alle Mitglieder finden es oben in der Auswahl des Erscheinungsbilds; ändern können sie nur ihre Kopie. Bestehende Befragungen behalten ihr Aussehen.", "The standard of the organisation: new surveys start with it; with a dark one as well they switch between light and dark after the device's setting. All members find it at the top of the appearance choices; they can only change their copy. Existing surveys keep their look.") }}</p>
   {{ why("org_design") }}
   {% if template_differs %}
-  <div class="flash flash-warning org-design-template"><span>{{ de_en("Die Plattform hat eine Vorlage für Ihr Organisationsdesign bereitgestellt.", "The platform has provided a template for your organisation design.") }}</span>
-    <form method="post" action="{{ url_for('org.design_action', org_id=org.id) }}" class="inline" data-confirm="{{ de_en('Vorlage der Plattform als Organisationsdesign übernehmen? Das bisherige Organisationsdesign wird ersetzt.', 'Apply the platform template as organisation design? The current organisation design is replaced.') }}" data-confirm-ok="{{ de_en('Übernehmen', 'Apply') }}">
-      {{ csrf() }}<input type="hidden" name="action" value="design_template"><button class="button button-secondary button-small">{{ de_en("Vorlage übernehmen", "Apply template") }}</button></form></div>
+  <div class="flash flash-warning org-design-template"><span>{{ de_en("Die Plattform hat einen Designvorschlag für Ihr Organisationsdesign bereitgestellt.", "The platform has provided a suggested design for your organisation design.") }}</span>
+    <form method="post" action="{{ url_for('org.design_action', org_id=org.id) }}" class="inline" data-confirm="{{ de_en('Designvorschlag der Plattform als Organisationsdesign übernehmen? Das bisherige Organisationsdesign wird ersetzt.', 'Accept the suggested design of the platform as organisation design? The current organisation design is replaced.') }}" data-confirm-ok="{{ de_en('Übernehmen', 'Apply') }}">
+      {{ csrf() }}<input type="hidden" name="action" value="design_template"><button class="button button-secondary button-small">{{ de_en("Designvorschlag übernehmen", "Apply template") }}</button></form></div>
   {% endif %}
   <div class="admin-theme-logos">
     {% for side in sides %}
