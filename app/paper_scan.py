@@ -12,6 +12,8 @@ tells) or "?" (in between: checked by hand). A writing field is "ink" or "o".
 Uploads: PDF files from a scanner (the page images inside are read with pypdf, BSD; a PDF made of text, not of
 scans, has none and is refused), JPEG, PNG and TIFF (also several pages)."""
 import io
+from collections.abc import Iterator
+from typing import Any
 
 import numpy as np
 from PIL import Image
@@ -32,7 +34,7 @@ INSET_BOX, INSET_WRITE = 0.8, 1.0  # mm kept away from the printed border
 class Unreadable(Exception):
     """A file or a page that cannot be read; `code` says why (for the page)."""
 
-    def __init__(self, code):
+    def __init__(self, code: str) -> None:
         super().__init__(code)
         self.code = code
 
@@ -47,11 +49,11 @@ _EXIF_TURN = {2: Image.Transpose.FLIP_LEFT_RIGHT, 3: Image.Transpose.ROTATE_180,
               8: Image.Transpose.ROTATE_90}
 
 
-def is_pdf(data):
+def is_pdf(data: bytes) -> bool:
     return data[:5] == b"%PDF-"
 
 
-def pages_from_upload(name, data, limit):
+def pages_from_upload(name: str | None, data: bytes, limit: int) -> Iterator[tuple[Any, str | None]]:
     """The pages of an uploaded file, one after another: (grey PIL image, None) or (None, why) for a page that cannot
     be read ("file", "pixels"). Every page is decoded only when it is asked for and made small at once, so no more than
     one page at full size is held; at most `limit` pages. Unreadable("file") if the file is none of the formats."""
@@ -78,7 +80,7 @@ def pages_from_upload(name, data, limit):
         yield _page(img)
 
 
-def _page(img):
+def _page(img: Any) -> tuple[Any, str | None]:
     try:
         w, h = img.size
         if w * h > MAX_PIXELS:
@@ -88,7 +90,7 @@ def _page(img):
         return None, "file"
 
 
-def _pdf_pages(data, limit):
+def _pdf_pages(data: bytes, limit: int) -> Iterator[tuple[Any, str | None]]:
     try:
         from pypdf import PdfReader
 
@@ -97,8 +99,9 @@ def _pdf_pages(data, limit):
         count = len(pages)
     except Exception as e:  # noqa: BLE001 - not a PDF pypdf can read
         raise Unreadable("file") from e
-    last = (None, None)  # the image XObject read last and its result: pages that show the same scan read it once
-    forms = {}  # the forms walked already, over all pages: a form every page shows is walked once (J5)
+    # the image XObject read last and its result: pages that show the same scan read it once
+    last: tuple[Any, Any] = (None, None)
+    forms: dict[int, Any] = {}  # the forms walked already, over all pages: a form every page shows is walked once (J5)
     for k in range(min(count, limit)):
         try:
             xobj = _largest_image(pages[k], forms=forms)
@@ -116,14 +119,15 @@ def _pdf_pages(data, limit):
         yield result
 
 
-def _image_size(xobj):
+def _image_size(xobj: Any) -> tuple[int, int]:
     try:
         return int(xobj["/Width"]), int(xobj["/Height"])
     except (KeyError, TypeError, ValueError):
         return 0, 0
 
 
-def _largest_image(page, depth=0, seen=None, forms=None):
+def _largest_image(page: Any, depth: int = 0, seen: set[int] | None = None,
+                   forms: dict[int, Any] | None = None) -> Any:
     """The largest image XObject a page (or a form on it, three levels deep) holds, by the size its dictionary names;
     nothing is decoded here. forms: {object number: its largest image} of the forms walked on earlier pages of the
     file, so a form shared by every page (or nested ones) is not walked again on each (code review 2026-10-15, J5)."""
@@ -158,7 +162,7 @@ def _largest_image(page, depth=0, seen=None, forms=None):
     return best
 
 
-def _pdf_image(xobj):
+def _pdf_image(xobj: Any) -> tuple[Any, str | None]:
     """One image XObject of a PDF page, checked before it is decoded: its own size, the size its JPEG names (it may
     differ from the dictionary's) and the size of its mask."""
     w, h = _image_size(xobj)
@@ -184,7 +188,7 @@ def _pdf_image(xobj):
     return _page(img)
 
 
-def _grey(img):
+def _grey(img: Any) -> Any:
     """A page as a grey image of at most MAX_SIDE pixels a side. A JPEG is decoded at a smaller scale where it can
     be; transparency is laid on white without an RGBA copy of the page."""
     try:
@@ -203,7 +207,9 @@ def _grey(img):
     side = max(img.size)
     if side > MAX_SIDE:
         f = MAX_SIDE / side
-        img = img.resize((max(1, round(img.width * f)), max(1, round(img.height * f))), Image.LANCZOS)
+        # Image.LANCZOS, QUAD and BILINEAR are set at run time from Pillow's enums; its types do not name them
+        img = img.resize((max(1, round(img.width * f)), max(1, round(img.height * f))),
+                         Image.LANCZOS)  # type: ignore[attr-defined]
     if turn is not None:
         img = img.transpose(turn)
     return img
@@ -212,13 +218,13 @@ def _grey(img):
 # --- finding the page ----------------------------------------------------------------------------
 
 
-def _dark(img, level=DARK):
+def _dark(img: Any, level: float = DARK) -> Any:
     a = np.asarray(img, dtype=np.float32)
     white = float(np.percentile(a, 95)) or 255.0
     return a < white * level
 
 
-def _mark_in(dark, x0, y0, x1, y1, k):
+def _mark_in(dark: Any, x0: int, y0: int, x1: int, y1: int, k: int) -> tuple[Any, Any] | None:
     """The centre (x, y) of the darkest k x k square in a region, refined to the centre of its ink, or None."""
     region = dark[y0:y1, x0:x1].astype(np.float32)
     if region.shape[0] <= k or region.shape[1] <= k:
@@ -238,7 +244,7 @@ def _mark_in(dark, x0, y0, x1, y1, k):
     return x0 + cx, y0 + cy
 
 
-def homography(src, dst):
+def homography(src: Any, dst: Any) -> Any:
     """The 3x3 transform that takes the four points `src` to `dst`."""
     rows, rhs = [], []
     for (x, y), (u, v) in zip(src, dst):
@@ -249,14 +255,14 @@ def homography(src, dst):
     return np.append(h, 1.0).reshape(3, 3)
 
 
-def apply(H, xs, ys):
+def apply(H: Any, xs: Any, ys: Any) -> tuple[Any, Any]:
     """Pixels for points in mm (arrays)."""
     xs, ys = np.asarray(xs, dtype=float), np.asarray(ys, dtype=float)
     d = H[2, 0] * xs + H[2, 1] * ys + H[2, 2]
     return (H[0, 0] * xs + H[0, 1] * ys + H[0, 2]) / d, (H[1, 0] * xs + H[1, 1] * ys + H[1, 2]) / d
 
 
-def _ink_share(dark, H, x, y, w, h, inset):
+def _ink_share(dark: Any, H: Any, x: float, y: float, w: float, h: float, inset: float) -> float:
     """Share of dark pixels inside the rectangle (mm), `inset` mm away from its edges: sampled every quarter of a
     millimetre through the page's transform, so a slanted scan keeps the printed border out."""
     x0, y0, x1, y1 = x + inset, y + inset, x + w - inset, y + h - inset
@@ -271,14 +277,14 @@ def _ink_share(dark, H, x, y, w, h, inset):
     return float(dark[py, px].mean())
 
 
-def _bits(dark, H):
-    bits = []
+def _bits(dark: Any, H: Any) -> list[int]:
+    bits: list[int] = []
     for x, y, w, h in P.code_cells():
         bits.append(1 if _ink_share(dark, H, x, y, w, h, 0.5) > 0.5 else 0)
     return bits
 
 
-def locate(img):
+def locate(img: Any) -> dict[str, Any]:
     """Find the page: {"key", "page", "H" (mm -> px, as lists)} or raise Unreadable("small" | "marks" | "code")."""
     if min(img.size) < MIN_SIDE:
         raise Unreadable("small")
@@ -305,12 +311,12 @@ def locate(img):
     raise Unreadable("code")
 
 
-def measure(img, H, fields):
+def measure(img: Any, H: Any, fields: Any) -> dict[str, Any]:
     """{index: share of ink} for the fields (index, field) of this page; a box with almost no ink but some faint ink
     as [share, faint share]."""
     dark, light = _dark(img), _dark(img, LIGHT)
     H = np.asarray(H, dtype=float)
-    out = {}
+    out: dict[str, Any] = {}
     for index, f in fields:
         if f["k"] == "box":
             share = round(_ink_share(dark, H, f["x"], f["y"], f["w"], f["h"], INSET_BOX), 3)
@@ -327,7 +333,7 @@ def measure(img, H, fields):
     return out
 
 
-def state(field, share):
+def state(field: Any, share: Any) -> str:
     """What a measured field says: "o", "x", "f", "?" for a box; "ink" or "o" for a writing field."""
     if share is None:
         return "o"
@@ -346,7 +352,7 @@ def state(field, share):
     return "f"
 
 
-def snippet(img, H, field, pad=2.0, scale=6.0):
+def snippet(img: Any, H: Any, field: Any, pad: float = 2.0, scale: float = 6.0) -> Any:
     """The field cut out of the page and straightened, `pad` mm around it, `scale` pixels per mm."""
     H = np.asarray(H, dtype=float)
     x0, y0 = field["x"] - pad, field["y"] - pad
@@ -354,4 +360,4 @@ def snippet(img, H, field, pad=2.0, scale=6.0):
     px, py = apply(H, [x0, x0, x1, x1], [y0, y1, y1, y0])
     size = (max(1, int((x1 - x0) * scale)), max(1, int((y1 - y0) * scale)))
     quad = (px[0], py[0], px[1], py[1], px[2], py[2], px[3], py[3])
-    return img.transform(size, Image.QUAD, quad, Image.BILINEAR, fillcolor=255)
+    return img.transform(size, Image.QUAD, quad, Image.BILINEAR, fillcolor=255)  # type: ignore[attr-defined]
