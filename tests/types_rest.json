@@ -213,6 +213,7 @@
   "app.latent_class",
   "app.lc_regression",
   "app.learning_texts",
+  "app.log_mask",
   "app.maxdiff_analysis",
   "app.maxdiff_design",
   "app.methods_text",
