@@ -199,6 +199,7 @@
   "app.hypotheses",
   "app.intervals",
   "app.item_source",
+  "app.items.aca",
   "app.items.maxdiff",
   "app.items.paired",
   "app.items.side_by_side",
