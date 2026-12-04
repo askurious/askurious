@@ -15,6 +15,8 @@ import csv
 import io
 import statistics
 import zipfile
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 from app.interview import base as interview
 from app.interview import data as interview_data
@@ -25,13 +27,14 @@ DRESING_PEHL = ("Dresing, T., & Pehl, T. (2018). Praxisbuch Interview, Transkrip
                 "Regelsysteme für qualitativ Forschende (8. Aufl.). Eigenverlag. https://www.audiotranskription.de/praxisbuch")
 # "filtered": "skipped" set by a filter "Nur stellen, wenn …" (answers[id]["by"] == "filter", app/interview/gate.py)
 STATE_MARK = {"asked": "●", "spontaneous": "◐", "skipped": "○", "filtered": "–"}
-STATE_WORD = {"asked": "gestellt", "spontaneous": "von selbst angesprochen", "skipped": "nicht gestellt",
-              "filtered": "nicht gestellt (Filter)"}  # also the CSV's values
-STATE_WORD_EN = {"asked": "asked", "spontaneous": "raised spontaneously", "skipped": "not asked",
+STATE_WORD: dict[str | None, str] = {  # also the CSV's values
+    "asked": "gestellt", "spontaneous": "von selbst angesprochen", "skipped": "nicht gestellt",
+    "filtered": "nicht gestellt (Filter)"}
+STATE_WORD_EN: dict[str | None, str] = {"asked": "asked", "spontaneous": "raised spontaneously", "skipped": "not asked",
                  "filtered": "not asked (filter)"}
 
 
-def state_of(answer):
+def state_of(answer: Any) -> str | None:
     """The state of a Leitfrage in an interview as the results show it: "filtered" for one a filter left out."""
     answer = answer or {}
     if answer.get("state") == "skipped" and answer.get("by") == "filter":
@@ -39,27 +42,27 @@ def state_of(answer):
     return answer.get("state")
 
 
-def state_words(ui=None):
+def state_words(ui: str | None = None) -> dict[str | None, str]:
     """STATE_WORD in the reader's language (the page's if not given)."""
     return STATE_WORD_EN if reader(ui) == "en" else STATE_WORD
 
 
-def stamp(seconds):
+def stamp(seconds: float | None) -> str:
     """#hh:mm:ss-0# (Dresing & Pehl)."""
     s = int(seconds or 0)
     return f"#{s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}-0#"
 
 
-def rows(survey, trials=False):
+def rows(survey: Any, trials: bool = False) -> list[Any]:
     return [r for r in interview_data.interviews(survey) if trials or r.source == "real"]
 
 
-def questions(survey):
+def questions(survey: Any) -> list[tuple[Any, list[Any]]]:
     """[(block, [Leitfragen])] in the order of the guide."""
     return [(b, [i for i in b.items if i.type == "guide_question"]) for b in interview.guide_blocks(survey)]
 
 
-def answer_text(item, answer, lang):
+def answer_text(item: Any, answer: Any, lang: str | None) -> str:
     if answer in (None, "", [], {}):
         return ""
     if item.type in interview.TASK_ITEM_TYPES:  # a ranking reads "1 Preis, 2 Qualität" (app/interview/tasks.py)
@@ -72,7 +75,7 @@ def answer_text(item, answer, lang):
     return str(answer)
 
 
-def coverage(survey, interviews):
+def coverage(survey: Any, interviews: Sequence[Any]) -> list[dict[str, Any]]:
     """Per Leitfrage: the state in each interview, and per aspect the share of interviews in which it came up. An
     Unterfrage is marked ("sub") to stand indented under its Leitfrage (concept unterfragen, E6)."""
     out = []
@@ -91,11 +94,11 @@ def coverage(survey, interviews):
     return out
 
 
-def durations(survey, interviews):
+def durations(survey: Any, interviews: Iterable[Any]) -> list[dict[str, Any]]:
     """Per Themenblock: planned minutes, median and range of the minutes spent."""
     out = []
     for block in interview.guide_blocks(survey):
-        spent = [((r.interview or {}).get("blocks") or {}).get(str(block.id)) for r in interviews]
+        spent: list[Any] = [((r.interview or {}).get("blocks") or {}).get(str(block.id)) for r in interviews]
         spent = [s / 60 for s in spent if s]
         out.append({"block": block, "planned": interview.planned_minutes(block), "n": len(spent),
                     "median": statistics.median(spent) if spent else None,
@@ -103,7 +106,7 @@ def durations(survey, interviews):
     return out
 
 
-def notes(survey, interviews):
+def notes(survey: Any, interviews: Iterable[Any]) -> list[dict[str, Any]]:
     """Per Leitfrage the notes and time marks of all interviews, with the identifier."""
     out = []
     for block, items in questions(survey):
@@ -119,19 +122,19 @@ def notes(survey, interviews):
     return out
 
 
-def general_notes(interviews):
+def general_notes(interviews: Iterable[Any]) -> list[tuple[Any, Any]]:
     """[(identifier, note)] of the notes on the whole interview (Ralf 2026-10-30)."""
     return [((r.interview or {}).get("label"), (r.interview or {}).get("note")) for r in interviews if (r.interview or {}).get("note")]
 
 
-def _fitting(item):
+def _fitting(item: Any) -> list[tuple[int, dict[str, Any]]]:
     """[(n, concrete question)] of the concrete questions with the switch "trifft zu" (those with Nachfragen and those
     a condition names, concept bedingung-konkrete-frage E), n counting all concrete questions (without their
     Nachfragen) from 1."""
     return [(p["n"], p) for p in item.kind.probe_tree(item, ui="de") if p["fit"]]
 
 
-def answer_items(survey):
+def answer_items(survey: Any) -> list[Any]:
     """The elements whose answers the case overview shows as the type's export columns: the tasks of the
     Themenblöcke (app/interview/tasks.py), then the Kurzfragebogen and the Postskript."""
     from app.interview import tasks as interview_tasks
@@ -139,7 +142,7 @@ def answer_items(survey):
     return [i for i in interview_tasks.tasks(survey) + interview_data.form_items(survey) if i.kind.collects_answer]
 
 
-def overview_columns(survey, used=None):
+def overview_columns(survey: Any, used: bool | None = None) -> list[tuple[str, str]]:
     """The columns of the case overview: meta data, per Leitfrage its state and its aspects (0/1), the tasks and the
     forms with the export columns of their types (a ranking: <code>_<option> = rank)."""
     cols = [("kennung", "Kennung"), ("probe", "Probeinterview (1 = ja)"), ("datum", "Datum"), ("form", "Interviewform"),
@@ -165,13 +168,13 @@ def overview_columns(survey, used=None):
     return cols
 
 
-def _screen_used(survey):
+def _screen_used(survey: Any) -> bool:
     from app.interview import screen as interview_screen
 
     return interview_screen.used(survey)
 
 
-def source_mark(row, item, ui=None):
+def source_mark(row: Any, item: Any, ui: str | None = None) -> str:
     """"(Teilnehmerbildschirm)" or "(Teilnehmerbildschirm, vom Interviewenden geändert)" after a task's result given on
     the interviewee's own screen (app/interview/screen.py, E8); "" for one entered in the interview view."""
     from app.interview import screen as interview_screen
@@ -182,10 +185,10 @@ def source_mark(row, item, ui=None):
     return "(" + in_lang(reader(ui), *interview_screen.SOURCE_WORDS[which]) + ")"
 
 
-def overview_row(survey, r, used=None):
+def overview_row(survey: Any, r: Any, used: bool | None = None) -> dict[str, Any]:
     from app.interview.base import MODES
 
-    meta = r.interview or {}
+    meta: Any = r.interview or {}  # a dict; a missing mode reads as ""
     row = {"kennung": meta.get("label", ""), "probe": int(r.source == "test"), "datum": meta.get("date", ""),
            "form": MODES.get(meta.get("mode"), ""), "dauer_min": round_half_up((meta.get("elapsed") or 0) / 60, 1),
            "interviewt_von": meta.get("by_name", ""), "einwilligung": (meta.get("consent") or {}).get("form", ""),
@@ -215,7 +218,7 @@ def overview_row(survey, r, used=None):
     return row
 
 
-def overview_csv(survey, trials=False):
+def overview_csv(survey: Any, trials: bool = False) -> str:
     from app.export import safe_text
 
     # whether the interviewee's screen was used, once for the file: it loads every interview, and per row that was
@@ -232,10 +235,11 @@ def overview_csv(survey, trials=False):
     return "﻿" + buf.getvalue()
 
 
-def notes_text(survey, r, ui=None):
+def notes_text(survey: Any, r: Any, ui: str | None = None) -> str:
     """One interview as plain text: meta data, per Leitfrage stand, aspects, note and time marks, the forms. The frame
     in the reader's language `ui` (reader())."""
     ui = reader(ui)
+    meta: Any  # a dict; a missing mode reads as ""
     lang, meta = survey.default_language, r.interview or {}
     modes, words = (interview.MODES_EN if ui == "en" else interview.MODES), state_words(ui)
     lines = [f"Interview {meta.get('label', '')} · {meta.get('date', '')} · {modes.get(meta.get('mode'), '')}"
@@ -280,7 +284,7 @@ def notes_text(survey, r, ui=None):
     return "\n".join(lines)
 
 
-def notes_zip(survey, trials=False, ui=None):
+def notes_zip(survey: Any, trials: bool = False, ui: str | None = None) -> bytes:
     ui = reader(ui)
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
@@ -293,7 +297,7 @@ def notes_zip(survey, trials=False, ui=None):
     return buf.getvalue()
 
 
-def notes_docx(survey, trials=False, ui=None):
+def notes_docx(survey: Any, trials: bool = False, ui: str | None = None) -> bytes:
     from app.interview.docx import _document, _head, _note
 
     ui = reader(ui)
@@ -312,7 +316,7 @@ def notes_docx(survey, trials=False, ui=None):
     return out.getvalue()
 
 
-def short_results(survey, trials=False):
+def short_results(survey: Any, trials: bool = False) -> dict[str, Any] | None:
     """The Kurzfragebogen over all interviews, counted as the results of a questionnaire (results.compute, shown with
     surveys/_result_item.html): frequencies of the answers, the most frequent first and "keine Angabe" last, numbers
     with M, median and range. Every interview of the case overview counts, also one not yet ended; None without a
@@ -329,5 +333,5 @@ def short_results(survey, trials=False):
 # --- the pages ---------------------------------------------------------------------------------------------------
 
 
-def _survey(code):
+def _survey(code: str) -> Any:
     return interview_data._survey(code, need="editor")  # notes and data: not for "Ansehen" (concept 5)

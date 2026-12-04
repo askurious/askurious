@@ -198,6 +198,7 @@
   "app.holdouts",
   "app.hypotheses",
   "app.intervals",
+  "app.interview.results",
   "app.item_source",
   "app.items.aca",
   "app.items.drill_down",
