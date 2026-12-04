@@ -8771,3 +8771,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - app/item_paste.py (liest eine eingefügte Liste von Aussagen: Nummern, Überschriften, umbrochene Zeilen, Umpolung, Variablennamen; 2 Funktionen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
 - Deklarationen: `rows`, `out` und `result` in parse.
 - Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich. In der Testdatei jeder Aufruf von parse alt gegen neu (7 Aufrufe): gleich. Dazu 6000 Zufallsrunden mit eingefügten Listen (Nummern in jeder Form, Überschriften, umbrochene Zeilen, Trennstriche, Leerzeilen, Umpolungszeichen, Variablen per Tab und Semikolon, \r\n und \r, mehr als MAX_STATEMENTS, None) für parse und _numbered (31 279 Aufrufe): alle gleich.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 140: Kleine Texthilfen annotiert
+
+- app/text_tools.py (Umlaut-Tabelle und `strings`, alle Texte in verschachtelten Werten; 1 Funktion) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Neue Deklarationen waren nicht nötig.
+- Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. In vier Testdateien (Piping, Textprüfung im Design, Blocklast) jeder Aufruf von strings alt gegen neu, beide Generatoren bis zum Ende gelesen (5796 Aufrufe samt den inneren der Rekursion): gleich. Dazu 6000 Zufallsrunden mit verschachtelten Werten (Dicts, Listen, Tupel, Mengen, Unterklassen von str, Bytes, Zahlen, None, tiefe Verschachtelung) und der Umlaut-Tabelle auf zufälligen Wörtern (12 000 Aufrufe): alle gleich.
