@@ -10,7 +10,6 @@
   <title>{% block title %}{{ survey.title_in(lang) }}{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='participant.css') }}">
   {% if request.blueprint in ('live', 'live_public', 'live_code') %}<link rel="stylesheet" href="{{ url_for('static', filename='live.css') }}">{% endif %}
-  {% if request.blueprint in ('live', 'live_public') %}<link rel="stylesheet" href="{{ url_for('static', filename='live.css') }}">{% endif %}
   {# the survey's theme: variables only, every value validated (app/theme.py); nothing for the standard look #}
   {% set tab_icon = theme_icon(survey if survey is defined else none) %}
   {% if tab_icon %}<link rel="icon" type="{{ tab_icon.type }}" href="{{ url_for('media.serve', survey_uid=survey.uid, filename=tab_icon.file) }}">{% endif %}

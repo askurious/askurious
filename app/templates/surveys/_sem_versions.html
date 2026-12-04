@@ -48,8 +48,8 @@
         <button type="submit" class="button button-secondary button-small">{{ de_en("Umbenennen", "Rename") }}</button></form>
       <form method="post" action="{{ url_for('surveys.results_sem_version', survey_id=survey.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="version" value="{{ v.id }}"><input type="hidden" name="action" value="adopt">
         <button type="submit" class="button button-secondary button-small">{{ de_en("Einstellungen dieser Version übernehmen", "Adopt the settings of this version") }}</button> <span class="hint">{{ de_en("setzt die Einstellungen des Modells im Studienplan zurück; die Hypothesen bleiben", "resets the settings of the model in the research plan; the hypotheses stay") }}</span></form>
-      {% if not r.main %}<form method="post" action="{{ url_for('surveys.results_sem_version', survey_id=survey.id) }}" data-confirm="{{ de_en('Version {k} löschen?', 'Delete version {k}?', k=v.number) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="version" value="{{ v.id }}"><input type="hidden" name="action" value="delete">
-        <button type="submit" class="button button-secondary button-small">{{ de_en("Löschen", "Delete") }}</button></form>{% endif %}
+      {% if not r.main %}<form method="post" action="{{ url_for('surveys.results_sem_version', survey_id=survey.id) }}" data-confirm="{{ de_en('Version {k} löschen?', 'Delete version {k}?', k=v.number) }}" data-confirm-ok="{{ de_en('Version löschen', 'Delete version') }}" data-confirm-danger><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="version" value="{{ v.id }}"><input type="hidden" name="action" value="delete">
+        <button type="submit" class="button button-danger button-small">{{ de_en("Löschen", "Delete") }}</button></form>{% endif %}
     </details>
     {% endfor %}
   </div>
