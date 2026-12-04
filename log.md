@@ -8827,3 +8827,10 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - So meldete der Wächter zwei Zyklen auf Modulebene, die es zur Laufzeit nicht gibt: models.users → organisations und models.surveys → fieldwork/platform/questionnaire/records.
 - Jetzt überspringt er solche Blöcke (auch `typing.TYPE_CHECKING`, auch in Funktionen). Ein `else:` daneben läuft und zählt weiter. Neuer Test test_imports_for_the_type_checker_are_no_edge. Ralf 2026-12-04: „wie empfohlen“.
 - tests/cycles_rest.json: Zyklen auf Modulebene 2 → 0; Importe in Funktionen (6662) und größter Zyklus (406) unverändert.
+
+## 2026-12-04: zip() mit strict in 23 Kernmodulen (B905, erste Gruppe)
+
+- Jedes zip() der 23 Kernmodule mit je einer Stelle trägt jetzt strict (ruff B905). strict=True, wo die Listen gleich lang sein müssen und es nach dem Code auch sind: aus derselben Quelle gebaut (Merkmale und ihre Stufen, eine Zeile je Kette, Zeilen und Spalten von np.nonzero/np.tril_indices, gespeicherter Plan mit ids und profiles aus derselben Liste) oder vorher auf gleiche Länge geprüft (item_jump, maxdiff_analysis, ui_i18n). strict=False, wo Kürzen gewollt ist: Nachbarpaare (date_time, svg_png: zip(x, x[1:])) und die Zeilen eines Editorformulars (image_mark, maxdiff), wo eine Zeile mit fehlendem Feld wie bisher wegfällt.
+- Keine Stelle, die heute still kürzt und mit strict=True ein anderes Ergebnis gäbe.
+- Vorher-nachher: Syntaxbaum aller 23 Dateien gleich, sobald das Schlüsselwort strict von zip() weggelassen wird. In den Tests der Module (134 Testdateien, die Rechentests von HB-Ketten, Latent Class, Zwei-Ebenen-SEM und Papierscan auch mit --full) hat kein strict=True ausgelöst.
+- tests/ruff_rest.json: B905 im ganzen Code 547 → 524, ruff gesamt 2623 → 2600.

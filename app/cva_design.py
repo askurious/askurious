@@ -82,7 +82,7 @@ def _logdet(X: Array) -> float:
 
 
 def _differ(a: Sequence[int], b: Sequence[int], need: int) -> bool:
-    return sum(x != y for x, y in zip(a, b)) >= need
+    return sum(x != y for x, y in zip(a, b, strict=True)) >= need
 
 
 def pairs(levels: Sequence[int], n: int, forbidden: Any = None, seed: Any = None, n_starts: int = 4, max_iter: int = 20,

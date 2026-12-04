@@ -102,7 +102,7 @@ def _walk(de: Any, en: Any, lang: str | None) -> Any:
         return tr(lang, de if isinstance(de, str) else en, en)
     if isinstance(en, (list, tuple)):
         de = de if isinstance(de, (list, tuple)) and len(de) == len(en) else en
-        return type(en)(_walk(d, e, lang) for d, e in zip(de, en))
+        return type(en)(_walk(d, e, lang) for d, e in zip(de, en, strict=True))
     if isinstance(en, dict):
         de = de if isinstance(de, dict) else {}
         return {k: _walk(de.get(k), e, lang) for k, e in en.items()}

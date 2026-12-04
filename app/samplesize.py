@@ -118,7 +118,7 @@ def sources() -> list[tuple[str, list[str]]]:
     as well (for everyone since 2026-10-11)."""
     from app.sem import base as sem
 
-    found = SOURCES if not english() else [(en, refs) for en, (_, refs) in zip(SOURCES_EN, SOURCES)]
+    found = SOURCES if not english() else [(en, refs) for en, (_, refs) in zip(SOURCES_EN, SOURCES, strict=True)]
     return found + [(de_en("Strukturgleichungsmodell: Power des Modelltests (RMSEA); Pfade im Studienplan",
                            "Structural equation model: power of the model test (RMSEA); paths in the research plan"),
                      [sem.MACCALLUM, sem.SATORRA_SARIS, sem.WOLF])]

@@ -242,7 +242,7 @@ def renamed(survey: Any, old: Any, new: Any, touched: list[Any] | None = None) -
     from app.panel import entry as panel
 
     if isinstance(old, (list, tuple)):  # the names of single values, before and after: each follows
-        return sorted({code for a, b in zip(old, new) for code in renamed(survey, a, b, touched)})
+        return sorted({code for a, b in zip(old, new, strict=True) for code in renamed(survey, a, b, touched)})
     if old == new or old in BUILTIN_VARIABLES | {p["name"] for p in panel.config(survey)["params"]}:
         return []
     users: list[Any] = []

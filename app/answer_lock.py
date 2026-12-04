@@ -127,7 +127,7 @@ def refused_shape(survey: Any, item: Any, before: dict[str, Any], after: dict[st
         formula = before.get("read", {}).get("formula")
         if formula is not None:
             old = SimpleNamespace(id=item.id, type=item.type, block=item.block,
-                                  config=dict(zip(item.kind.formula_keys, formula)), kind=item.kind)
+                                  config=dict(zip(item.kind.formula_keys, formula, strict=True)), kind=item.kind)
             return changed if fixed(survey, old) else []
     return changed if changed and fixed(survey, item) else []
 

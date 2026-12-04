@@ -61,9 +61,6 @@
   "SIM105": 1,
   "SLF001": 40
  },
- "app/answer_lock.py": {
-  "B905": 1
- },
  "app/api/base.py": {
   "SLF001": 4
  },
@@ -143,9 +140,6 @@
  },
  "app/carry.py": {
   "SLF001": 1
- },
- "app/cbc_analysis.py": {
-  "B905": 1
  },
  "app/cdif.py": {
   "SLF001": 7
@@ -258,7 +252,6 @@
  },
  "app/cva_design.py": {
   "B007": 1,
-  "B905": 1,
   "SLF001": 2
  },
  "app/cva_hb.py": {
@@ -435,8 +428,7 @@
  },
  "app/hb_chains.py": {
   "B023": 1,
-  "B904": 1,
-  "B905": 1
+  "B904": 1
  },
  "app/hb_convergence.py": {
   "B905": 1
@@ -546,12 +538,6 @@
  "app/invites_page.py": {
   "SLF001": 12
  },
- "app/item_jump.py": {
-  "B905": 1
- },
- "app/items/aca.py": {
-  "B905": 1
- },
  "app/items/acbc.py": {
   "B905": 6
  },
@@ -579,15 +565,11 @@
   "SLF001": 1
  },
  "app/items/constant_sum.py": {
-  "B905": 1,
   "SIM102": 1,
   "SLF001": 4
  },
  "app/items/cva.py": {
   "B905": 2
- },
- "app/items/date_time.py": {
-  "B905": 1
  },
  "app/items/discounting.py": {
   "B905": 7
@@ -616,17 +598,11 @@
  "app/items/iat_feedback.py": {
   "B905": 1
  },
- "app/items/image_mark.py": {
-  "B905": 1
- },
  "app/items/likert.py": {
   "B905": 3
  },
  "app/items/map_marker.py": {
   "B904": 1,
-  "B905": 1
- },
- "app/items/maxdiff.py": {
   "B905": 1
  },
  "app/items/paired.py": {
@@ -696,7 +672,6 @@
   "SLF001": 2
  },
  "app/latent_class.py": {
-  "B905": 1,
   "SIM105": 1
  },
  "app/lifecycle.py": {
@@ -760,9 +735,6 @@
   "BLE001": 1,
   "SIM115": 1
  },
- "app/loop_plan.py": {
-  "B905": 1
- },
  "app/loops.py": {
   "B905": 3
  },
@@ -777,8 +749,7 @@
   "SLF001": 1
  },
  "app/maxdiff_analysis.py": {
-  "B023": 2,
-  "B905": 1
+  "B023": 2
  },
  "app/maxdiff_design.py": {
   "B007": 1
@@ -871,17 +842,11 @@
   "SIM105": 4,
   "SLF001": 1
  },
- "app/paper_digits.py": {
-  "B905": 1
- },
  "app/paper_page.py": {
   "SLF001": 9
  },
  "app/paper_pdf.py": {
   "B905": 3
- },
- "app/paper_scan.py": {
-  "B905": 1
  },
  "app/participant_erase.py": {
   "SLF001": 1
@@ -902,9 +867,6 @@
  "app/person_statistics.py": {
   "B905": 5
  },
- "app/piping.py": {
-  "B905": 1
- },
  "app/plan_model.py": {
   "BLE001": 1,
   "SLF001": 6
@@ -914,9 +876,6 @@
  },
  "app/power.py": {
   "SIM300": 3
- },
- "app/power_choice.py": {
-  "B905": 1
  },
  "app/power_pilot.py": {
   "B905": 2,
@@ -987,7 +946,6 @@
   "SLF001": 1
  },
  "app/results_tables.py": {
-  "B905": 1,
   "SLF001": 3
  },
  "app/retention.py": {
@@ -995,9 +953,6 @@
  },
  "app/rows.py": {
   "SLF001": 1
- },
- "app/samplesize.py": {
-  "B905": 1
  },
  "app/samplesize_page.py": {
   "SLF001": 1
@@ -1066,7 +1021,6 @@
  },
  "app/sem/twolevel.py": {
   "B007": 4,
-  "B905": 1,
   "SLF001": 8
  },
  "app/sem/verdicts.py": {
@@ -1162,9 +1116,6 @@
  "app/surveys/seal.py": {
   "BLE001": 1
  },
- "app/svg_png.py": {
-  "B905": 1
- },
  "app/tables_web.py": {
   "SLF001": 1
  },
@@ -1242,9 +1193,6 @@
  "app/twofactor_web.py": {
   "SLF001": 3
  },
- "app/ui_i18n.py": {
-  "B905": 1
- },
  "app/undo.py": {
   "SLF001": 1
  },
@@ -1252,8 +1200,7 @@
   "B905": 4
  },
  "app/vignette_positions.py": {
-  "B007": 1,
-  "B905": 1
+  "B007": 1
  },
  "app/vignettes.py": {
   "B905": 12,

@@ -399,7 +399,7 @@ def share_intervals(pi: Array, cov: Array | None, C: int, k: int) -> list[tuple[
             J[c, j - 1] = pi[c] * ((c == j) - pi[j])
     var = np.einsum("cj,jl,cl->c", J, A, J)
     return [(max(0.0, p - 1.959964 * math.sqrt(max(v, 0))), min(1.0, p + 1.959964 * math.sqrt(max(v, 0))))
-            for p, v in zip(pi, var)]
+            for p, v in zip(pi, var, strict=True)]
 
 
 def criteria(ll: float, C: int, k: int, n: int, tau: Array, r: int = 1) -> dict[str, Any]:

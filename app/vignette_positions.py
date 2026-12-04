@@ -32,7 +32,8 @@ def _plans(survey: Any) -> list[Plan]:
         if not decks:
             continue
         number = {r["id"]: n for n, r in enumerate(node.get("rows") or [], start=1)}
-        profiles = {number[rid]: p for rid, p in zip(plan.get("ids") or [], plan.get("profiles") or []) if rid in number}
+        profiles = {number[rid]: p for rid, p in zip(plan.get("ids") or [], plan.get("profiles") or [], strict=True)
+                    if rid in number}
         deck_of = {number[rid]: d for d, deck in enumerate(decks, start=1) for rid in deck if rid in number}
         inside = {b.id for b in loops.blocks_in(survey, node)}
         codes = [it.code for b in survey.blocks if b.id in inside for it in b.items if it.code]

@@ -84,7 +84,7 @@ def _dashed(draw: ImageDraw.ImageDraw, points: list[tuple[float, float]], fill: 
             dash: list[float]) -> None:
     on, off = dash
     left, drawing = on, True
-    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+    for (x0, y0), (x1, y1) in zip(points, points[1:], strict=False):
         length = ((x1 - x0) ** 2 + (y1 - y0) ** 2) ** 0.5
         pos = 0.0
         while pos < length:

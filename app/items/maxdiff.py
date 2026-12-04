@@ -167,7 +167,8 @@ class MaxDiff(ItemType):
         lt["explain_intro"] = form.get("explain_intro", lt.get("explain_intro", "")).strip()[:3000]
         stexts = dict(lt.get("statements", {}))
         known = {s["id"] for s in config.get("statements", [])}
-        rows = list(zip(form_ids(form.getlist("md_id")), form.getlist("md_text")))
+        # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+        rows = list(zip(form_ids(form.getlist("md_id")), form.getlist("md_text"), strict=False))
         if structural:
             statements: list[dict[str, str]] = []
             for sid, text in rows:

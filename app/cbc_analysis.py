@@ -185,7 +185,7 @@ def estimate(item: Any, responses: Sequence[Any], lang: str, built: Sets | None 
         labels = kind.attributes(item, lang)[pa]["level_labels"]
         result["price_levels"] = {"label": kind.attributes(item, lang)[pa]["label"], "levels": [
             {"label": label, "beta": b * (p - mean), "se": abs(p - mean) * se if se is not None else None}
-            for label, p in zip(labels, numbers)]}
+            for label, p in zip(labels, numbers, strict=True)]}
         result["charts"] = charts(result)
     if pa is not None and coding.price is not None and result["price"]:
         result["price_linear"] = price_linearity(item, responses, result, persons)

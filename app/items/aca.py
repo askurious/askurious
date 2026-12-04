@@ -294,7 +294,7 @@ class Aca(AttributeLevels, ItemType):
         attrs = self.attrs(item)
         texts = self.attributes(item, lang)
         out: list[dict[str, Any]] = []
-        for a, (attr, t) in enumerate(zip(attrs, texts)):
+        for a, (attr, t) in enumerate(zip(attrs, texts, strict=True)):
             d = aca_design.desirability(a, attr, (answer or {}).get("r") or {})
             best, worst = max(range(len(d)), key=lambda i: (d[i], -i)), min(range(len(d)), key=lambda i: (d[i], i))
             out.append({"id": attr["id"], "label": t["label"], "best": t["level_labels"][best],
