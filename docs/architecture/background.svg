@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 636" width="1160" height="636" role="img" aria-label="Work in the background: a page answers at once and leaves work in a table, a marker file or the row of an interview. The containers jobs, compute and whisper and the mail sender pick it up. The container housekeeping runs a round of steps every minute. Administration, Background work reads all of these in one place.">
+<title>Work in the background: a page answers at once and leaves work in a table, a marker file or the row of an interview. The containers jobs, compute and whisper and the mail sender pick it up. The container housekeeping runs a round of steps every minute. Administration, Background work reads all of these in one place.</title>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1c1c1a}
+.bg{fill:#fff}
+.box{fill:#fff;stroke:#b9b7ae}
+.res{fill:#e3f1f1;stroke:#2f7f86}
+.par{fill:#f8efd9;stroke:#b08a2e}
+.int{fill:#f7e6dd;stroke:#b3623c}
+.ext{fill:#fafaf7;stroke:#8d8b84;stroke-dasharray:5 4}
+.frame{fill:#f6f6f2;stroke:#cfcdc5}
+.t{font-size:14px;font-weight:650}
+.m{font-size:12.5px;font-weight:650;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.s{font-size:12px;fill:#55554f}
+.cap{font-size:12px;font-weight:650;fill:#55554f;letter-spacing:.04em}
+.ln{fill:none;stroke:#6b6b66;stroke-width:1.3}
+.dash{stroke-dasharray:4 4}
+.tip{fill:#6b6b66}
+</style>
+<defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bg" width="1160" height="636"/>
+<text class="cap" x="20" y="24">TRIGGER</text>
+<text class="cap" x="280" y="24">KEPT DURABLY</text>
+<text class="cap" x="700" y="24">WHO CARRIES IT OUT</text>
+<rect class="res" x="20" y="104" width="210" height="104" rx="7"/><text class="t" x="32" y="126">A page</text><text class="s" x="32" y="144">answers at once and leaves</text><text class="s" x="32" y="160">the work; no thread of its</text><text class="s" x="32" y="176">own in the web process</text>
+<rect class="box" x="280" y="40" width="360" height="58" rx="7"/><text class="m" x="292" y="62">table background_job</text><text class="s" x="292" y="80">kind of work, survey, account; never a key or a token</text>
+<rect class="box" x="700" y="40" width="440" height="58" rx="7"/><text class="t" x="712" y="62">container jobs</text><text class="s" x="712" y="80">alerts, seals, uploads to repositories, webhooks, test data</text>
+<path class="ln" d="M230 156H262V69H279" marker-end="url(#tip)"/>
+<path class="ln" d="M640 69H699" marker-end="url(#tip)"/>
+<rect class="box" x="280" y="112" width="360" height="58" rx="7"/><text class="m" x="292" y="134">tables mail_outbox, account_job</text><text class="s" x="292" y="152">invitations, reminders, requests about an account</text>
+<rect class="box" x="700" y="112" width="440" height="58" rx="7"/><text class="t" x="712" y="134">mail sender</text><text class="s" x="712" y="152">in researcher, paced per account; participants&#x27; mails by housekeeping</text>
+<path class="ln" d="M230 156H262V141H279" marker-end="url(#tip)"/>
+<path class="ln" d="M640 141H699" marker-end="url(#tip)"/>
+<rect class="box" x="280" y="184" width="360" height="58" rx="7"/><text class="m" x="292" y="206">marker files *.run.json</text><text class="s" x="292" y="224">estimations and large reports, with a heartbeat</text>
+<rect class="box" x="700" y="184" width="440" height="58" rx="7"/><text class="t" x="712" y="206">compute, report process</text><text class="s" x="712" y="224">estimations in compute; large reports in a process of their own</text>
+<path class="ln" d="M230 156H262V213H279" marker-end="url(#tip)"/>
+<path class="ln" d="M640 213H699" marker-end="url(#tip)"/>
+<rect class="box" x="280" y="256" width="360" height="58" rx="7"/><text class="m" x="292" y="278">row of the interview</text><text class="s" x="292" y="296">the state of its transcription</text>
+<rect class="box" x="700" y="256" width="440" height="58" rx="7"/><text class="t" x="712" y="278">container whisper</text><text class="s" x="712" y="296">a queue of its own, without the database</text>
+<path class="ln" d="M230 156H262V285H279" marker-end="url(#tip)"/>
+<path class="ln" d="M640 285H699" marker-end="url(#tip)"/>
+<text class="s" x="646" y="60">picks up</text>
+<rect class="box" x="20" y="392" width="210" height="60" rx="7"/><text class="t" x="32" y="414">The clock</text><text class="s" x="32" y="432">one round every minute</text>
+<path class="ln" d="M230 422H279" marker-end="url(#tip)"/>
+<rect class="frame" x="280" y="352" width="860" height="198" rx="10"/>
+<text class="t" x="292" y="374">container housekeeping · each step by itself, one that fails does not stop the others</text>
+<text class="m" x="292" y="400">close_due_surveys</text>
+<text class="s" x="292" y="416">planned starts, the end of the field time, reminders that are due</text>
+<text class="m" x="292" y="438">export_tables.sweep</text>
+<text class="s" x="292" y="454">clears old export tables</text>
+<text class="m" x="292" y="476">storage_usage.reconcile</text>
+<text class="s" x="292" y="492">recounts the storage of each survey</text>
+<text class="m" x="292" y="514">interview_transcribe.resume_stale</text>
+<text class="s" x="292" y="530">takes up transcriptions that got stuck</text>
+<text class="m" x="722" y="400">security_log.sweep</text>
+<text class="s" x="722" y="416">shortens the security log</text>
+<text class="m" x="722" y="438">whisper_jobs.drain_cancels</text>
+<text class="s" x="722" y="454">hands cancelled transcriptions on to whisper</text>
+<text class="m" x="722" y="476">participant_cleanup.drain</text>
+<text class="s" x="722" y="492">carries out the clean-up steps noted for participations</text>
+<path class="ln dash" d="M460 352V315" marker-end="url(#tip)"/>
+<text class="s" x="470" y="338">takes up what got stuck</text>
+<rect class="ext" x="280" y="564" width="860" height="56" rx="7"/><text class="t" x="292" y="586">Administration › Background work</text><text class="s" x="292" y="604">reads all of these in one place (app/background.py); it starts and repairs nothing</text>
+</svg>

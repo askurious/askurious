@@ -218,11 +218,17 @@ The app applies missing migrations by itself when it starts (one server process 
 
 **Add-on modules** are separate Python packages that extend Askurious when they are installed in the same environment: they name a module with `init_app(app)` under the entry point group `askurious.plugins`, register their own pages and may add an experimental feature, a button on "My surveys" and keep surveys they made for themselves out of the lists ([app/plugins.py](app/plugins.py)). Without one installed nothing changes; a module that fails to load is left out and logged. The interface has a version (`plugins.API`, major and minor): a module names the one it was written for as `ASKURIOUS_API = 1` (or `"1.2"`) in its entry point module; one written for another major or a later minor is left out and logged, one that names none still loads, with a line in the log. `tests/platform/test_plugin_api.py` holds what each version offers. `ASKURIOUS_PLUGINS` (names of entry points, comma-separated) limits which installed modules may load; unset, every installed one loads, `-` loads none.
 
+**Architecture:** [docs/architecture.md](docs/architecture.md) shows the layers of the app with the tests that guard them, where work in the background is kept and how a server runs. The figures are written by `tools/architecture_figures.py`; `tests/platform/test_architecture_figures.py` fails while they differ from the code.
+
 **Records:** what was built is in [log.md](log.md); the releases are described in [docs/releases.md](docs/releases.md). The record of decisions and the list of open ideas are kept outside this repository.
 
 **Related repositories:** [askurious-constructs](https://github.com/askurious/askurious-constructs) (the open catalogue of scales and standard questions, signed releases) and [askurious-diary-android](https://github.com/askurious/askurious-diary-android) (the Android app for diary studies); an overview is on the [organisation page](https://github.com/askurious).
 
 ## Running a server
+
+![The containers of a server behind nginx, the database, the volume with the files and the scripts on the host](docs/architecture/operations.svg)
+
+The figure shows the Docker installation; [docs/architecture.md](docs/architecture.md) explains it.
 
 Two ways are maintained:
 

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 580" width="1160" height="580" role="img" aria-label="The layers inside the app: create_app calls the steps of app/factory in a fixed order. Below, pages import the web layer and the logic, the logic imports the computing core and the models, never the other way round. Tests guard each of these rules with every change.">
+<title>The layers inside the app: create_app calls the steps of app/factory in a fixed order. Below, pages import the web layer and the logic, the logic imports the computing core and the models, never the other way round. Tests guard each of these rules with every change.</title>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1c1c1a}
+.bg{fill:#fff}
+.box{fill:#fff;stroke:#b9b7ae}
+.res{fill:#e3f1f1;stroke:#2f7f86}
+.par{fill:#f8efd9;stroke:#b08a2e}
+.int{fill:#f7e6dd;stroke:#b3623c}
+.ext{fill:#fafaf7;stroke:#8d8b84;stroke-dasharray:5 4}
+.frame{fill:#f6f6f2;stroke:#cfcdc5}
+.t{font-size:14px;font-weight:650}
+.m{font-size:12.5px;font-weight:650;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.s{font-size:12px;fill:#55554f}
+.cap{font-size:12px;font-weight:650;fill:#55554f;letter-spacing:.04em}
+.ln{fill:none;stroke:#6b6b66;stroke-width:1.3}
+.dash{stroke-dasharray:4 4}
+.tip{fill:#6b6b66}
+</style>
+<defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bg" width="1160" height="580"/>
+<text class="cap" x="20" y="24">START: create_app CALLS THE STEPS OF app/factory/ IN THIS ORDER</text>
+<rect class="box" x="20" y="36" width="92" height="32" rx="7"/>
+<text class="m" x="66" y="57" text-anchor="middle">checks</text>
+<rect class="box" x="120" y="36" width="92" height="32" rx="7"/>
+<text class="m" x="166" y="57" text-anchor="middle">static</text>
+<path class="ln" d="M112 52H119" marker-end="url(#tip)"/>
+<rect class="box" x="220" y="36" width="92" height="32" rx="7"/>
+<text class="m" x="266" y="57" text-anchor="middle">routing</text>
+<path class="ln" d="M212 52H219" marker-end="url(#tip)"/>
+<rect class="box" x="320" y="36" width="92" height="32" rx="7"/>
+<text class="m" x="366" y="57" text-anchor="middle">database</text>
+<path class="ln" d="M312 52H319" marker-end="url(#tip)"/>
+<rect class="box" x="420" y="36" width="92" height="32" rx="7"/>
+<text class="m" x="466" y="57" text-anchor="middle">failures</text>
+<path class="ln" d="M412 52H419" marker-end="url(#tip)"/>
+<rect class="box" x="520" y="36" width="92" height="32" rx="7"/>
+<text class="m" x="566" y="57" text-anchor="middle">pages</text>
+<path class="ln" d="M512 52H519" marker-end="url(#tip)"/>
+<rect class="box" x="620" y="36" width="92" height="32" rx="7"/>
+<text class="m" x="666" y="57" text-anchor="middle">templating</text>
+<path class="ln" d="M612 52H619" marker-end="url(#tip)"/>
+<rect class="box" x="720" y="36" width="92" height="32" rx="7"/>
+<text class="m" x="766" y="57" text-anchor="middle">responses</text>
+<path class="ln" d="M712 52H719" marker-end="url(#tip)"/>
+<rect class="box" x="820" y="36" width="92" height="32" rx="7"/>
+<text class="m" x="866" y="57" text-anchor="middle">startup</text>
+<path class="ln" d="M812 52H819" marker-end="url(#tip)"/>
+<rect class="res" x="20" y="92" width="900" height="76" rx="7"/><text class="t" x="32" y="114">Pages · *_page.py, pages.py</text><text class="s" x="32" y="132">A route reads the request, asks the logic and answers. It makes no query and changes no row itself.</text><text class="s" x="32" y="148">Each container loads only the blueprints of its side: researchers, participants or the interviewers&#x27; links.</text>
+<rect class="box" x="20" y="190" width="900" height="60" rx="7"/><text class="t" x="32" y="212">Web layer · *_web.py</text><text class="s" x="32" y="230">What a field needs of the request without being a page: guards, the session, the way back.</text>
+<path class="ln" d="M470 168V189" marker-end="url(#tip)"/>
+<rect class="box" x="20" y="272" width="900" height="76" rx="7"/><text class="t" x="32" y="294">Logic · modules without routes</text><text class="s" x="32" y="312">All queries and changes; values arrive as arguments. Files go through storage.py, locks through locks.py,</text><text class="s" x="32" y="328">work for later into the durable queues. The logic changes the session and leaves the commit to its caller.</text>
+<path class="ln" d="M470 250V271" marker-end="url(#tip)"/>
+<rect class="box" x="20" y="370" width="900" height="60" rx="7"/><text class="t" x="32" y="392">Computing core</text><text class="s" x="32" y="410">Estimations, designs, statistics, file formats, element types. Knows neither Flask nor the database; type-checked.</text>
+<path class="ln" d="M470 348V369" marker-end="url(#tip)"/>
+<rect class="box" x="20" y="452" width="900" height="60" rx="7"/><text class="t" x="32" y="474">Models · app/models/</text><text class="s" x="32" y="492">One module per area. The schema changes by Alembic migrations; each says whether old code can run against it (ROLLING).</text>
+<path class="ln" d="M470 430V451" marker-end="url(#tip)"/>
+<text class="s" x="482" y="183">imports, never the other way round</text>
+<text class="cap" x="940" y="104">GUARD TESTS</text>
+<rect class="ext" x="940" y="114" width="200" height="48" rx="7"/><text class="m" x="952" y="136">test_layers.py</text><text class="s" x="952" y="154">no import upwards</text>
+<rect class="ext" x="940" y="168" width="200" height="48" rx="7"/><text class="m" x="952" y="190">test_route_content.py</text><text class="s" x="952" y="208">no query, no write in a route</text>
+<rect class="ext" x="940" y="222" width="200" height="48" rx="7"/><text class="m" x="952" y="244">test_web_access.py</text><text class="s" x="952" y="262">request only in the web layer</text>
+<rect class="ext" x="940" y="276" width="200" height="48" rx="7"/><text class="m" x="952" y="298">test_transactions.py</text><text class="s" x="952" y="316">commit only in route or job</text>
+<rect class="ext" x="940" y="330" width="200" height="48" rx="7"/><text class="m" x="952" y="352">test_types.py</text><text class="s" x="952" y="370">mypy over the computing core</text>
+<rect class="ext" x="940" y="384" width="200" height="48" rx="7"/><text class="m" x="952" y="406">test_threads.py</text><text class="s" x="952" y="424">no thread in a web process</text>
+<rect class="ext" x="940" y="438" width="200" height="48" rx="7"/><text class="m" x="952" y="460">test_storage.py</text><text class="s" x="952" y="478">files only through storage.py</text>
+<rect class="ext" x="940" y="492" width="200" height="48" rx="7"/><text class="m" x="952" y="514">test_rolling_restart.py</text><text class="s" x="952" y="532">migrations fit a rolling restart</text>
+<text class="s" x="940" y="562">Their lists of exceptions only shrink.</text>
+</svg>
