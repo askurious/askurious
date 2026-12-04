@@ -4,6 +4,7 @@ data, the measures and who is responsible, filled from the settings of this surv
 of the privacy concept (privacy_concept.flow); this file says what holds for the survey, the concept what the
 platform does in general. For the researchers' records of processing and for ethics or data protection reviews."""
 import io
+from typing import Any
 
 from docx import Document
 from docx.enum.section import WD_ORIENT
@@ -15,18 +16,18 @@ from app.lang import de_en
 GREY = RGBColor(0x66, 0x66, 0x5F)
 
 
-def _join(*parts):
+def _join(*parts: str) -> str:
     return "; ".join(p for p in parts if p)
 
 
-def _months(n):
+def _months(n: int | None) -> str:
     if not n:
         return ""
     return de_en("{n} Jahre", "{n} years", n=n // 12) if n % 12 == 0 and n >= 24 else (
         de_en("1 Jahr", "1 year") if n == 12 else de_en("{n} Monate", "{n} months", n=n))
 
 
-def _location(level):
+def _location(level: str | None) -> str:
     """The location element (items/geolocation.py) at the finest level the survey stores."""
     if not level:
         return ""
@@ -35,7 +36,7 @@ def _location(level):
     return de_en("Standort ({level})", "location ({level})", level=words.get(level, de_en("Bundesland", "federal state")))
 
 
-def steps(survey):
+def steps(survey: Any) -> list[dict[str, str]]:
     """[{"step", "data", "measures", "who"}] for this survey."""
     from app import coding, external, flow, retention, webservice
     from app.items import geolocation, voice
@@ -170,7 +171,7 @@ def steps(survey):
     ]
 
 
-def build(survey):
+def build(survey: Any) -> bytes:
     """The .docx as bytes, in the language of the person who downloads it."""
     from app.timeutil import local_today
 
@@ -214,7 +215,7 @@ def build(survey):
     return out.getvalue()
 
 
-def _ai_chat_where(survey):
+def _ai_chat_where(survey: Any) -> str:
     """Where the messages of a KI-Chat go (provider and model of the study's access, app/ai_chat.py), "" without one."""
     from app import ai_access, ai_chat
 
