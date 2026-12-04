@@ -13,6 +13,8 @@ import hashlib
 import json
 import random
 
+from app.lang import de_en
+
 KEY = "subset"
 
 
@@ -63,8 +65,6 @@ def current(survey, node):
 
 
 def problems(survey, node):
-    from app.lang import de_en
-
     cols, levels, candidates = factor_space(survey, node)
     out = []
     if not cols:
@@ -88,6 +88,11 @@ def generate(survey, node, seed=None):
     n = cfg["per_person"] * cfg["decks"]
     rng = random.Random(seed)
     picked = doe.d_optimal_rows([p for _, p in candidates], counts, n, seed=rng.randrange(1 << 30))
+    if picked is None:  # every choice of rows is singular: two factor columns always change together (was a 500)
+        raise ValueError(de_en("Die angekreuzten Spalten lassen sich nicht getrennt schätzen: Mindestens zwei Spalten "
+                               "wechseln immer gemeinsam. Bitte eine davon nicht als Faktor ankreuzen.",
+                               "The ticked columns cannot be estimated separately: at least two columns always change "
+                               "together. Please untick one of them as a factor."))
     profiles = [candidates[i][1] for i in picked]
     decks = doe.blocks(profiles, counts, cfg["decks"], seed=rng.randrange(1 << 30))
     ids = [candidates[picked[i]][0] for deck in decks for i in deck]

@@ -91,6 +91,31 @@ def test_plan_adds_deck_and_in_plan(app, client, survey):
         assert sum(r[3] for r in rows[1:]) == 2 and sorted(r[4] for r in rows[1:] if r[4]) == [1, 2]
 
 
+def test_plan_with_columns_that_always_change_together_says_why(app, client, survey):
+    """Two factor columns that always change together make every choice of rows singular: doe.d_optimal_rows
+    returns None, and generate raised a TypeError (a 500 on the loop page). Now a ValueError the page shows."""
+    import copy
+
+    import pytest
+
+    from app import loop_plan
+
+    setup(client)
+    with app.app_context():
+        s = db.session.get(Survey, 1)
+        root = copy.deepcopy(flow.tree(s))
+        node = next(n for n, _, _ in flow.walk(root) if n["t"] == "loop")
+        node["mode"] = "plan"
+        node["columns"] = [{"id": "c0", "name": "a"}, {"id": "c1", "name": "b"}]
+        node["rows"] = [{"id": f"r{n}", "values": {"c0": {"de": "ab"[n % 2]}, "c1": {"de": "xy"[n % 2]}}}
+                        for n in range(8)]
+        node[loop_plan.KEY] = {"cols": ["c0", "c1"], "per_person": 3, "decks": 1}
+        assert loop_plan.problems(s, node) == []
+        with pytest.raises(ValueError, match="wechseln immer gemeinsam"):
+            loop_plan.generate(s, node, seed=1)
+        assert "decks_rows" not in node[loop_plan.KEY]
+
+
 def test_copy_button_on_the_loop_page(app, client, survey):
     url = setup(client)
     page = client.get(url).data.decode()
