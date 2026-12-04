@@ -10,13 +10,16 @@ overview (view the passages, merge).
 
 The overview counts what the actor sees (transcript_coding_review.all_codings: blind double coding, own interviews);
 the Excel file of the category system (team only) counts every interview, on the level of all categories."""
+from collections.abc import Iterable
+from typing import Any
+
 from app.transcript_coding.base import live, top_of, tree
 from app.transcript_coding.view import Paragraphs, spot, transcript
 
 LEVELS = ("main", "all")
 
 
-def categories(project, level):
+def categories(project: Any, level: str) -> list[Any]:
     """The categories of the table, in the order of the category system: the main categories and candidates, or all."""
     mains, candidates = tree(project)
     if level == "main":
@@ -24,8 +27,10 @@ def categories(project, level):
     return [c for m, subs in mains for c in [m] + subs] + list(candidates)
 
 
-def _para_span(paras, start, end):
+def _para_span(paras: Iterable[tuple[int, int]], start: int, end: int) -> tuple[int, int]:
     """(first, last) paragraph index a passage touches."""
+    first: int | None
+    last: Any
     first = last = None
     for i, (a, b) in enumerate(paras):
         if a <= end and b >= start:  # touching is enough
@@ -34,7 +39,8 @@ def _para_span(paras, start, end):
     return (first, last) if first is not None else (-1, -1)
 
 
-def table(project, items, level="main", paragraph=False):
+def table(project: Any, items: Iterable[tuple[Any, dict[str, Any]]], level: str = "main",
+          paragraph: bool = False) -> dict[str, Any]:
     """{"cats": [category], "count": {(a, b): n} (a ≠ b, both ways), "diag": {a: n}, "pairs": {(a, b): [pair]}} over
     `items` = [(interview row, placed coding with its category now as "cat")]. A pair is
     {"a": {"where", "quote", "id"}, "b": {...}, "label"} with a of the first category of the key."""
@@ -43,7 +49,7 @@ def table(project, items, level="main", paragraph=False):
     keep = {c.id for c in cats}
     by_id = {c.id: c for c in live(project)}
 
-    def counts_for(cid):
+    def counts_for(cid: Any) -> Any:
         cat = by_id.get(cid)
         if cat is None:
             return None
@@ -52,18 +58,21 @@ def table(project, items, level="main", paragraph=False):
             return top.id if top is not None and top.id in keep else None
         return cid if cid in keep else None
 
-    per_row = {}
+    per_row: dict[Any, tuple[Any, list[tuple[Any, dict[str, Any]]]]] = {}
     for row, c in items:
         k = counts_for(c.get("cat"))
         if k is not None:
             per_row.setdefault(row.id, (row, []))[1].append((k, c))
+    diag: dict[Any, int]
+    count: dict[tuple[Any, Any], int]
+    pairs: dict[tuple[Any, Any], list[dict[str, Any]]]
     diag, count, pairs = {}, {}, {}
     for row, found in per_row.values():
         text = transcript(row)
         label = (row.interview or {}).get("label", str(row.id))
         paras = Paragraphs(text)  # once per interview, and each passage placed once, not per pair
         where = [spot(label, text, c["start"], paras) for _k, c in found]
-        spans = [_para_span(paras, c["start"], c["end"]) for _k, c in found] if paragraph else None
+        spans: Any = [_para_span(paras, c["start"], c["end"]) for _k, c in found] if paragraph else None
         for k, _c in found:
             diag[k] = diag.get(k, 0) + 1
         for i, (ka, a) in enumerate(found):
@@ -86,7 +95,8 @@ def table(project, items, level="main", paragraph=False):
     return {"cats": cats, "count": count, "diag": diag, "pairs": pairs, "level": level, "paragraph": paragraph}
 
 
-def sheet(project, items):
+def sheet(project: Any,
+          items: Iterable[tuple[Any, dict[str, Any]]]) -> tuple[str, list[str], list[list[Any]], list[int]]:
     """The sheet "Überschneidungen" of the Excel file: all categories, with their numbers."""
     from app.lang import de_en
     from app.transcript_coding.base import numbers
@@ -94,7 +104,7 @@ def sheet(project, items):
     t = table(project, items, level="all")
     number = numbers(tree(project)[0])
     head = [de_en("Kategorie", "Category")] + [f"{number.get(c.id, '')} {c.name}".strip() for c in t["cats"]]
-    rows = []
+    rows: list[list[Any]] = []
     for a in t["cats"]:
         rows.append([f"{number.get(a.id, '')} {a.name}".strip()] +
                     [t["diag"].get(a.id, 0) if a.id == b.id else t["count"].get((a.id, b.id), 0) for b in t["cats"]])
