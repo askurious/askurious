@@ -27,6 +27,8 @@ The code names nobody by itself, but together with another data set it could (de
 an answer, not an identifier from the link: the period "Kennungen und Kontaktdaten" does not empty it, since the
 waves must still be linked months later; the period "Alle Teilnahmen" removes it with the answers."""
 import unicodedata
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
@@ -73,7 +75,7 @@ LATIN = {"ß": "S", "ẞ": "S", "Ø": "O", "Æ": "A", "Œ": "O", "Ł": "L", "Đ"
 # Askurious from German first name, place name and family statistics, good enough to show the order of magnitude, not
 # more. First letters of mothers' and fathers' first names differ (M and S lead for women, M, K, H, J for men); the
 # second letter of a name or a place is mostly a vowel or r/l/h. Days: 29, 30 and 31 are in fewer months.
-FREQ = {
+FREQ: dict[str, dict[str, float]] = {
     "mother_first": {"A": 9, "B": 6, "C": 6, "D": 4, "E": 5, "F": 1.5, "G": 4, "H": 4, "I": 3.5, "J": 4, "K": 8, "L": 3,
                      "M": 11, "N": 3.5, "O": 0.5, "P": 3, "Q": 0.05, "R": 4, "S": 12, "T": 2.5, "U": 2.5, "V": 1, "W": 1,
                      "X": 0.05, "Y": 0.5, "Z": 0.2},
@@ -101,14 +103,14 @@ POSSIBLE = {"letter": 26, "day": 31, "month": 12, "digit": 10}  # answers of a p
 N_LOW, N_HIGH = 10, 50000  # the estimate's slider, logarithmic
 
 
-def shares(key):
+def shares(key: str) -> list[float]:
     """The shares of the answers of part `key` (summing to 1), most common first."""
     raw = FREQ[FREQ_OF[key]]
     total = sum(raw.values())
     return sorted((v / total for v in raw.values()), reverse=True)
 
 
-def collision(parts, n):
+def collision(parts: Iterable[str], n: int) -> tuple[float, float]:
     """Estimate for n participants who all answer every part: (chance that at least two share a code, expected share
     of participants whose code someone else has too). Parts count as independent. The codes are grouped by their
     probability (bins of 1/100 of a decade), so that 6 parts need no 300 million codes; within a bin the shares are
@@ -116,7 +118,7 @@ def collision(parts, n):
     import math
     bins = {0: (1, 1.0)}  # bin -> (number of codes, their total probability)
     for key in parts:
-        out = {}
+        out: dict[int, tuple[int, float]] = {}
         for c, m in bins.values():
             p = m / c
             for q in shares(key):
@@ -153,15 +155,15 @@ MESSAGES = (
 )
 
 
-def message(lang, key, **values):
+def message(lang: str | None, key: str, **values: Any) -> str:
     return next(tr(lang, de, en, **values) for k, de, en in MESSAGES if k == key)
 
 
-def part_label(key, lang):
+def part_label(key: str, lang: str | None) -> str:
     return next(tr(lang, de, en) for k, _kind, _col, de, en in PARTS if k == key)
 
 
-def letter(text):
+def letter(text: str | None) -> str | None:
     """One letter as the code holds it: upper case, a Latin letter without its diacritic; None if `text` is not one
     letter."""
     text = unicodedata.normalize("NFC", "".join((text or "").split()))
@@ -176,7 +178,7 @@ def letter(text):
     return out if len(out) == 1 else None
 
 
-def value(kind, text):
+def value(kind: str, text: str | None) -> str | None:
     """The typed value of a part normalised, or None if it does not fit the part."""
     if kind == "letter":
         return letter(text)
@@ -191,7 +193,7 @@ def value(kind, text):
     return str(n)
 
 
-def code_of(parts, answer):
+def code_of(parts: Iterable[str], answer: Any) -> str:
     """The whole code from a stored answer ({part: value or DONT_KNOW}), "" when there is none."""
     if not isinstance(answer, dict) or not answer:
         return ""
@@ -202,10 +204,11 @@ def code_of(parts, answer):
     return "".join(out)
 
 
-def split(parts, code):
+def split(parts: Sequence[str], code: Any) -> list[str] | None:
     """The code cut back into its parts: [values] in the order of `parts`; None if the length does not fit."""
     if not isinstance(code, str) or len(code) != sum(WIDTH[KIND[k]] for k in parts):
         return None
+    out: list[str]
     out, at = [], 0
     for key in parts:
         w = WIDTH[KIND[key]]
@@ -214,7 +217,7 @@ def split(parts, code):
     return out
 
 
-def scheme_text(parts, ui=None):
+def scheme_text(parts: Iterable[str], ui: str | None = None) -> str:
     """The scheme in words for the codebook: "1. M: first letter of your mother's first name (1 letter); ..."."""
     sizes = {"letter": ("1 Buchstabe", "1 letter"), "digit": ("1 Ziffer", "1 digit"), "day": ("2 Ziffern", "2 digits"),
              "month": ("2 Ziffern", "2 digits")}
@@ -261,32 +264,32 @@ class PersonalCode(ItemType):
     scheme_sources = (DIRENGA, SCHNELL)  # cited next to the choice of parts
     import_rules = {"parts": r_list(MAX_PARTS, r_one(*KEYS), low=MIN_PARTS), "export_parts": r_flag}
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {"parts": list(DEFAULT_PARTS), "export_parts": False}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, str]:
         return {"question": tr(lang, "Bitte bilden Sie Ihren persönlichen Code. Er verbindet Ihre Antworten mit denen einer "
                                      "späteren Befragung, ohne dass wir Ihren Namen kennen.",
                                "Please create your personal code. It links your answers with those of a later survey "
                                "without us knowing your name.")}
 
-    def parts(self, item):
+    def parts(self, item: Any) -> list[str]:
         """The ticked parts in the order of PARTS (the order of the code)."""
         chosen = set((item.config or {}).get("parts") or [])
         return [k for k in KEYS if k in chosen]
 
-    def scheme(self, item):
+    def scheme(self, item: Any) -> tuple[str, ...]:
         """What two waves must share to be linked: the parts in their order."""
         return tuple(self.parts(item))
 
-    def fields(self, item, lang):
+    def fields(self, item: Any, lang: str | None) -> list[dict[str, Any]]:
         """[{"key", "kind", "label", "width", "column"}] of the parts, for the page."""
         return [{"key": k, "kind": KIND[k], "label": part_label(k, lang), "width": WIDTH[KIND[k]], "column": COLUMN[k]}
                 for k in self.parts(item)]
 
     # --- editor -----------------------------------------------------------------------------------------
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         super().update_from_form(item, form, lang, structural)
         if not structural or "parts_shown" not in form:
             return
@@ -294,7 +297,7 @@ class PersonalCode(ItemType):
         item.config = {**(item.config or {}), "parts": [k for k in KEYS if k in chosen],
                        "export_parts": bool(form.get("export_parts"))}
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         n = len(self.parts(item))
         if n < MIN_PARTS:
             return [de_en("mindestens {n} Teile ankreuzen: Mit weniger tragen zu viele Personen denselben Code",
@@ -304,21 +307,21 @@ class PersonalCode(ItemType):
                           "at most {n} parts: each further one makes the code more error-prone and the page longer", n=MAX_PARTS)]
         return []
 
-    def check_warnings(self, item):
+    def check_warnings(self, item: Any) -> list[str]:
         others = [i for b in item.survey.blocks for i in b.items if i.type == self.key and i.id != item.id]
         if others:
             return [de_en("mehr als ein persönlicher Code in der Befragung: Zum Zusammenführen der Wellen zählt der erste",
                           "more than one personal code in the survey: merging the waves uses the first one")]
         return []
 
-    def source_groups(self, item):
+    def source_groups(self, item: Any) -> list[tuple[str, list[str]]]:
         return [(de_en("Persönlicher Code: Teile, Länge und Abgleich", "Personal code: parts, length and matching"),
                  [KEARNEY, YUREK, SCHNELL, DIRENGA])]
 
-    def references(self, item):
+    def references(self, item: Any) -> list[str]:
         return [DIRENGA]
 
-    def shares_json(self):
+    def shares_json(self) -> str:
         """{part: [shares]} for the estimate of shared codes in the editor (app.js, sgicCollision)."""
         import json
         return json.dumps({k: [round(x, 6) for x in shares(k)] for k in KEYS}, separators=(",", ":"))
@@ -326,30 +329,30 @@ class PersonalCode(ItemType):
     # the slider runs over log10(n) * 100: from 100 (10) to 470 (50,000)
     slider_min, slider_max = 100, 470
 
-    def estimate_start(self, item):
+    def estimate_start(self, item: Any) -> tuple[int, int]:
         """(n, slider position) the estimate starts with: the survey's maximum of responses, else DEFAULT_N."""
         import math
         n = min(max(int(getattr(item.survey, "max_responses", None) or DEFAULT_N), N_LOW), N_HIGH)
         return n, round(math.log10(n) * 100)
 
-    def sizes_json(self):
+    def sizes_json(self) -> str:
         """{part: how many answers it has} for the universe of codes in the editor (A to Z, 01 to 31 ...)."""
         import json
         return json.dumps({k: POSSIBLE[KIND[k]] for k in KEYS}, separators=(",", ":"))
 
     # --- participant side ---------------------------------------------------------------------------------
 
-    def _sent(self, item, form):
+    def _sent(self, item: Any, form: Any) -> dict[str, tuple[str, bool]]:
         """{part: (typed text, "weiß ich nicht" ticked)} as the form sent them."""
         return {k: (form.get(f"i{item.id}_{k}", "") or "", bool(form.get(f"i{item.id}_{k}_dk"))) for k in self.parts(item)}
 
-    def parse_answer(self, item, form, lang="de", meta=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Any = None) -> dict[str, Any] | None:
         sent = self._sent(item, form)
         if not any(text.strip() or dk for text, dk in sent.values()):
             if item.required:
                 raise AnswerError(message(lang, "required"))
             return None
-        out = {}
+        out: dict[str, Any] = {}
         for key, (text, dk) in sent.items():
             if dk:
                 out[key] = DONT_KNOW
@@ -367,16 +370,16 @@ class PersonalCode(ItemType):
             out[key] = v
         return out
 
-    def display_value(self, item, form, meta=None):
+    def display_value(self, item: Any, form: Any, meta: Any = None) -> dict[str, Any]:
         """What was typed, shown again after a failed "Next": {part: text}, with DONT_KNOW for a tick."""
         return {k: DONT_KNOW if dk else text for k, (text, dk) in self._sent(item, form).items()}
 
-    def is_missing(self, item, answer):
+    def is_missing(self, item: Any, answer: Any) -> bool:
         return not isinstance(answer, dict) or any(not answer.get(k) for k in self.parts(item))
 
     # --- export -------------------------------------------------------------------------------------------
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         cols = [(item.code, de_en("Persönlicher Code", "Personal code"))]
         if (item.config or {}).get("export_parts"):
             lang = item.survey.default_language if item.block is not None else "de"
@@ -384,10 +387,10 @@ class PersonalCode(ItemType):
                      for k in self.parts(item)]
         return cols
 
-    def open_columns(self, item):
+    def open_columns(self, item: Any) -> list[str]:
         return [c for c, _ in self.export_columns(item)]  # with another data set the code could point to a person
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         parts = self.parts(item)
         out = {item.code: code_of(parts, answer) or None}
         if (item.config or {}).get("export_parts"):
@@ -396,7 +399,8 @@ class PersonalCode(ItemType):
                 out[f"{item.code}_{COLUMN[key]}"] = (PLACEHOLDER * WIDTH[KIND[key]] if v == DONT_KNOW else v) or None
         return out
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]] | None:
         parts = self.parts(item)
         if column == item.code:
             return "Text", in_lang(ui, "{n} Zeichen", "{n} characters", n=sum(WIDTH[KIND[k]] for k in parts)), [
@@ -414,16 +418,16 @@ class PersonalCode(ItemType):
                                                          code=item.code)]
         return None
 
-    def questionnaire_lines(self, item, lang):
+    def questionnaire_lines(self, item: Any, lang: str | None) -> list[str]:
         return [f"  - {part_label(k, lang)} (" + {"letter": "1 letter", "digit": "1 digit", "day": "01–31",
                                                     "month": "01–12"}[KIND[k]] + ", or don't know = ?)" for k in self.parts(item)]
 
     # --- dummy data, duration --------------------------------------------------------------------------------
 
-    def dummy_fields(self, item, rng, meta, answers=None):
+    def dummy_fields(self, item: Any, rng: Any, meta: Any, answers: Any = None) -> dict[str, str]:
         draw = {"letter": lambda: rng.choice("ABCDEFGHIJKLMNOPRSTUVW"), "digit": lambda: str(rng.choice((0, 0, 1, 1, 2, 3))),
                 "day": lambda: f"{rng.randint(1, 31):02d}", "month": lambda: f"{rng.randint(1, 12):02d}"}
-        out = {}
+        out: dict[str, str] = {}
         for key in self.parts(item):
             if rng.random() < 0.03:
                 out[f"i{item.id}_{key}_dk"] = "1"
@@ -431,5 +435,5 @@ class PersonalCode(ItemType):
                 out[f"i{item.id}_{key}"] = draw[KIND[key]]()
         return out
 
-    def seconds(self, item, read):
+    def seconds(self, item: Any, read: float) -> float:
         return read + 5 * len(self.parts(item))  # recalling and typing one letter or number each
