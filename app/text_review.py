@@ -11,6 +11,7 @@ questionnaire also on order, repetition and changes of scale direction). Nothing
 ticks suggestions and takes them over (editor.text_review_apply), in the draft only, as one step (undo)."""
 import copy
 import json
+from typing import Any
 
 from app import ai
 
@@ -55,11 +56,11 @@ AS_READ_ROWS = 10  # passes of a loop the AI reads a text with (U45)
 MAX_SURVEY_CHARS = 60000  # what one request may carry; a longer questionnaire is checked from the start
 
 
-def _lang(survey):
+def _lang(survey: Any) -> str:
     return survey.default_language
 
 
-def reviewable(item):
+def reviewable(item: Any) -> bool:
     """Items whose wording may be checked: not the consent, no page break, no locked validated construct."""
     if item.type in ("consent", "page_break"):
         return False
@@ -75,11 +76,11 @@ def reviewable(item):
     return not (meta and not meta.get("unlocked"))
 
 
-def parts(item, lang=None):
+def parts(item: Any, lang: str | None = None) -> list[tuple[str, str, str]]:
     """[(part id, role, text)] of the texts participants read, in the source language (or `lang`), in their order."""
     t = item.lang_texts(lang or _lang(item.survey))  # with the standard wordings, which are not stored (S9)
     c = item.config or {}
-    out = []
+    out: list[tuple[str, str, str]] = []
     if (t.get("question") or "").strip():
         role = {"info": "Text"}.get(item.type) or ("Instruktion" if c.get("statements") or c.get("pairs") else "Fragetext")
         out.append(("question", role, t["question"]))
@@ -111,22 +112,22 @@ ROLE_WORDS = {"Text": "Text", "Instruktion": "Instruction", "Fragetext": "Questi
               "Skalenstufe": "Scale point"}
 
 
-def role_label(role):
+def role_label(role: str) -> str:
     """A part's role ("Aussage 2") in the language of the page."""
     from app.lang import english
 
     return " ".join(ROLE_WORDS.get(w, w) for w in role.split()) if english() else role
 
 
-def _facts(item):
+def _facts(item: Any) -> dict[str, Any]:
     """What the AI reads of one element. A text with a column of its loop also comes as the participants of each pass
     read it ("as_read"), so the review checks the filled-in versions, e.g. the case of a value in a sentence (UI
     audit 2026-10-12, U45)."""
     from app import loops
 
-    out = []
+    out: list[dict[str, Any]] = []
     for pid, role, text in parts(item):
-        part = {"id": pid, "role": role, "text": text}
+        part: dict[str, Any] = {"id": pid, "role": role, "text": text}
         read = loops.read_with_rows(item.block, text, _lang(item.survey), limit=AS_READ_ROWS)
         if read:
             part["as_read"] = [t for _n, t in read]
@@ -134,7 +135,7 @@ def _facts(item):
     return {"variable": item.code, "type": item.kind.label, "required": item.answer_mode == "required", "parts": out}
 
 
-def _fill(template, survey):
+def _fill(template: str, survey: Any) -> str:
     from app.surveys import LANGUAGE_NAMES
 
     lang = _lang(survey)
@@ -142,9 +143,9 @@ def _fill(template, survey):
     return template.format(language=LANGUAGE_NAMES.get(lang, lang), address=address)
 
 
-def _suggestions(data, items):
+def _suggestions(data: dict[str, Any], items: list[Any]) -> list[dict[str, Any]]:
     """The usable suggestions: a known part of a reviewable item, a text that differs from the current one."""
-    out = []
+    out: list[dict[str, Any]] = []
     by_code = {i.code: i for i in items}
     for s in ai.as_list(data.get("parts")):
         if not isinstance(s, dict) or not isinstance(s.get("id"), str):
@@ -162,7 +163,7 @@ def _suggestions(data, items):
     return out
 
 
-def review_item(item):
+def review_item(item: Any) -> dict[str, Any]:
     """{"remarks": [...], "suggestions": [{"item", "id", "role", "old", "suggestion", "why"}]}"""
     data = ai.json_answer(ai.generate_text(_fill(ITEM_INSTRUCTIONS, item.survey),
                                     json.dumps(_facts(item), ensure_ascii=False, indent=1),
@@ -171,17 +172,19 @@ def review_item(item):
             "suggestions": _suggestions(data, [item])}
 
 
-def review_survey(survey):
+def review_survey(survey: Any) -> dict[str, Any]:
     """The whole questionnaire in one request (blocks in flow order, reviewable items only)."""
     from app import flow
 
     by_id = {b.id: b for b in survey.blocks}
+    blocks: list[dict[str, Any]]
+    items: list[Any]
     blocks, items, size, cut = [], [], 0, False
     for bid in flow.block_order(flow.tree(survey)):
         block = by_id.get(bid)
         if block is None:
             continue
-        rows = []
+        rows: list[dict[str, Any]] = []
         for item in block.items:
             if not reviewable(item) or not parts(item):
                 continue
@@ -193,7 +196,7 @@ def review_survey(survey):
             rows.append(facts)
             items.append(item)
         if rows:
-            entry = {"block": block.title(_lang(survey)) or "Block", "elements": rows}
+            entry: dict[str, Any] = {"block": block.title(_lang(survey)) or "Block", "elements": rows}
             from app import loops
 
             read = loops.read_with_rows(block, entry["block"], _lang(survey), limit=AS_READ_ROWS) if block.show_title else []
@@ -211,7 +214,7 @@ def review_survey(survey):
             "suggestions": _suggestions(data, items), "cut": cut, "empty": False}
 
 
-def apply(item, changes):
+def apply(item: Any, changes: dict[str, str]) -> None:
     """Write {part id: new text} into the item's texts in the source language."""
     lang = _lang(item.survey)
     texts = copy.deepcopy(item.texts or {})
