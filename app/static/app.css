@@ -931,6 +931,7 @@ body.drag-active, body.drag-active * { cursor: grabbing !important; -webkit-user
 .field-with-button { align-items: center; flex-wrap: wrap; }
 .field-with-button input { min-width: 220px; }
 .sign-in { max-width: 460px; margin: 0 auto; }
+.sign-in-remember { display: flex; margin: 0 0 16px; }  /* one "Angemeldet bleiben" for the three ways */
 .sign-in .or { text-align: center; color: var(--muted); margin: 18px 0 6px; }
 .one-time-link { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; width: 100%; }
 
