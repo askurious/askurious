@@ -18683,5 +18683,17 @@
   "pt": "As respostas a perguntas abertas (texto livre) também podem ser enviadas, para a análise, a um agente de IA escolhido pela equipa de investigação e, a partir daí, ao seu fornecedor de IA, que pode estar sediado fora da UE, por exemplo nos EUA; nesse caso, os textos são transferidos para lá. O agente sugere categorias; a decisão cabe à equipa de investigação. Apenas os textos das respostas são enviados, sem quaisquer outros dados sobre a sua participação e com endereços de e-mail, números de telefone e endereços web tornados irreconhecíveis; aplicam-se as condições deste fornecedor.",
   "ar": "قد تُرسَل الإجابات عن الأسئلة المفتوحة (النص الحر) لأغراض التحليل أيضًا إلى وكيل ذكاء اصطناعي اختاره الباحثون، ومنه إلى مزوّد الذكاء الاصطناعي الخاص به، الذي قد يكون مقره خارج الاتحاد الأوروبي، على سبيل المثال في الولايات المتحدة؛ وعندئذٍ تُنقل النصوص إلى هناك. يقترح الوكيل فئات، والقرار للباحثين. لا تُرسَل إلا نصوص الإجابات، دون أي بيانات أخرى عن مشاركتك، مع جعل عناوين البريد الإلكتروني وأرقام الهواتف وعناوين الويب غير قابلة للتعرّف؛ وتسري شروط هذا المزوّد.",
   "de-du": "Antworten auf offene Fragen (Freitexte) können für die Auswertung auch an einen KI-Agenten übermittelt werden, den die Forschenden gewählt haben, und von dort an dessen KI-Anbieter, der seinen Sitz auch außerhalb der EU, etwa in den USA, haben kann; die Texte werden dann dorthin übermittelt. Er macht Vorschläge für Kategorien; die Entscheidung treffen die Forschenden. Übermittelt werden nur die Antworttexte, ohne weitere Angaben zu deiner Teilnahme und mit unkenntlich gemachten E-Mail-Adressen, Telefonnummern und Webadressen; es gelten die Bedingungen dieses Anbieters."
- }
+ },
+  "Stop showing the task?": {
+    "es": "¿Dejar de mostrar la tarea?",
+    "fr": "Ne plus montrer la tâche ?",
+    "it": "Non mostrare più il compito?",
+    "pl": "Przestać pokazywać zadanie?",
+    "ru": "Больше не показывать задание?",
+    "tr": "Görev artık gösterilmesin mi?",
+    "zh-Hans": "不再显示此任务？",
+    "nl": "De taak niet meer tonen?",
+    "pt": "Deixar de mostrar a tarefa?",
+    "ar": "هل تريد إيقاف عرض المهمة؟"
+  }
 }

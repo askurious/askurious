@@ -740,7 +740,8 @@ def test_contact_on_the_privacy_page_and_accessible_controls(app, client):
         uid = db.session.get(Survey, sid).public_key
     assert "lehre@example.org" in app.test_client().get(f"/s/{uid}/privacy").data.decode()
     phone = app.test_client().get(f"/live/{code}").data.decode()
-    assert 'aria-live="polite"' in phone and 'aria-label="Daumen hoch"' in phone
+    # the notes of the stage are read out from their own status line, not the whole form (UX evaluation 2026-12-04)
+    assert 'role="status" data-live-said' in phone and 'aria-label="Daumen hoch"' in phone
     assert 'data-n aria-live="polite"' in client.get(f"/presenter/{code}/screen").data.decode()
 
 

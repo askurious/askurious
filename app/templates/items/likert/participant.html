@@ -28,7 +28,7 @@
         {% for l in labels %}
         <label class="p-point">
           <input type="radio" name="i{{ item.id }}_{{ s.id }}" value="{{ loop.index }}" {% if ans.get(s.id) == loop.index %}checked{% endif %}
-                 aria-label="{{ l|fill(variables)|striptags if l else loop.index }}">
+                 aria-label="{% if item.cfg.labeling == 'endpoints' %}{{ (ui('%d von %d', '%d of %d'))|format(loop.index, loop.length) }}{% if l %} ({{ l|fill(variables)|striptags }}){% endif %}{% else %}{{ l|fill(variables)|striptags if l else loop.index }}{% endif %}">
           {# with words only at the ends, a point shows its number or emoji alone; the words stand in the row of ends #}
           <span class="p-point-label"{{ text_attrs(item, "labels") }}>{{ mark(loop.index0, "" if item.cfg.labeling == "endpoints" else l) }}</span>
         </label>

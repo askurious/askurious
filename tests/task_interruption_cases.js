@@ -10,7 +10,7 @@ function environment(kind) {
     addEventListener(k,fn){this.listeners[k]=fn;},closest(){return null;},querySelector(){return node();}}; }
   const nodes=new Map();
   function q(sel){if(!nodes.has(sel))nodes.set(sel,node());return nodes.get(sel);}
-  const root={dataset:{required:'1',order:'1',keys:'1',cats:'["1","2"]',labels:'["Left","Right"]'},querySelector:q,closest(){return null;},contains(n){return [...nodes.values()].includes(n);},addEventListener(k,fn){rootListeners[k]=fn;},dispatchEvent(){}};
+  const root={dataset:{required:'1',order:'1',keys:'1',cats:'["1","2"]',labels:'["Left","Right"]'},querySelector:q,querySelectorAll(){return [];},closest(){return null;},contains(n){return [...nodes.values()].includes(n);},addEventListener(k,fn){rootListeners[k]=fn;},dispatchEvent(){}};
   const task=q(kind==='iat'?'[data-iat-task]':kind==='assign'?'[data-assign-task]':'[data-dd-task-box]');task.hidden=true;
   const stage=q(`[data-${kind==='discounting'?'dd':kind}-stage]`);
   let startSelector=`[data-${kind==='discounting'?'dd':kind}-start]`;
@@ -22,7 +22,7 @@ function environment(kind) {
   doc.querySelector=()=>null;
   doc.querySelectorAll=(sel)=>sel===`[data-${kind==='discounting'?'dd':kind}]`?[root]:[];
   const ctx={document:doc,window:{addEventListener(k,fn){winListeners[k]=fn;}},uiT:(de,en)=>en,performance:{now:()=>1000},
-    CustomEvent:class{},setTimeout(fn){timers.push(fn);},requestAnimationFrame(fn){timers.push(fn);},roundHalfUp:(v)=>v};
+    CustomEvent:class{},setTimeout(fn){timers.push(fn);},requestAnimationFrame(fn){timers.push(fn);},roundHalfUp:(v)=>v,taskKey:(e)=>{const k=(e.key||'').toLowerCase();return k==='e'?0:k==='i'?1:null;}};
   vm.runInNewContext(helper,ctx);
   let source=kind==='assign'?core.slice(core.indexOf('(function () {',core.indexOf('// Page navigation: "Next"',core.indexOf('function interruptibleTask('))),core.indexOf('// Pages without navigation buttons')):fs.readFileSync('app/static/participant-tasks.js','utf8');
   vm.runInNewContext(source,ctx);

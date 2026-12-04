@@ -14,7 +14,7 @@
 <div class="p-sort is-q" data-sort="{{ item.id }}" data-sort-q{% if presort %} data-sort-presort{% endif %} style="--q-cols: {{ values|length }}">
   <p class="p-sort-hint">{% if presort %}<span data-pre-hint>{{ ui("Schritt 1: Ordnen Sie jede Aussage zunächst grob ein.", "Step 1: First place each statement roughly.") }}</span> {% endif %}<span data-grid-hint{% if presort %} hidden{% endif %}>{% if presort %}{{ ui("Schritt 2:", "Step 2:") }} {% endif %}{{ ui("Tippen Sie auf eine Aussage und dann auf eine Spalte. Jede Spalte hat eine feste Zahl von Plätzen.", "Tap a statement, then a column. Each column has a fixed number of places.") }}<span class="p-if-mouse"> {{ ui("Sie können die Aussagen auch ziehen.", "You can also drag the statements.") }}</span></span></p>
   <noscript><p class="p-error">{{ ui("Für diese Frage wird JavaScript benötigt.", "This question needs JavaScript.") }}</p></noscript>
-  <input type="hidden" name="i{{ item.id }}" value="{{ {'q': placed, 'p': piles}|tojson|forceescape if placed or piles else '' }}" data-sort-value>
+  <input type="hidden" name="i{{ item.id }}" value="{{ {'q': placed, 'p': piles}|tojson|forceescape if placed or piles else '' }}" data-sort-value data-keep>
   {% if presort %}
   <div class="p-sort-pre" data-pre hidden>
     <p class="p-sort-pre-card" data-pre-card aria-live="polite"></p>

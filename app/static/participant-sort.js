@@ -167,6 +167,43 @@
       });
       limit();
     }
+    // the sort kept in the tab (keepPage in participant.js: a reload, the way back after a dropped connection) is laid
+    // out again before anything is drawn: the server drew the cards as it last stored them (UX evaluation 2026-12-04)
+    (function restore() {
+      var data;
+      try { data = JSON.parse(value.value || "null"); } catch (e) { data = null; }
+      if (!data || typeof data !== "object") return;
+      var byCode = {};
+      cards().forEach(function (c) { byCode[c.dataset.card] = c; });
+      if (q) {
+        var cols = {}, piles = data.p || {}, laid = data.q || {};
+        groups().forEach(function (g) { cols[g.dataset.group] = g; });
+        Object.keys(byCode).forEach(function (code) {
+          var c = byCode[code], col = cols[String(laid[code])];
+          if (piles[code] !== undefined) c.dataset.pile = String(piles[code]); else delete c.dataset.pile;
+          if (col) list(col).appendChild(c); else if (c.closest(".p-sort-group")) list(stack).appendChild(c);
+        });
+      } else {
+        var sorted = data.s || {}, names = data.own || {}, placed = {};
+        Object.keys(sorted).forEach(function (key) {
+          var g = groups().filter(function (x) { return x.dataset.group === key; })[0];
+          if (!g && make && pattern) {
+            g = pattern.content.firstElementChild.cloneNode(true);
+            g.dataset.group = key;
+            groupsBox.appendChild(g);
+          }
+          if (!g) return;
+          var name = g.querySelector("[data-name]");
+          if (name && names[key] !== undefined) name.value = names[key];
+          (sorted[key] || []).forEach(function (code) {
+            if (byCode[code]) { list(g).appendChild(byCode[code]); placed[code] = true; }
+          });
+        });
+        cards().forEach(function (c) { if (!placed[c.dataset.card] && c.closest(".p-sort-group")) list(stack).appendChild(c); });
+        groupsBox.querySelectorAll(".p-sort-group.is-own").forEach(function (g) { if (!(g.dataset.group in sorted)) g.remove(); });
+      }
+      limit();
+    })();
     // dragging with a mouse
     var dragged = null;
     box.addEventListener("dragstart", function (e) {

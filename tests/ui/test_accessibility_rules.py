@@ -398,15 +398,16 @@ def test_design_check_lists_the_edge_of_input_fields():
 # --- D9: accessibility statement ---------------------------------------------------------------------------------
 
 def test_accessibility_statement_is_linked_from_every_participant_page(app, client, survey):
-    """The footer has one link, "Datenschutz & Impressum"; the privacy page links the statement (Philipp,
-    2026-10-13)."""
+    """The footer links "Datenschutz & Impressum" and, beside it, "Barrierefreiheit" (UX review 2026-12, E20, Ralf:
+    a link of its own, as § 12b BGG asks it to be found from every page); the privacy page links the statement too."""
     from app.models import Survey
 
     with app.app_context():
         uid = db.session.get(Survey, 1).public_key
     page = client.get("/surveys/1/editor/preview", follow_redirects=True).data.decode()
     assert f"/s/{uid}/privacy" in page and "Datenschutz &amp; Impressum" in page
-    assert f"/s/{uid}/accessibility" not in page and "p-footer-a11y" not in page
+    footer = page.split('class="p-footer"')[1].split("</footer>")[0]
+    assert f"/s/{uid}/accessibility" in footer and "Barrierefreiheit" in footer
     privacy = client.get(f"/s/{uid}/privacy").data.decode()
     assert f"/s/{uid}/accessibility" in privacy and "Erklärung zur Barrierefreiheit" in privacy
     # the operator's law and enforcement body come from the installation (tests/privacy/test_legal_pages_operator.py)
