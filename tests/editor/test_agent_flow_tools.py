@@ -136,6 +136,26 @@ def test_update_survey_changes_only_what_is_given(app, client, on):
         assert "ändern" in _refused(app, "update_survey", survey_id=1)
 
 
+def test_add_language_adds_one_language_with_one_undo_step(app, client, on):
+    """MCP: a draft gets a further language, which set_translation can fill (Ralf 2026-12-04, E1)."""
+    with app.app_context():
+        survey = db.session.get(Survey, 1)
+        langs, default = list(survey.languages), survey.default_language
+        new = next(code for code in ("pl", "fr", "es", "it") if code not in langs)
+        steps = db.session.scalar(db.select(db.func.count(EditStep.id)))
+        result = _call(app, "add_language", scope="edit", survey_id=1, language=new)
+        db.session.expire_all()
+        survey = db.session.get(Survey, 1)
+        assert list(survey.languages) == [*langs, new] and result["languages"] == [*langs, new]
+        assert survey.default_language == default
+        assert db.session.scalar(db.select(db.func.count(EditStep.id))) == steps + 1
+        assert "schon" in _refused(app, "add_language", survey_id=1, language=new)
+        assert "gibt es nicht" in _refused(app, "add_language", survey_id=1, language="xx")
+        _call(app, "undo", survey_id=1)
+        db.session.expire_all()
+        assert list(db.session.get(Survey, 1).languages) == langs
+
+
 def test_a_randomisation_built_from_nothing(app, client, on):
     """The core of concept section 2: two blocks as conditions, assigned at random, without dragging."""
     with app.app_context():

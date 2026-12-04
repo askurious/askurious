@@ -153,12 +153,14 @@ def _check(args):
 
 
 def _translate(args):
-    return de_en("Übersetze die Befragung {id} in die Sprache „{lang}“. Lies die Texte mit get_translation (seitenweise "
+    return de_en("Übersetze die Befragung {id} in die Sprache „{lang}“. Hat sie die Sprache noch nicht, fügst du sie "
+                 "mit add_language hinzu (nur in Entwürfen, Rolle Admin). Lies die Texte mit get_translation (seitenweise "
                  "mit cursor) und schreibe die Übersetzungen mit set_translation in Teilen von höchstens 200 Texten. "
                  "Behalte Platzhalter, Verweise auf Antworten und Formatierungen bei; übersetze sinngemäß und in der "
                  "Anrede der Befragung. Texte, die abgelehnt werden (validierte Instrumente, Rolle Admin), lässt du "
                  "aus und nennst sie am Ende.",
-                 "Translate survey {id} into the language “{lang}”. Read the texts with get_translation (page by page "
+                 "Translate survey {id} into the language “{lang}”. If it does not have the language yet, add it "
+                 "with add_language (drafts only, role Admin). Read the texts with get_translation (page by page "
                  "with cursor) and write the translations with set_translation in parts of at most 200 texts. Keep "
                  "placeholders, references to answers and formatting; translate the meaning, in the survey's form of "
                  "address. Leave out texts that are refused (validated instruments, role Admin) and name them at the "
