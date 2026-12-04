@@ -8782,3 +8782,10 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - app/wave_list.py (zu welchen Wellen eine Befragung gehört; 1 Funktion) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
 - Deklaration: `out` in of.
 - Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf den Import. In drei Testdateien (Wellen, DDI-Codebuch, Panelmodelle) jeder Aufruf von of alt gegen neu (226 Aufrufe): gleich. Dazu 6000 Zufallsrunden mit Befragungen (Wellen None, leer oder Listen mit Zeilen jeder Art, ids als int, bool, Text und Zahl, lange und fehlende Bezeichnungen, die Befragung in der Liste oder nicht, keine Befragung; 6000 Aufrufe): alle gleich.
+
+## 2026-12-04: Versuchsplan einer Schleife: Spalten, die immer gemeinsam wechseln, geben eine Meldung statt eines Fehlers 500
+
+- Gefunden bei E6 (Typen für app/loop_plan.py): Wechseln zwei als Faktor angekreuzte Spalten der Schleifentabelle immer gemeinsam (etwa a/x, b/y, a/x …), ist jede Auswahl von Zeilen singulär; doe.d_optimal_rows gibt dann None zurück. problems() hatte nichts dagegen, und generate brach mit einem TypeError ab, den die Schleifenseite nicht abfängt: Fehler 500 beim Klick auf „Versuchsplan erzeugen“.
+- generate wirft jetzt einen ValueError mit der Meldung „Die angekreuzten Spalten lassen sich nicht getrennt schätzen: Mindestens zwei Spalten wechseln immer gemeinsam. Bitte eine davon nicht als Faktor ankreuzen.“ (englisch: „The ticked columns cannot be estimated separately …“). Die Seite zeigt sie wie die übrigen Meldungen des Versuchsplans; der Plan bleibt unverändert.
+- de_en wird in app/loop_plan.py jetzt oben importiert (wie in app/doe.py) statt in den Funktionen; tests/cycles_rest.json zählt einen Import in Funktionen weniger.
+- Regressionstest in tests/editor/test_loop_table.py mit der Tabelle aus acht Zeilen, deren zwei Spalten immer gemeinsam wechseln.
