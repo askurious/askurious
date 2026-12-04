@@ -236,7 +236,7 @@ def nms(good: Iterable[Mapping[str, Any]], prices: Sequence[float], weights: Seq
     if not usable:
         return None
     trial = _trial(usable, prices, weights)
-    revenue = [p * t for p, t in zip(prices, trial)]
+    revenue = [p * t for p, t in zip(prices, trial, strict=True)]
     if max(trial, default=0) <= 1e-12:  # nobody would buy at any of the prices: no optimum to report (P-2)
         return {"n": len(usable), "trial": trial, "revenue": revenue, "nobody": True,
                 "max_trial": None, "max_revenue": None}
@@ -247,11 +247,11 @@ def nms(good: Iterable[Mapping[str, Any]], prices: Sequence[float], weights: Seq
         last_t += 1
     # the straight piece between two prices from two points inside the stretch: a tie can make the curve
     # jump at a price (R-1), so the values at the prices themselves are not its ends
-    inner = [p0 + (p1 - p0) * f for p0, p1 in zip(prices, prices[1:]) for f in (1 / 3, 2 / 3)]
+    inner = [p0 + (p1 - p0) * f for p0, p1 in zip(prices, prices[1:], strict=False) for f in (1 / 3, 2 / 3)]
     inside = _trial(usable, inner, weights) if inner else []
     pieces = []  # (p0, p1, trial just right of p0, slope)
-    for i, (p0, p1) in enumerate(zip(prices, prices[1:])):
-        (a, ta), (b, tb) = zip(inner[2 * i:2 * i + 2], inside[2 * i:2 * i + 2])
+    for i, (p0, p1) in enumerate(zip(prices, prices[1:], strict=False)):
+        (a, ta), (b, tb) = zip(inner[2 * i:2 * i + 2], inside[2 * i:2 * i + 2], strict=True)
         slope = (tb - ta) / (b - a)
         pieces.append((p0, p1, ta + slope * (p0 - a), slope))
     best_r = max(range(len(prices)), key=lambda i: revenue[i])
@@ -291,8 +291,8 @@ def _axis_range(cv: Mapping[str, list[float]]) -> tuple[float, float]:
     """x-axis from the price where fewer than 98 % call it too cheap to the one where 98 % call it
     too expensive, so single extreme answers do not squash the chart."""
     prices = cv["prices"]
-    lo = next((p for p, s in zip(prices, cv["too_cheap"]) if s < 0.98), prices[0])
-    hi = next((p for p, s in zip(prices, cv["too_expensive"]) if s >= 0.98), prices[-1])
+    lo = next((p for p, s in zip(prices, cv["too_cheap"], strict=True) if s < 0.98), prices[0])
+    hi = next((p for p, s in zip(prices, cv["too_expensive"], strict=True) if s >= 0.98), prices[-1])
     lo = prices[max(prices.index(lo) - 1, 0)]
     return (lo, hi) if hi > lo else (prices[0], prices[-1])
 
@@ -402,7 +402,7 @@ def chart(prices: Sequence[float], series: Iterable[tuple[str, Sequence[float]]]
     y_ticks = [(y(v), v, units.number(v, places)) for v in y_values]  # label with as many decimals as the step needs
     # every price on the axis with the same decimals, as many as the finest tick needs (0,125 not 0,12; P-1)
     x_values = nice_ticks(lo, hi)
-    x_ticks = list(zip((x(v) for v in x_values), units.tick_labels(x_values, most=4)))
+    x_ticks = list(zip((x(v) for v in x_values), units.tick_labels(x_values, most=4), strict=True))
     marks: list[dict[str, Any]] = [{"label": k, "price": v, "x": x(v)} for k, v in (markers or {}).items() if v is not None and lo <= v <= hi]
     for n, m in enumerate(sorted(marks, key=lambda m: m["x"])):
         m["label_y"] = PAD["t"] - 20 + 12 * (n % 2)  # above the plot; neighbours alternate in height

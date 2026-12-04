@@ -391,9 +391,6 @@
  "app/geoip.py": {
   "SLF001": 1
  },
- "app/group_tests.py": {
-  "B905": 7
- },
  "app/groups_page.py": {
   "SLF001": 19
  },
@@ -518,9 +515,6 @@
  "app/invites_page.py": {
   "SLF001": 12
  },
- "app/items/acbc.py": {
-  "B905": 6
- },
  "app/items/assign.py": {
   "B905": 2
  },
@@ -546,9 +540,6 @@
  },
  "app/items/cva.py": {
   "B905": 2
- },
- "app/items/discounting.py": {
-  "B905": 7
  },
  "app/items/federal_state.py": {
   "B905": 1
@@ -840,9 +831,6 @@
  "app/progress.py": {
   "SIM105": 1
  },
- "app/psm_analysis.py": {
-  "B905": 7
- },
  "app/public.py": {
   "BLE001": 2
  },
@@ -926,7 +914,6 @@
  "app/sem/base.py": {
   "B007": 10,
   "B023": 3,
-  "B905": 6,
   "SIM108": 1
  },
  "app/sem/bootstrap.py": {
@@ -953,7 +940,6 @@
  },
  "app/sem/table.py": {
   "B007": 10,
-  "B905": 7,
   "SLF001": 14
  },
  "app/sem/tables.py": {

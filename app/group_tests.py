@@ -118,7 +118,7 @@ def describe(values: Sequence[float | None], weights: Iterable[float] | None = N
     (results.numeric_stats): weighted M, SD with the correction n / (n - 1) for sampling weights (weights.sd;
     Lumley, 2010) and the interval with the linearization standard error (weights.mean_se) and the degrees of
     freedom of Kish's effective n (math audit 2026-10-05, K-7 and I-1); n stays the number of answers."""
-    pairs = [(v, w) for v, w in zip(values, _weights(values, weights)) if v is not None]
+    pairs = [(v, w) for v, w in zip(values, _weights(values, weights), strict=True) if v is not None]
     n = len(pairs)
     if not n:
         return {"n": 0, "mean": None, "sd": None, "ci": None}
@@ -139,7 +139,7 @@ def describe(values: Sequence[float | None], weights: Iterable[float] | None = N
 def count(keys: Sequence[Any], weights: Iterable[float] | None = None) -> dict[Any, float]:
     """{key: count} of the keys (None left out); with weights the sums of the weights."""
     out: dict[Any, float] = {}
-    for k, w in zip(keys, _weights(keys, weights)):
+    for k, w in zip(keys, _weights(keys, weights), strict=True):
         if k is not None:
             out[k] = out.get(k, 0) + w
     return out
@@ -419,7 +419,7 @@ def _s_series(n: int) -> tuple[float, list[float]]:
             a[col] = [v / a[col][col] for v in a[col]]
             for r in range(4):
                 if r != col:
-                    a[r] = [x - a[r][col] * y for x, y in zip(a[r], a[col])]
+                    a[r] = [x - a[r][col] * y for x, y in zip(a[r], a[col], strict=True)]
         _S_SERIES[n] = ((n - 2) / 2, [float(a[k][4] * m[k]) for k in range(4)])
     return _S_SERIES[n]
 
@@ -562,14 +562,14 @@ def welch_anova(groups: Iterable[Iterable[float]], weights: Any = None) -> dict[
         parts = [(1 - s["n"] / n) * s["sd"] ** 2 for s in stats]
         denominator = sum(parts)
         f = ss_between / denominator
-        df1, df2 = k - 1, 1 / sum((c / denominator) ** 2 / (s["n"] - 1) for c, s in zip(parts, stats))
+        df1, df2 = k - 1, 1 / sum((c / denominator) ** 2 / (s["n"] - 1) for c, s in zip(parts, stats, strict=True))
         return {"f": f, "df1": df1, "df2": df2, "p": f_sf(f, df1, df2), "omega2": omega2, "n": n,
                 "method": "brown_forsythe", "constant": constant}
     w = [s["n"] / s["sd"] ** 2 for s in stats]
     total_w = sum(w)
-    grand_w = sum(wi * s["mean"] for wi, s in zip(w, stats)) / total_w
-    a = sum(wi * (s["mean"] - grand_w) ** 2 for wi, s in zip(w, stats)) / (k - 1)
-    tmp = sum((1 - wi / total_w) ** 2 / (s["n"] - 1) for wi, s in zip(w, stats))
+    grand_w = sum(wi * s["mean"] for wi, s in zip(w, stats, strict=True)) / total_w
+    a = sum(wi * (s["mean"] - grand_w) ** 2 for wi, s in zip(w, stats, strict=True)) / (k - 1)
+    tmp = sum((1 - wi / total_w) ** 2 / (s["n"] - 1) for wi, s in zip(w, stats, strict=True))
     f = a / (1 + 2 * (k - 2) / (k * k - 1) * tmp)
     df1, df2 = k - 1, (k * k - 1) / (3 * tmp)
     return {"f": f, "df1": df1, "df2": df2, "p": f_sf(f, df1, df2), "omega2": omega2, "n": n, "method": "welch"}

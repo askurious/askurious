@@ -135,7 +135,7 @@ def fit_k(delays: Sequence[float], values: Sequence[float]) -> float:
     points, searched over log10 k (a grid in steps of 0.01, then a golden-section search around its best point)."""
     def err(lk: float) -> float:
         k = 10 ** lk
-        return sum((v - 1 / (1 + k * d)) ** 2 for d, v in zip(delays, values))
+        return sum((v - 1 / (1 + k * d)) ** 2 for d, v in zip(delays, values, strict=True))
 
     low, high = LOG_K
     best = min((low + i / 100 for i in range((high - low) * 100 + 1)), key=err)
@@ -160,7 +160,7 @@ def nonsystematic(values: Sequence[float]) -> tuple[int, int]:
     order of the delays: (1 if a point lies more than 20 % of the amount above the one before, 1 if the last point
     does not lie at least 10 % of the amount below the first). 1 = nonsystematic by that criterion."""
     eps = 1e-9  # the shares are binary fractions: no rounding noise may decide the limit
-    jb1 = int(any(b - a > JB_RISE + eps for a, b in zip(values, values[1:])))
+    jb1 = int(any(b - a > JB_RISE + eps for a, b in zip(values, values[1:], strict=False)))
     jb2 = int(values[0] - values[-1] < JB_DROP - eps)
     return jb1, jb2
 
@@ -173,8 +173,8 @@ def small(k: float) -> float:
 def auc(delays: Sequence[float], values: Sequence[float]) -> float:
     """Area under the empirical discounting curve (delays and values normalised, starting at (0, 1))."""
     top = max(delays)
-    pts = [(0.0, 1.0)] + sorted((d / top, v) for d, v in zip(delays, values))
-    return sum((x2 - x1) * (y1 + y2) / 2 for (x1, y1), (x2, y2) in zip(pts, pts[1:]))
+    pts = [(0.0, 1.0)] + sorted((d / top, v) for d, v in zip(delays, values, strict=True))
+    return sum((x2 - x1) * (y1 + y2) / 2 for (x1, y1), (x2, y2) in zip(pts, pts[1:], strict=False))
 
 
 @register
@@ -268,7 +268,8 @@ class Discounting(ItemType):
             config["steps"] = min(max(n, MIN_STEPS), MAX_STEPS) if n else 6
             rows: list[dict[str, Any]] = []
             known = [r.get("days") for r in config.get("delays") or []]
-            for did, code, d, label in zip(ids, codes, days, labels):
+            # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+            for did, code, d, label in zip(ids, codes, days, labels, strict=False):
                 value = units.read_entry(d, known=known)
                 if not code.strip() and not label.strip() and value is None:
                     continue
@@ -281,7 +282,8 @@ class Discounting(ItemType):
                 config["delays"] = sorted(rows, key=lambda r: r["days"])
         else:
             known_ids = {d["id"] for d in config.get("delays", [])}
-            for did, label in zip(ids, labels):
+            # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+            for did, label in zip(ids, labels, strict=False):
                 if did in known_ids:
                     dtexts[did] = label.strip()[:60]
         lt["delays"] = dtexts
@@ -370,7 +372,7 @@ class Discounting(ItemType):
         days = [d["days"] for d in ds]
         shares = [result[j] / amount for j in range(len(ds))]
         k = fit_k(days, shares)
-        jb1, jb2 = nonsystematic([v for _d, v in sorted(zip(days, shares), key=lambda p: p[0])])
+        jb1, jb2 = nonsystematic([v for _d, v in sorted(zip(days, shares, strict=True), key=lambda p: p[0])])
         out: dict[str, Any] = {"k": small(k), "lnk": units.round_half_up(math.log(k), 3),
                "auc": units.round_half_up(auc(days, shares), 4), "jb1": jb1, "jb2": jb2}
         out.update({f"ip_{d['code']}": units.round_half_up(result[j], 2) for j, d in enumerate(ds)})
