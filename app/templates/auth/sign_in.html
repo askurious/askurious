@@ -17,7 +17,7 @@
       "No password of your own needed, and your iD appears with your name as an author on Zenodo.") }}</p>
     <form method="post" action="{{ url_for('auth.login') }}" class="stack">{{ csrf() }}
       <input type="hidden" name="next" value="{{ nxt }}">
-      <label><input type="checkbox" name="remember" value="1"> {{ de_en("Angemeldet bleiben (nur auf einem eigenen Gerät)", "Stay signed in (only on your own device)") }}</label>
+      <label class="check"><input type="checkbox" name="remember" value="1"><span>{{ de_en("Angemeldet bleiben (nur auf einem eigenen Gerät)", "Stay signed in (only on your own device)") }}</span></label>
       <div class="button-row"><button class="button">{{ orcid_icon() }}{{ de_en("Mit ORCID anmelden", "Sign in with ORCID") }}</button></div>
     </form>
   </section>
@@ -26,7 +26,7 @@
     <h2>{{ de_en("Mit Passkey", "With a passkey") }}</h2>
     <form class="stack" data-passkey-sign-in data-options="{{ url_for('passkeys.sign_in_options') }}" data-verify="{{ url_for('passkeys.sign_in') }}">
       {{ csrf() }}<input type="hidden" name="next" value="{{ nxt }}">
-      <label><input type="checkbox" name="remember" value="1"> {{ de_en("Angemeldet bleiben (nur auf einem eigenen Gerät)", "Stay signed in (only on your own device)") }}</label>
+      <label class="check"><input type="checkbox" name="remember" value="1"><span>{{ de_en("Angemeldet bleiben (nur auf einem eigenen Gerät)", "Stay signed in (only on your own device)") }}</span></label>
       <div class="button-row"><button type="button" class="{{ other }}" data-passkey-start>{{ de_en("Mit Passkey anmelden", "Sign in with a passkey") }}</button></div>
       <p class="flash flash-error" role="alert" data-passkey-error hidden></p>
     </form>
@@ -39,7 +39,7 @@
         <input type="email" name="email" value="{{ email }}" autocomplete="username" required{% if not config.ORCID_CLIENT_ID or email %} autofocus{% endif %}></label>
       <label>{{ de_en("Passwort", "Password") }}
         <input type="password" name="password" autocomplete="current-password" required></label>
-      <label><input type="checkbox" name="remember" value="1"> {{ de_en("Angemeldet bleiben (nur auf einem eigenen Gerät)", "Stay signed in (only on your own device)") }}</label>
+      <label class="check"><input type="checkbox" name="remember" value="1"><span>{{ de_en("Angemeldet bleiben (nur auf einem eigenen Gerät)", "Stay signed in (only on your own device)") }}</span></label>
       <div class="button-row"><button class="{{ other }}">{{ de_en("Anmelden", "Sign in") }}</button>
         <a href="{{ url_for('auth.forgot_password') }}">{{ de_en("Passwort vergessen?", "Forgot your password?") }}</a></div>
     </form>
