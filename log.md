@@ -8523,3 +8523,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - app/standard_vars.py (die KonsortSWD-Standardvariablen x_… im Datenexport: 12 Funktionen von sources bis codebook) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
 - Deklarationen: `out` in sources und values, `rows` in codebook; `item: Any` in values (die Frage des gefundenen Konstrukts, None nur ohne Schlüssel).
 - Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. In zwei Testdateien jeder Aufruf alt gegen neu (32 Aufrufe): alle gleich. Dazu 6000 Zufallsrunden mit erzeugten Fragebögen, allen Quellkonstrukten, Bedingungen und Sprüngen, Antworten mit Freitext, Geburtsmonaten, kaputten Werten und Teilnahmedaten (274 004 Aufrufe): alle gleich.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 99: KI-Prüfung der Formulierungen annotiert
+
+- app/text_review.py (KI-Prüfung der Formulierungen einer Frage oder des ganzen Fragebogens: 10 Funktionen von reviewable über parts und review_survey bis apply) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- Deklarationen: `out` in parts, _facts und _suggestions, `part` in _facts, `blocks`, `items`, `rows` und `entry` in review_survey (die ersten beiden ohne Wert vor der Tupelzuweisung).
+- Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf den Import. In fünf Testdateien jeder Aufruf der nicht verändernden Funktionen alt gegen neu (234 Aufrufe): alle gleich. Dazu 6000 Zufallsrunden mit erzeugten Fragebögen (Aussagen, Optionen, Paare, Skalenstufen, nur Endpunkte, gesperrte, verknüpfte und nicht teilbare Konstrukte, Schleifen, Kürzung bei der Längengrenze) und zufälligen, auch kaputten KI-Antworten; apply auf je eigener Kopie (187 479 Aufrufe): alle gleich.
