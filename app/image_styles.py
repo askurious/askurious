@@ -8,6 +8,8 @@ image, and neutral rules are composed into the final prompt, so all images of a 
 consistent and differences between conditions come from the manipulated content only.
 """
 
+from typing import Any
+
 from app.lang import de_en, english
 
 NEUTRAL_RULES = ("Neutral, factual depiction: no emotional or dramatic framing, no utopian or dystopian "
@@ -15,7 +17,7 @@ NEUTRAL_RULES = ("Neutral, factual depiction: no emotional or dramatic framing, 
                  "no characters or works protected by copyright.")  # the last part: copyright audit 2026-10-16, U29
 
 # key: (label, short description, style prompt)
-IMAGE_STYLES = {
+IMAGE_STYLES: dict[str, tuple[str, str, str]] = {
     "watercolor": (
         "Tusche & Aquarell",
         "Leichte Tuschezeichnung mit Aquarell. Ruhig und zugänglich.",
@@ -75,7 +77,7 @@ IMAGE_STYLES = {
 }
 
 # the label and short description of each style in English (researcher pages in English, app/lang.py)
-IMAGE_STYLES_EN = {
+IMAGE_STYLES_EN: dict[str, tuple[str, str]] = {
     "watercolor": ("Ink & watercolour", "Light ink drawing with watercolour. Calm and approachable."),
     "comic": ("Black-and-white comic", "Clear ink outlines, flat black and halftone, no colour."),
     "comic60": ("Vintage comic", "1960s comic in black and white: strong brush outlines, halftone dots, newsprint."),
@@ -90,14 +92,14 @@ IMAGE_STYLES_EN = {
 }
 
 
-def styles():
+def styles() -> dict[str, tuple[str, str, str]]:
     """IMAGE_STYLES with label and description in the language of the page: {key: (label, description, prompt)}."""
     if not english():
         return IMAGE_STYLES
     return {key: IMAGE_STYLES_EN[key] + (style[2],) for key, style in IMAGE_STYLES.items()}
 
 
-def style_name(key):
+def style_name(key: str) -> str:
     """The label of a style in the language of the page."""
     return styles().get(key, (key,))[0]
 
@@ -110,17 +112,17 @@ DEMO_CONTEXTS = {
 }
 
 
-def demo_filename(style_key, context_key):
+def demo_filename(style_key: str, context_key: str) -> str:
     return f"styles/{style_key}_{context_key}.jpg"
 
 
-def settings(survey):
+def settings(survey: Any) -> dict[str, Any]:
     s = survey.image_style or {}
     return {"key": s.get("key") if s.get("key") in IMAGE_STYLES or s.get("key") == "custom" else None,
             "custom": s.get("custom", "")}
 
 
-def style_prompt(survey):
+def style_prompt(survey: Any) -> str:
     s = settings(survey)
     if s["key"] == "custom":
         return s["custom"].strip()
@@ -128,7 +130,7 @@ def style_prompt(survey):
     return style[2] if style else ""
 
 
-def style_id(survey):
+def style_id(survey: Any) -> str:
     """Identifies the style an image was made with (to flag outdated images)."""
     s = settings(survey)
     if s["key"] == "custom":
@@ -138,7 +140,7 @@ def style_id(survey):
     return s["key"] or ""
 
 
-def style_label(survey, sid=None):
+def style_label(survey: Any, sid: str | None = None) -> str:
     sid = style_id(survey) if sid is None else sid
     if not sid:
         return de_en("kein Stil", "no style")
@@ -147,7 +149,7 @@ def style_label(survey, sid=None):
     return style_name(sid)
 
 
-def compose(survey, scene, text_free=True):
+def compose(survey: Any, scene: str | None, text_free: bool = True) -> str:
     """Final image prompt: style, scene, and (optionally) the neutral rules."""
     style = style_prompt(survey)
     parts = [f"Style: {style}" if style else "", f"Scene: {scene.strip()}" if scene else "",

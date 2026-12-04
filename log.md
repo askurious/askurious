@@ -8695,3 +8695,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/privacy_concept_docx.py (das Datenschutzkonzept von Administration > Datenschutz als Word-Datei; 4 Funktionen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Keine neuen Deklarationen.
 - Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. Im Test des Datenschutzkonzepts jeder Aufruf von build alt gegen neu, Word-Dateien Teil für Teil (2 Aufrufe): alle gleich. Dazu 6000 Zufallsrunden mit Konzepten in der Form von privacy_concept.build() (Angaben gefüllt oder leer, Rollen, Verarbeitungstätigkeiten mit und ohne Katalognamen und eigene Rechtsgrundlage, Datenfluss, Dienste mit und ohne Auftragsverarbeitung, Maßnahmen, Risiken, offene Punkte, Quellen, Folgenabschätzung), Texten mit Umlauten, in XML unzulässigen Zeichen und None, fehlenden Teilen; dazu _table und _muted auf je einem frischen Dokument mit passenden und unpassenden Breiten (18 000 Aufrufe): alle gleich.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 127: Bildstile annotiert
+
+- app/image_styles.py (Stil der KI-Bilder einer Befragung: Stilliste deutsch und englisch, Einstellungen, Stil-Prompt, Kennung, Beschriftung, fertiger Prompt; 8 Funktionen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- Deklarationen: `IMAGE_STYLES` und `IMAGE_STYLES_EN`.
+- Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. In fünf Testdateien jeder Aufruf aller 8 Funktionen alt gegen neu (414 Aufrufe): alle gleich. Dazu 6000 Zufallsrunden mit Befragungen ohne, mit leerem, bekanntem, eigenem, unbekanntem und falsch getyptem Stil, Szenen mit und ohne Text, mit und ohne neutrale Regeln, auf Deutsch und Englisch (48 000 Aufrufe): alle gleich.

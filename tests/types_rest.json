@@ -207,6 +207,7 @@
   "app.holdouts",
   "app.hypotheses",
   "app.image_rights",
+  "app.image_styles",
   "app.intervals",
   "app.interview.results",
   "app.interview.search",
