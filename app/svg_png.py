@@ -9,6 +9,7 @@ First use: the diagram of a category system (app/transcript_coding/review.py, ma
 guide."""
 import io
 import re
+from typing import Any
 from xml.etree import ElementTree as ET
 
 from PIL import Image, ImageColor, ImageDraw, ImageFont
@@ -20,14 +21,14 @@ MAX_SIDE = 12000  # pixels of the longer side at most
 WIDER = 0.95  # Noto Sans runs a little wider than Arial, which the drawings are laid out for
 
 
-def _f(value, default=0.0):
+def _f(value: Any, default: float = 0.0) -> float:
     try:
         return float(str(value).replace("px", ""))
     except (TypeError, ValueError):
         return default
 
 
-def _colour(value, opacity=1.0):
+def _colour(value: str | None, opacity: float = 1.0) -> tuple[int, ...] | None:
     if not value or value == "none":
         return None
     if opacity <= 0.05:
@@ -38,7 +39,8 @@ def _colour(value, opacity=1.0):
         return None
 
 
-def _bezier(p0, p1, p2, p3, steps=24):
+def _bezier(p0: tuple[float, float], p1: tuple[float, float], p2: tuple[float, float], p3: tuple[float, float],
+            steps: int = 24) -> list[tuple[float, float]]:
     out = []
     for i in range(1, steps + 1):
         t = i / steps
@@ -47,9 +49,12 @@ def _bezier(p0, p1, p2, p3, steps=24):
     return out
 
 
-def _path_points(d):
+def _path_points(d: str | None) -> list[list[tuple[float, float]]]:
     """[[points]] of a path with M, L and C (absolute)."""
     tokens = re.findall(r"[MLC]|-?\d+(?:\.\d+)?", d or "")
+    lines: list[list[tuple[float, float]]]
+    cur: tuple[float, float] | None
+    cmd: str | None
     lines, cur, cmd, i = [], None, None, 0
     while i < len(tokens):
         if tokens[i] in "MLC":
@@ -75,7 +80,8 @@ def _path_points(d):
     return lines
 
 
-def _dashed(draw, points, fill, width, dash):
+def _dashed(draw: ImageDraw.ImageDraw, points: list[tuple[float, float]], fill: Any, width: int,
+            dash: list[float]) -> None:
     on, off = dash
     left, drawing = on, True
     for (x0, y0), (x1, y1) in zip(points, points[1:]):
@@ -93,7 +99,7 @@ def _dashed(draw, points, fill, width, dash):
                 left = on if drawing else off
 
 
-def render(svg, scale=2.0):
+def render(svg: str | bytes, scale: float = 2.0) -> bytes:
     """The PNG bytes of an SVG text."""
     root = ET.fromstring(svg)
     for el in root.iter():
@@ -105,15 +111,15 @@ def render(svg, scale=2.0):
     scale = min(scale, MAX_SIDE / max(width, height, 1))
     img = Image.new("RGB", (max(1, int(width * scale)), max(1, int(height * scale))), "white")
     draw = ImageDraw.Draw(img)
-    fonts = {}
+    fonts: dict[tuple[int, str], ImageFont.FreeTypeFont] = {}
 
-    def font(size, name):
+    def font(size: float, name: str) -> ImageFont.FreeTypeFont:
         size = max(6, int(round(size * scale)))
         if (size, name) not in fonts:
             fonts[(size, name)] = ImageFont.truetype(pdf_fonts.file_of(name), size)
         return fonts[(size, name)]
 
-    def walk(el, inherited):
+    def walk(el: ET.Element, inherited: dict[str, str | None]) -> None:
         style = dict(inherited)
         for key in ("fill", "stroke", "stroke-width", "font-size", "font-weight", "text-anchor", "fill-opacity", "stroke-dasharray"):
             if el.get(key) is not None:
