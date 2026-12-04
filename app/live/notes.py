@@ -203,6 +203,7 @@ def notes_pdf(code):
     if not limits.allow_notes_pdf(survey, device):
         return jsonify(ok=False, error=tr(survey.default_language, "Bitte warten Sie eine Minute, bevor Sie das PDF erneut herunterladen.",
                                           "Please wait a minute before downloading the PDF again.")), 429
+    db.session.commit()  # the count per sender (rate_count) is in the request's transaction: kept, also for a PDF
     from app.request_values import safe_loads
 
     try:

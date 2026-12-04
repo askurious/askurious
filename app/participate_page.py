@@ -722,10 +722,10 @@ def block_page(uid):
     positions = blockload.run(survey, response, response.position)
     if not positions or str(data.get("start")) != str(positions[0]):
         return jsonify(error="stale"), 409
-    if data.get("pos") is not None and str(data["pos"]) != runtime.page_token(response, response.position):
+    if str(data.get("pos")) != runtime.page_token(response, response.position):
         # a page of another participation (a tab still open from the person before on this device) or of an older
-        # version of the block: never stored here; "gone" lets the tab drop it from its queue (audit 2026-10-23,
-        # DS-01). A send without "pos" comes from a script of before that change and is checked as before
+        # version of the block, or a send without the token: never stored here; "gone" lets the tab drop it from
+        # its queue (audit 2026-10-23, DS-01)
         return jsonify(error="stale", gone=True), 409
     # numbers as the page that was sent writes them ("1.000" typed in German is 1000), also when the language was
     # switched in another tab meanwhile; else as the page form does (audit 2026-10-23, DS-02)

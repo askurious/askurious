@@ -238,3 +238,21 @@ def test_a_valid_token_goes_through_after_wrong_ones_from_its_address(app, clien
     assert [_get(api, f"{API}/codebook.csv", "falsch").status_code for _ in range(4)] == [401, 401, 429, 429]
     assert _get(api, f"{API}/codebook.csv", token).status_code == 200
     assert _get(api, f"{API}/codebook.csv", "falsch").status_code == 429                # the wrong ones still wait
+
+
+def test_a_token_bound_to_mcp_or_a_page_of_another_address_gets_no_file(app, client, survey):
+    """A token a program asked for /mcp only (RFC 8707) reads aggregates there, never the data set; a page of another
+    address is refused as on the rest of /api/v1."""
+    from app import brand
+
+    _answers(app, client)
+    _, token = _create(client)
+    script = app.test_client()
+    auth = {"Authorization": f"Bearer {token}"}
+    assert script.get(f"{API}/data.csv", headers={**auth, "Origin": "https://evil.example"}).status_code == 403
+    assert script.get(f"{API}/data.csv", headers={**auth, "Origin": "http://localhost"}).status_code == 200
+    with app.app_context(), app.test_request_context():
+        db.session.scalar(db.select(ApiToken)).resource = brand.public_base() + "/mcp"
+        db.session.commit()
+    for path in ("data.csv", "data.rds", "codebook.csv", "results.zip"):
+        assert script.get(f"{API}/{path}", headers=auth).status_code == 401, path

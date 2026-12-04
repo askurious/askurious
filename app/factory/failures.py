@@ -60,6 +60,7 @@ def install(app):
         from app import surveys  # noqa: F401
     from app import timeutil, wizard, zenodo_auth  # noqa: F401
     from app.interview import audio  # noqa: F401  removes the recordings of a deleted interview (its listeners)
+    from app import offline_answers  # noqa: F401  removes the page receipts of a deleted diary person (its listener)
     from app import participate_page
     from app import seal  # noqa: F401  its after_flush listener writes the seal chains (experimental)
     from sqlalchemy.orm.exc import StaleDataError

@@ -188,3 +188,40 @@ def test_quotas_and_conditions_on_unchecked_url_parameters_are_named_in_the_chec
     client.post("/surveys/1/panel", data=data)
     with app.app_context():
         assert not any("erlaubter Werte" in m for _, m in panel.check(db.session.get(Survey, 1)))
+
+
+def test_a_declared_parameter_behind_the_signature_is_refused_also_when_its_name_is_encoded(app, client, survey):
+    uid = entry_survey(app, client)
+    base = f"http://localhost/s/{uid}"
+    signed = "?sig=" + mac(f"{base}?").hex()
+    for name in ("PID", "%50ID", "P%49D", "%50%49%44"):
+        assert app.test_client().get(f"/s/{uid}{signed}&{name}=p9").status_code == 400, name
+
+
+def test_a_signed_entry_link_in_base64_is_taken(app, client, survey):
+    build(app, client)
+    assert "gespeichert" in settings(client, enc="base64", params=(("PID", "once"),), sign_entry="1")
+    uid = start(app, client)
+    base = f"http://localhost/s/{uid}"
+    given = base64.b64encode(mac(f"{base}?PID=p7&")).decode()
+    assert "=" in given                                                     # a SHA-256 in Base64 always ends so
+    assert app.test_client().get(f"/s/{uid}?PID=p7&sig=" + quote(given, safe="")).status_code == 200
+    assert app.test_client().get(f"/s/{uid}?PID=p8&sig=" + quote(given, safe="")).status_code == 400
+
+
+def test_a_once_only_value_taken_over_by_another_participation_leaves_the_links_of_this_one(app, survey):
+    from types import SimpleNamespace
+
+    from flask import session
+
+    from app.panel import entry_web as panel_web
+
+    with app.app_context():
+        s = db.session.get(Survey, 1)
+        s.panel = {**(s.panel or {}), "params": [{"name": "PID", "mode": "store", "once": True},
+                                                  {"name": "src", "mode": "store"}]}
+        with app.test_request_context():
+            session[panel._key(s)] = {"PID": "p1", "src": "x"}
+            assert panel_web.values_of(s, SimpleNamespace(id=None, params={})) == {"PID": "p1", "src": "x"}
+            assert panel_web.values_of(s, SimpleNamespace(id=3, params={"PID": "p1", "src": "x"})) == {"PID": "p1", "src": "x"}
+            assert panel_web.values_of(s, SimpleNamespace(id=3, params={"src": "x"})) == {"src": "x"}

@@ -138,3 +138,40 @@ def test_only_registered_addresses_and_pkce(app):
 
     assert oauth.redirect_ok("https://a.example/cb") and oauth.redirect_ok("http://127.0.0.1:9/cb")
     assert not oauth.redirect_ok("http://a.example/cb") and not oauth.redirect_ok("https://a.example/cb#x")
+
+
+def test_a_notification_goes_out_through_the_real_call_with_its_signed_bytes(app, client, survey, monkeypatch):
+    """The body of a webhook is bytes (signed as they are): the call sends them unchanged and the hook counts as
+    delivered. Before, every delivery stopped inside the call (bytes have no encode)."""
+    import io
+
+    import urllib3.connection
+
+    from app import webhooks, webservice
+
+    _hook(client)
+    sent = []
+
+    class Connection:
+        def __init__(self, *a, **k):
+            self.sock = None
+
+        def request(self, method, path, body=None, headers=None, preload_content=False):
+            sent.append((method, path, body, headers))
+
+        def getresponse(self):
+            return SimpleNamespace(status=204, headers={}, read1=io.BytesIO(b"").read1)
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(webservice, "_public_address", lambda *a: "192.0.2.10")
+    monkeypatch.setattr(urllib3.connection, "HTTPSConnection", Connection)
+    with app.app_context():
+        hook_id = db.session.scalar(db.select(Webhook.id))
+        webhooks._send(SimpleNamespace(id=3, ref=f"{hook_id}:response.completed"))
+        row = db.session.get(Webhook, hook_id)
+        assert (row.last_status, row.failures) == ("ok", 0)
+    method, path, body, headers = sent[0]
+    assert (method, path) == ("POST", "/hook") and isinstance(body, bytes)
+    assert json.loads(body)["event"] == "response.completed" and headers["Askurious-Signature"].startswith("t=")

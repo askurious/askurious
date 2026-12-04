@@ -22,7 +22,7 @@ from app.extensions import db
 from app.lang import de_en
 from app.models import Construct, ConstructCitation, Item
 
-DOI_RE = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/\S+)\Z", re.I)
+DOI_RE = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?(10\.\d{4,9}/[^\s{}\\\"<>]+)\Z", re.I)
 TIMEOUT = 8
 # doi.org answers a request for CSL JSON with a redirect to the registration agency: followed by hand, only there
 AGENCIES = {"api.crossref.org", "data.crossref.org", "api.datacite.org"}

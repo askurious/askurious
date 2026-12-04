@@ -168,7 +168,9 @@ def _cell(value: Any) -> str:
             return _cell(value.item())
         except (AttributeError, ValueError):
             pass
-    return str(value)
+    from app import export
+
+    return export.safe_text(str(value))  # a text Excel would run as a formula gets an apostrophe, as in export.py
 
 
 def _text(value: Any) -> str:
@@ -620,9 +622,11 @@ def build(survey: Any, ui: str | None = None, separator: str = "comma", data: An
         for name, head, body in found:
             lines = io.StringIO()
             w = csv.writer(lines, delimiter=";" if separator == "semicolon" else ",", lineterminator="\r\n")
+            from app import export
+
             if head:
-                w.writerow(head)
-            w.writerows(body)
+                w.writerow([export.safe_text(c) for c in head])
+            w.writerows([export.safe_text(c) for c in r] for r in body)
             z.writestr(name, ("﻿" + lines.getvalue()).encode("utf-8"))
     return out.getvalue()
 
