@@ -8789,3 +8789,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - generate wirft jetzt einen ValueError mit der Meldung „Die angekreuzten Spalten lassen sich nicht getrennt schätzen: Mindestens zwei Spalten wechseln immer gemeinsam. Bitte eine davon nicht als Faktor ankreuzen.“ (englisch: „The ticked columns cannot be estimated separately …“). Die Seite zeigt sie wie die übrigen Meldungen des Versuchsplans; der Plan bleibt unverändert.
 - de_en wird in app/loop_plan.py jetzt oben importiert (wie in app/doe.py) statt in den Funktionen; tests/cycles_rest.json zählt einen Import in Funktionen weniger.
 - Regressionstest in tests/editor/test_loop_table.py mit der Tabelle aus acht Zeilen, deren zwei Spalten immer gemeinsam wechseln.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 142: Versuchsplan einer Schleife annotiert, E6 fertig
+
+- app/loop_plan.py (D-optimale Auswahl von Zeilen einer Schleifentabelle; 9 Funktionen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json. mypy fand hier den echten Fehler, den #653 behoben hat (None aus doe.d_optimal_rows); danach 0 Meldungen. Damit sind alle 164 Module des Rechenkerns ganz annotiert und mypy meldet dort nichts.
+- Deklarationen: `levels`, `candidates` und `profile` in factor_space, `out` in problems.
+- Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf den Import. In drei Testdateien jeder Aufruf der Funktionen ohne Änderung am Knoten alt gegen neu (101 Aufrufe): gleich. Dazu 6000 Zufallsrunden mit Schleifenknoten (planbare Tabellen mit ein bis drei Faktoren, Spalten, die immer gemeinsam wechseln, unbekannte und leere Spalten, Werte nur in einer Sprache, gespeicherte Pläne aktuell oder veraltet) für alle Funktionen, generate mit festem Seed und Vergleich des Knotens danach (1685 erzeugte Pläne), choose_rows mit gleichem Zufallsgenerator (59 676 Aufrufe): alle gleich.
