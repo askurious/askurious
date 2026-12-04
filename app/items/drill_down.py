@@ -22,6 +22,7 @@ until the one above is chosen and empties the lists below when a choice changes.
 import csv
 import io
 import re
+from typing import Any
 
 from app import text_tools
 from app.items import register
@@ -54,7 +55,7 @@ LIST_RULES = r_rows(MAX_LISTS, id=r_id, code=r_text(30, 1))
 ENTRY_RULES = r_rows(MAX_ENTRIES, id=r_id, code=r_text(64, 1), list=r_int(0, MAX_LISTS - 1), parent=r_maybe(r_id))
 
 
-def read_table(text):
+def read_table(text: str | None) -> tuple[list[str], list[list[str]]]:
     """The table the editor's field holds: (names of the lists, rows of labels). The separator is a tab (pasted from
     a spreadsheet), else a semicolon, else a comma, as the first line shows; quoted cells as in CSV. Every cell is
     trimmed, a row ends at its first empty cell, empty rows are left out, and so are lists beyond MAX_LISTS.
@@ -84,19 +85,19 @@ def read_table(text):
     return rows[0], rows[1:]
 
 
-def _open_quote(line):
+def _open_quote(line: int) -> str:
     return de_en("In Zeile {n} der Tabelle wird ein Anführungszeichen nicht geschlossen (oder eine Zelle enthält einen "
                  "Zeilenumbruch). Bitte das Anführungszeichen entfernen oder schließen.",
                  "In line {n} of the table a quotation mark is not closed (or a cell holds a line break). Please remove "
                  "or close the quotation mark.", n=line)
 
 
-def _count(n):
+def _count(n: int) -> str:
     """A count in the language of the page (10.000 / 10,000)."""
     return f"{n:,}" if english() else f"{n:,}".replace(",", ".")
 
 
-def write_table(names, paths):
+def write_table(names: list[str], paths: list[list[str]]) -> str:
     """The table for the editor's field: names of the lists, then one row per path, separated by semicolons."""
     out = io.StringIO()
     writer = csv.writer(out, delimiter=";", lineterminator="\n")
@@ -106,7 +107,7 @@ def write_table(names, paths):
     return out.getvalue().rstrip("\n")
 
 
-def list_code(name, n, taken):
+def list_code(name: str | None, n: int, taken: set[str]) -> str:
     """The end of a list's column name, made from its name ("Marke" -> marke, "Baujahr (ab)" -> baujahr_ab)."""
     code = re.sub(r"[^a-z0-9]+", "_", (name or "").translate(text_tools.UMLAUTS).lower()).strip("_")[:20].rstrip("_")
     if not code or not code[0].isalpha():
@@ -148,36 +149,36 @@ class DrillDown(ItemType):
     result_kind = "categorical"
     import_rules = {"lists": LIST_RULES, "entries": ENTRY_RULES, "places": r_flag}
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {"lists": [], "entries": []}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         return {"question": "", "lists": {}, "entries": {}}
 
     # --- the hierarchy ---------------------------------------------------------------------------------
 
-    def lists(self, item, lang=None):
+    def lists(self, item: Any, lang: str | None = None) -> list[dict[str, Any]]:
         """[{"id", "code", "label"}] of the lists from the top."""
         names = item.t(lang).get("lists") or {}
         return [{**x, "label": names.get(x["id"], "")} for x in (item.config or {}).get("lists", [])]
 
-    def entries(self, item, lang=None):
+    def entries(self, item: Any, lang: str | None = None) -> list[dict[str, Any]]:
         """[{"id", "code", "list", "parent", "label"}] in the order of the table."""
         labels = item.t(lang).get("entries") or {}
         return [{**e, "label": labels.get(e["id"], "")} for e in (item.config or {}).get("entries", [])]
 
-    def children(self, item, lang=None):
+    def children(self, item: Any, lang: str | None = None) -> dict[str, list[dict[str, Any]]]:
         """{parent id ("" on the first level): [entries]} in the order of the table."""
-        out = {}
+        out: dict[str, list[dict[str, Any]]] = {}
         for e in self.entries(item, lang):
             out.setdefault(e.get("parent") or "", []).append(e)
         return out
 
-    def paths(self, item, lang=None):
+    def paths(self, item: Any, lang: str | None = None) -> list[list[str]]:
         """Every combination from the top to an entry with nothing below, as [labels], in the order of the table."""
         kids, out = self.children(item, lang), []
 
-        def walk(entry, above):
+        def walk(entry: dict[str, Any], above: list[str]) -> None:
             path = above + [entry["label"]]
             below = kids.get(entry["id"])
             if not below:
@@ -189,7 +190,7 @@ class DrillDown(ItemType):
             walk(e, [])
         return out
 
-    def table(self, item, lang):
+    def table(self, item: Any, lang: str | None) -> str:
         """The table of the editor's field in `lang` (names of the lists, one row per combination)."""
         if not (item.config or {}).get("lists"):
             return ""
@@ -197,7 +198,7 @@ class DrillDown(ItemType):
 
     # --- editor -----------------------------------------------------------------------------------------
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         super().update_from_form(item, form, lang, structural)
         read_places(item, form)  # a privacy setting: also in a running survey
         if "table" not in form:
@@ -214,11 +215,11 @@ class DrillDown(ItemType):
             fixed = not structural and (not survey.is_editable or answer_lock.fixed(survey, item))
             self._relabel(item, *read_table(text), lang, strict=fixed)
 
-    def _id_rows(self, item):
+    def _id_rows(self, item: Any) -> list[list[str]]:
         """Every combination from the top to an entry with nothing below, as [ids], in the order of the table."""
         kids, out = self.children(item), []
 
-        def walk(entry, above):
+        def walk(entry: dict[str, Any], above: list[str]) -> None:
             path = above + [entry["id"]]
             below = kids.get(entry["id"])
             if not below:
@@ -230,13 +231,15 @@ class DrillDown(ItemType):
             walk(e, [])
         return out
 
-    def _by_place(self, item, rows):
+    def _by_place(self, item: Any, rows: list[list[str]]) -> dict[tuple[str, ...], str] | None:
         """{labels from the top: id of the entry at that place} if the table `rows` has the form of the stored one
         (as many rows, each as long, and every entry named alike in all its rows, no two entries alike), else None:
         then the cells can be put on the entries at the same place without moving a meaning."""
         old = self._id_rows(item)
         if len(old) != len(rows) or any(len(ids) != len(cells) for ids, cells in zip(old, rows)):
             return None
+        place: dict[tuple[str, ...], str]
+        back: dict[str, tuple[str, ...]]
         place, back = {}, {}
         for ids, cells in zip(old, rows):
             for n, eid in enumerate(ids):
@@ -245,7 +248,7 @@ class DrillDown(ItemType):
                     return None
         return place
 
-    def _rebuild(self, item, names, rows, lang):
+    def _rebuild(self, item: Any, names: list[str], rows: list[list[str]], lang: str) -> None:
         """The hierarchy anew from the table. An entry found again by its labels from the top (in the edited
         language) keeps its id, so its translations stay; the codes are numbered anew while no real answers exist,
         afterwards an entry keeps its code and a new one gets the next free number of its list."""
@@ -253,6 +256,8 @@ class DrillDown(ItemType):
         lt = dict(texts.get(lang, {}))
         keep = self.has_real_answers(item)
         old_lists = config.get("lists", [])
+        lists: list[dict[str, Any]]
+        list_names: dict[str, str]
         lists, list_names = [], {}
         for n, name in enumerate(names[:MAX_LISTS]):
             old = old_lists[n] if n < len(old_lists) else None
@@ -268,6 +273,8 @@ class DrillDown(ItemType):
                                     "The table makes {n} entries (all lists together); dependent drop-downs hold at most "
                                     "{max}. Please shorten the table or split it over several elements.",
                                     n=_count(total), max=_count(MAX_ENTRIES)))
+        found: dict[tuple[str, ...], dict[str, Any]]
+        path_of: dict[str, tuple[str, ...]]
         found, path_of = {}, {}  # (labels from the top) -> old entry; old id -> its labels from the top
         old_entries = self.entries(item, lang)
         for e in old_entries:  # a parent always comes before its entries
@@ -320,7 +327,7 @@ class DrillDown(ItemType):
                 texts[other] = {**ot, **{k: {i: v for i, v in (ot.get(k) or {}).items() if i in ids} for k in ("lists", "entries")}}
         item.config, item.texts = config, texts
 
-    def _relabel(self, item, names, rows, lang, strict=False):
+    def _relabel(self, item: Any, names: list[str], rows: list[list[str]], lang: str, strict: bool = False) -> None:
         """Another language, or a survey that has started: the table only gives new wordings. The names go to the
         lists in their order, the cells to the entries at the same place of the same row; the structure stays.
         strict (the structure is fixed: in the field, or real answers): only a table of the same form is taken,
@@ -346,7 +353,7 @@ class DrillDown(ItemType):
         texts[lang] = lt
         item.texts = texts
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         problems = []
         lists, entries = self.lists(item), self.entries(item)
         if len(lists) < 2:
@@ -368,7 +375,7 @@ class DrillDown(ItemType):
                                   "the table has one level only: a single choice as a drop-down is enough for that"))
         return problems
 
-    def import_problems(self, item):
+    def import_problems(self, item: Any) -> list[str]:
         """Every entry below the first list names an entry of the list above as its parent."""
         level = {e["id"]: e["list"] for e in (item.config or {}).get("entries", [])}
         n = len((item.config or {}).get("lists", []))
@@ -379,14 +386,14 @@ class DrillDown(ItemType):
                               "the entries do not fit the dependent drop-downs")]
         return []
 
-    def preview_empty(self, item):
+    def preview_empty(self, item: Any) -> tuple[str, None] | None:
         if not (item.config or {}).get("entries"):
             return de_en("Noch keine Tabelle: eine Zeile je Kombination einfügen", "No table yet: paste one row per combination"), None
         return None
 
     # --- participant side ---------------------------------------------------------------------------------
 
-    def levels_for(self, item, lang, chosen):
+    def levels_for(self, item: Any, lang: str | None, chosen: Any) -> list[dict[str, Any]]:
         """What the page shows: [{"index", "list", "groups": [(parent label or None, [entries])], "chosen", "open"}],
         one per list. "open" is False for a list below a choice that has nothing below it (the branch ends)."""
         kids = self.children(item, lang)
@@ -404,7 +411,7 @@ class DrillDown(ItemType):
                         "open": not ended})
         return out
 
-    def _path(self, item, form):
+    def _path(self, item: Any, form: Any) -> list[str]:
         """The ids sent, from the top, up to the first empty list."""
         out = []
         for n in range(len((item.config or {}).get("lists", []))):
@@ -414,7 +421,7 @@ class DrillDown(ItemType):
             out.append(value)
         return out
 
-    def parse_answer(self, item, form, lang="de", meta=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Any = None) -> list[str] | None:
         path = self._path(item, form)
         kids = self.children(item)
         parent = ""
@@ -435,7 +442,7 @@ class DrillDown(ItemType):
             raise AnswerError(tr(lang, "Bitte wählen Sie in jeder Liste eine Antwort.", "Please choose an answer in every list."))
         return path
 
-    def first_open(self, item, lang, chosen):
+    def first_open(self, item: Any, lang: str | None, chosen: Any) -> int | None:
         """The index of the first list still to choose below the chain `chosen` (None if the branch has ended): the
         list a message names and the page marks (X36)."""
         for level in self.levels_for(item, lang, chosen):
@@ -443,10 +450,10 @@ class DrillDown(ItemType):
                 return level["index"]
         return None
 
-    def display_value(self, item, form, meta=None):
+    def display_value(self, item: Any, form: Any, meta: Any = None) -> list[str]:
         return self._path(item, form)
 
-    def is_missing(self, item, answer):
+    def is_missing(self, item: Any, answer: Any) -> bool:
         if not isinstance(answer, list) or not answer:
             return True
         parents = prepared(item, "drill_parents", lambda: {e.get("parent") for e in (item.config or {}).get("entries", [])})
@@ -454,18 +461,18 @@ class DrillDown(ItemType):
 
     # --- piping: the chosen entry of each list ---------------------------------------------------------------
 
-    def pipeable(self, item):
+    def pipeable(self, item: Any) -> bool:
         return True
 
-    def pipe_text(self, item, answer, lang):
+    def pipe_text(self, item: Any, answer: Any, lang: str | None) -> str:
         """The deepest chosen entry ("Golf")."""
         labels = item.t(lang).get("entries") or {}
         return plain(labels.get(answer[-1], "")) if isinstance(answer, list) and answer else ""
 
-    def pipe_parts(self, item, lang):
+    def pipe_parts(self, item: Any, lang: str | None) -> list[tuple[str, str]]:
         return [(f"{item.code}_{x['code']}", plain(x["label"])) for x in self.lists(item, lang)]
 
-    def pipe_part_text(self, item, answer, name, lang):
+    def pipe_part_text(self, item: Any, answer: Any, name: str, lang: str | None) -> str:
         labels = item.t(lang).get("entries") or {}
         for n, x in enumerate((item.config or {}).get("lists", [])):
             if name == f"{item.code}_{x['code']}" and isinstance(answer, list) and n < len(answer):
@@ -474,29 +481,29 @@ class DrillDown(ItemType):
 
     # --- export ----------------------------------------------------------------------------------------------
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         question = plain(item.text("question") or "")
         return [(f"{item.code}_{x['code']}", f"{question}: {plain(x['label'])}".lstrip(": "))
                 for x in self.lists(item)]
 
-    def place_columns(self, item):
+    def place_columns(self, item: Any) -> list[str]:
         """A list of places (ticked, or municipality keys as codes): every level, as the upper ones narrow it down."""
         codes = [e["code"] for e in (item.config or {}).get("entries", [])]
         return [c for c, _ in self.export_columns(item)] if is_place_list(item.config, codes) else []
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         codes = prepared(item, "drill_codes", lambda: {e["id"]: e["code"] for e in (item.config or {}).get("entries", [])})
         path = answer if isinstance(answer, list) else []
         return {f"{item.code}_{x['code']}": codes.get(path[n]) if n < len(path) else None
                 for n, x in enumerate((item.config or {}).get("lists", []))}
 
-    def _level_of(self, item, column):
+    def _level_of(self, item: Any, column: str) -> int | None:
         for n, x in enumerate((item.config or {}).get("lists", [])):
             if column == f"{item.code}_{x['code']}":
                 return n
         return None
 
-    def value_labels(self, item, n, lang):
+    def value_labels(self, item: Any, n: int, lang: str | None) -> dict[str, str]:
         """{code: label} of the entries of list `n`; below the first list with the entry above in brackets, as the
         same label may stand under several entries ("Sonstige")."""
         entries = self.entries(item, lang)
@@ -509,13 +516,14 @@ class DrillDown(ItemType):
                 out[e["code"]] = f"{label} ({plain(parent['label']).replace(';', ',')})" if parent else label
         return out
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[str | None, str, dict[str, str] | None]:
         n = self._level_of(item, column)
         if n is None:
             return None, "", None
         return self.result_kind, "", self.value_labels(item, n, item.survey.default_language)
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]] | None:
         n = self._level_of(item, column)
         if n is None:
             return None
@@ -525,7 +533,7 @@ class DrillDown(ItemType):
                          n=n + 1, total=len(item.config.get("lists", [])))]
         return "Auswahl", values, notes
 
-    def questionnaire_lines(self, item, lang):
+    def questionnaire_lines(self, item: Any, lang: str | None) -> list[str]:
         lists = self.lists(item, lang)
         paths = self.paths(item, lang)
         out = [f"  - {' → '.join(plain(x['label']) for x in lists)}"]
@@ -536,7 +544,7 @@ class DrillDown(ItemType):
 
     # --- dummy data, duration --------------------------------------------------------------------------------
 
-    def dummy_fields(self, item, rng, meta, answers=None):
+    def dummy_fields(self, item: Any, rng: Any, meta: Any, answers: Any = None) -> dict[str, Any]:
         kids, out, parent = self.children(item), {}, ""
         for n in range(len((item.config or {}).get("lists", []))):
             below = kids.get(parent)
@@ -546,5 +554,5 @@ class DrillDown(ItemType):
             out[f"i{item.id}_{n}"] = parent
         return out
 
-    def seconds(self, item, read):
+    def seconds(self, item: Any, read: float) -> float:
         return read + 5 * max(1, len((item.config or {}).get("lists", [])))
