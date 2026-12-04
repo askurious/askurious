@@ -326,6 +326,7 @@
   "app.variants",
   "app.vignette_positions",
   "app.vignettes",
+  "app.wave_list",
   "app.webm_duration",
   "app.xlsx",
   "app.zip_limits"

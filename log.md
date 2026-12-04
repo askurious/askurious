@@ -8776,3 +8776,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/text_tools.py (Umlaut-Tabelle und `strings`, alle Texte in verschachtelten Werten; 1 Funktion) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Neue Deklarationen waren nicht nötig.
 - Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. In vier Testdateien (Piping, Textprüfung im Design, Blocklast) jeder Aufruf von strings alt gegen neu, beide Generatoren bis zum Ende gelesen (5796 Aufrufe samt den inneren der Rekursion): gleich. Dazu 6000 Zufallsrunden mit verschachtelten Werten (Dicts, Listen, Tupel, Mengen, Unterklassen von str, Bytes, Zahlen, None, tiefe Verschachtelung) und der Umlaut-Tabelle auf zufälligen Wörtern (12 000 Aufrufe): alle gleich.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 141: Wellen einer Befragung annotiert
+
+- app/wave_list.py (zu welchen Wellen eine Befragung gehört; 1 Funktion) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- Deklaration: `out` in of.
+- Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf den Import. In drei Testdateien (Wellen, DDI-Codebuch, Panelmodelle) jeder Aufruf von of alt gegen neu (226 Aufrufe): gleich. Dazu 6000 Zufallsrunden mit Befragungen (Wellen None, leer oder Listen mit Zeilen jeder Art, ids als int, bool, Text und Zahl, lange und fehlende Bezeichnungen, die Befragung in der Liste oder nicht, keine Befragung; 6000 Aufrufe): alle gleich.
