@@ -253,6 +253,3 @@ def guide(survey_id):
     return FlaskResponse(coding.guide_md(survey), mimetype="text/markdown; charset=utf-8", headers={
         "Content-Disposition": f'attachment; filename="{export.filename(survey, "kodierleitfaden")[:-4]}.md"',
         "Cache-Control": "no-store"})
-
-
-from app import coding_ai_page, coding_check_page  # noqa: E402,F401  the second coder and the AI suggestions, with their routes on bp
