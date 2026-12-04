@@ -14,6 +14,7 @@ Data: app/data/paper_digits.npz, built by tools/build_paper_digits.py from "Opti
 (Alpaydin & Kaynak, 1998), UCI Machine Learning Repository, CC BY 4.0, https://doi.org/10.24432/C50P49. On the
 writer-independent test set of that data the method reads 98 % of the digits right."""
 import os
+from typing import Any
 
 import numpy as np
 from PIL import Image
@@ -22,10 +23,10 @@ K = 3
 SCALE = 8.0  # pixels per mm when cutting out a field
 MIN_PIXELS = 12  # smaller ink is a speck
 MAX_DIGITS = 12
-_DATA = None
+_DATA: tuple[Any, Any] | None = None
 
 
-def _model():
+def _model() -> tuple[Any, Any]:
     global _DATA
     if _DATA is None:
         path = os.path.join(os.path.dirname(__file__), "data", "paper_digits.npz")
@@ -34,7 +35,7 @@ def _model():
     return _DATA
 
 
-def features(bitmap):
+def features(bitmap: Any) -> Any:
     """A digit (bool array, ink True) as the 64 numbers of the data set: fitted into 32 x 32 keeping its proportions,
     centred, counted in 4 x 4 blocks."""
     ys, xs = np.nonzero(bitmap)
@@ -44,14 +45,15 @@ def features(bitmap):
     h, w = crop.shape
     s = 32 / max(h, w)
     nw, nh = max(1, round(w * s)), max(1, round(h * s))
-    img = Image.fromarray((crop * 255).astype(np.uint8)).resize((nw, nh), Image.BILINEAR)
+    # Image.BILINEAR is set at run time from Pillow's enums; its types do not name it
+    img = Image.fromarray((crop * 255).astype(np.uint8)).resize((nw, nh), Image.BILINEAR)  # type: ignore[attr-defined]
     canvas = Image.new("L", (32, 32))
     canvas.paste(img, ((32 - nw) // 2, (32 - nh) // 2))
     b = np.asarray(canvas) > 127
     return b.reshape(8, 4, 8, 4).sum(axis=(1, 3)).astype(np.float32).ravel()
 
 
-def classify(vector):
+def classify(vector: Any) -> tuple[int, int]:
     """(digit, votes of the K nearest neighbours for it)."""
     x, y = _model()
     d = ((x - vector) ** 2).sum(axis=1)
@@ -60,11 +62,13 @@ def classify(vector):
     return int(counts.argmax()), int(counts.max())
 
 
-def _components(ink):
+def _components(ink: Any) -> list[tuple[Any, Any]]:
     """Connected dark pixels (8 neighbours): [(ys, xs)]."""
     seen = np.zeros(ink.shape, bool)
     h, w = ink.shape
-    out = []
+    out: list[tuple[Any, Any]] = []
+    ys: list[Any]
+    xs: list[Any]
     for y0, x0 in zip(*np.nonzero(ink)):
         if seen[y0, x0]:
             continue
@@ -84,7 +88,7 @@ def _components(ink):
     return out
 
 
-def read_number(img, H, field):
+def read_number(img: Any, H: Any, field: dict[str, Any]) -> str | None:
     """The number written in a field of a scanned page, or None (nothing written, or not sure enough)."""
     from app import paper_scan
 
@@ -101,7 +105,7 @@ def read_number(img, H, field):
         return None
     # strokes above one another belong to one digit (a 5 written in two strokes, the dot over nothing)
     boxes = sorted([[xs.min(), xs.max(), ys.min(), ys.max(), [(ys, xs)]] for ys, xs in parts], key=lambda b: b[0])
-    merged = []
+    merged: list[Any] = []
     for b in boxes:
         if merged:
             m = merged[-1]
