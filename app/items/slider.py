@@ -8,6 +8,7 @@ shows the handle there from the beginning; it still only counts as an answer onc
 moved or tapped (a tap on the handle confirms the start value).
 Export: one column per statement (a single statement without its own code uses the item code)."""
 import math
+from typing import Any
 
 from app import units
 from app.items import register
@@ -44,7 +45,7 @@ PRESET_LABELS_EN = ("0 to 100", "0 to 10", "0% to 100%", "−100% to +100%", "�
 FORMATS_EN = {"number": "Number", "currency": "Currency", "percent": "Percent"}
 
 
-def _num(value, default=None):
+def _num(value: Any, default: float | None = None) -> float | None:
     try:
         number = float(str(value).replace(",", ".").replace("−", "-"))
     except (TypeError, ValueError):
@@ -52,7 +53,7 @@ def _num(value, default=None):
     return number if math.isfinite(number) else default  # "nan", "inf": no bound, step or answer
 
 
-def snap(v, lo, hi, step):
+def snap(v: float, lo: float, hi: float, step: float) -> float:
     """v on the grid lo, lo + step, ... (never above hi), a tie rounded up like the browser's range input
     (HTML: "closest to positive infinity"); as an int for whole steps. Half to even would put 2 on 0 and 6 on
     8 with step 4, and a grid that does not end on hi would snap 10 to 12 (from 0 to 10 in steps of 6).
@@ -99,23 +100,23 @@ class Slider(ItemType):
     levels = ("metric",)
     # the editor's lists, labelled in the language of the page
     @property
-    def presets(self):
+    def presets(self) -> list[tuple[Any, ...]]:
         return [(en, *rest) for en, (_, *rest) in zip(PRESET_LABELS_EN, PRESETS)] if english() else PRESETS
 
     @property
-    def formats(self):
+    def formats(self) -> dict[str, str]:
         return FORMATS_EN if english() else units.FORMATS
 
     currencies = units.CURRENCIES
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {"min": 0, "max": 100, "step": 1, "format": "number", "currency": "EUR", "show_value": True,
                 "randomize": False, "start": None, "rows": [{"id": _new_id(), "code": ""}]}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         return {"question": "", "unit": "", "left": "", "right": "", "rows": {}}
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         config = dict(item.config)
         texts = dict(item.texts or {})
         lt = dict(texts.get(lang, {}))
@@ -157,48 +158,48 @@ class Slider(ItemType):
 
     # --- scale and display -------------------------------------------------------------
 
-    def is_ratio(self, item):
+    def is_ratio(self, item: Any) -> bool:
         """Amounts or counts (Gini on the results page): the editor's tick; without it, money is an amount."""
         c = read_cfg(item)
         return bool(c.get("ratio", c.get("format") == "currency"))
 
-    def unit_label(self, item, lang="de"):
+    def unit_label(self, item: Any, lang: str | None = "de") -> str:
         """The unit of the values on the results page: € (or the currency), %, or the free unit text."""
         c = read_cfg(item)
         if c.get("format") in ("currency", "percent"):
             return "".join(units.affixes(c["format"], c.get("currency"), "", lang)).strip()
         return (item.text("unit", lang) or "").strip()
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[Any, str, None]:
         return self.result_kind, self.unit_label(item), None
 
-    def places(self, item):
+    def places(self, item: Any) -> int:
         c = read_cfg(item)  # a grid from 0.5 in steps of 1 has the decimals of its start (audit 2026-10-23, M8)
         return max(units.decimals(c.get("step", 1)), units.decimals(c.get("min", 0)))
 
-    def signed(self, item):
+    def signed(self, item: Any) -> bool:
         return read_cfg(item).get("min", 0) < 0
 
-    def affixes(self, item, lang):
+    def affixes(self, item: Any, lang: str | None) -> tuple[str, str]:
         c = read_cfg(item)
         return units.affixes(c.get("format"), c.get("currency"), item.text("unit", lang), lang)
 
-    def show(self, item, value, lang):
+    def show(self, item: Any, value: Any, lang: str | None) -> str:
         c = read_cfg(item)
         return units.fmt(value, c.get("format"), c.get("currency"), item.text("unit", lang), lang,
                          self.places(item), self.signed(item))
 
-    def order_codes(self, item):
+    def order_codes(self, item: Any) -> dict[str, str] | None:
         if not read_cfg(item).get("randomize"):
             return None
         return {r["id"]: self.row_code(item, i, r) for i, r in enumerate(read_cfg(item).get("rows", []))}
 
-    def row_code(self, item, index, row):
+    def row_code(self, item: Any, index: int, row: dict[str, Any]) -> str:
         if row.get("code"):
             return row["code"]
         return item.code if len(read_cfg(item).get("rows", [])) == 1 else f"{item.code}_{index + 1}"
 
-    def rows(self, item, lang, order=None):
+    def rows(self, item: Any, lang: str | None, order: Any = None) -> list[dict[str, Any]]:
         rtexts = item.t(lang).get("rows", {})
         out = [{**r, "text": rtexts.get(r["id"], ""), "export_code": self.row_code(item, i, r)}
                for i, r in enumerate(read_cfg(item).get("rows", []))]
@@ -207,7 +208,7 @@ class Slider(ItemType):
             out.sort(key=lambda r: rank.get(r["id"], len(rank)))
         return out
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         c = read_cfg(item)
         problems = []
         if c.get("min") is None or c.get("max") is None or c["min"] >= c["max"]:
@@ -234,7 +235,7 @@ class Slider(ItemType):
 
     # --- answers -------------------------------------------------------------------------
 
-    def _value(self, item, raw):
+    def _value(self, item: Any, raw: Any) -> float | None:
         c = read_cfg(item)
         v = _num(raw)
         if v is None or not (c["min"] <= v <= c["max"]):
@@ -242,7 +243,8 @@ class Slider(ItemType):
         step = c.get("step", 1)
         return snap(v, c["min"], c["max"], step)
 
-    def parse_answer(self, item, form, lang="de", meta=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de",
+                     meta: Any = None) -> dict[str, float] | None:
         answer, missing = {}, False
         for r in read_cfg(item).get("rows", []):
             raw = (form.get(f"i{item.id}_{r['id']}") or "").strip()
@@ -259,7 +261,7 @@ class Slider(ItemType):
                               else tr(lang, "Bitte stellen Sie den Regler ein.", "Please set the slider."))
         return answer or None
 
-    def display_value(self, item, form, meta=None):
+    def display_value(self, item: Any, form: Any, meta: Any = None) -> dict[str, float | None]:
         out = {}
         for r in read_cfg(item).get("rows", []):
             raw = (form.get(f"i{item.id}_{r['id']}") or "").strip()
@@ -267,23 +269,23 @@ class Slider(ItemType):
                 out[r["id"]] = self._value(item, raw)
         return out
 
-    def is_missing(self, item, answer):
+    def is_missing(self, item: Any, answer: Any) -> bool:
         return any((answer or {}).get(r["id"]) is None for r in read_cfg(item).get("rows", []))
 
-    def pipeable(self, item):
+    def pipeable(self, item: Any) -> bool:
         return len(read_cfg(item).get("rows", [])) == 1  # several sliders: which one?
 
-    def pipe_text(self, item, answer, lang):
+    def pipe_text(self, item: Any, answer: Any, lang: str | None) -> str:
         return self._pipe_value(item, next(iter((answer or {}).values()), None), lang)
 
-    def _pipe_value(self, item, value, lang):
+    def _pipe_value(self, item: Any, value: Any, lang: str | None) -> str:
         if value is None:
             return ""
         c = read_cfg(item)
         return units.fmt(value, c.get("format") or "number", c.get("currency") or "EUR", item.text("unit", lang),
                          lang, self.places(item))
 
-    def pipe_live(self, item, lang):
+    def pipe_live(self, item: Any, lang: str | None) -> dict[str, str] | None:
         rows = read_cfg(item).get("rows", [])
         if len(rows) != 1:
             return None
@@ -292,7 +294,7 @@ class Slider(ItemType):
         return {"kind": "value", "field": f"i{item.id}_{rows[0]['id']}", "comma": "" if units.writes_like_english(lang) else "1",
                 "pre": pre, "suf": suf, "places": str(self.places(item))}
 
-    def pipe_parts(self, item, lang):  # several sliders: each by its column
+    def pipe_parts(self, item: Any, lang: str | None) -> list[tuple[str, str]]:  # several sliders: each by its column
         from app.items.base import plain
 
         rows = read_cfg(item).get("rows", [])
@@ -300,13 +302,13 @@ class Slider(ItemType):
         return [(self.row_code(item, i, r), plain(texts.get(r["id"], "")) or self.row_code(item, i, r))
                 for i, r in enumerate(rows)] if len(rows) > 1 else []
 
-    def pipe_part_text(self, item, answer, name, lang):
+    def pipe_part_text(self, item: Any, answer: Any, name: str, lang: str | None) -> str:
         for i, r in enumerate(read_cfg(item).get("rows", [])):
             if self.row_code(item, i, r) == name:
                 return self._pipe_value(item, (answer or {}).get(r["id"]) if isinstance(answer, dict) else None, lang)
         return ""
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         rtexts = item.text("rows") or {}
         c = read_cfg(item)
         rng = f"{units.number(c['min'], self.places(item))} bis {units.number(c['max'], self.places(item))}"
@@ -314,13 +316,14 @@ class Slider(ItemType):
         return [(self.row_code(item, i, r), f"{rtexts.get(r['id'], '') or item.text('question')} ({rng}{unit})".strip())
                 for i, r in enumerate(c.get("rows", []))]
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]]:
         c = read_cfg(item)
         unit = {"percent": " %", "currency": " " + c.get("currency", "EUR")}.get(c.get("format"), "")
         places = self.places(item)
         nl = reader(ui)  # numbers in the reader's language: 0,5 or 0.5
 
-        def num(x):
+        def num(x: Any) -> str:
             return units.number(x, places, nl)
         notes = [in_lang(ui, "Schrittweite {step}", "step {step}", step=num(c.get('step', 1)))]
         if c.get("start") is not None:
@@ -328,6 +331,6 @@ class Slider(ItemType):
                                  "starting value {start}{unit} (unchanged and not touched = empty)", start=num(c['start']), unit=unit))
         return ("Zahl", in_lang(ui, "{lo} bis {hi}{unit}", "{lo} to {hi}{unit}", lo=num(c['min']), hi=num(c['max']), unit=unit), notes)
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         return {self.row_code(item, i, r): (answer or {}).get(r["id"])
                 for i, r in enumerate(read_cfg(item).get("rows", []))}
