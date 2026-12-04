@@ -63,6 +63,13 @@ die Abbildung „Askurious-Metadaten“ im Handbuch (/docs/metadata) mit: `tools
 (schreibt `app/static/handbook/<lang>/ddi-structure.svg`). `tests/exports/test_ddi_figure.py` verlangt jede Art aus
 `ddi.CONTAINER_ORDER` in der Abbildung und dass die Dateien der Ausgabe des Skripts entsprechen (Ralf 2026-10-27).
 
+The figures of `docs/architecture.md` (how a server runs, the layers of the app, work in the background; the first
+is also in README.md) are written by `tools/architecture_figures.py`. After a change to the services of
+`deploy/docker/compose.yaml`, the steps of `create_app` or the steps of the housekeeping round, adjust its tables
+where needed, run it and commit the files; `tests/platform/test_architecture_figures.py` refuses a service, step or
+guard test missing from a figure and files that differ from the script's output. The figures carry no numbers that
+change with every pull request (Ralf 2026-12-04).
+
 ## Blog: no experimental features
 
 Readers of the public blog (/blog, app/blog.py) do not see experimental features (app/experimental.py).

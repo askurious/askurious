@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 700" width="1160" height="700" role="img" aria-label="How a server runs: researchers, participants, interviewers and the status page each reach nginx under an address of their own. Behind it run one container for researchers, two for participants and optionally two for interviewers, the status service, the containers jobs, housekeeping, compute, whisper and certbot, the PostgreSQL database and the volume with the uploaded files. Scripts on the host make backups, maintain and update the server.">
+<title>How a server runs: researchers, participants, interviewers and the status page each reach nginx under an address of their own. Behind it run one container for researchers, two for participants and optionally two for interviewers, the status service, the containers jobs, housekeeping, compute, whisper and certbot, the PostgreSQL database and the volume with the uploaded files. Scripts on the host make backups, maintain and update the server.</title>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#1c1c1a}
+.bg{fill:#fff}
+.box{fill:#fff;stroke:#b9b7ae}
+.res{fill:#e3f1f1;stroke:#2f7f86}
+.par{fill:#f8efd9;stroke:#b08a2e}
+.int{fill:#f7e6dd;stroke:#b3623c}
+.ext{fill:#fafaf7;stroke:#8d8b84;stroke-dasharray:5 4}
+.frame{fill:#f6f6f2;stroke:#cfcdc5}
+.t{font-size:14px;font-weight:650}
+.m{font-size:12.5px;font-weight:650;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.s{font-size:12px;fill:#55554f}
+.cap{font-size:12px;font-weight:650;fill:#55554f;letter-spacing:.04em}
+.ln{fill:none;stroke:#6b6b66;stroke-width:1.3}
+.dash{stroke-dasharray:4 4}
+.tip{fill:#6b6b66}
+</style>
+<defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bg" width="1160" height="700"/>
+<rect class="res" x="30" y="20" width="230" height="52" rx="7"/><text class="t" x="145" y="42" text-anchor="middle">Researchers and admins</text><text class="s" x="145" y="60" text-anchor="middle">browsers, programmes, AI agents</text>
+<path class="ln" d="M145 72V149" marker-end="url(#tip)"/>
+<text class="s" x="153" y="100">main address, /api/v1, /mcp</text>
+<rect class="par" x="272" y="20" width="246" height="52" rx="7"/><text class="t" x="395" y="42" text-anchor="middle">Participants</text><text class="s" x="395" y="60" text-anchor="middle">browsers, diary app</text>
+<path class="ln" d="M395 72V149" marker-end="url(#tip)"/>
+<text class="s" x="403" y="100">participants&#x27; address</text>
+<rect class="int" x="530" y="20" width="238" height="52" rx="7"/><text class="t" x="649" y="42" text-anchor="middle">Interviewers</text><text class="s" x="649" y="60" text-anchor="middle">without an account, by link</text>
+<path class="ln" d="M649 72V149" marker-end="url(#tip)"/>
+<text class="s" x="657" y="100">own address (optional)</text>
+<rect class="box" x="780" y="20" width="150" height="52" rx="7"/><text class="t" x="855" y="42" text-anchor="middle">Status page</text><text class="s" x="855" y="60" text-anchor="middle">open to read</text>
+<path class="ln" d="M855 72V149" marker-end="url(#tip)"/>
+<text class="s" x="863" y="100">status address</text>
+<rect class="frame" x="20" y="120" width="920" height="560" rx="10"/>
+<text class="cap" x="32" y="139">SERVER · DOCKER COMPOSE</text>
+<rect class="box" x="30" y="150" width="900" height="56" rx="7"/><text class="m" x="42" y="172">nginx</text><text class="s" x="42" y="190">HTTPS; routes by host name and lets through only the paths of each side</text>
+<rect class="res" x="30" y="240" width="230" height="74" rx="7"/><text class="m" x="42" y="262">researcher</text><text class="s" x="42" y="280">researchers and admins,</text><text class="s" x="42" y="296">API and agent interface</text>
+<path class="ln" d="M145 206V239" marker-end="url(#tip)"/>
+<rect class="par" x="272" y="240" width="120" height="74" rx="7"/><text class="m" x="284" y="262">participant-a</text><text class="s" x="284" y="280">participation</text>
+<path class="ln" d="M332 206V239" marker-end="url(#tip)"/>
+<rect class="par" x="398" y="240" width="120" height="74" rx="7"/><text class="m" x="410" y="262">participant-b</text><text class="s" x="410" y="280">participation</text>
+<path class="ln" d="M458 206V239" marker-end="url(#tip)"/>
+<rect class="int" x="530" y="240" width="116" height="74" rx="7"/><text class="m" x="542" y="262">interviewer-a</text><text class="s" x="542" y="280">interviews,</text><text class="s" x="542" y="296">optional</text>
+<path class="ln" d="M588 206V239" marker-end="url(#tip)"/>
+<rect class="int" x="652" y="240" width="116" height="74" rx="7"/><text class="m" x="664" y="262">interviewer-b</text><text class="s" x="664" y="280">interviews,</text><text class="s" x="664" y="296">optional</text>
+<path class="ln" d="M710 206V239" marker-end="url(#tip)"/>
+<rect class="box" x="780" y="240" width="150" height="74" rx="7"/><text class="m" x="792" y="262">status</text><text class="s" x="792" y="280">checks every</text><text class="s" x="792" y="296">service each minute</text>
+<path class="ln" d="M855 206V239" marker-end="url(#tip)"/>
+<rect class="box" x="30" y="366" width="165" height="74" rx="7"/><text class="m" x="42" y="388">jobs</text><text class="s" x="42" y="406">work left in the</text><text class="s" x="42" y="422">queue, alerts</text>
+<rect class="box" x="205" y="366" width="165" height="74" rx="7"/><text class="m" x="217" y="388">housekeeping</text><text class="s" x="217" y="406">by the clock:</text><text class="s" x="217" y="422">deadlines, deletion</text>
+<rect class="box" x="380" y="366" width="165" height="74" rx="7"/><text class="m" x="392" y="388">compute</text><text class="s" x="392" y="406">estimations,</text><text class="s" x="392" y="422">without the database</text>
+<rect class="box" x="555" y="366" width="165" height="74" rx="7"/><text class="m" x="567" y="388">whisper</text><text class="s" x="567" y="406">transcription, optional,</text><text class="s" x="567" y="422">reached only inside</text>
+<rect class="box" x="730" y="366" width="200" height="74" rx="7"/><text class="m" x="742" y="388">certbot</text><text class="s" x="742" y="406">renews the certificates</text>
+<rect class="box" x="30" y="490" width="440" height="78" rx="7"/><text class="m" x="42" y="512">db · PostgreSQL</text><text class="s" x="42" y="530">the data and the locks between containers; separate roles</text><text class="s" x="42" y="546">for migrations, the app, participants and interviewers</text>
+<text class="s" x="520" y="336" text-anchor="middle">each pair restarts one after the other; a container loads only the pages of its side</text>
+<text class="s" x="480" y="466" text-anchor="middle">the containers of the app read and write; compute and whisper have no database</text>
+<path class="ln" d="M250 472V489" marker-end="url(#tip)"/>
+<path class="ln" d="M710 472V489" marker-end="url(#tip)"/>
+<rect class="box" x="490" y="490" width="440" height="78" rx="7"/><text class="m" x="502" y="512">volume instance</text><text class="s" x="502" y="530">uploads, audio and computed results;</text><text class="s" x="502" y="546">every access goes through app/storage.py</text>
+<rect class="box" x="30" y="590" width="900" height="72" rx="7"/><text class="t" x="42" y="612">On the host</text><text class="s" x="42" y="630">backup.sh: dumps of the database · maintenance.sh: every night · update.sh: checks the signed releases and</text><text class="s" x="42" y="646">carries out an update an admin asked for; the web app has neither Docker nor a key for it</text>
+<text class="cap" x="960" y="139">OUTSIDE SERVICES</text>
+<rect class="ext" x="960" y="150" width="180" height="38" rx="7"/>
+<text class="s" x="972" y="174">Sign-in service (ORCID)</text>
+<rect class="ext" x="960" y="198" width="180" height="38" rx="7"/>
+<text class="s" x="972" y="222">AI service</text>
+<rect class="ext" x="960" y="246" width="180" height="38" rx="7"/>
+<text class="s" x="972" y="270">Mail server</text>
+<rect class="ext" x="960" y="294" width="180" height="38" rx="7"/>
+<text class="s" x="972" y="318">Timestamp service</text>
+<rect class="ext" x="960" y="342" width="180" height="38" rx="7"/>
+<text class="s" x="972" y="366">Data repositories</text>
+<rect class="ext" x="960" y="390" width="180" height="38" rx="7"/>
+<text class="s" x="972" y="414">Signed releases</text>
+<rect class="ext" x="960" y="438" width="180" height="38" rx="7"/>
+<text class="s" x="972" y="462">Certificate authority</text>
+<rect class="ext" x="960" y="486" width="180" height="38" rx="7"/>
+<text class="s" x="972" y="510">Webhook targets</text>
+<rect class="ext" x="960" y="534" width="180" height="38" rx="7"/>
+<text class="s" x="972" y="558">Operator&#x27;s alert channel</text>
+<path class="ln" d="M940 361H959" marker-end="url(#tip)"/>
+</svg>
