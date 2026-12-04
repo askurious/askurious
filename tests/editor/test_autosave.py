@@ -380,7 +380,7 @@ def test_settings_of_a_draft_save_by_themselves_and_are_steps(app, client, surve
     import re
 
     page = client.get("/surveys/1").data.decode()
-    assert page.count("data-autosave-form") == 7 and "data-dirty-guard" not in page   # the study plan has its own page   # the links' form is on "Datenerhebung" and 'data-live="survey-title"' in page
+    assert page.count("data-autosave-form") == 8 and "data-dirty-guard" not in page   # the study plan has its own page   # the links' form is on "Datenerhebung" and 'data-live="survey-title"' in page
     form = page.split('/surveys/1/meta"')[1].split("</form>")[0]
     base = re.search(r'name="base" value="(\w+)"', form).group(1)
     data = {"base": base, "part": "befragung", "title": "Neuer Titel", "languages": ["de", "en"], "default_language": "de", "allow_back": "1"}
@@ -407,7 +407,7 @@ def test_running_survey_saves_by_itself_texts_when_a_field_is_left(app, client, 
     client.post(f"{E}/items/2", data={"code": "Q1", "question": "Frage"})
     client.post("/surveys/1/start", data={})
     page = client.get("/surveys/1").data.decode()
-    assert page.count("data-autosave-form data-autosave-on-leave") == 6 and "data-dirty-guard" not in page
+    assert page.count("data-autosave-form data-autosave-on-leave") == 7 and "data-dirty-guard" not in page
     assert client.get("/surveys/1/researchdesign").data.decode().count("data-autosave-form data-autosave-on-leave") == 1
     assert ">Speichern</button></noscript>" in page                         # without JavaScript the button stays
     d = post_auto(client, "/surveys/1/end-texts", {"thanks_de": "Danke!"}).get_json()

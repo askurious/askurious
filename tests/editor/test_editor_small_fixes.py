@@ -78,7 +78,7 @@ def test_a_page_opened_a_while_ago_does_not_put_the_ticks_of_a_block_back(app, c
     client.post(E + "/blocks/2", data={"title": "Alles", "randomize_items": "1"})
     assert _block(app) == ("Alles", False, True, False)
     script = QUESTIONNAIRE.read_text(encoding="utf-8")
-    assert 'mark.name = "changed"' in script and "save(box)" in script and "save(input)" in script
+    assert 'mark.name = "changed"' in script and "saveInPlace(box)" in script and "save(input)" in script
 
 
 # --- K15: undo never makes two questions with one variable name -----------------------------------

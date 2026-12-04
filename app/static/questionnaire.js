@@ -615,9 +615,50 @@
     });
     input.addEventListener("blur", function () { if (input.value.trim() !== initial.trim()) save(input); });
   });
-  // the ticks in a block's head save at once, like its name
+  // the ticks and times in a block's settings save at once and in place: the page is not loaded anew, the fold
+  // stays open and the focus where it was (UX review 2026-12, E3). Without fetch the form goes as before.
+  function saveInPlace(field) {
+    if (!window.fetch || !window.FormData) { save(field); return; }
+    var form = field.form, data = new FormData(form), source = form.closest(".block") || form;
+    data.append("changed", field.name);
+    data.append("autosave", "1");
+    saveState(source, "busy");
+    fetch(form.action, { method: "POST", body: data, credentials: "same-origin",
+                         headers: { "X-Requested-With": "fetch", Accept: "application/json" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        if (d.status !== "saved") {
+          var text = d.message || de_en("Nicht gespeichert", "Not saved");
+          if (!saveState(source, d.status === "conflict" ? "conflict" : "invalid", text, field)) pageError(text);
+          return;
+        }
+        (d.notes || []).forEach(function (n) { flash(n, "warning"); });
+        undoArrows(d.undo, d.redo);
+        saveState(source, d.notes && d.notes.length ? "warn" : "ok",
+                  d.notes && d.notes.length ? d.notes.join(" ") : de_en("Gespeichert ", "Saved ") + d.at, field);
+        summary(form);
+      })
+      .catch(function () {
+        var text = de_en("Nicht gespeichert: keine Verbindung. Die Seite neu laden und erneut versuchen.",
+                         "Not saved: no connection. Reload the page and try again.");
+        if (!saveState(source, "error", text, field)) pageError(text);
+      });
+  }
+  // the line of the fold names what is set ("· zufällige Reihenfolge"): taken from the page as it is now
+  function summary(form) {
+    var block = form.closest(".block"), line = block && block.querySelector(".block-settings > summary > span");
+    if (!line || !block.id || !window.DOMParser) return;
+    fetch(location.pathname + location.search, { credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (html) {
+        var fresh = html && new DOMParser().parseFromString(html, "text/html").getElementById(block.id);
+        var freshLine = fresh && fresh.querySelector(".block-settings > summary > span");
+        if (freshLine) line.innerHTML = freshLine.innerHTML;
+      })
+      .catch(function () { /* the line follows with the next load of the page */ });
+  }
   document.querySelectorAll("[data-block-option]").forEach(function (box) {
-    box.addEventListener("change", function () { save(box); });
+    box.addEventListener("change", function () { saveInPlace(box); });
   });
   var m = location.hash.match(/^#rename-(\d+)$/);
   if (m) {

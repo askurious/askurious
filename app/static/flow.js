@@ -144,27 +144,29 @@
     postAndGo(to, body);
   }
 
-  page.querySelectorAll(".fl-node[draggable=true]").forEach(function (node) {
-    node.addEventListener("dragstart", function (e) {
-      e.stopPropagation();
-      dragged = node;
-      e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", node.dataset.nid);
-      setTimeout(function () { node.classList.add("is-dragged"); page.classList.add("dragging"); }, 0);
-    });
-    node.addEventListener("dragend", function () {
-      node.classList.remove("is-dragged"); page.classList.remove("dragging"); clear(); dragged = null;
-    });
-  });
-  page.addEventListener("dragover", function (e) {
-    if (!dragged) return;
-    e.preventDefault();
-    aim(e.target, e.clientY);
-  });
-  page.addEventListener("drop", function (e) {
-    if (!dragged || !target) return;
-    e.preventDefault();
-    send(url.replace("__NID__", dragged.dataset.nid), { target: target, mode: mode });
+  // A node is moved by its head, with the pointer: mouse, pen and finger alike (pointerDrag in app.js, as the
+  // questionnaire editor and the cards of „Hinzufügen“ below); the browser's own drag and drop had no touch (E24).
+  // Buttons, links and fields in the head keep their click.
+  var CONTROLS = "button, input, select, textarea, label, summary, a.button, [contenteditable=true]";  // as in the questionnaire
+  pointerDrag({
+    source: function (el) {
+      if (!el || !el.closest || el.closest(CONTROLS)) return null;
+      var head = el.closest(".fl-head"), node = head && head.closest(".fl-node");
+      return node && node.hasAttribute("data-drag") && page.contains(node) ? { el: node } : null;
+    },
+    start: function (d) {
+      dragged = d.el;
+      d.el.classList.add("is-dragged");
+      page.classList.add("dragging");
+      var title = d.el.querySelector(".fl-head .fl-title") || d.el.querySelector(".fl-head");
+      d.ghost = document.createElement("div");
+      d.ghost.textContent = title ? title.textContent.replace(/\s+/g, " ").trim().slice(0, 60) : "";
+    },
+    move: function (d) { aim(document.elementFromPoint(d.x, d.y), d.y); },
+    drop: function (d) { if (target) send(url.replace("__NID__", d.el.dataset.nid), { target: target, mode: mode }); },
+    end: function (d) {
+      d.el.classList.remove("is-dragged"); page.classList.remove("dragging"); clear(); dragged = null;
+    },
   });
 
   // A card of „Hinzufügen“: a click adds the element at the end (the form), dragging puts it where it is dropped

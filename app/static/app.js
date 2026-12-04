@@ -1908,7 +1908,8 @@ document.querySelectorAll("[data-person-add-panel]").forEach(function (panel) {
   // sight until one of them has something to say (not saved, a conflict, a warning: "Erneut versuchen", "Änderung
   // der anderen Person laden"). Pages outside a survey (Konto, Designs) keep one line of their own for several forms (R89, W100).
   var bars = document.querySelectorAll("[data-autosave-bar]");
-  var inHead = !!document.querySelector("[data-autosave-head]");
+  // an embedded editor reports to the head of the page around it (E8, below)
+  var inHead = !!document.querySelector("[data-autosave-head]") || (document.body.classList.contains("embedded") && window.parent !== window);
   var pageLine = !inHead && bars.length > 1 ? document.querySelector("[data-autosave-page]") : null;
   if (inHead || pageLine) bars.forEach(function (b) { b.classList.add("is-quiet"); });
   if (pageLine) pageLine.hidden = false;
@@ -2514,6 +2515,28 @@ document.querySelectorAll("button[title], a[title]").forEach(function (el) {
     window.aiWriting(box, target);
     // the buttons are disabled after the submit has taken their value
     setTimeout(function () { (by.form ? by.form.querySelectorAll("button") : []).forEach(function (b) { b.disabled = true; }); }, 0);
+  });
+})();
+
+// An embedded editor reports its saves to the head of the embedding page (live vote, interview guide): one line for
+// the saved state and one pair of ↶ ↷ for the whole page, not a second pair inside the frame (UX review 2026-12, E8).
+(function () {
+  var inFrame = false;
+  try { inFrame = window.parent !== window && window.parent.location.origin === location.origin; } catch (e) { /* another site */ }
+  if (inFrame && document.body.classList.contains("embedded")) {
+    var tell = function (data) { try { window.parent.postMessage(data, location.origin); } catch (e) { /* gone */ } };
+    // eslint-disable-next-line no-func-assign -- the frame has no head of its own: the page around it shows the state
+    saveState = function (source, kind, text) { tell({ type: "frame-save", kind: kind, text: text || "" }); return true; };
+    // eslint-disable-next-line no-func-assign -- the arrows are those of the page around it
+    undoArrows = function (undo, redo) { tell({ type: "frame-arrows", undo: undo || "", redo: redo || "" }); };
+    return;
+  }
+  window.addEventListener("message", function (e) {
+    if (e.origin !== location.origin || !e.data || typeof e.data !== "object") return;
+    var frame = Array.prototype.find.call(document.querySelectorAll("iframe"), function (f) { return f.contentWindow === e.source; });
+    if (!frame) return;
+    if (e.data.type === "frame-save") saveState(frame, e.data.kind, e.data.text);
+    else if (e.data.type === "frame-arrows") undoArrows(e.data.undo, e.data.redo);
   });
 })();
 

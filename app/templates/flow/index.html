@@ -279,7 +279,7 @@
   {% for node in children if node.t != "else" and not (node.t == "split" and survey.sampling is not none) %}
   {% set nid = "k" ~ node.block if node.t == "block" else node.id %}
   {% set can = flow_view.moves(loop.first, loop.last, at_root, loop.previtem if not loop.first else none) %}
-  <li class="fl-node fl-{{ node.t }}" id="node-{{ nid }}" data-nid="{{ nid }}" data-group="{{ 1 if node.t in ('rand', 'loop') else 0 }}" {% if editable and node.t != "split" %}draggable="true"{% endif %}{% if editable and node.t == "block" and not (survey.consent_item and survey.consent_item.block_id == node.block) %} data-wrap{% endif %}>
+  <li class="fl-node fl-{{ node.t }}" id="node-{{ nid }}" data-nid="{{ nid }}" data-group="{{ 1 if node.t in ('rand', 'loop') else 0 }}" {% if editable and node.t != "split" %}data-drag{% endif %}{% if editable and node.t == "block" and not (survey.consent_item and survey.consent_item.block_id == node.block) %} data-wrap{% endif %}>
     {% if node.t == "block" %}
       {{ block_row(node, can) }}
     {% else %}

@@ -434,6 +434,21 @@ def uploads(survey):
     return out
 
 
+def upload_lines(survey):
+    """What the page says about each upload being read: its file, a line, and the pages read of all."""
+    out = []
+    for u in uploads(survey):
+        if u.get("stale"):
+            text = de_en("abgebrochen; bitte noch einmal hochladen", "broken off; please upload again")
+        elif u.get("total"):
+            text = de_en("{d} von {n} Seiten gelesen", "{d} of {n} pages read", d=u.get("done", 0), n=u["total"])
+        else:
+            text = de_en("wird gelesen …", "being read …")
+        out.append({"file": u.get("file", ""), "text": str(text), "done": u.get("done", 0), "total": u.get("total", 0),
+                    "stale": bool(u.get("stale"))})
+    return out
+
+
 def _keep_alive(inbox, names):
     """Files still waiting to be read: the upload is alive, the hourly cleaning (run) leaves them alone."""
     for name in names:
@@ -1179,7 +1194,7 @@ def overview(survey):
         .order_by(PaperPage.id.desc()).limit(50)))
     destroy = [{"sheet": s, "number": paper_pdf.sheet_number(s.key)} for s in sheets if s.destroy]
     return {"runs": runs, "pdfs": {r.id for r in runs if storage.isfile(run_pdf_path(survey, r))}, "counts": counts, "open": open_sheets, "recent": recent, "loose": loose, "destroy": destroy,
-            "uploads": uploads(survey), "settings": settings(survey), "languages": languages(survey),
+            "uploads": upload_lines(survey), "settings": settings(survey), "languages": languages(survey),
             "left_out": paper_pdf.left_out(survey), "total": len(sheets)}
 
 

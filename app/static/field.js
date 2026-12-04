@@ -95,3 +95,51 @@ document.querySelectorAll("[data-days-from]").forEach(function (input) {
   input.addEventListener("change", update);
   update();
 });
+
+// Scans being read (surveys/_paper.html): the lines and bars follow every few seconds, as the transcription of an
+// interview does; once nothing is read any more, a link loads the page with the new sheets (UX review 2026-12, E12).
+(function () {
+  var box = document.querySelector("[data-paper-progress]");
+  if (!box || !window.fetch) return;
+  var list = box.querySelector("[data-paper-lines]"), finished = box.querySelector("[data-paper-finished]");
+  var shown = "";
+  function draw(lines) {
+    var now = JSON.stringify(lines);
+    if (now === shown) return;  // the same words are not announced again (role=status)
+    shown = now;
+    list.textContent = "";
+    lines.forEach(function (u) {
+      var li = document.createElement("li"), text = document.createElement("span");
+      text.textContent = u.file + ": " + u.text;
+      li.appendChild(text);
+      if (u.total && !u.stale) {
+        var bar = document.createElement("progress");
+        bar.max = Math.max(1, u.total);
+        bar.value = u.done || 0;
+        bar.setAttribute("aria-hidden", "true");  // the line says the same in words
+        li.appendChild(document.createTextNode(" "));
+        li.appendChild(bar);
+      }
+      list.appendChild(li);
+    });
+  }
+  function poll() {
+    if (!box.isConnected) return;
+    fetch(box.dataset.paperProgress, { credentials: "same-origin", cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        draw(d.uploads || []);
+        if (!d.active) { finished.hidden = false; return; }
+        setTimeout(poll, document.hidden ? 15000 : 4000);
+      })
+      .catch(function () {
+        var li = document.createElement("li");
+        li.textContent = box.dataset.error;
+        list.textContent = "";
+        list.appendChild(li);
+        shown = "";
+        setTimeout(poll, 15000);
+      });
+  }
+  setTimeout(poll, 1500);
+})();

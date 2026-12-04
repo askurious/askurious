@@ -48,10 +48,14 @@
     <button class="button button-secondary">{{ icon("upload", 16) }} {{ de_en("Hochladen", "Upload") }}</button>
   </form>
   {% if paper.uploads %}
-  <ul class="plain small" role="status">{% for u in paper.uploads %}
-    <li>{{ u.file }}: {% if u.stale %}{{ de_en("abgebrochen; bitte noch einmal hochladen", "broken off; please upload again") }}{% elif u.total %}{{ de_en("{d} von {n} Seiten gelesen", "{d} of {n} pages read", d=u.done, n=u.total) }}{% else %}{{ de_en("wird gelesen …", "being read …") }}{% endif %}</li>
-  {% endfor %}</ul>
-  <p class="muted small"><a href="{{ url_for('surveys.field', survey_id=survey.id) }}#paper">{{ de_en("Stand aktualisieren", "Refresh") }}</a></p>
+  {# the reading as it goes, every few seconds, as the transcription of an interview (field.js; E12) #}
+  <div class="paper-progress small" data-paper-progress="{{ url_for('paper.upload_status', survey_id=survey.id) }}"
+       data-error="{{ de_en('Stand momentan nicht erreichbar. Bitte später erneut prüfen.', 'Status temporarily unavailable. Please check again later.') }}">
+    <ul class="plain" role="status" data-paper-lines>{% for u in paper.uploads %}
+      <li><span>{{ u.file }}: {{ u.text }}</span>{% if u.total and not u.stale %} <progress value="{{ u.done }}" max="{{ u.total }}" aria-hidden="true"></progress>{% endif %}</li>
+    {% endfor %}</ul>
+    <a class="small" data-paper-finished hidden href="{{ url_for('surveys.field', survey_id=survey.id) }}#paper">{{ de_en("Gelesen: Anzeige aktualisieren", "Read: refresh the view") }}</a>
+  </div>
   {% endif %}
 
   <h3 class="sub-head">{{ de_en("3 · Prüfen und übernehmen", "3 · Check and accept") }}</h3>
