@@ -42,6 +42,8 @@ import itertools
 import math
 import random
 import threading
+from collections.abc import Iterable, Iterator, Mapping, Sequence
+from typing import Any, TypeVar
 
 from app import acbc_design, units
 from app.items import register
@@ -96,9 +98,10 @@ TEXT_KEYS = ("question", "byo_question", "screen_question", "possible_label", "n
 RULE_PHASES = {"price": "p", "nogo": "n", "must": "m"}
 MIN_POSSIBLE_FOR_MUST = 2  # a must-have question needs at least this many possible concepts
 MAX_NOGO_OPTIONS = 10
+D = TypeVar("D")  # what _number gives for anything that is not a number
 
 
-def _number(value, default=0.0):
+def _number(value: Any, default: D | float = 0.0) -> float | D:
     """A number typed or sent; `default` for anything else, also for nan and inf (audit 2026-10-13, TN-25)."""
     try:
         number = float(str(value).replace(",", ".").strip())
@@ -111,15 +114,18 @@ class Plan:
     """The adaptive path of one participant: concepts after replacements (auto = rejected
     automatically, r = replacement), the rule questions shown so far and the rules in force."""
 
-    def __init__(self):
-        self.concepts = []
-        self.questions = {}  # key ("n1") -> {"phase", "after", "options" | "level"}
+    def __init__(self) -> None:
+        self.concepts: list[dict[str, Any]] = []
+        self.questions: dict[str, dict[str, Any]] = {}  # key ("n1") -> {"phase", "after", "options" | "level"}
+        self.nogo: set[tuple[int, int]]
+        self.must: dict[int, int]
+        self.cap: float | None
         self.nogo, self.must, self.cap = set(), {}, None  # (attr, level); {attr: level}; price
 
 
 @register
 class ACBC(AttributeLevels, ItemType):
-    def preview_empty(self, item):
+    def preview_empty(self, item: Any) -> tuple[str, str] | None:
         if read_cfg(item).get("attributes"):
             return None
         return de_en("Die Vorschau erscheint, sobald Merkmale und Stufen eingetragen sind.",
@@ -134,13 +140,13 @@ class ACBC(AttributeLevels, ItemType):
                                     currency=r_text(5)),
                     "lc": clean_segments, "sim": clean_scenarios}
 
-    def source_groups(self, item):
+    def source_groups(self, item: Any) -> list[tuple[str, list[Any]]]:
         from app.acbc_design import JOHNSON_ORME_2007
 
         return [(de_en("Ablauf des adaptiven Conjoint (Konfiguration, Auswahl, Turnier)",
                        "Flow of the adaptive conjoint (configuration, screening, tournament)"), [JOHNSON_ORME_2007])]
 
-    def import_problems(self, item):
+    def import_problems(self, item: Any) -> list[str]:
         return [] if read_cfg(item)["min_changes"] <= read_cfg(item)["max_changes"] else [de_en("Mindestens mehr Änderungen als höchstens.", "More changes at least than at most.")]
     result_kind = "acbc"  # own summary: counts per level and an aggregate logit (results())
     label = "Adaptive Choice-Based Conjoint (ACBC)"
@@ -182,7 +188,7 @@ class ACBC(AttributeLevels, ItemType):
 
     # --- defaults and editing ----------------------------------------------------------
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         # screens, concepts per screen, changes and the size of the rules are Festlegungen von Askurious: enough concepts
         # near the BYO profile for the tournament, and a short interview
         return {"attributes": [], "screens": 6, "per_screen": 4, "min_changes": 2, "max_changes": 3,
@@ -190,10 +196,10 @@ class ACBC(AttributeLevels, ItemType):
                 "rules": True, "rules_after": 2, "max_nogo": 3, "max_must": 2, "price_cap": True,
                 "price": {"on": False, "base": 0, "variation": 20, "step": 1, "currency": "€"}}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         return {**pick(DEFAULT_TEXTS, lang), "attributes": {}, "levels": {}}
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         config = dict(item.config)
         texts = dict(item.texts or {})
         lt = dict(texts.get(lang, {}))
@@ -204,7 +210,7 @@ class ACBC(AttributeLevels, ItemType):
         if structural:
             display, level_images = display_from_form(form, DISPLAYS)
 
-            def num(key, lo, hi, default):
+            def num(key: str, lo: int, hi: int, default: int) -> Any:
                 v = form.get(key, "")
                 return max(lo, min(hi, whole(v))) if whole(v) is not None else default
 
@@ -238,38 +244,38 @@ class ACBC(AttributeLevels, ItemType):
 
     # --- structure -------------------------------------------------------------------------
 
-    def n_concepts(self, item):
+    def n_concepts(self, item: Any) -> int:
         return read_cfg(item).get("screens", 6) * read_cfg(item).get("per_screen", 4)
 
-    def max_tour_tasks(self, item):
+    def max_tour_tasks(self, item: Any) -> int:
         return acbc_design.tournament_tasks(min(read_cfg(item).get("tour_max", 12), self.n_concepts(item)))
 
-    def price_on(self, item):
+    def price_on(self, item: Any) -> bool:
         return bool((read_cfg(item).get("price") or {}).get("on"))
 
-    def rules_on(self, item):
+    def rules_on(self, item: Any) -> bool:
         return bool(read_cfg(item).get("rules", True))
 
-    def rule_gaps(self, item):
+    def rule_gaps(self, item: Any) -> list[int]:
         """Screens (0-based) after which rule questions may come: from rules_after on, not after the last."""
         if not self.rules_on(item):
             return []
         screens = read_cfg(item).get("screens", 6)
         return [s for s in range(screens - 1) if s >= read_cfg(item).get("rules_after", 2) - 1]
 
-    def rules_asked(self, item):
+    def rules_asked(self, item: Any) -> bool:
         """True if rule questions can come at all (export: no columns that could never be filled)."""
         return bool(self.rule_gaps(item))
 
-    def rule_phases(self, item):
+    def rule_phases(self, item: Any) -> list[str]:
         c = read_cfg(item)
         return ((["price"] if self.price_on(item) and c.get("price_cap", True) else [])
                 + (["nogo"] if c.get("max_nogo", 3) else []) + (["must"] if c.get("max_must", 2) else []))
 
-    def price_components(self, item):
+    def price_components(self, item: Any) -> list[list[float]]:
         return [[_number(l.get("price"), 0) for l in a.get("levels", [])] for a in read_cfg(item).get("attributes", [])]
 
-    def format_price(self, item, value, lang):
+    def format_price(self, item: Any, value: float | None, lang: str | None) -> str:
         p = read_cfg(item).get("price") or {}
         if value is None:
             return ""
@@ -282,16 +288,16 @@ class ACBC(AttributeLevels, ItemType):
         currency = p.get("currency") or ""
         return f"{text} {currency}".strip() if comma or len(currency) > 1 else f"{currency}{text}"
 
-    def format_component(self, item, value, lang):
+    def format_component(self, item: Any, value: float, lang: str | None) -> str:
         if not value:
             return ""
         return ("+ " if value > 0 else "− ") + self.format_price(item, abs(value), lang)
 
-    def level_ref(self, item, attr, level):
+    def level_ref(self, item: Any, attr: int, level: int) -> str:
         a = read_cfg(item)["attributes"][attr]
         return f"{a['id']}:{a['levels'][level]['id']}"
 
-    def parse_ref(self, item, ref):
+    def parse_ref(self, item: Any, ref: Any) -> tuple[int, int] | None:
         """(attr index, level index) for "aid:lid", or None."""
         try:
             aid, lid = str(ref).split(":")
@@ -303,7 +309,7 @@ class ACBC(AttributeLevels, ItemType):
                 return (n, ids.index(lid)) if lid in ids else None
         return None
 
-    def level_text(self, item, ref, lang, variables=None):
+    def level_text(self, item: Any, ref: Sequence[int], lang: str | None, variables: Any = None) -> str:
         """"Attribute: level" for a (attr, level) pair."""
         attrs = self.attributes(item, lang)
         a, lv = ref
@@ -311,10 +317,10 @@ class ACBC(AttributeLevels, ItemType):
 
     # --- pages -----------------------------------------------------------------------------
 
-    def page_specs(self, item):
+    def page_specs(self, item: Any) -> list[dict[str, Any]]:
         """All pages the item may need, in order; rule and tournament pages are "dyn"."""
         c = read_cfg(item)
-        specs = [{"explain": True}] if c.get("explain") else []
+        specs: list[dict[str, Any]] = [{"explain": True}] if c.get("explain") else []
         specs.append({"task": 0, "phase": "byo"})
         task = 1
         gaps = set(self.rule_gaps(item))
@@ -330,7 +336,7 @@ class ACBC(AttributeLevels, ItemType):
             task += 1
         return specs
 
-    def expand_pages(self, survey, item, rng):
+    def expand_pages(self, survey: Any, item: Any, rng: Any) -> tuple[dict[str, Any], list[dict[str, Any]]] | None:
         if not read_cfg(item).get("attributes"):
             return None
         seed = rng.randrange(2 ** 31)
@@ -339,7 +345,7 @@ class ACBC(AttributeLevels, ItemType):
 
     _seen = threading.local()  # the page entry and stored answer of the last page_applies() call
 
-    def page_applies(self, item, spec, answers):
+    def page_applies(self, item: Any, spec: dict[str, Any], answers: Any) -> bool:
         phase = spec.get("phase")
         answer = answers.get(item.id)
         self._seen.page = (spec, answer)  # for parse_answer, see stored_answer()
@@ -350,7 +356,7 @@ class ACBC(AttributeLevels, ItemType):
             return any(r == spec["round"] for r, _, _ in rounds)
         return True
 
-    def stored_answer(self, meta):
+    def stored_answer(self, meta: Any) -> dict[str, Any] | None:
         """The participant's stored answer while a rule or tournament page is parsed, or None if unknown.
         parse_answer gets only the page entry; the runtime asks page_applies() for this very entry (the
         same object) just before it parses the page, so what was seen there is the answer the page was
@@ -359,7 +365,7 @@ class ACBC(AttributeLevels, ItemType):
         page = meta.get("_page", meta) if isinstance(meta, dict) else meta  # the runtime adds the pid to a copy
         return answer if page is not None and spec is page and isinstance(answer, dict) else None
 
-    def timing_pages(self, item):
+    def timing_pages(self, item: Any) -> list[tuple[str, str, str]]:
         labels = {"price": "Preisgrenze", "nogo": "Ausschlussgründe", "must": "Unverzichtbar"}
         out = []
         for spec in self.page_specs(item):
@@ -377,7 +383,7 @@ class ACBC(AttributeLevels, ItemType):
                 out.append((f"_r{spec['round'] + 1}", f"Turnier {spec['round'] + 1}", f".t{spec['task']}"))
         return out
 
-    def seconds(self, item, read):
+    def seconds(self, item: Any, read: float) -> float:
         c = read_cfg(item)
         n_attr = len(c.get("attributes", []))
         byo = 4 * n_attr
@@ -387,19 +393,19 @@ class ACBC(AttributeLevels, ItemType):
         tour = acbc_design.tournament_tasks(min(c.get("tour_max", 12), self.n_concepts(item) // 2)) * (8 + 0.5 * n_attr * 3)
         return read + byo + screening + rules + tour
 
-    def screen_concepts(self, item, screen):
+    def screen_concepts(self, item: Any, screen: int) -> list[int]:
         k = read_cfg(item).get("per_screen", 4)
         return list(range(screen * k, (screen + 1) * k))
 
     # --- concepts --------------------------------------------------------------------------
 
-    def make_concepts(self, item, byo_profile, seed):
+    def make_concepts(self, item: Any, byo_profile: Sequence[int], seed: int) -> list[dict[str, Any]]:
         """The screening concepts for a BYO profile, with prices if the summed price is on."""
         c = read_cfg(item)
         profiles = acbc_design.screening_concepts(
             self.level_counts(item), byo_profile, self.n_concepts(item), c.get("min_changes", 2),
             c.get("max_changes", 3), forbidden=self.prohibitions(item), seed=seed)
-        concepts = [{"p": p} for p in profiles]
+        concepts: list[dict[str, Any]] = [{"p": p} for p in profiles]
         if self.price_on(item):
             p = c.get("price") or {}
             rng = random.Random(seed + 2)
@@ -409,12 +415,12 @@ class ACBC(AttributeLevels, ItemType):
                                                             _number(p.get("variation")) / 100, _number(p.get("step"), 1), rng)
         return concepts
 
-    def byo_price(self, item, profile):
+    def byo_price(self, item: Any, profile: Sequence[int]) -> float:
         p = read_cfg(item).get("price") or {}
         return acbc_design.summed_price(self.price_components(item), profile, _number(p.get("base")),
                                         step=_number(p.get("step"), 1))
 
-    def byo_profile(self, item, answer):
+    def byo_profile(self, item: Any, answer: Any) -> list[int] | None:
         byo = (answer or {}).get("byo") or {}
         out = []
         for a in read_cfg(item).get("attributes", []):
@@ -424,13 +430,14 @@ class ACBC(AttributeLevels, ItemType):
             out.append(ids.index(byo[a["id"]]))
         return out
 
-    def violates(self, concept, plan):
+    def violates(self, concept: Mapping[str, Any], plan: Plan) -> bool:
         p = concept["p"]
         return (any((a, lv) in plan.nogo for a, lv in enumerate(p))
                 or any(p[a] != lv for a, lv in plan.must.items())
                 or (plan.cap is not None and concept.get("price") is not None and concept["price"] > plan.cap))
 
-    def replacement(self, item, answer, index, plan, taken):
+    def replacement(self, item: Any, answer: Any, index: int, plan: Plan,
+                    taken: set[tuple[int, ...]]) -> dict[str, Any] | None:
         """A concept for position `index` that keeps the rules, near the BYO profile; None if none."""
         c = read_cfg(item)
         levels = self.level_counts(item)
@@ -453,7 +460,7 @@ class ACBC(AttributeLevels, ItemType):
                     cand[a] = rng.choice(options)
             if cand == byo or tuple(cand) in taken or not ok(cand):
                 continue
-            concept = {"p": cand, "r": True}
+            concept: dict[str, Any] = {"p": cand, "r": True}
             if self.price_on(item):
                 concept["price"] = acbc_design.summed_price(
                     self.price_components(item), cand, _number(p.get("base")), _number(p.get("variation")) / 100,
@@ -462,7 +469,7 @@ class ACBC(AttributeLevels, ItemType):
                 return concept
         return None
 
-    def plan(self, item, answer):
+    def plan(self, item: Any, answer: Any) -> Plan:
         """Replay the adaptive path of one participant (see Plan), screen by screen: the concepts
         of a screen under the rules confirmed before it, then the rule questions after it."""
         answer = answer or {}
@@ -477,14 +484,16 @@ class ACBC(AttributeLevels, ItemType):
         phases = self.rule_phases(item)
         byo = self.byo_profile(item, answer) or []
         asked = {"nogo": 0, "must": 0, "price": 0}
+        offered: set[tuple[int, int]]
+        must_asked: set[tuple[int, int]]
         offered, must_asked = set(), set()
         recorded = answer.get("shown") if isinstance(answer.get("shown"), dict) else {}
         for s in range(c.get("screens", 6)):
             indices = [i for i in self.screen_concepts(item, s) if i < len(plan.concepts)]
-            shown = self._recorded_screen(item, recorded.get(str(s)), indices, plan.concepts)
-            if shown is not None:  # what the page showed, written when it was saved (D1)
+            written = self._recorded_screen(item, recorded.get(str(s)), indices, plan.concepts)
+            if written is not None:  # what the page showed, written when it was saved (D1)
                 for i in indices:
-                    plan.concepts[i] = shown.get(i, plan.concepts[i])
+                    plan.concepts[i] = written.get(i, plan.concepts[i])
             else:  # answers from before: replay
                 taken = {tuple(x["p"]) for x in plan.concepts}
                 for i in indices:
@@ -503,7 +512,7 @@ class ACBC(AttributeLevels, ItemType):
             for phase in phases:
                 key = f"{RULE_PHASES[phase]}{s}"
                 if phase == "price":
-                    options = self.cap_options(item, shown) if not asked["price"] else []
+                    options: list[Any] = self.cap_options(item, shown) if not asked["price"] else []
                     if not options:
                         continue
                     asked["price"] += 1
@@ -531,7 +540,7 @@ class ACBC(AttributeLevels, ItemType):
                 elif phase == "must":
                     if asked["must"] >= c.get("max_must", 2) or len(possible) < MIN_POSSIBLE_FOR_MUST:
                         continue
-                    level = None
+                    level: tuple[int, int] | None = None
                     for a in range(len(c.get("attributes", []))):
                         values = {x["p"][a] for x in possible}
                         if a in plan.must or len(values) != 1:
@@ -558,13 +567,14 @@ class ACBC(AttributeLevels, ItemType):
         return plan
 
     @staticmethod
-    def shown_entry(concept):
+    def shown_entry(concept: Mapping[str, Any]) -> dict[str, Any]:
         """How a concept shown in place of the stored one is written into the answer ("shown")."""
         if concept.get("auto"):
             return {"auto": 1}
         return {"p": list(concept["p"]), **({"price": concept["price"]} if concept.get("price") is not None else {})}
 
-    def _recorded_screen(self, item, entry, indices, concepts):
+    def _recorded_screen(self, item: Any, entry: Any, indices: list[int],
+                         concepts: Sequence[Mapping[str, Any]]) -> dict[int, dict[str, Any]] | None:
         """{concept index: concept} of one screen as written when its page was saved, or None if there is no
         usable entry (answers from before, or a damaged one): then the screen is replayed."""
         if not isinstance(entry, dict):
@@ -585,7 +595,7 @@ class ACBC(AttributeLevels, ItemType):
             out[i] = {"p": list(p), "r": True, **({"price": value["price"]} if value.get("price") is not None else {})}
         return out
 
-    def _recorded_groups(self, answer):
+    def _recorded_groups(self, answer: Any) -> dict[int, list[int]]:
         """{round: [concept, ...]} of the tournament groups written when the pages were saved (D1)."""
         n = len((answer or {}).get("concepts") or [])
         out = {}
@@ -597,7 +607,7 @@ class ACBC(AttributeLevels, ItemType):
             out[r] = list(group)
         return out
 
-    def cap_options(self, item, shown):
+    def cap_options(self, item: Any, shown: Iterable[Mapping[str, Any]]) -> list[float]:
         """Price limits to choose from: evenly between the lowest and the highest price shown."""
         prices = [x["price"] for x in shown if x.get("price") is not None]
         if len(set(prices)) < 2:
@@ -606,14 +616,15 @@ class ACBC(AttributeLevels, ItemType):
         step = _number((read_cfg(item).get("price") or {}).get("step"), 1) or 1
         return sorted({round(round((lo + (hi - lo) * q) / step) * step, 2) for q in (0.2, 0.4, 0.6, 0.8)})
 
-    def possible(self, item, answer, plan=None):
+    def possible(self, item: Any, answer: Any, plan: Plan | None = None) -> list[int]:
         """Concept indices marked "possible" that keep all confirmed rules (the tournament field)."""
         plan = plan or self.plan(item, answer)
         s = (answer or {}).get("s") or {}
         return [i for i, x in enumerate(plan.concepts)
                 if s.get(str(i)) == 1 and not x.get("auto") and not self.violates(x, plan)]
 
-    def tournament(self, item, answer, plan=None):
+    def tournament(self, item: Any, answer: Any,
+                   plan: Plan | None = None) -> tuple[list[tuple[int, list[int], Any]], list[int], int | None]:
         """(rounds, queue, winner) for the stored answer, see acbc_design.tournament."""
         answer = answer or {}
         pool = acbc_design.tournament_pool(self.possible(item, answer, plan), read_cfg(item).get("tour_max", 12),
@@ -621,24 +632,24 @@ class ACBC(AttributeLevels, ItemType):
         choices = {int(r): c for r, c in (answer.get("t") or {}).items()}
         return acbc_design.tournament(pool, choices, self._recorded_groups(answer))
 
-    def tour_total(self, item, answer):
+    def tour_total(self, item: Any, answer: Any) -> int:
         """Number of tournament tasks for this participant (known once the screening is done)."""
         pool = acbc_design.tournament_pool(self.possible(item, answer), read_cfg(item).get("tour_max", 12))
         return acbc_design.tournament_tasks(len(pool))
 
-    def tour_group(self, item, answer, round_no):
+    def tour_group(self, item: Any, answer: Any, round_no: int) -> list[int]:
         for r, group, _ in self.tournament(item, answer)[0]:
             if r == round_no:
                 return group
         return []
 
-    def screened(self, item, answer, plan=None):
+    def screened(self, item: Any, answer: Any, plan: Plan | None = None) -> bool:
         """True once every concept that was not ruled out automatically has a judgement (left open counts as none)."""
         plan = plan or self.plan(item, answer)
         s = (answer or {}).get("s") or {}
         return bool(s) and all(s.get(str(i)) is not None for i, x in enumerate(plan.concepts) if not x.get("auto"))
 
-    def winner(self, item, answer):
+    def winner(self, item: Any, answer: Any) -> tuple[dict[str, Any] | None, str | None]:
         """(concept dict or None, source): the tournament winner ("tour"), the only possible concept
         ("single"), or the BYO profile if no concept was possible ("byo"); None while undecided."""
         answer = answer or {}
@@ -658,7 +669,7 @@ class ACBC(AttributeLevels, ItemType):
 
     # --- images ----------------------------------------------------------------------------
 
-    def required_keys(self, item, variable_rows=None):
+    def required_keys(self, item: Any, variable_rows: Any = None) -> list[str]:
         """Every allowed combination of the visual levels (the concepts are only known per person)."""
         if not self.uses_images(item) or not self.visual_attributes(item):
             return []
@@ -679,7 +690,7 @@ class ACBC(AttributeLevels, ItemType):
 
     # --- checks ----------------------------------------------------------------------------
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         problems = self.validate_attributes(item)
         if read_cfg(item).get("attributes") and not problems:
             from app.conjoint_design import n_allowed_profiles
@@ -705,13 +716,16 @@ class ACBC(AttributeLevels, ItemType):
 
     uses_answers = True  # the stored answer, to write down which concepts a screening page showed (D1)
 
-    def parse_answer(self, item, form, lang="de", meta=None, answers=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Mapping[str, Any] | None = None,
+                     answers: Any = None) -> dict[str, Any] | None:
         meta = meta or {}
         if meta.get("explain"):
             return {"explained": True}
         phase = meta.get("phase")
         if phase == "byo":
             attrs = read_cfg(item).get("attributes", [])
+            byo: dict[str, Any]
+            profile: list[Any]
             byo, profile, missing = {}, [], False
             for a in attrs:
                 lid = form.get(f"i{item.id}_byo_{a['id']}", "")
@@ -738,6 +752,7 @@ class ACBC(AttributeLevels, ItemType):
                 answer["byo_price"] = self.byo_price(item, profile)
             return answer
         if phase == "screen":
+            s: dict[str, int | None]
             s, missing = {}, False
             for c in self.screen_concepts(item, meta.get("screen", 0)):
                 raw = form.get(f"i{item.id}_s{c}", "")
@@ -814,7 +829,7 @@ class ACBC(AttributeLevels, ItemType):
             return {"t": {str(meta.get("round", 0)): picked - 1}, **shown}
         return None
 
-    def display_value(self, item, form, meta=None):
+    def display_value(self, item: Any, form: Any, meta: Mapping[str, Any] | None = None) -> dict[str, Any] | None:
         meta = meta or {}
         phase = meta.get("phase")
         if phase == "byo":
@@ -828,7 +843,7 @@ class ACBC(AttributeLevels, ItemType):
             return {"t": {str(meta.get("round", 0)): whole(raw) - 1 if whole(raw) else None}}
         return None  # rule pages: the stored answer is shown again
 
-    def merge_answer(self, old, new):
+    def merge_answer(self, old: Any, new: Any) -> dict[str, Any]:
         """Answers of later steps depend on earlier ones: a new BYO profile starts over (new
         concepts); a changed screening answer or rule drops the rules after it and the
         tournament; a changed rule also drops the screening after it, and so does a changed
@@ -846,21 +861,21 @@ class ACBC(AttributeLevels, ItemType):
             return new
         out = {**old}
 
-        def drop_rules_from(first):  # rules asked after screen `first` or later; True if there were any
+        def drop_rules_from(first: int) -> bool:  # rules asked after screen `first` or later; True if there were any
             rules = {k: v for k, v in (out.get("rules") or {}).items() if int(k[1:]) < first}
             dropped = len(rules) < len(out.get("rules") or {})
             if rules or "rules" in out:
                 out["rules"] = rules
             return dropped
 
-        def drop_screens_after(last):  # screening after screen `last` may have shown other concepts
+        def drop_screens_after(last: int) -> None:  # screening after screen `last` may have shown other concepts
             first = (last + 1) * self._per_screen_hint(out)
             out["s"] = {k: v for k, v in (out.get("s") or {}).items() if int(k) < first}
             if "shown" in out:
                 out["shown"] = {k: v for k, v in (out.get("shown") or {}).items()
                                 if whole(k) is not None and whole(k) <= last}
 
-        def drop_tournament():
+        def drop_tournament() -> None:
             out.pop("t", None)
             out.pop("g", None)
 
@@ -899,11 +914,11 @@ class ACBC(AttributeLevels, ItemType):
         return out
 
     @staticmethod
-    def _per_screen_hint(answer):
+    def _per_screen_hint(answer: Mapping[str, Any]) -> int:
         """Concepts per screen, stored with the concepts ("k"), since merge_answer has no item."""
         return answer.get("k") or 1
 
-    def is_missing(self, item, answer):
+    def is_missing(self, item: Any, answer: Any) -> bool:
         answer = answer or {}
         if answer == {"explained": True}:
             return False  # the explanation page alone; stored with the steps it hides nothing (code review 2026-10-15, F4)
@@ -918,7 +933,8 @@ class ACBC(AttributeLevels, ItemType):
             return any(v is None for v in answer["rules"].values())
         return True
 
-    def dummy_fields(self, item, rng, meta, answers=None):
+    def dummy_fields(self, item: Any, rng: Any, meta: Mapping[str, Any] | None,
+                     answers: Any = None) -> dict[str, Any]:
         """Wish profile, screening and tournament from a random utility model (as the CBC dummies, items/conjoint.py;
         audit 2026-10-05, M-14): the level with the highest utility (price components included), "possible" with
         a logistic probability around the person's mean utility of the concepts, the best concept of a round.
@@ -933,7 +949,7 @@ class ACBC(AttributeLevels, ItemType):
         prices = self.price_components(item) if self.price_on(item) else None
         person = dummy_person(self, item, rng, meta.get("respondent"), prices or [])
 
-        def utility(concept):
+        def utility(concept: Mapping[str, Any]) -> float:
             u = sum(person["pw"][a][lv] for a, lv in enumerate(concept.get("p") or []) if lv is not None)
             return u + person["price"] * float(concept.get("price") or 0)
 
@@ -981,11 +997,11 @@ class ACBC(AttributeLevels, ItemType):
     levels = ("nominal",)
     METRIC_COLUMNS = ("_byo_price", "_byo_filled", "_price_cap", "_n_possible", "_n_auto", "_n_tour", "_win_price")
 
-    def column_level(self, item, column):
+    def column_level(self, item: Any, column: str) -> str:
         # levels, no-go and must-have answers and the winner's source are codes; prices and counts are metric
         return "metric" if column.endswith(self.METRIC_COLUMNS) else "nominal"
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         attrs = read_cfg(item).get("attributes", [])
         price = self.price_on(item)
         cols = [(f"{item.code}_byo_{a['code']}", f"Wunschvariante: {a['code']} (Stufe)") for a in attrs]
@@ -1012,11 +1028,11 @@ class ACBC(AttributeLevels, ItemType):
             cols.append((f"{item.code}_win_price", "Gewinner: Preis"))
         return cols
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         answer = answer if isinstance(answer, dict) else {}
         attrs = read_cfg(item).get("attributes", [])
         code = item.code
-        out = {}
+        out: dict[str, Any] = {}
         byo = answer.get("byo") or {}
         for a in attrs:
             ids = [l["id"] for l in a.get("levels", [])]
@@ -1057,14 +1073,14 @@ class ACBC(AttributeLevels, ItemType):
             out[f"{code}_win_price"] = win.get("price") if win else None
         return out
 
-    def long_columns(self, item):
+    def long_columns(self, item: Any) -> list[str]:
         attrs = read_cfg(item).get("attributes", [])
         codes = [a["code"] for a in attrs]
         return (["phase", "task", "alt", "concept"] + codes + [c + "_label" for c in codes]
                 + [a["code"] + "_value" for a in attrs if self.level_values(a)]
                 + (["price"] if self.price_on(item) else []) + ["chosen", "auto"])
 
-    def long_rows(self, item, response):
+    def long_rows(self, item: Any, response: Any) -> Iterator[list[Any]]:
         """byo: the BYO profile (chosen = 1); screen: every concept, chosen = 1 if "possible", auto =
         1 if it broke a rule and was not shown; price_cap / nogo / must: one row per offered level
         (only its attribute filled), chosen = 1 if confirmed; tour: every concept of a decided
@@ -1078,18 +1094,19 @@ class ACBC(AttributeLevels, ItemType):
         plan = self.plan(item, answer)
         concepts = plan.concepts
 
-        def value(values, level):
+        def value(values: Sequence[Any], level: int | None) -> Any:
             v = values[level] if level is not None and 0 <= level < len(values) else None
             return "" if v is None else v
         stored = answer.get("rules") or {}
 
-        def row(phase, task, alt, concept, profile, price_value, chosen, auto=""):
+        def row(phase: str, task: int, alt: int | str, concept: int, profile: Sequence[int], price_value: Any,
+                chosen: Any, auto: int | str = "") -> list[Any]:
             return ([phase, task, alt, concept] + [p + 1 for p in profile]
                     + [attrs[k]["level_labels"][p] for k, p in enumerate(profile)]
                     + [value(values, profile[k]) for k, values in valued]
                     + ([price_value] if price else []) + [chosen, auto])
 
-        def level_row(phase, task, alt, ref, chosen):
+        def level_row(phase: str, task: int, alt: int, ref: Sequence[int], chosen: int) -> list[Any]:
             a, lv = ref
             return ([phase, task, alt, ""] + ["" if k != a else lv + 1 for k in range(len(attrs))]
                     + ["" if k != a else attrs[a]["level_labels"][lv] for k in range(len(attrs))]
@@ -1104,6 +1121,8 @@ class ACBC(AttributeLevels, ItemType):
         questions = sorted(plan.questions.items(), key=lambda kv: (kv[1]["after"], "pnm".index(kv[0][0])))
         # alt: the position the concept was shown at on its page; concepts left out by the rules were not shown
         # (no position), so the ones after them move up, as on the page
+        shown_at: dict[int, int]
+        seen: dict[int, int]
         shown_at, seen = {}, {}
         for c, concept in enumerate(concepts):
             if not concept.get("auto"):
@@ -1133,7 +1152,8 @@ class ACBC(AttributeLevels, ItemType):
             for alt, c in enumerate(group, start=1):
                 yield row("tour", r + 1, alt, c + 1, concepts[c]["p"], concepts[c].get("price"), int(c == chosen))
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]] | None:
         code = item.code
         if column == f"{code}_byo_filled":
             n = len(read_cfg(item).get("attributes", []))
@@ -1153,7 +1173,8 @@ class ACBC(AttributeLevels, ItemType):
                 "tour: winner of the tournament; single: only one concept was acceptable; "
                 "byo: none was acceptable, the build-your-own concept counts")]
 
-        def levels(a, first=()):  # value labels of the levels (with their values); ";" separates the entries
+        # value labels of the levels (with their values); ";" separates the entries
+        def levels(a: Mapping[str, Any], first: Iterable[tuple[int, str]] = ()) -> str:
             values = self.level_values(a) or []
             named = [(n, label + (f" ({in_lang(ui, 'Wert', 'value')} {values[n - 1]})"
                                   if n - 1 < len(values) and values[n - 1] is not None else ""))
@@ -1179,17 +1200,17 @@ class ACBC(AttributeLevels, ItemType):
                         "level “{level}” of the attribute “{a}”; empty: not offered or left open", level=label, a=a["label"])]
         return None
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[None, str, None]:
         return None, "", None  # summarised as a whole: results()
 
-    def results(self, item, table, lang):
+    def results(self, item: Any, table: Any, lang: str | None) -> dict[str, Any]:
         """Counts per level (app/acbc_analysis.py) and the aggregate logit (app/acbc_logit.py)."""
         from app import acbc_analysis, acbc_logit
 
         answers = acbc_analysis.answers_for(item, table)
         return {"counts": acbc_analysis.analyse(item, answers, lang), "model": acbc_logit.estimate(item, answers, lang)}
 
-    def questionnaire_lines(self, item, lang):
+    def questionnaire_lines(self, item: Any, lang: str | None) -> list[str]:
         c = read_cfg(item)
         out = []
         for a in self.attributes(item, lang):
