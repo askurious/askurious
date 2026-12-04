@@ -2,6 +2,7 @@
 import functools
 import math
 import re
+from typing import Any
 
 from app import units
 from app.emails import is_email
@@ -46,12 +47,12 @@ MAX_REGEX_INPUT = 500  # own patterns check short inputs (codes, ids); longer an
 
 
 @functools.lru_cache(maxsize=256)
-def risky_pattern(pattern):
+def risky_pattern(pattern: str) -> bool:
     r"""True for patterns whose matching time can explode with the input (a repetition inside an unbounded
     repetition, e.g. "(a+)+" or "(\w*)*"): one answer could then keep a server process busy for minutes.
     Such patterns are reported by the pre-launch check and not applied to answers."""
     try:
-        from re import _parser as parser
+        from re import _parser as parser  # type: ignore[attr-defined]  # since 3.11, not in typeshed
     except ImportError:  # Python < 3.11
         import sre_parse as parser
     try:
@@ -59,10 +60,10 @@ def risky_pattern(pattern):
     except Exception:
         return False  # invalid patterns are reported separately
 
-    def unbounded(op, av):
+    def unbounded(op: Any, av: Any) -> bool:
         return str(op) in ("MAX_REPEAT", "MIN_REPEAT", "POSSESSIVE_REPEAT") and av[1] >= 100  # MAXREPEAT or large
 
-    def walk(items, inside):
+    def walk(items: Any, inside: bool) -> bool:
         for op, av in items:
             name = str(op)
             if name in ("MAX_REPEAT", "MIN_REPEAT", "POSSESSIVE_REPEAT"):
@@ -98,7 +99,7 @@ except ImportError:  # pragma: no cover - only on a machine without the wheel; t
 _RE2_CLASSES = {"w": r"\p{L}\p{N}_", "d": r"\p{Nd}", "s": r"\t\n\x0b\f\r\x1c-\x1f\x85\p{Z}"}
 
 
-def _to_re2(pattern):
+def _to_re2(pattern: str) -> str:
     r"""The pattern in RE2's syntax where the two differ only in spelling: Unicode \w \d \s (and \W \D \S outside a
     class), \Z as \z (the same at the end of a full match). Everything else is left for RE2 to accept or refuse."""
     out, i, in_class = [], 0, False
@@ -135,7 +136,7 @@ def _to_re2(pattern):
 
 
 @functools.lru_cache(maxsize=256)
-def _compiled_re2(pattern):
+def _compiled_re2(pattern: str) -> Any:
     """The RE2 form of a researcher's pattern, or None if RE2 cannot read it (back-references, lookaround, possessive
     or atomic groups, verbose mode, a repetition over 1000)."""
     options = re2.Options()
@@ -146,7 +147,7 @@ def _compiled_re2(pattern):
         return None
 
 
-def pattern_problem(pattern):
+def pattern_problem(pattern: str) -> str | None:
     """What keeps a researcher's pattern from being applied: "invalid" (Python cannot read it), "unsupported" (RE2
     cannot), "risky" (only without RE2: it can backtrack for minutes), or None. Such a pattern is reported by the
     pre-launch check and not applied to answers, so participants are never blocked by it."""
@@ -159,7 +160,7 @@ def pattern_problem(pattern):
     return "risky" if risky_pattern(pattern) else None
 
 
-def pattern_matches(pattern, value):
+def pattern_matches(pattern: str, value: str) -> bool | None:
     """Whether the whole answer fits the researcher's pattern; None when the pattern is not applied
     (pattern_problem). With RE2 the time is linear in the answer, so no pattern can keep a worker busy (KR-1)."""
     if pattern_problem(pattern):
@@ -172,16 +173,16 @@ def pattern_matches(pattern, value):
 PROBE_SECONDS = 0.03   # one match of at most MAX_REGEX_INPUT characters takes microseconds unless the pattern backtracks
 
 
-def _probe_letters(tree):
+def _probe_letters(tree: Any) -> list[str]:
     """Characters the pattern itself reads (its literals, the first of each class, one per category), for inputs
     that keep it busy; at most six."""
-    found = []
+    found: list[str] = []
 
-    def add(ch):
+    def add(ch: str) -> None:
         if ch not in found and ch not in ("\n", "\x00"):
             found.append(ch)
 
-    def walk(items):
+    def walk(items: Any) -> None:
         for op, av in items:
             name = str(op)
             if name == "LITERAL":
@@ -216,7 +217,7 @@ def _probe_letters(tree):
     return (found or ["a"])[:6]
 
 
-def _slow_on_probes(pattern, tree):
+def _slow_on_probes(pattern: str, tree: Any) -> bool:
     """Try the pattern on inputs made to keep it busy: runs of the characters it reads, ending in one it cannot
     match, growing from 1 to MAX_REGEX_INPUT characters. The structural check above knows one shape of a
     dangerous pattern; "(a|a)*b", "a*a*a*a*b" or "(.*a){12}b" have other shapes and take seconds to minutes on
@@ -236,7 +237,7 @@ def _slow_on_probes(pattern, tree):
         n = n + 1 if n < 40 else int(n * 1.3) + 1
     lengths.append(MAX_REGEX_INPUT)
 
-    def seconds(text):
+    def seconds(text: str) -> float:
         started = time.perf_counter()
         compiled.fullmatch(text)
         return time.perf_counter() - started
@@ -250,7 +251,7 @@ def _slow_on_probes(pattern, tree):
     return False
 
 
-def unsupported_pattern_text():
+def unsupported_pattern_text() -> str:
     return de_en("regulärer Ausdruck nutzt eine Schreibweise, die hier nicht geprüft werden kann (z. B. Rückverweis "
                  "„\\1“, Vorausschau „(?=…)“ oder Rückschau „(?<=…)“); er wird nicht angewendet, bitte umschreiben",
                  "regular expression uses a construct that cannot be checked here (e.g. a back-reference “\\1”, "
@@ -285,7 +286,7 @@ MESSAGES = {
 }
 
 
-def _num(value, lang="de"):
+def _num(value: str, lang: str | None = "de") -> float:
     """Parse '1.5', '1,5', ' 3 ', '1.000', '1.299,5' -> float; raises ValueError (also for "nan" and
     "inf", which float() accepts).
 
@@ -326,7 +327,7 @@ def _num(value, lang="de"):
     return number
 
 
-def _fmt(n, lang="de"):
+def _fmt(n: Any, lang: str | None = "de") -> str:
     """A number for a text shown to participants: whole numbers without ".0", a decimal comma except in the
     languages that write numbers like English (units.writes_like_english)."""
     from app.units import writes_like_english
@@ -344,12 +345,12 @@ class TextInput(ItemType):
                     "pattern": r_text(MAX_PATTERN), "min": r_num(-MAX_NUMBER, MAX_NUMBER, none=True),
                     "max": r_num(-MAX_NUMBER, MAX_NUMBER, none=True), "ratio": r_flag, "purpose": r_one("", *PURPOSES)}
 
-    def open_columns(self, item):
+    def open_columns(self, item: Any) -> list[str]:
         if (item.config or {}).get("validation") in ("integer", "decimal"):
             return []
         return [c for c, _ in self.export_columns(item)]
 
-    def import_problems(self, item):
+    def import_problems(self, item: Any) -> list[str]:
         c = item.config
         if c["validation"] != "regex":
             return []
@@ -388,34 +389,34 @@ class TextInput(ItemType):
                    "How many hours a week do you use the internet?")],
     )
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {"multiline": False, "max_length": 2000, "validation": "none", "min": None, "max": None, "pattern": ""}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         return {"question": "", "validation_message": "", "prefix": "", "suffix": ""}
 
     levels = ("nominal", "metric")
 
-    def level_choices(self, item):
+    def level_choices(self, item: Any) -> tuple[str, ...]:
         return ()  # follows from the input check: numbers are metric, texts nominal
 
-    def default_level(self, item):
+    def default_level(self, item: Any) -> str:
         return "metric" if item.config.get("validation") in ("integer", "decimal") else "nominal"
 
-    def is_ratio(self, item):
+    def is_ratio(self, item: Any) -> bool:
         """Typed numbers: amounts and counts (Gini on the results page) unless the editor's tick was taken off,
         e.g. for a year of birth."""
         return (item.config or {}).get("ratio", True) is not False
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[Any, str, None]:
         """Results page: the text after the box serves as the unit (e.g. "m", "kg", "Euro")."""
         return self.result_kind, (item.text("suffix") or "").strip(), None
 
-    def purposes(self):
+    def purposes(self) -> dict[str, tuple[str, str]]:
         """The purposes a field can name for the browser (editor, UI/UX audit 2026-10-16, 103)."""
         return PURPOSES
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         super().update_from_form(item, form, lang, structural)
         texts = dict(item.texts or {})
         texts[lang] = {**texts.get(lang, {}), "validation_message": form.get("validation_message", "").strip()[:300],
@@ -456,7 +457,7 @@ class TextInput(ItemType):
         if form.get("ratio_shown"):  # only how the results are summarised: changeable at any time
             item.config = {**item.config, "ratio": bool(form.get("ratio"))}
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         c = item.config
         problems = []
         if c.get("validation") == "regex":
@@ -479,11 +480,11 @@ class TextInput(ItemType):
             problems.append(de_en("„von“ ist größer als „bis“", "“from” is greater than “to”"))
         return problems
 
-    def input_mode(self, item):
+    def input_mode(self, item: Any) -> str:
         return {"integer": "numeric", "decimal": "decimal", "email": "email", "plz_de": "numeric"}.get(
             item.config.get("validation"), "text")
 
-    def range_hint(self, item, lang):
+    def range_hint(self, item: Any, lang: str | None) -> str:
         c = item.config
         if c.get("validation") not in ("integer", "decimal"):
             return ""
@@ -497,7 +498,7 @@ class TextInput(ItemType):
             return m["max"].format(hi=_fmt(hi, lang))
         return ""
 
-    def shown(self, item, value, lang):
+    def shown(self, item: Any, value: Any, lang: str | None) -> Any:
         """A stored answer as it goes back into the field: a number the way the participant would type it
         ("1,5" in German, "2" instead of "2.0"); anything else (text, or the raw input after an error) unchanged."""
         if value is None:
@@ -506,7 +507,7 @@ class TextInput(ItemType):
             return _fmt(value, lang)
         return value
 
-    def parse_answer(self, item, form, lang="de", meta=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Any = None) -> Any:
         m = pick(MESSAGES, lang)
         c = item.config
         # browsers send line breaks as \r\n but count them as one character for maxlength
@@ -543,18 +544,18 @@ class TextInput(ItemType):
                 raise AnswerError(item.text("validation_message", lang) or m["regex"])
         return value
 
-    def pipeable(self, item):
+    def pipeable(self, item: Any) -> bool:
         return True
 
-    def pipe_text(self, item, answer, lang):
+    def pipe_text(self, item: Any, answer: Any, lang: str | None) -> str:
         from app.items.base import number_text, typed_text
 
         return number_text(answer, lang) if isinstance(answer, (int, float)) else typed_text(answer)
 
-    def whole_text(self, item, answer, lang):
+    def whole_text(self, item: Any, answer: Any, lang: str | None) -> str:
         return answer if isinstance(answer, str) else self.pipe_text(item, answer, lang)
 
-    def pipe_live(self, item, lang):
+    def pipe_live(self, item: Any, lang: str | None) -> dict[str, Any]:
         return {"kind": "text", "item": item.id}
 
 
