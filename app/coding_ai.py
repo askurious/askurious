@@ -16,6 +16,8 @@ confirmed for the survey that the participants were told (coding.ai_informed; th
 information and consent, coding.ai_notice). The AI is asked to paraphrase its anchor examples, never to quote an answer
 (L-2: a quote would outlive the deletion of the answer)."""
 
+from typing import Any
+
 from app import ai, ai_privacy, coding
 from app.lang import de_en
 
@@ -44,7 +46,7 @@ ASSIGN_INSTRUCTIONS = (
     "about the question, use {unusable}. Answer for every answer number given.")
 
 
-def available():
+def available() -> bool:
     """Whether the AI help shows: generative AI on for the person ("KI-Nutzung") and an own AI access to call with.
     Answer texts of participants go only over the researcher's own access (e.g. KI:connect.nrw), never over the
     installation's key (Ralf, 2026-10-21)."""
@@ -53,21 +55,21 @@ def available():
     return ai_access.ai_on() and own() is not None
 
 
-def needs_own():
+def needs_own() -> bool:
     """True where generative AI is on for the person but no own access is stored: the page says how to get the help."""
     from app import ai_access
 
     return ai_access.ai_on() and own() is None
 
 
-def own():
+def own() -> Any:
     """The researcher's own AI access (app/ai_access.py), or None: then the AI help is not offered."""
     from app import ai_access
 
     return ai_access.active()
 
 
-def _informed(survey):
+def _informed(survey: Any) -> None:
     """Raises ai.AIError until the participants of the survey were told about the AI help (B-1), for the recipient
     this person's AI goes to (K3: another recipient needs its own confirmation)."""
     from app import ai_access
@@ -85,11 +87,11 @@ def _informed(survey):
                                "{to} (the owner or an admin of the survey).", to=ai_access.recipient()))
 
 
-def _texts(rows):
+def _texts(rows: list[dict[str, Any]]) -> list[str]:
     return [ai_privacy.redact(r["text"])[:MAX_CHARS] for r in rows[:MAX_TEXTS]]
 
 
-def suggest_scheme(survey, item, column, key):
+def suggest_scheme(survey: Any, item: Any, column: str, key: str) -> int:
     """Asks the AI for categories; keeps them as proposals. Returns the number proposed (raises ai.AIError)."""
     from app.items.base import plain
 
@@ -113,7 +115,7 @@ def suggest_scheme(survey, item, column, key):
         SCHEME_INSTRUCTIONS.format(most=MAX_PROPOSALS, other=found["cats"][-2]["name"], unusable=found["cats"][-1]["name"],
                                    language=language),
         json.dumps(prompt, ensure_ascii=False), purpose="coding_scheme", item_type=item.type, schema=schema))
-    proposals = []
+    proposals: list[dict[str, str]] = []
     for c in ai.as_list(data.get("categories"))[:MAX_PROPOSALS]:
         if not isinstance(c, dict):
             continue
@@ -129,7 +131,7 @@ def suggest_scheme(survey, item, column, key):
     return len(proposals)
 
 
-def take_proposal(survey, key, n):
+def take_proposal(survey: Any, key: str, n: int | None) -> str | None:
     """Takes proposal n (or all with n None) over as categories. Returns an error text or None."""
     found = coding.scheme(survey, key) or coding.new_scheme()
     proposals = list(found.get("proposals") or [])
@@ -151,13 +153,13 @@ def take_proposal(survey, key, n):
     return None
 
 
-def drop_proposals(survey, key):
+def drop_proposals(survey: Any, key: str) -> None:
     found = coding.scheme(survey, key)
     if found:
         coding._store(survey, key, {k: v for k, v in found.items() if k != "proposals"})
 
 
-def suggest_assignment(survey, item, column, key):
+def suggest_assignment(survey: Any, item: Any, column: str, key: str) -> int:
     """Asks the AI which categories fit the answers still open; keeps them as suggestions. Returns the number of
     answers with a suggestion (raises ai.AIError)."""
     from app.items.base import plain
@@ -183,7 +185,7 @@ def suggest_assignment(survey, item, column, key):
                                    other=coding.OTHER, unusable=coding.UNUSABLE),
         json.dumps(prompt, ensure_ascii=False), purpose="coding_assign", item_type=item.type, schema=schema))
     known = {c["id"] for c in found["cats"]}
-    wanted = {}
+    wanted: dict[str, list[int]] = {}
     for a in ai.as_list(data.get("answers")):
         if not isinstance(a, dict) or type(a.get("n")) is not int or not 0 <= a["n"] < len(rows):
             continue
@@ -198,10 +200,10 @@ def suggest_assignment(survey, item, column, key):
     return len(wanted)
 
 
-def assignment_distribution(found, rows):
+def assignment_distribution(found: dict[str, Any] | None, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     suggestions = [r for r in rows if r["cats"] is None and r["ai"]]
     total = len(suggestions)
-    distribution = []
+    distribution: list[dict[str, Any]] = []
     for cat in (found or {}).get("cats", []):
         count = sum(cat["id"] in coding.clean(found, r["ai"]) for r in suggestions)
         if count:
@@ -210,13 +212,13 @@ def assignment_distribution(found, rows):
     return distribution
 
 
-def take_assignment(survey, item, column, key, rows=None):
+def take_assignment(survey: Any, item: Any, column: str, key: str, rows: list[dict[str, Any]] | None = None) -> int:
     """"KI-Vorschläge übernehmen": every answer still open with a suggestion gets it as its categories, marked. One
     pass over the participations for all of them (P1, K4)."""
     found = coding.scheme(survey, key)
     if found is None:
         return 0
-    wanted = {}
+    wanted: dict[str, list[int]] = {}
     for r in rows if rows is not None else coding.answers(survey, item, column, key):
         if r["cats"] is None and r["ai"]:
             cats = coding.clean(found, r["ai"])
