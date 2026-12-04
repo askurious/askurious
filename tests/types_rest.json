@@ -177,6 +177,7 @@
   "app.audio_length",
   "app.backups",
   "app.bounded",
+  "app.carry",
   "app.cbc_analysis",
   "app.choice_predict",
   "app.compare",
