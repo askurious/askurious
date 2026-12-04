@@ -322,6 +322,7 @@
   "app.vignette_positions",
   "app.vignettes",
   "app.webm_duration",
-  "app.xlsx"
+  "app.xlsx",
+  "app.zip_limits"
  ]
 }
