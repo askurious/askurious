@@ -11,6 +11,8 @@ Interaction (participant.js, [data-sort] with data-sort-q): the same sorting wid
 are its groups, each with a number of places. The page sends {"q": {card: value}, "p": {card: -1|0|1}} as JSON in
 the field i<id>. Export: <code>_<card> = -k … +k, with the presort also <code>_<card>_pre = -1, 0 or 1."""
 import math
+from collections.abc import Sequence
+from typing import Any
 
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
@@ -37,7 +39,7 @@ WATTS = ("Watts, S., & Stenner, P. (2012). Doing Q methodological research: Theo
 TEXTS = ("low", "high", "pre_low", "pre_mid", "pre_high")
 
 
-def quasi_normal(n, k):
+def quasi_normal(n: int, k: int) -> list[int] | None:
     """Places per column for n cards in the columns -k..+k: symmetric, at least one each, filled where a normal
     curve (SD = 3k / 4: flatter than the bell, as Q studies use) is furthest above what the column has so far."""
     cols = 2 * k + 1
@@ -103,27 +105,27 @@ class QSort(_Choice):
     read_keys = ("presort", "capacities")  # the _pre columns and the grid in the codebook (audit 2026-10-10, N-3)
     closed_lists = ("options",)  # one more statement changes the forced distribution (audit 2026-10-12, M-4)
 
-    def read_shape(self, item):
+    def read_shape(self, item: Any) -> dict[str, Any]:
         """As ItemType.read_shape, with the grid as it is used (the quasi-normal one for an empty "capacities")."""
         return {**super().read_shape(item), "capacities": self.capacities(item)}
 
-    def freeze_answer_shape(self, item):
+    def freeze_answer_shape(self, item: Any) -> None:
         """The grid worked out from the number of statements is written down as own grid once real answers exist
         (audit 2026-10-12, M-4): it no longer follows the statements."""
         caps = self.capacities(item)
         if caps and not (item.config or {}).get("capacities"):
             item.config = {**item.config, "capacities": caps}
 
-    def source_groups(self, item):
+    def source_groups(self, item: Any) -> list[tuple[str, list[str]]]:
         return [(de_en("Q-Methode", "Q method"), [STEPHENSON, BROWN, WATTS])]
 
-    def references(self, item):
+    def references(self, item: Any) -> list[str]:
         return [STEPHENSON, WATTS]
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {**super().default_config(), "range": 3, "capacities": [], "presort": True, "randomize": True}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         return {**super().default_texts(lang),
                 "low": tr(lang, "stimme überhaupt nicht zu", "most disagree"),
                 "high": tr(lang, "stimme voll und ganz zu", "most agree"),
@@ -133,16 +135,16 @@ class QSort(_Choice):
 
     # --- editor -----------------------------------------------------------------------------------
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         super().update_from_form(item, form, lang, structural)
         texts = dict(item.texts)
         texts[lang] = {**texts.get(lang, {}), **{k: form.get(k, "").strip()[:60] for k in TEXTS}}
         item.texts = texts
 
-    def _update_extra_config(self, config, form):
+    def _update_extra_config(self, config: dict[str, Any], form: Any) -> None:
         k = form.get("range", "")
         config["range"] = max(MIN_RANGE, min(MAX_RANGE, int(k))) if k.isascii() and k.isdigit() else config.get("range", 3)
-        caps = []
+        caps: list[int] = []
         if form.get("shape") == "own":
             # a column without a field (just switched to "own", or a new range) starts from the quasi-normal shape
             start = quasi_normal(len(config.get("options", [])), config["range"]) or [1] * (2 * config["range"] + 1)
@@ -154,11 +156,11 @@ class QSort(_Choice):
         config["randomize"] = bool(form.get("randomize"))
         config.pop("layout", None)
 
-    def values(self, item):
+    def values(self, item: Any) -> list[int]:
         k = int((item.config or {}).get("range") or 3)
         return list(range(-k, k + 1))
 
-    def capacities(self, item):
+    def capacities(self, item: Any) -> list[int] | None:
         """Places per column, -k first; the own ones, or quasi-normal for the number of statements (None if there
         are fewer statements than columns)."""
         c = item.config or {}
@@ -167,7 +169,7 @@ class QSort(_Choice):
             return list(own)
         return quasi_normal(len(c.get("options", [])), int(c.get("range") or 3))
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         problems = [p.replace("Antwortoptionen", "Aussagen").replace("Antwortoption", "Aussage").replace("Antwortcodes", "Codes der Aussagen")
                     .replace("answer options", "statements").replace("answer option", "statement").replace("answer codes", "statement codes")
                     for p in super().validate(item)]
@@ -185,38 +187,42 @@ class QSort(_Choice):
             problems.append(de_en("Enden des Rasters ohne Beschriftung", "ends of the grid without a label"))
         return problems
 
-    def check_warnings(self, item):
+    def check_warnings(self, item: Any) -> list[str]:
         caps = self.capacities(item)
         if caps and caps != caps[::-1]:
             return [de_en("Das Raster ist nicht symmetrisch; üblich ist eine symmetrische, annähernd normale Verteilung.",
                           "The grid is not symmetric; a symmetric, roughly normal shape is usual.")]
         return []
 
-    def ordered_options(self, item, lang, start_order=None):
+    def ordered_options(self, item: Any, lang: str | None,
+                        start_order: Sequence[str] | None = None) -> list[dict[str, Any]]:
         opts = self.options(item, lang)
         if start_order:
             rank = {oid: n for n, oid in enumerate(start_order)}
             return sorted(opts, key=lambda o: rank.get(o["id"], len(rank)))
         return opts
 
-    def order_codes(self, item):
+    def order_codes(self, item: Any) -> dict[str, str] | None:
         if not item.config.get("randomize", True):
             return None
         return {o["id"]: f"{item.code}_{o['code']}" for o in item.config.get("options", [])}
 
     # --- participant side ---------------------------------------------------------------------------
 
-    def _read(self, item, form):
+    def _read(self, item: Any, form: Any) -> tuple[dict[str, int], dict[str, int]]:
         """({card: value}, {card: pile}) as the page sent them, cleaned: unknown cards and values are dropped, and so
         is a card beyond the places of its column (the page never sends that). Without a grid (fewer statements than
         columns, which the editor marks as a problem) the columns take any number, as the page then lets them
         (data-cap 0); before, every card was dropped and a required Q sort could never be sent (pre-test 2026-10-20)."""
+        data: Any  # what the page sent; every part is checked below before it is used
         data = load_json(form.get(f"i{item.id}"), {})
         data = data if isinstance(data, dict) else {}
         cards = [o["code"] for o in item.config.get("options", [])]
         grid = self.capacities(item)
         caps = dict(zip(self.values(item), grid)) if grid else {v: len(cards) for v in self.values(item)}
         given = data.get("q") if isinstance(data.get("q"), dict) else {}
+        used: dict[int, int]  # cards laid per column
+        out: dict[str, int]  # card: column
         used, out = {}, {}
         for c in cards:
             v = given.get(c)
@@ -228,13 +234,13 @@ class QSort(_Choice):
         pre = {c: piles[c] for c in cards if item.config.get("presort") and piles.get(c) in (-1, 0, 1) and not isinstance(piles.get(c), bool)}
         return out, pre
 
-    def _needed(self, item):
+    def _needed(self, item: Any) -> int:
         """How many statements a complete sort lays: all of them, or as many as the grid has places when an own grid
         has fewer places than statements (the page cannot lay more; the editor marks the grid as a problem)."""
         n, caps = len(item.config.get("options", [])), self.capacities(item)
         return min(n, sum(caps)) if caps else n
 
-    def parse_answer(self, item, form, lang="de", meta=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Any = None) -> dict[str, Any] | None:
         placed, pre = self._read(item, form)
         if item.required and len(placed) < self._needed(item):
             raise AnswerError(tr(lang, "Bitte legen Sie alle Aussagen in das Raster.", "Please lay every statement into the grid."))
@@ -242,20 +248,20 @@ class QSort(_Choice):
             return None
         return {"q": placed, **({"p": pre} if pre else {})}
 
-    def display_value(self, item, form, meta=None):
+    def display_value(self, item: Any, form: Any, meta: Any = None) -> dict[str, Any] | None:
         placed, pre = self._read(item, form)
         return {"q": placed, "p": pre} if placed or pre else None
 
-    def is_missing(self, item, answer):
+    def is_missing(self, item: Any, answer: Any) -> bool:
         placed = (answer or {}).get("q") if isinstance(answer, dict) else None
         return not placed or len(placed) < self._needed(item)
 
     # --- export ------------------------------------------------------------------------------------
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         labels = item.text("options") or {}
         k = len(self.values(item)) // 2
-        cols = []
+        cols: list[tuple[str, str]] = []
         for o in item.config.get("options", []):
             name = plain(labels.get(o["id"], o["code"]))
             cols.append((f"{item.code}_{o['code']}", f"„{name}“ (−{k} = {plain(item.text('low'))}, +{k} = {plain(item.text('high'))})"))
@@ -263,7 +269,7 @@ class QSort(_Choice):
                 cols.append((f"{item.code}_{o['code']}_pre", f"„{name}“: Vorsortierung"))
         return cols
 
-    def fixed_summary(self, item, answer, lang):
+    def fixed_summary(self, item: Any, answer: Any, lang: str | None) -> list[tuple[str, str]]:
         """The sorting in words for an answer fixed by feedback (UI/UX audit 2026-10-17, W-A03): each statement with
         its column, from the one that agrees most to the one that agrees least."""
         placed = (answer or {}).get("q") or {} if isinstance(answer, dict) else {}
@@ -272,21 +278,21 @@ class QSort(_Choice):
                 if isinstance(placed.get(o["code"]), int)]
         return [(name, f"{value:+d}" if value else "0") for value, name in sorted(rows, key=lambda r: -r[0])]
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         placed = (answer or {}).get("q") or {}
         pre = (answer or {}).get("p") or {}
-        out = {}
+        out: dict[str, Any] = {}
         for o in item.config.get("options", []):
             out[f"{item.code}_{o['code']}"] = placed.get(o["code"])
             if item.config.get("presort"):
                 out[f"{item.code}_{o['code']}_pre"] = pre.get(o["code"])
         return out
 
-    def _is_pre(self, item, column):
+    def _is_pre(self, item: Any, column: str) -> bool:
         """Whether an export column is the presort of a statement: looked up in the columns the export makes, not
         read from the ending (a statement coded "x_pre" is a statement)."""
-        def build():
-            kinds = {}
+        def build() -> dict[str, bool]:
+            kinds: dict[str, bool] = {}
             for o in item.config.get("options", []):
                 kinds.setdefault(f"{item.code}_{o['code']}", False)
                 if item.config.get("presort"):
@@ -295,14 +301,15 @@ class QSort(_Choice):
 
         return prepared(item, "q_sort_pre", build).get(column, False)
 
-    def column_level(self, item, column):
+    def column_level(self, item: Any, column: str) -> str:
         return "ordinal" if self._is_pre(item, column) else self.level(item)
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[None, str, None]:
         """Results page: one table of all statements (results()), not a column each."""
         return None, "", None
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]]:
         if self._is_pre(item, column):
             return ("Kategorie", f"-1 = {plain(item.text('pre_low', lang))}; 0 = {plain(item.text('pre_mid', lang))}; "
                                  f"1 = {plain(item.text('pre_high', lang))}",
@@ -317,12 +324,12 @@ class QSort(_Choice):
                  in_lang(ui, "Plätze je Spalte: {shape}", "places per column: {shape}", shape=shape),
                  in_lang(ui, "leer = nicht gelegt", "empty = not laid")])
 
-    def scale_values(self, item, column):
+    def scale_values(self, item: Any, column: str) -> list[int] | None:
         return None if self._is_pre(item, column) else self.values(item)
 
     # --- results -----------------------------------------------------------------------------------
 
-    def results(self, item, table, lang, passes=()):
+    def results(self, item: Any, table: Any, lang: str | None, passes: Sequence[Any] = ()) -> dict[str, Any]:
         """Results page: per statement the mean value, its SD and the share at each end of the grid, most agreed
         first; persons = complete sorts. The factor analysis by person (the point of a Q study) is left to the
         tools of the Q method, which read the export."""
@@ -332,7 +339,7 @@ class QSort(_Choice):
         cards = self.options(item, lang)
         k = len(self.values(item)) // 2
         complete = 0
-        values = {o["code"]: [] for o in cards}
+        values: dict[str, list[float]] = {o["code"]: [] for o in cards}
         for row in table:
             for s in suffixes:
                 found = {o["code"]: row.get(f"{item.code}_{o['code']}{s}") for o in cards}
@@ -341,7 +348,7 @@ class QSort(_Choice):
                     complete += 1
                 for c, v in found.items():
                     values[c].append(v)
-        rows = []
+        rows: list[dict[str, Any]] = []
         for o in cards:
             vs = values[o["code"]]
             rows.append({"label": plain(o["label"]) or o["code"], "code": o["code"], "n": len(vs),
@@ -353,7 +360,7 @@ class QSort(_Choice):
 
     # --- dummy data, duration ------------------------------------------------------------------------
 
-    def dummy_fields(self, item, rng, meta, answers=None):
+    def dummy_fields(self, item: Any, rng: Any, meta: Any, answers: Any = None) -> dict[str, str]:
         import json
 
         caps = self.capacities(item)
@@ -366,6 +373,6 @@ class QSort(_Choice):
         pre = {c: (v > 0) - (v < 0) for c, v in placed.items()} if item.config.get("presort") else {}
         return {f"i{item.id}": json.dumps({"q": placed, "p": pre})}
 
-    def seconds(self, item, read):
+    def seconds(self, item: Any, read: float) -> float:
         n = len(item.config.get("options", []))
         return read + 6 * n + (3 * n if item.config.get("presort") else 0)
