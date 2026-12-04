@@ -581,7 +581,8 @@
 ["/mcp", "mcp.endpoint", ["DELETE", "GET", "POST"], {}, true, null]
 ],
 "monitoring_feed": [
-["/api/monitoring/<given>", "monitoring_feed.feed", ["GET"], {}, true, null]
+["/api/monitoring/<given>", "monitoring_feed.feed", ["GET"], {}, true, null],
+["/api/monitoring/<given>.jpg", "monitoring_feed.picture", ["GET"], {}, true, null]
 ],
 "oauth": [
 ["/.well-known/oauth-authorization-server", "oauth.server_metadata", ["GET"], {}, true, null],

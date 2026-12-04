@@ -1,6 +1,6 @@
 """The pages of app/monitoring_feed.py (the blueprint "monitoring_feed"). Its logic stays in app/monitoring_feed.py, which has no pages, so that modules without pages
 can import it (architecture review 2026-11-29, E5)."""
-from flask import Blueprint, abort, jsonify, make_response
+from flask import Blueprint, Response, abort, jsonify
 
 from app import monitoring_feed
 
@@ -33,6 +33,4 @@ def feed(given):
 def picture(given):
     """The same as a picture for a small desk display (app/monitoring_picture.py)."""
     _check(given)
-    response = make_response(monitoring_feed.picture())
-    response.mimetype = "image/jpeg"
-    return _private(response)
+    return _private(Response(monitoring_feed.picture(), mimetype="image/jpeg"))

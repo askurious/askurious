@@ -34,7 +34,7 @@ from datetime import timedelta
 from flask import current_app, url_for
 from markupsafe import Markup
 
-from app import secrets_box
+from app import monitoring_picture, secrets_box
 from app.admin import stats as admin_stats
 from app.timeutil import to_local
 
@@ -201,8 +201,6 @@ def services():
 
 def picture():
     """The feed and the state of the services as a JPEG (app/monitoring_picture.py), drawn at most once a minute."""
-    from app import monitoring_picture
-
     kept = current_app.extensions.get("monitoring_picture")
     if kept is None or time.monotonic() - kept[0] > KEPT_SECONDS:
         kept = current_app.extensions["monitoring_picture"] = (time.monotonic(),
