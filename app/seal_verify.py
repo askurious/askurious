@@ -72,13 +72,20 @@ into it. It ties a row to its entry. So the check of a data file shows the compl
 (which cases there are, which were deleted, none invented), not whether the values in a row are the ones given.
 The platform itself checks the values against the hashes every hour (the check page /verify/ shows the result).
 """
+from __future__ import annotations  # annotations stay text: the file runs on its own from Python 3.9 on
+
 import base64
 import csv
 import hashlib
 import io
 import json
 import sys
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import datetime, timedelta, timezone
+from typing import TYPE_CHECKING, Any, TypeVar
+
+if TYPE_CHECKING:  # read by the type checker only: cryptography is loaded where it is needed
+    from cryptography import x509
 
 FORMAT = "queryous-seal/1"
 
@@ -123,6 +130,9 @@ MESSAGE_DIGEST_OID = "1.2.840.113549.1.9.4"
 TIMESTAMPING_OID = "1.3.6.1.5.5.7.3.8"
 TSTINFO_OID = "1.2.840.113549.1.9.16.1.4"
 
+Element = tuple[int, int, int, int]  # a DER element: (tag, start of the content, end, start of the element)
+T = TypeVar("T")
+
 
 class Invalid(Exception):
     """A timestamp or a chain that does not hold."""
@@ -130,7 +140,7 @@ class Invalid(Exception):
 
 # --- DER, as much as a timestamp needs --------------------------------------------------------------------------
 
-def _tlv(data, pos):
+def _tlv(data: bytes, pos: int) -> Element:
     """(tag, start of the content, end, start of the element) of the DER element at pos."""
     if pos + 2 > len(data):
         raise Invalid("DER truncated")
@@ -146,7 +156,7 @@ def _tlv(data, pos):
     return tag, head, head + length, pos
 
 
-def _children(data, start=None, end=None):
+def _children(data: bytes, start: int | None = None, end: int | None = None) -> list[Element]:
     """[(tag, content start, end, element start)] of the elements between start and end."""
     pos, end = (0 if start is None else start), (len(data) if end is None else end)
     out = []
@@ -157,12 +167,12 @@ def _children(data, start=None, end=None):
     return out
 
 
-def _only(data, el):
+def _only(data: bytes, el: Element) -> list[Element]:
     """The children of a constructed element."""
     return _children(data, el[1], el[2])
 
 
-def _oid(raw):
+def _oid(raw: bytes) -> str:
     first = raw[0]
     parts, value = [str(min(first // 40, 2)), str(first - 40 * min(first // 40, 2))], 0
     for b in raw[1:]:
@@ -173,23 +183,23 @@ def _oid(raw):
     return ".".join(parts)
 
 
-def _len(n):
+def _len(n: int) -> bytes:
     if n < 0x80:
         return bytes([n])
     raw = n.to_bytes((n.bit_length() + 7) // 8, "big")
     return bytes([0x80 | len(raw)]) + raw
 
 
-def _der(tag, content):
+def _der(tag: int, content: bytes) -> bytes:
     return bytes([tag]) + _len(len(content)) + content
 
 
-def _int(n):
+def _int(n: int) -> bytes:
     raw = n.to_bytes(n.bit_length() // 8 + 1, "big", signed=False)
     return _der(0x02, raw.lstrip(b"\x00") if len(raw) > 1 and raw[1] < 0x80 and raw[0] == 0 else raw)
 
 
-def _oid_der(dotted):
+def _oid_der(dotted: str) -> bytes:
     nums = [int(x) for x in dotted.split(".")]
     out = bytes([40 * nums[0] + nums[1]])
     for n in nums[2:]:
@@ -202,7 +212,7 @@ def _oid_der(dotted):
     return _der(0x06, out)
 
 
-def request(digest, nonce):
+def request(digest: bytes, nonce: int) -> bytes:
     """A TimeStampReq (RFC 3161) for a SHA-256 value (32 bytes): version 1, the hash, a nonce, with the certificates."""
     if len(digest) != 32:
         raise ValueError("a SHA-256 value has 32 bytes")
@@ -210,13 +220,13 @@ def request(digest, nonce):
     return _der(0x30, _int(1) + imprint + _int(nonce) + b"\x01\x01\xff")
 
 
-def _readable(fn):
+def _readable(fn: Callable[..., T]) -> Callable[..., T]:
     """Every error of reading a token (a field missing, a value cryptography does not take) as Invalid: a broken
     timestamp is a finding of the check, never a crash of it."""
     import functools
 
     @functools.wraps(fn)
-    def wrapped(*args, **kwargs):
+    def wrapped(*args: Any, **kwargs: Any) -> T:
         try:
             return fn(*args, **kwargs)
         except Invalid:
@@ -227,7 +237,7 @@ def _readable(fn):
 
 
 @_readable
-def token_from_reply(reply):
+def token_from_reply(reply: bytes) -> bytes:
     """The timestamp token of a TimeStampResp, or Invalid if the service did not grant it."""
     top = _tlv(reply, 0)
     parts = _only(reply, top)
@@ -238,13 +248,13 @@ def token_from_reply(reply):
     return reply[parts[1][3]:parts[1][2]]
 
 
-def _signed_data(token):
+def _signed_data(token: bytes) -> list[Element]:
     content_info = _only(token, _tlv(token, 0))
     return _only(token, _only(token, content_info[1])[0])  # [0] EXPLICIT SignedData
 
 
 @_readable
-def info(token):
+def info(token: bytes) -> dict[str, Any]:
     """What a token says, unchecked: {"imprint", "hash", "time", "nonce", "serial", "tst" (the DER of TSTInfo)}."""
     sd = _signed_data(token)
     encap = _only(token, sd[2])
@@ -262,7 +272,7 @@ def info(token):
             "serial": int.from_bytes(tst[fields[3][1]:fields[3][2]], "big"), "tst": tst}
 
 
-def _check_ca(cert, below):
+def _check_ca(cert: x509.Certificate, below: int) -> None:
     """A certificate that issued another one of the path: a CA (BasicConstraints critical with ca=True), allowed to
     sign certificates (KeyUsage keyCertSign), and its path length not exceeded by the below CAs under it. Without
     this, the holder of any end-entity certificate under the root could issue a "timestamp service" of their own."""
@@ -280,7 +290,8 @@ def _check_ca(cert, below):
 
 
 @_readable
-def verify(token, digest, roots=None, issuers=None):
+def verify(token: bytes, digest: bytes, roots: Mapping[str, str] | None = None,
+           issuers: Mapping[str, Mapping[str, str]] | None = None) -> datetime:
     """Check a token against the SHA-256 value it should stamp: the hash it names, the signature, and the certificates
     up to a trusted root, valid at the time stamped, every issuer a CA, the issuer of the signing certificate pinned
     (TSA_ISSUERS) for the roots that have a pin. Returns the time (UTC) or raises Invalid."""
@@ -304,7 +315,8 @@ def verify(token, digest, roots=None, issuers=None):
     alg = HASHES.get(_oid(token[_only(token, signer_info[2])[0][1]:_only(token, signer_info[2])[0][2]]))
     if alg is None:
         raise Invalid("hash of the signature not supported")
-    algo = {"sha256": hashes.SHA256, "sha384": hashes.SHA384, "sha512": hashes.SHA512}[alg]()
+    algo = {"sha256": hashes.SHA256, "sha384": hashes.SHA384,  # type: ignore[abstract]  # each one concrete
+            "sha512": hashes.SHA512}[alg]()
     signed = b"\x31" + token[attrs[3] + 1:attrs[2]]  # the attributes are signed as a SET
     wanted = hashlib.new(alg, about["tst"]).digest()
     seen = None
@@ -371,12 +383,12 @@ def verify(token, digest, roots=None, issuers=None):
 
 # --- the chain ---------------------------------------------------------------------------------------------------
 
-def genesis(survey_uid):
+def genesis(survey_uid: str) -> str:
     """The hash before the first entry of a survey's chain."""
     return hashlib.sha256(f"queryous-seal|{survey_uid}".encode()).hexdigest()
 
 
-def link(prev, entry):
+def link(prev: str, entry: Mapping[str, Any]) -> str:
     """The hash of an entry: SHA-256 of the one before and of the entry's fields, separated by |."""
     fields = [prev, str(entry["seq"]), entry["kind"], str(entry.get("ref") or ""), entry.get("status") or "",
               entry.get("content") or "", entry.get("reason") or "", entry["at"]]
@@ -386,7 +398,7 @@ def link(prev, entry):
 SKEW = timedelta(minutes=10)  # clocks may differ this much; an entry time later than now plus this does not hold
 
 
-def _written_from(at):
+def _written_from(at: Any) -> datetime | None:
     """The earliest moment an entry can have been written, from its field at: the time itself, or the start of the
     day for an entry that holds the day only; None if unreadable."""
     try:
@@ -397,7 +409,7 @@ def _written_from(at):
         return None
 
 
-def merkle_root(digest, path):
+def merkle_root(digest: bytes, path: Any) -> bytes:
     """The hash a timestamp stamps (MERKLE_RULE): `digest` itself (bytes) without a path, else the root its path
     leads to. Raises Invalid on a path that is not a list of steps as the rule says."""
     if not path:
@@ -420,7 +432,7 @@ def merkle_root(digest, path):
     return node
 
 
-def _stamp_key(a):
+def _stamp_key(a: Mapping[str, Any]) -> tuple[Any, ...]:
     """What a checked timestamp is kept under (check_chain, verified): the hash it stamps, its Merkle path, its token
     and the roots and CAs trusted, so that a change of those checks it anew."""
     token = a.get("token")
@@ -429,11 +441,13 @@ def _stamp_key(a):
             tuple(sorted(TRUSTED_ROOTS)), tuple(sorted((k, tuple(sorted(v))) for k, v in TSA_ISSUERS.items())))
 
 
-def check_chain(chain, now=None, verified=None):
+def check_chain(chain: Mapping[str, Any], now: datetime | None = None,
+                verified: dict[tuple[Any, ...], datetime | Exception] | None = None) -> dict[str, Any]:
     """Problems of a chain (a list of texts; empty = whole): links, numbering, times in the future, timestamps. Also
     what the chain holds: {"problems", "entries", "cases", "gone", "anchors", "last_anchor"}. verified: a dict that
     keeps the result of each timestamp checked (the platform keeps one per process, so that a growing chain does not
     check every stamp again; audit 2026-10-10, S5)."""
+    problems: list[str]
     problems, entries = [], chain.get("entries") or []
     prev = genesis(chain.get("survey", ""))
     by_seq = {}
@@ -462,8 +476,9 @@ def check_chain(chain, now=None, verified=None):
             problems.append(f"timestamp of entry {a.get('seq')}: not a hash of this chain")
             continue
         key = _stamp_key(a) if verified is not None else None
-        if key is not None and key in verified:
-            when = verified[key]
+        when: datetime | Exception
+        if key is not None and key in verified:  # type: ignore[operator]  # key only with verified
+            when = verified[key]  # type: ignore[index]  # the same
         else:
             try:
                 stamped = merkle_root(bytes.fromhex(a["digest"]), a.get("path"))
@@ -471,7 +486,7 @@ def check_chain(chain, now=None, verified=None):
             except Exception as exc:  # Invalid, and whatever a changed file brings (no token, not base64)
                 when = Invalid(str(exc))
             if key is not None:
-                verified[key] = when
+                verified[key] = when  # type: ignore[index]  # the same
         if isinstance(when, Exception):
             problems.append(f"timestamp of entry {a.get('seq')}: {when}")
             continue
@@ -481,8 +496,10 @@ def check_chain(chain, now=None, verified=None):
             "anchors": len(chain.get("anchors") or []), "last_anchor": last}
 
 
-def state(entries):
+def state(entries: Iterable[Mapping[str, Any]]) -> tuple[dict[Any, tuple[Any, Any]], set[Any]]:
     """({case number: (status, content) as last recorded}, {case numbers deleted})."""
+    cases: dict[Any, tuple[Any, Any]]
+    gone: set[Any]
     cases, gone = {}, set()
     for e in entries:
         kind = e.get("kind")
@@ -500,7 +517,7 @@ def state(entries):
 ENDED = ("completed", "screenout", "quotafull", "excluded")  # a real participation with this status has a case number
 
 
-def check_rows(chain, rows):
+def check_rows(chain: Mapping[str, Any], rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """Compare a data file (dicts with seal_seq and seal_hash) with a chain: {"missing": {case: status} without a
     deletion, "deleted": cases the chain deleted although the file holds them, "unknown": numbers the chain does not
     know, "changed": cases whose seal_hash is not the last one recorded, "duplicate": case numbers in more than one
@@ -512,8 +529,8 @@ def check_rows(chain, rows):
     counts as unsealed (audit 2026-10-09, K3: invented rows without seal_seq and status passed)."""
     cases, gone = state(chain.get("entries") or [])
     seen = set()
-    out = {"missing": {}, "deleted": [], "unknown": [], "changed": [], "duplicate": [], "unsealed": [], "nohash": [],
-           "rows": 0, "columns": [], "without": {}}
+    out: dict[str, Any] = {"missing": {}, "deleted": [], "unknown": [], "changed": [], "duplicate": [], "unsealed": [],
+                           "nohash": [], "rows": 0, "columns": [], "without": {}}
     if rows:
         out["columns"] = [c for c in ("seal_seq", "status") if c not in rows[0]]
     for number, row in enumerate(rows, start=1):
@@ -549,7 +566,7 @@ def check_rows(chain, rows):
     return out
 
 
-def read_rows(path):
+def read_rows(path: str) -> list[dict[str, Any]]:
     """The rows of a data file of Askurious (comma, semicolon or tab, UTF-8 with or without BOM)."""
     with open(path, encoding="utf-8-sig", newline="") as f:  # storage: local (a script run on its own)
         text = f.read()
@@ -562,7 +579,7 @@ STALE_HOURS = 2  # the chain is stamped every hour: a tail unstamped for longer 
 PARTIAL = "RESULT: holds only up to entry"
 
 
-def _written_by(at):
+def _written_by(at: Any) -> datetime | None:
     """The latest moment an entry can have been written, from its field at: the time itself, or the end of the day for
     an entry that holds the day only (a case's entry, app/seal.py); None if unreadable."""
     start = _written_from(at)
@@ -571,7 +588,7 @@ def _written_by(at):
     return start + timedelta(days=1) if len(at) == 10 else start
 
 
-def stale_tail(chain, stamped, now=None):
+def stale_tail(chain: Mapping[str, Any], stamped: int, now: datetime | None = None) -> tuple[int, datetime] | None:
     """(entry number, time) of the first entry after the stamped one (number stamped) that claims a time in the future
     (an end appended by hand, audit 2026-10-10, S2), else of the first that existed more than STALE_HOURS ago by its
     time, or None. The entries after it existed no earlier than it, so the tail has been waiting for a stamp at least
@@ -588,7 +605,7 @@ def stale_tail(chain, stamped, now=None):
     return tail[0]["seq"], min(times)
 
 
-def against_server(chain, server):
+def against_server(chain: Mapping[str, Any], server: Any) -> list[str]:
     """Problems of a chain (from a file) against the chain the platform serves for it (a list of texts; empty = every
     entry of the file is on the server, unchanged). Entries the server has beyond the file are fine: the chain grew."""
     if not isinstance(server, dict) or server.get("format") != FORMAT:
@@ -596,6 +613,8 @@ def against_server(chain, server):
     if server.get("survey") != chain.get("survey"):
         return ["the chain on the server belongs to another survey"]
     by_seq = {e.get("seq"): e.get("digest") for e in server.get("entries") or []}
+    absent: list[Any]
+    other: list[Any]
     absent, other = [], []
     for e in chain.get("entries") or []:
         if e.get("seq") not in by_seq:
@@ -612,7 +631,7 @@ def against_server(chain, server):
     return out
 
 
-def _case_number(row):
+def _case_number(row: Mapping[str, Any]) -> int | None:
     raw = (row.get("seal_seq") or "").strip()
     try:
         return int(float(raw)) if raw else None
@@ -626,7 +645,8 @@ VALUES_NOTE = ("What this shows: which cases the file holds and which were delet
                "a row cannot be recomputed into it.")
 
 
-def report(chain, rows=None, now=None, completed=False, server=None):
+def report(chain: Mapping[str, Any], rows: Sequence[Mapping[str, Any]] | None = None, now: datetime | None = None,
+           completed: bool = False, server: Any = None) -> tuple[list[str], bool]:
     """The check as readable lines and whether everything holds. server: the chain the platform serves (fetched by
     main), or None (offline). Entries after the last timestamp count only if the server holds them unchanged; offline,
     the chain and the data file are checked up to the stamped state and what holds ends in PARTIAL, not in "holds"
@@ -636,9 +656,10 @@ def report(chain, rows=None, now=None, completed=False, server=None):
     result = check_chain(chain, now=now)
     lines = [f"Survey {chain.get('title') or ''} ({chain.get('survey')}), chain of {result['entries']} entries, "
              f"{len(result['cases'])} cases, {len(result['gone'])} deleted."]
+    partial: tuple[int, datetime] | None
     ok, partial = not result["problems"], None
     lines += [f"PROBLEM: {p}" for p in result["problems"]]
-    trusted = None  # the last entry the data check relies on, if not all
+    trusted: int | None = None  # the last entry the data check relies on, if not all
     if server is not None:
         found = against_server(chain, server)
         if found:
@@ -683,7 +704,7 @@ def report(chain, rows=None, now=None, completed=False, server=None):
             lines.append(f"Rows without a case number, not covered by the chain: {sum(rows_check['without'].values())} "
                          "(source/status: " + ", ".join(f"{k} {n}" for k, n in sorted(rows_check["without"].items()))
                          + "). Only rows with a case number are covered.")
-        left_out = {}
+        left_out: dict[str, int] = {}
         if completed:  # the other cases are not in such a file by design: counted, not missed
             for n, status in list(rows_check["missing"].items()):
                 if status != "completed":
@@ -694,7 +715,7 @@ def report(chain, rows=None, now=None, completed=False, server=None):
                          + " cases of the chain that ended otherwise are left out by design and not checked.")
         if rows_check["missing"]:
             ok = False
-            by_status = {}
+            by_status: dict[str, list[Any]] = {}
             for n, status in rows_check["missing"].items():
                 by_status.setdefault(status or "?", []).append(n)
             for status, nums in sorted(by_status.items()):
@@ -726,7 +747,7 @@ def report(chain, rows=None, now=None, completed=False, server=None):
     return lines, ok
 
 
-def fetch(url, timeout=20):
+def fetch(url: str, timeout: float = 20) -> dict[str, Any]:
     """The chain the platform serves at url (its seal.json), or raises."""
     import urllib.request
 
@@ -740,7 +761,7 @@ def fetch(url, timeout=20):
     return data
 
 
-def own_url(url):
+def own_url(url: Any) -> bool:
     """True when url (the field "url" of a seal.json) is the address of a chain on one of Askurious's own hosts:
     https, a host of OWN_HOSTS (no port other than 443, no user name), the path /verify/<code>/seal.json, no query."""
     import re
@@ -758,7 +779,7 @@ def own_url(url):
             and re.fullmatch(r"/verify/[A-Za-z0-9-]{1,80}/seal\.json", parts.path) is not None)
 
 
-def check_file(stamp_path, file_path):
+def check_file(stamp_path: str, file_path: str) -> int:
     """A timestamp (.tsr, the reply of the service) against the file it should stamp."""
     with open(stamp_path, "rb") as f:  # storage: local (a script run on its own)
         reply = f.read()
@@ -774,7 +795,9 @@ def check_file(stamp_path, file_path):
     return 0
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    args: list[str]
+    server_url: str | None
     args, completed, offline, server_url = [], False, False, None
     rest = list(argv[1:])
     while rest:
@@ -798,7 +821,7 @@ def main(argv):
     if chain.get("format") != FORMAT:
         print(f"Not a seal chain of Askurious ({FORMAT}).")
         return 2
-    server = None
+    server: dict[str, Any] | None = None
     newest = max((e.get("seq") for e in chain.get("entries") or [] if isinstance(e.get("seq"), int)), default=0)
     stamped = max((a.get("seq") for a in chain.get("anchors") or [] if isinstance(a.get("seq"), int)), default=0)
     # the server is asked when named, or when the file has an unstamped end; the address in the file only when it is
