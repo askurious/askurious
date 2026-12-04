@@ -15,6 +15,8 @@ x_casmin (education after CASMIN) is left out: the specification maps the catego
 BIL_4 is not documented there, and guessing one would not be the standard (it follows once KonsortSWD publishes it).
 Occupation (ISCO-08, KldB 2010) needs coding of the open answer BER_1 and is not derived either."""
 import re
+from datetime import date
+from typing import Any
 
 CITATION = ("Schneider, S. L., Palm, L., Partsch, M. V., Ortmanns, V., & Müller, S. (2026). Soziodemographische "
             "Standardvariablen zur Output-Harmonisierung von Umfragedaten: Hintergrund und Validierungsergebnisse "
@@ -81,12 +83,12 @@ _CODES = {
 _MONTH = re.compile(r"(\d{4})-(\d{2})")
 
 
-def sources(survey):
+def sources(survey: Any) -> dict[str, Any]:
     """{construct key: the first question of the survey built from it} for the keys the variables read."""
     from app import constructs
 
     wanted = {k for *_, keys in VARIABLES for k in keys}
-    out = {}
+    out: dict[str, Any] = {}
     for block in survey.blocks:
         for item in block.items:
             key = constructs.toolbox_key(item)
@@ -95,18 +97,18 @@ def sources(survey):
     return out
 
 
-def available(survey):
+def available(survey: Any) -> bool:
     """Does the survey ask anything the variables are derived from (the export page offers the tick then)?"""
     return bool(sources(survey))
 
 
-def columns(survey):
+def columns(survey: Any) -> list[tuple[str, str]]:
     """[(column, label)]: every variable, also those the survey does not ask (-4 "nicht inkludiert", as KonsortSWD
     wants it: the variable is there and says so)."""
     return [(name, f"KonsortSWD: {de}") for name, de, *_ in VARIABLES]
 
 
-def _shown(item, answers, survey):
+def _shown(item: Any, answers: dict[Any, Any], survey: Any) -> bool:
     """False if the question has a condition ("Nur zeigen, wenn …") that does not hold for these answers, or a jump
     left it out."""
     from app import item_condition, item_jump
@@ -118,14 +120,14 @@ def _shown(item, answers, survey):
     return runtime.shown(item, {int(k): v for k, v in answers.items() if str(k).isdigit()})
 
 
-def _plain(answer):
+def _plain(answer: Any) -> tuple[str | None, dict[str, Any]]:
     """The chosen answer code and the text typed next to it."""
     if isinstance(answer, dict) and "v" in answer:
         return str(answer["v"]), answer.get("t") or {}
     return (None if answer in (None, "") else str(answer)), {}
 
 
-def _code(key, item, answers, survey):
+def _code(key: str, item: Any, answers: dict[str, Any], survey: Any) -> int:
     """The value of a categorical variable from the question `item` (construct `key`)."""
     if item is None:
         return NOT_INCLUDED
@@ -137,7 +139,7 @@ def _code(key, item, answers, survey):
     return _CODES[key].get(chosen, NOT_CODABLE)
 
 
-def _hhsize(item, answers, survey):
+def _hhsize(item: Any, answers: dict[str, Any], survey: Any) -> int:
     if item is None:
         return NOT_INCLUDED
     chosen, texts = _plain(answers.get(str(item.id)))
@@ -151,7 +153,7 @@ def _hhsize(item, answers, survey):
     return int(typed) if typed.isdigit() and 2 <= int(typed) <= 99 else NOT_CODABLE
 
 
-def _birth(item, answers, survey):
+def _birth(item: Any, answers: dict[str, Any], survey: Any) -> tuple[int, int] | int:
     """(year, month) of ALT_1, or a missing code."""
     if item is None:
         return NOT_INCLUDED
@@ -162,20 +164,20 @@ def _birth(item, answers, survey):
     return (int(m.group(1)), int(m.group(2))) if m else NOT_CODABLE
 
 
-def age_at(birth, when):
+def age_at(birth: tuple[int, int], when: date) -> int:
     """Age in completed years from (year, month) of birth at the date `when`: KonsortSWD subtracts one year for
     those whose month of birth is after the month of the interview (the day of birth is not asked)."""
     year, month = birth
     return when.year - year - (1 if month > when.month else 0)
 
 
-def values(survey, found, response):
+def values(survey: Any, found: dict[str, Any], response: Any) -> dict[str, int]:
     """{variable: value} of one participation; found: sources(survey)."""
     answers = response.answers or {}
-    out = {}
+    out: dict[str, int] = {}
     for name, _de, _en, labels, keys in VARIABLES:
         key = next((k for k in keys if k in found), None)
-        item = found.get(key) if key else None
+        item: Any = found.get(key) if key else None  # the item of the found construct; None only where key is None
         if name in ("x_doby", "x_age") and key == "ratswd_alt1":
             birth = _birth(item, answers, survey)
             when = response.completed_at or response.last_active_at or response.started_at
@@ -200,7 +202,7 @@ def values(survey, found, response):
     return out
 
 
-def value_labels(name, en=False):
+def value_labels(name: str, en: bool = False) -> str:
     """The codebook list "1 = männlich; …; -1 = Keine Angabe; …" of a variable (the codes of a number: only the
     missing ones)."""
     labels = next(v[3] for v in VARIABLES if v[0] == name) or []
@@ -208,13 +210,13 @@ def value_labels(name, en=False):
     return "; ".join(f"{code} = {text}" for code, text in pairs)
 
 
-def codebook(survey, ui=None):
+def codebook(survey: Any, ui: str | None = None) -> list[tuple[str, str, str, str, str]]:
     """Codebook rows (variable, label, type, values, notes) of the variables."""
     from app.items.base import in_lang, reader
 
     en = reader(ui) == "en"
     found = sources(survey)
-    rows = []
+    rows: list[tuple[str, str, str, str, str]] = []
     for name, de, en_label, labels, keys in VARIABLES:
         key = next((k for k in keys if k in found), None)
         if key is None:
