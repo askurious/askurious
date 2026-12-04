@@ -496,5 +496,5 @@
   "app.zenodo_auth_page": 2
  },
  "largest_cycle": 406,
- "module_level_cycles": 2
+ "module_level_cycles": 0
 }
