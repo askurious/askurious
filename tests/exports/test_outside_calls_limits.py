@@ -6,7 +6,8 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from app import bounded, citations, orcid_api, zenodo, zenodo_auth
+from app import bounded, citations, zenodo, zenodo_auth
+from app.orcid_api import _get as orcid_get  # the real one: tests/conftest.py blocks orcid_api._get
 
 
 def test_zenodo_sign_in_with_pkce(app, client, survey, monkeypatch):
@@ -49,7 +50,7 @@ class _Endless:
 def test_orcid_and_doi_answers_are_read_only_up_to_their_limit(app, monkeypatch):
     monkeypatch.setattr(bounded.requests, "get", lambda url, **kw: _Endless())
     with app.app_context():
-        assert orcid_api._get("/0000-0002-1825-0097/person") is None
+        assert orcid_get("/0000-0002-1825-0097/person") is None
     with pytest.raises(bounded.TooLarge):
         citations._get_json("https://doi.org/10.1234/x")
     monkeypatch.setattr(citations, "WHOLE_SECONDS", 0)
