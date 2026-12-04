@@ -140,9 +140,9 @@ GROUPS = {
     "design": (("Entwerfen", "Design"), "entwerfen",
                ("set_translation", "get_item", "list_element_types", "list_constructs", "construct_access",
                 "add_block", "update_block", "add_item", "insert_construct", "update_item", "move_item",
-                "delete_item", "undo", "redo", "apply_changes", "create_survey", "update_survey", "set_image_style",
-                "add_flow_node", "update_flow_node", "move_block", "remove_flow_node", "generate_image",
-                "get_image")),
+                "delete_item", "undo", "redo", "apply_changes", "create_survey", "update_survey", "add_language",
+                "set_image_style", "add_flow_node", "update_flow_node", "move_block", "remove_flow_node",
+                "generate_image", "get_image")),
     "guide": (("Leitfaden", "Interview guide"), "leitfaden",
               ("get_guide", "add_guide_topic", "rename_guide_topic", "add_guide_question", "add_guide_subquestion",
                "update_guide_question", "delete_guide_question")),
@@ -739,7 +739,8 @@ def get_model_estimates(agent, args):
     return {"survey_id": survey.id, **api_queries.model_results(survey)}
 
 
-TRANSLATION_LANG = {"type": "string", "description": "A language of the survey other than its default language."}
+TRANSLATION_LANG = {"type": "string", "description": "A language of the survey other than its default language "
+                                                    "(add_language adds one to a draft)."}
 
 
 @tool("get_translation", "Read the translation of a survey into a language: per text its unit, path, label, source "
@@ -1270,6 +1271,13 @@ def dummy_progress(agent, args):
 # --- the survey itself -----------------------------------------------------------------------------------------------
 
 
+def _language_names():
+    """The languages a survey can have (create_survey, add_language)."""
+    from app.surveys import LANGUAGE_NAMES
+
+    return LANGUAGE_NAMES
+
+
 @tool("create_survey", "Create a new, empty draft questionnaire under your account: the consent block, the standard "
       "demographics and one empty block, as the button \"New survey\" makes them. Returns its number. Needs a token with "
       "the scope \"create\" that is not limited to a list of surveys, and the right to create surveys.",
@@ -1278,13 +1286,12 @@ def dummy_progress(agent, args):
       ["title"], read_only=False, scope="agent:create", title=("Befragung anlegen", "Create survey"))
 def create_survey(agent, args):
     from app import kind_access, limits, wizard
-    from app.surveys import LANGUAGE_NAMES
 
     if not kind_access.may_create(agent.user, "survey"):
         raise ToolError(de_en("Dieses Konto darf keine eigenen Befragungen anlegen.",
                               "This account may not create surveys of its own."))
     lang = args.get("language")
-    if lang is not None and lang not in LANGUAGE_NAMES:
+    if lang is not None and lang not in _language_names():
         raise ToolError(de_en("Die Sprache „{lang}“ gibt es nicht.", "There is no language “{lang}”.", lang=lang))
     if not limits.allow_agent_cost("survey", agent.user.id, count=False):
         raise ToolError(de_en("Über die Agenten-Schnittstelle sind heute keine weiteren Befragungen möglich.",
@@ -1321,6 +1328,30 @@ def update_survey(agent, args):
     result = editor_call("surveys.update_meta", survey, form=form)
     db.session.expire_all()
     return _done(result, survey_id=survey.id, title=survey.title)
+
+
+@tool("add_language", "Add a language to a draft, so that get_translation and set_translation can fill it. The source "
+      "language and the texts stay as they are; the new language starts without translations (participants see the "
+      "source text until then). Needs the role admin, like all settings. One undo step.",
+      {"survey_id": SURVEY_ID, "language": {"type": "string", "description": "A language key as list_surveys and "
+                                                                              "create_survey give them, e.g. en, pl."}},
+      ["survey_id", "language"], role="admin", read_only=False, title=("Sprache hinzufügen", "Add language"))
+def add_language(agent, args):
+    survey = _survey(agent, args["survey_id"], "admin")
+    _draft(survey)
+    lang = args["language"]
+    if lang not in _language_names():
+        raise ToolError(de_en("Die Sprache „{lang}“ gibt es nicht.", "There is no language “{lang}”.", lang=lang))
+    if lang in (survey.languages or []):
+        raise ToolError(de_en("Die Befragung hat die Sprache „{lang}“ schon.", "The survey has the language “{lang}” "
+                              "already.", lang=lang))
+    # the form of the settings group "Befragung", as update_survey sends it, with one language more
+    form = [("part", "befragung"), ("project", survey.project or ""), ("default_language", survey.default_language)]
+    form += [("languages", have) for have in [*(survey.languages or []), lang]]
+    form += [(k, getattr(survey, k) or "") for k in ("title", "description", "research_question")]
+    result = editor_call("surveys.update_meta", survey, form=form)
+    db.session.expire_all()
+    return _done(result, survey_id=survey.id, languages=list(survey.languages or []))
 
 
 @tool("set_image_style", "Choose the image style of a draft: every image generated afterwards takes it, so that images of "
@@ -2127,6 +2158,7 @@ OUTPUTS = {
     "dummy_progress": answer({"survey_id": INT, **{"state": TEXT_OR_NONE, "failed_with": TEXT_OR_NONE, "dummy_participations": INT, "most": INT_OR_NONE}}),
     "create_survey": answer({"survey_id": INT, "title": STR, "languages": ARR, "blocks": ARR}),
     "update_survey": answer({"survey_id": INT, "title": STR}, MESSAGES),
+    "add_language": answer({"survey_id": INT, "languages": ARR}, MESSAGES),
     "set_image_style": answer({"survey_id": INT, "style": STR}, MESSAGES),
     "add_flow_node": answer({"node_id": STR, "kind": STR, "name": ANY, "code": ANY}, MESSAGES),
     "update_flow_node": answer({"node_id": STR}, MESSAGES),
