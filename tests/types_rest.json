@@ -206,6 +206,7 @@
   "app.items.aca",
   "app.items.acbc",
   "app.items.attributes",
+  "app.items.calc",
   "app.items.card_sort",
   "app.items.constant_sum",
   "app.items.date_time",
