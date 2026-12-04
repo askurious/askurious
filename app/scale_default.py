@@ -6,18 +6,21 @@ Likert scale starts from it (editor.add_item); "Auf alle Skalen anwenden" brings
 pre-launch check warns about a scale that differs, unless the scale is ticked as a deviation on purpose (config
 "own_scale": a validated construct with another number of points, for example). Constructs from the toolbox keep
 their validated points when the standard is applied to all; they only show up in the warning."""
+from collections.abc import Iterable, Mapping
+from typing import Any
+
 from app.lang import de_en
 
 KEYS = ("points", "anchors", "labeling", "label_display", "numbers")
 
 
-def of(survey):
+def of(survey: Any) -> dict[str, Any] | None:
     """The standard of `survey`, or None."""
     raw = survey.scale_default if isinstance(survey.scale_default, dict) else None
     return {k: raw[k] for k in KEYS if k in raw} if raw and raw.get("points") else None
 
 
-def from_form(form):
+def from_form(form: Mapping[str, Any]) -> dict[str, Any] | None:
     """The standard from the settings form, None for "kein Standard"."""
     from app.items.likert import ANCHOR_CHOICES, NUMBERINGS, POINTS
 
@@ -34,7 +37,7 @@ def from_form(form):
             "numbers": form.get("sd_numbers") if form.get("sd_numbers") in NUMBERINGS else ""}
 
 
-def clean(raw):
+def clean(raw: Any) -> dict[str, Any] | None:
     """A standard read from a survey file, as the settings form would store it; None for anything else."""
     if not isinstance(raw, dict):
         return None
@@ -43,7 +46,7 @@ def clean(raw):
                       "sd_numbers": raw.get("numbers") or ""})
 
 
-def _apply(item, std, langs):
+def _apply(item: Any, std: Mapping[str, Any], langs: Iterable[str]) -> None:
     """Points, answer scale, labels and numbers of the standard on one Likert scale (labels in every language)."""
     config = dict(item.config or {})
     texts = {k: dict(v or {}) for k, v in (item.texts or {}).items()}
@@ -56,20 +59,20 @@ def _apply(item, std, langs):
     item.config, item.texts = config, texts
 
 
-def apply_new(survey, item):
+def apply_new(survey: Any, item: Any) -> None:
     """A new Likert scale starts from the standard."""
     std = of(survey)
     if std and item.type == "likert":
         _apply(item, std, survey.languages or [])
 
 
-def differs(survey, item):
+def differs(survey: Any, item: Any) -> list[str]:
     """What of the standard a Likert scale does not follow: ["5 statt 6 Stufen", …]; [] if it follows or is ticked."""
     std = of(survey)
     if not std or item.type != "likert" or (item.config or {}).get("own_scale"):
         return []
     cfg = item.config or {}
-    out = []
+    out: list[str] = []
     if cfg.get("points") != std["points"]:
         out.append(de_en("{a} statt {b} Stufen", "{a} instead of {b} points", a=cfg.get("points"), b=std["points"]))
     if (cfg.get("anchors") or "agree") != std["anchors"]:
@@ -81,7 +84,7 @@ def differs(survey, item):
     return out
 
 
-def apply_all(survey):
+def apply_all(survey: Any) -> int:
     """The standard on every Likert scale of a draft that is no construct and not ticked as its own; returns the count."""
     from app import constructs
 
@@ -97,13 +100,13 @@ def apply_all(survey):
     return n
 
 
-def anchor_names():
+def anchor_names() -> list[tuple[str, str]]:
     """[(key, name)] of the answer scales of a Likert matrix, for the settings form."""
     from app import items
 
     return items.get("likert").anchor_names()
 
 
-def set_default(survey, value):
+def set_default(survey: Any, value: dict[str, Any] | None) -> None:
     """The standard of the scales of this survey (from_form). The caller commits."""
     survey.scale_default = value

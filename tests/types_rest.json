@@ -272,6 +272,7 @@
   "app.sample_model",
   "app.samplesize",
   "app.sav",
+  "app.scale_default",
   "app.scales",
   "app.seal_verify",
   "app.sem.base",
