@@ -74,7 +74,8 @@ def spans(block: Any) -> list[tuple[Any, dict[str, Any], frozenset[Any]]]:
         return []
     state = [(i, i.config) for i in items]
     kept = block.__dict__.get("_jump_spans")
-    if kept is not None and len(kept[0]) == len(state) and all(a is c and b is d for (a, b), (c, d) in zip(kept[0], state)):
+    if kept is not None and len(kept[0]) == len(state) and all(
+            a is c and b is d for (a, b), (c, d) in zip(kept[0], state, strict=True)):
         return kept[1]
     page_of = {i.id: n for n, page in enumerate(_pages(block)) for i in page}
     order = [i for i in items if i.id in page_of and not i.kind.computed]

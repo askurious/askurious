@@ -340,7 +340,7 @@ def merge(results: list[dict[str, Any]], moments: list[Moments], person_sets: Se
             out[key] = value
     # the caller's person_stat and the halves of every chain
     inner, sums, squares = [], [], []
-    for r, m, n_kept in zip(results, moments, kept):
+    for r, m, n_kept in zip(results, moments, kept, strict=True):
         own, s, q = m.split(r["person_stat"], n_kept)
         inner.append(own)
         sums.append(s)

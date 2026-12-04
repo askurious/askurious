@@ -423,7 +423,7 @@ def _segments(t: Tables, code: str, lc: Any) -> None:
     cov = res.get("covariates")
     if cov:
         for row in cov.get("rows") or []:
-            for name, cell in zip(cov.get("against") or [], row.get("cells") or []):
+            for name, cell in zip(cov.get("against") or [], row.get("cells") or [], strict=True):
                 t.add("segmente_kovariaten.csv", frage=code, kovariate=_text(row.get("label")), segment=_text(name),
                       referenz=_text(cov.get("reference")), koeffizient=cell.get("g"), se=cell.get("se"),
                       odds_ratio=cell.get("or"), p=cell.get("p"))

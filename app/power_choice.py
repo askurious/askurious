@@ -81,7 +81,7 @@ def conjoint(item: Any, lang: str | None = None) -> Variances | None:
     var: list[float]
     price: str | None
     labels, var, price = [], [], None
-    for a, (attr, n) in enumerate(zip(kind.attributes(item, lang), levels)):
+    for a, (attr, n) in enumerate(zip(kind.attributes(item, lang), levels, strict=True)):
         names = [name or str(i + 1) for i, name in enumerate(attr.get("level_labels") or [])][:n]
         names += [str(i + 1) for i in range(len(names), n)]
         if scale and a == pa:

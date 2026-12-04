@@ -71,7 +71,7 @@ class Model:
         Q = self.w.Q
         map_b: list[int] = []
         local_to_joint: dict[int, int] = {}
-        for (op, lhs, rhs, value, label), k in zip(self.b.table, self.b.place):
+        for (op, lhs, rhs, value, label), k in zip(self.b.table, self.b.place, strict=True):
             if k < 0:
                 map_b.append(-1)
                 continue

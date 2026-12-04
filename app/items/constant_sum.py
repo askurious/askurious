@@ -319,7 +319,7 @@ class ConstantSum(_Choice):
         if isinstance(answer, dict) and answer and set(answer) == {o["code"] for o in opts}:
             return {o["code"]: answer.get(o["code"]) or 0 for o in opts}
         total = item.config.get("total", 100) if total is None else total
-        return dict(zip([o["code"] for o in opts], even_split(total, len(opts))))
+        return dict(zip([o["code"] for o in opts], even_split(total, len(opts)), strict=True))
 
     def unit_label(self, item: Any, lang: str | None) -> str | None:
         """The unit next to each number field: free text, currency symbol or %."""

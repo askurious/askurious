@@ -71,7 +71,7 @@ def problems(survey: Any, node: dict[str, Any]) -> list[str]:
     out: list[str] = []
     if not cols:
         out.append(de_en("Mindestens eine Spalte als Faktor ankreuzen.", "Tick at least one column as a factor."))
-    for c, lv in zip(cols, levels):
+    for c, lv in zip(cols, levels, strict=True):
         if len(lv) < 2:
             out.append(de_en("Spalte {name}: Braucht mindestens zwei verschiedene Werte.",
                              "Column {name}: needs at least two different values.", name=c["name"]))

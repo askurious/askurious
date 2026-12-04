@@ -69,7 +69,7 @@ def _components(ink: Any) -> list[tuple[Any, Any]]:
     out: list[tuple[Any, Any]] = []
     ys: list[Any]
     xs: list[Any]
-    for y0, x0 in zip(*np.nonzero(ink)):
+    for y0, x0 in zip(*np.nonzero(ink), strict=True):
         if seen[y0, x0]:
             continue
         stack, ys, xs = [(y0, x0)], [], []

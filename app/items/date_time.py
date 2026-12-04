@@ -179,7 +179,7 @@ def clock_order(values: list[str]) -> tuple[list[str], bool, bool]:
     2000) as long as the arc spans at most half a day. Returns (the answers in the order of the arc, whether the
     arc runs over midnight, whether it spans more than half a day: then no time is clearly in the middle)."""
     minutes = [int(v[:2]) * 60 + int(v[3:5]) for v in values]
-    gaps = [(b - a) for a, b in zip(minutes, minutes[1:])] + [minutes[0] + DAY - minutes[-1]]
+    gaps = [(b - a) for a, b in zip(minutes, minutes[1:], strict=False)] + [minutes[0] + DAY - minutes[-1]]
     cut = max(range(len(gaps)), key=lambda i: gaps[i]) + 1  # the arc starts after the largest gap
     cut %= len(values)
     return values[cut:] + values[:cut], cut != 0, max(gaps) < DAY / 2

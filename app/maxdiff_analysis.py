@@ -201,7 +201,7 @@ def usable_anchors(versions: Versions, answers: Answers, anchors: Sequence[Ancho
     only of persons with at least one usable set; [(person, anchor)]."""
     if len(anchors) != len(answers):
         return [(("anchor", n), a) for n, a in enumerate(anchors) if a is not None]
-    return [(p, a) for p, (a, (v, tasks)) in enumerate(zip(anchors, answers))
+    return [(p, a) for p, (a, (v, tasks)) in enumerate(zip(anchors, answers, strict=True))
             if a is not None and counts(len(a), versions, [(v, tasks)])[3]]
 
 

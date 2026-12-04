@@ -247,7 +247,7 @@ def _mark_in(dark: Any, x0: int, y0: int, x1: int, y1: int, k: int) -> tuple[Any
 def homography(src: Any, dst: Any) -> Any:
     """The 3x3 transform that takes the four points `src` to `dst`."""
     rows, rhs = [], []
-    for (x, y), (u, v) in zip(src, dst):
+    for (x, y), (u, v) in zip(src, dst, strict=True):
         rows.append([x, y, 1, 0, 0, 0, -u * x, -u * y])
         rows.append([0, 0, 0, x, y, 1, -v * x, -v * y])
         rhs += [u, v]

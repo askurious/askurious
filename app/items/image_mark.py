@@ -161,7 +161,9 @@ class ImageMark(Image):
         texts = dict(item.texts or {})
         lt = dict(texts.get(lang, {}))
         labels = dict(lt.get("areas") or {})
-        rows = list(zip(form_ids(form.getlist("area_id")), form.getlist("area_code"), form.getlist("area_label"), form.getlist("area_box")))
+        # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+        rows = list(zip(form_ids(form.getlist("area_id")), form.getlist("area_code"), form.getlist("area_label"),
+                        form.getlist("area_box"), strict=False))
         if structural:
             areas: list[dict[str, Any]] = []
             since = {a["id"]: a["since"] for a in (item.config or {}).get("areas", []) if a.get("since")}
