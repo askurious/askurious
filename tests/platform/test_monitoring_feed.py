@@ -275,3 +275,66 @@ def test_wrong_tokens_are_counted_per_sender(app, client):
         assert guest.get("/api/monitoring/" + "x" * 32, environ_base=env).status_code == 404
     assert guest.get(f"/api/monitoring/{token}", environ_base=env).status_code == 404     # this sender waits
     assert app.test_client().get(f"/api/monitoring/{token}").status_code == 200           # others are not held up
+
+
+# ---- the picture (app/monitoring_picture.py) ------------------------------------------------------------------------
+def test_picture_is_a_baseline_jpeg_of_240x200_behind_the_token(app, client, monkeypatch):
+    """The desk display (askurious-dashboard-geekmagic) takes the picture from here instead of a proxy of its own."""
+    import io
+
+    from PIL import Image
+
+    monkeypatch.setattr(monitoring_feed, "services", lambda: {"services": [{"key": "web", "state": "ok"}]})
+    token = _make_token(app)
+    r = client.get(f"/api/monitoring/{token}.jpg")
+    assert r.status_code == 200 and r.mimetype == "image/jpeg"
+    assert r.headers["Cache-Control"] == "no-store" and "noindex" in r.headers["X-Robots-Tag"]
+    img = Image.open(io.BytesIO(r.data))
+    assert img.format == "JPEG" and img.size == (240, 200) and not img.info.get("progressive")
+    assert len(r.data) < 40 * 1024                                            # the display's download buffer grows to it
+    assert client.get(f"/api/monitoring/{token}").mimetype == "application/json"    # the feed itself stays as it was
+
+
+def test_picture_without_token_or_with_a_wrong_one_does_not_exist(app, client):
+    assert client.get("/api/monitoring/abcdefghijklmnopqrstuvwxyz0123.jpg").status_code == 404
+    token = _make_token(app)
+    assert client.get(f"/api/monitoring/{token}x.jpg").status_code == 404
+    with app.app_context():
+        monitoring_feed.remove_token(None)
+    assert client.get(f"/api/monitoring/{token}.jpg").status_code == 404
+
+
+def test_picture_turns_red_when_a_service_is_down():
+    from app import monitoring_picture
+
+    ok = monitoring_picture.render({}, {"services": [{"key": "web", "state": "ok"}]})
+    down = monitoring_picture.render({}, {"services": [{"key": "web", "state": "ok"}, {"key": "compute", "state": "down"}]})
+    assert ok.getpixel((2, 120)) == monitoring_picture.BG and down.getpixel((2, 120)) == monitoring_picture.RED
+    assert monitoring_picture.render(None, None).size == (240, 200)          # neither could be asked: still a picture
+
+
+def test_services_are_asked_from_inside_with_the_status_token(app, monkeypatch):
+    import io
+    import json as _json
+
+    asked = []
+
+    class Answer(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_open(request, timeout):
+        asked.append((request.full_url, timeout))
+        return Answer(_json.dumps({"state": 0, "services": [{"key": "web", "state": "ok"}]}).encode())
+
+    monkeypatch.setattr(monitoring_feed.urllib.request, "urlopen", fake_open)
+    wanted = "s" * 30
+    app.config.update(STATUS_URL="https://status.example.org/", STATUS_INTERNAL_URL="http://status:8070/", STATUS_JSON_TOKEN=wanted)
+    with app.app_context():
+        assert monitoring_feed.services()["services"][0]["key"] == "web"
+        app.config["STATUS_JSON_TOKEN"] = "short"
+        assert monitoring_feed.services() is None                           # no token: not asked at all
+    assert asked == [(f"http://status:8070/status/{wanted}.json", monitoring_feed.STATUS_SECONDS)]

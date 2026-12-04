@@ -301,6 +301,14 @@ MAIL_FROM=noreply@askurious.de</code></pre>
           {{ de_en("Noch kein Token: Der Feed ist aus, seine Adresse gibt es nicht.", "No token yet: the feed is off, its address does not exist.") }}
           {% endif %}
         </dd>
+        {% if monitoring_url %}
+        <dt>{{ de_en("Bild für das Tischdisplay", "Picture for the desk display") }}</dt>
+        <dd>
+          <code class="break">{{ monitoring_url }}.jpg</code>
+          <button type="button" class="button button-small" data-copy-tsv="{{ monitoring_url }}.jpg" data-label="{{ de_en('Kopieren', 'Copy') }}">{{ de_en("Kopieren", "Copy") }}</button>
+          <br><small>{{ de_en("Statistik und Zustand der Dienste als ein Bild von 240 × 200 Pixeln, einmal in der Minute neu gezeichnet.", "The statistics and the state of the services as one picture of 240 × 200 pixels, drawn anew once a minute.") }}</small>
+        </dd>
+        {% endif %}
         <dt>{{ de_en("Zustand der Dienste", "State of the services") }}</dt>
         <dd>
           {% if status_json_url %}
