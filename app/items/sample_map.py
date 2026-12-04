@@ -1,6 +1,8 @@
 """2D scatter (feedback): all participants so far as points on two variables (scale means or single
 items), the own position highlighted. Split off the live sample comparison so each feedback
 element has one purpose."""
+from typing import Any
+
 from app.items import register
 from app.items.base import (
     FactSheet,  # what the type can do and is for (app/element_types.py)
@@ -37,13 +39,13 @@ class SampleMap(SampleCompare):
     )
     displays = {}
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {"sources": [], "show_own": True, "lock_answers": True}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         return {"question": tr(lang, "So ordnen Sie sich im Vergleich ein", "Where you stand compared to others")}
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         texts = dict(item.texts or {})
         texts[lang] = {**texts.get(lang, {}), "question": form.get("question", "").strip()}
         item.texts = texts
@@ -51,10 +53,10 @@ class SampleMap(SampleCompare):
             ids, subs = self.read_sources([form.get("source", ""), form.get("source_y", "")])
             item.config = {**item.config, "sources": ids, "subscales": subs, "show_own": bool(form.get("show_own"))}
 
-    def candidates(self, item):
+    def candidates(self, item: Any) -> list[Any]:
         return [c for c in super().candidates(item) if c.type in NUMERIC]
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         problems = []
         srcs = self.sources(item)
         allowed = {i.id for i in self.candidates(item)}
