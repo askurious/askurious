@@ -18,10 +18,10 @@ def growth_table(cols: Sequence[str], times: Sequence[float], quadratic: bool = 
     """A latent growth curve of the columns (one per wave) at the times: intercept I (loadings 1), slope S (the
     times), with Q (the squared times) when quadratic; intercepts of the columns 0, means of the growth factors free;
     predictors regress I, S (and Q) and covary freely."""
-    tab = [r_("=~", "I", c, 1) for c in cols] + [r_("=~", "S", c, t) for c, t in zip(cols, times)]
+    tab = [r_("=~", "I", c, 1) for c in cols] + [r_("=~", "S", c, t) for c, t in zip(cols, times, strict=True)]
     factors = ["I", "S"]
     if quadratic:
-        tab += [r_("=~", "Q", c, t * t) for c, t in zip(cols, times)]
+        tab += [r_("=~", "Q", c, t * t) for c, t in zip(cols, times, strict=True)]
         factors.append("Q")
     for c in cols:
         tab += [r_("~1", c, None, 0), r_("~~", c, c)]

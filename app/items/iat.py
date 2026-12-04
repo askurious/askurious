@@ -179,7 +179,8 @@ class IAT(ItemType):
         if structural:
             stimuli: list[dict[str, str]]
             stimuli, per = [], {c: 0 for c in CATS}
-            for sid, cat, code, label in zip(ids, cats, codes, labels):
+            # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+            for sid, cat, code, label in zip(ids, cats, codes, labels, strict=False):
                 if cat not in CATS or not (code.strip() or label.strip()) or per[cat] >= MAX_STIMULI:
                     continue
                 per[cat] += 1
@@ -192,7 +193,8 @@ class IAT(ItemType):
             config["order"] = "fixed" if form.get("order") == "fixed" else "person"
         else:
             known = {s["id"] for s in config.get("stimuli", [])}
-            for sid, label in zip(ids, labels):
+            # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+            for sid, label in zip(ids, labels, strict=False):
                 if sid in known:
                     stexts[sid] = label.strip()[:80]
         lt["stimuli"] = stexts

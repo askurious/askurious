@@ -16,12 +16,12 @@ GREY = RGBColor(0x66, 0x66, 0x5F)
 def _table(doc: Any, head: Sequence[str], rows: Iterable[Sequence[Any]], widths: Sequence[float] | None = None) -> Any:
     table = doc.add_table(rows=1, cols=len(head))
     table.style = "Table Grid"
-    for cell, text in zip(table.rows[0].cells, head):
+    for cell, text in zip(table.rows[0].cells, head, strict=True):
         cell.text = ""
         cell.paragraphs[0].add_run(text).bold = True
     for row in rows:
         cells = table.add_row().cells
-        for cell, text in zip(cells, row):
+        for cell, text in zip(cells, row, strict=True):
             cell.text = text or ""
     for row in table.rows:
         for i, cell in enumerate(row.cells):

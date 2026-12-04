@@ -153,7 +153,6 @@
   "SIM300": 2
  },
  "app/choice_predict.py": {
-  "B905": 2,
   "SIM300": 1
  },
  "app/cleanup.py": {
@@ -257,9 +256,6 @@
  "app/cva_hb.py": {
   "B905": 2,
   "SLF001": 6
- },
- "app/data_flow_docx.py": {
-  "B905": 2
  },
  "app/data_revision.py": {
   "B023": 1
@@ -423,9 +419,6 @@
  "app/handbook_page.py": {
   "SLF001": 5
  },
- "app/hb.py": {
-  "B905": 2
- },
  "app/hb_chains.py": {
   "B023": 1,
   "B904": 1
@@ -552,9 +545,6 @@
   "SIM114": 1,
   "SLF001": 1
  },
- "app/items/card_sort.py": {
-  "B905": 2
- },
  "app/items/choice.py": {
   "B905": 4
  },
@@ -592,7 +582,6 @@
   "SIM113": 1
  },
  "app/items/iat.py": {
-  "B905": 2,
   "SIM300": 1
  },
  "app/items/iat_feedback.py": {
@@ -606,13 +595,9 @@
   "B905": 1
  },
  "app/items/paired.py": {
-  "B007": 1,
-  "B905": 2
+  "B007": 1
  },
  "app/items/postal_code.py": {
-  "B905": 2
- },
- "app/items/psm.py": {
   "B905": 2
  },
  "app/items/q_sort.py": {
@@ -633,12 +618,8 @@
  "app/items/score_band.py": {
   "B905": 3
  },
- "app/items/semantic.py": {
-  "B905": 2
- },
  "app/items/side_by_side.py": {
-  "B007": 1,
-  "B905": 2
+  "B007": 1
  },
  "app/items/slider.py": {
   "B905": 3
@@ -815,9 +796,6 @@
  "app/orgs.py": {
   "SLF001": 4
  },
- "app/pagetime.py": {
-  "B905": 2
- },
  "app/paired_hb.py": {
   "SLF001": 6
  },
@@ -833,9 +811,6 @@
  "app/panel/models.py": {
   "B905": 4,
   "SLF001": 13
- },
- "app/panel/tables.py": {
-  "B905": 2
  },
  "app/paper.py": {
   "B007": 2,
@@ -888,9 +863,6 @@
  "app/privacy_concept.py": {
   "B905": 2
  },
- "app/privacy_concept_docx.py": {
-  "B905": 2
- },
  "app/progress.py": {
   "SIM105": 1
  },
@@ -908,7 +880,6 @@
   "SLF001": 4
  },
  "app/questionnaire_docx.py": {
-  "B905": 2,
   "SLF001": 4
  },
  "app/quota_views.py": {
@@ -1001,7 +972,6 @@
  },
  "app/sem/ordinal.py": {
   "B007": 4,
-  "B905": 2,
   "SLF001": 9
  },
  "app/sem/planning.py": {
@@ -1016,7 +986,6 @@
   "SLF001": 14
  },
  "app/sem/tables.py": {
-  "B905": 2,
   "SLF001": 2
  },
  "app/sem/twolevel.py": {

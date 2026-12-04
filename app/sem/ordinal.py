@@ -335,7 +335,7 @@ def fit_wlsmv(x: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], li
     gamma = found["gamma"]
     # the pairs of moments() run a < b by rows; the lower triangle runs b > a by rows: put Gamma in that order
     order = {pair: k for k, pair in enumerate(found["pairs"])}
-    idx = [order[(c, rr)] for rr, c in zip(rows, cols_)]
+    idx = [order[(c, rr)] for rr, c in zip(rows, cols_, strict=True)]
     gamma = gamma[np.ix_(idx, idx)]
     w = 1.0 / np.maximum(np.diag(gamma), 1e-12)
     theta = (np.asarray(start, dtype=float) if start is not None else
@@ -424,7 +424,7 @@ def fit_wlsmv(x: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], li
     problems += out.pop("inadmissible")
     out["problems"] = sorted(set(problems))
     out["admissible"] = not out["problems"]
-    out["thresholds"] = {c: t.tolist() for c, t in zip(model.full.manifest, found["tau"])}
+    out["thresholds"] = {c: t.tolist() for c, t in zip(model.full.manifest, found["tau"], strict=True)}
     return out
 
 

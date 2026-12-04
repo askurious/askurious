@@ -297,7 +297,7 @@ def hw_df(k: int, nu: int = HW_NU) -> int:
 def hw_scale(blocks: Blocks, a: Array, k: int, nu: float = HW_NU) -> Array:
     """Scale of the inverse Wishart of Sigma | a: 2 nu blockdiag(P_g / a_g)."""
     S = np.zeros((k, k))
-    for (g, P), a_g in zip(blocks, a):
+    for (g, P), a_g in zip(blocks, a, strict=True):
         S[np.ix_(g, g)] = 2 * nu * P / a_g
     return S
 
@@ -319,7 +319,7 @@ def _gamma_above(rng: np.random.Generator, shapes: Array, lower: Array) -> Array
     bound lies at or below the shape, else rejection from an exponential shifted to the bound, its rate the optimal
     one for the truncated gamma (Dagpunar, 1978); for a shape of at most 1 the rate 1."""
     out = np.empty(len(shapes))
-    for i, (alpha, low) in enumerate(zip(shapes, lower)):
+    for i, (alpha, low) in enumerate(zip(shapes, lower, strict=True)):
         alpha, low = float(alpha), float(low)
         if low <= alpha:
             x = rng.gamma(alpha)

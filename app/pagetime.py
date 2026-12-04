@@ -59,7 +59,7 @@ def from_form(form: Mapping[str, Any], only: Container[str] | None = None) -> di
     """What the block's form says: {key: seconds | None} for the fields that were sent (and are in `only`,
     if given)."""
     out: dict[str, int | None] = {}
-    for key, limit in zip(KEYS, (MIN_LIMIT, MAX_LIMIT)):
+    for key, limit in zip(KEYS, (MIN_LIMIT, MAX_LIMIT), strict=True):
         if key not in form or (only and key not in only):
             continue
         raw = (form.get(key) or "").strip()
@@ -80,7 +80,7 @@ def clean(settings: Any) -> dict[str, Any]:
     ESSENTIAL where it is set."""
     settings = settings if isinstance(settings, dict) else {}
     found = of(type("Saved", (), {"settings": settings}))
-    return {**{key: found[name] for key, name in zip(KEYS, ("min", "max")) if found[name]},
+    return {**{key: found[name] for key, name in zip(KEYS, ("min", "max"), strict=True) if found[name]},
             **({ESSENTIAL: True} if settings.get(ESSENTIAL) is True else {})}
 
 

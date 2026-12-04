@@ -341,7 +341,7 @@ class PriceSensitivity(ItemType):
             problems.append(de_en("Fragetext fehlt: {names}", "question text missing: {names}", names=", ".join(missing)))
         if self.nms(item):
             w = self.nms_weights(item)
-            if any(b < a for a, b in zip(w, w[1:])):
+            if any(b < a for a, b in zip(w, w[1:], strict=False)):
                 problems.append(de_en("NMS-Gewichte steigen nicht von „sehr unwahrscheinlich“ zu „sehr wahrscheinlich“",
                                       "NMS weights do not rise from “very unlikely” to “very likely”"))
             for k in NMS_KEYS:
@@ -437,7 +437,7 @@ class PriceSensitivity(ItemType):
         """The first violation of TC <= C <= E <= TE among the given prices, as a sentence (or None)."""
         m = pick(MESSAGES, lang)
         given = [(k, answer[k]) for k in KEYS if isinstance(answer, dict) and answer.get(k) is not None]
-        for (k1, v1), (k2, v2) in zip(given, given[1:]):
+        for (k1, v1), (k2, v2) in zip(given, given[1:], strict=False):
             if v2 < v1:
                 return m["order"].format(lo_name=self.name(k1, lang), lo=self.amount(item, v1, lang),
                                          hi_name=self.name(k2, lang), hi=self.amount(item, v2, lang))

@@ -166,7 +166,8 @@ class Paired(ItemType):
         otexts = dict(lt.get("objects", {}))
         alts = dict(lt.get("alts", {}))
         known = {o["id"] for o in config.get("objects", [])}
-        rows = list(zip(form_ids(form.getlist("md_id")), form.getlist("md_text")))
+        # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+        rows = list(zip(form_ids(form.getlist("md_id")), form.getlist("md_text"), strict=False))
         if structural:
             objects: list[dict[str, Any]] = []
             old = {o["id"]: o for o in config.get("objects", [])}
@@ -490,7 +491,7 @@ class Paired(ItemType):
         cats = self.categories(item)
         weights = [math.exp(c / 2 * d + (DUMMY_THETA.get(abs(c), 0) if abs(c) < max(cats) else 0)) for c in cats]
         r, acc = rng.random() * sum(weights), 0.0
-        for c, w in zip(cats, weights):
+        for c, w in zip(cats, weights, strict=True):
             acc += w
             if r <= acc:
                 break
