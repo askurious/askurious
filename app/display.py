@@ -8,6 +8,8 @@ token blocks in app.css do the rest, so nothing is computed and every style is c
 The colours that carry a meaning (AI, linked elements, interviews, live votes, OK, errors, warnings) are the same in
 every style; the style "Kontrast" only makes them darker (lighter in the dark).
 """
+from typing import Any
+
 from app import brand, theme
 from app.lang import de_en
 
@@ -24,12 +26,12 @@ DROPPED = {"rwth": ("RWTH", "RWTH")}  # former styles: the name for the note
 SIZES = theme.FONT_SCALES  # 100, 112, 125: the same steps as for participants
 
 
-def modes():
+def modes() -> dict[str, str]:
     """MODES in the language of the page."""
     return {key: de_en(name, MODES_EN[key]) for key, name in MODES.items()}
 
 
-def clean(data):
+def clean(data: Any) -> dict[str, Any]:
     """Only known values; what is missing or unknown is the standard (light or dark after the brand)."""
     data = data if isinstance(data, dict) else {}
     mode = data.get("mode") if data.get("mode") in MODES else brand.default_mode()
@@ -41,22 +43,22 @@ def clean(data):
     return {"mode": mode, "look": look, "size": size if size in SIZES else 100}
 
 
-def allowed(user, look):
+def allowed(user: Any, look: Any) -> bool:
     """Every style is for everyone."""
     return look in LOOKS
 
 
-def looks_for(user):
+def looks_for(user: Any) -> list[tuple[str, str, str]]:
     """The styles this person can choose: (key, name, note)."""
     return [(key, de_en(name, LOOKS_EN[key][0]), de_en(note, LOOKS_EN[key][1])) for key, (name, note) in LOOKS.items()]
 
 
-def of(user):
+def of(user: Any) -> dict[str, Any]:
     """The person's settings; a former style (DROPPED) is the standard."""
     return clean(getattr(user, "display", None))
 
 
-def dropped_look(user):
+def dropped_look(user: Any) -> str:
     """The name of a former style the person had chosen and now sees as the standard, until they save the panel."""
     saved = getattr(user, "display", None)
     look = saved.get("look") if isinstance(saved, dict) else None
@@ -68,14 +70,14 @@ def dropped_look(user):
 NOT_LOOK = ("lang", "mail_notices", "joins_seen", "joins_own")
 
 
-def kept(user, data):
+def kept(user: Any, data: dict[str, Any]) -> dict[str, Any]:
     """`data` with what else the column keeps (NOT_LOOK), which is set on its own."""
     saved = getattr(user, "display", None)
     rest = {k: v for k, v in saved.items() if k in NOT_LOOK} if isinstance(saved, dict) else {}
     return dict(data, **rest) if rest else data
 
 
-def attributes(user):
+def attributes(user: Any) -> dict[str, str]:
     """The data attributes for <html> (base.html): always the brand's standard (data-default-mode); the person's
     look only when signed in with something saved (a chosen language alone is no look, nor the rest of NOT_LOOK), so that for the others the
     choice kept in this browser, else the brand's standard, holds (theme-init.js)."""

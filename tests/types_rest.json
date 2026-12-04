@@ -191,6 +191,7 @@
   "app.ddi_codebook",
   "app.diary.model",
   "app.diary.scales",
+  "app.display",
   "app.doe",
   "app.dummy_plan",
   "app.duration",
