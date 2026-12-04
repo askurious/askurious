@@ -1089,7 +1089,8 @@ class ACBC(AttributeLevels, ItemType):
         if not isinstance(answer, dict) or not answer.get("concepts"):
             return
         attrs = self.attributes(item, item.survey.default_language)
-        valued = [(k, self.level_values(a)) for k, a in enumerate(attrs) if self.level_values(a)]
+        valued: list[tuple[int, Any]] = [  # only attributes with values
+            (k, self.level_values(a)) for k, a in enumerate(attrs) if self.level_values(a)]
         price = self.price_on(item)
         plan = self.plan(item, answer)
         concepts = plan.concepts
