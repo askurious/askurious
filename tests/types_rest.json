@@ -299,6 +299,7 @@
   "app.variable_names",
   "app.vignette_positions",
   "app.vignettes",
-  "app.webm_duration"
+  "app.webm_duration",
+  "app.xlsx"
  ]
 }

@@ -8,6 +8,8 @@ First use: the category system of an analysis (app/transcript_coding/export.py, 
 import io
 import re
 import zipfile
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any
 from xml.sax.saxutils import escape
 
 CELL_MAX = 32767  # the most characters Excel keeps in one cell
@@ -44,7 +46,7 @@ _STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 </styleSheet>"""
 
 
-def column(n):
+def column(n: int) -> str:
     """The letters of the n-th column (0: A, 26: AA)."""
     out = ""
     n += 1
@@ -54,7 +56,7 @@ def column(n):
     return out
 
 
-def _cell(ref, value, style):
+def _cell(ref: str, value: Any, style: int) -> str:
     if value is None or value == "":
         return f'<c r="{ref}" s="{style}"/>' if style else ""
     if isinstance(value, bool):
@@ -65,7 +67,8 @@ def _cell(ref, value, style):
     return f'<c r="{ref}" s="{style}" t="inlineStr"><is><t xml:space="preserve">{text}</t></is></c>'
 
 
-def _sheet(header, rows, widths, options=None):
+def _sheet(header: Sequence[Any], rows: Iterable[Sequence[Any]], widths: Iterable[Any],
+           options: Mapping[str, Any] | None = None) -> str:
     """options: {"page": True} for a page to read (no fixed header row, no filter, the first row styled as the
     others), "styles": {row number from 1: style}, "links": {cell as "A7": name of the sheet it jumps to},
     "merge": ["A3:C3", ...] for cells laid over several columns and "heights": {row number: points} (Excel does not
@@ -105,10 +108,10 @@ def _sheet(header, rows, widths, options=None):
     return "".join(out)
 
 
-def workbook(sheets):
+def workbook(sheets: Sequence[Sequence[Any]]) -> bytes:
     """The bytes of an .xlsx file. `sheets`: [(name, header, rows, widths)] or with options as a fifth entry
     (_sheet), widths in characters."""
-    names = []
+    names: list[str] = []
     for name, *_rest in sheets:  # at most 31 characters, none of []:*?/\ , unique
         clean = re.sub(r"[\[\]:*?/\\]", " ", name).strip()[:31] or "Sheet"
         while clean in names:
