@@ -262,7 +262,10 @@ def test_b8_previous_image_and_rollback(world):
     log = world.text("docker.log")
     assert log.rindex("tag askurious:latest askurious:previous") < log.rindex("compose build")
     assert world.text("image-previous.txt") == first
-    out = world.run("rollback")
+    # the fake database names no version: the rollback stops, unless that is meant (the database stopped)
+    refused = world.run("rollback")
+    assert refused.returncode == 1 and "ROLLBACK_WITHOUT_DB=1" in refused.stderr
+    out = world.run("rollback", ROLLBACK_WITHOUT_DB="1")
     assert out.returncode == 0, out.stdout + out.stderr
     assert world.text("askurious", "app", "deployed_at.txt") == first == world.text("image-latest.txt")
     log = world.text("docker.log")
