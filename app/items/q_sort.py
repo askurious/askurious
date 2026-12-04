@@ -219,7 +219,7 @@ class QSort(_Choice):
         data = data if isinstance(data, dict) else {}
         cards = [o["code"] for o in item.config.get("options", [])]
         grid = self.capacities(item)
-        caps = dict(zip(self.values(item), grid)) if grid else {v: len(cards) for v in self.values(item)}
+        caps = dict(zip(self.values(item), grid, strict=True)) if grid else {v: len(cards) for v in self.values(item)}
         given = data.get("q") if isinstance(data.get("q"), dict) else {}
         used: dict[int, int]  # cards laid per column
         out: dict[str, int]  # card: column
@@ -316,7 +316,8 @@ class QSort(_Choice):
                     [in_lang(ui, "Stapel der Vorsortierung; leer = nicht vorsortiert", "pile of the presort; empty = not presorted")])
         k = len(self.values(item)) // 2
         caps = self.capacities(item) or []
-        shape = ", ".join(f"{v:+d}: {c}" for v, c in zip(self.values(item), caps))
+        # strict=False: without a grid (fewer statements than columns) caps is [] and the shape stays empty
+        shape = ", ".join(f"{v:+d}: {c}" for v, c in zip(self.values(item), caps, strict=False))
         # the two ends as pairs separated by ";" (the value labels of .sps/.sav/.rds/.omv read them so; audit
         # 2026-10-10, N-4), the steps in between without a label as on a scale with labelled ends
         return ("Skala", f"-{k} = {plain(item.text('low', lang))}; {k} = {plain(item.text('high', lang))}",
@@ -368,8 +369,8 @@ class QSort(_Choice):
         if not caps or sum(caps) != len(codes):
             return {}
         rng.shuffle(codes)
-        slots = [v for v, c in zip(self.values(item), caps) for _ in range(c)]
-        placed = dict(zip(codes, slots))
+        slots = [v for v, c in zip(self.values(item), caps, strict=True) for _ in range(c)]
+        placed = dict(zip(codes, slots, strict=True))
         pre = {c: (v > 0) - (v < 0) for c, v in placed.items()} if item.config.get("presort") else {}
         return {f"i{item.id}": json.dumps({"q": placed, "p": pre})}
 

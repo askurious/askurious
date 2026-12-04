@@ -124,7 +124,7 @@ def update(attrs: Sequence[Attr], pw_prior: PartWorths, pairs: Sequence[Sequence
 
 def _split(attrs: Sequence[Attr], u: Sequence[float] | Array) -> list[list[float]]:
     offsets, _ = _offsets(attrs)
-    return [list(u[o:o + len(attr["levels"])]) for o, attr in zip(offsets, attrs)]
+    return [list(u[o:o + len(attr["levels"])]) for o, attr in zip(offsets, attrs, strict=True)]
 
 
 def choose_pair(attrs: Sequence[Attr], u: Sequence[float] | Array, history: Sequence[Sequence[Mapping[int, int]]],
@@ -207,8 +207,8 @@ def final(attrs: Sequence[Attr], pw_prior: PartWorths, pairs: Sequence[Sequence[
     if got > 0:
         pairs_rows = [[x * target / got for x in r] for r in pairs_rows]
     out = []
-    for p_row, q_row in zip(prior_rows, pairs_rows):
-        row = [p * n / (n + t) + q * t / (n + t) for p, q in zip(p_row, q_row)]
+    for p_row, q_row in zip(prior_rows, pairs_rows, strict=True):
+        row = [p * n / (n + t) + q * t / (n + t) for p, q in zip(p_row, q_row, strict=True)]
         mean = sum(row) / len(row)
         out.append([float(x - mean) for x in row])
     return out
@@ -218,7 +218,7 @@ def calibrate(pw: PartWorths, concepts: Sequence[Mapping[int, int]], likelihoods
               ) -> tuple[float, float, float] | None:
     """(slope, intercept, r2) of logit(likelihood) on the concept utility, or None with fewer than three answers."""
     xs, ys = [], []
-    for concept, p in zip(concepts, likelihoods):
+    for concept, p in zip(concepts, likelihoods, strict=True):
         if p is None:
             continue
         p = min(max(float(p), CAL_TRIM[0]), CAL_TRIM[1])

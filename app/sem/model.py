@@ -118,7 +118,7 @@ def variable(survey: Any, code: str) -> Info:
         """More than two groups (modell-zeichnen-konzept.md, F7 b): dummies against the first group."""
         names = [plain(shown.get(v, v)) for v in values]
         return {"code": code, "label": label, "kind": "observed", "groups": list(values), "group_labels": names,
-                "dummies": [(f"{code}:{v}", f"{code} · {n}", v) for v, n in zip(values[1:], names[1:])],
+                "dummies": [(f"{code}:{v}", f"{code} · {n}", v) for v, n in zip(values[1:], names[1:], strict=True)],
                 "coded": de_en("Gruppen gegen „{a}“", "groups against “{a}”", a=names[0]),
                 **({"condition": True} if condition else {"item": thing})}
 
@@ -721,7 +721,7 @@ def _invariance_input(survey: Any, model: Result | None, table: Table) -> Result
         by = key
     rows, cols, _, kept = matrix(survey, model, table, spec=mspec, with_ids=True, positions=True)
     by_group: dict[int, Rows] = {}
-    for row, k in zip(rows, kept):
+    for row, k in zip(rows, kept, strict=True):
         g = groups[k]
         if g is not None:
             by_group.setdefault(g, []).append(row)
@@ -899,7 +899,8 @@ def _moderation(n: int, entry: Result, found: Sequence[Info], paths: list[Pair],
                 continue
             xi, wi = latent.get(x), latent.get(w)
             if xi and wi:  # matched pairs in the order of the statements (Marsh et al., 2004)
-                pairs, kind = list(zip(xi, wi)), "ll"
+                # strict=False: pairs up to the shorter list of statements, the rest of the longer one stays out
+                pairs, kind = list(zip(xi, wi, strict=False)), "ll"
             elif xi:
                 pairs, kind = [(a, w) for a in xi], "lo"
             elif wi:
@@ -1168,7 +1169,7 @@ def prepare(survey: Any, table: Table, method: str | None = None, weighted: bool
 
         found = weights_mod.compute(survey, table)
         if found:
-            pairs = [(r, found["weights"].get(i)) for r, i in zip(rows, ids)]
+            pairs = [(r, found["weights"].get(i)) for r, i in zip(rows, ids, strict=True)]
             pairs = [(r, w) for r, w in pairs if w]
             rows, wts = [r for r, _ in pairs], [w for _, w in pairs]
             ids = [i for i in ids if found["weights"].get(i)]

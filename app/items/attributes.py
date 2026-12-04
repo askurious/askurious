@@ -171,20 +171,24 @@ class AttributeLevels:
         attributes: list[dict[str, Any]]
         revalued: dict[str, dict[str, Any]]
         attributes, revalued = [], {}
-        for raw, code, label in zip(form.getlist("attr_id"), form.getlist("attr_code"), form.getlist("attr_label")):
+        # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+        for raw, code, label in zip(form.getlist("attr_id"), form.getlist("attr_code"), form.getlist("attr_label"),
+                                    strict=False):
             # the form's id names the fields of its levels; what is stored is an id as the file import takes it: it
             # goes into the editor's HTML templates and the field names (audit 2026-10-13, XS-1)
             aid = form_id(raw)
             code, label = code.strip(), label.strip()
             ids, defs = form_ids(form.getlist(f"lvl_{raw}_id")), form.getlist(f"lvl_{raw}_def")
             if defs:  # texts, not structure: may change any time, also in translation views
-                for lid, d in zip(ids, defs + [""] * len(ids)):
+                # strict=False: defs padded with "": a level without its definition gets ""
+                for lid, d in zip(ids, defs + [""] * len(ids), strict=False):
                     level_defs[lid] = d.strip()[:500]
             if aid in known and not structural:
                 attr_labels[aid] = label or attr_labels.get(aid, "")
                 if f"lvl_{aid}_value" in form:
                     revalued[aid] = self._with_values(known[aid], form)
-                for lid, llabel in zip(ids, form.getlist(f"lvl_{aid}_label")):
+                # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+                for lid, llabel in zip(ids, form.getlist(f"lvl_{aid}_label"), strict=False):
                     if llabel.strip():
                         if not self._price_kept(item, known[aid], lang, level_labels.get(lid), llabel.strip()):
                             level_labels[lid] = llabel.strip()
@@ -195,8 +199,9 @@ class AttributeLevels:
             before = {l["id"]: l for l in (known.get(aid) or {}).get("levels", [])}  # stored so far: no new note
             prices = form.getlist(f"lvl_{raw}_price")  # only with a summed price (e.g. ACBC)
             values = form.getlist(f"lvl_{raw}_value")  # only CBC and ACBC
+            # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
             for n, (lid, llabel, hint) in enumerate(zip(ids, form.getlist(f"lvl_{raw}_label"),
-                                                        form.getlist(f"lvl_{raw}_hint"))):
+                                                        form.getlist(f"lvl_{raw}_hint"), strict=False)):
                 if llabel.strip() or hint.strip():
                     level: dict[str, Any] = {"id": lid or form_id(lid), "hint": hint.strip()[:300]}
                     if n < len(prices) and prices[n].strip():
@@ -240,7 +245,8 @@ class AttributeLevels:
     def _with_values(attr: Mapping[str, Any], form: Any) -> dict[str, Any]:
         """A copy of the attribute with the values typed for its levels (exports only, no effect on the design):
         they may change once answers exist."""
-        typed = dict(zip(form.getlist(f"lvl_{attr['id']}_id"), form.getlist(f"lvl_{attr['id']}_value")))
+        # strict=False: a level without its value field gets none, as before
+        typed = dict(zip(form.getlist(f"lvl_{attr['id']}_id"), form.getlist(f"lvl_{attr['id']}_value"), strict=False))
         levels = []
         for stored in attr.get("levels", []):
             level = {k: v for k, v in stored.items() if k != "value" or stored["id"] not in typed}
