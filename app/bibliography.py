@@ -11,6 +11,8 @@ read becomes a "misc" entry with the whole text as a note, so nothing is lost. t
 every seed construct, so a new citation that does not parse shows up there."""
 import re
 import unicodedata
+from collections.abc import Iterable
+from typing import Any
 
 ZIS = "Zusammenstellung sozialwissenschaftlicher Items und Skalen (ZIS)"
 _FAMILY = r"[A-Za-zÀ-ÖØ-öø-ÿĀ-ž][\w'’\-]*(?: [A-Za-zÀ-ÖØ-öø-ÿĀ-ž][\w'’\-]*)*"
@@ -30,7 +32,7 @@ _PUBLISHER = re.compile(r"[A-ZÄÖÜ][^\d,;()]*")  # a name alone, e.g. "RatSWD"
 CORPORATE = ("Rat für Sozial- und Wirtschaftsdaten",)
 
 
-def _title_end(body):
+def _title_end(body: str) -> int:
     """Where the title ends: after the first ".", "?" or "!" followed by a space or the end, outside parentheses
     ("Katalog (2. Aufl.; Reihe Nr. 4b). Verlag"). 0 if there is none."""
     depth = 0
@@ -41,7 +43,7 @@ def _title_end(body):
     return 0
 
 
-def split(citation):
+def split(citation: str | None) -> list[str]:
     """The single references of a citation text, in order."""
     text = " ".join((citation or "").split())
     years = list(_YEAR.finditer(text))
@@ -63,17 +65,17 @@ def split(citation):
     return [text[a:b].strip() for a, b in zip(starts, starts[1:]) if text[a:b].strip()]
 
 
-def _authors(text):
+def _authors(text: str) -> list[tuple[str, str]]:
     text = re.sub(r"^[A-ZÄÖÜ][\w ]*: ", "", text.strip())  # "Dokumentation: ", "Englische Fassung: "
     parts = re.findall(rf"({_FAMILY}), ({_INITIALS})", text)
     return [(family, given) for family, given in parts]
 
 
-def parse(reference):
+def parse(reference: str) -> dict[str, Any]:
     """One reference as a dict: kind (article | chapter | zis | preprint | unpublished | misc), authors [(family,
     given)], year, title, and per kind journal/volume/issue/pages, book/series/pages/publisher, publisher, eprint;
     doi and url where written in it; text: the reference as given."""
-    entry = {"text": reference, "kind": "misc", "authors": [], "year": None, "title": ""}
+    entry: dict[str, Any] = {"text": reference, "kind": "misc", "authors": [], "year": None, "title": ""}
     rest = reference
     doi = _DOI_URL.search(rest)
     if doi:
@@ -102,11 +104,14 @@ def parse(reference):
     elif source == ZIS:
         entry.update(kind="zis", publisher=ZIS)
     elif _ARXIV.match(source):
-        entry.update(kind="preprint", eprint=_ARXIV.match(source).group("id"))
+        # the matches below are not None: the condition matched them just before
+        entry.update(kind="preprint", eprint=_ARXIV.match(source).group("id"))  # type: ignore[union-attr]
     elif _CHAPTER.match(source):
-        entry.update(kind="chapter", **{k: v for k, v in _CHAPTER.match(source).groupdict().items() if v})
+        entry.update(kind="chapter", **{
+            k: v for k, v in _CHAPTER.match(source).groupdict().items() if v})  # type: ignore[union-attr]
     elif _ARTICLE.match(source):
-        entry.update(kind="article", **{k: v for k, v in _ARTICLE.match(source).groupdict().items() if v})
+        entry.update(kind="article", **{
+            k: v for k, v in _ARTICLE.match(source).groupdict().items() if v})  # type: ignore[union-attr]
     elif _PUBLISHER.fullmatch(source):  # a report or book: only the publisher after the title
         entry.update(kind="report", publisher=source)
     else:
@@ -114,7 +119,7 @@ def parse(reference):
     return entry
 
 
-def entries(construct):
+def entries(construct: Any) -> list[dict[str, Any]]:
     """The references of a construct, with its DOI placed (see the module text)."""
     out = [parse(r) for r in split(construct.citation)]
     doi = (construct.doi or "").strip()
@@ -130,9 +135,11 @@ def entries(construct):
     return out
 
 
-def collect(constructs):
+def collect(constructs: Iterable[Any]) -> list[dict[str, Any]]:
     """The references of several constructs, each once (the same DOI or the same text), in the order of the
     constructs."""
+    seen: set[str]
+    out: list[dict[str, Any]]
     seen, out = set(), []
     for c in constructs:
         for e in entries(c):
@@ -145,14 +152,14 @@ def collect(constructs):
 
 # --- BibTeX ---------------------------------------------------------------------------------------------------------
 
-def _ascii(text):
+def _ascii(text: str) -> str:
     return re.sub(r"[^A-Za-z0-9]", "", unicodedata.normalize("NFKD", text.replace("ß", "ss")).encode("ascii", "ignore").decode())
 
 
-def _keys(items):
+def _keys(items: list[dict[str, Any]]) -> list[str]:
     """Citation keys like Rammstedt2007, with a, b, ... where two would be the same."""
     base = [(_ascii(e["authors"][0][0]) if e["authors"] else "ref") + str(e["year"] or "") for e in items]
-    out = []
+    out: list[str] = []
     for n, b in enumerate(base):
         if base.count(b) > 1:
             b += "abcdefghijklmnopqrstuvwxyz"[base[:n].count(b) % 26]
@@ -160,14 +167,14 @@ def _keys(items):
     return out
 
 
-def _bib(value):
+def _bib(value: Any) -> str:
     """A field value in braces: braces of its own and the characters LaTeX reads as commands are escaped."""
     value = str(value).replace("\\", "\\textbackslash{}")
     value = re.sub(r"([{}])", r"\\\1", value)
     return re.sub(r"([&%$#_])", r"\\\1", value)
 
 
-def _bib_name(family, given):
+def _bib_name(family: Any, given: Any) -> str:
     """One name of an author field, escaped like every field. Without a given name it is an organisation ("literal" in
     CSL, e.g. "Research and Development Corporation"): in braces of its own, so BibTeX neither splits it at "and" nor
     reads its last word as the family name."""
@@ -177,13 +184,13 @@ def _bib_name(family, given):
     return f"{_bib(family)}, {_bib(given)}"
 
 
-def bibtex(items):
+def bibtex(items: list[dict[str, Any]]) -> str:
     """BibTeX in UTF-8 (biber/biblatex or BibTeX with inputenc). Titles in double braces: they stay as written."""
     types = {"article": "article", "chapter": "incollection", "zis": "misc", "preprint": "misc",
              "unpublished": "unpublished", "misc": "misc", "report": "techreport"}
     lines = ["% Literatur der Konstrukte, aus Askurious exportiert (UTF-8)", ""]
     for key, e in zip(_keys(items), items):
-        fields = []
+        fields: list[tuple[str, str]] = []
         if e["authors"]:
             fields.append(("author", " and ".join(_bib_name(f, g) for f, g in e["authors"])))
         if e["title"]:
@@ -225,11 +232,11 @@ def bibtex(items):
 
 # --- RIS ------------------------------------------------------------------------------------------------------------
 
-def ris(items):
+def ris(items: list[dict[str, Any]]) -> str:
     """RIS (Zotero, Citavi, EndNote, Mendeley): one record per reference, lines "TAG  - value", CRLF."""
     types = {"article": "JOUR", "chapter": "CHAP", "zis": "DATA", "preprint": "UNPB", "unpublished": "UNPB",
              "misc": "GEN", "report": "RPRT"}
-    lines = []
+    lines: list[str] = []
     for e in items:
         lines.append(f"TY  - {types[e['kind']]}")
         lines += [f"AU  - {f}, {g}" if g else f"AU  - {f}" for f, g in e["authors"]]  # an organisation: its name
