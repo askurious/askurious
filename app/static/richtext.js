@@ -56,6 +56,7 @@
   }
   function isCaret(a) { return a.k === "cA" || a.k === "cF"; }
   // The text of a placeholder for an empty value: one line, without what would end the placeholder
+  // eslint-disable-next-line no-control-regex -- control characters do not belong in alt text
   function altText(s) { return trim(String(s || "").replace(/[{}|\x00-\x1f\u200b]/g, " ").replace(SPACE, " ")); }
   function ref(a) { return a.name + (a.alt ? "|" + a.alt : ""); }
   function hasContent(atoms) {
@@ -92,6 +93,7 @@
   }
 
   function tokens(html, codes, ctx, base) {
+    // eslint-disable-next-line no-control-regex -- \x00-\x03 are the placeholders set above for code, variables and gaps
     var token = /<(\/?)(strong|em|b|i|small|u|sub|sup|code)>|<br>|\x00(\d+)\x00|\x01(\d+)\x01|\x02(\d+)\x03/g;
     var atoms = [], open = base.slice(), pos = 0, m;
     function text(s) { if (s) atoms.push({ k: "t", s: unescape(s), f: key(open) }); }
@@ -127,6 +129,7 @@
   // opts.gaps: [ ] is a gap (cloze text).
   function parse(text, mode, opts) {
     var ctx = { vars: [], gaps: [] };
+    // eslint-disable-next-line no-control-regex -- the placeholder characters \x00-\x03 must not come from the text itself
     text = String(text || "").replace(/\r\n?/g, "\n").replace(/[\x00-\x03]/g, "");
     if (opts && opts.gaps) text = text.replace(GAP, function (m, spaces) { ctx.gaps.push(spaces.length); return "\x02" + (ctx.gaps.length - 1) + "\x03"; });
     if (mode !== "block") return [{ type: "p", atoms: inlineAtoms(text, ctx, true) }];
@@ -384,6 +387,7 @@
   // Text from the keyboard buffer or a dropped text: line breaks stay; in long texts an empty line starts a
   // new paragraph
   function insertText(blocks, text, mode) {
+    // eslint-disable-next-line no-control-regex -- the placeholder characters \x00-\x03 must not come from the text itself
     text = String(text || "").replace(/\r\n?/g, "\n").replace(/[\x00-\x03\u200b\uE000\uE001]/g, "");
     (mode === "block" ? text.split(/\n{2,}/) : [text]).forEach(function (part, i) {
       if (i) splitBlock(blocks);
