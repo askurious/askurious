@@ -8,13 +8,15 @@ stays random (app/dummy.py).
 Limits: a randomisation in the plan stays independent of the answers (its condition is drawn by the flow, not
 here); a nominal question with more than two answers, free text and the like keep their random answers."""
 import math
+from collections.abc import Callable, Collection, Mapping
+from typing import Any
 
 DEFAULT_BETA = 0.3   # a hypothesis without an expected effect: a medium path (Festlegung von Askurious)
 MAX_BETA = 0.7       # an expected effect above this is taken as 0.7, so the planned model stays possible
 DIRECT = ("sem", "r", "rho")  # analyses whose expected effect is a standardised path or a correlation
 
 
-def _beta(h):
+def _beta(h: Mapping[str, Any]) -> float:
     """The standardised path a hypothesis plans: its expected effect where that is a path or a correlation, else
     DEFAULT_BETA; negative for a negative direction."""
     value = h.get("effect")
@@ -23,18 +25,18 @@ def _beta(h):
     return -beta if h.get("direction") == "neg" else beta
 
 
-def _cdf(z):
+def _cdf(z: float) -> float:
     return 0.5 * (1 + math.erf(z / math.sqrt(2)))
 
 
-def _writers(model, cols):
+def _writers(model: dict[str, Any], cols: Collection[str]) -> dict[str, tuple[Any, str, Callable[..., Any]]]:
     """{column: (item id, form field, function z -> form value)} for the columns that get planned answers."""
-    out = {}
+    out: dict[str, tuple[Any, str, Callable[..., Any]]] = {}
     for code, info in model["vars"].items():
         if "error" in info or "item" not in info:
             continue  # a randomisation, or what cannot enter: stays random
         item = info["item"]
-        c = item.config or {}
+        c: Any = item.config or {}
         key = f"i{item.id}"
         if info["kind"] == "latent":
             rows = c.get("statements") or c.get("pairs") or []
@@ -45,7 +47,7 @@ def _writers(model, cols):
                 if column not in cols:
                     continue
 
-                def answer(z, points=points, rev=bool(r.get("reverse"))):
+                def answer(z: float, points: int = points, rev: bool = bool(r.get("reverse"))) -> str:
                     cat = min(points, int(_cdf(z) * points) + 1)
                     return str(points + 1 - cat if rev else cat)
                 out[column] = (item.id, f"{key}_{r['id']}", answer)
@@ -56,7 +58,7 @@ def _writers(model, cols):
             elif item.type == "rating":
                 lo, hi = item.kind.bounds(item)
 
-                def scaled(z, lo=lo, hi=hi, rev=bool(c.get("reverse"))):
+                def scaled(z: float, lo: Any = lo, hi: Any = hi, rev: bool = bool(c.get("reverse"))) -> str:
                     # the export (and so hypotheses and SEM) flips a reversed scale: draw the
                     # mirror so the planned direction survives, as for reversed Likert statements
                     x = int(round(lo + _cdf(z) * (hi - lo)))
@@ -75,7 +77,7 @@ def _writers(model, cols):
     return out
 
 
-def rows(survey, n, seed=None):
+def rows(survey: Any, n: int, seed: Any = None) -> list[dict[Any, dict[str, Any]]] | None:
     """[{item id: {form field: value}}] for n dummies, or None when the plan gives no structure to draw from."""
     import numpy as np
 
@@ -91,7 +93,7 @@ def rows(survey, n, seed=None):
         return None
     if not model or model.get("error") or model.get("mode") != "structural":
         return None
-    betas = {}
+    betas: dict[tuple[Any, ...], float] = {}
     for number, h in enumerate(study_plan.plan_of(survey)["hypotheses"], 1):
         entry = model["hyps"].get(number)
         if entry and not entry.get("errors"):
@@ -100,6 +102,7 @@ def rows(survey, n, seed=None):
     if not betas:
         return None
     spec = model["spec"]
+    sigma: Any
     sigma, scale = None, 1.0
     while sigma is None and scale > 0.05:  # paths that leave a target no room are scaled down together
         sigma = sem.population(spec, {k: v * scale for k, v in betas.items()})
@@ -112,9 +115,9 @@ def rows(survey, n, seed=None):
         return None
     rng = np.random.default_rng(seed)
     z = rng.multivariate_normal(np.zeros(len(cols)), sigma, size=n, method="eigh")
-    out = []
+    out: list[dict[Any, dict[str, Any]]] = []
     for row in z:
-        planned = {}
+        planned: dict[Any, dict[str, Any]] = {}
         for k, col in enumerate(cols):
             if col in writers:
                 item_id, field, answer = writers[col]
