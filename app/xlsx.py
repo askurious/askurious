@@ -47,7 +47,10 @@ _STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 
 
 def column(n: int) -> str:
-    """The letters of the n-th column (0: A, 26: AA)."""
+    """The letters of the n-th column (0: A, 26: AA). A negative n has no column: ValueError (before, -2 and below
+    never left the loop)."""
+    if n < 0:
+        raise ValueError(f"no column {n}: columns count from 0")
     out = ""
     n += 1
     while n:
