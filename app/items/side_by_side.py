@@ -265,7 +265,8 @@ class SideBySide(ItemType):
         if structural:
             before = {r["id"]: r for r in config.get("rows", [])}
             new_rows = [r for r in config.get("rows", []) if r.get("src")]  # carried rows stay as carry.sync wrote them
-            for rid, code, text in zip(ids, codes, values):
+            # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+            for rid, code, text in zip(ids, codes, values, strict=False):
                 if not (code.strip() or text.strip()):
                     continue
                 rid = rid if rid in before or ID_RE.match(rid or "") else _new_id()  # ids end up in selectors and field names
@@ -334,7 +335,8 @@ class SideBySide(ItemType):
                     group.pop(cid, None)
         else:
             known = {r["id"] for r in config.get("rows", [])}
-            for rid, text in zip(ids, values):
+            # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+            for rid, text in zip(ids, values, strict=False):
                 if rid in known:
                     row_texts[rid] = text.strip()
             for c in config.get("columns", []):

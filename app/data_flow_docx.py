@@ -191,12 +191,13 @@ def build(survey: Any) -> bytes:
     table = doc.add_table(rows=1, cols=4)
     table.style = "Table Grid"
     for cell, text in zip(table.rows[0].cells, (de_en("Schritt", "Step"), de_en("Daten", "Data"),
-                                                de_en("Maßnahmen", "Measures"), de_en("Verantwortliche", "Responsible"))):
+                                                de_en("Maßnahmen", "Measures"), de_en("Verantwortliche", "Responsible")),
+                          strict=True):
         cell.text = ""
         cell.paragraphs[0].add_run(text).bold = True
     for row in rows:
         cells = table.add_row().cells
-        for cell, text in zip(cells, (row["step"], row["data"], row["measures"], row["who"])):
+        for cell, text in zip(cells, (row["step"], row["data"], row["measures"], row["who"]), strict=True):
             cell.text = text or "—"
     for r in table.rows:
         for i, cell in enumerate(r.cells):

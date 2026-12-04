@@ -87,7 +87,8 @@ class SemanticDifferential(ItemType):
         if structural:
             pairs: list[dict[str, Any]] = []
             before = {p["id"]: p for p in config.get("pairs", [])}
-            for pid, code, left, right in zip(ids, codes, lefts, rights):
+            # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+            for pid, code, left, right in zip(ids, codes, lefts, rights, strict=False):
                 if not (code.strip() or left.strip() or right.strip()):
                     continue
                 pair = {"id": pid or _nid(), "code": code.strip(), "reverse": pid in reverse}
@@ -102,7 +103,8 @@ class SemanticDifferential(ItemType):
                           numbers=bool(form.get("numbers")), randomize=bool(form.get("randomize")))
         else:
             known = {p["id"] for p in config.get("pairs", [])}
-            for pid, left, right in zip(ids, lefts, rights):
+            # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+            for pid, left, right in zip(ids, lefts, rights, strict=False):
                 if pid in known:
                     ptexts[pid] = {"left": left.strip(), "right": right.strip()}
         lt["pairs"] = ptexts

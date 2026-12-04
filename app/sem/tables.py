@@ -98,7 +98,7 @@ def moderation_table(result: Mapping[str, Any], boot: Mapping[str, Any] | None =
                                           counts=", ".join(str(k) for k in g["n"]), need=GROUP_MIN)
                                     if g["error"] == "few_groups" else error_text({"error": g["error"]}))
                 else:
-                    lines = list(zip(g["labels"], g["paths"][pair]))
+                    lines = list(zip(g["labels"], g["paths"][pair], strict=True))
                     diff, joint = g["diff"][pair], g["joint"][pair]
                     out.update(diff=diff["est"] if len(lines) == 2 else None, se=diff["se"], z=diff["z"],
                                p=diff["p"] if len(lines) == 2 else joint["p"], chi2=joint.get("chi2"), df=joint.get("df"),
@@ -245,7 +245,7 @@ def formative_table(result: Mapping[str, Any], boot: Mapping[str, Any] | None = 
     out = []
     for lv, vifs in (fit.get("formative") or {}).items():
         items = []
-        for r, vif in zip((fit.get("loadings") or {}).get(lv) or [], vifs):
+        for r, vif in zip((fit.get("loadings") or {}).get(lv) or [], vifs, strict=True):
             b, bl = weights.get((lv, r["item"])), loads.get((lv, r["item"]))
             p = sem._normal_p(r["weight"] / b["se"]) if b and b.get("se") else None
             lp = sem._normal_p(r["std"] / bl["se"]) if bl and bl.get("se") else None

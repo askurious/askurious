@@ -116,7 +116,8 @@ class CardSort(_Choice):
         ids, codes, names = form.getlist("group_id"), form.getlist("group_code"), form.getlist("group_label")
         if structural:
             groups: list[dict[str, str]] = []
-            for gid, code, name in zip(ids, codes, names):
+            # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+            for gid, code, name in zip(ids, codes, names, strict=False):
                 if not (code.strip() or name.strip()) or len(groups) >= MAX_GROUPS:
                     continue
                 gid = gid if ID_RE.match(gid or "") else new_id()  # ids from the form are part of selectors and field names
@@ -125,7 +126,8 @@ class CardSort(_Choice):
             config["groups"] = groups
         else:
             known = {g["id"] for g in config.get("groups", [])}
-            for gid, name in zip(ids, names):
+            # strict=False: a form with a field missing in a row (not sent by the editor) drops that row, as before
+            for gid, name in zip(ids, names, strict=False):
                 if gid in known:
                     labels[gid] = name.strip()[:200]
         lt["groups"] = labels

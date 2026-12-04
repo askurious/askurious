@@ -80,7 +80,7 @@ def task_utilities(model: Mapping[str, Any], profiles: Sequence[Profile], prices
                    with_none: bool = False) -> list[float]:
     """Utilities of the alternatives of one task (and of "none" last)."""
     prices = prices or [None] * len(profiles)
-    out = [concept_utility(model, p, x) for p, x in zip(profiles, prices)]
+    out = [concept_utility(model, p, x) for p, x in zip(profiles, prices, strict=True)]
     return out + [none_utility(model)] if with_none else out
 
 
@@ -118,7 +118,7 @@ def draw_utilities(params: Mapping[str, Any], spans: Iterable[Sequence[int]], pr
     util, price, asc = params["util"], params.get("price"), params.get("asc")
     prices = prices or [None] * len(profiles)
     out = []
-    for profile, x in zip(profiles, prices):
+    for profile, x in zip(profiles, prices, strict=True):
         u = np.zeros(util.shape[:2])
         for a, start, _ in spans:
             level = profile[a]
