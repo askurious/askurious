@@ -255,6 +255,7 @@
   "app.lc_regression",
   "app.learning_texts",
   "app.log_mask",
+  "app.loop_plan",
   "app.manuscript_tables",
   "app.maxdiff_analysis",
   "app.maxdiff_design",

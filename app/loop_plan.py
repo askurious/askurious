@@ -12,21 +12,22 @@ Levels are the distinct values of a factor column in the default language, in th
 import hashlib
 import json
 import random
+from typing import Any
 
 from app.lang import de_en
 
 KEY = "subset"
 
 
-def active(node):
+def active(node: Any) -> bool:
     return bool(node) and node.get("t") == "loop" and node.get("mode") == "plan" and node.get("source") != "factors"
 
 
-def settings(node):
+def settings(node: dict[str, Any]) -> dict[str, Any]:
     return {"cols": [], "per_person": 6, "decks": 1, **(node.get(KEY) or {})}
 
 
-def factor_space(survey, node):
+def factor_space(survey: Any, node: dict[str, Any]) -> tuple[list[Any], list[list[str]], list[tuple[Any, list[int]]]]:
     """(columns, levels per column [labels], [(row id, profile)]) of the ticked columns; rows with an empty cell in a
     factor column are no candidates."""
     from app import loops
@@ -35,8 +36,9 @@ def factor_space(survey, node):
     by_id = {c["id"]: c for c in node.get("columns") or []}
     cols = [by_id[c] for c in cfg["cols"] if c in by_id]
     default = survey.default_language
-    levels = [[] for _ in cols]
-    candidates = []
+    levels: list[list[str]] = [[] for _ in cols]
+    candidates: list[tuple[Any, list[int]]] = []
+    profile: list[int] | None
     for row in node.get("rows") or []:
         profile = []
         for j, c in enumerate(cols):
@@ -52,21 +54,21 @@ def factor_space(survey, node):
     return cols, levels, candidates
 
 
-def signature(survey, node):
+def signature(survey: Any, node: dict[str, Any]) -> str:
     cfg = settings(node)
     cols, levels, candidates = factor_space(survey, node)
     shape = [[c["id"] for c in cols], levels, candidates, cfg["per_person"], cfg["decks"]]
     return hashlib.sha1(json.dumps(shape).encode()).hexdigest()[:12]
 
 
-def current(survey, node):
+def current(survey: Any, node: dict[str, Any]) -> bool:
     cfg = settings(node)
     return bool(cfg.get("decks_rows")) and cfg.get("sig") == signature(survey, node)
 
 
-def problems(survey, node):
+def problems(survey: Any, node: dict[str, Any]) -> list[str]:
     cols, levels, candidates = factor_space(survey, node)
-    out = []
+    out: list[str] = []
     if not cols:
         out.append(de_en("Mindestens eine Spalte als Faktor ankreuzen.", "Tick at least one column as a factor."))
     for c, lv in zip(cols, levels):
@@ -76,7 +78,7 @@ def problems(survey, node):
     return out
 
 
-def generate(survey, node, seed=None):
+def generate(survey: Any, node: dict[str, Any], seed: Any = None) -> dict[str, Any]:
     from app import doe
 
     found = problems(survey, node)
@@ -104,11 +106,11 @@ def generate(survey, node, seed=None):
     return cfg
 
 
-def in_plan(node):
+def in_plan(node: dict[str, Any]) -> set[Any]:
     return {r for d in settings(node).get("decks_rows") or [] for r in d}
 
 
-def choose_rows(survey, node, rng, counts):
+def choose_rows(survey: Any, node: dict[str, Any], rng: Any, counts: Any) -> list[Any]:
     from app import vignettes
 
     if not current(survey, node):
