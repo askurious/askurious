@@ -21,7 +21,7 @@ _LOCAL_RE = re.compile(r"^[a-z0-9!#$%&'*+/=?^_`{|}~.-]+\Z")
 _DOMAIN_RE = re.compile(r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{1,63}\Z")
 
 
-def _suspicious(value):
+def _suspicious(value: str) -> bool:
     """True for a character that hides or disguises: format characters (zero width, direction marks: Cf), spaces
     other than the plain one (Zs), unassigned, private or surrogate code points, and every character that NFKC writes
     differently (full width "ａ", ligatures)."""
@@ -30,7 +30,7 @@ def _suspicious(value):
     return any(unicodedata.category(ch) in ("Cf", "Zs", "Zl", "Zp", "Cc", "Co", "Cs", "Cn") for ch in value)
 
 
-def _ascii_domain(domain):
+def _ascii_domain(domain: str) -> str | None:
     """The domain in ASCII (IDNA 2008, "xn--" labels); None if it cannot be one."""
     if domain.isascii():
         return domain if _DOMAIN_RE.match(domain) else None
@@ -46,13 +46,14 @@ def _ascii_domain(domain):
     return out if _DOMAIN_RE.match(out) else None
 
 
-def normal_email(value):
+def normal_email(value: str | None) -> str | None:
     """The address as stored and compared: trimmed, lower case, the domain in ASCII; None if it is no address."""
     from email.utils import getaddresses
 
     value = (value or "").strip().lower()
     if len(value) > MAX_LENGTH or _suspicious(value) or not EMAIL_RE.match(value):  # the length first: the pattern is quadratic in it
         return None
+    domain: str | None  # the domain as typed, then in ASCII or None
     local, _, domain = value.rpartition("@")
     if not _LOCAL_RE.match(local) or local.startswith(".") or local.endswith(".") or ".." in local:
         return None
@@ -66,12 +67,12 @@ def normal_email(value):
     return value if getaddresses([value]) == [("", value)] else None
 
 
-def wire_address(value):
+def wire_address(value: str | None) -> str | None:
     """The address as it goes into a mail header (To, Reply-To): normal_email, also for addresses stored before the
     rule above; None if it cannot go out (then the mail is refused, or written without Reply-To)."""
     return normal_email(value)
 
 
-def is_email(value):
+def is_email(value: str | None) -> bool:
     """True if `value` (trimmed) is one e-mail address; the text itself stays as it was typed."""
     return normal_email(value) is not None
