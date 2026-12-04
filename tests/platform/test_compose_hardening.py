@@ -94,7 +94,8 @@ def test_no_app_container_reads_the_whole_env_and_participants_get_no_researcher
                                                                     ".env.brand-researcher"}
     assert set(RESEARCHER_SECRETS) == {"ORCID_CLIENT_SECRET", "ZENODO_CLIENT_SECRET", "ZENODO_SANDBOX_CLIENT_SECRET",
                                        "OPENAI_API_KEY", "WHISPER_TOKEN", "SLACK_SIGNING_SECRET", "CRON_KEY",
-                                       "RESEARCHER_SESSION_KEY", "RESEARCHER_SESSION_KEY_FALLBACKS"}
+                                       "RESEARCHER_SESSION_KEY", "RESEARCHER_SESSION_KEY_FALLBACKS",
+                                       "STATUS_JSON_TOKEN"}
     for name in ("POSTGRES_PASSWORD", "DB_APP_PASSWORD", "DB_APP_USER", "BRAND_COMPUTE_SECRET"):
         assert name not in SETTINGS + SECRETS + MAIL_SECRETS + RESEARCHER_SECRETS
     participant = _service("participant-a")

@@ -294,3 +294,20 @@ def test_complaints_per_sender_hold_across_processes(app, client, survey, monkey
         answers.append(app.test_client().post(url, data={"kind": "privacy", "message": f"m{n}", "good_faith": "1"},
                                               environ_base={"REMOTE_ADDR": "2001:db8:1::5"}).data.decode())
     assert "eingegangen" in answers[0] and "eingegangen" in answers[1] and "mehrere Beschwerden" in answers[2]
+
+
+def test_a_slack_job_calls_no_address_but_slacks_own(app, monkeypatch):
+    """The queue of background work is written by the participants' containers too: an address in a job is called
+    only when it is Slack's own, the channel comes from the configuration of the container "jobs"."""
+    from types import SimpleNamespace
+
+    called = []
+    monkeypatch.setattr(notify, "_send", lambda url, payload: called.append(url))
+    app.config["SLACK_WEBHOOK_URL"] = "https://hooks.slack.com/services/T/B/x"
+    with app.app_context():
+        for url in ("http://hooks.slack.com/x", "https://hooks.slack.com.evil.example/x", "https://10.0.0.5/x",
+                    "https://hooks.slack.com:8443/x", "https://user@hooks.slack.com/x", "https://[::1/x"):
+            notify._run(SimpleNamespace(id=1, payload={"message": {"text": "x"}, "url": url}))
+        notify._run(SimpleNamespace(id=2, payload={"message": {"text": "x"}, "url": "https://hooks.slack.com/actions/T/1/y"}))
+        notify._run(SimpleNamespace(id=3, payload={"message": {"text": "x"}}))
+    assert called == ["https://hooks.slack.com/actions/T/1/y", "https://hooks.slack.com/services/T/B/x"]

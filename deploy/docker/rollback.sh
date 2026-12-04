@@ -21,6 +21,9 @@ if [ -f $DIR/deploy/docker/compose-env.sh ]; then
     fi)
 fi
 cur=$(cd $DIR/deploy/docker && docker compose exec -T db psql -U askurious -d askurious -Atc 'SELECT version_num FROM alembic_version' 2>/dev/null | tr -d '[:space:]' || true)
+if [ -z "$cur" ] && [ "${ROLLBACK_WITHOUT_DB:-}" != 1 ]; then
+  echo "The database did not say its version, so the check of the migrations cannot run: nothing changed. Start the database, or with it stopped on purpose: ROLLBACK_WITHOUT_DB=1." >&2; exit 1
+fi
 if [ -n "$cur" ] && ! grep -qsE "^revision = .$cur." $DIR.old/migrations/versions/*.py; then
   echo "The database is at version $cur, which the code from before does not know (a migration ran): it would not start. Nothing changed. Way back: the dump before the deploy (deploy/docker/BETRIEB.md, Rueckweg nach einer Migration)." >&2; exit 1
 fi

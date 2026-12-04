@@ -21,6 +21,11 @@ def _sha(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def _fake_decrypt(path, identity=None):
+    with open(path, "rb") as f:
+        return f.read()[4:]
+
+
 def _stage(src, snap, stamp=None):
     runpy.run_path(os.path.join(DEPLOY, "snapshot_uploads.py"))["main"](str(src), str(snap), 14, staged=True, stamp=stamp)
 
@@ -206,3 +211,31 @@ def test_plain_snapshot_leaves_the_backup_lock_out(tmp_path):
     runpy.run_path(os.path.join(DEPLOY, "snapshot_uploads.py"))["main"](str(src), str(snap), 14)
     (stamp,) = [p for p in snap.iterdir() if p.is_dir()]
     assert (stamp / "audio.webm").exists() and not (stamp / ".storage-backup.lock").exists()
+
+
+def test_restore_writes_only_under_the_target_and_reads_only_blobs_named_by_a_sum(tmp_path):
+    """The manifest is encrypted, not signed: one written on a server that was broken into must not make a restore on
+    an operator's machine (Windows too) write beside the target or read beside the blobs."""
+    folder, target = tmp_path / "uploads", tmp_path / "restored"
+    good = {"path": "uploads/a.png", "sha256": _sha("A"), "size": 1, "mtime": 1760000000}
+    rows = [good] + [{**good, "path": p} for p in (r"..\..\evil.txt", "C:/evil.txt", "uploads/../../evil.txt",
+                                                     "/etc/evil", "uploads//a.png", "./a.png")]
+    rows.append({**good, "path": "uploads/b.png", "sha256": "../../" + _sha("A")})
+    _write(str(folder / "20261021-063000.manifest.gpg"), "ENC:" + "".join(json.dumps(r) + "\n" for r in rows))
+    _write(str(folder / "blobs" / (_sha("A") + ".gpg")), "ENC:A")
+    mod = runpy.run_path(os.path.join(DEPLOY, "restore_uploads.py"))
+    mod["main"].__globals__["decrypt"] = _fake_decrypt
+    assert mod["main"](str(folder), "20261021-063000", str(target)) == 1
+    assert sorted(str(p.relative_to(target)).replace("\\", "/") for p in target.rglob("*") if p.is_file()) == ["uploads/a.png"]
+    assert not list(tmp_path.glob("evil*")) and not (target / "uploads" / "b.png").exists()
+
+
+@needs_bash
+def test_lock_takes_a_snapshot_without_any_upload(tmp_path):
+    w, folder, key = _locked(tmp_path)
+    src = w.tmp / "instance"
+    os.makedirs(src / "uploads", exist_ok=True)                                  # a new installation: nothing yet
+    _stage(src, folder, "20261204-063000")
+    out = _run_lock(w, folder, key)
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert (folder / "20261204-063000.hashes").read_text() == ""

@@ -79,8 +79,8 @@ def test_the_name_lets_through_only_the_pages_a_link_opens(tmp_path):
     conf = nginx_conf.render(tmp_path, INTERVIEWER_HOST=HOST)
     block = nginx_conf.server_blocks(conf)[HOST]
     assert f"ssl_certificate     /etc/nginx/certs/{HOST}/fullchain.pem;" in block
-    assert "location ^~ /i/ { proxy_pass http://interviewer; }" in block
-    assert "location ^~ /guide/ { proxy_pass http://interviewer; }" in block
+    assert "location ^~ /i/ { limit_req zone=ask_pages burst=2000 nodelay; proxy_pass http://interviewer; }" in block
+    assert "location ^~ /guide/ { limit_req zone=ask_pages burst=2000 nodelay; proxy_pass http://interviewer; }" in block
     assert "location ^~ /guide/internal/ { return 404; }" in block
     # never the researchers' or the participants' containers, and nothing else of the app
     assert "researcher_pool" not in block and "participant_pool" not in block

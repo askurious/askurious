@@ -146,13 +146,25 @@ class Unreachable(Exception):
     """GitHub did not answer as it should; the message is a short code for the page."""
 
 
+class _HttpsRedirects(urllib.request.HTTPRedirectHandler):
+    """A redirect is followed only to another https address."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not str(newurl).startswith("https://"):
+            raise urllib.error.HTTPError(newurl, code, "redirect away from https", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_https_only = urllib.request.build_opener(_HttpsRedirects)
+
+
 def fetch(url, limit):
     """The body of `url` (https only), at most `limit` bytes."""
     if not url.startswith("https://"):
         raise Unreachable("not_https")
     req = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "application/vnd.github+json"})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:  # noqa: S310 - https only, checked above
+        with _https_only.open(req, timeout=TIMEOUT) as r:  # noqa: S310 - https only, checked above and per redirect
             data = r.read(limit + 1)
     except urllib.error.HTTPError as e:
         raise Unreachable(f"http_{e.code}") from e
