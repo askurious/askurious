@@ -11,7 +11,9 @@ a column of the data set, so what a person read can be traced. A chain is a Rech
 the next one.
 """
 import math
+from collections.abc import Callable
 from decimal import ROUND_HALF_UP, Decimal, localcontext
+from typing import Any
 
 from app import units
 from app.items import register
@@ -35,7 +37,7 @@ MAX_PLACES = 4
 MAX_DEPTH = 10  # a chain of Rechenwerte longer than this is a loop
 
 
-def _r_ref(value):
+def _r_ref(value: Any) -> str | None:
     from app.items.base import Unfit
     from app.items.constant_sum import SOURCE_RE
 
@@ -46,7 +48,7 @@ def _r_ref(value):
     return value
 
 
-def number_sources(item, lang=None):
+def number_sources(item: Any, lang: str | None = None) -> list[tuple[str, str]]:
     """[(ref, label)] of the numbers of earlier pages (and of Rechenwerte before this element) a value can be
     taken from, as people read them, in the order of the questionnaire. ref: "<item id>", for one of several
     sliders "<item id>:<row id>"."""
@@ -58,7 +60,7 @@ def number_sources(item, lang=None):
     here = pos.get(item.id)
     in_loop = flow.loop_blocks(survey)
     order = {i.id: n for n, i in enumerate(i for b in survey.blocks for i in b.items)}
-    found = []
+    found: list[tuple[int, str, str]] = []  # (place in the questionnaire, ref, label)
     for block in survey.blocks:
         if block.id in in_loop:
             continue
@@ -87,11 +89,11 @@ def number_sources(item, lang=None):
     return [(ref, label) for _, ref, label in sorted(found, key=lambda f: f[0])]
 
 
-def read_questions(survey, item, depth=0):
+def read_questions(survey: Any, item: Any, depth: int = 0) -> set[Any]:
     """Ids of the questions a Rechenwert reads, also through the Rechenwerte it reads (a chain)."""
     from app.conditions import own_item
 
-    found = set()
+    found: set[Any] = set()
     if depth > MAX_DEPTH:
         return found
     for key in ("a", "b"):
@@ -106,7 +108,7 @@ def read_questions(survey, item, depth=0):
     return found
 
 
-def _decimal(value):
+def _decimal(value: Any) -> Decimal | None:
     """A number as a Decimal read from its shortest decimal text (0.15 -> 0.15, not 0.1499…), None for none.
     A fixed number is typed as a decimal text anyway, and so are the answers."""
     if value is None or isinstance(value, bool):
@@ -122,7 +124,7 @@ def _decimal(value):
     return Decimal(repr(number)) if math.isfinite(number) else None
 
 
-def read(survey, ref, answers, depth=0):
+def read(survey: Any, ref: Any, answers: Any, depth: int = 0) -> int | float | Decimal | None:
     """The number behind `ref` in the answers so far (item id -> answer), or None."""
     from app.conditions import own_item
 
@@ -150,10 +152,10 @@ class Calc(ItemType):
     read_keys = ("formula",)
     formula_keys = ("a", "b", "op", "fixed", "places", "unit")
 
-    def read_shape(self, item):
+    def read_shape(self, item: Any) -> dict[str, Any]:
         return {"formula": tuple(item.cfg.get(k) for k in self.formula_keys)}
 
-    def has_real_answers(self, item):
+    def has_real_answers(self, item: Any) -> bool:
         """A computed value is used through its inputs, although it has no answer row of its own."""
         from app.conditions import own_item
 
@@ -195,20 +197,20 @@ class Calc(ItemType):
                     "places": r_int(0, MAX_PLACES), "unit": r_text(30)}
 
     @property
-    def ops(self):
+    def ops(self) -> tuple[tuple[str, str], ...]:
         """The operations with their names in the language of the page (the editor's list)."""
         return OPS_EN if english() else OPS
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {"a": None, "op": "mul", "b": None, "fixed": None, "places": 0, "unit": ""}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, str]:
         return {"question": ""}
 
-    def applies(self, item, answers):
+    def applies(self, item: Any, answers: Any) -> bool:
         return False  # on no page: nobody sees it
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         super().update_from_form(item, form, lang, structural)
         if not structural:
             return
@@ -230,20 +232,20 @@ class Calc(ItemType):
         config["unit"] = form.get("calc_unit", "").strip()[:30]
         item.config = config
 
-    def sources(self, item, lang=None):
+    def sources(self, item: Any, lang: str | None = None) -> list[tuple[str, str]]:
         return number_sources(item, lang)
 
-    def fixed_text(self, item, lang):
+    def fixed_text(self, item: Any, lang: str | None) -> str:
         """The fixed number for the field of the editor, German in every tab (it is read back that way)."""
         from app.conditions import _plain
 
         fixed = item.config.get("fixed")
         return _plain(fixed) if fixed is not None else ""
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         c = item.config
         known = {ref for ref, _ in number_sources(item)}
-        problems = []
+        problems: list[str] = []
         if not c.get("a"):
             problems.append(de_en("der erste Wert fehlt", "the first value is missing"))
         elif c["a"] not in known:
@@ -258,7 +260,7 @@ class Calc(ItemType):
             problems.append(de_en("durch 0 lässt sich nicht teilen", "cannot divide by 0"))
         return problems
 
-    def remap_config(self, config, twin):
+    def remap_config(self, config: dict[str, Any], twin: Callable[[Any], Any]) -> dict[str, Any]:
         out = dict(config)
         for key in ("a", "b"):
             head, sep, row = str(config.get(key) or "").partition(":")
@@ -269,7 +271,7 @@ class Calc(ItemType):
 
     # --- the value -------------------------------------------------------------------------------------------
 
-    def value(self, item, answers, depth=0, exact=False):
+    def value(self, item: Any, answers: Any, depth: int = 0, exact: bool = False) -> int | float | Decimal | None:
         """The number for a person with these answers (item id -> answer), rounded half up (2,5 -> 3,
         1,005 -> 1,01); None where a part is missing, the divisor is 0 or the result is no number any export
         can hold. Worked out in decimal, not in binary floating point, so half up rounds what the numbers
@@ -298,22 +300,22 @@ class Calc(ItemType):
         rounded = result.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
         return int(rounded) if not places else float(rounded) + 0.0
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[str, str, None]:
         """Results page: the unit of the computed value next to M and Md."""
         return self.result_kind, ((item.config or {}).get("unit") or "").strip(), None
 
-    def shown(self, item, value, lang):
+    def shown(self, item: Any, value: Any, lang: str | None) -> str:
         c = item.config
         return units.fmt(value, "number", unit=c.get("unit") or "", lang=lang, places=c.get("places") or 0) if value is not None else ""
 
-    def formula(self, item, lang=None):
+    def formula(self, item: Any, lang: str | None = None) -> str:
         """The calculation in words: "income × 12", for lists and the codebook."""
         from app.conditions import own_item
         from app.items.base import number_text
 
         c = item.config
 
-        def name(ref):
+        def name(ref: Any) -> str:
             head = str(ref or "").partition(":")[0]
             source = own_item(item.block.survey, whole(head)) if whole(head) is not None else None
             return source.code if source is not None else "?"
@@ -322,28 +324,29 @@ class Calc(ItemType):
         return f"{name(c.get('a'))} {SIGNS.get(c.get('op'), '?')} {second}"
 
     # piping: the value as participants read it ("28.200 €")
-    def pipeable(self, item):
+    def pipeable(self, item: Any) -> bool:
         return True
 
-    def computed_text(self, item, answers, lang):
+    def computed_text(self, item: Any, answers: Any, lang: str | None) -> str:
         return self.shown(item, self.value(item, answers), lang)
 
     # export: one column with the number
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         from app.items.base import plain
 
         label = plain(item.text("question")) or "Rechenwert"
         return [(item.code, f"{label} (berechnet: {self.formula(item)})")]
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         return {item.code: None}
 
-    def export_response_values(self, item, answer, response):
+    def export_response_values(self, item: Any, answer: Any, response: Any) -> dict[str, Any]:
         from app.runtime import load_answers
 
         return {item.code: self.value(item, load_answers(response))}
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]]:
         c = item.config
         unit = f" {c['unit']}" if c.get("unit") else ""
         return "Zahl", "", [in_lang(ui, "berechnet: {formula}, auf {places} Nachkommastellen kaufmännisch gerundet{unit}",
@@ -352,8 +355,8 @@ class Calc(ItemType):
                             in_lang(ui, "leer, wenn ein Wert fehlt oder durch 0 geteilt würde; Teilnehmende sehen das Element nicht",
                                     "empty if a value is missing or it would divide by 0; participants do not see the element")]
 
-    def questionnaire_lines(self, item, lang):
+    def questionnaire_lines(self, item: Any, lang: str | None) -> list[str]:
         return [f"  - computed, not shown: `{item.code}` = {self.formula(item, lang)}"]
 
-    def seconds(self, item, read):
+    def seconds(self, item: Any, read: float) -> float:
         return 0
