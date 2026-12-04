@@ -13,6 +13,9 @@ jamovi, codebook) and left out of every statistic; a row that was shown and left
 checks, nudges and the share of questions left out count the rows shown. A question none of whose rows is shown
 is left out of its page (ItemType.applies).
 """
+from collections.abc import Callable, Iterable, Sequence
+from typing import Any
+
 from app.lang import de_en
 
 NOT_SHOWN = -77
@@ -24,7 +27,7 @@ MAZZA = ("Mazza, G. L., Enders, C. K., & Ruehlman, L. S. (2015). Addressing item
          "504–519. https://doi.org/10.1080/00273171.2015.1068157")
 
 
-def r_when(value):
+def r_when(value: Any) -> dict[str, Any]:
     """Rule for a survey file: a condition as the editor stores it."""
     from app import flow
     from app.items.base import Unfit
@@ -42,17 +45,17 @@ def r_when(value):
 r_when.optional = True  # type: ignore[attr-defined]  # a row may leave it out (see items.base.r_dict)
 
 
-def partial(row):
+def partial(row: dict[str, Any]) -> bool:
     """True if only some people see this row: it has a condition, or it is an option carried from an earlier
     question and shown to those who chose it (or did not; app/carry.py)."""
     return bool(row.get("when")) or (row.get("src") or {}).get("which") in ("chosen", "unchosen")
 
 
-def conditional(rows):
+def conditional(rows: Iterable[dict[str, Any]]) -> bool:
     return any(partial(r) for r in rows)
 
 
-def offered(item, lang=None):
+def offered(item: Any, lang: str | None = None) -> dict[str, Any]:
     """What a row of `item` can depend on, as conditions.describe: the questions on earlier pages (outside a
     loop) and the URL parameters."""
     from app import conditions, flow, piping
@@ -60,7 +63,7 @@ def offered(item, lang=None):
     survey = item.block.survey
     pos = piping._positions(survey)
     here = pos.get(item.id)
-    out = {}
+    out: dict[str, Any] = {}
     for ref, info in conditions.describe(survey, lang, everything=True).items():
         if ref.startswith("p:"):
             out[ref] = info
@@ -71,7 +74,7 @@ def offered(item, lang=None):
     return out
 
 
-def hidden(rows, answers, survey):
+def hidden(rows: Iterable[dict[str, Any]], answers: Any, survey: Any) -> set[Any]:
     """The ids of the rows this person does not see, given the answers so far (item id -> answer, URL parameters
     as "p:name"); nothing without answers to look at (the editor's views show every row). survey: the survey of
     the question, so that a condition reads a Rechenwert of this survey only (security audit 2026-10-06, H5)."""
@@ -83,19 +86,20 @@ def hidden(rows, answers, survey):
             or (r.get("src") and carry.hidden(r, answers))}
 
 
-def hidden_in(answer):
+def hidden_in(answer: Any) -> set[Any]:
     """The ids of the rows that were not shown when this answer was given."""
     found = answer.get(HIDDEN) if isinstance(answer, dict) else None
     return set(found) if isinstance(found, list) else set()
 
 
-def from_form(item, rows, form, before, lang=None):
+def from_form(item: Any, rows: Iterable[dict[str, Any]], form: Any, before: dict[str, Any],
+              lang: str | None = None) -> None:
     """Sets the conditions of `rows` from the editor form (fields "when_<row id>_item" and so on, as
     conditions.from_form reads them). A row whose fields the form does not have keeps its condition (`before`:
     {row id: row as stored})."""
     from app import conditions
 
-    described = None
+    described: dict[str, Any] | None = None  # offered(), read once a row has fields
     for row in rows:
         prefix = f"when_{row['id']}"
         if f"{prefix}_item" not in form:
@@ -111,14 +115,14 @@ def from_form(item, rows, form, before, lang=None):
             row.pop("when", None)
 
 
-def view(item, row, described):
+def view(item: Any, row: dict[str, Any], described: dict[str, Any]) -> Any:
     """The condition of a row as the form shows it (conditions.view), None without one."""
     from app import conditions
 
     return conditions.view(row["when"], described) if row.get("when") else None
 
 
-def text(item, row, lang=None, ui=None):
+def text(item: Any, row: dict[str, Any], lang: str | None = None, ui: str | None = None) -> str:
     """The condition in words ("geraete: Smartphone"), "" without one. lang: the survey language of the answers;
     ui: the words around them in this language ("de"/"en"; None: German), e.g. the reader's of a codebook."""
     from app import conditions
@@ -126,7 +130,7 @@ def text(item, row, lang=None, ui=None):
     return conditions.text(item.block.survey, row["when"], lang, ui=ui) if row.get("when") else ""
 
 
-def complete(cond):
+def complete(cond: dict[str, Any]) -> bool:
     return cond.get("op") in ("answered", "empty") or str(cond.get("value", "")).strip() != ""
 
 
@@ -134,13 +138,14 @@ def complete(cond):
 WHAT_EN = {"Aussage": "statement", "Zeile": "row", "Gegensatzpaar": "pair"}
 
 
-def problems(item, rows, name, what):
+def problems(item: Any, rows: Sequence[dict[str, Any]], name: Callable[[int, dict[str, Any]], str],
+             what: str) -> list[str]:
     """What blocks the start: a condition on a question that is not (or no longer) before this one, or one
     without an answer ticked. name(index, row): how the row is called; what: "Aussage", "Gegensatzpaar"."""
     if not any(r.get("when") for r in rows):
         return []
     allowed = offered(item)
-    out = []
+    out: list[str] = []
     for i, row in enumerate(rows):
         cond = row.get("when")
         if not cond:
@@ -156,12 +161,12 @@ def problems(item, rows, name, what):
     return out
 
 
-def remap(rows, twin):
+def remap(rows: Iterable[dict[str, Any]], twin: Callable[[Any], Any]) -> list[dict[str, Any]]:
     """The rows for a copy of the questionnaire: conditions name the questions of the copy; a condition on a
     question that did not come along is dropped (the row is then shown to everyone)."""
     from app import flow
 
-    out = []
+    out: list[dict[str, Any]] = []
     for row in rows:
         cond = row.get("when")
         if not cond:
@@ -180,20 +185,21 @@ def remap(rows, twin):
     return out
 
 
-def page_data(item, lang=None):
+def page_data(item: Any, lang: str | None = None) -> Any:
     """What the editor's script needs to build the fields of a condition (conditions.page_data)."""
     from app import conditions
 
     return conditions.page_data(offered(item, lang))
 
 
-def editor_view(item, labelled, lang=None):
+def editor_view(item: Any, labelled: Iterable[tuple[dict[str, Any], str, str]],
+                lang: str | None = None) -> dict[str, Any]:
     """What the editor's part "nur manchen zeigen" shows (items/_row_conditions.html). labelled: [(row, label,
     column)] of the rows that can carry a condition."""
     from app import conditions
 
     described = offered(item, lang)
-    out = []
+    out: list[dict[str, Any]] = []
     for row, label, code in labelled:
         v = view(item, row, described)
         out.append({"id": row["id"], "label": label, "code": code, "view": v, "info": described.get(v["ref"]) if v else None,
@@ -207,17 +213,17 @@ def editor_view(item, labelled, lang=None):
 ROW_KEYS = {"likert": "statements", "semantic": "pairs", "side_by_side": "rows"}
 
 
-def rows_of(item):
+def rows_of(item: Any) -> list[dict[str, Any]]:
     return (item.config or {}).get(ROW_KEYS.get(item.type, ""), []) or []
 
 
-def check(survey):
+def check(survey: Any) -> list[tuple[str, str, int, int]]:
     """[(severity, message, item id, block id)] for the pre-launch check: what a researcher should know about rows
     that only some people see (what blocks the start is in the validate() of the types, see problems)."""
     from app import constructs
     from app.conditions import number_problems
 
-    out = []
+    out: list[tuple[str, str, int, int]] = []
     items = {i.id: i for b in survey.blocks for i in b.items}
     for block in survey.blocks:
         for item in block.items:
@@ -234,7 +240,7 @@ def check(survey):
                             "Vergleiche mit Normwerten sind nicht möglich.", item.id, block.id))
             if item.kind.level(item) != "metric":
                 continue
-            groups = {}
+            groups: dict[str, list[dict[str, Any]]] = {}  # subscale: its statements
             for r in found:
                 if "check" not in r and not r.get("src"):  # carried statements are no scale
                     groups.setdefault(r.get("subscale") or "", []).append(r)
