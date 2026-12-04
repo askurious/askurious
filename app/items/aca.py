@@ -21,6 +21,8 @@ answer: {"seed", "r": {attr id: [rating per level]}, "i": {attr id: rating}, "p"
 import json
 import re
 import threading
+from collections.abc import Callable, Iterator, Mapping
+from typing import Any
 
 from app import aca_design
 from app.items import register
@@ -117,7 +119,7 @@ class Aca(AttributeLevels, ItemType):
                         "the pair from the point of view of the first offer (positive = first preferred) or the purchase "
                         "likelihood 0 to 100.")
 
-    def import_config(self, config):
+    def import_config(self, config: dict[str, Any]) -> tuple[dict[str, Any], list[str], list[str]]:
         config, unfit, unknown = super().import_config(config)
         orders = config.get("orders")
         if not isinstance(orders, dict) or not all(isinstance(k, str) and v in ORDERS for k, v in orders.items()):
@@ -128,14 +130,14 @@ class Aca(AttributeLevels, ItemType):
 
     # --- defaults and editing ----------------------------------------------------------
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {"attributes": [], "orders": {}, "pref_points": 7, "imp_points": 4, "n_pairs": 0, "size_start": 2,
                 "size_end": 3, "pair_points": 9, "cal": 0, "cal_size": 4, "auto_next": False}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         return {**pick(DEFAULT_TEXTS, lang), "attributes": {}, "levels": {}}
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         config = dict(item.config)
         texts = dict(item.texts or {})
         lt = dict(texts.get(lang, {}))
@@ -150,11 +152,11 @@ class Aca(AttributeLevels, ItemType):
             else:
                 config["orders"] = {k: v for k, v in (config.get("orders") or {}).items() if k in ids}
 
-            def pick_num(key, allowed, default):
+            def pick_num(key: str, allowed: tuple[int, ...], default: int) -> Any:
                 v = whole(form.get(key, ""))
                 return v if v in allowed else config.get(key, default)
 
-            def clamp(key, lo, hi, default):
+            def clamp(key: str, lo: int, hi: int, default: int) -> Any:
                 v = whole(form.get(key, ""))
                 return config.get(key, default) if key not in form else (default if v is None else max(lo, min(hi, v)))
 
@@ -170,57 +172,58 @@ class Aca(AttributeLevels, ItemType):
 
     # --- structure ---------------------------------------------------------------------
 
-    def has_image_set(self, item):
+    def has_image_set(self, item: Any) -> bool:
         """ACA shows its levels as text only: no image set. AttributeLevels says True for the conjoint types with
         pictures; for ACA that made the editor and the flow count images through a required_keys it does not have
         (500 on both pages, pre-test 2026-10-20)."""
         return False
 
-    def attrs(self, item):
+    def attrs(self, item: Any) -> list[dict[str, Any]]:
         """The attributes of the config with their fixed order (aca_order) for app/aca_design.py."""
         orders = read_cfg(item).get("orders") or {}
         return [{**a, "aca_order": orders.get(a["id"], "")} for a in read_cfg(item).get("attributes", [])]
 
-    def rated(self, item):
+    def rated(self, item: Any) -> list[dict[str, Any]]:
         return [a for a in self.attrs(item) if not a["aca_order"]]
 
-    def n_pairs(self, item):
+    def n_pairs(self, item: Any) -> int:
         c = read_cfg(item)
         counts = self.level_counts(item)
         if not counts:
             return 0
         return c.get("n_pairs") or aca_design.suggested_pairs(counts)
 
-    def n_cal(self, item):
+    def n_cal(self, item: Any) -> int:
         c = read_cfg(item)
         n_attrs = len(c.get("attributes", []))
         return min(c.get("cal") or 0, n_attrs + 1) if (c.get("cal") or 0) >= 3 else 0
 
-    def pair_size(self, item, k):
+    def pair_size(self, item: Any, k: int) -> int:
         c = read_cfg(item)
         n = self.n_pairs(item)
         size = c.get("size_start", 2) if k < n / 2 else c.get("size_end", 3)
         return max(1, min(size, len([a for a in c.get("attributes", []) if len(a.get("levels", [])) >= 2])))
 
-    def pair_steps(self, item):
+    def pair_steps(self, item: Any) -> list[int]:
         m = (read_cfg(item).get("pair_points", 9) - 1) // 2
         return list(range(m, -m - 1, -1))
 
-    def page_specs(self, item):
-        specs = [{"explain": True}] if read_cfg(item).get("explain") else []
+    def page_specs(self, item: Any) -> list[dict[str, Any]]:
+        specs: list[dict[str, Any]] = [{"explain": True}] if read_cfg(item).get("explain") else []
         specs += [{"phase": "pref", "attr": a["id"]} for a in self.rated(item)]
         specs.append({"phase": "imp"})
         specs += [{"phase": "pair", "k": k} for k in range(self.n_pairs(item))]
         specs += [{"phase": "cal", "k": k} for k in range(self.n_cal(item))]
         return specs
 
-    def expand_pages(self, survey, item, rng):
+    def expand_pages(self, survey: Any, item: Any,
+                     rng: Any) -> tuple[dict[str, Any], list[dict[str, Any]]] | None:
         if not read_cfg(item).get("attributes") or self.validate_attributes(item):
             return None
         seed = rng.randrange(2 ** 31)
         return {"seed": seed}, [{**s, "seed": seed} if s.get("phase") in ("pref", "imp") else s for s in self.page_specs(item)]
 
-    def preview_empty(self, item):
+    def preview_empty(self, item: Any) -> tuple[str, str] | None:
         if read_cfg(item).get("attributes"):
             return None
         return de_en("Die Vorschau erscheint, sobald Merkmale und Stufen eingetragen sind.",
@@ -230,7 +233,7 @@ class Aca(AttributeLevels, ItemType):
 
     _memo = threading.local()
 
-    def plan(self, item, answer):
+    def plan(self, item: Any, answer: Any) -> dict[str, Any]:
         """{"prior", "pairs": [(left, right)] up to the first pair not reached (including it), "answers" (per pair shown,
         None where it was left open), "answered", "final", "cal"} of one stored answer; cached per answer and
         configuration (the cache holds the last 64)."""
@@ -249,6 +252,10 @@ class Aca(AttributeLevels, ItemType):
         given = answer.get("p") or {}
         # pairs: every pair shown (and the next one); a pair left open counts as shown, so the later pairs still
         # follow, but gives the estimate nothing; a pair not reached yet ends the list
+        pairs: list[aca_design.Pair]
+        shown: list[int | None]
+        used: list[aca_design.Pair]
+        ys: list[int]
         pairs, shown, used, ys = [], [], [], []
         for k in range(self.n_pairs(item)):
             u = aca_design.update(attrs, prior, used, ys)
@@ -267,26 +274,26 @@ class Aca(AttributeLevels, ItemType):
         cache[key] = out
         return out
 
-    def _allowed(self, item):
+    def _allowed(self, item: Any) -> Callable[[aca_design.Concept], bool]:
         bad = self.prohibitions(item)
 
-        def allowed(concept):
+        def allowed(concept: aca_design.Concept) -> bool:
             return not any(concept.get(a) == la and concept.get(b) == lb for (a, la), (b, lb) in bad)
         return allowed
 
-    def task_pair(self, item, answer, k):
+    def task_pair(self, item: Any, answer: Any, k: int) -> aca_design.Pair | None:
         p = self.plan(item, answer)["pairs"]
         return p[k] if 0 <= k < len(p) else None
 
-    def cal_concept(self, item, answer, k):
+    def cal_concept(self, item: Any, answer: Any, k: int) -> aca_design.Concept | None:
         cal = self.plan(item, answer)["cal"]
         return cal[k] if 0 <= k < len(cal) else None
 
-    def best_worst(self, item, answer, lang):
+    def best_worst(self, item: Any, answer: Any, lang: str | None) -> list[dict[str, Any]]:
         """Per attribute (label, best level, worst level) after the ratings (or the fixed order)."""
         attrs = self.attrs(item)
         texts = self.attributes(item, lang)
-        out = []
+        out: list[dict[str, Any]] = []
         for a, (attr, t) in enumerate(zip(attrs, texts)):
             d = aca_design.desirability(a, attr, (answer or {}).get("r") or {})
             best, worst = max(range(len(d)), key=lambda i: (d[i], -i)), min(range(len(d)), key=lambda i: (d[i], i))
@@ -294,15 +301,15 @@ class Aca(AttributeLevels, ItemType):
                         "worst": t["level_labels"][worst], "same": d[best] == d[worst]})
         return out
 
-    def timing_pages(self, item):
-        out = [("_x", "Erklärungsseite", ".x")] if read_cfg(item).get("explain") else []
+    def timing_pages(self, item: Any) -> list[tuple[str, str, str]]:
+        out: list[tuple[str, str, str]] = [("_x", "Erklärungsseite", ".x")] if read_cfg(item).get("explain") else []
         out += [(f"_r{n + 1}", f"Stufen bewerten {n + 1}", f".r{n}") for n in range(len(self.rated(item)))]
         out.append(("_i", "Wichtigkeit", ".i"))
         out += [(f"_p{k + 1}", f"Paar {k + 1}", f".p{k}") for k in range(self.n_pairs(item))]
         out += [(f"_c{k + 1}", f"Kalibrierung {k + 1}", f".c{k}") for k in range(self.n_cal(item))]
         return out
 
-    def seconds(self, item, read):
+    def seconds(self, item: Any, read: float) -> float:
         c = read_cfg(item)
         levels = sum(len(a.get("levels", [])) for a in self.rated(item))
         return (read + 2 * levels + 3 * len(c.get("attributes", [])) + 8 * self.n_pairs(item) + 8 * self.n_cal(item)
@@ -310,24 +317,24 @@ class Aca(AttributeLevels, ItemType):
 
     # --- checks --------------------------------------------------------------------------
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         problems = self.validate_attributes(item)
         c = read_cfg(item)
         if c.get("attributes") and not problems and len(c["attributes"]) < 2:
             problems.append(de_en("mindestens zwei Merkmale", "at least two attributes"))
         return problems
 
-    def price_like(self, item, lang=None):
+    def price_like(self, item: Any, lang: str | None = None) -> list[str]:
         """The attributes that look like a price (label or level numbers with a currency)."""
-        out = []
+        out: list[str] = []
         for a in self.attributes(item, lang):
             if a.get("price_attr") or PRICE_WORDS.search(plain(a["label"])) or \
                     any(PRICE_WORDS.search(plain(x)) for x in a["level_labels"]):
                 out.append(plain(a["label"]))
         return out
 
-    def check_warnings(self, item):
-        out = []
+    def check_warnings(self, item: Any) -> list[str]:
+        out: list[str] = []
         price = self.price_like(item)
         if price:
             out.append(de_en("ACA unterschätzt die Wichtigkeit des Preises ({names}), weil die Paare nur Teilprodukte zeigen "
@@ -338,18 +345,19 @@ class Aca(AttributeLevels, ItemType):
 
     design_warnings = check_warnings
 
-    def source_groups(self, item):
+    def source_groups(self, item: Any) -> list[tuple[str, list[Any]]]:
         return [(de_en("Adaptive Conjoint (ACA): Ablauf, Wahl der Paare und Schätzung",
                        "Adaptive conjoint (ACA): flow, choice of the pairs and estimation"),
                  [aca_design.JOHNSON, aca_design.GREEN_KRIEGER_AGARWAL]),
                 (de_en("ACA und der Preis", "ACA and the price"), [aca_design.PINNELL])]
 
-    def references(self, item):
+    def references(self, item: Any) -> list[Any]:
         return [s for _, group in self.source_groups(item) for s in group]
 
     # --- answers --------------------------------------------------------------------------
 
-    def parse_answer(self, item, form, lang="de", meta=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de",
+                     meta: Mapping[str, Any] | None = None) -> dict[str, Any]:
         meta = meta or {}
         if meta.get("explain"):
             return {"explained": True}
@@ -357,7 +365,7 @@ class Aca(AttributeLevels, ItemType):
         phase = meta.get("phase")
         extra = {"seed": int(meta["seed"])} if "seed" in meta else {}
 
-        def value(name, lo, hi):
+        def value(name: str, lo: int, hi: int) -> int | None:
             raw = form.get(name, "").strip()
             if raw == "":
                 return None
@@ -395,10 +403,10 @@ class Aca(AttributeLevels, ItemType):
             return {"c": {str(meta.get("k", 0)): v}}
         return extra
 
-    def display_value(self, item, form, meta=None):
+    def display_value(self, item: Any, form: Any, meta: Any = None) -> dict[str, Any]:
         return {}
 
-    def merge_answer(self, old, new):
+    def merge_answer(self, old: Any, new: Any) -> dict[str, Any]:
         """A changed rating or importance drops the pairs and the calibration; a changed pair the pairs after it and
         the calibration (they were chosen from the earlier answers)."""
         old, new = dict(old or {}), dict(new or {})
@@ -426,14 +434,15 @@ class Aca(AttributeLevels, ItemType):
             out["explained"] = True
         return out
 
-    def is_missing(self, item, answer):
+    def is_missing(self, item: Any, answer: Any) -> bool:
         answer = answer if isinstance(answer, dict) else {}
         if answer in ({}, {"explained": True}):
             return answer == {}
         given = list((answer.get("p") or {}).values()) + list((answer.get("i") or {}).values())
         return not given or all(v is None for v in given)
 
-    def dummy_fields(self, item, rng, meta, answers=None):
+    def dummy_fields(self, item: Any, rng: Any, meta: Mapping[str, Any] | None,
+                     answers: Any = None) -> dict[str, Any]:
         """Self-explicated answers, pairs and calibration from a dummy person's part-worths (as for CBC dummies)."""
         from app.items.conjoint import dummy_person
 
@@ -482,11 +491,11 @@ class Aca(AttributeLevels, ItemType):
 
     # --- export -------------------------------------------------------------------------------
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         code = item.code
         attrs = self.attributes(item, item.survey.default_language)
         rated = {a["id"] for a in self.rated(item)}
-        cols = []
+        cols: list[tuple[str, str]] = []
         for a in attrs:
             if a["id"] in rated:
                 cols += [(f"{code}_r_{a['code']}_{k}", f"Bewertung der Stufe: {plain(a['label'])} = {plain(lv)}")
@@ -502,17 +511,17 @@ class Aca(AttributeLevels, ItemType):
             cols.append((f"{code}_cal_r2", "R² der Kalibrierung"))
         return cols
 
-    def missing_codes(self, item, column):
+    def missing_codes(self, item: Any, column: str) -> tuple[int, ...]:
         return ()
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         from app import aca_analysis
 
         answer = answer if isinstance(answer, dict) else {}
         code = item.code
         attrs = read_cfg(item).get("attributes", [])
         rated = {a["id"] for a in self.rated(item)}
-        out = {}
+        out: dict[str, Any] = {}
         for a in attrs:
             if a["id"] in rated:
                 row = (answer.get("r") or {}).get(a["id"]) or []
@@ -533,10 +542,11 @@ class Aca(AttributeLevels, ItemType):
             out[f"{code}_cal_r2"] = round(fitted["cal_r2"], 4) if fitted and fitted.get("cal_r2") is not None else None
         return out
 
-    def column_level(self, item, column):
+    def column_level(self, item: Any, column: str) -> str:
         return "metric"
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]] | None:
         code, c = item.code, read_cfg(item)
         if column.startswith(f"{code}_r_"):
             return "ACA", in_lang(ui, "1 bis {n}", "1 to {n}", n=c.get("pref_points", 7)), [in_lang(
@@ -569,27 +579,27 @@ class Aca(AttributeLevels, ItemType):
                 "how well the part-worths predict the purchase likelihoods of the calibration (logit regression)")]
         return None
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[None, str, None]:
         return None, "", None
 
-    def results(self, item, table, lang):
+    def results(self, item: Any, table: Any, lang: str | None) -> Any:
         from app import aca_analysis
         from app.choice_model import responses_for
 
         return aca_analysis.analyse(item, responses_for(item, table), lang)
 
-    def long_columns(self, item):
+    def long_columns(self, item: Any) -> list[str]:
         codes = [a["code"] for a in read_cfg(item).get("attributes", [])]
         return ["phase", "task", "side"] + codes + [c + "_label" for c in codes] + ["answer"]
 
-    def long_rows(self, item, response):
+    def long_rows(self, item: Any, response: Any) -> Iterator[list[Any]]:
         answer = (response.answers or {}).get(str(item.id))
         if not isinstance(answer, dict):
             return
         attrs = self.attributes(item, item.survey.default_language)
         plan = self.plan(item, answer)
 
-        def row(phase, task, side, concept, y):
+        def row(phase: str, task: int, side: int, concept: Mapping[int, int], y: Any) -> list[Any]:
             return ([phase, task, side] + [concept[a] + 1 if a in concept else "" for a in range(len(attrs))]
                     + [plain(attrs[a]["level_labels"][concept[a]]) if a in concept else "" for a in range(len(attrs))]
                     + ["" if y is None else y])
@@ -603,7 +613,7 @@ class Aca(AttributeLevels, ItemType):
             if y is not None:
                 yield row("cal", k + 1, 1, concept, y)
 
-    def questionnaire_lines(self, item, lang):
+    def questionnaire_lines(self, item: Any, lang: str | None) -> list[str]:
         out = [f"  - Merkmale `{a['code']}` {a['label']}: " + "; ".join(a["level_labels"]) for a in self.attributes(item, lang)]
         out.append(f"  - adaptive conjoint: level ratings, importance, {self.n_pairs(item)} adaptive pairs"
                    + (f", {self.n_cal(item)} calibration concepts" if self.n_cal(item) else ""))
