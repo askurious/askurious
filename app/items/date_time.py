@@ -14,7 +14,9 @@ Answers are stored and exported as in ISO 8601: 1987 (a year is a whole number),
 A day counts as "not in the future" once it has begun somewhere on earth (UTC+14) and as "not in the past"
 while it lasts somewhere (UTC-12); the lists of years follow the same rule."""
 import re
+from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta, timezone
+from typing import Any
 
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
@@ -68,18 +70,18 @@ DAY = 24 * 60           # minutes of the clock
 MARDIA_JUPP = "Mardia, K. V., & Jupp, P. E. (2000). Directional statistics. Wiley. https://doi.org/10.1002/9780470316979"
 
 
-def _now():
+def _now() -> datetime:
     """The moment in UTC (without time zone); a function of its own so tests can set the clock."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
-def window():
+def window() -> tuple[datetime, datetime]:
     """(earliest, latest): the local time where the day ends last (UTC-12) and where it begins first (UTC+14)."""
     now = _now()
     return now - timedelta(hours=12), now + timedelta(hours=14)
 
 
-def iso(value):
+def iso(value: Any) -> str | None:
     """A year, date or time someone typed into a condition, as answers are stored: "23.05.1987" -> "1987-05-23",
     "05/1987" -> "1987-05", "9:30" -> "09:30", "23.05.1987 9:30" -> "1987-05-23T09:30"; ISO texts stay.
     None if it is none of these."""
@@ -105,7 +107,7 @@ def iso(value):
     return out or None
 
 
-def compare(answer, op, value):
+def compare(answer: Any, op: str, value: Any) -> bool | None:
     """A condition of the flow (eq, ne, lt, gt) on a stored date or time: True or False; None if the answer is
     none (a year is a plain number and compared as one). Both sides are compared as far as the shorter one
     goes: "= 1987" holds for every day of 1987, "< 05.1987" for everything before May 1987."""
@@ -122,7 +124,7 @@ def compare(answer, op, value):
     return {"eq": a == v, "ne": a != v, "lt": a < v, "gt": a > v}[op]
 
 
-def show(value, lang="de"):
+def show(value: Any, lang: str | None = "de") -> str:
     """A stored answer, or the start of one (a year, a month, an hour), as read in German: "23.05.1987",
     "05.1987", "14:30", "23.05.1987 14:30"; in English as ISO, as English participants enter it: "1987-05-23",
     "1987-05", "1987-05-23 14:30" ("12.05.1916" reads two ways in English; UI/UX audit 2026-10-07, W113)."""
@@ -137,7 +139,7 @@ def show(value, lang="de"):
     return f"{day} {clock}".strip()
 
 
-def median(values):
+def median(values: Sequence[str]) -> str:
     """Median of sorted ISO answers of one shape (date, time, date and time, month, year), in that shape: with an
     even count the moment halfway between the two middle answers, rounded half up to the unit of the shape
     (2000-01-01 and 2000-12-31 give 2000-07-01, not the earlier of the two)."""
@@ -145,7 +147,10 @@ def median(values):
     lo, hi = values[(n - 1) // 2], values[n // 2]
     if lo == hi:
         return lo
-    m = ISO_RE.fullmatch(lo)
+    m: Any = ISO_RE.fullmatch(lo)  # None for an answer of another shape: AttributeError below
+    a: Any
+    b: Any
+    mid: Any
     try:
         if m.group("d") and m.group("h"):  # date and time: minutes
             a, b = (datetime.fromisoformat(v) for v in (lo, hi))
@@ -167,7 +172,7 @@ def median(values):
         return lo  # answers of different shapes: the lower middle one
 
 
-def clock_order(values):
+def clock_order(values: list[str]) -> tuple[list[str], bool, bool]:
     """Times of day ("HH:MM", sorted) read on the clock (audit 2026-10-05): 23:00 and 01:00 are two hours apart, not
     22. The circle is cut at the largest gap between neighbouring answers; read from there the answers form an arc,
     whose middle is the circular median (the time with the least sum of distances on the clock; Mardia & Jupp,
@@ -180,7 +185,7 @@ def clock_order(values):
     return values[cut:] + values[:cut], cut != 0, max(gaps) < DAY / 2
 
 
-def clock_median(ordered):
+def clock_median(ordered: Sequence[str]) -> str:
     """Median of times of day in the order of their arc (clock_order): with an even count the minute halfway
     between the two middle answers along the arc, rounded half up."""
     n = len(ordered)
@@ -192,7 +197,7 @@ def clock_median(ordered):
     return f"{mid // 60:02d}:{mid % 60:02d}"
 
 
-def _periods(first, last, name):
+def _periods(first: str, last: str, name: str) -> list[str] | list[None] | None:
     """The keys of every period from `first` to `last` (as cut from ISO texts: "10" hour, "2026-10-05" day,
     "2026-10" month, "2026" year, "202" decade), or None when the keys cannot be read."""
     from datetime import date, timedelta
@@ -207,7 +212,7 @@ def _periods(first, last, name):
             return [(a + timedelta(days=n)).isoformat() for n in range((b - a).days + 1)]
         if name == "Monat":
             y, m = int(first[:4]), int(first[5:7])
-            out = []
+            out: list[str] = []
             while f"{y:04d}-{m:02d}" <= last and len(out) < 1000:
                 out.append(f"{y:04d}-{m:02d}")
                 y, m = (y + 1, 1) if m == 12 else (y, m + 1)
@@ -252,50 +257,51 @@ class DateTime(ItemType):
     levels = ("metric",)
     # the editor's lists, labelled in the language of the page
     @property
-    def parts(self):
+    def parts(self) -> dict[str, str]:
         return PARTS_EN if english() else PARTS
 
     @property
-    def spans(self):
+    def spans(self) -> dict[str, str]:
         return SPANS_EN if english() else SPANS
 
     @property
-    def steps(self):
+    def steps(self) -> dict[int, str]:
         return STEPS_EN if english() else STEPS
 
     past_years, future_years = PAST_YEARS, FUTURE_YEARS
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         # dont_know: a tick "weiß nicht", set apart; the answer stays empty and the column <code>_dk says 1 (V41)
         return {"parts": "date", "span": "past", "year_min": None, "year_max": None, "minute_step": 5, "dont_know": False}
 
     # --- what is asked ------------------------------------------------------------------------
 
-    def asked(self, item):
+    def asked(self, item: Any) -> str:
         chosen = (item.config or {}).get("parts")
         return chosen if chosen in PARTS else "date"
 
-    def fields(self, item):
+    def fields(self, item: Any) -> str:
         """The lists of the item as letters: d(ay), m(onth), y(ear), h(our), n (minute)."""
         return FIELDS[self.asked(item)]
 
-    def layout(self, item, lang):
+    def layout(self, item: Any, lang: str | None) -> list[str]:
         """The lists in the order they are shown: day, month, year; year first in Chinese. Then the time."""
         f = self.fields(item)
         order = "ymd" if (lang or "").startswith("zh") else "dmy"
         return [x for x in order if x in f] + [x for x in "hn" if x in f]
 
-    def span(self, item):
+    def span(self, item: Any) -> str:
         chosen = (item.config or {}).get("span")
         return chosen if chosen in SPANS and "y" in self.fields(item) else "any"
 
-    def step(self, item):
+    def step(self, item: Any) -> int:
         chosen = (item.config or {}).get("minute_step")
         return chosen if chosen in STEPS else 5
 
-    def year_bounds(self, item):
+    def year_bounds(self, item: Any) -> tuple[int, int]:
         """(first, last) year of the list: as set in the editor, else PAST_YEARS back and FUTURE_YEARS ahead,
         and never beyond today where only the past or only the future is asked."""
+        c: Any  # the config as stored
         c, span = item.config or {}, self.span(item)
         early, late = window()
         lo = c.get("year_min") if c.get("year_min") is not None else (early.year if span == "future" else late.year - PAST_YEARS)
@@ -306,23 +312,23 @@ class DateTime(ItemType):
             lo = max(lo, early.year)
         return lo, hi
 
-    def years(self, item):
+    def years(self, item: Any) -> list[int]:
         """The years to choose from: the latest first where the past is asked (a year of birth, "when did you
         last ..."), else the earliest first."""
         lo, hi = self.year_bounds(item)
         hi = min(hi, lo + MAX_YEARS - 1)
         return list(range(hi, lo - 1, -1)) if self.span(item) == "past" else list(range(lo, hi + 1))
 
-    def minutes(self, item):
+    def minutes(self, item: Any) -> list[int]:
         return list(range(0, 60, self.step(item)))
 
-    def months(self, lang):
+    def months(self, lang: str | None) -> list[str]:
         return [tr(lang, "Januar", "January"), tr(lang, "Februar", "February"), tr(lang, "März", "March"),
                 tr(lang, "April", "April"), tr(lang, "Mai", "May"), tr(lang, "Juni", "June"),
                 tr(lang, "Juli", "July"), tr(lang, "August", "August"), tr(lang, "September", "September"),
                 tr(lang, "Oktober", "October"), tr(lang, "November", "November"), tr(lang, "Dezember", "December")]
 
-    def choices(self, item, field, lang):
+    def choices(self, item: Any, field: str, lang: str | None) -> list[tuple[int, str]]:
         """[(value, text)] of one list."""
         if field == "m":
             return list(enumerate(self.months(lang), start=1))
@@ -332,19 +338,19 @@ class DateTime(ItemType):
             return [(d, str(d)) for d in range(1, 32)]
         return [(x, f"{x:02}") for x in (range(24) if field == "h" else self.minutes(item))]
 
-    def names(self, lang):
+    def names(self, lang: str | None) -> dict[str, str]:
         """The name of each list: its first, empty entry and its label for screen readers."""
         return {"d": tr(lang, "Tag", "Day"), "m": tr(lang, "Monat", "Month"), "y": tr(lang, "Jahr", "Year"),
                 "h": tr(lang, "Stunde", "Hour"), "n": tr(lang, "Minute", "Minute")}
 
     # --- editor -------------------------------------------------------------------------------
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         super().update_from_form(item, form, lang, structural)
         if not structural:
             return
 
-        def year(name):
+        def year(name: str) -> int | None:
             y = whole((form.get(name) or "").strip())
             return min(max(y, MIN_YEAR), MAX_YEAR) if y is not None else None
 
@@ -355,7 +361,7 @@ class DateTime(ItemType):
                        "year_min": year("year_min"), "year_max": year("year_max"),
                        "minute_step": step if step in STEPS else 5, "dont_know": bool(form.get("dont_know"))}
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         if "y" not in self.fields(item):
             return []
         c = item.config or {}
@@ -372,7 +378,7 @@ class DateTime(ItemType):
             problems.append(de_en("zu viele Jahre in der Liste (höchstens {n})", "too many years in the list (at most {n})", n=MAX_YEARS))
         return problems
 
-    def condition_ok(self, item, value):
+    def condition_ok(self, item: Any, value: Any) -> bool:
         """True if a condition can compare this item's answers with `value` (flow.check)."""
         asked = self.asked(item)
         if asked == "year":
@@ -382,7 +388,7 @@ class DateTime(ItemType):
 
     # --- participant side ---------------------------------------------------------------------
 
-    def picked(self, item, value):
+    def picked(self, item: Any, value: Any) -> dict[str, int | None]:
         """{list: chosen number or None} for the page: from a stored answer, or from what was sent when the
         page failed (display_value)."""
         if isinstance(value, dict):
@@ -390,10 +396,10 @@ class DateTime(ItemType):
         m = ISO_RE.fullmatch(str(value)) if value not in (None, "") else None
         return {f: int(m.group(f)) if m and m.group(f) else None for f in "dmyhn"}
 
-    def display_value(self, item, form, meta=None):
+    def display_value(self, item: Any, form: Any, meta: Any = None) -> dict[str, str]:
         return {f: (form.get(f"i{item.id}_{f}") or "").strip() for f in self.fields(item)}
 
-    def parse_answer(self, item, form, lang="de", meta=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Any = None) -> int | str | None:
         if dont_know(item) and form.get(f"i{item.id}_dk"):  # the tick wins over lists left on the page
             return DONT_KNOW
         fields = self.fields(item)
@@ -438,10 +444,10 @@ class DateTime(ItemType):
         clock = f"{v['h']:02}:{v['n']:02}" if "h" in v else ""
         return day + ("T" if day and clock else "") + clock
 
-    def pipeable(self, item):
+    def pipeable(self, item: Any) -> bool:
         return True
 
-    def pipe_text(self, item, answer, lang):
+    def pipe_text(self, item: Any, answer: Any, lang: str) -> str:
         """23.05.2000, 05.2000, 2000, 14:30 (ISO order 2000-05-23 in English and Chinese)."""
         if answer in (None, ""):
             return ""
@@ -456,10 +462,10 @@ class DateTime(ItemType):
 
     # --- duration, dummy data -------------------------------------------------------------------
 
-    def seconds(self, item, read):
+    def seconds(self, item: Any, read: float) -> float:
         return read + 1 + 2 * len(self.fields(item))
 
-    def dummy_fields(self, item, rng, meta, answers=None):
+    def dummy_fields(self, item: Any, rng: Any, meta: Any, answers: Any = None) -> dict[str, str]:
         """A random answer the checks accept (an existing day, within the years and the span)."""
         fields, key = self.fields(item), f"i{item.id}"
         lo, hi = (self.year_bounds(item) if "y" in fields else (0, 0))
@@ -480,40 +486,40 @@ class DateTime(ItemType):
 
     # --- export -----------------------------------------------------------------------------
 
-    def exact(self, item):
+    def exact(self, item: Any) -> bool:
         """True if the answer names a day: together with other answers it can single out a person (a date of
         birth), so published data leave it out unless confirmed (export.open_columns)."""
         return "d" in self.fields(item)
 
-    def dk_column(self, item):
+    def dk_column(self, item: Any) -> str:
         return f"{item.code}_dk"
 
-    def open_columns(self, item):
+    def open_columns(self, item: Any) -> list[str]:
         if not self.exact(item):
             return []  # a year or a month alone stays
         return [c for c, _ in self.export_columns(item) if c != self.dk_column(item)]  # a day, e.g. a date of birth
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         cols = super().export_columns(item)
         if dont_know(item):  # the date column keeps dates only (a date variable in SPSS, Date in R)
             cols.append((self.dk_column(item), f"{item.text('question')} (weiß nicht)".lstrip()))
         return cols
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         if not dont_know(item):
             return {item.code: None if answer == DONT_KNOW else answer}
         return {item.code: None if answer == DONT_KNOW else answer,
                 self.dk_column(item): None if answer is None else int(answer == DONT_KNOW)}
 
-    def missing_codes(self, item, column):
+    def missing_codes(self, item: Any, column: str) -> tuple[int, ...]:
         return ()
 
-    def date_kind(self, item, column):
+    def date_kind(self, item: Any, column: str) -> str | None:
         if column == self.dk_column(item):
             return None
         return {"month": "month", "date": "date", "time": "time", "datetime": "datetime"}.get(self.asked(item))
 
-    def _range_note(self, item, ui=None):
+    def _range_note(self, item: Any, ui: str | None = None) -> list[str]:
         if "y" not in self.fields(item):
             return []
         c = item.config or {}
@@ -526,7 +532,8 @@ class DateTime(ItemType):
                                             " (as of today; the list moves with the current year)")),
                 in_lang(ui, *span)]
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]]:
         if column == self.dk_column(item):
             return "weiß nicht", in_lang(ui, "0 = Angabe gemacht; 1 = weiß nicht", "0 = answer given; 1 = don't know"), [in_lang(
                 ui, "leer = nicht beantwortet; bei 1 ist {code} leer und zählt als fehlend",
@@ -541,7 +548,7 @@ class DateTime(ItemType):
             notes.append(in_lang(ui, "ISO 8601; in der .sav-Datei eine Datumsvariable", "ISO 8601; a date variable in the .sav file"))
         return typ, values, notes
 
-    def questionnaire_lines(self, item, lang):
+    def questionnaire_lines(self, item: Any, lang: str | None) -> list[str]:
         lo_hi = "{}–{}".format(*self.year_bounds(item)) if "y" in self.fields(item) else ""
         span = {"past": ", not in the future", "future": ", not in the past", "any": ""}[self.span(item)]
         step = f", minutes in steps of {self.step(item)}" if "n" in self.fields(item) and self.step(item) > 1 else ""
@@ -553,24 +560,25 @@ class DateTime(ItemType):
 
     # --- results page ---------------------------------------------------------------------------
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[str | None, str, None]:
         # a year is a number (M, Md, SD); dates and times get their own summary (results()); "weiß nicht" is
         # counted there, its column has no summary of its own
         if column == self.dk_column(item):
             return None, "", None
         return ("auto", "", None) if self.asked(item) == "year" else (None, "", None)
 
-    def results(self, item, data, passes=()):
+    def results(self, item: Any, data: Sequence[Mapping[str, Any]], passes: Sequence[int] = ()) -> dict[str, Any]:
         """Earliest, median and latest answer and their distribution over the rows in `data` (export rows after
         the results filter); in a loop every pass counts as one answer. The bars take the finest step that
         gives at most MAX_BARS of them: days, months, years or decades; a time of day: hours."""
         cols = [f"{item.code}_{n}" for n in passes] or [item.code]
 
-        def valid(v):
+        def valid(v: Any) -> bool:
             return v not in (None, "") and bool(ISO_RE.fullmatch(str(v)))
 
         values = sorted(str(r.get(c)) for r in data for c in cols if valid(r.get(c)))
-        out = {"n": len(values), "persons": sum(1 for r in data if any(valid(r.get(c)) for c in cols)), "rows": []}
+        out: dict[str, Any] = {"n": len(values), "persons": sum(1 for r in data if any(valid(r.get(c)) for c in cols)),
+                               "rows": []}
         if dont_know(item):  # counted apart, never among the dates (V41)
             dks = [f"{self.dk_column(item)}_{n}" for n in passes] or [self.dk_column(item)]
             out["dont_know"] = sum(1 for r in data for c in dks if str(r.get(c)) == "1")
@@ -580,7 +588,7 @@ class DateTime(ItemType):
         steps = [(2, "Stunde")] if clock else [(10, "Tag"), (7, "Monat"), (4, "Jahr"), (3, "Jahrzehnt")]
         steps = [(n, name) for n, name in steps if n <= len(values[0])]
         for width, name in steps:
-            counts = {}
+            counts: dict[str, int] = {}
             for v in values:
                 counts[v[:width]] = counts.get(v[:width], 0) + 1
             # every period between the first and the last answer, the empty ones with 0: a gap stays visible
@@ -590,7 +598,7 @@ class DateTime(ItemType):
             if every is not None:
                 if len(every) <= MAX_BARS or last:
                     if None not in every:
-                        counts = {k: counts.get(k, 0) for k in every}
+                        counts = {k: counts.get(k, 0) for k in every}  # type: ignore[misc, arg-type]  # no None here
                     break
                 continue
             if len(counts) <= MAX_BARS or last:
@@ -599,7 +607,7 @@ class DateTime(ItemType):
         # in the language of the page (the results are kept per language, results_store): 14 Uhr or 14:00
         lang = "en" if english() else "de"
 
-        def label(key):
+        def label(key: str) -> str:
             if name == "Stunde":
                 return f"{key}:00" if lang == "en" else f"{key} Uhr"
             return f"{key}0–{key}9" if name == "Jahrzehnt" else show(key, lang)
