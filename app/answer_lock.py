@@ -15,6 +15,7 @@ takes no other Fassung, and a frozen element changes no use (app/linked.py). A s
 new survey (app/transfer.py), and the toolbox inserts new questions only.
 """
 from types import SimpleNamespace
+from typing import Any
 
 from app.items.base import shape_changes
 from app.lang import de_en
@@ -34,10 +35,10 @@ class _Shown:
     """A text in German and English that reads in the language of the page wherever it is shown (str() or a
     template): for NOTE, which the editor hands to its page as it is."""
 
-    def __init__(self, de, en):
+    def __init__(self, de: str, en: str) -> None:
         self.de, self.en = de, en
 
-    def __str__(self):
+    def __str__(self) -> str:
         return de_en(self.de, self.en)
 
     __html__ = __str__
@@ -63,20 +64,20 @@ NOTE_CLOSED = _Shown("Diese Frage hat schon echte Antworten: Variablenname, die 
                      "rebuild it, duplicate the survey.")
 
 
-def note(item):
+def note(item: Any) -> _Shown:
     """The note over the element editor of a question whose answers are fixed (NOTE, or NOTE_CLOSED where nothing may
     be added)."""
     return NOTE_CLOSED if item.kind.closed_lists else NOTE
 
 
-def fixed(survey, item):
+def fixed(survey: Any, item: Any) -> bool:
     """The question has real answers and the survey is a draft again: its answer shape stays. Before the first
     start there are no real answers; in a running or closed survey the structure is fixed anyway."""
     return (survey.is_editable and (survey.qversion or 1) > 1 and (item.kind.collects_answer or item.kind.computed)
             and item.kind.has_real_answers(item))
 
 
-def answered(survey):
+def answered(survey: Any) -> set[Any]:
     """The ids of the questions whose answers are fixed (fixed): deleting one of them asks first, since its answers
     then leave the data set, the results and the exports (audit 2026-10-18, FUNC-05). Empty before a reopening."""
     if not survey.is_editable or (survey.qversion or 1) <= 1:
@@ -102,12 +103,12 @@ DELETE_BLOCK_ASK = _Shown("Fragen dieses Blocks haben schon echte Antworten. Gel
 CONFIRM_FIELD = "answers_confirmed"  # sent by the dialog's form: the person has read DELETE_ASK
 
 
-def shape(item):
+def shape(item: Any) -> dict[str, Any]:
     """The answer shape of `item` as it is now (taken before a change)."""
     return item.kind.answer_shape(item)
 
 
-def shape_of(item, code, config):
+def shape_of(item: Any, code: str, config: dict[str, Any] | None) -> dict[str, Any]:
     """The answer shape `item` would have with this variable name and config (a state not yet put into it)."""
     from app import items
 
@@ -116,7 +117,7 @@ def shape_of(item, code, config):
                                                   cfg=items.with_defaults(item.type, config)))
 
 
-def refused_shape(survey, item, before, after):
+def refused_shape(survey: Any, item: Any, before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     """What of the answer shape `before` the change to `after` would alter, in words ("die Stufenzahl ..."), if
     the question's answers are fixed; [] if the change may be made. The database is asked only when the shape
     changes."""
@@ -131,12 +132,12 @@ def refused_shape(survey, item, before, after):
     return changed if changed and fixed(survey, item) else []
 
 
-def refused(survey, item, before):
+def refused(survey: Any, item: Any, before: dict[str, Any]) -> list[str]:
     """refused_shape for a change already made to `item`."""
     return refused_shape(survey, item, before, shape(item))
 
 
-def message(item, changed, outcome=None):
+def message(item: Any, changed: list[str], outcome: str | None = None) -> str:
     """The sentence for the person, in the language of the page: what stays, then what happened instead
     (`outcome`; by default that the texts were saved)."""
     if outcome is None:
@@ -147,7 +148,7 @@ def message(item, changed, outcome=None):
 
 # --- rows added in a survey opened for editing again (audit 2026-10-12, N-5) ----------------------------------------
 
-def stamp_added(survey, item, config_before):
+def stamp_added(survey: Any, item: Any, config_before: dict[str, Any] | None) -> None:
     """Rows of the item's since_lists (options of a multiple choice, areas of a hot spot) that are new against
     `config_before` get "since": the questionnaire version from which they are shown. The participations of earlier
     versions never saw them; their columns say -77 (not shown), not 0 (not ticked). Only in a survey opened for editing
@@ -159,7 +160,7 @@ def stamp_added(survey, item, config_before):
     changed = False
     for key in item.kind.since_lists:
         known = {e.get("id") for e in (config_before or {}).get(key) or [] if isinstance(e, dict)}
-        rows = []
+        rows: list[Any] = []
         for e in config.get(key) or []:
             if isinstance(e, dict) and e.get("id") not in known and not e.get("since"):
                 e, changed = {**e, "since": version}, True
@@ -169,7 +170,7 @@ def stamp_added(survey, item, config_before):
         item.config = config
 
 
-def without_since(config):
+def without_since(config: dict[str, Any] | None) -> dict[str, Any]:
     """`config` without the "since" of its rows: a copy of the questionnaire starts at version 1 again
     (app/duplicate.py)."""
     out = dict(config or {})
@@ -179,7 +180,7 @@ def without_since(config):
     return out
 
 
-def freeze_on_reopen(survey):
+def freeze_on_reopen(survey: Any) -> None:
     """A survey with real answers is opened for editing again: settings only worked out while reading are written
     down (ItemType.freeze_answer_shape, the grid of a Q sort; audit 2026-10-12, M-4)."""
     from app.items.base import ItemType
