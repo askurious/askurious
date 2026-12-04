@@ -45,6 +45,15 @@ stays on that release. The installation checks before an export
   that none of these texts went into the code: `python tools/public_export.py --check --instruments instruments.json`.
   `INSTRUMENT_WORDINGS` in the `.env` can name another file.
 
+- `static/instance.css`: the installation's own look for the pages anyone may open without sign-in (the start page,
+  the feature list, imprint, privacy, accessibility, sources, the news; `INSTANCE_CSS_PAGES` in
+  app/factory/static.py). base.html links it after the code's style sheets, at
+  `/instance.css?v=<hash of its content>`, so its rules win and a changed file gets a new address. The researchers'
+  pages and the surveys keep the code's look. A brand on the same installation (`data-site` on `<html>`, app/brand.py)
+  gets the same file: rules meant only for the installation's own name start with `html:not([data-site])`. The file
+  is loaded from the installation's own address, so it may reach no other server (fonts, images) without a change to
+  the privacy texts.
+
 Settings that are plain values (imprint name and address) stay in the `.env`.
 
 Only this README is part of the code; everything else in this folder is ignored by git (`.gitignore`). The private
@@ -54,7 +63,7 @@ folder into the image), or sets `INSTANCE_OVERLAY` to a folder of its own.
 Updates from Administration > Server ("Aktualisierung", deploy/docker/update_service.py) bring a release in on the
 server itself, without the private repository at hand. There the installation's files lie in `~/askurious-env/overlay/`
 (the same layout as this folder: `templates/`, `protected_nets.txt`, `privacy_concept.json`, `instruments.json`,
-`wordings/`), and add-on modules as wheels in `~/askurious-env/modules/` with a `requirements.txt` naming each as
+`wordings/`, `static/`), and add-on modules as wheels in `~/askurious-env/modules/` with a `requirements.txt` naming each as
 `./modules/<file>.whl --hash=sha256:<sum>` (what deploy-docker.sh builds from `MODULES_SRC`). A server with
 `~/askurious-env/overlay-required` refuses an update without `~/askurious-env/overlay/templates`, and one whose wheels
 do not match their sums or name an interface (`ASKURIOUS_API`) the release does not offer.

@@ -118,3 +118,62 @@ def test_every_operator_template_is_named_in_the_readme():
            for folder, _dirs, files in os.walk(base) for name in files if name.startswith("_operator")}
     assert own and not own - names, ("Vorlagen des Betreibers, die instance_overlay/README.md nicht nennt: "
                                      + ", ".join(sorted(own - names)))
+
+
+def _own_css(app, tmp_path, text="body { color: #000; }"):
+    (tmp_path / "overlay" / "static").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "overlay" / "static" / "instance.css").write_text(text, encoding="utf-8")
+    app.config["INSTANCE_OVERLAY"] = str(tmp_path / "overlay")
+
+
+def _css_link(html):
+    found = re.search(r'<link rel="stylesheet" href="(/instance\.css\?v=[0-9a-f]{12})">', html)
+    return found.group(1) if found else None
+
+
+def test_own_style_sheet_on_the_public_pages_after_the_codes(app, client, tmp_path):
+    """INSTANCE_OVERLAY/static/instance.css: linked on the pages without sign-in, after app.css and the tape, so its
+    rules win (RWTH corporate design for askurious.de, Ralf 2026-12-04)."""
+    _own_css(app, tmp_path)
+    for path in ("/", "/imprint", "/listofallfeatures", "/blog/"):
+        html = client.get(path).get_data(as_text=True)
+        link = _css_link(html)
+        assert link, path
+        assert html.index("app.css") < html.index(link), path
+    sheet = client.get(link)
+    assert sheet.status_code == 200 and sheet.mimetype == "text/css"
+    assert sheet.get_data(as_text=True) == "body { color: #000; }"
+    assert sheet.cache_control.max_age == 365 * 24 * 3600
+
+
+def test_own_style_sheet_gets_a_new_address_when_it_changes(app, client, tmp_path):
+    _own_css(app, tmp_path)
+    before = _css_link(client.get("/").get_data(as_text=True))
+    _own_css(app, tmp_path, "body { color: #00549F; }")
+    after = _css_link(client.get("/").get_data(as_text=True))
+    assert before and after and before != after
+    # an old or missing version is asked again every time
+    assert client.get(before).cache_control.max_age == 0
+    assert client.get("/instance.css").cache_control.max_age == 0
+
+
+def test_own_style_sheet_stays_off_the_pages_after_sign_in(app, client, tmp_path):
+    """Only the public pages: the researchers' pages and the surveys keep the code's look."""
+    _own_css(app, tmp_path)
+    for path in ("/dashboard/", "/admin/blog", "/account/"):
+        response = client.get(path)
+        assert response.status_code == 200, path
+        assert _css_link(response.get_data(as_text=True)) is None, path
+
+
+def test_without_own_style_sheet_no_link_and_404(app, client, tmp_path):
+    for folder in ("", str(tmp_path)):
+        app.config["INSTANCE_OVERLAY"] = folder
+        assert _css_link(client.get("/").get_data(as_text=True)) is None
+        assert client.get("/instance.css").status_code == 404
+
+
+def test_own_style_sheet_goes_up_with_every_deploy():
+    assert "parts+=(static)" in _read("deploy/docker/deploy-docker.sh")
+    assert '"wordings", "static")' in _read("deploy/docker/update_service.py")
+    assert "static/instance.css" in _read("instance_overlay/README.md")

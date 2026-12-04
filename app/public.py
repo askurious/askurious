@@ -3,6 +3,8 @@ import os
 
 from flask import Blueprint, render_template, request
 
+from app.factory import static as static_files
+
 bp = Blueprint("public", __name__)
 
 
@@ -125,6 +127,19 @@ def favicon():
 
     name = "polltergeist-favicon.ico" if brand.site() == "polltergeist" else "favicon.ico"  # the brand's own (app/brand.py)
     return send_from_directory(current_app.static_folder, name, mimetype="image/vnd.microsoft.icon", max_age=7 * 86400)
+
+
+@bp.route("/instance.css")
+def instance_css():
+    """The installation's own style sheet for the pages without sign-in (INSTANCE_OVERLAY/static/instance.css,
+    instance_overlay/README.md); 404 where it has none. With the ?v= of its content a browser keeps it a year."""
+    from flask import abort, current_app, send_file
+
+    path = static_files.instance_css_path(current_app)
+    if path is None:
+        abort(404)
+    current = request.args.get("v") == static_files.instance_css_version(current_app)
+    return send_file(path, mimetype="text/css", max_age=static_files.STATIC_MAX_AGE if current else 0)
 
 
 @bp.route("/healthz")

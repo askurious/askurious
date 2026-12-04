@@ -23,6 +23,9 @@
   {% if current_user.is_authenticated and rich_text is defined and rich_text %}<script src="{{ url_for('static', filename='richtext.js') }}" defer></script>{% endif %}
   {# under construction: the yellow and black tape under the header #}
   {% if config.UNDER_CONSTRUCTION %}<link rel="stylesheet" href="{{ url_for('static', filename='under_construction.css') }}">{% endif %}
+  {# the installation's own look for the pages without sign-in (instance_overlay/README.md, static/instance.css): after
+     the code's sheets, so its rules win #}
+  {% set own_css = instance_css() %}{% if own_css %}<link rel="stylesheet" href="{{ own_css }}">{% endif %}
   {# what a page adds to its head: description, feed and preview for sharing (the news page /blog) #}
   {% block head %}{% endblock %}
 </head>
