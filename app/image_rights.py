@@ -10,9 +10,11 @@ import re
 import unicodedata
 import xml.etree.ElementTree as ET
 import zlib
+from collections.abc import Mapping, Sequence
 from html import unescape
 from html.parser import HTMLParser
 from itertools import islice
+from typing import Any
 from urllib.parse import urlsplit
 
 FIELDS = ("creator", "copyright", "credit", "source", "license", "license_url")
@@ -26,7 +28,7 @@ NS = {"x": "adobe:ns:meta/", "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#
       "xmpRights": "http://ns.adobe.com/xap/1.0/rights/", "cc": "http://creativecommons.org/ns#"}
 
 
-def _tag(prefix, name):
+def _tag(prefix: str, name: str) -> str:
     return "{" + NS[prefix] + "}" + name
 
 
@@ -45,29 +47,32 @@ class _Text(HTMLParser):
               "img", "iframe", "object", "embed", "svg", "math", "style", "script", "html", "head", "body", "title",
               "meta", "link", "table", "thead", "tbody", "tr", "td", "th", "form", "input", "button", "label",
               "small", "sub", "sup", "code", "pre", "blockquote", "h1", "h2", "h3", "h4", "h5", "h6"}
+    parts: list[str]  # the text kept
+    hidden: int  # depth inside script or style
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.parts, self.hidden = [], 0
 
-    def handle_starttag(self, tag, attrs):
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag in {"script", "style"}:
             self.hidden += 1
         elif not self.hidden and tag not in self.MARKUP:
-            self.parts.append(self.get_starttag_text())  # a literal name such as "Copyright <Studio> Ltd"
+            # a literal name such as "Copyright <Studio> Ltd"; inside a start tag the text is always set
+            self.parts.append(self.get_starttag_text())  # type: ignore[arg-type]
 
-    def handle_endtag(self, tag):
+    def handle_endtag(self, tag: str) -> None:
         if tag in {"script", "style"} and self.hidden:
             self.hidden -= 1
         elif not self.hidden and tag not in self.MARKUP:
             self.parts.append("</" + tag + ">")
 
-    def handle_data(self, value):
+    def handle_data(self, value: str) -> None:
         if not self.hidden:
             self.parts.append(value)
 
 
-def _plain(value):
+def _plain(value: Any) -> str:
     if isinstance(value, bytes):
         value = value[:MAX_VALUE * 4]
         try:
@@ -93,7 +98,7 @@ def _plain(value):
                             if not unicodedata.category(c).startswith("C") or c in "\x00\n\t").split())
 
 
-def _add(result, field, value):
+def _add(result: dict[str, list[str]], field: str, value: Any) -> None:
     if field not in FIELDS:
         return
     if isinstance(value, (list, tuple)):
@@ -116,9 +121,9 @@ def _add(result, field, value):
         existing.append(value)
 
 
-def normalize(values):
+def normalize(values: Any) -> dict[str, list[str]]:
     """Bounded, plain attribution supplied separately from an image; no permission grant is inferred."""
-    result = {}
+    result: dict[str, list[str]] = {}
     if isinstance(values, dict):
         for field in FIELDS:
             value = values.get(field)
@@ -131,9 +136,9 @@ def normalize(values):
     return {field: value for field, value in result.items() if value}
 
 
-def extract_xmp(raw):
+def extract_xmp(raw: Any) -> dict[str, list[str]]:
     """Read only known rights properties, including RDF arrays/resource attributes; never retain raw XML."""
-    result = {}
+    result: dict[str, list[str]] = {}
     if isinstance(raw, str):
         try:
             raw = raw.encode("utf-8")
@@ -151,9 +156,9 @@ def extract_xmp(raw):
     return extract_xmp_tree(root)
 
 
-def extract_xmp_tree(root):
+def extract_xmp_tree(root: ET.Element) -> dict[str, list[str]]:
     """Read an already safely parsed XML tree (e.g. SVG); same rights allowlist and output limits."""
-    result = {}
+    result: dict[str, list[str]] = {}
     for n, node in enumerate(root.iter()):
         if n > 4096:
             break
@@ -173,11 +178,12 @@ def extract_xmp_tree(root):
     return result
 
 
-def _png_metadata(img):
+def _png_metadata(img: Any) -> list[tuple[str, Any]]:
     """Pillow has not read text after IDAT yet. Inspect bounded metadata chunks without decoding pixels."""
     stream = getattr(img, "fp", None)
     if stream is None:
         return []  # a loaded image already has its text in info
+    found: list[tuple[str, Any]]
     found, consumed = [], 0
     position = stream.tell()
     try:
@@ -235,7 +241,7 @@ def _png_metadata(img):
     return found
 
 
-def _read_exif(result, exif):
+def _read_exif(result: dict[str, list[str]], exif: Any) -> None:
     for tag, field in ((315, "creator"), (33432, "copyright")):
         _add(result, field, exif.get(tag))
     xp_author = exif.get(40093)
@@ -246,9 +252,9 @@ def _read_exif(result, exif):
             pass
 
 
-def read(img):
+def read(img: Any) -> dict[str, list[str]]:
     """Read a Pillow image's rights before conversion/transpose clears its metadata."""
-    result = {}
+    result: dict[str, list[str]] = {}
     try:
         if img.format == "PNG":
             from PIL import Image
@@ -305,7 +311,7 @@ def read(img):
     return {k: v for k, v in result.items() if v}
 
 
-def from_bytes(data):
+def from_bytes(data: bytes) -> dict[str, list[str]]:
     from PIL import Image
 
     try:
@@ -315,7 +321,7 @@ def from_bytes(data):
         return {}
 
 
-def xmp(rights):
+def xmp(rights: Mapping[str, Sequence[str]]) -> bytes:
     """A fresh packet containing only canonical plain-text rights values."""
     root = ET.Element(_tag("x", "xmpmeta"))
     rdf = ET.SubElement(root, _tag("rdf", "RDF"))
@@ -340,7 +346,7 @@ def xmp(rights):
     return ET.tostring(root, encoding="utf-8")
 
 
-def save_options(rights, fmt):
+def save_options(rights: Mapping[str, Sequence[str]], fmt: str) -> dict[str, Any]:
     """Explicit encoder options; do not pass the source image's info/EXIF through."""
     if not rights:
         return {}
@@ -355,7 +361,7 @@ def save_options(rights, fmt):
             value = "; ".join(rights[field])
             if value.isascii():
                 exif[tag] = value
-    options = {"exif": exif.tobytes()} if exif else {}
+    options: dict[str, Any] = {"exif": exif.tobytes()} if exif else {}
     if fmt == "PNG":
         from PIL.PngImagePlugin import PngInfo
 
