@@ -24,6 +24,7 @@ Export: four numeric columns <code>_tc, <code>_c, <code>_e, <code>_te; with NMS 
 <code>_nms_c and <code>_nms_e (1 to 5). Curves, price points and the NMS trial and revenue
 curves on the results page: app/psm_analysis.py."""
 import re
+from typing import Any
 
 from markupsafe import Markup, escape
 
@@ -142,7 +143,7 @@ MESSAGES = {
 _CLEAN = re.compile(r"[\s  '’€$£]|CHF|EUR|USD|GBP", re.I)
 
 
-def parse_price(value, decimals=2, lang=None):
+def parse_price(value: Any, decimals: int = 2, lang: str | None = None) -> float:
     """'12,50', '12.50', '1.299,00', '1,299.00', '1 299', '12 €' -> float; raises ValueError.
 
     A single separator followed by exactly three digits is a thousands separator when fewer than
@@ -178,7 +179,7 @@ def parse_price(value, decimals=2, lang=None):
     return float(v)
 
 
-def _places(number):
+def _places(number: float) -> int:
     text = f"{number:.10f}".rstrip("0")
     return len(text.split(".")[1]) if "." in text else 0
 
@@ -217,37 +218,37 @@ class PriceSensitivity(ItemType):
 
     # the lists of the editor, labelled in the language of the page
     @property
-    def orders(self):
+    def orders(self) -> dict[str, str]:
         return ORDERS_EN if english() else ORDERS
 
     @property
-    def consistency_modes(self):
+    def consistency_modes(self) -> dict[str, str]:
         return CONSISTENCY_EN if english() else CONSISTENCY
 
     keys = KEYS
     result_kind = "auto"
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {"currency": "EUR", "order": "asc", "min": None, "max": None, "decimals": 2, "consistency": "required",
                 "nms": False, "nms_weights": list(NMS_WEIGHTS)}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         q = pick(QUESTIONS, lang)
         nq = pick(NMS_QUESTIONS, lang)
         return {"question": "", "product": "", "unit": "", **{f"q_{k}": q[k] for k in KEYS},
                 **{f"nms_{k}": nq[k] for k in NMS_KEYS}, "nms_labels": list(pick(NMS_LABELS, lang))}
 
-    def references(self, item):
+    def references(self, item: Any) -> list[str]:
         return [CITATION] + ([NMS_CITATION] if self.nms(item) else [])
 
-    def source_groups(self, item):
+    def source_groups(self, item: Any) -> list[tuple[str, list[str]]]:
         return [(de_en("Price Sensitivity Meter: die vier Preisfragen", "Price Sensitivity Meter: the four price questions"),
                  [CITATION]),
                 (de_en("Zusatzfragen zur Kaufwahrscheinlichkeit (Umrechnung der Antworten: Festlegung von Askurious)",
                        "Follow-up questions on the purchase probability (conversion of the answers: Askurious default)"),
                  [NMS_CITATION])]
 
-    def wording_changes(self, item):
+    def wording_changes(self, item: Any) -> list[str]:
         """Where the four questions differ from the standard wording: ["DE: TC, TE", ...]. Only languages
         with a standard wording (German, English) are compared; whitespace does not count."""
         out = []
@@ -261,19 +262,19 @@ class PriceSensitivity(ItemType):
                 out.append(f"{lang.upper()}: {', '.join(changed)}")
         return out
 
-    def nms(self, item):
+    def nms(self, item: Any) -> bool:
         return bool(read_cfg(item).get("nms"))
 
-    def nms_weights(self, item):
+    def nms_weights(self, item: Any) -> list[float]:
         w = read_cfg(item).get("nms_weights") or NMS_WEIGHTS
         return list(w) if len(w) == 5 else list(NMS_WEIGHTS)
 
-    def nms_labels(self, item, lang):
+    def nms_labels(self, item: Any, lang: str | None) -> list[str]:
         labels = item.text("nms_labels", lang) or []
         default = pick(NMS_LABELS, lang)
         return [(labels[n] if n < len(labels) and labels[n] else default[n]) for n in range(5)]
 
-    def nms_question(self, item, key, lang, shown=None, variables=None):
+    def nms_question(self, item: Any, key: str, lang: str | None, shown: Any = None, variables: Any = None) -> Markup:
         """The NMS question; {price} becomes a span the browser fills with the typed price."""
         text = item.text(f"nms_{key}", lang) or pick(NMS_QUESTIONS, lang)[key]
         value = shown.get(key) if isinstance(shown, dict) else None
@@ -290,7 +291,7 @@ class PriceSensitivity(ItemType):
 
     # --- editor -------------------------------------------------------------------
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         texts = dict(item.texts or {})
         lt = dict(texts.get(lang, {}))
         lt.update(question=form.get("question", "").strip(), product=form.get("product", "").strip()[:5000],
@@ -325,7 +326,7 @@ class PriceSensitivity(ItemType):
             c[k] = units.read_entry(form.get(k, ""), known=c.get(k))
         item.config = c
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         c = read_cfg(item)
         problems = []
         if c.get("min") is not None and c["min"] < 0:
@@ -351,20 +352,20 @@ class PriceSensitivity(ItemType):
 
     # --- participant side -----------------------------------------------------------
 
-    def sequence(self, item):
+    def sequence(self, item: Any) -> tuple[str, ...]:
         """The four keys in the order they are asked."""
         return KEYS[::-1] if read_cfg(item).get("order") == "desc" else KEYS
 
-    def name(self, key, lang):
+    def name(self, key: str, lang: str | None) -> str:
         return pick(NAMES, lang)[key]
 
-    def unit_label(self, item, lang):
+    def unit_label(self, item: Any, lang: str | None) -> str:
         cur = read_cfg(item).get("currency")
         if cur in units.CURRENCIES:
             return units.CURRENCIES[cur]
         return item.text("unit", lang) or ""
 
-    def amount(self, item, value, lang, full=False):
+    def amount(self, item: Any, value: float | None, lang: str | None, full: bool = False) -> str:
         """A price as participants read it: German 1.299,50 €, English €1,299.50. `full`: a price with decimals
         shows all the decimal places the element allows (0,80 €, not 0,8 €)."""
         if value is None:
@@ -377,7 +378,7 @@ class PriceSensitivity(ItemType):
             return units.fmt(value, "currency", cur, "", lang, places)
         return units.fmt(value, "number", "EUR", item.text("unit", lang) or "", lang, places)
 
-    def field_value(self, item, shown, key, lang):
+    def field_value(self, item: Any, shown: Any, key: str, lang: str | None) -> str:
         """What to put into a field: a stored number in the participant's notation, or the raw
         input after a failed check."""
         v = (shown or {}).get(key) if isinstance(shown, dict) else None
@@ -388,10 +389,10 @@ class PriceSensitivity(ItemType):
         text = f"{v:.{MAX_DECIMALS}f}".rstrip("0").rstrip(".") if not float(v).is_integer() else str(int(v))
         return text if units.writes_like_english(lang) else text.replace(".", ",")
 
-    def input_mode(self, item):
+    def input_mode(self, item: Any) -> str:
         return "decimal" if read_cfg(item).get("decimals", 2) else "numeric"
 
-    def range_hint(self, item, lang):
+    def range_hint(self, item: Any, lang: str | None) -> str:
         c = read_cfg(item)
         lo, hi = c.get("min"), c.get("max")
         if lo is not None and hi is not None:
@@ -403,7 +404,7 @@ class PriceSensitivity(ItemType):
             return tr(lang, "Preise bis {p}", "Prices up to {p}", p=self.amount(item, hi, lang))
         return ""
 
-    def client_messages(self, item, lang):
+    def client_messages(self, item: Any, lang: str | None) -> dict[str, Any]:
         """Texts and limits for the check in the browser (participant.js)."""
         m = pick(MESSAGES, lang)
         c = read_cfg(item)
@@ -413,7 +414,7 @@ class PriceSensitivity(ItemType):
                 "unit": self.unit_label(item, lang), "keys": list(KEYS),
                 "point": units.writes_like_english(lang)}  # which separator counts for thousands (parse_price)
 
-    def _check_value(self, item, key, raw, lang):
+    def _check_value(self, item: Any, key: str, raw: str, lang: str | None) -> float:
         m = pick(MESSAGES, lang)
         c = read_cfg(item)
         name = self.name(key, lang)
@@ -432,7 +433,7 @@ class PriceSensitivity(ItemType):
             raise AnswerError(m["max"].format(name=name, hi=self.amount(item, c["max"], lang)))
         return int(value) if places == 0 else value
 
-    def order_problem(self, item, answer, lang):
+    def order_problem(self, item: Any, answer: Any, lang: str | None) -> str | None:
         """The first violation of TC <= C <= E <= TE among the given prices, as a sentence (or None)."""
         m = pick(MESSAGES, lang)
         given = [(k, answer[k]) for k in KEYS if isinstance(answer, dict) and answer.get(k) is not None]
@@ -442,8 +443,10 @@ class PriceSensitivity(ItemType):
                                          hi_name=self.name(k2, lang), hi=self.amount(item, v2, lang))
         return None
 
-    def parse_answer(self, item, form, lang="de", meta=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Any = None) -> dict[str, Any] | None:
         m = pick(MESSAGES, lang)
+        answer: dict[str, float | None]
+        problems: list[str]
         answer, problems = {}, []
         for k in self.sequence(item):
             raw = (form.get(f"i{item.id}_{k}") or "").strip()
@@ -462,7 +465,7 @@ class PriceSensitivity(ItemType):
             problem = self.order_problem(item, answer, lang)
             if problem:
                 raise AnswerError(problem + m["order_fix"])
-        out = {k: answer[k] for k in KEYS}
+        out: dict[str, float | None] = {k: answer[k] for k in KEYS}
         if self.nms(item):
             for k in NMS_KEYS:
                 v = (form.get(f"i{item.id}_nms_{k}") or "").strip()
@@ -472,29 +475,29 @@ class PriceSensitivity(ItemType):
                 raise AnswerError(m["nms_required"])
         return None if all(v is None for v in out.values()) else out  # nothing given at all: no answer
 
-    def soft_warning(self, item, answer, lang):
+    def soft_warning(self, item: Any, answer: Any, lang: str | None) -> str | None:
         if read_cfg(item).get("consistency") != "warn":
             return None
         problem = self.order_problem(item, answer, lang)
         return problem + pick(MESSAGES, lang)["order_warn"] if problem else None
 
-    def display_value(self, item, form, meta=None):
-        shown = {k: (form.get(f"i{item.id}_{k}") or "").strip() for k in KEYS}
+    def display_value(self, item: Any, form: Any, meta: Any = None) -> dict[str, Any]:
+        shown: dict[str, Any] = {k: (form.get(f"i{item.id}_{k}") or "").strip() for k in KEYS}
         for k in NMS_KEYS:
             v = form.get(f"i{item.id}_nms_{k}")
             shown[f"nms_{k}"] = int(v) if v in ("1", "2", "3", "4", "5") else None
         return shown
 
-    def is_missing(self, item, answer):
+    def is_missing(self, item: Any, answer: Any) -> bool:
         keys = KEYS + tuple(f"nms_{k}" for k in NMS_KEYS) if self.nms(item) else KEYS
         return not isinstance(answer, dict) or any(answer.get(k) is None for k in keys)
 
     # --- piping: each of the four prices by its column, as participants read it ("0,80 €") ---
 
-    def pipe_parts(self, item, lang):
+    def pipe_parts(self, item: Any, lang: str | None) -> list[tuple[str, str]]:
         return [(f"{item.code}_{k}", f"Preis „{self.name(k, lang)}“") for k in KEYS]
 
-    def pipe_part_text(self, item, answer, name, lang):
+    def pipe_part_text(self, item: Any, answer: Any, name: str, lang: str | None) -> str:
         for k in KEYS:
             if f"{item.code}_{k}" == name:
                 v = answer.get(k) if isinstance(answer, dict) else None
@@ -505,16 +508,16 @@ class PriceSensitivity(ItemType):
 
     levels = ("metric",)
 
-    def column_level(self, item, column):
+    def column_level(self, item: Any, column: str) -> str:
         return "ordinal" if "_nms_" in column else "metric"  # purchase likelihood 1–5, prices
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[str, str, dict[str, str] | None]:
         lang = item.survey.default_language  # an English survey: its own wordings (audit 2026-10-12, M-10)
         if "_nms_" in column:
             return "categorical", "", {str(n): lab for n, lab in enumerate(self.nms_labels(item, lang), start=1)}
         return "auto", self.unit_label(item, lang), None
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         unit = self.unit_label(item, "de")
         suffix = f" [{unit}]" if unit else ""
         cols = [(f"{item.code}_{k}", f"Van Westendorp: Preis {NAMES['de'][k]} ({k.upper()}){suffix}") for k in KEYS]
@@ -523,7 +526,7 @@ class PriceSensitivity(ItemType):
                      for k in NMS_KEYS]
         return cols
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         answer = answer if isinstance(answer, dict) else {}
         out = {f"{item.code}_{k}": answer.get(k) for k in KEYS}
         if self.nms(item):
