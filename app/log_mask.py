@@ -8,6 +8,7 @@ monitoring feed (/api/monitoring/<token>) and the status of a brand (/status/<to
 """
 import logging
 import re
+from typing import Any
 
 TOKEN_PATH = re.compile(r"(/(?:auth/password|account/confirm-email|invite/confirm|invite|join|signup/confirm|signup|joinorg|org/join|d|p|q|api/monitoring|status)/|/s/[^/\s]+/(?:e|no-mail)/)([A-Za-z0-9_.~%-]{16,})")
 # a key behind /cron/ in an address: the route takes it in the header X-Cron-Key only (surveys/cron.py), but a call
@@ -22,12 +23,12 @@ CONTROL = re.compile(r"[\x00-\x08\x0a-\x1f\x7f-\x9f  ]")
 _NAMED = {"\n": r"\n", "\r": r"\r"}
 
 
-def _escape(match):
+def _escape(match: re.Match[str]) -> str:
     char = match.group(0)
     return _NAMED.get(char) or (f"\\x{ord(char):02x}" if ord(char) < 0x100 else f"\\u{ord(char):04x}")
 
 
-def mask(text):
+def mask(text: Any) -> Any:
     """`text` with the token of each such path, and the cron key in an address, replaced by ***, and its line breaks
     and other control characters written as escapes (a backslash and "n"): a path with "%0A" in a 500 ("Exception on
     /x<line break>security {...}") or in the handler of numbers out of range forged a log line of its own before
@@ -42,7 +43,7 @@ def mask(text):
 class MaskTokens(logging.Filter):
     """A logging filter that masks the tokens in the message and in its string arguments."""
 
-    def filter(self, record):
+    def filter(self, record: logging.LogRecord) -> bool:
         record.msg = mask(record.msg)
         if isinstance(record.args, tuple):
             record.args = tuple(mask(a) for a in record.args)
@@ -53,7 +54,7 @@ class MaskTokens(logging.Filter):
         return True
 
 
-def _mask_lines(text):
+def _mask_lines(text: Any) -> str:
     """mask() for a text of several lines that stay lines (a traceback)."""
     return "\n".join(mask(line) for line in str(text).split("\n"))
 
@@ -61,15 +62,15 @@ def _mask_lines(text):
 class MaskingFormatter(logging.Formatter):
     """Wraps a handler's formatter: the traceback it adds to a record is masked like the message."""
 
-    def __init__(self, inner):
+    def __init__(self, inner: logging.Formatter) -> None:
         super().__init__()
         self.inner = inner
 
-    def format(self, record):
+    def format(self, record: logging.LogRecord) -> str:
         return _mask_lines(self.inner.format(record))
 
 
-def install(app):
+def install(app: Any) -> None:
     """Put the filter on the app's logger (Flask writes "Exception on <path>" there), on werkzeug's and on gunicorn's
     (its error log names the address of a request it had to end), and let their handlers mask what they format (the
     traceback of an exception)."""
