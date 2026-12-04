@@ -211,7 +211,7 @@ def fit_groups(xs: Sequence[npt.ArrayLike], cols: Sequence[str], spec: Mapping[s
     out: Result = {"converged": True, "level": level, "n": [int(n) for n in ns], "chi2": chi2, "df": df,
            "p": sem._chi2_p(chi2, df) if df > 0 else None, "q": Q}
     # fit: the baseline with free variances and means in every group (independence model per group)
-    base = float(sum(n * (np.sum(np.log(np.diag(s))) - ld) for n, s, ld in zip(ns, ss, logdets)))
+    base = float(sum(n * (np.sum(np.log(np.diag(s))) - ld) for n, s, ld in zip(ns, ss, logdets, strict=True)))
     base_df = G * p * (p - 1) // 2
     if df > 0:
         d_model, d_base = max(chi2 - df, 0.0), max(base - base_df, 0.0)
@@ -282,7 +282,7 @@ def _scaling(model: _Groups, theta: Array, xs: Sequence[Array], ns: Array, info:
     p = model.p
     rows, cols = np.tril_indices(p)
     dup = np.zeros((p * p, len(rows)))
-    for k, (i, j) in enumerate(zip(rows, cols)):
+    for k, (i, j) in enumerate(zip(rows, cols, strict=True)):
         dup[i * p + j, k] = dup[j * p + i, k] = 1
     N = ns.sum()
     trace = 0.0
@@ -514,7 +514,7 @@ def _saturated_stacks(p: int) -> tuple[Array, Array]:
     dm = np.zeros((Q, p))
     for k in range(p):
         dm[k, k] = 1.0
-    for k, (i, j) in enumerate(zip(rows, cols)):
+    for k, (i, j) in enumerate(zip(rows, cols, strict=True)):
         dS[p + k, i, j] = dS[p + k, j, i] = 1.0
     return dS, dm
 

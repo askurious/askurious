@@ -93,9 +93,6 @@
  "app/balance.py": {
   "B905": 2
  },
- "app/bibliography.py": {
-  "B905": 3
- },
  "app/blockload.py": {
   "B023": 1,
   "SIM105": 1
@@ -429,14 +426,10 @@
  "app/heavy.py": {
   "SLF001": 1
  },
- "app/holdouts.py": {
-  "B905": 3
- },
  "app/hosts.py": {
   "SLF001": 1
  },
  "app/hypotheses.py": {
-  "B905": 3,
   "SLF001": 16
  },
  "app/image_rights.py": {
@@ -620,9 +613,6 @@
  },
  "app/items/side_by_side.py": {
   "B007": 1
- },
- "app/items/slider.py": {
-  "B905": 3
  },
  "app/items/stimulus.py": {
   "B905": 2
@@ -932,7 +922,6 @@
   "B905": 9
  },
  "app/scales.py": {
-  "B905": 3,
   "SIM105": 1
  },
  "app/seal.py": {
@@ -961,7 +950,6 @@
  },
  "app/sem/means.py": {
   "B007": 2,
-  "B905": 3,
   "SLF001": 20
  },
  "app/sem/model.py": {
@@ -993,7 +981,6 @@
   "SLF001": 8
  },
  "app/sem/verdicts.py": {
-  "B905": 3,
   "SLF001": 2
  },
  "app/sem/versions.py": {

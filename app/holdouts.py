@@ -242,7 +242,7 @@ def cbc_warnings(item: Any, kind: str = "holdouts") -> list[str]:
                 elif p == q:
                     out.append(de_en("Holdout-Aufgabe {n}: Option {i} und {j} sind gleich.",
                                      "Holdout task {n}: options {i} and {j} are the same.", n=h + 1, i=i + 1, j=j + 1))
-                elif numbers and all(x == y for k, (x, y) in enumerate(zip(p, q)) if k != pa) \
+                elif numbers and all(x == y for k, (x, y) in enumerate(zip(p, q, strict=True)) if k != pa) \
                         and numbers[p[pa]] != numbers[q[pa]]:
                     worse, better = (i, j) if numbers[p[pa]] > numbers[q[pa]] else (j, i)
                     if warm:
@@ -358,7 +358,7 @@ def score(chosen: Sequence[int], utilities: Sequence[Sequence[float]], person_sh
     if not n:
         return None
     J = len(utilities[0])
-    hits = sum(first_choice(u)[c] for c, u in zip(chosen, utilities))
+    hits = sum(first_choice(u)[c] for c, u in zip(chosen, utilities, strict=True))
     pred = [0.0] * J
     for row in (person_shares if person_shares is not None else [shares(u) for u in utilities]):
         for j, s in enumerate(row):
@@ -366,7 +366,7 @@ def score(chosen: Sequence[int], utilities: Sequence[Sequence[float]], person_sh
     obs = [sum(1 for c in chosen if c == j) / n for j in range(J)]
     ci = intervals.wilson(hits, n)
     return {"n": n, "hits": hits, "hit": hits / n, "lo": ci[0] if ci else None, "hi": ci[1] if ci else None,
-            "mae": sum(abs(p - o) for p, o in zip(pred, obs)) / J, "pred": pred, "obs": obs}
+            "mae": sum(abs(p - o) for p, o in zip(pred, obs, strict=True)) / J, "pred": pred, "obs": obs}
 
 
 def _int(x: Any) -> int:

@@ -143,7 +143,8 @@ def subscale_from_form(form: Any, prefix: str, row_id: str, before: dict[str, An
     if not form.get("subscales"):
         return None
     ids, names = form.getlist(f"{prefix}_id"), form.getlist(f"{prefix}_subscale")
-    name = dict(zip(ids, names)).get(row_id, "")
+    # strict=False: in a form with a field missing in a row (not sent by the editor) that row gets no name, as before
+    name = dict(zip(ids, names, strict=False)).get(row_id, "")
     return " ".join(name.split())[:100] or None
 
 
@@ -184,7 +185,7 @@ def score(vals: Sequence[float | None], seen: Sequence[bool] | None = None) -> f
     has no answer or fewer than MIN_SHOWN were shown. Without seen every statement counts as shown (complete
     rows only)."""
     seen = [True] * len(vals) if seen is None else seen
-    given = [v for v, s in zip(vals, seen) if s]
+    given = [v for v, s in zip(vals, seen, strict=True) if s]
     if len(given) < min(MIN_SHOWN, len(vals)) or not given or any(v is None for v in given):
         return None
     return statistics.fmean(cast(list[float], given))  # no None among them (checked above)
@@ -513,7 +514,7 @@ def spearman_brown(matrix: Sequence[Sequence[float]]) -> float | None:
 def pearson(xs: Iterable[float | None], ys: Iterable[float | None]) -> tuple[float | None, int, float | None]:
     """(r, n, p) over the pairs where both have a value; r and p None below three pairs or without variance.
     p two-sided from the t distribution with n - 2 degrees of freedom."""
-    pairs = [(x, y) for x, y in zip(xs, ys) if x is not None and y is not None
+    pairs = [(x, y) for x, y in zip(xs, ys, strict=True) if x is not None and y is not None
              and math.isfinite(x) and math.isfinite(y)]
     n = len(pairs)
     if n < 3:

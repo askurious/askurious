@@ -253,7 +253,7 @@ def _ranks(values: Sequence[Any]) -> list[float]:
 
 def _by_group(member: Iterable[str | None], values: Iterable[Any]) -> Groups:
     groups: Groups = {}
-    for g, v in zip(member, values):
+    for g, v in zip(member, values, strict=True):
         if g is not None and v is not None:
             groups.setdefault(g, []).append(v)
     return groups
@@ -303,7 +303,7 @@ def _few_note(labels: Iterable[str], sizes: Iterable[int]) -> str:
 
     return (de_en("Zu kleine Gruppen (unter {k} Antworten), nicht im Test: ",
                   "Groups too small (under {k} answers), not in the test: ", k=MIN_GROUP)
-            + ", ".join(one(label, n) for label, n in zip(labels, sizes)) + ".")
+            + ", ".join(one(label, n) for label, n in zip(labels, sizes, strict=True)) + ".")
 
 
 def evaluate_one(survey: Any, h: Hyp, table: Table, lang: str = "de") -> Result:
@@ -596,7 +596,7 @@ def _correlation(survey: Any, h: Hyp, table: Table, out: Result, lang: str, xs: 
             out["notes"].append(_diary_note())
         return out
     fmt = _Fmt(lang)
-    pairs = [(x, y) for x, y in zip(xs, ys) if isinstance(x, float) and isinstance(y, float)]
+    pairs = [(x, y) for x, y in zip(xs, ys, strict=True) if isinstance(x, float) and isinstance(y, float)]
     px, py = [x for x, _ in pairs], [y for _, y in pairs]
     if a == "rho":
         px, py = _ranks(px), _ranks(py)
