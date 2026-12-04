@@ -247,6 +247,15 @@ def app(tmp_path, monkeypatch, _db_template):
         raise orcid_token.requests.ConnectionError("no call to ORCID in tests")
 
     monkeypatch.setattr(orcid_token, "_fetch_keys", _no_orcid)
+    from app import orcid_api
+
+    # nor the public registry (lookup, search): it answers as when ORCID cannot be reached (None, as _get does), so a
+    # search finds only the people of the app and a test that adds a person by iD without a name gives the answer
+    # itself (monkeypatch orcid_api.lookup). A real call hung on pub.orcid.org and its time limit (deploy 2026-12-04).
+    def _no_orcid_api(path, params=None):
+        return None
+
+    monkeypatch.setattr(orcid_api, "_get", _no_orcid_api)
 
     url = None
     if PG_URL:
