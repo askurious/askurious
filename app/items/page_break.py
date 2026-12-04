@@ -1,4 +1,6 @@
 """Page break: splits a block into pages. Has no text and no answer."""
+from typing import Any
+
 from app.items import register
 from app.items.base import (
     FactSheet,  # what the type can do and is for (app/element_types.py)
@@ -25,8 +27,8 @@ class PageBreak(ItemType):
     )
     collects_answer = False
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str) -> dict[str, Any]:
         return {}
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         pass
