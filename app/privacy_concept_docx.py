@@ -1,6 +1,8 @@
 """The Datenschutzkonzept (app/privacy_concept.py) as a Word document, in the language of the person who downloads it;
 the same data as the page Administration > Datenschutz. Built with python-docx."""
 import io
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 from docx import Document
 from docx.shared import Cm, Pt, RGBColor
@@ -11,7 +13,7 @@ from app.lang import de_en
 GREY = RGBColor(0x66, 0x66, 0x5F)
 
 
-def _table(doc, head, rows, widths=None):
+def _table(doc: Any, head: Sequence[str], rows: Iterable[Sequence[Any]], widths: Sequence[float] | None = None) -> Any:
     table = doc.add_table(rows=1, cols=len(head))
     table.style = "Table Grid"
     for cell, text in zip(table.rows[0].cells, head):
@@ -32,13 +34,13 @@ def _table(doc, head, rows, widths=None):
     return table
 
 
-def _muted(doc, text):
+def _muted(doc: Any, text: str) -> None:
     run = doc.add_paragraph().add_run(text)
     run.font.color.rgb = GREY
     run.font.size = Pt(9)
 
 
-def build(c):
+def build(c: dict[str, Any]) -> bytes:
     """c: privacy_concept.build(). Returns the .docx as bytes."""
     doc = Document()
     doc.styles["Normal"].font.size = Pt(10)
@@ -140,7 +142,7 @@ def build(c):
     return out.getvalue()
 
 
-def _dpia(doc, d, statement_label):
+def _dpia(doc: Any, d: dict[str, Any], statement_label: str) -> None:
     """The impact assessment of the AI coding help (privacy_concept.dpia_coding()), section by section."""
     doc.add_paragraph().add_run(d["result"]).bold = True
     for text in d["scope"]:
