@@ -9,6 +9,7 @@ The answer is a list of suggestions: a new base prompt, a new hint per level, ea
 remarks. Nothing changes until the researcher ticks suggestions and takes them over (editor.item_images_review_apply);
 images already made keep their prompt."""
 import json
+from typing import Any
 
 from app import ai
 
@@ -38,7 +39,7 @@ Reasons and remarks in German; write each prompt and hint in the language it is 
 English), do not translate."""
 
 
-def facts(item):
+def facts(item: Any) -> dict[str, Any]:
     """What the text model gets: style, base prompt, attributes with their level hints, example prompts."""
     from app import image_styles
 
@@ -53,14 +54,16 @@ def facts(item):
             "attributes": attrs, "example_prompts": examples}
 
 
-def review(item):
+def review(item: Any) -> dict[str, Any]:
     """{"remarks": [...], "scene": {"old", "suggestion", "why"} | None, "levels": [{"attribute", "level", "label",
     "old", "suggestion", "why"}]}; only suggestions that change something and name a level of this item."""
     data = ai.json_answer(ai.generate_text(INSTRUCTIONS, json.dumps(facts(item), ensure_ascii=False, indent=1),
                                     purpose="image_prompt_review", item_type=item.type))
     labels = item.t(item.survey.default_language).get("levels", {})
     levels = {l["id"]: (a, l) for a in item.kind.prompt_attributes(item) for l in a.get("levels", [])}
-    out = {"remarks": [str(r)[:500] for r in ai.as_list(data.get("remarks")) if str(r).strip()][:10], "scene": None, "levels": []}
+    out: dict[str, Any] = {
+        "remarks": [str(r)[:500] for r in ai.as_list(data.get("remarks")) if str(r).strip()][:10], "scene": None,
+        "levels": []}
     scene, old = data.get("scene"), (item.config.get("scene") or "").strip()
     if isinstance(scene, dict) and not item.kind.level_images_on(item) and str(scene.get("suggestion") or "").strip() not in ("", old):
         out["scene"] = {"old": old, "suggestion": str(scene["suggestion"]).strip()[:2000], "why": str(scene.get("why") or "")[:500]}
@@ -75,7 +78,7 @@ def review(item):
     return out
 
 
-def apply(item, scene=None, hints=None):
+def apply(item: Any, scene: str | None = None, hints: dict[str, str] | None = None) -> None:
     """Take over the ticked suggestions: a new base prompt and {level id: new hint}."""
     import copy
 
@@ -85,5 +88,6 @@ def apply(item, scene=None, hints=None):
     for a in config.get("attributes", []):
         for level in a.get("levels", []):
             if level["id"] in (hints or {}):
-                level["hint"] = " ".join(hints[level["id"]].split())[:300]
+                # hints is not None here: the level id was found in it just above
+                level["hint"] = " ".join(hints[level["id"]].split())[:300]  # type: ignore[index]
     item.config = config
