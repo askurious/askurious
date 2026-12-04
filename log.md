@@ -8747,3 +8747,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/zip_limits.py (liest Zahl der Einträge und Größe des Zentralverzeichnisses einer ZIP-Datei aus dem Endsatz, bevor zipfile sie liest; 2 Funktionen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Neue Deklarationen waren nicht nötig.
 - Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich. In der Testdatei jeder Aufruf alt gegen neu (11 Aufrufe): gleich. Dazu 6000 Zufallsrunden mit echten ZIP-Dateien (mit und ohne Kommentar), gebauten Endsätzen mit zufälligen Zahlen, Größen und Kommentarlängen, ZIP64-Sätzen mit und ohne passenden Locator, Signaturen im Offset-Feld, abgeschnittenen und zufälligen Bytes, bytearray und falschen Typen (12 000 Aufrufe): alle gleich.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 136: Omega-Bootstrap als eigene Schätzung annotiert
+
+- app/omega_job.py (Perzentil-Bootstrap von McDonalds ω je Skala als eigene Schätzung; 1 Funktion) trägt Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- Deklaration: `found` in run.
+- Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. In zwei Testdateien jeder Aufruf von run alt gegen neu (8 Aufrufe, mit dem echten Bootstrap): gleich. Dazu 6000 Zufallsrunden (0 bis 5 Skalen, Schlüssel verschiedener Art, Personen vorhanden oder nicht, pooled in jeder Form, fehlende Felder, mit und ohne Fortschritt; intervals.omega_boot als gleicher Ersatz für beide, dessen Aufrufe mitverglichen wurden; 6000 Aufrufe): alle gleich.
