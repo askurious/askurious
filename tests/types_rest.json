@@ -217,6 +217,7 @@
   "app.items.paired",
   "app.items.personal_code",
   "app.items.psm",
+  "app.items.q_sort",
   "app.items.ranking",
   "app.items.sample_map",
   "app.items.side_by_side",

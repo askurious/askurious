@@ -8475,3 +8475,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - `image_rights.from_bytes` fängt jetzt auch Pillows `DecompressionBombError`: ein Bild, dessen Kopf mehr Pixel angibt, als Pillow öffnet (über etwa 179 Megapixel), liest sich als Bild ohne Rechteangaben. Vorher lief der Fehler durch, denn er ist kein OSError, und die Aufrufer (`asset_rights.suggested`, `comment_shots.attribution`) fangen nur OSError: die Seite hätte mit einem Serverfehler geantwortet. Aufgefallen bei der Typisierung (Schritt 90); Uploads prüft media.open_image schon vorher auf 50 Megapixel.
 - Test: tests/editor/test_image_rights.py, test_image_too_large_for_pillow_gives_no_rights (PNG-Kopf mit 20 000 × 20 000 Pixeln).
+
+## 2026-12-04: Typen im Rechenkern, Schritt 91: Q-Sort annotiert
+
+- app/items/q_sort.py (Funktion quasi_normal für das annähernd normale Raster und 31 Methoden der Klasse QSort mit Raster, Lesen der Sortierung, Vorsortierung, Export, Codebuch und Ergebnissen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- Deklarationen: `data: Any` in _read (was die Seite schickt; jeder Teil wird danach geprüft, mypy unterschied sonst nicht zwischen dem geprüften und dem gelesenen `get`), `used` und `out` (ohne Wert vor der Tupelzuweisung), `caps`, `cols`, `out`, `kinds`, `values`, `rows`.
+- Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. In elf Testdateien jeder Aufruf der Methoden und der Modulfunktion mit alt und neu verglichen (1807 Aufrufe, 29 der 32 Funktionen kamen vor): alle gleich. Dazu 6000 Zufallsrunden über alle 32 Funktionen mit eigenen und berechneten Rastern, Vorsortierung, falschen Werten, kaputten Seiten und Editorformularen (192 000 Aufrufe): alle gleich.
