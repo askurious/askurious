@@ -200,6 +200,7 @@
   "app.intervals",
   "app.item_source",
   "app.items.maxdiff",
+  "app.items.paired",
   "app.items.side_by_side",
   "app.latent_class",
   "app.lc_regression",
