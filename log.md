@@ -8391,3 +8391,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/log_mask.py (vier Funktionen und die Klassen MaskTokens und MaskingFormatter mit drei Methoden: Tokens in Pfaden, Cron-Schlüssel und Parameter-Tokens maskieren, Steuerzeichen als Escapes, Filter und Formatierer der Logger) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
 - Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf den Import von Any; in drei Testdateien jeder Aufruf von mask, _mask_lines und _escape mit alt und neu verglichen (79 Aufrufe): alle gleich. Dazu 100 000 zufällige Texte aus allen maskierten Pfaden, Parametern und Steuerzeichen für mask und _mask_lines und 5000 Protokolleinträge für Filter und Formatierer (210 000 Vergleiche): alle gleich. install läuft in jedem Testlauf beim Start der App.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 78: Streudiagramm-Rückmeldung annotiert
+
+- app/items/sample_map.py (fünf Methoden der Klasse SampleMap: Vorgaben, Bearbeiten, Kandidaten für X und Y, Prüfung) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- Nur Annotationen. Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf den Import von Any; in fünf Testdateien jeder Aufruf der fünf Methoden mit alt und neu verglichen (15 Aufrufe): alle gleich. Dazu die Vorgaben in sieben Sprachen und 5000 zufällige Formulare für update_from_form (5008 Aufrufe): alle gleich.

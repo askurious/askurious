@@ -207,6 +207,7 @@
   "app.items.maxdiff",
   "app.items.paired",
   "app.items.ranking",
+  "app.items.sample_map",
   "app.items.side_by_side",
   "app.items.slider",
   "app.items.text",
