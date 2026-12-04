@@ -229,6 +229,7 @@
   "app.items.image",
   "app.items.image_mark",
   "app.items.maxdiff",
+  "app.items.page_break",
   "app.items.paired",
   "app.items.personal_code",
   "app.items.position2d",

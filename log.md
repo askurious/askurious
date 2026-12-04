@@ -8661,3 +8661,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/panel/job.py (die Panelmodelle als eigene Schätzung: Ergebnis als JSON, Aufruf von panel_models.numbers; 2 Funktionen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Keine neuen Deklarationen.
 - Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. Im Test der Panelmodelle jeder Aufruf von plain alt gegen neu (3 Aufrufe): alle gleich. Dazu 6000 Zufallsrunden mit verschachtelten Ergebnissen aus numpy-Zahlen aller Breiten, Arrays, Wahrheitswerten, NaN und Unendlich, Tupeln und Schlüsseln, die keine Texte sind; run mit demselben Ersatz für panel_models.numbers, mit und ohne Fortschritt (12 000 Aufrufe): alle gleich, verglichen samt Typen.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 121: Seitenumbruch annotiert
+
+- app/items/page_break.py (Elementtyp Seitenumbruch; die 2 Methoden default_texts und update_from_form) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Keine neuen Deklarationen.
+- Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. In sieben Testdateien (Editor, Undo, Seiten im Block, Seite behalten, Teilnahme, Elementsymbole, Papierfassung) jeder Aufruf der Klasse alt gegen neu (2 Aufrufe): alle gleich. Dazu 6000 Zufallsrunden mit Sprachen, falschen Typen und Formularen, Element und Formular danach verglichen (12 000 Aufrufe): alle gleich.
