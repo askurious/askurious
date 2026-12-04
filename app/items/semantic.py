@@ -2,6 +2,9 @@
 7-point scale. Reverse coding per pair is recoded in the export (points + 1 - value), so the
 positive pole can be shown on either side to avoid response sets."""
 
+from collections.abc import Callable, Sequence
+from typing import Any
+
 from app import rows, scales
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
@@ -57,23 +60,23 @@ class SemanticDifferential(ItemType):
                    "The robot seems: cold – warm, unfriendly – friendly")],
     )
 
-    def default_level(self, item):
+    def default_level(self, item: Any) -> str:
         # validated constructs are scored as means (quasi-interval), everything else counts as ordinal
         from app import constructs
 
         return "metric" if constructs.toolbox_key(item) else "ordinal"
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {"points": 7, "numbers": False, "randomize": False,
                 "pairs": [{"id": _nid(), "code": "", "reverse": False}]}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         return {"question": "", "pairs": {}}
 
-    def one_click(self, item):
+    def one_click(self, item: Any) -> bool:
         return True
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         config, texts = dict(item.config), dict(item.texts or {})
         lt = dict(texts.get(lang, {}))
         lt["question"] = form.get("question", "").strip()
@@ -82,7 +85,7 @@ class SemanticDifferential(ItemType):
         lefts, rights = form.getlist("pair_left"), form.getlist("pair_right")
         reverse = set(form.getlist("pair_reverse"))
         if structural:
-            pairs = []
+            pairs: list[dict[str, Any]] = []
             before = {p["id"]: p for p in config.get("pairs", [])}
             for pid, code, left, right in zip(ids, codes, lefts, rights):
                 if not (code.strip() or left.strip() or right.strip()):
@@ -106,15 +109,15 @@ class SemanticDifferential(ItemType):
         texts[lang] = lt
         item.config, item.texts = config, texts
 
-    def order_codes(self, item):
+    def order_codes(self, item: Any) -> dict[str, str] | None:
         if not read_cfg(item).get("randomize"):
             return None
         return {p["id"]: self.pair_code(item, i, p) for i, p in enumerate(read_cfg(item).get("pairs", []))}
 
-    def pair_code(self, item, index, pair):
+    def pair_code(self, item: Any, index: int, pair: dict[str, Any]) -> str:
         return pair.get("code") or f"{item.code}_{index + 1}"
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[str, str, dict[str, str]]:
         """Results page: every scale point with the poles at the ends (swapped for a reversed pair)."""
         points = read_cfg(item)["points"]
         pair = next((p for p in self.pairs(item, item.survey.default_language) if p["export_code"] == column), None)
@@ -124,7 +127,8 @@ class SemanticDifferential(ItemType):
             labels["1"], labels[str(points)] = left, right
         return self.result_kind, "", labels
 
-    def profile(self, item, columns, passes, captions, lang):
+    def profile(self, item: Any, columns: Sequence[dict[str, Any]], passes: Sequence[int | None] | None, captions: Any,
+                lang: str | None) -> dict[str, Any] | None:
         """Results page: the polarity profile, one row per pair between its poles (swapped for a reversed pair, as
         the recoded values are). Per pass of a loop one series: its location on every pair (median with the
         quartiles when ordinal, the mean with one SD when metric) and a line through them (Kennlinie). x is in
@@ -135,10 +139,10 @@ class SemanticDifferential(ItemType):
         if points < 2:
             return None
 
-        def x(v):
+        def x(v: Any) -> float:
             return round(5 + 90 * (min(max(float(v), 1), points) - 1) / (points - 1), 2)
 
-        def location(c):
+        def location(c: dict[str, Any]) -> dict[str, Any] | None:
             if c.get("type") == "ord" and c.get("median"):
                 lo, hi = float(c["q1"]["value"]), float(c["q3"]["value"])
                 mid = float(c["median"]["value"])
@@ -155,7 +159,7 @@ class SemanticDifferential(ItemType):
         series = [{"pass": n, "caption": (captions[n].split(": ", 1)[1] if ": " in captions[n] else captions[n]) if n else "",
                    "label": captions[n] if n else ""}
                   for n in (passes or [None])]
-        rows_out = []
+        rows_out: list[dict[str, Any]] = []
         for p in self.pairs(item, lang):
             left, right = plain(p["left"]), plain(p["right"])
             if p.get("reverse"):
@@ -171,19 +175,20 @@ class SemanticDifferential(ItemType):
                 "rows": rows_out, "series": series, "metric": item.kind.level(item) == "metric"}
 
     # piping: each pair by its column; the text is the chosen point as a number (1 = the left pole)
-    def pipe_parts(self, item, lang):
+    def pipe_parts(self, item: Any, lang: str | None) -> list[tuple[str, str]]:
         from app.items.base import plain
 
         return [(p["export_code"], f"{plain(p['left'])} – {plain(p['right'])}") for p in self.pairs(item, lang)]
 
-    def pipe_part_text(self, item, answer, name, lang):
+    def pipe_part_text(self, item: Any, answer: Any, name: str, lang: str | None) -> str:
         for i, p in enumerate(read_cfg(item).get("pairs", [])):
             if self.pair_code(item, i, p) == name:
                 v = (answer or {}).get(p["id"]) if isinstance(answer, dict) else None
                 return str(v) if isinstance(v, int) else ""
         return ""
 
-    def pairs(self, item, lang, order=None, answers=None):
+    def pairs(self, item: Any, lang: str | None, order: Sequence[str] | None = None,
+              answers: Any = None) -> list[dict[str, Any]]:
         """answers: the answers so far of the person who sees the page; the pairs not shown to them are left
         out (app/rows.py). Without them every pair (editor, export, results)."""
         ptexts = item.t(lang).get("pairs", {})
@@ -196,34 +201,34 @@ class SemanticDifferential(ItemType):
             found.sort(key=lambda r: rank.get(r["id"], len(rank)))
         return found
 
-    def row_conditions(self, item, lang):
+    def row_conditions(self, item: Any, lang: str | None) -> Any:
         """The editor's part "Gegensatzpaare nur manchen zeigen"."""
         from app.items.base import plain
 
         return rows.editor_view(item, [(p, f"{plain(p['left'])} – {plain(p['right'])}", p["export_code"])
                                        for p in self.pairs(item, lang)], lang)
 
-    def applies(self, item, answers):
+    def applies(self, item: Any, answers: Any) -> bool:
         pairs = read_cfg(item).get("pairs", [])
         return not pairs or len(rows.hidden(pairs, answers, item.survey)) < len(pairs)
 
-    def missing_codes(self, item, column):
+    def missing_codes(self, item: Any, column: str) -> tuple[int, ...]:
         """-77 (not shown) for the column of a pair that only some people see."""
         for i, p in enumerate(read_cfg(item).get("pairs", [])):
             if p.get("when") and self.pair_code(item, i, p) == column:
                 return (rows.NOT_SHOWN,)
         return ()
 
-    def remap_config(self, config, twin):
+    def remap_config(self, config: dict[str, Any], twin: Callable[[Any], Any]) -> dict[str, Any]:
         if not rows.conditional(config.get("pairs", [])):
             return config
         return {**config, "pairs": rows.remap(config["pairs"], twin)}
 
-    def check_warnings(self, item):
+    def check_warnings(self, item: Any) -> list[str]:
         return super().check_warnings(item) + scales.subscale_warnings(item)
 
-    def validate(self, item):
-        problems = []
+    def validate(self, item: Any) -> list[str]:
+        problems: list[str] = []
         pairs = read_cfg(item).get("pairs", [])
         if not pairs:
             problems.append(de_en("mindestens ein Gegensatzpaar", "at least one opposite pair"))
@@ -239,7 +244,9 @@ class SemanticDifferential(ItemType):
                                   name=bad[0]))
         return problems + rows.problems(item, pairs, lambda i, p: self.pair_code(item, i, p), "Zeile")
 
-    def parse_answer(self, item, form, lang="de", meta=None, answers=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Any = None,
+                     answers: Any = None) -> dict[str, Any]:
+        answer: dict[str, Any]  # pair id: point, and the pairs not shown
         points, answer, missing = read_cfg(item)["points"], {}, 0
         gone = rows.hidden(read_cfg(item).get("pairs", []), answers, item.survey)
         if gone:
@@ -257,19 +264,19 @@ class SemanticDifferential(ItemType):
                                  "Please rate all pairs ({n} still open).", n=missing))
         return answer
 
-    def display_value(self, item, form, meta=None):
-        out = {}
+    def display_value(self, item: Any, form: Any, meta: Any = None) -> dict[str, int]:
+        out: dict[str, int] = {}
         for p in read_cfg(item).get("pairs", []):
             v = form.get(f"i{item.id}_{p['id']}", "")
             if whole(v) is not None:
                 out[p["id"]] = whole(v)
         return out
 
-    def is_missing(self, item, answer):
+    def is_missing(self, item: Any, answer: Any) -> bool:
         gone = rows.hidden_in(answer)
         return any((answer or {}).get(p["id"]) is None for p in read_cfg(item).get("pairs", []) if p["id"] not in gone)
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         ptexts = item.text("pairs") or {}
         return [(self.pair_code(item, i, p),
                  f"{ptexts.get(p['id'], {}).get('left', '')} – {ptexts.get(p['id'], {}).get('right', '')}"
@@ -277,7 +284,8 @@ class SemanticDifferential(ItemType):
                  + (f" [nur gezeigt, wenn {rows.text(item, p)}; {rows.NOT_SHOWN} = nicht gezeigt]" if p.get("when") else ""))
                 for i, p in enumerate(read_cfg(item).get("pairs", []))]
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
+        out: dict[str, Any]  # column: recoded point, or the code for not shown
         points, out = read_cfg(item)["points"], {}
         gone = rows.hidden_in(answer)
         for i, p in enumerate(read_cfg(item).get("pairs", [])):

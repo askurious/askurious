@@ -222,6 +222,7 @@
   "app.items.q_sort",
   "app.items.ranking",
   "app.items.sample_map",
+  "app.items.semantic",
   "app.items.side_by_side",
   "app.items.slider",
   "app.items.text",
