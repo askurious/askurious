@@ -1,15 +1,16 @@
 """Replace restricted instrument wording at the public boundary, without changing a shared cached state."""
 import hashlib
+from typing import Any
 
 from app import constructs, export
 from app.boards.base import item_ref
 from app.boards.tiles import _median, split_vars
 
 
-def _scale(tile, item, suffix):
+def _scale(tile: dict[str, Any], item: Any, suffix: str) -> dict[str, Any]:
     """The numeric result, identified by the same variables as the data export; never question/anchor texts."""
-    safe = {k: tile[k] for k in ("key", "view", "w", "x", "pct", "n", "by", "shape", "few", "first", "ordinal",
-                                "merged", "unsplit", "sample") if k in tile}
+    safe: dict[str, Any] = {k: tile[k] for k in ("key", "view", "w", "x", "pct", "n", "by", "shape", "few", "first",
+                                                "ordinal", "merged", "unsplit", "sample") if k in tile}
     safe.update(title=item.code + suffix, code=item.code + suffix)
     # The grouping question is independent of the restricted instrument. Its labels are not instrument wording.
     if "by_title" in tile:
@@ -19,8 +20,8 @@ def _scale(tile, item, suffix):
     if "levels" in tile:
         safe["levels"] = levels
 
-    def row(own, n, split=False):
-        kept = {k: own[k] for k in ("n", "few", "reverse", "mean", "sd", "segs", "means") if k in own}
+    def row(own: dict[str, Any], n: int, split: bool = False) -> dict[str, Any]:
+        kept: dict[str, Any] = {k: own[k] for k in ("n", "few", "reverse", "mean", "sd", "segs", "means") if k in own}
         variable = own.get("variable") or f"{item.code}_{n + 1}"
         kept.update(variable=variable + suffix, label=variable + suffix)
         if "median" in own:
@@ -43,7 +44,7 @@ def _scale(tile, item, suffix):
     return safe
 
 
-def without_wording(board, state):
+def without_wording(board: Any, state: dict[str, Any]) -> dict[str, Any]:
     """Public HTML, iframe and polling use this projection; member/participant views keep their own wording.
 
     Only the existing NOT_SHARED policy applies. No licence judgement is inferred from names or text similarity.
@@ -53,7 +54,7 @@ def without_wording(board, state):
     if not items:
         return state
     grouping = split_vars(board.survey, state.get("lang")) if any(t.get("by") for t in state.get("tiles") or []) else {}
-    tiles = []
+    tiles: list[dict[str, Any]] = []
     for tile in state.get("tiles") or []:
         key = tile.get("key") or ""
         item_id, row_id = item_ref(key) if key.startswith("item:") else (None, None)

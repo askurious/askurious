@@ -179,6 +179,7 @@
   "app.audio_length",
   "app.backups",
   "app.bibliography",
+  "app.boards.public_wording",
   "app.bounded",
   "app.carry",
   "app.cbc_analysis",
