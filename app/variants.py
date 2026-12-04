@@ -15,7 +15,9 @@ nothing about PDFs; app/study_conditions.py draws the result."""
 import difflib
 import html
 import re
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from app.items.base import inline_rich
 
@@ -39,9 +41,11 @@ class Seg:
     branches: tuple = ()
 
 
-def parse(text):
+def parse(text: str | None) -> list[tuple[str, tuple[str, ...]]]:
     """[(word, style)] of a text of the questionnaire with its formatting marks (app/items/base.py)."""
     rich = str(inline_rich(text or "")).replace("<br>", "\n")
+    out: list[tuple[str, tuple[str, ...]]]
+    active: list[str]
     out, active = [], []
     for match in _PIECE.finditer(rich):
         if match.group(3) is None:
@@ -57,21 +61,21 @@ def parse(text):
     return out
 
 
-def _is_word(token):
+def _is_word(token: Sequence[Any]) -> bool:
     return any(ch.isalnum() for ch in token[0])
 
 
-def _words(tokens):
+def _words(tokens: Iterable[Sequence[Any]]) -> int:
     return sum(1 for token in tokens if _is_word(token))
 
 
-def _pairs(a, b):
+def _pairs(a: Sequence[Any], b: Sequence[Any]) -> list[tuple[int, int]]:
     """[(index in a, index in b)] of what the two have in common, in order."""
     return [(m.a + i, m.b + i) for m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks()
             for i in range(m.size)]
 
 
-def _common(seqs):
+def _common(seqs: Sequence[Sequence[Any]]) -> tuple[list[Any], list[list[int]]]:
     """(tokens that all sequences hold in the same order, [[where each of them lies] per sequence])."""
     kept = list(seqs[0])
     changed = True
@@ -84,15 +88,17 @@ def _common(seqs):
     return kept, [[b for _, b in _pairs(kept, seq)] for seq in seqs]
 
 
-def _runs(kept, places, seqs):
+def _runs(kept: list[Any], places: list[list[int]],
+          seqs: Sequence[Sequence[Any]]) -> list[tuple[list[int], list[int], tuple[Any, ...]]]:
     """[(start per sequence, end per sequence, tokens)] of the shared runs worth keeping: unbroken in every sequence,
     and MIN_WORDS long unless it stands at the very start or the very end of the text."""
+    runs: list[tuple[int, int]]
     runs, start = [], 0
     for i in range(1, len(kept) + 1):
         if i == len(kept) or any(p[i] != p[i - 1] + 1 for p in places):
             runs.append((start, i))
             start = i
-    out = []
+    out: list[tuple[list[int], list[int], tuple[Any, ...]]] = []
     for a, b in runs if kept else []:
         begin, end = [p[a] for p in places], [p[b - 1] + 1 for p in places]
         at_edge = not any(begin) or all(e == len(seq) for e, seq in zip(end, seqs))
@@ -101,14 +107,14 @@ def _runs(kept, places, seqs):
     return out
 
 
-def _similar(a, b):
+def _similar(a: Sequence[Any], b: Sequence[Any]) -> bool:
     a, b = [t for t in a if _is_word(t)], [t for t in b if _is_word(t)]
     return bool(a and b) and difflib.SequenceMatcher(None, a, b, autojunk=False).ratio() >= SIMILAR
 
 
-def _clusters(groups):
+def _clusters(groups: list[Any]) -> list[list[Any]]:
     """The groups of a fork, those that resemble each other together, in the order of their first level."""
-    clusters = []
+    clusters: list[list[Any]] = []
     for group in groups:
         near = [c for c in clusters if any(_similar(group[1], other[1]) for other in c)]
         merged = [group] + [g for c in near for g in c]
@@ -116,9 +122,9 @@ def _clusters(groups):
     return sorted((sorted(c, key=lambda g: g[0]) for c in clusters), key=lambda c: c[0][0])
 
 
-def _fork(groups):
+def _fork(groups: list[Any]) -> list[Seg]:
     """[Seg] of a stretch where the versions part: `groups` is [(levels, tokens)]."""
-    distinct = {}
+    distinct: dict[tuple[Any, ...], list[Any]] = {}
     for levels, tokens in groups:
         distinct.setdefault(tuple(tokens), []).extend(levels)
     groups = [(tuple(sorted(levels)), list(tokens)) for tokens, levels in distinct.items()]
@@ -128,7 +134,7 @@ def _fork(groups):
     clusters = _clusters(groups) if len(groups) > 2 else [[g] for g in sorted(groups, key=lambda g: g[0])]
     if len(clusters) == 1:  # they all resemble each other, and _segments has just found nothing more to share
         clusters = [[g] for g in sorted(groups, key=lambda g: g[0])]
-    branches = []
+    branches: list[tuple[tuple[Any, ...], tuple[Seg, ...]]] = []
     for cluster in clusters:
         lv = tuple(sorted(x for group in cluster for x in group[0]))
         inner = _segments(cluster) if len(cluster) > 1 else ([Seg(lv, tuple(cluster[0][1]))] if cluster[0][1] else [])
@@ -136,13 +142,14 @@ def _fork(groups):
     return [Seg(levels, branches=tuple(branches))]
 
 
-def _segments(groups):
+def _segments(groups: list[Any]) -> list[Seg]:
     """[Seg] of [(levels, tokens)], one group per different version."""
     seqs = [g[1] for g in groups]
     levels = tuple(sorted(lv for g in groups for lv in g[0]))
     if sum(len(s) for s in seqs) > MAX_TOKENS:
         return _fork(groups) if len({tuple(s) for s in seqs}) > 1 else [Seg(levels, tuple(seqs[0]))]
     kept, places = _common(seqs)
+    out: list[Seg]
     out, pos = [], [0] * len(seqs)
     for begin, end, tokens in _runs(kept, places, seqs):
         if any(b > p for b, p in zip(begin, pos)):
@@ -154,17 +161,17 @@ def _segments(groups):
     return out
 
 
-def _gap(groups, begin, end):
+def _gap(groups: list[Any], begin: list[int], end: list[int]) -> list[Seg]:
     return _fork([(g[0], g[1][b:e]) for g, b, e in zip(groups, begin, end)])
 
 
-def align(texts):
+def align(texts: Iterable[str | None]) -> list[Seg]:
     """[Seg] of the versions, one text per level. Versions that are the same count as one."""
     return _fork_top([parse(text) for text in texts])
 
 
-def _fork_top(seqs):
-    distinct = {}
+def _fork_top(seqs: list[list[Any]]) -> list[Seg]:
+    distinct: dict[tuple[Any, ...], list[int]] = {}
     for level, tokens in enumerate(seqs):
         distinct.setdefault(tuple(tokens), []).append(level)
     groups = [(tuple(levels), list(tokens)) for tokens, levels in distinct.items()]
@@ -173,9 +180,9 @@ def _fork_top(seqs):
     return _segments(groups)
 
 
-def flatten(segs, level):
+def flatten(segs: Iterable[Seg], level: int) -> list[tuple[tuple[Any, ...], int]]:
     """[(tokens, how many levels share them)] of one level in its reading order."""
-    out = []
+    out: list[tuple[tuple[Any, ...], int]] = []
     for seg in segs:
         if seg.branches:
             for levels, inner in seg.branches:
@@ -186,7 +193,7 @@ def flatten(segs, level):
     return out
 
 
-def _ends_sentence(tokens, i):
+def _ends_sentence(tokens: Sequence[Any], i: int) -> bool:
     """Whether a sentence or paragraph ends with tokens[i]: a line break, or .!? (a closing quote may follow) before a
     space. "90 %" or "z.B." inside a sentence have no such space; an abbreviation with one only makes a row shorter."""
     word = tokens[i][0]
@@ -200,8 +207,9 @@ def _ends_sentence(tokens, i):
     return following >= len(tokens) or not tokens[following][0].strip()
 
 
-def _sentences(tokens):
+def _sentences(tokens: Iterable[Any]) -> list[tuple[list[Any], bool]]:
     """[(tokens of a sentence with the space after it, whether it is complete)]."""
+    out: list[tuple[list[Any], bool]]
     out, start, i = [], 0, 0
     tokens = list(tokens)
     while i < len(tokens):
@@ -218,7 +226,7 @@ def _sentences(tokens):
     return out
 
 
-def _closed(pieces):
+def _closed(pieces: Iterable[Iterable[Any]]) -> bool:
     """Whether every level's text so far ends a sentence."""
     for level in pieces:
         words = [t for tokens, _ in level for t in tokens if t[0].strip() or t[0].startswith("\n")]
@@ -228,22 +236,24 @@ def _closed(pieces):
     return True
 
 
-def rows(segs, n):
+def rows(segs: Sequence[Seg], n: int) -> list[tuple[str, Any]]:
     """The aligned text as rows to read: ("same", tokens) for whole sentences all n levels share, ("differ", [pieces per
     level]) for sentences that differ, each in full in every level, pieces as `flatten` gives them.
 
     A fork cuts a text at the word that differs, which is right for marking and tiring as a layout: it leaves half a
     headline in a row of its own, and a sentence with four differences in nine rows (Philipp 2026-11-04). A shared
     stretch stands on its own only as whole sentences; a part of a sentence stays with what differs in it."""
+    out: list[tuple[str, Any]]
+    open_row: list[list[Any]] | None
     out, open_row = [], None
 
-    def close():
+    def close() -> None:
         nonlocal open_row
         if open_row is not None:
             out.append(("differ", open_row))
             open_row = None
 
-    def same(tokens):
+    def same(tokens: Iterable[Any]) -> None:
         if out and out[-1][0] == "same":
             out[-1] = ("same", out[-1][1] + tuple(tokens))
         else:
@@ -272,7 +282,7 @@ def rows(segs, n):
     return out
 
 
-def trim(pieces):
+def trim(pieces: Iterable[tuple[Any, Any]]) -> list[tuple[list[Any], Any]]:
     """Pieces without the space at their start and end."""
     pieces = [(list(tokens), shared) for tokens, shared in pieces if tokens]
     while pieces and not pieces[0][0][0][0].strip():
@@ -286,7 +296,7 @@ def trim(pieces):
     return pieces
 
 
-def counts(segs, n):
+def counts(segs: Sequence[Seg], n: int) -> tuple[int, list[int]]:
     """(words all n levels share, [words of each level that not all share])."""
     shared = sum(_words(seg.tokens) for seg in segs if not seg.branches and len(seg.levels) == n)
     return shared, [sum(_words(tokens) for tokens, k in flatten(segs, level) if k < n) for level in range(n)]

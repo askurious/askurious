@@ -321,6 +321,7 @@
   "app.transcript_export",
   "app.ui_i18n",
   "app.variable_names",
+  "app.variants",
   "app.vignette_positions",
   "app.vignettes",
   "app.webm_duration",
