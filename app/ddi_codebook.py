@@ -27,6 +27,8 @@ No answers go in. public=True (Zenodo, Coscine) describes the columns of their c
 wording of constructs without a general publication permission (export.withheld), as app/ddi.build does.
 """
 import xml.etree.ElementTree as ET
+from collections.abc import Iterable
+from typing import Any
 
 from app import brand, ddi
 
@@ -40,11 +42,11 @@ VOCAB_NAMES = {"TimeMethod": "DDI Time Method", "SamplingProcedure": "DDI Sampli
                "KindOfData": "DDI Kind of Data", "TypeOfInstrument": "DDI Type of Instrument"}
 
 
-def _q(tag):
+def _q(tag: str) -> str:
     return f"{{{NS}}}{tag}"
 
 
-def _sub(parent, tag, text=None, lang=None, **attrs):
+def _sub(parent: ET.Element, tag: str, text: Any = None, lang: str | None = None, **attrs: Any) -> ET.Element:
     el = ET.SubElement(parent, _q(tag))
     if text is not None:
         el.text = ddi._clean(text)
@@ -56,7 +58,7 @@ def _sub(parent, tag, text=None, lang=None, **attrs):
     return el
 
 
-def _concept(parent, vocabulary, term, words="", lang="en"):
+def _concept(parent: ET.Element, vocabulary: str, term: str, words: str = "", lang: str = "en") -> None:
     """A vocabulary term (concept with vocab and vocabURI) and its words (txt) in an element of conceptualTextType."""
     version = ddi.VOCABULARIES[vocabulary]
     _sub(parent, "concept", term, vocab=VOCAB_NAMES[vocabulary], vocabURI=f"{ddi.CV}{vocabulary}/{version}")
@@ -64,7 +66,8 @@ def _concept(parent, vocabulary, term, words="", lang="en"):
         _sub(parent, "txt", words, lang=lang)
 
 
-def build(survey, lang=None, public=False, open_answers=False, material=()):
+def build(survey: Any, lang: str | None = None, public: bool = False, open_answers: bool = False,
+          material: Iterable[str] = ()) -> bytes:
     """The DDI Codebook 2.5 XML of the survey as bytes (UTF-8); arguments as app/ddi.build; material: the names of
     the other files of a deposit (app/zenodo.package), listed as otherMat with what they hold. Written in the order of
     the schema: this file, the study (citation, information, method, access, other material), the data file, its
@@ -107,7 +110,7 @@ def build(survey, lang=None, public=False, open_answers=False, material=()):
 class _Cb:
     """What the parts of build() share: the survey, its languages, the instruments left out, the research plan."""
 
-    def __init__(self, survey, withheld):
+    def __init__(self, survey: Any, withheld: set[Any]) -> None:
         self.survey, self.withheld = survey, withheld
         self.langs = ddi._languages(survey)
         self.default = survey.default_language
@@ -115,7 +118,7 @@ class _Cb:
         self.sample = self.plan.get("sample") or {}
         self.qualitative = getattr(survey, "interview", None) is not None
 
-    def title_stmt(self, parent):
+    def title_stmt(self, parent: ET.Element) -> ET.Element:
         stmt = _sub(parent, "titlStmt")
         _sub(stmt, "titl", self.survey.title, lang=self.default)
         for lng in self.langs[1:]:
@@ -124,7 +127,7 @@ class _Cb:
         return stmt
 
 
-def _citation(cb, citation):
+def _citation(cb: _Cb, citation: ET.Element) -> Any:
     """Title and numbers, the team, the funding, the publisher, the series of a panel, where it is held; returns the
     panel (ddi.series) or None."""
     survey, default = cb.survey, cb.default
@@ -159,7 +162,7 @@ def _citation(cb, citation):
     return panel
 
 
-def _study_info(cb, info):
+def _study_info(cb: _Cb, info: ET.Element) -> None:
     """Subject, abstract and the summary: dates, country and region, unit, population, kind of data."""
     from app import geoip, study_plan
 
@@ -197,7 +200,7 @@ def _study_info(cb, info):
              "Qualitative data" if cb.qualitative else "Quantitative data")
 
 
-def _method(cb, collection):
+def _method(cb: _Cb, collection: ET.Element) -> None:
     """Time method, sampling, the planned sample, modes, instrument and weight of the data collection."""
     from app import weights
 
@@ -230,7 +233,7 @@ def _method(cb, collection):
         _sub(collection, "weight", "Weight of the participation: " + weights.codebook_note(survey, "en"), lang="en")
 
 
-def _other_study_material(study, survey, panel):
+def _other_study_material(study: ET.Element, survey: Any, panel: Any) -> None:
     """The other waves of a panel and the publications."""
     pubs = ddi.publications(survey)
     if not (pubs or panel):
@@ -247,7 +250,7 @@ def _other_study_material(study, survey, panel):
         _sub(rel, "ExtLink", URI=f"https://doi.org/{pub_doi}")
 
 
-def _file(cb, root, book, public):
+def _file(cb: _Cb, root: ET.Element, book: list[Any], public: bool) -> None:
     file = _sub(root, "fileDscr", ID="F1")
     text = _sub(file, "fileTxt")
     _sub(text, "fileName", ddi.data_file_name(cb.survey, public), lang="en")
@@ -257,7 +260,7 @@ def _file(cb, root, book, public):
     _sub(text, "fileType", "CSV (UTF-8, comma separated)", lang="en")
 
 
-def _variables(cb, data, book):
+def _variables(cb: _Cb, data: ET.Element, book: list[Any]) -> None:
     """One var per column of the codebook."""
     from app import weights
 
@@ -271,7 +274,7 @@ def _variables(cb, data, book):
         _variable(cb, data, n, row, context)
 
 
-def _variable(cb, data, n, row, context):
+def _variable(cb: _Cb, data: ET.Element, n: int, row: Any, context: dict[str, Any]) -> None:
     default = cb.default
     col = row[0]
     item = context["column_item"].get(col)
@@ -309,7 +312,7 @@ def _variable(cb, data, n, row, context):
     _sub(var, "varFormat", type="numeric" if numeric else "character", schema="other")
 
 
-def _question(cb, var, item, col):
+def _question(cb: _Cb, var: ET.Element, item: Any, col: str) -> None:
     """The wording: a statement of a battery has its stem before the question and the statement as the question
     itself."""
     split = ddi.statement_texts(cb.survey, item, col, cb.langs, cb.withheld)

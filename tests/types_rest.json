@@ -184,6 +184,7 @@
   "app.containers",
   "app.cva_analysis",
   "app.cva_design",
+  "app.ddi_codebook",
   "app.diary.model",
   "app.diary.scales",
   "app.doe",
