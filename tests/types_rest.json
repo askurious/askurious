@@ -203,6 +203,7 @@
   "app.items.maxdiff",
   "app.items.paired",
   "app.items.side_by_side",
+  "app.items.text",
   "app.latent_class",
   "app.lc_regression",
   "app.learning_texts",
