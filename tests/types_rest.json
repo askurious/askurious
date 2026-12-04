@@ -192,6 +192,7 @@
   "app.diary.model",
   "app.diary.scales",
   "app.doe",
+  "app.dummy_plan",
   "app.duration",
   "app.efa",
   "app.export_long",
