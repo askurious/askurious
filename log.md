@@ -8820,3 +8820,10 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Nur der Kodierleitfaden (guide_md) und der Methodenteil (methods_sentences) brauchen den Bericht der Zweitkodierung. Sie importieren app/coding_check.py in der Funktion, wie methods_sentences es schon tat. units und items.base importiert app/coding.py jetzt oben (beide importieren app/coding nicht).
 - Vorher-nachher: Syntaxbaum aller 73 Funktionen der beiden Module gleich, nachdem `coding.`/`coding_check.` vor state, blind_for, scheme, report, KRIPPENDORFF, der Name des Moduls units (fmt) und die Importe in Funktionen gleichgesetzt sind; verschieden sind nur zwei Docstrings (der Verweis auf den neuen Ort).
 - tests/cycles_rest.json: Zyklen auf Modulebene 3 → 2; Importe in Funktionen 6669 → 6662 (app.coding 20 → 14, app.coding_ai_page 3 → 2).
+
+## 2026-12-04: Zyklus-Wächter zählt Importe nur für die Typprüfung nicht mehr
+
+- tests/platform/test_import_cycles.py las Importe unter `if TYPE_CHECKING:` als Kante oben in der Datei. Python führt sie nie aus, nur mypy liest sie. Die Modelle brauchen sie für Annotationen wie `Mapped[list["Contact"]]`, SQLAlchemy findet die Klassen beim Laufen über ihren Namen.
+- So meldete der Wächter zwei Zyklen auf Modulebene, die es zur Laufzeit nicht gibt: models.users → organisations und models.surveys → fieldwork/platform/questionnaire/records.
+- Jetzt überspringt er solche Blöcke (auch `typing.TYPE_CHECKING`, auch in Funktionen). Ein `else:` daneben läuft und zählt weiter. Neuer Test test_imports_for_the_type_checker_are_no_edge. Ralf 2026-12-04: „wie empfohlen“.
+- tests/cycles_rest.json: Zyklen auf Modulebene 2 → 0; Importe in Funktionen (6662) und größter Zyklus (406) unverändert.

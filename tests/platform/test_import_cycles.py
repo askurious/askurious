@@ -7,7 +7,10 @@ remove it, and it spreads: with the imports inside functions counted, most modul
 Read from the syntax tree of every module under app/: each import of a module of the app (`import app.x`, `from app
 import x` with x a module, else the package `app`; `from app.x import y` with y a submodule, else app.x; relative
 imports alike) is an edge, at module level (also in a class body or under `if`) or inside a function. Imports of
-other packages do not count: a heavy library (numpy, scipy, python-docx) may stay lazy inside a function.
+other packages do not count: a heavy library (numpy, scipy, python-docx) may stay lazy inside a function. Imports
+under `if TYPE_CHECKING:` are no edge: they never run, only a type checker reads them (an annotation naming a class
+of a module that imports this one, as the models do; Ralf 2026-12-04, "wie empfohlen"). Their `else:` runs and
+counts.
 
 Kept in tests/cycles_rest.json, and every number only falls:
 
@@ -61,6 +64,13 @@ def _targets(node, package, known):
     return out
 
 
+def _type_checking(test):
+    """True for the test `TYPE_CHECKING` or `typing.TYPE_CHECKING` of an if."""
+    return (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING") or (
+        isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING" and isinstance(test.value, ast.Name)
+        and test.value.id == "typing")
+
+
 def edges(name, source, known, path=""):
     """(module-level targets, targets inside functions) of one module's imports of the app, each a list with
     repeats (one per import)."""
@@ -69,6 +79,10 @@ def edges(name, source, known, path=""):
 
     def walk(node, in_function):
         for child in ast.iter_child_nodes(node):
+            if isinstance(child, ast.If) and _type_checking(child.test):  # never runs: only its else counts
+                for part in child.orelse:
+                    walk(ast.Module(body=[part], type_ignores=[]), in_function)
+                continue
             if isinstance(child, (ast.Import, ast.ImportFrom)):
                 found = [t for t in _targets(child, package, known) if t != name]
                 (inner if in_function else top).extend(found)
@@ -188,6 +202,25 @@ def test_the_reading_of_imports():
     top, inner = edges("app.pkg.other", source, known, "app/pkg/other.py")
     assert top == ["app.a", "app.b", "app", "app.pkg.part", "app.pkg", "app.c"]
     assert inner == ["app.pkg.part"]
+
+
+def test_imports_for_the_type_checker_are_no_edge():
+    known = {"app", "app.a", "app.b", "app.c", "app.d"}
+    source = ("import typing\n"
+              "from typing import TYPE_CHECKING\n"
+              "if TYPE_CHECKING:\n"
+              "    from app import a\n"                 # never runs
+              "else:\n"
+              "    from app import b\n"                 # runs
+              "if typing.TYPE_CHECKING:\n"
+              "    import app.c\n"                      # never runs
+              "def f():\n"
+              "    if TYPE_CHECKING:\n"
+              "        from app import d\n"             # never runs, inside a function either
+              "    from app import c\n")
+    top, inner = edges("app.x", source, known, "app/x.py")
+    assert top == ["app.b"]
+    assert inner == ["app.c"]
 
 
 def test_the_cycles_and_the_comparison():
