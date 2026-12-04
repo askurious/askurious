@@ -317,7 +317,9 @@ def from_bytes(data: bytes) -> dict[str, list[str]]:
     try:
         with Image.open(io.BytesIO(data)) as img:
             return read(img)
-    except (ValueError, OSError, SyntaxError):
+    # DecompressionBombError: a header with more pixels than Pillow opens; it is no OSError, and the callers
+    # (asset_rights.suggested, comment_shots.attribution) catch only that
+    except (ValueError, OSError, SyntaxError, Image.DecompressionBombError):
         return {}
 
 

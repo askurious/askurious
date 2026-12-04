@@ -2,6 +2,7 @@
 import csv
 import io
 import os
+import struct
 import zipfile
 import zlib
 
@@ -172,6 +173,16 @@ def test_png_metadata_read_limits_chunks_and_decompression(monkeypatch):
     with Image.open(io.BytesIO(raw)) as image:
         monkeypatch.setattr(image, "load", lambda: pytest.fail("metadata read must not decode pixels"))
         assert image_rights.read(image)["credit"] == ["Museum"]
+
+
+def test_image_too_large_for_pillow_gives_no_rights():
+    """A header that claims far more pixels than Pillow opens (DecompressionBombError, not an OSError) reads as an
+    image without rights instead of failing the page that asked."""
+    header = struct.pack(">IIBBBBB", 20_000, 20_000, 8, 2, 0, 0, 0)  # 400 megapixels, RGB
+    raw = b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", header) + _png_chunk(b"IEND", b"")
+    with pytest.raises(Image.DecompressionBombError):
+        Image.open(io.BytesIO(raw))
+    assert image_rights.from_bytes(raw) == {}
 
 
 def test_gif_reconstruction_keeps_only_marked_rights_comment():
