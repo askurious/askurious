@@ -206,6 +206,7 @@
   "app.intervals",
   "app.interview.results",
   "app.interview.tasks",
+  "app.item_condition",
   "app.item_source",
   "app.item_texts",
   "app.items.aca",
