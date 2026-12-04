@@ -20,6 +20,8 @@ scores in the export never come from the browser.
   answer = {"c": "LSL…" (L = later, S = sooner, in the order shown), "rt": [ms, …]}"""
 import json
 import math
+from collections.abc import Sequence
+from typing import Any
 
 from app import units
 from app.items import register
@@ -83,14 +85,17 @@ WORDS = {  # "in 3 Tagen": count, unit; singular and plural
 }
 
 
-def delay_text(n, unit, lang):
+def delay_text(n: float, unit: str, lang: str | None) -> str:
     one, many = pick(WORDS, lang)[unit]
     return (one if n == 1 else many).format(n=number_text(n, lang))
 
 
-def replay(mode, amount, delays, steps, choices):
+def replay(mode: str, amount: float, delays: Sequence[float], steps: int,
+           choices: str) -> tuple[list[tuple[float, float]], Any]:
     """The offers and results of a sequence of choices: (trials [(now amount, delay days)], indifference points
     {delay index: amount} or ED50 in days). Choices beyond the procedure are ignored."""
+    trials: list[tuple[float, float]]
+    points: dict[int, float]
     trials, points = [], {}
     if mode == "quick":
         idx = QUICK_START
@@ -120,15 +125,15 @@ def replay(mode, amount, delays, steps, choices):
     return trials, points
 
 
-def ladder_days(idx):
+def ladder_days(idx: int) -> float:
     n, unit = LADDER[max(0, min(idx, len(LADDER) - 1))]
     return n * UNIT_DAYS[unit]
 
 
-def fit_k(delays, values):
+def fit_k(delays: Sequence[float], values: Sequence[float]) -> float:
     """k of V = 1 / (1 + kD) for indifference points as shares of the later amount: least squares of the indifference
     points, searched over log10 k (a grid in steps of 0.01, then a golden-section search around its best point)."""
-    def err(lk):
+    def err(lk: float) -> float:
         k = 10 ** lk
         return sum((v - 1 / (1 + k * d)) ** 2 for d, v in zip(delays, values))
 
@@ -150,7 +155,7 @@ def fit_k(delays, values):
     return 10 ** ((lo + hi) / 2)
 
 
-def nonsystematic(values):
+def nonsystematic(values: Sequence[float]) -> tuple[int, int]:
     """The two criteria of Johnson & Bickel (2008) for indifference points as shares of the later amount, in the
     order of the delays: (1 if a point lies more than 20 % of the amount above the one before, 1 if the last point
     does not lie at least 10 % of the amount below the first). 1 = nonsystematic by that criterion."""
@@ -160,12 +165,12 @@ def nonsystematic(values):
     return jb1, jb2
 
 
-def small(k):
+def small(k: float) -> float:
     """k for the export: six decimals, more for a very small k (at least four significant digits, never 0)."""
     return units.round_half_up(k, max(6, 3 - math.floor(math.log10(k))))
 
 
-def auc(delays, values):
+def auc(delays: Sequence[float], values: Sequence[float]) -> float:
     """Area under the empirical discounting curve (delays and values normalised, starting at (0, 1))."""
     top = max(delays)
     pts = [(0.0, 1.0)] + sorted((d / top, v) for d, v in zip(delays, values))
@@ -210,41 +215,41 @@ class Discounting(ItemType):
                       ("6m", 182, "in 6 Monaten", "in 6 months"), ("1y", 365, "in 1 Jahr", "in 1 year"),
                       ("5y", 1826, "in 5 Jahren", "in 5 years"))
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {"mode": "adjusting", "amount": 100, "steps": 6,
                 "delays": [{"id": code, "code": code, "days": days} for code, days, _de, _en in self.DEFAULT_DELAYS]}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         return {"question": tr(lang, "Was wäre Ihnen lieber? Es gibt keine richtigen oder falschen Antworten.",
                                "Which would you prefer? There are no right or wrong answers."),
                 "now": tr(lang, "heute", "today"), "unit": tr(lang, "{n} €", "€{n}"),
                 "delays": {code: tr(lang, de, en) for code, _days, de, en in self.DEFAULT_DELAYS}}
 
-    def mode(self, item):
+    def mode(self, item: Any) -> str:
         return item.config.get("mode") if item.config.get("mode") in MODES else "adjusting"
 
-    def amount(self, item):
+    def amount(self, item: Any) -> float:
         return float(item.config.get("amount") or 100)
 
-    def steps(self, item):
+    def steps(self, item: Any) -> int:
         return int(item.config.get("steps") or 6)
 
-    def delays(self, item, lang=None):
+    def delays(self, item: Any, lang: str | None = None) -> list[dict[str, Any]]:
         dt = item.t(lang).get("delays", {})
         return [{**d, "label": dt.get(d["id"], "")} for d in item.config.get("delays", [])]
 
-    def read_shape(self, item):
+    def read_shape(self, item: Any) -> dict[str, Any]:
         """The read_keys and the delays in their order with their days: a delay added, taken out or moved would
         make the stored choices of one delay those of another (audit 2026-10-12, N-1)."""
         return {**super().read_shape(item),
                 "delays": [[d.get("id"), d.get("days")] for d in (item.config or {}).get("delays") or []]}
 
-    def total(self, item):
+    def total(self, item: Any) -> int:
         return 1 + len(QUICK_STEPS) if self.mode(item) == "quick" else self.steps(item) * len(item.config.get("delays", []))
 
     # --- editor ---------------------------------------------------------------------------------------------
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         config, texts = dict(item.config), dict(item.texts or {})
         lt = dict(texts.get(lang, {}))
         lt["question"] = form.get("question", "").strip()
@@ -261,7 +266,7 @@ class Discounting(ItemType):
             config["amount"] = a if a is not None and 1 <= a <= 1_000_000_000 else 100
             n = whole(form.get("steps", "").strip())
             config["steps"] = min(max(n, MIN_STEPS), MAX_STEPS) if n else 6
-            rows = []
+            rows: list[dict[str, Any]] = []
             known = [r.get("days") for r in config.get("delays") or []]
             for did, code, d, label in zip(ids, codes, days, labels):
                 value = units.read_entry(d, known=known)
@@ -275,16 +280,16 @@ class Discounting(ItemType):
             if ids:  # the table is hidden (and not sent) while the quick procedure is chosen: keep its delays
                 config["delays"] = sorted(rows, key=lambda r: r["days"])
         else:
-            known = {d["id"] for d in config.get("delays", [])}
+            known_ids = {d["id"] for d in config.get("delays", [])}
             for did, label in zip(ids, labels):
-                if did in known:
+                if did in known_ids:
                     dtexts[did] = label.strip()[:60]
         lt["delays"] = dtexts
         texts[lang] = lt
         item.config, item.texts = config, texts
 
-    def validate(self, item):
-        problems = []
+    def validate(self, item: Any) -> list[str]:
+        problems: list[str] = []
         if self.mode(item) == "adjusting":
             ds = item.config.get("delays", [])
             if len(ds) < 2:
@@ -299,17 +304,17 @@ class Discounting(ItemType):
 
     # --- participants ----------------------------------------------------------------------------------------
 
-    def money(self, item, value, lang):
+    def money(self, item: Any, value: float, lang: str | None) -> str:
         """An amount as participants read it: whole amounts without decimals, others with two ("51,56 €")."""
         shown = units.half_up(value, 2)  # half up (kaufmännisch): 51,555 -> 51,56, not 51,55 (Mathe-Audit 2026-10-06, Z-9)
         text = str(int(shown)) if shown == int(shown) else f"{shown:.2f}"
         # the decimal comma in every language that writes one; zh-Hans and ar a point like English (Z-8)
         return (item.text("unit", lang) or "{n}").replace("{n}", text if units.writes_like_english(lang) else text.replace(".", ","))
 
-    def task(self, item, lang):
+    def task(self, item: Any, lang: str | None) -> dict[str, Any]:
         """What the browser needs to run the procedure (participant.js "Delay discounting"); the template writes it with
         |tojson, which escapes "<" so researcher texts cannot end the script block (audit 2026-10-06 S3)."""
-        out = {"mode": self.mode(item), "amount": self.amount(item), "steps": self.steps(item),
+        out: dict[str, Any] = {"mode": self.mode(item), "amount": self.amount(item), "steps": self.steps(item),
                "unit": item.text("unit", lang) or "{n}", "now": item.text("now", lang),
                "comma": not units.writes_like_english(lang), "total": self.total(item)}
         if out["mode"] == "quick":
@@ -319,37 +324,38 @@ class Discounting(ItemType):
             out["delays"] = [d["label"] for d in self.delays(item, lang)]
         return out
 
-    def _parse(self, item, raw):
+    def _parse(self, item: Any, raw: str | None) -> dict[str, Any] | None:
         data = load_json(raw or "", None)
         if not isinstance(data, dict) or not isinstance(data.get("c"), str):
             return None
         c = data["c"]
         if len(c) != self.total(item) or set(c) - {"L", "S"}:
             return None
+        rts: Any  # the response times as sent
         rts = data.get("rt") if isinstance(data.get("rt"), list) else []
         rts = [int(r) if isinstance(r, (int, float)) and 0 <= r <= MAX_RT else None for r in rts[:len(c)]]
         return {"c": c, "rt": rts + [None] * (len(c) - len(rts))}
 
-    def parse_answer(self, item, form, lang="de", meta=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Any = None) -> dict[str, Any] | None:
         answer = self._parse(item, form.get(f"i{item.id}"))
         if item.required and answer is None:
             raise AnswerError(tr(lang, "Bitte treffen Sie alle Entscheidungen.", "Please make all the choices."))
         return answer
 
-    def display_value(self, item, form, meta=None):
+    def display_value(self, item: Any, form: Any, meta: Any = None) -> dict[str, Any] | None:
         return self._parse(item, form.get(f"i{item.id}"))
 
-    def is_missing(self, item, answer):
+    def is_missing(self, item: Any, answer: Any) -> bool:
         return not answer
 
-    def dummy_fields(self, item, rng, meta, answers=None):
+    def dummy_fields(self, item: Any, rng: Any, meta: Any, answers: Any = None) -> dict[str, str]:
         patience = rng.random()
         c = "".join("L" if rng.random() < patience else "S" for _ in range(self.total(item)))
         return {f"i{item.id}": json.dumps({"c": c, "rt": [int(rng.gauss(2500, 700)) for _ in c]})}
 
     # --- scores, export, results ----------------------------------------------------------------------------
 
-    def scores(self, item, answer):
+    def scores(self, item: Any, answer: Any) -> dict[str, Any]:
         if not isinstance(answer, dict) or not answer.get("c") or len(answer["c"]) != self.total(item):
             return {}  # choices of another procedure: not cut to fit (audit 2026-10-12, N-1)
         amount, ds = self.amount(item), item.config.get("delays", [])
@@ -365,12 +371,12 @@ class Discounting(ItemType):
         shares = [result[j] / amount for j in range(len(ds))]
         k = fit_k(days, shares)
         jb1, jb2 = nonsystematic([v for _d, v in sorted(zip(days, shares), key=lambda p: p[0])])
-        out = {"k": small(k), "lnk": units.round_half_up(math.log(k), 3),
+        out: dict[str, Any] = {"k": small(k), "lnk": units.round_half_up(math.log(k), 3),
                "auc": units.round_half_up(auc(days, shares), 4), "jb1": jb1, "jb2": jb2}
         out.update({f"ip_{d['code']}": units.round_half_up(result[j], 2) for j, d in enumerate(ds)})
         return out
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         unit = (item.text("unit") or "{n}").replace("{n}", "").strip()
         if self.mode(item) == "quick":
             cols = [("ed50", "ED50: Verzögerung in Tagen, bei der der volle Betrag halb so viel wert ist"),
@@ -387,9 +393,9 @@ class Discounting(ItemType):
         cols.append(("choices", "Wahlen in der gezeigten Reihenfolge: L = später, S = sofort"))
         return [(f"{item.code}_{k}", label) for k, label in cols]
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         s = self.scores(item, answer)
-        out = {col: None for col, _ in self.export_columns(item)}
+        out: dict[str, Any] = {col: None for col, _ in self.export_columns(item)}
         for k, v in s.items():
             out[f"{item.code}_{k}"] = v
         out[f"{item.code}_choices"] = answer.get("c") if isinstance(answer, dict) else None
@@ -397,17 +403,18 @@ class Discounting(ItemType):
 
     levels = ("metric",)
 
-    def column_level(self, item, column):
+    def column_level(self, item: Any, column: str) -> str:
         return "nominal" if column.endswith(("_choices", "_jb1", "_jb2")) else "metric"
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[str | None, str, None]:
         if column.endswith(("_choices", "_jb1", "_jb2")):  # the criteria: one line under the figures (results())
             return None, "", None
         if column.endswith("_ed50"):
             return "auto", "Tage", None
         return "auto", "", None
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]] | None:
         quick = self.mode(item) == "quick"
         after = in_lang(ui, "nach ", "after ")
         if column == f"{item.code}_k":
@@ -435,13 +442,13 @@ class Discounting(ItemType):
                         "at 1, read k and the area under the curve with caution")]
         return None
 
-    def source_groups(self, item):
+    def source_groups(self, item: Any) -> list[tuple[str, list[str]]]:
         return [(de_en("Belohnungsaufschub: Anpassungsverfahren, Hyperbel und Fläche unter der Kurve",
                        "Delay discounting: adjusting procedure, hyperbola and area under the curve"), [DU, MAZUR, MYERSON]),
                 (de_en("Belohnungsaufschub: Kurzform mit fünf Fragen", "Delay discounting: short form with five questions"), [KOFFARNUS]),
                 (de_en("Belohnungsaufschub: nicht systematische Daten", "Delay discounting: non-systematic data"), [JOHNSON_BICKEL])]
 
-    def results(self, item, table):
+    def results(self, item: Any, table: Any) -> dict[str, Any]:
         """For the line under the figures of the results page: the mode, and in the adjusting procedure the number
         of persons with a k and how many of them each criterion of Johnson & Bickel (2008) marks; {} without answers."""
         code = item.code
@@ -454,7 +461,7 @@ class Discounting(ItemType):
         return {"mode": "adjusting", "n": len(rows), "jb1": sum(flag(r, "jb1") for r in rows),
                 "jb2": sum(flag(r, "jb2") for r in rows), "any": sum(flag(r, "jb1") or flag(r, "jb2") for r in rows)}
 
-    def method_text(self, item, answers, lang="de"):
+    def method_text(self, item: Any, answers: Any, lang: str | None = "de") -> str:
         """The sentence of the method section (app/methods.py) on this element; answers: the stored answers of the
         final sample."""
         found = [s for s in (self.scores(item, a) for a in answers) if s]
@@ -483,14 +490,14 @@ class Discounting(ItemType):
                 f"et al., 2001) berechnet. Nicht systematische Daten nach Johnson und Bickel (2008): Kriterium 1 traf "
                 f"auf {jb1}, Kriterium 2 auf {jb2} von n = {len(found)} Personen zu.")
 
-    def method_sources(self, item):
+    def method_sources(self, item: Any) -> list[tuple[str, list[str]]]:
         """The source groups of method_text."""
         if self.mode(item) == "quick":
             return [("Belohnungsaufschub: Kurzform mit fünf Fragen", [KOFFARNUS])]
         return [("Belohnungsaufschub: Anpassungsverfahren, Hyperbel und Fläche unter der Kurve", [DU, MAZUR, MYERSON]),
                 ("Belohnungsaufschub: nicht systematische Daten", [JOHNSON_BICKEL])]
 
-    def questionnaire_lines(self, item, lang):
+    def questionnaire_lines(self, item: Any, lang: str | None) -> list[str]:
         a = self.money(item, self.amount(item), lang)
         if self.mode(item) == "quick":
             return [tr(lang, f"[Belohnungsaufschub, fünf Fragen: die Hälfte von {a} heute oder {a} später, die "
