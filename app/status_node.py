@@ -44,7 +44,9 @@ brand's name, look and links, names its participants' address (ask.polltergeist.
 names: for each brand an https check "web@<domain>" and a certificate check "cert@<domain>" are derived from "web"
 and "cert" with the domain swapped (audit 2026-10-09b, M2, B2). The check "cert" watches every name of its brand:
 researchers, participants and status (status.<domain>, as nginx and certbot know it)."""
+import json
 import os
+import re
 import secrets
 import socket
 import sqlite3
@@ -436,6 +438,27 @@ def run_checks(store, checks):
     store.add([(at, key, int(ok), ms, detail) for key, kind, target in checks for ok, ms, detail in [check(kind, target)]])
 
 
+
+# the dot's colours by the whole's state: everything runs, disrupted, not known yet
+DOT_COLOURS = {"ok": "#2e7d32", "down": "#c62828", "none": "#9e9e9e"}
+_HEX = re.compile(r"#[0-9A-Fa-f]{6}")
+
+
+def dot_colours():
+    """The installation's own colours of the dot of the main brand (INSTANCE_OVERLAY/status_dot.json,
+    instance_overlay/README.md): {"ok": "#57AB27", "down": "#CC071E", "none": "#9C9E9F"}, each optional; a further
+    brand keeps the code's. Only colours written as #rrggbb count (they go into the SVG as they are); none without
+    the file or with an unreadable one."""
+    folder = os.environ.get("INSTANCE_OVERLAY", os.path.join(os.path.dirname(os.path.dirname(__file__)), "instance_overlay"))
+    try:
+        with open(os.path.join(folder, "status_dot.json"), encoding="utf-8") as f:  # storage: local (the installation's files)
+            given = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(given, dict):
+        return {}
+    return {k: v for k, v in given.items() if k in DOT_COLOURS and isinstance(v, str) and _HEX.fullmatch(v)}
+
 def create():
     app = Flask(__name__, static_folder=os.path.join(HERE, "static"), template_folder=os.path.join(HERE, "templates"))
     app.config["BRANDS"] = (os.environ.get("BRANDS") or "").strip()
@@ -525,6 +548,7 @@ def create():
         return stamp and {"at": fmt_local(stamp["at"], lang=current())}
 
     dots = {}  # per brand domain: (time, svg); the dot stands in the footer of every page of the app
+    own_dot = dot_colours()  # the installation's own colours of the main brand's dot (status_dot.json)
 
     @app.route("/dot.svg")
     def dot():
@@ -536,7 +560,8 @@ def create():
         domain = brand.domain() or ""
         kept = dots.get(domain)
         if not kept or time.time() - kept[0] > 30:
-            colour = {"ok": "#2e7d32", "down": "#c62828"}.get(state()[1], "#9e9e9e")
+            colours = DOT_COLOURS if domain else {**DOT_COLOURS, **own_dot}
+            colour = colours.get(state()[1], colours["none"])
             kept = dots[domain] = (time.time(), '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" '
                                                 f'viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="{colour}"/></svg>')
         return kept[1], 200, {"Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=60"}

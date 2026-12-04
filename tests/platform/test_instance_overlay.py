@@ -175,5 +175,7 @@ def test_without_own_style_sheet_no_link_and_404(app, client, tmp_path):
 
 def test_own_style_sheet_goes_up_with_every_deploy():
     assert "parts+=(static)" in _read("deploy/docker/deploy-docker.sh")
-    assert '"wordings", "static")' in _read("deploy/docker/update_service.py")
+    assert '"wordings", "static",' in _read("deploy/docker/update_service.py")
     assert "static/instance.css" in _read("instance_overlay/README.md")
+    assert "parts+=(status_dot.json)" in _read("deploy/docker/deploy-docker.sh")
+    assert '"status_dot.json")' in _read("deploy/docker/update_service.py")
