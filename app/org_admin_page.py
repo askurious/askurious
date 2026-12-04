@@ -6,12 +6,24 @@ from datetime import date
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import account_types, account_types_web, autosave, kind_access, org_admin, org_admin_web, orgs
+from app import (
+    account_types,
+    account_types_web,
+    autosave,
+    kind_access,
+    org_admin,
+    org_admin_web,
+    orgs,
+    passwords,
+    security_log,
+)
 from app.extensions import db
 from app.lang import de_en
 from app.models import SignInOrcid, Survey, SurveyMember, User, WorkGroup, utcnow
 
 bp = Blueprint("org", __name__, url_prefix="/org")
+# the number of requests "Passwort vergessen?" on the tab "Personen" (org/_tabs.html; only pages of this side use it)
+bp.app_template_global("org_reset_count")(org_admin.reset_count)
 
 
 @bp.before_request
@@ -89,6 +101,7 @@ def people(org_id):
                            link_days=signup_links.ONE_PERSON_DAYS, default_days=signup_links.DEFAULT_DAYS,
                            default_type=account_types.default_type(org.id), left=orgs.accounts_left(org),
                            active="people", page=listing, chosen=chosen, kinds_only=kinds_only, period=period,
+                           requests=org_admin.reset_requests(org, current_user),
                            cap=kind_access.org_cap(org), group_options=[(x.id, x.name) for x in groups_here])
 
 
@@ -502,6 +515,8 @@ def account(org_id, user_id):
             return _account_block(org, user, row, action == "block")
         if action == "link" and row.email and not user.has_orcid:
             return _account_link(org, user, row)
+        if action == "request_done" and row.reset_requested_at is not None:
+            return _account_request_done(org, user, row)
         abort(400)
     from flask import session
 
@@ -586,6 +601,17 @@ def _account_link(org, user, row):
     link = brand.public_base() + url_for("auth.set_password", token=token)
     org_admin._log("one_time_link", account=user.id, target=f"org {org.id}")
     return render_template("org/account.html", org=org, user=user, row=row, link=link, **org_admin._account_context(org, user))
+
+
+def _account_request_done(org, user, row):
+    """The request "Passwort vergessen?" needs no link (as admin._account_request_done)."""
+    passwords.request_done(row)
+    db.session.commit()
+    security_log.event("reset_request_done", by=current_user.id, account=user.id, target=f"org {org.id}")
+    flash(de_en("Anfrage als erledigt markiert.", "Request marked as done."), "success")
+    if request.form.get("back") == "list":
+        return redirect(url_for("org.people", org_id=org.id))
+    return redirect(url_for("org.account", org_id=org.id, user_id=user.id))
 
 
 def _supervisor_action(org, user, action):

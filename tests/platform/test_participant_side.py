@@ -36,6 +36,7 @@ RESEARCHER_ONLY = {
     "globals": {
         "item_preset": "app/editor/base.py: the palette of the editor",
         "tc_live_marker": "app/transcript_coding/live.py: the pages of coding transcripts",
+        "org_reset_count": "app/org_admin_page.py: the tabs of Verwaltung (org/_tabs.html)",
     },
     "filters": {
         "ainstein_reply": "app/ainstein.py: the AI assistant's pages",

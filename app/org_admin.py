@@ -270,6 +270,22 @@ def people_rows(org, ids, cols, viewer):
     return rows
 
 
+def reset_requests(org, viewer):
+    """[(User, UserLogin)] of the requests "Passwort vergessen?" (auth.forgot_password, without e-mail) of the accounts
+    `viewer` manages in `org` (orgs.manages: at home here, no other admin, no roles beyond), oldest first. The site
+    admins see every request under Administration > Personen; an admin of the organisation answers those of its own
+    people with a one-time link or "Erledigt" (Ralf 2026-12-04)."""
+    pairs = db.session.execute(
+        db.select(User, UserLogin).join(UserLogin, UserLogin.user_id == User.id)
+        .where(UserLogin.reset_requested_at.is_not(None)).order_by(UserLogin.reset_requested_at, User.id)).all()
+    return [(user, login) for user, login in pairs if orgs.manages(viewer, user, org)]
+
+
+def reset_count(org, viewer):
+    """How many requests "Passwort vergessen?" wait for `viewer` in `org` (the number on the tab "Personen")."""
+    return len(reset_requests(org, viewer))
+
+
 def _admin_change(viewer, user, org):
     """What the star in the row of the list does (Ralf 2026-12-02): "admin" makes the person an admin, "member" takes
     the role back; None where orgs.admin_change_refusal says no (oneself, a site admin, the last admin, ...)."""
