@@ -12,7 +12,7 @@ LOCATOR64 = b"PK\x06\x07"
 PER_ENTRY = 256  # bytes of the directory per allowed entry: 46 fixed, the name and the extra fields of a real file
 
 
-def directory(raw):
+def directory(raw: bytes) -> tuple[int, int] | None:
     """(entries, directory size in bytes) as the end record of the ZIP names them, or None if there is none that fits.
     Found in the order the ZIP format allows, the one the reader of the upload follows: first the last 22 bytes as
     an end record without comment, only then the last signature in the last 64 KB, whose comment has to end within
@@ -35,7 +35,7 @@ def directory(raw):
     return entries, size
 
 
-def too_many(raw, max_entries):
+def too_many(raw: bytes, max_entries: int) -> bool:
     """True if the ZIP's directory names more than max_entries entries or is larger than they need, or if no end
     record fits (a file zipfile could only read by a record this check did not see; audit 2026-10-15, T03-N2)."""
     found = directory(raw)
