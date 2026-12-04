@@ -10,7 +10,7 @@ from app.intervals import Interval
 def collapse(values: Iterable[float | None], persons: Iterable[Hashable]) -> dict[Any, float]:
     """One mean per person; missing values contribute neither a value nor a person."""
     found: dict[Any, list[float]] = {}
-    for value, person in zip(values, persons):
+    for value, person in zip(values, persons, strict=True):
         if value is not None:
             found.setdefault(person, []).append(value)
     return {person: statistics.fmean(xs) for person, xs in found.items()}
@@ -18,16 +18,16 @@ def collapse(values: Iterable[float | None], persons: Iterable[Hashable]) -> dic
 
 def matrix_means(matrix: Iterable[Sequence[float]], owners: Iterable[Hashable]) -> list[list[float]]:
     found: dict[Any, list[Sequence[float]]] = {}
-    for row, person in zip(matrix, owners):
+    for row, person in zip(matrix, owners, strict=True):
         found.setdefault(person, []).append(row)
-    return [[statistics.fmean(column) for column in zip(*rows)] for rows in found.values()]
+    return [[statistics.fmean(column) for column in zip(*rows, strict=True)] for rows in found.values()]
 
 
 def within_correlation(xs: Iterable[float | None], ys: Iterable[float | None],
                        owners: Iterable[Hashable]) -> tuple[float | None, int, int]:
     """Descriptive correlation of person-centred pairs, each person with equal total weight. No iid p-value."""
     groups: dict[Any, list[tuple[float, float]]] = {}
-    for x, y, owner in zip(xs, ys, owners):
+    for x, y, owner in zip(xs, ys, owners, strict=True):
         if x is not None and y is not None:
             groups.setdefault(owner, []).append((x, y))
     xy = xx = yy = 0.0
@@ -48,7 +48,7 @@ def within_correlation(xs: Iterable[float | None], ys: Iterable[float | None],
 def variance(values: Iterable[float | None], weights: Iterable[float | None],
              persons: Iterable[Hashable]) -> tuple[float | None, int]:
     """Taylor linearization with person score sums, G/(G-1), and independent cluster count G."""
-    pairs = [(v, w, p) for v, w, p in zip(values, weights, persons) if v is not None and w]
+    pairs = [(v, w, p) for v, w, p in zip(values, weights, persons, strict=True) if v is not None and w]
     whole = sum(w for _, w, _ in pairs)
     if not whole:
         return None, 0

@@ -236,12 +236,12 @@ class DrillDown(ItemType):
         (as many rows, each as long, and every entry named alike in all its rows, no two entries alike), else None:
         then the cells can be put on the entries at the same place without moving a meaning."""
         old = self._id_rows(item)
-        if len(old) != len(rows) or any(len(ids) != len(cells) for ids, cells in zip(old, rows)):
+        if len(old) != len(rows) or any(len(ids) != len(cells) for ids, cells in zip(old, rows, strict=True)):
             return None
         place: dict[tuple[str, ...], str]
         back: dict[str, tuple[str, ...]]
         place, back = {}, {}
-        for ids, cells in zip(old, rows):
+        for ids, cells in zip(old, rows, strict=True):
             for n, eid in enumerate(ids):
                 path = tuple(cells[:n + 1])
                 if place.setdefault(path, eid) != eid or back.setdefault(eid, path) != path:
@@ -344,10 +344,12 @@ class DrillDown(ItemType):
         texts = dict(item.texts or {})
         lt = dict(texts.get(lang, {}))
         list_names, labels = dict(lt.get("lists") or {}), dict(lt.get("entries") or {})
-        for x, name in zip(lists, names):
+        # strict=False: a table of another language may give fewer names or cells; the rest keeps its wording
+        for x, name in zip(lists, names, strict=False):
             list_names[x["id"]] = name
-        for ids, cells in zip(self._id_rows(item), rows):
-            for eid, cell in zip(ids, cells):
+        # strict=False: as above, a shorter table relabels only what it gives
+        for ids, cells in zip(self._id_rows(item), rows, strict=False):
+            for eid, cell in zip(ids, cells, strict=False):
                 labels[eid] = cell
         lt["lists"], lt["entries"] = list_names, labels
         texts[lang] = lt

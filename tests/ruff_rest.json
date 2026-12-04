@@ -1,7 +1,4 @@
 {
- "app/aca_design.py": {
-  "B905": 4
- },
  "app/account_jobs.py": {
   "BLE001": 2
  },
@@ -242,9 +239,6 @@
  },
  "app/coscine_page.py": {
   "SLF001": 10
- },
- "app/cva_analysis.py": {
-  "B905": 4
  },
  "app/cva_design.py": {
   "B007": 1,
@@ -531,7 +525,6 @@
   "B905": 2
  },
  "app/items/attributes.py": {
-  "B905": 5,
   "SIM102": 1
  },
  "app/items/calc.py": {
@@ -556,9 +549,6 @@
  },
  "app/items/discounting.py": {
   "B905": 7
- },
- "app/items/drill_down.py": {
-  "B905": 5
  },
  "app/items/federal_state.py": {
   "B905": 1
@@ -592,9 +582,6 @@
  },
  "app/items/postal_code.py": {
   "B905": 2
- },
- "app/items/q_sort.py": {
-  "B905": 4
  },
  "app/items/ranking.py": {
   "SIM114": 1
@@ -829,9 +816,6 @@
  "app/pdf_fonts.py": {
   "SLF001": 2
  },
- "app/person_statistics.py": {
-  "B905": 5
- },
  "app/plan_model.py": {
   "BLE001": 1,
   "SLF001": 6
@@ -953,7 +937,6 @@
   "SLF001": 20
  },
  "app/sem/model.py": {
-  "B905": 4,
   "BLE001": 8,
   "SIM105": 1,
   "SLF001": 7
@@ -1151,9 +1134,6 @@
  },
  "app/undo.py": {
   "SLF001": 1
- },
- "app/variants.py": {
-  "B905": 4
  },
  "app/vignette_positions.py": {
   "B007": 1

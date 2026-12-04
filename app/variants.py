@@ -101,7 +101,7 @@ def _runs(kept: list[Any], places: list[list[int]],
     out: list[tuple[list[int], list[int], tuple[Any, ...]]] = []
     for a, b in runs if kept else []:
         begin, end = [p[a] for p in places], [p[b - 1] + 1 for p in places]
-        at_edge = not any(begin) or all(e == len(seq) for e, seq in zip(end, seqs))
+        at_edge = not any(begin) or all(e == len(seq) for e, seq in zip(end, seqs, strict=True))
         if _words(kept[a:b]) >= MIN_WORDS or (at_edge and _words(kept[a:b])):
             out.append((begin, end, tuple(kept[a:b])))
     return out
@@ -152,17 +152,17 @@ def _segments(groups: list[Any]) -> list[Seg]:
     out: list[Seg]
     out, pos = [], [0] * len(seqs)
     for begin, end, tokens in _runs(kept, places, seqs):
-        if any(b > p for b, p in zip(begin, pos)):
+        if any(b > p for b, p in zip(begin, pos, strict=True)):
             out += _gap(groups, pos, begin)
         out.append(Seg(levels, tokens))
         pos = end
-    if any(p < len(s) for p, s in zip(pos, seqs)):
+    if any(p < len(s) for p, s in zip(pos, seqs, strict=True)):
         out += _gap(groups, pos, [len(s) for s in seqs])
     return out
 
 
 def _gap(groups: list[Any], begin: list[int], end: list[int]) -> list[Seg]:
-    return _fork([(g[0], g[1][b:e]) for g, b, e in zip(groups, begin, end)])
+    return _fork([(g[0], g[1][b:e]) for g, b, e in zip(groups, begin, end, strict=True)])
 
 
 def align(texts: Iterable[str | None]) -> list[Seg]:

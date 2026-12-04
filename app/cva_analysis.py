@@ -41,7 +41,7 @@ R2_LOW = 0.3   # a fit below this is flagged on the results page (Festlegung von
 def effects_row(profile: Sequence[int | None], levels: Sequence[int]) -> list[float]:
     """Effects coding of one profile: per attribute L - 1 columns, the last level -1 in all of them."""
     out = []
-    for lv, n in zip(profile, levels):
+    for lv, n in zip(profile, levels, strict=True):
         cols = [0.0] * (n - 1)
         if lv == n - 1:
             cols = [-1.0] * (n - 1)
@@ -93,7 +93,7 @@ def rows_of(item: Any, answer: Any, versions: Sequence[Any] | None = None) -> li
             y = n + 1 - y  # the offer put first counts most
         if pairs:
             a, b = task
-            x = [1.0] + [p - q for p, q in zip(effects_row(a, levels), effects_row(b, levels))]
+            x = [1.0] + [p - q for p, q in zip(effects_row(a, levels), effects_row(b, levels), strict=True)]
         else:
             x = [1.0] + effects_row(task, levels)
         out.append((x, float(y)))
@@ -247,10 +247,11 @@ def holdout_view(item: Any, responses: Iterable[Any], fits: Sequence[Mapping[str
                 per_person.setdefault(pid, {})[h] = (p, float(answers[h]))
         n = len(obs)
         row: Result = {"h": h + 1, "n": n, "obs": sum(obs) / n if n else None, "pred": sum(pred) / n if n else None,
-               "mae": sum(abs(p - o) for p, o in zip(pred, obs)) / n if n else None, "r": _pearson(pred, obs),
+               "mae": sum(abs(p - o) for p, o in zip(pred, obs, strict=True)) / n if n else None,
+               "r": _pearson(pred, obs),
                "side": None}
         if pairs:
-            sided = [(p, o) for p, o in zip(pred, obs) if o != 0]
+            sided = [(p, o) for p, o in zip(pred, obs, strict=True) if o != 0]
             # a prediction of exactly 0 counts half (no side)
             hits = sum(1.0 if p * o > 0 else (0.5 if p == 0 else 0.0) for p, o in sided)
             ci = intervals.wilson(hits, len(sided)) if sided else None
