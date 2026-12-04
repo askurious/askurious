@@ -31,6 +31,8 @@ matches Word's numbering almost always but not by guarantee (Word wraps by its o
 import io
 import re
 import zipfile
+from collections.abc import Iterable
+from typing import Any
 
 from docx import Document
 from docx.enum.style import WD_STYLE_TYPE
@@ -61,7 +63,7 @@ NUMBER_GAP = 0.5
 BODY_SIZE, HEAD_SIZE, PAGE_SIZE = 11, 12, 10
 
 
-def lang_of(survey, ui=None):
+def lang_of(survey: Any, ui: str | None = None) -> str:
     """The document's language: the survey's if German or English, else the downloader's (as the consent form)."""
     from app.interview.docx import _paper_ui
     from app.items.base import reader
@@ -69,11 +71,11 @@ def lang_of(survey, ui=None):
     return "en" if _paper_ui(survey, reader(ui)) == "en" else "de"
 
 
-def _t(lang, de, en):
+def _t(lang: str, de: str, en: str) -> str:
     return en if lang == "en" else de
 
 
-def _day(iso, lang):
+def _day(iso: str | None, lang: str) -> str:
     iso = (iso or "")[:10]
     try:
         y, m, d = (int(x) for x in iso.split("-"))
@@ -82,7 +84,7 @@ def _day(iso, lang):
     return f"{y:04d}-{m:02d}-{d:02d}" if lang == "en" else f"{d:02d}.{m:02d}.{y:04d}"
 
 
-def length(text):
+def length(text: str | None) -> str:
     """The last time mark of the transcript as h:mm:ss (the interview clock), or ""."""
     marks = re.findall(r"#(\d{1,2}):(\d{2}):(\d{2})-\d#", text or "")
     if not marks:
@@ -91,7 +93,7 @@ def length(text):
     return f"{s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}"
 
 
-def interviewee(survey, row, lang):
+def interviewee(survey: Any, row: Any, lang: str) -> str:
     """Occupation, age and gender from the Kurzfragebogen questions picked in the settings, joined by commas."""
     from app.interview import base as interview
     from app.interview import data as interview_data
@@ -109,7 +111,7 @@ def interviewee(survey, row, lang):
     return ", ".join(out)
 
 
-def automatic(survey, row, lang):
+def automatic(survey: Any, row: Any, lang: str) -> dict[str, Any]:
     """The head's values as the interview gives them."""
     iv = row.interview or {}
     tr = iv.get("transcript") or {}
@@ -122,7 +124,7 @@ def automatic(survey, row, lang):
             "am": _day(tr.get("checked"), lang) if tr.get("checked") else _t(lang, *DRAFT), "von": by}
 
 
-def head(survey, row, lang):
+def head(survey: Any, row: Any, lang: str) -> list[tuple[str, str, Any, Any]]:
     """[(key, label, value, automatic value)] with the changes kept for this interview."""
     auto = automatic(survey, row, lang)
     kept = (row.interview or {}).get("transcript_head") or {}
@@ -130,17 +132,17 @@ def head(survey, row, lang):
     return [(k, labels[k], kept[k] if isinstance(kept.get(k), str) else auto[k], auto[k]) for k in KEYS]
 
 
-def kept_head(form):
+def kept_head(form: Any) -> dict[str, str]:
     """The changes to keep from the transcript page's fields head_<key>: a value differs from the automatic one the
     page showed beside it (auto_<key>), so that a page saved after the automatic value moved on keeps none by mistake."""
-    def norm(value):
+    def norm(value: str | None) -> str:
         return " ".join((value or "").split())[:200]
 
     return {k: norm(form.get(f"head_{k}")) for k in KEYS
             if f"head_{k}" in form and norm(form.get(f"head_{k}")) != norm(form.get(f"auto_{k}"))}
 
 
-def page_title(survey, kuerzel, draft, lang):
+def page_title(survey: Any, kuerzel: Any, draft: bool, lang: str) -> str:
     from app.interview import base as interview
 
     prefix = interview.state(survey).get("head_title") or plain(survey.title_in(survey.default_language))
@@ -148,7 +150,7 @@ def page_title(survey, kuerzel, draft, lang):
     return text + (f" ({_t(lang, 'Entwurf', 'draft')})" if draft else "")
 
 
-def _turn(line, marks):
+def _turn(line: str, marks: bool) -> tuple[str, str, bool] | None:
     """(speaker or "", words, interviewer?) of one line, or None for an empty one."""
     if not marks:
         line = MARK.sub("", line)
@@ -160,12 +162,13 @@ def _turn(line, marks):
     return speaker, words, bool(speaker) and speaker[0] == "I"
 
 
-def turns(text, marks=False):
+def turns(text: str | None, marks: bool = False) -> list[tuple[str, str, bool]]:
     """[(speaker or "", words, interviewer?)]: one per non-empty line of the transcript."""
     return [t for t in (_turn(line, marks) for line in (text or "").replace("\r\n", "\n").split("\n")) if t]
 
 
-def body(survey, row, lang, marks=False, tasks=True):
+def body(survey: Any, row: Any, lang: str, marks: bool = False,
+         tasks: bool = True) -> list[tuple[str, str, bool, bool]]:
     """[(speaker or "", words, interviewer?, inserted?)]: the turns, and with `tasks` the line of each task at its
     time (app/interview/tasks.py), inserted = True, shown in italics without a speaker."""
     from app.interview import tasks as interview_tasks
@@ -184,7 +187,8 @@ def body(survey, row, lang, marks=False, tasks=True):
     return out
 
 
-def _parts(survey, row, lang, marks, tasks=True):
+def _parts(survey: Any, row: Any, lang: str, marks: bool,
+           tasks: bool = True) -> tuple[list[tuple[str, Any]], list[tuple[str, str, bool, bool]], str]:
     tr = (row.interview or {}).get("transcript") or {}
     values = head(survey, row, lang)
     kuerzel = next(v for k, _, v, _ in values if k == "kuerzel")
@@ -201,7 +205,7 @@ def _parts(survey, row, lang, marks, tasks=True):
 # --- Word -------------------------------------------------------------------------------------------------------
 
 
-def _font(style_or_run_font, name, size, element):
+def _font(style_or_run_font: Any, name: str, size: float, element: Any) -> None:
     style_or_run_font.name, style_or_run_font.size = name, Pt(size)
     rpr = element.get_or_add_rPr()
     fonts = rpr.find(qn("w:rFonts"))
@@ -212,12 +216,12 @@ def _font(style_or_run_font, name, size, element):
         fonts.set(qn(attr), name)
 
 
-def _flag(ppr, tag):
+def _flag(ppr: Any, tag: str) -> None:
     el = OxmlElement(tag)
     ppr.append(el)
 
 
-def _page_field(paragraph):
+def _page_field(paragraph: Any) -> Any:
     run = paragraph.add_run()
     for kind, text in (("begin", None), (None, "PAGE"), ("end", None)):
         if kind:
@@ -231,7 +235,7 @@ def _page_field(paragraph):
     return run
 
 
-def docx(survey, row, ui=None, marks=False, tasks=True):
+def docx(survey: Any, row: Any, ui: str | None = None, marks: bool = False, tasks: bool = True) -> bytes:
     lang = lang_of(survey, ui)
     values, turns_, title = _parts(survey, row, lang, marks, tasks)
     doc = Document()
@@ -291,12 +295,12 @@ BODY_LEADING = BODY_SIZE * 1.133   # Courier New, single spacing
 HEAD_LEADING = HEAD_SIZE * 1.207   # Tahoma, single spacing
 
 
-def _wrap(text, font, size, first, rest):
+def _wrap(text: str, font: str, size: float, first: float, rest: float) -> list[str]:
     """Lines of `text` in `font`: the first no wider than `first` points, the others than `rest`; an overlong word is
     broken."""
     from app import pdf_fonts
 
-    def stringWidth(text, font, size):
+    def stringWidth(text: str, font: str, size: float) -> float:
         return pdf_fonts.width(text, size, font)
 
     lines, line, width = [], "", first
@@ -317,7 +321,7 @@ def _wrap(text, font, size, first, rest):
     return lines
 
 
-def pdf(survey, row, ui=None, marks=False, tasks=True):
+def pdf(survey: Any, row: Any, ui: str | None = None, marks: bool = False, tasks: bool = True) -> bytes:
     from reportlab.lib.pagesizes import A4
     from reportlab.pdfgen import canvas
 
@@ -335,7 +339,7 @@ def pdf(survey, row, ui=None, marks=False, tasks=True):
     c.setTitle(str(title or ""))
     state = {"page": 0, "y": 0.0, "number": 0}
 
-    def new_page():
+    def new_page() -> None:
         if state["page"]:
             c.showPage()
         state["page"] += 1
@@ -344,7 +348,7 @@ def pdf(survey, row, ui=None, marks=False, tasks=True):
         c.drawRightString(right, EDGE * CM, str(state["page"]))
         state["y"] = top
 
-    def line_room(leading):
+    def line_room(leading: float) -> float:
         if state["y"] - leading < bottom:
             new_page()
         state["y"] -= leading
@@ -388,16 +392,17 @@ FORMATS = {"docx": (docx, "application/vnd.openxmlformats-officedocument.wordpro
            "pdf": (pdf, "application/pdf")}
 
 
-def file_name(survey, row, ext):
+def file_name(survey: Any, row: Any, ext: str) -> str:
     label = "".join(ch for ch in (row.interview or {}).get("label", str(row.id)) if ch.isalnum() or ch in "-_") or str(row.id)
     return f"{survey.code}-{label}-transkript.{ext}"
 
 
-def has_text(row):
+def has_text(row: Any) -> bool:
     return bool(((row.interview or {}).get("transcript") or {}).get("text"))
 
 
-def zip_all(survey, rows, formats, ui=None, marks=False, tasks=True):
+def zip_all(survey: Any, rows: Iterable[Any], formats: Iterable[str], ui: str | None = None, marks: bool = False,
+            tasks: bool = True) -> bytes:
     """One file per interview with a transcript and format, in one ZIP."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
