@@ -8800,3 +8800,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - Die letzten 4 Befunde von ESLint standen in app/static/richtext.js (no-control-regex): vier reguläre Ausdrücke mit den Steuerzeichen \x00-\x03. Sie sind Absicht: render() setzt diese Zeichen als Platzhalter für Code, Variablen und Lücken und entfernt sie vorher aus dem eingegebenen Text; altText() nimmt Steuerzeichen aus dem Alternativtext. Jede Stelle trägt jetzt `// eslint-disable-next-line no-control-regex -- <Grund>`, wie CLAUDE.md es für Absicht vorsieht. Am Code selbst ändert sich nichts.
 - tests/eslint_rest.json ist damit leer: jeder neue Befund in app/static/*.js lässt tests/ui/test_eslint.py scheitern.
+
+## 2026-12-04: Excel-Spalten: negative Spaltennummer abgelehnt statt Endlosschleife
+
+- app/xlsx.py, column(n): Bei n = -2 und kleiner kam die Schleife nie zum Ende (divmod mit negativem Rest bleibt bei -1), bei -1 gab es eine leere Spaltenangabe. Jetzt wirft column bei n < 0 einen ValueError. Für n ≥ 0 ändert sich nichts.
+- Die Aufrufer im Code geben nie eine negative Zahl: die Zellen zählen ab 0, der Filter über der Kopfzeile steht nur bei einer Kopfzeile mit Spalten.
+- Test tests/exports/test_xlsx_columns.py: Buchstaben von A bis XFD (die letzte Excel-Spalte) und die Ablehnung von -1, -2, -27 und -10⁶.
