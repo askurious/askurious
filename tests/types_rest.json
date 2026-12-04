@@ -200,6 +200,7 @@
   "app.intervals",
   "app.item_source",
   "app.items.aca",
+  "app.items.drill_down",
   "app.items.maxdiff",
   "app.items.paired",
   "app.items.side_by_side",
