@@ -18,13 +18,16 @@ empty, as those of a block behind a condition of the flow; −77 stays for state
 The condition counts as logic: it is set only in a draft and in the source language (editor.edit_item), like
 every other change to what people are asked.
 """
+from collections.abc import Callable
+from typing import Any
+
 from app.lang import de_en
 
 KEY = "when"  # in Item.config
 FIELD = "item_when"  # the fields of the form: item_when_item, item_when_mode, ... (conditions.from_form)
 
 
-def supported(item):
+def supported(item: Any) -> bool:
     """Can this element carry a condition? Every element of a page but the consent and page breaks; a Rechenwert
     is never shown, a feedback element (results so far) shows what it has to the people who get there, and live
     polls and interview guides have no pages of this kind."""
@@ -34,7 +37,7 @@ def supported(item):
     return survey is None or (survey.live is None and survey.interview is None)
 
 
-def of(item):
+def of(item: Any) -> dict[str, Any] | None:
     """The stored condition of the question, or None."""
     cond = (item.config or {}).get(KEY)
     if not isinstance(cond, dict) or cond.get("item") is None or item.type in ("consent", "page_break") \
@@ -43,7 +46,7 @@ def of(item):
     return cond
 
 
-def holds(item, answers):
+def holds(item: Any, answers: dict[Any, Any] | None) -> bool:
     """Is the question shown, by its own condition, to a person with these answers so far (item id -> answer, URL
     parameters as "p:name")? True without a condition."""
     cond = of(item)
@@ -54,7 +57,7 @@ def holds(item, answers):
     return flow.holds(cond, answers, item.survey)
 
 
-def text(item, lang=None, ui=None, shown=False):
+def text(item: Any, lang: str | None = None, ui: str | None = None, shown: bool = False) -> str:
     """The condition in words ("geraete: Smartphone"), "" without one. lang: the survey language of the answers;
     ui: the words around them for the reader of a file ("de"/"en"); shown: in the language of the page."""
     from app import conditions
@@ -63,7 +66,7 @@ def text(item, lang=None, ui=None, shown=False):
     return conditions.text(item.survey, cond, lang, ui=ui, shown=shown) if cond else ""
 
 
-def editor_view(item, lang=None):
+def editor_view(item: Any, lang: str | None = None) -> dict[str, Any]:
     """What the editor's fold "Nur zeigen, wenn …" shows (items/_item_condition.html)."""
     from app import conditions, rows
 
@@ -74,7 +77,7 @@ def editor_view(item, lang=None):
             "text": text(item, lang, shown=True)}
 
 
-def from_form(item, form, before, editable, lang=None):
+def from_form(item: Any, form: Any, before: dict[str, Any] | None, editable: bool, lang: str | None = None) -> None:
     """Sets the condition from the editor form (fields "item_when_item" and so on). before: the condition as
     stored before the form was read (an element's update_from_form may build its config anew). Not editable (a
     running survey, another language) or a form without the fields: the condition stays as it was."""
@@ -90,7 +93,7 @@ def from_form(item, form, before, editable, lang=None):
         item.config = config
 
 
-def problems(item):
+def problems(item: Any) -> list[str]:
     """What blocks the start (pre-launch check, the editor's "Noch offen"): a condition on a question that is not on an
     earlier page or no longer exists, or one without an answer ticked."""
     cond = of(item)
@@ -127,13 +130,13 @@ def problems(item):
                   "earlier question", code=others[source].code)]
 
 
-def check(survey):
+def check(survey: Any) -> list[tuple[str, str, Any, Any]]:
     """[(severity, message, item id, block id)] for the pre-launch check: values of a condition on a number question
     that cannot be read for sure (what blocks the start is in problems)."""
     from app.conditions import number_problems
 
     items = {i.id: i for b in survey.blocks for i in b.items}
-    out = []
+    out: list[tuple[str, str, Any, Any]] = []
     for block in survey.blocks:
         for item in block.items:
             cond = of(item)
@@ -147,11 +150,11 @@ def check(survey):
     return out
 
 
-def referring(survey, item_id):
+def referring(survey: Any, item_id: Any) -> list[Any]:
     """The questions of `survey` whose condition reads the question `item_id` (deleting it leaves them without)."""
     from app import flow
 
-    out = []
+    out: list[Any] = []
     for block in survey.blocks:
         for item in block.items:
             cond = of(item)
@@ -164,17 +167,17 @@ def referring(survey, item_id):
     return out
 
 
-def remap(config, twin):
+def remap(config: dict[str, Any] | None, twin: Callable[[Any], Any]) -> tuple[dict[str, Any] | None, bool]:
     """(config, dropped) for a copy of the question: the condition names the question of the copy (twin(old id) ->
     new id or None); a condition on a question that did not come along is dropped, dropped is then True."""
     if not isinstance((config or {}).get(KEY), dict):
         return config, False
     from app import rows
 
-    new = rows.remap([config], twin)[0]
+    new = rows.remap([config], twin)[0]  # type: ignore[list-item]  # a None config returned above
     return new, KEY not in new
 
 
-def any_in(survey):
+def any_in(survey: Any) -> bool:
     """True if a question of the survey is shown only to some (paths_differ, the duration estimate)."""
     return any(of(i) for b in survey.blocks for i in b.items)
