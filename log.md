@@ -8571,3 +8571,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - app/items/image.py (Bild, hochgeladen oder mit KI erzeugt: asset_key und 14 Methoden samt der inneren Funktion `sub` in full_prompt) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
 - Deklaration: `problems` in validate. Der Kommentar an `sub` steht jetzt in der Zeile darüber, sonst wäre die Zeile mit der Signatur auf 145 Zeichen gewachsen.
 - Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. In 14 Testdateien jeder Aufruf alt gegen neu (360 Aufrufe, 14 der 15 Funktionen): alle gleich. Dazu 6000 Zufallsrunden mit Prompts mit und ohne Platzhalter und Ersatztext, Schleifenzeilen bis zu gehashten Schlüsseln, freigegebenen und offenen Bildern, Alternativtexten je Sprache und Editorformularen, verändernde Methoden auf je eigener Kopie (96 000 Aufrufe): alle gleich.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 107: Freie Assoziationen annotiert
+
+- app/items/association.py (Freie Assoziationen mit Bewertung: 18 Methoden samt der inneren Funktion `num` in update_from_form) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- Deklarationen: `out` in _read und export_values, `cols` in export_columns, `found` in terms.
+- Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. In 16 Testdateien jeder Aufruf der Methoden alt gegen neu (985 Aufrufe, 17 Methoden): alle gleich. Dazu 6000 Zufallsrunden über alle Methoden mit Begriffen mit Leerraum, Satzzeichen und zerlegten Umlauten, gültigen und ungültigen Bewertungen, Pflicht und Mindestzahl, Wortlisten über Durchgänge und Editorformularen, update_from_form auf je eigener Kopie (114 000 Aufrufe): alle gleich.
