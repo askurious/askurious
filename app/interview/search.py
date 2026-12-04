@@ -9,6 +9,8 @@ interviewed person's paragraphs ("B:"), as the transcription rules mark them.
 Lexical counts describe the material; they do not replace coding (Kuckartz & Rädiker, 2022)."""
 import re
 from collections import Counter
+from collections.abc import Iterable
+from typing import Any
 
 from markupsafe import Markup, escape
 
@@ -25,7 +27,7 @@ SPEAKERS = {"": "alle Absätze", "B": "nur die befragte Person (B:)", "I": "nur 
 SPEAKERS_EN = {"": "all paragraphs", "B": "only the interviewee (B:)", "I": "only the interviewers (I:)"}
 
 
-def speakers():
+def speakers() -> dict[str, str]:
     """SPEAKERS in the language of the page."""
     return SPEAKERS_EN if english() else SPEAKERS
 # function words of German and English that say little about the content
@@ -44,9 +46,9 @@ up was we were what when which who will with would you your yeah um uh
 """.split())
 
 
-def transcripts(survey):
+def transcripts(survey: Any) -> list[tuple[Any, str, str]]:
     """[(row, label, text)] of the interviews with a transcript (no Probeinterviews)."""
-    out = []
+    out: list[tuple[Any, str, str]] = []
     for r in interview_data.interviews(survey):
         text = ((r.interview or {}).get("transcript") or {}).get("text")
         if text and r.source == "real":
@@ -54,9 +56,9 @@ def transcripts(survey):
     return out
 
 
-def paragraphs(text, speaker=""):
+def paragraphs(text: str, speaker: str = "") -> list[tuple[str, str]]:
     """[(text, time mark or "")] of a transcript, limited to one speaker's paragraphs if asked."""
-    out = []
+    out: list[tuple[str, str]] = []
     for para in re.split(r"\n\s*\n", text.replace("\r\n", "\n")):
         para = para.strip()
         if not para:
@@ -69,7 +71,7 @@ def paragraphs(text, speaker=""):
     return out
 
 
-def pattern(query):
+def pattern(query: str) -> re.Pattern[str] | None:
     """A regular expression for the query: words in order, "*" at the end of a word for any continuation."""
     words = [w for w in query.split() if w.strip("*")][:8]
     if not words:
@@ -78,10 +80,13 @@ def pattern(query):
     return re.compile(r"(?<!\w)" + r"\s+".join(parts), re.IGNORECASE)
 
 
-def search(survey, query, speaker="", found=None):
+def search(survey: Any, query: str, speaker: str = "",
+           found: Iterable[tuple[Any, str, str]] | None = None) -> dict[str, Any]:
     """{"hits": [{label, row, before, match, after, stamp}], "counts": {label: n}} (at most MAX_HITS). found: the
     transcripts (transcripts()), if read already."""
     rx = pattern(query)
+    hits: list[dict[str, Any]]
+    counts: Counter[str]
     hits, counts = [], Counter()
     if rx is None:
         return {"hits": hits, "counts": counts}
@@ -98,8 +103,8 @@ def search(survey, query, speaker="", found=None):
     return {"hits": hits, "counts": counts}
 
 
-def words(text, speaker=""):
-    counter = Counter()
+def words(text: str, speaker: str = "") -> Counter[str]:
+    counter: Counter[str] = Counter()
     for para, _ in paragraphs(text, speaker):
         para = SPEAKER.sub("", STAMP.sub("", para))
         for w in WORD.findall(para):
@@ -116,14 +121,14 @@ _counted: dict[tuple, Counter] = {}  # (survey, row, speaker, hash of the text):
 _COUNTED_MAX = 400
 
 
-def forget(uid):
+def forget(uid: Any) -> None:
     """Drop the word counts of the interviews of the survey with this uid (in this process): what was said in a
     deleted interview does not stay in memory (code review 2026-10-08, R5)."""
     for key in [k for k in _counted if k[0] == uid]:
         _counted.pop(key, None)
 
 
-def _words_kept(uid, row_id, text, speaker):
+def _words_kept(uid: Any, row_id: Any, text: str, speaker: str) -> Counter[str]:
     import hashlib
 
     key = (uid, row_id, speaker, hashlib.sha256(text.encode("utf-8")).hexdigest())
@@ -135,9 +140,12 @@ def _words_kept(uid, row_id, text, speaker):
     return found
 
 
-def frequencies(survey, speaker="", found=None):
+def frequencies(survey: Any, speaker: str = "", found: Iterable[tuple[Any, str, str]] | None = None
+                ) -> tuple[list[tuple[str, int]], dict[str, list[tuple[str, int]]]]:
     """The most frequent words over all interviews, and per interview: ([(word, n)], {label: [(word, n)]}).
     found: the transcripts (transcripts()), if read already."""
+    total: Counter[str]
+    each: dict[str, list[tuple[str, int]]]
     total, each = Counter(), {}
     for r, label, text in (transcripts(survey) if found is None else found):
         c = _words_kept(survey.uid, r.id, text, speaker)
@@ -146,5 +154,5 @@ def frequencies(survey, speaker="", found=None):
     return total.most_common(TOP), each
 
 
-def highlight(hit):
+def highlight(hit: dict[str, Any]) -> Markup:
     return Markup(f"{escape(hit['before'])}<mark>{escape(hit['match'])}</mark>{escape(hit['after'])}")
