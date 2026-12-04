@@ -12,6 +12,7 @@ same GUIDs every time: a category system read in again matches the one coded wit
 
 Format: REFI-QDA Codebook Exchange, namespace urn:QDA-XML:codebook:1.0 (https://www.qdasoftware.org)."""
 import uuid
+from typing import Any
 from xml.etree import ElementTree as ET
 
 from app.items.base import plain
@@ -24,26 +25,27 @@ COLOURS = ("#8A4B14", "#2957A4", "#1F6B2A", "#7A3FD1", "#B3261E", "#0B6E86", "#7
 NAME_MAX = 120
 
 
-def _guid(survey, *parts):
+def _guid(survey: Any, *parts: Any) -> str:
     # "queryous" stays after the rename to Askurious: a new export keeps the ids of an earlier one
     return str(uuid.uuid5(uuid.NAMESPACE_URL, "queryous:" + survey.uid + ":" + ":".join(str(p) for p in parts))).upper()
 
 
-def _name(text, fallback):
+def _name(text: Any, fallback: str) -> str:
     text = " ".join(plain(text or "").split())
     if len(text) > NAME_MAX:
         text = text[:NAME_MAX - 1].rstrip() + "…"
     return text or fallback
 
 
-def _code(parent, survey, key, name, colour, description="", ns=NS):
+def _code(parent: ET.Element, survey: Any, key: tuple[Any, ...], name: str, colour: str, description: str = "",
+          ns: str = NS) -> ET.Element:
     code = ET.SubElement(parent, f"{{{ns}}}Code", {"guid": _guid(survey, *key), "name": name, "isCodable": "true", "color": colour})
     if description:
         ET.SubElement(code, f"{{{ns}}}Description").text = description
     return code
 
 
-def leitfrage_description(item, lang):
+def leitfrage_description(item: Any, lang: str) -> str:
     lines = [plain(item.text("question", lang))]
     when = plain(item.text("when", lang)) if (item.config or {}).get("sub") else ""
     if when:
@@ -56,7 +58,7 @@ def leitfrage_description(item, lang):
     return "\n\n".join(line for line in lines if line)
 
 
-def codes(survey, codebook, ns=NS):
+def codes(survey: Any, codebook: ET.Element, ns: str = NS) -> ET.Element:
     """The tree of categories under the element `codebook` (CodeBook of a codebook file or of a project file)."""
     from app.interview import base as interview
 
@@ -65,7 +67,8 @@ def codes(survey, codebook, ns=NS):
     for n, block in enumerate(interview.guide_blocks(survey)):
         colour = COLOURS[n % len(COLOURS)]
         main = _code(codes, survey, ("block", block.id), _name(block.title(lang), f"Themenblock {n + 1}"), colour, ns=ns)
-        made = {}  # Leitfrage id: its code element; an Unterfrage is a code under it (concept unterfragen, E5)
+        # Leitfrage id: its code element; an Unterfrage is a code under it (concept unterfragen, E5)
+        made: dict[Any, ET.Element] = {}
         owned = interview.task_owner(block)
         for item, leitfrage in interview.outline(block):
             if item.type in interview.TASK_ITEM_TYPES:
@@ -86,7 +89,7 @@ def codes(survey, codebook, ns=NS):
     return codes
 
 
-def build(survey):
+def build(survey: Any) -> bytes:
     """The codebook as UTF-8 bytes."""
     ET.register_namespace("", NS)
     root = ET.Element(f"{{{NS}}}CodeBook", {"origin": "Askurious"})
