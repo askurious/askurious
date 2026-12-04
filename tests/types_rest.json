@@ -221,6 +221,7 @@
   "app.items.maxdiff",
   "app.items.paired",
   "app.items.personal_code",
+  "app.items.position2d",
   "app.items.psm",
   "app.items.q_sort",
   "app.items.ranking",
