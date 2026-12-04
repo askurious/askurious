@@ -363,8 +363,8 @@ def install(app):
     _blueprint(app, "paper", "app.paper_page")  # paper questionnaires: print, scan, take over (experimental)
     app.jinja_env.globals.update(paper_review_choices=paper.review_choices, paper_keep_choices=paper.keep_choices,
                                  paper_why=paper.why_label)
-    app.jinja_env.globals["coding_check"] = coding.coding_check  # the second coder does not see the categories
-    app.jinja_env.globals["coding"] = coding  # the button "Kategorisieren" and the categories on the results page
+    app.jinja_env.globals["coding"] = coding  # the button "Kategorisieren", the categories on the results page and
+    # coding.blind_for: the second coder does not see the categories
     from app import ai_access
 
     _blueprint(app, "ai_access", "app.ai_access_page")  # the page "KI-Nutzung" with the own AI key

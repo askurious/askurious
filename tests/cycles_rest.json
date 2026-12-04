@@ -74,9 +74,9 @@
   "app.choice_predict": 1,
   "app.citations": 1,
   "app.cleanup": 7,
-  "app.coding": 20,
+  "app.coding": 14,
   "app.coding_ai": 6,
-  "app.coding_ai_page": 3,
+  "app.coding_ai_page": 2,
   "app.coding_check_page": 1,
   "app.coding_page": 6,
   "app.comment_shots": 7,
@@ -496,5 +496,5 @@
   "app.zenodo_auth_page": 2
  },
  "largest_cycle": 406,
- "module_level_cycles": 3
+ "module_level_cycles": 2
 }

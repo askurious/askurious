@@ -13,12 +13,12 @@ from app.lang import de_en
 
 
 def _open(survey_id, key):
-    from app import coding_check, surveys
+    from app import surveys
 
     survey = surveys.get_survey(survey_id, need="editor")
     experimental_web.require("coding", survey)
     found = coding.find(survey, key)
-    if found is None or coding_check.blind_for(survey, key, current_user):
+    if found is None or coding.blind_for(survey, key, current_user):
         from flask import abort
 
         abort(404)

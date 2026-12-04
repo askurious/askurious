@@ -28,7 +28,7 @@ def _conflict(_):
 def _not_blind(survey, key):
     """403 for the second coder while they code `key` blind: the scheme and the first coding are not theirs to change
     (removing, merging or splitting a category moves the first coder's categories; audit 2026-10-10, R2)."""
-    if coding_check.blind_for(survey, key, current_user):
+    if coding.blind_for(survey, key, current_user):
         abort(403)
 
 
@@ -52,12 +52,12 @@ def page(survey_id, key):
     survey = surveys.get_survey(survey_id, need="editor")
     experimental_web.require("coding", survey)
     item, column, label = coding_web.target(survey, key)
-    if coding_check.blind_for(survey, key, current_user):  # the second coder does not see the first coding
+    if coding.blind_for(survey, key, current_user):  # the second coder does not see the first coding
         return redirect(url_for("coding.second_page", survey_id=survey.id, key=key))
     found = coding.scheme(survey, key)
     rows = coding.answers(survey, item, column, key)
     names = {c["id"]: c["name"] for c in (found or {}).get("cats", [])}
-    second = coding_check.state(survey, key)
+    second = coding.state(survey, key)
     return render_template("surveys/coding.html", survey=survey, item=item, column=column, label=label, key=key,
                            scheme=found, rows=rows, names=names, ai_distribution=coding_ai.assignment_distribution(found, rows), done=sum(1 for r in rows if r["cats"] is not None and not r["mixed"]),
                            max_cats=coding.MAX_CATS, mayring=coding.MAYRING, fixed=coding.FIXED, second=second,
@@ -220,11 +220,11 @@ def assign_route(survey_id, key):
         except ValueError:
             continue
     if request.form.get("slot") == "second":  # the second coder, on their own page
-        second = coding_check.state(survey, key)
+        second = coding.state(survey, key)
         if not second or second.get("by") != current_user.id or second.get("done"):
             abort(403)
         result = coding.assign(survey, item, column, key, request.form.get("norm", ""), cats, slot=coding.SECOND)
-    elif coding_check.blind_for(survey, key, current_user):
+    elif coding.blind_for(survey, key, current_user):
         abort(403)
     else:
         result = coding.assign(survey, item, column, key, request.form.get("norm", ""), cats)

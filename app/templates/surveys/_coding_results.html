@@ -7,7 +7,7 @@
 {% set captions = dict(e.pass_names or []) %}
 {% set can_code = survey.can(current_user, "editor") and experimental("coding", survey) %}
 {% for col, label in coding.columns(e.item) if coded.get(col) or can_code %}
-{% set lists = [] if coding_check.blind_for(survey, coding.key_of(e.item, col), current_user) else coded.get(col, []) %}
+{% set lists = [] if coding.blind_for(survey, coding.key_of(e.item, col), current_user) else coded.get(col, []) %}
 <div class="res-freq res-coding">
   <p class="res-freq-head">{{ de_en("Kategorien", "Categories") }}{% if coding.columns(e.item)|length > 1 %} · <code>{{ col }}</code> <span class="hint">{{ label|truncate(60) }}</span>{% endif %}
     {% if can_code %}<a class="button button-small button-secondary" href="{{ url_for('coding.page', survey_id=survey.id, key=coding.key_of(e.item, col)) }}">{{ de_en("Kategorisieren", "Categorise") }}</a>{% endif %}</p>

@@ -8812,3 +8812,11 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - app/coding_page.py importierte am Dateiende app/coding_ai_page.py und app/coding_check_page.py, damit deren Routen am Blueprint "coding" hängen; beide importieren `bp` aus app/coding_page.py. Das war ein Zyklus auf Modulebene.
 - Jetzt importiert app/factory/pages.py die beiden Module vor dem Registrieren über `joins=` von `_blueprint`, wie schon beim Kodieren von Transkripten und bei der Administration. Der Import am Ende von app/coding_page.py fällt weg. Routen, Endpunkte und Stellvertreter im Container der Teilnehmenden bleiben gleich (app/factory/researcher_rules.json unverändert).
 - tests/cycles_rest.json: Zyklen auf Modulebene 4 → 3.
+
+## 2026-12-04: Importzyklus coding ↔ coding_check aufgelöst
+
+- app/coding.py importierte am Dateiende app/coding_check.py (die Zweitkodierung), und app/coding_check.py importiert app/coding.py. Das war ein Zyklus auf Modulebene.
+- state() und blind_for() (läuft eine blinde Zweitkodierung, und ist diese Person die Zweitkodiererin) lesen nur das Kategoriensystem und stehen jetzt in app/coding.py. hidden() und running() brauchen damit app/coding_check.py nicht mehr; die Seiten, die Vorlage der Ergebnisse und app/coding_check.py selbst rufen coding.state und coding.blind_for. Die Vorlagen-Variable coding_check entfällt, die Vorlage nimmt coding.blind_for.
+- Nur der Kodierleitfaden (guide_md) und der Methodenteil (methods_sentences) brauchen den Bericht der Zweitkodierung. Sie importieren app/coding_check.py in der Funktion, wie methods_sentences es schon tat. units und items.base importiert app/coding.py jetzt oben (beide importieren app/coding nicht).
+- Vorher-nachher: Syntaxbaum aller 73 Funktionen der beiden Module gleich, nachdem `coding.`/`coding_check.` vor state, blind_for, scheme, report, KRIPPENDORFF, der Name des Moduls units (fmt) und die Importe in Funktionen gleichgesetzt sind; verschieden sind nur zwei Docstrings (der Verweis auf den neuen Ort).
+- tests/cycles_rest.json: Zyklen auf Modulebene 3 → 2; Importe in Funktionen 6669 → 6662 (app.coding 20 → 14, app.coding_ai_page 3 → 2).
