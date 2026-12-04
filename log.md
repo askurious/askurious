@@ -8866,3 +8866,10 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Keine Stelle, die heute still kürzt und mit strict=True ein anderes Ergebnis gäbe.
 - Vorher-nachher: Syntaxbaum aller 6 Dateien gleich, sobald strict von zip() weggelassen wird. In den Tests der Module (158 Testdateien, die Rechentests von SEM, ACBC und PSM auch mit --full) hat kein strict=True ausgelöst.
 - tests/ruff_rest.json: B905 438 → 398, ruff gesamt 2514 → 2474.
+
+## 2026-12-04: zip() mit strict in compare, sav, simulator, vignettes (B905, sechste Gruppe)
+
+- 36 Stellen. strict=True überall dort, wo die Listen nach dem Code gleich lang sind: Werte und Gruppe je Zeile, Gruppen und ihre Zahlen (compare), je Variable Kurzname, Teile, Einheiten und Stelle, Werte einer Zeile je Variable (sav: eine kürzere Zeile ergäbe eine kaputte Datei), Stufen je Merkmal, freie Merkmale und ihre Varianten, Personen und ihre Klassenwahrscheinlichkeiten (simulator), ids und Profile des Plans, Faktoren und Profil eines aktuellen Plans, Gruppen, Beobachtungen und Werte, Namen und Schätzungen (vignettes).
+- Drei Stellen in app/vignettes.py bleiben noch ohne strict (574 level_numbers, 690 deck_table, 749 long_rows): sie paaren die Faktoren mit dem Profil eines gespeicherten Plans, auch wenn er nicht mehr aktuell ist, und kürzen dann still. Sie warten auf Ralfs Entscheidung.
+- Vorher-nachher: Syntaxbaum aller 4 Dateien gleich, sobald strict von zip() weggelassen wird. In den Tests der Module (329 Testdateien, Simulator und Vignetten auch mit --full) hat kein strict=True ausgelöst.
+- tests/ruff_rest.json: B905 398 → 362, ruff gesamt 2474 → 2438.

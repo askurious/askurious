@@ -138,7 +138,7 @@ def _split(values: Sequence[Any], member: Member, codes: Iterable[str], weights:
     per row of the table) also {group code: [their weights]}."""
     out: dict[str, list[Any]] = {c: [] for c in codes}
     wts: dict[str, list[float]] = {c: [] for c in codes}
-    for i, (v, g) in enumerate(zip(values, member)):
+    for i, (v, g) in enumerate(zip(values, member, strict=True)):
         if g in out and v is not None:
             out[g].append(v)
             if weights is not None:
@@ -166,14 +166,15 @@ def nominal(values: Sequence[Any], member: Member, groups: Sequence[Group], rows
     for r in rows:
         cells = [counts[c].get(r["value"], 0) for c, _ in kept]
         if sum(cells):
-            share = [weighed[c].get(r["value"], 0) / total if total else 0 for (c, _), total in zip(kept, wn)]
+            share = [weighed[c].get(r["value"], 0) / total if total else 0
+                     for (c, _), total in zip(kept, wn, strict=True)]
             line: Block = {"value": r["value"], "label": r.get("label") or r["value"], "rest": bool(r.get("rest")),
                     "count": sum(cells), "cells": cells, "shares": share}
             if wts is not None:
                 line["w"] = sum(weighed[c].get(r["value"], 0) for c, _ in kept)
             else:
                 # the 95 % interval of each share (Wilson, from 10 answers in the group), drawn as an error bar
-                line["ci"] = [wilson(k, m) for k, m in zip(cells, n)]
+                line["ci"] = [wilson(k, m) for k, m in zip(cells, n, strict=True)]
             lines.append(line)
     lines = res.by_count(lines)
     return {"kind": "nominal", "groups": kept, "n": n, "rows": lines, "weighted": wts is not None,
@@ -218,7 +219,8 @@ def metric(values: Sequence[Any], member: Member, groups: Sequence[Group], weigh
         test = gt.welch_anova([by_group[c] for c, _ in kept], weights)
     # the groups without variance (all the same answer), named next to the test or to why there is none: Welch's
     # ANOVA gives way to Brown-Forsythe then, and without any variance there is no test (audit 2026-10-05)
-    flat = [label for (c, label), p in zip(kept, per) if p["n"] > 1 and not p["sd"]] if weights is None else []
+    flat = [label for (c, label), p in zip(kept, per, strict=True)
+            if p["n"] > 1 and not p["sd"]] if weights is None else []
     return {"kind": "metric", "groups": kept, "per": per, "test": test, "flat": flat, "weighted": weights is not None}
 
 
@@ -242,16 +244,16 @@ def _ticks(table: Any, member: Member, groups: Sequence[Group], options: Iterabl
         if not sum(ticked):
             continue
         if wts is None:
-            shares = [t / b if b else 0 for t, b in zip(ticked, base)]
+            shares = [t / b if b else 0 for t, b in zip(ticked, base, strict=True)]
         else:
-            sums = [(sum(w for x, w in zip(seen[c], wts[c]) if x == 1), sum(wts[c])) for c, _ in kept]
+            sums = [(sum(w for x, w in zip(seen[c], wts[c], strict=True) if x == 1), sum(wts[c])) for c, _ in kept]
             shares = [t / b if b else 0 for t, b in sums]
         lines.append({"value": value, "label": label, "rest": rest, "count": sum(ticked), "cells": ticked, "base": base,
                       "shares": shares,
                       # unweighted: the 95 % interval of each share (Wilson), drawn as an error bar as for
                       # single choice (UI/UX audit 2026-10-07, W63)
-                      **({"ci": [wilson(t, b) for t, b in zip(ticked, base)]} if wts is None else {}),
-                      "test": gt.chi2_test([ticked, [b - t for b, t in zip(base, ticked)]], weights)
+                      **({"ci": [wilson(t, b) for t, b in zip(ticked, base, strict=True)]} if wts is None else {}),
+                      "test": gt.chi2_test([ticked, [b - t for b, t in zip(base, ticked, strict=True)]], weights)
                       if len(kept) >= 2 else None})
     return kept, [len(persons[c]) for c, _ in kept], lines
 
@@ -317,7 +319,7 @@ def _column_values(item: Any, table: Any, col: str, base: str, n: int | None, go
     if total_col:
         totals = [res._num(r.get(f"{total_col}_{n}" if n else total_col)) for r in table]
         return [100 * a / t if a is not None and t else None
-                for a, t in zip((res.valid_number(v, gone) for v in raw), totals)]
+                for a, t in zip((res.valid_number(v, gone) for v in raw), totals, strict=True)]
     return [res.valid_number(v, gone) for v in raw]
 
 

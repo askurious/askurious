@@ -575,7 +575,7 @@ def _similar(products: Sequence[dict[str, Any]], pa: int | None, span: tuple[flo
     for i in range(len(products)):
         for j in range(i + 1, len(products)):
             p, q = products[i], products[j]
-            differ = sum(1 for a, (x, y) in enumerate(zip(p["levels"], q["levels"])) if a != pa and x != y)
+            differ = sum(1 for a, (x, y) in enumerate(zip(p["levels"], q["levels"], strict=True)) if a != pa and x != y)
             if span is not None and p["price"] is not None and q["price"] is not None and abs(p["price"] - q["price"]) > 1e-9:
                 differ += 1
             if differ <= 1:
@@ -739,7 +739,7 @@ def cbc_optimize(item: Any, entry: dict[str, Any] | None, state: State, lang: st
     # forbidden pairs of levels (prohibitions of the design) are no product
     def profile(v: Sequence[Any]) -> list[Any]:
         levels = list(product["levels"])
-        for a, x in zip(free, v):
+        for a, x in zip(free, v, strict=True):
             if a != pa:
                 levels[a] = x
         return levels
@@ -847,12 +847,12 @@ def cbc_optimize(item: Any, entry: dict[str, Any] | None, state: State, lang: st
     rows = []
     for c in order:
         v = variants[c]
-        row = {"levels": [_money(x) if a == pa else attrs[a]["level_labels"][x] for a, x in zip(free, v)]
+        row = {"levels": [_money(x) if a == pa else attrs[a]["level_labels"][x] for a, x in zip(free, v, strict=True)]
                + ([_money(list_prices[c])] if listed else []),
-               "take": ",".join([f"p:{_machine(x)}" if a == pa else f"{a}:{x}" for a, x in zip(free, v)]
+               "take": ",".join([f"p:{_machine(x)}" if a == pa else f"{a}:{x}" for a, x in zip(free, v, strict=True)]
                                 + ([f"p:{_machine(list_prices[c])}"] if listed else [])),
                "current": all(abs(float(x) - float(y)) < 1e-9 if a == pa else x == y
-                              for a, x, y in zip(free, v, current) if y is not None) and None not in current
+                              for a, x, y in zip(free, v, current, strict=True) if y is not None) and None not in current
                and (not listed or (product["price"] is not None and abs(product["price"] - list_prices[c]) < 0.005))}
         if out["criterion"] == "utility":
             row["value"] = number(float(score[c]), 2, _lang())
@@ -955,7 +955,7 @@ def _segment_weighting(stored: dict[str, Any], K: int, seg: int, weighting: dict
     tau = segments.solution(stored, K)["tau"]
     base = (weighting or {}).get("pids")
     return {"pids": {pid: (float(base.get(pid) or 0.0) if base is not None else 1.0) * float(t[seg - 1])
-                     for pid, t in zip(stored["pids"], tau)}}
+                     for pid, t in zip(stored["pids"], tau, strict=True)}}
 
 
 def _class_shares(item: Any, res: dict[str, Any], out: dict[str, Any], center: float) -> Array:
@@ -989,7 +989,7 @@ def _segment_table(item: Any, out: dict[str, Any], found: Segments,
     if out["basis"] in ("hb", "persons"):
         from app import segments
 
-        tau = {pid: t for pid, t in zip(stored["pids"], segments.solution(stored, K)["tau"])}
+        tau = {pid: t for pid, t in zip(stored["pids"], segments.solution(stored, K)["tau"], strict=True)}
         base = (weighting or {}).get("pids")
         T = np.array([tau.get(pid, [0.0] * K) for pid in out["_pids"]], dtype=float)
         w0 = np.array([float(base.get(pid) or 0.0) if base is not None else 1.0 for pid in out["_pids"]])
@@ -1052,11 +1052,11 @@ def _segment_size(stored: dict[str, Any], K: int, seg: int, pids: Sequence[Any],
     probability above 0, so the count of persons says little)."""
     from app import segments
 
-    tau = {pid: t[seg - 1] for pid, t in zip(stored["pids"], segments.solution(stored, K)["tau"])}
+    tau = {pid: t[seg - 1] for pid, t in zip(stored["pids"], segments.solution(stored, K)["tau"], strict=True)}
     w = _weights(pids, weighting)
     eff = _effective(w)
     total = sum(float(tau.get(pid, 0.0)) for pid in pids)
-    counted = total if w is None else sum(float(tau.get(pid, 0.0)) for pid, x in zip(pids, w) if x > 0)
+    counted = total if w is None else sum(float(tau.get(pid, 0.0)) for pid, x in zip(pids, w, strict=True) if x > 0)
     return {"sum": number(total, 1, _lang()), "effective": number(eff, 1, _lang()), "small": _small(counted, eff)}
 
 
