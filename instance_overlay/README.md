@@ -54,6 +54,11 @@ stays on that release. The installation checks before an export
   is loaded from the installation's own address, so it may reach no other server (fonts, images) without a change to
   the privacy texts.
 
+- `status_dot.json`: the colours of the dot beside "Status" in the footer, which the status page draws by the state of
+  the whole (app/status_node.py, `/dot.svg`): `{"ok": "#57AB27", "down": "#CC071E", "none": "#9C9E9F"}` for everything
+  runs, disrupted and not known yet, each optional and written as `#rrggbb`. Only for the installation's own name; a
+  further brand on it keeps the code's colours.
+
 Settings that are plain values (imprint name and address) stay in the `.env`.
 
 Only this README is part of the code; everything else in this folder is ignored by git (`.gitignore`). The private
@@ -63,7 +68,7 @@ folder into the image), or sets `INSTANCE_OVERLAY` to a folder of its own.
 Updates from Administration > Server ("Aktualisierung", deploy/docker/update_service.py) bring a release in on the
 server itself, without the private repository at hand. There the installation's files lie in `~/askurious-env/overlay/`
 (the same layout as this folder: `templates/`, `protected_nets.txt`, `privacy_concept.json`, `instruments.json`,
-`wordings/`, `static/`), and add-on modules as wheels in `~/askurious-env/modules/` with a `requirements.txt` naming each as
+`wordings/`, `static/`, `status_dot.json`), and add-on modules as wheels in `~/askurious-env/modules/` with a `requirements.txt` naming each as
 `./modules/<file>.whl --hash=sha256:<sum>` (what deploy-docker.sh builds from `MODULES_SRC`). A server with
 `~/askurious-env/overlay-required` refuses an update without `~/askurious-env/overlay/templates`, and one whose wheels
 do not match their sums or name an interface (`ASKURIOUS_API`) the release does not offer.

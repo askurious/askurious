@@ -294,6 +294,7 @@ if [[ -n "${INSTANCE_OVERLAY_SRC:-}" ]]; then
   [ ! -f "$INSTANCE_OVERLAY_SRC/privacy_concept.json" ] || parts+=(privacy_concept.json)  # app/privacy_concept.py overlay()
   [ ! -f "$INSTANCE_OVERLAY_SRC/instruments.json" ] || parts+=(instruments.json)  # app/constructs.py INSTRUMENTS
   [ ! -d "$INSTANCE_OVERLAY_SRC/wordings" ] || parts+=(wordings)  # the same per construct and language (INSTRUMENT_WORDINGS_DIR)
+  [ ! -f "$INSTANCE_OVERLAY_SRC/status_dot.json" ] || parts+=(status_dot.json)  # colours of the status dot (app/status_node.py)
   [ ! -d "$INSTANCE_OVERLAY_SRC/static" ] || parts+=(static)  # its own style sheet, static/instance.css (app/factory/static.py)
   (cd "$INSTANCE_OVERLAY_SRC" && tar rf "$ARCHIVE" --transform 's,^,instance_overlay/,' "${parts[@]}")
   echo "    with the installation's files from $INSTANCE_OVERLAY_SRC: ${parts[*]}"

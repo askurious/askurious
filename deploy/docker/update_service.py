@@ -714,7 +714,8 @@ def prepare(manifest, package):
     if not os.path.isfile(os.path.join(new, "deploy", "docker", "compose.yaml")):
         raise ValueError("package without compose.yaml")
     overlay = os.path.join(ENV_DIR, "overlay")
-    for part in ("templates", "protected_nets.txt", "privacy_concept.json", "instruments.json", "wordings", "static"):
+    for part in ("templates", "protected_nets.txt", "privacy_concept.json", "instruments.json", "wordings", "static",
+                 "status_dot.json"):
         source, target = os.path.join(overlay, part), os.path.join(new, "instance_overlay", part)
         if os.path.isdir(source):
             shutil.copytree(source, target, dirs_exist_ok=True)
