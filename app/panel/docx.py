@@ -3,6 +3,7 @@ multilevel concept 2026-10-17, E14): Table 1 the cross-lagged panel model, Table
 measurement invariance over time; the numbers of the kept block (app/panel/models.py). German with the decimal comma,
 English without a leading zero where a value cannot exceed 1 (app/manuscript_tables.py)."""
 import io
+from typing import Any
 
 from docx import Document
 from docx.oxml.ns import qn
@@ -11,7 +12,7 @@ from docx.shared import Cm, Pt
 from app.manuscript_tables import fmt
 from app.sem.docx import _note, _p, _table, _title
 
-TEXT = {
+TEXT: dict[str, dict[str, Any]] = {
     "de": {"t1": "Tabelle {k}", "note": "Anmerkung.", "cross": "Kreuzverzögerte Pfade über die Wellen", "path": "Pfad",
            "growth": "Latente Wachstumskurven", "var": "Größe", "inv": "Messinvarianz über die Zeit", "level": "Stufe",
            "stab": "Stabilität", "riclpm": ("Random-Intercept-Cross-Lagged-Panel-Modell (Hamaker et al., 2015) mit {n} "
@@ -41,17 +42,17 @@ TEXT = {
 }
 
 
-def _chi(fit):
+def _chi(fit: dict[str, Any]) -> Any:
     s = fit.get("scaled")
     return s["chi2"] if s else fit.get("chi2")
 
 
-def _fit_text(fit, t, lang):
+def _fit_text(fit: dict[str, Any], t: dict[str, Any], lang: str) -> str:
     return t["fit"].format(df=fit.get("df"), chi=fmt(_chi(fit), lang), cfi=fmt(fit.get("cfi"), lang, True, 3),
                            rmsea=fmt(fit.get("rmsea"), lang, True, 3), srmr=fmt(fit.get("srmr"), lang, True, 3))
 
 
-def build(result, lang="de"):
+def build(result: dict[str, Any], lang: str = "de") -> bytes:
     """The tables as .docx bytes from the kept block."""
     lang = lang if lang in TEXT else "de"
     t = TEXT[lang]
@@ -67,7 +68,7 @@ def build(result, lang="de"):
     c = result.get("cross") or {}
     if c.get("paths"):
         _title(doc, number, t["cross"], t)
-        rows = []
+        rows: list[list[str]] = []
         single = c.get("equal") or len(waves) == 2
         for p in c["paths"]:
             name = f"{p['from_label']} → {p['to_label']}" + (f" ({t['stab']})" if p["auto"] else "")
