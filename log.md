@@ -8806,3 +8806,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - app/xlsx.py, column(n): Bei n = -2 und kleiner kam die Schleife nie zum Ende (divmod mit negativem Rest bleibt bei -1), bei -1 gab es eine leere Spaltenangabe. Jetzt wirft column bei n < 0 einen ValueError. Für n ≥ 0 ändert sich nichts.
 - Die Aufrufer im Code geben nie eine negative Zahl: die Zellen zählen ab 0, der Filter über der Kopfzeile steht nur bei einer Kopfzeile mit Spalten.
 - Test tests/exports/test_xlsx_columns.py: Buchstaben von A bis XFD (die letzte Excel-Spalte) und die Ablehnung von -1, -2, -27 und -10⁶.
+
+## 2026-12-04: Importzyklus coding_page ↔ coding_ai_page / coding_check_page aufgelöst
+
+- app/coding_page.py importierte am Dateiende app/coding_ai_page.py und app/coding_check_page.py, damit deren Routen am Blueprint "coding" hängen; beide importieren `bp` aus app/coding_page.py. Das war ein Zyklus auf Modulebene.
+- Jetzt importiert app/factory/pages.py die beiden Module vor dem Registrieren über `joins=` von `_blueprint`, wie schon beim Kodieren von Transkripten und bei der Administration. Der Import am Ende von app/coding_page.py fällt weg. Routen, Endpunkte und Stellvertreter im Container der Teilnehmenden bleiben gleich (app/factory/researcher_rules.json unverändert).
+- tests/cycles_rest.json: Zyklen auf Modulebene 4 → 3.

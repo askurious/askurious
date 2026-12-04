@@ -356,7 +356,8 @@ def install(app):
     _blueprint(app, "waves", "app.waves_page")  # waves of a longitudinal design: set on the plan's page, merged on the Export page
     from app import coding
 
-    _blueprint(app, "coding", "app.coding_page")  # categorising open answers: opened from the results page
+    _blueprint(app, "coding", "app.coding_page",  # categorising open answers: opened from the results page; the
+               joins=("app.coding_ai_page", "app.coding_check_page"))  # AI suggestions and the second coder join it
     from app import paper
 
     _blueprint(app, "paper", "app.paper_page")  # paper questionnaires: print, scan, take over (experimental)
