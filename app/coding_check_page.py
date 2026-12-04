@@ -56,7 +56,7 @@ def second_stop(survey_id, key):
 def second_page(survey_id, key):
     """The second coder's page: only the texts of the sample, none of the first coding."""
     survey, (item, column, label) = _open(survey_id, key)
-    second = coding_check.state(survey, key)
+    second = coding.state(survey, key)
     if not second or second.get("by") != current_user.id or second.get("done"):
         return redirect(url_for("coding.page", survey_id=survey.id, key=key))
     found = coding.scheme(survey, key)
@@ -69,7 +69,7 @@ def second_page(survey_id, key):
 @login_required
 def second_finish(survey_id, key):
     survey, (item, column, _) = _open(survey_id, key)
-    second = coding_check.state(survey, key)
+    second = coding.state(survey, key)
     if not second or second.get("by") != current_user.id:
         abort(403)
     problem = coding_check.finish(survey, item, column, key)

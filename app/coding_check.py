@@ -109,19 +109,6 @@ def _interval_entry(pairs, cats, single, key):
 
 # --- the sample --------------------------------------------------------------------------------------------------
 
-def state(survey, key):
-    """survey.codings[key]["second"] or None: {"by", "name", "ids", "at", "done"}."""
-    found = coding.scheme(survey, key)
-    second = (found or {}).get("second")
-    return second if isinstance(second, dict) and second.get("ids") is not None else None
-
-
-def blind_for(survey, key, user):
-    """True while `user` is the second coder of `key` and has not finished: the first coding stays out of sight."""
-    second = state(survey, key)
-    return bool(second and not second.get("done") and getattr(user, "id", None) == second.get("by"))
-
-
 def sample_size(units):
     return min(units, max(MINIMUM, math.ceil(SHARE * units)))
 
@@ -192,7 +179,7 @@ def _picked(second, key):
 def _sample(survey, item, column, key):
     """[(first unit, [(participation, sub key) of every unit of the text that still has it])] of the sample, in the
     order drawn; the participations only of this survey (L-13)."""
-    second = state(survey, key)
+    second = coding.state(survey, key)
     if not second:
         return []
     picked = _picked(second, key)
@@ -230,7 +217,7 @@ def units_of(survey, item, column, key):
 
 def finish(survey, item, column, key):
     """The second coder is done: every unit must have their categories; the first coding of the sample is frozen."""
-    second = state(survey, key)
+    second = coding.state(survey, key)
     sample = _sample(survey, item, column, key)
     if any(u["second"] is None for u, _ in sample):
         return de_en("Noch nicht alle Antworten der Stichprobe haben eine Kategorie.",
@@ -254,7 +241,7 @@ def finish(survey, item, column, key):
 def remember(survey, item, column, key):
     """After a change of the scheme that changed the compared coding (a category removed or merged: "rescored"),
     the interval of alpha is computed once more and kept (P4); nothing while no finished second coding exists."""
-    second = state(survey, key)
+    second = coding.state(survey, key)
     if not second or not second.get("done"):
         return
     found = coding.scheme(survey, key)
@@ -270,7 +257,7 @@ def remember(survey, item, column, key):
 def report(survey, item, column, key):
     """The comparison once the second coder has finished: {"n", "skipped", "agree", "alpha", "ci", "per_cat":
     [(name, alpha)], "differ": [unit], "by"}; None before."""
-    second = state(survey, key)
+    second = coding.state(survey, key)
     if not second or not second.get("done"):
         return None
     found = coding.scheme(survey, key)

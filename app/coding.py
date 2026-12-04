@@ -28,7 +28,9 @@ file of its own (kodierleitfaden.md) in the export of the codebook."""
 from flask_login import current_user
 
 from app import experimental
+from app import units as fmt
 from app.extensions import db
+from app.items.base import in_lang, plain, reader
 from app.lang import de_en
 from app.models import Response, Survey
 
@@ -47,8 +49,6 @@ def columns(item):
     """[(column, label)] of one element that can be categorised; [] for the others. An association task is one
     column "<code>_assoc" over all its words (each word is coded on its own, the person gets the categories of all of
     them). In a loop each pass is coded on its own (its answer is a unit), the export has the categories per pass."""
-    from app.items.base import plain
-
     if item.type not in TYPES:
         return []
     if item.type == "text_input" and item.cfg.get("validation") == "email":
@@ -154,9 +154,22 @@ def plan(survey, loops=False, hide=None):
     return out
 
 
+def state(survey, key):
+    """survey.codings[key]["second"] or None: {"by", "name", "ids", "at", "done"} (the second coder: coding_check)."""
+    found = scheme(survey, key)
+    second = (found or {}).get("second")
+    return second if isinstance(second, dict) and second.get("ids") is not None else None
+
+
+def blind_for(survey, key, user):
+    """True while `user` is the second coder of `key` and has not finished: the first coding stays out of sight."""
+    second = state(survey, key)
+    return bool(second and not second.get("done") and getattr(user, "id", None) == second.get("by"))
+
+
 def hidden(survey, user=None):
     """The keys whose categories the person of this request may not see: those they code blind as the second coder
-    (coding_check.blind_for). `user`: the person a request acts for without being signed in (a data access token:
+    (blind_for). `user`: the person a request acts for without being signed in (a data access token:
     the interface /api/v1 sets it, g.coding_user); otherwise the person signed in. A guest (a public dashboard link and
     any other request without a person) sees no category of a column while a blind second coding of it runs, so the
     second coder cannot read the first coding through a link either (audit 2026-10-10, R1). [] outside a request."""
@@ -170,13 +183,13 @@ def hidden(survey, user=None):
     if user is None:
         return running(survey)
     return sorted(k for k, v in survey.codings.items()
-                  if isinstance(v, dict) and isinstance(v.get("second"), dict) and coding_check.blind_for(survey, k, user))
+                  if isinstance(v, dict) and isinstance(v.get("second"), dict) and blind_for(survey, k, user))
 
 
 def running(survey):
     """The keys with a blind second coding under way (not finished): hidden from guests and on every dashboard."""
     return sorted(k for k, v in (survey.codings or {}).items()
-                  if isinstance(v, dict) and coding_check.state(survey, k) and not coding_check.state(survey, k).get("done"))
+                  if isinstance(v, dict) and state(survey, k) and not state(survey, k).get("done"))
 
 
 def new_scheme():
@@ -684,9 +697,6 @@ def guide_md(survey, lang=None, examples=True):
     example, and how far it is coded; "" for a survey without any scheme. examples: False leaves the anchor examples
     out (a public deposit without open answers: an example may quote what someone typed). Counts only participations
     of the source "real", as the methods section and the data file (audit 2026-10-10, B-5)."""
-    from app import units as fmt
-    from app.items.base import in_lang, reader
-
     ui = reader(lang)
 
     def t(de, en, **values):
@@ -701,7 +711,7 @@ def guide_md(survey, lang=None, examples=True):
                "Categories of the open answers, assigned on the page “Kategorisieren” of Askurious. Built after "
                "Mayring (2022): per category a definition and an anchor example."), ""]
     responses = _responses(survey, real=True)
-    from app import export
+    from app import coding_check, export
 
     for item in export._items(survey):
         for col, label, key, sch in found.get(item.id, []):
@@ -745,9 +755,7 @@ def guide_md(survey, lang=None, examples=True):
 
 def _dec(value, lang, places=2):
     """A number of the methods section, rounded half up as everywhere (decision "einheitlich runden"; B-9)."""
-    from app import units
-
-    return units.decimal_text(value, places, lang=lang)
+    return fmt.decimal_text(value, places, lang=lang)
 
 
 def methods_sentences(survey):
@@ -757,8 +765,7 @@ def methods_sentences(survey):
     alpha with its interval and the agreement). Only what happened is claimed (audit 2026-10-10, B-6, B-12, B-14):
     AI suggestions taken over in bulk are named as such, disagreements as clarified only as far as the first coding
     was changed, the unit of the sample is a distinct answer text, a pooled alpha says so."""
-    from app import export, units
-    from app.items.base import plain
+    from app import coding_check, export
 
     found = {**plan(survey), **plan(survey, loops=True)}
     if not found:
@@ -790,13 +797,11 @@ def methods_sentences(survey):
                        f"eines Sprachmodells übernommen (nicht einzeln bestätigt).")
                 en += (f" For {ai_n} {'person' if ai_n == 1 else 'persons'} the assignment was accepted in bulk from a "
                        f"language model's suggestions (not confirmed one by one).")
-            from app import coding_check
-
             check = coding_check.report(survey, item, col, key)
             if check and check["n"] and check["alpha"] is not None:
                 ci_de = f" [{_dec(check['ci'][0], 'de')}; {_dec(check['ci'][1], 'de')}]" if check["ci"] else ""
                 ci_en = f" [{_dec(check['ci'][0], 'en')}, {_dec(check['ci'][1], 'en')}]" if check["ci"] else ""
-                n, skipped, agree = check["n"], check["skipped"], units.percent(check["agree"])
+                n, skipped, agree = check["n"], check["skipped"], fmt.percent(check["agree"])
                 pooled = not check["single"]
                 cats_n = len(sch["cats"])
                 de += (f" Eine zweite Person kodierte eine Zufallsstichprobe von {n} verschiedenen Antworttexten blind"
@@ -1039,5 +1044,3 @@ def ai_notice(lang, own=False, to=None, agent=False):
               "identifiable in open answers.",
     }[lang]
 
-
-from app import coding_check  # noqa: E402  the second coder (it imports this module)
