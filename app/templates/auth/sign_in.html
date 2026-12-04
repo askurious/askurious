@@ -6,10 +6,13 @@
 {# three complete ways in (Ralf 2026-11-27): ORCID first, with the only filled button and one sentence on what it
    gives (never "empfohlen"); then a passkey (app/passkeys.py), then e-mail with password, each with the outlined
    button. Without ORCID on this installation no way stands back. The passkey starts only with its button: no
-   suggestion in the address field, nothing by itself. #}
+   suggestion in the address field, nothing by itself. One "Angemeldet bleiben" above the three ways holds for each of
+   them (Ralf 2026-12-04): sign_in.js copies it into the hidden field of every form; without JavaScript nobody stays
+   signed in. #}
 {% set other = "button button-secondary" if config.ORCID_CLIENT_ID else "button" %}
 <div class="sign-in">
   <h1>{{ de_en("Anmelden", "Sign in") }}</h1>
+  <label class="check sign-in-remember"><input type="checkbox" data-remember-all><span>{{ de_en("Angemeldet bleiben (nur auf einem eigenen Gerät)", "Stay signed in (only on your own device)") }}</span></label>
   {% if config.ORCID_CLIENT_ID %}
   <section class="panel">
     <h2>{{ de_en("Mit ORCID", "With ORCID") }}</h2>
@@ -17,7 +20,7 @@
       "No password of your own needed, and your iD appears with your name as an author on Zenodo.") }}</p>
     <form method="post" action="{{ url_for('auth.login') }}" class="stack">{{ csrf() }}
       <input type="hidden" name="next" value="{{ nxt }}">
-      <label><input type="checkbox" name="remember" value="1"> {{ de_en("Angemeldet bleiben (nur auf einem eigenen Gerät)", "Stay signed in (only on your own device)") }}</label>
+      <input type="hidden" name="remember" value="0" data-remember-copy>
       <div class="button-row"><button class="button">{{ orcid_icon() }}{{ de_en("Mit ORCID anmelden", "Sign in with ORCID") }}</button></div>
     </form>
   </section>
@@ -26,7 +29,7 @@
     <h2>{{ de_en("Mit Passkey", "With a passkey") }}</h2>
     <form class="stack" data-passkey-sign-in data-options="{{ url_for('passkeys.sign_in_options') }}" data-verify="{{ url_for('passkeys.sign_in') }}">
       {{ csrf() }}<input type="hidden" name="next" value="{{ nxt }}">
-      <label><input type="checkbox" name="remember" value="1"> {{ de_en("Angemeldet bleiben (nur auf einem eigenen Gerät)", "Stay signed in (only on your own device)") }}</label>
+      <input type="hidden" name="remember" value="0" data-remember-copy>
       <div class="button-row"><button type="button" class="{{ other }}" data-passkey-start>{{ de_en("Mit Passkey anmelden", "Sign in with a passkey") }}</button></div>
       <p class="flash flash-error" role="alert" data-passkey-error hidden></p>
     </form>
@@ -39,7 +42,7 @@
         <input type="email" name="email" value="{{ email }}" autocomplete="username" required{% if not config.ORCID_CLIENT_ID or email %} autofocus{% endif %}></label>
       <label>{{ de_en("Passwort", "Password") }}
         <input type="password" name="password" autocomplete="current-password" required></label>
-      <label><input type="checkbox" name="remember" value="1"> {{ de_en("Angemeldet bleiben (nur auf einem eigenen Gerät)", "Stay signed in (only on your own device)") }}</label>
+      <input type="hidden" name="remember" value="0" data-remember-copy>
       <div class="button-row"><button class="{{ other }}">{{ de_en("Anmelden", "Sign in") }}</button>
         <a href="{{ url_for('auth.forgot_password') }}">{{ de_en("Passwort vergessen?", "Forgot your password?") }}</a></div>
     </form>
@@ -48,4 +51,5 @@
       (<a href="mailto:{{ config.IMPRINT_EMAIL }}">{{ config.IMPRINT_EMAIL }}</a>){% endif %}{{ de_en(": Dort erfahren Sie, welche Zugangsmöglichkeiten verfügbar sind.", ": they can tell you which access options are available.") }}</p>
   </section>
 </div>
+<script src="{{ url_for('static', filename='sign_in.js') }}" defer></script>
 {% endblock %}

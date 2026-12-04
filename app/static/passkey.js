@@ -95,12 +95,12 @@
 
   // the sign-in page: one-time value, the browser's dialog, the answer; then on to the page the server names
   function signIn(form, token, value) {
-    var remember = form.querySelector('input[name="remember"]');
+    var remember = form.querySelector('input[name="remember"]');  // the hidden copy of the one box (sign_in.js)
     return post(form.getAttribute("data-options"), token(), {}).then(function (got) {
       if (!got || !got.ok) return got;
       return navigator.credentials.get({ publicKey: requestOptions(got.publicKey) }).then(function (credential) {
         return post(form.getAttribute("data-verify"), token(),
-                    { credential: answer(credential), remember: !!(remember && remember.checked), next: value("next") });
+                    { credential: answer(credential), remember: !!(remember && remember.value === "1"), next: value("next") });
       });
     });
   }

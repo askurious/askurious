@@ -39,6 +39,7 @@ PAGE_SCRIPTS = {
     "data.js": "data-seal-check",
     "transcript_upload.js": "data-upload-pending",
     "transcript_coding_passages.js": "data-tc-recode-dialog",
+    "sign_in.js": "data-remember-all",
 }
 
 
