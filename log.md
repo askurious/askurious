@@ -8873,3 +8873,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Drei Stellen in app/vignettes.py bleiben noch ohne strict (574 level_numbers, 690 deck_table, 749 long_rows): sie paaren die Faktoren mit dem Profil eines gespeicherten Plans, auch wenn er nicht mehr aktuell ist, und kürzen dann still. Sie warten auf Ralfs Entscheidung.
 - Vorher-nachher: Syntaxbaum aller 4 Dateien gleich, sobald strict von zip() weggelassen wird. In den Tests der Module (329 Testdateien, Simulator und Vignetten auch mit --full) hat kein strict=True ausgelöst.
 - tests/ruff_rest.json: B905 398 → 362, ruff gesamt 2474 → 2438.
+
+## 2026-12-04: Vignetten-Export bei einem Plan für andere Faktoren (B905, letzte Gruppe)
+
+- Ralf: „Vignetten-Export beheben“. long_rows (Langformat der Vignetten): Ein gespeicherter Plan, dessen Profile nicht mehr eine Stufe je Faktor haben (vor dem Hinzufügen oder Entfernen eines Faktors gemacht), gibt leere Faktorzellen. Vorher kürzte zip() die Zeile, und jede Antwort rutschte in die Spalten der Faktoren. Test in tests/analysis/test_vignettes.py; er schlägt mit dem alten Code fehl.
+- level_numbers und deck_table (Vorschau) paaren bei so einem Plan wie bisher bis zur kürzeren Liste: strict=False mit Kommentar.
+- Damit haben die Kernmodule keine Stelle mehr ohne strict.

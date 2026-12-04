@@ -262,6 +262,29 @@ def test_long_format_has_a_row_per_person_and_vignette(app, client, survey):
     assert len(lines) - 1 == 12 * 4
 
 
+
+def test_long_format_of_a_plan_made_for_other_factors_keeps_the_answers_in_their_columns(app, client, survey):
+    """A stored plan whose profiles no longer have one level per factor (made before a factor was added or removed)
+    gives empty factor cells; before, zip() cut the row short and every answer slid into the factor columns
+    (B905, F2)."""
+    from app.models import Response
+
+    node, code = _with_answers(app, client, persons=1)
+    with app.app_context():
+        s = db.session.get(Survey, 1)
+        response = db.session.scalar(db.select(Response).filter_by(survey_id=1, source="real"))
+        cols = vignettes.long_columns(s, node)
+        fitting = list(vignettes.long_rows(s, node, response))
+        node["plan"]["profiles"] = [p[:-1] for p in node["plan"]["profiles"]]
+        stale = list(vignettes.long_rows(s, node, response))
+    factor_cols = [c for a in node["attributes"] for c in (a["code"], f"{a['code']}_label")]
+    assert len(stale) == len(fitting) == 4
+    for old, row in zip(fitting, stale, strict=True):
+        assert len(row) == len(old) == len(cols)
+        assert [row[cols.index(c)] for c in factor_cols] == [None] * len(factor_cols)
+        assert row[cols.index(code)] == old[cols.index(code)] is not None
+        assert row[:3] == old[:3]
+
 def test_analysis_finds_the_effect_of_a_level(app, client, survey):
     from app import export
 

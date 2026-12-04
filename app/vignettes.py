@@ -571,7 +571,9 @@ def level_numbers(node: Node, row_id: str) -> dict[str, int]:
         return {}
     plan = node.get("plan") or {}
     profile = dict(zip(plan.get("ids") or [], plan.get("profiles") or [], strict=True)).get(row_id)
-    return {} if profile is None else {f"{a['code']}_code": level + 1 for a, level in zip(node.get("attributes") or [], profile)}
+    # strict=False: a stored plan made before a factor was added or removed pairs up to the shorter list, as before
+    return {} if profile is None else {f"{a['code']}_code": level + 1
+                                       for a, level in zip(node.get("attributes") or [], profile, strict=False)}
 
 
 def deck_of(node: Node, row_id: str) -> int | None:
@@ -687,7 +689,10 @@ def deck_table(survey: Any, node: Node, lang: str | None = None) -> list[tuple[i
     number = {rid: n for n, rid in enumerate(plan.get("ids") or [], start=1)}
     out = []
     for d, deck in enumerate(plan.get("decks_rows") or [], start=1):
-        out.append((d, [(number[rid], [(t.get("levels") or {}).get(a["levels"][li]["id"], "?") for a, li in zip(attrs, by_id[rid])])
+        # strict=False: the preview of a stored plan made before a factor was added or removed shows the factors
+        # up to the shorter list, as before
+        out.append((d, [(number[rid], [(t.get("levels") or {}).get(a["levels"][li]["id"], "?")
+                                       for a, li in zip(attrs, by_id[rid], strict=False)])
                         for rid in deck if rid in by_id]))
     return out
 
@@ -746,8 +751,11 @@ def long_rows(survey: Any, node: Node, response: Any) -> Iterator[list[Any]]:
         if profile is None:
             continue
         row = [deck_of(node, rid), pos, number.get(rid)]
-        for a, li in zip(attrs, profile):
-            row += [li + 1, (t.get("levels") or {}).get(a["levels"][li]["id"], "")]
+        if len(profile) == len(attrs):
+            for a, li in zip(attrs, profile, strict=True):
+                row += [li + 1, (t.get("levels") or {}).get(a["levels"][li]["id"], "")]
+        else:  # a plan made before a factor was added or removed: empty factor cells, the answers stay in their columns
+            row += [None, None] * len(attrs)
         for it in items:
             answer = answers.get(f"{it.id}#{rid}")
             # with the values that need the participation itself (sides of an assignment, a voice file), as the
