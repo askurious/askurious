@@ -11,6 +11,43 @@ from flask import g, request
 
 STATIC_MAX_AGE = 365 * 24 * 3600
 
+# the pages that carry the installation's own style sheet: those anyone may open without sign-in, every page of the
+# blueprint "public" and the news (not the news' pages under Administration)
+INSTANCE_CSS_PAGES = ("public.", "blog.index", "blog.post")
+
+
+def wears_instance_css(endpoint):
+    """Whether the page of this endpoint carries the installation's own style sheet (INSTANCE_CSS_PAGES)."""
+    return bool(endpoint) and any(endpoint == p or (p.endswith(".") and endpoint.startswith(p)) for p in INSTANCE_CSS_PAGES)
+
+_instance_hashes = {}  # (path, mtime, size) -> short content hash of the installation's style sheet
+
+
+def instance_css_path(app):
+    """INSTANCE_OVERLAY/static/instance.css, or None where the installation has none."""
+    folder = app.config.get("INSTANCE_OVERLAY")
+    if not folder:
+        return None
+    path = os.path.join(folder, "static", "instance.css")
+    return path if os.path.isfile(path) else None  # storage: local (the installation's files)
+
+
+def instance_css_version(app):
+    """The short content hash of the installation's style sheet (its ?v=), None without one; read again only when
+    the file changed."""
+    path = instance_css_path(app)
+    if path is None:
+        return None
+    try:
+        st = os.stat(path)  # storage: local (the installation's files)
+        key = (path, st.st_mtime_ns, st.st_size)
+        if key not in _instance_hashes:
+            with open(path, "rb") as f:  # storage: local (the installation's files)
+                _instance_hashes[key] = hashlib.sha256(f.read()).hexdigest()[:12]
+        return _instance_hashes[key]
+    except OSError:
+        return None
+
 
 # licence files of vendored code without an extension (LICENSE, LICENSE_CORE_JS): shown as plain text (B-3)
 LICENCE_FILE = re.compile(r"(^|/)LICENSE[^/.]*$")
@@ -72,6 +109,20 @@ def install(app):
         return g.icon_sprite
 
     app.jinja_env.globals["icon_sprite"] = _icon_sprite
+
+    def _instance_css():
+        """The address of the installation's own style sheet (INSTANCE_OVERLAY/static/instance.css,
+        instance_overlay/README.md) with the hash of its content, or None without one: base.html links it after the
+        code's sheets on the pages without sign-in (INSTANCE_CSS_PAGES), so an installation dresses its
+        public pages in its own look without changing a template (RWTH corporate design, Ralf 2026-12-04)."""
+        from flask import url_for
+
+        if not wears_instance_css(request.endpoint):
+            return None
+        version = instance_css_version(app)
+        return url_for("public.instance_css", v=version) if version else None
+
+    app.jinja_env.globals["instance_css"] = _instance_css
 
     @app.after_request
     def _licence_as_text(response):
