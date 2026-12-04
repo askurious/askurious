@@ -24,6 +24,7 @@ finish_block).
 Quota calculations, web services, external sections, ends and branches stand between blocks in the flow, never
 inside one: they are reached when the block is sent at its end, exactly as before.
 """
+from app import feedback_lock
 from app.lang import de_en
 
 # item types whose page logic needs the server page by page (see the module text), with why
@@ -283,7 +284,7 @@ def store(survey, response, positions, data, lang, params=None):
     keeps them; with "Next" its errors and notes come back, and the page counts as done when it has none. The same
     page with the same or an older counter again (sent twice, from the queue of the tab) changes nothing.
     Returns the answer for the browser, or None for a page that is not one of the block."""
-    from app import external, feedback_lock, geoip, offline_answers, quality, tempo
+    from app import external, geoip, offline_answers, quality, tempo
     from app import quotas as quota_mod
     from app.models import utcnow
     from app.runtime import (
@@ -354,7 +355,7 @@ def keep_for_language(survey, response, positions, form, lang, params=None):
     page by itself (runtime.step, `staying`): numbers read in `lang`, the language the page was shown in, incomplete
     multiple selections as drafts, answers fixed by feedback already seen left as they are (audit 2026-10-23, DS-04).
     Before, everything typed on a later page of the block was lost."""
-    from app import external, feedback_lock, geoip, quality, tempo
+    from app import external, geoip, quality, tempo
     from app import quotas as quota_mod
     from app.items.base import AnswerError
     from app.runtime import (

@@ -167,10 +167,10 @@ def test_the_answer_to_a_click_in_slack_keeps_its_address_only_until_it_is_sent(
     monkeypatch.setitem(app.config, "SLACK_WEBHOOK_URL", "https://hooks.slack.example/services/T/B/geheim")
     sent = []
     monkeypatch.setattr(notify, "_send", lambda url, payload: sent.append((url, payload)))
-    notify.post("https://hooks.slack.example/actions/einmal", {"text": "Erledigt"})
-    assert _rows()[0].payload == {"message": {"text": "Erledigt"}, "url": "https://hooks.slack.example/actions/einmal"}
+    notify.post("https://hooks.slack.com/actions/einmal", {"text": "Erledigt"})  # only Slack's own address is called
+    assert _rows()[0].payload == {"message": {"text": "Erledigt"}, "url": "https://hooks.slack.com/actions/einmal"}
     assert background_jobs.run_waiting(quick_only=True) == 1               # the worker kept free for quick work
-    assert sent == [("https://hooks.slack.example/actions/einmal", {"text": "Erledigt"})]
+    assert sent == [("https://hooks.slack.com/actions/einmal", {"text": "Erledigt"})]
     row, = _rows()
     assert (row.state, row.payload) == ("done", None)
 

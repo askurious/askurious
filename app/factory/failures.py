@@ -4,6 +4,7 @@ estimations, a number the database cannot hold.
 One step of create_app (app/__init__.py), which calls the steps in their order."""
 from flask import request
 
+from app import offline_answers  # noqa: F401  removes the page receipts of a deleted diary person (its listener)
 from app.extensions import db
 from app.factory.routing import PARTICIPANT_BLUEPRINTS
 
@@ -60,7 +61,6 @@ def install(app):
         from app import surveys  # noqa: F401
     from app import timeutil, wizard, zenodo_auth  # noqa: F401
     from app.interview import audio  # noqa: F401  removes the recordings of a deleted interview (its listeners)
-    from app import offline_answers  # noqa: F401  removes the page receipts of a deleted diary person (its listener)
     from app import participate_page
     from app import seal  # noqa: F401  its after_flush listener writes the seal chains (experimental)
     from sqlalchemy.orm.exc import StaleDataError
