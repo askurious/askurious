@@ -298,6 +298,7 @@
   "app.svg_png",
   "app.table_notes",
   "app.text_review",
+  "app.timeutil",
   "app.transcript_coding.overlap",
   "app.transcript_export",
   "app.ui_i18n",

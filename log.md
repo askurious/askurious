@@ -8644,3 +8644,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 - app/display.py (Hell/Dunkel, Farbstil und Textgröße einer Person auf den Seiten der Forschenden; 8 Funktionen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler. Keine neuen Deklarationen.
 - Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf den Import. In drei Testdateien jeder Aufruf alt gegen neu (77 Aufrufe): alle gleich. Dazu 6000 Zufallsrunden mit gespeicherten Einstellungen aller Werte, unbekannten und falschen Typen, dem früheren Stil „rwth“, nur Sprache und Hinweisen, angemeldeten und nicht angemeldeten Personen, deutschen und englischen Seiten, hellen und dunklen Marken; verglichen auch, ob kept die übergebenen Daten selbst zurückgibt (48 000 Aufrufe): alle gleich.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 118: Zeitfunktionen annotiert
+
+- app/timeutil.py (gespeicherte UTC-Zeiten in deutscher Ortszeit, Tagesenden, Datumsformat deutsch/englisch; 9 Funktionen) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- to_local hat zwei @overload-Signaturen (None gibt None, eine Zeit gibt eine Zeit); ohne sie hielt mypy das Ergebnis in last_day und local_today für möglicherweise None. `lang` von fmt und fmt_local ist `str | None`: die Ergebnistabellen geben die Sprache der Seite als None weiter, was schon immer Deutsch ergab.
+- Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe und die zwei Overload-Stümpfe. In zwölf Testdateien jeder Aufruf alt gegen neu (1199 Aufrufe): alle gleich. Dazu 6000 Zufallsrunden mit naiven und zonierten Zeiten (UTC, Berlin, New York, +05:30), Zeiten um die Zeitumstellungen, Jahr 1 und 9999, Daten ohne Uhrzeit, None, ISO-Texten und falschen Typen, Deutsch, Englisch und unbekannter Sprache (66 130 Aufrufe): alle gleich.
