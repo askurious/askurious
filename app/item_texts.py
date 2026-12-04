@@ -13,18 +13,20 @@ resolve() also says per text which language it is written in: a text that falls 
 its own lang and dir on the page, and the preview can mark it as not translated yet (W45).
 """
 import copy
+from collections.abc import Iterable, Iterator
+from typing import Any
 
 EMPTY: tuple[object, ...] = ("", None, [], {})
 
 
-def empty(value):
+def empty(value: Any) -> bool:
     return value is None or (isinstance(value, (str, list, dict)) and not value)
 
 
 _DEFAULTS: dict[tuple[str, str], dict] = {}  # (type, language): its default texts
 
 
-def defaults(kind, lang):
+def defaults(kind: Any, lang: str) -> dict[str, Any]:
     """kind.default_texts(lang), computed once per element type and language (do not change the result)."""
     if kind is None:
         return {}
@@ -34,23 +36,25 @@ def defaults(kind, lang):
     return _DEFAULTS[key]
 
 
-def former(kind, lang):
+def former(kind: Any, lang: str) -> dict[str, Any]:
     return (kind.former_default_texts(lang) or {}) if kind is not None else {}
 
 
-def _keys(*dicts):
+def _keys(*dicts: dict[Any, Any]) -> list[Any]:
     """The keys of all dicts, each once, in the order they first appear. A dict, not a list, keeps them: with a list
     the check for doubles grew with the square of the options (10 000 entries of a drill-down: 0.5 s a call; N-1 of
     the audit 2026-10-09)."""
     return list(dict.fromkeys(k for d in dicts for k in d))
 
 
-def _as_dict(value):
+def _as_dict(value: Any) -> dict[Any, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def _own(stored, std, lang):
+def _own(stored: dict[Any, Any], std: dict[Any, Any], lang: str) -> tuple[dict[Any, Any], dict[Any, Any]]:
     """The texts of the default language: what is stored (also a text emptied on purpose), else the standard."""
+    out: dict[Any, Any]
+    origin: dict[Any, Any]
     out, origin = {}, {}
     for k in _keys(stored, std):
         s, d = stored.get(k), std.get(k)
@@ -63,9 +67,12 @@ def _own(stored, std, lang):
     return out, origin
 
 
-def _merge(own, src, std_lang, std_src, old_src, lang, default):
+def _merge(own: dict[Any, Any], src: dict[Any, Any], std_lang: dict[Any, Any], std_src: dict[Any, Any],
+           old_src: dict[Any, Any], lang: str, default: str) -> tuple[dict[Any, Any], dict[Any, Any]]:
     """The texts of another language: its own text; else the text of the default language unless that is still a
     standard wording (then the standard wording of this language); else the standard wording of this language."""
+    out: dict[Any, Any]
+    origin: dict[Any, Any]
     out, origin = {}, {}
     for k in _keys(src, own, std_lang):
         o, s, t, d, f = own.get(k), src.get(k), std_lang.get(k), std_src.get(k), old_src.get(k)
@@ -83,7 +90,8 @@ def _merge(own, src, std_lang, std_src, old_src, lang, default):
     return out, origin
 
 
-def resolve(kind, stored, default, lang=None):
+def resolve(kind: Any, stored: dict[str, Any] | None, default: str,
+            lang: str | None = None) -> tuple[dict[Any, Any], dict[Any, Any]]:
     """(texts, origin) of an element in `lang`: the texts as shown, and per text the language it is written in
     (the same nesting; a list counts as one text)."""
     stored = stored or {}
@@ -95,10 +103,10 @@ def resolve(kind, stored, default, lang=None):
                   former(kind, default), lang, default)
 
 
-def only(texts, origin, lang):
+def only(texts: dict[Any, Any], origin: dict[Any, Any], lang: str) -> dict[Any, Any]:
     """The texts written in `lang` (own texts and standard wordings of the language), without those falling back
     to the default language: what the editor of that language shows in its fields."""
-    out = {}
+    out: dict[Any, Any] = {}
     for k, v in texts.items():
         o = origin.get(k)
         if isinstance(o, dict):
@@ -108,9 +116,9 @@ def only(texts, origin, lang):
     return out
 
 
-def origin_of(origin, path, lang):
+def origin_of(origin: dict[Any, Any], path: Iterable[Any], lang: str) -> Any:
     """The language of the text at `path` (keys) in an origin tree; `lang` where nothing is known."""
-    node = origin
+    node: Any = origin
     for part in path:
         if not isinstance(node, dict):
             break
@@ -121,7 +129,7 @@ def origin_of(origin, path, lang):
     return node or lang
 
 
-def _leaves(origin):
+def _leaves(origin: dict[Any, Any]) -> Iterator[Any]:
     for v in origin.values():
         if isinstance(v, dict):
             yield from _leaves(v)
@@ -129,8 +137,8 @@ def _leaves(origin):
             yield v
 
 
-def _strip(texts, std, old):
-    out = {}
+def _strip(texts: dict[Any, Any], std: dict[Any, Any], old: dict[Any, Any]) -> dict[Any, Any]:
+    out: dict[Any, Any] = {}
     for k, v in texts.items():
         d, f = std.get(k), old.get(k)
         if isinstance(v, dict) and isinstance(d, dict):
@@ -144,8 +152,9 @@ def _strip(texts, std, old):
     return out
 
 
-def _strip_other(texts, std, old, src):
-    out = {}
+def _strip_other(texts: dict[Any, Any], std: dict[Any, Any], old: dict[Any, Any],
+                 src: dict[Any, Any]) -> dict[Any, Any]:
+    out: dict[Any, Any] = {}
     for k, v in texts.items():
         d, f = std.get(k), old.get(k)
         if isinstance(v, dict) and isinstance(d, dict):
@@ -159,7 +168,7 @@ def _strip_other(texts, std, old, src):
     return out
 
 
-def strip(kind, texts, default, earlier=True):
+def strip(kind: Any, texts: Any, default: str, earlier: bool = True) -> Any:
     """`texts` without the standard wordings: what an element stores (a copy in the default language that is
     still a standard wording; in another language only where the default language has no text of its own, since
     there the standard wording is a translation that differs from the fallback). earlier: also the standard
@@ -167,7 +176,7 @@ def strip(kind, texts, default, earlier=True):
     change in the editor, where such a word is typed on purpose."""
     if kind is None or not isinstance(texts, dict):
         return texts
-    out = {}
+    out: dict[Any, Any] = {}
     src = texts.get(default)
     if isinstance(src, dict):
         out[default] = _strip(src, defaults(kind, default), former(kind, default) if earlier else {})
@@ -179,14 +188,14 @@ def strip(kind, texts, default, earlier=True):
     return {lang: out[lang] for lang in texts}
 
 
-def strippable(item):
+def strippable(item: Any) -> bool:
     """Whether an element stores only what was changed: in a draft, and not for a construct or linked element,
     whose wording is a validated or frozen version kept as it is (app/constructs.py, app/linked.py)."""
     survey = item.block.survey if item.block is not None else None
     return (survey is not None and survey.status == "draft" and not (item.config or {}).get("construct"))
 
 
-def tidy(item):
+def tidy(item: Any) -> None:
     """Drop the stored copies of standard wordings of an element in a draft (after a change in the editor)."""
     if strippable(item):
         cleaned = strip(item.kind, item.texts or {}, item.block.survey.default_language, earlier=False)
@@ -194,9 +203,9 @@ def tidy(item):
             item.texts = cleaned
 
 
-def new(kind, langs, default, extra=None):
+def new(kind: Any, langs: Iterable[str], default: str, extra: dict[str, dict[str, Any]] | None = None) -> Any:
     """The texts of a new element: nothing for the standard wordings, `extra` ({lang: {...}}) as given."""
-    texts = {lang: {} for lang in langs}
+    texts: dict[str, dict[str, Any]] = {lang: {} for lang in langs}
     for lang, t in (extra or {}).items():
         texts[lang] = dict(t)
     return strip(kind, texts, default)
