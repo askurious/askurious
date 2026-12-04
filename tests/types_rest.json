@@ -220,6 +220,7 @@
   "app.items.drill_down",
   "app.items.highlight",
   "app.items.iat",
+  "app.items.image",
   "app.items.image_mark",
   "app.items.maxdiff",
   "app.items.paired",

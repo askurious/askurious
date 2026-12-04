@@ -7,6 +7,9 @@ and participants only ever see approved, pre-generated images.
 """
 import hashlib
 import json
+import re
+from collections.abc import Iterable, Mapping
+from typing import Any
 
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
@@ -25,7 +28,7 @@ KEY_LENGTH = 500
 HASHED = "h:"
 
 
-def asset_key(variables, used):
+def asset_key(variables: Mapping[str, Any], used: Iterable[str]) -> str:
     """Canonical key for the variable combination an image depends on ('' if static): the JSON of the values,
     or "h:" and its SHA-256 where that JSON is longer than the column (PostgreSQL refused it after the image
     was paid for; code review 2026-10-03, PG-4). The JSON always starts with "{", so the two never meet."""
@@ -64,13 +67,13 @@ class Image(ItemType):
     collects_answer = False
     has_image = True
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {"source": "upload", "prompt": "", "text_free": True, "size": "1536x1024"}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         return {"question": "", "alt": ""}
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         # Caption and alt text; the image source is set by the upload / generate actions
         texts = dict(item.texts or {})
         texts[lang] = {
@@ -80,7 +83,7 @@ class Image(ItemType):
         }
         item.texts = texts
 
-    def update_ai_settings(self, item, form):
+    def update_ai_settings(self, item: Any, form: Any) -> None:
         item.config = {
             **item.config,
             "source": "ai",
@@ -89,18 +92,19 @@ class Image(ItemType):
             "size": form.get("size") if form.get("size") in ("1024x1024", "1536x1024", "1024x1536") else "1536x1024",
         }
 
-    def prompt_variables(self, item):
+    def prompt_variables(self, item: Any) -> set[str]:
         return placeholders(item.config.get("prompt", "")) if item.config.get("source") == "ai" else set()
 
-    def is_dynamic(self, item):
+    def is_dynamic(self, item: Any) -> bool:
         return bool(self.prompt_variables(item))
 
-    def full_prompt(self, item, variables=None):
+    def full_prompt(self, item: Any, variables: Mapping[str, Any] | None = None) -> str:
         from app import image_styles
 
         variables = variables or {}
 
-        def sub(m):  # {{var}} and {{var|text}}, as in the texts: the text where var is empty (code review 2026-10-15, K3)
+        # {{var}} and {{var|text}}, as in the texts: the text where var is empty (code review 2026-10-15, K3)
+        def sub(m: re.Match[str]) -> str:
             name, fallback = m.group(1), m.group(2)
             if variables.get(name) not in (None, ""):
                 return str(variables[name])
@@ -111,7 +115,7 @@ class Image(ItemType):
         scene = PLACEHOLDER.sub(sub, item.config.get("prompt", ""))
         return image_styles.compose(item.survey, scene, text_free=item.config.get("text_free", True))
 
-    def required_keys(self, item, variable_rows=None):
+    def required_keys(self, item: Any, variable_rows: Iterable[Mapping[str, Any]] | None = None) -> list[str]:
         """The asset keys a survey needs before it can start: one per distinct combination of the
         loop variables the prompt uses (not one per row)."""
         from app import loops
@@ -123,7 +127,7 @@ class Image(ItemType):
             loops.all_variables(item.block) if loops.active(item.block) else [])
         return sorted({asset_key(r, used) for r in rows})
 
-    def key_variables(self, item, key):
+    def key_variables(self, item: Any, key: str | None) -> dict[str, Any]:
         """{variable: value} a key stands for; a hashed key is looked up among the rows of the loop ({} if no
         row gives it any more)."""
         if not key:
@@ -137,23 +141,23 @@ class Image(ItemType):
         row = next((r for r in rows if asset_key(r, used) == key), None)
         return {k: str(row.get(k, "")) for k in sorted(used)} if row is not None else {}
 
-    def key_label(self, item, key):
+    def key_label(self, item: Any, key: str | None) -> str:
         return " · ".join(f"{k}: {v}" for k, v in self.key_variables(item, key).items()) if key else "Bild"
 
-    def prompt_for_key(self, item, key):
+    def prompt_for_key(self, item: Any, key: str | None) -> str:
         return self.full_prompt(item, self.key_variables(item, key))
 
-    def asset_for(self, item, variables=None):
+    def asset_for(self, item: Any, variables: Mapping[str, Any] | None = None) -> Any:
         key = asset_key(variables or {}, self.prompt_variables(item))
         for a in item.assets:
             if a.key == key and a.status == "approved":
                 return a
         return None
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         from app import loops
 
-        problems = []
+        problems: list[str] = []
         used = self.prompt_variables(item)
         if used and not loops.active(item.block):
             problems.append(de_en("Platzhalter im Prompt ({names}) brauchen einen Block in einer Schleife",
@@ -170,7 +174,7 @@ class Image(ItemType):
             problems.append(de_en("kein freigegebenes Bild", "no approved image"))
         return problems
 
-    def check_warnings(self, item):
+    def check_warnings(self, item: Any) -> list[str]:
         """An image without an alternative text says nothing to those who cannot see it (accessibility D8). A hint,
         no error: an image that only decorates may stay without one."""
         langs = [lang for lang in (item.survey.languages or [item.survey.default_language])
