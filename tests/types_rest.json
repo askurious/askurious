@@ -200,6 +200,7 @@
   "app.dummy_plan",
   "app.duration",
   "app.efa",
+  "app.emails",
   "app.export_long",
   "app.export_spss",
   "app.feature_list",
