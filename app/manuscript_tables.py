@@ -8,6 +8,7 @@ The numbers are those of the results page (results.overview, app/scales.py): the
 the quality control marks. English: decimal point and no leading zero where a value cannot exceed 1 (alpha, omega,
 r); German: decimal comma with the zero."""
 import io
+from typing import Any
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -17,7 +18,7 @@ from docx.shared import Cm, Pt
 
 from app import intervals
 
-TEXT = {
+TEXT: dict[str, dict[str, str]] = {
     "de": {"table": "Tabelle 1", "title": "Deskriptive Statistiken, Reliabilität und Interkorrelationen der Skalen",
            "scale": "Skala", "note": "Anmerkung.",
            "body": ("N = {n} Teilnahmen (Datenpool der Befragung, ohne Speeder und von der Qualitätskontrolle markierte "
@@ -74,7 +75,7 @@ TEXT = {
 }
 
 
-def fmt(v, lang, bounded=False, places=2):
+def fmt(v: Any, lang: str, bounded: bool = False, places: int = 2) -> str:
     """A number as the manuscript writes it; bounded: a value that cannot exceed 1 (no leading zero in English)."""
     from app import units
 
@@ -86,7 +87,7 @@ def fmt(v, lang, bounded=False, places=2):
     return text
 
 
-def fmt_ci(ci, lang, bounded=True):
+def fmt_ci(ci: Any, lang: str, bounded: bool = True) -> str:
     """A 95 % interval in square brackets: [0,76; 0,87] in German, [.76, .87] in English (APA); "" without one."""
     if not ci:
         return ""
@@ -94,12 +95,12 @@ def fmt_ci(ci, lang, bounded=True):
     return f"[{fmt(ci[0], lang, bounded)}{sep}{fmt(ci[1], lang, bounded)}]"
 
 
-def _with_ci(value, ci, lang):
+def _with_ci(value: Any, ci: Any, lang: str) -> str:
     text = fmt(value, lang, True)
     return f"{text} {fmt_ci(ci, lang)}" if value is not None and ci else text
 
 
-def _border(cell, edges):
+def _border(cell: Any, edges: tuple[str, ...]) -> None:
     """Single lines on the given edges of a cell (APA tables have no vertical lines)."""
     tc_pr = cell._tc.get_or_add_tcPr()
     borders = OxmlElement("w:tcBorders")
@@ -112,7 +113,7 @@ def _border(cell, edges):
     tc_pr.append(borders)
 
 
-def _write(cell, text, italic=False, right=False):
+def _write(cell: Any, text: str, italic: bool = False, right: bool = False) -> None:
     """Text into a cell; a line break in it ("\n") becomes one in the cell (a correlation over its interval)."""
     p = cell.paragraphs[0]
     p.paragraph_format.space_after = Pt(0)
@@ -125,7 +126,7 @@ def _write(cell, text, italic=False, right=False):
             run.add_break()
 
 
-def build(survey, data, lang=None):
+def build(survey: Any, data: dict[str, Any], lang: str | None = None) -> bytes:
     """The tables as .docx bytes. data: what results.compute returned (its "overview" and items); lang "de" or "en"
     (None: the language of the person who downloads, app.lang.current(); German outside a request)."""
     if lang is None:
@@ -170,7 +171,8 @@ def build(survey, data, lang=None):
     return out.getvalue()
 
 
-def _scales_table(doc, data, rows, corr, corr_ci, t, lang):
+def _scales_table(doc: Any, data: dict[str, Any], rows: list[dict[str, Any]], corr: Any, corr_ci: Any,
+                  t: dict[str, str], lang: str) -> None:
     """Table 1: the scales with their correlations."""
     p = doc.add_paragraph()
     p.add_run(t["table"]).bold = True
@@ -181,6 +183,7 @@ def _scales_table(doc, data, rows, corr, corr_ci, t, lang):
     m = len(rows)
     head = [t["scale"], "k", "n", "M", "SD", "α", "ω"] + [str(j + 1) for j in range(max(m - 1, 0))]
     table = doc.add_table(rows=1 + m, cols=len(head))
+    name: Any  # a head text below, then the label of a row
     for j, name in enumerate(head):
         cell = table.rows[0].cells[j]
         _write(cell, name, italic=0 < j < 7, right=j > 0)
@@ -235,7 +238,7 @@ def _scales_table(doc, data, rows, corr, corr_ci, t, lang):
               + (" " + t["stars"] if m > 1 else ""))
 
 
-def _item_table(doc, rows, t, lang):
+def _item_table(doc: Any, rows: list[dict[str, Any]], t: dict[str, str], lang: str) -> bool:
     """Table 2: per scale (subscale) a row with its name and n, then one row per item with M, SD, P, r_it, alpha if
     deleted and the loading; values the item analysis highlights get a dagger (see the note)."""
     scales_with = [r for r in rows if r.get("item_stats")]
