@@ -8858,3 +8858,11 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Die Tests haben eine Stelle gefunden, an der strict=True falsch war: q_sort, die Form des Rasters im Codebuch, ohne Raster. Sie steht jetzt auf strict=False; so bleibt alles wie bisher.
 - Vorher-nachher: Syntaxbaum aller 8 Dateien gleich, sobald strict von zip() weggelassen wird.
 - tests/ruff_rest.json: B905 473 → 438, ruff gesamt 2549 → 2514.
+
+## 2026-12-04: zip() mit strict in 6 Kernmodulen (B905, fünfte Gruppe)
+
+- acbc, sem/base, group_tests, discounting, psm_analysis, sem/table (40 Stellen). strict=True, wo die Listen nach dem Code gleich lang sind: Profil und Merkmale (acbc, die Länge der Antwort vorher geprüft), Parameter und freie Zellen, Prädiktoren und Koeffizienten, Indikatoren und Gewichte (sem/base), Werte und Gewichte, Gruppen und ihre Kennzahlen (group_tests), Verzögerungen und Werte (discounting), Preise und Kurven je Preis (psm_analysis), Zeilen, Zellen, Stellen und Skalen derselben Modelltabelle (sem/table).
+- strict=False, wo Kürzen gewollt ist: Nachbarpaare (discounting, psm_analysis), Zeilen der Editorformulare (discounting) und die Ladungen einer Bootstrap-Ziehung, die für ein Konstrukt keine hat (sem/base: sie trägt dann nichts bei, wie bisher).
+- Keine Stelle, die heute still kürzt und mit strict=True ein anderes Ergebnis gäbe.
+- Vorher-nachher: Syntaxbaum aller 6 Dateien gleich, sobald strict von zip() weggelassen wird. In den Tests der Module (158 Testdateien, die Rechentests von SEM, ACBC und PSM auch mit --full) hat kein strict=True ausgelöst.
+- tests/ruff_rest.json: B905 438 → 398, ruff gesamt 2514 → 2474.

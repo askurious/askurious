@@ -371,7 +371,7 @@ class _Ram:
 
     def matrices(self, theta: Array) -> tuple[Array, Array]:
         A, S = self.A0.copy(), self.S0.copy()
-        for value, (kind, i, j, _) in zip(theta, self.free):
+        for value, (kind, i, j, _) in zip(theta, self.free, strict=True):
             if kind == "A":
                 A[i, j] = value
             else:
@@ -776,7 +776,7 @@ def _tables(ram: _Ram, spec: Spec, theta: Array, vcov: Array, factor: Array, uni
         su, sd_ = _standardised(ram, up), _standardised(ram, down)
         jac[:, k] = [(su[key] - sd_[key]) / (2 * h) for key in keys]
     std_se = np.sqrt(np.maximum(np.einsum("ik,kl,il->i", jac, vcov, jac), 0.0))
-    std_se = dict(zip(keys, std_se))
+    std_se = dict(zip(keys, std_se, strict=True))
     est = {label: (theta[k] * factor[k], se[k] * factor[k]) for k, (_, _, _, label) in enumerate(ram.free)}
     out["loadings"] = {}
     for lv, parts in (spec.get("higher") or {}).items():  # second order: the constructs of the first as its indicators
@@ -1206,7 +1206,7 @@ def fit_pls(x: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], ligh
         if preds[v]:
             xs = np.column_stack([y[a] for a in preds[v]])
             coef = np.linalg.lstsq(xs, y[v], rcond=None)[0]
-            for a, c in zip(preds[v], coef):
+            for a, c in zip(preds[v], coef, strict=True):
                 est[(a, v)] = float(c)
             fitted = xs @ coef
             r2[v] = float(1 - np.sum((y[v] - fitted) ** 2) / np.sum(y[v] ** 2))
@@ -1216,7 +1216,7 @@ def fit_pls(x: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], ligh
     loadings = {}
     for lv, items in spec["latent"].items():
         loadings[lv] = [{"item": item, "std": float(np.mean(z[:, pos[item]] * y[lv])),
-                         "weight": float(w)} for item, w in zip(items, weights[lv])]
+                         "weight": float(w)} for item, w in zip(items, weights[lv], strict=True)]
     if light:
         return {"method": "pls", "converged": converged, "paths": est, "indirect": indirect, "cov": cov,
                 "loadings": {lv: [r["std"] for r in rows] for lv, rows in loadings.items()},
@@ -1469,9 +1469,10 @@ def bootstrap(x: npt.ArrayLike, cols: Sequence[str], spec: Mapping[str, Any], me
                 mm_vals[t].append(paths[(txw, tm)] * paths[(tm, ty)] if stage == "a" else paths[(tx, tm)] * paths[(txw, ty)])
             for lv, ws in (r.get("weights") or {}).items():  # formative weights (point 9)
                 parts = spec["latent"].get(lv) or (spec.get("higher") or {}).get(lv) or ()
-                for item, w in zip(parts, ws):
+                for item, w in zip(parts, ws, strict=True):
                     w_vals[(lv, item)].append(w)
-                for item, value in zip(parts, (r.get("loadings") or {}).get(lv) or ()):
+                # strict=False: a draw without loadings of lv adds none, as before
+                for item, value in zip(parts, (r.get("loadings") or {}).get(lv) or (), strict=False):
                     l_vals[(lv, item)].append(value)
             if htmt_vals:  # discriminant validity with an interval (Franke & Sarstedt, 2019; point 13)
                 corr = np.corrcoef(sample[:, [pos[i] for i in items_r]], rowvar=False)

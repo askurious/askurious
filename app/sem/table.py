@@ -115,7 +115,7 @@ class Model:
     def fixed(self, scale: Array) -> tuple[Array, Array, Array]:
         """The fixed parts of A, S and m in the scaled units (scale: the factor of each row)."""
         A, S, m = np.zeros((self.m, self.m)), np.zeros((self.m, self.m)), np.zeros(self.m)
-        for (op, _, _, value, _), (kind, i, j), f in zip(self.table, self.cells, scale):
+        for (op, _, _, value, _), (kind, i, j), f in zip(self.table, self.cells, scale, strict=True):
             if value is None:
                 continue
             v = value / f
@@ -129,7 +129,7 @@ class Model:
 
     def matrices(self, theta: Array) -> tuple[Array, Array, Array]:
         A, S, m = self.A0.copy(), self.S0.copy(), self.m0.copy()
-        for (kind, i, j), k in zip(self.cells, self.place):
+        for (kind, i, j), k in zip(self.cells, self.place, strict=True):
             if k < 0:
                 continue
             if kind == "A":
@@ -158,7 +158,7 @@ class Model:
         FB, FC = B[:self.p], full[:self.p]
         dS = np.zeros((self.Q, self.p, self.p))
         dm = np.zeros((self.Q, self.p))
-        for (kind, i, j), k in zip(self.cells, self.place):
+        for (kind, i, j), k in zip(self.cells, self.place, strict=True):
             if k < 0:
                 continue
             if kind == "A":
@@ -197,7 +197,7 @@ class Model:
             return var_of(ref[0], depth + 1)
 
         done = set()
-        for (op, lhs, rhs, value, _), (kind, i, j), k in zip(self.table, self.cells, self.place):
+        for (op, lhs, rhs, value, _), (kind, i, j), k in zip(self.table, self.cells, self.place, strict=True):
             if k < 0 or k in done:
                 continue
             done.add(k)
@@ -452,7 +452,7 @@ def _rows(model: Model, theta: Array, vcov: Array, scale: Array, jscale: Array) 
         jac[:, k] = (_std_values(model, up) - _std_values(model, down)) / (2 * h)
     std_var = np.einsum("rk,kl,rl->r", jac, vcov, jac)
     out = []
-    for (op, lhs, rhs, value, label), k, f, s, sv in zip(model.table, model.place, scale, std, std_var):
+    for (op, lhs, rhs, value, label), k, f, s, sv in zip(model.table, model.place, scale, std, std_var, strict=True):
         entry = {"op": op, "lhs": lhs, "rhs": rhs, "label": label, "free": bool(k >= 0), "place": int(k), "std": float(s),
                  "std_se": math.sqrt(max(float(sv), 0.0)) if k >= 0 else None}
         if k >= 0:
@@ -470,7 +470,7 @@ def _r2(model: Model, theta: Array) -> dict[str, float]:
     _, S, _ = model.matrices(theta)
     _, _, _, full, _ = model.implied(theta)
     targets = []
-    for (op, lhs, rhs, _, _), (kind, i, _) in zip(model.table, model.cells):
+    for (op, lhs, rhs, _, _), (kind, i, _) in zip(model.table, model.cells, strict=True):
         if kind == "A" and model.names[i] not in targets:
             targets.append(model.names[i])
     out = {}
@@ -486,7 +486,8 @@ def _problems(model: Model, theta: Array) -> list[str]:
     positive definite (e.g. a random intercept and a slope correlating above 1)."""
     A, S, _ = model.matrices(theta)
     out = []
-    if any(kind == "S" and i == j and k >= 0 and S[i, i] < 0 for (kind, i, j), k in zip(model.cells, model.place)):
+    if any(kind == "S" and i == j and k >= 0 and S[i, i] < 0
+           for (kind, i, j), k in zip(model.cells, model.place, strict=True)):
         out.append("heywood")
     lat = [model.index[v] for v in model.latent]
     if len(lat) > 1:

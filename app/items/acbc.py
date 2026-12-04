@@ -590,7 +590,7 @@ class ACBC(AttributeLevels, ItemType):
                 continue
             p = value.get("p")
             if (not isinstance(p, list) or len(p) != len(levels)
-                    or not all(isinstance(lv, int) and 0 <= lv < n for lv, n in zip(p, levels))):
+                    or not all(isinstance(lv, int) and 0 <= lv < n for lv, n in zip(p, levels, strict=True))):
                 return None
             out[i] = {"p": list(p), "r": True, **({"price": value["price"]} if value.get("price") is not None else {})}
         return out
@@ -680,7 +680,7 @@ class ACBC(AttributeLevels, ItemType):
         keys = []
         for combo in itertools.product(*[range(len(attrs[n]["levels"])) for n in visual]):
             profile = [0] * len(attrs)
-            for n, lv in zip(visual, combo):
+            for n, lv in zip(visual, combo, strict=True):
                 profile[n] = lv
             if ok(profile):
                 keys.append(self.image_key(item, profile))
@@ -736,15 +736,16 @@ class ACBC(AttributeLevels, ItemType):
                     missing = True
                 byo[a["id"]] = lid or None
                 profile.append(ids.index(lid) if lid else None)
-            filled = [a["id"] for a, p in zip(attrs, profile) if p is None]
+            filled = [a["id"] for a, p in zip(attrs, profile, strict=True) if p is None]
             if missing:
                 if item.required:
                     raise AnswerError(tr(lang, "Bitte wählen Sie für jedes Merkmal eine Ausprägung.", "Please choose one level for every feature."))
                 # optional (and nudge after the hint): open features are filled at random, so the screening
                 # can still follow; "byo_filled" records them (is_missing: the nudge; export: _byo_filled)
                 rng = random.Random(meta.get("seed", 0))
-                profile = [p if p is not None else rng.randrange(len(a["levels"])) for p, a in zip(profile, attrs)]
-                byo = {a["id"]: a["levels"][p]["id"] for a, p in zip(attrs, profile)}
+                profile = [p if p is not None else rng.randrange(len(a["levels"]))
+                           for p, a in zip(profile, attrs, strict=True)]
+                byo = {a["id"]: a["levels"][p]["id"] for a, p in zip(attrs, profile, strict=True)}
             seed = int(meta.get("seed", 0))
             answer = {"seed": seed, "k": read_cfg(item).get("per_screen", 4), "byo": byo, "byo_filled": filled,
                       "concepts": self.make_concepts(item, profile, seed)}
@@ -1218,7 +1219,7 @@ class ACBC(AttributeLevels, ItemType):
             levels = a["level_labels"]
             if self.price_on(item):
                 levels = [f"{label} ({self.format_component(item, _number(l.get('price')), lang) or '± 0'})"
-                          for label, l in zip(levels, a["levels"])]
+                          for label, l in zip(levels, a["levels"], strict=True)]
             out.append(f"  - Merkmale `{a['code']}` {a['label']}: " + "; ".join(levels))
         out.append(f"  - Adaptive: build your own, {c.get('screens')} screening pages × {c.get('per_screen')} concepts "
                    f"({c.get('min_changes')}–{c.get('max_changes')} attributes changed from the BYO profile), "
