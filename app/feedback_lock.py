@@ -13,21 +13,24 @@ an answer towards the majority after seeing it.
 The fixed answers are kept as answer keys ("12", "12#r3ab" in a loop) in response.layout["locked"], not in the
 answers, so the export stays as it was. A new layout (the questionnaire changed under a running participation) starts
 without them."""
+from collections.abc import Iterable, Sequence
+from typing import Any
+
 from app.runtime import answer_key
 
 LOCK_KEY = "locked"
 
 
-def locking(item):
+def locking(item: Any) -> bool:
     """Does this element fix the answers it shows?"""
     return getattr(item.kind, "category", None) == "feedback" and bool((item.config or {}).get("lock_answers"))
 
 
-def _locked(response):
+def _locked(response: Any) -> set[str]:
     return set(((getattr(response, "layout", None) or {}).get(LOCK_KEY)) or [])
 
 
-def _keep(response, keys):
+def _keep(response: Any, keys: set[str]) -> None:
     """Add answer keys to the fixed ones of this participation."""
     layout = getattr(response, "layout", None)
     if not keys or not isinstance(layout, dict):
@@ -38,7 +41,7 @@ def _keep(response, keys):
     response.layout = {**layout, LOCK_KEY: sorted(have | keys)}
 
 
-def _source_keys(feedback, source, row, answers):
+def _source_keys(feedback: Any, source: Any, row: Any, answers: Any) -> set[str]:
     """The answer keys of `source` that `feedback` (shown in pass `row`) shows: the same pass inside a loop, every
     answered pass of a loop for an element after it, else the plain key."""
     if row and source.block_id == feedback.block_id:
@@ -47,16 +50,16 @@ def _source_keys(feedback, source, row, answers):
     return passes or {answer_key(source.id)}
 
 
-def frozen(response, page_items, row):
+def frozen(response: Any, page_items: Sequence[Any], row: Any) -> set[Any]:
     """Ids of the questions on this page whose answers are fixed."""
     keys = _locked(response)
     return {i.id for i in page_items if answer_key(i.id, row) in keys} if keys else set()
 
 
-def hinted(response, page_items, row, survey):
+def hinted(response: Any, page_items: Sequence[Any], row: Any, survey: Any) -> set[Any]:
     """Ids of the questions on this page that a feedback element will fix (not fixed yet): their page says so."""
     keys = _locked(response)
-    sources = set()
+    sources: set[Any] = set()
     for block in survey.blocks:
         for item in block.items:
             if locking(item):
@@ -64,17 +67,17 @@ def hinted(response, page_items, row, survey):
     return {i.id for i in page_items if i.id in sources and answer_key(i.id, row) not in keys}
 
 
-def drop(result, ids):
+def drop(result: Any, ids: Iterable[Any]) -> None:
     """Forget what a page sent for fixed questions: the stored answer stays, no message is shown for them."""
     for item_id in ids:
         for part in (result.answers, result.errors, result.nudges, result.display):
             part.pop(item_id, None)
 
 
-def note_shown(response, page_items, row, answers):
+def note_shown(response: Any, page_items: Sequence[Any], row: Any, answers: Any) -> None:
     """The page with the feedback is shown: the sources on earlier pages are fixed from now on."""
     on_page = {i.id for i in page_items}
-    keys = set()
+    keys: set[str] = set()
     for item in page_items:
         if locking(item):
             for source in item.kind.sources(item):
@@ -83,10 +86,10 @@ def note_shown(response, page_items, row, answers):
     _keep(response, keys)
 
 
-def note_sent(response, page_items, row, answers):
+def note_sent(response: Any, page_items: Sequence[Any], row: Any, answers: Any) -> None:
     """The page with the feedback was sent: its sources are fixed, those on this page only with an answer."""
     on_page = {i.id for i in page_items}
-    keys = set()
+    keys: set[str] = set()
     for item in page_items:
         if locking(item):
             for source in item.kind.sources(item):
@@ -99,13 +102,13 @@ def note_sent(response, page_items, row, answers):
     _keep(response, keys)
 
 
-def waiting(item, source, page_items, locked_ids):
+def waiting(item: Any, source: Any, page_items: Any, locked_ids: Any) -> bool:
     """Does the crowd `item` wait for "Antwort festlegen" before it may show anything (its source on this page, not
     fixed yet)?"""
     return locking(item) and source is not None and source in page_items and source.id not in (locked_ids or ())
 
 
-def fix_on_page(survey, response, form, item_id, lang):
+def fix_on_page(survey: Any, response: Any, form: Any, item_id: Any, lang: str) -> dict[str, Any] | None:
     """"Antwort festlegen" of the crowd `item_id` on the current page of `response`: its source's answer from `form`
     stored and fixed, then {"avatars", "own"} of the crowd. {"error": text} for a missing or invalid answer; None if
     the form is not of the current page or the element does not wait there (the page changed, a forged id)."""
