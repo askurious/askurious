@@ -545,9 +545,9 @@ def materialize(survey: Any, node: Node) -> None:
     rows = []
     plan = node.get("plan") or {}
     if plan_current(survey, node):
-        for rid, profile in zip(plan.get("ids") or [], plan.get("profiles") or []):
+        for rid, profile in zip(plan.get("ids") or [], plan.get("profiles") or [], strict=True):
             values = {}
-            for a, li in zip(attrs, profile):
+            for a, li in zip(attrs, profile, strict=True):
                 level = a["levels"][li]
                 values[f"f{a['id']}"] = {lang: (t.get("levels") or {}).get(level["id"], "") for lang, t in per_lang.items()}
                 values[f"d{a['id']}"] = {lang: (t.get("level_defs") or {}).get(level["id"], "") for lang, t in per_lang.items()}
@@ -570,7 +570,7 @@ def level_numbers(node: Node, row_id: str) -> dict[str, int]:
     if not is_vignettes(node):
         return {}
     plan = node.get("plan") or {}
-    profile = dict(zip(plan.get("ids") or [], plan.get("profiles") or [])).get(row_id)
+    profile = dict(zip(plan.get("ids") or [], plan.get("profiles") or [], strict=True)).get(row_id)
     return {} if profile is None else {f"{a['code']}_code": level + 1 for a, level in zip(node.get("attributes") or [], profile)}
 
 
@@ -683,7 +683,7 @@ def deck_table(survey: Any, node: Node, lang: str | None = None) -> list[tuple[i
     t = f.t(lang)
     attrs = node.get("attributes") or []
     plan = node.get("plan") or {}
-    by_id = dict(zip(plan.get("ids") or [], plan.get("profiles") or []))
+    by_id = dict(zip(plan.get("ids") or [], plan.get("profiles") or [], strict=True))
     number = {rid: n for n, rid in enumerate(plan.get("ids") or [], start=1)}
     out = []
     for d, deck in enumerate(plan.get("decks_rows") or [], start=1):
@@ -735,7 +735,7 @@ def long_rows(survey: Any, node: Node, response: Any) -> Iterator[list[Any]]:
     services = webservice.long_columns(node)
     plan = node.get("plan") or {}
     shown = ((response.layout or {}).get("loops") or {}).get(node["id"]) or []
-    by_id = dict(zip(plan.get("ids") or [], plan.get("profiles") or []))
+    by_id = dict(zip(plan.get("ids") or [], plan.get("profiles") or [], strict=True))
     number = {rid: n for n, rid in enumerate(plan.get("ids") or [], start=1)}
     t = factors(survey, node).t()
     attrs = node.get("attributes") or []
@@ -788,7 +788,7 @@ def analysis(survey: Any, table: Iterable[Mapping[str, Any]]) -> list[dict[str, 
         rows = node.get("rows") or []
         rid_of = {n: r["id"] for n, r in enumerate(rows, start=1)}
         plan = node.get("plan") or {}
-        by_id = dict(zip(plan.get("ids") or [], plan.get("profiles") or []))
+        by_id = dict(zip(plan.get("ids") or [], plan.get("profiles") or [], strict=True))
         attrs = node.get("attributes") or []
         t = factors(survey, node).t()
         entry: dict[str, Any] = {"name": node.get("name") or node.get("code"), "code": node.get("code"), "questions": [], "skipped": []}
@@ -840,7 +840,7 @@ def _fit(item: Any, obs: Sequence[tuple[Any, Sequence[int], float]], attrs: Sequ
     for j, a in enumerate(attrs):
         rows = []
         for li, label in enumerate(levels[j]):
-            picked = [(g, v) for g, o, v in zip(groups, obs, y) if o[1][j] == li]
+            picked = [(g, v) for g, o, v in zip(groups, obs, y, strict=True) if o[1][j] == li]
             if not picked:
                 rows.append({"label": label, "n": 0, "mean": None, "ci": None})
                 continue
@@ -886,7 +886,7 @@ def _fit(item: Any, obs: Sequence[tuple[Any, Sequence[int], float]], attrs: Sequ
         se = np.sqrt(np.clip(np.diag(V), 0, None))
         q = intervals.t_quantile(0.975, G - 1)
         coefs = []
-        for name, est, s in zip(names, b, se):
+        for name, est, s in zip(names, b, se, strict=True):
             tv = float(est / s) if s > 0 else None
             coefs.append({"name": name, "b": float(est), "se": float(s),
                           "ci": (float(est - q * s), float(est + q * s)),
@@ -900,7 +900,7 @@ def _fit(item: Any, obs: Sequence[tuple[Any, Sequence[int], float]], attrs: Sequ
 def _icc(groups: Sequence[Any], y: Any, np: Any) -> float | None:
     """ICC(1) from a one-way ANOVA with unequal group sizes: (MSB - MSW) / (MSB + (n0 - 1) MSW)."""
     idx: dict[Any, list[float]] = {}
-    for g, v in zip(groups, y):
+    for g, v in zip(groups, y, strict=True):
         idx.setdefault(g, []).append(float(v))
     k, N = len(idx), len(y)
     if k < 2 or N <= k:

@@ -119,7 +119,7 @@ def _segment_names(shorts: Sequence[str], parts: Sequence[Sequence[int]]) -> lis
     """Per variable the 8-byte names of the further segments of a very long string (none for the others)."""
     out: list[list[str]]
     taken, out = set(shorts), []
-    for short, widths in zip(shorts, parts):
+    for short, widths in zip(shorts, parts, strict=True):
         names: list[str] = []
         for k in range(1, len(widths)):
             name, n = short[:8 - len(str(k))] + str(k), 0
@@ -186,7 +186,8 @@ def write(variables: Sequence[MutableMapping[str, Any]], rows: Sequence[Sequence
         if var["kind"] == "str":
             var["width"] = max(1, min(int(var.get("width") or 1), MAX_LONG))
     parts = [_segments(var["width"]) if var["kind"] == "str" else [0] for var in variables]
-    units = [[(w + 7) // 8 if var["kind"] == "str" else 1 for w in widths] for var, widths in zip(variables, parts)]
+    units = [[(w + 7) // 8 if var["kind"] == "str" else 1 for w in widths]
+             for var, widths in zip(variables, parts, strict=True)]
     shorts = _short_names([v["name"] for v in variables])
     more = _segment_names(shorts, parts)
     now = datetime.now()
@@ -197,11 +198,12 @@ def write(variables: Sequence[MutableMapping[str, Any]], rows: Sequence[Sequence
 
     positions: list[int]
     index, positions = 1, []  # dictionary index (1-based, counting continuation records) per variable
-    for var, short, widths, sizes, names in zip(variables, shorts, parts, units, more):
+    for var, short, widths, sizes, names in zip(variables, shorts, parts, units, more, strict=True):
         positions.append(index)
         label = _cut(var.get("label") or "", 255)
         gone, count = _missing(var)
-        for k, (width, size) in enumerate(zip(widths, sizes)):  # one record per segment, the label on the first
+        # one record per segment, the label on the first
+        for k, (width, size) in enumerate(zip(widths, sizes, strict=True)):
             fmt = _format({**var, "width": width})
             labelled = bool(label) and k == 0
             out.append(_i(2, width if var["kind"] == "str" else 0, int(labelled), count if k == 0 else 0, fmt, fmt))
@@ -215,7 +217,7 @@ def write(variables: Sequence[MutableMapping[str, Any]], rows: Sequence[Sequence
             index += size
 
     long_labels: list[MutableMapping[str, Any]] = []  # value labels of strings over 8 bytes go into record 7.21
-    for var, pos in zip(variables, positions):
+    for var, pos in zip(variables, positions, strict=True):
         labels = var.get("value_labels") or {}
         if not labels or (var["kind"] == "str" and var["width"] > MAX_STRING):
             continue
@@ -232,15 +234,15 @@ def write(variables: Sequence[MutableMapping[str, Any]], rows: Sequence[Sequence
     out.append(_i(7, 3, 4, 8, 20, 0, 0, -1, 1, 1, 2, 65001))                         # machine integers
     out.append(_i(7, 4, 8, 3) + struct.pack("<3d", SYSMIS, HIGHEST, LOWEST))         # machine floats
     display: list[int] = []
-    for var, widths in zip(variables, parts):
+    for var, widths in zip(variables, parts, strict=True):
         for width in widths:  # one entry per segment
             shown = (DATE_FORMATS[var["date"]][1] if var.get("date") else 8) if var["kind"] == "num" else min(max(width, 8), 40)
             display += [MEASURES.get(var.get("measure"), 1), shown, 0 if var["kind"] == "str" else 1]
     out.append(_i(7, 11, 4, len(display), *display))
-    longs = "\t".join(f"{s}={v['name']}" for s, v in zip(shorts, variables)).encode("utf-8")
+    longs = "\t".join(f"{s}={v['name']}" for s, v in zip(shorts, variables, strict=True)).encode("utf-8")
     out.append(_i(7, 13, 1, len(longs)) + longs)
     very_long = b"".join(f"{s}={v['width']}".encode("ascii") + b"\0\t"
-                         for s, v, widths in zip(shorts, variables, parts) if len(widths) > 1)
+                         for s, v, widths in zip(shorts, variables, parts, strict=True) if len(widths) > 1)
     if very_long:
         out.append(_i(7, 14, 1, len(very_long)) + very_long)
     out.append(_i(7, 20, 1, 5) + b"UTF-8")
@@ -264,7 +266,7 @@ def write(variables: Sequence[MutableMapping[str, Any]], rows: Sequence[Sequence
     out.append(_i(999, 0))
 
     for row in rows:
-        for var, sizes, value in zip(variables, units, row):
+        for var, sizes, value in zip(variables, units, row, strict=True):
             if var["kind"] == "str":
                 data = _cut("" if value is None else value, var["width"])
                 if len(sizes) == 1:

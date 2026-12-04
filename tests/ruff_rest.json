@@ -175,7 +175,6 @@
   "SLF001": 4
  },
  "app/compare.py": {
-  "B905": 9,
   "SLF001": 7
  },
  "app/compute.py": {
@@ -890,9 +889,6 @@
  "app/samplesize_page.py": {
   "SLF001": 1
  },
- "app/sav.py": {
-  "B905": 9
- },
  "app/scales.py": {
   "SIM105": 1
  },
@@ -975,7 +971,6 @@
  },
  "app/simulator.py": {
   "B023": 2,
-  "B905": 9,
   "SIM300": 1,
   "SLF001": 4
  },
@@ -1125,7 +1120,7 @@
   "B007": 1
  },
  "app/vignettes.py": {
-  "B905": 12,
+  "B905": 3,
   "SIM300": 1,
   "SLF001": 1
  },
