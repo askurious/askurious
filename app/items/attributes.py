@@ -15,6 +15,8 @@ explain_editor.html, explain.html (participant page) and macros.html (profile ta
 """
 import json
 import re
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from typing import Any
 
 from app.items.base import CODE_RE, form_id, form_ids, r_flag, r_id, r_maybe, r_num, r_one, r_rows, r_text
 from app.lang import Both, de_en
@@ -24,7 +26,7 @@ from app.lang import Both, de_en
 NUMBER_IN_TEXT = re.compile(r"[-\u2212]?\d(?:\d|[.,'\u2019\u00a0\u202f](?=\d)| (?=\d{3}(?!\d)))*")
 
 
-def numbers_in(text):
+def numbers_in(text: Any) -> list[str]:
     """The numbers written in a label, as typed: "ab 3 Jahre 20 €" -> ["3", "20"]."""
     return NUMBER_IN_TEXT.findall(str(text or ""))
 
@@ -36,7 +38,7 @@ FACTORS = {"k": 1e3, "tsd": 1e3, "tausend": 1e3, "mio": 1e6, "million": 1e6, "mi
            "mrd": 1e9, "milliarde": 1e9, "milliarden": 1e9}
 
 
-def parse_number(text):
+def parse_number(text: Any) -> float | None:
     """The number in a label, read like the numbers of conditions (German style, conditions.read_number):
     "1.299,90 €" -> 1299.9, "$49.99" -> 49.99, "−5 €" -> -5, "1'000 CHF" -> 1000, "0.500" -> 0.5,
     "1,299" -> 1.299, "10k €" -> 10000, "1,5 Mio. €" -> 1500000; None without a number or with several
@@ -53,7 +55,7 @@ def parse_number(text):
     return value
 
 
-def price_problem(text):
+def price_problem(text: Any) -> str | None:
     """Why a price level cannot be read for sure, or None."""
     from app import units
     from app.conditions import _COMMA_THOUSANDS
@@ -78,7 +80,7 @@ def price_problem(text):
     return None
 
 
-def _number(value, known=None):
+def _number(value: Any, known: Any = None) -> float:
     """A surcharge typed in the editor, read in the language of the page ("1.299,99" in German; units.read_entry,
     Mathe-Audit 2026-10-06, Z-4: it was 0 without a word); 0 for no number."""
     from app import units
@@ -86,7 +88,7 @@ def _number(value, known=None):
     return units.read_entry(value, default=0.0, known=known)
 
 
-def level_value(text, known=None):
+def level_value(text: Any, known: Any = None) -> float | None:
     """The value typed for a level, read in the language of the page with a note on "1,000" in German
     (units.read_entry); None if empty or not a number."""
     from app import units
@@ -114,7 +116,7 @@ LEVEL_IMAGE = "l:"  # asset key of a level's image: "l:<level id>"
 LEVEL_MODES = ("replace", "add")  # display "Tabelle mit Bildern je Stufe": the image instead of the text, or above it
 
 
-def display_from_form(form, displays):
+def display_from_form(form: Any, displays: Collection[str]) -> tuple[str, str]:
     """(display, level_images) from the editor's three choices: "table" (text), "levels" (a table whose levels show
     images: config display "table" plus level_images "replace"/"add") and "image" (one image per option, with the
     tick rest_table the attributes not in the image as a table below it: "both"). "both" itself is accepted too
@@ -130,9 +132,14 @@ def display_from_form(form, displays):
 class AttributeLevels:
     """Mixin for ItemType subclasses with config["attributes"]."""
 
+    # given by ItemType, which every class with this mixin is too
+    required_keys: Callable[..., list[str]]
+    has_real_answers: Callable[..., bool]
+    long_columns: Callable[..., list[str]]
+
     # --- editing -----------------------------------------------------------------------
 
-    def _price_kept(self, item, attr, lang, old, new):
+    def _price_kept(self, item: Any, attr: Mapping[str, Any], lang: str, old: str | None, new: str) -> bool:
         """True if the wording `new` of a level of the attribute marked "Preis (Zahlen)" is not taken: once the
         structure is fixed (the survey runs or has real answers) the price read from the wording of the default language
         stays, or every earlier choice would be analysed with another price (audit 2026-10-12, N-9). Another wording
@@ -153,13 +160,16 @@ class AttributeLevels:
                          "“{new}” was not taken.", old=old, new=new))
         return True
 
-    def update_attributes(self, item, form, lang, structural, config, lt):
+    def update_attributes(self, item: Any, form: Any, lang: str, structural: bool, config: dict[str, Any],
+                          lt: dict[str, Any]) -> None:
         """Read attributes, levels, their texts, prohibitions and the explanation page from the
         editor form into config and lt (the texts of `lang`), both changed in place. Structure
         (codes, levels, "visual", prohibitions) only if `structural`, texts always."""
         attr_labels, level_labels = dict(lt.get("attributes", {})), dict(lt.get("levels", {}))
         level_defs = dict(lt.get("level_defs", {}))  # per level, per language: explanation and image context
         known = {a["id"]: a for a in config.get("attributes", [])}
+        attributes: list[dict[str, Any]]
+        revalued: dict[str, dict[str, Any]]
         attributes, revalued = [], {}
         for raw, code, label in zip(form.getlist("attr_id"), form.getlist("attr_code"), form.getlist("attr_label")):
             # the form's id names the fields of its levels; what is stored is an id as the file import takes it: it
@@ -188,7 +198,7 @@ class AttributeLevels:
             for n, (lid, llabel, hint) in enumerate(zip(ids, form.getlist(f"lvl_{raw}_label"),
                                                         form.getlist(f"lvl_{raw}_hint"))):
                 if llabel.strip() or hint.strip():
-                    level = {"id": lid or form_id(lid), "hint": hint.strip()[:300]}
+                    level: dict[str, Any] = {"id": lid or form_id(lid), "hint": hint.strip()[:300]}
                     if n < len(prices) and prices[n].strip():
                         level["price"] = _number(prices[n], (before.get(lid) or {}).get("price"))
                     value = level_value(values[n] if n < len(values) else "", (before.get(lid) or {}).get("value"))
@@ -227,7 +237,7 @@ class AttributeLevels:
         lt["attr_desc"] = descs
 
     @staticmethod
-    def _with_values(attr, form):
+    def _with_values(attr: Mapping[str, Any], form: Any) -> dict[str, Any]:
         """A copy of the attribute with the values typed for its levels (exports only, no effect on the design):
         they may change once answers exist."""
         typed = dict(zip(form.getlist(f"lvl_{attr['id']}_id"), form.getlist(f"lvl_{attr['id']}_value")))
@@ -240,14 +250,16 @@ class AttributeLevels:
             levels.append(level)
         return {**attr, "levels": levels}
 
-    def level_values(self, attr):
+    def level_values(self, attr: Mapping[str, Any]) -> list[Any] | None:
         """The values of an attribute's levels (None where a level has none), or None if no level has one."""
         values = [l.get("value") for l in attr.get("levels", [])]
         return values if any(v is not None for v in values) else None
 
     @staticmethod
-    def _parse_prohibitions(values, attributes):
+    def _parse_prohibitions(values: Iterable[str], attributes: Iterable[Mapping[str, Any]]) -> list[dict[str, str]]:
         levels = {a["id"]: {l["id"] for l in a.get("levels", [])} for a in attributes}
+        out: list[dict[str, str]]
+        seen: set[tuple[str, str, str, str]]
         out, seen = [], set()
         for v in values:
             try:
@@ -263,10 +275,10 @@ class AttributeLevels:
 
     # --- structure -------------------------------------------------------------------------
 
-    def level_counts(self, item):
+    def level_counts(self, item: Any) -> list[int]:
         return [len(a.get("levels", [])) for a in item.config.get("attributes", [])]
 
-    def prohibitions(self, item):
+    def prohibitions(self, item: Any) -> list[tuple[tuple[int, int], tuple[int, int]]]:
         """Forbidden level pairs as ((attr index, level index), (attr index, level index)), only valid ones."""
         attrs = item.config.get("attributes", [])
         pos = {a["id"]: (n, {l["id"]: m for m, l in enumerate(a.get("levels", []))}) for n, a in enumerate(attrs)}
@@ -278,12 +290,13 @@ class AttributeLevels:
                     out.append(((ia, la[p["la"]]), (ib, lb[p["lb"]])))
         return sorted(set(out))
 
-    def profile_allowed(self, item, profile):
+    def profile_allowed(self, item: Any, profile: Sequence[int]) -> bool:
         return not any(profile[a] == la and profile[b] == lb for (a, la), (b, lb) in self.prohibitions(item))
 
     # --- labels ------------------------------------------------------------------------
 
-    def attributes(self, item, lang=None, order=None):
+    def attributes(self, item: Any, lang: str | None = None,
+                   order: Iterable[str] | None = None) -> list[dict[str, Any]]:
         t = item.t(lang)
         rows = []
         for a in item.config.get("attributes", []):
@@ -297,7 +310,7 @@ class AttributeLevels:
             rows.sort(key=lambda r: rank.get(r["id"], len(rank)))
         return rows
 
-    def levels_ordered(self, item, attr):
+    def levels_ordered(self, item: Any, attr: Mapping[str, Any]) -> bool:
         """Whether the results keep the order of an attribute's levels: as ticked in the editor, else when its levels
         read as a scale (choice_model.levels_look_ordered: numbers, one open end allowed)."""
         if attr.get("ordered") is not None:
@@ -307,25 +320,25 @@ class AttributeLevels:
         labels = item.t(item.survey.default_language).get("levels") or {}
         return levels_look_ordered([labels.get(l["id"], "") for l in attr.get("levels", [])])
 
-    def price_attribute(self, item):
+    def price_attribute(self, item: Any) -> int | None:
         """Index of the attribute marked "price (numbers)", or None."""
         return next((n for n, a in enumerate(item.config.get("attributes", [])) if a.get("price_attr")), None)
 
-    def level_numbers(self, item, attr):
+    def level_numbers(self, item: Any, attr: int) -> list[float | None] | None:
         """The levels of an attribute as numbers (default language labels), None if one is not a number."""
         labels = (item.t(item.survey.default_language).get("levels") or {})
         values = [parse_number(labels.get(l["id"], "")) for l in item.config["attributes"][attr].get("levels", [])]
         return None if any(v is None for v in values) else values
 
-    def validate_price_attribute(self, item):
+    def validate_price_attribute(self, item: Any) -> list[str]:
         marked = [a for a in item.config.get("attributes", []) if a.get("price_attr")]
         if len(marked) > 1:
             return [de_en("Höchstens ein Merkmal als Preis (Zahlenwerte) markieren",
                           "Mark at most one attribute as price (numeric values)")]
         if marked:
             labels = item.t(item.survey.default_language).get("levels") or {}
-            found = [price_problem(labels.get(lv["id"], "")) for lv in marked[0].get("levels", [])]
-            found = [p for p in found if p]
+            checked = [price_problem(labels.get(lv["id"], "")) for lv in marked[0].get("levels", [])]
+            found = [p for p in checked if p]
             if found:
                 return [de_en("Merkmal {code}: als Preis markiert, aber nicht jede Stufe ist eindeutig eine Zahl: {found}",
                               "Attribute {code}: marked as price, but not every level is clearly a number: {found}",
@@ -334,19 +347,19 @@ class AttributeLevels:
 
     # --- images --------------------------------------------------------------------------
 
-    def uses_images(self, item):
+    def uses_images(self, item: Any) -> bool:
         return item.config.get("display") in ("image", "both")
 
-    def visual_attributes(self, item):
+    def visual_attributes(self, item: Any) -> list[dict[str, Any]]:
         return [a for a in item.config.get("attributes", []) if a.get("visual")]
 
-    def image_key(self, item, profile):
+    def image_key(self, item: Any, profile: Sequence[int]) -> str:
         """Asset key: the levels of the visual attributes only."""
         attrs = item.config.get("attributes", [])
         return json.dumps({a["code"]: a["levels"][profile[n]]["id"] for n, a in enumerate(attrs) if a.get("visual")},
                           sort_keys=True)
 
-    def image_prompt(self, item, key):
+    def image_prompt(self, item: Any, key: str) -> str:
         """The base prompt (scene) plus the image hints of the chosen levels: English and for the AI only. Names,
         levels and definitions are what participants read, in the language of the survey; none of them goes into
         the prompt (a level without a hint adds nothing, the pre-launch check names it). The style is added by
@@ -357,7 +370,7 @@ class AttributeLevels:
         attrs = {a["code"]: a for a in self.visual_attributes(item)}
         hints = []
         for code, lid in chosen.items():
-            level = next((l for l in attrs.get(code, {}).get("levels", []) if l["id"] == lid), {})
+            level: dict[str, Any] = next((l for l in attrs.get(code, {}).get("levels", []) if l["id"] == lid), {})
             hint = (level.get("hint") or "").strip()
             if hint:
                 hints.append(hint if hint.endswith((".", "!", "?")) else hint + ".")
@@ -368,17 +381,17 @@ class AttributeLevels:
     # images per level: a small picture above the level in the table (a brand's logo, a seal), uploaded on the
     # images page; asset key LEVEL_IMAGE + level id, next to the keys of the combination images
 
-    def level_image(self, item, level_id):
+    def level_image(self, item: Any, level_id: str) -> str | None:
         """The file name of the level's image, or None."""
         # vignette factors (vignettes.Factors) use these helpers too but have no images
         return next((a.filename for a in getattr(item, "assets", ()) if a.key == LEVEL_IMAGE + level_id
                      and a.status == "approved"), None)
 
-    def level_images_on(self, item):
+    def level_images_on(self, item: Any) -> str:
         """"replace" or "add" with the display "Tabelle mit Bildern je Stufe", else ""."""
         return item.config.get("level_images", "") if item.config.get("display") == "table" else ""
 
-    def level_image_gaps(self, item):
+    def level_image_gaps(self, item: Any) -> list[tuple[str, int, int]]:
         """[(attribute code, levels with image, levels)] of attributes where some levels have an image and
         others not, with the display "Tabelle mit Bildern je Stufe": the levels without one would stand out."""
         if not self.level_images_on(item):
@@ -391,7 +404,7 @@ class AttributeLevels:
                 gaps.append((a["code"], n, len(levels)))
         return gaps
 
-    def missing_hints(self, item):
+    def missing_hints(self, item: Any) -> list[tuple[str, str]]:
         """[(attribute code, level label)] of the levels shown in images that have no image hint (the visual
         attributes, or all with the images per level)."""
         t = item.t(item.survey.default_language)
@@ -399,18 +412,18 @@ class AttributeLevels:
         return [(a["code"], t.get("levels", {}).get(l["id"], "") or l["id"])
                 for a in attrs for l in a.get("levels", []) if not (l.get("hint") or "").strip()]
 
-    def prompt_attributes(self, item):
+    def prompt_attributes(self, item: Any) -> list[dict[str, Any]]:
         """The attributes whose image hints go into prompts: all with images per level, else the visual ones."""
         return item.config.get("attributes", []) if self.level_images_on(item) else self.visual_attributes(item)
 
-    def image_page_keys(self, item):
+    def image_page_keys(self, item: Any) -> list[str]:
         """The images of the images page: one per level with "Tabelle mit Bildern je Stufe", else one per combination
         of the visual levels."""
         if self.level_images_on(item):
             return [LEVEL_IMAGE + l["id"] for a in item.config.get("attributes", []) for l in a.get("levels", [])]
         return self.required_keys(item)
 
-    def _level_of(self, item, key):
+    def _level_of(self, item: Any, key: str) -> tuple[dict[str, Any], int] | tuple[None, None]:
         """(attribute, level number) of a level image key, or (None, None)."""
         lid = key[len(LEVEL_IMAGE):]
         for a in item.config.get("attributes", []):
@@ -419,7 +432,7 @@ class AttributeLevels:
                     return a, n
         return None, None
 
-    def key_label(self, item, key):
+    def key_label(self, item: Any, key: str) -> str:
         t = item.t(item.survey.default_language)
         if key.startswith(LEVEL_IMAGE):
             a, n = self._level_of(item, key)
@@ -428,7 +441,7 @@ class AttributeLevels:
             return f"{t.get('attributes', {}).get(a['id'], a['code'])}: {t.get('levels', {}).get(a['levels'][n]['id'], '?')}"
         return " · ".join(t.get("levels", {}).get(lid, "?") for lid in json.loads(key).values())
 
-    def prompt_for_key(self, item, key):
+    def prompt_for_key(self, item: Any, key: str) -> str:
         if key.startswith(LEVEL_IMAGE):  # a small picture for one level: its English image hint only, no scene
             from app import image_styles
 
@@ -438,27 +451,27 @@ class AttributeLevels:
             return image_styles.compose(item.survey, scene, text_free=True)
         return self.image_prompt(item, key)
 
-    def asset_for_key(self, item, key):
+    def asset_for_key(self, item: Any, key: str) -> Any:
         return next((a for a in item.assets if a.key == key and a.status == "approved"), None)
 
-    def has_image_set(self, item):
+    def has_image_set(self, item: Any) -> bool:
         return True
 
-    def image_size(self, item):
+    def image_size(self, item: Any) -> str:
         return "1024x1024"
 
     image_set_label = Both("Conjoint-Bilder", "Conjoint images")
     image_uploads = True  # the image page offers an upload per combination, next to the AI
-    def image_upload_side(self, item, key):
+    def image_upload_side(self, item: Any, key: str) -> int:
         """Uploads are made as small as the generated images (media.fit_still); a level's picture is small."""
         return 600 if key.startswith(LEVEL_IMAGE) else 1400
 
-    def upload_name(self, item, key):
+    def upload_name(self, item: Any, key: str) -> str:
         """The file name (without extension) that assigns an upload to this combination when several are
         uploaded at once: variable name and level number of each visual attribute, e.g. "look-2_colour-1"."""
         if key.startswith(LEVEL_IMAGE):
             a, n = self._level_of(item, key)
-            return f"{a['code']}-{n + 1}".lower() if a else ""
+            return f"{a['code']}-{n + 1}".lower() if a else ""  # type: ignore[operator]  # n comes with a
         chosen = json.loads(key)
         parts = []
         for a in self.visual_attributes(item):
@@ -469,7 +482,7 @@ class AttributeLevels:
 
     # --- checks ----------------------------------------------------------------------------
 
-    def validate_attributes(self, item):
+    def validate_attributes(self, item: Any) -> list[str]:
         """Problems with attributes and levels (at least one attribute, two labelled levels each)."""
         attrs = item.config.get("attributes", [])
         problems = []
@@ -499,7 +512,7 @@ class AttributeLevels:
                                       names=", ".join(taken)))
         return problems
 
-    def validate_images(self, item):
+    def validate_images(self, item: Any) -> list[str]:
         """Problems with the images (display with images: visual attributes, at most 500, all approved)."""
         problems = []
         if self.uses_images(item):
