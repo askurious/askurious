@@ -38,7 +38,7 @@ def _answer(ok, survey, project, memo=None, who=None, error="", status=200):
     if not ok:
         flash(error, "error")
     back = request.form.get("back") or url_for("transcript_coding.overview", code=survey.code, pid=project.id)
-    if not back.startswith("/"):
+    if not back.startswith("/") or back.startswith(("//", "/\\")):  # only an address of this server
         back = url_for("transcript_coding.overview", code=survey.code, pid=project.id)
     return redirect(back)
 

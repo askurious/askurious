@@ -38,8 +38,19 @@ def _authorised(survey_id):
     if any(name in request.args for name in api_tokens.QUERY_NAMES):
         return _refuse(400, de_en("Das Token gehört in den Header „Authorization: Bearer …“, nie in die Adresse.",
                                   "The token belongs in the header “Authorization: Bearer …”, never in the address."))
+    origin = request.headers.get("Origin")
+    if origin and _origin_of(origin) != _origin_of(request.host_url):  # as the rest of /api/v1 (app/api/base.py)
+        return _refuse(403, de_en("Abrufe von Seiten anderer Adressen sind nicht erlaubt.",
+                                  "Requests from pages of other addresses are not allowed."))
     scheme, _, value = request.headers.get("Authorization", "").partition(" ")
     return _programme_access(survey_id, value.strip() if scheme.lower() == "bearer" else "")
+
+
+def _origin_of(address):
+    from urllib.parse import urlsplit
+
+    parts = urlsplit(address)
+    return parts.scheme, parts.netloc
 
 
 def _programme_access(survey_id, value):
@@ -62,6 +73,11 @@ def _programme_access(survey_id, value):
     if row.expires_at < utcnow():
         return _refuse(401, de_en("Das Token ist abgelaufen; unter „Konto › Verbindungen“ lässt sich ein neues anlegen.",
                                   "The token has expired; a new one can be created under “Account › Connections”."))
+    from app import brand, oauth
+
+    if oauth.bound_elsewhere(row, brand.public_base(), "/api/v1"):
+        # a token a program asked for /mcp only (RFC 8707): an AI agent gets aggregates there, never the data set
+        return _refuse(401, de_en("Dieses Token gilt nicht für /api/v1.", "This token does not hold for /api/v1."))
     refused = api_tokens.owner_refusal(owner)
     if refused:
         return _refuse(403, refused)

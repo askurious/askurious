@@ -512,7 +512,8 @@ def _external_values(survey, response):
     from app.panel import entry as panel
     from app.panel import entry_web as panel_web
 
-    return {**panel_web.values(survey), **runtime.builtin_variables(response, survey), **panel.extra_values(survey, response)}
+    return {**panel_web.values_of(survey, response), **runtime.builtin_variables(response, survey),
+            **panel.extra_values(survey, response)}
 
 
 

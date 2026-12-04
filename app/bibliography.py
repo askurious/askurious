@@ -169,9 +169,15 @@ def _keys(items: list[dict[str, Any]]) -> list[str]:
 
 def _bib(value: Any) -> str:
     """A field value in braces: braces of its own and the characters LaTeX reads as commands are escaped."""
-    value = str(value).replace("\\", "\\textbackslash{}")
-    value = re.sub(r"([{}])", r"\\\1", value)
+    value = re.sub(r"([{}])", r"\\\1", str(value).replace("\\", "\0"))  # braces first: those of the command stay
+    value = value.replace("\0", "\\textbackslash{}")
     return re.sub(r"([&%$#_])", r"\\\1", value)
+
+
+def _verbatim(value: Any) -> str:
+    """A DOI or address, which biblatex takes verbatim: without braces, backslashes and control characters, which
+    would end the field or the entry."""
+    return re.sub(r"[{}\\\x00-\x1f\x7f]", "", str(value))
 
 
 def _bib_name(family: Any, given: Any) -> str:
@@ -215,9 +221,9 @@ def bibtex(items: list[dict[str, Any]]) -> str:
         if e["year"]:
             fields.append(("year", str(e["year"])))
         if e.get("doi"):
-            fields.append(("doi", e["doi"]))  # verbatim in biblatex: no escaping
+            fields.append(("doi", _verbatim(e["doi"])))  # verbatim in biblatex: no escaping
         if e.get("url"):
-            fields.append(("url", e["url"]))
+            fields.append(("url", _verbatim(e["url"])))
         if e["kind"] == "unpublished":
             fields.append(("note", "Unveröffentlicht"))
         if e["kind"] == "misc" and not e["year"]:
@@ -271,4 +277,5 @@ def ris(items: list[dict[str, Any]]) -> str:
             lines.append(f"N1  - {e.get('note') or e['text']}")
         lines.append("ER  - ")
         lines.append("")
-    return "\r\n".join(lines)
+    # a line break inside a value would start a tag of its own
+    return "\r\n".join(" ".join(line.split("\n")).replace("\r", " ") for line in lines)

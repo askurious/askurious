@@ -32,3 +32,17 @@ def remember(survey, values):
 
 def values(survey):
     return dict(session.get(panel_entry._key(survey)) or {})
+
+
+def values_of(survey, response):
+    """The parameters for a link out of the participation `response` (completion link, external section): a
+    once-only value counts only while the stored participation still holds it. Another participation may have
+    taken it over (entry._release_begun); this browser's session still has it then."""
+    out = values(survey)
+    if getattr(response, "id", None) is None:
+        return out
+    held = getattr(response, "params", None) or {}
+    for name in panel_entry.once_names(survey):
+        if name in out and held.get(name) != out[name]:
+            out.pop(name)
+    return out

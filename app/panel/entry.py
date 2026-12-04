@@ -20,7 +20,7 @@ import base64
 import hashlib
 import hmac
 import re
-from urllib.parse import quote
+from urllib.parse import quote, unquote, unquote_plus
 
 from app import storage
 from app.conditions import ByLanguage
@@ -189,8 +189,6 @@ def entry_texts(sign, query, base_url):
     """What the signature of an entry link may cover, and the signature in the link (or None): the address as it
     arrived up to the parameter of the signature (with the & or ? before it, or without, as "Signiert wird" says),
     or only the part behind the "?" up to there. query: the query string as sent (not decoded)."""
-    from urllib.parse import unquote
-
     found = re.search(r"(?:^|&)" + re.escape(sign["entry_param"]) + r"=([^&#]*)", query or "")
     if found is None:
         return [], None
@@ -210,9 +208,12 @@ def entry_ok(survey, query, base_url):
         return False
     found = re.search(r"(?:^|&)" + re.escape(sign["entry_param"]) + r"=", query)
     declared = {p["name"] for p in config(survey)["params"]}
-    if any(part.partition("=")[0] in declared for part in query[found.end():].split("&")[1:]):
+    # the names as the request reads them: "%67roup" is "group" to request.args
+    if any(unquote_plus(part.partition("=")[0]) in declared for part in query[found.end():].split("&")[1:]):
         return False  # a declared parameter behind the signature would not be covered by it
-    return any(hmac.compare_digest((signature(sign, text) or "-").encode(), given.encode()) for text in texts)
+    # compared as the link carries it decoded (entry_texts): Base64 has "+", "/" and "=", which signature()
+    # writes encoded for the address of a link
+    return any(hmac.compare_digest(unquote(signature(sign, text) or "-").encode(), given.encode()) for text in texts)
 
 
 def signs(survey):

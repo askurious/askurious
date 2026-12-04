@@ -64,6 +64,9 @@ def sections(html):
 
 
 def store(p, url, page, seq, form, **extra):
+    """A page sent in the background, with the token of the block as participant.js sends it (a send without one
+    is refused)."""
+    extra.setdefault("pos", page_pos(p, 1))
     return p.post(f"{url}/block", data=json.dumps({"start": 1, "page": page, "seq": seq, "form": form, **extra}),
                   content_type="application/json")
 
@@ -343,3 +346,25 @@ def test_a_block_field_nested_too_deep_is_ignored(app, client, survey):
     from app import blockload
 
     assert blockload.read_meta(MultiDict({"_block": "[" * 5000})) is None
+
+
+def test_a_page_sent_without_the_token_of_the_block_is_not_stored(app, client, survey):
+    url = build(client, app)
+    p = start(app, url)
+    p.get(url)
+    r = store(p, url, 1, 100, {"i2": ["eins"]}, pos=None)
+    assert r.status_code == 409 and r.json.get("gone")
+    assert "2" not in (response(app).answers or {})
+
+
+def test_a_block_the_server_never_showed_counts_no_time():
+    """The browser's times of a block sent without the server having shown it are cut to nothing: no timer or
+    minimum time on its pages counts as passed."""
+    from datetime import datetime
+    from types import SimpleNamespace
+
+    from app import blockload
+
+    meta = {"start": 1, "pages": {1: {"ms": 10 ** 8}, 2: {"ms": 5000}}}
+    added, cut, total, server, _ = blockload.browser_times(SimpleNamespace(layout={}), [1, 2], meta, datetime(2026, 12, 4))
+    assert cut and server == 0 and total == 10 ** 8 + 5000 and set(added.values()) == {0}

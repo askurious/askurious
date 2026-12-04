@@ -220,3 +220,19 @@ def test_one_account_that_fails_leaves_the_other_marks(app, client, monkeypatch)
     with app.test_request_context():
         assert org_delete.run() == 1
     assert done == [ids["fourth"]]
+
+
+def test_an_admin_of_the_organisation_is_never_an_heir(app, client):
+    """The organisation's admins decide what becomes of the things and see no answers: they cannot pick themselves."""
+    ids = _setup(app, client)
+    with app.app_context():
+        org = db.session.get(Organisation, ids["org"])
+        third = db.session.get(User, ids["third"])
+        able = {u.id for u in org_delete.heirs(org, third)}
+        admin_id = db.session.scalar(db.select(User.id).filter_by(orcid=OTHER))
+        assert ids["fourth"] in able and admin_id not in able
+    other = _as(app, OTHER, "Kollegin")
+    r = other.post(f"/org/{ids['org']}/people/{ids['third']}/delete", data={"name": "Dritte", "heir": admin_id})
+    assert r.status_code == 422
+    with app.app_context():
+        assert db.session.get(OrgDeletion, ids["third"]) is None

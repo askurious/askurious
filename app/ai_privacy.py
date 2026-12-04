@@ -8,7 +8,7 @@ EMAIL = re.compile(r"(?<![\w@])[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+", re
 URL = re.compile(r"(?:https?://|www\.)[^\s<>\"']+", re.IGNORECASE)
 PHONE = re.compile(r"(?<!\w)(?:\+|00)?\d(?:[\d ()/.-]{5,}\d)(?!\w)")
 # an IBAN: two letters, two check digits, then 11 to 30 letters and digits, written together or in groups of four
-IBAN = re.compile(r"(?<![A-Za-z0-9])[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?(?![A-Za-z0-9])")
+IBAN = re.compile(r"(?<![A-Za-z0-9])[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?(?![A-Za-z0-9])", re.I)
 
 
 def contact_details(text: str, replace: Callable[[str, str], str]) -> str:

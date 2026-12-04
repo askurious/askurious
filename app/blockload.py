@@ -283,7 +283,7 @@ def store(survey, response, positions, data, lang, params=None):
     keeps them; with "Next" its errors and notes come back, and the page counts as done when it has none. The same
     page with the same or an older counter again (sent twice, from the queue of the tab) changes nothing.
     Returns the answer for the browser, or None for a page that is not one of the block."""
-    from app import external, geoip, offline_answers, quality, tempo
+    from app import external, feedback_lock, geoip, offline_answers, quality, tempo
     from app import quotas as quota_mod
     from app.models import utcnow
     from app.runtime import (
@@ -320,13 +320,15 @@ def store(survey, response, positions, data, lang, params=None):
     page_items = present(all_items, answers, row)
     loose = bool(data.get("back") or data.get("up"))  # "Back" and a timer that ran out: kept without checks
     items = [_AsOptional(i) for i in page_items] if loose else page_items
+    fixed = feedback_lock.frozen(response, page_items, row)  # answers fixed by feedback already seen stay
     result = evaluate(items, form, lang, nudge_acknowledged=loose or bool(data.get("ack")),
                       meta=_answer_meta(layout, page, response), answers=row_view(answers, row))
+    feedback_lock.drop(result, fixed)
     store_answers(response, result.answers, row)
     if result.errors:
         # an answer changed into something invalid is not kept, nor the one from before (as runtime.step does)
         stored = dict(response.answers or {})
-        for item_id in set(result.errors) - set(result.answers):
+        for item_id in set(result.errors) - set(result.answers) - fixed:
             stored.pop(answer_key(item_id, row), None)
         response.answers = stored
     if st.get("start") != positions[0]:
@@ -459,9 +461,11 @@ def browser_times(response, positions, meta, now):
         since = datetime.fromisoformat(st["at"]) if st.get("start") == positions[0] and st.get("at") else None
     except (TypeError, ValueError):
         since = None
-    server = (now - since).total_seconds() * 1000 if since else None
+    # a block the server never started a clock for (sent without being shown) had no time at all: whatever the
+    # browser says is cut to nothing, so no timer or minimum counts as passed
+    server = (now - since).total_seconds() * 1000 if since else 0.0
     total = sum(added.values())
-    cut = server is not None and total > server + TOLERANCE_MS
+    cut = total > server + TOLERANCE_MS
     if cut:
         factor = max(0.0, server) / total
         added = {p: ms * factor for p, ms in added.items()}

@@ -59,9 +59,10 @@ def _able(user):
 
 
 def heirs(org, user):
-    """The people who can take the person's things over: at home in the organisation, able, not the person."""
+    """The people who can take the person's things over: at home in the organisation, able, not the person and
+    not one of the organisation's admins, who decide this and see no answers (privacy concept, above)."""
     return [u for u, _ in orgs.members_of(org)
-            if u.id != user.id and orgs.home_id(u) == org.id and _able(u)]
+            if u.id != user.id and orgs.home_id(u) == org.id and _able(u) and not orgs.is_admin_of(u, org.id)]
 
 
 def marked(user):

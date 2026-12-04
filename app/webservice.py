@@ -554,7 +554,8 @@ def _talk(method, parts, address, body, headers, deadline, max_bytes=MAX_BYTES, 
         sent["Content-Type"] = "application/json"
     try:
         try:
-            conn.request(method, path, body=body.encode() if body is not None else None, headers=sent, preload_content=False)
+            raw = body.encode() if isinstance(body, str) else body  # the webhooks send their signed bytes as they are
+            conn.request(method, path, body=raw, headers=sent, preload_content=False)
             answer = conn.getresponse()
         except ValueError:
             raise  # a header value http.client refuses (W10)

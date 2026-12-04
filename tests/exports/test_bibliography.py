@@ -69,3 +69,22 @@ def test_downloads_for_a_survey_and_a_construct(app, client, survey):
     assert one.status_code == 200 and one.data.decode().count("TY  - ") == 2
     assert "/constructs/bfi10/source.bib" in client.get("/constructs/bfi10").data.decode()
     assert client.get("/constructs/age/source.bib").status_code == 404                # no source to cite
+
+
+def test_a_reference_cannot_break_out_of_its_field_or_line():
+    entry = bibliography.entries(_c("kuk"))[0]
+    entry = {**entry, "title": r"A\B {x}", "doi": "10.1000/x},note={y", "url": "https://x.example/a}b",
+             "note": "eins\r\nTY  - JOUR"}
+    bib = bibliography.bibtex([entry])
+    assert r"title = {{A\textbackslash{}B \{x\}}}" in bib
+    assert "doi = {10.1000/x,note=y}" in bib and "url = {https://x.example/ab}" in bib
+    ris = bibliography.ris([entry])
+    assert "TY  - JOUR" not in ris.split("\r\n")[1:] and "N1  - eins  TY  - JOUR" in ris
+
+
+def test_a_doi_with_braces_or_backslashes_is_not_taken():
+    from app import citations
+
+    assert citations.DOI_RE.match("10.1007/978-3-319-22701-6_34")
+    for bad in ("10.1000/x}", r"10.1000/a\b", '10.1000/a"b', "10.1000/<a>"):
+        assert not citations.DOI_RE.match(bad), bad

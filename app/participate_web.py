@@ -112,7 +112,7 @@ def _end_page_of(survey, response, lang):
     from app.panel import entry_web as panel_web
     from app.runtime import builtin_variables, load_answers
 
-    params = panel_web.values(survey)
+    params = panel_web.values_of(survey, response)
     away, forward = leave(survey, response.status,
                           {**params, **builtin_variables(response, survey), **panel.extra_values(survey, response)},
                           participate.end_node(survey, response),

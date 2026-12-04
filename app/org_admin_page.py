@@ -133,6 +133,8 @@ def people_action(org_id):
             flash(de_en("{n} gehört schon zur Organisation.", "{n} already belongs to the organisation.",
                         n=user.display_name), "success")
             return back
+        if not orgs.may_bring_in(current_user, org.id, user):  # who brings people in from outside (orgs.SCOPES)
+            return _refused("allow-orcid", orgs.not_brought_in(org.id), "orcid")
         from flask import session
 
         from app import brand, secrets_box
@@ -149,6 +151,8 @@ def people_action(org_id):
                                              "bei.", "This iD already has roles in another organisation. After its "
                                              "first sign-in you can invite the person; they then join themselves."),
                         "orcid")
+    if not orgs.may_bring_in(current_user, org.id):
+        return _refused("allow-orcid", orgs.not_brought_in(org.id), "orcid")
     # no account yet: may sign in from now on, with its home here and the type chosen (A21, A22)
     t, spec, problem = _new_type(org)
     if problem:
@@ -388,6 +392,8 @@ def new_account(org_id):
         return _refused("new-account", de_en("Bitte einen Namen und eine gültige E-Mail-Adresse angeben.",
                                              "Please enter a name and a valid email address."),
                         "name" if not name else "email")
+    if not orgs.may_bring_in(current_user, org.id):  # a new account comes from outside (orgs.SCOPES)
+        return _refused("new-account", orgs.not_brought_in(org.id), "name")
     if not accounts.email_free(email):
         return _refused("new-account", de_en("Mit dieser E-Mail-Adresse gibt es schon ein Konto.",
                                              "There is already an account with this email address."), "email")
