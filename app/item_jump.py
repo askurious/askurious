@@ -16,6 +16,9 @@ question that was not shown itself does not jump. In a loop the answers of the c
 A rule whose target is gone, stands in another block or not on a later page has no effect; the pre-launch check warns.
 Like every other change to what people are asked, jumps are set only in a draft and in the source language.
 """
+from collections.abc import Callable
+from typing import Any
+
 from app.lang import de_en
 
 KEY = "jump"  # in Item.config
@@ -28,7 +31,7 @@ OPS = ("eq", "ne", "in", "nin", "answered", "empty")  # what the form sets (cond
 # --- the rules of a question ---------------------------------------------------------------------------------------
 
 
-def supported(item):
+def supported(item: Any) -> bool:
     """Can this question carry a jump? Every question with answers to tick, as a condition can be put on it, in a
     survey with pages (not a live poll, not an interview guide)."""
     from app import flow
@@ -39,22 +42,22 @@ def supported(item):
     return survey is None or (survey.live is None and survey.interview is None)
 
 
-def stored(item):
+def stored(item: Any) -> list[dict[str, Any]]:
     """Every rule as stored, also the ones without effect."""
     found = (item.config or {}).get(KEY)
     return [r for r in found if isinstance(r, dict)] if isinstance(found, list) and item.kind.collects_answer else []
 
 
-def condition(item, rule):
+def condition(item: Any, rule: dict[str, Any]) -> dict[str, Any]:
     """The answers of a rule as a condition on the question itself."""
     return {"item": item.id, "op": rule.get("op", "eq"), "value": rule.get("value", "")}
 
 
-def _complete(rule):
+def _complete(rule: dict[str, Any]) -> bool:
     return rule.get("op") in OPS and (rule["op"] in ("answered", "empty") or str(rule.get("value", "")).strip() != "")
 
 
-def _pages(block):
+def _pages(block: Any) -> list[Any]:
     """The pages of the block as a participation has them (runtime.build_layout: in a loop without pages of their own
     for single elements)."""
     from app import loops
@@ -63,7 +66,7 @@ def _pages(block):
     return block.pages() if loops.active(block) else split_alone(block.pages())
 
 
-def spans(block):
+def spans(block: Any) -> list[tuple[Any, dict[str, Any], frozenset[Any]]]:
     """[(filter question, rule, ids of the elements it leaves out)] of the rules of a block that have an effect.
     Worked out once per state of the block: the runtime and the quality indicators ask for every question."""
     items = list(block.items)
@@ -76,7 +79,7 @@ def spans(block):
     page_of = {i.id: n for n, page in enumerate(_pages(block)) for i in page}
     order = [i for i in items if i.id in page_of and not i.kind.computed]
     place = {i.id: n for n, i in enumerate(order)}
-    out = []
+    out: list[tuple[Any, dict[str, Any], frozenset[Any]]] = []
     for source in order:
         for rule in stored(source):
             to = rule.get("to")
@@ -91,14 +94,14 @@ def spans(block):
     return out
 
 
-def over(item):
+def over(item: Any) -> list[tuple[Any, dict[str, Any]]]:
     """[(filter question, rule)] that can leave out this element."""
     if item.block is None or item.kind.computed or item.type in ("consent", "page_break"):
         return []
     return [(source, rule) for source, rule, covered in spans(item.block) if item.id in covered]
 
 
-def active(item, answers):
+def active(item: Any, answers: dict[Any, Any] | None) -> list[tuple[Any, dict[str, Any]]]:
     """[(filter question, rule)] that leave out this element for a person with these answers so far (item id ->
     answer); the preview says with them why it is missing."""
     found = over(item)
@@ -110,21 +113,21 @@ def active(item, answers):
             if flow.holds(condition(source, rule), answers, item.survey) and runtime.applies(source, answers)]
 
 
-def skips(item, answers):
+def skips(item: Any, answers: dict[Any, Any] | None) -> bool:
     """Is the element left out by a jump of a person with these answers so far?"""
     return bool(active(item, answers))
 
 
-def any_in(survey):
+def any_in(survey: Any) -> bool:
     """True if an element of the survey can be left out by a jump (paths_differ, the duration estimate)."""
     return any(spans(b) for b in survey.blocks)
 
 
-def ways(survey):
+def ways(survey: Any) -> tuple[int, int]:
     """(number of filter questions with a jump, the ways they open multiplied), for the key figures of the flow."""
     count, product = 0, 1
     for block in survey.blocks:
-        rules = {}
+        rules: dict[Any, set[frozenset[Any]]] = {}
         for source, _, covered in spans(block):
             rules.setdefault(source.id, set()).add(covered)
         count += len(rules)
@@ -136,20 +139,21 @@ def ways(survey):
 # --- in words ------------------------------------------------------------------------------------------------------
 
 
-def _say(ui, shown):
-    def say(de, en, **values):
+def _say(ui: str | None, shown: bool) -> Callable[..., str]:
+    def say(de: str, en: str, **values: Any) -> str:
         if ui:
             return (en if ui == "en" else de).format(**values)
         return de_en(de, en, **values) if shown else de.format(**values)
     return say
 
 
-def _target(item, rule, name=None):
+def _target(item: Any, rule: dict[str, Any], name: Callable[[Any], str] | None = None) -> str:
     found = next((i for i in item.block.items if i.id == rule.get("to")), None)
     return "?" if found is None else name(found) if name else found.code
 
 
-def rule_text(item, rule, lang=None, ui=None, shown=False, name=None):
+def rule_text(item: Any, rule: dict[str, Any], lang: str | None = None, ui: str | None = None, shown: bool = False,
+              name: Callable[[Any], str] | None = None) -> str:
     """A rule in words: "Bei Nein: weiter mit gesund". lang: the survey language of the answers; ui: the words around
     them for the reader of a file ("de"/"en"); shown: in the language of the page; name(element): what the target is
     called (default: its variable name)."""
@@ -164,16 +168,17 @@ def rule_text(item, rule, lang=None, ui=None, shown=False, name=None):
                to=_target(item, rule, name))
 
 
-def rule_texts(item, lang=None, ui=None, shown=False, name=None):
+def rule_texts(item: Any, lang: str | None = None, ui: str | None = None, shown: bool = False,
+               name: Callable[[Any], str] | None = None) -> list[str]:
     """The rules of the question that have an effect, in words."""
     if item.block is None or not stored(item):
         return []
     return [rule_text(item, rule, lang, ui, shown, name) for source, rule, _ in spans(item.block) if source is item]
 
 
-def conds(item):
+def conds(item: Any) -> list[dict[str, Any]]:
     """The conditions under which the element is left out (as conditions of the flow), each once."""
-    out = []
+    out: list[dict[str, Any]] = []
     for source, rule in over(item):
         cond = condition(source, rule)
         if cond not in out:
@@ -181,7 +186,7 @@ def conds(item):
     return out
 
 
-def skip_text(item, lang=None, ui=None, shown=False):
+def skip_text(item: Any, lang: str | None = None, ui: str | None = None, shown: bool = False) -> str:
     """When the element is left out ("raucher: Nein"), "" if no jump can leave it out."""
     from app import conditions
 
@@ -192,7 +197,7 @@ def skip_text(item, lang=None, ui=None, shown=False):
 # --- the editor ----------------------------------------------------------------------------------------------------
 
 
-def _described(item, lang=None):
+def _described(item: Any, lang: str | None = None) -> dict[str, dict[str, Any]]:
     """The question itself, as conditions.describe describes it (also in a loop, where a condition cannot read it)."""
     from app import flow
     from app.items.base import plain
@@ -202,7 +207,7 @@ def _described(item, lang=None):
                            "multi": item.type == "multiple_choice"}}
 
 
-def targets(item, lang=None):
+def targets(item: Any, lang: str | None = None) -> list[tuple[Any, str]]:
     """[(id, label)] of the questions and other elements a jump can go to: on later pages of the same block."""
     from app.items.base import plain
 
@@ -214,7 +219,7 @@ def targets(item, lang=None):
             for page in pages[here + 1:] for i in page if not i.kind.computed]
 
 
-def editor_view(item, lang=None):
+def editor_view(item: Any, lang: str | None = None) -> dict[str, Any]:
     """What the editor's fold "Sprung" shows (items/_item_jump.html)."""
     from app import conditions
 
@@ -228,7 +233,7 @@ def editor_view(item, lang=None):
             "text": "; ".join(rule_texts(item, lang, shown=True))}
 
 
-def from_form(item, form, before, editable, lang=None):
+def from_form(item: Any, form: Any, before: Any, editable: bool, lang: str | None = None) -> None:
     """Sets the rules from the editor form. before: the rules as stored before the form was read (an element's
     update_from_form may build its config anew). Not editable (a running survey, another language) or a form without
     the fields: the rules stay as they were."""
@@ -242,11 +247,13 @@ def from_form(item, form, before, editable, lang=None):
         item.config = config
 
 
-def _rules(item, form, before, lang):
+def _rules(item: Any, form: Any, before: list[Any], lang: str | None) -> list[dict[str, Any]]:
     from app import conditions
 
     described = _described(item, lang)
     allowed = {i for i, _ in targets(item, lang)} | {r.get("to") for r in before if isinstance(r, dict)}
+    out: list[dict[str, Any]]
+    seen: set[str]
     out, seen = [], set()
     for n in form.getlist(FIELD):
         if n in seen or not n.isascii() or not n.isdigit() or len(out) >= MAX_RULES:
@@ -265,20 +272,20 @@ def _rules(item, form, before, lang):
 class _WithItem:
     """The form with the question of a rule, which the page does not let anyone choose: it is the question itself."""
 
-    def __init__(self, form, name, value):
+    def __init__(self, form: Any, name: str, value: str) -> None:
         self.form, self.name, self.value = form, name, value
 
-    def get(self, name, default=None):
+    def get(self, name: str, default: Any = None) -> Any:
         return self.value if name == self.name else self.form.get(name, default)
 
-    def getlist(self, name):
+    def getlist(self, name: str) -> Any:
         return self.form.getlist(name)
 
 
 # --- the pre-launch check and the questionnaire page ---------------------------------------------------------------
 
 
-def _problem(item, rule):
+def _problem(item: Any, rule: dict[str, Any]) -> str | None:
     """Why a rule has no effect, or None."""
     to = rule.get("to")
     if not _complete(rule):
@@ -307,9 +314,9 @@ def _problem(item, rule):
     return None
 
 
-def check(survey):
+def check(survey: Any) -> list[tuple[str, str, Any, Any]]:
     """[(severity, message, item id, block id)] for the pre-launch check: rules without effect."""
-    out = []
+    out: list[tuple[str, str, Any, Any]] = []
     for block in survey.blocks:
         for item in block.items:
             for rule in stored(item):
@@ -321,15 +328,17 @@ def check(survey):
     return out
 
 
-def referring(survey, item_id):
+def referring(survey: Any, item_id: Any) -> list[Any]:
     """The questions of `survey` with a jump to the question `item_id` (deleting it leaves the jump without effect)."""
     return [i for b in survey.blocks for i in b.items
             if i.id != item_id and any(r.get("to") == item_id for r in stored(i))]
 
 
-def labels(survey, lang=None):
+def labels(survey: Any, lang: str | None = None) -> tuple[dict[Any, tuple[str, str]], dict[Any, str]]:
     """The labels of the questionnaire page: ({item id: (codes of the filter questions, when it is left out)},
     {item id of a filter question: its rules in words})."""
+    skipped: dict[Any, tuple[str, str]]
+    jumping: dict[Any, str]
     skipped, jumping = {}, {}
     for block in survey.blocks:
         found_here = spans(block)
@@ -345,13 +354,13 @@ def labels(survey, lang=None):
 # --- copies and files ----------------------------------------------------------------------------------------------
 
 
-def remap(config, twin):
+def remap(config: dict[str, Any] | None, twin: Callable[[int], Any]) -> tuple[dict[str, Any] | None, bool]:
     """(config, dropped) for a copy of the question: the jumps go to the questions of the copy (twin(old id) -> new id
     or None); a jump to a question that did not come along is dropped, dropped is then True."""
     rules = (config or {}).get(KEY)
     if not isinstance(rules, list):
         return config, False
-    out = []
+    out: list[dict[str, Any]] = []
     for rule in rules:
         to = rule.get("to")
         new = twin(to) if isinstance(to, int) else to
@@ -360,18 +369,18 @@ def remap(config, twin):
     return {**without(config)[0], **({KEY: out} if out else {})}, len(out) < len(rules)
 
 
-def without(config):
+def without(config: dict[str, Any] | None) -> tuple[dict[str, Any], bool]:
     """(config, had one) for a copy of the question alone in another survey: nothing to jump over there."""
     return {k: v for k, v in (config or {}).items() if k != KEY}, bool((config or {}).get(KEY))
 
 
-def r_jump(value):
+def r_jump(value: Any) -> list[dict[str, Any]]:
     """Rule for a survey file: the jumps as the editor stores them."""
     from app.items.base import Unfit
 
     if not isinstance(value, list) or len(value) > MAX_RULES:
         raise Unfit
-    out = []
+    out: list[dict[str, Any]] = []
     for rule in value:
         if not isinstance(rule, dict) or set(rule) - {"op", "value", "to"}:
             raise Unfit
