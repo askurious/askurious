@@ -23,6 +23,8 @@ import json
 import math
 import random
 import secrets
+from collections.abc import Iterator, Mapping
+from typing import Any
 
 from app.items import register
 from app.items.base import (  # rules for survey files
@@ -61,7 +63,7 @@ DUMMY_SPREAD, DUMMY_PERSON = 1.0, 0.5  # sd of the true values and of the person
 DUMMY_THETA = {0: -0.3, 1: 0.6, 2: 0.6}  # dummy use of "gleich" and of the weaker steps
 
 
-def _new_id():
+def _new_id() -> str:
     return new_id("o")
 
 
@@ -120,7 +122,7 @@ class Paired(ItemType):
     image_set_unit = Both("Optionen", "options")
     image_uploads = True
 
-    def import_config(self, config):
+    def import_config(self, config: dict[str, Any]) -> tuple[dict[str, Any], list[str], list[str]]:
         """A design of the file is kept only if this item could have generated it (every version a list of pairs of
         two different existing options); its balance figures are counted anew."""
         from app import paired_design
@@ -129,7 +131,7 @@ class Paired(ItemType):
         design = config.get("design")
         if design is not None and not unfit:
             n = len(config.get("objects") or [])
-            versions = design.get("versions") if isinstance(design, dict) else None
+            versions: Any = design.get("versions") if isinstance(design, dict) else None  # a list once fits
             fits = (n >= paired_design.MIN_OPTIONS and isinstance(versions, list)
                     and len(versions) == config.get("versions", 1) and all(
                         isinstance(v, list) and v and all(
@@ -145,14 +147,14 @@ class Paired(ItemType):
 
     # --- defaults and editing ----------------------------------------------------------------------------------
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         return {"objects": [], "answer": "choice", "steps": 5, "per_person": 0, "versions": 1, "explain": False,
                 "auto_next": True, "design": None}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         return {**pick(DEFAULT_TEXTS, lang), "objects": {}}
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         config = dict(item.config)
         texts = dict(item.texts or {})
         lt = dict(texts.get(lang, {}))
@@ -166,7 +168,7 @@ class Paired(ItemType):
         known = {o["id"] for o in config.get("objects", [])}
         rows = list(zip(form_ids(form.getlist("md_id")), form.getlist("md_text")))
         if structural:
-            objects = []
+            objects: list[dict[str, Any]] = []
             old = {o["id"]: o for o in config.get("objects", [])}
             for oid, text in rows:
                 text = text.strip()[:500]
@@ -184,7 +186,7 @@ class Paired(ItemType):
             if whole(form.get("steps", "")) in (5, 7):
                 config["steps"] = whole(form["steps"])
 
-            def num(key, lo, hi, default):
+            def num(key: str, lo: int, hi: int, default: int) -> int:
                 v = whole(form.get(key, ""))
                 return max(lo, min(hi, v)) if v is not None else default
 
@@ -218,14 +220,14 @@ class Paired(ItemType):
 
     # --- structure ---------------------------------------------------------------------------------------------
 
-    def n_items(self, item):
+    def n_items(self, item: Any) -> int:
         return len(item.config.get("objects", []))
 
-    def labels(self, item, lang=None):
+    def labels(self, item: Any, lang: str | None = None) -> list[str]:
         t = item.t(lang).get("objects", {})
         return [t.get(o["id"], "") for o in item.config.get("objects", [])]
 
-    def n_pairs(self, item):
+    def n_pairs(self, item: Any) -> int:
         """Pairs per person: as configured (at most all of them), or the suggestion when left empty."""
         from app import paired_design
 
@@ -235,19 +237,19 @@ class Paired(ItemType):
         wanted = item.config.get("per_person") or paired_design.suggested_pairs(n)
         return min(wanted, paired_design.all_pairs(n))
 
-    def complete(self, item):
+    def complete(self, item: Any) -> bool:
         """Every person sees every pair."""
         from app import paired_design
 
         n = self.n_items(item)
         return n >= 3 and self.n_pairs(item) == paired_design.all_pairs(n)
 
-    def categories(self, item):
+    def categories(self, item: Any) -> list[int]:
         from app.paired_analysis import categories
 
         return categories(item.config.get("answer", "choice"), item.config.get("steps", 5))
 
-    def scale_steps(self, item):
+    def scale_steps(self, item: Any) -> list[tuple[int, str]]:
         """The strength scale as shown from left to right: [(c, caption key)], first option much better first."""
         steps = item.config.get("steps", 5)
         side = ["much", "clear", "bit"] if steps == 7 else ["much", "bit"]
@@ -255,22 +257,22 @@ class Paired(ItemType):
         return [(m - n, key) for n, key in enumerate(side)] + [(0, "same")] + \
                [(-(n + 1), key) for n, key in enumerate(reversed(side))]
 
-    def signature(self, item):
+    def signature(self, item: Any) -> str:
         c = item.config
         shape = [self.n_items(item), self.n_pairs(item), c.get("versions")]
         return hashlib.sha1(json.dumps(shape).encode()).hexdigest()[:12]
 
-    def preview_empty(self, item):
+    def preview_empty(self, item: Any) -> tuple[str, str] | None:
         if self.design_current(item):
             return None
         return de_en("Die Vorschau erscheint, sobald der Versuchsplan erzeugt ist.",
                      "The preview appears as soon as the experimental design is generated."), "design"
 
-    def design_current(self, item):
+    def design_current(self, item: Any) -> bool:
         d = item.config.get("design")
         return bool(d) and d.get("sig") == self.signature(item)
 
-    def make_design(self, item):
+    def make_design(self, item: Any) -> None:
         from app import paired_design
 
         c = item.config
@@ -279,15 +281,15 @@ class Paired(ItemType):
         item.config = {**c, "design": {"sig": self.signature(item), "versions": versions,
                                        "stats": paired_design.diagnostics(n, versions)}}
 
-    def design_summary(self, item):
+    def design_summary(self, item: Any) -> str:
         s = item.config["design"]["stats"]
         return de_en("Versuchsplan erzeugt: je Option {f0}–{f1}-mal je Person, Paare {p0}–{p1}-mal über alle Versionen.",
                      "Experimental design generated: each option {f0}–{f1} times per person, pairs {p0}–{p1} times over all versions.",
                      f0=s["freq_min"], f1=s["freq_max"], p0=s["pair_min"], p1=s["pair_max"])
 
-    def design_notes(self, item):
+    def design_notes(self, item: Any) -> list[str]:
         n = self.n_items(item)
-        notes = []
+        notes: list[str] = []
         if n and not self.complete(item) and 2 * self.n_pairs(item) < 3 * n:
             notes.append(de_en("Jede Option erscheint je Person weniger als dreimal; für Werte je Person (HB) mehr Paare "
                                "einplanen (etwa 2 · Optionen).",
@@ -303,38 +305,39 @@ class Paired(ItemType):
                                "keep the task short.", p=self.n_pairs(item)))
         return notes
 
-    def expand_pages(self, survey, item, rng):
+    def expand_pages(self, survey: Any, item: Any,
+                     rng: Any) -> tuple[dict[str, Any], list[dict[str, Any]]] | None:
         """One page per pair (an explanation first, optional); without a current design the item stays a normal page,
         which shows "Design noch nicht erzeugt"."""
         if not self.design_current(item):
             return None
         state = {"version": self.balanced_version(survey, item, rng)}
-        pages = [{"explain": True}] if item.config.get("explain") else []
+        pages: list[dict[str, Any]] = [{"explain": True}] if item.config.get("explain") else []
         pages += [{"task": t, "v": state["version"]} for t in range(len(self.version_pairs(item, state["version"])))]
         return state, pages
 
-    def version_pairs(self, item, version):
+    def version_pairs(self, item: Any, version: int) -> list[list[int]]:
         versions = (item.config.get("design") or {}).get("versions") or []
         return versions[version] if 0 <= version < len(versions) else []
 
-    def task_pair(self, item, version, task):
+    def task_pair(self, item: Any, version: int, task: int) -> list[int] | None:
         pairs = self.version_pairs(item, version)
         return pairs[task] if 0 <= task < len(pairs) else None
 
-    def shown_tasks(self, item):
+    def shown_tasks(self, item: Any) -> int:
         return self.n_pairs(item)
 
-    def timing_pages(self, item):
+    def timing_pages(self, item: Any) -> list[tuple[str, str, str]]:
         pages = [("_x", "Erklärungsseite", ".x")] if item.config.get("explain") else []
         return pages + [(f"_t{x + 1}", f"Paar {x + 1}", f".t{x}") for x in range(self.n_pairs(item))]
 
-    def seconds(self, item, read):
+    def seconds(self, item: Any, read: float) -> float:
         from app.duration import ANSWER_SECONDS
 
         per = ANSWER_SECONDS["paired_strength" if item.config.get("answer") == "strength" else "paired_task"]
         return read + per * self.n_pairs(item) + (15 if item.config.get("explain") else 0)
 
-    def source_groups(self, item):
+    def source_groups(self, item: Any) -> list[tuple[str, list[Any]]]:
         from app import paired_analysis as pa
         from app.paired_design import FORD
 
@@ -347,25 +350,25 @@ class Paired(ItemType):
             out.append((de_en("Konsistenz und Übereinstimmung", "Consistency and agreement"), [pa.KENDALL]))
         return out
 
-    def references(self, item):
+    def references(self, item: Any) -> list[Any]:
         return [s for _, group in self.source_groups(item) for s in group]
 
     # --- images of the options (the image pipeline, items/images.html) ----------------------------------------
 
-    def images(self, item):
+    def images(self, item: Any) -> bool:
         return bool((item.config or {}).get("images"))
 
-    def has_image_set(self, item):
+    def has_image_set(self, item: Any) -> bool:
         return self.images(item)
 
-    def required_keys(self, item, variable_rows=None):
+    def required_keys(self, item: Any, variable_rows: Any = None) -> list[str]:
         return [IMAGE_PREFIX + o["id"] for o in item.config.get("objects", [])] if self.images(item) else []
 
-    def _object_of(self, item, key):
+    def _object_of(self, item: Any, key: Any) -> dict[str, Any] | None:
         oid = key[len(IMAGE_PREFIX):] if str(key).startswith(IMAGE_PREFIX) else None
         return next((o for o in item.config.get("objects", []) if o["id"] == oid), None)
 
-    def key_label(self, item, key):
+    def key_label(self, item: Any, key: Any) -> str:
         o = self._object_of(item, key)
         if o is None:
             return "?"
@@ -373,7 +376,7 @@ class Paired(ItemType):
         label = plain(item.t(item.survey.default_language).get("objects", {}).get(o["id"], ""))
         return f"{n}: {label}" if label else str(n)
 
-    def prompt_for_key(self, item, key):
+    def prompt_for_key(self, item: Any, key: Any) -> Any:
         from app import image_styles
 
         o = self._object_of(item, key) or {}
@@ -381,24 +384,24 @@ class Paired(ItemType):
             item.t(item.survey.default_language).get("objects", {}).get(o.get("id"), ""))
         return image_styles.compose(item.survey, scene, text_free=True)
 
-    def asset_for_key(self, item, key):
+    def asset_for_key(self, item: Any, key: Any) -> Any:
         return next((a for a in item.assets if a.key == key and a.status == "approved"), None)
 
-    def object_image(self, item, index):
+    def object_image(self, item: Any, index: int) -> Any:
         objects = item.config.get("objects", [])
         if not self.images(item) or not 0 <= index < len(objects):
             return None
         return self.asset_for_key(item, IMAGE_PREFIX + objects[index]["id"])
 
-    def object_alt(self, item, index, lang):
+    def object_alt(self, item: Any, index: int, lang: str | None) -> str:
         o = item.config.get("objects", [])[index]
         own = (item.t(lang).get("alts") or {}).get(o["id"], "")
         return own or ((o.get("prompt") or "") if str(lang).startswith("en") else "")
 
-    def image_size(self, item):
+    def image_size(self, item: Any) -> str:
         return "1024x1024"
 
-    def image_problems(self, item):
+    def image_problems(self, item: Any) -> list[str]:
         keys = self.required_keys(item)
         missing = [k for k in keys if self.asset_for_key(item, k) is None]
         return [de_en("{n} von {total} Bildern der Optionen fehlen oder sind nicht freigegeben",
@@ -407,11 +410,11 @@ class Paired(ItemType):
 
     # --- checks ------------------------------------------------------------------------------------------------
 
-    def validate(self, item):
+    def validate(self, item: Any) -> list[str]:
         from app import paired_design
 
         n = self.n_items(item)
-        problems = []
+        problems: list[str] = []
         if n < paired_design.MIN_OPTIONS:
             problems.append(de_en("mindestens drei Optionen", "at least three options"))
         elif n > paired_design.MAX_OPTIONS:
@@ -423,7 +426,8 @@ class Paired(ItemType):
 
     # --- answers -----------------------------------------------------------------------------------------------
 
-    def parse_answer(self, item, form, lang="de", meta=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de",
+                     meta: Mapping[str, Any] | None = None) -> dict[str, Any]:
         meta = meta or {}
         if meta.get("explain"):
             return {"explained": True}
@@ -443,7 +447,7 @@ class Paired(ItemType):
             raise AnswerError(tr(lang, "Ungültige Auswahl.", "Invalid choice."))
         return {key: c, **extra}
 
-    def display_value(self, item, form, meta=None):
+    def display_value(self, item: Any, form: Any, meta: Mapping[str, Any] | None = None) -> dict[str, Any]:
         meta = meta or {}
         key = f"t{meta.get('task', 0)}"
         raw = form.get(f"i{item.id}_{key}", "")
@@ -452,17 +456,18 @@ class Paired(ItemType):
         except ValueError:
             return {key: None}
 
-    def merge_answer(self, old, new):
+    def merge_answer(self, old: Any, new: Any) -> dict[str, Any]:
         return {**(old or {}), **(new or {})}
 
-    def is_missing(self, item, answer):
+    def is_missing(self, item: Any, answer: Any) -> bool:
         answer = answer if isinstance(answer, dict) else {}
         if answer == {"explained": True}:
             return False  # the explanation page alone; stored with the tasks it hides nothing (code review 2026-10-15, F4)
         chosen = {k: v for k, v in answer.items() if k.startswith("t")}
         return not chosen or all(v is None for v in chosen.values())
 
-    def dummy_fields(self, item, rng, meta, answers=None):
+    def dummy_fields(self, item: Any, rng: Any, meta: Mapping[str, Any] | None,
+                     answers: Any = None) -> dict[str, Any]:
         """The model of the analysis: true values per option (the same for all dummies of this item), a deviation per
         dummy person, a small advantage of the first place, and the categories drawn by their probabilities."""
         meta = meta or {}
@@ -493,18 +498,18 @@ class Paired(ItemType):
 
     # --- export ------------------------------------------------------------------------------------------------
 
-    def pair_columns(self, item):
+    def pair_columns(self, item: Any) -> list[tuple[int, int, str]]:
         """[(i, j, column)] for every pair of options, i < j (0-based)."""
         n, code = self.n_items(item), item.code
         return [(i, j, f"{code}_{i + 1}_{j + 1}") for i in range(n) for j in range(i + 1, n)]
 
-    def missing_codes(self, item, column):
+    def missing_codes(self, item: Any, column: str) -> tuple[int, ...]:
         """-77 (pair not shown) in the column of a pair and of its strength: missing in SPSS, R and jamovi, as for
         the other types (audit 2026-10-12, E-3)."""
         pairs = {col for _, _, col in self.pair_columns(item)}
         return (NOT_SHOWN,) if column in pairs or (column.endswith("_st") and column[:-3] in pairs) else ()
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         labels = [plain(x) for x in self.labels(item)]
         strength = item.config.get("answer") == "strength"
         cols = [(f"{item.code}_version", "Version des Versuchsplans")]
@@ -519,34 +524,34 @@ class Paired(ItemType):
             cols.append((f"{item.code}_zeta", "Konsistenzkoeffizient ζ (Kendall)"))
         return cols
 
-    def _export_plan(self, item):
+    def _export_plan(self, item: Any) -> dict[str, Any]:
         return {"n": self.n_items(item), "pairs": self.pair_columns(item),
                 "versions": item.config["design"]["versions"] if self.design_current(item) else None,
                 "strength": item.config.get("answer") == "strength", "complete": self.complete(item)}
 
-    def answered(self, item, answer, versions=None):
+    def answered(self, item: Any, answer: Any, versions: Any = None) -> list[tuple[int, int, int]]:
         """[(first, second, c)] of one answer, in page order."""
         answer = answer if isinstance(answer, dict) else {}
         versions = versions if versions is not None else ((item.config.get("design") or {}).get("versions") or [])
         v = answer.get("v")
         if v is None or not 0 <= v < len(versions):
             return []
-        out = []
+        out: list[tuple[int, int, int]] = []
         for t, (a, b) in enumerate(versions[v]):
             c = answer.get(f"t{t}")
             if isinstance(c, int) and not isinstance(c, bool):
                 out.append((a, b, c))
         return out
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         from app import paired_analysis
 
         answer = answer if isinstance(answer, dict) else {}
         plan = prepared(item, "paired_export", lambda: self._export_plan(item))
         n, code, versions = plan["n"], item.code, plan["versions"]
-        out = {f"{code}_version": None}
+        out: dict[str, Any] = {f"{code}_version": None}
         v = answer.get("v")
-        shown = set()
+        shown: set[tuple[int, int]] = set()
         if versions is not None and v is not None and 0 <= v < len(versions):
             shown = {(min(a, b), max(a, b)) for a, b in versions[v]}
         answered = self.answered(item, answer, versions or [])
@@ -570,10 +575,11 @@ class Paired(ItemType):
             out[f"{code}_zeta"] = zeta
         return out
 
-    def export_state_values(self, item, state):
+    def export_state_values(self, item: Any, state: Any) -> dict[str, Any]:
         return {f"{item.code}_version": state["version"] + 1 if "version" in (state or {}) else None}
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]] | None:
         code, labels = item.code, self.labels(item, lang)
         if column == f"{code}_version":
             return "Version des Versuchsplans", in_lang(ui, "1 bis {n}", "1 to {n}", n=item.config.get("versions", 1)), [
@@ -609,23 +615,23 @@ class Paired(ItemType):
                 "decided (Kendall & Babington Smith, 1940)")]
         return None
 
-    def column_level(self, item, column):
+    def column_level(self, item: Any, column: str) -> str:
         return "metric" if column.startswith(f"{item.code}_score") or column.endswith("_zeta") or \
             column.endswith("_triads") else "nominal"
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[None, str, None]:
         return None, "", None  # summarised as a whole: results()
 
-    def results(self, item, table, lang):
+    def results(self, item: Any, table: Any, lang: str | None) -> Any:
         from app.paired_analysis import analyse
 
         return analyse(item, table, [plain(x) for x in self.labels(item, lang)])
 
-    def long_columns(self, item):
+    def long_columns(self, item: Any) -> list[str]:
         return ["version", "page", "first", "second", "first_label", "second_label", "category", "preferred",
                 "win1", "win2"]
 
-    def long_rows(self, item, response):
+    def long_rows(self, item: Any, response: Any) -> Iterator[list[Any]]:
         """One row per answered pair: first and second option as shown, the category from the first's point of view,
         the preferred option (0 = same) and win1/win2 (1 for the preferred one, both 0 for "same")."""
         state = ((response.layout or {}).get("cj") or {}).get(str(item.id))
@@ -635,7 +641,7 @@ class Paired(ItemType):
         labels = [plain(x) for x in self.labels(item, item.survey.default_language)]
         answer = dict((response.answers or {}).get(str(item.id)) or {})
         answer["v"] = state["version"]
-        page = {}
+        page: dict[tuple[int, int], int] = {}
         for t, (a, b) in enumerate(versions[state["version"]]):
             page[(a, b)] = t + 1
         for a, b, c in self.answered(item, answer, versions):
@@ -643,7 +649,7 @@ class Paired(ItemType):
             yield [state["version"] + 1, page[(a, b)], a + 1, b + 1, labels[a], labels[b], c, preferred,
                    int(c > 0), int(c < 0)]
 
-    def questionnaire_lines(self, item, lang):
+    def questionnaire_lines(self, item: Any, lang: str | None) -> list[str]:
         out = [f"  - {n}. {plain(label)}" for n, label in enumerate(self.labels(item, lang), start=1)]
         c = item.config
         form = {"choice": "choose one", "tie": "choose one or “same”",
