@@ -20,6 +20,8 @@ not shown is exported as -77 where an option has a column of its own; a question
 left out, a single choice, ranking or constant sum also with one option left (nothing to decide).
 """
 import re
+from collections.abc import Callable, Iterable
+from typing import Any
 
 TARGETS = {"single_choice": "options", "multiple_choice": "options", "ranking": "options", "constant_sum": "options",
            "likert": "statements", "side_by_side": "rows"}
@@ -30,14 +32,14 @@ WHICH_EN = (("chosen", "the chosen"), ("unchosen", "the unchosen"), ("all", "all
 NEEDS_TWO = ("single_choice", "ranking", "constant_sum")  # with one option left there is nothing to decide
 
 
-def which():
+def which() -> tuple[tuple[str, str], ...]:
     """WHICH as the editor shows it, in the language of the page."""
     from app.lang import english
 
     return WHICH_EN if english() else WHICH
 
 
-def r_carry(value):
+def r_carry(value: Any) -> dict[str, Any] | None:
     """Rule for a survey file."""
     from app.items.base import Unfit
 
@@ -54,7 +56,7 @@ def r_carry(value):
     return {"item": value["item"], "which": value["which"]}
 
 
-def r_src(value):
+def r_src(value: Any) -> dict[str, Any]:
     from app.items.base import Unfit
 
     if (not isinstance(value, dict) or set(value) - {"item", "code", "which", "text", "col", "value"} or isinstance(value.get("item"), bool)
@@ -69,22 +71,22 @@ def r_src(value):
 r_src.optional = True  # type: ignore[attr-defined]  # a row may leave it out (see items.base.r_dict)
 
 
-def key_of(item):
+def key_of(item: Any) -> str | None:
     return TARGETS.get(item.type)
 
 
-def carried(rows):
+def carried(rows: Iterable[Any]) -> list[Any]:
     return [r for r in rows if r.get("src")]
 
 
-def ref_of(carry):
+def ref_of(carry: dict[str, Any] | None) -> str:
     """The source as the editor's list names it: the question's id, for a side-by-side matrix "<id>:<column>:<answer>"."""
     if not carry or not carry.get("item"):
         return ""
     return f"{carry['item']}:{carry['col']}:{carry['value']}" if carry.get("col") else str(carry["item"])
 
 
-def source(item):
+def source(item: Any) -> Any:
     """The question the options come from, or None (none named, or it is gone or of another type)."""
     from app.conditions import own_item
 
@@ -93,7 +95,7 @@ def source(item):
     return found if found is not None and found.type in SOURCES and found.id != item.id else None
 
 
-def sources(item, lang=None):
+def sources(item: Any, lang: str | None = None) -> list[tuple[str, str]]:
     """[(id as text, label)] of the questions options can be carried from: single and multiple choice on
     earlier pages, outside a loop, in the order of the questionnaire."""
     from app import flow, piping
@@ -103,7 +105,7 @@ def sources(item, lang=None):
     pos = piping._positions(survey)
     here = pos.get(item.id)
     in_loop = flow.loop_blocks(survey)
-    found = []
+    found: list[tuple[tuple[int, int], str, str]] = []  # (place in the questionnaire, ref, label)
     for block in survey.blocks:
         if block.id in in_loop:
             continue
@@ -123,7 +125,7 @@ def sources(item, lang=None):
     return [(ref, label) for _, ref, label in sorted(found, key=lambda f: f[0])]
 
 
-def from_form(item, form):
+def from_form(item: Any, form: Any) -> None:
     """The editor's choice: the question to carry from ("" for none) and which of its options."""
     if "carry_item" not in form:
         return
@@ -141,7 +143,7 @@ def from_form(item, form):
     item.config = config
 
 
-def _column_answer(item, ref, col, value):
+def _column_answer(item: Any, ref: int, col: str, value: str) -> bool:
     """Whether "<col>:<value>" names an answer of a choice column of the side-by-side matrix `ref`: the same
     bounds as r_carry (1 to 20), and the column and answer must be there in the matrix."""
     from app.conditions import own_item
@@ -159,7 +161,7 @@ def _column_answer(item, ref, col, value):
     return found is not None and found.get("kind") in ("single", "dropdown") and n <= points_of(found)
 
 
-def sync(item, check=True):
+def sync(item: Any, check: bool = True) -> bool:
     """Writes the options of the earlier question into `item` (see the module text). Returns True if anything
     changed. Without a source the carried rows go; the setting stays, so the pre-launch check can name it.
     A question with real answers in a survey opened for editing again keeps its rows when the new ones would
@@ -174,6 +176,8 @@ def sync(item, check=True):
     carry, origin = config.get("carry"), source(item)
     if not carry and not carried(rows):
         return False
+    new_rows: list[dict[str, Any]]  # the carried rows, in the order of the earlier question
+    labels: dict[str, Any]  # carried row id: id of its option (or row) in the earlier question
     new_rows, labels = [], {}
     if carry and origin is not None and origin.type == "side_by_side":
         from app.items.side_by_side import row_code
@@ -227,7 +231,7 @@ def sync(item, check=True):
     return True
 
 
-def sync_survey(survey):
+def sync_survey(survey: Any) -> bool:
     """After a question or a translation was saved: every question that carries options takes them anew."""
     changed = False
     for block in survey.blocks:
@@ -237,7 +241,7 @@ def sync_survey(survey):
     return changed
 
 
-def hidden(row, answers):
+def hidden(row: dict[str, Any], answers: Any) -> bool:
     """Is this carried row hidden from a person with these answers so far? The earlier question never asked
     (skipped, or not reached): nothing was chosen or left, so nothing of it is shown."""
     from app.items.choice import selected
@@ -258,7 +262,7 @@ def hidden(row, answers):
     return (str(src["code"]) in codes) != (src.get("which") == "chosen")
 
 
-def label(row, answers, fallback):
+def label(row: dict[str, Any], answers: Any, fallback: str) -> str:
     """The wording of a carried option for this person: what they typed next to it ("Anderes: …"), else the
     option's own label."""
     from app.items.base import typed_text
@@ -273,7 +277,7 @@ def label(row, answers, fallback):
     return re.sub(r"\{(?=\{)", "{ ", text) if text else fallback
 
 
-def applies(item, answers):
+def applies(item: Any, answers: Any) -> bool:
     """False if the question carries options and too few are left for this person (see the module text)."""
     from app import rows as row_logic
 
@@ -286,7 +290,7 @@ def applies(item, answers):
     return item.type not in NEEDS_TWO or len(rows) - len(gone) >= 2
 
 
-def problems(item):
+def problems(item: Any) -> list[str]:
     """What blocks the start."""
     from app.lang import de_en
 
@@ -310,9 +314,10 @@ def problems(item):
     return []
 
 
-def remap(item_type, config, twin):
+def remap(item_type: str, config: dict[str, Any], twin: Callable[[Any], Any]) -> dict[str, Any]:
     """The settings for a copy of the questionnaire: the question of the copy; without it the carried rows go."""
     key = TARGETS.get(item_type)
+    carry: Any  # the setting as stored; read below only where it is set
     carry = config.get("carry")
     rows = config.get(key) or [] if key else []
     if not key or not (carry or carried(rows)):
@@ -324,7 +329,7 @@ def remap(item_type, config, twin):
             key: [{**r, "src": {**r["src"], "item": new}} if r.get("src") else r for r in rows]}
 
 
-def editor_view(item, lang=None):
+def editor_view(item: Any, lang: str | None = None) -> dict[str, Any]:
     """What the editor's part "Optionen übernehmen" shows (items/_carry.html)."""
     from app.items.base import plain
 
@@ -332,7 +337,8 @@ def editor_view(item, lang=None):
     config = item.config or {}
     carry = config.get("carry") or {}
     offered = sources(item, lang)
-    texts = item.text(TEXTS[key], lang) or {}
+    # only the editors of the types in TARGETS show this part (carry_view), so key is set
+    texts = item.text(TEXTS[key], lang) or {}  # type: ignore[index]
     rows = [(code, plain(texts.get(r["id"], "")) or code) for r in carried(config.get(key) or [])
             for code in [r["code"] if r["src"].get("col") else r["src"]["code"]]]
     return {"sources": offered, "known": {ref for ref, _ in offered}, "item": ref_of(carry),
