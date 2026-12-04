@@ -13,6 +13,7 @@ public=True: the file of the Zenodo and Coscine packages, describing the columns
 wording of instruments that have no general publication permission (export.codebook_rows).
 """
 import json
+from typing import Any
 
 from app import brand
 
@@ -30,7 +31,7 @@ LICENCES = {"cc-by-4.0": ("Creative Commons Attribution 4.0 International", "htt
 DATA_TYPES = {"code": "xsd:string", "number": "xsd:decimal", "date": "xsd:dateTime", "text": "xsd:string"}
 
 
-def licence(survey):
+def licence(survey: Any) -> tuple[str, str] | None:
     """(name, url) of the data licence of the consent, or None (app/zenodo.license_id)."""
     from app import zenodo
 
@@ -40,7 +41,7 @@ def licence(survey):
         return None
 
 
-def build(survey, lang=None, public=False, open_answers=False):
+def build(survey: Any, lang: str | None = None, public: bool = False, open_answers: bool = False) -> bytes:
     """The CDIF JSON-LD of the survey as bytes (UTF-8)."""
     from app import ddi, export
     from app.links import participant_url
@@ -51,7 +52,7 @@ def build(survey, lang=None, public=False, open_answers=False):
     langs = ddi._languages(survey)
     plan = ddi._plan(survey)
     sample = plan.get("sample") or {}
-    record = {
+    record: dict[str, Any] = {
         "@context": CONTEXT,
         "@id": ident,
         "@type": ["schema:Dataset"],
@@ -63,11 +64,11 @@ def build(survey, lang=None, public=False, open_answers=False):
     description = " ".join((survey.description or "").split())
     if description:
         record["schema:description"] = description
-    creators = []
+    creators: list[dict[str, Any]] = []
     for m in survey.members:
         if not m.display_name:
             continue
-        person = {"@type": ["schema:Person"], "schema:name": m.display_name}
+        person: dict[str, Any] = {"@type": ["schema:Person"], "schema:name": m.display_name}
         if m.orcid_id:
             person["@id"] = f"https://orcid.org/{m.orcid_id}"
         if m.affiliation:
@@ -123,20 +124,21 @@ def build(survey, lang=None, public=False, open_answers=False):
     return json.dumps(record, ensure_ascii=False, indent=2).encode("utf-8")
 
 
-def _variables(survey, lang, public, open_answers, ident):
+def _variables(survey: Any, lang: str | None, public: bool, open_answers: bool, ident: str) -> list[dict[str, Any]]:
     """Every column of the codebook as a CDIF InstanceVariable."""
     from app import ddi
 
     column_item = ddi._columns_by_item(survey)
-    out = []
+    out: list[dict[str, Any]] = []
     for row in ddi._codebook(survey, lang, public, open_answers):
         col, label, notes = row[0], row[1] or row[0], row[4]
         item = column_item.get(col)
         pairs = ddi._pairs(row)
         kind = "code" if pairs else ddi._kind(row, item, col)
-        var = {"@type": ["schema:PropertyValue", "cdi:InstanceVariable"], "@id": f"{ident}#variable-{col}",
-               "schema:name": col, "cdif:name": [col], "schema:description": label,
-               "cdif:physicalDataType": DATA_TYPES[kind]}
+        var: dict[str, Any] = {
+            "@type": ["schema:PropertyValue", "cdi:InstanceVariable"], "@id": f"{ident}#variable-{col}",
+            "schema:name": col, "cdif:name": [col], "schema:description": label,
+            "cdif:physicalDataType": DATA_TYPES[kind]}
         if notes:
             var["cdif:definition"] = notes
         if pairs:
