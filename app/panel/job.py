@@ -6,13 +6,15 @@ RI-CLPM over ten minutes, which held a web request (nginx ends it after 300 s). 
 (maxdiff_hb._estimate_and_store). No database and no ids: the linked scores and statements as numbers
 (panel_models.gather), the chosen variables and the settings."""
 import math
+from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 
 from app.panel import models as panel_models
 
 
-def plain(x):
+def plain(x: Any) -> Any:
     """JSON of a result: numpy numbers as Python numbers, tuples as lists, NaN as None."""
     if isinstance(x, dict):
         return {str(k): plain(v) for k, v in x.items()}
@@ -29,6 +31,6 @@ def plain(x):
     return x
 
 
-def run(inp, progress=None):
+def run(inp: dict[str, Any], progress: Callable[..., Any] | None = None) -> dict[str, Any]:
     """{"key", "result": the block of panel_models.numbers}."""
     return {"key": inp["key"], "result": plain(panel_models.numbers(inp, progress))}
