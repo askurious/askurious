@@ -33,6 +33,8 @@ D scores and the results like "weiß nicht" (-98)."""
 import hashlib
 import random
 import statistics
+from collections.abc import Iterator, Sequence
+from typing import Any, TypeVar
 
 from app import units
 from app.items import register
@@ -69,9 +71,10 @@ NOSEK = ("Nosek, B. A., Greenwald, A. G., & Banaji, M. R. (2005). Understanding 
          "II. Method variables and construct validity. Personality and Social Psychology Bulletin, 31(2), 166–180. "
          "https://doi.org/10.1177/0146167204271418")
 SOURCES = (GREENWALD, NOSEK)
+T = TypeVar("T")  # what _cycle draws: a stimulus pair
 
 
-def sides(order, block):
+def sides(order: int, block: int) -> tuple[tuple[str, ...], tuple[str, ...]]:
     """(left categories, right categories) of a block (1..7) for order 1 or 2."""
     first, second = ("A", "B") if order == 1 else ("B", "A")
     if block in (5, 6, 7):
@@ -83,14 +86,14 @@ def sides(order, block):
     return (first, "X"), (second, "Y")
 
 
-def compatible(order, block):
+def compatible(order: int, block: int) -> bool:
     """True for the combined blocks that pair A with X."""
     return sides(order, block)[0] in (("A", "X"),)
 
 
-def _cycle(rng, pool, n):
+def _cycle(rng: random.Random, pool: Sequence[T], n: int) -> list[T]:
     """n stimuli from the pool, each as often as possible (shuffled rounds)."""
-    out = []
+    out: list[T] = []
     while len(out) < n and pool:
         batch = list(pool)
         rng.shuffle(batch)
@@ -141,13 +144,13 @@ class IAT(ItemType):
                     "stimuli": r_rows(4 * MAX_STIMULI, id=r_id, cat=r_one(*CATS), code=r_text(64, 1)),
                     "order": r_one("person", "fixed")}
 
-    def default_config(self):
+    def default_config(self) -> dict[str, Any]:
         # fixed ids: the editor asks for the settings and the texts separately (editor.add_item)
         stim = [{"id": f"{c.lower()}{n}", "cat": c, "code": f"{c.lower()}{n}"} for c in CATS for n in range(1, 5)]
         return {"categories": [{"id": c, "code": str(n)} for n, c in enumerate(CATS, start=1)], "stimuli": stim,
                 "order": "person"}
 
-    def default_texts(self, lang):
+    def default_texts(self, lang: str | None) -> dict[str, Any]:
         words = {"A": tr(lang, "Roboter|Maschine|Android|Automat", "robot|machine|android|automaton"),
                  "B": tr(lang, "Mensch|Person|Nachbar|Kollegin", "human|person|neighbour|colleague"),
                  "X": tr(lang, "Freude|Liebe|Frieden|wunderbar", "joy|love|peace|wonderful"),
@@ -164,7 +167,7 @@ class IAT(ItemType):
 
     # --- editor ---------------------------------------------------------------------------------------------
 
-    def update_from_form(self, item, form, lang, structural):
+    def update_from_form(self, item: Any, form: Any, lang: str, structural: bool) -> None:
         config, texts = dict(item.config), dict(item.texts or {})
         lt = dict(texts.get(lang, {}))
         lt["question"] = form.get("question", "").strip()
@@ -174,6 +177,7 @@ class IAT(ItemType):
         ids, cats, codes, labels = (form_ids(form.getlist("st_id")), form.getlist("st_cat"), form.getlist("st_code"),
                                     form.getlist("st_label"))
         if structural:
+            stimuli: list[dict[str, str]]
             stimuli, per = [], {c: 0 for c in CATS}
             for sid, cat, code, label in zip(ids, cats, codes, labels):
                 if cat not in CATS or not (code.strip() or label.strip()) or per[cat] >= MAX_STIMULI:
@@ -195,25 +199,25 @@ class IAT(ItemType):
         texts[lang] = lt
         item.config, item.texts = config, texts
 
-    def categories(self, item, lang):
+    def categories(self, item: Any, lang: str | None) -> dict[str, dict[str, Any]]:
         ct = item.t(lang).get("categories", {})
         return {c["id"]: {**c, "label": ct.get(c["id"], "")} for c in read_cfg(item).get("categories", [])}
 
-    def stimuli(self, item, lang, cat=None):
+    def stimuli(self, item: Any, lang: str | None, cat: str | None = None) -> list[dict[str, Any]]:
         st = item.t(lang).get("stimuli", {})
         return [{**s, "label": st.get(s["id"], "")} for s in read_cfg(item).get("stimuli", [])
                 if cat is None or s["cat"] == cat]
 
-    def words(self, item, lang, variables=None):
+    def words(self, item: Any, lang: str | None, variables: Any = None) -> dict[str, list[Any]]:
         """{stimulus id: [text, category]} for the participant page (shown as plain text by the script; attribute
         words in another colour than target words)."""
         return {s["id"]: [s["label"], s["cat"]] for s in self.stimuli(item, lang)}
 
-    def labels(self, item, lang):
+    def labels(self, item: Any, lang: str | None) -> dict[str, Any]:
         return {c: v["label"] for c, v in self.categories(item, lang).items()}
 
-    def validate(self, item):
-        problems = []
+    def validate(self, item: Any) -> list[str]:
+        problems: list[str] = []
         cats = self.categories(item, None)
         if any(not cats.get(c, {}).get("label") for c in CATS):
             problems.append(de_en("alle vier Kategorien brauchen eine Bezeichnung", "all four categories need a name"))
@@ -230,24 +234,24 @@ class IAT(ItemType):
             problems.append(de_en("Begriff ohne Text", "term without text"))
         return problems
 
-    def check_warnings(self, item):
+    def check_warnings(self, item: Any) -> list[str]:
         few = [c for c in CATS if 2 <= len(self.stimuli(item, None, c)) < 4]
         return [de_en("IAT: Mit weniger als vier Begriffen je Kategorie wiederholen sich die Begriffe oft",
                       "IAT: with fewer than four terms per category the terms repeat often")] if few else []
 
     # --- the plan of one participant ---------------------------------------------------------------------------
 
-    def order_of(self, item, seed):
+    def order_of(self, item: Any, seed: Any) -> int:
         if read_cfg(item).get("order") == "fixed" or not seed:
             return 1
         return 1 + hashlib.sha256(f"{seed}:{item.id}:order".encode()).digest()[0] % 2
 
-    def plan(self, item, seed, lang=None):
+    def plan(self, item: Any, seed: Any, lang: str | None = None) -> tuple[int, list[dict[str, Any]]]:
         """The seven blocks for one participant: [{"n", "left", "right", "trials": [[stimulus id, 0 left | 1 right]]}]."""
         rng = random.Random(f"{seed}:{item.id}") if seed else random.Random()
         order = self.order_of(item, seed)
         pool = {c: [s["id"] for s in self.stimuli(item, lang, c)] for c in CATS}
-        blocks = []
+        blocks: list[dict[str, Any]] = []
         for n, count in enumerate(BLOCKS, start=1):
             left, right = sides(order, n)
             cats = left + right
@@ -271,11 +275,12 @@ class IAT(ItemType):
 
     # --- answers ---------------------------------------------------------------------------------------------
 
-    def _parse(self, item, raw):
+    def _parse(self, item: Any, raw: str | None) -> dict[str, Any] | None:
         data = load_json(raw or "", None)
         if not isinstance(data, dict) or data.get("o") not in (1, 2) or not isinstance(data.get("t"), list):
             return None
         cat_of = {s["id"]: s["cat"] for s in read_cfg(item).get("stimuli", [])}
+        trials: list[list[Any]]
         order, counts, trials = data["o"], [0] * 7, []
         for t in data["t"][:sum(BLOCKS)]:
             # block and error flag as whole numbers: true and 1.0 counted as block 1 or as an error (audit 2026-10-13,
@@ -293,7 +298,8 @@ class IAT(ItemType):
             return None
         return {"o": order, "t": trials}
 
-    def parse_answer(self, item, form, lang="de", meta=None):
+    def parse_answer(self, item: Any, form: Any, lang: str | None = "de",
+                     meta: Any = None) -> dict[str, Any] | str | None:
         if form.get(f"i{item.id}") == CANNOT:
             return CANNOT  # "kann ich nicht bearbeiten": an answer, so a required IAT lets the person go on
         answer = self._parse(item, form.get(f"i{item.id}"))
@@ -306,24 +312,24 @@ class IAT(ItemType):
             raise AnswerError(tr(lang, "Bitte führen Sie die Aufgabe bis zum Ende durch.", "Please complete the task."))
         return answer
 
-    def display_value(self, item, form, meta=None):
+    def display_value(self, item: Any, form: Any, meta: Any = None) -> dict[str, Any] | str | None:
         if form.get(f"i{item.id}") == CANNOT:
             return CANNOT
         return self._parse(item, form.get(f"i{item.id}"))
 
-    def is_missing(self, item, answer):
+    def is_missing(self, item: Any, answer: Any) -> bool:
         return not answer
 
     # --- piping and conditions: the D score ---------------------------------------------------------------------
 
-    def pipe_parts(self, item, lang):
+    def pipe_parts(self, item: Any, lang: str | None) -> list[tuple[str, str]]:
         return [(f"{item.code}_d", "D-Wert")]
 
-    def pipe_part_text(self, item, answer, name, lang):
+    def pipe_part_text(self, item: Any, answer: Any, name: str, lang: str | None) -> str:
         d = self.scores(answer).get("d") if name == f"{item.code}_d" else None
         return units.number(d, 2, lang) if d is not None else ""
 
-    def scores(self, answer):
+    def scores(self, answer: Any) -> dict[str, Any]:
         """{"d", "d1", "d2", "valid", "err", "fast", "rt_comp", "rt_incomp"} of a complete answer, else {}."""
         if not isinstance(answer, dict) or not answer.get("t"):
             return {}
@@ -337,11 +343,12 @@ class IAT(ItemType):
         by = {b: [t[2] for t in kept if t[0] == b] for b in (3, 4, 6, 7)}
         comp = [b for b in (3, 4, 6, 7) if compatible(order, b)]
         incomp = [b for b in (3, 4, 6, 7) if not compatible(order, b)]
-        out = {"valid": int(fast <= FAST_SHARE), "err": round(100 * err, 1), "fast": round(100 * fast, 1),
+        out: dict[str, Any] = {  # the figures of one person
+               "valid": int(fast <= FAST_SHARE), "err": round(100 * err, 1), "fast": round(100 * fast, 1),
                "rt_comp": round(statistics.mean(by[comp[0]] + by[comp[1]])) if by[comp[0]] + by[comp[1]] else None,
                "rt_incomp": round(statistics.mean(by[incomp[0]] + by[incomp[1]])) if by[incomp[0]] + by[incomp[1]] else None,
                "d": None, "d1": None, "d2": None}
-        parts = []
+        parts: list[float | None] = []
         for practice in (True, False):  # (3, 6) and (4, 7)
             c = comp[0] if practice else comp[1]
             i = incomp[0] if practice else incomp[1]
@@ -352,16 +359,16 @@ class IAT(ItemType):
             parts.append((statistics.mean(by[i]) - statistics.mean(by[c])) / statistics.stdev(pooled))
         out["d1"], out["d2"] = (round(p, 3) if p is not None else None for p in parts)
         if out["valid"] and None not in parts:
-            out["d"] = round((parts[0] + parts[1]) / 2, 3)
+            out["d"] = round((parts[0] + parts[1]) / 2, 3)  # type: ignore[operator]  # None not in parts
         return out
 
-    def dummy_fields(self, item, rng, meta, answers=None):
+    def dummy_fields(self, item: Any, rng: Any, meta: Any, answers: Any = None) -> dict[str, str]:
         import json
 
         # the order the page drew for this participation, which parse_answer checks (audit 2026-10-12, N-12)
         order, blocks = self.plan(item, (meta or {}).get("pid") or rng.random() + 1)
         effect = rng.gauss(80, 60)  # ms slower in the incompatible blocks
-        trials = []
+        trials: list[list[Any]] = []
         for b in blocks:
             slow = b["n"] in (3, 4, 6, 7) and not compatible(order, b["n"])
             for sid, _side in b["trials"]:
@@ -379,11 +386,11 @@ class IAT(ItemType):
                ("fast", "Antworten unter 300 ms in den kombinierten Blöcken (%)"),
                ("rt_comp", "Mittlere Reaktionszeit {A} + {X} (ms)"), ("rt_incomp", "Mittlere Reaktionszeit {B} + {X} (ms)"))
 
-    def export_columns(self, item):
+    def export_columns(self, item: Any) -> list[tuple[str, str]]:
         names = {c: v["label"] or c for c, v in self.categories(item, None).items()}
         return [(f"{item.code}_{k}", label.format(**names)) for k, label in self.COLUMNS]
 
-    def export_values(self, item, answer):
+    def export_values(self, item: Any, answer: Any) -> dict[str, Any]:
         if answer == CANNOT:
             return {f"{item.code}_{k}": CANNOT_CODE for k, _ in self.COLUMNS}
         s = self.scores(answer)
@@ -393,13 +400,13 @@ class IAT(ItemType):
 
     levels = ("metric",)
 
-    def missing_codes(self, item, column):
+    def missing_codes(self, item: Any, column: str) -> tuple[int, ...]:
         return (CANNOT_CODE,)
 
-    def column_level(self, item, column):
+    def column_level(self, item: Any, column: str) -> str:
         return "nominal" if column.endswith(("_valid", "_order")) else "metric"
 
-    def result_column(self, item, column):
+    def result_column(self, item: Any, column: str) -> tuple[str, str, None]:
         if column.endswith(("_valid", "_order")):
             return "categorical", "", None
         if column.endswith(("_rt_comp", "_rt_incomp")):
@@ -408,7 +415,8 @@ class IAT(ItemType):
             return "auto", "%", None
         return "auto", "", None
 
-    def codebook_info(self, item, column, lang, ui=None):
+    def codebook_info(self, item: Any, column: str, lang: str | None,
+                      ui: str | None = None) -> tuple[str, str, list[str]]:
         cannot = in_lang(ui, "{code} = Diese Aufgabe kann ich nicht bearbeiten (vor dem Start gewählt, z. B. weil schnelle "
                              "Tastendrücke nicht möglich sind); zählt als fehlend, ohne D-Wert",
                          "{code} = I cannot do this task (chosen before the start, e.g. because fast key presses are not "
@@ -424,13 +432,13 @@ class IAT(ItemType):
             in_lang(ui, "Block 5 mit 28 Durchgängen gegen Reihenfolgeeffekte nach ",
                     "block 5 with 28 trials against order effects after ") + NOSEK, cannot]
 
-    def source_groups(self, item):
+    def source_groups(self, item: Any) -> list[tuple[str, list[str]]]:
         return [(de_en("IAT: D-Wert nach dem verbesserten Algorithmus", "IAT: D score after the improved algorithm"),
                  [GREENWALD]),
                 (de_en("IAT: Block 5 mit 28 Durchgängen gegen Reihenfolgeeffekte",
                        "IAT: block 5 with 28 trials against order effects"), [NOSEK])]
 
-    def results(self, item, table):
+    def results(self, item: Any, table: Any) -> dict[str, int]:
         """For the line under the figures of the results page: persons with a complete answer and those with a D
         score (valid), and those who said they cannot do the task (cannot, not in n); {} without answers."""
         given = [r for r in table if r.get(f"{item.code}_valid") not in (None, "")]
@@ -440,7 +448,7 @@ class IAT(ItemType):
             return {}
         return {"n": len(rows), "valid": sum(1 for r in rows if r.get(f"{item.code}_valid") in (1, "1")), "cannot": cannot}
 
-    def method_text(self, item, answers, lang="de"):
+    def method_text(self, item: Any, answers: Any, lang: str | None = "de") -> str:
         """The sentence of the method section (app/methods.py) on this element; answers: the stored answers of the
         final sample."""
         found = [s for s in (self.scores(a) for a in answers) if s]
@@ -466,27 +474,27 @@ class IAT(ItemType):
                 + (f" Weitere {cannot} gaben vor dem Start an, die Aufgabe nicht bearbeiten zu können, und blieben "
                    "unberücksichtigt." if cannot else ""))
 
-    def method_sources(self, item):
+    def method_sources(self, item: Any) -> list[tuple[str, list[str]]]:
         """The source groups of method_text."""
         return [("IAT: D-Wert nach dem verbesserten Algorithmus; Block 5 mit 28 Durchgängen", list(SOURCES))]
 
-    def long_columns(self, item):
+    def long_columns(self, item: Any) -> list[str]:
         return ["block", "trial", "stimulus", "category", "rt", "error", "compatible"]
 
-    def long_rows(self, item, response):
+    def long_rows(self, item: Any, response: Any) -> Iterator[list[Any]]:
         answer = (response.answers or {}).get(str(item.id))
         if not isinstance(answer, dict):
             return
         code = {s["id"]: s["code"] for s in read_cfg(item).get("stimuli", [])}
         cat = {s["id"]: s["cat"] for s in read_cfg(item).get("stimuli", [])}
         cat_code = {c["id"]: c["code"] for c in read_cfg(item).get("categories", [])}
-        n = {}
+        n: dict[int, int] = {}
         for b, sid, rt, err in answer.get("t") or []:
             n[b] = n.get(b, 0) + 1
             comp = int(compatible(answer["o"], b)) if b in (3, 4, 6, 7) else ""
             yield [b, n[b], code.get(sid, ""), cat_code.get(cat.get(sid), ""), rt, err, comp]
 
-    def questionnaire_lines(self, item, lang):
+    def questionnaire_lines(self, item: Any, lang: str | None) -> list[str]:
         cats = self.categories(item, lang)
         words = "; ".join(f"{cats[c]['label']}: " + ", ".join(s["label"] for s in self.stimuli(item, lang, c)) for c in CATS)
         return [tr(lang, f"[IAT, sieben Blöcke mit {sum(BLOCKS)} Durchgängen; {words}]",

@@ -208,6 +208,7 @@
   "app.items.date_time",
   "app.items.discounting",
   "app.items.drill_down",
+  "app.items.iat",
   "app.items.maxdiff",
   "app.items.paired",
   "app.items.psm",
