@@ -276,6 +276,7 @@
   "app.sem.twolevel",
   "app.sem.verdicts",
   "app.simulator",
+  "app.standard_vars",
   "app.study_conditions",
   "app.study_material",
   "app.svg_png",

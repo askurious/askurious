@@ -8517,3 +8517,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - app/rows.py (Zeilen einer Frage, die nur manche sehen: 16 Funktionen von der Regel für Umfragedateien über hidden und from_form bis zur Vorabprüfung check) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
 - Deklarationen: `out` in offered, problems, remap, editor_view und check, `described` in from_form, `groups` in check.
 - Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. In elf Testdateien jeder Aufruf der nicht verändernden Funktionen mit alt und neu verglichen (8854 Aufrufe): alle gleich (ein Test schlug nur unter dem Vergleich fehl, weil er die Signatur von rows.hidden liest, die der Vergleich umhüllt; ohne ihn grün). Dazu 6000 Zufallsrunden über alle Funktionen mit erzeugten Fragebögen, Bedingungen auf frühere Fragen, URL-Parameter und Bundesländer, übernommenen Zeilen, Subskalen und Editorformularen, from_form auf je eigener Kopie (478 947 Aufrufe): alle gleich.
+
+## 2026-12-04: Typen im Rechenkern, Schritt 98: KonsortSWD-Standardvariablen annotiert
+
+- app/standard_vars.py (die KonsortSWD-Standardvariablen x_… im Datenexport: 12 Funktionen von sources bis codebook) trägt an allen Funktionen Annotationen und steht unter „typed“ in tests/types_rest.json; mypy: 0 Meldungen, kein echter Fehler.
+- Deklarationen: `out` in sources und values, `rows` in codebook; `item: Any` in values (die Frage des gefundenen Konstrukts, None nur ohne Schlüssel).
+- Vorher-nachher-Vergleich: Syntaxbaum ohne Annotationen gleich bis auf die Importe. In zwei Testdateien jeder Aufruf alt gegen neu (32 Aufrufe): alle gleich. Dazu 6000 Zufallsrunden mit erzeugten Fragebögen, allen Quellkonstrukten, Bedingungen und Sprüngen, Antworten mit Freitext, Geburtsmonaten, kaputten Werten und Teilnahmedaten (274 004 Aufrufe): alle gleich.
