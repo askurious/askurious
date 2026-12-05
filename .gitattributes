@@ -4,3 +4,6 @@
 deploy/docker/** text eol=lf
 # Windows batch files need CRLF, cmd.exe misreads some lines with LF only
 *.cmd text eol=crlf
+# The architecture figures are compared byte for byte with the output of tools/architecture_figures.py (LF), also in a
+# Windows checkout with core.autocrlf (the deploy from Windows stopped at that test, 2026-12-05)
+docs/architecture/*.svg text eol=lf
