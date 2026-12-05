@@ -434,7 +434,7 @@ _tokens = {}  # read token id -> times of its recent downloads
 
 
 def allow_token(token_id):
-    """Count a download with a token of the programme access (app/data_access_page.py); False once the token has TOKEN_LIMIT downloads within
+    """Count a download with a token of the program access (app/data_access_page.py); False once the token has TOKEN_LIMIT downloads within
     TOKEN_WINDOW. Per token, not per sender: a script in a loop is slowed down wherever it runs, and each download
     builds the whole data set. In memory only, like the starts (against load)."""
     limit, window = current_app.config["TOKEN_LIMIT"], current_app.config["TOKEN_WINDOW"]
@@ -486,7 +486,7 @@ def allow_agent_write(survey_id, count=True):
 
 
 def allow_api(token_id, user_id):
-    """Count a request with a programme access token (app/api/, api-konzept.md E12); False once the token made
+    """Count a request with a program access token (app/api/, api-konzept.md E12); False once the token made
     API_LIMIT requests within API_WINDOW or its person made API_PERSON_LIMIT with all their tokens (more tokens give no
     more). Counted in the database for all server processes (rate_count)."""
     window = current_app.config.get("API_WINDOW", 3600)

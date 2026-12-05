@@ -13,7 +13,7 @@
 <div class="p-sort" data-sort="{{ item.id }}"{% if rank %} data-sort-rank{% endif %} data-sort-max-own="{{ max_own }}">
   <p class="p-sort-hint">{{ ui("Wählen Sie eine Karte und dann den Stapel, auf den sie gehört.", "Choose a card, then the pile it belongs to.") }}<span class="p-if-mouse"> {{ ui("Sie können die Karten auch ziehen.", "You can also drag the cards.") }}</span><span class="p-if-js"> {{ ui("Mit der Tastatur: eine Karte mit Enter wählen, dann ebenso den Stapel.", "With the keyboard: pick a card with Enter, then the pile the same way.") }}</span>{% if rank %} {{ ui("Bringen Sie die Karten in jedem Stapel mit den Pfeilen in eine Reihenfolge (oben = Platz 1).", "Use the arrows to put the cards in each pile in order (top = rank 1).") }}{% endif %}</p>
   <noscript><p class="p-error">{{ ui("Für diese Frage wird JavaScript benötigt.", "This question needs JavaScript.") }}</p></noscript>
-  <input type="hidden" name="i{{ item.id }}" value="{{ {'s': sorts, 'own': names}|tojson|forceescape if sorts else '' }}" data-sort-value>
+  <input type="hidden" name="i{{ item.id }}" value="{{ {'s': sorts, 'own': names}|tojson|forceescape if sorts else '' }}" data-sort-value data-keep>
   <section class="p-sort-stack" data-group="">
     <h3 class="p-sort-head"><button type="button" class="p-sort-drop" data-drop>{{ ui("Noch nicht sortiert", "Not sorted yet") }} <span class="p-sort-count" data-count></span></button></h3>
     <ul class="p-sort-list" data-list>

@@ -927,7 +927,7 @@ def _rare_sweeps(now):
     _step("joinlinks.sweep", joinlinks.sweep)
     from app import api_tokens
 
-    _step("api_tokens.sweep", api_tokens.sweep)  # tokens of the programme access expired more than 30 days ago
+    _step("api_tokens.sweep", api_tokens.sweep)  # tokens of the program access expired more than 30 days ago
     from app import oauth
 
     _step("oauth.sweep", oauth.sweep)  # codes of OAuth 2.1 that ran out (minutes)

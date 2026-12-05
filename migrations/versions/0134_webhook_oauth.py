@@ -5,7 +5,7 @@ Revises: 0133
 Create Date: 2026-12-02 12:00:00
 
 Notifications of programs about events of a survey (app/webhooks.py) and programs registered for OAuth 2.1
-(app/oauth.py), whose tokens are tokens of the programme access with the program named (api-konzept.md E3, E10).
+(app/oauth.py), whose tokens are tokens of the program access with the program named (api-konzept.md E3, E10).
 New tables and a column that may stay empty, which the code before never reads: the deploy rolls.
 """
 from alembic import op

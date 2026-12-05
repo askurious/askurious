@@ -292,7 +292,7 @@ def agents_here(survey, seconds=AGENT_PRESENT_SECONDS):
 
 
 def _agent_names(idents):
-    """{ident: token name} for the agents' marks: "12" a token of the agent interface, "p12" a programme access
+    """{ident: token name} for the agents' marks: "12" a token of the agent interface, "p12" a program access
     token (app/api_tokens.py)."""
     from app import api_tokens
 

@@ -805,7 +805,7 @@ def test_admin_system_pages_in_english(app, client):
     assert "Prices saved." in page
     assert "country and federal state from the IP address" in client.get("/admin/database").data.decode()
     page = client.get("/admin/orgs/1").data.decode()
-    assert "Institution design" in page and "No template." in page  # W94; the template of the organisation design
+    assert "Institution design" in page and "No suggested design." in page  # W94; the template of the organisation design
     page = client.get("/admin/database").data.decode()
     assert "Database of the app" in page and "Entries per table" in page and "Members of the work groups" in page
     from tests.conftest import PG_URL

@@ -30,7 +30,7 @@
             title="{{ ui('Marker in der Kartenmitte setzen (ohne Maus)', 'Place a marker in the centre of the map (without a mouse)') }}">+ {{ ui("Marker in der Mitte", "Marker in the centre") }}</button>
   </div>
   <ol class="p-map-list" data-map-list></ol>
-  <input type="hidden" name="i{{ item.id }}" value='{{ ans|tojson if ans else "" }}' data-map-input>
+  <input type="hidden" name="i{{ item.id }}" value='{{ ans|tojson if ans else "" }}' data-map-input data-keep>
 </div>
 {% if not assets.loaded_leaflet %}{% set assets.loaded_leaflet = true %}
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">

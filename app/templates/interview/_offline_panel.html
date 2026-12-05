@@ -20,7 +20,7 @@
     <tbody>{% for p in offline.packs %}
       <tr><td>{{ p.by_name }}</td><td>{{ day(p.until) if p.until else "" }}{% if p.withdrawn %} · {{ de_en("zurückgezogen", "withdrawn") }}{% elif not p.live %} · {{ de_en("abgelaufen", "expired") }}{% endif %}</td>
           <td>{{ de_en("{s} von {n}", "{s} of {n}", s=p.synced, n=p.slots) }}</td>
-          <td>{% if offline.may_switch and p.live %}<form method="post" action="{{ url_for('interview_offline.withdraw', code=survey.code, pack_id=p.id) }}" data-confirm="{{ de_en('Feldpaket zurückziehen? Noch nicht abgeglichene Interviews nimmt der Server dann nicht mehr an.', 'Withdraw the field pack? The server then no longer accepts interviews not yet synced.') }}">{{ csrf() }}<button class="button button-small button-secondary">{{ de_en("Zurückziehen", "Withdraw") }}</button></form>{% endif %}</td></tr>
+          <td>{% if offline.may_switch and p.live %}<form method="post" action="{{ url_for('interview_offline.withdraw', code=survey.code, pack_id=p.id) }}" data-confirm="{{ de_en('Feldpaket zurückziehen? Noch nicht abgeglichene Interviews nimmt der Server dann nicht mehr an.', 'Withdraw the field pack? The server then no longer accepts interviews not yet synced.') }}" data-confirm-ok="{{ de_en('Zurückziehen', 'Withdraw') }}" data-confirm-danger>{{ csrf() }}<button class="button button-small button-danger">{{ de_en("Zurückziehen", "Withdraw") }}</button></form>{% endif %}</td></tr>
     {% endfor %}</tbody>
   </table>
   {% endif %}

@@ -77,8 +77,8 @@
     {% set n = (p.chat or [])|length %}
     <div class="muted small">{{ de_en("zuletzt bearbeitet", "last edited") }} {{ p.updated_at|localdt }} · {{ n }} {{ de_en("Nachricht", "message") if n == 1 else de_en("Nachrichten", "messages") }}</div>
   </div>
-  {% if p.user_id == current_user.id %}  <form method="post" action="{{ url_for('ainstein.delete', code=p.code) }}" data-confirm="{{ de_en('Projekt „{name}“ mit Canvas und Gespräch löschen?', 'Delete the project “{name}” with canvas and conversation?', name=p.name) }}">
-    {{ csrf() }}<button class="icon-btn" title="{{ de_en('Projekt löschen', 'Delete project') }}" aria-label="{{ de_en('Projekt „{name}“ löschen', 'Delete the project “{name}”', name=p.name) }}">{{ icon("trash", 18) }}</button>
+  {% if p.user_id == current_user.id %}  <form method="post" action="{{ url_for('ainstein.delete', code=p.code) }}" data-confirm="{{ de_en('Projekt „{name}“ mit Canvas und Gespräch löschen?', 'Delete the project “{name}” with canvas and conversation?', name=p.name) }}" data-confirm-ok="{{ de_en('Projekt löschen', 'Delete project') }}" data-confirm-danger>
+    {{ csrf() }}<button class="icon-btn danger" title="{{ de_en('Projekt löschen', 'Delete project') }}" aria-label="{{ de_en('Projekt „{name}“ löschen', 'Delete the project “{name}”', name=p.name) }}">{{ icon("trash", 18) }}</button>
   </form>{% endif %}
 </div>
 {% endfor %}

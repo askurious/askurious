@@ -11,10 +11,10 @@
 <h1>{{ de_en("Verbindungen", "Connections") }}</h1>
 <p class="muted small"><span class="autosave-status autosave-page" data-autosave-page role="status" hidden>{{ de_en("Änderungen werden automatisch gespeichert.", "Changes are saved automatically.") }}</span></p>
 
-{# the programme access (app/api_tokens.py, api-konzept.md E14): one kind of token with scopes for scripts, programs and
+{# the program access (app/api_tokens.py, api-konzept.md E14): one kind of token with scopes for scripts, programs and
    AI agents; made in a dialog, shown once. The read and agent tokens made before stay listed until they expire. #}
 <section class="panel" id="programmzugaenge">
-  <h2>{{ de_en("Programmzugänge", "Programme access") }} <span class="hint">{{ de_en("Befragungen, Daten und Interviews per Skript oder Programm abrufen", "fetch surveys, data and interviews by script or program") }}</span></h2>
+  <h2>{{ de_en("Programmzugänge", "Program access") }} <span class="hint">{{ de_en("Befragungen, Daten und Interviews per Skript oder Programm abrufen", "fetch surveys, data and interviews by script or program") }}</span></h2>
   {% if new_api_token %}
   <div class="flash flash-warning" role="status"><div>
     <strong>{{ de_en("Ihr neues Token „{name}“, gültig bis {d}:", "Your new token “{name}”, valid until {d}:", name=new_api_token.name, d=new_api_token.expires_at|localdate) }}</strong>
@@ -32,7 +32,7 @@
   <p class="small">{{ de_en("Ein Token gilt für Ihre Person: Ein Skript liest damit, was Sie lesen dürfen, innerhalb der gewählten Bereiche.", "A token stands for you: a script reads with it what you may read, within the chosen scopes.") }}
     <a href="{{ url_for('handbook.page', name='api') }}">{{ de_en("Beschreibung der Schnittstelle", "Description of the interface") }}</a></p>
   {% if api_off %}
-  <p class="muted small">{{ de_en("Ihre Organisation hat Programmzugänge ausgeschaltet.", "Your organisation has switched programme access off.") }}</p>
+  <p class="muted small">{{ de_en("Ihre Organisation hat Programmzugänge ausgeschaltet.", "Your organisation has switched program access off.") }}</p>
   {% else %}
   <div class="form-actions"><button type="button" class="button" data-dialog-open="dlg-api-token" aria-haspopup="dialog">{{ de_en("Token anlegen", "Create token") }}</button></div>
   {% endif %}
@@ -150,7 +150,7 @@
    switched off on "KI-Nutzung" it shows only while a key is still stored, so that it can be removed #}
 {% if ai_on() or ai_access %}{% include "accounts/_ai_access.html" %}{% endif %}
 
-{# the AI agent interface (app/mcp.py; for everyone since 2026-12-02): its tokens are tokens of the programme access with an
+{# the AI agent interface (app/mcp.py; for everyone since 2026-12-02): its tokens are tokens of the program access with an
    agent scope (block above); here what it does and its address #}
 {% if agent_on %}
 <section class="panel" id="ki-agenten">
@@ -158,7 +158,7 @@
   <p class="small">{{ de_en("Ein KI-Agent, etwa Claude Code oder Claude Desktop, verbindet sich mit einem persönlichen Token über das Model Context Protocol mit Askurious. Er liest Ihre Fragebögen (Aufbau und Texte, nie Antworten oder Daten) und kann in Entwürfen Blöcke und Elemente anlegen, ändern, verschieben, in den Papierkorb legen, Konstrukte einfügen, den Ablauf mit Randomisierungen und Bedingungen bauen, mit Ihrer Erlaubnis KI-Bilder erzeugen und eigene Schritte zurücknehmen. Erzeugte Bilder geben Sie selbst im Editor frei. Feldphase starten, Befragungen löschen, Daten, Teilnahmelinks, Beteiligte und die Einwilligung bleiben außen vor.",
     "An AI agent such as Claude Code or Claude Desktop connects with Askurious through the Model Context Protocol using a personal token. It reads your questionnaires (structure and texts, never answers or data) and, in drafts, can add, change and move blocks and elements, put them in the bin, insert constructs, build the flow with randomisations and conditions, generate AI images if you allow it, and take back its own steps. You approve generated images yourself in the editor. Starting fieldwork, deleting surveys, data, participation links, people involved and the consent stay out.") }}</p>
   <p class="muted small">{{ de_en("Das Token legen Sie unter „Programmzugänge“ mit einem Bereich „KI-Agent“ an. Inhalte Ihrer Fragebögen gehen dann an den KI-Dienst, den Ihr Agent nutzt; Askurious schickt von sich aus nichts an ein KI-Modell. Nur mit dem Bereich „Bilder erzeugen“ geht ein Bild-Prompt wie beim Knopf im Editor an das Bildmodell der Plattform. Schreiben Sie keine personenbezogenen Daten in Fragebogentexte und geben Sie lizenzierte Wortlaute nicht weiter (Nutzungsbedingungen, Abschnitt 6). Jede Änderung des Agenten ist ein Schritt im Verlauf unter „Rückgängig“, mit dem Namen des Tokens, und jeder Aufruf steht im Protokoll. Adresse der Schnittstelle: {url}",
-    "You create the token under “Programme access” with a scope “AI agent”. The contents of your questionnaires then go to the AI service your agent uses; Askurious sends nothing to an AI model on its own. Only with the scope “generate images” does an image prompt go to the platform’s image model, as with the button in the editor. Do not write personal data into questionnaire texts and do not pass on licensed wordings (terms of use, section 6). Every change by the agent is a step in the history under “Undo”, with the token’s name, and every call is in the access log. Address of the interface: {url}", url=agent_url) }}</p>
+    "You create the token under “Program access” with a scope “AI agent”. The contents of your questionnaires then go to the AI service your agent uses; Askurious sends nothing to an AI model on its own. Only with the scope “generate images” does an image prompt go to the platform’s image model, as with the button in the editor. Do not write personal data into questionnaire texts and do not pass on licensed wordings (terms of use, section 6). Every change by the agent is a step in the history under “Undo”, with the token’s name, and every call is in the access log. Address of the interface: {url}", url=agent_url) }}</p>
 </section>
 {% endif %}
 {% endblock %}

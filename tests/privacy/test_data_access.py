@@ -1,6 +1,6 @@
 """The token downloads for R and Python (app/data_access_page.py): the CSV, .rds and codebook files with a token of the
-programme access (scope "data:read") in the Authorization header, the access log and the limits. The read tokens of
-one survey that came before went on 2026-12-02; _create makes a programme access token limited to the survey."""
+program access (scope "data:read") in the Authorization header, the access log and the limits. The read tokens of
+one survey that came before went on 2026-12-02; _create makes a program access token limited to the survey."""
 from datetime import datetime, timedelta
 
 from werkzeug.datastructures import MultiDict
@@ -31,7 +31,7 @@ def _answers(app, client):
 
 
 def _create(client, name="Laptop", days=90, survey_id=1):
-    """A token of the programme access with the scope "data:read" for one survey, of the person signed in on `client`:
+    """A token of the program access with the scope "data:read" for one survey, of the person signed in on `client`:
     (None, token)."""
     import secrets
 

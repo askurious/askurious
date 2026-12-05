@@ -158,11 +158,11 @@ def measures():
                    "abmelden“, Kontolöschung; Organisations-Admins schalten Programmzugänge ihrer Konten aus; kein Cookie, "
                    "kein CORS, Abrufe von fremden Seiten abgelehnt; Grenzen je Token und Person; nie Kontaktdaten, IP, "
                    "Schlüssel; jeder Abruf im Protokoll",
-                   "Programme access: a token per purpose as a hash only, shown once, only in the header (refused in "
+                   "Program access: a token per purpose as a hash only, shown once, only in the header (refused in "
                    "the address), valid at most 365 days, revocable; created only after a recent sign-in and with "
                    "confirming the responsibility; scopes and optionally a list of surveys; role checked at every "
                    "request, data and recordings only from “Edit” on; ends with a block, a password change, “sign out "
-                   "everywhere”, deleting the account; organisation admins switch the programme access of their "
+                   "everywhere”, deleting the account; organisation admins switch the program access of their "
                    "accounts off; no cookie, no CORS, requests from pages of other sites refused; limits per token and "
                    "person; never contact data, IP, keys; every request in the log"),
              "app/api_tokens.py, app/api/base.py"),
@@ -251,7 +251,7 @@ def measures():
             (de_en("Zugangsdaten zu Diensten, Tokens und das TOTP-Geheimnis verschlüsselt gespeichert; Tokens der Programmzugänge nur "
                    "als Hash. Die Schlüssel, die die Teilnahmeseite braucht (Webservices, externe Abschnitte, Panel-Links), "
                    "liegen unter einem eigenen Schlüssel; die Teilnahme-Container bekommen den Schlüssel der Rechenaufträge nicht",
-                   "Credentials for services, tokens and the TOTP secret stored encrypted; programme access tokens as hashes only. "
+                   "Credentials for services, tokens and the TOTP secret stored encrypted; program access tokens as hashes only. "
                    "The keys the participants' side needs (web services, external sections, panel links) are locked "
                    "with a key of their own; the participation containers do not get the key of the computing jobs"),
              "app/secrets_box.py"),

@@ -23,7 +23,7 @@ def test_three_languages_stay_links(app):
 def test_four_languages_and_more_are_one_field(app):
     html = _langs(app, ["de", "en", "fr", "tr", "ar"], lang="fr")
     assert "data-lang-select" in html and "data-send-page" in html and "data-set-lang" not in html
-    assert '<option value="fr" lang="fr" selected aria-current="true">Français</option>' in html
+    assert '<option value="fr" lang="fr" selected>Français</option>' in html
     assert '<option value="ar" lang="ar">' in html
     assert html.count("<option") == 5
     assert "<noscript><button" in html  # without JavaScript the form opens ?lang= with its button

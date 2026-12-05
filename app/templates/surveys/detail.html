@@ -180,7 +180,7 @@
     </div>
     <div class="button-row">
       <button class="button button-secondary">{{ de_en("Standard festlegen", "Set the standard") }}</button>
-      {% if survey.is_editable %}<button class="button button-secondary" name="apply" value="1" data-confirm="{{ de_en('Alle Likert-Skalen auf diesen Standard bringen? Konstrukte und gewollte Abweichungen bleiben, wie sie sind.', 'Bring all Likert scales to this standard? Constructs and deviations on purpose stay as they are.') }}">{{ de_en("Festlegen und auf alle Skalen anwenden", "Set and apply to all scales") }}</button>{% endif %}
+      {% if survey.is_editable %}<button class="button button-secondary" name="apply" value="1" data-confirm="{{ de_en('Alle Likert-Skalen auf diesen Standard bringen? Konstrukte und gewollte Abweichungen bleiben, wie sie sind.', 'Bring all Likert scales to this standard? Constructs and deviations on purpose stay as they are.') }}" data-confirm-ok="{{ de_en('Auf alle anwenden', 'Apply to all') }}">{{ de_en("Festlegen und auf alle Skalen anwenden", "Set and apply to all scales") }}</button>{% endif %}
     </div>
   </form>
   {% set look = themes.of(survey) %}

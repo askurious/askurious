@@ -679,7 +679,7 @@ def delete(user, by, choices=None, admin=None, heirs=None):
         db.session.execute(db.delete(MemberInvite).where(MemberInvite.email == login.email))
     for model in (ZenodoConnection, CoscineConnection, AiAccess, AiUsage, SurveyPin, SurveyHide, EditMark, EditStep, UserLogin, AuthToken, SignInGrant, LoginSession, Passkey,
                   ConstructPick, ResearchProject, ExperimentGrant,
-                  ApiToken,  # tokens of the programme access (app/api_tokens.py)
+                  ApiToken,  # tokens of the program access (app/api_tokens.py)
                   OAuthCode,  # codes of OAuth 2.1 not yet exchanged (app/oauth.py)
                   OrgDeletion):  # a mark of an organisation admin (app/org_delete.py)
         db.session.execute(db.delete(model).where(model.user_id == uid))
@@ -740,8 +740,8 @@ def _name_matches(user, typed):
 
 
 def connections_page(new_api_token=None):
-    """The page "Verbindungen": everything with a stored key or token (the programme access, Zenodo, Coscine, the own
-    AI access, the AI agent interface). new_api_token: a token of the programme access just made, shown this once
+    """The page "Verbindungen": everything with a stored key or token (the program access, Zenodo, Coscine, the own
+    AI access, the AI agent interface). new_api_token: a token of the program access just made, shown this once
     (api_tokens_page.create)."""
     from app import ai_access, api_tokens, coscine, zenodo_auth
 
