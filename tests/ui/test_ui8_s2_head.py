@@ -151,14 +151,15 @@ def test_the_head_in_english(app, client, survey):
 
 
 def test_sub_pages_lost_their_own_arrows(app, client, survey):
-    """W29/W30: element, loop and image pages have ↶ ↷ in the head of the survey, not in their own title line."""
+    """W29/W30: element, loop and image pages have ↶ ↷ in the head of the survey, not in their own title line; an element
+    opened inside the live page has none either, its saves move the arrows of the page around it (UX review E8)."""
     add(client, "text_input")
     page = client.get(f"{E}/items/2").data.decode()
     assert page.count('class="undo-bar"') == 1 and 'class="undo-bar"' in _actions(page)
     tpl = ROOT / "app" / "templates"
     for name in ("editor/loop.html", "editor/vignettes.html", "items/images.html"):
         assert '{% include "editor/_undo.html" %}' not in (tpl / name).read_text(encoding="utf-8"), name
-    assert '{% if in_live %}{% include "editor/_undo.html" %}{% endif %}' in (tpl / "editor/item.html").read_text(encoding="utf-8")
+    assert '{% include "editor/_undo.html" %}' not in (tpl / "editor/item.html").read_text(encoding="utf-8")
 
 
 def test_export_shows_the_head_only_when_something_saves(client, survey):

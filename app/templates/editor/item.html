@@ -25,7 +25,8 @@
   <h1 class="item-head"><span class="item-icon big">{{ icon(preset.key if preset else item.type, 20) }}</span> <span class="item-head-label">{{ shown.label }}</span> <span class="hint">{{ shown.description }}</span></h1>
   <div class="page-head-tools">
     {% if review_here and ai_on() %}<button class="button button-ai button-small" form="text-review-form" title="{{ de_en('Formulierung nach den Regeln der Fragebogenkonstruktion prüfen (gespeicherter Stand); Vorschläge zum Auswählen, ein KI-Aufruf', 'Check the wording against the rules of questionnaire design (saved state); suggestions to choose from, one AI call') }}">{{ icon("sparkles", 16) }} {{ de_en("Element mit KI prüfen", "Check element with AI") }}</button>{{ ai_access_line() }}{% endif %}
-    {% if in_live %}{% include "editor/_undo.html" %}{% endif %}{# S2: else in the head of the survey #}
+    {# S2: ↶ ↷ and the saved state stand in the head of the survey; embedded (live vote, interview guide) in the head
+       of the embedding page, which the frame keeps up to date (app.js, "An embedded editor reports"; E8) #}
   </div>
 </div>
 {# kept in the page when nothing is open: a draft saves by itself and fills it in (app.js) #}

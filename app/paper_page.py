@@ -2,7 +2,7 @@
 can import it (architecture review 2026-11-29, E5)."""
 import io
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
 
 from app import autosave, heavy, paper, paper_pdf, paper_scan, storage
@@ -93,6 +93,15 @@ def run_pdf(survey_id, run_id):
         abort(404)
     return send_file(paper.run_pdf_path(survey, run), mimetype="application/pdf", as_attachment=True,
                      download_name=f"papierfragebogen-{survey.code}-{run.id}.pdf", max_age=0)
+
+
+@bp.route("/<sid:survey_id>/paper/uploads")
+@login_required
+def upload_status(survey_id):
+    """The reading of uploaded scans as it stands, for the bars on the page (UX review 2026-12, E12): asked every few
+    seconds while something is read, as the transcription of an interview."""
+    lines = paper.upload_lines(_survey(survey_id))
+    return jsonify(uploads=lines, active=any(not u["stale"] for u in lines)), 200, {"Cache-Control": "no-store"}
 
 
 @bp.route("/<sid:survey_id>/paper/upload", methods=["POST"])

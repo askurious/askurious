@@ -644,7 +644,8 @@
 ["/surveys/<sid:survey_id>/paper/sheets/<int:sheet_id>/erase", "paper.sheet_erase", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/paper/sheets/<int:sheet_id>/part/<int:index>.png", "paper.part_image", ["GET"], {}, true, null],
 ["/surveys/<sid:survey_id>/paper/sheets/<int:sheet_id>/read", "paper.sheet_read", ["POST"], {}, true, null],
-["/surveys/<sid:survey_id>/paper/upload", "paper.upload", ["POST"], {}, true, null]
+["/surveys/<sid:survey_id>/paper/upload", "paper.upload", ["POST"], {}, true, null],
+["/surveys/<sid:survey_id>/paper/uploads", "paper.upload_status", ["GET"], {}, true, null]
 ],
 "passkeys": [
 ["/account/passkeys/<int:passkey_id>/remove", "passkeys.remove", ["POST"], {}, true, null],

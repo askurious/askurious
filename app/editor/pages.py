@@ -4,6 +4,7 @@ from flask_login import current_user, login_required
 
 from app import (
     access,
+    autosave,
     answer_lock,
     constructs,
     design,
@@ -165,6 +166,7 @@ def add_block(survey_id):
 
 @bp.route("/scale-default", methods=["POST"])
 @login_required
+@autosave.aware  # a choice saves at once; "Festlegen und anwenden" stays a button of its own (E4)
 def scale_default(survey_id):
     """The standard of the scales of this survey; "apply" also brings the scales of the draft to it (user test
     2026-10-27, point 10, app/scale_default.py)."""
@@ -188,6 +190,7 @@ def scale_default(survey_id):
 
 @bp.route("/blocks/<int:block_id>", methods=["POST"])
 @login_required
+@autosave.aware  # a tick saves in place: the page and its open fold stay (UX review 2026-12, E3)
 def update_block(survey_id, block_id):
     survey = get_survey(survey_id)
     # the block's row held and read anew: a tick saved a moment ago by another member (or another field of this page,

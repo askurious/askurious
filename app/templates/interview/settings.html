@@ -7,7 +7,7 @@
 {% block title %}{{ de_en("Einstellungen", "Settings") }} · {{ survey.title }}{% endblock %}
 {% block container_class %}tabpage tabpage-single{% endblock %}
 {% block content %}
-<div class="tabpage-head">{% set active_tab = "settings" %}{% include "surveys/_tabs.html" %}</div><!--flashes-->
+<div class="tabpage-head">{% set active_tab = "settings" %}{% set fold_all = true %}{# like the settings of a survey (E11) #}{% include "surveys/_tabs.html" %}</div><!--flashes-->
 {% set may = survey.can(current_user, "admin") %}
 {% set here = url_for('interview.settings', code=survey.code) %}
 <div class="tabpage-grid">

@@ -172,7 +172,7 @@ def test_refused_settings_come_back_as_entered_and_say_so_once(app, client, surv
     next to an error; forms with their own save button are marked for the unsaved-changes guard (a running survey;
     the settings of a draft save by themselves, tests/editor/test_autosave.py)."""
     page = client.get("/surveys/1").data.decode()
-    assert page.count("data-dirty-guard") == 0 and page.count("data-autosave-form") == 7
+    assert page.count("data-dirty-guard") == 0 and page.count("data-autosave-form") == 8
     # panel parameters: a wrong name used to throw away everything that was typed
     html = client.post("/surveys/1/panel", data={"param_name": ["pid", "zwei worte"], "param_mode": ["store", "redirect"],
                                                   "param_required": ["0", "0"], "param_allowed": ["", "a, b"],

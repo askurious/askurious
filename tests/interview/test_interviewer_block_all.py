@@ -1,6 +1,7 @@
 """All interviewer links of a guide blocked or unblocked at once (app/interviewer.py, change_all; Ralf 2026-11-27),
 and blocking as a step for "Rückgängig" (part blocked:<id> of app/undo.py), for one link and for all. Nothing is
 deleted: key, rights, expiry and interviews stay, and a link of before keeps working after unblocking."""
+import re
 from datetime import timedelta
 
 from flask import url_for
@@ -43,7 +44,8 @@ def test_all_links_blocked_and_unblocked_at_once(app, client):
         assert (after[name].token_hash, after[name].expires_at, after[name].may_record, after[name].may_code) == (
             before[name].token_hash, before[name].expires_at, before[name].may_record, before[name].may_code)
     page = client.get(f"/guide/{code}/interviews").data.decode()
-    assert "Interviewlinks gesperrt: 3" in page and page.count("gesperrt</span>") == 3
+    rows = re.sub(r'<ol class="undo-list">.*?</ol>', "", page, flags=re.S)       # the steps of ↶ ↷ (UX review E9) aside
+    assert "Interviewlinks gesperrt: 3" in page and rows.count("gesperrt</span>") == 3
     assert 'class="flash-undo"' in page                                            # the message carries "Rückgängig"
     client.post(f"/guide/{code}/interviewers/all/unblock")
     assert not any(_blocked(app).values())

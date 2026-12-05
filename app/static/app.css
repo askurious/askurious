@@ -1309,7 +1309,7 @@ main.tabpage > .flow-page { max-width: min(calc(280px + var(--page-col) + 300px 
 .fl-settings { margin: 0 10px 8px 38px; font-size: 0.85rem; }
 .fl-settings summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; }
 .fl-settings .stack { gap: 8px; margin-top: 8px; }
-.fl-node[draggable="true"] > .fl-head { cursor: grab; }
+.fl-node[data-drag] > .fl-head { cursor: grab; }
 .fl-node.is-dragged { opacity: 0.4; }
 .fl-node.drop-before { box-shadow: 0 -3px 0 var(--accent); }
 .fl-node.drop-after { box-shadow: 0 3px 0 var(--accent); }
