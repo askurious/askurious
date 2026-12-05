@@ -112,3 +112,48 @@ def test_relay_accepts_several_slots(app, monkeypatch):
     monkeypatch.setattr(requests, "get", lambda *a, **k: reply({"state": "busy", "queued": 13, "running": 3}))
     response = app.test_client().get("/healthz/whisper")
     assert response.status_code == 200 and response.json == {"state": "busy", "queued": 13, "running": 3}
+
+
+@pytest.mark.parametrize("kind", ["whisper", "http"])
+def test_a_reset_connection_is_asked_once_more(monkeypatch, kind):
+    """2026-12-05, 09:32: the check met a gunicorn worker of the researchers' container just renewing itself
+    (--max-requests) and showed a red minute for Whisper without any disruption. A refused or reset connection is
+    asked once more after a short pause; a second failure still counts."""
+    calls, pauses = [], []
+
+    def flaky(*a, **k):
+        calls.append(1)
+        if len(calls) == 1:
+            raise requests.ConnectionError("Connection reset by peer")
+        return reply({"state": "ready", "queued": 0, "running": 0})
+
+    monkeypatch.setattr(requests, "get", flaky)
+    monkeypatch.setattr(status_node.time, "sleep", pauses.append)
+    ok, _ms, detail = status_node.check(kind, "http://researcher:8000/healthz/whisper")
+    assert ok and len(calls) == 2 and pauses == [status_node.RETRY_PAUSE]
+    assert detail == ("whisper:ready:0:0" if kind == "whisper" else "")
+
+    def down(*a, **k):
+        calls.append(1)
+        raise requests.ConnectionError("Connection refused")
+
+    calls.clear()
+    monkeypatch.setattr(requests, "get", down)
+    assert status_node.check(kind, "http://researcher:8000/healthz/whisper")[0] is False
+    assert len(calls) == 2
+
+
+def test_a_timeout_or_a_bad_answer_is_not_asked_again(monkeypatch):
+    """A timeout already waited TIMEOUT seconds and a 503 is an answer: both count at once."""
+    calls = []
+
+    def slow(*a, **k):
+        calls.append(1)
+        raise requests.Timeout()
+
+    monkeypatch.setattr(requests, "get", slow)
+    monkeypatch.setattr(status_node.time, "sleep", lambda s: pytest.fail("no second attempt"))
+    assert status_node.check("whisper", "http://researcher:8000/healthz/whisper")[0] is False
+    monkeypatch.setattr(requests, "get", lambda *a, **k: calls.append(1) or reply({}, 503))
+    assert status_node.check("http", "http://researcher:8000/healthz")[0] is False
+    assert len(calls) == 2
