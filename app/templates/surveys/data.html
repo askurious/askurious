@@ -502,8 +502,8 @@
   {% if new_webhook %}
   <div class="flash flash-warning" role="status"><div>
     <strong>{{ de_en("Schlüssel der Signatur für {url}:", "Key of the signature for {url}:", url=new_webhook.url) }}</strong>
-    <p class="copy-row"><input type="text" readonly value="{{ new_webhook.key }}" aria-label="{{ de_en('Schlüssel', 'Key') }}" spellcheck="false">
-      <span class="chip" role="button" tabindex="0" data-copy-text="{{ new_webhook.key }}" title="{{ de_en('Schlüssel kopieren', 'Copy key') }}">{{ de_en("kopieren", "copy") }}</span></p>
+    <div class="copy-row"><input type="text" id="new-webhook-key" readonly value="{{ new_webhook.key }}" aria-label="{{ de_en('Schlüssel', 'Key') }}" spellcheck="false">
+      <button type="button" class="button button-secondary" data-copy="#new-webhook-key">{{ icon("copy", 16) }} {{ de_en("Kopieren", "Copy") }}</button></div>
     <p class="small">{{ de_en("Er wird nur jetzt angezeigt. Ihr Programm prüft damit den Header „Askurious-Signature“.", "It is shown only now. Your program checks the header “Askurious-Signature” with it.") }}</p>
   </div></div>
   {% endif %}

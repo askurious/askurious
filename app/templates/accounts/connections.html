@@ -18,15 +18,12 @@
   {% if new_api_token %}
   <div class="flash flash-warning" role="status"><div>
     <strong>{{ de_en("Ihr neues Token „{name}“, gültig bis {d}:", "Your new token “{name}”, valid until {d}:", name=new_api_token.name, d=new_api_token.expires_at|localdate) }}</strong>
-    <p class="copy-row"><input type="text" readonly value="{{ new_api_token.value }}" aria-label="{{ de_en('Token', 'Token') }}" spellcheck="false">
-      <span class="chip" role="button" tabindex="0" data-copy-text="{{ new_api_token.value }}" title="{{ de_en('Token kopieren', 'Copy token') }}">{{ de_en("kopieren", "copy") }}</span></p>
-    <p class="small">{{ de_en("Es wird nur jetzt angezeigt; Askurious speichert nur einen Prüfwert davon. Am besten als Umgebungsvariable ablegen, nicht im Skript:", "It is shown only now; Askurious stores only a checksum of it. Best keep it as an environment variable, not in the script:") }}</p>
-    <pre class="env-lines"><code>ASKURIOUS_TOKEN={{ new_api_token.value }}</code></pre>
-    {% if new_api_token.command %}
-    <p class="small">{{ de_en("In Claude Code richtet diese Zeile die Verbindung für einen KI-Agenten ein:", "In Claude Code this line sets up the connection for an AI agent:") }}</p>
-    <pre class="env-lines"><code>{{ new_api_token.command }}</code></pre>
-    <span class="chip" role="button" tabindex="0" data-copy-text="{{ new_api_token.command }}" title="{{ de_en('Befehl kopieren', 'Copy command') }}">{{ de_en("kopieren", "copy") }}</span>
-    {% endif %}
+    {# the token once, in the field; the line for Claude Code (with the token in it) only to copy, not shown again #}
+    <div class="copy-row"><input type="text" id="new-api-token" readonly value="{{ new_api_token.value }}" aria-label="{{ de_en('Token', 'Token') }}" spellcheck="false">
+      <button type="button" class="button button-secondary" data-copy="#new-api-token">{{ icon("copy", 16) }} {{ de_en("Kopieren", "Copy") }}</button>
+      {% if new_api_token.command %}<textarea id="new-api-command" class="visually-hidden" readonly tabindex="-1" aria-hidden="true">{{ new_api_token.command }}</textarea>
+      <button type="button" class="button button-secondary" data-copy="#new-api-command">{{ icon("copy", 16) }} {{ de_en("Befehl für Claude Code kopieren", "Copy command for Claude Code") }}</button>{% endif %}</div>
+    <p class="small">{{ de_en("Nur jetzt sichtbar. Als Umgebungsvariable ASKURIOUS_TOKEN ablegen, nicht im Skript.", "Visible only now. Keep it as the environment variable ASKURIOUS_TOKEN, not in the script.") }}</p>
   </div></div>
   {% endif %}
   <p class="small">{{ de_en("Ein Token gilt für Ihre Person: Ein Skript liest damit, was Sie lesen dürfen, innerhalb der gewählten Bereiche.", "A token stands for you: a script reads with it what you may read, within the chosen scopes.") }}

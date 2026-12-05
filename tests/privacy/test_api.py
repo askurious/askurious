@@ -64,7 +64,12 @@ def test_making_a_token_needs_the_tick_and_shows_it_once(app, client, survey):
     assert _create(client, scopes=())[1] is None                                     # no scope
     assert _create(client, days="366")[1] is None
     r, token = _create(client)
-    assert token and r.status_code == 200 and f"ASKURIOUS_TOKEN={token}" in r.get_data(as_text=True)
+    shown = r.get_data(as_text=True)
+    # the token shown once, in the field with "Kopieren"; the variable only named, the line for Claude Code only to
+    # copy (Ralf, 2026-12-05)
+    assert token and r.status_code == 200 and shown.count(f'value="{token}"') == 1
+    assert "ASKURIOUS_TOKEN" in shown and f"ASKURIOUS_TOKEN={token}" not in shown and "<pre" not in shown.split(token)[1][:300]
+    assert 'data-copy="#new-api-token"' in shown
     with app.app_context():
         row = db.session.scalar(db.select(ApiToken))
         assert row.token_hash == once_hash(token) and row.scopes == ["surveys:read", "data:read"] and row.surveys is None
