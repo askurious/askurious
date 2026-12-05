@@ -31,16 +31,24 @@
     {% for o in kind.options(item, lang, none if all_rows is defined and all_rows else answers) %}
     {% if o.missing or o.aside %}
     {# "keine Angabe", "weiß nicht", "Ich wohne nicht in Deutschland": the card of every answer set aside (S8) #}
-    {% call fallback_option("radio", "i" ~ item.id, o.code, chosen == o.code, "p-option-text" if o.text else "") %}
+    {% set other %}{% if o.text %}<input type="text" class="p-other" dir="auto" name="i{{ item.id }}_t_{{ o.id }}" maxlength="500" autocomplete="off" aria-label="{{ o.label }}" value="{{ typed.get(o.code, '') }}">{% endif %}{% endset %}
+    {% call fallback_option("radio", "i" ~ item.id, o.code, chosen == o.code, other=other) %}
       <span{{ text_attrs(item, "options", o.id) }}>{{ o.label|fill(variables) }}</span>
-      {% if o.text %}<input type="text" class="p-other" dir="auto" name="i{{ item.id }}_t_{{ o.id }}" maxlength="500" autocomplete="off" aria-label="{{ o.label }}" value="{{ typed.get(o.code, '') }}">{% endif %}
     {% endcall %}
     {% else %}
-    <label class="p-option p-radio{% if o.text %} p-option-text{% endif %}">
+    {% if o.text %}
+    {# the text field beside the label, not inside it (E22) #}
+    <div class="p-option p-radio p-option-text">
+      <label class="p-option-pick"><input type="radio" name="i{{ item.id }}" value="{{ o.code }}" {% if chosen == o.code %}checked{% endif %}>
+        <span{{ text_attrs(item, "options", o.id) }}>{{ o.label|fill(variables) }}</span></label>
+      <input type="text" class="p-other" dir="auto" name="i{{ item.id }}_t_{{ o.id }}" maxlength="500" autocomplete="off" aria-label="{{ o.label }}" value="{{ typed.get(o.code, '') }}">
+    </div>
+    {% else %}
+    <label class="p-option p-radio">
       <input type="radio" name="i{{ item.id }}" value="{{ o.code }}" {% if chosen == o.code %}checked{% endif %}>
       <span{{ text_attrs(item, "options", o.id) }}>{{ o.label|fill(variables) }}</span>
-      {% if o.text %}<input type="text" class="p-other" dir="auto" name="i{{ item.id }}_t_{{ o.id }}" maxlength="500" autocomplete="off" aria-label="{{ o.label }}" value="{{ typed.get(o.code, '') }}">{% endif %}
     </label>
+    {% endif %}
     {% endif %}
     {% endfor %}
   </div>

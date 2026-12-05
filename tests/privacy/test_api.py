@@ -1,4 +1,4 @@
-"""The programme access (app/api_tokens.py) and the public interface /api/v1 (app/api/; api-konzept.md E2 to E14):
+"""The program access (app/api_tokens.py) and the public interface /api/v1 (app/api/; api-konzept.md E2 to E14):
 making a token (tick, fresh sign-in, scopes, list of surveys), what it reads with each scope and role, what it never
 reads, the refusals as problem details, no cookie and no CSRF, the limits, the access log, the end of a token with the
 account and the switch of an organisation's admins."""

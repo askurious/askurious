@@ -147,7 +147,7 @@ NOT_GRANTED = {
     "account_job": "password reset requests of accounts",
     "account_supervisor": "supervisors of researchers' accounts",
     "account_type": "user types of accounts",
-    "api_token": "tokens of the programme access (/api/v1, app/api_tokens.py)",
+    "api_token": "tokens of the program access (/api/v1, app/api_tokens.py)",
     "oauth_client": "programs registered for OAuth 2.1 (app/oauth.py)",
     "oauth_code": "codes of OAuth 2.1 (app/oauth.py)",
     "oauth_domain": "domains whose programs may sign in through a metadata document, kept by site admins "

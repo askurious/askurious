@@ -1,4 +1,4 @@
-"""Programme access ("Programmzugänge"): personal tokens for the public interface /api/v1 (app/api/) and for the MCP
+"""Program access ("Programmzugänge"): personal tokens for the public interface /api/v1 (app/api/) and for the MCP
 endpoint (app/mcp.py); concept api-konzept.md, E3 to E5 and E12 to E14 (Ralf, 2026-12-02: open to everyone at once,
 not experimental).
 
@@ -12,7 +12,7 @@ losing a role stops the token for that survey at once. It may be limited to a li
 header "Authorization: Bearer …", never in the address (a request that carries one there is refused); only its hash
 is stored (models.once_hash) and it is shown once. It works for DEFAULT_DAYS days (at most MAX_DAYS), while its person
 is not blocked (an account whose period ended counts as blocked), may sign in, accepted the current terms of use and
-the admins of their organisation did not switch the programme access off (Organisation.api_off). Revoking, changing
+the admins of their organisation did not switch the program access off (Organisation.api_off). Revoking, changing
 the password, "Überall abmelden" (app/account_access.py) and deleting the account remove it.
 
 Making one needs a recent sign-in (accounts_web.need_fresh) and the tick that data leave the platform through it and
@@ -132,7 +132,7 @@ def org_data_off(user):
 
 
 def org_off(user):
-    """The admins of the person's home organisation switched the programme access off."""
+    """The admins of the person's home organisation switched the program access off."""
     from app import orgs
     from app.models import Organisation
 
@@ -154,7 +154,7 @@ def owner_refusal(owner):
                      "changed terms of use (after the next sign-in); then the token works again.")
     if org_off(owner):
         return de_en("Die Organisation dieses Kontos hat Programmzugänge ausgeschaltet.",
-                     "The organisation of this account has switched programme access off.")
+                     "The organisation of this account has switched program access off.")
     return None
 
 
@@ -200,7 +200,7 @@ def make(user, name, scopes, surveys=None, days=DEFAULT_DAYS, data_understood=Fa
         raise Refused(de_en("Ein Token gilt 1 bis {n} Tage.", "A token is valid for 1 to {n} days.", n=MAX_DAYS))
     if org_off(user):
         raise Refused(de_en("Ihre Organisation hat Programmzugänge ausgeschaltet.",
-                            "Your organisation has switched programme access off."))
+                            "Your organisation has switched program access off."))
     if surveys is not None:
         reachable = {s.id for s in choosable(user)}
         surveys = sorted({i for i in surveys if i in reachable})
@@ -333,7 +333,7 @@ def set_org_data_off(org, off):
 
 
 def set_org_off(org, off):
-    """The organisation's admins switch the programme access of its accounts off or on. Part of the caller's
+    """The organisation's admins switch the program access of its accounts off or on. Part of the caller's
     transaction."""
     org.api_off = bool(off)
 

@@ -40,6 +40,19 @@ def test_editor_stores_the_text_field_and_the_page_shows_it(app, client, survey)
     assert 'name="i2_t_c"' in html and 'aria-label="Sonstiges, und zwar:"' in html and html.count("p-other") == 1
 
 
+@pytest.mark.parametrize("type_", ["single_choice", "multiple_choice"])
+def test_the_text_field_stands_beside_the_label_not_in_it(app, client, survey, type_):
+    # inside the label the field would be part of the option's name and a click on it would pass to the box (E22)
+    import re
+    fill_consent(client)
+    _setup(client, type_)
+    html = client.get("/surveys/1/editor/preview?page=2", follow_redirects=True).data.decode()
+    box = re.search(r'<div class="p-option [^"]*p-option-text">(.*?)</div>', html, re.S).group(1)
+    label = re.search(r'<label class="p-option-pick">(.*?)</label>', box, re.S).group(1)
+    assert "Sonstiges, und zwar:" in label and "p-other" not in label
+    assert 'class="p-other"' in box.split("</label>")[1]
+
+
 def test_single_choice_keeps_the_text_only_with_its_option(app, client, survey):
     _setup(client)
     with app.app_context():

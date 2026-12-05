@@ -45,6 +45,7 @@ function taskDone(root, stage, task, text, plain) {
     var leftEl = root.querySelector("[data-iat-left]"), rightEl = root.querySelector("[data-iat-right]");
     var round = root.querySelector("[data-iat-round]"), go = root.querySelector("[data-iat-go]");
     var status = root.querySelector("[data-iat-status]"), cannot = root.querySelector("[data-iat-cannot]");
+    var keys = root.querySelectorAll("[data-iat-key]");
     if (cannot) cannot.hidden = false;  // the way out needs this script, like the task itself
     var b = 0, i = 0, results = [], shownAt = 0, active = false, erred = 0, inIntro = false, running = false;
     var interruption = interruptibleTask(root, stage, task, function () {
@@ -65,6 +66,12 @@ function taskDone(root, stage, task, text, plain) {
     function introBlock() {
       var block = plan[b];
       heads(leftEl, block.left); heads(rightEl, block.right);
+      // the tap fields name their side and its categories, seen and heard
+      [[block.left, uiT("Links: {c}", "Left: {c}")], [block.right, uiT("Rechts: {c}", "Right: {c}")]].forEach(function (side, n) {
+        var name = keys[n] && keys[n].querySelector("[data-iat-key-name]");
+        if (name) name.textContent = names(side[0]);
+        if (keys[n]) keys[n].setAttribute("aria-label", side[1].replace("{c}", names(side[0])));
+      });
       round.textContent = uiT("Runde {n} von {m}", "Round {n} of {m}", { n: b + 1, m: plan.length });
       word.textContent = ""; wrong.hidden = true;
       introText.textContent = uiT("Links: {l}. Rechts: {r}. So schnell wie möglich, Fehler einfach korrigieren.",
@@ -137,8 +144,9 @@ function taskDone(root, stage, task, text, plain) {
       if (!running || e.repeat || !task.contains(document.activeElement) || (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]"))) return;
       var k = e.key.toLowerCase();
       if (inIntro && document.activeElement === go && (k === " " || k === "enter")) { e.preventDefault(); startBlock(); return; }
-      if (k === "e") { e.preventDefault(); respond(0); }
-      if (k === "i") { e.preventDefault(); respond(1); }
+      // the place of the key, not its letter: E and I also on an Arabic or Cyrillic layout (taskKey)
+      var side = taskKey(e);
+      if (side !== null) { e.preventDefault(); respond(side); }
     });
   });
   sync(false);

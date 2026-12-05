@@ -286,6 +286,7 @@ x-app-fixed: &app-fixed
   # for the container "jobs" below (app/background_jobs.py); without this line it would run within the request
   BACKGROUND_QUEUE: "1"
   STATUS_URL: https://${STATUS_HOST:-status.askurious.de}/   # linked in the footer
+  STATUS_INTERNAL_URL: http://status:8070/   # the same from inside, for the picture of the monitoring feed
   PARTICIPANT_BASE_URL: https://${PARTICIPANT_HOST:-ask.askurious.de}   # participants' links (app/hosts.py)
   # the interviewers' own address (app/hosts.py; the containers interviewer-a and -b below): with INTERVIEWER_HOST
   # in the .env their links lead there; without it this stays empty and they work on the main address, as before

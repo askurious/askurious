@@ -12,7 +12,7 @@
 <div class="survey-head">
   <a class="back-link crumb" href="{{ url_for('dashboard.index') }}">{{ icon("back", 16) }} {{ de_en("Meine Befragungen", "My surveys") }}</a>
   <span class="crumb-sep" aria-hidden="true">/</span>
-  <h1>{{ survey.title if survey else de_en("Neue Live-Abstimmung", "New live poll") }}</h1> <span class="badge badge-live">{{ de_en("Live-Abstimmung", "Live poll") }}</span>
+  <h1>{{ survey.title if survey else de_en("Neue Live-Abstimmung", "New live poll") }}</h1> <span class="badge badge-live-tag">{{ de_en("Live-Abstimmung", "Live poll") }}</span>
 </div>
 {% if not survey %}{{ start_cards("live.new", starts, start) }}{% endif %}
 {% if survey or start == "leer" %}

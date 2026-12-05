@@ -1,6 +1,6 @@
 """Programs registered for OAuth 2.1 (api-konzept.md E3, stage 3): a program the platform's admins registered sends a
 person to Askurious, the person signs in and agrees on a page of their own (scopes, surveys), and the program gets a
-token of the programme access for that person (app/api_tokens.py, ApiToken.client_id), never one of its own and never
+token of the program access for that person (app/api_tokens.py, ApiToken.client_id), never one of its own and never
 one of an organisation.
 
 Authorization Code with PKCE (S256) only, public clients without a secret, as OAuth 2.1 asks for programs that cannot

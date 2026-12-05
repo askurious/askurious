@@ -1,5 +1,5 @@
 """Tokens of the AI agent interface and the MCP endpoint /mcp (app/mcp.py), experimental "agent": since 2026-12-02 the
-tokens are tokens of the programme access with agent scopes (app/api_tokens.py); those made before (app/agent_access.py,
+tokens are tokens of the program access with agent scopes (app/api_tokens.py); those made before (app/agent_access.py,
 "askat_…") are refused with the way to a new one (MCP concept E15). A token only in the header, only its hash stored, refused when expired, revoked or
 without the feature; both eras of the protocol; every tool call in the access log; agents named in the undo history,
 the presence and the banner."""
@@ -22,7 +22,7 @@ AGENT_SCOPES = {"read": ["agent:read"], "edit": ["agent:edit"], "create": ["agen
 
 
 def _create(client, name="Laptop", scope="edit", understood=True, images=None, **extra):
-    """A token of the programme access with the agent scope of before (read, edit, create) on Konto › Verbindungen."""
+    """A token of the program access with the agent scope of before (read, edit, create) on Konto › Verbindungen."""
     scopes = AGENT_SCOPES[scope] + (["agent:images"] if images == "1" else [])
     data = {"name": name, "scope": scopes, "days": "90", **({"understood": "1"} if understood else {}), **extra}
     r = client.post("/account/api-tokens/new", data=data)
@@ -66,7 +66,7 @@ def test_open_to_everyone_but_the_coding_help(app, client, survey):
 
 
 def test_a_token_of_before_is_refused_with_the_way_to_a_new_one(app, client, survey):
-    """MCP concept E15: /mcp takes only tokens of the programme access; an agent token made before gets 401."""
+    """MCP concept E15: /mcp takes only tokens of the program access; an agent token made before gets 401."""
     import secrets
 
     experiments_on(client, "agent")

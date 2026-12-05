@@ -35,8 +35,9 @@
       </div>
     </div>
     <div class="p-iat-keys">
-      <button type="button" class="p-iat-key" data-iat-key="0" tabindex="-1"><kbd>E</kbd></button>
-      <button type="button" class="p-iat-key" data-iat-key="1" tabindex="-1"><kbd>I</kbd></button>
+      {# each key names its side (the script writes the round's categories): on a phone the tap fields had no text #}
+      <button type="button" class="p-iat-key" data-iat-key="0" tabindex="-1"><kbd>E</kbd> <span class="p-iat-key-name" data-iat-key-name></span></button>
+      <button type="button" class="p-iat-key" data-iat-key="1" tabindex="-1"><kbd>I</kbd> <span class="p-iat-key-name" data-iat-key-name></span></button>
     </div>
   </div>
   <noscript><p class="p-error">{{ ui("Für diese Aufgabe muss JavaScript aktiviert sein.", "This task needs JavaScript.") }}</p></noscript>

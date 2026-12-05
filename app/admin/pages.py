@@ -1752,7 +1752,7 @@ def organisation_template_file(org_id, mode):
 def organisation_template(org_id):
     """"Design der Einrichtung" (Ralf 2026-10-19): site admins upload a design file per side as the template of the
     organisation design, a starting point only. Where the organisation has no design of that side yet, the template
-    becomes it; what its admins made is never replaced (they see "Vorlage übernehmen")."""
+    becomes it; what its admins made is never replaced (they see "Designvorschlag übernehmen")."""
     from app import org_designs, orgs, security_log
 
     org = orgs.get(org_id)
@@ -1766,8 +1766,8 @@ def organisation_template(org_id):
         org_designs.put(org, mode, None, template=True)
         db.session.commit()
         security_log.event("organisation_template", by=current_user.id, target=f"org {org.id}", kind=f"removed {mode}")
-        flash(de_en("Vorlage ({side}) entfernt. Das Organisationsdesign bleibt, wie es ist.",
-                    "Template ({side}) removed. The organisation design stays as it is.",
+        flash(de_en("Designvorschlag ({side}) entfernt. Das Organisationsdesign bleibt, wie es ist.",
+                    "Suggested design ({side}) removed. The organisation design stays as it is.",
                     side=org_designs.mode_label(mode)), "success")
         return back
     found, why = org_designs.read_upload(request.files.get("file"), mode)
@@ -1781,12 +1781,12 @@ def organisation_template(org_id):
     db.session.commit()
     security_log.event("organisation_template", by=current_user.id, target=f"org {org.id}", kind=f"upload {mode}")
     if had:
-        flash(de_en("Vorlage ({side}) gespeichert. Die Organisation hat schon ein eigenes Design; ihre Admins sehen „Vorlage "
-                    "übernehmen“.", "Template ({side}) saved. The organisation already has a design of its own; its admins "
-                    "see “Apply template”.", side=org_designs.mode_label(mode)), "success")
+        flash(de_en("Designvorschlag ({side}) gespeichert. Die Organisation hat schon ein eigenes Design; ihre Admins sehen „Designvorschlag "
+                    "übernehmen“.", "Suggested design ({side}) saved. The organisation already has a design of its own; its admins "
+                    "see “Accept the suggested design”.", side=org_designs.mode_label(mode)), "success")
     else:
-        flash(de_en("Vorlage ({side}) gespeichert und als Organisationsdesign übernommen; die Admins der Organisation "
-                    "können es ändern.", "Template ({side}) saved and applied as organisation design; the organisation's "
+        flash(de_en("Designvorschlag ({side}) gespeichert und als Organisationsdesign übernommen; die Admins der Organisation "
+                    "können es ändern.", "Suggested design ({side}) saved and applied as organisation design; the organisation's "
                     "admins can change it.", side=org_designs.mode_label(mode)), "success")
     return back
 

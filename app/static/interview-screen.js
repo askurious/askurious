@@ -46,9 +46,53 @@
     note.hidden = !text;
     note.classList.toggle("p-error", !!bad);
   }
+  // each question with its own message, linked to its inputs, as a page of a questionnaire shows them (participant.js,
+  // blockPages mark); two or more: the box above that names them (messageSummary), else the focus to the gap
+  function unmark() {
+    var gone = [];
+    form.querySelectorAll("[data-ivs-message]").forEach(function (el) { gone.push(el.id); el.remove(); });
+    form.querySelectorAll(".p-item.has-error").forEach(function (el) {
+      el.querySelectorAll("input:not([type=hidden]), textarea, select").forEach(function (input) {
+        var ids = (input.getAttribute("aria-describedby") || "").split(" ").filter(function (x) { return x && gone.indexOf(x) < 0; });
+        if (ids.length) input.setAttribute("aria-describedby", ids.join(" ")); else input.removeAttribute("aria-describedby");
+        input.removeAttribute("aria-invalid");
+      });
+      el.classList.remove("has-error");
+    });
+    var old = form.querySelector("[data-summary]");
+    if (old) old.remove();
+  }
+  function mark(errors) {
+    var first = null;
+    Object.keys(errors).forEach(function (id) {
+      var item = form.querySelector("#i" + id);
+      if (!item) return;
+      item.classList.add("has-error");
+      var msg = document.createElement("p");
+      msg.className = "p-error"; msg.setAttribute("role", "alert"); msg.id = "msg" + id;
+      msg.setAttribute("data-item-message", ""); msg.setAttribute("data-ivs-message", "");
+      msg.textContent = errors[id];
+      item.appendChild(msg);
+      item.querySelectorAll("input:not([type=hidden]), textarea, select").forEach(function (input) {
+        var ids = (input.getAttribute("aria-describedby") || "").split(" ").filter(Boolean);
+        if (ids.indexOf(msg.id) < 0) input.setAttribute("aria-describedby", [msg.id].concat(ids).join(" "));
+        input.setAttribute("aria-invalid", "true");
+      });
+      first = first || item;
+    });
+    var summary = typeof messageSummary === "function" ? messageSummary(form, form.querySelectorAll(".p-item.has-error")) : null;
+    if (summary) {
+      summary.scrollIntoView({ block: "start" });
+      try { summary.focus({ preventScroll: true }); } catch (e) { summary.focus(); }
+    } else if (first) {
+      first.scrollIntoView({ block: "center" });
+      if (typeof focusGap === "function") focusGap(first, first);
+    }
+    return !!first;
+  }
   form.addEventListener("submit", function (e) {
     e.preventDefault();
-    form.querySelectorAll(".p-item.has-error").forEach(function (el) { el.classList.remove("has-error"); });
+    unmark();
     var button = form.querySelector("button[type=submit]");
     if (button) button.disabled = true;
     fetch(form.getAttribute("action"), { method: "POST", body: new FormData(form), credentials: "same-origin", headers: { "X-Requested-With": "fetch" } })
@@ -59,12 +103,8 @@
         if (res.d.error === "ended") { ended(); return; }
         if (res.d.error === "closed") { say(box.getAttribute("data-closed"), true); return; }
         if (res.d.error === "invalid") {
-          var first = null;
-          Object.keys(res.d.errors || {}).forEach(function (id) {
-            var item = form.querySelector("#i" + id);
-            if (item) { item.classList.add("has-error"); first = first || res.d.errors[id]; }
-          });
-          say(first || box.getAttribute("data-fail"), true);
+          // the messages stand at their questions; the line under the form only when none could be placed
+          if (mark(res.d.errors || {})) say(""); else say(box.getAttribute("data-fail"), true);
           return;
         }
         if (res.d.error === "empty") { say(box.getAttribute("data-empty"), true); return; }

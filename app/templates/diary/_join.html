@@ -20,8 +20,10 @@
     <div class="stack">
       <p class="flush">{{ de_en("Beitrittscode", "Join code") }}: <strong class="mono">{{ survey.code }}</strong></p>
       <p class="flush"><a href="{{ join_url }}">{{ join_url }}</a></p>
-      <p class="muted small flush">{{ de_en("Teilnehmende scannen den QR-Code mit der Kamera oder in der App, oder geben den Code in der App ein. Ohne App führt der Link zu einer Seite mit dem Weg zur App. Die App gibt es für Android.",
-        "Participants scan the QR code with the camera or in the app, or type the code in the app. Without the app, the link leads to a page with the way to the app. The app is available for Android.") }}</p>
+      {# iPhone only once the installation has the address of the iOS app (DIARY_IOS_APP_URL; UX review 2026-12, E53) #}
+      {% set platforms = de_en("Android und iPhone", "Android and iPhone") if config.get("DIARY_IOS_APP_URL") else "Android" %}
+      <p class="muted small flush">{{ de_en("Teilnehmende scannen den QR-Code mit der Kamera oder in der App, oder geben den Code in der App ein. Ohne App führt der Link zu einer Seite mit dem Weg zur App. Die App gibt es für {platforms}.",
+        "Participants scan the QR code with the camera or in the app, or type the code in the app. Without the app, the link leads to a page with the way to the app. The app is available for {platforms}.", platforms=platforms) }}</p>
     </div>
   </div>
   {% if show_tests %}

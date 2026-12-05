@@ -317,8 +317,11 @@
     else de_en("und {n} ältere Sitzungen, die der Knopf unten mit beendet.", "and {n} older sessions, which the button below ends as well.", n=older) }}</p>{% endif %}
   <p class="muted small">{{ de_en("„Abmelden“ beendet genau die Sitzung dieses Browsers, auch eine Kopie ihres Cookies. „Alle anderen Sitzungen beenden“ beendet alle übrigen auf einmal, auch die dort gespeicherte Anmeldung; hier bleiben Sie angemeldet. Es widerruft außerdem Ihre Datenzugänge und offenen Einladungs- und Beitrittslinks und trennt Zenodo, Coscine und Ihren eigenen KI-Zugang.",
     "“Sign out” ends exactly the session of this browser, also a copy of its cookie. “End all other sessions” ends all the others at once, also the sign-in saved there; you stay signed in here. It also revokes your data access tokens and pending invitations and join links, and disconnects Zenodo, Coscine and your own AI access.") }}</p>
-  <form method="post" action="{{ url_for('accounts.sign_out_everywhere') }}">
-    {{ csrf() }}<button class="button button-secondary">{{ de_en("Alle anderen Sitzungen beenden", "End all other sessions") }}</button>
+  <form method="post" action="{{ url_for('accounts.sign_out_everywhere') }}"
+        data-confirm="{{ de_en('Alle anderen Sitzungen beenden?', 'End all other sessions?') }}"
+        data-confirm-note="{{ de_en('Dabei werden auch Ihre Datenzugänge und offenen Einladungs- und Beitrittslinks widerrufen und Zenodo, Coscine und Ihr eigener KI-Zugang getrennt.', 'This also revokes your data access tokens and pending invitations and join links, and disconnects Zenodo, Coscine and your own AI access.') }}"
+        data-confirm-ok="{{ de_en('Sitzungen beenden', 'End sessions') }}" data-confirm-danger>
+    {{ csrf() }}<button class="button button-danger">{{ de_en("Alle anderen Sitzungen beenden", "End all other sessions") }}</button>
   </form>
 </section>
 

@@ -83,16 +83,13 @@
 .pg-shade-2 { width: 280px; height: 220px; left: 30%; bottom: -120px; background: rgba(160, 200, 255, 0.10); }
 .pg-kicker { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 0.85rem; font-weight: 600;
   letter-spacing: 0.08em; text-transform: uppercase; color: #9fb0ac; }
+@media (prefers-reduced-motion: no-preference) {
   .pg-shade-1 { animation: pg-drift 18s ease-in-out infinite alternate; }
   .pg-shade-2 { animation: pg-drift 23s ease-in-out infinite alternate-reverse; }
 }
-/* the stage of the head: the ghost sits on the upper edge of the live poll */
-.pg-stage { position: relative;
-}  /* the ghost sits on the edge, the screenshot stays free */
-.pg-ghost-hero { position: absolute;
-}
-.pg-hero .shots-dots button { background: rgba(232, 239, 237, 0.3);
-}
-.pg-hero .shots-dots button[aria-current="true"] { background: #5fe0bf;
-}
-.pg-hero .shots-nav { background: rgba(17, 24, 25, 0.85);
+/* the stage of the head: the ghost sits on the upper edge of the live poll, the screenshot stays free */
+.pg-stage { position: relative; padding-top: 112px; }
+.pg-ghost-hero { position: absolute; top: 0; right: 22px; z-index: 1; pointer-events: none; }
+.pg-hero .shots-dots button { background: rgba(232, 239, 237, 0.3); }
+.pg-hero .shots-dots button[aria-current="true"] { background: #5fe0bf; }
+.pg-hero .shots-nav { background: rgba(17, 24, 25, 0.85); border-color: rgba(232, 239, 237, 0.25); color: #e8efed; }

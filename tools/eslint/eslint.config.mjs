@@ -12,7 +12,7 @@ const APP = ["actionFailed", "askConfirm", "autosaveSettle", "copyText", "csrfTo
   "foldAllShow", "pageError", "pointerDrag", "postAndGo", "rowEdges", "safeDecode", "saveClock", "saveState", "say",
   "stale", "uiNum", "uiPercent", "undoArrows"];
 // participant.js: the helpers of the participant pages
-const PARTICIPANT = ["back", "forward", "interruptibleTask", "roundHalfUp", "uiT"];
+const PARTICIPANT = ["back", "focusGap", "forward", "interruptibleTask", "messageSummary", "roundHalfUp", "taskKey", "uiT"];
 // scripts that publish one object each
 const MODULES = {"audiostore.js": ["AskuriousAudioStore"], "interview-offline.js": ["AskuriousOffline"],
   "mic.js": ["AskuriousMic"], "richtext.js": ["QRichText"]};

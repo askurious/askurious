@@ -163,7 +163,7 @@ NOTES_EN = {  # NOTES in English, for the page in English
     "update_request": "Requests of the platform admins to the server's update service: check or bring in, "
                       "version, backup yes/no, account",
     "update_run": "Protocol of updates: who, when, from, to, backup, result, duration",
-    "api_token": "Tokens of the programme access (/api/v1) per person with scopes, stored only as a hash",
+    "api_token": "Tokens of the program access (/api/v1) per person with scopes, stored only as a hash",
     "oauth_client": "Programs with sign-in (OAuth 2.1): name, redirect addresses, allowed scopes",
     "oauth_code": "Short-lived codes of OAuth 2.1 until they are exchanged for a token, stored only as a hash",
     "oauth_domain": "Domains whose programs may sign in through a metadata document (MCP clients)",

@@ -100,6 +100,7 @@ body.participant > main { flex: 1 0 auto; width: 100%; }
 .leaflet-container .leaflet-control-attribution a:hover, .leaflet-container .leaflet-control-attribution a:focus { text-decoration: none; }
 .p-footer a { color: var(--muted); }
 .p-footer .p-footer-legal { margin-inline-start: auto; }  /* privacy and legal notice at the right end */
+.p-footer .p-footer-legal ~ .p-footer-legal { margin-inline-start: 0; }  /* the links after it stand beside it (E20) */
 /* Logo of the survey's theme, above the page: shown as it is (no filter, no opacity, proportions kept) */
 .p-logo { display: flex; margin: 0 0 22px; }
 .p-logo-center { justify-content: center; }
@@ -173,6 +174,9 @@ legend.p-q-head { width: 100%; }
 .p-check input { border-radius: 4px; }
 /* An option with a text field ("Other: ..."): the field follows the label and wraps below it on narrow screens */
 .p-option-text { flex-wrap: wrap; row-gap: 6px; padding-top: 5px; padding-bottom: 5px; }
+/* the label of an option with a text field holds only the box and the wording; the field stands beside it (E22) */
+.p-option-pick { display: flex; align-items: center; gap: 12px; min-width: 0; cursor: pointer; }
+.p-option-pick > span { min-width: 0; }
 .p-option input.p-other { flex: 1 1 12em; width: auto; height: auto; min-width: 0; font: inherit; padding: 6px 12px;
   border: 1px solid var(--control-edge); border-radius: var(--radius); background: var(--surface); color: var(--fg); cursor: text; }
 .p-option input.p-other:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
@@ -1514,6 +1518,7 @@ body:has(.p-comments-toggle) main.p-container { padding-bottom: 72px; }
 
 /* Text highlighting (items/highlight.py): choose a marker above the text, then tap words (drag with a mouse) */
 .p-hl-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 12px; }
+.p-hl-picks { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .p-hl-tool { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px; border-radius: 8px;
   border: 1.5px solid var(--border); background: var(--bg); color: var(--fg); font: inherit; cursor: pointer; }
 .p-hl-tool[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; font-weight: 600; }
@@ -1626,7 +1631,8 @@ body:has(.p-comments-toggle) main.p-container { padding-bottom: 72px; }
 .p-iat-key { min-height: 88px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; touch-action: manipulation; }
 .p-iat-key:active { background: var(--accent-soft); }
 .p-iat-key kbd { font: inherit; font-weight: 600; color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 1px 8px; }
-@media (hover: none) { .p-iat-key kbd { display: none; } }
+.p-iat-key-name { display: block; margin-top: 6px; color: var(--fg); font-weight: 600; overflow-wrap: anywhere; }
+@media (hover: none) { .p-iat-key kbd { display: none; } .p-iat-key-name { margin-top: 0; } }
 
 /* Delay discounting (items/discounting.py): two offers side by side, stacked on narrow screens */
 .p-dd { max-width: 620px; }

@@ -304,9 +304,9 @@
     {% endcall %}
     {% endif %}
     {% if not live %}
-    {# programme access (app/api_tokens.py, api-konzept.md E14): tokens are made on Konto › Verbindungen; here only the
+    {# program access (app/api_tokens.py, api-konzept.md E14): tokens are made on Konto › Verbindungen; here only the
        way there #}
-    {% call xp.row(de_en("Programmzugang", "Programme access"), de_en("Daten per Skript abrufen", "fetch data by script"), id="data-access") %}
+    {% call xp.row(de_en("Programmzugang", "Program access"), de_en("Daten per Skript abrufen", "fetch data by script"), id="data-access") %}
       <a class="button button-secondary" href="{{ url_for('accounts.connections') }}#programmzugaenge">{{ de_en("Konto › Verbindungen", "Account › Connections") }}</a>
     {% endcall %}
     {# notifications of programs (app/webhooks.py, api-konzept.md E10): made and removed by the survey's admins #}
@@ -528,7 +528,7 @@
     </fieldset>
     <div class="form-actions"><button class="button">{{ de_en("Webhook anlegen", "Create webhook") }}</button></div>
   </form>
-  <p class="muted small">{{ de_en("Askurious meldet nur das Ereignis, nie Antworten; die Daten holt Ihr Programm mit einem Programmzugang.", "Askurious reports only the event, never answers; your program fetches the data with a programme access token.") }} <a href="{{ url_for('handbook.page', name='api') }}#6-webhooks">{{ de_en("Beschreibung", "Description") }}</a></p>
+  <p class="muted small">{{ de_en("Askurious meldet nur das Ereignis, nie Antworten; die Daten holt Ihr Programm mit einem Programmzugang.", "Askurious reports only the event, never answers; your program fetches the data with a program access token.") }} <a href="{{ url_for('handbook.page', name='api') }}#6-webhooks">{{ de_en("Beschreibung", "Description") }}</a></p>
 {% endcall %}
 {% endif %}
 

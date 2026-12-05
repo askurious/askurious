@@ -35,8 +35,9 @@
 <form method="post" action="{{ url_for('diary.new') }}" class="panel stack wizard-panel">
   {{ csrf() }}
   <h2>{{ steps[0][1] }} <span class="hint">{{ steps[0][2] }}</span></h2>
-  <p class="muted small flush">{{ de_en("Teilnehmende treten mit der Askurious-App (Android) bei. Sie beantworten einmal eine Eingangsbefragung mit der Einwilligung, danach im Alltag kurze, wiederkehrende Kurzbefragungen (zu festen Zeiten, zufällig oder wann immer sie etwas melden möchten) und am Ende einmal eine Abschlussbefragung. Jede Antwort ist ein Eintrag; alle Einträge einer Person gehören zu ihrer Teilnahme.",
-    "Participants join with the Askurious app (Android). They answer an entry survey with the consent once, then short, recurring short surveys in daily life (at fixed times, at random, or whenever they want to report something), and at the end an exit survey once. Each answer is an entry; all entries of a person belong to their participation.") }}</p>
+  {% set platforms = de_en("Android und iPhone", "Android and iPhone") if config.get("DIARY_IOS_APP_URL") else "Android" %}{# E53 #}
+  <p class="muted small flush">{{ de_en("Teilnehmende treten mit der Askurious-App ({platforms}) bei. Sie beantworten einmal eine Eingangsbefragung mit der Einwilligung, danach im Alltag kurze, wiederkehrende Kurzbefragungen (zu festen Zeiten, zufällig oder wann immer sie etwas melden möchten) und am Ende einmal eine Abschlussbefragung. Jede Antwort ist ein Eintrag; alle Einträge einer Person gehören zu ihrer Teilnahme.",
+    "Participants join with the Askurious app ({platforms}). They answer an entry survey with the consent once, then short, recurring short surveys in daily life (at fixed times, at random, or whenever they want to report something), and at the end an exit survey once. Each answer is an entry; all entries of a person belong to their participation.", platforms=platforms) }}</p>
   {# what it is about, with the same fields as the questionnaire's first step; who takes part, joining, consent and
      look come as the next steps of the setup wizard (app/wizard.py, Ralf 2026-10-27) #}
   {% with values=form %}{% include "surveys/_fields_project.html" %}{% endwith %}

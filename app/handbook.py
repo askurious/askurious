@@ -20,7 +20,7 @@ TITLES = {"index": ("Das Konzept", "The concept"), "guides": ("Anleitungen", "Gu
           "more": ("Weitere Seiten", "Other pages"), "ai": ("KI in Askurious", "AI in Askurious"),
           "metadata": ("Metadaten, Archivierung und Veröffentlichung", "Metadata, archiving and publication"),
           "dialogs": ("Seiten und Dialoge", "Pages and dialogs"),
-          "api": ("Programmzugänge (Schnittstelle)", "Programme access (interface)")}
+          "api": ("Programmzugänge (Schnittstelle)", "Program access (interface)")}
 API_REFERENCE = "{api:reference}"  # the line of api.md that becomes the reference of every request
 # the pages that were "Seiten und Dialoge" until 2026-10-22, in their order (the overview /docs/dialogs lists them)
 DIALOG_PAGES = ("build", "field", "analysis", "kinds", "more")

@@ -163,7 +163,7 @@ class GroupJoinLink(db.Model):
 
 
 class ApiToken(db.Model):
-    """A personal token of the programme access (app/api_tokens.py, app/api/; concept api-konzept.md, E3 to E5):
+    """A personal token of the program access (app/api_tokens.py, app/api/; concept api-konzept.md, E3 to E5):
     a script or a program reads under /api/v1 what its person may read, within the token's scopes ("surveys:read",
     "data:read", ...; app/api_tokens.SCOPES), and the MCP endpoint takes its agent scopes. It replaced the read tokens
     (data_token) and the agent tokens (agent_token), whose tables 0139 dropped. Only the hash is stored;
@@ -190,7 +190,7 @@ class ApiToken(db.Model):
 
 class OAuthClient(db.Model):
     """A program the platform's admins registered for OAuth 2.1 (app/oauth.py; api-konzept.md E3): a person signs in
-    there through Askurious, agrees on a page of their own, and the program gets a token of the programme access for
+    there through Askurious, agrees on a page of their own, and the program gets a token of the program access for
     that person (ApiToken.client_id). Public clients with PKCE only: no client secret. `redirect_uris`: the addresses
     the program may be sent back to, exactly as registered."""
 

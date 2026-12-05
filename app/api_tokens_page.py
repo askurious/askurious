@@ -1,4 +1,4 @@
-"""The pages of app/api_tokens.py (the blueprint "api_tokens"): making and revoking a token of the programme access
+"""The pages of app/api_tokens.py (the blueprint "api_tokens"): making and revoking a token of the program access
 on the page "Konto › Verbindungen" (api-konzept.md E5, E14). Its logic stays in app/api_tokens.py."""
 from flask import Blueprint, abort, flash, redirect, request, url_for
 from flask_login import current_user, login_required

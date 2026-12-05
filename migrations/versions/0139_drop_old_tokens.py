@@ -5,7 +5,7 @@ Revises: 0138
 Create Date: 2026-12-03 04:10:00
 
 The read tokens of the data access (data_token, 0031) and the tokens of the AI agent interface (agent_token, 0065,
-images 0112) are replaced by the tokens of the programme access (api_token, 0133); every old token was revoked on
+images 0112) are replaced by the tokens of the program access (api_token, 0133); every old token was revoked on
 2026-12-02. The code of 0138 no longer maps either table, so they go now, in a deploy of their own after that code
 runs everywhere (DROPS_UNUSED_SINCE). downgrade brings both tables back empty, as 0031, 0065 and 0112 made them.
 """

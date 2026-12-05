@@ -11,11 +11,19 @@
   {% else %}
   <div class="p-options {{ item.config.layout }}">
     {% for o in kind.options(item, lang, none if all_rows is defined and all_rows else answers) %}
-    <label class="p-option p-check{% if o.text %} p-option-text{% endif %}">
+    {% if o.text %}
+    {# the text field beside the label, not inside it (E22) #}
+    <div class="p-option p-check p-option-text">
+      <label class="p-option-pick"><input type="checkbox" name="i{{ item.id }}" value="{{ o.code }}" {% if o.code in chosen %}checked{% endif %}{% if o.exclusive %} data-exclusive{% endif %}>
+        <span{{ text_attrs(item, "options", o.id) }}>{{ o.label|fill(variables) }}</span></label>
+      <input type="text" class="p-other" dir="auto" name="i{{ item.id }}_t_{{ o.id }}" maxlength="500" autocomplete="off" aria-label="{{ o.label }}" value="{{ typed.get(o.code, '') }}">
+    </div>
+    {% else %}
+    <label class="p-option p-check">
       <input type="checkbox" name="i{{ item.id }}" value="{{ o.code }}" {% if o.code in chosen %}checked{% endif %}{% if o.exclusive %} data-exclusive{% endif %}>
       <span{{ text_attrs(item, "options", o.id) }}>{{ o.label|fill(variables) }}</span>
-      {% if o.text %}<input type="text" class="p-other" dir="auto" name="i{{ item.id }}_t_{{ o.id }}" maxlength="500" autocomplete="off" aria-label="{{ o.label }}" value="{{ typed.get(o.code, '') }}">{% endif %}
     </label>
+    {% endif %}
     {% endfor %}
   </div>
   {% endif %}

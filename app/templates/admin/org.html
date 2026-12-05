@@ -123,7 +123,7 @@
 </section>
 <section class="panel org-page-part" id="design">
   <h2>{{ de_en("Design der Einrichtung", "Institution design") }} <span class="hint">{{ de_en("optional", "optional") }}</span></h2>
-  <p class="muted small">{{ de_en("Eine Vorlage für das Organisationsdesign, damit die Admins der Organisation nicht bei null anfangen: eine Designdatei für hell und eine für dunkel. Hat die Organisation noch kein Design dieser Seite, wird die Vorlage es; ein Design, das ihre Admins schon gemacht haben, bleibt, sie sehen dann „Vorlage übernehmen“.", "A template for the organisation design, so that the organisation's admins do not start from nothing: one design file for light and one for dark. If the organisation has no design of that side yet, the template becomes it; a design its admins have already made stays, and they then see “Apply template”.") }}</p>
+  <p class="muted small">{{ de_en("Ein Designvorschlag für das Organisationsdesign, damit die Admins der Organisation nicht bei null anfangen: eine Designdatei für hell und eine für dunkel. Hat die Organisation noch kein Design dieser Seite, wird der Vorschlag es; ein Design, das ihre Admins schon gemacht haben, bleibt, sie sehen dann „Designvorschlag übernehmen“.", "A suggested design for the organisation design, so that the organisation's admins do not start from nothing: one design file for light and one for dark. If the organisation has no design of that side yet, the suggestion becomes it; a design its admins have already made stays, and they then see “Accept the suggested design”.") }}</p>
   <div class="admin-theme-logos">
   {% for side in template_sides %}
     <div class="admin-theme-logo org-design-side">
@@ -133,10 +133,10 @@
         <strong>{{ themes.name(d) }}</strong>{% if d.get("fixed") %} <span class="muted small">{{ de_en("Schrift und Ecken fest", "font and corners fixed") }}</span>{% endif %}</p>
       <div class="form-actions">
         <a class="button button-secondary button-small" href="{{ url_for('admin.organisation_template_file', org_id=o.id, mode=side.mode) }}" download>{{ de_en("Herunterladen", "Download") }}</a>
-        <form method="post" action="{{ url_for('admin.organisation_template', org_id=o.id) }}" class="inline" data-confirm="{{ de_en('Vorlage ({side}) entfernen? Das Organisationsdesign bleibt.', 'Remove the template ({side})? The organisation design stays.', side=side.label) }}" data-confirm-ok="{{ de_en('Entfernen', 'Remove') }}">
+        <form method="post" action="{{ url_for('admin.organisation_template', org_id=o.id) }}" class="inline" data-confirm="{{ de_en('Designvorschlag ({side}) entfernen? Das Organisationsdesign bleibt.', 'Remove the suggested design ({side})? The organisation design stays.', side=side.label) }}" data-confirm-ok="{{ de_en('Entfernen', 'Remove') }}">
           {{ csrf() }}<input type="hidden" name="action" value="remove"><input type="hidden" name="mode" value="{{ side.mode }}"><button class="button button-danger button-small">{{ de_en("Entfernen", "Remove") }}</button></form>
       </div>
-      {% else %}<p class="muted small">{{ de_en("Keine Vorlage.", "No template.") }}</p>{% endif %}
+      {% else %}<p class="muted small">{{ de_en("Kein Designvorschlag.", "No suggested design.") }}</p>{% endif %}
       <p class="muted small">{{ de_en("Organisationsdesign:", "Organisation design:") }} {{ themes.name(side.design) if side.design else de_en("noch keins", "none yet") }}</p>
       <form method="post" enctype="multipart/form-data" action="{{ url_for('admin.organisation_template', org_id=o.id) }}">
         {{ csrf() }}<input type="hidden" name="mode" value="{{ side.mode }}">

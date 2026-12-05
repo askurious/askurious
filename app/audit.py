@@ -25,7 +25,7 @@ from app.models import AccessLog
 KEEP_DAYS = 365
 # every endpoint of the blueprint "api" (app/api/): one action, written when its token was accepted, with the token's
 # name, scope and the survey; and the actions whose endpoint is gone, whose rows stay until KEEP_DAYS (their texts)
-API_ACTION = ("Programmzugang", "Programme access")
+API_ACTION = ("Programmzugang", "Program access")
 FORMER = {"Datenzugang: Token angelegt": "Data access: token created",  # until 2026-12-02 (app/api_tokens.py since)
           "KI-Agent: Token angelegt": "AI agent: token created",
           "Datenzugang: Token widerrufen": "Data access: token revoked",
@@ -134,11 +134,11 @@ ACTIONS_EN = {
     "data_access.api_codebook": "Codebook (token)",
     "data_access.api_results": "Results tables (token)",
     "mcp.endpoint": "Agent access",
-    "api_tokens.create": "Programme access: token created",
-    "api_tokens.revoke": "Programme access: token revoked",
+    "api_tokens.create": "Program access: token created",
+    "api_tokens.revoke": "Program access: token revoked",
     "webhooks.create": "Webhook created",
     "webhooks.delete": "Webhook removed",
-    "oauth.approve": "Programme access: program allowed",
+    "oauth.approve": "Program access: program allowed",
     "surveys.export_conjoint": "Data export long format",
     "surveys.export_vignettes": "Data export vignettes (long format)",
     "surveys.export_voice": "Voice messages exported",
