@@ -35,7 +35,6 @@
   --surface-3: #efeee9;
   --header-bg: rgba(255, 255, 255, 0.92);
   --footer-bg: rgba(250, 250, 247, 0.95);
-  --focus-ring: rgba(41, 87, 164, 0.3);
   /* the keyboard focus: an opaque line, 7:1 on the background (WCAG 1.4.11, 2.4.7; UI audit 2026-10-04, R66) */
   --focus-outline: 2px solid var(--accent);
   /* frames of input fields: 3:1 is the floor (WCAG 1.4.11, R73); 4.5:1 and more, because the field has the colour of
@@ -1207,7 +1206,6 @@ body.dragging-var [data-var-target] {
   --div-ink: #000000; --data-fill: #3886c6; --data-neg: #a5793e;
   --header-bg: rgba(28, 30, 33, 0.92);
   --footer-bg: rgba(20, 21, 23, 0.95);
-  --focus-ring: rgba(126, 166, 230, 0.4);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-pop: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
@@ -1452,6 +1450,7 @@ ol.plain.tl-events li { border: 0; padding: 0; }  /* plain dates and actions, no
 .catalog-kind-new { background: var(--ok-soft); color: var(--ok); }
 .catalog-kind-wording, .catalog-kind-structure { background: var(--warn-soft); color: var(--warn); }
 .catalog-kind-retired { background: rgba(138, 75, 18, 0.13); color: #8a4b12; }
+:root[data-theme="dark"] .catalog-kind-retired { color: #e0a878; }  /* as .badge-closed */
 .badge-linked { background: var(--linked-soft); color: var(--linked); text-decoration: none; }
 .badge-linked.is-modified { background: var(--warn-soft); color: var(--warn); }
 .badge .icon { vertical-align: -1px; }
@@ -3121,7 +3120,9 @@ a.pager-link:hover { background: var(--surface-3); }
 .rt-float .rt-bar { display: none; position: absolute; left: 0; right: 0; bottom: 100%; z-index: 5; border-bottom: 1px solid var(--border-strong); border-radius: 8px; margin-bottom: 4px; box-shadow: var(--shadow-pop); }
 .rt-float:focus-within .rt-bar { display: flex; }
 .rt-float .rt-ed, .rt-float textarea.rt-area { border-radius: 8px; }
-.rt-var { color: #1c1c1a; cursor: default; }
+/* a placeholder as the participants' pages show it (participant.css, .placeholder): the light yellow mark with dark
+   text in both colour modes, also on pages without participant.css (Ablauf, Übersetzung) */
+.rt-var { background: #fbf1cf; color: #1c1c1a; border-radius: 4px; padding: 0 3px; font-family: ui-monospace, monospace; font-size: 0.9em; cursor: default; }
 /* a placeholder the page can name ("Antwort: Welche Marke?"): words instead of its code; a click sets the text for an empty value */
 .rt-var.is-named { font-family: inherit; font-size: 0.88em; padding: 1px 7px; border-radius: var(--radius-tag); background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
 .rt-ed:not(.is-locked) .rt-var { cursor: pointer; }
@@ -3210,8 +3211,6 @@ a.pager-link:hover { background: var(--surface-3); }
 .review-table .review-tag { display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;
   color: var(--muted); margin-bottom: 4px; }
 .review-table textarea { width: 100%; }
-/* Export page: the draft of the methods section, right under the heading of the export */
-  padding: 14px 16px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent-soft); }
 /* AI review of the texts: a button under the item form, and one in the pre-launch check */
 /* item page: AI check next to undo; the line "KI: eigener Zugang (…)" goes under the buttons, so the tools stay narrow */
 .page-head-tools { display: grid; grid-auto-flow: column; align-items: center; justify-content: end; justify-items: end; gap: 2px 12px;
@@ -3286,7 +3285,6 @@ label.consent-aff > input { flex: 1 1 auto; min-width: 0; }
 .live-run form.inline { display: inline-flex; gap: 8px; align-items: stretch; }  /* name field and button of the same height */
 .live-run form.inline input, .live-run form.inline .button { height: auto; min-height: 0; margin: 0; }
 @media (max-width: 600px) { .live-run form.inline { flex-wrap: wrap; } }
-.badge-live { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 /* "Meine Befragungen": a live vote has a quiet tag beside its title; "Läuft" (fieldwork, or a live vote being presented)
    stands out in the top right corner with a pulsing dot */
 .badge-live-tag { background: var(--live-soft); color: var(--live); font-weight: 600; }
@@ -4578,7 +4576,6 @@ textarea[name="research_question"] { field-sizing: content; min-height: 4.6em; }
   --accent: #0b6e57; --accent-hover: #08533f; --accent-soft: rgba(11, 110, 87, 0.10); --on-accent: #ffffff;
   --border: #d6dedb; --border-strong: #aebbb7;
   --header-bg: rgba(255, 255, 255, 0.92); --footer-bg: rgba(243, 245, 244, 0.95);
-  --focus-ring: rgba(11, 110, 87, 0.35);
   --pg-strong: #0b6e57;
 }
 :root[data-site="polltergeist"]:not([data-look="kontrast"])[data-theme="dark"] {
@@ -4587,7 +4584,6 @@ textarea[name="research_question"] { field-sizing: content; min-height: 4.6em; }
   --accent: #5fe0bf; --accent-hover: #8ff0d6; --accent-soft: rgba(95, 224, 191, 0.14); --on-accent: #091211;
   --border: #253234; --border-strong: #3d4f51;
   --header-bg: rgba(17, 24, 25, 0.92); --footer-bg: rgba(9, 13, 14, 0.95);
-  --focus-ring: rgba(95, 224, 191, 0.4);
   --pg-strong: #5fe0bf;
 }
 :root[data-site="polltergeist"] { --font-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
@@ -4614,10 +4610,6 @@ textarea[name="research_question"] { field-sizing: content; min-height: 4.6em; }
 .pg-hero .button.button-secondary { background: transparent; border-color: rgba(232, 239, 237, 0.35); color: #e8efed !important; }
 .pg-hero .button.button-secondary:hover { background: rgba(232, 239, 237, 0.08); }
 .landing-page h1.pg-wordmark { font-weight: 400; font-size: clamp(2.8rem, 6vw, 4.4rem); letter-spacing: -0.02em; margin: 0 0 14px; color: #f2f7f5; }
-/* the live poll as on the big screen: glass over the night, floating a little */
-  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(232, 239, 237, 0.14);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(95, 224, 191, 0.06), 0 0 60px rgba(95, 224, 191, 0.08); }
 @media (prefers-reduced-motion: no-preference) {
   .pg-ghost-hero { animation: pg-bob 4.6s ease-in-out infinite; }
   .pg-ghost-outro .pg-ghost-hand, .pg-ghost-hero .pg-ghost-hand { transform-box: fill-box; transform-origin: 0% 100%; animation: pg-wave 5.5s ease-in-out infinite; }
@@ -4640,19 +4632,16 @@ textarea[name="research_question"] { field-sizing: content; min-height: 4.6em; }
 .pg-ghost-cheeks { fill: var(--ghost-cheek); opacity: 0.55; }
 .pg-ghost-smile { fill: none; stroke: var(--ghost-eye); stroke-width: 3.2; stroke-linecap: round; }
 .pg-ghost-bars { fill: var(--ghost-bars); }
-.brand .pg-ghost-brand { margin: -4px 0 -2px;  padding-top: 112px;  top: 0; right: 22px; z-index: 1; pointer-events: none; }
+.brand .pg-ghost-brand { margin: -4px 0 -2px; }
 .pg-hero .shots { margin: 0; max-width: none; }
 .pg-hero .shot img { border-radius: 12px; border: 1px solid rgba(232, 239, 237, 0.14);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 60px rgba(95, 224, 191, 0.08); }
-.pg-hero .shot figcaption { color: #c9d6d2;    border-color: rgba(232, 239, 237, 0.25); color: #e8efed; }
+.pg-hero .shot figcaption { color: #c9d6d2; }
 
 /* the rest of the page in the same look: headings with a short mint line, the steps of a live poll, cards for the
    kinds and functions, and a night band at the end */
 :root[data-site="polltergeist"] .landing-page h2::after { content: ""; display: block; width: 44px; height: 3px; margin-top: 10px;
   border-radius: 2px; background: var(--pg-strong, var(--accent)); }
-  background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); }
-  line-height: 1; color: var(--accent-soft); color: color-mix(in srgb, var(--pg-strong, var(--accent)) 18%, transparent); }
-  background: var(--accent-soft); color: var(--pg-strong, var(--accent)); }
 :root[data-site="polltergeist"] .landing-kind-grid .card-live { order: -1; }
 :root[data-site="polltergeist"] .landing-kind-grid .card { border-radius: 14px; transition: transform 0.15s, box-shadow 0.15s; }
 :root[data-site="polltergeist"] .landing-kind-grid .card:hover { transform: translateY(-2px); }

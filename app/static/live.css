@@ -208,7 +208,7 @@ body.participant main[data-live-screen] { max-width: none; }
 .live-slides-head .live-slides-runs { margin: 0; }
 .live-slides-head select { font: inherit; font-size: 0.95rem; height: 42px; padding: 0 11px; border: 1px solid var(--border-strong); border-radius: 8px;
   background: var(--surface); color: var(--fg); cursor: pointer; }
-.live-slides-head select:focus { outline: 2px solid var(--focus-ring); outline-offset: 1px; border-color: var(--accent); }
+.live-slides-head select:focus { outline: var(--focus-outline, 2px solid var(--focus-ring)); outline-offset: 1px; border-color: var(--accent); }
 .live-slides-head .p-button { min-width: 0; height: 38px; padding: 0 16px; border-radius: 8px; font-size: 0.925rem; font-weight: 550; }
 /* "Folien mit Ergebnissen": each question a slide of one size, A4 landscape (273 × 186 mm inside the page's margins,
    1032 × 703 px), on the page as on paper; on a narrower screen scaled down as a whole (--slide-zoom, live.js), what does
@@ -292,7 +292,7 @@ body.participant main[data-live-screen] { max-width: none; }
 .live-fullscreen { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; position: relative; }  /* a word in the footer line */
 .live-fullscreen:hover { color: var(--fg); }
 .live-fullscreen[hidden] { display: none; }
-.live-fullscreen.is-refused::after { content: "Vollbild hier nicht erlaubt: F11 drücken"; position: absolute; left: calc(100% + 8px); bottom: 0; white-space: nowrap;
+.live-fullscreen.is-refused::after { content: attr(data-refused); position: absolute; left: calc(100% + 8px); bottom: 0; white-space: nowrap;
   padding: 4px 10px; border-radius: 8px; background: var(--fg); color: var(--surface); font-size: 0.8rem; }
 
 .live-presenter[hidden] { display: none; }

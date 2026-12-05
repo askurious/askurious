@@ -2156,6 +2156,8 @@ document.querySelectorAll("[data-person-add-panel]").forEach(function (panel) {
       var p = save(waiting);
       return Promise.resolve(saving || p).then(function () { return saving || null; });
     };
+    // whether the last save did not go through (refused, a conflict, no connection): the page then keeps its state
+    form.autosaveFailed = function () { return failed || !!conflict; };
     // on the document: a field with form="…" stands outside of its form and its events never pass through it
     document.addEventListener("input", function (e) {
       if (!mine_(e.target)) return;
@@ -3718,7 +3720,12 @@ document.addEventListener("click", function (e) {
   var changed = false;
   dialog.addEventListener("change", function () { changed = true; });
   dialog.addEventListener("close", function () {
-    if (changed) setTimeout(function () { location.reload(); }, 900);  // the save of the last tick first
+    if (!changed) return;
+    // the save of the last tick first; a save that did not go through keeps the page (its line says why)
+    var forms = Array.prototype.filter.call(dialog.querySelectorAll("form"), function (f) { return f.autosaveFlush; });
+    Promise.all(forms.map(function (f) { return f.autosaveFlush(); })).then(function () {
+      if (!forms.some(function (f) { return f.autosaveFailed(); })) location.reload();
+    });
   });
 })();
 

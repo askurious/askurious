@@ -94,7 +94,7 @@
 </form>
 {% if stale %}<form method="post" action="{{ url_for('ainstein.derive', code=project.code) }}" id="ainstein-rederive" hidden
       data-ainstein-busy="{{ de_en('AInstein füllt die Seite neu aus …', 'AInstein is filling in the page anew …') }}" data-ainstein-area="#plan"
-      data-confirm="{{ de_en('Diese Seite aus dem geänderten Canvas neu ausfüllen?', 'Fill in this page anew from the changed canvas?') }}" data-confirm-note="{{ de_en('Was Sie hier geändert haben, wird ersetzt.', 'What you changed here will be replaced.') }}">{{ csrf() }}</form>{% endif %}
+      data-confirm="{{ de_en('Diese Seite aus dem geänderten Canvas neu ausfüllen?', 'Fill in this page anew from the changed canvas?') }}" data-confirm-note="{{ de_en('Was Sie hier geändert haben, wird ersetzt.', 'What you changed here will be replaced.') }}" data-confirm-ok="{{ de_en('Neu ausfüllen', 'Fill in anew') }}">{{ csrf() }}</form>{% endif %}
 
 {% set own = [] %}{% for c in plan.constructs %}{% if c.measure == "ai" %}{% set _ = own.append((loop.index0, c)) %}{% endif %}{% endfor %}
 {% if own and editing %}
