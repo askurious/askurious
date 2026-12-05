@@ -711,6 +711,9 @@ services:
       - acme:/var/www/acme
       # the switch of the maintenance page (deploy/docker/wartung.sh, nginx/locations/wartung.conf): restart.sh creates it
       - ${HOME}/askurious-status/wartung:/etc/nginx/wartung:ro
+      # the static files, one folder per release and current.conf naming the one served (restart.sh publish_static,
+      # 2026-12-05): a deploy changes them with a reload, so a new CSS or JavaScript no longer creates nginx anew
+      - ${HOME}/askurious-env/static:/srv/assets:ro
     environment:
       RESEARCHER_HOST: ${RESEARCHER_HOST:-askurious.de}
       # the brands' names on the maintenance page (nginx/servers.sh)
