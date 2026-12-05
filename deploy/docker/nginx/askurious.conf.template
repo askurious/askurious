@@ -188,14 +188,11 @@ include /etc/nginx/servers/*.conf;
 
 
 # The build's actual hashes: an old/new URL mismatch during rolling deployments must never cache for a year.
-map $uri $built_static_hash {
-    default "";
-    include /srv/static-hashes.conf;
-}
-map "$uri:$arg_v" $versioned_static_file {
-    default "";
-    include /srv/static-versions.conf;
-}
+# The release now served (2026-12-05): restart.sh writes current.conf into ~/askurious-env/static (mounted at
+# /srv/assets) and reloads nginx. It holds $static_release (the folder under /srv/assets/releases the /static/
+# locations take as their root) and the maps $built_static_hash and $versioned_static_file of that release; a reload
+# switches all three at once, and workers of before keep serving their release until they are done.
+include /srv/assets/current.conf;
 map "$built_static_hash:$arg_v" $static_cache_policy {
     default "no-cache";
     "~^([a-f0-9]{12}):\1$" "public, max-age=31536000, immutable";

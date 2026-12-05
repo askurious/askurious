@@ -10,8 +10,10 @@
 #   3. a further brand's own containers, when the profile "brand" is on (COMPOSE_PROFILES=brand in the .env;
 #      datenbank-je-marke-konzept.md): its researchers' container migrates its own database, then its one
 #      participants' container follows (a short gap for that brand's participants only)
-#   4. nginx restarted only when its files changed (a restart is a short gap for everyone); they go to the folder
-#      nginx mounts (nginx-live, a link to ~/askurious-env/nginx) right before, written into the files already there
+#   4. nginx reloaded when its files changed (no gap: the old workers finish their answers); they go to the folder
+#      nginx mounts (nginx-live, a link to ~/askurious-env/nginx) right before, written into the files already there.
+#      The static files are published before step 1 (publish_static) and taken with a reload too; nginx is created
+#      anew only for a new image of its own (maintenance window) or a change of its settings in compose.yaml
 # For a moment old code (the participant not yet restarted) runs against the new schema. That only works for
 # migrations that add (a table, a column that may be empty, an index); each declares it with ROLLING = True
 # (CLAUDE.md). Incompatible migrations stop the deploy before any container restart; split them into
@@ -164,6 +166,62 @@ nginx_ready() {  # nginx answers again after its start: the entrypoint scripts h
   done
   echo "nginx did not come up within 30 s" >&2
   return 1
+}
+
+# The static files nginx serves (Ralf, 2026-12-05): one folder per release under ~/askurious-env/static/releases,
+# which nginx mounts at /srv/assets (compose.yaml), and current.conf there naming the release served, with its two
+# maps (nginx/askurious.conf.template). publish_static takes the app image's files (askurious:latest, minified when it
+# was built), puts those of the release served so far beside them as previous/static (old pages still name their
+# hashes while the participants restart one after the other), writes the maps (tools/build_static.py --built) and
+# then current.conf; nginx takes it with a reload (nginx_reload). Before, the files were built into nginx's image:
+# each change of CSS or JavaScript created nginx anew, a few seconds without any answer for everyone, which the
+# maintenance page cannot cover since nginx itself shows it.
+STATIC_HOME=${STATIC_HOME:-$HOME/askurious-env/static}
+STATIC_KEEP=3   # releases kept: the one served and those that workers from before a reload may still be reading
+publish_static() (
+  umask 022
+  id="$(date -u +%Y%m%dT%H%M%S)-$$"
+  mkdir -p "$STATIC_HOME/releases" || exit 1
+  rm -rf "$STATIC_HOME"/releases/*.tmp
+  dir="$STATIC_HOME/releases/$id.tmp"
+  mkdir -p "$dir/static" "$dir/previous/static" || exit 1
+  # the release served so far; on the first deploy with this way the files of the image from before (extracted above)
+  served=$(sed -n 's/^map "" \$static_release { default "\([A-Za-z0-9-]*\)"; }$/\1/p' "$STATIC_HOME/current.conf" 2>/dev/null || true)
+  previous=nginx-image/previous-static
+  if [ -n "$served" ] && [ -d "$STATIC_HOME/releases/$served/static" ]; then previous="$STATIC_HOME/releases/$served/static"; fi
+  if [ -d "$previous" ]; then cp -R "$previous/." "$dir/previous/static/" || exit 1; fi
+  root=$(cd ../.. && pwd)
+  docker run --rm --network none --user "$(id -u):$(id -g)" -v "$dir:/release" \
+      -v "$root/tools/build_static.py:/build/build_static.py:ro" --entrypoint sh askurious:latest -c \
+      'umask 022; cp -R /app/app/static/. /release/static/ && python /build/build_static.py /release/static --previous /release/previous/static --built' \
+    && [ -s "$dir/static-hashes.conf" ] && [ -s "$dir/static-versions.conf" ] \
+    || { echo "Deploy stopped: the static files were not published (build_static.py in askurious:latest). Nothing restarted." >&2; exit 1; }
+  mv "$dir" "$STATIC_HOME/releases/$id" || exit 1
+  printf '%s\n' "map \"\" \$static_release { default \"$id\"; }" \
+    "map \$uri \$built_static_hash { default \"\"; include /srv/assets/releases/$id/static-hashes.conf; }" \
+    "map \"\$uri:\$arg_v\" \$versioned_static_file { default \"\"; include /srv/assets/releases/$id/static-versions.conf; }" \
+    > "$STATIC_HOME/.current.conf.new" || exit 1
+  mv -f "$STATIC_HOME/.current.conf.new" "$STATIC_HOME/current.conf" || exit 1
+  # the oldest go; the one just published and the one served until now always stay
+  (cd "$STATIC_HOME/releases" && ls -1 | grep -v '\.tmp$' | sort | head -n "-$STATIC_KEEP" \
+    | while read -r old; do [ "$old" = "$id" ] || [ "$old" = "$served" ] || rm -rf "$old"; done)
+  echo "    static files published: release $id"
+)
+
+# nginx mounts the releases (compose.yaml since 2026-12-05); one from before learns of them when it is created anew
+nginx_serves_releases() { $C exec -T nginx test -f /srv/assets/current.conf >/dev/null 2>&1; }
+
+# A reload instead of a restart: the master reads the configuration anew and starts new workers, the old ones finish
+# what they are answering; no moment without an answer. With "again" the start scripts run first, as at nginx's
+# start (the template, the server blocks, the upstreams, the brand's maps), for files of nginx/ that changed. A
+# configuration nginx refuses stops the deploy; nginx goes on with the one from before.
+nginx_reload() {
+  local again=""
+  if [ "${1:-}" = again ]; then
+    again='for f in /docker-entrypoint.d/*; do case "$f" in *.envsh) [ -x "$f" ] && . "$f" ;; *.sh) [ -x "$f" ] && "$f" ;; esac; done >/dev/null; '
+  fi
+  $C exec -T nginx sh -c "${again}nginx -t -q && nginx -s reload" >/dev/null \
+    || { ./alarm.sh "Deploy stopped: nginx refused its new configuration (nginx -t); it goes on with the one from before" || true; exit 1; }
 }
 
 # A brand's own database half switched on (audit 2026-10-10, B2) stops here, before anything is built or started:
@@ -412,7 +470,8 @@ if [ "$fresh" != 1 ] && ! $C exec -T nginx test -x /docker-entrypoint.d/06-parti
   echo "Deploy refused: nginx lacks sequential participant routing. Nothing restarted." >&2; exit 1
 fi
 if [ "${1:-}" != "--no-build" ]; then
-  # Exact old public bytes, never uploads/env: old and new HTML coexist during the sequential restart.
+  # Exact old public bytes, never uploads/env: old and new HTML coexist during the sequential restart. Only for the
+  # first publish_static on a server (no release served yet); after that the release served is the previous one
   previous=nginx-image/previous-static
   mkdir -p "$previous"
   find "$previous" -type f ! -name .keep -delete
@@ -450,6 +509,12 @@ if [ -n "$current" ] && [ -n "$head" ] && { [ "$current" != "$head" ] || [ "$ISO
   ./backup.sh before-deploy
 fi
 if [ "$ISOLATION_ACTIVE" = 1 ]; then python3 isolation/transition.py prepare; fi
+
+# the static files of the image just built, before anything restarts (publish_static above); an nginx that mounts the
+# releases already takes them with a reload. A deploy that stops after this keeps them: pages of the code from before
+# find their files under previous/static, and the next deploy or the rollback publishes again.
+publish_static || exit 1
+if nginx_serves_releases; then nginx_reload; fi
 
 # nginx must see the folder above. One that mounted its files from a code folder (before 2026-10-10) holds that
 # folder, renamed by the next deploy and deleted by the one after: the reload of the rolling restart then fails (as
@@ -588,7 +653,7 @@ before=$($C ps -q nginx 2>/dev/null || true)
 $C up -d --no-deps nginx
 if [ -n "$before" ] && [ "$($C ps -q nginx 2>/dev/null || true)" = "$before" ]; then
   have=$($C exec -T nginx cat /tmp/askurious-files.sum 2>/dev/null || true)
-  if [ "$(echo "$have" | tr -d '[:space:]')" != "$want" ]; then $C restart nginx >/dev/null; fi
+  if [ "$(echo "$have" | tr -d '[:space:]')" != "$want" ]; then nginx_reload again; fi
 fi
 nginx_ready
 $C exec -T nginx sh -c "echo $want > /tmp/askurious-files.sum"
@@ -621,8 +686,8 @@ if [ -z "$INTERVIEWERS_FIRST" ]; then roll_interviewers; fi
 
 start_brand
 
-# nginx reads its configuration at its start; the sum of its files, kept in the container, tells whether they changed
-# since. A container that compose recreates (its settings in compose.yaml changed) starts with the new files anyway.
+# nginx reads its configuration at its start and at each reload; the sum of its files, kept in the container, tells
+# whether they changed since. A container that compose recreates (its settings in compose.yaml changed) starts with the new files anyway.
 if [ "$ISOLATION_ACTIVE" = 1 ]; then export COMPOSE_FILE="$TARGET_COMPOSE_FILE"; fi
 sync_nginx
 want=$(nginx_sum)
@@ -631,8 +696,8 @@ $C up -d --no-deps nginx
 if [ "$($C ps -q nginx 2>/dev/null || true)" = "$before" ]; then
   have=$($C exec -T nginx cat /tmp/askurious-files.sum 2>/dev/null || true)
   if [ "$(echo "$have" | tr -d '[:space:]')" != "$want" ]; then
-    echo "    nginx restarted (its configuration changed)"
-    $C restart nginx >/dev/null
+    echo "    nginx reloaded (its configuration changed)"
+    nginx_reload again
   fi
 fi
 nginx_ready

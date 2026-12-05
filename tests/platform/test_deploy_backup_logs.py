@@ -81,6 +81,12 @@ case "$*" in
     # never longer than 5 minutes: a backup.sh killed before its release leaves no stand-in waiting for good
     n=0; while [ ! -f "$control/$signal" ]; do sleep 0.1; n=$((n + 1)); [ "$n" -lt 3000 ] || exit 1; done
     echo gate-released >> "$SERVER/docker.log" ;;
+  *"build_static.py /release/static"*)  # restart.sh publish_static: the maps beside the files of the release
+    for value in "$@"; do case "$value" in *:/release) release=${value%:/release} ;; esac; done
+    if [ -n "${FAKE_STATIC_FAIL:-}" ]; then exit 1; fi
+    echo 'body{}' > "$release/static/app.css"
+    echo '"/static/app.css" "0123456789ab";' > "$release/static-hashes.conf"
+    echo '"/static/app.css:0123456789ab" "/static/app.css";' > "$release/static-versions.conf" ;;
   "run --rm --entrypoint tar askurious:latest -C /app/app/static -cf - .") tar cf - --files-from /dev/null ;;
   "image inspect askurious:latest") [ -f "$(img latest)" ] ;;
   "image inspect -f {{.Id}} askurious:latest") [ -f "$(img latest)" ] && cp "$(img latest)" "$(img id-before)" && echo id-before ;;

@@ -2,18 +2,12 @@
 # BETRIEB.md "Images anheben") plus openssl, which nginx/self-signed.sh needs for a name that has no certificate yet.
 # Built into the image, not installed at run time (audit 2026-10-10, B7): the container stays as built and starts
 # without the network. maintenance.sh rebuilds it each week on the newest base image (build --pull).
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS assets
-WORKDIR /build
-COPY deploy/docker/requirements-static.lock ./requirements-static.lock
-RUN pip install --require-hashes --no-deps -r requirements-static.lock
-COPY tools/build_static.py ./build_static.py
-COPY app/static /srv/static
-COPY deploy/docker/nginx-image/previous-static /srv/previous/static
-RUN python build_static.py /srv/static --previous /srv/previous/static
-
+# The static files are not in this image (2026-12-05): restart.sh publishes them from the app image into
+# ~/askurious-env/static, which nginx mounts at /srv/assets, and switches with a reload. A deploy that only changed CSS
+# or JavaScript therefore leaves this image as it was, and nginx is not created anew (a gap of a few seconds for
+# everyone, which the maintenance page cannot cover: it comes from nginx itself).
 FROM nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3
 RUN apk add --no-cache openssl
 
-COPY --from=assets /srv /srv
 # the maintenance page (nginx/locations/wartung.conf)
 COPY deploy/docker/nginx-image/wartung /srv/wartung
