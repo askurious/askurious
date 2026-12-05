@@ -70,6 +70,12 @@ KEEP_DAYS = 7
 SLOTS = 96                 # 24 h in bars of 15 minutes
 SLOT = 24 * 3600 // SLOTS
 TIMEOUT = 5
+# A check whose connection was refused or reset is asked once more after this pause before it counts: gunicorn renews
+# a worker of the researchers' container after about 1000 requests (--max-requests), and a request that meets the
+# worker just leaving is cut off. That gave a red minute for Whisper without any disruption (2026-12-05, 09:32).
+# A timeout is not asked again: it already waited TIMEOUT seconds.
+RETRY_PAUSE = 1.0
+RETRY_KINDS = ("http", "https", "tcp", "whisper")
 BERLIN = ZoneInfo("Europe/Berlin")
 
 # what each key is called on the page; unknown keys show as they are. One pattern (Ralf, 2026-12-01): what it is
@@ -145,8 +151,26 @@ def _failure(e):
 
 
 def check(kind, target):
-    """(ok, milliseconds, detail) of one check; never raises."""
+    """(ok, milliseconds, detail) of one check; never raises. A refused or reset connection is asked once more after
+    RETRY_PAUSE (RETRY_KINDS); the milliseconds are those of the attempt that counts."""
+    ok, ms, detail, cut = _check_once(kind, target)
+    if not ok and cut and kind in RETRY_KINDS:
+        time.sleep(RETRY_PAUSE)
+        ok, ms, detail, _cut = _check_once(kind, target)
+    return ok, ms, detail
+
+
+def _cut_off(e):
+    """Whether e is a connection that was refused or reset, not a timeout (which already waited) or a broken reply."""
+    if isinstance(e, (requests.Timeout, socket.timeout, TimeoutError)):
+        return False
+    return isinstance(e, (requests.ConnectionError, ConnectionError))
+
+
+def _check_once(kind, target):
+    """(ok, milliseconds, detail, cut off) of one attempt."""
     start = time.monotonic()
+    cut = False
     try:
         if kind == "whisper":
             response = requests.get(target, timeout=TIMEOUT, allow_redirects=False)
@@ -187,7 +211,7 @@ def check(kind, target):
                 try:
                     days, untrusted = _cert_days(host, int(port))
                 except Exception as e:  # one name failing is enough: named in the detail
-                    return False, round((time.monotonic() - start) * 1000), f"{_failure(e)} {host}"
+                    return False, round((time.monotonic() - start) * 1000), f"{_failure(e)} {host}", False
                 bad = bool(untrusted) and host.lower() not in allowed
                 # an untrusted certificate weighs more than few days left: it is what the detail names
                 if worst is None or (bad, -days) > (worst[3], -worst[0]):
@@ -197,8 +221,8 @@ def check(kind, target):
             word = {True: "self-signed", "self-signed": "self-signed", "untrusted": "untrusted"}.get(untrusted, "")
             detail = f"{days}" + (f" {word}" if word else "") + (f" {host}" if len(names) > 1 else "")
     except Exception as e:
-        ok, detail = False, "whisper:unavailable:0:0" if kind == "whisper" else _failure(e)
-    return ok, round((time.monotonic() - start) * 1000), detail
+        ok, detail, cut = False, "whisper:unavailable:0:0" if kind == "whisper" else _failure(e), _cut_off(e)
+    return ok, round((time.monotonic() - start) * 1000), detail, cut
 
 
 def _cert_days(host, port):
