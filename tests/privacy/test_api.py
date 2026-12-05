@@ -311,8 +311,20 @@ def test_monitoring_for_site_admins_only(app, client, survey, monkeypatch):
     _, other = _create(client, name="Skript", scopes=("surveys:read",))
     assert _get(api, "/monitoring", other).status_code == 403                          # the scope is needed
     assert _get(api, "/monitoring?org=999", token).status_code == 404                  # a site admin may name one
+    with app.app_context():                                     # the list: only the organisations the admin administers
+        admin = db.session.scalar(db.select(User).filter_by(orcid="0000-0000-0000-001X"))
+        own, foreign = Organisation(name="Eigene"), Organisation(name="Fremde")
+        db.session.add_all([own, foreign])
+        db.session.flush()
+        db.session.add(OrganisationMember(org_id=own.id, user_id=admin.id, role="admin"))
+        db.session.commit()
+        own_id, foreign_id = own.id, foreign.id
+    listed = {o["id"] for o in _get(api, "/monitoring", token).get_json()["orgs"]}
+    assert own_id in listed and foreign_id not in listed
+    assert _get(api, f"/monitoring?org={foreign_id}", token).status_code == 200      # still readable when named
     with app.app_context():
         admin = db.session.scalar(db.select(User).filter_by(orcid="0000-0000-0000-001X"))
+        db.session.execute(db.delete(OrganisationMember).where(OrganisationMember.org_id == own_id))
         assert "monitoring:read" in api_tokens.offered(admin)
         assert "monitoring:read" not in api_tokens.offered(admin, oauth=True)          # never through OAuth
         admin.is_admin = False                                                         # asked at every request

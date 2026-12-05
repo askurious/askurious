@@ -18,9 +18,10 @@ ORG = Param("org", "query", "integer", "Nummer der Organisation; ohne Angabe die
 
 
 def _readable(user):
-    """The organisations this person may read the monitoring of: all for a site admin, else those they administer."""
-    found = orgs.all_orgs(guests=False) if user.is_admin else orgs.administered(user)
-    return [{"id": o.id, "name": o.name} for o in found]
+    """The organisations this person administers, for one view each on a display. A site admin may read any other
+    organisation too (?org=), but the list stays their own (Ralf, 2026-12-05: the platform and one's own organisations,
+    not all of them)."""
+    return [{"id": o.id, "name": o.name} for o in orgs.administered(user)]
 
 
 def _organisation(user):
@@ -55,10 +56,10 @@ def _organisation(user):
 @bp.get("/monitoring")
 @doc("monitoring", "monitoring:read", "Nutzung als Zählungen (31 Tage, 168 Stunden, 96 Viertelstunden, laufende "
      "Teilnahmen, derselbe Tag vor einer Woche bis zur selben Uhrzeit) und Zustand der Dienste: der ganzen Plattform für "
-     "ihre Admins, einer Organisation für deren Admins; dazu die Organisationen, die die Person so lesen darf",
+     "ihre Admins, einer Organisation für deren Admins; dazu die Organisationen, die die Person administriert",
      "Use as counts (31 days, 168 hours, 96 quarter hours, participations running, the same day a week ago until the "
      "same time) and the state of the services: of the whole platform for its admins, of an organisation for its "
-     "admins; with the organisations the person may read so", params=(ORG,), survey=False)
+     "admins; with the organisations the person administers", params=(ORG,), survey=False)
 def monitoring():
     user = token_user()
     org_id, name = _organisation(user)
