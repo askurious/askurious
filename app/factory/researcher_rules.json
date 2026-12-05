@@ -112,6 +112,7 @@
 ],
 "api": [
 ["/api/v1/me", "api.me", ["GET"], {}, true, null],
+["/api/v1/monitoring", "api.monitoring", ["GET"], {}, true, null],
 ["/api/v1/openapi.json", "api.openapi", ["GET"], {}, true, null],
 ["/api/v1/surveys", "api.create_survey", ["POST"], {}, true, null],
 ["/api/v1/surveys", "api.surveys", ["GET"], {}, true, null],

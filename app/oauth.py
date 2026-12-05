@@ -56,7 +56,7 @@ def register(name, uris, scopes, by):
 
     name = " ".join((name or "").split())[:80]
     uris = [u.strip() for u in uris if u.strip()][:10]
-    scopes = [s for s in api_tokens.SCOPES if s in set(scopes or ())]
+    scopes = [s for s in api_tokens.SCOPES if s in set(scopes or ()) and s not in api_tokens.OWN_ONLY]
     if not name or not uris or not scopes:
         raise Refused("invalid_request", de_en("Bitte Name, mindestens eine Rücksprungadresse und einen Bereich angeben.",
                                                "Please give a name, at least one redirect address and a scope."))
@@ -206,7 +206,8 @@ def exchange(form):
         raise Refused("invalid_grant", refused)
     try:
         # agent:data was asked by name and shown highlighted on the consent page (check_request)
-        token_row, token = api_tokens.make(user, found.name, row.scopes, row.surveys, TOKEN_DAYS, data_understood=True)
+        token_row, token = api_tokens.make(user, found.name, row.scopes, row.surveys, TOKEN_DAYS, data_understood=True,
+                                              oauth=True)
     except api_tokens.Refused as e:
         raise Refused("invalid_grant", str(e)) from None
     token_row.client_id, token_row.resource = found.id, row.resource
@@ -227,7 +228,7 @@ def metadata(base):
     return {"issuer": base, "authorization_endpoint": base + "/oauth/authorize", "token_endpoint": base + "/oauth/token",
             "response_types_supported": ["code"], "grant_types_supported": ["authorization_code"],
             "code_challenge_methods_supported": ["S256"], "token_endpoint_auth_methods_supported": ["none"],
-            "scopes_supported": list(api_tokens.SCOPES), "client_id_metadata_document_supported": True}
+            "scopes_supported": [s for s in api_tokens.SCOPES if s not in api_tokens.OWN_ONLY], "client_id_metadata_document_supported": True}
 
 
 def resource_metadata(base, path):
@@ -235,7 +236,8 @@ def resource_metadata(base, path):
     from app import api_tokens, brand
 
     scopes = list(api_tokens.MCP_SCOPES) if path == "/mcp" else [s for s in api_tokens.SCOPES
-                                                                  if s not in api_tokens.AGENT_SCOPES]
+                                                                  if s not in (*api_tokens.AGENT_SCOPES,
+                                                                               *api_tokens.OWN_ONLY)]
     return {"resource": base + path, "authorization_servers": [base], "scopes_supported": scopes,
             "bearer_methods_supported": ["header"],
             "resource_name": f"{brand.name()} " + ("MCP" if path == "/mcp" else "API")}

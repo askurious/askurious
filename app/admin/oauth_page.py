@@ -15,7 +15,8 @@ def programs():
     from app import api_tokens
 
     return render_template("admin/programs.html", clients=oauth.clients(), domains=oauth_clients.domains(),
-                           scopes=[(s, api_tokens.scope_label(s)) for s in api_tokens.SCOPES])
+                           scopes=[(s, api_tokens.scope_label(s)) for s in api_tokens.SCOPES
+                                                                   if s not in api_tokens.OWN_ONLY])
 
 
 @bp.route("/programs/new", methods=["POST"])

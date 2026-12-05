@@ -309,7 +309,7 @@
   "app.models.questionnaire": 5,
   "app.models.surveys": 5,
   "app.models.users": 5,
-  "app.monitoring_feed": 10,
+  "app.monitoring_feed": 5,
   "app.monitoring_feed_page": 1,
   "app.names": 12,
   "app.notify": 12,

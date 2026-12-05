@@ -23,7 +23,11 @@ the status page cannot read this database; the administration only shows its add
 The same address with ".jpg" gives both as one picture of 240x200 pixels for a small desk display
 (app/monitoring_picture.py): the feed of this minute and the state of the services, which the platform asks the status
 page for from inside (STATUS_INTERNAL_URL, else STATUS_URL, with STATUS_JSON_TOKEN). The picture is drawn at most once
-a minute too; while the status page cannot be asked it says "keine Daten" in place of the services."""
+a minute too; while the status page cannot be asked it says "keine Daten" in place of the services.
+
+/api/v1/monitoring gives the feed and the state of the services as one JSON document to a token of the programme
+access with the scope monitoring:read, which only site admins can make (app/api/monitoring_page.py): the way for a
+display that draws itself, with the token in the header instead of the address."""
 import json
 import secrets
 import time
@@ -34,8 +38,9 @@ from datetime import timedelta
 from flask import current_app, url_for
 from markupsafe import Markup
 
-from app import monitoring_picture, secrets_box
+from app import monitoring_picture, orgs, secrets_box
 from app.admin import stats as admin_stats
+from app.models import Response, SiteSetting, Survey, utcnow
 from app.timeutil import to_local
 
 SETTING = "monitoring_feed_token"      # the key in site_setting; the value is the token, locked
@@ -49,7 +54,6 @@ STATUS_SECONDS = 3                     # the status page answers from inside wit
 def token():
     """The token in clear text, or "" when there is none (never made, removed, or locked with a key that is gone)."""
     from app.extensions import db
-    from app.models import SiteSetting
 
     row = db.session.get(SiteSetting, SETTING)
     return secrets_box.decrypt(row.value) if row and row.value else ""
@@ -57,7 +61,6 @@ def token():
 
 def _store(value, user_id):
     from app.extensions import db
-    from app.models import SiteSetting, utcnow
 
     row = db.session.get(SiteSetting, SETTING)
     if row is None:
@@ -131,11 +134,18 @@ def payload(days, dates, opened, hours, quarters, active, now):
             "hours": _last(hours, HOURS), "quarters": _last(quarters, QUARTERS), "active": active}
 
 
-def hourly(now):
+def _org_scope(org_id):
+    """SQL conditions on Survey for one organisation (its surveys, as Verwaltung > Befragungen counts them), none for
+    the whole platform (org_id None)."""
+
+    return (orgs.column(Survey.org_id) == org_id,) if org_id is not None else ()
+
+
+def hourly(now, org_id=None):
     """Finished participations in each of the last HOURS local hours (the hour now last) and in each of the last QUARTERS
-    quarter hours (UTC-aligned, the quarter hour now last): one query for the week, binned twice."""
+    quarter hours (UTC-aligned, the quarter hour now last): one query for the week, binned twice. org_id: only the
+    surveys of this organisation."""
     from app.extensions import db
-    from app.models import Response
 
     spans = admin_stats._buckets({"start": now - timedelta(hours=HOURS), "end": now, "step": "hour"})[-HOURS:]
     if not spans:
@@ -148,6 +158,7 @@ def hourly(now):
     quarters = [0] * QUARTERS
     for done in db.session.scalars(db.select(Response.completed_at).where(
             *admin_stats._real(), Response.status == Response.COMPLETED,
+            *((Response.survey_id.in_(db.select(Survey.id).where(*_org_scope(org_id))),) if org_id is not None else ()),
             Response.completed_at >= starts[0], Response.completed_at < spans[-1][1])):
         hours[max(0, bisect_right(starts, done) - 1)] += 1
         if done >= q_first:
@@ -155,27 +166,34 @@ def hourly(now):
     return hours, quarters
 
 
-def _figures():
-    """The figures of the platform from admin_stats (kept 60 s there too), the hours and the surveys opened per day."""
+def _figures(org_id=None):
+    """The figures of the platform (or of one organisation) from admin_stats (kept 60 s there too), the hours and the
+    surveys opened per day."""
     from app.extensions import db
-    from app.models import Survey
 
     now = admin_stats._utc_now()
-    week = admin_stats.overview(current_app, "30")
+    week = admin_stats.overview(current_app, "30", org_id=org_id)
     spans = [(b["start"], b["end"]) for b in week["buckets"]][-DAYS:]
     from app import plugins
 
     counted = plugins.counted_surveys()  # not the analyses an add-on module imports
     opened = [db.session.scalar(db.select(db.func.count(Survey.id)).where(Survey.opened_at >= s, Survey.opened_at < e,
-                                                                         *counted)) or 0
+                                                                         *counted, *_org_scope(org_id))) or 0
               for s, e in spans]
-    hours, quarters = hourly(now)
+    hours, quarters = hourly(now, org_id)
     return payload([b["done"] for b in week["buckets"]], [to_local(s).date().isoformat() for s, _ in spans], opened,
                    hours, quarters, week["active_now"], to_local(now).strftime("%Y-%m-%dT%H:%M:%S"))
 
 
-def figures():
-    """The answer, computed at most once a minute (KEPT_SECONDS) whoever asks."""
+def figures(org_id=None):
+    """The answer, computed at most once a minute (KEPT_SECONDS) whoever asks; org_id: of one organisation (kept per
+    organisation)."""
+    if org_id is not None:
+        per_org = current_app.extensions.setdefault("monitoring_feed_orgs", {})
+        kept = per_org.get(org_id)
+        if kept is None or time.monotonic() - kept[0] > KEPT_SECONDS:
+            kept = per_org[org_id] = (time.monotonic(), _figures(org_id))
+        return kept[1]
     kept = current_app.extensions.get("monitoring_feed")
     if kept is None or time.monotonic() - kept[0] > KEPT_SECONDS:
         kept = current_app.extensions["monitoring_feed"] = (time.monotonic(), _figures())
@@ -199,10 +217,29 @@ def services():
     return body if isinstance(body, dict) and isinstance(body.get("services"), list) else None
 
 
+def services_kept():
+    """services(), asked at most once a minute whoever asks (the picture and /api/v1/monitoring)."""
+    kept = current_app.extensions.get("monitoring_services")
+    if kept is None or time.monotonic() - kept[0] > KEPT_SECONDS:
+        kept = current_app.extensions["monitoring_services"] = (time.monotonic(), services())
+    return kept[1]
+
+
+def api_answer(org_id=None):
+    """The answer of /api/v1/monitoring (app/api/monitoring_page.py): the feed (of the platform, or with org_id of one
+    organisation) and the state of the services in one document, "services": [{"key", "state": "ok" | "down" |
+    "none"}] in the order of the status page (the same for everyone, as on the public status page), or null while the
+    status page cannot be asked."""
+    status = services_kept()
+    found = None if status is None else [{"key": str(s.get("key", "")), "state": s.get("state", "none")}
+                                         for s in status["services"] if isinstance(s, dict)]
+    return {**figures(org_id), "services": found}
+
+
 def picture():
     """The feed and the state of the services as a JPEG (app/monitoring_picture.py), drawn at most once a minute."""
     kept = current_app.extensions.get("monitoring_picture")
     if kept is None or time.monotonic() - kept[0] > KEPT_SECONDS:
         kept = current_app.extensions["monitoring_picture"] = (time.monotonic(),
-                                                                monitoring_picture.jpeg(figures(), services()))
+                                                                monitoring_picture.jpeg(figures(), services_kept()))
     return kept[1]
