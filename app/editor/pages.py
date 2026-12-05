@@ -4,8 +4,8 @@ from flask_login import current_user, login_required
 
 from app import (
     access,
-    autosave,
     answer_lock,
+    autosave,
     constructs,
     design,
     duplicate,
