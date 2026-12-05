@@ -8879,3 +8879,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Ralf: „Vignetten-Export beheben“. long_rows (Langformat der Vignetten): Ein gespeicherter Plan, dessen Profile nicht mehr eine Stufe je Faktor haben (vor dem Hinzufügen oder Entfernen eines Faktors gemacht), gibt leere Faktorzellen. Vorher kürzte zip() die Zeile, und jede Antwort rutschte in die Spalten der Faktoren. Test in tests/analysis/test_vignettes.py; er schlägt mit dem alten Code fehl.
 - level_numbers und deck_table (Vorschau) paaren bei so einem Plan wie bisher bis zur kürzeren Liste: strict=False mit Kommentar.
 - Damit haben die Kernmodule keine Stelle mehr ohne strict.
+
+## 2026-12-05: Siegelkette – Stempel nach Feldende aus dem Commit-Hook
+
+- Server-Log 2026-12-05 00:00 MEZ (housekeeping, Feldende in der Mitternachtsrunde): „stamping after closing the fieldwork failed“, InvalidRequestError „session is in 'committed' state“. seal.anchor_now las im after_commit-Hook (_stamp_after_commit, mit SEAL_MERKLE) die Befragungen über die gerade abgeschlossene Sitzung; SQLAlchemy lehnt dort jede Anweisung ab. Der Stempel am Feldende wurde nur als Fehler geloggt und wartete auf die nächste Runde.
+- anchor_now liest jetzt über eine eigene Verbindung (db.engine.connect); das Einreihen des Jobs „seal_anchor“ tat das schon (background_jobs.enqueue).
+- Test tests/exports/test_seal_jobs.py::test_the_close_of_the_fieldwork_queues_its_stamp_from_the_commit_hook geht den echten Weg über /close und den Hook; mit dem alten Code rot.

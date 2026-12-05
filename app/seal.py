@@ -1088,10 +1088,16 @@ def _closed_now(rows):
 def anchor_now(uids):
     """Stamp these chains alone and at once, each as a job of the container "jobs" (the start and the close of the
     fieldwork in rounds, SEAL_MERKLE): their check code does not wait for the next round. Called after a commit,
-    so never inside the caller; without the container the next round takes them."""
+    so never inside the caller; without the container the next round takes them.
+
+    Reads on a connection of its own: in the commit hook (_stamp_after_commit) the session is already committed and
+    refuses every statement (InvalidRequestError), so before, the stamp at the close of the fieldwork was only logged
+    as failed and waited for the next round."""
     if not tsa_url() or not current_app.config.get("SEAL_BACKGROUND", True):
         return
-    for uid, survey_id in db.session.execute(sa.select(Survey.uid, Survey.id).where(Survey.uid.in_(sorted(uids)))):
+    with db.engine.connect() as connection:
+        ids = connection.execute(sa.select(Survey.id).where(Survey.uid.in_(sorted(uids)))).scalars().all()
+    for survey_id in ids:
         background_jobs.enqueue("seal_anchor", survey_id=survey_id, inline=False)
 
 

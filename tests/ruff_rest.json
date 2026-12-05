@@ -734,7 +734,7 @@
   "SLF001": 3
  },
  "app/monitoring_feed_page.py": {
-  "SLF001": 2
+  "SLF001": 1
  },
  "app/offline_answers.py": {
   "SLF001": 1
@@ -893,7 +893,6 @@
   "SIM105": 1
  },
  "app/seal.py": {
-  "B007": 1,
   "B905": 1,
   "BLE001": 2,
   "SLF001": 2
