@@ -4,9 +4,6 @@ import hashlib
 import sys
 from pathlib import Path
 
-from rcssmin import cssmin
-from rjsmin import jsmin
-
 
 def build(root, prefix="/static", minify=True):
     hashes = []
@@ -15,6 +12,11 @@ def build(root, prefix="/static", minify=True):
             continue
         relative = path.relative_to(root).as_posix()
         if minify and path.suffix in (".js", ".css") and not relative.startswith("vendor/"):
+            # only here: the release restart.sh publishes from the app image is minified already (--built), and the
+            # app image runs this file without the two packages
+            from rcssmin import cssmin
+            from rjsmin import jsmin
+
             source = path.read_text(encoding="utf-8")
             value = jsmin(source, keep_bang_comments=True) if path.suffix == ".js" else cssmin(source, keep_bang_comments=True)
             path.write_text(value + "\n", encoding="utf-8", newline="\n")
@@ -26,10 +28,12 @@ def build(root, prefix="/static", minify=True):
     (root.parent / "static-hashes.conf").write_text("\n".join(hashes) + "\n", encoding="utf-8")
 
 
-def with_previous(root, previous):
-    """Keep last release's exact bytes: old HTML still names its hashes during a sequential deployment."""
+def with_previous(root, previous, minify=True):
+    """Keep last release's exact bytes: old HTML still names its hashes during a sequential deployment.
+    minify=False (--built): root holds the app image's static files, minified when that image was built
+    (deploy/docker/restart.sh, publish_static)."""
     build(previous, prefix="/previous/static", minify=False)
-    build(root)
+    build(root, minify=minify)
     current_map = root.parent / "static-hashes.conf"
     current_map.write_text(current_map.read_text(encoding="utf-8") +
                            (previous.parent / "static-hashes.conf").read_text(encoding="utf-8"), encoding="utf-8")
@@ -46,7 +50,7 @@ def with_previous(root, previous):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[2] == "--previous":
-        with_previous(Path(sys.argv[1]), Path(sys.argv[3]))
+    if len(sys.argv) in (4, 5) and sys.argv[2] == "--previous" and sys.argv[4:] in ([], ["--built"]):
+        with_previous(Path(sys.argv[1]), Path(sys.argv[3]), minify=sys.argv[4:] != ["--built"])
     else:
         build(Path(sys.argv[1]))

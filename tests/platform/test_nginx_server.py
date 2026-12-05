@@ -78,9 +78,11 @@ def test_n9_compression_only_for_static_files(tmp_path):
     assert len(ons) == 2 and all("location ^~ /static/ {" in block for block in ons)
     assert "text/html" not in re.search(r"gzip_types ([^;]*);", conf).group(1)    # html always goes with gzip on
     blocks = server_blocks(conf)
-    assert "root /srv;" in blocks["askurious.de"] and "gzip_static on;" in blocks["askurious.de"]
+    # the release restart.sh published (publish_static, current.conf), not files in nginx's image (2026-12-05)
+    root = "root /srv/assets/releases/$static_release;"
+    assert root in blocks["askurious.de"] and "gzip_static on;" in blocks["askurious.de"]
     participant = blocks["ask.askurious.de"]
-    assert "root /srv;" in participant and "gzip_static on;" in participant
+    assert root in participant and "gzip_static on;" in participant
     # ^~ wins over the regular expression that lets /static through as well
     assert participant.index("location ^~ /static/") < participant.index("location / { return 404; }")
 
