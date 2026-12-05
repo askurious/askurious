@@ -307,6 +307,7 @@ def test_monitoring_for_site_admins_only(app, client, survey, monkeypatch):
     body = r.get_json()
     assert {"now", "days", "hours", "quarters", "active"} <= set(body)
     assert body["services"] == [{"key": "web", "state": "ok"}] and body["org"] is None     # the whole platform
+    assert set(body["last_week"]) == {"done", "opened"} and isinstance(body["orgs"], list)
     _, other = _create(client, name="Skript", scopes=("surveys:read",))
     assert _get(api, "/monitoring", other).status_code == 403                          # the scope is needed
     assert _get(api, "/monitoring?org=999", token).status_code == 404                  # a site admin may name one
@@ -333,6 +334,7 @@ def test_monitoring_for_site_admins_only(app, client, survey, monkeypatch):
     _, mine = _create(client, name="Display", scopes=("monitoring:read",))
     r = _get(api, "/monitoring", mine)
     assert r.status_code == 200 and r.get_json()["org"] == {"id": org_id, "name": "Institut"}
+    assert r.get_json()["orgs"] == [{"id": org_id, "name": "Institut"}]                 # only their own
     assert _get(api, f"/monitoring?org={org_id + 1}", mine).status_code == 403          # not another organisation
     assert _get(api, "/monitoring?org=x", mine).status_code == 400
     with app.app_context():

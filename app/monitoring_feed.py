@@ -9,6 +9,7 @@ their web space polls this address, lays the numbers out as a picture and hands 
 ``hours``   finished participations in each of the last 168 local hours, the last one the hour now (so 24 numbers are
             a day, and the same position in each 24 is the same time of day)
 ``active``  participations with a page in the last five minutes
+``last_week`` the same day a week ago until the same time: {"done", "opened"}, to compare today with
 
 Only counts of real participations and surveys (the rule of Administration > Befragungen, admin_stats), never answers
 or names. The address holds a long random token that a site admin makes, changes and removes under Administration >
@@ -33,6 +34,7 @@ import secrets
 import time
 import urllib.request
 from bisect import bisect_right
+from datetime import time as clock
 from datetime import timedelta
 
 from flask import current_app, url_for
@@ -41,7 +43,7 @@ from markupsafe import Markup
 from app import monitoring_picture, orgs, secrets_box
 from app.admin import stats as admin_stats
 from app.models import Response, SiteSetting, Survey, utcnow
-from app.timeutil import to_local
+from app.timeutil import local_to_utc, to_local
 
 SETTING = "monitoring_feed_token"      # the key in site_setting; the value is the token, locked
 MIN_TOKEN = 24                         # characters of a token the status page accepts (STATUS_JSON_TOKEN)
@@ -141,6 +143,13 @@ def _org_scope(org_id):
     return (orgs.column(Survey.org_id) == org_id,) if org_id is not None else ()
 
 
+def _done(db, org_id, start, end):
+    """The conditions of the participations finished between start and end (naive UTC), of one organisation or all."""
+    return (*admin_stats._real(), Response.status == Response.COMPLETED,
+            *((Response.survey_id.in_(db.select(Survey.id).where(*_org_scope(org_id))),) if org_id is not None else ()),
+            Response.completed_at >= start, Response.completed_at < end)
+
+
 def hourly(now, org_id=None):
     """Finished participations in each of the last HOURS local hours (the hour now last) and in each of the last QUARTERS
     quarter hours (UTC-aligned, the quarter hour now last): one query for the week, binned twice. org_id: only the
@@ -156,10 +165,7 @@ def hourly(now, org_id=None):
     q_now = now.replace(minute=now.minute // 15 * 15, second=0, microsecond=0)
     q_first = q_now - (QUARTERS - 1) * quarter
     quarters = [0] * QUARTERS
-    for done in db.session.scalars(db.select(Response.completed_at).where(
-            *admin_stats._real(), Response.status == Response.COMPLETED,
-            *((Response.survey_id.in_(db.select(Survey.id).where(*_org_scope(org_id))),) if org_id is not None else ()),
-            Response.completed_at >= starts[0], Response.completed_at < spans[-1][1])):
+    for done in db.session.scalars(db.select(Response.completed_at).where(*_done(db, org_id, starts[0], spans[-1][1]))):
         hours[max(0, bisect_right(starts, done) - 1)] += 1
         if done >= q_first:
             quarters[min(QUARTERS - 1, int((done - q_first) / quarter))] += 1
@@ -177,12 +183,21 @@ def _figures(org_id=None):
     from app import plugins
 
     counted = plugins.counted_surveys()  # not the analyses an add-on module imports
-    opened = [db.session.scalar(db.select(db.func.count(Survey.id)).where(Survey.opened_at >= s, Survey.opened_at < e,
-                                                                         *counted, *_org_scope(org_id))) or 0
-              for s, e in spans]
+
+    def opened_between(start, end):
+        return db.session.scalar(db.select(db.func.count(Survey.id)).where(
+            Survey.opened_at >= start, Survey.opened_at < end, *counted, *_org_scope(org_id))) or 0
+
+    opened = [opened_between(s, e) for s, e in spans]
     hours, quarters = hourly(now, org_id)
-    return payload([b["done"] for b in week["buckets"]], [to_local(s).date().isoformat() for s, _ in spans], opened,
-                   hours, quarters, week["active_now"], to_local(now).strftime("%Y-%m-%dT%H:%M:%S"))
+    # the same day a week ago until the same time, to compare today with (the view "Heute" of the desk display)
+    then = now - timedelta(days=7)
+    midnight = local_to_utc(to_local(then).date(), clock(0))
+    last_week = {"done": db.session.scalar(db.select(db.func.count(Response.id)).where(*_done(db, org_id, midnight, then)))
+                 or 0, "opened": opened_between(midnight, then)}
+    return {**payload([b["done"] for b in week["buckets"]], [to_local(s).date().isoformat() for s, _ in spans], opened,
+                      hours, quarters, week["active_now"], to_local(now).strftime("%Y-%m-%dT%H:%M:%S")),
+            "last_week": last_week}
 
 
 def figures(org_id=None):

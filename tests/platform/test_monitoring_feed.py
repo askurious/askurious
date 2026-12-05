@@ -338,3 +338,18 @@ def test_services_are_asked_from_inside_with_the_status_token(app, monkeypatch):
         app.config["STATUS_JSON_TOKEN"] = "short"
         assert monitoring_feed.services() is None                           # no token: not asked at all
     assert asked == [(f"http://status:8070/status/{wanted}.json", monitoring_feed.STATUS_SECONDS)]
+
+
+def test_last_week_is_the_same_day_until_the_same_time(app, client):
+    """last_week (the view "Heute" of the desk display): the same weekday a week ago, from midnight to the same time."""
+    sid = _survey(app)
+    token = _make_token(app)
+    _finished(app, sid, 4, 7, 0)                                           # 00:30 a week ago
+    _finished(app, sid, 6, 7, 23)                                          # 23:30 a week ago
+    _finished(app, sid, 9, 8, 12)                                          # the day before: never
+    now = datetime.now(LOCAL_TZ)
+    minutes = now.hour * 60 + now.minute
+    expected = (4 if minutes > 31 else 0) + (6 if minutes > 23 * 60 + 31 else 0)
+    if minutes in (30, 31, 23 * 60 + 30, 23 * 60 + 31):                   # on the edge itself: either is right
+        return
+    assert client.get(f"/api/monitoring/{token}").get_json()["last_week"] == {"done": expected, "opened": 0}
