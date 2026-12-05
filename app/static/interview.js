@@ -722,8 +722,9 @@
     return Promise.all(on.map(function (f) { return f.check(); })).then(function (all) { return [].concat.apply([], all); });
   }
   // "Zum Zeigen" (interview/_task.html, app/interview/tasks.py): the task alone, full screen, without guide, notes
-  // and clock, to hand the device over. "Zurück" ends it only when held down for a moment (HOLD_MS), so that a tap
-  // by the person holding the device does not bring back the interviewer's notes; Esc leaves the browser's full
+  // and clock, to hand the device over. "Zurück" ends it when held down for a moment (HOLD_MS), so that a tap
+  // by the person holding the device does not bring back the interviewer's notes; a single click or tap asks first
+  // (screen readers, voice control and switches send only clicks: WCAG 2.1.1, 2.5.1). Esc leaves the browser's full
   // screen, not the show mode.
   var HOLD_MS = 800;
   function endShow(card) {
@@ -750,13 +751,20 @@
       if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
       if (e.type === "keydown") { e.preventDefault(); if (e.repeat || timer) return; }
       card.classList.add("is-holding");
-      timer = setTimeout(function () { timer = null; endShow(card); }, HOLD_MS);
+      timer = setTimeout(function () { timer = null; held = true; endShow(card); }, HOLD_MS);
     }
+    var held = false;  // the hold ended the showing: the click that follows it asks nothing
     function release() { if (timer) { clearTimeout(timer); timer = null; } card.classList.remove("is-holding"); }
     back.addEventListener("pointerdown", hold);
     back.addEventListener("keydown", hold);
     ["pointerup", "pointerleave", "pointercancel", "keyup", "blur"].forEach(function (name) { back.addEventListener(name, release); });
-    back.addEventListener("click", function (e) { e.preventDefault(); });
+    back.addEventListener("click", function (e) {
+      e.preventDefault();
+      if (held || !card.classList.contains("is-shown")) { held = false; return; }
+      var title = back.getAttribute("data-ask"), ok = back.getAttribute("data-ask-ok");
+      var asked = window.askConfirm ? window.askConfirm({ title: title, ok: ok }) : Promise.resolve(window.confirm(title));
+      asked.then(function (yes) { if (yes && card.classList.contains("is-shown")) endShow(card); });
+    });
   });
 
   function formsSent() { return Promise.all(forms.map(function (f) { return f(); })).then(function (all) { return all.every(Boolean); }); }

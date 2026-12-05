@@ -109,7 +109,7 @@
   <a href="{{ url_for('public.sources') }}" target="_blank" rel="noopener">{{ ui("Lizenzen und Datenquellen der Plattform", "Licences and data sources of the platform") }}</a></p>
   {% if pooled %}<p>{{ ui("Antworten auf standardisierte Fragebögen dieser Befragung führt der Betreiber nach Ende der Befragung pseudonymisiert mit Antworten aus anderen Studien zusammen (Metaanalysen); dafür ist er selbst verantwortlich und über das Impressum erreichbar. Näheres steht in der Einwilligungserklärung. Löschen Sie Ihre Antworten, sind sie auch dafür gelöscht.", "After the survey has ended, the operator combines answers to standardised questionnaires of this survey, pseudonymised, with answers from other studies (meta-analyses); the operator is responsible for this and can be reached through the legal notice. Details are in the consent form. If you delete your answers, they are deleted for this as well.") }}</p>{% endif %}
 
-  {# the accessibility statement, linked here since the footer has only "Datenschutz & Impressum" (Philipp, 2026-10-13) #}
+  {# the accessibility statement, linked here as well as in the footer of every participant page #}
   <h2>{{ ui("Barrierefreiheit", "Accessibility") }}</h2>
   <p><a href="{{ url_for('participate.accessibility', uid=survey.public_key, lang=lang, back=back) }}">{{ ui("Erklärung zur Barrierefreiheit", "Accessibility statement") }}</a></p>
 

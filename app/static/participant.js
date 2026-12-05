@@ -14,6 +14,16 @@ function focusGap(gap, item) {
   if (target) try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); }
 }
 
+// The side a key of a timed task stands for: 0 for E (left), 1 for I (right), else null. The key's place on the
+// keyboard counts (KeyE, KeyI), so that it works on an Arabic or Cyrillic layout too; the letter only without a code.
+function taskKey(e) {
+  if (e.code === "KeyE") return 0;
+  if (e.code === "KeyI") return 1;
+  if (e.code) return null;
+  var k = (e.key || "").toLowerCase();
+  return k === "e" ? 0 : k === "i" ? 1 : null;
+}
+
 // Two or more messages on a page (errors or nudges of a failed "Next"): a box above the first question names them, each
 // with a link to its question; the page then starts at the box (UI/UX audit
 // 2026-10-16, 92). `scope` holds the questions (the page, or one page of a block loaded at once); returns the box or null.
@@ -430,6 +440,7 @@ document.querySelectorAll("[data-md]").forEach(function (box) {
     });
     box.addEventListener("click", function (e) {
       if (e.target === text || !e.detail) return;
+      if (e.target === box) pick.click();  // the edge of the card around label and field still chooses (E22)
       setTimeout(function () { if (pick.checked) text.focus(); }, 0);  // after the label has passed the click on
     });
   });
@@ -474,7 +485,8 @@ document.querySelectorAll("[data-search]").forEach(function (box) {
   input.setAttribute("role", "combobox");
   input.setAttribute("aria-autocomplete", "list");
   input.setAttribute("aria-expanded", "false");
-  ["aria-label", "aria-required"].forEach(function (a) { if (select.hasAttribute(a)) input.setAttribute(a, select.getAttribute(a)); });
+  // also the link to the question's message and the mark of an error, which the page set on the select already
+  ["aria-label", "aria-required", "aria-invalid", "aria-describedby"].forEach(function (a) { if (select.hasAttribute(a)) input.setAttribute(a, select.getAttribute(a)); });
   list.className = "p-search-list";
   list.id = id + "-suggest";
   list.setAttribute("role", "listbox");
@@ -559,9 +571,15 @@ document.querySelectorAll("[data-search]").forEach(function (box) {
     }
   }
   function unpicked() { return !select.value && !!input.value.trim(); }
+  // the note's id joins the field's other descriptions (the question's message, its hints) and leaves alone
+  function describe(on) {
+    var ids = (input.getAttribute("aria-describedby") || "").split(" ").filter(function (x) { return x && x !== note.id; });
+    if (on) ids.unshift(note.id);
+    if (ids.length) input.setAttribute("aria-describedby", ids.join(" ")); else input.removeAttribute("aria-describedby");
+  }
   function hint(show) {
     note.hidden = !show;
-    if (!show) { input.removeAttribute("aria-describedby"); return; }
+    if (!show) { describe(false); return; }
     note.textContent = "";
     var text = document.createElement("span");
     text.textContent = others.length
@@ -577,7 +595,7 @@ document.querySelectorAll("[data-search]").forEach(function (box) {
       note.appendChild(document.createTextNode(" "));
       note.appendChild(b);
     });
-    input.setAttribute("aria-describedby", note.id);
+    describe(true);
   }
   var asked = false;
   input.addEventListener("input", function () {
@@ -1215,9 +1233,9 @@ function interruptibleTask(root, stage, task, reset) {
     });
     if (keys) document.addEventListener("keydown", function (e) {
       if (task.hidden || e.repeat || !task.contains(document.activeElement) || (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]"))) return;
-      var k = e.key.toLowerCase();
-      if (k === "e") { e.preventDefault(); choose(left.dataset.assignChoice); }
-      if (k === "i") { e.preventDefault(); choose(right.dataset.assignChoice); }
+      var side = taskKey(e);
+      if (side === 0) { e.preventDefault(); choose(left.dataset.assignChoice); }
+      if (side === 1) { e.preventDefault(); choose(right.dataset.assignChoice); }
     });
   });
   syncNav();
@@ -1292,7 +1310,8 @@ function interruptibleTask(root, stage, task, reset) {
     var touchedInput = box.querySelector("[data-csum-touched]");
     var ok = box.querySelector("[data-csum-ok]");
     var vals = nums.map(function (x) { return parseFloat(x.value) || 0; });
-    var set = nums.map(function () { return box.hasAttribute("data-answered"); });  // set by the participant
+    // set by the participant: answered before, or touched on this page before a reload (keepPage keeps the mark)
+    var set = nums.map(function () { return box.hasAttribute("data-answered") || !!(touchedInput && touchedInput.value); });
     ranges.forEach(function (r) { r.hidden = false; });
     if (ok) ok.hidden = false;
     box.classList.add("is-live");
@@ -1521,7 +1540,7 @@ function interruptibleTask(root, stage, task, reset) {
 // arrow keys to move a placed element; "×" takes it back. Values 0..100 per axis (0 = left / bottom).
 (function () {
   document.querySelectorAll("[data-pos]").forEach(function (box) {
-    var field = box.querySelector("[data-pos-field]");
+    var field = box.querySelector("[data-pos-field]"), said = box.querySelector("[data-pos-said]");
     var selected = null, markers = {};
     function chip(code) { return box.querySelector('[data-pos-chip="' + code + '"]'); }
     function input(code) { return box.querySelector('[data-pos-value="' + code + '"]'); }
@@ -1552,7 +1571,13 @@ function interruptibleTask(root, stage, task, reset) {
         m.addEventListener("keydown", function (e) {
           var d = e.shiftKey ? 10 : 2, v = input(code).value.split(",").map(Number);
           var moves = {ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, d], ArrowDown: [0, -d]};
-          if (moves[e.key]) { e.preventDefault(); set(code, v[0] + moves[e.key][0], v[1] + moves[e.key][1]); }
+          if (moves[e.key]) {
+            e.preventDefault();
+            set(code, v[0] + moves[e.key][0], v[1] + moves[e.key][1]);
+            // the new place said aloud (WCAG 4.1.3): the marker's own label is not read again while it keeps the focus
+            var at = input(code).value.split(",").map(Number);
+            if (said) said.textContent = name(code) + ": " + Math.round(at[0]) + " / " + Math.round(at[1]);
+          }
           if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); unset(code); }
         });
         field.appendChild(m); markers[code] = m;
@@ -1597,7 +1622,9 @@ function interruptibleTask(root, stage, task, reset) {
         }
         select(selected === c.dataset.posChip ? null : c.dataset.posChip);
       });
-      if (c.dataset.x) set(c.dataset.posChip, parseFloat(c.dataset.x), parseFloat(c.dataset.y));
+      // placed from its field: the server's answer, or what the tab kept (keepPage)
+      var v = input(c.dataset.posChip).value.split(",").map(Number);
+      if (v.length === 2 && !isNaN(v[0]) && !isNaN(v[1])) set(c.dataset.posChip, v[0], v[1]);
     });
     box.querySelectorAll("[data-pos-skip]").forEach(function (s) {
       s.addEventListener("change", function () { if (s.checked) unset(s.dataset.posSkip); });
@@ -2289,7 +2316,7 @@ var blockPages = null;
   }
   function label(input) {
     // what somebody typed next to the option ("Anderes: …") is its wording
-    var box = input.closest("label"), other = box ? box.querySelector(".p-other") : null;
+    var box = input.closest(".p-option-text") || input.closest("label"), other = box ? box.querySelector(".p-other") : null;
     if (other && other.value.trim()) return cut(other.value);
     var text = box ? box.querySelector("span") : null;
     return text ? cut(text.textContent) : "";

@@ -40,6 +40,8 @@
     {# a trial without saving: to try it out, nothing is stored #}
     <div class="iv-form iv-task-form">{% with answers={}, errors={}, variables={}, all_rows=true %}{% include "participant/_item.html" %}{% endwith %}</div>
     {% endif %}
-    <button type="button" class="button button-secondary iv-show-back" data-iv-show-back hidden>{{ ui("Zurück (gedrückt halten)", "Back (press and hold)") }}</button>
+    {# held down it ends the showing at once; a single click or tap (a screen reader, voice control, a switch) asks first #}
+    <button type="button" class="button button-secondary iv-show-back" data-iv-show-back hidden
+            data-ask="{{ ui('Die Aufgabe nicht mehr zeigen?', 'Stop showing the task?') }}" data-ask-ok="{{ ui('Zurück', 'Back') }}">{{ ui("Zurück (gedrückt halten)", "Back (press and hold)") }}</button>
   </div>
 </section>

@@ -29,5 +29,5 @@
       <span class="p-csum-rest" data-csum-rest data-left="{{ ui('noch %s zu verteilen', '%s left to distribute') }}" data-over="{{ ui('%s zu viel', '%s too many') }}" hidden></span></span>
     <button type="button" class="p-rank-ok{% if ans %} is-done{% endif %}" data-csum-ok hidden>{{ ui("✓ Verteilung passt so", "✓ This distribution is fine") }}</button>
   </div>
-  <input type="hidden" name="i{{ item.id }}_touched" value="{{ '1' if ans else '' }}" data-csum-touched>
+  <input type="hidden" name="i{{ item.id }}_touched" value="{{ '1' if ans else '' }}" data-csum-touched data-keep>
 </div>

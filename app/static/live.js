@@ -41,7 +41,11 @@
       device = stage.dataset.device || "";
       try { if (DEVICE.test(device)) localStorage.setItem("askurious-live-device", device); } catch (e) { /* the session's id stays */ }
     }
-    function note(text) { stage.innerHTML = '<p class="live-wait">' + esc(text) + "</p>"; }
+    // the notes are read out from their own status line: a live region around the whole stage read out every
+    // question and its form at each change (UX evaluation 2026-12-04)
+    var saidLine = document.querySelector("[data-live-said]");
+    function say(text) { if (saidLine) saidLine.textContent = text || ""; }
+    function note(text) { stage.innerHTML = '<p class="live-wait">' + esc(text) + "</p>"; say(text); }
     // said for a few seconds, then the phone follows the screen again
     function held(text) { note(text); shown = "held"; hold = Date.now() + 4000; }
     function texts(key) {
@@ -60,6 +64,7 @@
       stage.innerHTML = '<p class="live-wait">' + esc(stage.dataset.thanks) + '</p><p><button type="button" class="p-button p-button-secondary" data-change>' +
         esc(stage.dataset.change) + "</button></p>";
       stage.querySelector("[data-change]").addEventListener("click", function () { location.replace(location.pathname + "?aendern=1"); });
+      say(stage.dataset.thanks);
     }
     function draw(key) {
       shown = key;
@@ -219,6 +224,7 @@
       var place = q.place ? fill(stage.dataset.place, { n: q.place, m: q.of, p: q.total }) : "";
       stage.innerHTML = '<p class="live-wait live-quiz-result' + (q.right ? " is-right" : "") + '">' + esc(first) + "</p>" +
         (place ? '<p class="live-quiz-place">' + esc(place) + "</p>" : "");
+      say(first + (place ? " " + place : ""));
     }
     // every request numbered (F17): an answer older than the last one asked for is dropped; the timer asks only
     // while none is on its way (at most 10 s), so a slow server does not pile them up; after an answer it asks at once

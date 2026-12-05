@@ -3,7 +3,10 @@
    "Keine davon" of a choice task: a dashed card after a gap, quieter than the answers. The column "weiß nicht" of a
    matrix has the same dashed line in its grid. Only the look is shared: names and values stay as they were.
    input_type: "radio" or "checkbox"; attrs: further attributes of the input (fixed markup of the template);
-   cls: further classes of the card. The caller gives what follows the input (the wording in a <span>). #}
-{% macro fallback_option(input_type, name, value, checked=false, cls="", attrs="") -%}
-<label class="p-option {{ 'p-radio' if input_type == 'radio' else 'p-check' }} p-dk{% if cls %} {{ cls }}{% endif %}"><input type="{{ input_type }}" name="{{ name }}" value="{{ value }}"{% if attrs %} {{ attrs|safe }}{% endif %}{% if checked %} checked{% endif %}>{{ caller() }}</label>
+   cls: further classes of the card. The caller gives what follows the input (the wording in a <span>).
+   other: the text field of an option "Anderes, und zwar"; it stands beside the label, not inside it, so the
+   option is read by its wording alone and the field by its own name (UX review 2026-12, E22). #}
+{% macro fallback_option(input_type, name, value, checked=false, cls="", attrs="", other="") -%}
+{% if other %}<div class="p-option {{ 'p-radio' if input_type == 'radio' else 'p-check' }} p-dk p-option-text{% if cls %} {{ cls }}{% endif %}"><label class="p-option-pick"><input type="{{ input_type }}" name="{{ name }}" value="{{ value }}"{% if attrs %} {{ attrs|safe }}{% endif %}{% if checked %} checked{% endif %}>{{ caller() }}</label>{{ other }}</div>
+{%- else %}<label class="p-option {{ 'p-radio' if input_type == 'radio' else 'p-check' }} p-dk{% if cls %} {{ cls }}{% endif %}"><input type="{{ input_type }}" name="{{ name }}" value="{{ value }}"{% if attrs %} {{ attrs|safe }}{% endif %}{% if checked %} checked{% endif %}>{{ caller() }}</label>{% endif %}
 {%- endmacro %}
