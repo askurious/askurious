@@ -37,6 +37,21 @@ def test_the_stamp_at_the_start_and_the_close_is_a_quick_job_per_chain(app, clie
         assert stamped == [uid] and _jobs() == [("seal_anchor", 1, "done")]
 
 
+
+def test_the_close_of_the_fieldwork_queues_its_stamp_from_the_commit_hook(app, client, survey, tsa, queue, caplog):  # noqa: F811
+    """The real way through the commit hook (_stamp_after_commit): anchor_now ran its query on the session that had
+    just committed, SQLAlchemy refused it ("session is in 'committed' state") and the stamp at the close of the
+    fieldwork was only logged as failed (server log 2026-12-05 00:00). Now it reads on a connection of its own."""
+    app.config["SEAL_MERKLE"] = True
+    sealed_survey(app, client)
+    with app.app_context():
+        db.session.execute(db.delete(BackgroundJob))
+        db.session.commit()
+    client.post("/surveys/1/close")
+    with app.app_context():
+        assert ("seal_anchor", 1, "waiting") in _jobs()
+    assert "stamping after closing the fieldwork failed" not in caplog.text
+
 def test_without_the_container_the_stamp_waits_for_the_next_round(app, client, survey, tsa, monkeypatch):  # noqa: F811
     sealed_survey(app, client)
     monkeypatch.setattr(seal, "anchor", lambda uid: pytest.fail("must not run inside the caller"))

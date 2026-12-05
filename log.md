@@ -8915,3 +8915,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - E36: Englisch einheitlich „program access“ statt „programme access“ (Studiengang bleibt „degree programme“).
 - E38 (Ralf: wie empfohlen): Startseite sagt „Leitfragen“ statt „Kernfragen“; „Drei Arten zu fragen“ bleibt, bis die iOS-App im App Store ist.
 - E53: Tagebuch nennt „Android und iPhone“ erst, wenn DIARY_IOS_APP_URL gesetzt ist; „Forschungsteam“ → „die Forschenden“ (mit allen Teilnahmesprachen).
+
+## 2026-12-05: Siegelkette – Stempel nach Feldende aus dem Commit-Hook
+
+- Server-Log 2026-12-05 00:00 MEZ (housekeeping, Feldende in der Mitternachtsrunde): „stamping after closing the fieldwork failed“, InvalidRequestError „session is in 'committed' state“. seal.anchor_now las im after_commit-Hook (_stamp_after_commit, mit SEAL_MERKLE) die Befragungen über die gerade abgeschlossene Sitzung; SQLAlchemy lehnt dort jede Anweisung ab. Der Stempel am Feldende wurde nur als Fehler geloggt und wartete auf die nächste Runde.
+- anchor_now liest jetzt über eine eigene Verbindung (db.engine.connect); das Einreihen des Jobs „seal_anchor“ tat das schon (background_jobs.enqueue).
+- Test tests/exports/test_seal_jobs.py::test_the_close_of_the_fieldwork_queues_its_stamp_from_the_commit_hook geht den echten Weg über /close und den Hook; mit dem alten Code rot.
