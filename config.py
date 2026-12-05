@@ -238,6 +238,9 @@ class Config:
     PARTICIPANT_HANDOVER_UNTIL = os.environ.get("PARTICIPANT_HANDOVER_UNTIL", "").strip()
     # the status page of this installation (deploy/docker: https://status.askurious.de), linked in the footer; empty: no link
     STATUS_URL = os.environ.get("STATUS_URL", "").strip()
+    # the same status page from inside (deploy/docker: http://status:8070), for the picture of the monitoring feed
+    # (app/monitoring_feed.py); empty: STATUS_URL
+    STATUS_INTERNAL_URL = os.environ.get("STATUS_INTERNAL_URL", "").strip()
     # the load of the containers, written each minute by deploy/docker/container-stats.sh (Administration > Server,
     # app/containers.py); empty: the section shows only the load of this machine
     CONTAINER_STATS = os.environ.get("CONTAINER_STATS", "").strip()

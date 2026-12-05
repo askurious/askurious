@@ -18,16 +18,23 @@ minute whoever asks.
 
 The state of the services is not part of it: it comes from the status page (/status/<token>.json, app/status_node.py),
 which keeps running when the platform does not. That token is a line of the server's .env (STATUS_JSON_TOKEN), because
-the status page cannot read this database; the administration only shows its address."""
+the status page cannot read this database; the administration only shows its address.
+
+The same address with ".jpg" gives both as one picture of 240x200 pixels for a small desk display
+(app/monitoring_picture.py): the feed of this minute and the state of the services, which the platform asks the status
+page for from inside (STATUS_INTERNAL_URL, else STATUS_URL, with STATUS_JSON_TOKEN). The picture is drawn at most once
+a minute too; while the status page cannot be asked it says "keine Daten" in place of the services."""
 import json
 import secrets
+import time
+import urllib.request
 from bisect import bisect_right
 from datetime import timedelta
 
 from flask import current_app, url_for
 from markupsafe import Markup
 
-from app import secrets_box
+from app import monitoring_picture, secrets_box
 from app.admin import stats as admin_stats
 from app.timeutil import to_local
 
@@ -35,6 +42,7 @@ SETTING = "monitoring_feed_token"      # the key in site_setting; the value is t
 MIN_TOKEN = 24                         # characters of a token the status page accepts (STATUS_JSON_TOKEN)
 DAYS, HOURS, QUARTERS = 31, 7 * 24, 96      # a month of days, a week of hours, a day of quarter hours
 KEPT_SECONDS = 60                      # the answer is computed once a minute whatever the number of requests
+STATUS_SECONDS = 3                     # the status page answers from inside within this, or the picture goes without it
 
 
 # ---- the token ------------------------------------------------------------------------------------------------------
@@ -58,6 +66,7 @@ def _store(value, user_id):
     row.value, row.changed_by_id, row.changed_at = value, user_id, utcnow()
     db.session.commit()
     current_app.extensions.pop("monitoring_feed", None)    # an answer kept for a token that no longer counts
+    current_app.extensions.pop("monitoring_picture", None)
 
 
 def make_token(user_id):
@@ -163,3 +172,37 @@ def _figures():
     hours, quarters = hourly(now)
     return payload([b["done"] for b in week["buckets"]], [to_local(s).date().isoformat() for s, _ in spans], opened,
                    hours, quarters, week["active_now"], to_local(now).strftime("%Y-%m-%dT%H:%M:%S"))
+
+
+def figures():
+    """The answer, computed at most once a minute (KEPT_SECONDS) whoever asks."""
+    kept = current_app.extensions.get("monitoring_feed")
+    if kept is None or time.monotonic() - kept[0] > KEPT_SECONDS:
+        kept = current_app.extensions["monitoring_feed"] = (time.monotonic(), _figures())
+    return kept[1]
+
+
+# ---- the picture ----------------------------------------------------------------------------------------------------
+def services():
+    """The state of the services from the status page, asked from inside: {"services": [...]}, None when it cannot be
+    asked (no address or token, no answer within STATUS_SECONDS, no JSON)."""
+    base = (current_app.config.get("STATUS_INTERNAL_URL") or current_app.config.get("STATUS_URL") or "").rstrip("/")
+    wanted = current_app.config.get("STATUS_JSON_TOKEN") or ""
+    if not base or len(wanted) < MIN_TOKEN:
+        return None
+    request = urllib.request.Request(f"{base}/status/{wanted}.json", headers={"Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=STATUS_SECONDS) as answer:  # noqa: S310 - a fixed address of the configuration
+            body = json.loads(answer.read(64 * 1024).decode("utf-8"))
+    except (OSError, ValueError):
+        return None
+    return body if isinstance(body, dict) and isinstance(body.get("services"), list) else None
+
+
+def picture():
+    """The feed and the state of the services as a JPEG (app/monitoring_picture.py), drawn at most once a minute."""
+    kept = current_app.extensions.get("monitoring_picture")
+    if kept is None or time.monotonic() - kept[0] > KEPT_SECONDS:
+        kept = current_app.extensions["monitoring_picture"] = (time.monotonic(),
+                                                                monitoring_picture.jpeg(figures(), services()))
+    return kept[1]
