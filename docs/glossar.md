@@ -104,9 +104,9 @@ Begriffe, die die Oberfläche für Forschende einheitlich verwendet. Entstanden 
 | **Übernehmen** | einen Wert oder eine Einstellung wirksam machen (EN „Apply“) oder Vorschläge (KI, Leseergebnis, Vorlage, Liste) in den eigenen Stand holen (EN „Accept“, mehrere: „Ausgewählte übernehmen“ / „Accept selected“) | |
 | **anlegen**, **erzeugen**, **hinzufügen** | anlegen: ein neues Objekt (Befragung, Gruppe, Quote, Link); erzeugen: etwas Berechnetes (Versuchsplan, Codes, Bilder, Dummy-Daten); hinzufügen: ein Teil zu einem Ganzen (Element in einen Block, Person zu einer Gruppe) | erstellen (für ein neues Objekt) |
 | **Einrichtung** | wo eine forschende Person arbeitet (aus ORCID); der Reiter der Administration für das Design einer Einrichtung heißt „Einrichtungen“ | Zugehörigkeit (außer „Projektzugehörigkeit“ einer Befragung) |
-| **Erscheinungsbild**, **Farbschema**, **Design** | Erscheinungsbild: wie eine Befragung für Teilnehmende aussieht, so heißt auch die Gruppe der Einstellungen; Farbschema: die Auswahl der Farben darin; Design: eine gespeicherte Sammlung von Farben, Schrift und Logos auf der Seite „Designs“ (Designs der Plattform, Design der Einrichtung). Wie die Seiten für eine forschende Person selbst aussehen, heißt auf „Konto“ **Darstellung** | Vorlage (für ein Farbschema oder Erscheinungsbild) |
+| **Erscheinungsbild**, **Farbschema**, **Design** | Erscheinungsbild: wie eine Befragung für Teilnehmende aussieht, so heißt auch die Gruppe der Einstellungen; Farbschema: die Auswahl der Farben darin; Design: eine gespeicherte Sammlung von Farben, Schrift und Logos auf der Seite „Designs“ (Designs der Plattform, Design der Einrichtung). Wie die Seiten für eine forschende Person selbst aussehen, regelt im Kontomenü die Seite **Anzeige und Sprache** | Vorlage (für ein Farbschema oder Erscheinungsbild), Darstellung (für das Farbschema) |
 | **Studiendesign** | die Anlage einer Studie im Studienplan (Querschnitt, Experiment, Längsschnitt …), Feld „Studiendesign“ (Ralf, 17.10.2026) | Design (für das Studiendesign) |
-| **Vorlage** | nur eine Befragungsvorlage (Assistent „Aus einer Vorlage“); die Erscheinungsbilder auf „Designs“ heißen „Designs der Plattform“, das einer Einrichtung „Design der Einrichtung“ (UI/UX-Audit 07.10.2026, W94) | Vorlage (für ein Erscheinungsbild) |
+| **Vorlage** | nur eine Befragungsvorlage (Assistent „Aus einer Vorlage“); die Erscheinungsbilder auf „Designs“ heißen „Designs der Plattform“, das einer Einrichtung „Design der Einrichtung“ (UI/UX-Audit 07.10.2026, W94); was die Plattform einer Organisation für ihr Organisationsdesign bereitstellt, ist ein **Designvorschlag** (EN „suggested design“, UX-Prüfung 12/2026, E35) | Vorlage (für ein Erscheinungsbild) |
 | **Zugang geben** / **Zugang nehmen** | wer das Design einer Einrichtung nutzen darf; „Sperren“ hält nur ein Konto ganz draußen (W94) | Sperren (für ein Design), Freigeben (für ein Design) |
 | **Admin der Plattform** | wer die Plattform verwaltet, so in der ganzen Oberfläche; „Betreiber“ nur in Rechtstexten (Nutzungsbedingungen, Datenschutz, Impressum) und wo ein Text auf sie verweist (W95) | Betreiber (in der Oberfläche) |
 | **entfernen** / **löschen** | entfernen: ein Teil aus einem Ganzen (Zeile, Teilquote, Ablauf-Element); löschen: ein eigenständiges Objekt (Block, Element, Quote, Befragung, Konto) | |
@@ -211,7 +211,7 @@ Die Oberfläche für Forschende und Admins gibt es auch auf Englisch (Konto › 
 | anmelden | sign in | log in (für anmelden) |
 | Kontonummer | account number | index card number |
 | Passkey, Passkey hinzufügen, synchronisiert, nur auf diesem Gerät | passkey, add passkey, synchronised, on this device only | passcode (für einen Passkey), synced (für synchronisiert) |
-| Programmzugang, Token, Bereich, Token anlegen | programme access, token, scope, create token | API key (für ein Token) |
+| Programmzugang, Token, Bereich, Token anlegen | program access, token, scope, create token | API key (für ein Token) |
 | Webhook, Webhook anlegen | webhook, create webhook | |
 | KI-Agent, KI-Agenten-Schnittstelle | AI agent, AI agent interface | |
 | Programme mit Anmeldung (OAuth) | programs with sign-in (OAuth) | |
@@ -226,7 +226,7 @@ Die Oberfläche für Forschende und Admins gibt es auch auf Englisch (Konto › 
 | verbotene Kombinationen | prohibitions | exclusions (für Stufenkombinationen) |
 | Startprüfung | pre-launch check | design check |
 | Endseite, Text der Endseite | end page, end page text | thank-you page, closing text (für den Text der Endseite) |
-| Erscheinungsbild, Farbschema, Design, Darstellung (Konto) | appearance, colour scheme, design, appearance | theme (für ein Farbschema) |
+| Erscheinungsbild, Farbschema, Design, Anzeige und Sprache (Konto) | appearance, colour scheme, design, display and language | theme (für ein Farbschema) |
 | Studiendesign | research design | design (für das Studiendesign) |
 | Datenpool | data pool | |
 | Quote, Teilquote | quota, sub-quota | quota group |
@@ -239,7 +239,7 @@ Die Oberfläche für Forschende und Admins gibt es auch auf Englisch (Konto › 
 | Rollen Admin, Bearbeiten, Ansehen | Admin, Edit, View | |
 | Lernhilfen | learning aids | tips (für Lernhilfen) |
 | Einrichtung | institution | affiliation |
-| Konto, Darstellung, Sprache | account, appearance, language | profile (für das Konto) |
+| Konto, Profil und Anmeldung, Anzeige und Sprache (Seiten im Kontomenü, B2) | account, profile and sign-in, display and language | profile (für das Konto als Ganzes) |
 | Rückmeldung | feedback | |
 | Neuigkeiten, Eintrag | news, entry | changelog |
 | löschen, entfernen | delete, remove | |

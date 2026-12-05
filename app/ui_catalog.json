@@ -15861,18 +15861,18 @@
   "ar": "احتفظ بهذه البطاقة: بهذا الرمز تعيد ربط مشاركتك، مثلًا على هاتف جديد.",
   "de-du": "Bewahre die Karte auf: Mit diesem Code verbindest du deine Teilnahme wieder, etwa auf einem neuen Handy."
  },
- "Keep this card: with this code you connect your participation again, for example on a new phone, after you have contacted the research team.": {
-  "es": "Guarde esta tarjeta: con este código vuelve a conectar su participación, por ejemplo en un móvil nuevo, después de ponerse en contacto con el equipo de investigación.",
-  "fr": "Conservez cette carte : avec ce code, vous reconnectez votre participation, par exemple sur un nouveau téléphone, après avoir contacté l’équipe de recherche.",
-  "it": "Conservi questa scheda: con questo codice ricollega la sua partecipazione, per esempio su un nuovo telefono, dopo aver contattato il gruppo di ricerca.",
-  "pl": "Proszę zachować tę kartę: tym kodem ponownie połączy Pan/Pani swój udział, na przykład na nowym telefonie, po skontaktowaniu się z zespołem badawczym.",
-  "ru": "Сохраните эту карточку: с этим кодом вы снова подключите своё участие, например на новом телефоне, после того как свяжетесь с исследовательской группой.",
-  "tr": "Bu kartı saklayın: Araştırma ekibiyle iletişime geçtikten sonra bu kodla katılımınızı yeniden bağlarsınız, örneğin yeni bir telefonda.",
-  "zh-Hans": "请保留此卡：联系研究团队后，用此代码可以重新连接您的参与，例如在新手机上。",
-  "nl": "Bewaar deze kaart: met deze code verbindt u uw deelname opnieuw, bijvoorbeeld op een nieuwe telefoon, nadat u contact hebt opgenomen met het onderzoeksteam.",
-  "pt": "Guarde este cartão: com este código volta a ligar a sua participação, por exemplo num telemóvel novo, depois de contactar a equipa de investigação.",
-  "ar": "احتفظ بهذه البطاقة: بهذا الرمز تعيد ربط مشاركتك، مثلًا على هاتف جديد، بعد أن تتواصل مع فريق البحث.",
-  "de-du": "Bewahre die Karte auf: Mit diesem Code verbindest du deine Teilnahme wieder, etwa auf einem neuen Handy, nachdem du dich beim Forschungsteam gemeldet hast."
+ "Keep this card: with this code you connect your participation again, for example on a new phone, after you have contacted the researchers.": {
+  "es": "Guarde esta tarjeta: con este código vuelve a conectar su participación, por ejemplo en un móvil nuevo, después de ponerse en contacto con las personas investigadoras.",
+  "fr": "Conservez cette carte : avec ce code, vous reconnectez votre participation, par exemple sur un nouveau téléphone, après avoir contacté les chercheurs.",
+  "it": "Conservi questa scheda: con questo codice ricollega la sua partecipazione, per esempio su un nuovo telefono, dopo aver contattato i ricercatori.",
+  "pl": "Proszę zachować tę kartę: tym kodem ponownie połączy Pan/Pani swój udział, na przykład na nowym telefonie, po skontaktowaniu się z badaczami.",
+  "ru": "Сохраните эту карточку: с этим кодом вы снова подключите своё участие, например на новом телефоне, после того как свяжетесь с исследователями.",
+  "tr": "Bu kartı saklayın: Araştırmacılarla iletişime geçtikten sonra bu kodla katılımınızı yeniden bağlarsınız, örneğin yeni bir telefonda.",
+  "zh-Hans": "请保留此卡：联系研究人员后，用此代码可以重新连接您的参与，例如在新手机上。",
+  "nl": "Bewaar deze kaart: met deze code verbindt u uw deelname opnieuw, bijvoorbeeld op een nieuwe telefoon, nadat u contact hebt opgenomen met de onderzoekers.",
+  "pt": "Guarde este cartão: com este código volta a ligar a sua participação, por exemplo num telemóvel novo, depois de contactar os investigadores.",
+  "ar": "احتفظ بهذه البطاقة: بهذا الرمز تعيد ربط مشاركتك، مثلًا على هاتف جديد، بعد أن تتواصل مع الباحثين.",
+  "de-du": "Bewahre die Karte auf: Mit diesem Code verbindest du deine Teilnahme wieder, etwa auf einem neuen Handy, nachdem du dich bei den Forschenden gemeldet hast."
  },
  "You take part with a personal code. We store which code belongs to your participation so that you can connect it again with the code, for example on a new phone; the earlier phone then loses access. Anyone who knows who was given which code can link your answers to you.": {
   "es": "Usted participa con un código personal. Guardamos qué código pertenece a su participación para que pueda volver a conectarla con el código, por ejemplo en un teléfono nuevo; el teléfono anterior pierde entonces el acceso. Quien sepa a quién se entregó cada código puede vincular sus respuestas con usted.",

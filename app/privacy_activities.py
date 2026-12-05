@@ -525,7 +525,7 @@ def _activities() -> list[dict[str, Any]]:
                              "researchers, the AI provider as a further processor"),
          "basis": de_en("Konten: wie Konten; Antworttexte: Einwilligung, die Forschenden bestätigen die Information",
                         "Accounts: as accounts; answer texts: consent, the researchers confirm the information")},
-        {"name": de_en("Programmzugänge (Schnittstelle /api/v1)", "Programme access (interface /api/v1)"),
+        {"name": de_en("Programmzugänge (Schnittstelle /api/v1)", "Program access (interface /api/v1)"),
          "purpose": de_en("Forschende laden mit einem persönlichen Token per Skript oder Programm, was sie auch von Hand "
                           "herunterladen dürften: Befragungen, Fragebögen, Datensätze, Ergebnisse, Metadaten, Interviews, "
                           "Transkripte, Kodierungen und Tonaufnahmen (app/api/, app/api_tokens.py).",

@@ -108,7 +108,7 @@
          in the list of colour schemes (Ralf, 2026-10-23), so no "Darstellung" for it #}
       {% if (org_edit is defined and org_edit) or current.preset == themes.ORG %}<input type="hidden" name="scheme" value="fixed">{% else %}
       <fieldset class="design-scheme">
-        <legend>{{ de_en("Darstellung", "Colour scheme") }}</legend>
+        <legend>{{ de_en("Farbschema", "Colour scheme") }}</legend>
         {% set scheme_labels = themes.schemes() %}
         <label class="check"><input type="radio" name="scheme" value="fixed" data-design-field {% if current.scheme != "auto" %}checked{% endif %}> {{ scheme_labels.fixed }}</label>
         <label class="check"><input type="radio" name="scheme" value="auto" data-design-field {% if current.scheme == "auto" %}checked{% endif %}> {{ scheme_labels.auto }}</label>

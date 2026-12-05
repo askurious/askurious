@@ -1,7 +1,7 @@
 """The token downloads under /api/v1 (the blueprint "data_access"): the data set as CSV and .rds, the codebook and the
 results tables, the same files as the buttons of the export page (surveys.csv_body, surveys.rds_body), with the
 choices of the export page as parameters of the address (sep=semicolon, source=real|test|dummy, all=1, drop=1,
-scales=1, standard=1). They take a token of the programme access with the scope "data:read" (app/api_tokens.py); the
+scales=1, standard=1). They take a token of the program access with the scope "data:read" (app/api_tokens.py); the
 read tokens of one survey that came before it went on 2026-12-02 (api-konzept.md E4). The token goes in the header
 "Authorization: Bearer …", never in the address; every download is in the access log with the token's name. The
 addresses keep their endpoint names, which the description of the interface names (app/api/registry.py)."""
@@ -54,7 +54,7 @@ def _origin_of(address):
 
 
 def _programme_access(survey_id, value):
-    """(token row, its person, the survey, its key for the jobs) for a token of the programme access with the scope
+    """(token row, its person, the survey, its key for the jobs) for a token of the program access with the scope
     "data:read", or a response that refuses it. Only wrong tokens are counted and refused per sender: a valid token
     behind the same address (a shared network, NAT) goes through however many wrong ones others sent from there."""
     row = api_tokens.find(value)

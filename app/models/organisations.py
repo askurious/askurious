@@ -84,7 +84,7 @@ class Organisation(db.Model):
     default_type_id: Mapped[int | None] = mapped_column(ForeignKey("account_type.id", ondelete="SET NULL"), index=True)
     # the user types its admins may give (ids of AccountType); None = all that are not hidden (A16, migration 0072)
     allowed_types: Mapped[list | None] = mapped_column(JSON(none_as_null=True))
-    # the organisation's admins switched the programme access off for the accounts at home here (app/api_tokens.py,
+    # the organisation's admins switched the program access off for the accounts at home here (app/api_tokens.py,
     # api-konzept.md E13): their tokens stop at once and no new ones are made
     api_off: Mapped[bool] = mapped_column(default=False, server_default="0")
     # the organisation's admins switched the scope agent:data off (MCP concept E9): no AI agent of these accounts gets

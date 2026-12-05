@@ -162,7 +162,7 @@ def take_template(org, overwrite=False):
 
 
 def template_differs(org):
-    """The template has a side that is not the organisation design: the page offers "Vorlage übernehmen"."""
+    """The template has a side that is not the organisation design: the page offers "Designvorschlag übernehmen"."""
     for mode in MODES:
         template = get(org, mode, template=True)
         if template is not None and _look(template) != _look(get(org, mode)):

@@ -19,7 +19,7 @@ choice stands in the query, not in the path: the address stays /mcp, so a token 
 any choice, and the description of the resource and the 401 header stay the same (an MCP client takes the resource
 of that description for every address under it). An unknown group is refused with the list of groups.
 
-Access only with a token of the programme access (app/api_tokens.py) in the header "Authorization: Bearer askpt_…",
+Access only with a token of the program access (app/api_tokens.py) in the header "Authorization: Bearer askpt_…",
 with a scope some tool needs ("surveys:read" or an agent scope) (never in the address;
 no session cookie, no CSRF token: a cookie is never read for this address, so a page of another site cannot act
 with it, and an Origin header of another site is refused, as the transport demands against DNS rebinding). The
@@ -43,7 +43,7 @@ bp = Blueprint("mcp", __name__)
 MODERN = ("2026-07-28",)
 LEGACY = ("2025-11-25", "2025-06-18", "2025-03-26")
 SUPPORTED = MODERN + LEGACY
-OLD_PREFIX = "askat_"  # the agent tokens of before the programme access: no longer taken (MCP concept E15)
+OLD_PREFIX = "askat_"  # the agent tokens of before the program access: no longer taken (MCP concept E15)
 SERVER_INFO = {"name": "askurious", "title": "Askurious", "version": "1"}
 MAX_BODY = 2_000_000  # bytes of one message: a questionnaire element with a few hundred options fits easily
 # JSON-RPC codes: the standard ones, the ones MCP defines, and ours outside the reserved range (-32768 to -32000)
@@ -155,7 +155,7 @@ def _authorised():
 
 
 def _programme_access(value):
-    """(token row, its person, the agent) for a token of the programme access with a scope some tool needs
+    """(token row, its person, the agent) for a token of the program access with a scope some tool needs
     (api_tokens.for_mcp: "surveys:read" for the tools of /api/v1's requests, "agent:read", "agent:edit",
     "agent:create", "agent:images" for the editor's), or a response that refuses it. The feature "agent" is asked as
     for the tokens before (agent_tools.call); each tool checks the role in its survey."""
