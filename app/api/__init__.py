@@ -7,6 +7,7 @@
   surveys_page     surveys, questionnaire, codebook, fieldwork counts, participation link
   data_page        the data set (JSON page by page, CSV, .rds, .sav), results, DDI, CDIF
   interviews_page  interviews, transcripts, codings, audio
+  monitoring_page  the use of the platform or of an organisation as counts and the state of the services (admins)
 
 The logic and the queries stand in modules without routes (app/api_tokens.py, app/api_queries.py, the modules of the
 exports); a route reads the request, asks them and answers. The read tokens and agent tokens of before keep their

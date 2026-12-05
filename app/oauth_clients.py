@@ -95,7 +95,7 @@ def client_for(url):
     name = " ".join(str(found.get("client_name") or urlsplit(url).hostname).split())[:80]
     if row is None:
         row = OAuthClient(client_id="askm_" + hashlib.sha256(url.encode()).hexdigest()[:40], name=name,
-                          redirect_uris=found["redirect_uris"], scopes=list(api_tokens.SCOPES), metadata_url=url,
+                          redirect_uris=found["redirect_uris"], scopes=[s for s in api_tokens.SCOPES if s not in api_tokens.OWN_ONLY], metadata_url=url,
                           created_at=utcnow())
         db.session.add(row)
     else:

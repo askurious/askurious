@@ -13,6 +13,7 @@ from app.models import (
     AccessLog,
     ApiToken,
     Organisation,
+    OrganisationMember,
     Response,
     Survey,
     SurveyMember,
@@ -284,3 +285,60 @@ def test_researcher_side_only(app, client, survey):
     assert "api" not in hosts.LINK_BLUEPRINTS
     app.config.update(SIDE="participant", PARTICIPANT_BASE_URL="https://ask.example.org")
     assert app.test_client().get(API + "/surveys").status_code == 404
+
+
+def test_monitoring_for_site_admins_only(app, client, survey, monkeypatch):
+    """/api/v1/monitoring (app/api/monitoring_page.py): the feed and the services in one document, only with the scope
+    monitoring:read, which only admins of the platform or of an organisation can give a token, never a program through
+    OAuth, and only while the person still is such an admin; an organisation's admin reads only that organisation."""
+    from app import api_tokens, monitoring_feed
+
+    monkeypatch.setattr(monitoring_feed, "services", lambda: {"state": 0, "services": [{"key": "web", "state": "ok",
+                                                                                         "extra": 1}]})
+    api = app.test_client()
+    _, token = _create(client, name="Display", scopes=("monitoring:read",))
+    r = _get(api, "/monitoring", token)
+    assert r.status_code == 200 and r.headers["Cache-Control"] == "no-store"
+    body = r.get_json()
+    assert {"now", "days", "hours", "quarters", "active"} <= set(body)
+    assert body["services"] == [{"key": "web", "state": "ok"}] and body["org"] is None     # the whole platform
+    _, other = _create(client, name="Skript", scopes=("surveys:read",))
+    assert _get(api, "/monitoring", other).status_code == 403                          # the scope is needed
+    assert _get(api, "/monitoring?org=999", token).status_code == 404                  # a site admin may name one
+    with app.app_context():
+        admin = db.session.scalar(db.select(User).filter_by(orcid="0000-0000-0000-001X"))
+        assert "monitoring:read" in api_tokens.offered(admin)
+        assert "monitoring:read" not in api_tokens.offered(admin, oauth=True)          # never through OAuth
+        admin.is_admin = False                                                         # asked at every request
+        db.session.commit()
+    r = _get(api, "/monitoring", token)
+    assert r.status_code == 403 and r.mimetype == "application/problem+json"
+    _login_other(app, client)                                                          # no admin at all
+    _, none = _create(client, name="Display", scopes=("monitoring:read",))
+    assert none is None
+    assert "monitoring:read" not in client.get("/account/connections").get_data(as_text=True)
+    with app.app_context():                                                            # now admin of an organisation
+        org = Organisation(name="Institut")
+        db.session.add(org)
+        db.session.flush()
+        other = db.session.scalar(db.select(User).filter_by(orcid=OTHER))
+        db.session.add(OrganisationMember(org_id=org.id, user_id=other.id, role="admin"))
+        db.session.commit()
+        org_id, other_id = org.id, other.id
+    _, mine = _create(client, name="Display", scopes=("monitoring:read",))
+    r = _get(api, "/monitoring", mine)
+    assert r.status_code == 200 and r.get_json()["org"] == {"id": org_id, "name": "Institut"}
+    assert _get(api, f"/monitoring?org={org_id + 1}", mine).status_code == 403          # not another organisation
+    assert _get(api, "/monitoring?org=x", mine).status_code == 400
+    with app.app_context():
+        db.session.execute(db.delete(OrganisationMember).where(OrganisationMember.user_id == other_id))
+        db.session.commit()
+    assert _get(api, "/monitoring", mine).status_code == 403                           # asked at every request
+
+
+def test_monitoring_answer_without_the_status_page(app, monkeypatch):
+    from app import monitoring_feed
+
+    monkeypatch.setattr(monitoring_feed, "services", lambda: None)
+    with app.app_context():
+        assert monitoring_feed.api_answer()["services"] is None

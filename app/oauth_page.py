@@ -59,7 +59,7 @@ def authorize():
         return redirect(oauth.back(uri, error="access_denied", state=state))
     db.session.commit()  # a program named by its metadata document is kept as a row (oauth_clients.client_for)
     return render_template("oauth/consent.html", client=found, scopes=[(s, api_tokens.scope_label(s)) for s in scopes
-                                                                      if s in api_tokens.offered(current_user)],
+                                                                      if s in api_tokens.offered(current_user, oauth=True)],
                            surveys=api_tokens.choosable(current_user), days=oauth.TOKEN_DAYS, resource=resource,
                            origin=oauth.origin_of(found))
 

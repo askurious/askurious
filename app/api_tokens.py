@@ -23,6 +23,7 @@ from datetime import timedelta
 
 from flask import current_app
 
+from app import orgs
 from app.extensions import db
 from app.lang import de_en
 from app.models import ApiToken, EditMark, Survey, SurveyMember, User, once_hash, utcnow
@@ -47,8 +48,15 @@ SCOPES = {
     "agent:create": "editor",
     "agent:images": "editor",
     "agent:data": "editor",
+    "monitoring:read": None,
 }
 AGENT_SCOPES = ("agent:read", "agent:edit", "agent:create", "agent:images", "agent:data")
+# the use of the platform or of one organisation as counts (/api/v1/monitoring, app/monitoring_feed.py), for a desk
+# display or a script: only site admins (the whole platform) and admins of an organisation (their organisation) may
+# choose it, only in a token of their own (never through OAuth, OWN_ONLY), and a request with it is answered only while
+# the person still is such an admin (Ralf, 2026-12-05)
+MONITORING_SCOPE = "monitoring:read"
+OWN_ONLY = (MONITORING_SCOPE,)
 DATA_SCOPE = "agent:data"  # answer texts and transcripts for coding (MCP concept E9): a tick of its own, off per organisation
 # the scopes some tool of the MCP endpoint needs (tests/platform/test_mcp_registry.py keeps it equal to agent_tools):
 # what /mcp describes as its scopes (RFC 9728); an MCP client asks for them when nothing else says which (probe
@@ -72,6 +80,7 @@ def scope_label(scope):
         "agent:images": de_en("KI-Agent: Bilder erzeugen", "AI agent: generate images"),
         "agent:data": de_en("KI-Agent: Antworttexte und Transkripte kodieren", "AI agent: code answer texts and "
                             "transcripts"),
+        "monitoring:read": de_en("Monitoring lesen", "read monitoring"),
     }.get(scope, scope)
 
 
@@ -101,6 +110,10 @@ def scope_hint(scope):
                             "„Bearbeiten“", "open answers and checked transcripts, masked, go to the agent’s AI "
                             "provider, often outside the EU; only where the participants were told; from the role "
                             "“Edit” on"),
+        "monitoring:read": de_en("Nutzung als Zählungen und Zustand der Dienste, etwa für ein Tischdisplay: der ganzen "
+                                 "Plattform für ihre Admins, einer Organisation für deren Admins", "use as counts and "
+                                 "the state of the services, for instance for a desk display: of the whole platform "
+                                 "for its admins, of an organisation for its admins"),
     }.get(scope, "")
 
 
@@ -116,10 +129,17 @@ def data_feature(user):
     return experimental.enabled("agent", user=user)
 
 
-def offered(user):
+def offered(user, oauth=False):
     """The scopes this person may give a new token: agent:data only with the feature "agent" and while the person's
-    organisation has not switched it off."""
-    return [s for s in SCOPES if s != DATA_SCOPE or (data_feature(user) and not org_data_off(user))]
+    organisation has not switched it off; monitoring:read only to admins of the platform or of an organisation, and
+    never to a program through OAuth."""
+    return [s for s in SCOPES if (s != DATA_SCOPE or (data_feature(user) and not org_data_off(user)))
+            and (s not in OWN_ONLY or (not oauth and monitors(user)))]
+
+
+def monitors(user):
+    """Whether the person may read the monitoring (monitoring:read): a site admin, or an admin of an organisation."""
+    return bool(getattr(user, "is_admin", False)) or bool(orgs.administered(user))
 
 
 def org_data_off(user):
@@ -181,14 +201,15 @@ class Refused(Exception):
     """A token may not make a new token as asked; the text says why."""
 
 
-def make(user, name, scopes, surveys=None, days=DEFAULT_DAYS, data_understood=False):
+def make(user, name, scopes, surveys=None, days=DEFAULT_DAYS, data_understood=False, oauth=False):
     """A new token for `user`: (row, token). Part of the caller's transaction. Raises Refused. agent:data needs its own
-    tick (`data_understood`): answer texts go to the agent's AI provider."""
+    tick (`data_understood`): answer texts go to the agent's AI provider. oauth: made for a program (app/oauth.py),
+    which never gets the scopes of OWN_ONLY."""
     name = " ".join((name or "").split())[:80]
     if not name:
         raise Refused(de_en("Bitte dem Token einen Namen geben, z. B. „Auswertung Laptop“.",
                             "Please give the token a name, e.g. “analysis laptop”."))
-    allowed = offered(user)
+    allowed = offered(user, oauth=oauth)
     scopes = [s for s in SCOPES if s in set(scopes or ()) and s in allowed]
     if not scopes:
         raise Refused(de_en("Bitte mindestens einen Bereich wählen.", "Please choose at least one scope."))
