@@ -832,7 +832,11 @@ body.drag-active, body.drag-active * { cursor: grabbing !important; -webkit-user
 .confirm-list li { display: grid; grid-template-columns: minmax(200px, 240px) 1fr; gap: 10px; align-items: center; }
 @media (max-width: 600px) { .confirm-list li { grid-template-columns: 1fr; } }
 .findings .finding, ul.plain li.finding { flex-wrap: nowrap; align-items: flex-start; } .finding .icon { margin-top: 3px; }
-.copy-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.copy-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+/* a full button beside the field is as high as the field (Ralf, 2026-12-05: "kopieren" beside a new token) */
+.copy-row > .button:not(.button-small) { height: var(--field-h); }
+.flash > div:has(> .copy-row) { flex: 1; min-width: 0; }
+.flash .copy-row { margin: 8px 0; }  /* a key shown once in a notice gets the whole width */
 .copy-row input { flex: 1; min-width: 240px; font-family: ui-monospace, monospace; font-size: 0.85rem; }
 /* export page: groups of exports, each export a row (name, one line of explanation, a control of the same width) */
 .export-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); }
@@ -841,6 +845,7 @@ body.drag-active, body.drag-active * { cursor: grabbing !important; -webkit-user
 .export-list strong { font-weight: 600; font-size: 0.95rem; }
 .export-list .desc { display: block; color: var(--muted); font-size: 0.85rem; font-weight: 400; line-height: 1.4; margin-top: 1px; }
 .export-list .button, .export-list select { width: 100%; }
+.form-actions + .export-list { margin-top: 12px; }  /* a button above the list does not touch it (Ralf, 2026-12-05) */
 @media (max-width: 600px) { .export-list li { grid-template-columns: 1fr; gap: 8px; } }
 .member-list li { gap: 6px; }
 .member-rank { width: 1.6em; color: var(--muted); font-variant-numeric: tabular-nums; }
