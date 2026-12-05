@@ -18695,5 +18695,41 @@
     "nl": "De taak niet meer tonen?",
     "pt": "Deixar de mostrar a tarefa?",
     "ar": "هل تريد إيقاف عرض المهمة؟"
+  },
+  "Diary study": {
+   "es": "Estudio de diario",
+   "fr": "Étude de journal",
+   "it": "Studio diario",
+   "pl": "Badanie dzienniczkowe",
+   "ru": "Дневниковое исследование",
+   "tr": "Günlük çalışması",
+   "zh-Hans": "日记研究",
+   "nl": "Dagboekonderzoek",
+   "pt": "Estudo de diário",
+   "ar": "دراسة يوميات"
+  },
+  "Left: {c}": {
+   "es": "Izquierda: {c}",
+   "fr": "Gauche : {c}",
+   "it": "Sinistra: {c}",
+   "pl": "Lewo: {c}",
+   "ru": "Слева: {c}",
+   "tr": "Sol: {c}",
+   "zh-Hans": "左：{c}",
+   "nl": "Links: {c}",
+   "pt": "Esquerda: {c}",
+   "ar": "اليسار: {c}"
+  },
+  "Right: {c}": {
+   "es": "Derecha: {c}",
+   "fr": "Droite : {c}",
+   "it": "Destra: {c}",
+   "pl": "Prawo: {c}",
+   "ru": "Справа: {c}",
+   "tr": "Sağ: {c}",
+   "zh-Hans": "右：{c}",
+   "nl": "Rechts: {c}",
+   "pt": "Direita: {c}",
+   "ar": "اليمين: {c}"
   }
 }
