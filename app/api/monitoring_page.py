@@ -17,6 +17,12 @@ ORG = Param("org", "query", "integer", "Nummer der Organisation; ohne Angabe die
             "without it the whole platform (site admins) or one's own organisation (admins of an organisation)")
 
 
+def _readable(user):
+    """The organisations this person may read the monitoring of: all for a site admin, else those they administer."""
+    found = orgs.all_orgs(guests=False) if user.is_admin else orgs.administered(user)
+    return [{"id": o.id, "name": o.name} for o in found]
+
+
 def _organisation(user):
     """(org_id or None for the whole platform, its name) that this person may read, or a Problem."""
     asked = request.args.get("org", type=int)
@@ -48,12 +54,15 @@ def _organisation(user):
 
 @bp.get("/monitoring")
 @doc("monitoring", "monitoring:read", "Nutzung als Zählungen (31 Tage, 168 Stunden, 96 Viertelstunden, laufende "
-     "Teilnahmen) und Zustand der Dienste: der ganzen Plattform für ihre Admins, einer Organisation für deren Admins",
-     "Use as counts (31 days, 168 hours, 96 quarter hours, participations running) and the state of the services: of "
-     "the whole platform for its admins, of an organisation for its admins", params=(ORG,), survey=False)
+     "Teilnahmen, derselbe Tag vor einer Woche bis zur selben Uhrzeit) und Zustand der Dienste: der ganzen Plattform für "
+     "ihre Admins, einer Organisation für deren Admins; dazu die Organisationen, die die Person so lesen darf",
+     "Use as counts (31 days, 168 hours, 96 quarter hours, participations running, the same day a week ago until the "
+     "same time) and the state of the services: of the whole platform for its admins, of an organisation for its "
+     "admins; with the organisations the person may read so", params=(ORG,), survey=False)
 def monitoring():
-    org_id, name = _organisation(token_user())
-    answer = jsonify({**monitoring_feed.api_answer(org_id), "org": None if org_id is None else {"id": org_id,
-                                                                                                 "name": name}})
+    user = token_user()
+    org_id, name = _organisation(user)
+    answer = jsonify({**monitoring_feed.api_answer(org_id), "org": None if org_id is None else {"id": org_id, "name": name},
+                      "orgs": _readable(user)})
     db.session.commit()  # the token's last use and the counted request (api.base._guard)
     return answer
