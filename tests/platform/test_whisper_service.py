@@ -23,7 +23,8 @@ def queue(tmp_path, monkeypatch):
 
 
 def submit(queue, audio=b"audio"):
-    return queue.submit(io.BytesIO(audio), options({}))
+    # an Ogg head: the service takes only a container it knows (whisper_service/formats.py)
+    return queue.submit(io.BytesIO(b"OggS" + audio), options({}))
 
 
 def test_restart_recovers_only_unfinished_job_and_keeps_result(queue):
@@ -36,7 +37,7 @@ def test_restart_recovers_only_unfinished_job_and_keeps_result(queue):
     assert restarted.get(first)["state"] == "done"
     assert json.loads(restarted.get(first)["result"])["text"] == "complete"
     assert restarted.claim()["id"] == second
-    assert restarted.audio(second).read_bytes() == b"second"
+    assert restarted.audio(second).read_bytes() == b"OggSsecond"
     assert not restarted.audio(first).exists()
 
 
@@ -97,10 +98,10 @@ def test_api_auth_validation_status_and_cancellation(queue):
     assert client.post("/v1/jobs").status_code == 401
     headers = {"Authorization": f"Bearer {queue.settings.token}"}
     invalid = client.post("/v1/jobs", headers=headers,
-                          data={"file": (io.BytesIO(b"audio"), "private.webm"), "model": "other"})
+                          data={"file": (io.BytesIO(b"OggSaudio"), "private.webm"), "model": "other"})
     assert invalid.status_code == 400
     response = client.post("/v1/jobs", headers=headers,
-                           data={"file": (io.BytesIO(b"audio"), "private.webm"), "model": "large-v3-turbo"})
+                           data={"file": (io.BytesIO(b"OggSaudio"), "private.webm"), "model": "large-v3-turbo"})
     job = response.json["id"]
     assert response.status_code == 202 and len(job) == 32
     assert client.get(f"/v1/jobs/{job}", headers=headers).json["state"] == "queued"
@@ -138,7 +139,7 @@ def test_multipart_recording_spills_to_disk_without_false_413(queue):
     client = create_app(queue).test_client()
     response = client.post("/v1/jobs", headers={"Authorization": f"Bearer {queue.settings.token}"},
                            data={"model": "small", "language": "de", "align": "true", "diarize": "true",
-                                 "file": (io.BytesIO(b"a" * (800 * 1024)), "audio.wav", "audio/wav")})
+                                 "file": (io.BytesIO(b"RIFF\0\0\0\0WAVE" + b"a" * (800 * 1024 - 12)), "audio.wav", "audio/wav")})
     assert response.status_code == 202
     assert queue.audio(response.json["id"]).stat().st_size == 800 * 1024
 
@@ -156,7 +157,7 @@ def test_host_pressure_stops_child_and_requeues_without_losing_audio(queue, monk
     worker.execute(queue, job, allowed=lambda settings: False)
     assert child.stopped
     assert queue.get(job_id)["state"] == "queued"
-    assert queue.audio(job_id).read_bytes() == b"audio"
+    assert queue.audio(job_id).read_bytes() == b"OggSaudio"
     assert not (queue.files / f"{job_id}.input").exists()
 
 
@@ -357,7 +358,7 @@ def test_estimate_includes_running_and_earlier_queued_jobs_but_not_later_jobs(qu
 def test_timing_history_is_aggregated_without_content_and_expires(queue, monkeypatch):
     ids = []
     for _ in range(3):
-        job = queue.submit(io.BytesIO(b'audio'), options({'prompt': 'private glossary'}))
+        job = queue.submit(io.BytesIO(b'OggSaudio'), options({'prompt': 'private glossary'}))
         ids.append(job)
         queue.claim()
         with queue.connect() as db:
@@ -404,8 +405,10 @@ def test_existing_spool_is_upgraded_without_losing_queued_audio(tmp_path):
 def test_duration_probe_skips_unknown_metadata_and_has_a_deadline(monkeypatch, tmp_path):
     from types import SimpleNamespace
     def probe(arguments, **kwargs):
-        assert kwargs['timeout'] == 3 and 'file,pipe' in arguments
+        assert kwargs['timeout'] == 3 and arguments[arguments.index('-protocol_whitelist') + 1] == 'file'
+        assert arguments[arguments.index('-f') + 1] == 'ogg'  # named, never probed (formats.py)
         return SimpleNamespace(stdout=b'{"format":{"duration":"N/A"},"streams":[{"duration":"12.5"}]}')
+    monkeypatch.setattr(estimates.formats, 'of', lambda path: 'ogg')
     monkeypatch.setattr(estimates.subprocess, 'run', probe)
     assert estimates.duration(tmp_path / 'audio') == 12.5
     def timeout(*args, **kwargs):
@@ -494,6 +497,7 @@ def test_longest_part_comes_from_the_environment_and_passes_the_start_check(monk
     low, high = map(int, re.search(r"not (\d+) <= settings.max_seconds <= (\d+)", main).groups())
     assert low <= int(re.search(r'WHISPER_MAX_SECONDS: "(\d+)"', compose).group(1)) <= high
     # the probe for the estimate follows the limit: 102 minutes are known, beyond the limit not
+    monkeypatch.setattr(estimates.formats, 'of', lambda path: 'ogg')
     monkeypatch.setattr(estimates.subprocess, 'run', lambda *a, **k: SimpleNamespace(stdout=b'{"format":{"duration":"6120"}}'))
     assert estimates.duration(tmp_path / 'audio', 10800) == 6120 and estimates.duration(tmp_path / 'audio', 3600) is None
 
