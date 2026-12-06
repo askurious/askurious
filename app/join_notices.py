@@ -27,6 +27,7 @@ from app.extensions import db
 from app.lang import de_en
 from app.models import Survey, SurveyMember, User, WorkGroup, WorkGroupMember
 
+RESET = "reset_by_org"  # in User.display: an admin of an organisation made a one-time link for the password (below)
 SEEN = "joins_seen"     # in User.display: the last look, ISO in UTC; "" = from the beginning (a new account)
 OWN = "joins_own"       # in User.display: targets the person joined by accepting an invitation ("s12", "g5")
 SELF_VIA = ("link", "leadlink")  # WorkGroupMember.via of coming in by a join link
@@ -140,3 +141,29 @@ def message(items):
     if len(items) > MAX_SHOWN:
         parts.append(Markup.escape(de_en("Außerdem {n} weitere.", "And {n} more.", n=len(items) - MAX_SHOWN)))
     return Markup(" ").join(parts)
+
+
+def reset_by_org(user, org_name, by_name, now=None):
+    """An admin of the organisation made a one-time link for the password of this account (its own request "Passwort
+    vergessen?", mail off; app/org_admin_page.py, link_way "request"): the person reads it at the next page after
+    signing in, whoever used the link, so a link used by someone else does not go unseen (Ralf 2026-12-06)."""
+    display = user.display if isinstance(user.display, dict) else {}
+    at = (now or datetime.utcnow()).replace(microsecond=0).isoformat()
+    user.display = dict(display, **{RESET: {"org": str(org_name)[:200], "by": str(by_name)[:200], "at": at}})
+
+
+def take_reset(user):
+    """The sentence of reset_by_org once (the mark goes), or None."""
+    display = user.display if isinstance(user.display, dict) else {}
+    noted = display.get(RESET)
+    if not noted:
+        return None
+    user.display = {k: v for k, v in display.items() if k != RESET}
+    if not isinstance(noted, dict):
+        return None
+    return de_en("{by} (Admin von {org}) hat am {at} einen Einmal-Link für dein Passwort erzeugt, weil „Passwort "
+                 "vergessen?“ angefragt wurde. Warst du das nicht, ändere bitte dein Passwort und wende dich an die "
+                 "Admins der Plattform.",
+                 "{by} (admin of {org}) created a one-time link for your password on {at} after a request “Forgot "
+                 "your password?”. If this was not you, please change your password and contact the platform admins.",
+                 by=noted.get("by", ""), org=noted.get("org", ""), at=str(noted.get("at", ""))[:10])

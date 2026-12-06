@@ -74,7 +74,7 @@
     {% if row.reset_requested_at %}<form method="post" class="inline">{{ csrf() }}<input type="hidden" name="action" value="request_done">
       <button class="button button-secondary button-small">{{ de_en("Anfrage erledigt", "Request done") }}</button></form>{% endif %}
   </div>
-  {% if row.email and not user.has_orcid and not link_way %}<p class="muted small">{{ de_en("Das Konto hat schon ein Passwort. Ohne E-Mail-Versand setzen es die Admins der Plattform zurück.", "The account already has a password. Without mail, the platform admins reset it.") }}</p>{% endif %}
+  {% if row.email and not user.has_orcid and not link_way %}<p class="muted small">{{ de_en("Das Konto hat schon ein Passwort. Einen Einmal-Link gibt es dafür nur, solange die Person „Passwort vergessen?“ angefragt hat.", "The account already has a password. A one-time link for it is only offered while the person's request “Forgot your password?” is open.") }}</p>{% elif link_way == "request" %}<p class="muted small">{{ de_en("Der Link erscheint einmal. Die Person erfährt beim nächsten Anmelden, dass du ihn erzeugt hast.", "The link appears once. The person learns at the next sign-in that you created it.") }}</p>{% endif %}
 
   <h3>{{ de_en("Löschen", "Deletion") }}</h3>
   {% if deletion %}
