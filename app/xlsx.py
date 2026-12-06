@@ -6,6 +6,7 @@ fixed header and the filter off, gives rows a style of their own and makes cells
 Text goes in as inline strings, never as a formula, so a cell starting with "=" stays text in Excel and LibreOffice.
 First use: the category system of an analysis (app/transcript_coding/export.py, categories_xlsx)."""
 import io
+import math
 import re
 import zipfile
 from collections.abc import Iterable, Mapping, Sequence
@@ -64,6 +65,8 @@ def _cell(ref: str, value: Any, style: int) -> str:
         return f'<c r="{ref}" s="{style}"/>' if style else ""
     if isinstance(value, bool):
         value = str(value)
+    if isinstance(value, float) and not math.isfinite(value):  # NaN and infinity are no number in OOXML: empty
+        return f'<c r="{ref}" s="{style}"/>' if style else ""
     if isinstance(value, (int, float)):
         return f'<c r="{ref}" s="{style}"><v>{value}</v></c>'
     text = escape(_BAD.sub("", str(value))[:CELL_MAX])
@@ -116,7 +119,7 @@ def workbook(sheets: Sequence[Sequence[Any]]) -> bytes:
     (_sheet), widths in characters."""
     names: list[str] = []
     for name, *_rest in sheets:  # at most 31 characters, none of []:*?/\ , unique
-        clean = re.sub(r"[\[\]:*?/\\]", " ", name).strip()[:31] or "Sheet"
+        clean = re.sub(r"[\[\]:*?/\\]", " ", _BAD.sub("", name)).strip()[:31] or "Sheet"  # no control characters
         while clean in names:
             clean = clean[:28] + f" {len(names) + 1}"
         names.append(clean)

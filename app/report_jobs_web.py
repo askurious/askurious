@@ -113,7 +113,10 @@ def _response(survey, principal=None, machine=False, job_override=None):
     from app.lang import current
 
     principal = current_user.id if principal is None else principal
-    key = hashlib.sha256(json.dumps([principal, uri, request.host, current()]).encode()).hexdigest()
+    # the role in the survey belongs to the view: what a report shows depends on it (free texts, moderated
+    # questions), so a lower role after a change never gets the report made for the higher one
+    role = g.get("survey_role")
+    key = hashlib.sha256(json.dumps([principal, uri, request.host, current(), role]).encode()).hexdigest()
     folder = storage.results(survey.uid)
     storage.makedirs(folder, mode=0o700, exist_ok=True)
     report_jobs._sweep(folder)

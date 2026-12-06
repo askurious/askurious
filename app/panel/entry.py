@@ -213,7 +213,9 @@ def entry_ok(survey, query, base_url):
         return False  # a declared parameter behind the signature would not be covered by it
     # compared as the link carries it decoded (entry_texts): Base64 has "+", "/" and "=", which signature()
     # writes encoded for the address of a link
-    return any(hmac.compare_digest(unquote(signature(sign, text) or "-").encode(), given.encode()) for text in texts)
+    # a key that cannot be read any more signs nothing: no link passes then (never a stand-in value to compare with)
+    expected = [unquote(signature(sign, text)) for text in texts]
+    return any(exp and hmac.compare_digest(exp.encode(), given.encode()) for exp in expected)
 
 
 def signs(survey):
@@ -408,6 +410,8 @@ def _only_begun(response):
     try:
         if int(layout.get("sent") or 0) > 1:
             return False
+        if (layout.get("bl") or {}).get("done"):
+            return False  # pages of a block loaded at once are stored without counting as sent (app/blockload.py)
         minutes = int(current_app.config.get("PANEL_ONCE_TAKEOVER_MINUTES", TAKEOVER_MINUTES)
                       if has_app_context() else TAKEOVER_MINUTES)
     except (TypeError, ValueError):

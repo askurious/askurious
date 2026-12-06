@@ -139,15 +139,21 @@ def retry(now):
             done(uid, period=DELETED)  # its deletion never came about (rolled back)
         pids = set(data.get("pids") or [])
         if pids:
+            # the ids a participation or a person of a diary study still holds
             still = set(db.session.scalars(db.select(Response.pid).filter(Response.survey_id == survey.id,
                                                                           Response.pid.in_(pids))))
+            enrolment = db.metadata.tables["enrolment"]  # the table only: one import fewer inside this function
+            still |= set(db.session.scalars(db.select(enrolment.c.pid).where(enrolment.c.survey_id == survey.id,
+                                                                              enrolment.c.pid.in_(pids))))
             try:
                 if pids - still:
                     erasure._forget_in_files(survey, pids - still)
             except OSError as e:
                 current_app.logger.error("Erasure in survey %s: files still not cleaned: %s", survey.code, e)
             else:
-                done(uid, pids=pids)
+                # the rows still there may belong to a deletion not yet committed: their ids stay in the note until
+                # it has settled (rolled back for good), so a failure after the commit still finds them
+                done(uid, pids=pids - still if _age(uid) <= DELETION_SETTLED else pids)
                 cleaned += 1
         dates = retention.due(survey)
         for period in [p for p in ("answers", "personal") if p in (data.get("periods") or [])]:
