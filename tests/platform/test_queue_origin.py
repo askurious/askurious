@@ -36,7 +36,8 @@ def test_the_restricted_roles_write_every_column_but_origin():
 
 def test_origin_counts_only_for_another_role(app, monkeypatch):
     with app.app_context():
-        assert not queue_origin.foreign("participant")  # SQLite: no roles
+        if db.engine.dialect.name == "sqlite":
+            assert not queue_origin.foreign("participant")  # SQLite: no roles, every row counts as its own
         _foreign(monkeypatch)
         assert queue_origin.foreign("askurious_participant")
         assert not queue_origin.foreign("askurious_app") and not queue_origin.foreign(None)
