@@ -38,7 +38,9 @@ def test_the_organisation_admin_sees_and_answers_a_request(app, client, monkeypa
     assert _requested(app) is not None
     page = admin.get(f"/org/{org_id}/people").data.decode()
     box = page.split('id="passwort-anfragen"')[1].split("</section>")[0]
-    assert "Vergessliche Person" in box and MAIL in box and "Einmal-Link erzeugen" in box
+    # the account has a password and no mail goes out: the platform admins reset it, never a link on this screen
+    assert "Vergessliche Person" in box and MAIL in box and "Einmal-Link erzeugen" not in box
+    assert "setzen die Admins der Plattform zurück" in box
     assert 'title="Anfragen „Passwort vergessen?“">1</span>' in page                   # the number on the tab
     assert 'href="#passwort-anfragen"' in page.split('id="personen"')[1]                  # the mark in the list
     assert "angefragt am" in admin.get(f"/org/{org_id}/people/{uid}").data.decode()
@@ -49,11 +51,12 @@ def test_the_organisation_admin_sees_and_answers_a_request(app, client, monkeypa
     assert r.status_code == 302 and r.headers["Location"].endswith(f"/org/{org_id}/people")
     assert _requested(app) is None
     assert 'id="passwort-anfragen"' not in admin.get(f"/org/{org_id}/people").data.decode()
-    # asked again: the one-time link answers it
+    # asked again: an organisation's admin gets no link that signs in as the person (they see no survey content)
     app.test_client().post("/auth/forgot-password", data={"email": MAIL})
     assert _requested(app) is not None
-    page = admin.post(f"/org/{org_id}/people/{uid}", data={"action": "link"}).data.decode()
-    assert "/auth/password/" in page and _requested(app) is None
+    page = admin.post(f"/org/{org_id}/people/{uid}", data={"action": "link"}, follow_redirects=True).data.decode()
+    assert "/auth/password/" not in page and "setzen es die Admins der Plattform zurück" in page
+    assert _requested(app) is not None
 
 
 def test_no_request_of_an_account_the_admin_does_not_manage(app, client, monkeypatch):

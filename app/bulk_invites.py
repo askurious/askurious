@@ -229,7 +229,7 @@ def beyond_course(user, group, ids=None):
     from app import orgs
     from app.models import OrganisationMember, SurveyGroup, SurveyMember
 
-    if orgs._site_admin(user):
+    if orgs.site_admin(user):
         return True
     ids = ids if ids is not None else {m.user_id for m in group.members if m.user_id}
     for role, org_id in db.session.execute(db.select(OrganisationMember.role, OrganisationMember.org_id).where(

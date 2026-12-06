@@ -327,8 +327,11 @@ def test_monitoring_for_site_admins_only(app, client, survey, monkeypatch):
         db.session.execute(db.delete(OrganisationMember).where(OrganisationMember.org_id == own_id))
         assert "monitoring:read" in api_tokens.offered(admin)
         assert "monitoring:read" not in api_tokens.offered(admin, oauth=True)          # never through OAuth
-        admin.is_admin = False                                                         # asked at every request
+        assert admin.is_admin
         db.session.commit()
+    # taken out of ADMIN_ORCIDS: the token ends at once, though the column still says admin (the API never signs in)
+    monkeypatch.setitem(app.config, "ADMIN_ORCIDS", type(app.config["ADMIN_ORCIDS"])(
+        o for o in app.config["ADMIN_ORCIDS"] if o != "0000-0000-0000-001X"))
     r = _get(api, "/monitoring", token)
     assert r.status_code == 403 and r.mimetype == "application/problem+json"
     _login_other(app, client)                                                          # no admin at all

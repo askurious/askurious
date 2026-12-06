@@ -72,7 +72,7 @@ def active():
 def required_at_signin(user):
     """Site admins (ADMIN_ORCIDS) who sign in with a password give a code as well (Ralf 2026-10-09): ORCID or
     password plus code. Other accounts choose whether to set up a factor; once enabled it protects password sign-in."""
-    return _site_admin(user) or enabled(user)
+    return site_admin(user) or enabled(user)
 
 
 def new_secret():
@@ -337,7 +337,7 @@ def alert_wrong_code(user):
 
     from app.models import SiteSetting, utcnow
 
-    if not _site_admin(user):
+    if not site_admin(user):
         return None  # T01-N1: the security log has it (auth.sign_in_code)
     key = f"2fa_alert:{user.id}"
     row = db.session.get(SiteSetting, key)
@@ -360,7 +360,7 @@ def alert_wrong_code(user):
 ADMIN_ONLY = {"wrong_code", "backup_code_used", "admin_password_reset", "factor_off", "passkey_added"}
 
 
-def _site_admin(user):
+def site_admin(user):
     return getattr(user, "orcid", None) in current_app.config["ADMIN_ORCIDS"]
 
 
@@ -368,7 +368,7 @@ def tell(what, user):
     """A message to Slack about a site admin's account (app/notify.py, function `what`); never breaks the page."""
     from app import notify
 
-    if what in ADMIN_ONLY and not _site_admin(user):
+    if what in ADMIN_ONLY and not site_admin(user):
         return None
     try:
         return getattr(notify, what)(user)

@@ -41,10 +41,11 @@
         <td>{{ login.email }}</td>
         <td>{{ login.reset_requested_at|localdt }}</td>
         <td><div class="button-row">
-          {% if not u.has_orcid %}<form class="inline" method="post" action="{{ url_for('org.account', org_id=org.id, user_id=u.id) }}">
+          {% set way = link_way(u) %}
+          {% if not u.has_orcid and way %}<form class="inline" method="post" action="{{ url_for('org.account', org_id=org.id, user_id=u.id) }}">
             {{ csrf() }}<input type="hidden" name="action" value="link">
-            <button class="button button-secondary button-small">{{ de_en("Einmal-Link erzeugen", "Create one-time link") }}</button>
-          </form>{% endif %}
+            <button class="button button-secondary button-small">{{ de_en("Einmal-Link per E-Mail schicken", "Send one-time link by email") if way == "mail" else de_en("Einmal-Link erzeugen", "Create one-time link") }}</button>
+          </form>{% elif not u.has_orcid %}<span class="hint">{{ de_en("setzen die Admins der Plattform zurück", "reset by the platform admins") }}</span>{% endif %}
           <form class="inline" method="post" action="{{ url_for('org.account', org_id=org.id, user_id=u.id) }}">
             {{ csrf() }}<input type="hidden" name="action" value="request_done"><input type="hidden" name="back" value="list">
             <button class="button button-secondary button-small">{{ de_en("Erledigt", "Done") }}</button>

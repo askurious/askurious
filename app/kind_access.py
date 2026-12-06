@@ -150,6 +150,14 @@ def capped(levels_, cap_):
     return {k: v if _RANK[v] <= _RANK[cap_[k]] else cap_[k] for k, v in levels_.items()}
 
 
+def within(levels_, org, site_admin):
+    """The levels of a user type as its form gave them (from_form): unchanged when a site admin saves it, else no more
+    than the organisation allows (org_cap)."""
+    if site_admin:
+        return levels_
+    return clean(capped(full(levels_), org_cap(org)))
+
+
 def levels(user):
     if user is None or not getattr(user, "is_authenticated", True) or getattr(user, "id", None) is None:
         return full(None)

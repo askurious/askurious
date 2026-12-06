@@ -14,11 +14,12 @@ one of its groups. Each account has one home (A4), whose admins will manage it; 
 organisation everything started in (key "main"). Empty org_id columns mean "main" as well, so the code from before
 and older containers stay right, and while there is only one organisation nothing anywhere looks different (A24).
 """
-from flask import g, has_app_context, has_request_context
+from flask import current_app, g, has_app_context, has_request_context
 
 from app.extensions import db
 from app.lang import de_en
 from app.models import (
+    AccountSupervisor,
     Construct,
     Design,
     Organisation,
@@ -345,10 +346,21 @@ def administered(user):
         db.or_(Organisation.key.is_(None), Organisation.key != GUEST)).order_by(db.func.lower(Organisation.name))))
 
 
-def _site_admin(user):
-    from flask import current_app
+def site_admin(user):
+    """Whether the account is a site admin: its ORCID iD in ADMIN_ORCIDS. Never the column User.is_admin, which is
+    brought in step only at a sign-in in a browser: an iD taken out of the list loses the rights at once, also through
+    a token of the program access."""
+    return getattr(user, "orcid", None) in current_app.config["ADMIN_ORCIDS"]
 
-    return bool(getattr(user, "is_admin", False)) or getattr(user, "orcid", None) in current_app.config["ADMIN_ORCIDS"]
+
+def sync_site_admins():
+    """At the start of the server: the column User.is_admin as ADMIN_ORCIDS says, for every account at once
+    (accounts.mark_admin does it at each sign-in). Pages read the column; without this an iD taken out of the list
+    kept the mark until its next sign-in in a browser (the program access never signs in that way)."""
+    listed = set(current_app.config["ADMIN_ORCIDS"])
+    for user in db.session.scalars(db.select(User).where(db.or_(User.is_admin.is_(True), User.orcid.in_(listed)))):
+        user.is_admin = user.orcid in listed
+    db.session.commit()  # commit: job
 
 
 def acts_as_site_admin(user):
@@ -356,7 +368,7 @@ def acts_as_site_admin(user):
     code from the authenticator app like the administration (twofactor.admin_rights; after an ORCID sign-in without
     one only while ADMIN_CODE_AFTER_ORCID is off): until then the account acts like any other. For someone else (the
     maker of a link, a job without a request) the status of the account counts."""
-    if not _site_admin(user):
+    if not site_admin(user):
         return False
     from flask import has_request_context
     from flask_login import current_user
@@ -427,7 +439,18 @@ def outside_roles(target, org):
         found.add("survey")
     if any(o != org.id for o, _owner in personal_shares(uid)):
         found.add("share")
+    if _supervision_outside(uid, org):
+        found.add("supervision")
     return found
+
+
+def _supervision_outside(uid, org):
+    """The account supervises someone of another home organisation or is supervised by such a person (after a
+    change of the home organisation the tie stays): then it is not the organisation's alone."""
+    others = db.session.scalars(db.select(db.case((AccountSupervisor.user_id == uid, AccountSupervisor.supervisor_id),
+                                                  else_=AccountSupervisor.user_id)).where(
+        db.or_(AccountSupervisor.user_id == uid, AccountSupervisor.supervisor_id == uid)))
+    return any(home_id_of(other) != org.id for other in set(others))
 
 
 def manages(admin, target, org):
@@ -437,7 +460,7 @@ def manages(admin, target, org):
     never an account with roles or memberships beyond `org` (another organisation, its groups or surveys): taking it
     over, blocking or deleting it would reach into that organisation (audit 2026-10-18, AUTHZ-01, AUTH-1). Such
     accounts are managed by a site admin; a site admin who is also an admin of `org` keeps that power here."""
-    if target is None or _site_admin(target) or target.id == getattr(admin, "id", None):
+    if target is None or site_admin(target) or target.id == getattr(admin, "id", None):
         return False
     if not (is_admin_of(admin, org.id) and home_id(target) == org.id and not is_admin_of(target, org.id)):
         return False
@@ -448,7 +471,7 @@ def may_remove(admin, target, org):
     """May `admin` take `target` out of `org` (org_delete.remove): an admin of `org` (or a site admin), never a site
     admin's account, one's own or another admin's of `org`. Removing reaches nothing beyond `org`: the home moves to
     the person's other organisation, which stays as it is."""
-    if target is None or _site_admin(target) or target.id == getattr(admin, "id", None):
+    if target is None or site_admin(target) or target.id == getattr(admin, "id", None):
         return False
     return (is_admin_of(admin, org.id) or acts_as_site_admin(admin)) and not is_admin_of(target, org.id)
 
@@ -465,7 +488,7 @@ def admin_change_refusal(by, target, org, make):
     if target.id == getattr(by, "id", None):
         return de_en("Die eigenen Adminrechte entzieht ein anderer Admin der Organisation.",
                      "Another admin of the organisation takes your own admin rights back.")
-    if _site_admin(target):
+    if site_admin(target):
         return de_en("Die Rolle eines Admins der Plattform ändert ein Admin der Plattform.",
                      "A platform admin changes the role of a platform admin.")
     admin_now = is_admin_of(target, org.id)

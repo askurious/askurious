@@ -2,7 +2,7 @@
 from app import account_types
 from app.extensions import db
 from app.lang import de_en
-from app.models import AccountType
+from app.models import AccountType, Organisation
 
 
 def form_action(form, org_id, by):
@@ -52,7 +52,9 @@ def form_action(form, org_id, by):
             t = AccountType(org_id=None if key == orgs.default_id() else key, position=len(account_types.all_types(org_id=key)))
             db.session.add(t)
         t.name_de, t.name_en, t.duration = name_de, name_en, duration
-        t.kinds = kind_access.from_form(form)
+        # an organisation's admins give a type no more than the organisation allows
+        t.kinds = kind_access.within(kind_access.from_form(form), db.session.get(Organisation, orgs.key(org_id)),
+                                     orgs.acts_as_site_admin(by))
         t.supervised = form.get("supervised") == "1"
         t.delete_months = int(months) if months else None
         db.session.commit()

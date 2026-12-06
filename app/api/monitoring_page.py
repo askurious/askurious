@@ -30,7 +30,7 @@ def _organisation(user):
     if "org" in request.args and asked is None:
         raise Problem(400, de_en("„org“ muss eine Zahl sein.", "“org” must be a number."))
     mine = {o.id: o.name for o in orgs.administered(user)}
-    if user.is_admin:
+    if orgs.site_admin(user):  # ADMIN_ORCIDS, not the column: the API never brings it in step (auth.load_user)
         if asked is None:
             return None, None
         found = db.session.get(Organisation, asked)

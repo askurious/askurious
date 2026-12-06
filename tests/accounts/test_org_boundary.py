@@ -169,8 +169,9 @@ def test_the_own_accounts_stay_managed_and_roles_elsewhere_end_it(app, client, s
     own = _local(app, "Eigen", "eigen@example.org", home=ids["x"])
     base = f"/org/{ids['x']}/people/{own}"
     assert admin_x.get(base).status_code == 200
-    r = admin_x.post(base, data={"action": "link"})
-    assert r.status_code == 200 and "/auth/password/" in r.data.decode()
+    r = admin_x.post(base, data={"action": "link"})  # an account without a password yet: shown once on the next page
+    assert r.status_code == 302 and "/auth/password/" in admin_x.get(base).data.decode()
+    assert "/auth/password/" not in admin_x.get(base).data.decode()
     admin_x.post(base, data={"action": "block"})
     assert _status(app, own) == UserLogin.BLOCKED
     admin_x.post(base, data={"action": "unblock"})

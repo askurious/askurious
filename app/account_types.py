@@ -419,7 +419,7 @@ def beyond_type_org(user, t):
     from app import orgs
 
     org = orgs.get(org_of(t))
-    if org is None or orgs._site_admin(user) or orgs.home_id(user) != org.id or orgs.is_admin_of(user, org.id):
+    if org is None or orgs.site_admin(user) or orgs.home_id(user) != org.id or orgs.is_admin_of(user, org.id):
         return True
     return bool(orgs.outside_roles(user, org))
 

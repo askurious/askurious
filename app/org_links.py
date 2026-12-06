@@ -65,7 +65,7 @@ def _rests(link):
     from app import accounts
 
     maker = db.session.get(User, link.created_by_id) if link.created_by_id else None
-    return maker is None or accounts.is_blocked(maker) or not orgs._site_admin(maker)
+    return maker is None or accounts.is_blocked(maker) or not orgs.site_admin(maker)
 
 
 def valid(token):

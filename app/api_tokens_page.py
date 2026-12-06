@@ -3,7 +3,7 @@ on the page "Konto › Verbindungen" (api-konzept.md E5, E14). Its logic stays i
 from flask import Blueprint, abort, flash, redirect, request, url_for
 from flask_login import current_user, login_required
 
-from app import api_tokens, audit
+from app import api_tokens, audit, orgs, twofactor_web
 from app.extensions import db
 from app.lang import de_en
 from app.models import ApiToken
@@ -30,6 +30,12 @@ def create():
                     "sind Sie verantwortlich.", "Please confirm the note: data leave the platform through this token; "
                     "you are responsible for the program."), "error")
         return _back()
+    if api_tokens.MONITORING_SCOPE in request.form.getlist("scope"):
+        # the monitoring reads across accounts: only after the second factor the administration asks for (a site admin)
+        # or that the management of an organisation asks for (its admins), not with the first factor alone
+        again = twofactor_web.gate() if orgs.site_admin(current_user) else twofactor_web.org_gate()
+        if again:
+            return again
     surveys = request.form.getlist("survey", type=int) if request.form.get("limit") == "1" else None
     try:
         row, token = api_tokens.make(current_user, request.form.get("name", ""), request.form.getlist("scope"), surveys,

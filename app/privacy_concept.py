@@ -179,8 +179,8 @@ def roles():
     """Groups of people and what each sees and does (never named persons)."""
     return [
         {"who": de_en("Admin der Plattform", "Site admin"),
-         "how": de_en("Häkchen am Konto oder ADMIN_ORCIDS in der Serverkonfiguration",
-                      "tick on the account or ADMIN_ORCIDS in the server configuration"),
+         "how": de_en("ORCID iD in ADMIN_ORCIDS der Serverkonfiguration (gilt sofort, auch für Programmzugänge)",
+                      "ORCID iD in ADMIN_ORCIDS of the server configuration (applies at once, also to program access)"),
          "sees": de_en("Alle Konten und Befragungen (ohne Antworten zu öffnen), Protokoll, KI-Nutzung aller Konten, Server; "
                        "kann Konten sperren und löschen, ihre Heimat-Organisation ändern (deren Admins verwalten sie dann) und "
                        "Befragungen plattformweit löschen; dieses Konzept.",
@@ -229,7 +229,9 @@ def roles():
                        "E-Mail-Adresse mit Einmal-Link) oder Link für eine Person, mit dem sie sich mit ORCID oder mit E-Mail-Adresse und Passwort registriert; für Konten mit Heimat hier (außer denen anderer Admins der "
                        "Organisation und Konten mit Rollen außerhalb der Organisation, die ein Plattform-Admin verwaltet) "
                        "Nutzertyp, Laufzeit, "
-                       "Befragungstypen (bis „Anlegen“), Sperre und Einmal-Link, höchstens im Rahmen der Organisation, und ohne "
+                       "Befragungstypen (bis „Anlegen“), Sperre und Einmal-Link, höchstens im Rahmen der Organisation (der "
+                       "Einmal-Link geht bei E-Mail-Versand nur an die Adresse des Kontos; ohne ihn wird er nur für Konten "
+                       "ohne Passwort angezeigt, ein vorhandenes Passwort setzt ein Plattform-Admin zurück), und ohne "
                        "E-Mail-Versand ihre Anfragen „Passwort vergessen?“ (Adresse und Zeitpunkt; mit Einmal-Link oder "
                        "„Erledigt“ beantwortet); "
                        "Gruppen der Organisation; Liste ihrer Befragungen mit Stand, Beteiligten und Zahl der "
@@ -250,7 +252,9 @@ def roles():
                        "one-time link) or a link for one person with which they register with ORCID or with an email address and a password; for accounts at home here (except those of other admins of the organisation and "
                        "accounts with roles beyond the organisation, which a site admin manages) "
                        "user type, period, survey "
-                       "types (up to “Create”), block and one-time link, at most within the organisation's limits, and without "
+                       "types (up to “Create”), block and one-time link, at most within the organisation's limits (with email "
+                       "the one-time link goes only to the account's address; without it, it is shown only for accounts "
+                       "without a password, and a site admin resets an existing password), and without "
                        "sending of email their requests “Forgot your password?” (address and time; answered with a "
                        "one-time link or “Done”); its "
                        "groups; the list of its surveys with state, people involved and number of participations. Existing "

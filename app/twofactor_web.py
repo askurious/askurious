@@ -47,7 +47,7 @@ def orcid_exempt(user=None):
         return False
     user = current_user if user is None else user
     return not (current_app.config.get("ADMIN_CODE_AFTER_ORCID", True)
-                and (twofactor._site_admin(user) or getattr(user, "is_admin", False)))
+                and (twofactor.site_admin(user)))
 
 
 def gate():
@@ -112,7 +112,7 @@ def admin_rights(user):
     ADMIN_CODE_AFTER_ORCID is off) (H2 of the audit
     2026-10-06; ADMIN_TOTP plays no part since #984, Abgleich 2026-10-15 T01-N4). Without the code the account acts
     like any other; nothing is asked on the way."""
-    if not getattr(user, "is_admin", False):
+    if not twofactor.site_admin(user):  # ADMIN_ORCIDS, not the column a sign-in brings in step
         return False
     from flask import has_request_context
 

@@ -1,5 +1,6 @@
 """The request's side of interview guides: the survey the request names and its guard."""
 from flask import abort, redirect, request, url_for
+from flask_login import current_user
 
 from app.extensions import db
 from app.interview import base
@@ -32,9 +33,11 @@ def guard():
             return None
     elif blueprint not in ("flow_page", "translations", "boards"):  # the setup wizard has steps for guides (app/wizard.py)
         return None
+    if not current_user.is_authenticated:
+        return None  # the page itself asks for the sign-in: nothing about the survey before it
     survey = db.session.get(Survey, survey_id)
-    if survey is None or survey.interview is None:
-        return None
+    if survey is None or survey.interview is None or survey.role_of(current_user) is None:
+        return None  # a guide of others: the page answers 404 as for one that does not exist
     if request.method != "GET":
         abort(404)
     target = "settings" if endpoint == "surveys.detail" else "export" if endpoint == "surveys.data" else "guide"

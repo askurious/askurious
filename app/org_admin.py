@@ -122,7 +122,7 @@ def _join_of(token):
         return None
     if "sv" in data and data["sv"] != auth._sign_in_version(inviter.id):  # links from before carry none: until they run out
         return None
-    if not (orgs.is_admin_of(inviter, org.id) or orgs._site_admin(inviter)):
+    if not (orgs.is_admin_of(inviter, org.id) or orgs.site_admin(inviter)):
         return None
     return org, inviter
 

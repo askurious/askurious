@@ -139,7 +139,7 @@ def offered(user, oauth=False):
 
 def monitors(user):
     """Whether the person may read the monitoring (monitoring:read): a site admin, or an admin of an organisation."""
-    return bool(getattr(user, "is_admin", False)) or bool(orgs.administered(user))
+    return orgs.site_admin(user) or bool(orgs.administered(user))
 
 
 def org_data_off(user):
