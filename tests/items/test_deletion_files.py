@@ -118,7 +118,7 @@ def test_l8_a_failed_cleanup_after_erasure_is_done_by_the_next_run(app, client, 
     assert "Geheimwort" not in open(os.path.join(folder, "data.csv"), encoding="utf-8").read()
 
 
-def test_l8_a_note_of_a_deletion_that_never_came_about_changes_nothing(app, client, survey):
+def test_l8_a_note_of_a_deletion_that_never_came_about_changes_nothing(app, client, survey, monkeypatch):
     uid = build(app, client)
     take(app.test_client(), uid, "Geheimwort")
     with app.app_context():
@@ -127,8 +127,14 @@ def test_l8_a_note_of_a_deletion_that_never_came_about_changes_nothing(app, clie
         folder = _snapshot(app, s.uid, pid)
         cleanup.note(s.uid, pids=[pid], period="answers")  # as if the commit after the note had failed
         retention.run()
-        assert cleanup.owed() == []
+        # while the deletion may still be on its way, the note keeps the id; the files stay as they are
+        assert cleanup.owed() == [s.uid]
         assert "Geheimwort" in open(os.path.join(folder, "data.csv"), encoding="utf-8").read()
+        monkeypatch.setattr(cleanup, "_age", lambda _uid: cleanup.DELETION_SETTLED + 1)  # rolled back for good
+        retention.run()
+        assert cleanup.owed() == []
+        with open(os.path.join(folder, "data.csv"), encoding="utf-8") as f:
+            assert "Geheimwort" in f.read()
 
 
 def test_l8_a_failed_cleanup_after_a_period_is_done_by_the_next_run(app, client, survey, monkeypatch):

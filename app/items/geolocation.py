@@ -294,6 +294,15 @@ def _cut(value, level):
     return new
 
 
+def _coarsened(answers, key, level):
+    """The answers with every value of the element `key` cut to `level`."""
+    new = dict(answers or {})
+    for k, value in (answers or {}).items():
+        if k.split("#")[0] == key and isinstance(value, dict):
+            new[k] = _cut(value, level)
+    return new
+
+
 def coarsen_item(item, level):
     """The storage level of `item` became coarser while answers exist: bring every stored answer to the new level at
     once, so nothing finer stays than the element now names (and than the period "personal" and the export look
@@ -303,16 +312,19 @@ def coarsen_item(item, level):
     from app.models import Response
 
     key, table, n = str(item.id), Response.__table__, 0
-    for rid, answers in db.session.execute(db.select(Response.id, Response.answers).filter(
+    for rid, answers, version in db.session.execute(db.select(Response.id, Response.answers, Response.version).filter(
             Response.survey_id == item.survey.id)).all():
-        new = dict(answers or {})
-        for k, value in (answers or {}).items():
-            if k.split("#")[0] == key and isinstance(value, dict):
-                new[k] = _cut(value, level)
-        if new != (answers or {}):
-            db.session.execute(db.update(table).where(table.c.id == rid)
-                               .values(answers=new, version=table.c.version + 1))
-            n += 1
+        for _attempt in range(5):  # a page sent meanwhile raised the version: read it again, never write over it
+            new = _coarsened(answers, key, level)
+            if new == (answers or {}):
+                break
+            done = db.session.execute(db.update(table).where(table.c.id == rid, table.c.version == version)
+                                      .values(answers=new, version=table.c.version + 1)).rowcount
+            if done:
+                n += 1
+                break
+            answers, version = db.session.execute(db.select(Response.answers, Response.version)
+                                                  .filter(Response.id == rid)).one()
     if n:
         from app import seal
 

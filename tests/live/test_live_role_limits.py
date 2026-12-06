@@ -43,3 +43,26 @@ def test_viewers_see_only_the_current_run_on_the_slides(app, client):
     assert viewer.get(f"/presenter/{code}/slides?vergleich={old}").status_code == 403
     assert 'name="durchgang"' not in viewer.get(f"/presenter/{code}/slides").get_data(as_text=True)
     assert client.get(f"/presenter/{code}/slides?durchgang={old}").status_code == 200
+
+
+def test_marking_a_run_as_trial_needs_admin(app, client):
+    """Security review 2026-12-06: which answers count is decided by admins, as deleting and merging runs."""
+    code, sid, _block = make(app, client)
+    editor = _member(app, sid, "editor")
+    run = steer(client, code, action="start")["run"]["id"]
+    assert "Als Probe kennzeichnen" not in editor.get(f"/presenter/{code}").get_data(as_text=True)
+    assert not steer(editor, code, action="run_test", run=run, on="1")["run"].get("test")
+    assert steer(client, code, action="run_test", run=run, on="1")["run"].get("test")
+
+
+def test_a_quiz_slider_takes_no_nan_or_infinity(app, client):
+    code, sid, block = make(app, client)
+    q = add(app, client, sid, block, "slider", question="Wie viel?")
+    st = steer(client, code, action="quiz_set", item=q, on="1", value="nan", tol="inf")
+    entry = st.get("quiz", {}).get(str(q)) or _quiz(app, sid, q)
+    assert entry["value"] is None and entry["tol"] == 0
+
+
+def _quiz(app, sid, q):
+    with app.app_context():
+        return (db.session.get(Survey, sid).live.get("quiz") or {})[str(q)]

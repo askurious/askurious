@@ -106,8 +106,11 @@ def _row(survey, run_id, item_id):
 
 
 def ink_row(survey, run_id, item_id):
-    """The strokes of one slide in one run, a new empty row if there are none yet. The caller commits."""
-    row = _row(survey, run_id, item_id)
+    """The strokes of one slide in one run, a new empty row if there are none yet, held until the caller commits
+    (FOR UPDATE on PostgreSQL): two saves at once apply their strokes one after the other, neither writes over the
+    other's."""
+    row = db.session.scalar(db.select(LiveInk).filter_by(survey_id=survey.id, run_id=run_id, item_id=item_id)
+                            .with_for_update())
     if row is None:
         row = LiveInk(survey_id=survey.id, run_id=run_id, item_id=item_id, strokes=[], rev=0)
         db.session.add(row)

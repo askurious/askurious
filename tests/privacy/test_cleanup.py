@@ -137,3 +137,26 @@ def test_a_deletion_rolled_back_keeps_survey_and_files(app, client, survey):
         os.utime(cleanup._path(uid), (old, old))
         cleanup.retry(utcnow())
         assert os.path.isdir(folder) and cleanup.read(uid) == {}
+
+
+def test_ids_of_a_deletion_not_yet_committed_stay_in_the_note(app, client, survey):
+    """Security review 2026-12-06: the housekeeping ran between the note of a deletion and its commit, found the
+    participations still there and took all ids out of the note; a failure after the commit then left their files.
+    Ids still held by a participation (or a person of a diary study) stay until the note has settled."""
+    import os
+
+    from app import cleanup
+    from app.extensions import db
+    from app.models import Response, Survey, utcnow
+
+    with app.app_context():
+        s = db.session.get(Survey, 1)
+        db.session.add(Response(survey_id=s.id, pid="still-here", status=Response.ACTIVE))
+        db.session.commit()
+        cleanup.note(s.uid, pids=["still-here", "gone"])
+        cleanup.retry(utcnow())
+        assert cleanup.read(s.uid).get("pids") == ["still-here"]  # "gone" was cleaned, the other one waits
+        old = time.time() - cleanup.DELETION_SETTLED - 60
+        os.utime(cleanup._path(s.uid), (old, old))
+        cleanup.retry(utcnow())
+        assert not cleanup.read(s.uid).get("pids")  # rolled back for good: the note lets go of it

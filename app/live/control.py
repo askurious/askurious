@@ -1,4 +1,5 @@
 """Settings of a live session and the presenter's controls during a run."""
+import math
 import time
 
 from flask import abort, flash, jsonify, redirect, render_template, request, url_for
@@ -346,7 +347,10 @@ def _set_question(survey, st, action):
                 seconds = request.form.get("seconds", type=int)
                 entry = {"seconds": max(5, min(seconds, 600)) if seconds else None}
                 if item.type == "slider":
-                    entry.update(value=request.form.get("value", type=float), tol=abs(request.form.get("tol", type=float) or 0))
+                    value, tol = request.form.get("value", type=float), request.form.get("tol", type=float)
+                    value = value if value is not None and math.isfinite(value) else None  # "nan", "inf": no number
+                    tol = tol if tol is not None and math.isfinite(tol) else 0
+                    entry.update(value=value, tol=abs(tol))
                 else:
                     codes = {o["code"] for o in item.kind.options(item, survey.default_language)}
                     entry["correct"] = [c for c in request.form.getlist("correct") if c in codes]
@@ -403,7 +407,9 @@ def _change_runs(survey, st, action, first, gone_pids):
             st["run"]["test"] = True
     elif action == "run_test":  # a run marked as a trial ("Probe", T-23): its participations are test ones
         run_id, on = request.form.get("run", type=int), bool(request.form.get("on"))
-        if run_id == st["run"]["id"]:
+        if not survey.can(current_user, "admin"):  # it decides which answers count, as deleting and merging runs
+            run_id = None
+        elif run_id == st["run"]["id"]:
             st["run"] = {**st["run"], "test": on}
         elif run_id in {r["id"] for r in st["runs"]}:
             st["runs"] = [{**r, "test": on} if r["id"] == run_id else r for r in st["runs"]]

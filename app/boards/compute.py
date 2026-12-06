@@ -59,7 +59,7 @@ from app.boards.tiles import (
     tiles_of,
 )
 from app.extensions import db
-from app.models import Response, Survey, utcnow
+from app.models import Response, utcnow
 from app.ui_i18n import tr
 
 
@@ -424,7 +424,9 @@ def stepped(board, only=None):
     has a file of its own (state(live=True)). Also once the survey is paused or ended (A-2 of the review of
     2026-10-03): the newest state at that moment could be one person beyond the last step, and pausing again and
     again would show each one; the step goes on only by at least MIN_CELL, as while it ran."""
-    return (board.survey.status in (Survey.RUNNING, Survey.CLOSED) and not only
+    # has_run: also once it ran and is a draft again for changes; its links stay open, and the state without steps
+    # would show the participations since the last step one by one
+    return (board.survey.has_run and not only
             and any(t["key"].startswith(("item:", "quota:")) for t in tiles_of(board)))
 
 

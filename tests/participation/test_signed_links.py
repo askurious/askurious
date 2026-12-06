@@ -225,3 +225,33 @@ def test_a_once_only_value_taken_over_by_another_participation_leaves_the_links_
             assert panel_web.values_of(s, SimpleNamespace(id=None, params={})) == {"PID": "p1", "src": "x"}
             assert panel_web.values_of(s, SimpleNamespace(id=3, params={"PID": "p1", "src": "x"})) == {"PID": "p1", "src": "x"}
             assert panel_web.values_of(s, SimpleNamespace(id=3, params={"src": "x"})) == {"src": "x"}
+
+
+def test_an_unreadable_key_lets_no_signed_entry_link_in(app, client, survey):
+    """Security review 2026-12-06: a key that cannot be decrypted any more signed "" and the comparison stood in "-"
+    for it, so "&sig=-" passed. Now no link passes until a new key is stored."""
+    uid = entry_survey(app, client)
+    with app.app_context():
+        s = db.session.get(Survey, 1)
+        s.panel = {**s.panel, "sign": {**s.panel["sign"], "key": "not-a-token"}}
+        db.session.commit()
+    for query in ("?PID=p7&sig=-", "?PID=p7&sig=", "?PID=p7&sig=" + mac(f"http://localhost/s/{uid}?PID=p7&").hex()):
+        assert app.test_client().get(f"/s/{uid}{query}").status_code == 400, query
+
+
+def test_a_participation_in_a_block_loaded_at_once_is_not_only_begun(app):
+    """Security review 2026-12-06: pages of a block loaded at once are stored without counting as sent; such a
+    participation idle for the takeover time is further along than its consent and keeps its once-only ID."""
+    from datetime import timedelta
+    from types import SimpleNamespace
+
+    from app.models import utcnow
+
+    long_ago = utcnow() - timedelta(hours=2)
+
+    def response(layout):
+        return SimpleNamespace(status=Response.ACTIVE, layout=layout, last_active_at=long_ago, started_at=long_ago)
+
+    with app.app_context():
+        assert panel._only_begun(response({"sent": 1}))
+        assert not panel._only_begun(response({"sent": 1, "bl": {"start": 1, "done": {"2": 1}}}))

@@ -435,19 +435,22 @@ def send(survey, response, item, message, lang):
         _settle(mine, "crisis" if crisis else "error")
         return {"error": words["error"], "crisis": crisis}, 502
     millis = int((time.monotonic() - started) * 1000)
-    _settle(mine, "crisis" if crisis else "ok")
+    if _settle(mine, "crisis" if crisis else "ok") is None:
+        return {"error": words["error"], "crisis": crisis}, 410  # deleted meanwhile: nothing of it is kept
     _store(response, item, "assistant", reply, "ok", row, system, tokens=tokens, millis=millis)
     return {"reply": reply, "crisis": crisis, "left": max(kind.max_messages(item) - len(done) - 1, 0)}, 200
 
 
 def _settle(turn_id, status):
     """The participant's message stored as waiting has its outcome: answered ("ok"), not answered ("error"), or
-    "crisis" (the hint to help was shown, whatever the model did). It stays in the log either way."""
+    "crisis" (the hint to help was shown, whatever the model did). It stays in the log either way. Returns the turn,
+    or None when it is gone: the participation was deleted while the model answered."""
     from app.models import AiChatTurn
 
     turn = db.session.get(AiChatTurn, turn_id)
     if turn is not None:
         turn.status = status
+    return turn
 
 
 def _call(row, history):
