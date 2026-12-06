@@ -38,9 +38,8 @@ def test_the_organisation_admin_sees_and_answers_a_request(app, client, monkeypa
     assert _requested(app) is not None
     page = admin.get(f"/org/{org_id}/people").data.decode()
     box = page.split('id="passwort-anfragen"')[1].split("</section>")[0]
-    # the account has a password and no mail goes out: the platform admins reset it, never a link on this screen
-    assert "Vergessliche Person" in box and MAIL in box and "Einmal-Link erzeugen" not in box
-    assert "setzen die Admins der Plattform zurück" in box
+    # the account has a password and no mail goes out: a link only for this open request of the person
+    assert "Vergessliche Person" in box and MAIL in box and "Einmal-Link erzeugen" in box
     assert 'title="Anfragen „Passwort vergessen?“">1</span>' in page                   # the number on the tab
     assert 'href="#passwort-anfragen"' in page.split('id="personen"')[1]                  # the mark in the list
     assert "angefragt am" in admin.get(f"/org/{org_id}/people/{uid}").data.decode()
@@ -51,12 +50,21 @@ def test_the_organisation_admin_sees_and_answers_a_request(app, client, monkeypa
     assert r.status_code == 302 and r.headers["Location"].endswith(f"/org/{org_id}/people")
     assert _requested(app) is None
     assert 'id="passwort-anfragen"' not in admin.get(f"/org/{org_id}/people").data.decode()
-    # asked again: an organisation's admin gets no link that signs in as the person (they see no survey content)
+    # no open request: no link for an account with a password
+    page = admin.post(f"/org/{org_id}/people/{uid}", data={"action": "link"}, follow_redirects=True).data.decode()
+    assert "/auth/password/" not in page and "solange die Person" in page
+    # asked again: the link appears once, answers the request, is logged and the person is told (Ralf 2026-12-06)
     app.test_client().post("/auth/forgot-password", data={"email": MAIL})
     assert _requested(app) is not None
     page = admin.post(f"/org/{org_id}/people/{uid}", data={"action": "link"}, follow_redirects=True).data.decode()
-    assert "/auth/password/" not in page and "setzen es die Admins der Plattform zurück" in page
-    assert _requested(app) is not None
+    assert "/auth/password/" in page and _requested(app) is None
+    from app import join_notices
+
+    with app.app_context():
+        person = db.session.get(User, uid)
+        text = join_notices.take_reset(person)
+        assert "Kollegin" in text and "einen Einmal-Link für dein Passwort erzeugt" in text
+        assert join_notices.take_reset(person) is None                                  # once
 
 
 def test_no_request_of_an_account_the_admin_does_not_manage(app, client, monkeypatch):

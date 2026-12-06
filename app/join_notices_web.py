@@ -35,6 +35,7 @@ def show():
     user = current_user._get_current_object()
     before = user.display
     items = join_notices.take(user)
+    reset = join_notices.take_reset(user)
     if user.display == before:
         return None
     # its own step before the page: nothing of the request's work is in the session yet, and the mark must hold
@@ -43,4 +44,6 @@ def show():
     text = join_notices.message(items)
     if text:
         flash(text, "info")
+    if reset:
+        flash(reset, "warning")
     return None

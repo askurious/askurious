@@ -11,6 +11,7 @@ from app import (
     account_types_web,
     autosave,
     brand,
+    join_notices,
     kind_access,
     mail,
     org_admin,
@@ -536,7 +537,7 @@ def account(org_id, user_id):
     if waiting and waiting.get("user") == user.id:
         session.pop("org_link")
         link = secrets_box.decrypt(waiting.get("link"))
-    return render_template("org/account.html", org=org, user=user, row=row, link=link, link_way=link_way(user),
+    return render_template("org/account.html", org=org, user=user, row=row, link=link, link_way=link_way(user, row),
                            **org_admin._account_context(org, user))
 
 
@@ -602,22 +603,32 @@ def _account_block(org, user, row, block):
     return _account_saved(org, user)
 
 
-def link_way(user):
+def link_way(user, row=None):
     """How an organisation's admin hands this account a one-time link (the link signs in as the person): "mail" to the
-    address on file while mail is on, never on the screen; "screen" only for an account that has no password yet (a
-    new account, mail off); None for one with a password while mail is off: the admins of the platform reset it, so an
-    organisation's admins never sign in as one of their researchers (they see no content of their surveys)."""
+    address on file while mail is on, never on the screen; "screen" for an account that has no password yet (a new
+    account, mail off); "request" for one with a password while mail is off, only while its own request "Passwort
+    vergessen?" waits (`row`, its UserLogin): the link is shown once, logged, and the person is told at the next page
+    after signing in (app/join_notices.py, reset_by_org; Ralf 2026-12-06). None otherwise: no link for an account
+    whose person did not ask."""
     if mail.enabled():
         return "mail"
-    return None if passwords.has_password(user) else "screen"
+    if not passwords.has_password(user):
+        return "screen"
+    return "request" if row is not None and row.reset_requested_at is not None else None
 
 
 def _account_link(org, user, row):
-    way = link_way(user)
+    way = link_way(user, row)
     if way is None:
-        flash(de_en("Das Konto hat schon ein Passwort. Ohne E-Mail-Versand setzen es die Admins der Plattform zurück.",
-                    "The account already has a password. Without mail, the platform admins reset it."), "error")
+        flash(de_en("Das Konto hat schon ein Passwort. Einen Einmal-Link gibt es dafür nur, solange die Person "
+                    "„Passwort vergessen?“ angefragt hat.",
+                    "The account already has a password. A one-time link for it is only offered while the person's "
+                    "request “Forgot your password?” is open."), "error")
         return redirect(url_for("org.account", org_id=org.id, user_id=user.id))
+    if way == "request":
+        # the person hears of it at the next page after signing in, whoever uses the link
+        join_notices.reset_by_org(user, org.name, current_user.display_name)
+        security_log.event("org_password_reset_link", by=current_user.id, account=user.id, target=f"org {org.id}")
     token = passwords.new_link_token(user, current_user)
     passwords.request_done(row)
     db.session.commit()
