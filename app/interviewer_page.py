@@ -3,7 +3,18 @@ the interviewer's home and signing out. What a link may do and who holds it stan
 pages (architecture review 2026-11-29, E5)."""
 import secrets
 
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    flash,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from flask_login import current_user, login_required
 
 from app import autosave, hosts, interviewer
@@ -410,4 +421,7 @@ def logout(code):
         if access is not None and access.survey_id == survey.id and entry.get("r") == access.revision:
             interviewer._drop_device(access, entry.get("d"))
     interviewer._forget(survey)
-    return render_template("interviewer/start.html", survey=survey, problem=None, hints=interviewer.HINTS_VERSION, left=True)
+    response = make_response(render_template("interviewer/start.html", survey=survey, problem=None,
+                                             hints=interviewer.HINTS_VERSION, left=True))
+    response.headers["Clear-Site-Data"] = '"cache"'  # the pages of the guide this device held (see auth_page.logout)
+    return response

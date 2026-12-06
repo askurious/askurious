@@ -7,7 +7,8 @@
 // - Its files under /static/ (each address carries the hash of its content, ?v=): from here when kept, else fetched.
 // - Nothing else is touched: saves, recording pieces and every other page go to the network as before.
 // Privacy: the copy holds the notes of that interview; it goes when the interview ends (message "drop" from
-// interview.js), and every copy older than 12 hours goes the next time this worker runs. The field kit of the offline
+// interview.js), when the server answers the page with a sign-in, a missing right or no such page, and every copy
+// older than 12 hours goes the next time this worker runs. The field kit of the offline
 // mode (/guide/<code>/offline, app/interview/offline.py) holds only the guide; its copy lasts 7 days.
 "use strict";
 var PAGES = "askurious-iv-pages-1", FILES = "askurious-iv-files-1", MAX_AGE = 12 * 3600 * 1000, WAIT = 6000;
@@ -40,9 +41,11 @@ self.addEventListener("message", function (e) {
   var d = e.data || {};
   if (d.drop) e.waitUntil(caches.open(PAGES).then(function (c) { return c.delete(d.drop, { ignoreVary: true }); }).then(sweep));
   // the first visit: the page loaded before this worker ran, so it names itself and its files to be kept now
-  if (d.keep && isPage(new URL(d.keep))) {
-    e.waitUntil(fetch(d.keep, { credentials: "same-origin" }).then(function (res) {
-      if (res.ok && !res.redirected) return keepPage(new Request(d.keep), res);
+  var keep = null;
+  try { keep = d.keep ? new URL(d.keep, self.location.origin) : null; } catch (err) { keep = null; }
+  if (keep && keep.origin === self.location.origin && isPage(keep)) {
+    e.waitUntil(fetch(keep.href, { credentials: "same-origin" }).then(function (res) {
+      if (res.ok && !res.redirected) return keepPage(new Request(keep.href), res);
       return null;
     }).catch(function () { /* offline already: the next visit keeps it */ }));
   }
@@ -89,6 +92,8 @@ self.addEventListener("fetch", function (e) {
       fetch(req).then(function (res) {
         clearTimeout(timer);
         if (res.ok && !res.redirected && (res.headers.get("Content-Type") || "").indexOf("text/html") === 0) e.waitUntil(keepPage(req, res));
+        // signed out, the right gone or the interview gone: the server answers, so the copy kept here goes as well
+        else if (res.redirected || [401, 403, 404, 410].indexOf(res.status) >= 0) e.waitUntil(caches.open(PAGES).then(function (c) { return c.delete(req.url); }));
         give(res);
       }, function () {
         clearTimeout(timer);

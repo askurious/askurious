@@ -10,7 +10,10 @@
 // - Sync (with a network, by itself or "Alles abgleichen"): each interview as a whole (app/interview/offline.sync),
 //   its recording piece by piece, its end; then the device deletes its copy.
 // - interview.js runs once per page, so the next interview starts from a fresh page: the key of this tab is kept in
-//   IndexedDB for the tab (sessionStorage names it) and dropped by "Sperren", a closed tab or after 12 hours.
+//   IndexedDB only wrapped with a random key that lives in this tab's sessionStorage alone, so the copy on the disk
+//   opens nothing once the tab is closed; "Sperren" and 12 hours drop it as well.
+// - A new device takes a PIN of at least MIN_PIN characters, letters as well as digits: the check value lies on the
+//   device, so a short PIN of digits could be tried out on a lost device.
 (function () {
   "use strict";
   var root = document.querySelector("[data-interview][data-offline]");
@@ -22,7 +25,7 @@
   var newForm = kit.querySelector("[data-kit-new]"), codeBox = kit.querySelector("[data-kit-code]");
   var guide = root.getAttribute("data-guide"), csrf = root.getAttribute("data-csrf");
   var packUrl = root.getAttribute("data-pack-url"), syncUrl = root.getAttribute("data-sync-url");
-  var ROUNDS = 600000, TAB = "askurious-offline-tab", NEXT = "askurious-offline-next", enc = new TextEncoder(), dec = new TextDecoder();
+  var ROUNDS = 600000, MIN_PIN = 10, TAB = "askurious-offline-tab", NEXT = "askurious-offline-next", enc = new TextEncoder(), dec = new TextDecoder();
   var key = null, pack = null, current = null, syncing = false, resolveReady;
 
   function say(text, bad) { stateEl.textContent = text || ""; stateEl.classList.toggle("danger-text", !!bad); }
@@ -58,8 +61,9 @@
   // --- crypto ----------------------------------------------------------------------------------------------------------
   function derive(pin, salt) {
     return crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveKey"]).then(function (base) {
+      // extractable only to be wrapped for this tab (remember); it never leaves the page unwrapped
       return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: ROUNDS, hash: "SHA-256" }, base,
-                                     { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+                                     { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
     });
   }
   function sealBytes(bytes) {
@@ -95,16 +99,29 @@
       }, function () { key = null; throw new Error("pin"); });
     });
   }
-  function remember() {  // this tab stays unlocked across its own reloads
-    var tab = Math.random().toString(36).slice(2);
-    try { sessionStorage.setItem(TAB, tab); } catch (e) { return Promise.resolve(); }
-    return put("meta", "session", { tab: tab, key: key, at: Date.now() });
+  function hex(bytes) { return Array.prototype.map.call(bytes, function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
+  function unhex(text) { return new Uint8Array((text.match(/../g) || []).map(function (h) { return parseInt(h, 16); })); }
+  function remember() {  // this tab stays unlocked across its own reloads: the key wrapped, its wrapper in this tab only
+    var raw = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+    var tab = hex(crypto.getRandomValues(new Uint8Array(16)));
+    try { sessionStorage.setItem(TAB, JSON.stringify({ tab: tab, w: hex(raw) })); } catch (e) { return Promise.resolve(); }
+    return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["wrapKey"]).then(function (wrapper) {
+      return crypto.subtle.wrapKey("raw", key, wrapper, { name: "AES-GCM", iv: iv });
+    }).then(function (wrapped) {
+      return put("meta", "session", { tab: tab, wrapped: new Uint8Array(wrapped), iv: iv, at: Date.now() });
+    });
   }
   function recall() {
-    var tab = null;
-    try { tab = sessionStorage.getItem(TAB); } catch (e) { /* none */ }
+    var mine = null;
+    try { mine = JSON.parse(sessionStorage.getItem(TAB) || "null"); } catch (e) { /* none */ }
     return get("meta", "session").then(function (s) {
-      if (s && tab && s.tab === tab && Date.now() - s.at < 12 * 3600 * 1000) { key = s.key; return true; }
+      if (s && s.wrapped && mine && s.tab === mine.tab && Date.now() - s.at < 12 * 3600 * 1000) {
+        return crypto.subtle.importKey("raw", unhex(mine.w), "AES-GCM", false, ["unwrapKey"]).then(function (wrapper) {
+          return crypto.subtle.unwrapKey("raw", s.wrapped, wrapper, { name: "AES-GCM", iv: s.iv },
+                                         { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+        }).then(function (k) { key = k; return true; }, function () { return del("meta", "session").then(function () { return false; }); });
+      }
+      // another tab's, too old, or kept unwrapped by an older version of this page: gone
       if (s) return del("meta", "session").then(function () { return false; });
       return false;
     });
@@ -371,6 +388,10 @@
     lockForm.addEventListener("submit", function (e) {
       e.preventDefault();
       var pin = lockForm.querySelector("[data-kit-pin]").value, again = lockForm.querySelector("[data-kit-pin2]").value;
+      if (first && pin.length < MIN_PIN) {
+        say(de_en("Die PIN braucht mindestens {n} Zeichen, gern Buchstaben und Ziffern.", "The PIN needs at least {n} characters, letters and digits welcome.").replace("{n}", MIN_PIN), true);
+        return;
+      }
       if (first && pin !== again) { say(de_en("Die beiden PINs sind verschieden.", "The two PINs differ."), true); return; }
       say(de_en("Wird entsperrt …", "Unlocking …"));
       unlock(pin).then(function () { return remember(); }).then(opened, function () {
