@@ -24,7 +24,8 @@ in `manifest.json` prüfen, Modelle und Modellvorbereitung ändern sich nicht.
 
 Seit 24.10.2026 sind NLTK 3.10.4 (statt 3.10.3, GHSA-8mgp-746c-j5xp behoben) und
 setuptools 84.1.0 (statt 78.1.0, alle gemeldeten Befunde behoben) sowie filelock
-4.2.1 (statt 3.32.3, GHSA-v4x8-3wr5-3wq8 und zwei Windows-Befunde behoben) festgelegt;
+4.2.1 (statt 3.32.3, GHSA-v4x8-3wr5-3wq8 und zwei Windows-Befunde behoben) festgelegt,
+seit 06.12.2026 filelock 4.3.3 (30 am 04.12.2026 gemeldete Befunde zu Sperrdateien, behoben ab 4.3.0);
 setuptools bleibt installiert, weil PyTorch 2.8 es unter Python 3.12 verlangt
 (`pip check` im Dockerfile), der Dienst importiert es nicht. Für PyTorch 2.8.0
 und Transformers 4.57.6 meldet OSV weiter Befunde: WhisperX 3.8.6 verlangt

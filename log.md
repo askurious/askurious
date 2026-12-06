@@ -8921,3 +8921,7 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Server-Log 2026-12-05 00:00 MEZ (housekeeping, Feldende in der Mitternachtsrunde): „stamping after closing the fieldwork failed“, InvalidRequestError „session is in 'committed' state“. seal.anchor_now las im after_commit-Hook (_stamp_after_commit, mit SEAL_MERKLE) die Befragungen über die gerade abgeschlossene Sitzung; SQLAlchemy lehnt dort jede Anweisung ab. Der Stempel am Feldende wurde nur als Fehler geloggt und wartete auf die nächste Runde.
 - anchor_now liest jetzt über eine eigene Verbindung (db.engine.connect); das Einreihen des Jobs „seal_anchor“ tat das schon (background_jobs.enqueue).
 - Test tests/exports/test_seal_jobs.py::test_the_close_of_the_fieldwork_queues_its_stamp_from_the_commit_hook geht den echten Weg über /close und den Hook; mit dem alten Code rot.
+
+## 2026-12-06: WhisperX-Image – filelock 4.3.3
+
+- Wartungslauf 2026-12-06 04:37 MEZ: OSV meldet für filelock 4.2.1 im WhisperX-Image 30 neue Befunde (veröffentlicht 2026-12-04, niedrig bis mittel, alle zu Sperrdateien bei mehreren lokalen Nutzern), behoben ab 4.3.0. Pin auf 4.3.3 angehoben (reines Python, keine Obergrenze bei torch 2.8, huggingface-hub 0.36.2, transformers 4.57.6); README, THIRD_PARTY_LICENSES und Mindestversion im Test nachgezogen. Das Image wird von Hand neu gebaut.
