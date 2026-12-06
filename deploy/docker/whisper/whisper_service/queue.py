@@ -9,7 +9,7 @@ import threading
 import time
 from contextlib import contextmanager
 
-from . import estimates
+from . import estimates, formats
 from .checkpoints import MAX_BYTES
 
 
@@ -94,6 +94,8 @@ class Queue:
                     target.write(chunk)
             if not size:
                 raise ValueError("empty_audio")
+            if formats.of(destination) is None:
+                raise ValueError("unsupported_audio")  # ffmpeg is never left to guess the container (formats.py)
             now = time.time()
             duration = estimates.duration(destination, self.settings.max_seconds)
             with self.connect() as db:

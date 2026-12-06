@@ -68,6 +68,7 @@ def ml(tmp_path, monkeypatch):
         monkeypatch.setitem(sys.modules, name, module)
     monkeypatch.setattr(pipeline.importlib.metadata, 'version', lambda name: 'test-version')
     monkeypatch.setattr(pipeline.subprocess, 'run', lambda *a, **kw: SimpleNamespace(stdout=b'\0\0' * 16000 * 60))
+    monkeypatch.setattr(pipeline.formats, 'of', lambda path: 'ogg')  # no file behind 'unused'
     monkeypatch.setattr(pipeline, 'trim_memory', lambda: None)
     monkeypatch.setattr(pipeline.logging, 'disable', lambda level: None)
     monkeypatch.setattr(pipeline, 'CACHE', pipeline.ModelCache())
@@ -132,7 +133,7 @@ def test_german_alignment_never_falls_back_to_the_nc_default(ml):
 
 
 def submit(queue):
-    return queue.submit(io.BytesIO(b'synthetic'), options({}))
+    return queue.submit(io.BytesIO(b'OggS synthetic'), options({}))
 
 
 def progress(queue, job, stage='diarizing', completed=None):

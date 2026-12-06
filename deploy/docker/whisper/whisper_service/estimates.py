@@ -3,6 +3,7 @@ import json
 import math
 import subprocess
 
+from . import formats
 from .checkpoints import STAGES
 
 
@@ -22,8 +23,12 @@ def metadata(data):
 
 def duration(path, limit=10800):
     try:
-        reply = subprocess.run(['ffprobe', '-v', 'error', '-protocol_whitelist', 'file,pipe', '-show_entries', 'format=duration:stream=duration',
-                                '-of', 'json', str(path)], capture_output=True, timeout=3, check=True)
+        container = formats.of(path)
+        if container is None:
+            return None
+        reply = subprocess.run(['ffprobe', '-v', 'error', '-protocol_whitelist', 'file', '-f', container,
+                                '-show_entries', 'format=duration:stream=duration', '-of', 'json', str(path)],
+                               capture_output=True, timeout=3, check=True)
         data = json.loads(reply.stdout)
         values = [data.get('format', {}).get('duration')] + [s.get('duration') for s in data.get('streams', [])]
         for item in values:

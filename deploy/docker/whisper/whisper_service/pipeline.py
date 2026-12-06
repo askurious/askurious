@@ -11,6 +11,7 @@ import time
 from dataclasses import is_dataclass, replace
 from pathlib import Path
 
+from . import formats
 from .checkpoints import Checkpoint
 
 
@@ -131,8 +132,12 @@ def process(job, reuse=False):
     progress(job, "decoding")
     # Bound decompression before loading the model, including recordings without duration metadata. The input only
     # from a local file: no playlist or demuxer may reach another protocol (Abgleich 2026-10-15, NB-9/NB-10).
+    # The container is named (formats.py), never probed: no playlist or list demuxer for a file that starts like one.
+    container = formats.of(job["audio"])
+    if container is None:
+        raise ValueError("unsupported_audio")
     decoded = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-threads", "1", "-protocol_whitelist", "file",
-                              "-i", job["audio"],
+                              "-f", container, "-i", job["audio"],
                               "-t", str(job["max_seconds"] + 1), "-f", "s16le", "-ac", "1", "-ar", "16000", "pipe:1"],
                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True)
     audio = np.frombuffer(decoded.stdout, dtype="<i2").astype(np.float32) / 32768.0
