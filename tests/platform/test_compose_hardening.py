@@ -342,7 +342,7 @@ def test_whisperx_fixable_vulnerabilities_are_fixed_and_the_rest_has_owner_and_d
     pinned = dict(check_vulnerabilities.pins(os.path.join(DOCKER, "whisper", "requirements.txt")))
     version = lambda text: tuple(int(part) for part in text.split("+")[0].split("."))  # noqa: E731
     assert version(pinned["nltk"]) >= (3, 10, 4) and version(pinned["setuptools"]) >= (84, 1, 0)
-    assert version(pinned["filelock"]) >= (4, 2, 1)   # GHSA-v4x8-3wr5-3wq8, found by the check on 2026-10-24
+    assert version(pinned["filelock"]) >= (4, 3, 0)   # GHSA-v4x8-3wr5-3wq8 (2026-10-24), 30 lock-file advisories (2026-12-06)
     path = os.path.join(DOCKER, "whisper", "osv-accepted.txt")
     lines = [line for line in _read("deploy", "docker", "whisper", "osv-accepted.txt").splitlines()
              if line.split("#", 1)[0].strip()]
