@@ -8,6 +8,7 @@ from app import autosave, edit_guard, undo
 from app.conditions import ByLanguage
 from app.extensions import db
 from app.lang import de_en
+from app.links_web import same_site_path
 from app.models import Contact, Survey, SurveyMember, utcnow
 
 bp = Blueprint("surveys", __name__, url_prefix="/surveys")
@@ -325,7 +326,8 @@ def get_survey(survey_id, need=None):
         flash(de_en("Dafür fehlen die Rechte: Ihre Rolle ist „{role}“, nötig ist „{need}“.",
                     "You lack the rights for this: your role is “{role}”, “{need}” is needed.",
                     role=names[role][0], need=names[need][0]), "error")
-        target = request.referrer if request.method == "POST" and request.referrer else url_for("dashboard.index")
+        # back to the page the form came from, only a page of this site (as every other way back)
+        target = (same_site_path(request.referrer) if request.method == "POST" else "") or url_for("dashboard.index")
         abort(redirect(target))
     g.audit_survey = survey  # passed the check: the access log (app/audit.py) may note what is done with it
     return survey

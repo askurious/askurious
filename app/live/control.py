@@ -171,10 +171,12 @@ def _redirect_pages():
     survey_id = (request.view_args or {}).get("survey_id")
     if target is None or survey_id is None or request.method != "GET":
         return None
-    row = db.session.execute(db.select(Survey.code, Survey.live).filter_by(id=survey_id)).first()
-    if row is not None and row.live is not None:
-        return redirect(url_for(target, code=row.code))
-    return None
+    if not current_user.is_authenticated:
+        return None  # the page itself asks for the sign-in: no code of a survey before it
+    survey = db.session.get(Survey, survey_id)
+    if survey is not None and survey.live is not None and survey.role_of(current_user) is not None:
+        return redirect(url_for(target, code=survey.code))
+    return None  # a survey of others: the page answers 404 as for one that does not exist
 
 
 @bp.route("/<code>/control", methods=["POST"])

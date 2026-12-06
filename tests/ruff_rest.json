@@ -4,7 +4,7 @@
  },
  "app/account_types.py": {
   "BLE001": 2,
-  "SLF001": 4
+  "SLF001": 3
  },
  "app/accounts.py": {
   "SIM105": 1
@@ -130,7 +130,7 @@
   "SLF001": 1
  },
  "app/bulk_invites.py": {
-  "SLF001": 3
+  "SLF001": 2
  },
  "app/carry.py": {
   "SLF001": 1
@@ -740,19 +740,16 @@
   "SLF001": 1
  },
  "app/org_admin.py": {
-  "SLF001": 3
+  "SLF001": 2
  },
  "app/org_admin_page.py": {
-  "SLF001": 34
+  "SLF001": 33
  },
  "app/org_constructs.py": {
   "SLF001": 2
  },
  "app/org_delete.py": {
   "SLF001": 2
- },
- "app/org_links.py": {
-  "SLF001": 1
  },
  "app/org_links_page.py": {
   "SLF001": 4
@@ -959,9 +956,6 @@
  "app/signin.py": {
   "SLF001": 2
  },
- "app/signup_links.py": {
-  "SLF001": 1
- },
  "app/signup_links_page.py": {
   "SLF001": 9
  },
@@ -1110,7 +1104,7 @@
   "SLF001": 6
  },
  "app/twofactor_web.py": {
-  "SLF001": 3
+  "SLF001": 2
  },
  "app/undo.py": {
   "SLF001": 1

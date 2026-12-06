@@ -10,7 +10,9 @@ from app import (
     account_types,
     account_types_web,
     autosave,
+    brand,
     kind_access,
+    mail,
     org_admin,
     org_admin_web,
     orgs,
@@ -102,6 +104,7 @@ def people(org_id):
                            default_type=account_types.default_type(org.id), left=orgs.accounts_left(org),
                            active="people", page=listing, chosen=chosen, kinds_only=kinds_only, period=period,
                            requests=org_admin.reset_requests(org, current_user),
+                           link_way=link_way,
                            cap=kind_access.org_cap(org), group_options=[(x.id, x.name) for x in groups_here])
 
 
@@ -533,7 +536,8 @@ def account(org_id, user_id):
     if waiting and waiting.get("user") == user.id:
         session.pop("org_link")
         link = secrets_box.decrypt(waiting.get("link"))
-    return render_template("org/account.html", org=org, user=user, row=row, link=link, **org_admin._account_context(org, user))
+    return render_template("org/account.html", org=org, user=user, row=row, link=link, link_way=link_way(user),
+                           **org_admin._account_context(org, user))
 
 
 def _account_saved(org, user, said=True):
@@ -598,15 +602,39 @@ def _account_block(org, user, row, block):
     return _account_saved(org, user)
 
 
-def _account_link(org, user, row):
-    from app import brand, passwords
+def link_way(user):
+    """How an organisation's admin hands this account a one-time link (the link signs in as the person): "mail" to the
+    address on file while mail is on, never on the screen; "screen" only for an account that has no password yet (a
+    new account, mail off); None for one with a password while mail is off: the admins of the platform reset it, so an
+    organisation's admins never sign in as one of their researchers (they see no content of their surveys)."""
+    if mail.enabled():
+        return "mail"
+    return None if passwords.has_password(user) else "screen"
 
-    token = passwords.new_link_token(user, current_user)  # shown on the page that follows and nowhere else
+
+def _account_link(org, user, row):
+    way = link_way(user)
+    if way is None:
+        flash(de_en("Das Konto hat schon ein Passwort. Ohne E-Mail-Versand setzen es die Admins der Plattform zurück.",
+                    "The account already has a password. Without mail, the platform admins reset it."), "error")
+        return redirect(url_for("org.account", org_id=org.id, user_id=user.id))
+    token = passwords.new_link_token(user, current_user)
     passwords.request_done(row)
     db.session.commit()
     link = brand.public_base() + url_for("auth.set_password", token=token)
     org_admin._log("one_time_link", account=user.id, target=f"org {org.id}")
-    return render_template("org/account.html", org=org, user=user, row=row, link=link, **org_admin._account_context(org, user))
+    if way == "mail":
+        passwords.mail_link(user, link, reset=False)  # to the address on file only, never shown
+        flash(de_en("Neuer Einmal-Link per E-Mail an {email} geschickt.", "New one-time link sent to {email} by email.",
+                    email=row.email), "success")
+        return redirect(url_for("org.account", org_id=org.id, user_id=user.id))
+    from flask import session
+
+    from app import secrets_box
+
+    # shown once on the page that follows (Post/Redirect/Get as for a new account); encrypted in the signed cookie
+    session["org_link"] = {"user": user.id, "link": secrets_box.encrypt(link)}
+    return redirect(url_for("org.account", org_id=org.id, user_id=user.id))
 
 
 def _account_request_done(org, user, row):

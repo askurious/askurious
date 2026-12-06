@@ -27,6 +27,7 @@ def _feedback_capture():
     return ""
 
 
+MCP_PATH = "/mcp"  # the agent interface (app/mcp.py): a token as well, never a cookie
 API_PATH = "/api/v1/"  # the public interface for programs (app/api/) and the token downloads before it
 
 
@@ -84,7 +85,7 @@ def install(app):
         (app/api/base.py). The session cookie is not opened either (app/cookies.py)."""
         from flask import g, request
 
-        if request.path.startswith(API_PATH):
+        if request.path.startswith(API_PATH) or request.path == MCP_PATH:
             from app.extensions import login_manager
 
             g._login_user = login_manager.anonymous_user()

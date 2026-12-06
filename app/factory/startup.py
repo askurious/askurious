@@ -77,3 +77,4 @@ def install(app):
 
             orgs.ensure_seed()  # the organisation everything started in, once (data; konzept-abteilungen-2026-10-15.md)
             account_types.ensure_per_org()  # each organisation its own types, "Mitarbeitende" at least (2026-10-16)
+            orgs.sync_site_admins()  # the mark of site admins as ADMIN_ORCIDS says now, not as at the last sign-in

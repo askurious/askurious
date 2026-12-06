@@ -89,7 +89,7 @@ def _rests(link):
 
     maker = db.session.get(User, link.created_by_id) if link.created_by_id else None
     return (maker is None or accounts.is_blocked(maker)
-            or not (orgs._site_admin(maker) or orgs.is_admin_of(maker, link.org_id)))
+            or not (orgs.site_admin(maker) or orgs.is_admin_of(maker, link.org_id)))
 
 
 def came_by(link):
