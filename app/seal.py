@@ -634,7 +634,8 @@ def _check_job(job):
             tell_broken(survey, row)
 
 
-background_jobs.register("seal_check", _check_job, stale=1800)
+# outside: pages of the participants' side show the state of the seal too; it only checks
+background_jobs.register("seal_check", _check_job, stale=1800, outside=True)
 
 
 def status(survey, max_age=None):
@@ -1108,7 +1109,8 @@ def _anchor_job(job):
 
 
 # quick: one call to the timestamp service, so an upload that takes long does not hold up the check code
-background_jobs.register("seal_anchor", _anchor_job, attempts=2, waits=(60,), stale=300, quick=True)
+# outside: the close of the fieldwork by the last participation queues it on the participants' side; it only stamps
+background_jobs.register("seal_anchor", _anchor_job, attempts=2, waits=(60,), stale=300, quick=True, outside=True)
 
 
 def anchor_due():

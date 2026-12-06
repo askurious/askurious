@@ -1,7 +1,7 @@
 # Target topology; restart.sh and transition.py handle the staged rollout. Compose >= 2.24.4.
 services:
   db:
-    networks: !override {backend: {}, researcher-back: {}, brand-backend: {}, brand-researcher-back: {}}
+    networks: !override {backend: {}, researcher-back: {}, brand-backend: {}, brand-researcher-back: {}, interviewer-back: {}}
   # the participants' containers share no network with the researchers' container (audit 2026-10-22, E-01, stage 2b):
   # a break-in there reaches neither researcher:8000 (past nginx, its rate limits and blocked paths, with a forged
   # X-Forwarded-For) nor the Rechenknecht; they queue the cancels of transcriptions in the database (whisper_cancel)
@@ -12,11 +12,13 @@ services:
   # the interviewers' containers (profile "interviewer"): as the participants', no network with the researchers'
   # container and none with the Rechenknecht; nginx and the status page reach them on "frontend", which is also their
   # way out (the own AI access of whoever asks for suggestions when coding). WhisperX on a network of their own: on
-  # whisper-net they would reach researcher:8000 past nginx
+  # whisper-net they would reach researcher:8000 past nginx. Networks of their own, apart from the participants'
+  # containers too (security review 2026-12-06): those hold neither the Whisper token nor the recordings, and a break-in
+  # there must not reach interviewer-a:8000 past nginx; nginx and the status page reach them on interviewer-front
   interviewer-a:
-    networks: !override {frontend: {}, backend: {}, interviewer-whisper: {}}
+    networks: !override {interviewer-front: {}, interviewer-back: {}, interviewer-whisper: {}}
   interviewer-b:
-    networks: !override {frontend: {}, backend: {}, interviewer-whisper: {}}
+    networks: !override {interviewer-front: {}, interviewer-back: {}, interviewer-whisper: {}}
   whisper:
     networks: !override {whisper-net: {}, interviewer-whisper: {}}
   researcher:
@@ -40,8 +42,9 @@ services:
         aliases: ["${RESEARCHER_HOST:-askurious.de}", "${PARTICIPANT_HOST:-ask.askurious.de}", "${STATUS_HOST:-status.askurious.de}", "${INTERVIEWER_HOST:-interview.invalid}"]
       brand-frontend: {}
       brand-researcher-front: {}
+      interviewer-front: {}
   status:
-    networks: !override {frontend: {}, researcher-front: {}, brand-frontend: {}, brand-researcher-front: {}}
+    networks: !override {frontend: {}, researcher-front: {}, brand-frontend: {}, brand-researcher-front: {}, interviewer-front: {}}
     environment:
       # No database or compute network membership merely for TCP monitoring.
       STATUS_CHECKS: >-
@@ -87,3 +90,5 @@ networks:
   brand-outbound: {}
   certificate-outbound: {}
   interviewer-whisper: {internal: true}
+  interviewer-front: {}
+  interviewer-back: {internal: true}

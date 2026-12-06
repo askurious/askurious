@@ -31,6 +31,7 @@ from types import SimpleNamespace
 from flask import current_app
 from sqlalchemy.exc import IntegrityError
 
+from app import queue_origin
 from app.extensions import db
 from app.models import BackgroundJob, utcnow
 
@@ -44,11 +45,13 @@ KINDS = {}
 class Kind:
     """One kind of work: `run(job)` does it. attempts: how often it is tried; waits: seconds before the second,
     third ... attempt; stale: seconds a run may go without a sign of life; quick: done within seconds, so the
-    worker kept free for such work takes it; failed(job): called once when the last attempt failed."""
+    worker kept free for such work takes it; failed(job): called once when the last attempt failed; outside: the
+    participants' and the interviewers' containers queue it too, so a row they wrote is carried out (app/queue_origin.py;
+    every other kind runs only when the researchers' side queued it)."""
 
-    def __init__(self, name, run, attempts=1, waits=(), stale=600, quick=False, failed=None):
+    def __init__(self, name, run, attempts=1, waits=(), stale=600, quick=False, failed=None, outside=False):
         self.name, self.run, self.attempts, self.waits = name, run, attempts, tuple(waits)
-        self.stale, self.quick, self.failed = stale, quick, failed
+        self.stale, self.quick, self.failed, self.outside = stale, quick, failed, outside
 
 
 def register(name, run, **options):
@@ -62,7 +65,7 @@ def queued(app=None):
 
 def _job(row):
     return SimpleNamespace(id=row.id, kind=row.kind, survey_id=row.survey_id, user_id=row.user_id, ref=row.ref,
-                           payload=row.payload or {}, attempts=row.attempts)
+                           payload=row.payload or {}, attempts=row.attempts, origin=row.origin)
 
 
 def enqueue(kind, survey_id=None, user_id=None, ref="", payload=None, single=False, inline=True):
@@ -156,7 +159,14 @@ def _failed(job, error, now=None):
 
 
 def run(job):
-    """Carry out a taken job and write down how it ended; True when it succeeded."""
+    """Carry out a taken job and write down how it ended; True when it succeeded. A job another database role
+    queued runs only when its kind allows that (Kind.outside); else it ends as failed without running."""
+    if not KINDS[job.kind].outside and queue_origin.foreign(getattr(job, "origin", None)):
+        current_app.logger.warning("Background job %s (%s) refused: queued by the role %s", job.id, job.kind,
+                                   job.origin)
+        job.attempts = KINDS[job.kind].attempts  # no further attempt
+        _failed(job, "origin")
+        return False
     try:
         KINDS[job.kind].run(job)
     except Exception as e:  # noqa: BLE001 - whatever the work raises is a failed attempt

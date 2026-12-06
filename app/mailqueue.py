@@ -31,6 +31,7 @@ from flask import current_app
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
+from app import queue_origin
 from app.extensions import db
 from app.models import MailOutbox, SiteSetting, Survey, SurveyInvite, utcnow
 
@@ -260,7 +261,7 @@ def _send_held(limit, holder):
             if not _claim(row_id):
                 continue
             row = db.session.get(MailOutbox, row_id)
-            if row is None:
+            if row is None or _foreign_refused(row):
                 continue
             invite = db.session.get(SurveyInvite, row.invite_id) if row.invite_id else None
             if invite is not None and (invite.status == SurveyInvite.OPTOUT or not invite.email):
@@ -294,6 +295,23 @@ def _send_held(limit, holder):
             db.session.commit()
             sent += 1
     return sent
+
+
+def _foreign_refused(row):
+    """A mail the participants' or the interviewers' side queued (app/queue_origin.py): only a single mail, and at most
+    FOREIGN_MAILS_PER_HOUR an hour from that role; any other such row goes unsent. True when it went."""
+    if not queue_origin.foreign(row.origin):
+        return False
+    hour = utcnow() - timedelta(hours=1)
+    sent = db.session.scalar(db.select(db.func.count(MailOutbox.id)).where(
+        MailOutbox.origin == row.origin, MailOutbox.sent_at >= hour)) or 0
+    if row.kind == NOTICE and sent < queue_origin.FOREIGN_MAILS_PER_HOUR:
+        return False
+    current_app.logger.warning("Mail queued by the role %s not sent (kind %s, or more than %s an hour)", row.origin,
+                               row.kind, queue_origin.FOREIGN_MAILS_PER_HOUR)
+    db.session.delete(row)
+    db.session.commit()  # commit: job
+    return True
 
 
 def _refused(error):

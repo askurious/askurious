@@ -469,6 +469,9 @@ class BackgroundJob(db.Model):
     user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id", ondelete="SET NULL"), index=True)
     ref: Mapped[str] = mapped_column(String(120), default="", server_default="")
     payload: Mapped[dict | None] = mapped_column(JSON)
+    # the database role that wrote the row: CURRENT_USER, a default migration 0141 gives on PostgreSQL alone (the ORM
+    # does not know it, so it neither sets nor reads it back); app/queue_origin.py
+    origin: Mapped[str | None] = mapped_column(String(63))
     state: Mapped[str] = mapped_column(String(10), default=WAITING, server_default=WAITING)
     attempts: Mapped[int] = mapped_column(default=0, server_default="0")
     error: Mapped[str | None] = mapped_column(String(300))

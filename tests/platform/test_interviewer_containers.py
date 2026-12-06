@@ -57,8 +57,8 @@ def test_they_get_no_secret_of_the_researchers_side():
 
 def test_isolated_they_share_no_network_with_the_researchers_container():
     text = _read("deploy", "docker", "isolation", "networks.yaml")
-    assert "  interviewer-a:\n    networks: !override {frontend: {}, backend: {}, interviewer-whisper: {}}" in text
-    assert "  interviewer-b:\n    networks: !override {frontend: {}, backend: {}, interviewer-whisper: {}}" in text
+    assert "  interviewer-a:\n    networks: !override {interviewer-front: {}, interviewer-back: {}, interviewer-whisper: {}}" in text
+    assert "  interviewer-b:\n    networks: !override {interviewer-front: {}, interviewer-back: {}, interviewer-whisper: {}}" in text
     assert "  interviewer-whisper: {internal: true}" in text
     assert "  whisper:\n    networks: !override {whisper-net: {}, interviewer-whisper: {}}" in text
     roles = _read("deploy", "docker", "isolation", "roles.yaml")

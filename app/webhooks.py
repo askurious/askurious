@@ -117,7 +117,9 @@ def _send(job):
 
     hook_id, _, event = job.ref.partition(":")
     row = db.session.get(Webhook, int(hook_id)) if hook_id.isdigit() else None
-    if row is None or not row.active or db.session.get(Survey, row.survey_id) is None:
+    if row is None or not row.active or row.survey_id != job.survey_id or db.session.get(Survey, row.survey_id) is None:
+        return
+    if event not in EVENTS or event not in (row.events or []):  # only an event the address asked for
         return
     body = body_of(row.survey_id, event, f"{job.id or 0}-{secrets.token_hex(4)}")
     key = secrets_box.decrypt(row.secret)
@@ -137,5 +139,5 @@ def _send(job):
 
 from app import background_jobs  # noqa: E402  (the kinds register themselves when the module is loaded)
 
-background_jobs.register(KIND, _spread, quick=True)
+background_jobs.register(KIND, _spread, quick=True, outside=True)  # an ended participation
 background_jobs.register(SEND, _send, attempts=5, waits=(60, 300, 1800, 7200), quick=True)

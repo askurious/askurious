@@ -64,7 +64,7 @@ def test_an_event_leaves_a_job_and_the_notification_is_signed(app, client, surve
         webhooks._spread(SimpleNamespace(survey_id=1, ref="response.completed"))
         webhooks._spread(SimpleNamespace(survey_id=1, ref="transcript.done"))            # ... but sent to nobody
         assert [kw["ref"] for _k, kw in left] == [f"{db.session.scalar(db.select(Webhook.id))}:response.completed"]
-        webhooks._send(SimpleNamespace(id=7, ref=left[0][1]["ref"]))
+        webhooks._send(SimpleNamespace(id=7, survey_id=1, ref=left[0][1]["ref"]))
         row = db.session.scalar(db.select(Webhook))
         assert row.last_status == "ok" and row.failures == 0
     method, url, body, headers = sent[0]
@@ -85,7 +85,7 @@ def test_a_failed_notification_is_tried_again(app, client, survey, monkeypatch):
     with app.app_context():
         hook_id = db.session.scalar(db.select(Webhook.id))
         with pytest.raises(RuntimeError):
-            webhooks._send(SimpleNamespace(id=1, ref=f"{hook_id}:response.completed"))
+            webhooks._send(SimpleNamespace(id=1, survey_id=1, ref=f"{hook_id}:response.completed"))
         assert db.session.get(Webhook, hook_id).failures == 1
 
 
@@ -169,7 +169,7 @@ def test_a_notification_goes_out_through_the_real_call_with_its_signed_bytes(app
     monkeypatch.setattr(urllib3.connection, "HTTPSConnection", Connection)
     with app.app_context():
         hook_id = db.session.scalar(db.select(Webhook.id))
-        webhooks._send(SimpleNamespace(id=3, ref=f"{hook_id}:response.completed"))
+        webhooks._send(SimpleNamespace(id=3, survey_id=1, ref=f"{hook_id}:response.completed"))
         row = db.session.get(Webhook, hook_id)
         assert (row.last_status, row.failures) == ("ok", 0)
     method, path, body, headers = sent[0]

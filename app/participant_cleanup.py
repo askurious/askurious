@@ -59,6 +59,10 @@ def _run(row):
         from app.transcript_coding import view as transcript_coding_view
 
         ids = [i for i in payload.get("interviews") or [] if isinstance(i, int)]
+        # only interviews of this survey: a row never reaches the analyses of another one, whoever wrote it
+        answers = db.metadata.tables["response"]
+        ids = sorted(set(db.session.scalars(db.select(answers.c.id).where(answers.c.id.in_(ids),
+                                                                          answers.c.survey_id == survey.id))))
         transcript_coding_view.forget_now([SimpleNamespace(id=i, survey_id=survey.id) for i in ids])
     elif row.kind == OFFLINE:
         from app.interview import offline as interview_offline

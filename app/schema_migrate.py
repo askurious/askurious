@@ -37,6 +37,14 @@ def grant_runtime(role):
         conn.execute(text(f'REVOKE INSERT, UPDATE, DELETE ON public.alembic_version FROM "{role}"'))
 
 
+def _quoted(privilege, quote):
+    """A privilege as GRANT takes it: the columns of "INSERT (a, to)" quoted where they must be (a column "to")."""
+    verb, _, cols = privilege.partition(" (")
+    if not cols:
+        return privilege
+    return f'{verb} ({", ".join(quote(c.strip()) for c in cols.rstrip(")").split(","))})'
+
+
 def grant_participant(role, runtime_role=None, grants=None, functions=None, other=None):
     """The participants' own role (audit 2026-10-18, CFG-04; off until PARTICIPANT_DB_USER is in the .env): exactly the
     rights of app/participant_grants.py, nothing by default privileges. Run after every migration, so that a table
@@ -77,8 +85,8 @@ def grant_participant(role, runtime_role=None, grants=None, functions=None, othe
         for table, (privileges, _why) in sorted(GRANTS.items()):
             if table not in present:
                 continue  # a table of a later migration: its rights come with the job after that migration
-            conn.execute(text(f'GRANT {", ".join(privileges)} ON public.{quote(table)} TO "{role}"'))
-            if "INSERT" in privileges:
+            conn.execute(text(f'GRANT {", ".join(_quoted(p, quote) for p in privileges)} ON public.{quote(table)} TO "{role}"'))
+            if any(p.split(" ")[0] == "INSERT" for p in privileges):
                 inserting.append(table)
         # the sequences that number new rows of the tables it may insert into (serial and identity columns)
         # the functions it may call; every other function stays as PostgreSQL made it (built-ins for PUBLIC, ours

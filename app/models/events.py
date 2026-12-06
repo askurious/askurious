@@ -7,6 +7,7 @@ from datetime import datetime
 from sqlalchemy import JSON, BigInteger, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app import queue_origin
 from app.extensions import db
 from app.models import base
 from app.models.base import utcnow
@@ -267,6 +268,8 @@ def _revision_triggers(metadata, connection, **kwargs):
         from app import participant_erase
 
         participant_erase.install(connection)  # the deletion with a proof (migration 0123)
+    if {"background_job", "mail_outbox", "participant_cleanup"} <= created:
+        queue_origin.install(connection)  # who wrote a row of a queue (migration 0141)
 
 
 class WhisperCancel(db.Model):
@@ -298,3 +301,6 @@ class ParticipantCleanup(db.Model):
     survey_id: Mapped[int] = mapped_column(index=True)
     payload: Mapped[dict | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
+    # the database role that wrote the row: CURRENT_USER, a default migration 0141 gives on PostgreSQL alone (the ORM
+    # does not know it, so it neither sets nor reads it back); app/queue_origin.py
+    origin: Mapped[str | None] = mapped_column(String(63))

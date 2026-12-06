@@ -22,6 +22,13 @@ likewise lets an UPDATE set those columns only.
 
 R = ("SELECT",)
 RW = ("SELECT", "INSERT", "UPDATE", "DELETE")
+# the queues the jobs and the housekeeping carry out: every column but origin, which notes the writing role by itself
+# (app/queue_origin.py; tests/platform/test_queue_origin.py checks the lists against the tables)
+_INSERT_JOB = ("INSERT (id, kind, survey_id, user_id, ref, payload, state, attempts, error, created_at, run_after, "
+               "started_at, beat_at, finished_at)")
+_INSERT_MAIL = ("INSERT (id, survey_id, invite_id, kind, to, subject, body, reply_to, created_at, claimed_at, "
+                "attempts, sender_id, sent_at)")
+_INSERT_CLEANUP = "INSERT (id, kind, survey_id, payload, created_at)"
 
 # table: (privileges, why the participants' side needs them)
 GRANTS = {
@@ -94,7 +101,7 @@ GRANTS = {
     # the first deletion of a day and way inserts the row, every further one adds to its two counts (erasure.count)
     "erasure": (("SELECT", "INSERT", "UPDATE (responses, contacts)"), "the count of participations deleted with their "
                 "code (no content)"),
-    "participant_cleanup": (("SELECT", "INSERT"), "what a deletion with the code leaves for the housekeeping, which "
+    "participant_cleanup": (("SELECT", _INSERT_CLEANUP), "what a deletion with the code leaves for the housekeeping, which "
                             "has the rights for it: anchor examples of the coding guide, the analyses of interview "
                             "transcripts, a field pack's place (app/participant_cleanup.py; no answers in it)"),
     # the personal link of an invitation mail (?einladung=...) and "no further mails" (/no-mail/...): found by the
@@ -112,10 +119,10 @@ GRANTS = {
                  "number read back after the commit (the row is loaded anew, all its columns); a column right is "
                  "possible once participate.complaint no longer reloads it"),
     # the id only (RETURNING of the new row's key): reading the queue, the mails of others, stays closed
-    "mail_outbox": (("SELECT (id)", "INSERT"), "SIDE=participant leaves its mails (receipt of a complaint) in the "
+    "mail_outbox": (("SELECT (id)", _INSERT_MAIL), "SIDE=participant leaves its mails (receipt of a complaint) in the "
                     "queue for the housekeeping (app/mail.py, queued_here)"),
     # as mail_outbox: a complaint of a participant leaves its message to Slack for the container "jobs"
-    "background_job": (("SELECT (id)", "INSERT"), "SIDE=participant leaves a message to Slack (a complaint) for the "
+    "background_job": (("SELECT (id)", _INSERT_JOB), "SIDE=participant leaves a message to Slack (a complaint) for the "
                        "container jobs (app/notify.py, app/background_jobs.py)"),
     "enrolment": (RW, "the people of a diary study: joining, entries, pause, leaving and deleting through the app"),
     "diary_invite": (("SELECT", "UPDATE"), "an invitation code of a diary study is redeemed"),
@@ -244,6 +251,9 @@ FORBIDDEN = (
     ("table", "access_log", None, "SELECT"),
     ("column", "survey_invite", "email", "SELECT"),  # the address list: only the columns of GRANTS["survey_invite"]
     ("column", "survey", "codings", "UPDATE"),
+    ("column", "background_job", "origin", "INSERT"),  # the queues: the role a row comes from notes itself
+    ("column", "mail_outbox", "origin", "INSERT"),
+    ("column", "participant_cleanup", "origin", "INSERT"),
 )
 
 
