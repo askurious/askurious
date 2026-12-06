@@ -100,6 +100,8 @@ FORBIDDEN = (
     ("table", "survey", None, "UPDATE"),   # only the columns of GRANTS["survey"], never the whole row
     ("column", "survey", "flow", "UPDATE"),
     ("column", "survey", "status", "UPDATE"),
+    ("column", "background_job", "origin", "INSERT"),  # the queues: the role a row comes from notes itself
+    ("column", "mail_outbox", "origin", "INSERT"),
 )
 
 

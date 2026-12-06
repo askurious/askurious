@@ -451,12 +451,11 @@ def forget_now(responses):
         return
     from app.models import CodingMemo, CodingProject
 
-    # the memos at these interviews and their passages go with them
-    db.session.execute(db.delete(CodingMemo).where(CodingMemo.response_id.in_(ids)))
-
     projects = list(db.session.scalars(db.select(CodingProject.id).where(CodingProject.survey_id.in_(survey_ids))))
     if not projects:
         return
+    # the memos at these interviews and their passages go with them, only in the analyses of their own guides
+    db.session.execute(db.delete(CodingMemo).where(CodingMemo.project_id.in_(projects), CodingMemo.response_id.in_(ids)))
     forget_moves(projects, interviews=ids)
     for cat in db.session.scalars(db.select(CodingCategory).where(CodingCategory.project_id.in_(projects),
                                                                    CodingCategory.anchor.is_not(None))):

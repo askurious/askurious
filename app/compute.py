@@ -470,8 +470,14 @@ def _signed_headers_fit(headers):
     calls it over the internet; on the Docker server nginx answers 404 since the Abgleich 2026-10-15, as its own
     Rechenknecht calls researcher:8000 directly), the body may be 64 MB: without this the app read all of it before it
     found the request unsigned (audit 2026-10-13, DP-12). The signature over the body itself follows in verify."""
+    return enabled() and headers_fit(headers)
+
+
+def headers_fit(headers):
+    """The time of the signature is fresh and the signature has the form of one: checked before a body is read, here
+    and on the Rechenknecht itself (app/compute_node.py), whose body may be large as well."""
     ts = headers.get("X-Compute-Time", "")
     given = headers.get("X-Compute-Signature-2") or headers.get("X-Compute-Signature", "")
-    if not enabled() or not (len(ts) <= 16 and ts.isascii() and ts.isdigit()) or not _SIGNATURE.fullmatch(given):
+    if not (len(ts) <= 16 and ts.isascii() and ts.isdigit()) or not _SIGNATURE.fullmatch(given):
         return False
     return abs(time.time() - int(ts)) <= MAX_AGE

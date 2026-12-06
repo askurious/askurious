@@ -1780,8 +1780,9 @@ def _media_job(job):
     p = job.payload
     with current_app.test_request_context(headers={"Accept-Language": p.get("lang") or "de"}):
         survey, user = db.session.get(Survey, job.survey_id), db.session.get(User, job.user_id)
-        item = db.session.get(Item, p["item"])
-        if survey is None or item is None:
+        item = db.session.get(Item, p.get("item"))
+        # only a media element of this very survey
+        if survey is None or item is None or item.type != "media" or item.block is None or item.block.survey_id != survey.id:
             return
         if user is None or not survey.can(user, "editor") or connection(user) is None:
             _media_state(item, p["key"], state="error", pfad=p["path"],

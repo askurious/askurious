@@ -57,8 +57,10 @@ def test_researchers_secrets_stay_closed():
                   "access_log", "sign_in_orcid", "zenodo_connection", "coscine_connection", "account_job"):
         assert table in participant_grants.NOT_GRANTED, table
     assert participant_grants.GRANTS["alembic_version"][0] == ("SELECT",)
-    assert participant_grants.GRANTS["mail_outbox"][0] == ("SELECT (id)", "INSERT")  # never the queued mails
-    assert participant_grants.GRANTS["background_job"][0] == ("SELECT (id)", "INSERT")  # never the jobs of others
+    # never the queued mails or the jobs of others, and never the column that names the writing role
+    assert participant_grants.GRANTS["mail_outbox"][0][0] == "SELECT (id)"
+    assert participant_grants.GRANTS["background_job"][0][0] == "SELECT (id)"
+    assert "origin" not in participant_grants.columns("mail_outbox", "INSERT")
 
 
 def test_recorder_turns_statements_into_rights():

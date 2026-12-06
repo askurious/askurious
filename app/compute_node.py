@@ -67,6 +67,12 @@ def _work(kind, inp, job, callback, secret):
         return {"error": f"{type(e).__name__}: {e}"}
 
 
+def _signed_or_refused():
+    """A job without the signature headers that fit ends with 403 before its body is read."""
+    if not compute.headers_fit(request.headers):
+        abort(403)
+
+
 def create(secret=None, callback=None, parallel=None, inline=False):
     """The service. inline: compute in the request (tests), else in a pool of processes."""
     secret = secret or os.environ.get("COMPUTE_SECRET", "")
@@ -124,6 +130,7 @@ def create(secret=None, callback=None, parallel=None, inline=False):
 
     @app.post("/auftrag")
     def take():
+        _signed_or_refused()  # before the body (up to its limit) is read
         body = request.get_data(cache=False)
         check(body)
         try:

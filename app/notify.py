@@ -80,7 +80,7 @@ def _run(job):
     _send(url, job.payload["message"])
 
 
-background_jobs.register("slack", _run, attempts=3, waits=(30, 120), stale=120, quick=True)
+background_jobs.register("slack", _run, attempts=3, waits=(30, 120), stale=120, quick=True, outside=True)
 
 
 def post(url, payload):

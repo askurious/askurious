@@ -1,7 +1,7 @@
 # During a restart db/nginx must retain the old endpoints until both participants are healthy again.
 services:
   db:
-    networks: !override {default: {}, backend: {}, researcher-back: {}, brand-backend: {}, brand-researcher-back: {}}
+    networks: !override {default: {}, backend: {}, researcher-back: {}, brand-backend: {}, brand-researcher-back: {}, interviewer-back: {}}
   nginx:
     networks: !override
       default:
@@ -12,5 +12,6 @@ services:
         aliases: ["${RESEARCHER_HOST:-askurious.de}", "${PARTICIPANT_HOST:-ask.askurious.de}", "${STATUS_HOST:-status.askurious.de}", "${INTERVIEWER_HOST:-interview.invalid}"]
       brand-frontend: {}
       brand-researcher-front: {}
+      interviewer-front: {}
 networks:
   default: {}

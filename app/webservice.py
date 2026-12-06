@@ -334,8 +334,14 @@ class Unreachable(OSError):
 
 _slots = threading.BoundedSemaphore(MAX_PARALLEL)
 _lookups = ThreadPoolExecutor(max_workers=4, thread_name_prefix="webservice-dns")
-_own = {"key": None, "at": 0.0, "ips": frozenset()}
+# the own names on threads of their own, with a limit of their own: a slow name server of a target never decides
+# whether this installation's addresses are known
+_own_lookups = ThreadPoolExecutor(max_workers=4, thread_name_prefix="webservice-own-dns")
+_own = {"key": None, "at": 0.0, "ips": frozenset(), "ttl": 0, "good": None}
 OWN_SECONDS = 600
+OWN_RETRY = 30      # an own name did not answer in time: the last good addresses kept, asked again this soon
+OWN_TIMEOUT = 2
+
 
 
 def _resolve(hostname, port, timeout):
@@ -365,7 +371,8 @@ def own_hosts():
 
     config = _config()
     main = url_host(config.get("PUBLIC_BASE_URL") or "")
-    own = {main, url_host(config.get("PARTICIPANT_BASE_URL") or ""), url_host(config.get("STATUS_URL") or "")}
+    own = {main, url_host(config.get("PARTICIPANT_BASE_URL") or ""), url_host(config.get("STATUS_URL") or ""),
+           url_host(config.get("INTERVIEWER_BASE_URL") or "")}
     own.discard("")
     names = set(own) | ({"status." + main} if main else set())
     for domain, _name in parse(config.get("BRANDS")) + parse(config.get("SITE_BRAND")):
@@ -374,19 +381,40 @@ def own_hosts():
     return {n.lower().rstrip(".") for n in names if n}
 
 
-def _own_ips(timeout):
-    """The addresses this installation's names resolve to, looked up again after OWN_SECONDS."""
+def _own_lookup(names, timeout):
+    """The addresses of the own names, all asked at once on threads of their own; also whether one gave no answer in
+    time (or "try again"), which is not the same as a name that does not exist."""
+    futures = {name: _own_lookups.submit(socket.getaddrinfo, name, HTTPS_PORT, proto=socket.IPPROTO_TCP) for name in names}
+    deadline = time.monotonic() + timeout
+    ips, missing = set(), False
+    for future in futures.values():
+        try:
+            ips |= {_ip(found[4][0]) for found in future.result(timeout=max(deadline - time.monotonic(), 0.01))}
+        except FutureTimeout:
+            future.cancel()
+            missing = True
+        except socket.gaierror as e:
+            missing = missing or e.errno == socket.EAI_AGAIN  # else unknown here: nothing to block for it
+        except (OSError, UnicodeError, ValueError):
+            continue
+    return ips, missing
+
+
+def _own_ips(timeout=OWN_TIMEOUT):
+    """The addresses this installation's names resolve to, looked up again after OWN_SECONDS, within at most
+    OWN_TIMEOUT of their own. A name that does not answer in time never empties the list: the last good addresses
+    stay (asked again after OWN_RETRY), and without any the call is refused (Unreachable) rather than let through."""
     names = tuple(sorted(own_hosts()))
     now = time.monotonic()
-    if _own["key"] == names and now - _own["at"] < OWN_SECONDS:
+    if _own["key"] == names and now - _own["at"] < _own["ttl"]:
         return _own["ips"]
-    ips = set()
-    for name in names:
-        try:
-            ips |= {_ip(found[4][0]) for found in _resolve(name, HTTPS_PORT, min(timeout, 2))}
-        except (OSError, ValueError):
-            continue  # unknown here: nothing to block for it
-    _own.update(key=names, at=now, ips=frozenset(ips))
+    ips, missing = _own_lookup(names, min(timeout, OWN_TIMEOUT))
+    if not missing:
+        _own.update(key=names, at=now, ttl=OWN_SECONDS, ips=frozenset(ips), good=(names, frozenset(ips)))
+        return _own["ips"]
+    if not (_own["good"] and _own["good"][0] == names):
+        raise Unreachable("the addresses of this installation are not known yet")
+    _own.update(key=names, at=now, ttl=OWN_RETRY, ips=frozenset(ips) | _own["good"][1])
     return _own["ips"]
 
 
@@ -439,8 +467,8 @@ def public(ip, own=frozenset(), nets=()):
 def _public_address(hostname, port, timeout=TIMEOUT):
     """One address of the host, after checking that every address it resolves to may be called."""
     started = time.monotonic()
-    found = _resolve(hostname, port, timeout)
-    own, nets = _own_ips(timeout - (time.monotonic() - started)), blocked_nets()
+    own, nets = _own_ips(timeout), blocked_nets()  # first, on threads of their own: a slow target cannot starve them
+    found = _resolve(hostname, port, timeout - (time.monotonic() - started))
     addresses = []
     for family, _, _, _, sockaddr in found:
         if not public(_ip(sockaddr[0]), own, nets):

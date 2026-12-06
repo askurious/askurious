@@ -64,3 +64,6 @@ class MailOutbox(db.Model):
     attempts: Mapped[int] = mapped_column(default=0)
     sender_id: Mapped[int | None] = mapped_column(index=True)  # the account that queued it (MAIL_PER_ACCOUNT_DAY)
     sent_at: Mapped[datetime | None]
+    # the database role that wrote the row: CURRENT_USER, a default migration 0141 gives on PostgreSQL alone (the ORM
+    # does not know it, so it neither sets nor reads it back); app/queue_origin.py
+    origin: Mapped[str | None] = mapped_column(String(63))
