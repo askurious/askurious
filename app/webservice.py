@@ -384,7 +384,8 @@ def own_hosts():
 def _own_lookup(names, timeout):
     """The addresses of the own names, all asked at once on threads of their own; also whether one gave no answer in
     time (or "try again"), which is not the same as a name that does not exist."""
-    futures = {name: _own_lookups.submit(socket.getaddrinfo, name, HTTPS_PORT, proto=socket.IPPROTO_TCP) for name in names}
+    # through _resolve, as every other lookup here (one place that asks the system, and that tests replace)
+    futures = {name: _own_lookups.submit(_resolve, name, HTTPS_PORT, timeout) for name in names}
     deadline = time.monotonic() + timeout
     ips, missing = set(), False
     for future in futures.values():
@@ -393,11 +394,18 @@ def _own_lookup(names, timeout):
         except FutureTimeout:
             future.cancel()
             missing = True
-        except socket.gaierror as e:
-            missing = missing or e.errno == socket.EAI_AGAIN  # else unknown here: nothing to block for it
+        except Unreachable as e:
+            missing = missing or _no_answer(e.__cause__)  # an unknown name: nothing to block for it
         except (OSError, UnicodeError, ValueError):
             continue
     return ips, missing
+
+
+def _no_answer(cause):
+    """Whether a failed lookup gave no answer (time out, "try again"), not "this name does not exist"."""
+    if isinstance(cause, socket.gaierror):
+        return cause.errno == socket.EAI_AGAIN
+    return not isinstance(cause, UnicodeError)
 
 
 def _own_ips(timeout=OWN_TIMEOUT):
