@@ -1708,7 +1708,8 @@ document.querySelectorAll("[data-person-add-panel]").forEach(function (panel) {
     one.addEventListener("submit", function () {
       var f = {};
       Array.prototype.forEach.call(one.elements, function (field) {
-        if (field.name && field.type !== "hidden") f[field.name] = field.type === "checkbox" ? field.checked : field.value;
+        // a password is never kept in the tab's storage, not even for one return
+        if (field.name && field.type !== "hidden" && field.type !== "password") f[field.name] = field.type === "checkbox" ? field.checked : field.value;
       });
       try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), f: f })); } catch (e) { /* none */ }
     });
@@ -3425,7 +3426,10 @@ document.addEventListener("click", function (e) {
     }
     window.aiFetch(by.getAttribute("formaction") || form.action, { method: "POST", body: data })
       .then(function (r) {
-        if ((r.headers.get("Content-Type") || "").indexOf("application/json") < 0) {
+        var type = r.headers.get("Content-Type") || "";
+        if (type.indexOf("application/json") < 0) {
+          // anything but a page of this site (a file, plain text): the browser takes it as after an ordinary post
+          if (type.indexOf("text/html") !== 0 || (r.url && new URL(r.url, location.href).origin !== location.origin)) { location.reload(); return null; }
           return r.text().then(function (html) {  // the page the route drew: as after an ordinary post
             if (r.url && r.url !== location.href) history.replaceState(null, "", r.url);
             document.open(); document.write(html); document.close();

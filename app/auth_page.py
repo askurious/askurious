@@ -504,4 +504,8 @@ def logout():
     logout_user()
     session.clear()
     session["_remember"] = "clear"  # Flask-Login must still delete the persistent cookie
-    return redirect(url_for("public.index"))
+    response = redirect(url_for("public.index"))
+    # the browser forgets the pages it held for this account; the stored data of the offline field kit stays, it is
+    # encrypted and may not be synced yet
+    response.headers["Clear-Site-Data"] = '"cache"'
+    return response

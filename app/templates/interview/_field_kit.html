@@ -8,9 +8,9 @@
     <p class="small" data-kit-state role="status" aria-live="polite"></p>
 
     <form class="stack" data-kit-lock hidden>
-      <p class="muted small flush" data-kit-first hidden>{{ de_en("Legen Sie eine PIN für dieses Gerät fest (mindestens 6 Zeichen). Mit ihr werden die Interviews auf dem Gerät verschlüsselt. Ohne PIN sind sie nicht mehr lesbar; es gibt keinen Generalschlüssel.", "Set a PIN for this device (at least 6 characters). The interviews on the device are encrypted with it. Without the PIN they cannot be read any more; there is no master key.") }}</p>
-      <label>{{ de_en("PIN", "PIN") }} <input type="password" data-kit-pin minlength="6" autocomplete="off" inputmode="numeric" required></label>
-      <label data-kit-first hidden>{{ de_en("PIN wiederholen", "Repeat PIN") }} <input type="password" data-kit-pin2 minlength="6" autocomplete="off" inputmode="numeric"></label>
+      <p class="muted small flush" data-kit-first hidden>{{ de_en("Legen Sie eine PIN für dieses Gerät fest (mindestens 10 Zeichen, gern Buchstaben und Ziffern). Mit ihr werden die Interviews auf dem Gerät verschlüsselt. Ohne PIN sind sie nicht mehr lesbar; es gibt keinen Generalschlüssel.", "Set a PIN for this device (at least 10 characters, letters and digits welcome). The interviews on the device are encrypted with it. Without the PIN they cannot be read any more; there is no master key.") }}</p>
+      <label>{{ de_en("PIN", "PIN") }} <input type="password" data-kit-pin autocomplete="off" required></label>
+      <label data-kit-first hidden>{{ de_en("PIN wiederholen", "Repeat PIN") }} <input type="password" data-kit-pin2 minlength="10" autocomplete="new-password"></label>
       <div><button class="button">{{ de_en("Entsperren", "Unlock") }}</button></div>
     </form>
 
