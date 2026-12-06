@@ -31,14 +31,15 @@ def test_the_list_decides_not_the_column(app, client, monkeypatch):
         assert db.session.get(User, me.id).is_admin
 
 
-def test_an_organisation_admin_gets_no_link_for_an_account_with_a_password(app, client, monkeypatch):
+def test_an_organisation_admin_gets_no_link_for_an_account_with_a_password_unasked(app, client, monkeypatch):
     monkeypatch.setattr("app.notify.slack", lambda text, blocks=None: None)
     org_id, _ = _org_with_admin(app, client)
     admin = _as(app, OTHER, "Kollegin")
     uid = _person(app, admin, org_id)  # has a password
     base = f"/org/{org_id}/people/{uid}"
     page = admin.get(base).data.decode()
-    assert "Einmal-Link erzeugen" not in page and "setzen es die Admins der Plattform zurück" in page
+    # no open request "Passwort vergessen?" of the person: no link (with one, app/org_admin_page.py, link_way)
+    assert 'name="action" value="link"' not in page and "solange die Person" in page
     r = admin.post(base, data={"action": "link"})
     assert r.status_code == 302 and "/auth/password/" not in admin.get(base).data.decode()
     # with mail: the link goes to the account's address and is never shown
