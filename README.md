@@ -123,7 +123,9 @@ Accounts and AI processing: a newly chosen sign-in address needs a confirmation 
 
 A REST interface under `/api/v1` for scripts and programs (`app/api/`, tokens in `app/api_tokens.py`): a person creates
 a personal token `askpt_…` on “Account” › “Connections” › “Program access” (scopes `surveys:read`, `data:read`,
-`interviews:read`, `audio:read`, and the agent scopes while the AI agent interface is on; optionally limited to some
+`interviews:read`, `audio:read`, and the agent scopes while the AI agent interface is on; `monitoring:read` only for
+site and organisation admins, in a token of their own, for `GET /api/v1/monitoring`: the use of the platform or of
+one's organisation as counts and the state of the services, e.g. for a desk display; optionally limited to some
 surveys; 90 days by default, at most 365; shown once, stored as a hash). The token reads what its person may read: the
 role in each survey is checked at every request, data and audio need the role “Edit”. It goes only in the
 `Authorization: Bearer` header; no cookie is read, a token in the address and requests from pages of other sites are
@@ -232,7 +234,7 @@ The figure shows the Docker installation; [docs/architecture.md](docs/architectu
 
 Two ways are maintained:
 
-- **Docker** (askurious.de): nginx, two containers for participants that restart one after the other, one for researchers, optionally two for interviewers without an account on an address of their own, PostgreSQL (18 on askurious.de and new servers; an older server moves with `deploy/docker/pg-major.sh`), backups and a status page; `deploy/docker/deploy-docker.sh`, the operations manual of an installation (BETRIEB.md) is kept by its operator, not in this repository.
+- **Docker** (askurious.de): nginx, two containers for participants that restart one after the other, one for researchers, optionally two for interviewers without an account on an address of their own, PostgreSQL (18 on askurious.de; `DB_IMAGE` in the `.env` names the image, the default in `compose.yaml` is still 17; an older server moves with `deploy/docker/pg-major.sh`), backups and a status page; `deploy/docker/deploy-docker.sh`, the operations manual of an installation (BETRIEB.md) is kept by its operator, not in this repository.
   Separate runtime/migration roles and network segmentation are enabled and verified on askurious.de (2026-10-14).
   The staged deployment flow and provisioning for further servers are documented in
   [deploy/docker/isolation/README.md](deploy/docker/isolation/README.md).
