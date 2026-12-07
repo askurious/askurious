@@ -32,12 +32,18 @@ def test_the_header_has_the_button_and_the_dialog(client):
     assert "Strg K" in page and 'data-placeholder="Askurious durchsuchen …"' in page and 'aria-label="Suchen"' in page
 
 
-def test_outside_a_survey_only_pages_and_the_persons_surveys(client, survey):
+def test_outside_a_survey_pages_surveys_and_the_functions_of_every_survey_once(client, survey):
     data = client.get("/find/index").get_json()
-    groups = {e["g"] for e in data["entries"]}
-    assert groups <= {"page", "survey"} and "page:dashboard" in _keys(data) and "page:admin" in _keys(data)
+    assert "page:dashboard" in _keys(data) and "page:admin" in _keys(data)
     assert {"k": "survey:1", "t": "Test"}.items() <= next(e for e in data["entries"] if e["g"] == "survey").items()
     assert data["start"] is True and data["top"][:2] == ["page:dashboard", "page:wizard"]
+    bound = [e for e in data["entries"] if e["g"] in ("tab", "block", "element") and not e["k"].startswith("mark:gruppe")]
+    assert bound and all(e.get("p") == 1 and e["u"] == "" for e in bound)  # no address: the survey is chosen next
+    keys = [e["k"] for e in bound]
+    assert len(keys) == len(set(keys)) and {"tab:editor", "block:gestaltung", "type:likert"} <= set(keys)
+    assert "Test" not in {e["w"] for e in bound}  # no survey is named
+    editor = next(e for e in bound if e["k"] == "tab:editor")
+    assert editor["w"] == "in einer Befragung" and "Leitfaden" in editor["s"] and "Folien" in editor["s"]
 
 
 def test_inside_a_survey_its_tabs_blocks_and_elements(client, survey):
@@ -59,8 +65,12 @@ def test_admin_pages_only_for_site_admins_and_no_survey_of_another_person(app, c
     data = other.get("/find/index?survey=1").get_json()
     keys = _keys(data)
     assert not any(k.startswith("page:admin") for k in keys)
-    assert "survey:1" not in keys and not any(k.startswith(("tab:", "block:", "type:", "mark:")) for k in keys)
+    assert "survey:1" not in keys
+    # outside a survey they may open: the functions of every survey, without anything of survey 1
+    assert all(e.get("p") == 1 and e["u"] == "" for e in data["entries"] if e["g"] in ("tab", "block"))
+    assert "/surveys/1/" not in str(data) and "Test" not in {e["t"] for e in data["entries"]}
     assert other.get("/find/questions?survey=1").get_json() == {"entries": []}
+    assert other.get("/find/targets?key=tab:editor").get_json() == {"entries": []}
     own = _new(other, "Eigene")
     keys = _keys(other.get(f"/find/index?survey={own}").get_json())
     assert f"survey:{own}" in keys and "survey:1" not in keys and "tab:editor" in keys
@@ -116,7 +126,7 @@ def test_often_picked_replaces_the_start_list_after_twenty_picks(app, client, su
     assert client.get("/find/index").get_json()["start"] is True
     client.post("/find/pick", data={"key": "tab:quality"})
     data = client.get("/find/index").get_json()
-    assert data["start"] is False and data["top"] == ["page:designs"]  # no survey open: its tab is not offered
+    assert data["start"] is False and data["top"] == ["page:designs", "tab:quality"]  # outside: with the survey next
     assert client.get("/find/index?survey=1").get_json()["top"] == ["page:designs", "tab:quality"]
 
 
@@ -164,3 +174,92 @@ def test_constructs_as_the_konstrukte_page_lists_them_never_counted(app, client)
     assert client.post("/find/pick", data={"key": "construct:hilfe"}).status_code == 400
     with app.app_context():
         assert db.session.scalar(db.select(db.func.count(FindCount.id))) == 0
+
+
+def _found(entry, word):
+    """As find.js finds one word (E7): inside the title or the words of the entry, case folded."""
+    return word in (entry["t"] + " " + entry["s"]).lower()
+
+
+def test_link_outside_a_survey_finds_the_participation_and_the_interviewer_links(app, client, survey):
+    """Ralf 2026-12-07: "link" on "Meine Befragungen" found nothing. With a questionnaire and an interview guide it
+    finds the participation link, the interviewer links and the tabs they are on, each once."""
+    from tests.interview.test_interview import make
+
+    make(app, client)
+    entries = client.get("/find/index").get_json()["entries"]
+    hits = {e["k"]: e for e in entries if _found(e, "link")}
+    assert {"mark:teilnahmelink-kopieren", "mark:interviewerlinks", "tab:field", "tab:interviews"} <= set(hits)
+    assert hits["mark:interviewerlinks"]["w"].endswith("in einem Interviewleitfaden")
+    assert hits["mark:teilnahmelink-kopieren"]["w"].endswith("in einer Befragung")
+    assert sum(1 for e in entries if e["k"] == "mark:teilnahmelink-kopieren") == 1
+
+
+def test_the_second_step_lists_only_the_surveys_that_have_the_function(app, client, survey):
+    from tests.interview.test_interview import make
+
+    code, sid = make(app, client)
+    guide = client.get("/find/targets?key=mark:interviewerlinks").get_json()["entries"]
+    assert [e["k"] for e in guide] == [f"survey:{sid}"]
+    assert f"/{code}/" in guide[0]["u"] and guide[0]["u"].endswith("#find=mark:interviewerlinks")
+    field = client.get("/find/targets?key=mark:teilnahmelink-kopieren").get_json()["entries"]
+    assert [e["k"] for e in field] == ["survey:1"] and field[0]["u"].endswith("/surveys/1/field#find=mark:teilnahmelink-kopieren")
+    both = {e["k"] for e in client.get("/find/targets?key=tab:editor").get_json()["entries"]}
+    assert both == {"survey:1", f"survey:{sid}"}
+    block = client.get("/find/targets?key=block:gestaltung").get_json()["entries"]
+    assert [e["k"] for e in block] == ["survey:1"] and block[0]["u"].endswith("#find=block:gestaltung")
+    for key in ("tab:schedule", "survey:1", "item:1", "page:dashboard", "mark:nothing", "", "tab:quotas"):
+        assert client.get("/find/targets", query_string={"key": key}).get_json() == {"entries": []}, key
+    assert client.get("/find/targets?key=tab:editor").headers["Cache-Control"] == "private, no-store"
+
+
+def test_the_second_step_never_lists_a_survey_of_another_person(app, client, survey):
+    other = _other(app)
+    own = _new(other, "Eigene")
+    for key in ("tab:editor", "tab:field", "block:gestaltung", "mark:teilnahmelink-kopieren", "type:likert"):
+        keys = {e["k"] for e in other.get(f"/find/targets?key={key}").get_json()["entries"]}
+        assert keys == {f"survey:{own}"}, key
+
+
+def test_the_second_step_follows_the_role_in_each_survey(app, client, survey):
+    from app.models import SurveyMember, User
+
+    other = _other(app)
+    with app.app_context():
+        user = db.session.scalar(db.select(User).filter_by(orcid=OTHER))
+        db.session.add(SurveyMember(survey_id=1, user_id=user.id, role="viewer"))
+        db.session.commit()
+    assert {e["k"] for e in other.get("/find/targets?key=tab:editor").get_json()["entries"]} == {"survey:1"}
+    assert other.get("/find/targets?key=type:likert").get_json() == {"entries": []}  # adding elements needs "editor"
+
+
+def test_a_function_chosen_in_the_second_step_is_counted_never_the_survey(app, client, survey):
+    assert client.post("/find/pick", data={"key": "mark:interviewerlinks"}).status_code == 204
+    assert client.post("/find/pick", data={"key": "block:interview:members"}).status_code == 204
+    with app.app_context():
+        assert {r.key for r in db.session.scalars(db.select(FindCount))} == {"mark:interviewerlinks",
+                                                                           "block:interview:members"}
+
+
+def test_join_and_invitation_links_of_groups_and_organisations(app, client):
+    """The join link of a group the person leads and the invitation link of an organisation they manage, as marks on
+    those pages; somebody else sees neither."""
+    from app import orgs
+
+    client.post("/groups/new", data={"name": "Team"})
+    entries = client.get("/find/index").get_json()["entries"]
+    group = [e for e in entries if e["k"] == "mark:gruppe-beitrittslink"]
+    assert len(group) == 1 and group[0]["w"] == "Team" and group[0]["u"].endswith("#find=mark:gruppe-beitrittslink")
+    assert "data-find=\"gruppe-beitrittslink\"" in client.get(group[0]["u"].split("#")[0]).data.decode()
+    with app.app_context():
+        from app.models import User
+
+        managed = orgs.administered(db.session.scalar(db.select(User).filter_by(orcid="0000-0000-0000-001X")))
+    org = [e for e in entries if e["k"] == "mark:organisation-einladungslink"]
+    assert len(org) == len(managed)
+    if org:
+        assert "data-find=\"organisation-einladungslink\"" in client.get(org[0]["u"].split("#")[0]).data.decode()
+    assert any(_found(e, "einladungslink") for e in entries if e["k"] == "page:groups")
+    other = _other(app)
+    keys = _keys(other.get("/find/index").get_json())
+    assert "mark:gruppe-beitrittslink" not in keys and "mark:organisation-einladungslink" not in keys

@@ -46,7 +46,23 @@ def test_every_mark_of_the_templates_is_in_the_catalogue_and_the_other_way_round
         marks |= set(re.findall(r'\bdata-find="([\w-]+)"', path.read_text(encoding="utf-8")))
     assert marks == set(find_catalog.MARKS), marks ^ set(find_catalog.MARKS)
     for key, entry in find_catalog.MARKS.items():
+        if "page" in entry:  # a mark outside a survey: on a page of an organisation or a group
+            assert _named(entry) and entry["page"] in find_catalog.PAGE_MARK_PLACES, key
+            continue
         assert _named(entry) and entry["tab"] in find_catalog.TABS and entry["need"] in ("viewer", "editor", "admin"), key
+
+
+def test_every_tab_of_a_survey_is_known_outside_one(app):
+    """Outside a survey a tab is offered once, for the kinds that show it (find.tab_kinds); every key the second step
+    accepts names a function the search counts."""
+    from app import find
+
+    with app.test_request_context():
+        kinds = find.tab_kinds()
+        assert kinds["interviews"] == ["interview"] and kinds["present"] == ["live"] and kinds["schedule"] == ["diary"]
+        assert set(kinds["editor"]) == {"survey", "live", "interview", "diary"}
+        for key in ["tab:" + k for k in kinds] + ["mark:" + k for k, e in find_catalog.MARKS.items() if "tab" in e]:
+            assert find.spec(key) and find.countable(key), key
 
 
 def test_the_start_list_names_known_functions(app):

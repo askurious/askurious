@@ -6,7 +6,11 @@ survey.
 What this module gives the page (app/find_page.py, app/static/find.js):
 - functions(user, survey): the functions this person may use, filtered here by their rights (E6): Administration only
   for site admins, an organisation's management only for its admins, experimental features only where they are on,
-  the tabs, blocks and elements of `survey` only by its kind and the person's role in it (E4).
+  the tabs, blocks and elements of `survey` only by its kind and the person's role in it (E4). Outside a survey
+  (Ralf 2026-12-07, "link" on "Meine Befragungen" found nothing) the tabs, blocks and elements come once per
+  function, for the kinds of survey the person sees, marked "p": picking one asks for the survey in a second step.
+- targets(user, key): that second step, the person's surveys in which the function `key` is there for them, each
+  with the address of the function in it; never a survey the person cannot open.
 - surveys(user) and questions(user, survey): what a person wrote, only what they may open and never counted.
 - construct_entries(user): the constructs the Konstrukte page lists to this person, by the same rule, never counted.
 - pick(user, key): counts a picked function for the person's organisation (E9, E10): only the key and a number, no
@@ -16,6 +20,7 @@ What this module gives the page (app/find_page.py, app/static/find.js):
 
 The words come from app/find_catalog.py; the matching happens in the browser (E7)."""
 from inspect import getattr_static
+from types import SimpleNamespace
 
 from flask import url_for
 from sqlalchemy.exc import IntegrityError
@@ -37,7 +42,7 @@ from app import (
 from app.extensions import db
 from app.items.base import plain
 from app.lang import current, de_en
-from app.models import Block, Construct, FindCount, Item, SurveyMember
+from app.models import Block, Construct, FindCount, Item, Survey, SurveyMember, WorkGroup, WorkGroupMember
 from app.settings_page import GROUPS_DE
 
 START_AFTER = 20  # picks of an organisation before "Häufig gewählt" replaces the start list (E11)
@@ -100,6 +105,25 @@ def _pages(user):
                          _page_where(key), title=f'{_lang_pair(entry)[0]}: {o.name}') for o in orgs.administered(user)]
             continue
         out.append(_row("page:" + key, "page", entry, url_for(entry["endpoint"]), entry["icon"], _page_where(key)))
+    return out + _page_marks(user)
+
+
+def _led_groups(user):
+    return list(db.session.scalars(db.select(WorkGroup).join(WorkGroupMember).where(
+        WorkGroupMember.user_id == user.id, WorkGroupMember.role == "lead").order_by(db.func.lower(WorkGroup.name))))
+
+
+def _page_marks(user):
+    """The marks on a page outside a survey (find_catalog.MARKS with "page"): one entry per organisation the person
+    manages or group they lead, as the page itself."""
+    places = {"org": lambda: [(url_for("org.people", org_id=o.id), o.name) for o in orgs.administered(user)],
+              "group": lambda: [(url_for("groups.detail", group_id=g.id), g.name) for g in _led_groups(user)]}
+    out = []
+    for key, entry in find_catalog.MARKS.items():
+        if "page" not in entry:
+            continue
+        out += [_row("mark:" + key, "element", entry, url + "#find=mark:" + key, entry["icon"], name)
+                for url, name in places[entry["page"]]()]
     return out
 
 
@@ -163,7 +187,7 @@ def _blocks(survey, urls):
 def _marks(survey, urls, role):
     out = []
     for key, entry in find_catalog.MARKS.items():
-        if survey.kind not in entry["kinds"] or entry["tab"] not in urls or not _has(role, entry["need"]):
+        if "tab" not in entry or survey.kind not in entry["kinds"] or entry["tab"] not in urls or not _has(role, entry["need"]):
             continue
         where = de_en(*tab_title(survey.kind, entry["tab"])) + " · " + survey.title
         out.append(_row("mark:" + key, "element", entry, urls[entry["tab"]] + "#find=mark:" + key, entry["icon"], where))
@@ -215,16 +239,144 @@ def _has(role, need):
 
 
 def functions(user, survey=None):
-    """The functions this person may use: the pages, and with an open survey its tabs, blocks and elements."""
+    """The functions this person may use: the pages, and with an open survey its tabs, blocks and elements; without
+    one (or one the person may not open) those of every survey once, to be opened in a survey picked next."""
     out = _pages(user)
     role = access.role(user, survey) if survey is not None else None
     if role is None:
-        return out
+        return out + _anywhere(user)
     urls = tab_urls(survey)
     out += _tabs(survey, urls) + _blocks(survey, urls) + _marks(survey, urls, role)
     if survey.kind in ("survey", "diary") and _has(role, "editor"):
         out += _types(user, survey, urls)
     return out
+
+
+KIND_IN = {"survey": ("in einem Fragebogen", "in a questionnaire"), "live": ("in einer Live-Abstimmung", "in a live poll"),
+           "interview": ("in einem Interviewleitfaden", "in an interview guide"),
+           "diary": ("in einer Tagebuchstudie", "in a diary survey")}
+
+
+def tab_kinds():
+    """{tab key: the kinds of survey that can show it}, read from tab_urls with a survey of each kind that has
+    everything (a schedule, two languages)."""
+    out = {}
+    for kind in KIND_NAMES:
+        whole = SimpleNamespace(kind=kind, id=0, code="-", sampling={} if kind == "diary" else None,
+                                languages=["de", "en"])
+        for key in tab_urls(whole):
+            out.setdefault(key, []).append(kind)
+    return out
+
+
+def spec(key):
+    """What the function `key` needs of a survey, for the second step: (kinds, role, tab, part of the address after
+    the tab), or None for a key that names no function of a survey."""
+    group, _, name = (key or "").partition(":")
+    if group == "tab":
+        kinds = tab_kinds().get(name)
+        return (tuple(kinds), "viewer", name, "") if kinds else None
+    if group == "block":
+        kind, _, gid = name.partition(":")
+        if kind == "live" and gid in find_catalog.BLOCKS_LIVE:
+            return ("live",), "viewer", "settings", "#find=" + key
+        if kind == "interview" and gid in find_catalog.BLOCKS_INTERVIEW:
+            return ("interview",), "viewer", "settings", "#find=" + key
+        if name in dict(GROUPS_DE):
+            return ("survey", "diary"), "viewer", "settings", "#find=" + key
+        return None
+    if group == "mark":
+        entry = find_catalog.MARKS.get(name)
+        return (tuple(entry["kinds"]), entry["need"], entry["tab"], "#find=" + key) if entry and "tab" in entry else None
+    if group == "type":
+        known = items.REGISTRY.get(name)
+        if known is None or getattr(known, "interview_only", False):
+            return None
+        return ("survey", "diary"), "editor", "editor", "#find=" + key
+    return None
+
+
+def _in(kinds):
+    """The second line of a function outside a survey: where it is."""
+    return de_en(*KIND_IN[kinds[0]]) if len(kinds) == 1 else de_en("in einer Befragung", "in a survey")
+
+
+def _anywhere(user):
+    """The tabs, settings blocks, marks and element types of every kind of survey the person sees, once each, with
+    "p": 1 (find.js asks for the survey next, find_page.targets) and no address of their own."""
+    seen = [k for k in KIND_NAMES if kind_access.sees(user, k)]
+
+    def row(key, group, entry, icon, kinds, where=""):
+        if not any(k in seen for k in kinds):
+            return []
+        found = _row(key, group, entry, "", icon, (where + " · " if where else "") + _in(kinds))
+        found["p"] = 1
+        return [found]
+
+    out = []
+    for key, kinds in tab_kinds().items():
+        entry = dict(find_catalog.TABS[key])
+        others = [tab_title(k, key) for k in kinds if (k, key) in find_catalog.TAB_KIND_TITLES]
+        entry["syn_de"] = " ".join([entry["syn_de"]] + [de for de, _ in others])
+        entry["syn_en"] = " ".join([entry["syn_en"]] + [en for _, en in others])
+        out += row("tab:" + key, "tab", entry, TAB_ICONS.get(key, "grid"), kinds)
+    settings = de_en("Einstellungen", "Settings")
+    for kind, prefix, found in ((("survey", "diary"), "block:", {gid: find_catalog.BLOCKS[gid] for gid, _ in GROUPS_DE}),
+                                (("live",), "block:live:", find_catalog.BLOCKS_LIVE),
+                                (("interview",), "block:interview:", find_catalog.BLOCKS_INTERVIEW)):
+        for gid, entry in found.items():
+            out += row(prefix + gid, "block", entry, "settings", kind, settings)
+    for key, entry in find_catalog.MARKS.items():
+        if "tab" in entry:
+            out += row("mark:" + key, "element", entry, entry["icon"], entry["kinds"],
+                       de_en(*tab_title(entry["kinds"][0], entry["tab"])))
+    if _may_edit_some(user):
+        where = de_en("Fragebogen · Element hinzufügen", "Questionnaire · Add element")
+        for t in items.all_types():
+            feature = getattr(t, "experimental", None)
+            if getattr(t, "interview_only", False) or getattr(t, "requires", None) or (
+                    feature and not experimental.enabled(feature, user=user)):
+                continue
+            out += row("type:" + t.key, "element", _type_words(t), t.key, ("survey", "diary"), where)
+    return out
+
+
+def _may_edit_some(user):
+    """Whether the person may edit some questionnaire or diary study at all (the element types need "editor")."""
+    return any(kind_access.edits(user, k) for k in ("survey", "diary"))
+
+
+def targets(user, key):
+    """The second step of a function picked outside a survey: the person's surveys (as surveys(), never another's) in
+    which `key` is there for them, by kind, role and tab, the last changed first, each with the function's address.
+    Never counted; [] for a key that names no function of a survey."""
+    found = spec(key)
+    if found is None:
+        return []
+    kinds, need, tab, rest = found
+    rows = [r for r in db.session.execute(my_surveys.findable(user).limit(MAX_SURVEYS))
+            if _kind_of(r) in kinds]
+    if not rows:
+        return []
+    loaded = {s.id: s for s in db.session.scalars(db.select(Survey).where(Survey.id.in_([r[0] for r in rows])))}
+    roles = access.roles_of_user(user, loaded.values())
+    out = []
+    for r in rows:
+        survey = loaded.get(r[0])
+        if survey is None or not _has(roles.get(survey.id), need):
+            continue
+        urls = tab_urls(survey)
+        if tab not in urls:
+            continue
+        kind = survey.kind
+        out.append({"k": f"survey:{survey.id}", "g": "survey", "t": survey.title or "", "s": "", "o": "",
+                    "r": len(out), "u": urls[tab] + rest, "i": KIND_ICONS[kind], "w": de_en(*KIND_NAMES[kind])})
+    return out
+
+
+def _kind_of(row):
+    _sid, _title, _code, _status, live, interview, diary = row
+    return "live" if live else "interview" if interview else "diary" if diary else "survey"
 
 
 def countable(key):
@@ -310,8 +462,9 @@ def surveys(user):
     taken out of the list), the last changed first: id, kind and title only. Never counted."""
     rows = db.session.execute(my_surveys.findable(user).limit(MAX_SURVEYS))
     out = []
-    for rank, (sid, title, code, status, live, interview, diary) in enumerate(rows):
-        kind = "live" if live else "interview" if interview else "diary" if diary else "survey"
+    for rank, row in enumerate(rows):
+        sid, title, code, status = row[:4]
+        kind = _kind_of(row)
         out.append({"k": f"survey:{sid}", "g": "survey", "t": title or "", "s": "", "o": "", "r": rank,
                     "u": survey_url(sid, kind, code, status), "i": KIND_ICONS[kind], "w": de_en(*KIND_NAMES[kind])})
     return out

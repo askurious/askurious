@@ -3,6 +3,8 @@
 // person's surveys, the constructs of the Konstrukte page and the questions of the open survey. The list comes from the server the first time the dialog
 // opens on a page (E6) and is matched here (E7). A picked function (never a survey, a construct or a question) is counted for the
 // organisation; the target is opened with "#find=<key>", which the part at the end of this file reads on that page.
+// Outside a survey a function of a survey ("p") asks next for the survey to open it in: the field stays, its list shows
+// the person's surveys that have the function (find/targets), Enter opens it there, Esc goes back to the first list.
 (function () {
   "use strict";
   var dialog = document.querySelector("[data-find-dialog]");
@@ -36,8 +38,10 @@
   var TYPES = { page: de_en("Seite", "Page"), tab: de_en("Reiter", "Tab"), block: de_en("Block", "Block"),
     element: de_en("Element", "element"), survey: de_en("Befragung", "Survey"),
     construct: de_en("Konstrukt", "Construct"), question: de_en("Frage", "Question") };
-  var PER_GROUP = 3;
+  var PER_GROUP = 3, STEP_ROWS = 10;
   var entries = null, top = [], start = true, loading = null, shown = [], active = -1, opened = {}, leaving = false;
+  var step = null, targets = {};  // the second step: { fn: the function picked, query: what the field held, list }
+  var placeholder = dialog.getAttribute("data-placeholder");
 
   // ---- matching (E7): case and umlauts folded (ä = ae = a, ß = ss), word starts, one typo from 5 letters on ----
   function fold(text) {
@@ -132,6 +136,7 @@
 
   function results(query) {
     var q = fold(query).trim(), tokens = q.split(/\s+/).filter(Boolean), byGroup = {};
+    if (step) return { step: stepResults(q, tokens), tokens: tokens };
     if (!q) {  // the empty field: the most picked entries or the start list (E11)
       var byKey = {};
       entries.forEach(function (e) { if (FUNCTIONS[e.g] && !byKey[e.k]) byKey[e.k] = e; });
@@ -149,6 +154,17 @@
       });
     });
     return { groups: byGroup, tokens: tokens };
+  }
+
+  // the surveys of the second step that match the field, the last changed first
+  function stepResults(q, tokens) {
+    if (!step.list) return null;
+    var found = [];
+    step.list.forEach(function (e) {
+      var s = q ? score(e, q, tokens) : 0;
+      if (s != null) found.push({ e: e, s: s });
+    });
+    return found.sort(function (a, b) { return a.s - b.s || (a.e.r || 0) - (b.e.r || 0); });
   }
 
   function icon(name, size) {
@@ -206,6 +222,10 @@
     if (!entries) return;
     var r = results(input.value), html = "", count = 0;
     shown = [];
+    if (r.step !== undefined) {
+      renderStep(r);
+      return;
+    }
     if (r.top) {
       if (r.top.length) html += head(start ? de_en("Zum Einstieg", "To start with") : de_en("Häufig gewählt", "Often picked"), "find-h-top") +
         '<div role="group" aria-labelledby="find-h-top">' + r.top.map(function (e) { return row(e); }).join("") + "</div>";
@@ -226,6 +246,59 @@
     input.setAttribute("aria-expanded", shown.length ? "true" : "false");
     status.textContent = r.top ? "" : de_en("{n} Treffer", "{n} results").replace("{n}", count);
     select(shown.length ? Math.min(Math.max(active, 0), shown.length - 1) : -1);
+  }
+
+  function renderStep(r) {
+    var html, limit = opened.survey ? Infinity : STEP_ROWS;
+    if (!r.step) {
+      html = '<p class="find-empty">' + esc(de_en("Wird geladen …", "Loading …")) + "</p>";
+    } else {
+      html = head(step.fn.t + " · " + de_en("in welcher Befragung?", "in which survey?") + " " +
+        de_en("(Esc: zurück)", "(Esc: back)"), "find-h-step");
+      if (r.step.length) {
+        html += '<div role="group" aria-labelledby="find-h-step">' +
+          r.step.slice(0, limit).map(function (f) { return row(f.e, r.tokens); }).join("") +
+          (r.step.length > limit ? moreRow("survey", r.step.length - limit) : "") + "</div>";
+      } else {
+        html += '<p class="find-empty">' + esc(step.list.length ? de_en("Nichts gefunden.", "Nothing found.")
+          : de_en("Keine Ihrer Befragungen hat diese Funktion.", "None of your surveys has this function.")) + "</p>";
+      }
+    }
+    list.innerHTML = html;
+    input.setAttribute("aria-expanded", shown.length ? "true" : "false");
+    status.textContent = r.step ? de_en("{n} Befragungen", "{n} surveys").replace("{n}", r.step.length) : "";
+    select(shown.length ? Math.min(Math.max(active, 0), shown.length - 1) : -1);
+  }
+
+  // a function of a survey picked outside one: the same field now chooses the survey (Ralf 2026-12-07); the list
+  // comes from the server, which offers only surveys the person may open it in. Never opened by itself, also with one
+  function toStep(fn) {
+    step = { fn: fn, query: input.value, list: targets[fn.k] || null };
+    input.value = "";
+    input.setAttribute("placeholder", de_en("Befragung wählen …", "Choose a survey …"));
+    active = 0;
+    opened = {};
+    render();
+    input.focus();
+    if (step.list) return;
+    fetch(url + "targets?key=" + encodeURIComponent(fn.k), { credentials: "same-origin", headers: { Accept: "application/json" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (got) {
+        targets[fn.k] = got.entries;
+        if (step && step.fn === fn) { step.list = got.entries; render(); }
+      })
+      .catch(function () {
+        if (step && step.fn === fn) list.innerHTML = '<p class="find-empty">' + esc(de_en("Die Suche ist gerade nicht erreichbar.", "The search cannot be reached right now.")) + "</p>";
+      });
+  }
+  function back() {  // Esc in the second step: the first list with what was typed before
+    input.value = step.query;
+    step = null;
+    input.setAttribute("placeholder", placeholder);
+    active = 0;
+    opened = {};
+    render();
+    input.focus();
   }
 
   function select(i) {
@@ -254,7 +327,9 @@
     if (!item) return;
     if (item.more) { opened[item.more] = true; render(); select(Math.min(i, shown.length - 1)); return; }
     var e = item.e;
-    if (FUNCTIONS[e.g]) count(e.k);
+    if (e.p && !step) { toStep(e); return; }
+    if (step) count(step.fn.k);  // the function, counted once the survey is chosen; never the survey
+    else if (FUNCTIONS[e.g]) count(e.k);
     if (newTab) { window.open(e.u, "_blank", "noopener"); return; }
     leaving = true;  // the focus goes to the target, not back to the button
     dialog.close();
@@ -269,6 +344,8 @@
 
   function open() {
     if (dialog.open) { input.focus(); return; }
+    step = null;
+    input.setAttribute("placeholder", placeholder);
     input.value = "";
     active = -1;
     opened = {};
@@ -281,6 +358,9 @@
   opener.addEventListener("click", open);
   dialog.querySelector("[data-find-close]").addEventListener("click", function () { dialog.close(); });
   dialog.addEventListener("click", function (e) { if (e.target === dialog) dialog.close(); });  // the dimmed backdrop
+  dialog.addEventListener("cancel", function (e) {  // Esc where the field did not see it
+    if (step) { e.preventDefault(); back(); }
+  });
   dialog.addEventListener("close", function () {
     if (!leaving) opener.focus();
     leaving = false;
@@ -294,6 +374,10 @@
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (active >= 0) choose(active, e.ctrlKey || e.metaKey);
+    } else if (e.key === "Escape" && step) {
+      e.preventDefault();
+      e.stopPropagation();
+      back();
     }
   });
   list.addEventListener("mousemove", function (e) {
