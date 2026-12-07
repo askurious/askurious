@@ -5,7 +5,7 @@
    (Philipp, 2026-10-12), the way to join too (T5, 2026-10-17). #}
 {% from "_macros.html" import autosave_bar, csrf with context %}
 {% from "_icons.html" import icon %}
-<details class="panel settings-group link-panel" id="links" data-settings-group open>
+<details class="panel settings-group link-panel" id="links" data-settings-group open data-find="tagebuch-beitreten">
   <summary><span class="settings-caret" aria-hidden="true">{{ icon("chevron-right", 18) }}</span><h2>{{ de_en("Beitreten", "Joining") }}</h2><span class="settings-sum">{{ de_en("in der App, mit Code oder QR-Code", "in the app, with a code or a QR code") }}</span></summary>
   <div class="settings-body stack">
   {# how people join, set here beside the codes (moved from "Zeitplan", concept "Befragungstypen im Vergleich"

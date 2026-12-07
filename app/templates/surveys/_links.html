@@ -65,7 +65,7 @@
     <div class="form-actions"><button class="button{{ '' if first else ' button-secondary' }}">{{ de_en("Links anlegen", "Create links") }}</button></div>
   </form>
   {% endmacro %}
-  <details class="settings-fold link-part" id="value-links" {% if has_links %}open{% endif %}>
+  <details class="settings-fold link-part" id="value-links" data-find="eigene-links" {% if has_links %}open{% endif %}>
   <summary><h3 class="links-head">{{ de_en("Eigene Links für Personen oder Gruppen", "Own links for people or groups") }}</h3> <span class="hint">{% if has_links %}{{ de_en("{n} Links", "{n} links", n=groups|rejectattr("rest")|list|length + value_links|length) }}{% else %}{{ de_en("z. B. ein Link je Studierender, Kurs oder Standort, um zu sehen, wie viele über jeden Link teilnehmen", "e.g. one link per student, course or location, to see how many take part through each link") }}{% endif %}</span></summary>
   {% if has_links %}
   <form method="post" action="{{ url_for('surveys.remove_value_link', survey_id=survey.id) }}" id="value-remove">{{ csrf() }}</form>
@@ -189,7 +189,7 @@
   {% set paste_text = panel.pasted(current_user.id, survey.id) if current_user.is_authenticated else "" %}
   {% set paste_left = session.get("panel_paste_left:" ~ survey.id) %}
   {% set panel_used = paste_text or panel_cfg.params|rejectattr("name", "in", own_names)|list or panel_cfg.redirects.values()|select|list or panel_cfg.rules %}
-  <details class="settings-fold link-part" id="panel" {% if panel_used %}open{% endif %}>
+  <details class="settings-fold link-part" id="panel" data-find="panel-anbindung" {% if panel_used %}open{% endif %}>
   <summary><h3 class="links-head">{{ de_en("Panel-Anbindung", "Panel connection") }}</h3> <span class="hint">{{ de_en("für Panelanbieter und Web-Apps: Kennungen aus dem Link übernehmen, am Ende zurückleiten", "for panel providers and web apps: take IDs from the link, send back at the end") }}</span></summary>
   {# "Links vom Panel einfügen" (Ralf, 2026-10-08): the list of return addresses in one go, read by
      panel.parse_panel_list, shown here before anything is taken over (surveys.paste_panel_links) #}
