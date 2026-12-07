@@ -380,7 +380,8 @@ ACTIVITY_META = (
     ("interviews", "2026-10-04", "2026-11-05"), ("interviewer_links", "2026-10-15", "2026-11-05"),
     ("transcript_coding", "2026-10-27", "2026-11-18"),
     ("participant_screen", "2026-10-20", "2026-10-20"), ("diary", "2026-10-11", "2026-10-27"),
-    ("invitations", "2026-09-26", "2026-10-20"), ("paper", "2026-10-10", "2026-10-17"),
+    ("invitations", "2026-09-26", "2026-10-20"), ("value_links", "2026-12-07", "2026-12-07"),
+    ("paper", "2026-10-10", "2026-10-17"),
     ("comments", "2026-09-30", "2026-10-17"), ("feedback", "2026-09-27", "2026-10-16"),
     ("audit_log", "2026-10-04", "2026-10-19"), ("ai", "2026-10-01", "2026-10-20"),
     ("api", "2026-12-02", "2026-12-02"), ("agent", "2026-10-15", "2026-12-02"), ("archives", "2026-09-26", "2026-10-20"),
@@ -411,6 +412,9 @@ INTERNAL = {
     "participant_screen": ("Forschende des Leitfadens nach Rolle", "Researchers of the guide by role"),
     "diary": ("Forschende der Studie nach Rolle", "Researchers of the study by role"),
     "invitations": ("Forschende der Befragung mit Verwalten", "Researchers of the survey with Manage"),
+    "value_links": ("Forschende der Befragung mit Bearbeiten oder Verwalten; je Person nur ihre eigene Zahl und die "
+                    "Summe ihrer Gruppe", "Researchers of the survey with Edit or Manage; each person only their own "
+                    "number and the sum of their group"),
     "paper": ("Forschende der Befragung nach Rolle", "Researchers of the survey by role"),
     "comments": ("Beteiligte der Befragung und eingeladene Testende", "Members of the survey and invited testers"),
     "feedback": ("Admins der Plattform", "Platform admins"),
