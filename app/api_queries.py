@@ -126,13 +126,13 @@ def quota_state(survey):
     """The quotas in numbers, as the share link of the quota page shows them (no conditions of the cells, no quota of
     "Höchstzahl je Link": quota_views.without_caps)."""
     from app import quotas
-    from app.panel.entry import CAP_PREFIX
+    from app.panel.entry import QUOTA_PREFIXES
 
     if not survey.quotas:
         return []
     out = []
     for entry in quotas.report(survey, conds=False):
-        if (entry["quota"].code or "").startswith(CAP_PREFIX):
+        if (entry["quota"].code or "").startswith(QUOTA_PREFIXES):
             continue
         out.append({"name": entry["quota"].name, "code": entry["quota"].code,
                     "cells": [{"name": r["name"], "code": r["code"], "target": r["target"], "completed": r["done"],

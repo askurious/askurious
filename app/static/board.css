@@ -228,6 +228,14 @@ body.board .p-partners { max-width: 1180px; padding: 14px 20px; }
 .b-person-copy input { flex: 1 1 auto; min-width: 0; height: 42px; padding: 0 10px; font: inherit; font-size: 0.9rem;
   border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--fg); }
 .b-person-qr { flex: none; width: 120px; }
+/* the person's target and their group's (anwerbe-links-gruppensoll-konzept.md, E9) */
+.b-goal { display: flex; flex-wrap: wrap; gap: 12px 16px; margin: 0 0 16px; }
+.b-goal-box { flex: 1 1 240px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; }
+.b-goal-head { margin: 0 0 4px; font-size: 0.9rem; color: var(--muted); }
+.b-goal-num { margin: 0 0 8px; font-size: 1.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.b-goal-box progress { width: 100%; height: 10px; accent-color: var(--accent); }
+.b-goal-state { margin: 6px 0 0; font-weight: 600; }
+.b-goal-note { flex-basis: 100%; margin: 0; }
 .board-hall .b-title { font-size: 1.3rem; }
 .board-hall .b-label { font-size: 1.1rem; }
 .board-hall .b-value { font-size: 1.05rem; }

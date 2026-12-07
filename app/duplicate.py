@@ -335,6 +335,8 @@ def _unsigned(new, source, notes):
 
     if (new.panel or {}).get("value_labels"):  # whom the links were made for (e.g. students) stays with the original
         new.panel = {k: v for k, v in new.panel.items() if k != "value_labels"}
+    if (new.panel or {}).get("value_groups"):  # the groups go along as "Gruppe 1", "Gruppe 2", ... (link_groups)
+        new.panel = {**new.panel, "value_groups": panel.neutral_groups(panel.value_groups(new))}
     if (new.panel or {}).get("sign"):
         new.panel = {**new.panel, "sign": {**new.panel["sign"], "key": ""}}
         if panel.signs(source):

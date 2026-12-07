@@ -428,6 +428,31 @@ def _activities() -> list[dict[str, Any]]:
          "deletion": de_en("Mit der Frist für Kennungen und Kontaktangaben; Postausgang nach dem Versand geleert.",
                            "With the period for identifiers and contact data; outbox emptied after sending."),
          "controller": researchers, "basis": consent},
+        {"name": de_en("Eigene Links je Person (Anwerbung in der Lehre)", "Own links per person (recruiting in teaching)"),
+         "purpose": de_en("Lehre und Leistungsnachweis: sehen, wie viele Teilnahmen jede werbende Person und jede Gruppe "
+                          "gewonnen hat, gegen ein Soll; auf Wunsch nimmt eine Gruppe mit erreichtem Soll niemanden mehr auf.",
+                          "Teaching and assessment: seeing how many participations each recruiting person and each group "
+                          "gained, against a target; on request a group that reached its target takes nobody more."),
+         "subjects": de_en("Werbende Personen, z. B. Studierende eines Seminars", "Recruiting people, e.g. students of a seminar"),
+         "data": de_en("Name der Person und ihrer Gruppe, zufälliger Code ihres Links, Zahl der Teilnahmen über den Link "
+                       "(begonnen, abgeschlossen, verwertbar) und das Soll; in den Antworten nur der Code, im Datenexport "
+                       "weder Namen noch Gruppen.",
+                       "Name of the person and of their group, random code of their link, number of participations through "
+                       "the link (started, completed, usable) and the target; in the answers only the code, in the data "
+                       "export neither names nor groups."),
+         "recipients": de_en("Beteiligte mit Bearbeiten oder Admin (Namen, Liste als CSV); der Stand-Link einer Person "
+                             "zeigt nur ihre eigene Zahl und die Summe ihrer Gruppe.",
+                             "Members with Edit or Admin (names, list as CSV); a person's status link shows only their "
+                             "own number and the sum of their group."),
+         "deletion": de_en("Namen mit der Frist für Kennungen und Kontaktangaben (Gruppen heißen dann „Gruppe 1“, …) "
+                           "oder mit der Befragung; nicht in Befragungsdateien und Kopien.",
+                           "Names with the period for identifiers and contact data (groups are then called “Group 1”, …) "
+                           "or with the survey; not in survey files and copies."),
+         "controller": researchers,
+         "basis": de_en("Aufgabe in der Lehre (Art. 6 Abs. 1 lit. e DSGVO mit dem Hochschulrecht) oder Einwilligung der "
+                        "werbenden Personen, festzulegen von den Forschenden",
+                        "Task in teaching (Art. 6(1)(e) GDPR with higher-education law) or consent of the recruiting "
+                        "people, to be set by the researchers")},
         {"name": de_en("Papierfragebögen (Scans)", "Paper questionnaires (scans)"),
          "purpose": de_en("Auf Papier ausgefüllte Fragebögen einlesen und als Teilnahmen übernehmen.",
                           "Reading questionnaires filled in on paper and taking them over as participations."),

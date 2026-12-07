@@ -304,6 +304,8 @@ def _panel_out(survey):
     cfg = copy.deepcopy(survey.panel)
     if cfg:
         cfg.pop("value_labels", None)  # whom a link was made for (e.g. students' names) stays with the survey
+        if cfg.get("value_groups"):  # and the names of their groups (app/panel/link_groups.py)
+            cfg["value_groups"] = panel.neutral_groups(panel.value_groups(survey))
     if cfg and "sign" in cfg:
         sign = panel.sign_config(survey)
         cfg["sign"] = {"alg": sign["alg"], "enc": sign["enc"], "base": sign["base"], "signed": bool(sign["key"])}

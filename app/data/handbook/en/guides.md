@@ -152,6 +152,12 @@ In many seminars the students recruit participants themselves, for example among
 
 **6. Limit.** Under **"Maximum per link"** you set how many people may at most complete through a link, e.g. 10. When a link is full, further people see the end "Quota full". For this Askurious creates a quota with one part per link; before the start it can be created that way, afterwards only the number can change.
 
+**7. Groups and targets.** If a line has a group after a tab or a semicolon, such as `Lena Berg; Team Canteen`, the link goes into that group; new groups are made on the way, and the preview under the field says how many links in how many groups. "+ Group" and "edit" at a group open a dialog with name, people and a target of the group's own; there the group can also be deleted ("Undo" brings it back), the links stay. Above the table you set the **target per person** (usable participations); a group's target is its number of people times the target per person, unless the group has its own. The table then shows a row per group with the sum, a bar and "reached" or "n missing", below it its people with the column **Target**: "reached", "n missing", "+n for the group" or "covered by the group". People without a group and the link for everyone follow. A person's dashboard link shows their number against the target and the sum of their group, no names or numbers of the others.
+
+**8. Stop at the target.** With the tick **"A group that reached its target takes nobody more"** (before the start; default: off), whoever opens the link of a group that reached its target sees the end "Quota full"; whoever has begun finishes, other groups are not affected. For this Askurious creates a quota with one part per group. During fieldwork the quota follows the targets and groups; unticking takes everyone again. It works together with the maximum per link.
+
+**9. Download the list.** With groups or targets the CSV list also has the columns group, target per person, own usable, group usable, group target and reached (yes/no). The data export of the answers holds neither names nor groups. With the period "identifiers and contact data" Askurious deletes the names of the people and groups; the groups are then called "Group 1", "Group 2" …, codes and numbers stay.
+
 **Good to know.** An own link does not stop someone from taking part twice; for that there is the setting for taking part in the same browser. And the code in the link does not make the data personal: only someone with this page's list of names can assign a code to a person.
 
 ---

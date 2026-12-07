@@ -44,9 +44,9 @@ def without_caps(entries):
     """The report without the quota of "Höchstzahl je Link" (panel.set_cap): its cells are named after the codes of the
     links per person, and whoever holds a shared link could build those links from them. A quota link (/q/) leaves
     it out; the researchers see it in the app (audit 2026-10-09b, V2)."""
-    from app.panel.entry import CAP_PREFIX
+    from app.panel.entry import QUOTA_PREFIXES
 
-    return [e for e in entries if not (e["quota"].code or "").startswith(CAP_PREFIX)]
+    return [e for e in entries if not (e["quota"].code or "").startswith(QUOTA_PREFIXES)]
 
 
 def state_context(survey, lang=None, only=None, conds=True, providers=True, kept=False, public=False):

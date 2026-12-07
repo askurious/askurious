@@ -17,14 +17,21 @@ only parameters with mode "store" are also saved with the main response (and mak
 pseudonymous). Nothing from here is ever written into the separated section.
 """
 import base64
+import copy
 import hashlib
 import hmac
 import re
 from urllib.parse import quote, unquote, unquote_plus
 
-from app import storage
+from flask_login import current_user
+
+from app import flow, quotas, storage
 from app.conditions import ByLanguage
+from app.extensions import db
 from app.lang import de_en, english
+from app.models import Quota, QuotaCell
+from app.panel import link_groups
+from app.panel.link_groups import clean_value, neutral_groups, value_groups, value_labels  # noqa: F401  also panel.*
 
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,40}\Z")
 # Response.params keys the program writes itself (live votes: live_run, live_run_name, live_extra, live_main,
@@ -269,7 +276,6 @@ def extra_values(survey, response):
 
 def passes_cell(survey):
     """True if a completion link hands the code of the person's cell to the target ({{quota}})."""
-    from app import flow
 
     cfg = config(survey)
     if not cfg["quota_placeholder"]:
@@ -361,13 +367,7 @@ def _key(survey):
     return f"pp{survey.id}"
 
 
-_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
-
-
-def clean_value(value):
-    """A URL parameter as it is kept: one line of at most 100 characters, without control characters (texts
-    show the value, and their formatting marks its places with such characters)."""
-    return _CONTROL.sub("", value or "").strip()[:100]
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")  # as link_groups.clean_value removes them
 
 
 def once_names(survey):
@@ -379,7 +379,6 @@ def _holders(survey, values, name):
     """[(id, status)] of the stored real participations of this survey whose parameter `name` has the value in
     `values`: one look in the index of OnceValue (audit 2026-10-06, P5; it was a LIKE over the parameters of every
     participation)."""
-    from app.extensions import db
     from app.models import OnceValue, Response, once_hash
 
     value = values.get(name)
@@ -423,7 +422,6 @@ def _only_begun(response):
 def _blocking(survey, values, name, but=None):
     """The participations with this once-only value that turn the next one away: every one that ended, and every
     running one that went past its first page or was at it within the takeover time."""
-    from app.extensions import db
     from app.models import Response
 
     out = []
@@ -451,7 +449,6 @@ def taken(survey, values, but=None):
 def _release_begun(survey, response, names):
     """Take the once-only values of `response` away from participations that only began with them (_only_begun):
     they go on without the ID, so their completion link carries none (BIZ-05)."""
-    from app.extensions import db
     from app.models import Response
 
     for name in names:
@@ -472,7 +469,6 @@ def claim(survey, response):
     T-11; the advisory lock it needed before went with audit 2026-10-06, P5)."""
     from sqlalchemy.exc import IntegrityError
 
-    from app.extensions import db
     from app.models import OnceValue
 
     names = [n for n in once_names(survey) if (response.params or {}).get(n)]
@@ -494,7 +490,6 @@ def resumable(survey, values, pid=None):
     A panel ID identifies a participant but is not proof of ownership (TN-1, audit 2026-10-13).
     Losing the browser session or opening the link on another device must not disclose stored answers.
     """
-    from app.extensions import db
     from app.models import Response
 
     if not pid:
@@ -549,7 +544,6 @@ def target(survey, outcome, all_values, node=None, view=None, signed=True):
     the first rule for the outcome whose condition holds (a rule without an
     address means: no link); the link of the outcome. view: what the rules may test ({"p:name": value} and
     quotas.view of the participation)."""
-    from app import flow
 
     cfg = config(survey)
     sign = sign_config(survey)
@@ -574,7 +568,6 @@ def target(survey, outcome, all_values, node=None, view=None, signed=True):
 def passing_links(survey):
     """Where a completion link leaves the end page out ("sofort weiterleiten") or moves on by itself after a few
     seconds: names of those ends, for the check of the questionnaire (a deletion code on the end page goes unseen)."""
-    from app import flow
 
     cfg, out = config(survey), []
     for outcome, url in cfg["redirects"].items():
@@ -593,7 +586,6 @@ def passing_links(survey):
 
 def link_hosts(survey):
     """The hosts participants are sent to at an end, in a stable order (privacy page)."""
-    from app import flow
 
     urls = list(config(survey)["redirects"].values()) + [r.get("url") for r in config(survey)["rules"]]
     urls += [url for n, _, _ in flow.walk(flow.tree(survey)) for url in flow.node_links(n)]
@@ -654,7 +646,7 @@ def check(survey):
             out.append(("error", f"{where}: {error}"))
         item = rule.get("item")
         if isinstance(item, int) or (isinstance(item, str) and item.startswith("st:")):  # an answer
-            from app import conditions, flow
+            from app import conditions
 
             if conditions.own_item(survey, flow.source_id(item)) is None:
                 out.append(("error", de_en("{where}: Die Frage der Bedingung gibt es nicht mehr.",
@@ -668,7 +660,6 @@ def check(survey):
             out.append(("error", de_en("{where}: Die Quote der Bedingung gibt es nicht mehr.",
                                        "{where}: the quota of the condition no longer exists.", where=where)))
         elif kind == "qc":
-            from app import flow
 
             codes = [c.code for c in quotas[key].cells]
             wanted = flow.code_list(rule.get("value")) if rule.get("op") == "in" else [str(rule.get("value", ""))]
@@ -683,7 +674,6 @@ def check(survey):
 def steering_params(survey):
     """The declared URL parameters that quotas or conditions of the flow follow ("p:name"): whoever opens the link
     picks their value (BIZ-05), so they should be signed or limited to allowed values."""
-    from app import flow
 
     declared = {p["name"] for p in config(survey)["params"]}
     found = set()
@@ -1019,11 +1009,22 @@ def group_links(survey, base_url):
     return links
 
 
-def value_labels(survey):
-    """{parameter: {value: name}}: whom a value stands for, e.g. the student a link was made for. Only for the
-    people of the survey: never in a link, the data, a survey file or a copy (concept "Werbelinks", 2026-10-08)."""
-    return {name: dict(labels) for name, labels in ((survey.panel or {}).get("value_labels") or {}).items()
-            if isinstance(labels, dict)}
+def forget_names(survey):
+    """The period "Kennungen und Kontaktangaben" (retention.anonymise; E12 of anwerbe-links-gruppensoll-konzept.md):
+    take the names of the links per person and of their groups away. The codes, the values, the groups (as
+    "Gruppe 1", ...) and the numbers stay, and the dashboard links of the people are named by their code. Returns
+    how many names went."""
+    cfg = survey.panel or {}
+    labels = value_labels(survey)
+    groups = value_groups(survey)
+    n = sum(len(v) for v in labels.values()) + sum(1 for rows in groups.values() for g in rows if not g.get("neutral"))
+    if not n:  # nothing named (the dashboards are looked at only then: this runs for every closed survey)
+        return 0
+    rest = {k: v for k, v in cfg.items() if k not in ("value_labels", "value_groups")}
+    survey.panel = {**rest, **({"value_groups": neutral_groups(groups)} if groups else {})}
+    for share in (s for b in survey.boards for s in b.shares if s.param and s.label != s.value):
+        share.label = (share.value or "")[:100]
+    return n
 
 
 # --- names instead of codes (UI/UX audit 2026-10-09, X56, S16) ------------------------------------------------
@@ -1033,8 +1034,6 @@ def value_labels(survey):
 
 def seen_labels(survey, name):
     """{value: name} of the parameter `name` if the person signed in may see them, else {}."""
-    from flask_login import current_user
-
     if not getattr(current_user, "is_authenticated", False) or not survey.can(current_user, "editor"):
         return {}
     return value_labels(survey).get(name, {})
@@ -1051,6 +1050,11 @@ def cap_cell_label(survey, quota, cell_name):
     """The name a cell of the upper limit per link (cap_quota, cells named after the value) shows: the person's name
     before the code if the person looking may see it, else the cell's own name."""
     code = getattr(quota, "code", "") or ""
+    if code.startswith(GROUP_PREFIX):  # the stop of a group (set_stop below): its cells are named by group code
+        if not getattr(current_user, "is_authenticated", False) or not survey.can(current_user, "editor"):
+            return cell_name
+        group = next((g for g in value_groups(survey).get(code[len(GROUP_PREFIX):], []) if g["code"] == cell_name), None)
+        return f"{group['name']} ({cell_name})" if group and group.get("name") else cell_name
     if not code.startswith(CAP_PREFIX):
         return cell_name
     label = seen_labels(survey, code[len(CAP_PREFIX):]).get(cell_name)
@@ -1060,8 +1064,6 @@ def cap_cell_label(survey, quota, cell_name):
 def named_var(survey, var):
     """A group variable of the results (app/groupvars.py) for a parameter of links per person with the names in
     its group labels, for the person looking (a copy; the variable itself keeps the codes)."""
-    import copy
-
     if var is None or not str(getattr(var, "id", "")).startswith("url:"):
         return var
     labels = seen_labels(survey, var.id[4:])
@@ -1164,6 +1166,8 @@ def add_values(survey, name, lines="", count=0):
 # with the end "Quote voll" of the flow. The cells are named after the value, never after the person.
 
 CAP_PREFIX = "links_"
+GROUP_PREFIX = "groups_"  # the quota that stops a group with its target reached (set_stop)
+QUOTA_PREFIXES = (CAP_PREFIX, GROUP_PREFIX)  # quotas whose cells name links per person: on no shared link
 
 
 def cap_quota(survey, name):
@@ -1179,8 +1183,6 @@ def cap_of(survey, name):
 
 
 def _cap_cells(quota, name, values, target):
-    from app import quotas
-    from app.models import QuotaCell
 
     have = {c["value"] for cell in quota.cells for c in cell.conds or [] if c.get("item") == f"p:{name}"}
     taken = {cell.code for cell in quota.cells}
@@ -1210,8 +1212,6 @@ def set_cap(survey, name, n):
     calculation and an end "Quote voll" in the flow; only in a draft), or sets the target of every cell; n=0 takes
     the limit away (only in a draft; in the field the targets stay, a cell can be closed on "Quoten"). Returns
     (message, error)."""
-    from app import quotas
-    from app.extensions import db
 
     param = next((p for p in config(survey)["params"] if p["name"] == name and p.get("mode") == "store"
                   and p.get("allowed")), None)
@@ -1262,8 +1262,12 @@ def remove_value(survey, name, value):
     param["allowed"] = [v for v in param["allowed"] if v != value]
     labels = value_labels(survey)
     labels.get(name, {}).pop(value, None)
+    groups = value_groups(survey)
+    for group in groups.get(name, []):  # its group loses it too (link_groups); the group itself stays
+        group["values"] = [v for v in group["values"] if v != value]
     survey.panel = {**(survey.panel or {}), "params": params,
-                    "value_labels": {k: v for k, v in labels.items() if v}}
+                    "value_labels": {k: v for k, v in labels.items() if v},
+                    **({"value_groups": groups} if groups else {})}
     quota = cap_quota(survey, name)
     if quota is not None:
         for cell in list(quota.cells):
@@ -1336,7 +1340,6 @@ def group_counts(survey, usable=True):
     import statistics
 
     from app import balance
-    from app.extensions import db
     from app.models import Response
 
     wanted = [p for p in config(survey)["params"] if p.get("mode") == "store" and p.get("allowed")]
@@ -1436,3 +1439,111 @@ def sweep_pastes(user_id=None):
                 storage.remove(path)
         except OSError:
             pass
+
+
+# --- stopping a group with its target reached (E7, E8 of anwerbe-links-gruppensoll-konzept.md) -------------------
+
+def stop_quota(survey, param):
+    """The quota that stops the groups of the parameter (set_stop), or None."""
+    code = f"{GROUP_PREFIX}{param}"[:40]
+    return next((q for q in survey.quotas if q.code == code), None)
+
+
+def add_links(survey, param, lines="", count=0):
+    """"Links anlegen" with groups: one link per line, a group after a tab or a semicolon (made if new; E3 of
+    anwerbe-links-gruppensoll-konzept.md). Returns (added, error)."""
+    pairs = [link_groups.split_line(line) for line in (lines or "").splitlines()]
+    pairs = [(name, group) for name, group in pairs if name]
+    before = set(link_groups.allowed_of(survey, param))
+    added, error = add_values(survey, param, "\n".join(name for name, _ in pairs), count)
+    if not error and any(group for _, group in pairs):
+        codes = [v for v in link_groups.allowed_of(survey, param) if v not in before]
+        error = link_groups.assign(survey, param, codes, [group for _, group in pairs])
+        if error:
+            return 0, error
+    if not error:
+        sync_stop(survey, param)
+    return added, error
+
+
+def _stop_cells(survey, quota, param, on):
+    """The cells of the stop as the groups say now: one per group (code and name the group's code), its condition
+    "one of the group's links", its target the group's target (link_groups.OPEN while nothing stops it). A cell of a
+    group that went keeps its counts with no link in it, unless it has none."""
+    per = link_groups.per_person(survey, param)
+    groups = {g["code"]: g for g in link_groups.groups_of(survey, param)}
+    for cell in list(quota.cells):
+        if cell.code not in groups:
+            if cell.done or cell.running:
+                cell.conds, cell.target = [{"item": f"p:{param}", "op": "in", "value": ""}], link_groups.OPEN
+            else:
+                quota.cells.remove(cell)
+    have = {cell.code: cell for cell in quota.cells}
+    for code, group in groups.items():
+        cell = have.get(code)
+        if cell is None:
+            cell = QuotaCell(name=code, code=code, closed=False, running=0, done=0, refused=0, over=0, freed=0,
+                             position=len(quota.cells))
+            quota.cells.append(cell)
+        target = link_groups.group_target(group, per)
+        cell.conds = [{"item": f"p:{param}", "op": "in", "value": ", ".join(group["values"])}]
+        cell.target = target if on and target else link_groups.OPEN
+
+
+def _stop_to_flow(survey, quota):
+    """The calculation at the end of the survey (quotas.add_to_flow) and its end "Quote voll" moved to the start:
+    whoever opens the link of a full group is turned away before the first page, whoever began finishes."""
+    quotas.add_to_flow(survey, quota)
+    root = copy.deepcopy(flow.tree(survey))
+    end = next((n for n in root["children"] if n["t"] == "end" and quota.id in quotas.end_quotas(n)), None)
+    if end is not None:
+        root["children"].remove(end)
+        root["children"].insert(0, end)
+        survey.flow = root
+        flow.normalize(survey)
+
+
+def set_stop(survey, param, on):
+    """The tick "Gruppe mit erreichtem Soll nimmt niemanden mehr auf". In a draft it makes the quota (with its place
+    in the flow) or takes it away; in the field the quota stays and the tick sets its targets (off: open). Returns
+    (message, error)."""
+    if not link_groups.groups_of(survey, param):
+        return None, de_en("Erst Gruppen anlegen.", "Create groups first.")
+    quota = stop_quota(survey, param)
+    if on and quota is None:
+        if not survey.is_editable:
+            return None, de_en("Der Stopp lässt sich nur vor dem Start einrichten (er braucht eine Stelle im Ablauf).",
+                               "The stop can only be set up before the start (it needs a place in the flow).")
+        if len(survey.quotas) >= quotas.MAX_QUOTAS:
+            return None, de_en("Höchstens {n} Quoten je Befragung.", "At most {n} quotas per survey.", n=quotas.MAX_QUOTAS)
+        quota = quotas.add(survey)
+        quota.code = f"{GROUP_PREFIX}{param}"[:40]
+        quota.name = de_en("Gruppensoll ({name})", "Group target ({name})", name=param)[:200]
+        quota.mode, quota.tolerance, quota.tolerance_pct = Quota.SOFT, 0, False
+        _stop_cells(survey, quota, param, True)
+        db.session.flush()
+        _stop_to_flow(survey, quota)
+    elif not on and quota is not None and survey.is_editable:
+        quotas.remove(survey, quota)
+        quota = None
+    survey.panel = {**(survey.panel or {}), "value_stop": {**((survey.panel or {}).get("value_stop") or {}), param: on}}
+    sync_stop(survey, param)
+    if on:
+        return de_en("Eine Gruppe mit erreichtem Soll nimmt niemanden mehr auf; wer ihren Link öffnet, sieht das Ende "
+                     "„Quote voll“. Wer schon begonnen hat, kann fertig machen.",
+                     "A group that reached its target takes nobody more; whoever opens its link sees the end "
+                     "“Quota full”. Whoever has begun can finish."), None
+    return de_en("Gruppen nehmen weiter Teilnahmen an, auch über ihr Soll hinaus.",
+                 "Groups keep taking participations, also beyond their target."), None
+
+
+def sync_stop(survey, param):
+    """After a change of groups or targets: the cells of the stop follow (and in the field the counters are read
+    again from the participations). Nothing without the quota."""
+    quota = stop_quota(survey, param)
+    if quota is None:
+        return
+    _stop_cells(survey, quota, param, link_groups.stop_on(survey, param))
+    if not survey.is_editable:
+        db.session.flush()
+        quotas.recount(survey)

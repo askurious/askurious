@@ -5,6 +5,8 @@ from markupsafe import Markup
 from app.boards import render
 from app.boards.base import expiry
 from app.models import Survey
+from app.panel import entry as panel
+from app.panel import link_groups
 
 
 def _live(board, state, public=False):
@@ -36,14 +38,16 @@ def _page(board, state, live_url, share=None, hall=False, frame=False, arrange=F
         qr = render._qr(links.participant_url(survey))
     # the link of one person (a link per person with a name, "Eigene Links"): their own participation link on top, to
     # copy and as QR code, so the person gets both in one place (UI/UX audit 2026-10-09, X57, S19)
-    person_url = person_qr = None
+    person_url = person_qr = person = None
     if share is not None and share.param and not hall:
-        from app.panel import entry as panel
-
         if share.value in panel.value_labels(survey).get(share.param, {}):
             person_url = links.participant_url(survey, [(share.param, share.value)])
             person_qr = render._qr(person_url)
-    page = render_template("boards/view.html", person_url=person_url, person_qr=person_qr, board=board, survey=survey, state=state, tiles=Markup(render.render_tiles(board, state)),
+        # the person's own number against their target and the sum of their group (E9 of
+        # anwerbe-links-gruppensoll-konzept.md): never a name or a number of another member
+        if link_groups.per_person(survey, share.param) or link_groups.groups_of(survey, share.param):
+            person = link_groups.person_status(survey, share.param, share.value, panel.group_counts(survey))
+    page = render_template("boards/view.html", person_url=person_url, person_qr=person_qr, person=person, board=board, survey=survey, state=state, tiles=Markup(render.render_tiles(board, state)),
                            share=share, expires=expiry(share) if share else None, hall=hall, frame=frame, embed=embed, arrange=arrange, images=images, qr=qr, live_url=live_url, join_url=links.participant_url(survey) if hall else None,
                            stand=render._stand(state), version=state["key"][:16] + ("s" if state.get("sampled") else ""),
                            lang=state.get("lang") or survey.default_language, live=survey.status == Survey.RUNNING or frame,
