@@ -80,7 +80,7 @@ A catalogue of all 38 element types, filterable by study design (cross-sectional
 
 ### Function search
 
-The button **Search** in the header opens the function search; **Ctrl K** (on a Mac **⌘ K**) is quicker, also from inside a field, and so is **/** when no field has the cursor. It finds what you can do in Askurious:
+The **magnifier** on the left of the header opens the function search; **Ctrl K** (on a Mac **⌘ K**) is quicker, also from inside a field, and so is **/** when no field has the cursor. It finds what you can do in Askurious:
 
 - **Pages** such as My surveys, Constructs, Designs or Profile and sign-in; Administration and the organisation management only for those who may open them, experimental features only for those who have them.
 - In an open survey its **tabs**, the **blocks** of its settings (“logo”, for example, finds the appearance) and **elements**: single controls such as “Copy participation link” and, for whoever may edit, the element types of the questionnaire. Outside a survey these functions are listed once (“in a survey”); picking one asks next, in the same field, for the survey to open it in, among your own that have it (Esc goes back). Also the join link of every group you lead and the invitation link of every organisation you manage.

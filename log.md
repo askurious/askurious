@@ -8944,3 +8944,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Ralf: die vorhandenen Stichwörter allgemein prüfen. Ein Prüfskript (außerhalb des Repos) hat 554 sichtbare Überschriften (h1–h4, summary, legend) der Forschendenseiten gegen den Katalog gehalten: vorher fanden 111 davon über ein Wort ihre Seite, 443 nicht; jetzt 424 und 130.
 - app/find_catalog.py: neues Wörterbuch MORE (Alltagswörter und englische Fachwörter je Seite, Reiter und Block, de und en), beim Laden an die Einträge gehängt; 12 neue Marken data-find mit Einträgen: Pretest-Link, Status der Befragung, Panel-Anbindung, Eigene Links, Beitreten zur Tagebuchstudie, Startprüfung, Papierkorb, Schutz vor Bots und KI-Agenten, Datensatz herunterladen, Dokumentation, Archivieren und veröffentlichen, Teilnehmen an der Live-Abstimmung.
 - Test tests/ui/test_find_index.py (Wörter in beiden Sprachen an ihrem Eintrag); Rechtstexte geprüft, keine Änderung nötig.
+
+## 2026-12-07: Funktionssuche – Lupe in der Kopfzeile, Tasten im Fuß des Dialogs
+
+- Ralf: statt des Knopfs „Suchen“ mit „Strg K“ eine Lupe links in der Kopfzeile, direkt nach AInstein (ohne AInstein nach dem Namen); Titel und Bezeichnung „Suchen (Strg K)“, auf dem Mac „⌘ K“ (find.js).
+- Unter der Trefferliste eine schmale Fußzeile mit den Tasten (Strg K öffnen, ↑ ↓ wählen, Enter öffnen, Strg Enter neuer Tab, Esc schließen bzw. im zweiten Schritt zurück); nicht auf dem Telefon und nicht bei Fingerbedienung.
+- Handbuch more.md (de/en) ein Satz; Test in tests/ui/test_find.py.
