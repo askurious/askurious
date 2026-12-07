@@ -345,6 +345,8 @@ def _measures(survey: Any, data: Mapping[str, Any] | None, table: Any, facts: Ma
             if row and row.get("k"):
                 # the construct's citation, else the source typed at the scale (app/item_source.py)
                 source = (info or {}).get("citation") or item_source.text(item)
+                if source and not (info or {}).get("citation") and item_source.note(item):
+                    source += "; " + item_source.note(item)  # how the items were adapted (gekürzt, übersetzt …)
                 key = "scale" if source else "scale_nosrc"
                 measures.append(t[key].format(label=label, k=row["k"], source=source,
                                               alpha=_bounded(row.get("alpha"), lang), omega=_bounded(row.get("omega"), lang)))

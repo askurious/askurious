@@ -74,6 +74,31 @@ def test_source_given_own_or_missing(app, client, survey):
     assert "Quelle der Items" in client.get("/surveys/1/editor/items/2").data.decode()
 
 
+def test_a_note_on_adaptations_beside_the_source(app, client, survey):
+    """"Anpassungen" under the source (user feedback 2026-12-07): kept only beside a typed source, shown in the
+    editor, carried into the README of the data export."""
+    from app import export_documents
+
+    add(client, "likert")
+    note = "gekürzt, übersetzt; Items 3, 4, 5 und 11 der Quelle"
+    client.post("/surveys/1/editor/items/2", data=_form(item_source_shown="1", item_source_own="1",
+                                                         item_source_note=note))
+    with app.app_context():
+        item = db.session.get(Item, 2)
+        assert "note" not in item.config["source"] and item_source.note(item) == ""  # no source, no note
+    client.post("/surveys/1/editor/items/2", data=_form(item_source_shown="1", item_source="Franke, T. (2019). ATI.",
+                                                         item_source_note=f"  {note}\n "))
+    with app.app_context():
+        item = db.session.get(Item, 2)
+        assert item.config["source"]["note"] == note and item_source.note(item) == note
+        s = db.session.get(Survey, 1)
+        assert f"`L` ({note})" in export_documents.readme_md(s)
+    page = client.get("/surveys/1/editor/items/2").data.decode()
+    assert 'name="item_source_note"' in page and note in page
+    client.post("/surveys/1/editor/items/2", data=_form(item_source_shown="1", item_source=""))
+    assert 'class="item-source-note" hidden' in client.get("/surveys/1/editor/items/2").data.decode()
+
+
 def test_a_doi_is_completed_once(app, client, survey, monkeypatch):
     from app import citations
 

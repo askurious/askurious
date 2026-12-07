@@ -12,6 +12,9 @@
   <input type="hidden" name="item_source_shown" value="1">
   <label class="wide-field"><span class="label-title">{{ de_en("Quelle", "Source") }} <span class="hint">{{ de_en("APA-Angabe oder DOI; eine DOI ergänzt Askurious über doi.org", "APA reference or DOI; Askurious completes a DOI through doi.org") }}</span></span>
     <input name="item_source" maxlength="600" value="{{ src.text or '' }}" placeholder="{{ de_en('z. B. Franke, T., Attig, C., & Wessel, D. (2019) … oder 10.1080/10447318.2018.1456150', 'e.g. Franke, T., Attig, C., & Wessel, D. (2019) … or 10.1080/10447318.2018.1456150') }}"></label>
+  {# how the items were adapted; only beside a typed source (item_editor.js shows and hides it; feedback 2026-12-07) #}
+  <label class="item-source-note"{% if not (src.text or '').strip() %} hidden{% endif %}><span class="label-title">{{ de_en("Anpassungen", "Adaptations") }}</span>
+    <textarea name="item_source_note" rows="1" maxlength="300" placeholder="{{ de_en('z. B. gekürzt, übersetzt; Items 3, 4, 5 und 11 der Quelle', 'e.g. shortened, translated; items 3, 4, 5 and 11 of the source') }}">{{ src.note or '' }}</textarea></label>
   <label class="check"><input type="checkbox" name="item_source_own" value="1"{% if src.own %} checked{% endif %}> {{ de_en("selbst formuliert", "written by us") }}
     <span class="hint">{{ de_en("eigene Items ohne veröffentlichte Vorlage", "own items without a published original") }}</span></label>
   {% endif %}

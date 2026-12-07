@@ -405,7 +405,7 @@ def append_construct(item, config, texts, citation):
     cited = (citation or "").strip()
     before = (own.get("source") or {}).get("text") or ""
     if cited and cited not in before:
-        own["source"] = {"text": f"{before}; {cited}" if before else cited, "own": bool((own.get("source") or {}).get("own"))}
+        own["source"] = {**(own.get("source") or {}), "text": f"{before}; {cited}" if before else cited}  # keeps own, note
     item.config, item.texts = own, own_texts
 
 
