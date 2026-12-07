@@ -8950,3 +8950,7 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Ralf: statt des Knopfs „Suchen“ mit „Strg K“ eine Lupe links in der Kopfzeile, direkt nach AInstein (ohne AInstein nach dem Namen); Titel und Bezeichnung „Suchen (Strg K)“, auf dem Mac „⌘ K“ (find.js).
 - Unter der Trefferliste eine schmale Fußzeile mit den Tasten (Strg K öffnen, ↑ ↓ wählen, Enter öffnen, Strg Enter neuer Tab, Esc schließen bzw. im zweiten Schritt zurück); nicht auf dem Telefon und nicht bei Fingerbedienung.
 - Handbuch more.md (de/en) ein Satz; Test in tests/ui/test_find.py.
+
+## 2026-12-07: Testdurchläufe speichern – Text nennt den Pretest-Link
+
+- Die Option „Testdurchläufe der Vorschau speichern“ galt schon immer auch für den Pretest-Link (derselbe Ablauf in editor/preview_web.py); der Text sagt es jetzt: „Testdurchläufe aus Vorschau und Pretest-Link speichern“, Hinweis „ohne diese Option bleibt je Gerät nur der letzte Testdurchlauf“ (en mit). Handbuch build.md (de/en) ein Satz.
