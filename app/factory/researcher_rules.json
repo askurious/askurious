@@ -826,9 +826,12 @@
 ["/surveys/<sid:survey_id>/value-links", "surveys.add_value_links", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/value-links.csv", "surveys.value_links_csv", ["GET"], {}, true, null],
 ["/surveys/<sid:survey_id>/value-links/cards", "surveys.value_link_cards", ["GET"], {}, true, null],
+["/surveys/<sid:survey_id>/value-links/group", "surveys.save_value_group", ["POST"], {}, true, null],
+["/surveys/<sid:survey_id>/value-links/group/delete", "surveys.delete_value_group", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/value-links/limit", "surveys.limit_value_links", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/value-links/names", "surveys.name_value_links", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/value-links/remove", "surveys.remove_value_link", ["POST"], {}, true, null],
+["/surveys/<sid:survey_id>/value-links/target", "surveys.value_links_target", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/value-links/usable", "surveys.value_links_usable", ["GET"], {}, true, null],
 ["/surveys/<sid:survey_id>/zenodo", "surveys.zenodo_upload", ["POST"], {}, true, null],
 ["/surveys/label-check", "surveys.check_label", ["GET"], {}, true, null]

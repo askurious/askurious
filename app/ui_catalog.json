@@ -18731,5 +18731,92 @@
    "nl": "Rechts: {c}",
    "pt": "Direita: {c}",
    "ar": "اليمين: {c}"
-  }
+  },
+ "Your status": {
+  "es": "Su estado",
+  "fr": "Votre état",
+  "it": "Il suo stato",
+  "pl": "Twój stan",
+  "ru": "Ваш результат",
+  "tr": "Durumunuz",
+  "zh-Hans": "您的进度",
+  "nl": "Uw stand",
+  "pt": "O seu estado",
+  "ar": "حالتك",
+  "de-du": "Dein Stand"
+ },
+ "Through your link": {
+  "es": "A través de su enlace",
+  "fr": "Via votre lien",
+  "it": "Tramite il suo link",
+  "pl": "Przez Twój link",
+  "ru": "По вашей ссылке",
+  "tr": "Bağlantınız üzerinden",
+  "zh-Hans": "通过您的链接",
+  "nl": "Via uw link",
+  "pt": "Através da sua ligação",
+  "ar": "عبر رابطك",
+  "de-du": "Über deinen Link"
+ },
+ "{n} of {target}": {
+  "es": "{n} de {target}",
+  "fr": "{n} sur {target}",
+  "it": "{n} su {target}",
+  "pl": "{n} z {target}",
+  "ru": "{n} из {target}",
+  "tr": "{target} içinden {n}",
+  "zh-Hans": "{n} / {target}",
+  "nl": "{n} van {target}",
+  "pt": "{n} de {target}",
+  "ar": "{n} من {target}"
+ },
+ "Your group “{name}”": {
+  "es": "Su grupo «{name}»",
+  "fr": "Votre groupe « {name} »",
+  "it": "Il suo gruppo «{name}»",
+  "pl": "Twoja grupa „{name}”",
+  "ru": "Ваша группа «{name}»",
+  "tr": "Grubunuz “{name}”",
+  "zh-Hans": "您的小组“{name}”",
+  "nl": "Uw groep ‘{name}’",
+  "pt": "O seu grupo «{name}»",
+  "ar": "مجموعتك «{name}»",
+  "de-du": "Deine Gruppe „{name}“"
+ },
+ "Target reached.": {
+  "es": "Objetivo alcanzado.",
+  "fr": "Objectif atteint.",
+  "it": "Obiettivo raggiunto.",
+  "pl": "Cel osiągnięty.",
+  "ru": "Цель достигнута.",
+  "tr": "Hedefe ulaşıldı.",
+  "zh-Hans": "已达到目标。",
+  "nl": "Doel bereikt.",
+  "pt": "Objetivo alcançado.",
+  "ar": "تم بلوغ الهدف."
+ },
+ "{n} still missing.": {
+  "es": "Faltan todavía {n}.",
+  "fr": "Il en manque encore {n}.",
+  "it": "Ne mancano ancora {n}.",
+  "pl": "Brakuje jeszcze {n}.",
+  "ru": "Осталось ещё {n}.",
+  "tr": "{n} tane daha eksik.",
+  "zh-Hans": "还差 {n} 个。",
+  "nl": "Er ontbreken nog {n}.",
+  "pt": "Faltam ainda {n}.",
+  "ar": "لا يزال ينقص {n}."
+ },
+ "Counted are completed participations that passed the data check.": {
+  "es": "Se cuentan las participaciones completadas que han superado la revisión de datos.",
+  "fr": "Sont comptées les participations terminées qui ont passé le contrôle des données.",
+  "it": "Vengono contate le partecipazioni completate che hanno superato il controllo dei dati.",
+  "pl": "Liczone są ukończone udziały, które przeszły kontrolę danych.",
+  "ru": "Учитываются завершённые участия, прошедшие проверку данных.",
+  "tr": "Veri kontrolünü geçen tamamlanmış katılımlar sayılır.",
+  "zh-Hans": "计入的是已完成且通过数据检查的参与。",
+  "nl": "Geteld worden voltooide deelnames die de gegevenscontrole hebben doorstaan.",
+  "pt": "Contam as participações concluídas que passaram na verificação dos dados.",
+  "ar": "تُحتسب المشاركات المكتملة التي اجتازت فحص البيانات."
+ }
 }

@@ -42,6 +42,21 @@
       <div class="b-qr b-person-qr">{{ person_qr }}</div>
     </section>
     {% endif %}
+    {% if person %}
+    {# the person's target and their group's (link_groups.person_status): their own number, the group's sum #}
+    <section class="b-goal" aria-label="{{ ui('Ihr Stand', 'Your status') }}">
+      <div class="b-goal-box"><p class="b-goal-head">{{ ui("Über Ihren Link", "Through your link") }}</p>
+        <p class="b-goal-num">{% if person.target %}{{ ui("{n} von {target}", "{n} of {target}", n=person.own, target=person.target) }}{% else %}{{ person.own }}{% endif %}</p>
+        {% if person.target %}<progress max="{{ person.target }}" value="{{ [person.own, person.target]|min }}"></progress>{% endif %}</div>
+      {% if person.group %}{% set g = person.group %}
+      <div class="b-goal-box"><p class="b-goal-head">{{ ui("Ihre Gruppe „{name}“", "Your group “{name}”", name=g.name) }}</p>
+        <p class="b-goal-num">{% if g.target %}{{ ui("{n} von {target}", "{n} of {target}", n=g.sum, target=g.target) }}{% else %}{{ g.sum }}{% endif %}</p>
+        {% if g.target %}<progress max="{{ g.target }}" value="{{ [g.sum, g.target]|min }}"></progress>
+        <p class="b-goal-state">{{ ui("Soll erreicht.", "Target reached.") if g.sum >= g.target else ui("Es fehlen noch {n}.", "{n} still missing.", n=g.target - g.sum) }}</p>{% endif %}</div>
+      {% endif %}
+      <p class="b-stand b-goal-note">{{ ui("Gezählt werden abgeschlossene Teilnahmen, die die Prüfung der Daten bestanden haben.", "Counted are completed participations that passed the data check.") }}</p>
+    </section>
+    {% endif %}
     <div class="b-body">
       {% if hall %}
       <aside class="b-join">

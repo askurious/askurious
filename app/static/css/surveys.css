@@ -179,3 +179,24 @@ p.start-check { margin: 0 0 12px; }
 .coding-cat.is-drop { outline: 2px dashed var(--accent); outline-offset: 2px; border-radius: 6px; }
 .coding-ghost { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; padding: 4px 10px; border-radius: 6px; background: var(--surface, #fff); border: 1px solid var(--border); box-shadow: 0 4px 12px rgb(0 0 0 / 15%); }
 .coding-undo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+/* groups of the links per person with a target (anwerbe-links-gruppensoll-konzept.md, Ralf 2026-12-07) */
+.value-links-bar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; margin: 6px 0 12px; }
+.value-links-target { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-end; }
+.value-links-target label.check { max-width: 460px; }
+.value-target-input { max-width: 120px; }
+.value-links-buttons { margin: 0; }
+.value-links .value-group :is(th, td) { background: var(--bg); font-weight: 650; border-top: 1px solid var(--border-strong); }
+.value-links .value-group th .hint { font-weight: 400; margin-left: 6px; }
+.value-links .value-group-none th { font-weight: 600; color: var(--muted); }
+.value-group-state { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.value-bar { display: inline-block; width: 110px; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+.value-bar-fill { display: block; height: 100%; width: var(--pct, 0%); background: var(--warn-bar); }
+.value-bar-fill.is-reached { background: var(--ok); }
+.value-state.is-reached, .value-soll.is-reached { color: var(--ok); font-weight: 600; }
+.value-state.is-missing { color: var(--warn); font-weight: 600; }
+.value-soll { white-space: nowrap; color: var(--muted); }
+.value-group-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 16px; max-height: 50vh; overflow: auto; }
+.value-group-people legend { font-weight: 600; margin-bottom: 4px; }
+.value-group-people label.check { margin: 0; }
+.value-links-preview { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin: 0; }
+.value-group-delete { margin-right: auto; }

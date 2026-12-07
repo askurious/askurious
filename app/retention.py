@@ -31,6 +31,7 @@ from app import storage
 from app.extensions import db, json_given
 from app.lang import de_en
 from app.models import ContactEntry, OnceValue, Response, SplitSession, Survey, keep_floor_before_bulk_delete, utcnow
+from app.panel import entry as panel
 
 # months; None = no period
 PERSONAL = ((None, "nicht automatisch"), (1, "1 Monat"), (3, "3 Monate"), (6, "6 Monate"), (12, "1 Jahr"), (24, "2 Jahre"))
@@ -366,7 +367,9 @@ def anonymise(survey):
         seal.amend_changed(survey, "retention")  # the seal chain records the changed answers (app/seal.py)
     if ids or positions:
         _files(survey, blank_ids=True)
-    return len(ids) + entries + positions
+    # whom the links per person were made for and the names of their groups (E12 of anwerbe-links-gruppensoll-konzept.md)
+    names = panel.forget_names(survey)
+    return len(ids) + entries + positions + names
 
 
 def purge(survey):
@@ -569,7 +572,7 @@ def run(now=None):
     # periods are JSON null, which is not SQL NULL (code review 2026-10-15, E5)
     # a live vote is never closed: its periods count from its last activity (ended)
     query = db.select(Survey).options(load_only(Survey.id, Survey.uid, Survey.status, Survey.close_reason,
-                                                Survey.closed_at, Survey.retention, Survey.live)).filter(
+                                                Survey.closed_at, Survey.retention, Survey.live, Survey.panel)).filter(
         db.or_(Survey.status == Survey.CLOSED, json_given(Survey.live)), Survey.retention.is_not(None),
         cast(Survey.retention, String) != "null")
     # id and uid read now: after the rollback of a failed survey every object is expired
@@ -612,6 +615,9 @@ def _run_one(survey, now):
         gone = anonymise(survey)
         _note_done(survey)
         noted = True
+    elif dates["personal"] is not None and dates["personal"] <= now:
+        # carried out before the names of the links per person went with it (2026-12-07): they go now
+        gone = panel.forget_names(survey)
     return gone, bool(gone) or noted
 
 

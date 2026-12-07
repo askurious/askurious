@@ -50,9 +50,11 @@ def _periods(survey):
 
 def _panel(survey):
     """The entry settings without the names of the links per value: the table of links saves those itself, and a
-    name typed there is no change of the form of parameters (panel.set_value_labels)."""
+    name typed there is no change of the form of parameters (panel.set_value_labels); no more are the groups, their
+    targets and their stop (app/panel/link_groups.py), which have forms of their own."""
     cfg = survey.panel
-    return {k: v for k, v in cfg.items() if k != "value_labels"} if cfg and "value_labels" in cfg else cfg
+    own = ("value_labels", "value_groups", "value_target", "value_stop")
+    return {k: v for k, v in cfg.items() if k not in own} if cfg and any(k in cfg for k in own) else cfg
 
 
 # the survey fields each settings form writes (app/surveys/)

@@ -41,19 +41,27 @@
      stored URL parameter with allowed values (panel.add_values), names only here (panel.value_labels), counted
      (panel.group_counts); parameters that are not stored come in the same table, without counts. #}
   {% if groups or value_links or is_admin %}
+  {% from "surveys/_export_rows.html" import dialog %}
   {% set with_board = value_shares is defined and value_shares %}
   {% set has_links = groups or value_links %}
   {% set stored = panel_cfg.params|selectattr("mode", "equalto", "store")|list %}
   {% set own_param = groups[0].name if groups else (stored[0].name if stored else "w") %}
-  {% macro add_form(first) %}
-  <form method="post" action="{{ url_for('surveys.add_value_links', survey_id=survey.id) }}" class="stack value-links-add-form">
+  {# groups and targets of the links per person (anwerbe-links-gruppensoll-konzept.md, Ralf 2026-12-07): the sums and
+     states come with the usable counts (surveys.value_links_usable, link_groups.progress) #}
+  {% set per_person = link_groups.per_person(survey, own_param) %}
+  {% set own_groups = link_groups.groups_of(survey, own_param) %}
+  {% set with_soll = per_person or own_groups %}
+  {% set known_groups = own_groups|map(attribute="name")|list if sees_names else [] %}
+  {% macro add_form(first, in_dialog=false) %}
+  <form method="post" action="{{ url_for('surveys.add_value_links', survey_id=survey.id) }}" class="stack value-links-add-form" data-link-preview="{{ known_groups|tojson|forceescape }}">
     {{ csrf() }}
     <div class="row-fields value-links-add-fields">
-      <label class="grow-2">{{ de_en("Für wen?", "For whom?") }} <span class="hint">{{ de_en("ein Name je Zeile, z. B. aus einer Tabelle kopiert; jede Zeile ergibt einen Link", "one name per line, e.g. copied from a spreadsheet; each line gives one link") }}</span>
-        <textarea name="names" rows="{{ 5 if first else 3 }}" placeholder="{{ de_en('Anna Muster\nBen Beispiel\nKurs Biologie', 'Anna Example\nBen Sample\nBiology course') }}"></textarea></label>
-      <label>{{ de_en("oder nur eine Anzahl", "or just a number") }} <span class="hint">{{ de_en("Namen später eintragen", "add names later") }}</span>
+      <label class="grow-2">{{ de_en("Für wen?", "For whom?") }} <span class="hint">{{ de_en("ein Name je Zeile; mit Tab oder Semikolon dahinter die Gruppe, z. B. aus einer Tabelle kopiert; jede Zeile ergibt einen Link", "one name per line; after a tab or a semicolon the group, e.g. copied from a spreadsheet; each line gives one link") }}</span>
+        <textarea name="names" rows="{{ 5 if first else 7 }}" placeholder="{{ de_en('Anna Muster; Team Mensa\nBen Beispiel; Team Mensa\nKurs Biologie', 'Anna Example; Team Canteen\nBen Sample; Team Canteen\nBiology course') }}" data-link-preview-text></textarea></label>
+      <label>{{ de_en("oder nur eine Anzahl", "or just a number") }} <span class="hint">{{ de_en("Namen und Gruppen später eintragen", "add names and groups later") }}</span>
         <input type="number" name="count" min="1" max="{{ panel.MAX_ALLOWED }}"></label>
     </div>
+    <p class="small value-links-preview" data-link-preview-out aria-live="polite" hidden></p>
     <details class="hint-more"><summary>{{ de_en("Name im Link", "Name in the link") }}</summary>
       <label class="hint">{{ de_en("Jeder Link bekommt einen zufälligen Code, z. B.", "Each link gets a random code, e.g.") }} <code>…?{{ own_param }}=k7mp2q</code>{{ de_en(". Den Namen vor dem Gleichheitszeichen nur ändern, wenn er mit etwas anderem kollidiert:", ". Only change the name before the equals sign if it clashes with something else:") }}
         <input name="param" value="{{ own_param }}" class="loop-colname" maxlength="41" required aria-label="{{ de_en('Name im Link', 'Name in the link') }}"></label>
@@ -61,13 +69,70 @@
     {# Ralf, 2026-10-09: on request a dashboard with only the number of own participations, the same one at every run #}
     {% set own_board = value_board(survey, own_param) if value_board is defined else none %}
     <label class="check"><input type="checkbox" name="board" value="1" {% if own_board %}checked{% endif %}> {{ de_en("Für jede Person einen Dashboard-Link anlegen", "Create a dashboard link for each person") }}
-      <span class="hint">{% if own_board %}{{ de_en("zum Dashboard „{b}“ vom ersten Mal", "to the dashboard “{b}” from the first time", b=own_board.name) }}{% else %}{{ de_en("ein neues Dashboard, das nur die Zahl der eigenen Teilnahmen zeigt; beim nächsten Mal wird es wieder genutzt", "a new dashboard that shows only the number of own participations; it is used again next time") }}{% endif %}{% if not first %}{{ de_en("; ohne neue Namen ergänzt es nur die fehlenden Dashboard-Links", "; without new names it only adds the missing dashboard links") }}{% endif %}</span></label>
-    <div class="form-actions"><button class="button{{ '' if first else ' button-secondary' }}">{{ de_en("Links anlegen", "Create links") }}</button></div>
+      <span class="hint">{% if own_board %}{{ de_en("zum Dashboard „{b}“ vom ersten Mal", "to the dashboard “{b}” from the first time", b=own_board.name) }}{% else %}{{ de_en("ein neues Dashboard, das nur die Zahl der eigenen Teilnahmen zeigt (und das Soll, wenn eines gesetzt ist); beim nächsten Mal wird es wieder genutzt", "a new dashboard that shows only the number of own participations (and the target, if one is set); it is used again next time") }}{% endif %}{% if not first %}{{ de_en("; ohne neue Namen ergänzt es nur die fehlenden Dashboard-Links", "; without new names it only adds the missing dashboard links") }}{% endif %}</span></label>
+    <div class="form-actions">{% if in_dialog %}<button type="button" class="button button-secondary" data-dialog-close>{{ de_en("Abbrechen", "Cancel") }}</button>{% endif %}<button class="button">{{ de_en("Links anlegen", "Create links") }}</button></div>
   </form>
   {% endmacro %}
+  {# one link per person: name, link, QR code, counts, target, status link, remove (as before the groups) #}
+  {% macro link_row(row, idx) %}
+      {% set url = links.participant_url(survey, [(row.name, row.value)]) %}
+      <tr{% if row.group_member %} class="value-member"{% endif %}><td><div class="value-for">{% if is_admin %}<input name="label:{{ row.name }}:{{ row.value }}" value="{{ row.label }}" maxlength="100" class="value-label" placeholder="{{ de_en('Name eintragen', 'Enter a name') }}" aria-label="{{ de_en('Für wen ist der Link {v}?', 'Whom is the link {v} for?', v=row.value) }}">{% else %}{{ (row.label if sees_names else "") or "–" }}{% endif %}
+          {% if sees_names %}<span class="value-flag" data-flag="{{ row.key }}" role="img" hidden>{{ de_en("auffällig", "conspicuous") }}</span>{% endif %}</div></td>
+        {# the links per value only from "Bearbeiten" up: whoever only views sees the counts (Abgleich 2026-10-15 B-2) #}
+        {% if sees_names %}<td><div class="value-link-copy"><input value="{{ url }}" readonly data-select-all id="vl-{{ idx }}" aria-label="{{ de_en('Link für {v}', 'Link for {v}', v=row.label or row.value) }}"><button type="button" class="button button-small button-secondary" data-copy="#vl-{{ idx }}">{{ de_en("Kopieren", "Copy") }}</button></div></td>
+        <td class="nowrap"><a class="small" href="{{ url_for('surveys.qr_page', survey_id=survey.id, name=row.name, value=row.value) }}" target="_blank" rel="noopener">QR-Code ↗</a></td>
+        {% else %}<td class="muted">–</td><td></td>{% endif %}
+        <td class="num">{{ row.started }}</td><td class="num">{{ row.completed }}</td><td class="num" data-usable="{{ row.key }}">…</td>
+        {% if with_soll %}<td class="value-soll small" data-soll="{{ row.key }}"></td>{% endif %}
+        {% if with_board %}<td>{% set board_url = value_shares.get((row.name, row.value)) %}{% if board_url %}<div class="value-link-copy"><input value="{{ board_url }}" readonly data-select-all id="vb-{{ idx }}" aria-label="{{ de_en('Stand-Link für {v}', 'Status link for {v}', v=row.label or row.value) }}"><button type="button" class="button button-small button-secondary" data-copy="#vb-{{ idx }}">{{ de_en("Kopieren", "Copy") }}</button></div>
+          <a class="small" href="{{ board_url }}" target="_blank" rel="noopener">{{ de_en("öffnen ↗", "open ↗") }}</a>{% endif %}</td>{% endif %}
+        {% if is_admin %}<td><button class="icon-btn danger" form="value-remove" name="remove" value="{{ row.name }}:{{ row.value }}" title="{{ de_en('Link entfernen', 'Remove link') }}" aria-label="{{ de_en('Link für {v} entfernen', 'Remove the link for {v}', v=row.label or row.value) }}">{{ icon("x", 16) }}</button></td>{% endif %}</tr>
+  {% endmacro %}
+  {# the dialog of a group (E3): name, people (taken out of another group), own target; delete with "Rückgängig" #}
+  {% macro group_dialog(group) %}
+  {% set dlg = "vg-" ~ (group.code if group else "new") %}
+  {% call dialog(dlg, de_en("Gruppe „{g}“", "Group “{g}”", g=group.name) if group else de_en("Neue Gruppe", "New group")) %}
+  <form method="post" action="{{ url_for('surveys.save_value_group', survey_id=survey.id) }}" class="stack">
+    {{ csrf() }}<input type="hidden" name="param" value="{{ own_param }}"><input type="hidden" name="code" value="{{ group.code if group else '' }}">
+    <label>{{ de_en("Name", "Name") }} <input name="name" value="{{ group.name if group else '' }}" maxlength="100" required></label>
+    <fieldset class="value-group-people"><legend>{{ de_en("Personen", "People") }}</legend>
+      {% for person in link_groups.people(survey, own_param) %}
+      <label class="check"><input type="checkbox" name="member" value="{{ person.value }}" {% if group and person.value in group["values"] %}checked{% endif %}> {{ person.label or person.value }}
+        {% if person.group and (not group or person.group.code != group.code) %}<span class="hint">{{ de_en("jetzt in „{g}“", "now in “{g}”", g=person.group.name) }}</span>{% endif %}</label>
+      {% endfor %}
+    </fieldset>
+    <label>{{ de_en("Soll der Gruppe", "Target of the group") }} <span class="hint">{% if per_person %}{{ de_en("leer: Personen × {n} (Soll je Person)", "empty: people × {n} (target per person)", n=per_person) }}{% else %}{{ de_en("verwertbare Teilnahmen; leer: kein Soll", "usable participations; empty: no target") }}{% endif %}</span>
+      <input type="number" name="target" min="1" max="100000" value="{{ group.own_target or '' if group else '' }}" class="value-target-input"></label>
+    <div class="form-actions">{% if group %}<button class="button button-secondary danger value-group-delete" form="{{ dlg }}-delete">{{ de_en("Gruppe löschen", "Delete group") }}</button>{% endif %}
+      <button type="button" class="button button-secondary" data-dialog-close>{{ de_en("Abbrechen", "Cancel") }}</button><button class="button">{{ de_en("Speichern", "Save") }}</button></div>
+  </form>
+  {% if group %}<form method="post" action="{{ url_for('surveys.delete_value_group', survey_id=survey.id) }}" id="{{ dlg }}-delete">{{ csrf() }}<input type="hidden" name="param" value="{{ own_param }}"><input type="hidden" name="code" value="{{ group.code }}"></form>{% endif %}
+  {% endcall %}
+  {% endmacro %}
   <details class="settings-fold link-part" id="value-links" data-find="eigene-links" {% if has_links %}open{% endif %}>
-  <summary><h3 class="links-head">{{ de_en("Eigene Links für Personen oder Gruppen", "Own links for people or groups") }}</h3> <span class="hint">{% if has_links %}{{ de_en("{n} Links", "{n} links", n=groups|rejectattr("rest")|list|length + value_links|length) }}{% else %}{{ de_en("z. B. ein Link je Studierender, Kurs oder Standort, um zu sehen, wie viele über jeden Link teilnehmen", "e.g. one link per student, course or location, to see how many take part through each link") }}{% endif %}</span></summary>
+  <summary><h3 class="links-head">{{ de_en("Eigene Links für Personen oder Gruppen", "Own links for people or groups") }}</h3> <span class="hint">{% if has_links %}{{ de_en("{n} Links", "{n} links", n=groups|rejectattr("rest")|list|length + value_links|length) }}{% if own_groups %} · {{ de_en("{n} Gruppen", "{n} groups", n=own_groups|length) }}{% endif %}{% else %}{{ de_en("z. B. ein Link je Studierender, Kurs oder Standort, um zu sehen, wie viele über jeden Link teilnehmen", "e.g. one link per student, course or location, to see how many take part through each link") }}{% endif %}</span></summary>
   {% if has_links %}
+  {% if is_admin and groups %}
+  {# the target per person and the stop of a full group (E4, E7): above the table, saved by themselves #}
+  {% set stop = link_groups.stop_on(survey, own_param) %}
+  {% set stop_quota = panel.stop_quota(survey, own_param) %}
+  <div class="value-links-bar">
+  <form method="post" action="{{ url_for('surveys.value_links_target', survey_id=survey.id) }}" class="value-links-target" data-autosave-form>
+    {{ csrf() }}<input type="hidden" name="param" value="{{ own_param }}">
+    <label>{{ de_en("Soll je Person", "Target per person") }} <span class="hint">{{ de_en("verwertbare Teilnahmen", "usable participations") }}</span>
+      <input type="number" name="per_person" min="0" max="100000" value="{{ per_person or '' }}" class="value-target-input"></label>
+    {% if own_groups and (survey.is_editable or stop_quota) %}
+    <label class="check"><input type="checkbox" name="stop" value="1" {% if stop %}checked{% endif %}> {{ de_en("Gruppe mit erreichtem Soll nimmt niemanden mehr auf", "A group that reached its target takes nobody more") }}
+      <span class="hint">{{ de_en("Wer ihren Link öffnet, sieht „Quote voll“; wer schon begonnen hat, macht fertig.", "Whoever opens its link sees “Quota full”; whoever has begun finishes.") }}{% if not survey.is_editable %} {{ de_en("Ausgeschaltet nimmt die Gruppe wieder an.", "Switched off, the group takes participations again.") }}{% endif %}</span></label>
+    {% elif own_groups %}<input type="hidden" name="stop" value="">{% endif %}
+    {{ autosave_bar(small=true) }}
+  </form>
+  <div class="button-row value-links-buttons">
+    <button type="button" class="button button-secondary" data-dialog-open="vg-new" aria-haspopup="dialog">{{ de_en("+ Gruppe", "+ Group") }}</button>
+    <button type="button" class="button" data-dialog-open="value-links-add" aria-haspopup="dialog">{{ de_en("Links anlegen", "Create links") }}</button>
+  </div>
+  </div>
+  {% endif %}
   <form method="post" action="{{ url_for('surveys.remove_value_link', survey_id=survey.id) }}" id="value-remove">{{ csrf() }}</form>
   <form method="post" action="{{ url_for('surveys.name_value_links', survey_id=survey.id) }}" data-autosave-form><fieldset class="bare" {% if not is_admin %}disabled{% endif %}>
   {{ csrf() }}
@@ -76,30 +141,35 @@
     <thead>
       <tr><th rowspan="2">{{ de_en("Für", "For") }} <span class="hint">{% if sees_names %}{{ de_en("sehen nur „Bearbeiten“ und „Admin“", "only “Edit” and “Admin” see this") }}{% else %}{{ de_en("Namen ab der Rolle „Bearbeiten“", "names from the role “Edit”") }}{% endif %}</span></th><th rowspan="2">Link{% if not sees_names %} <span class="hint">{{ de_en("ab der Rolle „Bearbeiten“", "from the role “Edit”") }}</span>{% endif %}</th><th rowspan="2"></th>
         <th colspan="3" class="center value-count-head">{{ de_en("Teilnahmen über diesen Link", "Participations through this link") }}</th>
+        {% if with_soll %}<th rowspan="2">{{ de_en("Soll", "Target") }}{% if per_person %} <span class="hint">{{ de_en("{n} je Person", "{n} per person", n=per_person) }}</span>{% endif %}</th>{% endif %}
         {# the person's own dashboard link, to copy as the participation link (UI/UX audit 2026-10-09, X57, S19) #}
         {% if with_board %}<th rowspan="2">{{ de_en("Ihr Stand", "Their status") }} <span class="hint">{{ de_en("Link für die Person: Zeigt ihr nur die Teilnahmen über ihren Link", "link for the person: shows them only the participations through their link") }}</span></th>{% endif %}
         {% if is_admin %}<th rowspan="2"><span class="visually-hidden">{{ de_en("entfernen", "remove") }}</span></th>{% endif %}</tr>
       <tr><th class="num" title="{{ de_en('echte Teilnahmen, auch abgebrochene', 'real participations, also broken-off ones') }}">{{ de_en("begonnen", "started") }}</th><th class="num">{{ de_en("abgeschlossen", "completed") }}</th><th class="num" title="{{ de_en('abgeschlossen und nicht von der Qualitätssicherung markiert', 'completed and not marked by quality assurance') }}">{{ de_en("verwertbar", "usable") }}</th></tr>
     </thead>
     <tbody>
-    {% for row in groups %}
+    {% for section in link_sections %}
+      {% set outer = loop.index %}
+      {% if section.group %}
+      {% set g = section.group %}
+      <tr class="value-group" data-group="{{ g.key }}"><th scope="rowgroup" colspan="3">{{ g.name }} <span class="hint">{{ de_en("1 Person", "1 person") if g.members == 1 else de_en("{n} Personen", "{n} people", n=g.members) }}</span></th>
+        <td class="num">{{ g.started }}</td><td class="num">{{ g.completed }}</td>
+        <td class="num"><span data-group-sum="{{ g.key }}">…</span>{% if g.target %} / {{ g.target }}{% endif %}</td>
+        <td>{% if g.target %}<span class="value-group-state"><span class="value-bar" aria-hidden="true"><span class="value-bar-fill" data-group-bar="{{ g.key }}"></span></span> <span class="value-state" data-group-state="{{ g.key }}"></span></span>{% endif %}</td>
+        {% if with_board %}<td></td>{% endif %}
+        {% if is_admin %}<td><button type="button" class="link-button small" data-dialog-open="vg-{{ g.code }}" aria-haspopup="dialog" aria-label="{{ de_en('Gruppe „{g}“ bearbeiten', 'Edit the group “{g}”', g=g.name) }}">{{ de_en("bearbeiten", "edit") }}</button></td>{% endif %}</tr>
+      {% elif own_groups and section.rows and not section.rows[0].rest %}
+      <tr class="value-group value-group-none"><th scope="rowgroup" colspan="{{ 6 + (1 if with_soll else 0) + (1 if with_board else 0) + (1 if is_admin else 0) }}">{{ de_en("ohne Gruppe", "without a group") }}</th></tr>
+      {% endif %}
+      {% for row in section.rows %}
       {% if row.rest %}
       <tr class="value-rest"><td class="muted" colspan="3">{{ de_en("über den Link für alle (ohne eigenen Link)", "through the link for everyone (without their own link)") }}</td>
         <td class="num">{{ row.started }}</td><td class="num">{{ row.completed }}</td><td class="num" data-usable="{{ row.key }}">…</td>
-        {% if with_board %}<td></td>{% endif %}{% if is_admin %}<td></td>{% endif %}</tr>
+        {% if with_soll %}<td></td>{% endif %}{% if with_board %}<td></td>{% endif %}{% if is_admin %}<td></td>{% endif %}</tr>
       {% else %}
-      {% set url = links.participant_url(survey, [(row.name, row.value)]) %}
-      <tr><td><div class="value-for">{% if is_admin %}<input name="label:{{ row.name }}:{{ row.value }}" value="{{ row.label }}" maxlength="100" class="value-label" placeholder="{{ de_en('Name eintragen', 'Enter a name') }}" aria-label="{{ de_en('Für wen ist der Link {v}?', 'Whom is the link {v} for?', v=row.value) }}">{% else %}{{ (row.label if sees_names else "") or "–" }}{% endif %}
-          {% if sees_names %}<span class="value-flag" data-flag="{{ row.key }}" role="img" hidden>{{ de_en("auffällig", "conspicuous") }}</span>{% endif %}</div></td>
-        {# the links per value only from "Bearbeiten" up: whoever only views sees the counts (Abgleich 2026-10-15 B-2) #}
-        {% if sees_names %}<td><div class="value-link-copy"><input value="{{ url }}" readonly data-select-all id="vl-{{ loop.index }}" aria-label="{{ de_en('Link für {v}', 'Link for {v}', v=row.label or row.value) }}"><button type="button" class="button button-small button-secondary" data-copy="#vl-{{ loop.index }}">{{ de_en("Kopieren", "Copy") }}</button></div></td>
-        <td class="nowrap"><a class="small" href="{{ url_for('surveys.qr_page', survey_id=survey.id, name=row.name, value=row.value) }}" target="_blank" rel="noopener">QR-Code ↗</a></td>
-        {% else %}<td class="muted">–</td><td></td>{% endif %}
-        <td class="num">{{ row.started }}</td><td class="num">{{ row.completed }}</td><td class="num" data-usable="{{ row.key }}">…</td>
-        {% if with_board %}<td>{% set board_url = value_shares.get((row.name, row.value)) %}{% if board_url %}<div class="value-link-copy"><input value="{{ board_url }}" readonly data-select-all id="vb-{{ loop.index }}" aria-label="{{ de_en('Stand-Link für {v}', 'Status link for {v}', v=row.label or row.value) }}"><button type="button" class="button button-small button-secondary" data-copy="#vb-{{ loop.index }}">{{ de_en("Kopieren", "Copy") }}</button></div>
-          <a class="small" href="{{ board_url }}" target="_blank" rel="noopener">{{ de_en("öffnen ↗", "open ↗") }}</a>{% endif %}</td>{% endif %}
-        {% if is_admin %}<td><button class="icon-btn danger" form="value-remove" name="remove" value="{{ row.name }}:{{ row.value }}" title="{{ de_en('Link entfernen', 'Remove link') }}" aria-label="{{ de_en('Link für {v} entfernen', 'Remove the link for {v}', v=row.label or row.value) }}">{{ icon("x", 16) }}</button></td>{% endif %}</tr>
+      {{ link_row(row, outer ~ "-" ~ loop.index) }}
       {% endif %}
+      {% endfor %}
     {% endfor %}
     {% set labels = panel.value_labels(survey) if sees_names else {} %}
     {% for name, value, url in value_links %}
@@ -109,13 +179,18 @@
         <td class="nowrap"><a class="small" href="{{ url_for('surveys.qr_page', survey_id=survey.id, name=name, value=value) }}" target="_blank" rel="noopener">QR-Code ↗</a></td>
         {% else %}<td class="muted">–</td><td></td>{% endif %}
         <td class="num muted" colspan="3" title="{{ de_en('Unter „Panel-Anbindung“ steht dieser Parameter auf „nicht speichern“; daher wird nicht gezählt.', 'Under “Panel connection” this parameter is set to “do not store”; so nothing is counted.') }}">{{ de_en("nicht gezählt", "not counted") }}</td>
-        {% if with_board %}<td></td>{% endif %}{% if is_admin %}<td></td>{% endif %}</tr>
+        {% if with_soll %}<td></td>{% endif %}{% if with_board %}<td></td>{% endif %}{% if is_admin %}<td></td>{% endif %}</tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
   {% if is_admin %}{{ autosave_bar() }}{% endif %}
   </fieldset></form>
+  {% if is_admin and groups %}
+  {% for g in own_groups %}{{ group_dialog(link_sections|selectattr("group")|map(attribute="group")|selectattr("code", "equalto", g.code)|first) }}{% endfor %}
+  {{ group_dialog(none) }}
+  {% call dialog("value-links-add", de_en("Links anlegen", "Create links"), wide=true) %}{{ add_form(false, true) }}{% endcall %}
+  {% endif %}
   {% if groups and sees_names %}
   <p class="value-links-actions"><a class="button button-small button-secondary" href="{{ url_for('surveys.value_links_csv', survey_id=survey.id) }}">{{ de_en("Liste herunterladen (CSV)", "Download the list (CSV)") }}</a>
     <a class="button button-small button-secondary" href="{{ url_for('surveys.value_link_cards', survey_id=survey.id) }}" target="_blank" rel="noopener">{{ de_en("QR-Karten zum Ausschneiden ↗", "QR cards to cut out ↗") }}</a></p>
@@ -152,9 +227,11 @@
   {{ add_form(true) }}
   {% else %}
   <div class="link-tools">
+  {% if not groups %}
   <details class="settings-fold link-fold value-links-add"><summary>{{ de_en("+ Weitere Links anlegen", "+ Create more links") }}</summary>
   {{ add_form(false) }}
   </details>
+  {% endif %}
   {% if groups %}
   {# "höchstens N je Link" (Ralf, 2026-10-08): a hard quota with a cell per value, panel.set_cap #}
   {% set value_params = groups|map(attribute="name")|unique|list %}

@@ -6,6 +6,7 @@ from app import lifecycle, links
 from app.extensions import db
 from app.lang import de_en
 from app.models import Survey, utcnow
+from app.panel import link_groups
 from app.surveys.base import (
     _hide_names,
     _rule_conditions,
@@ -59,13 +60,17 @@ def field(survey_id):
 
     # a diary study: the block "Beitreten" (join code, QR code, test codes, invitation codes) in place of the link
     diary_join = diary_pages.join_context(survey) if survey.sampling is not None else {}
+    counts = panel.group_counts(survey, usable=False)  # the links per person, without the usable ones (fetched later)
     return render_template("surveys/field.html", survey=survey, tl=timeline.build(survey), today=to_local(utcnow()).date(), **diary_join,
                            pretest=pretest, pretest_days=PRETEST_DAYS, open_comments=open_comments, start_warnings=start_warnings,
                            outside=external.outside(survey),
                            start_errors=start_errors, dummy_errors=dummy_errors, shares=quota_views.shares(survey) if survey.quotas and survey.can(current_user, "admin") else [], **quota_state,
                            by_source=by_source, pool=stored_pool(survey), pool_frozen=pool_frozen(survey), pool_frozen_note=pool_frozen_note(),
                            participant_url=links.participant_url(survey), links=links,
-                           groups=_hide_names(panel.group_counts(survey, usable=False), survey), panel_cfg=panel.config(survey),
+                           groups=_hide_names(counts, survey), panel_cfg=panel.config(survey),
+                           link_sections=link_groups.sections(survey, counts, lambda rows: _hide_names(rows, survey),
+                                                              names=survey.can(current_user, "editor")),
+                           link_groups=link_groups,
                            value_shares=__import__("app.boards", fromlist=["value_share_urls"]).value_share_urls(survey)
                            if survey.role_of(current_user) == "admin" else {},
                            value_board=__import__("app.boards", fromlist=["value_board"]).value_board,

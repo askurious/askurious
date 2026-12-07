@@ -143,3 +143,66 @@ document.querySelectorAll("[data-days-from]").forEach(function (input) {
   }
   setTimeout(poll, 1500);
 })();
+
+// Groups of the links per person with a target (anwerbe-links-gruppensoll-konzept.md, Ralf 2026-12-07): the sums,
+// bars and states come with the usable counts (app.js fires "value-usable" with surveys.value_links_usable)
+document.querySelectorAll("[data-value-usable]").forEach(function (table) {
+  table.addEventListener("value-usable", function (e) {
+    var soll = e.detail.soll || {}, groups = e.detail.groups || {};
+    table.querySelectorAll("[data-soll]").forEach(function (cell) {
+      var s = soll[cell.getAttribute("data-soll")];
+      cell.classList.remove("is-reached");
+      if (!s) { cell.textContent = ""; return; }
+      if (s.state === "reached") { cell.textContent = de_en("erreicht", "reached"); cell.classList.add("is-reached"); }
+      else if (s.state === "extra") { cell.textContent = de_en("+" + s.n + " für die Gruppe", "+" + s.n + " for the group"); cell.classList.add("is-reached"); }
+      else if (s.state === "covered") cell.textContent = de_en("von der Gruppe gedeckt", "covered by the group");
+      else cell.textContent = de_en("fehlen " + s.n, s.n + " missing");
+    });
+    table.querySelectorAll("[data-group-sum]").forEach(function (span) {
+      var g = groups[span.getAttribute("data-group-sum")];
+      span.textContent = g ? String(g.sum) : "–";
+    });
+    table.querySelectorAll("[data-group-bar]").forEach(function (bar) {
+      var g = groups[bar.getAttribute("data-group-bar")];
+      if (!g) return;
+      bar.style.setProperty("--pct", g.pct + "%");
+      bar.classList.toggle("is-reached", g.state === "reached");
+    });
+    table.querySelectorAll("[data-group-state]").forEach(function (out) {
+      var g = groups[out.getAttribute("data-group-state")];
+      if (!g || !g.state) return;
+      out.textContent = g.state === "reached" ? de_en("erreicht", "reached") : de_en("fehlen " + g.n, g.n + " missing");
+      out.className = "value-state is-" + g.state;
+    });
+  });
+});
+
+// "Links anlegen": a line "Name<Tab or ;>Gruppe" puts the link into that group; the preview says how many links in
+// how many groups, and which of them are new (link_groups.add_links reads the lines the same way)
+document.querySelectorAll("[data-link-preview]").forEach(function (form) {
+  var text = form.querySelector("[data-link-preview-text]"), out = form.querySelector("[data-link-preview-out]");
+  var known = JSON.parse(form.getAttribute("data-link-preview") || "[]").map(function (n) { return n.toLowerCase(); });
+  if (!text || !out) return;
+  function update() {
+    var counts = {}, order = [], links = 0;
+    text.value.split(/\r?\n/).forEach(function (line) {
+      var cut = line.search(/[\t;]/), name = (cut < 0 ? line : line.slice(0, cut)).trim();
+      if (!name) return;
+      links += 1;
+      var group = cut < 0 ? "" : line.slice(cut + 1).split(/[\t;]/)[0].trim();
+      if (!group) return;
+      var key = group.toLowerCase();
+      if (!(key in counts)) { counts[key] = { name: group, n: 0 }; order.push(key); }
+      counts[key].n += 1;
+    });
+    if (!links) { out.hidden = true; return; }
+    var parts = order.map(function (key) {
+      var g = counts[key];
+      return g.name + " (" + g.n + (known.indexOf(key) < 0 ? de_en(", neu", ", new") : "") + ")";
+    });
+    out.textContent = de_en("Vorschau: " + links + (links === 1 ? " Link" : " Links"), "Preview: " + links + (links === 1 ? " link" : " links")) +
+      (order.length ? de_en(" in " + order.length + (order.length === 1 ? " Gruppe" : " Gruppen"), " in " + order.length + (order.length === 1 ? " group" : " groups")) + " · " + parts.join(", ") : "");
+    out.hidden = false;
+  }
+  text.addEventListener("input", update);
+});

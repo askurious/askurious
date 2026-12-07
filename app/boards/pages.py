@@ -360,9 +360,9 @@ def _public(board, state):
     them. The members see them in the app (audit 2026-10-09b, V2). Filtered here, not in _build: a lecture hall link
     shares its state file with the members' view."""
     from app.boards.public_wording import without_wording
-    from app.panel.entry import CAP_PREFIX
+    from app.panel.entry import QUOTA_PREFIXES
 
-    caps = {f"quota:{q.id}" for q in board.survey.quotas if (q.code or "").startswith(CAP_PREFIX)}
+    caps = {f"quota:{q.id}" for q in board.survey.quotas if (q.code or "").startswith(QUOTA_PREFIXES)}
     return without_wording(board, {**state, "tiles": [t for t in state.get("tiles") or [] if t.get("key") not in caps]})
 
 

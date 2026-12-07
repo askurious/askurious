@@ -8,6 +8,8 @@ from app import autosave, edit_guard, lifecycle, links, undo
 from app.extensions import db
 from app.lang import de_en
 from app.models import Survey
+from app.panel import entry as panel
+from app.panel import link_groups
 from app.surveys.base import _hide_names, _refused, _settings_conflict, _settings_saved, bp, get_survey
 from app.surveys.field import field
 
@@ -18,8 +20,6 @@ from app.surveys.field import field
 @login_required
 @autosave.aware
 def update_panel(survey_id):
-    from app.panel import entry as panel
-
     survey = get_survey(survey_id)
     conflict = _settings_conflict(survey, "panel")
     links_before = (panel.config(survey)["redirects"], panel.config(survey)["modes"], panel.sign_config(survey))
@@ -44,8 +44,6 @@ def paste_panel_links(survey_id):
     """"Links vom Panel einfügen" (Ralf, 2026-10-08): the pasted list is read (panel.parse_panel_list) and shown as
     a preview under the field; "Übernehmen" takes the ID parameter and the completion links over."""
     from flask import session
-
-    from app.panel import entry as panel
 
     survey = get_survey(survey_id, need="admin")
     left_key = f"panel_paste_left:{survey.id}"  # speeder and Geo-IP lines, not taken over: kept to copy (X55)
@@ -129,8 +127,6 @@ def check_label():
 
 def _link_params():
     """The group parameter of a QR request (?name=...&value=...), if any."""
-    from app.panel import entry as panel
-
     name, value = request.args.get("name", ""), request.args.get("value", "")
     return [(name, value[:100])] if name and panel.NAME_RE.match(name) else []
 
@@ -171,16 +167,15 @@ def qr_image(survey_id, fmt):
 @bp.route("/<sid:survey_id>/value-links", methods=["POST"])
 @login_required
 def add_value_links(survey_id):
-    from app.panel import entry as panel
-
     survey = get_survey(survey_id, need="admin")
     count = request.form.get("count", type=int) or 0
     name = (request.form.get("param") or "w").strip()
     with_board = bool(request.form.get("board"))
     existing = next((p for p in panel.config(survey)["params"] if p["name"] == name and p.get("allowed")), None)
     only_board = with_board and existing is not None and not request.form.get("names", "").strip() and count <= 0
-    added, error = (0, None) if only_board else panel.add_values(survey, name, request.form.get("names", ""),
-                                                                 min(max(count, 0), panel.MAX_ALLOWED))
+    # a group after a tab or a semicolon of a line goes with it (panel.add_links, Ralf 2026-12-07)
+    added, error = (0, None) if only_board else panel.add_links(survey, name, request.form.get("names", ""),
+                                                                      min(max(count, 0), panel.MAX_ALLOWED))
     shared = 0
     if not error and with_board:
         # "Dashboard für jede Person anlegen" (Ralf, 2026-10-09): one dashboard with the number of participations,
@@ -211,8 +206,6 @@ def add_value_links(survey_id):
 @autosave.aware
 def limit_value_links(survey_id):
     """"Höchstens N je Link": an upper limit of completed participations per link, as a quota (panel.set_cap)."""
-    from app.panel import entry as panel
-
     survey = get_survey(survey_id, need="admin")
     raw = (request.form.get("limit") or "").strip()
     n = min(int(raw), 100_000) if raw.isascii() and raw.isdigit() and len(raw) < 7 else 0
@@ -238,14 +231,13 @@ def limit_value_links(survey_id):
 @login_required
 def remove_value_link(survey_id):
     """The "×" of a row of "Eigene Links": the link stops working (panel.remove_value)."""
-    from app.panel import entry as panel
-
     survey = get_survey(survey_id, need="admin")
     name, _, value = (request.form.get("remove") or "").partition(":")
     who = panel.value_labels(survey).get(name, {}).get(value) or value
     # "Rückgängig" instead of a question first (UI/UX audit 2026-10-09, X59): the step holds the links and the quota
     step = undo.begin(survey)
     if panel.remove_value(survey, name, value):
+        panel.sync_stop(survey, name)  # its group's cell of the stop no longer names it
         step.done(undo.both("Link für „{v}“ entfernt", "Link for “{v}” removed", v=who), page="settings", node="value-links")
         db.session.commit()
         flash(de_en("Link für „{v}“ entfernt. Wer ihn öffnet, sieht „Dieser Link ist unvollständig“; bisherige Teilnahmen "
@@ -259,8 +251,6 @@ def remove_value_link(survey_id):
 @login_required
 @autosave.aware
 def name_value_links(survey_id):
-    from app.panel import entry as panel
-
     survey = get_survey(survey_id, need="admin")
     panel.set_value_labels(survey, request.form)
     db.session.commit()
@@ -271,8 +261,6 @@ def _value_rows(survey):
     """The links per value with their counts, address and (for admins) dashboard link, for the CSV and the cards;
     names and flags only from "Bearbeiten" up (sees_link_names)."""
     from app import boards
-    from app.panel import entry as panel
-
     shares = boards.value_share_urls(survey) if survey.role_of(current_user) == "admin" else {}
     return [{**row, "url": "" if row["rest"] else links.participant_url(survey, [(row["name"], row["value"])]),
              "board": shares.get((row["name"], row["value"]), "")} for row in _hide_names(panel.group_counts(survey), survey)]
@@ -284,12 +272,18 @@ def value_links_usable(survey_id):
     """{"usable": {"parameter=value": usable participations}, "flags": {"parameter=value": [why it is conspicuous]}}
     for the table of links per value, fetched after the page: it reads the quality assurance, which may read every
     participation."""
-    from app.panel import entry as panel
-
     survey = get_survey(survey_id)
-    rows = _hide_names(panel.group_counts(survey), survey)
-    return {"usable": {row["key"]: row["usable"] for row in rows},
-            "flags": {row["key"]: row["flags"] for row in rows if row["flags"]}}
+    raw = panel.group_counts(survey)
+    rows = _hide_names(raw, survey)
+    # the column "Soll" and the rows of the groups (link_groups.progress), by the same keys as the counts
+    people, groups = link_groups.progress(survey, raw)
+    out = {"usable": {row["key"]: row["usable"] for row in rows},
+           "flags": {row["key"]: row["flags"] for row in rows if row["flags"]}}
+    soll = {row["key"]: people[(r["name"], r["value"])] for r, row in zip(raw, rows, strict=True)
+            if (r["name"], r["value"]) in people and people[(r["name"], r["value"])]["state"]}
+    if soll or groups:
+        out.update(soll=soll, groups=groups)
+    return out
 
 
 @bp.route("/<sid:survey_id>/value-links.csv")
@@ -308,14 +302,22 @@ def value_links_csv(survey_id):
             de_en("Teilnahmelink", "Participation link"), de_en("begonnen", "started"),
             de_en("abgeschlossen", "completed"), de_en("verwertbar", "usable"), de_en("auffällig", "conspicuous")]
     with_board = any(row["board"] for row in rows)
-    writer.writerow(head + ([de_en("Dashboard-Link", "Dashboard link")] if with_board else []))
+    # groups and targets (E10 of anwerbe-links-gruppensoll-konzept.md): only when there are any
+    extra = link_groups.csv_columns(survey, rows) if any(link_groups.groups_of(survey, p) or link_groups.per_person(survey, p)
+                                                         for p in {row["name"] for row in rows}) else None
+    more = [de_en("Gruppe", "Group"), de_en("Soll je Person", "Target per person"), de_en("eigene verwertbar", "own usable"),
+            de_en("Gruppe verwertbar", "group usable"), de_en("Gruppensoll", "Group target"),
+            de_en("erreicht", "reached")] if extra is not None else []
+    writer.writerow(head + more + ([de_en("Dashboard-Link", "Dashboard link")] if with_board else []))
     from app.export import safe_text
     for row in rows:
         name = de_en("(ohne Link je Wert)", "(without a link per value)") if row["rest"] else row["label"]
         # every cell that starts like a formula stays text in a spreadsheet (audit 2026-10-09, D4)
         writer.writerow([safe_text(cell) for cell in
                          [name, row["name"], row["value"] or "", row["url"], row["started"], row["completed"], row["usable"],
-                          "; ".join(row["flags"])] + ([row["board"]] if with_board else [])])
+                          "; ".join(row["flags"])]
+                         + ((extra.get((row["name"], row["value"])) or [""] * len(more)) if extra is not None else [])
+                         + ([row["board"]] if with_board else [])])
     filename = re.sub(r"[^A-Za-z0-9_-]+", "_", f"links-{survey.public_key}") + ".csv"
     return FlaskResponse("\ufeff" + out.getvalue(), mimetype="text/csv; charset=utf-8",
                          headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
@@ -329,3 +331,77 @@ def value_link_cards(survey_id):
     survey = get_survey(survey_id, need="editor")  # B-2, as value_links_csv
     rows = [{**row, "qr": qr_svg(row["url"])} for row in _value_rows(survey) if not row["rest"]]
     return render_template("surveys/value_cards.html", survey=survey, rows=rows)
+
+
+# --- groups of the links per person with a target (anwerbe-links-gruppensoll-konzept.md, Ralf 2026-12-07) ---------
+
+
+def _back(survey):
+    return redirect(url_for("surveys.field", survey_id=survey.id) + "#value-links")
+
+
+@bp.route("/<sid:survey_id>/value-links/target", methods=["POST"])
+@login_required
+@autosave.aware
+def value_links_target(survey_id):
+    """"Soll je Person" and the tick "Gruppe mit erreichtem Soll nimmt niemanden mehr auf" (E4, E7): saves by itself;
+    "Rückgängig" takes it back."""
+    survey = get_survey(survey_id, need="admin")
+    name = request.form.get("param", "")
+    step = undo.begin(survey)
+    link_groups.set_per_person(survey, name, request.form.get("per_person"))
+    panel.sync_stop(survey, name)
+    wanted = bool(request.form.get("stop"))
+    message, error = (None, None)
+    if wanted != link_groups.stop_on(survey, name):
+        message, error = panel.set_stop(survey, name, wanted)
+    if error:
+        db.session.rollback()
+        flash(error, "error")
+        return _back(survey)
+    step.done(undo.both("Soll der Links geändert", "Target of the links changed"), page="settings", node="value-links",
+              merge=autosave.merge("value-links-target"))
+    if survey.status != Survey.DRAFT and message:
+        lifecycle.note(survey, "quota", message)
+    db.session.commit()
+    if message:
+        flash(message, "success")
+    return _back(survey)
+
+
+@bp.route("/<sid:survey_id>/value-links/group", methods=["POST"])
+@login_required
+def save_value_group(survey_id):
+    """The dialog "+ Gruppe" or "bearbeiten" of a group (E3): name, people, own target."""
+    survey = get_survey(survey_id, need="admin")
+    name = request.form.get("param", "")
+    step = undo.begin(survey)
+    group, error = link_groups.save_group(survey, name, request.form.get("code", ""), request.form.get("name", ""),
+                                          request.form.getlist("member"), request.form.get("target"))
+    if error:
+        db.session.rollback()
+        flash(error, "error")
+        return _back(survey)
+    panel.sync_stop(survey, name)
+    step.done(undo.both("Gruppe „{g}“ gespeichert", "Group “{g}” saved", g=group["name"]), page="settings",
+              node="value-links")
+    db.session.commit()
+    flash(de_en("Gruppe „{g}“ gespeichert.", "Group “{g}” saved.", g=group["name"]), "success")
+    return _back(survey)
+
+
+@bp.route("/<sid:survey_id>/value-links/group/delete", methods=["POST"])
+@login_required
+def delete_value_group(survey_id):
+    """A group goes, its people keep their links; "Rückgängig" instead of a question first (E3)."""
+    survey = get_survey(survey_id, need="admin")
+    step = undo.begin(survey)
+    name = request.form.get("param", "")
+    gone = link_groups.delete_group(survey, name, request.form.get("code", ""))
+    if gone:
+        panel.sync_stop(survey, name)
+        step.done(undo.both("Gruppe „{g}“ gelöscht", "Group “{g}” deleted", g=gone), page="settings", node="value-links")
+        db.session.commit()
+        flash(de_en("Gruppe „{g}“ gelöscht. Ihre Personen behalten ihre Links.",
+                    "Group “{g}” deleted. Its people keep their links.", g=gone), "undo")
+    return _back(survey)

@@ -2698,6 +2698,8 @@ function renumberHypotheses(holder) {
           slot.title = why.join("; ");
           slot.setAttribute("aria-label", de_en("auffällig: ", "conspicuous: ") + why.join("; "));
         });
+        // the column "Soll" and the rows of the groups follow in field.js (link_groups.progress)
+        table.dispatchEvent(new CustomEvent("value-usable", { detail: data }));
       })
       .catch(function () {});
   });
