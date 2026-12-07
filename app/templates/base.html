@@ -67,14 +67,14 @@
       {% if kind_sees("survey") %}{{ area("constructs.index", de_en("Konstrukte", "Constructs"), ("constructs",)) }}{% endif %}
     {% endmacro %}
     {% if experimental("ainstein") and ai_on() %}<a class="icon-btn ainstein-btn" href="{{ url_for('ainstein.index') }}" {% set ainstein_title = de_en("AInstein: Forschungsfrage entwickeln, schärfen, operationalisieren und in den Fragebogen umsetzen", "AInstein: develop, sharpen and operationalise a research question and turn it into a questionnaire") %}title="{{ ainstein_title }}" aria-label="{{ ainstein_title }}"{% if here == "ainstein" %} aria-current="page"{% endif %}>{{ icon("brain", 20) }}</a>{% endif %}
+    {# the function search (app/find.py): a magnifier next to AInstein, its title names the shortcut and the foot of the
+       dialog the keys; find.js shows "⌘ K" on a Mac (Ralf, 2026-12-07) #}
+    {% set find_title = de_en("Suchen (Strg K)", "Search (Ctrl K)") %}<button type="button" class="icon-btn" data-find-open aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title="{{ find_title }}" aria-label="{{ find_title }}">{{ icon("search", 20) }}</button>
     {# until the (new) terms are accepted every area leads back to them: none in the header (UI/UX audit 2026-10-09, X69) #}
     {% set areas_shown = not terms_pending(current_user) %}
     {% if areas_shown %}<nav class="nav-areas" aria-label="{{ de_en('Bereiche', 'Areas') }}">{{ areas() }}</nav>{% endif %}
     <nav class="nav-tools" aria-label="{{ de_en('Weiteres', 'More') }}">
       {% if current_user.is_admin %}<span class="nav-wide"><a href="{{ url_for('admin.surveys_page') }}" title="{{ de_en('Administration', 'Administration') }}"{% if here in ("admin", "feedback") %} aria-current="page"{% endif %}>{{ de_en("Administration", "Administration") }}</a><span class="nav-sep" aria-hidden="true"></span></span>{% endif %}
-      {# the function search (app/find.py): the key label is how people learn the shortcut, no hint elsewhere (E1);
-         find.js shows "⌘ K" on a Mac #}
-      <button type="button" class="find-btn" data-find-open aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><span class="find-btn-icon">{{ icon("search", 16) }}</span><span class="find-btn-label">{{ de_en("Suchen", "Search") }}</span><kbd class="find-kbd" data-find-kbd>{{ de_en("Strg K", "Ctrl K") }}</kbd></button>
       {# help in one menu with words instead of signs (UI audit 2026-10-12, E11, S8): the handbook, the glossary,
          feedback and, for admins, the open feedback with its number on the menu itself #}
       {% set open_fb = feedback_open_count if current_user.is_admin and feedback_open_count else 0 %}

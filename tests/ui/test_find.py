@@ -1,5 +1,7 @@
 """The function search in the header (app/find.py, app/find_page.py, app/static/find.js; Funktionssuche 2026-12-07):
 what the list holds for whom (E4, E6, E2 option B), what is counted and how (E9 to E11), and the dialog in base.html."""
+import re
+
 from app.extensions import db
 from app.models import FindCount, Survey
 from tests.conftest import allow
@@ -27,9 +29,13 @@ def _keys(data):
 
 
 def test_the_header_has_the_button_and_the_dialog(client):
+    """A magnifier without words (Ralf, 2026-12-07): its title and label name the shortcut."""
     page = client.get("/dashboard/").data.decode()
     assert "data-find-open" in page and "data-find-dialog" in page and "find.js" in page
-    assert "Strg K" in page and 'data-placeholder="Askurious durchsuchen …"' in page and 'aria-label="Suchen"' in page
+    button = re.search(r"<button[^>]*data-find-open[^>]*>.*?</button>", page, re.S).group(0)
+    assert 'class="icon-btn"' in button and 'title="Suchen (Strg K)"' in button and 'aria-label="Suchen (Strg K)"' in button
+    assert "#search" in button and "<kbd" not in button and "find-btn-label" not in page
+    assert 'data-placeholder="Askurious durchsuchen …"' in page and 'aria-label="Suchen"' in page
 
 
 def test_outside_a_survey_pages_surveys_and_the_functions_of_every_survey_once(client, survey):

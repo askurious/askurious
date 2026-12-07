@@ -80,7 +80,7 @@ Ein Verzeichnis aller 38 Elementtypen, filterbar nach Studiendesign (Querschnitt
 
 ### Funktionssuche
 
-Der Knopf **Suchen** in der Kopfzeile öffnet die Funktionssuche; schneller geht es mit **Strg K** (auf dem Mac **⌘ K**), auch aus einem Eingabefeld heraus, oder mit **/**, wenn gerade kein Feld den Cursor hat. Gefunden wird, was man in Askurious tun kann:
+Die **Lupe** links in der Kopfzeile öffnet die Funktionssuche; schneller geht es mit **Strg K** (auf dem Mac **⌘ K**), auch aus einem Eingabefeld heraus, oder mit **/**, wenn gerade kein Feld den Cursor hat. Gefunden wird, was man in Askurious tun kann:
 
 - **Seiten** wie Meine Befragungen, Konstrukte, Designs oder Profil und Anmeldung; Administration und Organisationsverwaltung nur für die, die sie öffnen dürfen, experimentelle Funktionen nur für die, bei denen sie freigeschaltet sind.
 - In einer offenen Befragung ihre **Reiter**, die **Blöcke** der Einstellungen (zum Beispiel „Logo“ findet das Erscheinungsbild) und **Elemente**: einzelne Bedienelemente wie „Teilnahmelink kopieren“ und, wer bearbeiten darf, die Elementtypen des Fragebogens. Außerhalb einer Befragung stehen diese Funktionen einmal in der Liste („in einer Befragung“); wer eine wählt, wählt im selben Feld als Zweites die Befragung, in der sie sich öffnen soll, aus den eigenen, die sie haben (Esc führt zurück). Dazu der Beitrittslink jeder Gruppe, die man leitet, und der Einladungslink jeder Organisation, die man verwaltet.

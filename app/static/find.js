@@ -11,9 +11,13 @@
   var opener = document.querySelector("[data-find-open]");
   var mac = /Mac|iPhone|iPad/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "");
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (mac) document.querySelectorAll("[data-find-kbd]").forEach(function (k) { k.textContent = "⌘ K"; });
+  var mod = mac ? "⌘" : de_en("Strg", "Ctrl");
   revealOnLoad();
   if (!dialog || !opener) return;
+  if (mac) {  // the magnifier's title names the key of a Mac
+    opener.title = de_en("Suchen (⌘ K)", "Search (⌘ K)");
+    opener.setAttribute("aria-label", opener.title);
+  }
 
   var sprite = (function () {
     var use = document.querySelector("svg.icon use");
@@ -26,10 +30,14 @@
     '" aria-label="' + esc(de_en("Suchen", "Search")) + '">' +
     '<button type="button" class="button button-secondary button-small find-close" data-find-close>' + esc(de_en("Schließen", "Close")) +
     '</button></div><div class="find-list" id="find-list" role="listbox" aria-label="' + esc(de_en("Treffer", "Results")) +
-    '" data-find-list></div><p class="visually-hidden" role="status" aria-live="polite" data-find-status></p>';
+    '" data-find-list></div><p class="visually-hidden" role="status" aria-live="polite" data-find-status></p>' +
+    '<p class="find-foot" aria-hidden="true">' + keys(mod + " K", de_en("öffnen", "open")) +
+    keys("↑ ↓", de_en("wählen", "choose")) + keys("Enter", de_en("öffnen", "open")) +
+    keys(mod + " Enter", de_en("neuer Tab", "new tab")) + '<span><kbd>Esc</kbd><span data-find-esc>' + esc(de_en("schließen", "close")) + "</span></span></p>";
   var input = dialog.querySelector("[data-find-input]");
   var list = dialog.querySelector("[data-find-list]");
   var status = dialog.querySelector("[data-find-status]");
+  var escWord = dialog.querySelector("[data-find-esc]");
   var GROUPS = ["page", "tab", "block", "element", "survey", "construct", "question"];
   var FUNCTIONS = { page: 1, tab: 1, block: 1, element: 1 };
   var HEADS = { page: de_en("Seiten", "Pages"), tab: de_en("Reiter", "Tabs"), block: de_en("Blöcke", "Blocks"),
@@ -219,6 +227,7 @@
   }
 
   function render() {
+    escWord.textContent = step ? de_en("zurück", "back") : de_en("schließen", "close");  // the foot: Esc in step 2 goes back
     if (!entries) return;
     var r = results(input.value), html = "", count = 0;
     shown = [];
@@ -441,6 +450,9 @@
     if (reduced) return;  // no flash under reduced motion (E12)
     el.classList.add("find-flash");
     setTimeout(function () { el.classList.remove("find-flash"); }, 2000);
+  }
+  function keys(key, word) {  // one key of the dialog's foot: the key as a chip, then what it does
+    return "<span><kbd>" + esc(key) + "</kbd>" + esc(word) + "</span>";
   }
   function cssEscape(text) { return window.CSS && CSS.escape ? CSS.escape(text) : String(text).replace(/["\\]/g, "\\$&"); }
 })();
