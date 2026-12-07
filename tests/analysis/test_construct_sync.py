@@ -275,3 +275,64 @@ def test_the_operators_are_told_once_per_waiting_release(app, signer, tmp_path, 
         assert first.status == second.status == ConstructSync.PREVIEW
         assert len(told) == 1 and "wartet auf Freigabe" in told[0][0]
         assert f"/admin/constructs/catalog/{first.id}" in json.dumps(told[0][1])
+
+
+@pytest.fixture
+def pq_signer(monkeypatch):
+    """pq_sign(data) -> text of manifest.json.mldsa, with an ML-DSA-65 key the catalogue is set to for the test."""
+    from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
+
+    secret = MLDSA65PrivateKey.generate()
+    raw = secret.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+    monkeypatch.setattr(catalog, "PQ_PUBLIC_KEY", base64.b64encode(raw).decode())
+    return lambda data, context=catalog.PQ_CONTEXT: base64.b64encode(secret.sign(data, context)).decode() + "\n"
+
+
+def test_without_a_post_quantum_key_the_ed25519_signature_suffices(app, signer):
+    assert catalog.PQ_PUBLIC_KEY == "" and catalog.verify_pq_signature(b"", "", "") is False
+    with app.app_context():
+        assert construct_sync.prepare(*signer(_next_release()), "upload").status == ConstructSync.PREVIEW
+
+
+def test_with_a_post_quantum_key_both_signatures_must_hold(app, signer, pq_signer):
+    """Once the catalogue's ML-DSA-65 key is set, a release counts only with both signatures (2026-12-07): a missing,
+    foreign or changed post-quantum signature takes nothing, nor does one made for another context."""
+    with app.app_context():
+        data, sig = signer(_next_release())
+        for pq, why in (("", "fehlt|missing"), (pq_signer(data + b" "), "stimmt nicht|does not match"),
+                        (pq_signer(data, b"other"), "does not match"), ("not base64!", "unreadable")):
+            with pytest.raises(construct_sync.SyncError, match=why):
+                construct_sync.prepare(data, sig, "upload", "", pq)
+        row = construct_sync.prepare(data, sig, "upload", "", pq_signer(data))
+        assert row.status == ConstructSync.PREVIEW
+        with pytest.raises(construct_sync.SyncError, match="Signatur ungültig"):
+            construct_sync.prepare(data + b" ", sig, "upload", "", pq_signer(data + b" "))  # Ed25519 still counts
+
+
+def test_fetching_with_a_post_quantum_key_reads_its_signature(app, signer, pq_signer, tmp_path):
+    with app.app_context():
+        data, sig = signer(_next_release())
+        (tmp_path / "manifest.json").write_bytes(data)
+        (tmp_path / "manifest.json.sig").write_text(sig, encoding="utf-8")
+        app.config.update(CONSTRUCTS_SOURCE=str(tmp_path), CONSTRUCTS_PIN="")
+        try:
+            with pytest.raises(construct_sync.SyncError, match="nicht lesbar|not readable"):
+                construct_sync.check()
+            (tmp_path / "manifest.json.mldsa").write_text(pq_signer(data), encoding="utf-8")
+            assert construct_sync.check().status == ConstructSync.PREVIEW
+        finally:
+            app.config.update(CONSTRUCTS_SOURCE="off", CONSTRUCTS_PIN="")
+
+
+def test_upload_asks_for_the_post_quantum_signature_once_its_key_is_set(app, client, signer, pq_signer):
+    from io import BytesIO
+
+    page = client.get("/admin/constructs").data.decode()
+    assert 'name="pq_signature"' in page
+    with app.app_context():
+        data, sig = signer(_next_release())
+    answer = client.post("/admin/constructs/catalog", data={
+        "action": "upload", "manifest": (BytesIO(data), "manifest.json"),
+        "signature": (BytesIO(sig.encode()), "manifest.json.sig"),
+        "pq_signature": (BytesIO(pq_signer(data).encode()), "manifest.json.mldsa")}, content_type="multipart/form-data")
+    assert answer.status_code == 302 and "/admin/constructs/catalog/" in answer.headers["Location"]

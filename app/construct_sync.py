@@ -11,7 +11,8 @@ works too (with manifest.json.sig next to it). CONSTRUCTS_PIN names a release to
 Administration > Konstrukte > Katalog pins the release gone back to (site setting constructs_pin) until the pin is
 released. Each fetch goes through webservice.fetch_full (https only, no address of this server or a protected network,
 a time limit, MAX_MANIFEST bytes at most) and follows at most MAX_REDIRECTS redirects, each checked anew. A manifest
-counts only with a valid signature of the catalogue's key (construct_catalog.verify_signature), also an uploaded one.
+counts only with a valid signature of the catalogue's key (construct_catalog.verify_signature), also an uploaded one;
+once the catalogue's ML-DSA key is set (construct_catalog.PQ_PUBLIC_KEY), only with its post-quantum signature too.
 
 Taking a manifest stores it as a row of construct_sync (status "applied"), which makes it the active catalogue for
 every process within construct_catalog.ACTIVE_SECONDS, and seeds the toolbox anew (constructs.ensure_seed): new
@@ -39,6 +40,7 @@ DEFAULT_SOURCE = catalog.RELEASES + "/latest/download"
 PIN_SETTING = "constructs_pin"
 MAX_MANIFEST = 5_000_000
 MAX_SIGNATURE = 4096
+MAX_PQ_SIGNATURE = catalog.PQ_SIGNATURE_MAX
 MAX_REDIRECTS = 5
 TIMEOUT = 30
 NIGHT_FROM, NIGHT_TO = 2, 5
@@ -123,29 +125,40 @@ def _get(url, limit):
 
 
 def fetch():
-    """(manifest bytes, signature text, where) from CONSTRUCTS_SOURCE (and the pin)."""
+    """(manifest bytes, signature text, where, post-quantum signature text) from CONSTRUCTS_SOURCE (and the pin). The
+    post-quantum signature (manifest.json.mldsa) is fetched only once the catalogue's ML-DSA key is set; else ""."""
     kind, where = _location()
+    pq = bool(catalog.PQ_PUBLIC_KEY.strip())
     if kind == "url":
-        return _get(where + "manifest.json", MAX_MANIFEST), _get(where + "manifest.json.sig", MAX_SIGNATURE).decode(
-            "utf-8", "replace"), where
+        data = _get(where + "manifest.json", MAX_MANIFEST)
+        signature = _get(where + "manifest.json.sig", MAX_SIGNATURE).decode("utf-8", "replace")
+        pq_signature = (_get(where + "manifest.json.mldsa", MAX_PQ_SIGNATURE).decode("utf-8", "replace")
+                        if pq else "")
+        return data, signature, where, pq_signature
     try:
         with open(where, "rb") as f:  # storage: local (a configured catalogue folder)
             data = f.read(MAX_MANIFEST + 1)
         with open(where + ".sig", encoding="utf-8") as f:  # storage: local (a configured catalogue folder)
             signature = f.read(MAX_SIGNATURE)
+        pq_signature = ""
+        if pq:
+            with open(where + ".mldsa", encoding="utf-8") as f:  # storage: local (a configured catalogue folder)
+                pq_signature = f.read(MAX_PQ_SIGNATURE)
     except OSError as e:
         raise SyncError(de_en("Datei nicht lesbar: {e}", "File not readable: {e}", e=e)) from e
-    return data, signature, where
+    return data, signature, where, pq_signature
 
 
 # ---- reading and comparing ----
 
-def read(data, signature):
-    """(manifest, trusted comment) of a signed manifest; SyncError when it does not hold."""
+def read(data, signature, pq_signature=""):
+    """(manifest, trusted comment) of a signed manifest; SyncError when it does not hold. Both signatures must hold
+    once the catalogue's ML-DSA key is set (catalog.PQ_PUBLIC_KEY)."""
     if len(data) > MAX_MANIFEST:
         raise SyncError(de_en("Das Manifest ist zu groß.", "The manifest is too large."))
     try:
         comment = catalog.verify_signature(data, signature or "")
+        catalog.verify_pq_signature(data, pq_signature or "")
     except ValueError as e:
         raise SyncError(de_en("Signatur ungültig: {e}. Nichts übernommen.", "Invalid signature: {e}. Nothing taken.",
                               e=e)) from e
@@ -248,11 +261,11 @@ def _check_release(manifest):
                               "Pinned to release {p}, the manifest is {r}.", p=wanted, r=manifest.get("release")))
 
 
-def prepare(data, signature, trigger, where=""):
+def prepare(data, signature, trigger, where="", pq_signature=""):
     """Read a manifest and keep it as a preview (status "preview"): the admin sees what changes and takes it with
     apply(). Returns the row; SyncError (recorded as "failed") when it does not hold."""
     try:
-        manifest, comment = read(data, signature)
+        manifest, comment = read(data, signature, pq_signature)
         if trigger != "upload":
             _check_release(manifest)
     except SyncError as e:
@@ -272,12 +285,12 @@ def prepare(data, signature, trigger, where=""):
 def check(trigger="manual"):
     """Fetch from CONSTRUCTS_SOURCE and keep it as a preview (prepare)."""
     try:
-        data, signature, where = fetch()
+        data, signature, where, pq_signature = fetch()
     except SyncError as e:
         _row(trigger, ConstructSync.FAILED, source(), error=str(e))
         db.session.commit()
         raise
-    return prepare(data, signature, trigger, where)
+    return prepare(data, signature, trigger, where, pq_signature)
 
 
 def apply(row):
@@ -383,7 +396,7 @@ def status():
             "waiting": waiting(),
             "previous": previous(), "counts": counts(), "licensed": licensed_state(), "history": history(),
             "check": current_app.config.get("INSTRUMENT_WORDING_CHECK", True),
-            "local": _local_rows(), "families_file": _families_file()}
+            "local": _local_rows(), "families_file": _families_file(), "pq": bool(catalog.PQ_PUBLIC_KEY.strip())}
 
 
 def _local_rows():

@@ -52,6 +52,18 @@ def test_bt7_bt8_tls_suites_and_no_version():
     assert "server_tokens" in head
 
 
+def test_key_exchange_is_post_quantum_first_and_no_curve_below_p384_leads():
+    """The hybrid X25519MLKEM768 comes first, written out rather than left to the defaults of the image's OpenSSL
+    (2026-12-07, NSA advisory on 256-bit elliptic curves); keys of new certificates are ECDSA P-384."""
+    conf = _active(_conf())
+    curves = re.search(r"^ssl_ecdh_curve (\S+);$", conf, re.M).group(1).split(":")
+    assert curves[0] == "X25519MLKEM768" and curves.index("secp384r1") < curves.index("prime256v1")
+    deploy = _read("deploy", "docker", "deploy-docker.sh")
+    assert "--key-type ecdsa --elliptic-curve secp384r1" in deploy
+    selfsigned = _read("deploy", "docker", "nginx", "self-signed.sh")
+    assert "ec_paramgen_curve:secp384r1" in selfsigned and "rsa:2048" not in selfsigned
+
+
 @needs_bash
 def test_bt9_hsts_on_every_https_name_once(tmp_path):
     conf = _active(render(tmp_path))
