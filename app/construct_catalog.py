@@ -31,7 +31,35 @@ PUBLIC_KEY = "RWTmTdBaVg2Ij3LgzDuGpbt4rr61X/xFBDIwGjVM/N1qXVfJUOMA3FMG"
 # the public ML-DSA-65 key of the catalogue's releases (mldsa.pub in askurious-constructs, base64 of the raw key), a
 # post-quantum signature beside the Ed25519 one of minisign. Empty until the catalogue signs with it; once set, a
 # release counts only with both signatures (manifest.json.sig and manifest.json.mldsa), so a forgery has to break both
-PQ_PUBLIC_KEY = ""
+PQ_PUBLIC_KEY = (
+    "i5Cgz9ucl1NHWBBApBxbA3dU27zA65qlt8mh3sv/ir2Ohs/+xepFVSNKZ4QYQNxBHiVs0Bgevj5V1NHPWlfYiHxysNz43k+JuK3O"
+    "OK9fx9+0BpfxWWdA44P+hvXf/8MnMmLth3vZKIYwxHnjRP1tutvn422nmURJPRo123ASl24zzFGa4LCxGYiB5EmGtiwAbIr+OmIJ"
+    "lZHklaeM062q4I05s03SGB7UOL1NQ38PTFn6dwaup966Wse/ReOR9K5Ou6j551RXVde2QlsYaS6RCQL09YtlT4kkPtZA0wDtS+Hu"
+    "A6Wvh0Nz2zJn37yx6hCyKnosDmfLOTCHVYClDEKypy+a3a4V5Hf3RPDJKkvs6tyfIzKufpGfkWL0/0qT06y2CTFSXyd5MAgopL6a"
+    "1Keq5HbDMdK45UMW1gg1/jJRy05KRwK9qMc15nktmSWuLWLzitxR6mKvhiW202GhG9J4U5WQ+i+aFP+jEeCBfcOGNpZxSam0+DCO"
+    "MGSy4GyxVhYaxjW+d+oBW87TucFqIrxWmUgVCnG5uXxpQB7x1scUTVgBM+nChh7c1mPb7dPxcgAzPCNxnsgm+adH7o5dZCsuLzWN"
+    "8fvNcm4IanJDfrhyvgoS1V+wJcDPMP+S/C5ARpFGRnu2JNtEM7Gx4lrFhEqHac3EFMHWswvNQee7YqKhNkudbTHzMK0nHzLJoqul"
+    "r0VM4LeB30paqGn76wjFWw47yFRcWvNu7mpml4wEnvF9Ndnm5U7l2Yr0Mpn3VclrJbkEi+MCG9IdFDY82OQilnohjSYNv9O+LtoV"
+    "1YEJX6xThW4rhBy+XHGffKsJAencrKvTDY1mZTy6V3l4j3jD2rc3mC8HZlohmQ2eSvIgiHVD5OzeI+UW2yg0ZM0fK6KZjicqkuqH"
+    "nMHsz64z800orSdgmFEouW7JYi0b8w3KwCdimQDvsgHkfC3v8R/dJl4qmilKugHk0XfbmwoDtfFWRKlqEnDmCjdgkwhDngJoKxNw"
+    "jpLsNrJdUZTZu9kG07julrks/Na6FMKfPeQgaU8Db3kT3FqVnSVeQofWyfZD/+Fs++qMmDkoWFk4S9XJiPTbAMLpZS2bP5cpJgs8"
+    "oDS9sieNrrBh6Y62kST7K5/pjB4qm0Bp/Em8uKs7zAay1WaY0vKmR+ccoURDXawFG4CLvduusfbMJPTLUwW8OUZqHO4KeJC+GcUD"
+    "ocHK3Xmckk4NbxV4iKRi7eehfgZ0hIQKMjOT5EBBRvRyroA7OqcglnpqOUZt4HndFz/RCOR/HEFCqh6/ZZH4PloljRsK2EUSdwLK"
+    "NZLUmXVxtiGWDLxSdNHY+2Uv1LBA5OIVqBLylqHUq1YXAE1Me/a5u4LjgucvxiyShUtLEI9Ixf5l5ijmz5BaQC6Xmc69CCR/fDnZ"
+    "wDo9INbZgHvkL9ivSFbN48n9sdQn30NbbURQhkyEWf5PpgP0Nlrc0LZZYBT15O3hO7A9aR7mS+Ur2rZ8zQYz1AiaP0pY8SUWmd3u"
+    "SZffEAbj6hAlxxN+zbMcpB1G3rgoaQABHxttLU1nDfDMPYzAGky0O3ob56bZNruEu6cxjN4RiXVb30ThjOMQiz/iggpdJNEL5uHe"
+    "E3YzC/YmfVeB9t+KP/Ywae9OLg0u8arzpBXJppbN1okMGOD3Q/oUKqNOVurwg7lmdEuUiGPEcdnNd+bEV7BlAiz5NeLLxuSC2JuZ"
+    "ASC8niQko3VMf4S2HEadqaknRPZoD6zQ5+oj4ep/f6LLZ7G2YIagQOJsYf0Q0Lx+6m8F51Wpipl7voWOsEflBzHwTzPpR/Tc3Jal"
+    "TjMYjJhlnNzbKFdlnI+Vp1X+f2UKOmTx9w5ztTiaVuNolpPvqEK8tZV7ErgTN+na7yXpsVBFl81hwD6FvPu7EPu8QtOebOYpxajF"
+    "AQbUSMYQUb1eBU+NgDJrEQ2d6iTZ52C6YMObAt5Zu7qRM8LQniXgFH2nE2UnclKXNBsDkrC5U7TluPxYtn/WgduoyZCKr63vu4kK"
+    "DdLGLkdfo/Byib2IzzF59EEkMAdpC6gIqMDUmrxeV6cwBGZ8F5mjKolNN1Xu9ImaTUnWGXjHX5neF78jAGyuu6Lz9ArWrczW3F8X"
+    "dBtNHXOgEjOmvHYv+bl6vitDnAbJ5PPDoMhZFm71lIp9V01BgwGWODK8duNya74ClC5NQjPQ964viToTRHGyID5gzJdXsYDuVwMF"
+    "27IaPsnBGmZdjH9DvSPGY7Wk5QMcEcO8Gb607wo8Wxz56Lf4P6Qkj3MKj/pP48VByjz1mdLp7uTJ7Czge0cOwWrR79jzex1V46Ea"
+    "mITMreJFk55idgjdx5kAesbZJj7n71Qn1rV/78XQGuIdRqpm5TWZPH6Zi9/2ozL6e5cddsi4tJ+CJH4cU9UL0qprV/FTZ9IquUHp"
+    "WPAOFRqcpFugXPlAgzWQJgQMaImyUef/0zwjT0uHC5UxAelSDi4jJsED6FCCT3XSqN0G3nZEbZSQY6rrJdsXt6f7lg/Li3jLJeo4"
+    "3eUC/kEQp9QuDtq6LO/80sRWX0ax19JkkR/uHVulyOBJwN8ToP7sHG1xrod/voAdfCtFE6NW2H0SAxAsAsm/Xl/bGy3c6IW1/AXR"
+    "axA="
+)
 PQ_CONTEXT = b"askurious-constructs manifest"  # the context string of every ML-DSA signature of a manifest (FIPS 204)
 PQ_SIGNATURE_MAX = 8192  # an ML-DSA-65 signature is 3309 bytes, in base64 4412 characters
 RELEASES = "https://github.com/askurious/askurious-constructs/releases"
