@@ -23,7 +23,8 @@ PAGES = {
     "constructs": {**_e("Konstrukte", "Constructs", "Skalen Fragebögen Toolbox ZIS Instrumente",
                         "scales questionnaires toolbox instruments"), "endpoint": "constructs.index",
                    "icon": "construct", "rule": "kind_survey"},
-    "groups": {**_e("Gruppen", "Groups", "Arbeitsgruppe Team teilen Mitglieder", "work group team share members"),
+    "groups": {**_e("Gruppen", "Groups", "Arbeitsgruppe Team teilen Mitglieder Einladungslink Einladung Beitrittslink Einmal-Link Leitungslink",
+                       "work group team share members invitation link invitation join link one-time link lead link"),
                "endpoint": "groups.index", "icon": "users", "rule": "groups"},
     "designs": {**_e("Designs", "Designs", "Vorlagen Farben Themes Erscheinungsbild",
                      "templates colours themes appearance"), "endpoint": "designs.index", "icon": "palette"},
@@ -62,17 +63,18 @@ PAGES = {
     "transcript_coding": {**_e("Interviews kodieren", "Coding interviews", "Kategorien Transkripte Mayring",
                                "categories transcripts"), "endpoint": None, "icon": "interview"},
     # the management of an organisation: one entry per organisation the person manages (find.pages)
-    "org": {**_e("Organisationsverwaltung", "Organisation management", "Organisation Verwaltung Personen Konten",
-                 "organisation management people accounts"), "endpoint": "org.surveys", "icon": "settings",
+    "org": {**_e("Organisationsverwaltung", "Organisation management", "Organisation Verwaltung Personen Konten Einladungslink Beitrittslink Einmal-Link",
+                 "organisation management people accounts invitation link join link one-time link"), "endpoint": "org.surveys", "icon": "settings",
             "rule": "org"},
     "admin": {**_e("Administration", "Administration", "Admin Plattform Verwaltung Befragungen",
                    "admin platform management surveys"), "endpoint": "admin.surveys_page", "icon": "settings",
               "rule": "admin"},
     "admin_people": {**_e("Forschende (Administration)", "Researchers (Administration)",
-                          "Konten Personen Anmeldeliste Nutzer", "accounts people sign-in list users"),
+                          "Konten Personen Anmeldeliste Nutzer Einladungslink Einmal-Link",
+                          "accounts people sign-in list users invitation link one-time link"),
                      "endpoint": "admin.researchers", "icon": "users", "rule": "admin"},
-    "admin_orgs": {**_e("Organisationen (Administration)", "Organisations (Administration)", "Abteilungen Lehrstuhl",
-                        "departments chair"), "endpoint": "admin.organisations", "icon": "users", "rule": "admin"},
+    "admin_orgs": {**_e("Organisationen (Administration)", "Organisations (Administration)", "Abteilungen Lehrstuhl Gründungslink",
+                        "departments chair founding link"), "endpoint": "admin.organisations", "icon": "users", "rule": "admin"},
     "admin_experimental": {**_e("Experimentelle Funktionen", "Experimental features", "Freigabe Beta experimentell",
                                 "grant beta experimental"), "endpoint": "admin.experiments", "icon": "flag",
                            "rule": "admin"},
@@ -92,23 +94,29 @@ TABS = {
     "settings": _e("Einstellungen", "Settings", "Optionen Konfiguration Titel", "options configuration title"),
     "plan": _e("Studienplan", "Research plan", "Hypothesen Forschungsfrage Präregistrierung Fallzahl",
                "hypotheses research question pre-registration"),
-    "editor": _e("Fragebogen", "Questionnaire", "Fragen Elemente Editor bearbeiten", "questions elements editor edit"),
-    "flow": _e("Ablauf", "Flow", "Reihenfolge Filter Verzweigung Randomisierung Blöcke",
-               "order filter branching randomisation blocks"),
+    "editor": _e("Fragebogen", "Questionnaire", "Fragen Elemente Editor bearbeiten Vorschau Vorschau-Link Smartphone",
+               "questions elements editor edit preview preview link smartphone"),
+    "flow": _e("Ablauf", "Flow", "Reihenfolge Filter Verzweigung Randomisierung Blöcke Abschlusslink Rückkehrlink Weiterleitung",
+               "order filter branching randomisation blocks end link return link redirect"),
     "quotas": _e("Quoten", "Quotas", "Quote Stichprobe Zellen", "quota sample cells"),
     "translation": _e("Übersetzung", "Translation", "Sprachen übersetzen Englisch", "languages translate"),
     "schedule": _e("Zeitplan", "Schedule", "Tagebuch Erinnerungen Termine", "diary reminders dates"),
-    "field": _e("Datenerhebung", "Data collection", "Feld Feldphase starten Start Link Teilnahmelink Panel",
-                "field fieldwork start link participation link panel"),
+    "field": _e("Datenerhebung", "Data collection", "Feld Feldphase starten Start Link Teilnahmelink QR-Code Einladung Panel Panel-Link Links je Person "
+                "Kurzname Pretest-Link Testlink Beitrittslink Beitreten Code",
+                "field fieldwork start link participation link QR code invitation panel panel link links per person "
+                "short name pretest link test link join link joining code"),
     "quality": _e("Qualitätssicherung", "Quality assurance", "Qualität Speeder Ausschluss Bereinigung",
                   "quality speeders exclusion cleaning"),
     "results": _e("Ergebnisse", "Results", "Auswertung Analyse Häufigkeiten Diagramme Statistik",
                   "analysis frequencies charts statistics"),
-    "boards": _e("Dashboards", "Dashboards", "Kacheln Bericht teilen", "tiles report share"),
-    "data": _e("Export", "Export", "Daten herunterladen SPSS R CSV Excel Codebuch",
-               "data download SPSS R CSV Excel codebook"),
-    "present": _e("Präsentieren", "Present", "Leinwand Vortrag Beamer", "screen talk projector"),
-    "interviews": _e("Interviews", "Interviews", "Gespräche Aufnahmen Transkripte", "conversations recordings transcripts"),
+    "boards": _e("Dashboards", "Dashboards", "Kacheln Bericht teilen Dashboard-Link Link öffentlich", "tiles report share dashboard link link public"),
+    "data": _e("Export", "Export", "Daten herunterladen SPSS R CSV Excel Codebuch Prüflink",
+               "data download SPSS R CSV Excel codebook verification link"),
+    "present": _e("Präsentieren", "Present", "Leinwand Vortrag Beamer Beitrittslink Abstimmungslink Link QR-Code Teilnehmen",
+                    "screen talk projector join link voting link link QR code join"),
+    "interviews": _e("Interviews", "Interviews", "Gespräche Aufnahmen Transkripte Interviewerlink Interviewerlinks Interviewlink "
+                    "Link Zugang Interviewende", "conversations recordings transcripts interviewer link "
+                    "interviewer links link access interviewers"),
     "analysis": _e("Ergebnisse", "Results", "Auswertung Kodieren Analyse", "analysis coding"),
     "conjoint_analysis": _e("Conjoint-Auswertung", "Conjoint analysis", "Teilnutzen Wichtigkeit",
                             "part-worths importance"),
@@ -123,8 +131,8 @@ TAB_KIND_TITLES = {("live", "editor"): ("Folien", "Slides"), ("interview", "edit
 # of a live poll and an interview guide (live/settings.html, interview/settings.html), by their anchor.
 BLOCKS = {
     "befragung": _e("Befragung", "Survey", "Titel Sprachen Projekt Name Sprachwahl", "title languages project name"),
-    "beteiligte": _e("Beteiligte Forschende", "Researchers involved", "Mitglieder Team Rechte Rollen teilen einladen",
-                     "members team rights roles share invite"),
+    "beteiligte": _e("Beteiligte Forschende", "Researchers involved", "Mitglieder Team Rechte Rollen teilen einladen Einladungslink Link",
+                     "members team rights roles share invite invitation link link"),
     "teilnahme": _e("Teilnahme", "Participation", "Mehrfachteilnahme Cookie Zeitraum Anzahl Teilnehmende",
                     "repeat participation cookie period number participants"),
     "einwilligung": _e("Einwilligung und Datenschutz", "Consent and data protection",
@@ -137,22 +145,24 @@ BLOCKS = {
 }
 BLOCKS_LIVE = {
     "titel": _e("Titel", "Title", "Name Befragung", "name"),
-    "members": _e("Beteiligte Forschende", "Researchers involved", "Mitglieder Team Rechte",
-                  "members team rights"),
-    "teilnahme": _e("Teilnahme", "Participation", "Beitreten Code QR", "join code QR"),
+    "members": _e("Beteiligte Forschende", "Researchers involved", "Mitglieder Team Rechte Einladungslink",
+                  "members team rights invitation link"),
+    "teilnahme": _e("Teilnahme", "Participation", "Beitreten Code QR Beitrittslink Abstimmungslink Link",
+                    "join code QR join link voting link link"),
     "datenschutz": _e("Datenschutz", "Data protection", "DSGVO Löschfrist", "GDPR retention"),
     "aussehen": _e("Aussehen", "Look", "Farben Logo Design", "colours logo design"),
 }
 BLOCKS_INTERVIEW = {
     "titel": _e("Titel", "Title", "Name Leitfaden", "name guide"),
-    "members": _e("Beteiligte Forschende", "Researchers involved", "Mitglieder Team Rechte",
-                  "members team rights"),
+    "members": _e("Beteiligte Forschende", "Researchers involved", "Mitglieder Team Rechte Einladungslink",
+                  "members team rights invitation link"),
     "interview": _e("Interview", "Interview", "Aufnahme Transkription Einwilligung",
                     "recording transcription consent"),
 }
 
 # Named controls and parts of a page, marked data-find="<key>" in the templates (E3): the tab they stand on, the kinds
-# of survey that have it and the role it needs (viewer < editor < admin).
+# of survey that have it and the role it needs (viewer < editor < admin); or, outside a survey, the page ("page":
+# "org", the people of an organisation the person manages; "group", a group they lead), one entry for each.
 MARKS = {
     "teilnahmelink-kopieren": {**_e("Teilnahmelink kopieren", "Copy participation link",
                                     "Link URL Adresse teilen verschicken", "link URL address share send"),
@@ -161,7 +171,20 @@ MARKS = {
                                       "Löschfrist Aufbewahrungsfrist DSGVO löschen anonymisieren",
                                       "retention period deletion GDPR anonymise"),
                                  "tab": "settings", "kinds": ("survey", "diary"), "need": "viewer", "icon": "lock"},
+    "interviewerlinks": {**_e("Interviewerlinks", "Interviewer links",
+                              "Interviewende ohne Konto Interviewlink Link QR-Code Zugang sperren",
+                              "interviewers without an account interviewer link link QR code access block"),
+                         "tab": "interviews", "kinds": ("interview",), "need": "editor", "icon": "link"},
+    "gruppe-beitrittslink": {**_e("Beitrittslink der Gruppe", "Join link of the group",
+                                  "Einladungslink Einladung Link Mitglieder einladen",
+                                  "invitation link invitation link invite members"),
+                             "page": "group", "icon": "link"},
+    "organisation-einladungslink": {**_e("Einladungslink der Organisation", "Invitation link of the organisation",
+                                         "Person hinzufügen Beitrittslink Einladung Link einladen Einmal-Link",
+                                         "add person join link invitation link invite one-time link"),
+                                    "page": "org", "icon": "link"},
 }
+PAGE_MARK_PLACES = ("org", "group")  # the pages a mark outside a survey can stand on (find._page_marks)
 
 # What an empty field offers until an organisation has picked 20 times (E11), in this order; tabs only in a survey.
 START = ("page:dashboard", "page:wizard", "tab:editor", "tab:field", "tab:results", "tab:data", "tab:settings",

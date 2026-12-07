@@ -1,5 +1,6 @@
 """The pages of the function search (app/find.py, app/static/find.js): the list of functions and surveys the dialog
-searches, the questions of the open survey and the count of a picked function. Researchers' side only."""
+searches, the questions of the open survey, the surveys a function picked outside one can open in, and the count of a
+picked function. Researchers' side only."""
 from flask import Blueprint, abort, jsonify, request
 from flask_login import current_user, login_required
 
@@ -37,6 +38,14 @@ def index():
 def questions():
     """The questions of the open survey, fetched once the dialog opens on one of its pages; [] without the right."""
     return _private({"entries": find.questions(current_user, _survey())})
+
+
+@bp.route("/targets")
+@login_required
+def targets():
+    """The second step of a function picked outside a survey (?key=<function>): the person's surveys it can open in,
+    each with its address there. The key names a function, never anything a person wrote."""
+    return _private({"entries": find.targets(current_user, request.args.get("key", ""))})
 
 
 @bp.route("/constructs")

@@ -84,7 +84,7 @@
     {% for key, label in (("soon", de_en("endet in 30 Tagen", "ends within 30 days")), ("ended", de_en("abgelaufen", "ended"))) %}
     <a class="button button-secondary button-small" href="{{ page.url(end=none if period == key else key, page=none) }}"{% if period == key %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
     {% if group_options %}{{ choose(page, "group", de_en("Gruppe", "Group"), group_options, chosen.id if chosen else none) }}{% endif %}
-    <a class="button" href="#person-hinzufuegen" data-person-add aria-haspopup="dialog">{{ icon("plus", 16) }} {{ de_en("Person hinzufügen …", "Add person …") }}</a>
+    <a class="button" href="#person-hinzufuegen" data-person-add aria-haspopup="dialog" data-find="organisation-einladungslink">{{ icon("plus", 16) }} {{ de_en("Person hinzufügen …", "Add person …") }}</a>
   </div>
   {% if not rows %}<p class="muted">{{ de_en("Keine Personen zu dieser Suche.", "No people match this search.") if page.q or chosen or kinds_only or period else de_en("Noch niemand in der Organisation.", "Nobody in the organisation yet.") }}</p>{% else %}
   <div class="org-people-box">{% call list_table("is-num admin-people org-people") %}
