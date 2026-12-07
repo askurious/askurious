@@ -1,6 +1,7 @@
 """Minimise recognisable contact details before AI calls; this is not complete anonymisation."""
 import re
 import secrets
+import string
 from collections.abc import Callable
 from typing import Any
 
@@ -29,7 +30,9 @@ class TranslationMask:
         from app.items import get
 
         self.values: dict[str, str] = {}
-        self.prefix = "__ASKURI_" + secrets.token_hex(8) + "_"
+        # letters only: a hex prefix such as "ef91f0f5c1fae292" looks like an IBAN to contact_details and was masked
+        # again, so the answer kept the placeholders (seen as a rare failure of the translation privacy test)
+        self.prefix = "__ASKURI_" + "".join(secrets.choice(string.ascii_lowercase) for _ in range(16)) + "_"
         self.people: set[str] = set()
         for member in getattr(survey, "members", []):
             self.people.update(value for value in (member.display_name, member.affiliation) if value)
