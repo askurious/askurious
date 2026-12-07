@@ -37,7 +37,7 @@
   <span>{% if tl.median_minutes is not none %}<strong>{{ duration_short(tl.median_minutes * 60) }}</strong> {{ de_en("Bearbeitungszeit (Median),", "completion time (median),") }} {% endif %}<span title="{{ de_en('Schätzung aus Lesezeit und typischer Antwortzeit (Fragebogen)', 'Estimate from reading time and typical answer time (questionnaire)') }}">{{ de_en("geschätzt", "estimated") }} {{ duration_label_html(estimate_duration(survey)) }}</span></span>
 </div>
 {% endmacro %}
-<details class="panel settings-group" id="status" data-settings-group open>
+<details class="panel settings-group" id="status" data-settings-group open data-find="status-der-befragung">
   <summary><span class="settings-caret" aria-hidden="true">{{ icon("chevron-right", 18) }}</span><h2>{% if survey.has_run %}{{ de_en("Status der Befragung", "Status of the survey") }}{% else %}{{ de_en("Start der Befragung", "Start of the survey") }}{% endif %}</h2><span class="settings-sum">{% if survey.status == "draft" %}{{ de_en("Entwurf", "draft") }}{% elif survey.status == "running" %}{{ de_en("läuft", "running") }}{% elif survey.close_reason == "paused" %}{{ de_en("pausiert", "paused") }}{% else %}{{ de_en("geschlossen", "closed") }}{% endif %}{% if survey.status != "draft" %} · {{ de_en("{n} abgeschlossen", "{n} completed", n=tl.completed|thousands) }}{% endif %}{% if (survey.qversion or 1) > 1 %} · {{ de_en("Fragebogen-Fassung {v}", "Questionnaire revision {v}", v=survey.qversion) }}{% endif %}</span></summary>
   <div class="settings-body">
   {% if survey.status == "draft" %}

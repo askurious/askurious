@@ -411,7 +411,7 @@
     {# a diary study has no separated section: every part is stored with the person (decision of 2026-10-11) #}
     {% if not split_after and not (part_heads or part_tail) %}{{ split_divider(false) }}<div class="separated-area"><p class="area-empty">{{ de_en("leer", "empty") }}</p></div></details>{% endif %}
     {% if editable %}
-    <details class="area-toggle trash-area" id="trash" aria-label="{{ de_en('Papierkorb', 'Bin') }}" {% if survey.trash %}open{% endif %} data-area>
+    <details class="area-toggle trash-area" id="trash" data-find="bin" aria-label="{{ de_en('Papierkorb', 'Bin') }}" {% if survey.trash %}open{% endif %} data-area>
       <summary class="split-divider trash-divider">
         <span>{{ icon("trash", 16) }} <strong>{{ de_en("Papierkorb", "Bin") }}</strong> · {{ de_en("gelöschte Fragen bleiben {n} Tage hier und werden dann endgültig entfernt", "deleted questions stay here for {n} days and are then removed permanently", n=trash.TRASH_DAYS) }}
           <span class="area-state">· {{ survey.trash|length if survey.trash else de_en("leer", "empty") }}</span></span>
@@ -450,7 +450,7 @@
     </div>
     <div id="panel-check">
     {% if team_notes %}<p class="comments-link"><a href="{{ url_for('editor.comments_page', survey_id=survey.id) }}" class="{% if comment_blocks %}has-open{% endif %}">💬 {{ de_en("Kommentare aus Testdurchläufen", "Comments from test runs") }}{% if comment_blocks %}: {{ de_en("{n} offen", "{n} open", n=comment_blocks.values()|sum) }}{% endif %}</a></p>{% endif %}
-    <h2>{{ de_en("Startprüfung", "Pre-launch check") }}</h2>
+    <h2 data-find="precheck">{{ de_en("Startprüfung", "Pre-launch check") }}</h2>
     {% include "surveys/_plan_line.html" %}
       {% if findings %}
       <ul class="plain findings">

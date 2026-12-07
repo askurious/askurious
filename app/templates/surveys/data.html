@@ -109,7 +109,7 @@
 
 <div class="xp-grid">
 {# ---- Antworten ---- #}
-<section class="panel xp-card" id="answers">
+<section class="panel xp-card" id="answers" data-find="datensatz-herunterladen">
   <h2>{{ de_en("Antworten", "Answers") }} <span class="hint">{{ de_en("alle Durchgänge", "all runs") if live else de_en("aus dem Datenpool oben", "from the data pool above") }}</span></h2>
   {% if can_data %}
   <ul class="xp-rows">
@@ -205,7 +205,7 @@
 
 {% if not live and not outside %}
 {# ---- Dokumentation ---- #}
-<section class="panel xp-card" id="documentation">
+<section class="panel xp-card" id="documentation" data-find="dokumentation">
   <h2>{{ de_en("Dokumentation", "Documentation") }}</h2>
   {{ why("study_material") }}
   {{ why("ddi_export") }}
@@ -356,7 +356,7 @@
 {% set offered, linked = data_view.archives(zen) %}
 {% set cite_keys = citations.survey_keys(survey) %}
 {% if not outside %}
-<section class="panel xp-card" id="archive">
+<section class="panel xp-card" id="archive" data-find="archivieren-veroeffentlichen">
   <h2>{{ de_en("Archivieren und veröffentlichen", "Archive and publish") }}</h2>
   <ul class="xp-rows">
     {# always on the page (Philipp, 2026-10-08): the state says what is missing; the form is in its dialog (E9) #}

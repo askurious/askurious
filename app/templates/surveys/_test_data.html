@@ -12,7 +12,7 @@
     <a class="button button-secondary" href="{{ url_for('editor.preview_survey', survey_id=survey.id) }}" target="_blank" rel="noopener">{{ icon("play", 16) }} {{ de_en("Vorschau ↗", "Preview ↗") }}</a>
     <a class="button button-secondary" href="{{ url_for('editor.comments_page', survey_id=survey.id) }}">{{ de_en("Kommentare aus Testdurchläufen", "Comments from test runs") }}{% if open_comments %} <span class="badge" title="{{ de_en('offen', 'open') }}">{{ open_comments }}</span>{% endif %}</a>
   </div>
-  <h3 class="sub-head" id="pretest">{{ de_en("Pretest-Link", "Pretest link") }} <span class="hint">{{ de_en("für Testpersonen ohne Konto: die Vorschau mit Kommentarfunktion, nichts zählt als Teilnahme", "for test participants without an account: the preview with comments, nothing counts as participation") }}</span></h3>
+  <h3 class="sub-head" id="pretest" data-find="pretest-link">{{ de_en("Pretest-Link", "Pretest link") }} <span class="hint">{{ de_en("für Testpersonen ohne Konto: die Vorschau mit Kommentarfunktion, nichts zählt als Teilnahme", "for test participants without an account: the preview with comments, nothing counts as participation") }}</span></h3>
   {% if pretest %}
   <div class="pretest-link">
     <div class="row"><input id="pretest-url" class="grow-1" value="{{ pretest.url }}" readonly aria-label="{{ de_en('Pretest-Link', 'Pretest link') }}">

@@ -52,6 +52,16 @@ def test_every_mark_of_the_templates_is_in_the_catalogue_and_the_other_way_round
         assert _named(entry) and entry["tab"] in find_catalog.TABS and entry["need"] in ("viewer", "editor", "admin"), key
 
 
+def test_the_extra_words_reach_their_entries_in_both_languages():
+    """MORE adds everyday and English research words to an entry; both halves are filled and end up in its words."""
+    for key, (de, en) in find_catalog.MORE.items():
+        entry = find_catalog._place(key)
+        assert de.strip() and en.strip(), key
+        assert entry["syn_de"].endswith(de) and entry["syn_en"].endswith(en), key
+    words = find_catalog.TABS["field"]["syn_de"].split() + find_catalog.MARKS["pretest-link"]["syn_de"].split()
+    assert "Pretest-Link" in words
+
+
 def test_every_tab_of_a_survey_is_known_outside_one(app):
     """Outside a survey a tab is offered once, for the kinds that show it (find.tab_kinds); every key the second step
     accepts names a function the search counts."""
