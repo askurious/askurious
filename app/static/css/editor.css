@@ -136,3 +136,7 @@ tr.hot-target td { background: color-mix(in srgb, var(--accent) 10%, transparent
 .jump-to, .stack label.jump-to { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-weight: 400; flex: 1 1 100%; }
 .jump-to select { flex: 0 1 380px; min-width: 0; height: 42px; width: auto; }
 .item-jump [data-jump-add] { margin: 8px 0; }
+/* "Quelle der Items": the note on adaptations beside its label, one line that grows with its text (app/item_source.py) */
+.item-source .item-source-note { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 10px; margin: 8px 0; }
+.item-source .item-source-note[hidden] { display: none; }
+.item-source .item-source-note textarea { field-sizing: content; min-height: 0; resize: none; }

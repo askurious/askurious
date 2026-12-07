@@ -3,17 +3,20 @@ fragen, wo die Items herkommen").
 
 Likert matrices, semantic differentials and sliders have a field "Quelle der Items" beside their statements:
 an APA reference, or a DOI that Askurious turns into one through doi.org (app/citations.py), or the tick
-"selbst formuliert". Stored in the item's config as {"source": {"text": ..., "doi": ..., "own": bool}}. A construct
+"selbst formuliert". Under a typed source a short note on how the items were adapted ("gekürzt, übersetzt; Items 3, 4,
+5 und 11 der Quelle"; user feedback 2026-12-07). Stored in the item's config as {"source": {"text": ..., "doi": ...,
+"own": bool, "note": ...}}. A construct
 from the toolbox brings its source (app/constructs.py) and needs nothing here. A scale without either gets a
 warning in the pre-launch check (app/design.py), never an error, so that a pretest is not blocked.
 
-The methods draft and the README of the data export name the source next to the construct citations."""
+The methods draft and the README of the data export name the source, with its note, next to the construct citations."""
 import re
 from collections.abc import Mapping
 from typing import Any
 
 SCALE_TYPES = ("likert", "semantic", "slider")
 MAX_TEXT = 600
+MAX_NOTE = 300
 
 
 def applies(item: Any) -> bool:
@@ -40,6 +43,15 @@ def text(item: Any) -> str:
     if cited:
         return cited
     return (stored(item).get("text") or "").strip()
+
+
+def note(item: Any) -> str:
+    """How the items were adapted from the typed source ("gekürzt, übersetzt; …"); "" without a typed source or for a
+    construct of the toolbox, which brings its own changes."""
+    if not applies(item) or construct_citation(item) is not None:
+        return ""
+    src = stored(item)
+    return (src.get("note") or "").strip() if (src.get("text") or "").strip() else ""
 
 
 def own(item: Any) -> bool:
@@ -78,7 +90,8 @@ def _apa(meta: Mapping[str, Any], doi: str) -> str:
 
 
 def from_form(item: Any, form: Any) -> None:
-    """Store what the editor sent (fields item_source, item_source_own). A bare DOI is looked up once."""
+    """Store what the editor sent (fields item_source, item_source_note, item_source_own). A bare DOI is looked up
+    once. The note is kept only beside a source."""
     if not applies(item) or "item_source_shown" not in form:
         return
     from app import citations
@@ -97,6 +110,9 @@ def from_form(item: Any, form: Any) -> None:
         found = re.search(r"10\.\d{4,9}/\S+", typed)
         if found:
             entry["doi"] = found.group(0).rstrip(".,;)")
+    adapted = " ".join((form.get("item_source_note") or "").split())[:MAX_NOTE]
+    if entry["text"] and adapted:
+        entry["note"] = adapted
     config = dict(item.config or {})
     if entry["text"] or entry["own"]:
         config["source"] = entry

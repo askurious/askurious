@@ -1099,5 +1099,12 @@ document.querySelectorAll("[data-copy-target]").forEach(function (select) {
   sync();
 });
 
+// Item editor, "Quelle der Items" (app/item_source.py): the field "Anpassungen" only beside a typed source
+document.querySelectorAll("fieldset.item-source").forEach(function (box) {
+  var src = box.querySelector('input[name="item_source"]'), note = box.querySelector(".item-source-note");
+  if (!src || !note) return;
+  src.addEventListener("input", function () { note.hidden = !src.value.trim(); });
+});
+
 // the fields drawn above are the state the page came with (autosave in app.js)
 if (window.autosaveSettle) autosaveSettle();
