@@ -322,4 +322,4 @@ A **pretest link** lets colleagues or pretest participants do the same without a
 **Why.**
 The preview uses the same page engine as the real survey, so every check behaves the same (decision of 2026-09-26).
 The mobile width is a real frame at device width, so the real layout breakpoints apply.
-Test runs are stored apart from real data (source "test") and can be kept to try out the export, or replaced by each new run.
+Test runs from the preview and the pretest link are stored apart from real data (source "test") and can be kept to try out the export; otherwise only the latest per device stays.

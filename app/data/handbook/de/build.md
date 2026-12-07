@@ -322,4 +322,4 @@ Ein **Pretest-Link** lässt Kolleginnen, Kollegen oder Pretest-Personen dasselbe
 **Warum.**
 Die Vorschau verwendet denselben Seitenaufbau wie die echte Befragung, sodass sich jede Prüfung gleich verhält (Entscheidung vom 2026-09-26).
 Die Handybreite ist ein echter Rahmen in Gerätebreite, sodass die echten Umbrüche des Layouts greifen.
-Testdurchläufe werden getrennt von echten Daten gespeichert (Quelle „test“) und lassen sich behalten, um den Export auszuprobieren, oder durch jeden neuen Durchgang ersetzen.
+Testdurchläufe aus Vorschau und Pretest-Link werden getrennt von echten Daten gespeichert (Quelle „test“) und lassen sich behalten, um den Export auszuprobieren; sonst bleibt je Gerät nur der letzte.
