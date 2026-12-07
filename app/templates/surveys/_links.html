@@ -148,8 +148,8 @@
       <tr><th class="num" title="{{ de_en('echte Teilnahmen, auch abgebrochene', 'real participations, also broken-off ones') }}">{{ de_en("begonnen", "started") }}</th><th class="num">{{ de_en("abgeschlossen", "completed") }}</th><th class="num" title="{{ de_en('abgeschlossen und nicht von der Qualitätssicherung markiert', 'completed and not marked by quality assurance') }}">{{ de_en("verwertbar", "usable") }}</th></tr>
     </thead>
     <tbody>
+    {% set n = namespace(row=0) %}{# one running number over all sections: the ids vl-1, vb-1, ... as before the groups #}
     {% for section in link_sections %}
-      {% set outer = loop.index %}
       {% if section.group %}
       {% set g = section.group %}
       <tr class="value-group" data-group="{{ g.key }}"><th scope="rowgroup" colspan="3">{{ g.name }} <span class="hint">{{ de_en("1 Person", "1 person") if g.members == 1 else de_en("{n} Personen", "{n} people", n=g.members) }}</span></th>
@@ -167,7 +167,7 @@
         <td class="num">{{ row.started }}</td><td class="num">{{ row.completed }}</td><td class="num" data-usable="{{ row.key }}">…</td>
         {% if with_soll %}<td></td>{% endif %}{% if with_board %}<td></td>{% endif %}{% if is_admin %}<td></td>{% endif %}</tr>
       {% else %}
-      {{ link_row(row, outer ~ "-" ~ loop.index) }}
+      {% set n.row = n.row + 1 %}{{ link_row(row, n.row) }}
       {% endif %}
       {% endfor %}
     {% endfor %}
