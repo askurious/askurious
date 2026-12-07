@@ -23,7 +23,7 @@
       {% for code in survey.languages %}<option value="{{ code }}">{{ language_names.get(code, code) }}</option>{% endfor %}
     </select>
     {% endif %}
-    <button type="button" class="button button-secondary" data-copy="#field-url">{{ de_en("Kopieren", "Copy") }}</button>
+    <button type="button" class="button button-secondary" data-copy="#field-url" data-find="teilnahmelink-kopieren">{{ de_en("Kopieren", "Copy") }}</button>
     {% if survey.status == "running" %}<a class="button button-secondary" href="{{ participant_url }}" target="_blank" rel="noopener" data-link-open>{{ de_en("Öffnen ↗", "Open ↗") }}</a>{% endif %}
     <a class="button button-secondary" href="{{ url_for('surveys.qr_page', survey_id=survey.id) }}" target="_blank" rel="noopener" data-link-qr>QR-Code ↗</a>
   </div>

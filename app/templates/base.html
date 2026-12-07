@@ -16,7 +16,7 @@
   {% if request.blueprint in ('editor', 'live', 'surveys', 'interview') %}<link rel="stylesheet" href="{{ url_for('static', filename='participant.css') }}">{% endif %}
   {% if request.blueprint == 'live' %}<link rel="stylesheet" href="{{ url_for('static', filename='live.css') }}">{% endif %}
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
-  {% if current_user.is_authenticated %}<script src="{{ url_for('static', filename='comment_shot.js') }}" defer></script><script src="{{ url_for('static', filename='feedback_shot.js') }}" defer></script>{% endif %}
+  {% if current_user.is_authenticated %}<script src="{{ url_for('static', filename='comment_shot.js') }}" defer></script><script src="{{ url_for('static', filename='feedback_shot.js') }}" defer></script><script src="{{ url_for('static', filename='find.js') }}" defer></script>{% endif %}
   {# participant.js only on the participants' pages (participant/base.html, the element's preview, the interview): the
      few helpers these pages need are in app.js. The formatting field only on the pages with formatted texts, which
      say so with {% set rich_text = true %} (code review 2026-10-07, F9) #}
@@ -72,6 +72,9 @@
     {% if areas_shown %}<nav class="nav-areas" aria-label="{{ de_en('Bereiche', 'Areas') }}">{{ areas() }}</nav>{% endif %}
     <nav class="nav-tools" aria-label="{{ de_en('Weiteres', 'More') }}">
       {% if current_user.is_admin %}<span class="nav-wide"><a href="{{ url_for('admin.surveys_page') }}" title="{{ de_en('Administration', 'Administration') }}"{% if here in ("admin", "feedback") %} aria-current="page"{% endif %}>{{ de_en("Administration", "Administration") }}</a><span class="nav-sep" aria-hidden="true"></span></span>{% endif %}
+      {# the function search (app/find.py): the key label is how people learn the shortcut, no hint elsewhere (E1);
+         find.js shows "⌘ K" on a Mac #}
+      <button type="button" class="find-btn" data-find-open aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><span class="find-btn-icon">{{ icon("search", 16) }}</span><span class="find-btn-label">{{ de_en("Suchen", "Search") }}</span><kbd class="find-kbd" data-find-kbd>{{ de_en("Strg K", "Ctrl K") }}</kbd></button>
       {# help in one menu with words instead of signs (UI audit 2026-10-12, E11, S8): the handbook, the glossary,
          feedback and, for admins, the open feedback with its number on the menu itself #}
       {% set open_fb = feedback_open_count if current_user.is_admin and feedback_open_count else 0 %}
@@ -205,6 +208,13 @@
       <button type="button" class="icon-btn" data-feedback-close aria-label="{{ de_en('Schließen', 'Close') }}">{{ icon("x", 18) }}</button></div>
     {% with page="", form={}, severities=feedback_severities %}{% include "feedback/_form.html" %}{% endwith %}
   </dialog>
+  {% if not embedded %}
+  {# the function search (app/find.py, find.js): the list comes from the server the first time it opens; the survey of
+     the page (handbook.note_tab) brings its tabs, blocks, elements and questions. "Askurious" stays a plain word here,
+     so that a second domain shows its own name (app/brand.py). find.js builds the inside: every page carries only this
+     line (the editor of 66 elements stays under its size, tests/ui/test_icon_sprite.py). #}
+  <dialog class="find-dialog" data-find-dialog aria-label="{{ de_en('Suchen', 'Search') }}" data-url="{{ url_for('find.index') }}" data-survey="{{ g.find_survey or '' }}" data-placeholder="{{ de_en('Askurious durchsuchen …', 'Search Askurious …') }}"></dialog>
+  {% endif %}
   {% endif %}
 {# the embedding page refreshes its list after a save (live/manage.html; app.js sends the message) #}
 {% if embedded %}{% with saved = get_flashed_messages(category_filter=["success"]) %}{% if saved %}<span hidden data-live-item-saved></span>{% endif %}{% endwith %}{% endif %}

@@ -1,6 +1,6 @@
 # Weitere Seiten
 
-Seiten außerhalb einer Befragung: Konstrukte, Gruppen, Designs, Stichprobengröße, Konto und Elementtypen, dazu die Lernhilfen.
+Seiten außerhalb einer Befragung: Konstrukte, Gruppen, Designs, Stichprobengröße, Konto, Elementtypen und die Funktionssuche, dazu die Lernhilfen.
 
 ## 20. Seiten außerhalb einer Befragung
 
@@ -77,6 +77,18 @@ Was Admins einer Organisation und der Plattform an Konten anderer Personen tun, 
 ![Alle Elementtypen mit dem, was jeder kann, filterbar nach Design](img/itemtypes.jpg)
 
 Ein Verzeichnis aller 38 Elementtypen, filterbar nach Studiendesign (Querschnittsbefragung, Framing-Experiment, Vignettenstudie, Wahlexperiment, Echtzeit-Delphi, …), jeder mit dem, was er kann, und wie viele der eigenen Befragungen ihn verwenden.
+
+### Funktionssuche
+
+Der Knopf **Suchen** in der Kopfzeile öffnet die Funktionssuche; schneller geht es mit **Strg K** (auf dem Mac **⌘ K**), auch aus einem Eingabefeld heraus, oder mit **/**, wenn gerade kein Feld den Cursor hat. Gefunden wird, was man in Askurious tun kann:
+
+- **Seiten** wie Meine Befragungen, Konstrukte, Designs oder Profil und Anmeldung; Administration und Organisationsverwaltung nur für die, die sie öffnen dürfen, experimentelle Funktionen nur für die, bei denen sie freigeschaltet sind.
+- In einer offenen Befragung ihre **Reiter**, die **Blöcke** der Einstellungen (zum Beispiel „Logo“ findet das Erscheinungsbild) und **Elemente**: einzelne Bedienelemente wie „Teilnahmelink kopieren“ und, wer bearbeiten darf, die Elementtypen des Fragebogens.
+- Dazu die eigenen **Befragungen** (eigene, geteilte und über Gruppen zugängliche, wie unter „Meine Befragungen“), die **Konstrukte**, die die Seite Konstrukte zeigt (nach Name, Kurzform, Variablenname, Autorinnen und Autoren, Jahr und dem Wortlaut ihrer Items; ein Treffer im Wortlaut nennt das Item in der zweiten Zeile), und in einer offenen Befragung ihre **Fragen** mit Fragetext und Variablenname.
+
+Groß- und Kleinschreibung spielen keine Rolle, „ae“ findet „ä“, ein Tippfehler ab fünf Buchstaben wird verziehen, und die englischen Namen finden die Funktion ebenfalls. Je Gruppe stehen drei Treffer, „weitere zeigen“ klappt den Rest auf. Mit ↑ ↓ wählen, mit Enter öffnen, mit Strg + Enter in einem neuen Tab; Esc schließt. Ein Block der Einstellungen öffnet sich aufgeklappt, ein Element wird kurz umrandet.
+
+Ohne Eingabe zeigt die Suche, was in der eigenen Organisation am häufigsten gewählt wird. Gezählt wird dafür nur, welche Funktion gewählt wurde, je Organisation, ohne Person und ohne Zeitpunkt; Befragungen, Konstrukte und Fragen werden nie gezählt.
 
 ### Verwaltung
 

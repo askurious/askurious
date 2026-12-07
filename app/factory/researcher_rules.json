@@ -387,6 +387,12 @@
 ["/feedback/new", "feedback.new", ["GET", "POST"], {}, true, null],
 ["/feedback/scale", "feedback.scale", ["GET", "POST"], {}, true, null]
 ],
+"find": [
+["/find/constructs", "find.construct_list", ["GET"], {}, true, null],
+["/find/index", "find.index", ["GET"], {}, true, null],
+["/find/pick", "find.pick", ["POST"], {}, true, null],
+["/find/questions", "find.questions", ["GET"], {}, true, null]
+],
 "flow_page": [
 ["/surveys/<sid:survey_id>/flow/", "flow_page.index", ["GET"], {}, true, null],
 ["/surveys/<sid:survey_id>/flow/loop/<nid>", "flow_page.loop_node", ["GET", "POST"], {}, true, null],

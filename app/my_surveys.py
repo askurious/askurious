@@ -71,6 +71,17 @@ def listed(user, pins, kind="", group=None, archived=False, hidden=False, exampl
     return _cards(query, kind, pins)
 
 
+def findable(user):
+    """The query of the function search (app/find.py) for the surveys of the list (listed, without the archive and
+    what the person took out of it), the last changed first: only id, title, code, status and the kind as three
+    flags (live, interview guide, diary study), not whole rows."""
+    mine = access.survey_ids(user)
+    return (db.select(Survey.id, Survey.title, Survey.code, Survey.status, json_given(Survey.live),
+                      json_given(Survey.interview), json_given(Survey.sampling))
+            .filter(Survey.id.in_(mine), Survey.archived.is_(False), Survey.id.not_in(_hidden(user)))
+            .order_by(Survey.updated_at.desc(), Survey.id.desc()))
+
+
 def examples(user, pins, kind=""):
     """(the example surveys the person has not hidden, whether one of them is not their own): the second says what
     "Alle für mich ausblenden" takes away."""

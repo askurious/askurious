@@ -104,7 +104,7 @@
   {% endif %}
   </div>
   {% endif %}
-  <h3>{{ de_en("Datenschutz und Aufbewahrung", "Privacy and retention") }}</h3>
+  <h3 data-find="datenschutz-aufbewahrung">{{ de_en("Datenschutz und Aufbewahrung", "Privacy and retention") }}</h3>
   <form method="post" action="{{ url_for('surveys.update_meta', survey_id=survey.id) }}" class="stack" id="settings-privacy" data-autosave-form{{ on_leave }}><fieldset class="bare" {% if not is_admin %}disabled{% endif %}>
     {{ csrf() }}<input type="hidden" name="part" value="datenschutz">
     {{ form_error("settings:privacy") }}

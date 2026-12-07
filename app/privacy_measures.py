@@ -654,6 +654,12 @@ def measures():
             (de_en("Keine IP-Adressen gespeichert; Land und Bundesland nur auf Wunsch, aus einer Tabelle auf dem Server",
                    "No IP addresses stored; country and federal state only on request, from a table on the server"),
              "app/geoip.py"),
+            (de_en("Funktionssuche: gezählt wird nur, welche Funktion gewählt wurde, je Organisation, ohne Person und "
+                   "ohne Zeitpunkt; Befragungen, Konstrukte und Fragen als Treffer sieht nur, wer sie öffnen darf, und "
+                   "sie werden nie gezählt",
+                   "Function search: only which function was picked is counted, per organisation, without the person "
+                   "and without a time; surveys, constructs and questions appear as results only to those who may open "
+                   "them, and they are never counted"), "app/find.py"),
             (de_en("Geräteangaben nur in Klassen, nie die Kennung des Browsers", "Device information in classes only, "
                    "never the browser's user agent"), "app/paradata.py"),
             (de_en("Standort voreingestellt gerundet; nach der Frist für Kennungen vergröbert", "Location rounded by "

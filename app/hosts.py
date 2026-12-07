@@ -94,7 +94,7 @@ BLUEPRINT_SIDES = {
         "interview_data", "interview_results", "interview_audio", "interview_transcribe", "interview_search",
         "interview_summaries", "interview_remote", "interview_screen", "interview_offline", "interviewer", "transcript_coding", "ainstein", "learning", "study_plan", "data_access",
         "api_tokens", "webhooks", "oauth", "mcp",
-        "handbook")},
+        "handbook", "find")},
     # the public interface /api/v1 (app/api/): on the researchers' side today, a group of its own (API_BLUEPRINTS), so
     # that an address of its own with containers of its own later is a matter of configuration (api-konzept.md E2)
     "api": RESEARCHER,

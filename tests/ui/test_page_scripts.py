@@ -40,6 +40,7 @@ PAGE_SCRIPTS = {
     "transcript_upload.js": "data-upload-pending",
     "transcript_coding_passages.js": "data-tc-recode-dialog",
     "sign_in.js": "data-remember-all",
+    "find.js": "data-find-dialog",  # every signed-in page (base.html), the function search
 }
 
 

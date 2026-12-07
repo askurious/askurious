@@ -121,6 +121,21 @@ class OrgAlias(db.Model):
     number: Mapped[int]
 
 
+class FindCount(db.Model):
+    """How often the people of an organisation picked an entry of the function search (app/find.py): only the key of
+    the function (a page, tab, settings block or element type) and a number. No person, no time and never a survey or
+    a question (Funktionssuche 2026-12-07, E9, E10). People without an organisation share the rows without org_id.
+    No foreign key, like org_alias: the rows go with the organisation in code (orgs.delete)."""
+
+    __tablename__ = "find_count"
+    __table_args__ = (UniqueConstraint("org_id", "key", name="uq_find_count_org_key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    org_id: Mapped[int | None] = mapped_column(index=True)
+    key: Mapped[str] = mapped_column(String(80))
+    n: Mapped[int] = mapped_column(default=0, server_default="0")
+
+
 class PersonRow:
     """A row that names a person (app/people_keys.py): `account` is the account once the person has signed in, None
     while it is only kept for an iD added before (User.pending) or the account was deleted. `orcid` is the account's
