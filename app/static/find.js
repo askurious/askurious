@@ -132,7 +132,7 @@
 
   function results(query) {
     var q = fold(query).trim(), tokens = q.split(/\s+/).filter(Boolean), byGroup = {};
-    if (!q) {  // the empty field: "Häufig gewählt" or the start list (E11)
+    if (!q) {  // the empty field: the most picked entries or the start list (E11)
       var byKey = {};
       entries.forEach(function (e) { if (FUNCTIONS[e.g] && !byKey[e.k]) byKey[e.k] = e; });
       return { top: top.map(function (k) { return byKey[k]; }).filter(Boolean) };
@@ -158,8 +158,8 @@
   // the title with the found part in bold (E8): the umlauts and ß of the text match their folded query
   function pattern(tokens) {
     var parts = tokens.map(function (t) {
-      return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ss/g, "(?:ss|ß)").replace(/a/g, "(?:ae|ä|a)")
-        .replace(/o/g, "(?:oe|ö|o)").replace(/u/g, "(?:ue|ü|u)");
+      return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ss/g, "(?:ss|\u00df)").replace(/a/g, "(?:ae|\u00e4|a)")
+        .replace(/o/g, "(?:oe|\u00f6|o)").replace(/u/g, "(?:ue|\u00fc|u)");
     });
     try { return new RegExp("(" + parts.join("|") + ")", "gi"); } catch (err) { return null; }
   }
