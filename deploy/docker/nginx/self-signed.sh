@@ -18,7 +18,8 @@ for host in $(cat "$names"); do
     # openssl comes with the image (nginx-image/Dockerfile), never installed at run time (audit 2026-10-10, B7)
     command -v openssl >/dev/null || { echo "no openssl in the nginx image: build it (compose.yaml, nginx-image)" >&2; exit 1; }
     mkdir -p "$own"
-    openssl req -x509 -nodes -newkey rsa:2048 -days 365 -subj "/CN=$host" -addext "subjectAltName=DNS:$host" \
+    # an ECDSA key on P-384, like the certificates of certbot (deploy-docker.sh cert), not on P-256
+    openssl req -x509 -nodes -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -days 365 -subj "/CN=$host" -addext "subjectAltName=DNS:$host" \
       -keyout "$own/privkey.pem" -out "$own/fullchain.pem" 2>/dev/null
     echo "self-signed certificate for $host"
   fi

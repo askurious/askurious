@@ -103,9 +103,17 @@ case "${1:-}" in
     # The certificate can be fetched before the name is switched on: port 80 answers the proof for every name
     interviewer=$("${SSH[@]}" "sed -n 's/^INTERVIEWER_HOST=//p' ~/$ENV_DIR/.env | tail -n 1" | tr -d '\r"'"'"' ')
     [[ "$interviewer" =~ ^[A-Za-z0-9.-]*$ ]] || { echo "INTERVIEWER_HOST in the server's .env is not a host name." >&2; exit 1; }
+    # Keys on ECDSA P-384, not P-256 (2026-12-07, NSA advisory on 256-bit elliptic curves). A certificate whose
+    # renewal file names another curve is issued anew once (--force-renewal); certbot renew keeps P-384 after that
     for host in "$RESEARCHER_HOST" "$PARTICIPANT_HOST" "$STATUS_HOST" $interviewer $brands $statuses $www; do
+      when=--keep-until-expiring
+      if "${SSH[@]}" "$COMPOSE run --rm --no-deps --entrypoint sh certbot -c 'test -f /etc/letsencrypt/renewal/$host.conf \
+          && ! grep -qs \"^elliptic_curve = secp384r1\" /etc/letsencrypt/renewal/$host.conf'"; then
+        when=--force-renewal
+      fi
       "${SSH[@]}" "$COMPOSE run --rm --entrypoint certbot certbot certonly --webroot -w /var/www/acme \
-        -d $host --cert-name $host --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring"
+        -d $host --cert-name $host --non-interactive --agree-tos --register-unsafely-without-email \
+        --key-type ecdsa --elliptic-curve secp384r1 $when"
     done
     "${SSH[@]}" "$COMPOSE restart nginx"
     exit 0 ;;

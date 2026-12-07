@@ -33,11 +33,13 @@
       <button type="button" class="xp-close" data-dialog-close aria-label="{{ de_en('Schließen', 'Close') }}">{{ icon("x", 18) }}</button></div>
     <form method="post" enctype="multipart/form-data" action="{{ url_for('admin.construct_catalog_action') }}">
       {{ csrf() }}<input type="hidden" name="action" value="upload">
-      <p class="muted small">{{ de_en("Für Installationen ohne Netz: manifest.json und manifest.json.sig eines Releases von askurious-constructs. Die Signatur wird geprüft; danach sehen Sie die Änderungen, bevor etwas übernommen wird.", "For installations without network: manifest.json and manifest.json.sig of a release of askurious-constructs. The signature is checked; then you see the changes before anything is taken.") }}</p>
+      <p class="muted small">{{ de_en("Für Installationen ohne Netz: manifest.json und die Signatur eines Releases von askurious-constructs. Die Signatur wird geprüft; danach sehen Sie die Änderungen, bevor etwas übernommen wird.", "For installations without network: manifest.json and the signature of a release of askurious-constructs. The signature is checked; then you see the changes before anything is taken.") }}</p>
       <label for="catalog-manifest">manifest.json</label>
       <input type="file" id="catalog-manifest" name="manifest" accept=".json,application/json" required>
       <label for="catalog-signature">manifest.json.sig</label>
       <input type="file" id="catalog-signature" name="signature" accept=".sig" required>
+      {% if s.pq %}<label for="catalog-pq-signature">manifest.json.mldsa</label>
+      <input type="file" id="catalog-pq-signature" name="pq_signature" accept=".mldsa" required>{% endif %}
       <div class="form-actions"><button class="button">{{ de_en("Prüfen", "Check") }}</button>
         <button type="button" class="button button-secondary" data-dialog-close>{{ de_en("Abbrechen", "Cancel") }}</button></div>
     </form>

@@ -149,8 +149,11 @@ def _catalog_upload(back):
         raise construct_sync.SyncError(de_en("Bitte manifest.json und manifest.json.sig wählen.",
                                              "Please choose manifest.json and manifest.json.sig."))
     data = manifest.read(admin.CATALOG_UPLOAD_MAX + 1)
+    pq = request.files.get("pq_signature")
+    pq_text = pq.read(construct_sync.MAX_PQ_SIGNATURE).decode("utf-8", "replace") if pq else ""
     row = construct_sync.prepare(data, sig.read(construct_sync.MAX_SIGNATURE).decode("utf-8", "replace"),
-                                 "upload", de_en("hochgeladen: {n}", "uploaded: {n}", n=manifest.filename or ""))
+                                 "upload", de_en("hochgeladen: {n}", "uploaded: {n}", n=manifest.filename or ""),
+                                 pq_text)
     return _catalog_fetched(row, back)
 
 

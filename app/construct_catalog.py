@@ -28,6 +28,12 @@ import unicodedata
 PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "constructs", "manifest.json")
 # the public minisign key of the catalogue's releases (minisign.pub in askurious-constructs, key ID 8F880D565AD04DE6)
 PUBLIC_KEY = "RWTmTdBaVg2Ij3LgzDuGpbt4rr61X/xFBDIwGjVM/N1qXVfJUOMA3FMG"
+# the public ML-DSA-65 key of the catalogue's releases (mldsa.pub in askurious-constructs, base64 of the raw key), a
+# post-quantum signature beside the Ed25519 one of minisign. Empty until the catalogue signs with it; once set, a
+# release counts only with both signatures (manifest.json.sig and manifest.json.mldsa), so a forgery has to break both
+PQ_PUBLIC_KEY = ""
+PQ_CONTEXT = b"askurious-constructs manifest"  # the context string of every ML-DSA signature of a manifest (FIPS 204)
+PQ_SIGNATURE_MAX = 8192  # an ML-DSA-65 signature is 3309 bytes, in base64 4412 characters
 RELEASES = "https://github.com/askurious/askurious-constructs/releases"
 TEXT_FIELDS = ("name", "short", "description", "scoring", "notes")
 _ITEM_TEXT_FIELDS = ("prefix", "suffix", "validation_message")
@@ -342,7 +348,7 @@ def spec(key, instruments=None, check=True, log=None):
     return built if built["texts"] else None
 
 
-# ---- signature of a release (minisign, Ed25519) ----
+# ---- signatures of a release (minisign, Ed25519; ML-DSA-65) ----
 
 def verify_signature(data, signature, public_key=None):
     """Check a minisign signature (the text of manifest.json.sig) of `data` (bytes) against `public_key` (the base64
@@ -375,6 +381,33 @@ def verify_signature(data, signature, public_key=None):
     except InvalidSignature as exc:
         raise ValueError("the signature does not match") from exc
     return comment
+
+
+def verify_pq_signature(data, signature, public_key=None):
+    """Check the ML-DSA-65 signature of `data` (bytes; `signature` the text of manifest.json.mldsa, base64) against
+    `public_key` (the base64 line of mldsa.pub, else PQ_PUBLIC_KEY). Returns False when no key is set (nothing to
+    check), True when it holds; raises ValueError when it is missing or does not hold."""
+    import base64
+    import binascii
+
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PublicKey
+
+    key_text = (PQ_PUBLIC_KEY if public_key is None else public_key).strip()
+    if not key_text:
+        return False
+    if not (signature or "").strip():
+        raise ValueError("the post-quantum signature (manifest.json.mldsa) is missing")
+    try:
+        key = MLDSA65PublicKey.from_public_bytes(base64.b64decode(key_text, validate=True))
+        sig = base64.b64decode("".join(signature.split()), validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("unreadable post-quantum signature or key") from exc
+    try:
+        key.verify(sig, data, PQ_CONTEXT)
+    except InvalidSignature as exc:
+        raise ValueError("the post-quantum signature does not match") from exc
+    return True
 
 
 def check_manifest(data):
