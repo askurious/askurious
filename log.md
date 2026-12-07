@@ -8925,3 +8925,10 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 ## 2026-12-06: WhisperX-Image – filelock 4.3.3
 
 - Wartungslauf 2026-12-06 04:37 MEZ: OSV meldet für filelock 4.2.1 im WhisperX-Image 30 neue Befunde (veröffentlicht 2026-12-04, niedrig bis mittel, alle zu Sperrdateien bei mehreren lokalen Nutzern), behoben ab 4.3.0. Pin auf 4.3.3 angehoben (reines Python, keine Obergrenze bei torch 2.8, huggingface-hub 0.36.2, transformers 4.57.6); README, THIRD_PARTY_LICENSES und Mindestversion im Test nachgezogen. Das Image wird von Hand neu gebaut.
+
+## 2026-12-07: Funktionssuche in der Kopfzeile
+
+- Knopf „Suchen“ mit Tastenhinweis „Strg K“ (Mac „⌘ K“) vor „Hilfe und Werkzeuge“; Strg/⌘ K überall, „/“ außerhalb von Feldern; Dialog mit Feld „Askurious durchsuchen …“ (Inhalt baut find.js, damit große Seiten klein bleiben), auf dem Telefon bildschirmfüllend mit „Schließen“ (app/static/find.js, base.html, app.css; Symbol „search“).
+- Gefunden werden Seiten, Reiter, Blöcke der Einstellungen und Elemente (Elementtypen, Marken data-find), dazu die eigenen Befragungen, die Konstrukte der Seite Konstrukte (gleiche Sichtregel, auch Treffer im Item-Wortlaut, ohne Wortlaut lizenzpflichtiger Instrumente) und die Fragen der offenen Befragung; gefiltert nach Rechten, Art der Befragung, Rolle und experimentellen Funktionen (app/find.py, Wörter in app/find_catalog.py, Seiten in app/find_page.py).
+- Neue Tabelle find_count (Migration 0142, rollend): Zähler je Organisation und Funktion, ohne Person und Zeit; Befragungen, Konstrukte und Fragen werden nie gezählt. Ohne Eingabe „Häufig gewählt“, bis 20 Wahlen eine feste Liste „Zum Einstieg“.
+- Handbuch „Funktionssuche“ (more.md), Datenschutzkonzept (Datenminimierung) und Datenschutzerklärung je ein Satz; Tests tests/ui/test_find.py und tests/ui/test_find_index.py.

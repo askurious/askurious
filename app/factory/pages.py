@@ -379,6 +379,7 @@ def install(app):
 
     _blueprint(app, "demo_webapp", "app.demo_webapp")  # weather demo of an external section
 
+    _blueprint(app, "find", "app.find_page")  # the function search in the header (app/find.py)
     _blueprint(app, "handbook", "app.handbook_page")  # the handbook under /docs/, reached by the book in the header
     from app import plugins
 

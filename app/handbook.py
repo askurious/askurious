@@ -79,8 +79,10 @@ def survey_kind(survey):
 
 
 def note_tab(survey, tab):
-    """Called by surveys/_tabs.html: remembers the open tab for the header, which base.html draws after the page."""
+    """Called by surveys/_tabs.html: remembers the open tab (and the survey) for the header, which base.html draws
+    after the page."""
     g.help_tab = (survey_kind(survey), tab)
+    g.find_survey = survey.id  # the survey of the page for the function search (app/find.py, base.html)
     return ""
 
 

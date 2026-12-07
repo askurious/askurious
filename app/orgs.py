@@ -22,6 +22,7 @@ from app.models import (
     AccountSupervisor,
     Construct,
     Design,
+    FindCount,
     Organisation,
     OrganisationMember,
     ResearchProject,
@@ -1226,6 +1227,7 @@ def delete(org):
     from app.models import OrgAlias
 
     db.session.execute(db.delete(OrgAlias).where(OrgAlias.org_id == org.id))  # the numbers of hidden names
+    db.session.execute(db.delete(FindCount).where(FindCount.org_id == org.id))  # the counts of the function search
     from app import org_seats
 
     org_seats.delete_of(org)  # its requests for more places

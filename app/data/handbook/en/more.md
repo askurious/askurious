@@ -1,6 +1,6 @@
 # Other pages
 
-Pages outside a survey: constructs, groups, designs, sample size, account and element types, plus the learning aids.
+Pages outside a survey: constructs, groups, designs, sample size, account, element types and the function search, plus the learning aids.
 
 ## 20. Pages outside a survey
 
@@ -77,6 +77,18 @@ What admins of an organisation and of the platform do with other people's accoun
 ![All element types with what each can do, filterable by design](img/itemtypes.jpg)
 
 A catalogue of all 38 element types, filterable by study design (cross-sectional survey, framing experiment, vignette study, choice experiment, real-time Delphi, …), each with what it can do and how many of one's surveys use it.
+
+### Function search
+
+The button **Search** in the header opens the function search; **Ctrl K** (on a Mac **⌘ K**) is quicker, also from inside a field, and so is **/** when no field has the cursor. It finds what you can do in Askurious:
+
+- **Pages** such as My surveys, Constructs, Designs or Profile and sign-in; Administration and the organisation management only for those who may open them, experimental features only for those who have them.
+- In an open survey its **tabs**, the **blocks** of its settings (“logo”, for example, finds the appearance) and **elements**: single controls such as “Copy participation link” and, for whoever may edit, the element types of the questionnaire.
+- Your own **surveys** as well (your own, shared ones and those open to you through groups, as on “My surveys”), the **constructs** the Constructs page shows (by name, short form, variable name, authors, year and the wording of their items; a hit in the wording names the item on the second line) and, in an open survey, its **questions** with question text and variable name.
+
+Upper and lower case do not matter, “ae” finds “ä”, one typo is forgiven from five letters on, and the German names find a function too. Each group shows three results, “show more” unfolds the rest. Choose with ↑ ↓, open with Enter, in a new tab with Ctrl + Enter; Esc closes. A block of the settings opens unfolded, an element is outlined briefly.
+
+With nothing typed, the search shows what is picked most often in your organisation. For that it counts only which function was picked, per organisation, without the person and without a time; surveys, constructs and questions are never counted.
 
 ### Management
 

@@ -198,6 +198,7 @@ NOT_GRANTED = {
     "researcher_activity": "active sign-in sessions of researchers per hour (Administration > Befragungen)",
     "tool_use": "calls of the AI agents' tools per day and tool (Administration > KI-Nutzung)",
     "member_invite": "invitations of researchers to surveys and groups",
+    "find_count": "counts of the researchers' function search per organisation (app/find.py)",
     "org_alias": "numbers of hidden names in organisations, shown on researchers' pages only",
     "org_deletion": "accounts marked for deletion by organisation admins",
     "paper_run": "print runs of paper questionnaires, made by researchers",
