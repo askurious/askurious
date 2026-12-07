@@ -491,6 +491,11 @@ a.p-button { text-decoration: none; text-align: center; }
 .p-consent-body h3 { font-size: 1rem; margin: 18px 0 4px; }
 .p-consent-body p { margin: 0 0 8px; }
 .p-consent-body ul { margin: 0 0 8px; padding-inline-start: 1.2em; }
+.p-consent-body details { border-block-end: 1px solid var(--line); margin: 0 0 8px; padding: 0 0 4px; }
+.p-consent-body summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.p-consent-body details > :not(summary) { margin-inline-start: 1.2em; }
+/* printing shows every section of the consent unfolded (participant.js opens them, this for browsers that know it) */
+@media print { .p-consent-body details::details-content { content-visibility: visible; display: block; } }
 .p-trap { position: absolute; inset-inline-start: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 .p-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .p-text input.p-short { max-width: 14em; }

@@ -33,7 +33,7 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from typing import Any
 
 from app import pdf_fonts, storage, variants
-from app.items.base import plain
+from app.items.base import legal_flat, plain
 
 Node = dict[str, Any]  # a node of the flow
 Order = Sequence[tuple[Node, int]]  # [(node, depth)] of the flow in its order
@@ -329,7 +329,7 @@ def _answers(doc: _Doc, item: Any, annotated: bool = False) -> list[str]:
             return ["<i>" + _safe(doc.say("Standardtext der Einwilligung von Askurious, mit den Angaben der "
                                           "Verantwortlichen", "Standard consent text of Askurious, with the details "
                                           "of the people responsible")) + "</i>"]
-        return [_rich(own or kind.template_body(item, lang))]
+        return [_rich(legal_flat(own or kind.template_body(item, lang)))]  # folded sections written out
     lines = kind.questionnaire_lines(item, lang)
     if lines:
         return [_line(re.sub(r"^\s*-\s*", "", line), annotated) for line in lines if line.strip()]

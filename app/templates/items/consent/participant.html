@@ -2,7 +2,7 @@
 <section class="p-consent" {% if t.get("question") %}aria-labelledby="q{{ item.id }}"{% else %}aria-label="{{ ui('Einwilligung', 'Consent') }}"{% endif %}>
   {% if t.get("question") %}<h2 class="p-consent-title" id="q{{ item.id }}">{{ t.question }}</h2>{% endif %}
   {# contact address and the way to delete as the settings say now, also in a text written before (X43) #}
-  <div class="p-consent-body"{{ text_attrs(item, "body") }}>{{ kind.shown_body(item, lang)|rich(variables) }}</div>
+  <div class="p-consent-body"{{ text_attrs(item, "body") }}>{{ kind.shown_body(item, lang)|rich(variables, legal=True) }}</div>
   {% set pool = kind.pool_notice(item, lang) %}
   {# a fixed paragraph on the pooled constructs (licence.md section 4): no own text can lose it #}
   {% if pool %}<div class="p-consent-body p-consent-pool">{{ pool|rich }}</div>{% endif %}

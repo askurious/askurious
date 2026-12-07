@@ -560,7 +560,8 @@ same term for the same concept throughout; follow the glossary of confirmed tran
 
 Keep exactly as they are: {{{{placeholders}}}} in double braces (in {{{{name|text}}}} translate only the text after
 the bar: it stands in for an unanswered question), the markup **bold**, *italic*, `code`, ~sub~,
-^sup^, <u>, <small>, <sub>, <sup>, <br>, line breaks, list dashes "- " at the start of lines, and gaps written as
+^sup^, <u>, <small>, <sub>, <sup>, <br>, the tags <details>, <details open>, </details>, <summary>,
+</summary>, <p> and </p> of the consent (translate the words between them), line breaks, list dashes "- " at the start of lines, and gaps written as
 square brackets "[ ]" (same number of gaps, same spaces inside). Names of products, places and people stay.
 
 Answer with ONE JSON object and nothing else: {{"<id>": "<translation>", ...}} with every id of the input."""

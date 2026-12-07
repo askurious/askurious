@@ -140,6 +140,8 @@ Teilnehmende sind standardmäßig anonym: keine IP-Adresse, kein Fingerabdruck (
 Jede Option, die mehr als Antworten erhebt, ist nur auf Wunsch eingeschaltet und wird in der Einwilligung von selbst genannt, damit die Einwilligung immer zu dem passt, was erhoben wird.
 Aufbewahrungsfristen und Löschcodes (Entscheidungen vom 2026-10-03) machen aus Datenschutzpflichten etwas, das das Werkzeug von selbst erledigt.
 
+**Einwilligungstext zum Aufklappen.** Nur im Text der Einwilligung lassen sich lange Abschnitte, etwa die Datenschutzhinweise, zum Aufklappen setzen: `<details><summary>Überschrift</summary>` vor den Abschnitt, `</details>` dahinter; `<details open>` zeigt ihn zu Beginn aufgeklappt, `<p>` … `</p>` setzt einen Absatz. Weitere Tags oder Attribute gibt es nicht, in anderen Texten erscheinen die Tags so, wie sie getippt sind. Wer verantwortlich ist, wozu die Daten dienen, die Rechte und der Kontakt gehören in den sichtbaren Teil, damit die Information leicht zugänglich bleibt (Art. 12 DSGVO). Beim Drucken der Seite, in Word, PDF, Studienunterlagen und `questionnaire.md` ist alles aufgeklappt, die Überschrift steht dort fett über ihrem Abschnitt.
+
 ### Erscheinungsbild
 
 ![Erscheinungsbild: Designs der Plattform, eigene Farben, eine Beispielseite in Desktop- und Handybreite](img/appearance.jpg)

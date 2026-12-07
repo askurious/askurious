@@ -103,6 +103,16 @@ window.uiT = function (de, en, values) {
   try { history.replaceState(history.state, "", location.href); } catch (e) { /* the browser keeps the entry */ }
 })();
 
+// Printing shows every folded section of the consent (items/base.py, _LEGAL); afterwards they are closed again
+(function () {
+  var opened = [];
+  window.addEventListener("beforeprint", function () {
+    opened = Array.prototype.filter.call(document.querySelectorAll(".p-consent-body details"), function (d) { return !d.open; });
+    opened.forEach(function (d) { d.open = true; });
+  });
+  window.addEventListener("afterprint", function () { opened.forEach(function (d) { d.open = false; }); opened = []; });
+})();
+
 // A dropped connection on "Next" must not take the answers with it (page.html, form[data-keep]): the inputs of the
 // page stay in the tab (sessionStorage) until the next page loads, and come back after a reload or the browser's
 // way back to the page. Runs before the item scripts, so those start from the restored values as from the server's.

@@ -23,7 +23,7 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 from app import storage
-from app.items.base import PLACEHOLDER, dont_know, plain
+from app.items.base import PLACEHOLDER, dont_know, legal_flat, plain
 
 # Characters XML cannot hold. A manual line break pasted from Word arrives as \x0b, a text from a PDF may bring
 # \x0c or others; they are kept in the questionnaire, and python-docx refuses a whole document over one of them
@@ -473,7 +473,7 @@ def _item(ctx: Ctx, item: Any) -> None:
     elif item.type == "side_by_side":
         _side_by_side(ctx, item)
     elif item.type == "consent":
-        _paragraphs(ctx, t.get("body") or "")
+        _paragraphs(ctx, legal_flat(t.get("body") or ""))  # folded sections written out (items/base.py, _LEGAL)
         if item.kind.pool_notice(item, ctx.lang):
             _paragraphs(ctx, item.kind.pool_notice(item, ctx.lang))
         choices = [ctx.text(item.kind.ui_text(item, ctx.lang, k)) for k in ("agree", "disagree")]

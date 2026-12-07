@@ -272,6 +272,59 @@ def _inline(html):
 
 _PLAIN_TAG = re.compile(r"</?(?:" + "|".join(_TAGS) + r")>|<br\s*/?>", re.I)
 
+# Legal texts (the consent with its privacy notice) may fold sections with <details> (also <details open>), <summary>
+# and <p>: no other tag, no other attribute (Ralf 2026-12-07). Only rich(..., legal=True) builds them; every other text
+# shows them as typed. A summary is at most 300 characters long, so that a text full of unclosed ones stays linear.
+_LEGAL = re.compile(r"<details(?P<open>\s+open)?\s*>|</details\s*>|<summary\s*>(?P<summary>.{0,300}?)</summary\s*>"
+                    r"|</?p\s*>", re.I | re.S)
+
+
+def legal_flat(text):
+    """A legal text with its folds written out as the mini-markup, for every place outside the participant page
+    (Word, PDF, questionnaire.md, plain()): every section open, its summary a bold line of its own."""
+    text = text or ""
+    if not _LEGAL.search(text):
+        return text
+
+    def sub(m):
+        inner = " ".join((m.group("summary") or "").replace("**", "").split())
+        return f"\n\n**{inner}**\n\n" if inner else "\n\n"
+
+    return re.sub(r"\n[ \t]*(?:\n[ \t]*)+", "\n\n", _LEGAL.sub(sub, text)).strip()
+
+
+def _legal_rich(text, variables):
+    """rich() of a legal text with its folds: the parts between the tags are formatted as usual, <p> and </p> only
+    end a paragraph, a <summary> counts right after its <details> (elsewhere it is a paragraph), a </details> without
+    its opening tag is dropped and an open one is closed at the end. The tags are read from the text as typed, before
+    {{variables}} go in, so a piped answer never opens a section."""
+    out, depth, pos, summary_due = [], 0, 0, False
+    for m in _LEGAL.finditer(text):
+        between = text[pos:m.start()]
+        if between.strip():
+            out.append(str(rich(between, variables)))
+            summary_due = False
+        pos, tag = m.end(), m.group(0).lower()
+        if m.group("summary") is not None:
+            inner = _fill(" ".join(m.group("summary").split()), variables, False, _inline)
+            out.append(f"<summary>{inner}</summary>" if summary_due else f"<p>{inner}</p>" if inner else "")
+            summary_due = False
+        elif tag.startswith("<details"):
+            depth += 1
+            out.append("<details open>" if m.group("open") else "<details>")
+            summary_due = True
+        elif tag.startswith("</details"):
+            if depth:
+                depth -= 1
+                out.append("</details>")
+            summary_due = False
+        else:  # <p> or </p>: rich() makes the paragraphs of the text between
+            summary_due = False
+    if text[pos:].strip():
+        out.append(str(rich(text[pos:], variables)))
+    out += ["</details>"] * depth
+    return "".join(out)
+
 
 def plain(text):
     """The text without its formatting marks, for places that show plain text: export and codebook labels,
@@ -280,7 +333,7 @@ def plain(text):
         return text or ""
     # one pass each, linear in the length (audit 2026-10-09b, O2); nested marks like "<su<sub>b>Holm</su</sub>b>"
     # leave a tag behind after one pass: then every angle bracket goes, so the result never holds markup (X1)
-    t = _PLAIN_TAG.sub("", str(text))
+    t = _PLAIN_TAG.sub("", legal_flat(str(text)))
     t = _CODE.sub(r"\1", t)
     t = _BOLD.sub(r"\1", t)
     t = _italic(t, "", "")
@@ -305,11 +358,13 @@ def inline_rich(text, variables=None, mark_missing=False):
     return Markup(_fill(text, variables, mark_missing, lambda html: _inline(html.replace("\n", "<br>"))))
 
 
-def rich(text, variables=None):
+def rich(text, variables=None, legal=False):
     """Safe mini-markup for longer texts: blank line = paragraph, "- " = list item,
     **bold**, *italic*, `code`, H~2~O, x^2^, <b> <i> <em> <strong> <small> <u> <sub> <sup> <code> <br>
-    (without attributes), {{variables}}.
+    (without attributes), {{variables}}; with legal=True (the consent) also <details>, <summary> and <p> (_LEGAL).
     Everything else is escaped."""
+    if legal and _LEGAL.search(text or ""):
+        return Markup(_legal_rich(text, variables))
     html_blocks = []
     for block in re.split(r"\n\s*\n", (text or "").strip()):
         lines = [l for l in block.split("\n") if l.strip()]
