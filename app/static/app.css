@@ -233,10 +233,10 @@ code { font-size: 0.85rem; word-break: break-all; background: var(--surface-3); 
   box-shadow: 0 24px 60px rgba(20, 20, 18, 0.25); overflow: hidden; }
 .find-dialog[open] { display: flex; flex-direction: column; }
 .find-dialog::backdrop { background: rgba(20, 20, 18, 0.45); }
-.find-head { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 16px 0 20px;
+.find-head { display: flex; align-items: center; gap: 12px; padding: 20px 16px 8px 20px;
   border-bottom: 1px solid var(--border); }
 .find-head-icon { display: inline-flex; color: var(--muted); }
-.find-input { flex: 1; min-width: 0; height: 62px; border: 0; background: transparent; color: var(--fg);
+.find-input { flex: 1; min-width: 0; height: 56px; border: 0; background: transparent; color: var(--fg);
   font: inherit; font-size: 1.55rem; }
 .find-input:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 6px; }
 .find-input::placeholder { color: var(--subtle); }
@@ -265,7 +265,7 @@ code { font-size: 0.85rem; word-break: break-all; background: var(--surface-3); 
 }
 @media (max-width: 640px) {
   .find-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
-  .find-head { padding: 0 12px; }
+  .find-head { padding: 16px 12px 8px; }
   .find-input { font-size: 1.35rem; }
   .find-dialog .find-close { display: inline-flex; }
 }
