@@ -24,6 +24,7 @@ def signer(monkeypatch):
     key_id = b"\x11" * 8
     raw = secret.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
     monkeypatch.setattr(catalog, "PUBLIC_KEY", base64.b64encode(b"Ed" + key_id + raw).decode())
+    monkeypatch.setattr(catalog, "PQ_PUBLIC_KEY", "")  # Ed25519 alone; pq_signer sets an ML-DSA key of its own
 
     def sign(manifest, comment=None):
         data = json.dumps(manifest, ensure_ascii=False).encode("utf-8")
@@ -288,10 +289,19 @@ def pq_signer(monkeypatch):
     return lambda data, context=catalog.PQ_CONTEXT: base64.b64encode(secret.sign(data, context)).decode() + "\n"
 
 
-def test_without_a_post_quantum_key_the_ed25519_signature_suffices(app, signer):
-    assert catalog.PQ_PUBLIC_KEY == "" and catalog.verify_pq_signature(b"", "", "") is False
+def test_without_a_post_quantum_key_the_ed25519_signature_suffices(app, signer, monkeypatch):
+    monkeypatch.setattr(catalog, "PQ_PUBLIC_KEY", "")
+    assert catalog.verify_pq_signature(b"", "", "") is False
     with app.app_context():
         assert construct_sync.prepare(*signer(_next_release()), "upload").status == ConstructSync.PREVIEW
+
+
+def test_the_catalogue_carries_the_post_quantum_key_of_askurious_constructs():
+    """The ML-DSA-65 key of the catalogue's releases (mldsa.pub in askurious-constructs, 2026-12-07)."""
+    from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PublicKey
+
+    MLDSA65PublicKey.from_public_bytes(base64.b64decode(catalog.PQ_PUBLIC_KEY, validate=True))
+    assert catalog.PQ_PUBLIC_KEY.startswith("i5Cgz9ucl1NH") and catalog.PQ_PUBLIC_KEY.endswith("AsAsm/Xl/bGy3c6IW1/AXRaxA=")
 
 
 def test_with_a_post_quantum_key_both_signatures_must_hold(app, signer, pq_signer):
