@@ -32,3 +32,20 @@ def test_provider_never_receives_known_people_or_contact_details(app, client, su
     assert "person@example.org" in translated[("item:2", "question")]["target"]
     with app.app_context():
         assert "Researcher Example" in db.session.get(Item, 1).texts["en"]["body"]
+
+
+def test_the_placeholders_survive_the_masking_of_contact_details(app, survey, monkeypatch):
+    """A random prefix of hex digits (e.g. "ef91f0f5c1fae292") looked like an IBAN and was masked a second time, so a
+    translation kept "__ASKURI_..." instead of the name (failed the deploy suite of 2026-12-08 now and then)."""
+    from app import ai_privacy
+
+    with app.app_context():
+        study = db.session.get(Survey, 1)
+        for _ in range(200):
+            masker = ai_privacy.TranslationMask(study)
+            masker.people.add("Researcher Example")
+            masked = masker.mask("Researcher Example, person@example.org, +49 241 123456")
+            assert "[" not in masked and masker.restore("EN " + masked, masked) == (
+                "EN Researcher Example, person@example.org, +49 241 123456")
+        assert ai_privacy.contact_details("__ASKURI_" + masker.prefix[9:] + "0__", lambda v, k: "X") == (
+            "__ASKURI_" + masker.prefix[9:] + "0__")
