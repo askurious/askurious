@@ -95,6 +95,8 @@
   <label id="consent-body-field"><span class="label-title">{{ de_en("Einwilligungstext", "Consent text") }} <span class="hint">{{ de_en("Enter = neuer Absatz, Umschalt+Enter = neue Zeile", "Enter = new paragraph, Shift+Enter = new line") }}</span></span>
     <textarea name="body" rows="16" data-rich="block">{{ t.get('body', '') }}</textarea>
   </label>
+  {# only this text folds sections (items/base.py, _LEGAL; Ralf 2026-12-07); Art. 12 GDPR: the essentials stay in view #}
+  <p class="muted small">{{ de_en("Abschnitte zum Aufklappen: <details><summary>Überschrift</summary> Text </details>, aufgeklappt mit <details open>; <p> … </p> setzt einen Absatz. Wer verantwortlich ist, wozu die Daten dienen, die Rechte und der Kontakt bleiben bitte sichtbar. Beim Drucken und in Word, PDF und Exporten ist alles aufgeklappt.", "Sections to unfold: <details><summary>Heading</summary> text </details>, unfolded with <details open>; <p> … </p> sets a paragraph. Please keep who is responsible, what the data are for, the rights and the contact in view. Printing, Word, PDF and the exports show everything unfolded.") }}</p>
   {% set pool = kind.pool_notice(item, lang) %}
   {% if pool %}
   <div class="consent-pool">

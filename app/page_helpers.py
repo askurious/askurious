@@ -131,10 +131,10 @@ def fmt_num(n):
         return str(n)
 
 
-def rich_filter(text, variables=None):
+def rich_filter(text, variables=None, legal=False):
     from app.items.base import rich
 
-    return rich(text, variables)
+    return rich(text, variables, legal=legal)
 
 
 # where a long German compound may break in a narrow column (the palette, 280 px): after these parts, if a word of at

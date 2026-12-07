@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from app import constructs, export, export_long, item_condition, item_jump, item_source, theme
 from app import rows as row_logic
 from app.extensions import db
-from app.items.base import DONT_KNOW_CODE
+from app.items.base import DONT_KNOW_CODE, legal_flat
 from app.models import Response
 
 
@@ -29,7 +29,7 @@ def _consent_history(item, kind, lang):
             out += ["", f"  Wording {w['n']} (questionnaire version {w.get('qversion') or 1}, {since}):", ""]
             if t.get("question"):
                 out += ["  > **" + t["question"] + "**", "  >"]
-            out += ["  > " + (t.get("body") or "").replace("\n", "\n  > ")]
+            out += ["  > " + legal_flat(t.get("body") or "").replace("\n", "\n  > ")]
             if t.get("pool"):
                 out += ["  >", "  > " + t["pool"].replace("\n", "\n  > ")]
             out += ["  >"] + [f"  > - [{k}] {text}" for k, text in t.get("confirmations") or []]
@@ -118,7 +118,7 @@ def questionnaire_md(survey, public=False):
                                 + " / ".join(kind.nms_labels(item, lang)) + ")" for k in ("c", "e")]
                     out.append(f"  - Unit: {kind.unit_label(item, lang) or '-'}, consistency: {item.config.get('consistency', 'required')}")
                 elif item.type == "consent":
-                    out += ["", "  > " + (t.get("body") or "").replace("\n", "\n  > ")]
+                    out += ["", "  > " + legal_flat(t.get("body") or "").replace("\n", "\n  > ")]
                     pool = kind.pool_notice(item, lang)
                     if pool:
                         out += ["  >", "  > " + pool.replace("\n", "\n  > ")]

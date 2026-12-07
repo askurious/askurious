@@ -140,6 +140,8 @@ Participants are anonymous by default: no IP address, no fingerprinting (decisio
 Every data-collecting option that goes beyond answers is opt-in and is named automatically in the consent, so that the consent always matches what is collected.
 Retention periods and deletion codes (decisions of 2026-10-03) turn data-protection duties into something the tool does automatically.
 
+**Consent text with sections to unfold.** Only in the text of the consent can long sections, such as the privacy notice, be set to unfold: `<details><summary>Heading</summary>` before the section, `</details>` after it; `<details open>` shows it unfolded at first, `<p>` … `</p>` sets a paragraph. There are no further tags or attributes, and other texts show the tags as typed. Who is responsible, what the data are for, the rights and the contact belong in the visible part, so the information stays easily accessible (Art. 12 GDPR). Printing the page, Word, PDF, study material and `questionnaire.md` show everything unfolded, with the heading in bold above its section.
+
 ### Appearance
 
 ![Appearance: designs of the platform, own colours, a live sample page in desktop and phone width](img/appearance.jpg)
