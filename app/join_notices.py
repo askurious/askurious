@@ -18,7 +18,7 @@ it sees once what others added it to before.
 No request in here (tests/platform/test_web_access.py): app/join_notices_web.py asks this module on a page and shows
 the message.
 """
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from flask import url_for
 from markupsafe import Markup
@@ -32,6 +32,7 @@ SEEN = "joins_seen"     # in User.display: the last look, ISO in UTC; "" = from 
 OWN = "joins_own"       # in User.display: targets the person joined by accepting an invitation ("s12", "g5")
 SELF_VIA = ("link", "leadlink")  # WorkGroupMember.via of coming in by a join link
 MAX_SHOWN = 3           # more than this: "Außerdem n weitere."
+RESET_DAYS = 14         # the notice of reset_by_org stays this long, shown once at every sign-in
 
 
 def start(display):
@@ -145,25 +146,34 @@ def message(items):
 
 def reset_by_org(user, org_name, by_name, now=None):
     """An admin of the organisation made a one-time link for the password of this account (its own request "Passwort
-    vergessen?", mail off; app/org_admin_page.py, link_way "request"): the person reads it at the next page after
-    signing in, whoever used the link, so a link used by someone else does not go unseen (Ralf 2026-12-06)."""
+    vergessen?", mail off; app/org_admin_page.py, link_way "request"): the person reads it after every sign-in for
+    RESET_DAYS, whoever used the link, so a link used by someone else does not go unseen (Ralf 2026-12-06). Whoever
+    signed in with the link sees it too, but cannot take it away before the person sees it."""
     display = user.display if isinstance(user.display, dict) else {}
     at = (now or datetime.utcnow()).replace(microsecond=0).isoformat()
     user.display = dict(display, **{RESET: {"org": str(org_name)[:200], "by": str(by_name)[:200], "at": at}})
 
 
-def take_reset(user):
-    """The sentence of reset_by_org once (the mark goes), or None."""
+def reset_notice(user, shown=None, now=None):
+    """(sentence of reset_by_org, its mark) while the mark is younger than RESET_DAYS; (None, mark) when `shown` is
+    that mark already (this sign-in saw it); (None, None) without one. A mark past its days goes from User.display."""
     display = user.display if isinstance(user.display, dict) else {}
     noted = display.get(RESET)
     if not noted:
-        return None
-    user.display = {k: v for k, v in display.items() if k != RESET}
-    if not isinstance(noted, dict):
-        return None
+        return None, None
+    try:
+        at = datetime.fromisoformat(str(noted.get("at"))) if isinstance(noted, dict) else None
+    except ValueError:
+        at = None
+    if at is None or at + timedelta(days=RESET_DAYS) < (now or datetime.utcnow()):
+        user.display = {k: v for k, v in display.items() if k != RESET}
+        return None, None
+    key = str(noted.get("at"))
+    if shown == key:
+        return None, key
     return de_en("{by} (Admin von {org}) hat am {at} einen Einmal-Link für dein Passwort erzeugt, weil „Passwort "
                  "vergessen?“ angefragt wurde. Warst du das nicht, ändere bitte dein Passwort und wende dich an die "
                  "Admins der Plattform.",
                  "{by} (admin of {org}) created a one-time link for your password on {at} after a request “Forgot "
                  "your password?”. If this was not you, please change your password and contact the platform admins.",
-                 by=noted.get("by", ""), org=noted.get("org", ""), at=str(noted.get("at", ""))[:10])
+                 by=noted.get("by", ""), org=noted.get("org", ""), at=str(noted.get("at", ""))[:10]), key

@@ -3,7 +3,7 @@ token of the program access (app/oauth.py; api-konzept.md E3). The block links f
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
-from app import oauth, oauth_clients
+from app import oauth, oauth_clients, security_log
 from app.admin.pages import bp
 from app.extensions import db
 from app.lang import de_en
@@ -28,6 +28,7 @@ def program_new():
         flash(str(e), "error")
         return redirect(url_for("admin.programs"))
     db.session.commit()
+    security_log.event("oauth_program_new", by=current_user.id, target=f"program {row.id}")
     flash(de_en("Programm „{name}“ registriert; seine Kennung: {id}", "Program “{name}” registered; its identifier: {id}",
                 name=row.name, id=row.client_id), "success")
     return redirect(url_for("admin.programs"))
@@ -42,6 +43,7 @@ def program_domain_add():
         flash(str(e), "error")
         return redirect(url_for("admin.programs") + "#domains")
     db.session.commit()
+    security_log.event("oauth_domain_add", by=current_user.id, target=name)
     flash(de_en("Domain „{d}“ zugelassen.", "Domain “{d}” allowed.", d=name), "success")
     return redirect(url_for("admin.programs") + "#domains")
 
@@ -51,8 +53,10 @@ def program_domain_remove(domain_id):
     row = db.session.get(OAuthDomain, domain_id)
     if row is None:
         abort(404)
+    name = row.domain
     oauth_clients.remove_domain(row)
     db.session.commit()
+    security_log.event("oauth_domain_remove", by=current_user.id, target=name)
     flash(de_en("Domain entfernt; neue Anmeldungen von dort gehen nicht mehr.",
                 "Domain removed; new sign-ins from there no longer work."), "success")
     return redirect(url_for("admin.programs") + "#domains")
@@ -65,5 +69,7 @@ def program_active(client_id):
         abort(404)
     oauth.set_active(row, request.form.get("active") == "1")
     db.session.commit()
+    security_log.event("oauth_program_on" if row.active else "oauth_program_off", by=current_user.id,
+                       target=f"program {row.id}")
     flash(de_en("Gespeichert.", "Saved."), "success")
     return redirect(url_for("admin.programs"))

@@ -1,6 +1,6 @@
 """The request's side of join_notices: on the next page a researcher opens, the message that someone else added them
 to a group or a survey (app/join_notices.py)."""
-from flask import flash, request
+from flask import flash, request, session
 from flask_login import current_user
 
 from app import hosts, join_notices
@@ -10,6 +10,7 @@ from app.extensions import db
 SKIP = ("static", "auth.", "terms.", "public.", "account_setup.", "participate.", "media.", "geo.", "healthz",
         "cron.", "api.", "mcp.", "data_access.api_", "board_share.", "quota_share.", "preview_share.", "live_public.",
         "interview_screen_public.", "diary_api.", "twofactor.", "status")
+RESET_SEEN = "reset_notice_seen"  # in the session: "<mark>|<signed_in_at>" of the notice shown in this sign-in
 
 
 def _page_opened():
@@ -33,14 +34,21 @@ def show():
     if hosts.on_participant_side() or hosts.on_interviewer_side() or not _page_opened():
         return None
     user = current_user._get_current_object()
-    before = user.display
+    before = dict(user.display) if isinstance(user.display, dict) else user.display
     items = join_notices.take(user)
-    reset = join_notices.take_reset(user)
-    if user.display == before:
+    # the notice of a one-time link made by an organisation's admin: once per sign-in, as long as it stays
+    sign_in = str(session.get("signed_in_at") or "")
+    seen = str(session.get(RESET_SEEN) or "")
+    shown, _, at = seen.rpartition("|")
+    reset, mark = join_notices.reset_notice(user, shown if at == sign_in else None)
+    if reset:
+        session[RESET_SEEN] = f"{mark}|{sign_in}"
+    if user.display != before:
+        # its own step before the page: nothing of the request's work is in the session yet, and the mark must hold
+        # whether the page itself commits or not
+        db.session.commit()  # commit: job
+    elif not reset:
         return None
-    # its own step before the page: nothing of the request's work is in the session yet, and the mark must hold
-    # whether the page itself commits or not
-    db.session.commit()  # commit: job
     text = join_notices.message(items)
     if text:
         flash(text, "info")

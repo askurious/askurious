@@ -1,6 +1,9 @@
 """Requests "Passwort vergessen?" without e-mail reach the admins of the person's organisation too (Ralf 2026-12-04):
 Verwaltung > Personen lists those of the accounts the admin manages, with the number on the tab, a one-time link and
 "Erledigt"; other organisations and accounts the admin does not manage stay with the site admins."""
+import re
+from datetime import datetime, timedelta
+
 from app import passwords
 from app.extensions import db
 from app.models import Organisation, OrganisationMember, User, UserLogin
@@ -58,13 +61,28 @@ def test_the_organisation_admin_sees_and_answers_a_request(app, client, monkeypa
     assert _requested(app) is not None
     page = admin.post(f"/org/{org_id}/people/{uid}", data={"action": "link"}, follow_redirects=True).data.decode()
     assert "/auth/password/" in page and _requested(app) is None
+    # whoever uses the link sees the notice and cannot take it away: the next sign-in of the person shows it again
+    token = re.search(r"/auth/password/([A-Za-z0-9_.\-]+)", page).group(1)
+    used = app.test_client()
+    new = {"password": "noch ein ganz langer guter Satz", "repeat": "noch ein ganz langer guter Satz"}
+    used.post(f"/auth/password/{token}", data=new)
+    used.post("/terms/", data={"accept": "1"})                                           # a new account: the terms first
+    assert "einen Einmal-Link" in used.get("/dashboard/", follow_redirects=True).data.decode()
+    assert "einen Einmal-Link" not in used.get("/dashboard/", follow_redirects=True).data.decode()  # once a sign-in
+    person = app.test_client()
+    person.post("/auth/sign-in", data={"email": MAIL, "password": new["password"]})
+    assert "einen Einmal-Link" in person.get("/dashboard/", follow_redirects=True).data.decode()
     from app import join_notices
 
     with app.app_context():
         person = db.session.get(User, uid)
-        text = join_notices.take_reset(person)
+        text, mark = join_notices.reset_notice(person)
         assert "Kollegin" in text and "einen Einmal-Link für dein Passwort erzeugt" in text
-        assert join_notices.take_reset(person) is None                                  # once
+        assert join_notices.reset_notice(person, shown=mark) == (None, mark)           # once per sign-in
+        assert join_notices.reset_notice(person)[0] == text                            # the next sign-in sees it again
+        later = datetime.utcnow() + timedelta(days=join_notices.RESET_DAYS + 1)
+        assert join_notices.reset_notice(person, now=later) == (None, None)             # after its days it goes
+        assert join_notices.RESET not in person.display
 
 
 def test_no_request_of_an_account_the_admin_does_not_manage(app, client, monkeypatch):

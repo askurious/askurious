@@ -26,7 +26,7 @@ from flask import current_app
 from app import orgs
 from app.extensions import db
 from app.lang import de_en
-from app.models import ApiToken, EditMark, Survey, SurveyMember, User, once_hash, utcnow
+from app.models import ApiToken, EditMark, OAuthClient, Survey, SurveyMember, User, once_hash, utcnow
 
 PREFIX = "askpt_"       # tells a token apart in a script, a configuration or a secret scanner
 DEFAULT_DAYS = 90
@@ -179,10 +179,16 @@ def owner_refusal(owner):
 
 
 def find(value):
-    """The token row of a presented token, or None."""
+    """The token row of a presented token, or None. A token a program got (OAuth) holds only while the admins keep
+    that program switched on (Administration > Programme): switched off, its tokens stop at once."""
     if not value or not value.startswith(PREFIX):
         return None
-    return db.session.scalar(db.select(ApiToken).filter_by(token_hash=hashed(value)))
+    row = db.session.scalar(db.select(ApiToken).filter_by(token_hash=hashed(value)))
+    if row is not None and row.client_id is not None:
+        client = db.session.get(OAuthClient, row.client_id)
+        if client is None or not client.active:
+            return None
+    return row
 
 
 def owner_of(row):

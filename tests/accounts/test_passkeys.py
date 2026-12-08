@@ -398,3 +398,12 @@ def test_the_browser_may_ask_for_passkeys_on_researchers_pages_only(app, client,
         code = db.session.get(Survey, survey).code if isinstance(survey, int) else survey.code
     policy = app.test_client().get(f"/s/{code}").headers["Permissions-Policy"]
     assert "publickey-credentials-get=()" in policy and "publickey-credentials-create=()" in policy
+
+
+def test_removing_a_passkey_needs_a_fresh_sign_in(app, client):
+    assert add(client, SoftPasskey())[1].get_json()["ok"]
+    row, = _rows(app)
+    with client.session_transaction() as s:
+        s["signed_in_at"] = 0                                                 # a browser left signed in
+    r = client.post(f"/account/passkeys/{row.id}/remove")
+    assert r.status_code == 302 and len(_rows(app)) == 1                      # sent to sign in again, nothing removed

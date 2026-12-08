@@ -140,3 +140,13 @@ def test_registered_programs_may_ask_agent_scopes(app, client, survey):
     client.post("/admin/programs/new", data={"name": "Agent", "redirect_uris": BACK, "scope": ["agent:read"]})
     with app.app_context():
         assert db.session.scalar(db.select(OAuthClient)).scopes == ["agent:read"]
+
+
+def test_a_document_address_longer_than_its_column_is_refused(app, client, survey, monkeypatch):
+    long_doc = "https://app.example.org/" + "x" * 500 + ".json"
+    _document(monkeypatch, {"client_id": long_doc, "redirect_uris": [BACK]})
+    client.post("/admin/programs/domains", data={"domain": "example.org"})
+    _, challenge = _pkce()
+    query = {"response_type": "code", "client_id": long_doc, "redirect_uri": BACK, "code_challenge": challenge,
+             "code_challenge_method": "S256"}
+    assert client.get("/oauth/authorize", query_string=query).status_code == 400

@@ -133,6 +133,40 @@ def test_a_registered_program_gets_a_token_of_the_person(app, client, survey):
     assert meta["code_challenge_methods_supported"] == ["S256"] and meta["token_endpoint"].endswith("/oauth/token")
 
 
+def _code(client, program, challenge):
+    query = {"response_type": "code", "client_id": program.client_id, "redirect_uri": "http://127.0.0.1:8765/callback",
+             "scope": "surveys:read", "state": "xyz", "code_challenge": challenge, "code_challenge_method": "S256"}
+    r = client.post("/oauth/authorize?" + "&".join(f"{k}={v}" for k, v in query.items()),
+                    data={"answer": "allow", "scope": ["surveys:read"]})
+    return parse_qs(urlsplit(r.headers["Location"]).query)["code"][0]
+
+
+def test_a_program_switched_off_and_a_sign_out_everywhere_end_its_codes_and_tokens(app, client, survey):
+    from app import account_access
+
+    _register(client)
+    with app.app_context():
+        program = db.session.scalar(db.select(OAuthClient))
+    verifier, challenge = _pkce()
+    api = app.test_client()
+    form = {"grant_type": "authorization_code", "client_id": program.client_id,
+            "redirect_uri": "http://127.0.0.1:8765/callback", "code_verifier": verifier}
+    token = api.post("/oauth/token", data={**form, "code": _code(client, program, challenge)}).get_json()["access_token"]
+    me = {"Authorization": f"Bearer {token}"}
+    assert api.get("/api/v1/me", headers=me).status_code == 200
+    waiting = _code(client, program, challenge)                           # a code not yet exchanged
+    assert client.post(f"/admin/programs/{program.id}/active", data={"active": "0"}).status_code == 302
+    assert api.get("/api/v1/me", headers=me).status_code == 401           # its token stops at once
+    assert api.post("/oauth/token", data={**form, "code": waiting}).status_code == 400
+    assert client.post(f"/admin/programs/{program.id}/active", data={"active": "1"}).status_code == 302
+    assert api.get("/api/v1/me", headers=me).status_code == 200           # on again: the token holds again
+    waiting = _code(client, program, challenge)
+    with app.app_context():
+        account_access.revoke(1)                                          # "Überall abmelden" / new password
+        db.session.commit()
+    assert api.post("/oauth/token", data={**form, "code": waiting}).get_json()["error"] == "invalid_grant"
+
+
 def test_only_registered_addresses_and_pkce(app):
     from app import oauth
 

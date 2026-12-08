@@ -166,7 +166,7 @@ def set_password(token):
 
     row = passwords.link_row(token)
     user = db.session.get(User, row.user_id) if row is not None else None
-    if user is None or accounts.is_blocked(user) or (row.created_by_id is not None and user.has_orcid):  # site admins too (Ralf 2026-10-09, in place of H1)
+    if user is None or accounts.is_blocked(user) or (row.created_by_id is not None and user.has_orcid)             or not auth.may_sign_in(user.orcid):  # site admins too (Ralf 2026-10-09, in place of H1)
         flash(de_en("Dieser Link ist nicht mehr gültig: Er wurde schon benutzt, ist abgelaufen oder durch einen neueren "
                     "ersetzt. Einen neuen bekommen Sie über „Passwort vergessen?“.",
                     "This link is no longer valid: it was already used, has expired or was replaced by a newer one. "
