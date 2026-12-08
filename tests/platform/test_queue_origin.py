@@ -84,7 +84,9 @@ def test_a_foreign_mail_goes_only_as_a_single_mail_and_not_too_often(app, monkey
         assert mailqueue._foreign_refused(db.session.get(MailOutbox, ids[1]))
 
 
-def test_the_housekeeping_forgets_only_interviews_of_its_own_survey(app, client, survey, monkeypatch):
+def test_the_housekeeping_forgets_only_interviews_that_are_gone(app, client, survey, monkeypatch):
+    """A row names interviews deleted in its own transaction: an id a participation still holds is left out, so a
+    row never reaches a living interview; forget_now keeps to the analyses of the row's survey."""
     seen = []
     monkeypatch.setattr("app.transcript_coding.view.forget_now", lambda rs: seen.append(sorted(r.id for r in rs)))
     with app.app_context():
@@ -93,7 +95,7 @@ def test_the_housekeeping_forgets_only_interviews_of_its_own_survey(app, client,
         db.session.commit()
         participant_cleanup._run(ParticipantCleanup(kind=participant_cleanup.TRANSCRIPTS, survey_id=survey,
                                                     payload={"interviews": [r.id, 999999]}))
-    assert seen == [[r.id]]  # an id of no interview of this survey is left out
+    assert seen == [[999999]]  # the living interview is left out
 
 
 def test_a_webhook_sends_only_events_it_asked_for(app, client, survey, monkeypatch):

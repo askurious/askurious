@@ -370,7 +370,7 @@ def test_a_file_name_cannot_break_its_header(app):
     from app.api import base as api_base
 
     with app.test_request_context():
-        header = api_base.file(b"x", "text/plain", 'A"; filename=evil.exe; x="Ü\.txt').headers["Content-Disposition"]
+        header = api_base.file(b"x", "text/plain", 'A"; filename=evil.exe; x="Ü\\.txt').headers["Content-Disposition"]
     plain = header.split('filename="')[1].split('"')[0]
     assert '"' not in plain and ";" not in plain and "\\" not in plain and "Ü" not in plain
     assert header.endswith("filename*=UTF-8''A%22%3B%20filename%3Devil.exe%3B%20x%3D%22%C3%9C%5C.txt")

@@ -117,21 +117,26 @@ def test_memos_in_the_exports_and_where_they_go(app, client):
     # with the interview (erasure, retention) the memos at it go; the category memo stays
     with app.app_context():
         # on the participants' side of its own the step is noted for the housekeeping, which has the rights for it
-        from app import participant_cleanup
-        from app.models import ParticipantCleanup
+        from types import SimpleNamespace
+
+        from app import erasure, participant_cleanup
+        from app.models import ParticipantCleanup, Survey
         from app.transcript_coding import view as transcript_coding_view
 
+        row = db.session.get(Response, rid)
+        sid = row.survey_id
         app.config["SIDE"] = "participant"
         try:
-            transcript_coding_view.forget([db.session.get(Response, rid)])
-            db.session.commit()
+            erasure.erase(db.session.get(Survey, sid), [row], "code")
         finally:
             app.config["SIDE"] = None
+        assert db.session.get(Response, rid) is None
         assert len(db.session.scalars(db.select(CodingMemo)).all()) == 3
-        assert db.session.scalar(db.select(ParticipantCleanup)).payload == {"interviews": [rid]}
-        assert participant_cleanup.drain() == 1
+        noted = db.session.scalars(db.select(ParticipantCleanup).filter_by(kind=participant_cleanup.TRANSCRIPTS))
+        assert [n.payload for n in noted] == [{"interviews": [rid]}]
+        assert participant_cleanup.drain() >= 1
         assert [m.text for m in db.session.scalars(db.select(CodingMemo))] == ["Kategorie-Memo"]
-        transcript_coding_view.forget([db.session.get(Response, rid)])              # at once on one address
+        transcript_coding_view.forget([SimpleNamespace(id=rid, survey_id=sid)])     # at once on one address
         db.session.commit()
         assert [m.text for m in db.session.scalars(db.select(CodingMemo))] == ["Kategorie-Memo"]
     # with the analysis everything goes
