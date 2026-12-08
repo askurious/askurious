@@ -83,11 +83,13 @@ def action():
             lifecycle.last_by(survey, f"Slack: {who}")
             outcome = f":double_vertical_bar: pausiert von {who}, {now}"
     elif act.get("action_id") == "done":
-        feedback.set_done(item, True)
+        newly = feedback.set_done(item, True)
         outcome = f":white_check_mark: erledigt von {who}, {now}"
     else:
         return ""
     db.session.commit()
+    if act.get("action_id") == "done" and newly:
+        feedback.tell_done(item)  # the sender hears of it by mail (Ralf, 2026-12-08)
     current_app.logger.info("Slack action %s on feedback %s by %s", act.get("action_id"), item.id, user.get("id"))
     _answer(reply, {"replace_original": True, "text": outcome, "blocks": blocks(item, outcome)})
     return ""

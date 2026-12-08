@@ -3,7 +3,9 @@ operator (admins) reads and closes them on /feedback/. Suggestions for new scale
 the Konstrukte page and are filed with the tag "Scale suggestion"."""
 import re
 
+from app import lang, mail
 from app.extensions import db
+from app.lang import de_en
 from app.models import Feedback, UserLogin, utcnow
 from app.timeutil import fmt
 
@@ -101,9 +103,36 @@ def listed(show):
 
 
 def set_done(item, done):
-    """Mark `item` done or open again. The caller commits."""
+    """Mark `item` done or open again. The caller commits. True when it was open and is done now: then the caller
+    tells the person who sent it, after the commit (tell_done)."""
+    newly = bool(done) and item.status != "done"
     item.status = "done" if done else "new"
     item.done_at = utcnow() if done else None
+    return newly
+
+
+def tell_done(item, by=None):
+    """One mail to the researcher who sent `item` that it is done (Ralf, 2026-12-08): to the address of their account,
+    in their language, with the start of their text. Not for complaints (the decision has its own mail, see decide()
+    in app/feedback_page.py), not to `by` themselves, not without mail or an address; nothing when it is opened
+    again. True when the mail went to the queue."""
+    if item.severity == Feedback.COMPLAINT or item.user_id is None or item.user is None or not mail.enabled():
+        return False
+    if by is not None and getattr(by, "id", None) == item.user_id:
+        return False
+    row = db.session.get(UserLogin, item.user_id)
+    if row is None or not row.email:
+        return False
+    text = " ".join((item.message or "").split())
+    text = text if len(text) <= 300 else text[:299].rstrip() + "…"
+    with mail.in_language(lang.of(item.user)):
+        when = fmt(item.created_at, with_time=False, lang="en" if lang.english() else "de")
+        mail.send(row.email, de_en("Askurious: Ihre Rückmeldung ist erledigt", "Askurious: your feedback has been dealt with"),
+                  de_en("Guten Tag {name},\n\nIhre Rückmeldung vom {d} ist erledigt:\n\n„{text}“\n\n"
+                        "Danke, dass Sie sie geschickt haben.",
+                        "Hello {name},\n\nyour feedback of {d} has been dealt with:\n\n“{text}”\n\n"
+                        "Thank you for sending it.", name=item.user.name, d=when, text=text) + mail.signature())
+    return True
 
 
 def add(item):
