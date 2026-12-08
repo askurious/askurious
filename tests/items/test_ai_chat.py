@@ -407,3 +407,47 @@ def test_saving_the_access_is_limited_per_hour(app, client, survey, monkeypatch)
     page = client.get("/surveys/1/ai-chat")
     assert "Zu viele Versuche" in page.data.decode() and len(asked) == 2
     ai_access._saves.clear()
+
+
+def test_refused_and_failed_messages_do_not_count_against_the_limits(app, client, survey, monkeypatch):
+    """A try at the day's limit is logged but does not move the day on, and a message the model never answered does
+    not use up what the person may still write."""
+    setup(app, client, monkeypatch, max_messages="2")
+    save_access(client, per_day="1")
+    start(client)
+    fail = [True]
+
+    def call(row, history):
+        if fail[0]:
+            raise RuntimeError("down")
+        return "Antwort", (1, 1)
+
+    monkeypatch.setattr(ai_chat, "_call", call)
+    p = participant(app)
+    assert p.post("/s/1/chat/2", json={"message": "eins"}).status_code == 502
+    fail[0] = False
+    r = p.post("/s/1/chat/2", json={"message": "zwei"})
+    assert r.status_code == 200 and r.json["reply"] == "Antwort" and r.json["left"] == 1
+    q = participant(app)
+    for text in ("drei", "vier"):
+        assert "nicht mehr verfügbar" in q.post("/s/1/chat/2", json={"message": text}).json["refused"]
+    with app.app_context():
+        assert ai_chat._count_since(AiChatTurn.survey_id == 1) == 1      # only the answered message counts
+        assert db.session.scalar(db.select(db.func.count(AiChatTurn.id)).filter_by(status="limit")) == 2
+
+
+def test_a_late_answer_does_not_overwrite_a_message_given_up(app, client, survey, monkeypatch):
+    setup(app, client, monkeypatch)
+    save_access(client)
+    start(client)
+
+    def call(row, history):  # meanwhile another request gave the message up as failed (ai_chat._waiting)
+        db.session.execute(db.update(AiChatTurn).where(AiChatTurn.status == ai_chat.PENDING).values(status="error"))
+        db.session.commit()
+        return "zu spät", (1, 1)
+
+    monkeypatch.setattr(ai_chat, "_call", call)
+    p = participant(app)
+    assert p.post("/s/1/chat/2", json={"message": "Hallo"}).status_code == 502
+    with app.app_context():
+        assert [(t.role, t.status) for t in db.session.scalars(db.select(AiChatTurn))] == [("user", "error")]

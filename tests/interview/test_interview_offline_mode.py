@@ -211,3 +211,34 @@ def test_on_the_participants_side_the_deletion_is_noted_and_holds_at_once(app, c
         assert [s.get("erase") for p in packs for s in p["slots"] if s["pid"] == slot["pid"]] == [True]
         assert db.session.scalar(db.select(ParticipantCleanup)) is None
     assert _sync(client, code, pack, slot).status_code == 410
+
+
+def test_an_interview_deleted_after_its_sync_is_not_made_anew(app, client):
+    """A device that sends again (a lost answer, the audio still to come) after the interview was deleted gets 410
+    and deletes its copy; nothing is made anew."""
+    from app import erasure
+
+    code, sid = _on(app, client)
+    pack = _pack(client, code, n=1)
+    slot = pack["slots"][0]
+    assert _sync(client, code, pack, slot).status_code == 200
+    with app.app_context():
+        survey = db.session.get(Survey, sid)
+        row = db.session.scalar(db.select(Response).filter_by(survey_id=sid, pid=slot["pid"]))
+        erasure.erase(survey, [row], "code")
+    r = _sync(client, code, pack, slot)
+    assert r.status_code == 410 and r.json["error"] == "erased"
+    with app.app_context():
+        assert db.session.scalar(db.select(db.func.count(Response.id)).filter_by(survey_id=sid)) == 0
+
+
+def test_a_withdrawn_pack_writes_nothing_into_a_begun_interview(app, client):
+    code, sid = _on(app, client)
+    pack = _pack(client, code, n=1)
+    slot = pack["slots"][0]
+    assert _sync(client, code, pack, slot).status_code == 200
+    assert client.post(f"/guide/{code}/offline/packs/{pack['pack']}/withdraw").status_code == 302
+    r = _sync(client, code, pack, slot, finish=True)
+    assert r.status_code == 409 and r.json["error"] == "withdrawn"
+    with app.app_context():
+        assert db.session.scalar(db.select(Response.status).filter_by(survey_id=sid)) != Response.COMPLETED

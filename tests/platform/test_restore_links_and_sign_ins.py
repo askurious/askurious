@@ -10,11 +10,13 @@ import pytest
 
 from app.extensions import db
 from app.models import (
+    AiAccess,
     AiChatTurn,
     ApiToken,
     InterviewerAccess,
     MailOutbox,
     MemberInvite,
+    OAuthClient,
     Passkey,
     Response,
     SurveyInvite,
@@ -48,6 +50,8 @@ def _before_the_dump(app):
             SurveyInvite(survey_id=1, email="raus@example.org", email_hash="h1", name="Raus", token_hash="t1"),
             SurveyInvite(survey_id=1, email="weg@example.org", email_hash="h2", name="Weg", token_hash="t2"),
             SurveyInvite(survey_id=1, email="bleibt@example.org", email_hash="h3", name="Bleibt", token_hash="t3"),
+            AiAccess(user_id=user.id, provider="custom", base_url="https://ki.example.org/v1", key_enc="x"),
+            OAuthClient(client_id="prog", name="Programm", redirect_uris=["https://p.example.org/cb"], scopes=[]),
         ])
         db.session.flush()
         raus = db.session.scalar(db.select(SurveyInvite.id).filter_by(email_hash="h1"))
@@ -62,6 +66,8 @@ def _since_the_dump(app, user_id):
         db.session.execute(db.delete(ApiToken).where(ApiToken.name == "weg"))            # revoked
         db.session.execute(db.delete(Passkey).where(Passkey.credential_id == "weg"))        # removed (a lost device)
         db.session.execute(db.delete(MemberInvite))                                         # withdrawn
+        db.session.execute(db.delete(AiAccess))                                             # signed out everywhere
+        db.session.scalar(db.select(OAuthClient)).active = False                            # program switched off
         access = db.session.scalar(db.select(InterviewerAccess))
         access.blocked, access.revision, access.token_hash = True, "r2", "e" * 64           # blocked, new link
         login = db.session.get(UserLogin, user_id)
@@ -125,6 +131,8 @@ def test_what_ended_links_and_sign_ins_since_the_dump_holds_after_the_restore(ap
     with app.app_context():
         assert [t.name for t in db.session.scalars(db.select(ApiToken))] == ["bleibt"]
         assert db.session.scalar(db.select(MemberInvite)) is None
+        assert db.session.scalar(db.select(AiAccess)) is None               # the own AI access does not come back
+        assert db.session.scalar(db.select(OAuthClient.active)) is False    # the program stays off
         assert [p.name for p in db.session.scalars(db.select(Passkey))] == ["Laptop"]   # the removed passkey is gone again
         access = db.session.scalar(db.select(InterviewerAccess))
         assert (access.blocked, access.revision, access.token_hash) == (True, "r2", "e" * 64)

@@ -532,17 +532,20 @@ class GuardedTransport(httpx.BaseTransport):
             raise
 
 
-def client(r, base_url=None, key=None, seconds=None):
+def client(r, base_url=None, key=None, seconds=None, bucket=None):
     """An OpenAI client for the access `r` (or for a key not stored yet): no retries, no redirects, no proxy from the
     environment (trust_env=False: a proxy would bypass the address check), and the guarded transport: the checked
     address, the whole call within `seconds` (default TEXT_TIMEOUT), at most MAX_BYTES of answer (audit 2026-10-10,
-    K1, K5)."""
+    K1, K5). `bucket`: what the PARALLEL calls at once are counted for, when no person stands behind the call (the
+    KI-Chat of participants counts by its access, app/ai_chat.py, which has limits of its own)."""
     from flask import has_request_context
     from openai import OpenAI
 
     from app.ai import TEXT_TIMEOUT
 
-    if r is not None:
+    if bucket is not None:
+        user_id = bucket
+    elif r is not None:
         user_id = r.user_id
     else:
         user_id = current_user.id if has_request_context() and getattr(current_user, "is_authenticated", False) else None

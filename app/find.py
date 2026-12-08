@@ -412,7 +412,10 @@ def pick(user, key):
     if not countable(key):
         return False
     org_id = _org(user)
-    bump = db.update(FindCount).where(_where_org(org_id), FindCount.key == key).values(n=FindCount.n + 1)
+    # one row only: the unique key does not hold for rows without an organisation (NULL), so two clicks at the same
+    # moment may have made two; counting on both would add twice from then on
+    first = db.select(db.func.min(FindCount.id)).where(_where_org(org_id), FindCount.key == key).scalar_subquery()
+    bump = db.update(FindCount).where(FindCount.id == first).values(n=FindCount.n + 1)
     if db.session.execute(bump).rowcount:
         return True
     try:
