@@ -51,7 +51,7 @@ def test_they_get_no_secret_of_the_researchers_side():
     secrets = secrets[:secrets.index("\n\n")]
     assert "WHISPER_TOKEN:" in secrets and "SECRET_KEY:" in secrets
     for name in ("ORCID", "MAIL_PASSWORD", "ZENODO", "OPENAI", "RESEARCHER_SESSION_KEY", "COMPUTE_SECRET", "CRON_KEY",
-                 "SLACK_SIGNING_SECRET"):
+                 "SLACK_SIGNING_SECRET", "\n  TOKEN_KEY:", "\n  TOKEN_KEY_FALLBACKS:"):
         assert name not in secrets, name
 
 

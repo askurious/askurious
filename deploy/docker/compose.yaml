@@ -248,17 +248,15 @@ x-participant-secrets: &participant-secrets
   DIARY_KEY:
   SLACK_WEBHOOK_URL:
 
-# the interviewers' containers (interviewer-a, interviewer-b; Ralf 2026-10-28, E5): sessions, the stored secrets
-# (TOKEN_KEY: the own AI access of whoever asks for suggestions when coding; the names of transcription jobs,
-# app/whisper_jobs.py), what a participant screen needs (PARTICIPANT_TOKEN_KEY), WhisperX, and the address of the
-# operators' channel, without which a page there would report nothing. Not the researchers' session key
-# (RESEARCHER_SESSION_KEY: nobody signs in there, app/cookies.py), no ORCID, Zenodo, platform AI key, mail password,
-# Slack signing secret, cron key, Rechenknecht secret or diary key
+# the interviewers' containers (interviewer-a, interviewer-b; Ralf 2026-10-28, E5): sessions, what a participant
+# screen needs (PARTICIPANT_TOKEN_KEY), WhisperX, and the address of the operators' channel, without which a page there
+# would report nothing. Not TOKEN_KEY, which opens every stored secret: no page there opens one (AI suggestions when
+# coding run only on the main address, app/transcript_coding/ai.py; transcription jobs go to WhisperX with
+# WHISPER_TOKEN). Not the researchers' session key (RESEARCHER_SESSION_KEY: nobody signs in there, app/cookies.py), no
+# ORCID, Zenodo, platform AI key, mail password, Slack signing secret, cron key, Rechenknecht secret or diary key
 x-interviewer-secrets: &interviewer-secrets
   SECRET_KEY:
   SECRET_KEY_FALLBACKS:
-  TOKEN_KEY:
-  TOKEN_KEY_FALLBACKS:
   PARTICIPANT_TOKEN_KEY:
   PARTICIPANT_TOKEN_KEY_FALLBACKS:
   POOL_KEY:

@@ -198,3 +198,19 @@ def test_only_the_team_changes_the_list_and_it_shows_only_with_ai_allowed(app, c
         assert transcript_coding_ai.mask_terms(db.session.get(CodingProject, pid)) == []
         assert transcript_coding_ai.read_mask_terms("a\nMaier\nmaier\n" + "\n".join(f"Name{i}" for i in range(400)))[:1] == ["Maier"]
         assert len(transcript_coding_ai.read_mask_terms("\n".join(f"Name{i}" for i in range(400)))) == transcript_coding_ai.MASK_TERMS
+
+
+def test_no_suggestions_on_the_interviewers_address(app, monkeypatch):
+    """The interviewers' address opens no own AI access (its database role does not read them, its containers hold
+    no TOKEN_KEY): the coding view shows suggestions as off there, and nothing asks for the access."""
+    from types import SimpleNamespace
+
+    from app import ai_access
+    from app.transcript_coding import ai as coding_ai
+
+    monkeypatch.setattr(ai_access, "active", lambda user=None: (_ for _ in ()).throw(AssertionError("asked")))
+    project, who = SimpleNamespace(ai_allowed=True), SimpleNamespace(user_id=1, reads=False)
+    monkeypatch.setitem(app.config, "SIDE", "interviewer")
+    with app.test_request_context("/"):
+        assert coding_ai.state(project, who) == "off"
+        assert coding_ai.own_access(who) is None

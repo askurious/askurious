@@ -21,7 +21,7 @@ import json
 import re
 import secrets
 
-from app import ai, ai_privacy
+from app import ai, ai_privacy, hosts
 from app.extensions import db
 from app.lang import de_en
 from app.models import utcnow
@@ -62,7 +62,9 @@ def own_access(who):
     from app import ai_access
     from app.models import User
 
-    if who.user_id is None:
+    # the interviewers' address answers coder links without a sign-in: no own AI access is opened there (its database
+    # role does not read them, and its containers hold no key to open them)
+    if who.user_id is None or hosts.on_interviewer_side():
         return None
     user = db.session.get(User, who.user_id)
     return ai_access.active(user) if user is not None else None
@@ -75,6 +77,8 @@ def state(project, who):
     from app.models import User
 
     if not project.ai_allowed or who.user_id is None or who.reads:  # a reader asks for no suggestions
+        return "off"
+    if hosts.on_interviewer_side():  # no own AI access there (own_access): suggestions only on the main address
         return "off"
     user = db.session.get(User, who.user_id)
     if user is None or not ai_access.ai_on(user):
