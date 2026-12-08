@@ -75,3 +75,32 @@ def test_status_page_names_the_last_deploy(app, client, tmp_path, monkeypatch):
     assert "Stand der Software: deployt am 02.10.2026 11:23, Commit <code>0bdef88f</code>" in server
     (tmp_path / "deployed_at.txt").unlink()
     assert "Stand der Software" not in status.get("/", headers={"Accept-Language": "de"}).data.decode()  # outside a deploy
+
+
+def test_sender_hears_by_mail_when_feedback_is_done(app, client):
+    """Ralf, 2026-12-08: whoever sent a piece of feedback gets one mail when it is marked done, not when it is opened
+    again, not for their own feedback marked by themselves, not for complaints."""
+    from conftest import mail_on
+
+    from app.models import User, UserLogin
+
+    sent = mail_on(app)
+    other = app.test_client()
+    other.get("/auth/dev-login?orcid=0000-0001-5555-5555")
+    other.post("/terms/", data={"accept": "1"})
+    other.post("/feedback/new", data={"message": "Der  Knopf\n„Weiter“ fehlt.", "severity": "2"})
+    client.post("/feedback/new", data={"message": "Eigene Notiz", "severity": "1"})
+    with app.app_context():
+        user = db.session.scalar(db.select(User).filter_by(orcid="0000-0001-5555-5555"))
+        db.session.merge(UserLogin(user_id=user.id, email="person@example.org"))
+        db.session.add(Feedback(severity=Feedback.COMPLAINT, message="Beschwerde", contact="x@example.org"))
+        db.session.commit()
+        ids = [f.id for f in db.session.scalars(db.select(Feedback).order_by(Feedback.id))]
+    client.post(f"/feedback/{ids[0]}/status", data={"status": "done"})
+    assert len(sent) == 1 and sent[0]["To"] == "person@example.org"
+    assert "erledigt" in sent[0]["Subject"] and "„Der Knopf „Weiter“ fehlt.“" in sent[0].get_content()
+    client.post(f"/feedback/{ids[0]}/status", data={"status": "done"})        # already done: nothing again
+    client.post(f"/feedback/{ids[0]}/status", data={"status": "new"})         # opened again: nothing
+    client.post(f"/feedback/{ids[1]}/status", data={"status": "done"})        # own feedback: nothing
+    client.post(f"/feedback/{ids[2]}/status", data={"status": "done"})        # complaint: its decision tells
+    assert len(sent) == 1

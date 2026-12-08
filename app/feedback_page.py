@@ -99,8 +99,10 @@ def set_status(fid):
     if again:
         return again
     item = db.session.get(Feedback, fid) or abort(404)
-    feedback.set_done(item, request.form.get("status") == "done")
+    newly = feedback.set_done(item, request.form.get("status") == "done")
     db.session.commit()
+    if newly:
+        feedback.tell_done(item, current_user)  # the sender hears of it by mail (Ralf, 2026-12-08)
     return redirect(url_for("feedback.index", show=request.args.get("show", "new")))
 
 
