@@ -3804,3 +3804,33 @@ document.addEventListener("click", function (e) {
     });
   });
 })();
+
+// Signing out: the copies of interview pages the offline service worker keeps (interview-sw.js, cache
+// "askurious-iv-pages-*") hold the notes of an interview; the header Clear-Site-Data "cache" does not reach them. They
+// go before the sign-out is sent, and again on the page after an interviewer signed out. The copy of the field kit
+// (the guide, no interview) and what is not yet sent stay.
+(function () {
+  function dropInterviewPages() {
+    if (!window.caches) return Promise.resolve();
+    return caches.keys().then(function (names) {
+      return Promise.all(names.filter(function (n) { return /^askurious-iv-pages-/.test(n); }).map(function (n) {
+        return caches.open(n).then(function (cache) {
+          return cache.keys().then(function (keys) {
+            return Promise.all(keys.filter(function (r) { return /\/conversation$/.test(new URL(r.url).pathname); })
+              .map(function (r) { return cache.delete(r); }));
+          });
+        });
+      }));
+    }).catch(function () { /* no storage: nothing kept */ });
+  }
+  document.querySelectorAll("form[data-sign-out]").forEach(function (form) {
+    form.addEventListener("submit", function (e) {
+      if (form.dataset.cleared) return;
+      e.preventDefault();
+      var go = function () { form.dataset.cleared = "1"; form.submit(); };
+      var timer = setTimeout(go, 2000);  // the sign-out never waits on a stuck storage
+      dropInterviewPages().then(function () { clearTimeout(timer); go(); });
+    });
+  });
+  if (document.querySelector("[data-signed-out]")) dropInterviewPages();
+})();

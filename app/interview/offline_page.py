@@ -135,7 +135,9 @@ def sync(survey, access, data):
         # E7 a: the browser checked the required questions; the server checks again and names what it finds, but ends
         # the interview all the same: it took place, and the person has the deletion code already
         missing = interview_data.missing_required(survey, row, "short")
-        row.status, row.completed_at = Response.COMPLETED, interview_offline._time(data.get("ended")) or utcnow()
+        ended = interview_offline._time(data.get("ended")) or utcnow()
+        # the device's clock: never before the start, never in the future
+        row.status, row.completed_at = Response.COMPLETED, min(max(ended, row.started_at or ended), utcnow())
     items = interview_offline.packs(survey)
     for p in items:
         if p.get("id") == pack["id"]:

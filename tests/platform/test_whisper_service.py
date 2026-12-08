@@ -601,3 +601,28 @@ def test_kept_weights_skip_the_unload_before_alignment():
     source = inspect.getsource(pipeline.process)
     assert 'and not job.get("keep_weights")' in source and "CACHE.unload_weights()" in source
     assert '"keep_weights": queue.settings.keep_weights' in inspect.getsource(worker_module.execute)
+
+
+def test_callers_waiting_for_a_transcript_hold_no_upload_slot(queue):
+    """The compatible endpoint waits for its transcript; while two callers wait, a third upload is still taken."""
+    import threading
+
+    queue.settings = replace(queue.settings, job_seconds=3)
+    app = create_app(queue)
+    headers = {"Authorization": f"Bearer {queue.settings.token}"}
+
+    def wait():
+        app.test_client().post("/v1/audio/transcriptions", headers=headers,
+                               data={"file": (io.BytesIO(b"OggSaudio"), "a.ogg"), "model": "large-v3-turbo"})
+
+    waiting = [threading.Thread(target=wait) for _ in range(2)]
+    for t in waiting:
+        t.start()
+    deadline = time.monotonic() + 2
+    while queue.counts()["queued"] < 2 and time.monotonic() < deadline:
+        time.sleep(0.05)
+    r = app.test_client().post("/v1/jobs", headers=headers,
+                               data={"file": (io.BytesIO(b"OggSaudio"), "b.ogg"), "model": "large-v3-turbo"})
+    assert r.status_code == 202
+    for t in waiting:
+        t.join()

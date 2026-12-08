@@ -535,7 +535,10 @@ def safe_members(tar):
 def unpack(package, folder):
     os.makedirs(folder, exist_ok=True)
     with tarfile.open(package, "r:gz") as tar:
-        tar.extractall(folder, members=list(safe_members(tar)))  # noqa: S202 - members checked above
+        # members checked above; the "data" filter of Python 3.12 and later also drops set-user-ID bits and modes
+        # a package never needs
+        extra = {"filter": "data"} if hasattr(tarfile, "data_filter") else {}
+        tar.extractall(folder, members=list(safe_members(tar)), **extra)  # noqa: S202
 
 
 def api_fits(stated, offered):

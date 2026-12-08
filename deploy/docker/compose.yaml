@@ -248,17 +248,15 @@ x-participant-secrets: &participant-secrets
   DIARY_KEY:
   SLACK_WEBHOOK_URL:
 
-# the interviewers' containers (interviewer-a, interviewer-b; Ralf 2026-10-28, E5): sessions, the stored secrets
-# (TOKEN_KEY: the own AI access of whoever asks for suggestions when coding; the names of transcription jobs,
-# app/whisper_jobs.py), what a participant screen needs (PARTICIPANT_TOKEN_KEY), WhisperX, and the address of the
-# operators' channel, without which a page there would report nothing. Not the researchers' session key
-# (RESEARCHER_SESSION_KEY: nobody signs in there, app/cookies.py), no ORCID, Zenodo, platform AI key, mail password,
-# Slack signing secret, cron key, Rechenknecht secret or diary key
+# the interviewers' containers (interviewer-a, interviewer-b; Ralf 2026-10-28, E5): sessions, what a participant
+# screen needs (PARTICIPANT_TOKEN_KEY), WhisperX, and the address of the operators' channel, without which a page there
+# would report nothing. Not TOKEN_KEY, which opens every stored secret: no page there opens one (AI suggestions when
+# coding run only on the main address, app/transcript_coding/ai.py; transcription jobs go to WhisperX with
+# WHISPER_TOKEN). Not the researchers' session key (RESEARCHER_SESSION_KEY: nobody signs in there, app/cookies.py), no
+# ORCID, Zenodo, platform AI key, mail password, Slack signing secret, cron key, Rechenknecht secret or diary key
 x-interviewer-secrets: &interviewer-secrets
   SECRET_KEY:
   SECRET_KEY_FALLBACKS:
-  TOKEN_KEY:
-  TOKEN_KEY_FALLBACKS:
   PARTICIPANT_TOKEN_KEY:
   PARTICIPANT_TOKEN_KEY_FALLBACKS:
   POOL_KEY:
@@ -496,6 +494,12 @@ services:
       # without the mail password (app/mail.py, queued_here) and without the researchers' secrets
       <<: [*app-settings, *interviewer-secrets, *app-fixed]
       SIDE: interviewer                      # answers only what an interviewer link may open (app/hosts.py)
+      # the interviewers' own database role with the rights of app/interviewer_grants.py, once
+      # participant-db-role.sh --interviewer has written INTERVIEWER_DB_USER and INTERVIEWER_DB_PASSWORD to the .env
+      # (isolation/roles.yaml takes the same pair); until then the app's role as above
+      DATABASE_URL: postgresql://${INTERVIEWER_DB_USER:-${DB_APP_USER:?DB_APP_USER missing in the .env (db-app-role.sh)}}:${INTERVIEWER_DB_PASSWORD:-${DB_APP_PASSWORD:?DB_APP_PASSWORD missing in the .env (db-app-role.sh)}}@db/askurious
+      # with the interviewers' own role: the start refuses any other (app/interviewer_grants.py)
+      INTERVIEWER_ROLE_CHECK: ${INTERVIEWER_DB_USER:+1}
     command: ["gunicorn", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "2", "--threads", "8",
               "--timeout", "300", "--graceful-timeout", "60", "--keep-alive", "75", "--max-requests", "1000",
               "--max-requests-jitter", "100", "wsgi:application"]

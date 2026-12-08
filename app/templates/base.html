@@ -129,7 +129,7 @@
           <a href="{{ url_for('ai_access.page') }}" class="nav-ai"{% if request.endpoint == "ai_access.page" %} aria-current="page"{% endif %}>{{ icon("sparkles", 18) }} {{ de_en("KI-Nutzung", "AI usage") }}</a>
           <button type="button" data-theme-toggle data-mode-url="{{ url_for('accounts.display_mode') }}">{{ theme_icons() }} {{ de_en("Hell / Dunkel", "Light / Dark") }}</button>
           <hr>
-          <form method="post" action="{{ url_for('auth.logout') }}">
+          <form method="post" action="{{ url_for('auth.logout') }}" data-sign-out>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button>{{ icon("logout", 18) }} {{ de_en("Abmelden", "Sign out") }}</button>
           </form>
