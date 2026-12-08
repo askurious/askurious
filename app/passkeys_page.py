@@ -5,7 +5,7 @@ import time
 from flask import Blueprint, current_app, flash, redirect, request, session, url_for
 from flask_login import current_user, login_required
 
-from app import passkeys, passkeys_web
+from app import accounts_web, passkeys, passkeys_web
 from app.extensions import db
 from app.lang import de_en
 from app.links import local_path
@@ -293,8 +293,12 @@ def rename(passkey_id):
 @bp.route("/<int:passkey_id>/remove", methods=["POST"])
 @login_required
 def remove(passkey_id):
-    """Remove one passkey. ORCID or the password stay as the way in, so nobody locks themself out with it."""
+    """Remove one passkey. ORCID or the password stay as the way in, so nobody locks themself out with it. Only after
+    a fresh sign-in: a computer left signed in is not enough to take away a way in."""
     row = _own(passkey_id)
+    again = accounts_web.need_fresh(_back())
+    if again is not None:
+        return again
     user = current_user._get_current_object()
     passkeys.remove(row)
     db.session.commit()

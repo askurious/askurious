@@ -8,6 +8,7 @@ from app.models import (
     CoscineConnection,
     GroupJoinLink,
     MemberInvite,
+    OAuthCode,
     ZenodoConnection,
 )
 
@@ -17,7 +18,7 @@ def revoke(user_id):
     Zenodo, Coscine and its own AI access: whoever had the account could have put their own token or a base URL of
     their own there, which would go on receiving data (Abgleich 2026-10-15, AU-2 rest). Returns the names of the
     services it signed out of, for the note to the person (`tell`)."""
-    for model, column in ((ApiToken, ApiToken.user_id),
+    for model, column in ((ApiToken, ApiToken.user_id), (OAuthCode, OAuthCode.user_id),
                           (MemberInvite, MemberInvite.created_by_id),
                           (GroupJoinLink, GroupJoinLink.created_by_id), (AuthToken, AuthToken.user_id)):
         condition = column == user_id

@@ -116,7 +116,11 @@ def bound_elsewhere(token_row, base, path):
 
 
 def set_active(row, active):
+    """Switch a program on or off. Off, its codes not yet exchanged go, and its tokens no longer hold
+    (api_tokens.find) until it is switched on again."""
     row.active = bool(active)
+    if not row.active:
+        db.session.execute(db.delete(OAuthCode).where(OAuthCode.client_id == row.id))
 
 
 def check_request(args, base):

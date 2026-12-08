@@ -18,6 +18,7 @@ from app.models import OAuthClient, OAuthDomain, utcnow
 CACHE_SECONDS = 300
 MAX_DOCUMENT = 20_000  # bytes of a metadata document
 _cache = {}  # address -> (time, document)
+MAX_URL = 500  # the columns oauth_client.metadata_url and oauth_code.redirect_uri hold 500 characters
 
 
 class Refused(Exception):
@@ -61,7 +62,7 @@ def document(url):
     from app import oauth, webservice
 
     parts = urlsplit(url)
-    if (not is_document_id(url) or not parts.hostname or parts.path in ("", "/") or parts.query or parts.fragment
+    if (not is_document_id(url) or len(url) > MAX_URL or not parts.hostname or parts.path in ("", "/") or parts.query or parts.fragment
             or webservice.url_error(url)):
         raise Refused(de_en("Die Kennung des Programms ist keine gültige https-Adresse eines Dokuments.",
                             "The program's identifier is not a valid https address of a document."))
@@ -78,7 +79,7 @@ def document(url):
         found = None
     uris = found.get("redirect_uris") if isinstance(found, dict) else None
     if (not isinstance(found, dict) or found.get("client_id") != url or not isinstance(uris, list) or not uris
-            or len(uris) > 10 or not all(isinstance(u, str) and oauth.redirect_ok(u) for u in uris)):
+            or len(uris) > 10 or not all(isinstance(u, str) and len(u) <= MAX_URL and oauth.redirect_ok(u) for u in uris)):
         raise Refused(de_en("Das Metadaten-Dokument des Programms fehlt oder ist ungültig.",
                             "The program's metadata document is missing or invalid."))
     _cache[url] = (time.monotonic(), found)
