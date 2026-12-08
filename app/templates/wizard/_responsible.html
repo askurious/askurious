@@ -7,7 +7,7 @@
   <span class="label-title">{{ de_en("Verantwortliche Forschende", "Responsible researchers") }}</span>
   <ul class="plain">
     {% for m in survey.members %}{% set key = "u" ~ m.user_id if m.user_id else "m" ~ m.id %}{# items/consent.member_ref #}
-    <li><label class="check"><input type="checkbox" name="researchers" value="{{ key }}" {% if key in c.researchers %}checked{% endif %}> {{ m.display_name }}</label>
+    <li><label class="check"><input type="checkbox" name="researchers" value="{{ key }}" {% if key in c.researchers %}checked{% endif %}> {{ m.display_name }}</label>{% if m.is_former %}<span class="hint">{{ de_en("(nicht mehr beteiligt)", "(no longer involved)") }}</span>{% endif %}
       <label class="consent-aff grow-1 min-180"><span class="hint">{{ de_en("Organisation", "Organisation") }}</span> <input name="aff_{{ m.id }}" value="{{ m.affiliation }}" aria-label="{{ de_en('Einrichtung von {name}', 'Institution of {name}', name=m.display_name) }}"></label></li>
     {% endfor %}
   </ul>

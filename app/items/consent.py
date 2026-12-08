@@ -899,14 +899,17 @@ class Consent(ItemType):
             text = text.replace(mark, value)
         return text
 
-    def template_body(self, item, lang, facts=None):
+    def template_body(self, item, lang, facts=None, former=False):
         """The standard text in the compact style "**Label:** text" (used as AI fallback). facts: other facts than
-        the item's own (masked_facts)."""
-        return "\n\n".join(_compact(p, lang) for p in self._template_parts(item, lang, facts).split("\n\n"))
+        the item's own (masked_facts). former: the layout up to 2026-12-08, the responsible people in the paragraph
+        "Kontakt" (upgrade_body recognises an untouched text of then)."""
+        parts = self._template_parts(item, lang, facts, former).split("\n\n")
+        return "\n\n".join(_compact(p, lang) for p in parts)
 
-    def _template_parts(self, item, lang, facts=None):
+    def _template_parts(self, item, lang, facts=None, former=False):
         """The standard text in `lang`: every sentence through the catalog (ui_catalog.json), so all survey languages
-        get it, the du version included."""
+        get it, the du version included. Who is responsible has a paragraph of its own, "Verantwortlich", before
+        "Kontakt" (2026-12-08: two paragraphs "Kontakt" in one text read as the same heading twice)."""
         f = facts or self.facts(item, lang)
         people = ", ".join(r["name"] + (f" ({r['affiliation']})" if r["affiliation"] else "") for r in f["researchers"])
 
@@ -1154,12 +1157,17 @@ class Consent(ItemType):
                                  "details (e.g. an email address for a raffle). These are stored separately from your "
                                  "answers and cannot be linked to them.")))
         parts.append(self.rights_paragraph(item, lang, f))
-        parts.append(para(tr(lang, "**Kontakt**", "**Contact**"),
-                          tr(lang, "Die Studie verantwortet {people}.", "The study is run by {people}.",
-                             people=people or tr(lang, "[Namen und Einrichtung]", "[names and institution]")),
-                          tr(lang, "Bei Fragen erreichen Sie uns unter {email}.", "If you have questions, contact us at "
-                             "{email}.", email=f["contact_email"]) if f["contact_email"] else "",
-                          joint_sentence(lang, f.get("joint_controllers"), f["contact_email"])))
+        run_by = tr(lang, "Die Studie verantwortet {people}.", "The study is run by {people}.",
+                    people=people or tr(lang, "[Namen und Einrichtung]", "[names and institution]"))
+        ask = tr(lang, "Bei Fragen erreichen Sie uns unter {email}.", "If you have questions, contact us at {email}.",
+                 email=f["contact_email"]) if f["contact_email"] else ""
+        joint = joint_sentence(lang, f.get("joint_controllers"), f["contact_email"])
+        if former:
+            parts.append(para(tr(lang, "**Kontakt**", "**Contact**"), run_by, ask, joint))
+        else:
+            parts.append(para(tr(lang, "**Verantwortlich**", "**Responsible**"), run_by, joint))
+            if ask:  # without an address there is nothing to say yet; shown_body adds one set later
+                parts.append(para(tr(lang, "**Kontakt**", "**Contact**"), ask))
         return "\n\n".join(parts)
 
     def rights_paragraph(self, item, lang, facts=None):
@@ -1180,7 +1188,14 @@ class Consent(ItemType):
         """A draft's text in `lang` with what the standard text says since 2026-10-20 (upgrade_drafts): the sentence
         on anonymity in its careful wording, "not passed on to third parties" only where that holds, and the paragraph
         "Datenverarbeitung und Ihre Rechte" before "Kontakt" (or at the end) unless the text already names a legal
-        basis. An untouched standard text so becomes the new standard text and keeps following the facts."""
+        basis. An untouched standard text so becomes the new standard text and keeps following the facts, also one
+        in the layout up to 2026-12-08 with the responsible people under "Kontakt"."""
+        body = self._upgraded(item, lang, body)
+        return self.template_body(item, lang) if body == self.template_body(item, lang, former=True) else body
+
+    def _upgraded(self, item, lang, body):
+        """upgrade_body without the change of layout of 2026-12-08: the paragraph on rights goes before "Verantwortlich"
+        or, in a text without it, before "Kontakt"."""
         body = body.replace(tr(lang, *FORMER_ANONYMOUS), anonymous_sentence(lang))
         body = body.replace(tr(lang, *FORMER_WITHDRAWAL), tr(lang, *WITHDRAWAL))
         f = self.facts(item, lang)
@@ -1188,14 +1203,15 @@ class Consent(ItemType):
             body = body.replace(tr(lang, *FORMER_USE), tr(lang, *USE))
         if tr(lang, *LEGAL_BASIS) in body or "Art. 6" in body or "6(1)" in body:
             return body
-        parts, head = body.split("\n\n"), tr(lang, "**Kontakt**", "**Contact**").rstrip("*")
-        rights = self.rights_paragraph(item, lang, f)
-        at = next((n for n, p in enumerate(parts) if p.lstrip().startswith(head)), None)
-        if at is None:
-            return body.rstrip("\n") + "\n\n" + _compact(rights, lang)
-        full = parts[at].lstrip()[len(head):].startswith("**\n")  # "**Kontakt**" + line break, not "**Kontakt:** …"
-        parts.insert(at, rights if full else _compact(rights, lang))
-        return "\n\n".join(parts)
+        parts, rights = body.split("\n\n"), self.rights_paragraph(item, lang, f)
+        for head in (tr(lang, "**Verantwortlich**", "**Responsible**"), tr(lang, "**Kontakt**", "**Contact**")):
+            head = head.rstrip("*")
+            at = next((n for n, p in enumerate(parts) if p.lstrip().startswith(head)), None)
+            if at is not None:
+                full = parts[at].lstrip()[len(head):].startswith("**\n")  # "**Kontakt**" + line break, not "**Kontakt:** …"
+                parts.insert(at, rights if full else _compact(rights, lang))
+                return "\n\n".join(parts)
+        return body.rstrip("\n") + "\n\n" + _compact(rights, lang)
 
     def shown_body(self, item, lang):
         """The text participants read: the stored text with the facts that changed since it was written (X43). The
@@ -1277,6 +1293,29 @@ class Consent(ItemType):
         if "[" in item.text("body"):
             problems.append(de_en("Platzhalter [...] im Text ersetzen", "replace the placeholders [...] in the text"))
         return problems
+
+    def former_named(self, item):
+        """Hints for the pre-launch check, fixed in the settings (Einwilligung und Datenschutz), not in the element:
+        a person named as responsible who is no longer part of the survey (left, or account deleted). Never
+        exchanged by itself, since participants agreed under the names they read (accounts.leave_survey keeps
+        them; Ralf 2026-12-08)."""
+        chosen = (item.config or {}).get("researchers") or []
+        return [de_en("„{name}“ ist als verantwortlich genannt, aber nicht mehr an der Befragung beteiligt. Bitte unter "
+                      "Einstellungen › Einwilligung und Datenschutz prüfen.", "“{name}” is named as responsible but is "
+                      "no longer part of the survey. Please check under Settings › Consent and data protection.",
+                      name=m.display_name)
+                for m in item.survey.members if m.is_former and named(m, chosen)]
+
+    def check_warnings(self, item):
+        """A person no longer part of the survey whose name still stands in a text of its own words after they were
+        unticked (former_named says the rest)."""
+        chosen = (item.config or {}).get("researchers") or []
+        texts = " ".join(((item.texts or {}).get(lang) or {}).get("body", "") or "" for lang in item.survey.languages)
+        return [de_en("„{name}“ steht noch im Einwilligungstext, ist aber nicht mehr an der Befragung beteiligt. Bitte "
+                      "den Text prüfen.", "“{name}” still appears in the consent text but is no longer part of the "
+                      "survey. Please check the text.", name=m.display_name)
+                for m in item.survey.members
+                if m.is_former and not named(m, chosen) and m.display_name and m.display_name in texts]
 
     def parse_answer(self, item, form, lang="de", meta=None):
         value = form.get(f"i{item.id}")

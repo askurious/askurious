@@ -394,6 +394,9 @@ def _check_blocks(c):
                                                        named=named(item)), item_id=item.id, block_id=block.id))
             for hint in item.kind.check_warnings(item):
                 findings.append(Finding(WARNING, f"{named(item)}: {hint}", item_id=item.id, block_id=block.id))
+            for hint in item.kind.former_named(item) if item.type == "consent" else ():  # fixed in the settings (W9)
+                findings.append(Finding(WARNING, f"{named(item)}: {hint}", item_id=item.id, block_id=block.id,
+                                        link="surveys.detail", anchor="einwilligung"))
             for col, _ in item.kind.export_columns(item):
                 columns.setdefault(col, []).append(item)
             if item.kind.order_codes(item):  # the shown order (export.columns)
