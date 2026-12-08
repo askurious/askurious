@@ -252,3 +252,17 @@ def test_the_kept_page_carries_the_headers_that_protect_it():
     keep = script[script.index("function keepPage"):script.index("function offlineCopy")]
     copy = script[script.index("function offlineCopy"):script.index('self.addEventListener("fetch"')]
     assert "protection(res.headers" in keep and "protection(res.headers" in copy
+
+
+def test_a_batch_with_numbers_that_are_none_is_refused_not_a_server_error(app, client):
+    import io
+
+    from tests.interview.test_interview import make
+    from tests.interview.test_interview_data import start
+
+    code, _ = make(app, client)
+    rid = start(app, client, code)
+    data = {"meta": json.dumps([{"part": "eins", "seq": 0, "rec": "tab", "start": 0}]),
+            "p0": (io.BytesIO(WEBM), "p0", "audio/webm")}
+    r = client.post(f"/guide/{code}/interviews/{rid}/audio/batch", data=data, content_type="multipart/form-data")
+    assert r.status_code == 400

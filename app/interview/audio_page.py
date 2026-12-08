@@ -93,18 +93,24 @@ def upload_batch(code, rid):
         abort(413)
     mime = (files[0].mimetype or "").split(";")[0].strip().lower()
 
+    def number(value):
+        try:
+            return int(value or 0)
+        except (TypeError, ValueError, OverflowError):
+            abort(400)  # a piece with numbers that are none: refused, not a server error
+
     def work():
         last = 0
         for meta, data in zip(metas, blobs):
             if not isinstance(meta, dict):
                 abort(400)
             rec = re.sub(r"[^a-z0-9]", "", str(meta.get("rec") or "").lower())[:16]
-            part, seq = int(meta.get("part") or 0), int(meta.get("seq") or 0)
+            part, seq = number(meta.get("part")), number(meta.get("seq"))
             start = meta.get("start")
             if start is None:  # the recording device: how long ago its recording began (upload())
-                age = max(0, min(int(meta.get("age") or 0), 86400 * 1000))
+                age = max(0, min(number(meta.get("age")), 86400 * 1000))
                 start = interview_audio.clock(row) - age // 1000
-            last = interview_audio_web.append(survey, row, part, seq, mime, data, int(start), rec)
+            last = interview_audio_web.append(survey, row, part, seq, mime, data, number(start), rec)
         return last
 
     return jsonify(ok=True, next=interview_audio.retried(work), pieces=len(metas))

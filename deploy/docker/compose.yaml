@@ -496,6 +496,12 @@ services:
       # without the mail password (app/mail.py, queued_here) and without the researchers' secrets
       <<: [*app-settings, *interviewer-secrets, *app-fixed]
       SIDE: interviewer                      # answers only what an interviewer link may open (app/hosts.py)
+      # the interviewers' own database role with the rights of app/interviewer_grants.py, once
+      # participant-db-role.sh --interviewer has written INTERVIEWER_DB_USER and INTERVIEWER_DB_PASSWORD to the .env
+      # (isolation/roles.yaml takes the same pair); until then the app's role as above
+      DATABASE_URL: postgresql://${INTERVIEWER_DB_USER:-${DB_APP_USER:?DB_APP_USER missing in the .env (db-app-role.sh)}}:${INTERVIEWER_DB_PASSWORD:-${DB_APP_PASSWORD:?DB_APP_PASSWORD missing in the .env (db-app-role.sh)}}@db/askurious
+      # with the interviewers' own role: the start refuses any other (app/interviewer_grants.py)
+      INTERVIEWER_ROLE_CHECK: ${INTERVIEWER_DB_USER:+1}
     command: ["gunicorn", "--bind", "0.0.0.0:8000", "--worker-class", "gthread", "--workers", "2", "--threads", "8",
               "--timeout", "300", "--graceful-timeout", "60", "--keep-alive", "75", "--max-requests", "1000",
               "--max-requests-jitter", "100", "wsgi:application"]

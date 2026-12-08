@@ -216,3 +216,12 @@ def test_restart_rolls_them_like_the_participants_and_the_other_scripts_know_the
     assert "sed -n 's/^INTERVIEWER_HOST=//p'" in deploy and '"$STATUS_HOST" $interviewer $brands' in deploy
     assert "participant-a participant-b interviewer-a interviewer-b housekeeping" in _read("deploy", "docker", "backup.sh")
     assert '"interviewer-a", "interviewer-b"' in _read("deploy", "docker", "isolation", "transition.py")
+
+
+def test_without_isolation_they_take_their_own_role_once_it_is_set():
+    """As the participants' containers: INTERVIEWER_DB_USER in the .env is enough for the role of
+    app/interviewer_grants.py, and the start checks it; without it the app's role as before."""
+    block = _service("interviewer-a")
+    assert "DATABASE_URL: postgresql://${INTERVIEWER_DB_USER:-${DB_APP_USER:" in block
+    assert "${INTERVIEWER_DB_PASSWORD:-${DB_APP_PASSWORD:" in block
+    assert "INTERVIEWER_ROLE_CHECK: ${INTERVIEWER_DB_USER:+1}" in block

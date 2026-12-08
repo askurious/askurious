@@ -197,3 +197,19 @@ def test_the_maps_of_the_static_files_have_room():
     longest = max(len(key) for key in keys)
     assert (longest + 2 + 7) // 8 * 8 + 8 <= bucket, longest
     assert 2 * len(keys) <= size                                      # this build's files and the previous build's
+
+
+def test_every_door_of_a_sign_in_is_braked_and_its_paths_exist(app):
+    """The passkey sign-in, the code of the second factor and a program's token request share the brake of the
+    sign-in forms (zone ask_signin, POST only); the paths are those of the app."""
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[2] / "deploy" / "docker" / "nginx" / "locations" /
+            "researcher.conf").read_text(encoding="utf-8")
+    line = next(x for x in text.splitlines() if "oauth/token" in x)
+    assert "limit_req zone=ask_signin" in line
+    pattern = re.compile(line.split("location ~ ")[1].split(" {")[0])
+    rules = {r.rule for r in app.url_map.iter_rules()}
+    for path in ("/account/passkeys/sign-in", "/account/passkeys/sign-in/options", "/account/second-factor/code",
+                 "/oauth/token"):
+        assert path in rules and pattern.fullmatch(path), path

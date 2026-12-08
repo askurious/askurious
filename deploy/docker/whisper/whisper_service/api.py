@@ -4,7 +4,7 @@ import re
 import threading
 import time
 
-from flask import Flask, g, jsonify, request
+from flask import Flask, jsonify, request
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from .queue import QueueFull
@@ -24,15 +24,6 @@ def create_app(queue, ready=lambda: True):
         if request.path != "/healthz" and not hmac.compare_digest(
                 request.headers.get("Authorization", "").encode(), f"Bearer {queue.settings.token}".encode()):
             return jsonify(error="unauthorized"), 401
-        if request.method == "POST":
-            if not uploads.acquire(blocking=False):
-                return jsonify(error="busy"), 429
-            g.upload_slot = True
-
-    @app.teardown_request
-    def release(_error):
-        if g.pop("upload_slot", False):
-            uploads.release()
 
     @app.errorhandler(RequestEntityTooLarge)
     def too_large(_error):
@@ -52,16 +43,22 @@ def create_app(queue, ready=lambda: True):
     def submit():
         if not ready():
             return None, (jsonify(error="models_not_ready"), 503)
-        audio = request.files.get("file")
-        if audio is None:
-            return None, (jsonify(error="missing_audio"), 400)
+        # at most two uploads are read at once; the slot is held only while the file is read and queued, not while a
+        # caller of the compatible endpoint waits for its transcript
+        if not uploads.acquire(blocking=False):
+            return None, (jsonify(error="busy"), 429)
         try:
+            audio = request.files.get("file")
+            if audio is None:
+                return None, (jsonify(error="missing_audio"), 400)
             parameters = options(request.form)
             return queue.submit(audio.stream, parameters), None
         except ValueError as error:
             return None, (jsonify(error=str(error)), 400)
         except QueueFull:
             return None, (jsonify(error="queue_full"), 429)
+        finally:
+            uploads.release()
 
     @app.post("/v1/jobs")
     def add():

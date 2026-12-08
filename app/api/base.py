@@ -230,10 +230,16 @@ def pool():
 
 
 def file(body, mimetype, name):
-    """A file as the answer, to be saved under `name`."""
+    """A file as the answer, to be saved under `name` (RFC 6266: a plain ASCII name without quotes, backslashes or
+    separators, and the whole name UTF-8 encoded in filename*; a label typed by an interviewer may hold any of them)."""
+    from urllib.parse import quote
+
     from flask import Response
 
-    return Response(body, mimetype=mimetype, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+    name = str(name)
+    plain = "".join(c if 32 <= ord(c) < 127 and c not in '"\\;' else "_" for c in name)
+    exact = "" if plain == name else f"; filename*=UTF-8''{quote(name, safe='')}"
+    return Response(body, mimetype=mimetype, headers={"Content-Disposition": f'attachment; filename="{plain}"{exact}'})
 
 
 def heavy_answer():

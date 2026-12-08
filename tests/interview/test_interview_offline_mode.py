@@ -242,3 +242,13 @@ def test_a_withdrawn_pack_writes_nothing_into_a_begun_interview(app, client):
     assert r.status_code == 409 and r.json["error"] == "withdrawn"
     with app.app_context():
         assert db.session.scalar(db.select(Response.status).filter_by(survey_id=sid)) != Response.COMPLETED
+
+
+def test_the_end_of_an_offline_interview_lies_between_its_start_and_now(app, client):
+    code, sid = _on(app, client)
+    pack = _pack(client, code, n=1)
+    slot = pack["slots"][0]
+    assert _sync(client, code, pack, slot, finish=True, ended="2099-01-01T00:00:00").status_code == 200
+    with app.app_context():
+        row = db.session.scalar(db.select(Response).filter_by(survey_id=sid))
+        assert row.started_at <= row.completed_at <= utcnow()
