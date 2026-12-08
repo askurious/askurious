@@ -269,3 +269,18 @@ def test_join_and_invitation_links_of_groups_and_organisations(app, client):
     other = _other(app)
     keys = _keys(other.get("/find/index").get_json())
     assert "mark:gruppe-beitrittslink" not in keys and "mark:organisation-einladungslink" not in keys
+
+
+
+def test_two_rows_without_organisation_count_a_pick_once(app, client, monkeypatch):
+    """The unique key does not hold for org_id NULL: two rows made at the same moment still count a pick once."""
+    from app import find
+    from app.models import User
+
+    monkeypatch.setattr(find, "_org", lambda user: None)                 # a person without organisation
+    with app.app_context():
+        db.session.add_all([FindCount(org_id=None, key="tab:editor", n=1), FindCount(org_id=None, key="tab:editor", n=1)])
+        db.session.commit()
+        assert find.pick(db.session.get(User, 1), "tab:editor")
+        db.session.commit()
+        assert db.session.scalar(db.select(db.func.sum(FindCount.n)).where(FindCount.org_id.is_(None))) == 3

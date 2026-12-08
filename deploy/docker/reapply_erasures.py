@@ -66,10 +66,12 @@ import sqlalchemy as sa
 FILE = os.path.join("instance", "reapply-erasures.json")
 CHUNK = 500
 # gone since the dump: revoked, used, signed out or (passkey) removed by the person or a site admin
-TOKENS = ("data_token", "auth_token", "login_session", "passkey")
+TOKENS = ("data_token", "auth_token", "login_session", "passkey", "oauth_code")
 # links and accesses whose row goes when they are revoked, withdrawn or used up: gone again as well
+# (an account signed out everywhere or blocked loses its Zenodo and Coscine connections and its own AI access as well,
+# app/account_access.py; a domain of programs removed by the admins stays removed)
 LINKS = ("agent_token", "api_token", "webhook", "interviewer_access", "board_share", "quota_share", "group_join_link", "sign_up_link",
-         "org_found_link", "member_invite")
+         "org_found_link", "member_invite", "zenodo_connection", "coscine_connection", "ai_access", "oauth_domain")
 # of rows that stayed: the columns that say whether the link or the sign-in still holds, put back as saved
 # (table: (key column, columns)); a column the table does not have is left out
 STATE = {
@@ -79,6 +81,7 @@ STATE = {
     "group_join_link": ("id", ("uses", "expires_at")),
     "sign_up_link": ("id", ("uses", "expires_at")),
     "org_found_link": ("id", ("used_at", "org_id", "used_by_id", "expires_at")),
+    "oauth_client": ("id", ("active",)),  # a program switched off stays off
     "user_login": ("user_id", ("status", "block_reason", "valid_until", "session_version", "locked_until",
                                "hard_locked_at")),
 }
@@ -163,8 +166,13 @@ def _rows(conn, table):
     return [{k: _enc(v) for k, v in row._mapping.items() if k != "id"} for row in conn.execute(sa.select(table))]
 
 
+def _key(table):
+    """The column that names a row: "id", or the primary key of a table without one (ai_access: the account)."""
+    return table.c.id if "id" in table.c else list(table.primary_key.columns)[0]
+
+
 def _ids(conn, tables, name):
-    return {row[0] for row in conn.execute(sa.select(tables[name].c.id))} if name in tables else set()
+    return {row[0] for row in conn.execute(sa.select(_key(tables[name])))} if name in tables else set()
 
 
 def _utc(value):
@@ -342,7 +350,7 @@ def plan_and_apply(conn, tables, data, url=None, remover=None):
         if name in tables and name in (data.get("tokens") or {}):
             extra = _ids(conn, tables, name) - set(data["tokens"][name])
             if extra:
-                _delete(conn, tables[name], tables[name].c.id, extra)
+                _delete(conn, tables[name], _key(tables[name]), extra)
             report["tokens"][name] = len(extra)
 
     _links_and_state(conn, tables, data, report)
@@ -412,7 +420,7 @@ def _links_and_state(conn, tables, data, report):
         if name in tables and name in (data.get("links") or {}):
             extra = _ids(conn, tables, name) - set(data["links"][name])
             if extra:
-                _delete(conn, tables[name], tables[name].c.id, extra)
+                _delete(conn, tables[name], _key(tables[name]), extra)
             report["links"][name] = len(extra)
     for name, saved in (data.get("state") or {}).items():
         if name not in tables or name not in STATE:

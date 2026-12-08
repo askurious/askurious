@@ -60,6 +60,22 @@ def make_pack(survey, access, n, device=None):
 # --- the sync ------------------------------------------------------------------------------------------------------
 
 
+def _refusal(survey, access, data, pack, slot):
+    """(status, body) when the device may not sync this place, else None."""
+    if pack is None or slot is None or pack.get("device") != data.get("device"):
+        return 404, {"ok": False, "error": "unknown"}
+    if access is not None and pack.get("access") != access.id:
+        return 404, {"ok": False, "error": "unknown"}
+    from app import participant_cleanup
+
+    if slot.get("erase") or slot.get("pid") in participant_cleanup.offline_erased(survey.id):
+        return 410, {"ok": False, "error": "erased"}  # its deletion code was used: the device deletes its copy
+    if pack.get("withdrawn"):
+        # a device taken back (lost, stolen) writes nothing more, also not into an interview it began before
+        return 409, {"ok": False, "error": "withdrawn"}
+    return None
+
+
 def sync(survey, access, data):
     """One interview from the device, as a whole and as often as needed: the row is made once (found again by its
     pid), then the state of the view and the forms are stored as the online routes store them; "finish" ends it.
@@ -73,18 +89,17 @@ def sync(survey, access, data):
         return 400, {"ok": False, "error": "bad"}
     interview_offline._hold(survey)
     pack, slot = interview_offline.find_slot(survey, str(data.get("pack") or ""), str(data.get("pid") or ""))
-    if pack is None or slot is None or pack.get("device") != data.get("device"):
-        return 404, {"ok": False, "error": "unknown"}
-    if access is not None and pack.get("access") != access.id:
-        return 404, {"ok": False, "error": "unknown"}
-    from app import participant_cleanup
-
-    if slot.get("erase") or slot.get("pid") in participant_cleanup.offline_erased(survey.id):
-        return 410, {"ok": False, "error": "erased"}  # its deletion code was used: the device deletes its copy
+    refused = _refusal(survey, access, data, pack, slot)
+    if refused is not None:
+        return refused
     row = db.session.scalar(db.select(Response).filter_by(survey_id=survey.id, pid=slot["pid"], is_preview=False))
+    if row is None and slot.get("rid"):
+        # synced before and deleted since (with its deletion code, by the researchers, by a retention period): never
+        # made anew from the device's copy, which it deletes on this answer
+        return 410, {"ok": False, "error": "erased"}
     if row is None:
         if not interview_offline.live(pack):
-            return 409, {"ok": False, "error": "withdrawn" if pack.get("withdrawn") else "expired"}
+            return 409, {"ok": False, "error": "expired"}
         consent = data.get("consent") if isinstance(data.get("consent"), dict) else {}
         if not consent.get("all"):
             return 400, {"ok": False, "error": "consent"}  # no interview without the tick (concept I10), also offline

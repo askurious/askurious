@@ -58,11 +58,13 @@ def _run(row):
     elif row.kind == TRANSCRIPTS:
         from app.transcript_coding import view as transcript_coding_view
 
-        ids = [i for i in payload.get("interviews") or [] if isinstance(i, int)]
-        # only interviews of this survey: a row never reaches the analyses of another one, whoever wrote it
+        ids = {i for i in payload.get("interviews") or [] if isinstance(i, int)}
+        # the interviews named were deleted in the transaction that wrote the row: only ids no participation holds
+        # any more are cleaned, so a row never reaches a living interview; forget_now keeps to the analyses of this
+        # survey, whoever wrote the row
         answers = db.metadata.tables["response"]
-        ids = sorted(set(db.session.scalars(db.select(answers.c.id).where(answers.c.id.in_(ids),
-                                                                          answers.c.survey_id == survey.id))))
+        live = set(db.session.scalars(db.select(answers.c.id).where(answers.c.id.in_(ids)))) if ids else set()
+        ids = sorted(ids - live)
         transcript_coding_view.forget_now([SimpleNamespace(id=i, survey_id=survey.id) for i in ids])
     elif row.kind == OFFLINE:
         from app.interview import offline as interview_offline

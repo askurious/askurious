@@ -105,7 +105,8 @@ def _client(row):
     key = secrets_box.decrypt(row.key_enc, secrets_box.PARTICIPANT)
     if not key:
         raise ai_access.AccessError("key")
-    return ai_access.client(None, base_url=base, key=key, seconds=CALL_TIMEOUT)
+    # counted per access of the survey, not together with every call without a person (AI_CHAT_PARALLEL holds)
+    return ai_access.client(None, base_url=base, key=key, seconds=CALL_TIMEOUT, bucket=("ai_chat", row.id))
 
 
 def access_info(survey):
@@ -282,11 +283,18 @@ def summary(response_id, item_id):
             "crisis": int(any(t.status == "crisis" for t in mine))}
 
 
+# the statuses of a participant's message that count against the limits: sent to the model or on its way. A message
+# refused by a limit, one the model never answered ("error") and one sent while it was busy do not: else every new
+# try at the limit would move the day on, and a failure would use up what the person may still write
+COUNTED = ("ok", "crisis", PENDING)
+
+
 def _count_since(*where, hours=24):
     from app.models import AiChatTurn, utcnow
 
     return db.session.scalar(db.select(db.func.count(AiChatTurn.id)).where(
-        AiChatTurn.role == "user", AiChatTurn.created_at >= utcnow() - timedelta(hours=hours), *where)) or 0
+        AiChatTurn.role == "user", AiChatTurn.status.in_(COUNTED),
+        AiChatTurn.created_at >= utcnow() - timedelta(hours=hours), *where)) or 0
 
 
 def _texts(lang):
@@ -402,7 +410,7 @@ def send(survey, response, item, message, lang):
     if _waiting(response):
         db.session.commit()
         return {"error": words["busy"], "crisis": crisis}, 429
-    done = [t for t in turns(response.id, item.id) if t.role == "user"]
+    done = [t for t in turns(response.id, item.id) if t.role == "user" and t.status in COUNTED]
 
     def refused(key, status):
         _store(response, item, "user", message, status, row, system, ai_privacy.redact(message))
@@ -435,8 +443,12 @@ def send(survey, response, item, message, lang):
         _settle(mine, "crisis" if crisis else "error")
         return {"error": words["error"], "crisis": crisis}, 502
     millis = int((time.monotonic() - started) * 1000)
-    if _settle(mine, "crisis" if crisis else "ok") is None:
+    _one_at_a_time(survey)  # the answer is stored in turn with the limits of other messages
+    settled = _settle(mine, "crisis" if crisis else "ok")
+    if settled is None:
         return {"error": words["error"], "crisis": crisis}, 410  # deleted meanwhile: nothing of it is kept
+    if settled is False:
+        return {"error": words["error"], "crisis": crisis}, 502  # given up meanwhile (_waiting): the late answer goes
     _store(response, item, "assistant", reply, "ok", row, system, tokens=tokens, millis=millis)
     return {"reply": reply, "crisis": crisis, "left": max(kind.max_messages(item) - len(done) - 1, 0)}, 200
 
@@ -444,12 +456,16 @@ def send(survey, response, item, message, lang):
 def _settle(turn_id, status):
     """The participant's message stored as waiting has its outcome: answered ("ok"), not answered ("error"), or
     "crisis" (the hint to help was shown, whatever the model did). It stays in the log either way. Returns the turn,
-    or None when it is gone: the participation was deleted while the model answered."""
+    or None when it is gone: the participation was deleted while the model answered. Returns False when it is no longer waiting: a later request gave it up as failed (_waiting), and a late answer
+    does not overwrite that."""
     from app.models import AiChatTurn
 
     turn = db.session.get(AiChatTurn, turn_id)
-    if turn is not None:
-        turn.status = status
+    if turn is None:
+        return None
+    if turn.status != PENDING:
+        return False
+    turn.status = status
     return turn
 
 

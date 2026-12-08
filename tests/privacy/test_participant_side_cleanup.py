@@ -164,3 +164,23 @@ def test_the_queue_drops_the_waiting_mail_of_an_entry_that_opted_out(app, client
         mailqueue.run(utcnow())
         assert db.session.scalar(db.select(db.func.count(MailOutbox.id)).filter(MailOutbox.sent_at.is_(None))) == 0
     assert len(sent) == before                                              # nothing went out
+
+
+def test_the_housekeeping_cleans_the_memos_of_deleted_interviews_only(app, client, survey):
+    """The interviews a row names were deleted in the same transaction: their memos go, those of a living one stay."""
+    from app.models import CodingMemo, CodingProject
+
+    uid = build(app, client)
+    take(app.test_client(), uid, "etwas")
+    with app.app_context():
+        living = db.session.scalar(db.select(Response.id).filter_by(survey_id=1, is_preview=False))
+        project = CodingProject(survey_id=1, name="Analyse")
+        db.session.add(project)
+        db.session.flush()
+        gone = living + 1000                                                 # a participation deleted meanwhile
+        for rid in (gone, living):
+            db.session.add(CodingMemo(project_id=project.id, kind=CodingMemo.INTERVIEW, response_id=rid, text="Notiz"))
+        participant_cleanup.queue(participant_cleanup.TRANSCRIPTS, 1, {"interviews": [gone, living]})
+        db.session.commit()
+        assert participant_cleanup.drain() == 1
+        assert db.session.scalars(db.select(CodingMemo.response_id)).all() == [living]

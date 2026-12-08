@@ -870,7 +870,8 @@ def chat(uid, item_id):
     body = request.get_json(silent=True) if request.is_json else None
     message = (body or {}).get("message") if isinstance(body, dict) else request.form.get("message")
     out, status = ai_chat.send(survey, response, item, message if isinstance(message, str) else "", lang)
-    participate.seen(response)
+    if status != 410:  # 410: the participation was deleted while the model answered, there is nothing to mark
+        participate.seen(response)
     db.session.commit()
     return jsonify(out), status
 
