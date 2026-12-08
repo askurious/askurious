@@ -194,7 +194,8 @@ def test_standard_consent_text_in_every_language(app, client, survey):
         es = Consent().template_body(item, "es")
         du = Consent().template_body(item, "de-du")
     assert es.startswith("**¿De qué trata este estudio?**") and "**Anonimato y protección de datos:**" in es
-    assert "**Contacto:**" in es and "Responsable del estudio" in es and "The study" not in es
+    # who is responsible apart from the contact (2026-12-08); no address in this survey, so no paragraph "Contacto"
+    assert "**Responsables:** El estudio está a cargo de" in es and "**Contacto" not in es and "The study" not in es
     assert "Deine Teilnahme ist freiwillig." in du and not SIE.search(du)
 
 

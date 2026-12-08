@@ -540,7 +540,9 @@ Sections, in this order; include a section only when its condition holds:
 9. Ethics, only if ethics_approval is given: the study was reviewed by an ethics committee (name the committee and
    reference if the value is text). Never claim an approval otherwise.
 10. Compensation: as given; if it says none, say briefly that there is no compensation.
-11. Contact: the responsible researchers with their affiliations, and contact_email for questions.
+11. Responsible: the responsible researchers with their affiliations (and, if joint_controllers is given, that these
+   institutions are joint controllers). Label it as responsible, not as contact.
+12. Contact: contact_email for questions. Use the label for contact only here, once.
 
 The names and affiliations of the researchers and the contact email are given as stand-ins in double square
 brackets ([[NAME_1]], [[AFFILIATION_1]], [[CONTACT_EMAIL]]). Write them into the text exactly as they are, e.g.

@@ -8954,3 +8954,10 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 ## 2026-12-07: Testdurchläufe speichern – Text nennt den Pretest-Link
 
 - Die Option „Testdurchläufe der Vorschau speichern“ galt schon immer auch für den Pretest-Link (derselbe Ablauf in editor/preview_web.py); der Text sagt es jetzt: „Testdurchläufe aus Vorschau und Pretest-Link speichern“, Hinweis „ohne diese Option bleibt je Gerät nur der letzte Testdurchlauf“ (en mit). Handbuch build.md (de/en) ein Satz.
+
+## 2026-12-08: Verantwortliche in der Einwilligung
+
+- Anlass: In einer Einwilligung stand die Person, die die Befragung angelegt hatte, als verantwortlich, obwohl sie nicht mehr beteiligt war. Das ist gewollt (wer eine Befragung mit echten Teilnahmen verlässt, bleibt als Name stehen, accounts.leave_survey), war aber nirgends zu sehen.
+- Einstellungen › Einwilligung und Datenschutz: ausgeschiedene Personen tragen „(nicht mehr beteiligt)“. Die Startprüfung warnt (sperrt nicht), wenn eine angekreuzte Person nicht mehr beteiligt ist (Link zu den Einstellungen), oder wenn ihr Name noch in einem eigenen Text steht. Nichts wird von selbst ausgetauscht.
+- Standardtext: eigener Absatz „Verantwortlich“ (Namen, gemeinsame Verantwortliche) vor „Kontakt“ (nur die Adresse, nur wenn gesetzt). KI-Entwurf entsprechend. Unveränderte Standardtexte von Entwürfen in der alten Form werden beim Start umgestellt (upgrade_body); laufende Befragungen behalten ihren Text. Satz „The study is run by“ in es/fr/it/pl/ru/tr/zh-Hans/pt als ganzer Satz, damit er nicht die Überschrift wiederholt.
+- Handbuch build.md (de/en): Zeile „Verantwortliche Forschende“. Tests: tests/privacy/test_consent_responsible.py.

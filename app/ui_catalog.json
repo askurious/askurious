@@ -133,6 +133,18 @@
   "pt": "**Contacto**",
   "ar": "**التواصل**"
  },
+ "**Responsible**": {
+  "es": "**Responsables**",
+  "fr": "**Responsables**",
+  "it": "**Responsabili**",
+  "pl": "**Odpowiedzialni**",
+  "ru": "**Ответственные**",
+  "tr": "**Sorumlular**",
+  "zh-Hans": "**负责人**",
+  "nl": "**Verantwoordelijk**",
+  "pt": "**Responsáveis**",
+  "ar": "**المسؤولون**"
+ },
  "**Ethics review**": {
   "es": "**Revisión ética**",
   "fr": "**Examen éthique**",
@@ -1585,15 +1597,15 @@
   "ar": "تمت مراجعة الدراسة من قِبل لجنة أخلاقيات{ref}."
  },
  "The study is run by {people}.": {
-  "es": "Responsable del estudio: {people}.",
-  "fr": "Responsable de l'étude : {people}.",
-  "it": "Responsabile dello studio: {people}.",
-  "pl": "Za badanie odpowiada: {people}.",
-  "ru": "Ответственные за исследование: {people}.",
-  "tr": "Çalışmanın sorumlusu: {people}.",
-  "zh-Hans": "研究负责人：{people}。",
+  "es": "El estudio está a cargo de {people}.",
+  "fr": "L'étude est menée par {people}.",
+  "it": "Lo studio è condotto da {people}.",
+  "pl": "Badanie prowadzi {people}.",
+  "ru": "Исследование проводит {people}.",
+  "tr": "Çalışmayı {people} yürütmektedir.",
+  "zh-Hans": "本研究由{people}负责。",
   "nl": "Het onderzoek wordt uitgevoerd door {people}.",
-  "pt": "Responsáveis pelo estudo: {people}.",
+  "pt": "O estudo é conduzido por {people}.",
   "ar": "يتولى إجراء الدراسة: {people}."
  },
  "The survey appears light or dark, following the setting of your device; we record which of the two you saw.": {
