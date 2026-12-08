@@ -308,6 +308,9 @@ def test_monitoring_for_site_admins_only(app, client, survey, monkeypatch):
     assert {"now", "days", "hours", "quarters", "active"} <= set(body)
     assert body["services"] == [{"key": "web", "state": "ok"}] and body["org"] is None     # the whole platform
     assert set(body["last_week"]) == {"done", "opened"} and isinstance(body["orgs"], list)
+    # the feedback only as counts, only for the whole platform (Ralf 2026-12-08)
+    assert set(body["feedback"]["open"]) == {"error", "annoying", "suggestion", "complaint"}
+    assert len(body["feedback"]["new"]) == 7
     _, other = _create(client, name="Skript", scopes=("surveys:read",))
     assert _get(api, "/monitoring", other).status_code == 403                          # the scope is needed
     assert _get(api, "/monitoring?org=999", token).status_code == 404                  # a site admin may name one
@@ -321,7 +324,8 @@ def test_monitoring_for_site_admins_only(app, client, survey, monkeypatch):
         own_id, foreign_id = own.id, foreign.id
     listed = {o["id"] for o in _get(api, "/monitoring", token).get_json()["orgs"]}
     assert own_id in listed and foreign_id not in listed
-    assert _get(api, f"/monitoring?org={foreign_id}", token).status_code == 200      # still readable when named
+    named = _get(api, f"/monitoring?org={foreign_id}", token)
+    assert named.status_code == 200 and named.get_json()["feedback"] is None        # still readable when named
     with app.app_context():
         admin = db.session.scalar(db.select(User).filter_by(orcid="0000-0000-0000-001X"))
         db.session.execute(db.delete(OrganisationMember).where(OrganisationMember.org_id == own_id))
@@ -349,6 +353,7 @@ def test_monitoring_for_site_admins_only(app, client, survey, monkeypatch):
     _, mine = _create(client, name="Display", scopes=("monitoring:read",))
     r = _get(api, "/monitoring", mine)
     assert r.status_code == 200 and r.get_json()["org"] == {"id": org_id, "name": "Institut"}
+    assert r.get_json()["feedback"] is None                                            # not for an organisation
     assert r.get_json()["orgs"] == [{"id": org_id, "name": "Institut"}]                 # only their own
     assert _get(api, f"/monitoring?org={org_id + 1}", mine).status_code == 403          # not another organisation
     assert _get(api, "/monitoring?org=x", mine).status_code == 400

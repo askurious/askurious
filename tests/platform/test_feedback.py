@@ -1,5 +1,27 @@
+from datetime import datetime
+
 from app.extensions import db
 from app.models import Feedback
+
+
+def test_display_counts_are_numbers_by_kind_and_local_day(app):
+    """The desk display's feedback (/api/v1/monitoring, Ralf 2026-12-08): open ones per kind (scale suggestions are
+    suggestions, done ones not counted) and the new ones of the last 7 local days, today last."""
+    from app import feedback
+
+    now = datetime(2026, 12, 8, 12, 0)
+    rows = [(3, "new", "", datetime(2026, 12, 7, 23, 30)),    # 00:30 in Berlin: today
+            (2, "new", "", datetime(2026, 12, 2, 0, 0)),      # 01:00 in Berlin on 2 December: the first day
+            (1, "new", Feedback.SCALE_TAG, datetime(2026, 12, 5, 9, 0)),
+            (Feedback.COMPLAINT, "done", "", datetime(2026, 12, 8, 10, 0)),
+            (1, "new", "", datetime(2026, 11, 30, 12, 0))]   # before the 7 days, still open
+    with app.app_context():
+        for severity, status, tag, created in rows:
+            db.session.add(Feedback(severity=severity, status=status, tag=tag, message="x", created_at=created))
+        db.session.commit()
+        counts = feedback.display_counts(now)
+    assert counts == {"open": {"error": 1, "annoying": 1, "suggestion": 2, "complaint": 0},
+                      "new": [1, 0, 0, 1, 0, 0, 2]}
 
 
 def test_feedback_dialog_submit_and_admin_list(app, client):

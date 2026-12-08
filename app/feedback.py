@@ -2,12 +2,14 @@
 operator (admins) reads and closes them on /feedback/. Suggestions for new scales come from
 the Konstrukte page and are filed with the tag "Scale suggestion"."""
 import re
+from datetime import time as clock
+from datetime import timedelta
 
 from app import lang, mail
 from app.extensions import db
 from app.lang import de_en
 from app.models import Feedback, UserLogin, utcnow
-from app.timeutil import fmt
+from app.timeutil import fmt, local_to_utc, local_today, to_local
 
 PER_DAY = 50  # per person; the list is read by people
 
@@ -53,6 +55,32 @@ def open_count():
     return db.session.scalar(db.select(db.func.count(Feedback.id)).filter(Feedback.status == "new")) or 0
 
 
+# the kinds of feedback by severity, as the desk display names them (Feedback.SEVERITIES)
+DISPLAY_KINDS = {3: "error", 2: "annoying", 1: "suggestion", Feedback.COMPLAINT: "complaint"}
+DISPLAY_DAYS = 7
+
+
+def display_counts(now=None):
+    """Only counts, for the desk display of the site admins (/api/v1/monitoring, Ralf 2026-12-08): the open feedback
+    per kind (scale suggestions count as suggestions) and the new feedback of each of the last DISPLAY_DAYS local days,
+    today last. Never a text, page, name or contact. now: naive UTC."""
+    now = now or utcnow()
+    open_ = dict.fromkeys(DISPLAY_KINDS.values(), 0)
+    for severity, n in db.session.execute(db.select(Feedback.severity, db.func.count(Feedback.id))
+                                          .filter(Feedback.status == "new").group_by(Feedback.severity)):
+        if severity in DISPLAY_KINDS:
+            open_[DISPLAY_KINDS[severity]] += n
+    today = local_today(now)
+    first = today - timedelta(days=DISPLAY_DAYS - 1)
+    new = [0] * DISPLAY_DAYS
+    for created in db.session.scalars(db.select(Feedback.created_at).filter(
+            Feedback.created_at >= local_to_utc(first, clock(0)), Feedback.created_at <= now)):
+        day = (to_local(created).date() - first).days
+        if 0 <= day < DISPLAY_DAYS:
+            new[day] += 1
+    return {"open": open_, "new": new}
+
+
 CONTACT_YEARS = 3  # name and address of a settled complaint go after this many years (Ralf 2026-11-12)
 
 
@@ -60,8 +88,6 @@ def forget_contacts(now=None):
     """Hourly (lifecycle._rare_sweeps): the name and address of complaints settled CONTACT_YEARS ago are emptied; the
     complaint itself, its decision and case number stay as the record. A complaint settled before 0122 gets its
     settling time now, so its three years start at the first look. Returns how many were emptied."""
-    from datetime import timedelta
-
     now = now or utcnow()
     rows = db.session.scalars(db.select(Feedback).where(Feedback.severity == Feedback.COMPLAINT,
                                                         Feedback.status == "done")).all()

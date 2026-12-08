@@ -5,7 +5,7 @@ still is such an admin: a site admin reads the whole platform or, with ?org=, on
 organisation reads that organisation (with ?org= when they are the admin of several). Ralf, 2026-12-05."""
 from flask import jsonify, request
 
-from app import monitoring_feed, orgs
+from app import feedback, monitoring_feed, orgs
 from app.api.base import Problem, bp, token_user
 from app.api.registry import Param, doc
 from app.extensions import db
@@ -56,14 +56,18 @@ def _organisation(user):
 @bp.get("/monitoring")
 @doc("monitoring", "monitoring:read", "Nutzung als Zählungen (31 Tage, 168 Stunden, 96 Viertelstunden, laufende "
      "Teilnahmen, derselbe Tag vor einer Woche bis zur selben Uhrzeit) und Zustand der Dienste: der ganzen Plattform für "
-     "ihre Admins, einer Organisation für deren Admins; dazu die Organisationen, die die Person administriert",
+     "ihre Admins, einer Organisation für deren Admins; dazu die Organisationen, die die Person administriert; für die "
+     "ganze Plattform auch die Rückmeldungen als Zahlen („feedback“: offene je Art, neue der letzten 7 Tage), sonst null",
      "Use as counts (31 days, 168 hours, 96 quarter hours, participations running, the same day a week ago until the "
      "same time) and the state of the services: of the whole platform for its admins, of an organisation for its "
-     "admins; with the organisations the person administers", params=(ORG,), survey=False)
+     "admins; with the organisations the person administers; for the whole platform also the feedback as counts "
+     "(“feedback”: open per kind, new in the last 7 days), otherwise null", params=(ORG,), survey=False)
 def monitoring():
     user = token_user()
     org_id, name = _organisation(user)
     answer = jsonify({**monitoring_feed.api_answer(org_id), "org": None if org_id is None else {"id": org_id, "name": name},
-                      "orgs": _readable(user)})
+                      "orgs": _readable(user),
+                      # only counts, only for the whole platform (Ralf 2026-12-08)
+                      "feedback": feedback.display_counts() if org_id is None else None})
     db.session.commit()  # the token's last use and the counted request (api.base._guard)
     return answer
