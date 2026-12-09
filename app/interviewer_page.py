@@ -254,12 +254,13 @@ def start(code):
         if interviewer.current(survey) is not None:
             return redirect(url_for("interviewer.home", code=survey.code))
         return render_template("interviewer/start.html", survey=survey, problem=None, hints=interviewer.HINTS_VERSION)
-    if not limits.allow_interviewer_try(count=False):
-        return _refused(survey, de_en("Zu viele Versuche. Bitte später erneut öffnen.", "Too many attempts. Please open it again later."), 429)
     key = request.form.get("key", "").strip()
     access = interviewer.access_of_key(key)
     if access is None or access.survey_id != survey.id:
-        limits.allow_interviewer_try()
+        # only a key that leads nowhere counts and is braked: a valid link always goes through, also from an address
+        # many share (a university's network) and when the counter cannot count (it then refuses; 2026-12-09)
+        if not limits.allow_interviewer_try():
+            return _refused(survey, de_en("Zu viele Versuche. Bitte später erneut öffnen.", "Too many attempts. Please open it again later."), 429)
         security_log.event("interviewer_link_refused", target=survey.code, reason="unknown")
         return _refused(survey, de_en("Dieser Link gilt nicht (mehr). Bitte bei den Forschenden einen neuen erbitten.",
                                       "This link is not (or no longer) valid. Please ask the researchers for a new one."), 404)
