@@ -66,6 +66,10 @@ GRANTS = {
                        "transcription when the service cannot be told directly"),
     "mail_outbox": (participant_grants.GRANTS["mail_outbox"][0], "SIDE=interviewer leaves a mail in the queue for the "
                     "housekeeping instead of sending it (app/mail.py, queued_here)"),
+    # the counter of wrong interviewer keys (limits.allow_interviewer_try): without it every attempt on the
+    # interviewers' address was refused as "too many" (2026-12-09); the sweep that deletes old rows runs elsewhere
+    "rate_hit": (("SELECT", "INSERT"), "the count of interviewer links that lead nowhere, per sender (a keyed digest, "
+                 "never the address), against guessing"),
     "background_job": (participant_grants.GRANTS["background_job"][0], "SIDE=interviewer leaves a message about an "
                        "error for the container jobs (app/notify.py, app/background_jobs.py)"),
 }

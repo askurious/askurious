@@ -177,8 +177,9 @@ def _take_shared(kind, key, limit, window, count=True):
                     con.execute(db.text("SELECT pg_advisory_xact_lock(:key)"), {"key": lock})
                 elif con.dialect.name == "sqlite":
                     # A harmless write starts the driver's transaction and takes its write lock
-                    # before reading; no initial savepoint that SQLite might commit independently.
-                    con.execute(RateHit.__table__.delete().where(db.false()))
+                    # before reading; no initial savepoint that SQLite might commit independently. Marked
+                    # sqlite_only: the restricted roles of PostgreSQL need no DELETE for it (tests/helpers/*_sql.py)
+                    con.execute(RateHit.__table__.delete().where(db.false()).execution_options(sqlite_only=True))
                 else:
                     raise RuntimeError("Unsupported rate-limit database")
             now = time.time()  # after any lock wait, so the sliding window uses the actual admission time
