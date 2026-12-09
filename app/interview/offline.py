@@ -38,16 +38,23 @@ MAX_LIVE_PACKS_EACH = 10  # per researcher or interviewer link
 
 
 def offered(survey, access=None):
-    """The feature for whoever asks: a researcher, an interviewer whose link was made by one who may still edit the
-    guide (as the participant screen, app/interview/screen.offered)."""
+    """The feature for whoever asks: a researcher, an interviewer whose link was made by one who is still on the
+    guide's team as editor or admin.
+
+    Only the guide's own team list counts here, not the maker's account (survey.can): an interviewer's link is
+    answered on the interviewers' address, whose database role may not read sign-ins, organisations or groups
+    (app/interviewer_grants.py, FORBIDDEN). survey.can read them and ended the interviewer's pages in an error
+    (2026-12-09). A maker who edits through a group share only gives the offline mode to their links once they are on
+    the team list themselves."""
     from app import interviewer
-    from app.models import User
 
     access = access if access is not None else interviewer.actor(survey)
     if access is None:
         return True
-    creator = db.session.get(User, access.created_by_id) if access.created_by_id else None
-    return creator is not None and survey.can(creator, "editor")
+    if not access.created_by_id:
+        return False
+    member = next((m for m in survey.members if m.user_id == access.created_by_id), None)
+    return member is not None and member.role in ("editor", "admin")
 
 
 def switched_on(survey):
