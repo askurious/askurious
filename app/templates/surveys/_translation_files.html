@@ -1,0 +1,76 @@
+{# The dialogs of "Exportieren …" and "Einlesen …" on the tab "Übersetzung" (app/translation_files.py, concept
+   uebersetzung-extern-konzept.md): the export as a form that downloads, the upload, and the preview of what a file
+   would change, shown at once after the upload; nothing is stored before "N Texte übernehmen". #}
+{% from "surveys/_export_rows.html" import dialog %}
+{% from "_macros.html" import csrf %}
+{% from "_icons.html" import icon %}
+{% set target_name = names.get(target, target) %}
+{% call dialog("tr-export", de_en("Übersetzung exportieren: {lang}", "Export translation: {lang}", lang=target_name)) %}
+<form method="get" action="{{ url_for('translations.export', survey_id=survey.id) }}" class="trf-form">
+  <input type="hidden" name="lang" value="{{ target }}">
+  <fieldset class="trf-choice"><legend>{{ de_en("Texte", "Texts") }}</legend>
+    <label><input type="radio" name="scope" value="open" checked> <span>{{ de_en("Nur Offenes", "Only what is open") }} ({{ export_n.open }})
+      <small class="muted">{{ de_en("fehlt, zu prüfen, KI ungeprüft", "missing, to check, AI unchecked") }}</small></span></label>
+    <label><input type="radio" name="scope" value="all"> <span>{{ de_en("Alle Texte", "All texts") }} ({{ export_n.all }})
+      <small class="muted">{{ de_en("auch schon Übersetztes, zum Gegenlesen", "also what is translated, for proofreading") }}</small></span></label>
+  </fieldset>
+  <p class="muted small">{{ de_en("Eine Excel-Datei (.xlsx) für die Zielsprache {lang}. Nur die Spalte „Übersetzung“ ist beschreibbar; das Blatt „Info“ nennt die Regeln für Übersetzerinnen und Übersetzer. Validierte Fassungen, Vorgaben und Instrumente, deren Wortlaut nicht weitergegeben werden darf, sind nie in der Datei.", "An Excel file (.xlsx) for the target language {lang}. Only the column “Translation” can be written in; the sheet “Info” names the rules for translators. Validated versions, standard wordings and instruments whose wording may not be passed on are never in the file.", lang=target_name) }}</p>
+  <div class="form-actions"><button class="button" data-dialog-close>{{ icon("download", 16) }} {{ de_en("Exportieren", "Export") }}</button>
+    <button type="button" class="button button-secondary" data-dialog-close>{{ de_en("Abbrechen", "Cancel") }}</button></div>
+</form>
+{% endcall %}
+
+{% call dialog("tr-import", de_en("Übersetzung einlesen: {lang}", "Read in translation: {lang}", lang=target_name), open=import_error is defined) %}
+{% if import_error is defined %}<p class="flash flash-error" role="alert">{{ import_error }}</p>{% endif %}
+{% if can_import %}
+<form method="post" enctype="multipart/form-data" action="{{ url_for('translations.read_in', survey_id=survey.id, lang=target) }}" class="trf-form">
+  {{ csrf() }}
+  <label for="trf-file">{{ de_en("Datei aus „Exportieren“ (.xlsx)", "File from “Export” (.xlsx)") }}</label>
+  <input type="file" id="trf-file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+  <p class="muted small">{{ de_en("Die Datei muss zu dieser Befragung und Sprache gehören. Sie sehen zuerst eine Vorschau; nichts wird übernommen, bevor Sie sie bestätigen. Leere Zellen ändern nichts.", "The file must belong to this survey and language. You first see a preview; nothing is taken before you confirm it. Empty cells change nothing.") }}</p>
+  <div class="form-actions"><button class="button">{{ de_en("Weiter", "Next") }}</button>
+    <button type="button" class="button button-secondary" data-dialog-close>{{ de_en("Abbrechen", "Cancel") }}</button></div>
+</form>
+{% else %}
+<p>{{ de_en("Die Befragung ist geschlossen: Übersetzungen lassen sich nur noch exportieren.", "The survey is closed: translations can only be exported now.") }}</p>
+<div class="form-actions"><button type="button" class="button button-secondary" data-dialog-close>{{ de_en("Schließen", "Close") }}</button></div>
+{% endif %}
+{% endcall %}
+
+{% if preview is defined %}
+{% set p = preview.plan %}
+{% call dialog("tr-preview", de_en("Vorschau: {file}", "Preview: {file}", file=preview.filename), open=true, wide=true) %}
+<div class="trf-counts">
+  <span class="tr-chip">{{ de_en("neu", "new") }} <b>{{ p.counts.new }}</b></span>
+  <span class="tr-chip">{{ de_en("geändert", "changed") }} <b>{{ p.counts.changed }}</b></span>
+  <span class="tr-chip">{{ de_en("gleich", "the same") }} <b>{{ p.counts.same }}</b></span>
+  <span class="tr-chip">{{ de_en("übersprungen", "skipped") }} <b>{{ p.counts.skipped }}</b></span>
+</div>
+{% if preview.running and p.take %}<p class="trf-live">{{ de_en("Die Befragung läuft: Teilnehmende sehen die Texte sofort.", "The survey is running: participants see the texts at once.") }}</p>{% endif %}
+{% if p.shown %}
+<div class="res-scroll"><table class="trf-table">
+  <thead><tr><th>{{ de_en("Zeile", "Row") }}</th><th>{{ de_en("Ort", "Place") }}</th><th>{{ de_en("Text", "Text") }}</th><th>{{ de_en("Ergebnis", "Result") }}</th></tr></thead>
+  <tbody>
+  {% for x in p.shown %}
+  <tr class="is-{{ x.outcome }}">
+    <td>{{ x.line }}</td><td>{{ x.where }}</td>
+    <td>{% if x.diff %}<span class="tr-diff">{{ x.diff }}</span>{% elif x.outcome == "new" %}<ins>{{ x.text }}</ins>{% else %}{{ x.text or "–" }}{% endif %}
+      {% for h in x.hints %}<br><span class="trf-hint">{{ h }}</span>{% endfor %}</td>
+    <td>{% if x.outcome == "skipped" %}<span class="trf-why">{{ de_en("übersprungen", "skipped") }}: {{ x.reason }}</span>
+      {% elif x.stale %}<span class="tr-status is-changed">{{ de_en("neu, zu prüfen", "new, to check") if x.outcome == "new" else de_en("geändert, zu prüfen", "changed, to check") }}</span>
+      {% else %}<span class="tr-status is-ok">{{ de_en("neu", "new") if x.outcome == "new" else de_en("geändert", "changed") }}</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% if p.more %}<p class="muted small">{{ de_en("… und {n} weitere Zeilen.", "… and {n} more rows.", n=p.more) }}</p>{% endif %}
+{% endif %}
+<form method="post" action="{{ url_for('translations.take_file', survey_id=survey.id, lang=target) }}">
+  {{ csrf() }}<input type="hidden" name="token" value="{{ preview.token }}">
+  <div class="form-actions">
+    <button class="button" {% if not p.take %}disabled{% endif %}>{{ de_en("1 Text übernehmen", "Take 1 text") if p.take|length == 1 else de_en("{n} Texte übernehmen", "Take {n} texts", n=p.take|length) }}</button>
+    <button type="button" class="button button-secondary" data-dialog-close>{{ de_en("Abbrechen", "Cancel") }}</button></div>
+  <p class="muted small">{{ de_en("Übernommenes gilt als „übersetzt“ und lässt sich in einem Schritt rückgängig machen.", "What is taken counts as “translated” and can be undone in one step.") }}</p>
+</form>
+{% endcall %}
+{% endif %}

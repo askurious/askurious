@@ -303,6 +303,12 @@ Every text of the survey in the source language next to its translation, with a 
 Structure (codes, options, scale points) is edited only in the source language; other languages are pure translation layers with a fall-back to the source language.
 "Translate everything open with AI" fills the gaps; AI translations stay "AI, unchecked" until a person confirms or edits them.
 Validated instruments use their own published version in the target language where there is one.
+"Export …" puts out the texts of the chosen target language as an Excel file, only what is open (missing, to check, AI unchecked) or all texts, for example for a translation agency.
+In the file only the column "Translation" can be written in; the sheet "Info" names the rules. Validated versions, standard wordings and instruments whose wording may not be passed on are never in it.
+"Read in …" takes the edited file back: first a preview shows per row what is new, changed, the same or skipped and why; only "Take N texts" saves, as one step that can be undone.
+A file of another survey or language is refused, an empty cell changes nothing, and a row whose placeholders {{…}} do not match the source is skipped.
+If the source text changed since the export, the translation is still taken but then stands at "to check".
+Reading in works in drafts and running surveys (participants see the texts there at once); a closed survey can only be exported.
 
 **Why.**
 One logic, many language layers (decision of 2026-09-26): a change to the questionnaire cannot make two language versions drift apart, and the data of all languages land in the same columns.

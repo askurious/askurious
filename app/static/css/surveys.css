@@ -106,6 +106,19 @@ p.start-check { margin: 0 0 12px; }
 /* the completion code of a participant pool (panel.completion_code): up to 64 characters, monospaced */
 .panel-code-input { max-width: 32em; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .pool-open { margin: 4px 0 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+/* the texts as a file and back (surveys/_translation_files.html): choices, counts, the preview table */
+.trf-form { display: grid; gap: 10px; }
+.trf-choice { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.trf-choice legend { font-weight: 600; margin-bottom: 4px; }
+.trf-choice label { display: flex; gap: 8px; align-items: flex-start; }
+.trf-choice small { display: block; }
+.trf-counts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.trf-live { border-left: 3px solid var(--warn-bar); background: var(--warn-soft); padding: 6px 10px; border-radius: 0 6px 6px 0; }
+.trf-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.trf-table th, .trf-table td { border-bottom: 1px solid var(--border); padding: 5px 7px; text-align: left; vertical-align: top; }
+.trf-table ins { text-decoration: none; background: var(--ok-soft); border-radius: 3px; }
+.trf-hint { color: var(--warn); font-size: 0.85rem; }
+.trf-why { color: var(--danger); font-size: 0.9rem; }
 .link-rules-head { margin: 14px 0 4px; font-size: 0.95rem; }
 .link-rule { padding: 8px 0 4px; border-top: 1px solid var(--border); }
 .link-rule-word { flex: 0 0 2.6em; color: var(--muted); font-size: 0.85rem; }

@@ -189,8 +189,8 @@ ADMIN_STEP_NODES = {"consent-facts"}
 def section_role(section):
     """The role that changes a section of the settings page: "editor" if its route is open to "Bearbeiten"
     (EDIT_ENDPOINTS), else "admin" (also for a section this list does not know)."""
-    if section in ("quality", "weighting"):  # the page "Qualitätssicherung" (undo part "settings:quality") and the
-        return "editor"                       # weighting on the page "Quoten": open to "Bearbeiten"
+    if section in ("quality", "weighting", "titles"):  # the page "Qualitätssicherung" (undo part "settings:quality"),
+        return "editor"  # the weighting on the page "Quoten" and the translated title (tab "Übersetzung"): open to "Bearbeiten"
     return "editor" if SECTION_ENDPOINTS.get(section) in EDIT_ENDPOINTS else "admin"
 
 
