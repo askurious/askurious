@@ -14,7 +14,13 @@
     <label><input type="radio" name="scope" value="all"> <span>{{ de_en("Alle Texte", "All texts") }} ({{ export_n.all }})
       <small class="muted">{{ de_en("auch schon Übersetztes, zum Gegenlesen", "also what is translated, for proofreading") }}</small></span></label>
   </fieldset>
-  <p class="muted small">{{ de_en("Eine Excel-Datei (.xlsx) für die Zielsprache {lang}. Nur die Spalte „Übersetzung“ ist beschreibbar; das Blatt „Info“ nennt die Regeln für Übersetzerinnen und Übersetzer. Validierte Fassungen, Vorgaben und Instrumente, deren Wortlaut nicht weitergegeben werden darf, sind nie in der Datei.", "An Excel file (.xlsx) for the target language {lang}. Only the column “Translation” can be written in; the sheet “Info” names the rules for translators. Validated versions, standard wordings and instruments whose wording may not be passed on are never in the file.", lang=target_name) }}</p>
+  <fieldset class="trf-choice"><legend>{{ de_en("Format", "Format") }}</legend>
+    <label><input type="radio" name="format" value="xlsx" checked> <span>{{ de_en("Excel (.xlsx)", "Excel (.xlsx)") }}
+      <small class="muted">{{ de_en("zum Bearbeiten in einer Tabelle; nur die Spalte „Übersetzung“ ist beschreibbar, das Blatt „Info“ nennt die Regeln", "to edit in a spreadsheet; only the column “Translation” can be written in, the sheet “Info” names the rules") }}</small></span></label>
+    <label><input type="radio" name="format" value="xliff"> <span>{{ de_en("XLIFF 1.2 (.xlf)", "XLIFF 1.2 (.xlf)") }}
+      <small class="muted">{{ de_en("für Übersetzungsprogramme; Platzhalter und Formatierung sind geschützt", "for translation programs; placeholders and formatting are protected") }}</small></span></label>
+  </fieldset>
+  <p class="muted small">{{ de_en("Eine Datei für die Zielsprache {lang}. Validierte Fassungen, Vorgaben und Instrumente, deren Wortlaut nicht weitergegeben werden darf, sind nie in der Datei.", "One file for the target language {lang}. Validated versions, standard wordings and instruments whose wording may not be passed on are never in the file.", lang=target_name) }}</p>
   <div class="form-actions"><button class="button" data-dialog-close>{{ icon("download", 16) }} {{ de_en("Exportieren", "Export") }}</button>
     <button type="button" class="button button-secondary" data-dialog-close>{{ de_en("Abbrechen", "Cancel") }}</button></div>
 </form>
@@ -25,8 +31,8 @@
 {% if can_import %}
 <form method="post" enctype="multipart/form-data" action="{{ url_for('translations.read_in', survey_id=survey.id, lang=target) }}" class="trf-form">
   {{ csrf() }}
-  <label for="trf-file">{{ de_en("Datei aus „Exportieren“ (.xlsx)", "File from “Export” (.xlsx)") }}</label>
-  <input type="file" id="trf-file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+  <label for="trf-file">{{ de_en("Datei aus „Exportieren“ (.xlsx oder .xlf)", "File from “Export” (.xlsx or .xlf)") }}</label>
+  <input type="file" id="trf-file" name="file" accept=".xlsx,.xlf,.xliff,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
   <p class="muted small">{{ de_en("Die Datei muss zu dieser Befragung und Sprache gehören. Sie sehen zuerst eine Vorschau; nichts wird übernommen, bevor Sie sie bestätigen. Leere Zellen ändern nichts.", "The file must belong to this survey and language. You first see a preview; nothing is taken before you confirm it. Empty cells change nothing.") }}</p>
   <div class="form-actions"><button class="button">{{ de_en("Weiter", "Next") }}</button>
     <button type="button" class="button button-secondary" data-dialog-close>{{ de_en("Abbrechen", "Cancel") }}</button></div>

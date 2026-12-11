@@ -196,7 +196,7 @@ def test_file_of_another_survey_or_language_refused(app, client, survey):
     html = read_in(client, b"no zip at all").data.decode()
     assert "ließ sich nicht als Excel-Tabelle" in html
     html = read_in(client, data, name="datei.csv").data.decode()
-    assert ".xlsx-Datei" in html
+    assert ".xlsx- oder .xlf-Datei" in html
 
 
 def test_closed_survey_exports_but_does_not_read_in(app, client, survey):
@@ -304,3 +304,76 @@ def test_reader_refuses_zip_bomb_and_too_many_rows():
         assert e.code == "rows"
     else:
         raise AssertionError("too many rows read")
+
+
+# ---- XLIFF 1.2 (app/xliff.py) -------------------------------------------------------------------------------------
+
+X = "{urn:oasis:names:tc:xliff:document:1.2}"
+
+
+def export_xliff(client, scope="open"):
+    r = client.get(f"/surveys/1/translation/export?lang=en&scope={scope}&format=xliff")
+    assert r.status_code == 200 and r.headers["Content-Disposition"].endswith("uebersetzung-1-en.xlf")
+    return r.data
+
+
+def translate_xliff(data, texts, state="translated"):
+    """The file as a translation program leaves it: targets with inline codes for the units {(unit, path): text}."""
+    from lxml import etree
+
+    from app import xliff
+
+    root = etree.fromstring(data)
+    for tu in root.iter(X + "trans-unit"):
+        unit, rest = tu.get("id").split("/", 1)
+        key = (unit, rest.split("#")[0])
+        if key in texts:
+            old = tu.find(X + "target")
+            if old is not None:
+                tu.remove(old)
+            target = etree.Element(X + "target", state=state)
+            tu.find(X + "source").addnext(target)
+            xliff.inline(target, texts[key])
+    return etree.tostring(root, xml_declaration=True, encoding="UTF-8")
+
+
+def test_xliff_marks_placeholders_and_formatting_and_reads_back(app, client, survey):
+    choice(client, question="Wie **oft** nutzen Sie KI, {{name}}?")
+    data = export_xliff(client)
+    assert b'original="askurious-translation 1 en"' in data and b'source-language="de"' in data
+    assert b">{{name}}</ph>" in data and b">**</bpt>" in data and b">**</ept>" in data
+    fp = translation_files.fingerprint("Wie **oft** nutzen Sie KI, {{name}}?")
+    assert f'id="item:2/question#{fp}"'.encode() in data
+    done = translate_xliff(data, {("item:2", "question"): "How **often** do you use AI, {{name}}?",
+                                  ("title", "title"): "Test survey"})
+    html = read_in(client, done, "agentur.xlf").data.decode()
+    assert "Vorschau: agentur.xlf" in html and ">neu <b>2</b>" in html
+    take(client, html)
+    with app.app_context():
+        assert db.session.get(Item, 2).texts["en"]["question"] == "How **often** do you use AI, {{name}}?"
+    assert fields(app)[("item:2", "question")]["status"] == "ok"
+
+
+def test_xliff_untranslated_state_foreign_file_and_dtd(app, client, survey):
+    choice(client)
+    data = export_xliff(client)
+    copied = translate_xliff(data, {("title", "title"): "Test"}, state="needs-translation")
+    assert ">neu <b>0</b>" in read_in(client, copied, "a.xliff").data.decode()   # a copied source is no translation
+    other = data.replace(b"askurious-translation 1 en", b"askurious-translation 7 en")
+    assert "anderen Befragung oder Sprache" in read_in(client, other, "a.xlf").data.decode()
+    dtd = (b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e "boom">]>'
+           b'<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2"><file original="&e;"/></xliff>')
+    assert "nicht als XLIFF 1.2 lesen" in read_in(client, dtd, "a.xlf").data.decode()
+
+
+def test_xliff_inline_codes_stay_balanced():
+    from lxml import etree
+
+    from app import xliff
+
+    el = etree.Element(X + "source")
+    xliff.inline(el, "a ** b <u>c [d](e) * f [g")
+    tags = [(c.tag.replace(X, ""), c.text) for c in el]
+    assert ("ph", "**") in tags and ("ph", "<u>") in tags and ("bpt", "<u>") not in tags
+    assert ("bpt", "[") in tags and ("ept", "](e)") in tags and ("ph", "*") in tags
+    assert xliff.text_of(el) == "a ** b <u>c [d](e) * f [g"

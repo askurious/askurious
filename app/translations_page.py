@@ -158,15 +158,18 @@ def ai_translate(survey_id):
 @bp.route("/export")
 @login_required
 def export(survey_id):
-    """The texts of the target language as an Excel file: what is open, or all texts (role "Bearbeiten", E11)."""
+    """The texts of the target language as an Excel or XLIFF file: what is open, or all texts (role "Bearbeiten",
+    E11)."""
     survey = get_survey(survey_id, "editor")
     lang, _ = _target(survey)
     if not lang:
         abort(404)
     scope = "all" if request.args.get("scope") == "all" else "open"
-    data, name = translation_files.export_xlsx(survey, lang, scope, LANGUAGE_NAMES)
+    kind = "xliff" if request.args.get("format") == "xliff" else "xlsx"
+    data, name = translation_files.EXPORTS[kind](survey, lang, scope, LANGUAGE_NAMES)
     return send_file(io.BytesIO(data), as_attachment=True, download_name=name,
-                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                     mimetype="application/x-xliff+xml" if kind == "xliff" else
+                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
 @bp.route("/import", methods=["POST"])
