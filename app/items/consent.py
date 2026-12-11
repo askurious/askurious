@@ -135,6 +135,42 @@ def named(m, chosen):
     return member_ref(m) in chosen
 
 
+def people_text(researchers):
+    """The people of the standard sentence on who runs the study: "Name (institution), Name"."""
+    return ", ".join(r["name"] + (f" ({r['affiliation']})" if r["affiliation"] else "") for r in researchers)
+
+
+def run_by_sentence(lang, people):
+    """The standard sentence on who runs the study, in every survey language (catalog)."""
+    return tr(lang, "Die Studie verantwortet {people}.", "The study is run by {people}.",
+              people=people or tr(lang, "[Namen und Einrichtung]", "[names and institution]"))
+
+
+# one person of that sentence: a name with its institution in brackets, or a name without a full stop
+_PERSON = r"(?:[^,()\n]+? \([^()\n]*\)|[^,()\n.]+?)"
+
+
+def run_by_match(lang, body):
+    """The standard sentence on who runs the study in `body`, whoever it names (re.Match or None)."""
+    head, tail = run_by_sentence(lang, "\x00").split("\x00")
+    return re.search(re.escape(head) + f"{_PERSON}(?:, {_PERSON})*" + re.escape(tail) + r"(?=\s|$)", body)
+
+
+def responsible_head(lang, body):
+    """The paragraph "Kontakt" that names who runs the study (a text of before 2026-12-08) becomes "Verantwortlich",
+    as in the standard text, when another paragraph "Kontakt" follows or it holds nothing but that sentence (the
+    address then comes as a paragraph "Kontakt" of its own, shown_body)."""
+    contact = tr(lang, "**Kontakt**", "**Contact**").rstrip("*")
+    parts = body.split("\n\n")
+    heads = [n for n, part in enumerate(parts) if part.lstrip().startswith(contact)]
+    found = run_by_match(lang, parts[heads[0]]) if heads else None
+    part = parts[heads[0]] if heads else ""
+    alone = found and not part[found.end():].strip() and part[:found.start()].strip().rstrip("*:： ") == contact
+    if found and (len(heads) > 1 or alone):
+        parts[heads[0]] = part.replace(contact, tr(lang, "**Verantwortlich**", "**Responsible**").rstrip("*"), 1)
+    return "\n\n".join(parts)
+
+
 def sender(survey):
     """Who runs the survey, for its first page (UI/UX audit 2026-10-05, V34): the institutions of the researchers its
     consent names, each once; "" without a consent or without affiliations."""
@@ -497,7 +533,7 @@ class Consent(ItemType):
         real consent also open data, licence and repository (audit 2026-10-10, N-2): the export and the codebook
         report the consent text with open data as agreed by everyone, so switching it later would rewrite what
         earlier participants agreed to. Whoever wants to publish later duplicates the survey."""
-        before = self.template_body(item, lang)
+        before = (self.template_body(item, lang), self.template_body(item, lang, former=True))
         body = ((item.texts or {}).get(lang) or {}).get("body", "")
         min_age, special = item.config.get("min_age"), bool(item.config.get("special_categories"))
         published = {k: item.config.get(k) for k in OPEN_DATA_FACTS}
@@ -507,10 +543,40 @@ class Consent(ItemType):
             item.config = {**item.config, "min_age": min_age, "special_categories": special}
         if self.open_data_fixed(item):
             item.config = {**item.config, **published}
-        if not body or body == before:
-            texts = dict(item.texts or {})
-            texts[lang] = {**texts.get(lang, {}), "body": self.template_body(item, lang)}
-            item.texts = texts
+        if not body or body in before or self.follow_people(item, lang, body) == self.template_body(
+                item, lang, former=True):
+            # untouched, also in the layout up to 2026-12-08 (then with the people of before; Ralf 2026-12-11)
+            self._set_body(item, lang, self.template_body(item, lang))
+        for other in dict.fromkeys([lang, *item.survey.languages]):
+            # a text of its own words keeps them; only the standard sentence on who runs the study follows the ticks
+            text = ((item.texts or {}).get(other) or {}).get("body", "") or ""
+            if text and self.follow_people(item, other, text) != text:
+                self._set_body(item, other, self.follow_people(item, other, text))
+
+    @staticmethod
+    def _set_body(item, lang, body):
+        texts = dict(item.texts or {})
+        texts[lang] = {**texts.get(lang, {}), "body": body}
+        item.texts = texts
+
+    def _people(self, item):
+        """The responsible people as the standard sentence names them, from the ticks of the settings."""
+        return people_text([{"name": m.display_name, "affiliation": m.affiliation} for m in self.researchers(item)])
+
+    def other_people(self, item, lang, body):
+        """The standard sentence on who runs the study in `body` (re.Match) when it names other people than the
+        ticks, else None (a removed person still named, Ralf 2026-12-11)."""
+        found = run_by_match(lang, body)
+        return found if found and found.group(0) != run_by_sentence(lang, self._people(item)) else None
+
+    def follow_people(self, item, lang, body):
+        """`body` with the standard sentence on who runs the study naming the ticked people; a text with two paragraphs
+        "Kontakt" gets "Verantwortlich" for the one with that sentence. Other words stay."""
+        found = self.other_people(item, lang, body)
+        if found is None:
+            return body
+        return responsible_head(lang, body[:found.start()] + run_by_sentence(lang, self._people(item))
+                                + body[found.end():])
 
     def open_data_fixed(self, item):
         """True once a real participation agreed: open data, licence and repository stay as they were (N-2)."""
@@ -911,7 +977,7 @@ class Consent(ItemType):
         get it, the du version included. Who is responsible has a paragraph of its own, "Verantwortlich", before
         "Kontakt" (2026-12-08: two paragraphs "Kontakt" in one text read as the same heading twice)."""
         f = facts or self.facts(item, lang)
-        people = ", ".join(r["name"] + (f" ({r['affiliation']})" if r["affiliation"] else "") for r in f["researchers"])
+        people = people_text(f["researchers"])
 
         def para(head, *sentences):
             return head + "\n" + " ".join(s for s in sentences if s)
@@ -1157,8 +1223,7 @@ class Consent(ItemType):
                                  "details (e.g. an email address for a raffle). These are stored separately from your "
                                  "answers and cannot be linked to them.")))
         parts.append(self.rights_paragraph(item, lang, f))
-        run_by = tr(lang, "Die Studie verantwortet {people}.", "The study is run by {people}.",
-                    people=people or tr(lang, "[Namen und Einrichtung]", "[names and institution]"))
+        run_by = run_by_sentence(lang, people)
         ask = tr(lang, "Bei Fragen erreichen Sie uns unter {email}.", "If you have questions, contact us at {email}.",
                  email=f["contact_email"]) if f["contact_email"] else ""
         joint = joint_sentence(lang, f.get("joint_controllers"), f["contact_email"])
@@ -1310,8 +1375,13 @@ class Consent(ItemType):
         """A person no longer part of the survey whose name still stands in a text of its own words after they were
         unticked (former_named says the rest)."""
         chosen = (item.config or {}).get("researchers") or []
-        texts = " ".join(((item.texts or {}).get(lang) or {}).get("body", "") or "" for lang in item.survey.languages)
-        return [de_en("„{name}“ steht noch im Einwilligungstext, ist aber nicht mehr an der Befragung beteiligt. Bitte "
+        bodies = {lang: ((item.texts or {}).get(lang) or {}).get("body", "") or "" for lang in item.survey.languages}
+        texts = " ".join(bodies.values())
+        other = [de_en("Der Einwilligungstext nennt andere Verantwortliche als die Einstellungen. Bitte „Standardtext "
+                       "einsetzen“ oder den Text anpassen.", "The consent text names other people responsible than the "
+                       "settings. Please use “Insert standard text” or adapt the text.")
+                 ] if any(self.other_people(item, lang, body) for lang, body in bodies.items()) else []
+        return other + [de_en("„{name}“ steht noch im Einwilligungstext, ist aber nicht mehr an der Befragung beteiligt. Bitte "
                       "den Text prüfen.", "“{name}” still appears in the consent text but is no longer part of the "
                       "survey. Please check the text.", name=m.display_name)
                 for m in item.survey.members
