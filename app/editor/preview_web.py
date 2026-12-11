@@ -275,6 +275,7 @@ def _run_preview(survey, lang, url, on_phone, comment_url=None):
                                text=finished_text(survey, response, lang, bool(example_code)), forward=forward,
                                forward_mode=mode if mode in panel.LINK_MODES else "", status=response.status,
                                erase_code=example_code, study_next=study_next,
+                               completion_code=panel.completion_code(survey, response),
                                erase_until=None if example_code else date_text(
                                    local_today() + current_app.config["PERMANENT_SESSION_LIFETIME"], lang),
                                boards=boards.end_links(survey, lang) if response.status == Response.COMPLETED else [],

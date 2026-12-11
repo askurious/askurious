@@ -29,6 +29,8 @@ Jede Teilnahme trägt ihre Quelle (echt, Test, Dummy), und nur echte zählen fü
 
 Kennungen aus dem Link, Abschlusslinks, Regeln je Anbieter, signierte Links und der Quotenstand für den Anbieter: Die ganze Studie mit einem Panelanbieter beschreibt die Anleitung [Panelstudie mit Quoten](guides.md#panelstudie-mit-quoten).
 
+Der **Abschlusscode** ist ein fester Code, den manche Teilnahmebörsen und Panels als Nachweis verlangen. Nur wer die Befragung abschließt, sieht ihn auf der Endseite unter dem Dankestext, mit einem Knopf zum Kopieren und in allen Sprachen gleich; bei Screen-out, voller Quote, Ausschluss, abgelehnter Einwilligung und geschlossener Befragung erscheint er nicht, ebenso wenig in den Kurzbefragungen einer Tagebuchstudie. Leitet der Abschlusslink „abgeschlossen“ sofort weiter, sieht niemand den Code; die Startprüfung weist darauf hin.
+
 ---
 
 ## 12. Qualitätssicherung

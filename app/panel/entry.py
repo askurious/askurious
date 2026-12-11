@@ -6,7 +6,9 @@ Survey.panel = {"params": [{"name", "mode": "store" | "redirect", "required", "a
                 "rules": [{"outcome", "item": "p:name" | "qc:<quota id>" | "q:<quota id>" | question id, "op" (flow.OPS),
                            "value", "url", "mode"}],     (the first rule of the outcome whose condition holds
                                                           decides; an empty url means: no link, the end page stays)
-                "quota_placeholder": bool}               ({{quota}}: the code of the person's cell may go into links)
+                "quota_placeholder": bool,               ({{quota}}: the code of the person's cell may go into links)
+                "completion_code": str}                  (a fixed code participant pools ask for: shown on the end page
+                                                          of a completed participation only, completion_code)
 
 An end in the flow may carry a link of its own (flow.py: node["link"], node["link_mode"]); it goes before the
 link of its outcome. The target of a redirect never comes from the request, only from what the admins of the
@@ -27,9 +29,10 @@ from flask_login import current_user
 
 from app import flow, quotas, storage
 from app.conditions import ByLanguage
+from app.diary.base import short_entry
 from app.extensions import db
 from app.lang import de_en, english
-from app.models import Quota, QuotaCell
+from app.models import Quota, QuotaCell, Response
 from app.panel import link_groups
 from app.panel.link_groups import clean_value, neutral_groups, value_groups, value_labels  # noqa: F401  also panel.*
 
@@ -130,7 +133,49 @@ def config(survey):
     cfg = survey.panel or {}
     return {"params": cfg.get("params") or [], "redirects": cfg.get("redirects") or {}, "multi": bool(cfg.get("multi")),
             "modes": {k: v for k, v in (cfg.get("modes") or {}).items() if v in LINK_MODES},
-            "rules": cfg.get("rules") or [], "quota_placeholder": bool(cfg.get("quota_placeholder"))}
+            "rules": cfg.get("rules") or [], "quota_placeholder": bool(cfg.get("quota_placeholder")),
+            "completion_code": cfg.get("completion_code") or ""}
+
+
+# --- the completion code (participant pools such as SurveyCircle or Prolific, 2026-12-11, E2) -------------------
+# Pools that pay or credit participants ask for a code at the end instead of (or beside) a link back. It is one fixed
+# code per survey, the same in every language; the end page shows it to a completed participation only, never at a
+# screen-out, a full quota, an exclusion, a declined consent, a closed survey or the short entries of a diary study.
+
+MAX_CODE = 64
+
+
+def clean_code(text):
+    """(code, error): the completion code as stored, trimmed; at most MAX_CODE printable characters."""
+    code = (text or "").strip()
+    if len(code) > MAX_CODE or not code.isprintable():
+        return "", de_en("Abschlusscode: höchstens {n} Zeichen, ohne Zeilenumbruch und Steuerzeichen.",
+                         "Completion code: at most {n} characters, without line breaks or control characters.", n=MAX_CODE)
+    return code, None
+
+
+def completion_code(survey, response):
+    """The code the end page of this participation shows, or "": only for a completed participation, and not for a
+    short entry of a diary study (its thanks are short and its pool is the app)."""
+    if response is None or response.status != Response.COMPLETED or short_entry(response):
+        return ""
+    return config(survey)["completion_code"]
+
+
+def code_check(survey):
+    """[(severity, message)] for the pre-launch check: a completion code nobody would see, because the completion
+    link leaves the end page out ("sofort weiterleiten")."""
+    cfg = config(survey)
+    if not cfg["completion_code"] or not (cfg["redirects"].get("completed") or "").strip():
+        return []
+    if cfg["modes"].get("completed", "now") != "now":
+        return []
+    return [("warning", de_en("Abschlusscode: Der Abschlusslink „abgeschlossen“ leitet sofort weiter, deshalb sieht "
+                              "niemand den Code auf der Endseite. Bitte „Endseite mit Knopf“ wählen oder einen der "
+                              "beiden entfernen (Datenerhebung → Teilnahmelink).",
+                              "Completion code: the completion link “completed” redirects at once, so nobody sees the "
+                              "code on the end page. Please choose “end page with a button” or remove one of the two "
+                              "(Data collection → Participation link)."))]
 
 
 RULE_OPS = {"eq": "=", "ne": "≠", "in": "einer von"}
@@ -668,7 +713,7 @@ def check(survey):
                                              "so trifft die Regel nie zu.",
                                              "{where}: “{value}” is not a sub-quota code of “{quota}”; so the rule never "
                                              "holds.", where=where, value=rule.get("value"), quota=quotas[key].name)))
-    return out
+    return out + code_check(survey)
 
 
 def steering_params(survey):
@@ -809,6 +854,9 @@ def update_from_form(survey, form):
     sign, error = _sign_from_form(survey, form)
     if error:
         return error
+    code, error = _code_from_form(survey, form)
+    if error:
+        return error
     if sign["key"] and any(p["name"] == SIG for p in params):
         return de_en("Mit einem Signaturschlüssel steht {{sig}} für die Signatur; bitte den URL-Parameter „sig“ umbenennen.",
                      "With a signing key, {{sig}} stands for the signature; please rename the URL parameter “sig”.")
@@ -831,8 +879,15 @@ def update_from_form(survey, form):
     # what this form does not show stays
     survey.panel = {**(survey.panel or {}), "params": params, "redirects": redirects, "modes": modes,
                     "rules": rules, "quota_placeholder": quota_placeholder, "multi": config(survey)["multi"],  # set under "Ablauf"
-                    "sign": sign}
+                    "sign": sign, "completion_code": code}
     return None
+
+
+def _code_from_form(survey, form):
+    """(completion code, error); a form without the field (older page, tests of other parts) keeps the stored one."""
+    if "completion_code" not in form:
+        return config(survey)["completion_code"], None
+    return clean_code(form["completion_code"])
 
 
 def _sign_from_form(survey, form):
@@ -904,6 +959,7 @@ def _as_entered(form):
                           form.getlist("rule_outcome"), form.getlist("rule_item"), form.getlist("rule_op"),
                           form.getlist("rule_value"), form.getlist("rule_url"), form.getlist("rule_mode")) if item.strip()],
             "quota_placeholder": bool(form.get("quota_placeholder")),
+            "completion_code": (form.get("completion_code") or "").strip()[:MAX_CODE],
             "multi": bool(form.get("multi"))}
 
 

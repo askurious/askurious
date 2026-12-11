@@ -606,10 +606,13 @@ def _panel(raw, notes):
         redirects[outcome] = url
         if _dict(raw.get("modes")).get(outcome) in ("button", "auto"):
             modes[outcome] = raw["modes"][outcome]
-    if not (params or any(redirects.values()) or raw.get("rules") or quota_placeholder or raw.get("multi") is True or given):
+    code = panel.clean_code(_str(raw.get("completion_code"), 1000, line=True))[0]
+    if not (params or any(redirects.values()) or raw.get("rules") or quota_placeholder or raw.get("multi") is True or given
+            or code):
         return None, names
     return {"params": params, "redirects": redirects, "modes": modes, "rules": [], "quota_placeholder": quota_placeholder,
-            "multi": raw.get("multi") is True, **({"sign": sign} if given else {})}, names
+            "multi": raw.get("multi") is True, **({"sign": sign} if given else {}),
+            **({"completion_code": code} if code else {})}, names
 
 
 def _rules(raw, cfg, quotas, names, notes, items=None):

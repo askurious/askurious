@@ -103,6 +103,8 @@ p.start-check { margin: 0 0 12px; }
 .tr-diff del { color: var(--danger); text-decoration: line-through; }
 .tr-diff ins { text-decoration: none; background: var(--ok-soft); border-radius: 3px; }
 @media (max-width: 900px) { .tr-row { grid-template-columns: minmax(0, 1fr); } .tr-role { padding-top: 0; } }
+/* the completion code of a participant pool (panel.completion_code): up to 64 characters, monospaced */
+.panel-code-input { max-width: 32em; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .link-rules-head { margin: 14px 0 4px; font-size: 0.95rem; }
 .link-rule { padding: 8px 0 4px; border-top: 1px solid var(--border); }
 .link-rule-word { flex: 0 0 2.6em; color: var(--muted); font-size: 0.85rem; }
