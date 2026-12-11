@@ -121,3 +121,107 @@ def test_current_members_give_no_hint(app, client, survey):
     with app.app_context():
         item = _consent(app)
         assert item.kind.check_warnings(item) == [] and item.kind.former_named(item) == []
+
+
+# A person removed from the survey (no member any more) still named in a text of before (Ralf 2026-12-11): saving the
+# ticks again lets the text follow them; until then the pre-launch check names the difference.
+REMOVED = "Carola Beispiel (Lehrstuhl Beispiel, Universität Beispiel)"
+OTHER_WARNING = "nennt andere Verantwortliche als die Einstellungen"
+
+
+def _save_facts(client):
+    client.post("/surveys/1/consent-facts", data={"min_age": "", "researchers": "0000-0000-0000-001X",
+                                                  "contact_email": "studie@example.org"})
+
+
+def _with_removed(item, body):
+    """`body` naming the removed person first, as the text did while she was still ticked."""
+    from app.items.consent import run_by_sentence
+
+    current = item.kind._people(item)
+    return body.replace(run_by_sentence("de", current), run_by_sentence("de", f"{REMOVED}, {current}"))
+
+
+def _set(item, body):
+    item.texts = {**item.texts, "de": {**item.texts["de"], "body": body}}
+    db.session.commit()
+
+
+def test_text_of_before_naming_a_removed_person_follows_the_ticks(app, client, survey):
+    fill_consent(client)
+    with app.app_context():
+        item = _consent(app)
+        old = _with_removed(item, item.kind.template_body(item, "de", former=True))
+        assert REMOVED in old and old.count("**Kontakt") == 1
+        _set(item, old)
+        hints = item.kind.check_warnings(item)
+        assert len(hints) == 1 and OTHER_WARNING in hints[0]
+    _save_facts(client)
+    with app.app_context():
+        item = _consent(app)
+        body = item.texts["de"]["body"]
+        assert body == item.kind.template_body(item, "de") and REMOVED not in body
+        assert "**Verantwortlich:** Die Studie verantwortet" in body and item.kind.check_warnings(item) == []
+
+
+def test_two_contact_paragraphs_get_responsible(app, client, survey):
+    """The text of the report: "Kontakt: Die Studie verantwortet …" and a second "Kontakt: Bei Fragen …"."""
+    fill_consent(client)
+    with app.app_context():
+        item = _consent(app)
+        new = item.kind.template_body(item, "de")
+        old = _with_removed(item, new.replace("**Verantwortlich:**", "**Kontakt:**")).replace("Ihnen", "Euch", 1)
+        _set(item, old)
+    _save_facts(client)
+    with app.app_context():
+        item = _consent(app)
+        body = item.texts["de"]["body"]
+    assert REMOVED not in body and body.count("**Kontakt:**") == 1
+    assert body == new.replace("Ihnen", "Euch", 1)  # words of its own stay
+
+
+def test_own_text_with_the_standard_sentence_gets_the_new_names(app, client, survey):
+    from app.items.consent import run_by_sentence
+
+    fill_consent(client)
+    with app.app_context():
+        item = _consent(app)
+        current = item.kind._people(item)
+        _set(item, f"Liebe Teilnehmende,\n\n{run_by_sentence('de', 'Dr. ' + REMOVED + ', ' + current)} Danke!")
+        assert OTHER_WARNING in item.kind.check_warnings(item)[0]
+    _save_facts(client)
+    with app.app_context():
+        item = _consent(app)
+        assert item.texts["de"]["body"] == f"Liebe Teilnehmende,\n\n{run_by_sentence('de', current)} Danke!"
+        assert item.kind.check_warnings(item) == []
+
+
+def test_own_text_without_the_sentence_stays(app, client, survey):
+    fill_consent(client)
+    with app.app_context():
+        item = _consent(app)
+        _set(item, f"Verantwortlich ist {REMOVED}.")
+        assert item.kind.check_warnings(item) == []  # no standard sentence, nothing to compare
+    _save_facts(client)
+    with app.app_context():
+        assert _consent(app).texts["de"]["body"] == f"Verantwortlich ist {REMOVED}."
+
+
+def test_own_text_with_people_alone_under_contact(app, client, survey):
+    """The text of the report (Ralf 2026-12-11): an introduction of its own, the people alone in a paragraph "Kontakt"
+    at the end, the address added when shown. After saving: "Verantwortlich" with the ticked people, then "Kontakt"."""
+    from app.items.consent import run_by_sentence
+
+    fill_consent(client)
+    with app.app_context():
+        item = _consent(app)
+        current = item.kind._people(item)
+        _set(item, f"**Worum geht es?** Eigene Worte.\n\n**Kontakt:** {run_by_sentence('de', REMOVED + ', ' + current)}")
+    _save_facts(client)
+    with app.app_context():
+        item = _consent(app)
+        assert item.texts["de"]["body"] == ("**Worum geht es?** Eigene Worte.\n\n**Verantwortlich:** "
+                                            + run_by_sentence("de", current))
+        shown = item.kind.shown_body(item, "de")
+    assert shown.endswith(f"**Verantwortlich:** {run_by_sentence('de', current)}\n\n**Kontakt:** Bei Fragen "
+                          "erreichen Sie uns unter studie@example.org.")
