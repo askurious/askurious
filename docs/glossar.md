@@ -56,6 +56,7 @@ Begriffe, die die Oberfläche für Forschende einheitlich verwendet. Entstanden 
 | **Sprung** | die Regel an einer Filterfrage, mit welcher späteren Frage desselben Blocks es nach einer Antwort weitergeht; was dazwischen liegt, wird **übersprungen** | Filterführung |
 | **Auslöser** | was ein Ende auslöst (Screen-out, Quote voll, …) | |
 | **Regel** | ein anderer Abschlusslink für einen Panelanbieter oder eine Teilquote | |
+| **Abschlusscode**, **Teilnahmebörse** | Abschlusscode: ein fester Code, den Teilnahmebörsen und Plattformen als Nachweis verlangen; nur auf der Endseite einer abgeschlossenen Teilnahme (Panel-Anbindung). Teilnahmebörse: eine Plattform, auf der Forschende Teilnahmen tauschen oder Teilnehmende gewinnen | Completion-Code |
 | **Neuigkeiten**, **Eintrag** | die öffentliche Seite /blog über Neuerungen der Plattform und ein Beitrag darauf; der Reiter der Administration heißt „Blog“ | Changelog, Versionshinweise |
 | **Versuchsbedingungen** | Zellen eines Between-Subject-Designs aus Randomisierungen; auch die Stufen, nach denen eine Schleife Varianten zieht | Bedingungen (für Versuchsbedingungen) |
 | **Versuchsplan** | welche Person welche Aufgaben eines Wahlexperiments (Conjoint, ACBC, Bewertungs-Conjoint, MaxDiff, Paarvergleich) oder welche Vignetten sieht; der Knopf heißt „Versuchsplan erzeugen“, seine Teile „Versionen des Versuchsplans“. „Design“ heißt nur das Erscheinungsbild; Fachwörter wie „Between-Subject-Design“ und „Designeffekt“ bleiben | Designversion, Design (für einen Versuchsplan) |
@@ -225,6 +226,7 @@ Die Oberfläche für Forschende und Admins gibt es auch auf Englisch (Konto › 
 | jede Aufgabe einmal, Teil, Aufteilung, Kreuzvalidierung, Formulierungsvorschlag | every task once, fold, division, cross-validation, suggested wording | split (für eine Aufteilung) |
 | verbotene Kombinationen | prohibitions | exclusions (für Stufenkombinationen) |
 | Startprüfung | pre-launch check | design check |
+| Abschlusscode, Teilnahmebörse | completion code, participant pool | |
 | Endseite, Text der Endseite | end page, end page text | thank-you page, closing text (für den Text der Endseite) |
 | Erscheinungsbild, Farbschema, Design, Anzeige und Sprache (Konto) | appearance, colour scheme, design, display and language | theme (für ein Farbschema) |
 | Studiendesign | research design | design (für das Studiendesign) |

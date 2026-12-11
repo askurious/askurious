@@ -1,5 +1,5 @@
 // The page "Datenerhebung" (surveys/field.html): the participation link with its language, the values of a parameter,
-// the link label and the length of the field time (architecture review 2026-11-29, E9). Loaded only by that page after app.js, whose helpers it uses (de_en, flash,
+// the link label, the length of the field time and the templates of participant pools (architecture review 2026-11-29, E9). Loaded only by that page after app.js, whose helpers it uses (de_en, flash,
 // csrfToken ...). The code is moved unchanged from app.js.
 
 // the allowed values of a parameter with many values or links per person show as a count; "bearbeiten" shows the list
@@ -206,3 +206,124 @@ document.querySelectorAll("[data-link-preview]").forEach(function (form) {
   }
   text.addEventListener("input", update);
 });
+
+// "Vorlage übernehmen …" of the panel connection (surveys/_panel_form.html, app/panel/pools.py; 2026-12-11, E1): the
+// dialog picks a participant pool and fills the form of the panel connection with what that pool asks for (URL
+// parameters, completion links, the completion code). It only fills in: an entry that is there already is replaced
+// only after a question, and the form then saves itself as after any other change (a step that can be undone).
+(function () {
+  var dialog = document.getElementById("pool-template");
+  var source = document.querySelector("script[data-pool-templates]");
+  var form = document.querySelector("form[data-panel-form]");
+  if (!dialog || !source || !form) return;
+  var data = JSON.parse(source.textContent), texts = data.texts;
+  var pick = dialog.querySelector("[data-pool-pick]");
+  function chosen() {
+    return data.templates.filter(function (t) { return t.key === pick.value; })[0] || data.templates[0];
+  }
+  function fill(text, values) {
+    return Object.keys(values).reduce(function (out, key) { return out.split("{" + key + "}").join(values[key]); }, text);
+  }
+  function show() {
+    var t = chosen();
+    dialog.querySelector("[data-pool-note]").textContent = t.note;
+    dialog.querySelectorAll("[data-pool-for]").forEach(function (part) {
+      var wanted = part.getAttribute("data-pool-for").split(" ");
+      part.hidden = !(wanted.indexOf(t.key) >= 0 || (wanted.indexOf("code") >= 0 && t.code) || (wanted.indexOf("link") >= 0 && t.link));
+    });
+  }
+  pick.addEventListener("change", show);
+  show();
+
+  function paramRow(name) {
+    var rows = form.querySelectorAll("[data-param-rows] [data-row]");
+    for (var i = 0; i < rows.length; i++) {
+      var field = rows[i].querySelector('input[name="param_name"]');
+      if (field && field.value.trim() === name) return rows[i];
+    }
+    return null;
+  }
+  function newParamRow() {
+    var template = form.querySelector("[data-param-rows] template[data-row-template]");
+    var holder = document.createElement("tbody");
+    holder.innerHTML = template.innerHTML;
+    var row = holder.firstElementChild;
+    template.parentNode.insertBefore(row, template);
+    return row;
+  }
+  function linkField(outcome) { return form.querySelector('input[name="redirect_' + outcome + '"]'); }
+  function showLink(outcome) {
+    var row = form.querySelector('[data-link-row="' + outcome + '"]');
+    if (!row) return;
+    row.hidden = false;
+    var mode = row.querySelector(".link-mode");
+    if (mode) mode.hidden = false;
+    var option = form.querySelector('[data-link-pick] option[value="' + outcome + '"]');
+    if (option) option.remove();
+    var picker = form.querySelector("[data-link-pick]");
+    if (picker && !picker.options.length) picker.closest(".link-add").hidden = true;
+  }
+
+  // [{label, apply()}]: what the template sets, and which of it would replace something else
+  function changes(t) {
+    var out = [];
+    t.params.forEach(function (p) {
+      var row = paramRow(p.name);
+      var mode = row ? row.querySelector('select[name="param_mode"]') : null;
+      var required = row ? row.querySelector('select[name="param_required"]') : null;
+      var wantRequired = p.required ? "1" : "0";
+      var same = row && mode.value === p.mode && required.value === wantRequired;
+      if (same) return;
+      out.push({ replaces: !!row, label: fill(texts.param, { name: p.name }), apply: function () {
+        var r = row || newParamRow();
+        r.querySelector('input[name="param_name"]').value = p.name;
+        r.querySelector('select[name="param_mode"]').value = p.mode;
+        r.querySelector('select[name="param_required"]').value = wantRequired;
+      } });
+    });
+    Object.keys(t.links).forEach(function (outcome) {
+      var code = (dialog.querySelector('[name="pool_code_' + outcome + '"]') || {}).value || "";
+      if (!code.trim()) return;  // without the provider's code there is no link to set
+      var url = t.links[outcome] + encodeURIComponent(code.trim()), field = linkField(outcome);
+      if (!field || field.value.trim() === url) return;
+      out.push({ replaces: !!field.value.trim(), label: fill(texts.link, { o: field.closest("label").firstChild.textContent.trim() }),
+        apply: function () { field.value = url; showLink(outcome); } });
+    });
+    if (t.code) {
+      var code = dialog.querySelector('[name="pool_code"]').value.trim(), own = form.querySelector('input[name="completion_code"]');
+      if (code && own && own.value.trim() !== code) {
+        out.push({ replaces: !!own.value.trim(), label: texts.code, apply: function () { own.value = code; } });
+      }
+    }
+    if (t.link) {
+      var link = dialog.querySelector('[name="pool_link"]').value.trim(), done = linkField("completed");
+      if (link && done && done.value.trim() !== link) {
+        out.push({ replaces: !!done.value.trim(), label: fill(texts.link, { o: done.closest("label").firstChild.textContent.trim() }),
+          apply: function () { done.value = link; showLink("completed"); } });
+      }
+    }
+    return out;
+  }
+
+  dialog.querySelector("[data-pool-apply]").addEventListener("click", function () {
+    var t = chosen(), todo = changes(t);
+    var replacing = todo.filter(function (c) { return c.replaces; });
+    var asked = replacing.length ? window.askConfirm({
+      title: texts.replace, ok: texts.ok,
+      note: fill(texts.replace_note, { fields: replacing.map(function (c) { return c.label; }).join(", ") })
+    }) : Promise.resolve(true);
+    asked.then(function (yes) {
+      // without a yes only what is still empty is filled in
+      var applied = todo.filter(function (c) { return yes || !c.replaces; });
+      applied.forEach(function (c) { c.apply(); });
+      dialog.close();
+      if (t.code && !dialog.querySelector('[name="pool_code"]').value.trim()) {
+        var own = form.querySelector('input[name="completion_code"]');
+        if (own) own.focus();  // the code still has to come from the provider
+      }
+      if (!applied.length) return;
+      form.dispatchEvent(new Event("input"));  // the form saves itself (app.js, autosave): one step to undo
+      flash(fill(texts.done, { name: t.name }), "success");
+    });
+  });
+})();

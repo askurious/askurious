@@ -33,7 +33,7 @@ from app.diary.base import short_entry
 from app.extensions import db
 from app.lang import de_en, english
 from app.models import Quota, QuotaCell, Response
-from app.panel import link_groups
+from app.panel import link_groups, pools
 from app.panel.link_groups import clean_value, neutral_groups, value_groups, value_labels  # noqa: F401  also panel.*
 
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,40}\Z")
@@ -160,6 +160,11 @@ def completion_code(survey, response):
     if response is None or response.status != Response.COMPLETED or short_entry(response):
         return ""
     return config(survey)["completion_code"]
+
+
+def pool_templates():
+    """The templates of participant pools for the dialog "Vorlage übernehmen …" of the panel form (app/panel/pools.py)."""
+    return pools.page_data()
 
 
 def code_check(survey):
