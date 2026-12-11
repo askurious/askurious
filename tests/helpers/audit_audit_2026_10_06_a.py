@@ -91,7 +91,8 @@ OPEN = {"surveys.export_data_flow", "surveys.export_file", "surveys.export_zip",
         "surveys.export_ddi",  # DDI Lifecycle 4.0: questionnaire and codebook as XML, no answers
         "surveys.export_ddi_codebook",  # DDI Codebook 2.5 for CESSDA: the same, no answers
         "surveys.export_cdif",  # CDIF JSON-LD: the data set and its columns, no answers
-        "surveys.seal_check"}  # a POST that checks the seal chain: for the editor role (EDIT_ENDPOINTS)
+        "surveys.seal_check",  # a POST that checks the seal chain: for the editor role (EDIT_ENDPOINTS)
+        "translations.export"}  # the texts of a translation as Excel/XLIFF: questionnaire wording, no answers
 
 
 def _editor(app):
