@@ -18830,5 +18830,31 @@
   "nl": "Geteld worden voltooide deelnames die de gegevenscontrole hebben doorstaan.",
   "pt": "Contam as participações concluídas que passaram na verificação dos dados.",
   "ar": "تُحتسب المشاركات المكتملة التي اجتازت فحص البيانات."
+ },
+ "Your completion code:": {
+  "de-du": "Dein Abschlusscode:",
+  "es": "Su código de finalización:",
+  "fr": "Votre code de fin :",
+  "it": "Il suo codice di completamento:",
+  "pl": "Państwa kod ukończenia:",
+  "ru": "Ваш код завершения:",
+  "tr": "Tamamlama kodunuz:",
+  "zh-Hans": "您的完成码：",
+  "nl": "Uw voltooiingscode:",
+  "pt": "O seu código de conclusão:",
+  "ar": "رمز الإكمال الخاص بك:"
+ },
+ "Please enter this code where you were invited to this survey, so that your participation is credited.": {
+  "de-du": "Bitte gib diesen Code dort ein, wo du zu dieser Befragung eingeladen wurdest, damit deine Teilnahme anerkannt wird.",
+  "es": "Introduzca este código donde le invitaron a esta encuesta, para que se le reconozca su participación.",
+  "fr": "Veuillez saisir ce code là où vous avez été invité·e à cette enquête, afin que votre participation soit prise en compte.",
+  "it": "Inserisca questo codice dove è stato invitato a questo sondaggio, affinché la sua partecipazione venga riconosciuta.",
+  "pl": "Prosimy wpisać ten kod tam, skąd otrzymali Państwo zaproszenie do tej ankiety, aby udział został zaliczony.",
+  "ru": "Пожалуйста, введите этот код там, где вас пригласили к этому опросу, чтобы ваше участие было засчитано.",
+  "tr": "Katılımınızın kabul edilmesi için lütfen bu kodu bu ankete davet edildiğiniz yere girin.",
+  "zh-Hans": "请在邀请您参加本调查的地方输入此代码，以便您的参与得到认可。",
+  "nl": "Voer deze code in op de plek waar u voor deze enquête bent uitgenodigd, zodat uw deelname wordt meegeteld.",
+  "pt": "Introduza este código onde foi convidado para este inquérito, para que a sua participação seja reconhecida.",
+  "ar": "يرجى إدخال هذا الرمز في المكان الذي دُعيت منه إلى هذا الاستبيان، حتى تُحتسب مشاركتك."
  }
 }

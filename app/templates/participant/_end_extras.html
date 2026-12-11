@@ -1,8 +1,17 @@
-{# What the end page shows after the end text: the completion link, the deletion code or the date until which this
+{# What the end page shows after the end text: the completion code of a participant pool, the completion link, the deletion code or the date until which this
    browser can delete, the result dashboards. The preview shows the same (W47) with `preview` set: the link is not
    followed and nothing moves on by itself; the deletion code is an example. #}
 {% set preview = preview is defined and preview %}
-{% set auto_forward = forward is defined and forward and forward_after is defined and forward_after and not (erase_code is defined and erase_code) and not preview %}
+{% set shows_code = (erase_code is defined and erase_code) or (completion_code is defined and completion_code) %}
+{% set auto_forward = forward is defined and forward and forward_after is defined and forward_after and not shows_code and not preview %}
+{# the completion code a participant pool asks for (panel.completion_code): only after a completion, right under
+   the thanks, the same in every language; nothing moves on by itself while it is on the page #}
+{% if completion_code is defined and completion_code %}
+<div class="p-erase-note p-done-note">
+  <p>{{ ui("Ihr Abschlusscode:", "Your completion code:") }} <strong class="p-done-code" dir="ltr">{{ completion_code }}</strong> <button type="button" class="p-copy" data-copy="{{ completion_code }}" data-copied="{{ ui('Kopiert', 'Copied') }}" hidden>{{ ui("Kopieren", "Copy") }}</button></p>
+  <p class="p-hint">{{ ui("Bitte geben Sie diesen Code dort ein, wo Sie zu dieser Befragung eingeladen wurden, damit Ihre Teilnahme anerkannt wird.", "Please enter this code where you were invited to this survey, so that your participation is credited.") }}</p>
+</div>
+{% endif %}
 {% if forward is defined and forward %}
 <div class="p-forward"{% if auto_forward %} data-forward-after="{{ forward_after }}"{% endif %}>
   {% if auto_forward %}<p class="p-forward-note" data-forward-note data-text="{{ ui('Sie werden in {n} Sekunden weitergeleitet.', 'You will be forwarded in {n} seconds.') }}" data-stopped="{{ ui('Weiterleitung angehalten. Mit „Weiter“ geht es weiter.', 'Forwarding stopped. Use “Next” to continue.') }}">{{ ui("Sie werden in {n} Sekunden weitergeleitet.", "You will be forwarded in {n} seconds.", n=forward_after) }}</p>

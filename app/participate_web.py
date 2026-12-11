@@ -127,6 +127,7 @@ def _end_page_of(survey, response, lang):
     code = erasure.code_for(survey, response) if participate._recent_erase(response) else None
     return render_template("participant/end.html", survey=survey, lang=lang,
                            text=participate.finished_text(survey, response, lang, bool(code)), status=response.status, again=again,
+                           completion_code=panel.completion_code(survey, response),
                            erase_code=code, erase_until=None if code else participate._erase_until(response, lang),
                            in_app=getattr(response, "enrolment_id", None) is not None,
                            boards=boards.end_links(survey, lang) if response.status == Response.COMPLETED else [], **forward)

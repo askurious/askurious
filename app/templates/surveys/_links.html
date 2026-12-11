@@ -265,7 +265,7 @@
   {% set own_names = panel.value_labels(survey).keys()|list %}
   {% set paste_text = panel.pasted(current_user.id, survey.id) if current_user.is_authenticated else "" %}
   {% set paste_left = session.get("panel_paste_left:" ~ survey.id) %}
-  {% set panel_used = paste_text or panel_cfg.params|rejectattr("name", "in", own_names)|list or panel_cfg.redirects.values()|select|list or panel_cfg.rules %}
+  {% set panel_used = paste_text or panel_cfg.params|rejectattr("name", "in", own_names)|list or panel_cfg.redirects.values()|select|list or panel_cfg.rules or panel_cfg.completion_code %}
   <details class="settings-fold link-part" id="panel" data-find="panel-anbindung" {% if panel_used %}open{% endif %}>
   <summary><h3 class="links-head">{{ de_en("Panel-Anbindung", "Panel connection") }}</h3> <span class="hint">{{ de_en("für Panelanbieter und Web-Apps: Kennungen aus dem Link übernehmen, am Ende zurückleiten", "for panel providers and web apps: take IDs from the link, send back at the end") }}</span></summary>
   {# "Links vom Panel einfügen" (Ralf, 2026-10-08): the list of return addresses in one go, read by
