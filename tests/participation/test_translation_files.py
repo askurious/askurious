@@ -377,3 +377,32 @@ def test_xliff_inline_codes_stay_balanced():
     assert ("ph", "**") in tags and ("ph", "<u>") in tags and ("bpt", "<u>") not in tags
     assert ("bpt", "[") in tags and ("ept", "](e)") in tags and ("ph", "*") in tags
     assert xliff.text_of(el) == "a ** b <u>c [d](e) * f [g"
+
+
+def test_contact_section_texts_go_back_with_undo(app, client, survey):
+    """The texts of the separate contact section (survey.contact) are part of the undo step (undo part
+    "settings:contact"): a file read back writes them, "Rückgängig" brings the state before back and "Wiederholen"
+    the new one."""
+    with app.app_context():
+        s = db.session.get(Survey, 1)
+        s.contact = {"enabled": True, "email": True, "comment": False,
+                     "texts": {"de": {"intro": "Möchten Sie an der Verlosung teilnehmen?"}}}
+        db.session.commit()
+    paths = [p for (u, p) in fields(app) if u == "contact"]
+    assert paths
+    data = rewrite(export(client), lambda rows: fill(rows, {("contact", p): "Would you like to join the raffle?"
+                                                            for p in paths}))
+    assert take(client, read_in(client, data).data.decode()).status_code == 302
+    with app.app_context():
+        contact = db.session.get(Survey, 1).contact
+        assert contact["texts"]["en"] and contact["texts"]["de"] == {"intro": "Möchten Sie an der Verlosung teilnehmen?"}
+        label = db.session.scalars(db.select(EditStep).order_by(EditStep.id.desc())).first().label
+        assert "datei.xlsx" in label
+    client.post("/surveys/1/editor/undo")
+    with app.app_context():
+        contact = db.session.get(Survey, 1).contact
+        assert not (contact.get("texts") or {}).get("en") and contact["enabled"] and contact["email"]
+    assert all(fields(app)[("contact", p)]["status"] == "missing" for p in paths)
+    client.post("/surveys/1/editor/redo")
+    with app.app_context():
+        assert db.session.get(Survey, 1).contact["texts"]["en"]
