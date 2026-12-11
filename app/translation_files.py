@@ -20,10 +20,9 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 
-from flask import current_app
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
-from app import translations, undo, xliff, xlsx
+from app import subkeys, translations, undo, xliff, xlsx
 from app.items.base import PLACEHOLDER, TEXT_MAX
 from app.lang import de_en
 from app.models import Survey, utcnow
@@ -397,7 +396,7 @@ def plan(survey, lang, rows, user):
 
 
 def _serializer():
-    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="translation-file")
+    return URLSafeTimedSerializer(subkeys.subkey("translation-file"), salt="translation-file")
 
 
 def sign(survey, lang, user, filename, carried):
