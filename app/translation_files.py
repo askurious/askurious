@@ -1,7 +1,8 @@
 """Translations edited outside Askurious: the texts of one target language as a file to hand to a translator, and the
 file read back into the same survey (concept uebersetzung-extern-konzept.md, E1-E13).
 
-The file is a form: a key per text (unit and path, as on the page, plus a fingerprint of the source text, the first
+The file is an Excel table or an XLIFF 1.2 file for translation programs (app/xliff.py), chosen in the dialog
+(E1). The Excel file is a form: a key per text (unit and path, as on the page, plus a fingerprint of the source text, the first
 12 hex characters of the SHA-256 of the source as translations.norm compares it), the place, the kind, the source, a
 column for the translation (the only one left open), the status and a hint. It names the survey and the language; a
 file of another survey or language is refused as a whole. What may never leave the page is never in it: validated
@@ -22,7 +23,7 @@ from dataclasses import dataclass, field
 from flask import current_app
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
-from app import translations, undo, xlsx
+from app import translations, undo, xliff, xlsx
 from app.items.base import PLACEHOLDER, TEXT_MAX
 from app.lang import de_en
 from app.models import Survey, utcnow
@@ -38,6 +39,12 @@ EXPORTED = OPEN + ("ok",)         # never "validated" or "default"
 MARKER = "askurious-translation"
 _MARKER = re.compile(rf"^{MARKER} (\d+) ([A-Za-z-]+)$")
 _KEY = re.compile(r"^(?P<unit>[^/\s]+)/(?P<path>\S+) · (?P<fp>[0-9a-f]{12})$")
+_UNIT_ID = re.compile(r"^(?P<unit>[^/\s]+)/(?P<path>\S+)#(?P<fp>[0-9a-f]{12})$")  # the id of an XLIFF unit
+# states of an XLIFF target: what is missing, to check or translated; a target still "new" or "needs-translation" is
+# not taken back (a translation program may have copied the source into it)
+XLIFF_STATES = {"missing": "needs-translation", "changed": "needs-review-translation",
+                "ai": "needs-review-translation", "ok": "translated"}
+UNTRANSLATED = ("new", "needs-translation")
 # formatting marks whose difference earns a hint: bold, italic, code, sub, sup, links, tags
 _MARKS = re.compile(r"\*\*|(?<!\*)\*(?!\*)|`|~|\^|\]\(|</?[a-zA-Z]+[^>]*>")
 KEY, PLACE, KIND, SOURCE, TARGET, STATUS, HINT, FILE = range(8)
@@ -149,6 +156,31 @@ def export_xlsx(survey, lang, scope, names):
     return data, f"uebersetzung-{survey.id}-{lang}.xlsx"
 
 
+def _rules():
+    return ("Askurious. Ändern Sie nur die Übersetzungen (target). Lassen Sie Platzhalter wie {{name}} genau so "
+            "stehen. Löschen Sie keine Einheiten; eine leere Übersetzung ändert nichts. / Change only the "
+            "translations (target). Leave placeholders such as {{name}} exactly as they are. Do not delete units; "
+            "an empty translation changes nothing.")
+
+
+def export_xliff(survey, lang, scope, names):
+    """(bytes, file name) of the XLIFF 1.2 file for `lang` (E1): the same texts as the Excel file, each a unit whose
+    id is the key with its fingerprint (unit/path#fingerprint). names: unused, the languages go in as their codes
+    (the same call as export_xlsx)."""
+    rows, _ = translations.overview(survey, lang, write=False)
+    places, labels = _places(survey), translations.status_labels()
+    units = [xliff.Unit(f"{u.key}/{f['path']}#{fingerprint(f['source'])}", f["source"],
+                        f["target"] if f["status"] != "missing" else "", XLIFF_STATES[f["status"]],
+                        ((de_en("Ort", "Place"), _place(u, places)), (de_en("Art", "Kind"), f["role"]),
+                         ("Status", labels[f["status"]]), (de_en("Hinweis", "Hint"), _hint(u, f))))
+             for u, f in exportable(rows, scope)]
+    data = xliff.write(f"{MARKER} {survey.id} {lang}", survey.default_language, lang, _rules(), units)
+    return data, f"uebersetzung-{survey.id}-{lang}.xlf"
+
+
+EXPORTS = {"xlsx": export_xlsx, "xliff": export_xliff}
+
+
 # ---- reading back ---------------------------------------------------------------------------------------------
 
 
@@ -194,18 +226,9 @@ def _rows_of(sheet):
     return out
 
 
-def read_file(data, filename, survey, lang):
-    """The rows of a file read back ([Row]), checked to belong to `survey` and `lang`; Refused otherwise."""
-    if not (filename or "").lower().endswith(".xlsx"):
-        raise Refused(de_en("Bitte eine .xlsx-Datei aus „Exportieren“ wählen.", "Please choose an .xlsx file from “Export”."))
-    if len(data) > MAX_FILE:
-        raise Refused(de_en("Die Datei ist größer als {n} MB.", "The file is larger than {n} MB.", n=MAX_FILE // (1024 * 1024)))
-    try:
-        sheet = xlsx.read_sheet(data, MAX_UNPACKED, MAX_ROWS)
-    except xlsx.ReadError as e:
-        raise Refused(_read_error(e.code)) from e
-    head = sheet.rows[0] if sheet.rows else []
-    m = _MARKER.match(head[FILE].strip()) if len(head) > FILE else None
+def _check_marker(marker, survey, lang):
+    """Refused unless `marker` names `survey` and `lang` (E4)."""
+    m = _MARKER.match((marker or "").strip())
     if m is None:
         raise Refused(de_en("Diese Datei stammt nicht aus „Exportieren“ des Reiters „Übersetzung“.",
                             "This file does not come from “Export” of the tab “Translation”."))
@@ -213,7 +236,49 @@ def read_file(data, filename, survey, lang):
         raise Refused(de_en("Diese Datei gehört zu einer anderen Befragung oder Sprache ({sid}, {lang}); nichts eingelesen.",
                             "This file belongs to another survey or language ({sid}, {lang}); nothing read in.",
                             sid=m[1], lang=m[2]))
+
+
+def _read_xlsx(data, survey, lang):
+    try:
+        sheet = xlsx.read_sheet(data, MAX_UNPACKED, MAX_ROWS)
+    except xlsx.ReadError as e:
+        raise Refused(_read_error(e.code)) from e
+    head = sheet.rows[0] if sheet.rows else []
+    _check_marker(head[FILE] if len(head) > FILE else "", survey, lang)
     return _rows_of(sheet)
+
+
+def _read_xliff(data, survey, lang):
+    try:
+        info, units = xliff.read(data, MAX_ROWS)
+    except xliff.ReadError as e:
+        raise Refused(de_en("Die Datei hat mehr als {n} Einheiten.", "The file has more than {n} units.", n=MAX_ROWS)
+                      if e.code == "units" else
+                      de_en("Die Datei ließ sich nicht als XLIFF 1.2 lesen.", "The file could not be read as XLIFF 1.2.")) from e
+    _check_marker(info["original"], survey, lang)
+    out = []
+    for n, u in enumerate(units, start=1):
+        m = _UNIT_ID.match(u.id.strip())
+        if m is None:
+            out.append(Row(n, broken=de_en("Die Kennung fehlt oder wurde geändert.", "The key is missing or was changed.")))
+        else:
+            out.append(Row(n, m["unit"], m["path"], m["fp"], u.source, "" if u.state in UNTRANSLATED else u.target))
+    return out
+
+
+READERS = {".xlsx": _read_xlsx, ".xlf": _read_xliff, ".xliff": _read_xliff}
+
+
+def read_file(data, filename, survey, lang):
+    """The rows of a file read back ([Row]), checked to belong to `survey` and `lang`; Refused otherwise. A row of
+    an XLIFF file counts its units from 1."""
+    reader = next((r for ext, r in READERS.items() if (filename or "").lower().endswith(ext)), None)
+    if reader is None:
+        raise Refused(de_en("Bitte eine .xlsx- oder .xlf-Datei aus „Exportieren“ wählen.",
+                            "Please choose an .xlsx or .xlf file from “Export”."))
+    if len(data) > MAX_FILE:
+        raise Refused(de_en("Die Datei ist größer als {n} MB.", "The file is larger than {n} MB.", n=MAX_FILE // (1024 * 1024)))
+    return reader(data, survey, lang)
 
 
 @dataclass

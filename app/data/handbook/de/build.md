@@ -303,8 +303,8 @@ Jeder Text der Befragung in der Ausgangssprache neben seiner Übersetzung, mit e
 Die Struktur (Codes, Optionen, Skalenpunkte) wird nur in der Ausgangssprache bearbeitet; andere Sprachen sind reine Übersetzungsschichten, die bei Lücken auf die Ausgangssprache zurückfallen.
 „Alles Offene mit KI übersetzen“ füllt die Lücken; KI-Übersetzungen bleiben „KI, ungeprüft“, bis eine Person sie bestätigt oder bearbeitet.
 Validierte Instrumente verwenden ihre eigene veröffentlichte Fassung in der Zielsprache, wo es eine gibt.
-„Exportieren …“ gibt die Texte der gewählten Zielsprache als Excel-Datei aus, nur das Offene (fehlt, zu prüfen, KI ungeprüft) oder alle Texte, etwa für ein Übersetzungsbüro.
-In der Datei ist nur die Spalte „Übersetzung“ beschreibbar; das Blatt „Info“ nennt die Regeln. Validierte Fassungen, Vorgaben und Instrumente, deren Wortlaut nicht weitergegeben werden darf, sind nie darin.
+„Exportieren …“ gibt die Texte der gewählten Zielsprache als Excel-Datei oder als XLIFF 1.2 für Übersetzungsprogramme aus, nur das Offene (fehlt, zu prüfen, KI ungeprüft) oder alle Texte, etwa für ein Übersetzungsbüro.
+In der Excel-Datei ist nur die Spalte „Übersetzung“ beschreibbar; das Blatt „Info“ nennt die Regeln. In XLIFF sind Platzhalter und Formatierung als geschützte Codes markiert; eine Übersetzung mit dem Status „needs-translation“ gilt als noch nicht übersetzt. Validierte Fassungen, Vorgaben und Instrumente, deren Wortlaut nicht weitergegeben werden darf, sind nie darin.
 „Einlesen …“ nimmt die bearbeitete Datei zurück: Zuerst zeigt eine Vorschau je Zeile, was neu, geändert, gleich oder übersprungen ist und warum; erst „N Texte übernehmen“ speichert, als ein Schritt, der sich rückgängig machen lässt.
 Eine Datei einer anderen Befragung oder Sprache wird abgelehnt, eine leere Zelle ändert nichts, und eine Zeile, deren Platzhalter {{…}} nicht zum Ausgangstext passen, wird übersprungen.
 Hat sich der Ausgangstext seit dem Export geändert, wird die Übersetzung trotzdem übernommen, steht dann aber auf „zu prüfen“.
