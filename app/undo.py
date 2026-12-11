@@ -11,7 +11,8 @@ before and after and stores the parts that differ as one EditStep, each with its
     quota:<id>   a quota with its Teilquoten (what is counted and how, never the counts themselves)
     settings:<section>   a section of the settings page (project, image style, theme, links, end texts), and
                  "settings:quality": the data pool, speeder threshold and marking of the page "Qualitätssicherung";
-                 "settings:weighting": the weighting of the results (page "Quoten")
+                 "settings:weighting": the weighting of the results (page "Quoten"); "settings:titles": the title in
+                 the other languages (tab "Übersetzung")
     board:<id>   a dashboard: its name, tiles and settings (not its links)
     plan:layout  where the variables stand in the drawing of the model (study plan; moved on the results page)
     linked:<key> a linked element the questions use (app/linked.py): its Fassung, template and name. A step that
@@ -166,6 +167,8 @@ def _state(survey):
         parts[f"settings:{section}"] = {f: getattr(survey, f) for f in fields}
     parts["settings:quality"] = {f: getattr(survey, f) for f in QUALITY_FIELDS}
     parts["settings:weighting"] = {"weighting": survey.weighting}  # page "Quoten", section "Gewichtung" (app/weights.py)
+    # the title in the other languages (tab "Übersetzung"): a file read back takes it back with the rest
+    parts["settings:titles"] = {"title_translations": survey.title_translations or {}}
     # the arrangement of the drawing of the model (study plan, results page): only where the variables stand
     parts["plan:layout"] = ((survey.study_plan or {}).get("layout") if isinstance(survey.study_plan, dict) else None) or {}
     for b in survey.boards:

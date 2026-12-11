@@ -472,7 +472,7 @@
   "app.transcript_export": 10,
   "app.transfer": 101,
   "app.translations": 20,
-  "app.translations_page": 10,
+  "app.translations_page": 4,
   "app.trash": 3,
   "app.twofactor": 20,
   "app.twofactor_page": 4,

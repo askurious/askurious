@@ -46,6 +46,9 @@
       {{ csrf() }}<input type="hidden" name="scope" value="all">
       <button class="button button-secondary" {% if not check_n %}disabled{% endif %}>{{ icon("check", 16) }} {{ de_en("Alles bestätigen", "Confirm all") }} ({{ check_n }})</button>
     </form>
+    {# the texts as a file for a translator and back (app/translation_files.py): each button opens its dialog #}
+    <button type="button" class="button button-secondary" data-dialog-open="tr-export" aria-haspopup="dialog">{{ icon("download", 16) }} {{ de_en("Exportieren …", "Export …") }}</button>
+    <button type="button" class="button button-secondary" data-dialog-open="tr-import" aria-haspopup="dialog">{{ icon("upload", 16) }} {{ de_en("Einlesen …", "Read in …") }}</button>
     {% if ai_on() %}
     <p class="muted small tr-ai-status" data-tr-ai-status aria-live="polite"></p>
     {{ ai_access_line() }}
@@ -58,6 +61,8 @@
   {% endif %}
   {% endif %}
 </section>
+
+{% if can_edit %}{% include "surveys/_translation_files.html" %}{% endif %}
 
 {% for g in groups %}
 {% set gid = g.key|replace(":", "-") %}

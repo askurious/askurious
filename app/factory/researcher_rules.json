@@ -919,7 +919,10 @@
 ["/surveys/<sid:survey_id>/translation/", "translations.index", ["GET"], {}, true, null],
 ["/surveys/<sid:survey_id>/translation/ai", "translations.ai_translate", ["POST"], {}, true, null],
 ["/surveys/<sid:survey_id>/translation/confirm", "translations.confirm", ["POST"], {}, true, null],
-["/surveys/<sid:survey_id>/translation/fieldwork", "translations.save_field", ["POST"], {}, true, null]
+["/surveys/<sid:survey_id>/translation/export", "translations.export", ["GET"], {}, true, null],
+["/surveys/<sid:survey_id>/translation/fieldwork", "translations.save_field", ["POST"], {}, true, null],
+["/surveys/<sid:survey_id>/translation/import", "translations.read_in", ["POST"], {}, true, null],
+["/surveys/<sid:survey_id>/translation/import/apply", "translations.take_file", ["POST"], {}, true, null]
 ],
 "twofactor": [
 ["/account/second-factor/backup-codes", "twofactor.backup_codes", ["POST"], {}, true, null],

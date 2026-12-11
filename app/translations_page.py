@@ -1,11 +1,14 @@
 """The pages of app/translations.py (the blueprint "translations"). Its logic stays in app/translations.py, which has no pages, so that modules without pages
 can import it (architecture review 2026-11-29, E5)."""
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
+import io
+
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
 
-from app import translations
+from app import translation_files, translations
 from app.extensions import db
 from app.lang import de_en
+from app.surveys import LANGUAGE_NAMES, get_survey
 
 bp = Blueprint("translations", __name__, url_prefix="/surveys/<sid:survey_id>/translation")
 
@@ -35,10 +38,13 @@ def _target(survey):
 @bp.route("/")
 @login_required
 def index(survey_id):
-    from app.surveys import LANGUAGE_NAMES, get_survey
-
     survey = get_survey(survey_id)
     lang, others = _target(survey)
+    return _page(survey, lang, others)
+
+
+def _page(survey, lang, others, **extra):
+    """The page of the tab; extra: the dialogs of reading a file back (`preview`, `import_error`)."""
     rows, counts = translations.overview(survey, lang, *translations._on_open(survey)) if lang else ([], {})
     is_admin = survey.can(current_user, "admin")
     groups = []
@@ -53,7 +59,8 @@ def index(survey_id):
                            counts=counts, total=sum(counts.values()), names=LANGUAGE_NAMES, status_labels=translations.status_labels(),
                            open_n=sum(1 for u in rows for f in u.fields if translations._for_ai(f) and (is_admin or not u.admin)),
                            check_n=sum(1 for u in rows for f in u.fields if f["status"] in ("ai", "changed") and (is_admin or not u.admin)),
-                           can_edit=survey.can(current_user, "editor"), is_admin=is_admin, active_tab="translation")
+                           export_n=translation_files.counts(rows), can_import=translation_files.can_import(survey),
+                           can_edit=survey.can(current_user, "editor"), is_admin=is_admin, active_tab="translation", **extra)
 
 
 def _find(survey, lang, unit_key):
@@ -67,8 +74,6 @@ def _find(survey, lang, unit_key):
 @login_required
 def save_field(survey_id):
     """One translation typed on the page (saved when the field is left)."""
-    from app.surveys import get_survey
-
     survey = get_survey(survey_id, "editor")
     lang, _ = _target(survey)
     if not lang:
@@ -92,8 +97,6 @@ def save_field(survey_id):
 def confirm(survey_id):
     """Confirm what is translated (a block, the general texts or everything): AI translations count as checked,
     changed sources as still matching. Missing translations stay missing."""
-    from app.surveys import get_survey
-
     survey = get_survey(survey_id, "editor")
     lang, _ = _target(survey)
     scope = request.form.get("scope", "all")
@@ -124,14 +127,12 @@ def confirm(survey_id):
 def ai_translate(survey_id):
     """Translate the next chunk of open texts; the page calls this until nothing is open."""
     from app import ai
-    from app.surveys import get_survey
 
     survey = get_survey(survey_id, "editor")
     lang, _ = _target(survey)
     if not lang:
         abort(400)
     from app import undo
-    from app.surveys import LANGUAGE_NAMES
 
     step = undo.begin(survey)
     try:
@@ -149,3 +150,67 @@ def ai_translate(survey_id):
     step.done(undo.both("KI-Übersetzung ({name})", "AI translation ({name})", name=LANGUAGE_NAMES.get(lang, lang)), page="translation", node=lang, merge=f"ai-translation:{lang}")
     db.session.commit()
     return jsonify(done=done, left=left)
+
+
+# ---- the texts as a file for a translator, and back (app/translation_files.py) ---------------------------------
+
+
+@bp.route("/export")
+@login_required
+def export(survey_id):
+    """The texts of the target language as an Excel file: what is open, or all texts (role "Bearbeiten", E11)."""
+    survey = get_survey(survey_id, "editor")
+    lang, _ = _target(survey)
+    if not lang:
+        abort(404)
+    scope = "all" if request.args.get("scope") == "all" else "open"
+    data, name = translation_files.export_xlsx(survey, lang, scope, LANGUAGE_NAMES)
+    return send_file(io.BytesIO(data), as_attachment=True, download_name=name,
+                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+@bp.route("/import", methods=["POST"])
+@login_required
+def read_in(survey_id):
+    """A file of "Exportieren" read back: the preview of what it would change, nothing stored yet (E10)."""
+    survey = get_survey(survey_id, "editor")
+    lang, others = _target(survey)
+    if not lang:
+        abort(404)
+    if not translation_files.can_import(survey):
+        return _page(survey, lang, others, import_error=de_en(
+            "Die Befragung ist geschlossen: Übersetzungen lassen sich nur noch exportieren.",
+            "The survey is closed: translations can only be exported now."))
+    upload = request.files.get("file")
+    filename = (upload.filename or "") if upload else ""
+    try:
+        rows = translation_files.read_file(translation_files.file_bytes(upload), filename, survey, lang)
+    except translation_files.Refused as e:
+        return _page(survey, lang, others, import_error=str(e))
+    plan = translation_files.plan(survey, lang, rows, current_user)
+    token = translation_files.sign(survey, lang, current_user, filename, plan.carry)
+    return _page(survey, lang, others, preview={"plan": plan, "token": token, "filename": filename,
+                                                "running": survey.status == "running"})
+
+
+@bp.route("/import/apply", methods=["POST"])
+@login_required
+def take_file(survey_id):
+    """Take what the preview showed, planned anew against the survey as it is now: one undo step (E6, E10)."""
+    survey = get_survey(survey_id, "editor")
+    lang, others = _target(survey)
+    if not lang or not translation_files.can_import(survey):
+        abort(404)
+    try:
+        filename, rows = translation_files.unsign(request.form.get("token"), survey, lang, current_user)
+    except translation_files.Refused as e:
+        return _page(survey, lang, others, import_error=str(e))
+    n = translation_files.apply(survey, lang, rows, current_user, filename, LANGUAGE_NAMES)
+    db.session.commit()
+    if n == 1:
+        flash(de_en("1 Text übernommen.", "1 text taken."), "success")
+    elif n:
+        flash(de_en("{n} Texte übernommen.", "{n} texts taken.", n=n), "success")
+    else:
+        flash(de_en("Nichts übernommen: Die Datei ändert nichts mehr.", "Nothing taken: the file changes nothing any more."), "info")
+    return redirect(url_for("translations.index", survey_id=survey.id, lang=lang))

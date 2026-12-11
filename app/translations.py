@@ -378,7 +378,8 @@ def set_path(target, source, path, value):
     return target
 
 
-def _norm(text):
+def norm(text):
+    """A text as compared for "changed": whitespace and case do not count."""
     return re.sub(r"\s+", " ", text or "").strip().casefold()
 
 
@@ -517,7 +518,7 @@ def overview(survey, lang, write=True, fill=True):
                 status = "ok"
                 if write:
                     m, stamped = _mark(survey, marks, u.key, lang, path, text, False), True
-            elif _norm(m.source) != _norm(text):
+            elif norm(m.source) != norm(text):
                 status = "changed"
             else:
                 status = "ai" if m.ai else "ok"
@@ -582,10 +583,10 @@ def pending(survey, lang, admin=True):
     typo fixed there must not replace it); it keeps the status "changed" until someone looks at it.
     admin: False for someone who may not change admin units: their fields are left out."""
     rows, _ = overview(survey, lang)
-    return [(u, f) for u in rows for f in u.fields if _for_ai(f) and (admin or not u.admin) and _may_go_to_ai(u)]
+    return [(u, f) for u in rows for f in u.fields if _for_ai(f) and (admin or not u.admin) and may_go_to_ai(u)]
 
 
-def _may_go_to_ai(u):
+def may_go_to_ai(u):
     """False for an element of a construct whose wording may go only to the participants (constructs.NOT_SHARED,
     APA PsycTests): neither translated by the AI nor sent along as glossary (copyright audit 2026-10-16, U4)."""
     from app import constructs
@@ -626,7 +627,7 @@ def translate_next(survey, lang, admin=True):
             entry["question"] = masker.mask(question)[:300]
         entries.append(entry)
     rows, _ = overview(survey, lang)
-    glossary = [(f["source"], f["target"]) for u in rows if _may_go_to_ai(u) for f in u.fields
+    glossary = [(f["source"], f["target"]) for u in rows if may_go_to_ai(u) for f in u.fields
                 if f["status"] in ("ok", "validated") and len(f["source"]) <= 60][:80]
     prompt = (masker.mask(_context(survey)) + "\n\nGlossary of confirmed translations (source => target):\n"
               + "\n".join(f"{masker.mask(a)} => {masker.mask(b)}" for a, b in glossary) + "\n\nTexts (JSON):\n" + json.dumps(entries, ensure_ascii=False))
@@ -714,10 +715,13 @@ class NotSaved(Exception):
     """A translation was not taken; the text says why (in the language of the page)."""
 
 
-def save_texts(survey, lang, entries, user):
+def save_texts(survey, lang, entries, user, based_on=None, step_name=None):
     """Store translations into `lang`, as typed on the translation page: entries [(unit key, path, text)]. One undo
     step for all; carried options and open linked elements follow. Returns [(unit key, path, "ok" | "missing" | the
-    reason it was refused)]. Part of the caller's transaction."""
+    reason it was refused)]. Part of the caller's transaction.
+    based_on: {(unit key, path): source text} for translations made from an earlier source than today's (a file read
+    back, app/translation_files.py): their mark keeps that source, so they show as "zu prüfen" with the change.
+    step_name: the name of the undo step (both languages, undo.both) instead of the one of the page."""
     from app import carry, linked, undo
     from app.items.base import TEXT_MAX
     from app.surveys import LANGUAGE_NAMES
@@ -748,7 +752,7 @@ def save_texts(survey, lang, entries, user):
             continue
         u.set(lang, set_path(u.get(lang), model, path, text))
         if text:
-            _mark(survey, marks, u.key, lang, path, source, False)
+            _mark(survey, marks, u.key, lang, path, (based_on or {}).get((key, path), source), False)
         elif (u.key, path) in marks:
             db.session.delete(marks.pop((u.key, path)))
         labels.append(u.label)
@@ -757,8 +761,8 @@ def save_texts(survey, lang, entries, user):
         carry.sync_survey(survey)  # carried options follow the wording of the question they come from
         linked.save_survey(survey, user)  # an open linked element: the other uses in drafts take the translation
         what = labels[0] if len(set(labels)) == 1 else undo.both("{n} Texte", "{n} texts", n=len(labels))
-        step.done(undo.both("Übersetzung ({name}) geändert: {label}", "Translation ({name}) changed: {label}",
-                            name=LANGUAGE_NAMES.get(lang, lang), label=what), page="translation", node=lang)
+        step.done(step_name or undo.both("Übersetzung ({name}) geändert: {label}", "Translation ({name}) changed: {label}",
+                                         name=LANGUAGE_NAMES.get(lang, lang), label=what), page="translation", node=lang)
     return results
 
 
