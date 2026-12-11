@@ -6,6 +6,36 @@
 {% set on_leave = "" if survey.is_editable else " data-autosave-on-leave" %}
 {% set pcfg = panel.config(survey) %}
 {% set value_label_names = panel.value_labels(survey).keys()|list %}
+{# "Vorlage übernehmen …" (app/panel/pools.py, 2026-12-11, E1): a dialog fills the form below with what a participant
+   pool asks for; field.js fills, the form saves itself, nothing is replaced without a question. Outside the form, so
+   that its buttons are no change of the form. #}
+{% if is_admin %}
+{% set pool_data = panel.pool_templates() %}
+<p class="pool-open"><button type="button" class="button button-small button-secondary" data-dialog-open="pool-template" aria-haspopup="dialog">{{ de_en("Vorlage übernehmen …", "Apply template …") }}</button>
+  <span class="muted small">{{ de_en("für Teilnahmebörsen und Rekrutierungsplattformen: füllt Parameter, Abschlusslinks oder den Abschlusscode aus", "for participant pools and recruiting platforms: fills in parameters, completion links or the completion code") }}</span></p>
+<dialog class="person-dialog xp-dialog" id="pool-template" aria-labelledby="pool-template-title">
+  <div class="xp-dialog-head"><h2 id="pool-template-title">{{ de_en("Vorlage übernehmen", "Apply template") }}</h2>
+    <button type="button" class="xp-close" data-dialog-close aria-label="{{ de_en('Schließen', 'Close') }}">{{ icon("x", 18) }}</button></div>
+  <script type="application/json" data-pool-templates>{{ pool_data|tojson }}</script>
+  <div class="stack">
+    <label>{{ de_en("Anbieter", "Provider") }} <select data-pool-pick>{% for t in pool_data.templates %}<option value="{{ t.key }}">{{ t.name }}</option>{% endfor %}</select></label>
+    <p class="muted small" data-pool-note>{{ pool_data.templates[0].note }}</p>
+    <div class="stack" data-pool-for="prolific">
+      <label>{{ de_en("Code für „abgeschlossen“", "Code for “completed”") }} <span class="hint">{{ de_en("aus Prolific, „Completion paths“; leer lassen, wenn er noch fehlt", "from Prolific, “Completion paths”; leave empty if you do not have it yet") }}</span>
+        <input name="pool_code_completed" maxlength="{{ panel.MAX_CODE }}" class="panel-code-input" spellcheck="false" autocomplete="off"></label>
+      <label>{{ de_en("Code für „Screen-out“", "Code for “screen-out”") }} <span class="hint">optional</span>
+        <input name="pool_code_screenout" maxlength="{{ panel.MAX_CODE }}" class="panel-code-input" spellcheck="false" autocomplete="off"></label>
+    </div>
+    <label data-pool-for="code" hidden>{{ de_en("Abschlusscode", "Completion code") }} <span class="hint">{{ de_en("vom Anbieter; leer lassen und später im Feld „Abschlusscode“ eintragen", "from the provider; leave empty and enter it later in the field “Completion code”") }}</span>
+      <input name="pool_code" maxlength="{{ panel.MAX_CODE }}" class="panel-code-input" spellcheck="false" autocomplete="off"></label>
+    <label data-pool-for="link" hidden>{{ de_en("Abschlusslink", "Completion link") }} <span class="hint">{{ de_en("optional, wenn der Anbieter einen Link statt eines Codes nennt", "optional, if the provider names a link instead of a code") }}</span>
+      <input name="pool_link" type="url" maxlength="1000" placeholder="https://…" autocomplete="off"></label>
+    <p class="muted small">{{ de_en("Die Vorlage füllt nur aus: Was schon eingetragen ist, ersetzt sie erst nach einer Rückfrage. Danach bleibt alles änderbar, und „Rückgängig“ nimmt die Übernahme zurück. Die Namen der Anbieter dienen nur der Auswahl.", "The template only fills in: what is entered already is replaced only after a question. Afterwards everything stays editable, and “Undo” takes the template back. The names of the providers are only there to pick one.") }}</p>
+    <div class="form-actions"><button type="button" class="button" data-pool-apply>{{ de_en("Übernehmen", "Apply") }}</button>
+      <button type="button" class="button button-secondary" data-dialog-close>{{ de_en("Abbrechen", "Cancel") }}</button></div>
+  </div>
+</dialog>
+{% endif %}
 <form method="post" action="{{ url_for('surveys.update_panel', survey_id=survey.id) }}" class="stack" data-panel-form data-autosave-form{{ on_leave }}><fieldset class="bare" {% if not is_admin %}disabled{% endif %}>
   {{ csrf() }}
   {{ form_error("settings:panel") }}

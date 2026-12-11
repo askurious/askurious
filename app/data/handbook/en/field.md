@@ -31,6 +31,8 @@ IDs from the link, completion links, rules per provider, signed links and the qu
 
 The **completion code** is a fixed code that some participant pools and panels ask for as proof. Only those who complete the survey see it on the end page under the thank-you text, with a button to copy it and the same in every language; it does not appear at a screen-out, a full quota, an exclusion, a declined consent or a closed survey, nor in the short surveys of a diary study. If the completion link “completed” redirects at once, nobody sees the code; the pre-launch check points this out.
 
+"Apply template …" fills in the panel connection for a participant pool or platform (Prolific, SurveyCircle, SurveySwap, Clickworker): parameters, completion links or the completion code, nothing already there without a question; see the guide [Recruiting participants through participant pools](guides.md#recruiting-participants-through-participant-pools).
+
 ---
 
 ## 12. Quality assurance

@@ -102,6 +102,30 @@ Erfundene Kennungen und selbst gewählte Werte für Quoten verhindert nur ein **
 
 ---
 
+## Teilnehmende über Teilnahmebörsen gewinnen {kind:survey}
+
+Teilnahmebörsen (z. B. SurveyCircle oder SurveySwap) tauschen Teilnahmen zwischen Forschenden; Rekrutierungsplattformen (z. B. Prolific oder Clickworker) bezahlen Personen für ihre Teilnahme. Beide wollen am Ende einen Nachweis: einen **Abschlusscode**, den die Person bei ihnen einträgt, oder einen **Abschlusslink**, über den sie zurückkommt. Beides steht im Reiter „Datenerhebung“ im Block „Teilnahmelink“ unter [Panel-Anbindung](field.md#panel-anbindung). Die Namen der Anbieter stehen hier nur, damit Sie den richtigen finden; Askurious empfiehlt keinen.
+
+**1. Vorlage übernehmen.** In der Panel-Anbindung öffnet „Vorlage übernehmen …“ einen Dialog. Wählen Sie den Anbieter und tragen Sie ein, was er Ihnen nennt:
+
+| Anbieter | Was die Vorlage einträgt |
+|---|---|
+| Prolific | die Parameter `PROLIFIC_PID` (speichern, jeder Wert nur einmal, Pflicht), `STUDY_ID` und `SESSION_ID` (speichern) und den Abschlusslink `https://app.prolific.com/submissions/complete?cc=` mit dem Code aus Prolific, auf Wunsch auch einen für Screen-out mit dessen eigenem Code |
+| SurveyCircle, Clickworker | den Abschlusscode |
+| SurveySwap | den Abschlusscode oder, wenn SurveySwap einen nennt, den Abschlusslink für „abgeschlossen“ |
+
+Die Vorlage füllt nur aus. Was schon eingetragen ist, ersetzt sie erst nach einer Rückfrage; ohne Ja trägt sie nur in leere Felder ein. Danach speichert sich das Formular wie bei jeder anderen Änderung, alles bleibt frei änderbar, und „Rückgängig“ nimmt die Übernahme zurück. Fehlt der Code noch (bei Prolific steht er erst beim Anlegen der Studie unter „Completion paths“), lassen Sie das Feld leer und tragen ihn später nach.
+
+**2. Den Code nur auf der Dankeseite zeigen.** Den Abschlusscode sieht nur, wer die Befragung **abschließt**: auf der Endseite unter dem Dankestext, mit einem Knopf zum Kopieren und in allen Sprachen gleich. Bei Screen-out, voller Quote, Ausschluss, abgelehnter Einwilligung und geschlossener Befragung erscheint er nicht. Schreiben Sie den Code deshalb nirgends sonst hin, weder in die Einladung noch in einen Text des Fragebogens. Leitet der Abschlusslink „abgeschlossen“ sofort weiter, sieht niemand den Code; die Startprüfung weist darauf hin. Wählen Sie dann „Endseite mit Knopf“ oder entfernen Sie einen der beiden.
+
+**3. Qualität sichern.** Wer für eine Teilnahme Punkte oder Geld bekommt, klickt manchmal nur durch. Schalten Sie unter „Einstellungen“ [„Zeit je Seite erfassen“ und den Tempo-Hinweis](build.md#paradaten-und-datenqualität) ein und bauen Sie in eine Likert-Matrix eine Aufmerksamkeitsprüfung ein („Aufmerksamkeitsprüfung einbauen“). Die [Qualitätssicherung](field.md#12-qualitätssicherung) markiert dann Speeder, Antwortmuster und nicht bestandene Prüfungen; legen Sie vor dem Start fest, welche Teilnahmen herausfallen. Ein Ende der Art „Ausschluss“ im Ablauf beendet eine Teilnahme nach einer nicht bestandenen Prüfung sofort, ohne Code.
+
+**4. Kennungen der Plattform.** Bezahlende Plattformen hängen die Kennung der Person an den Teilnahmelink; bei Prolific sind das `PROLIFIC_PID`, `STUDY_ID` und `SESSION_ID`. Gespeichert machen sie die Daten pseudonym, und die Einwilligung weist von selbst darauf hin. „Jeder Wert nur einmal“ hält eine zweite Teilnahme mit derselben Kennung fern. Unter den Abschlusslinks steht der fertige **Link für das Panel** mit allen Parametern; ihn tragen Sie bei der Plattform als Adresse der Studie ein. Gespeicherte Kennungen leert die Einstellung „Kennungen und Kontaktdaten löschen nach …“ nach der gewählten Frist; das reicht für die Abrechnung.
+
+**5. Vor dem Start.** Gehen Sie die Befragung einmal in der Vorschau bis zum Ende durch: Auch dort steht der Abschlusscode auf der Endseite. Bei einer bezahlenden Plattform prüfen Sie mit deren Testmodus, dass die Rücksprünge ankommen.
+
+---
+
 ## Online-Experiment {kind:survey}
 
 Ein Online-Experiment teilt die Teilnehmenden zufällig auf Bedingungen auf, zum Beispiel zwei Fassungen eines Textes, und misst danach bei allen dasselbe. Weil allein der Zufall entscheidet, wer welche Bedingung sieht, lässt sich ein Unterschied zwischen den Gruppen als Wirkung der Bedingung lesen. Die Vorlage „Online-Experiment mit zwei Bedingungen“ zeigt den ganzen Aufbau und ist ein guter Ausgangspunkt.

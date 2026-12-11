@@ -102,6 +102,30 @@ Only a **signed entry link** prevents made-up IDs and self-chosen values for quo
 
 ---
 
+## Recruiting participants through participant pools {kind:survey}
+
+Participant pools (e.g. SurveyCircle or SurveySwap) trade participations between researchers; recruiting platforms (e.g. Prolific or Clickworker) pay people for taking part. Both want proof at the end: a **completion code** the person enters with them, or a **completion link** through which they come back. Both are on the tab "Data collection" in the block "Participation link" under [Panel connection](field.md#panel-connection). The names of the providers are only here so you can find yours; Askurious recommends none.
+
+**1. Apply a template.** In the panel connection, "Apply template …" opens a dialog. Pick the provider and enter what it gives you:
+
+| Provider | What the template enters |
+|---|---|
+| Prolific | the parameters `PROLIFIC_PID` (store, each value only once, required), `STUDY_ID` and `SESSION_ID` (store) and the completion link `https://app.prolific.com/submissions/complete?cc=` with the code from Prolific, optionally also one for screen-out with its own code |
+| SurveyCircle, Clickworker | the completion code |
+| SurveySwap | the completion code or, if SurveySwap names one, the completion link for "completed" |
+
+The template only fills in. What is entered already it replaces only after a question; without a yes it fills in empty fields only. The form then saves itself as after any other change, everything stays editable, and "Undo" takes the template back. If you do not have the code yet (Prolific names it only when the study is set up, under "Completion paths"), leave the field empty and enter it later.
+
+**2. Show the code on the end page only.** Only those who **complete** the survey see the completion code: on the end page under the thank-you text, with a button to copy it and the same in every language. It does not appear at a screen-out, a full quota, an exclusion, a declined consent or a closed survey. So do not write the code anywhere else, neither in the invitation nor in a text of the questionnaire. If the completion link "completed" redirects at once, nobody sees the code; the pre-launch check points this out. Then choose "end page with a button" or remove one of the two.
+
+**3. Assure quality.** People who get points or money for a participation sometimes just click through. Under "Settings" switch on ["Record time per page" and the speed prompt](build.md#paradata-and-data-quality), and include an attention check in a Likert matrix ("Include an attention check"). [Quality assurance](field.md#12-quality-assurance) then marks speeders, response patterns and failed checks; decide before the start which participations drop out. An end of the kind "Exclusion" in the flow ends a participation right after a failed check, without a code.
+
+**4. IDs of the platform.** Paying platforms append the person's ID to the participation link; at Prolific these are `PROLIFIC_PID`, `STUDY_ID` and `SESSION_ID`. Stored, they make the data pseudonymous, and the consent points this out by itself. "Each value only once" keeps out a second participation with the same ID. Below the completion links is the finished **link for the panel** with all parameters; enter it at the platform as the address of the study. The setting "Delete IDs and contact data after …" empties stored IDs after the chosen period; that is enough for the billing.
+
+**5. Before the start.** Go through the survey once in the preview to the end: the completion code is on the end page there too. With a paying platform, check with its test mode that the returns arrive.
+
+---
+
 ## Online experiment {kind:survey}
 
 An online experiment assigns participants at random to conditions, for example two versions of a text, and then measures the same thing in everyone. Because chance alone decides who sees which condition, a difference between the groups can be read as an effect of the condition. The template "Online experiment with two conditions" shows the whole set-up and is a good starting point.
