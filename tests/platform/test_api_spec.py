@@ -59,6 +59,8 @@ VERSIONS = {
     (1, 4): {  # the monitoring of the platform for site admins, for the desk display (2026-12-05)
         ("get", "/monitoring"): ("monitoring", ('org',)),
     },
+    (1, 5): {  # translations as a file of "Exportieren" and back (parameters format, scope, dry_run; 2026-12-11)
+    },
 }
 
 

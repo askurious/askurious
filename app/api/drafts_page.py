@@ -2,17 +2,31 @@
 the translations of a draft, a transcript or a recording of an interview, each through the same functions as the
 buttons (app/api_writes.py). Never fieldwork, deleting, the consent or the people involved. Reading the translations
 needs "surveys:read"."""
-from flask import current_app, g, jsonify, request
+import io
 
-from app import api_writes
+from flask import current_app, g, jsonify, request, send_file
+
+from app import api_writes, translation_files
 from app.api import base as api
 from app.api.base import bp
 from app.api.registry import SURVEY_ID, Mcp, Param, doc
 from app.extensions import db
 from app.lang import de_en
+from app.surveys import LANGUAGE_NAMES
 
 LANG = Param("lang", "path", "string", "Sprachcode der Übersetzung, z. B. en", "language code of the translation, "
              "e.g. en", required=True)
+FORMAT = Param("format", "query", "string", "json (Standard) oder eine Datei wie „Exportieren“ im Reiter Übersetzung: "
+               "xlsx (Excel) oder xliff (XLIFF 1.2); eine Datei braucht die Rolle Bearbeiten", "json (default) or a file "
+               "like “Export” on the tab Translation: xlsx (Excel) or xliff (XLIFF 1.2); a file needs the role Edit",
+               enum=("json", "xlsx", "xliff"))
+TEXTS = Param("scope", "query", "string", "nur bei einer Datei: open (Standard) nur Offenes, all alle Texte",
+              "with a file only: open (default) only what is open, all every text", enum=("open", "all"))
+DRY_RUN = Param("dry_run", "query", "integer", "nur bei einer Datei: 1 zeigt, was sie ändern würde, und speichert nichts",
+                "with a file only: 1 shows what it would change and stores nothing", enum=(0, 1))
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+XLIFF = "application/x-xliff+xml"
+FILE_TYPES = {XLSX: "api.xlsx", XLIFF: "api.xlf", "application/xliff+xml": "api.xlf"}  # media type -> a file name
 RID = Param("rid", "path", "integer", "Nummer des Interviews", "number of the interview", required=True)
 
 
@@ -49,12 +63,17 @@ def create_survey():
 
 
 @bp.get("/surveys/<sid:survey_id>/translations/<lang>")
-@doc("surveys", "surveys:read", "Die Texte einer Übersetzung: je Text Quelle, Übersetzung und Stand",
-     "The texts of a translation: per text source, translation and state", (SURVEY_ID, LANG),
-     mcp=Mcp("get_translation", "Übersetzung lesen", "Read translation"))
+@doc("surveys", "surveys:read", "Die Texte einer Übersetzung: je Text Quelle, Übersetzung und Stand; mit format=xlsx "
+     "oder xliff als Datei für Übersetzerinnen, Übersetzer und Übersetzungsprogramme",
+     "The texts of a translation: per text source, translation and state; with format=xlsx or xliff as a file for "
+     "translators and translation programs", (SURVEY_ID, LANG, FORMAT, TEXTS),
+     media=("application/json", XLSX, XLIFF), mcp=Mcp("get_translation", "Übersetzung lesen", "Read translation"))
 def translations(survey_id, lang):
     from app import api_queries
 
+    kind = request.args.get("format", "json")
+    if kind in ("xlsx", "xliff"):
+        return _translation_file(survey_id, lang, kind)
     found = api.survey(survey_id)
     try:
         items = api_queries.translation(found, lang)
@@ -66,11 +85,17 @@ def translations(survey_id, lang):
 
 @bp.put("/surveys/<sid:survey_id>/translations/<lang>")
 @doc("surveys", "drafts:write", "Übersetzungen eines Entwurfs schreiben: {\"items\": [{\"unit\", \"path\", \"text\"}]} "
-     "(unit und path wie beim Lesen); ein leerer Text löscht die Übersetzung", "Write translations of a draft: "
+     "(unit und path wie beim Lesen); ein leerer Text löscht die Übersetzung. Oder eine Datei aus format=xlsx/xliff "
+     "zurück (Content-Type der Datei), wie „Einlesen“: eine leere Zelle ändert nichts, die Antwort nennt je Zeile, was "
+     "geschieht; mit dry_run=1 nur das, auch bei laufenden Befragungen", "Write translations of a draft: "
      "{\"items\": [{\"unit\", \"path\", \"text\"}]} (unit and path as when reading); an empty text removes the "
-     "translation", (SURVEY_ID, LANG), methods=("PUT",), body="application/json",
+     "translation. Or a file of format=xlsx/xliff back (with the file's Content-Type), as “Read in”: an empty cell "
+     "changes nothing, the answer names per row what happens; with dry_run=1 only that, also for running surveys",
+     (SURVEY_ID, LANG, DRY_RUN), methods=("PUT",), body=("application/json", XLSX, XLIFF),
      mcp=Mcp("set_translation", "Übersetzung schreiben", "Write translation"))
 def translations_write(survey_id, lang):
+    if request.mimetype in FILE_TYPES:
+        return _translation_file_back(survey_id, lang)
     found = api.survey(survey_id)
     entries = api.json_items(("unit", "path", "text"))
     try:
@@ -78,6 +103,47 @@ def translations_write(survey_id, lang):
     except api_writes.Refused as e:
         raise api.Problem(e.status, e.detail) from None
     return _send_back(jsonify({"items": items}))
+
+
+def _translation_file(survey_id, lang, kind):
+    """The texts of `lang` as a file, as "Exportieren" makes it (role "Bearbeiten", E11 of the concept)."""
+    found = api.survey(survey_id, "editor")
+    if lang == found.default_language or lang not in (found.languages or []):
+        raise api.Problem(404, de_en("Diese Befragung hat keine Übersetzung in „{l}“.",
+                                     "This survey has no translation into “{l}”.", l=lang))
+    scope = "all" if request.args.get("scope") == "all" else "open"
+    data, name = translation_files.EXPORTS[kind](found, lang, scope, LANGUAGE_NAMES)
+    return _send_back(send_file(io.BytesIO(data), mimetype=XLIFF if kind == "xliff" else XLSX, as_attachment=True,
+                                download_name=name))
+
+
+def _translation_file_back(survey_id, lang):
+    """A file of "Exportieren" back, read as on the tab "Übersetzung" (translation_files): what it would change, row
+    by row, and without dry_run also taken, into drafts only, as one undo step. Here and not in app/api_writes.py,
+    which the tools of the agents import: translation_files would join the largest import cycle there."""
+    found = api.survey(survey_id)
+    dry_run = request.args.get("dry_run") in ("1", "true")
+    if lang == found.default_language or lang not in (found.languages or []):
+        raise api.Problem(404, de_en("Diese Befragung hat keine Übersetzung in „{l}“.",
+                                     "This survey has no translation into “{l}”.", l=lang))
+    if not dry_run and not api_writes.is_draft(found):
+        raise api.Problem(409, de_en("Übersetzungen schreibt die Schnittstelle nur in Entwürfe; mit dry_run=1 zeigt "
+                                     "sie, was die Datei ändern würde.", "The interface writes translations into drafts "
+                                     "only; with dry_run=1 it shows what the file would change."))
+    if (request.content_length or 0) > translation_files.MAX_FILE:
+        raise api.Problem(413, de_en("Die Datei ist zu groß.", "The file is too large."))
+    user = api.token_user()
+    try:
+        rows = translation_files.read_file(request.get_data(cache=False), FILE_TYPES[request.mimetype], found, lang)
+    except translation_files.Refused as e:
+        raise api.Problem(422, str(e)) from None
+    plan = translation_files.plan(found, lang, rows, user)
+    taken = 0 if dry_run else translation_files.apply(found, lang, rows, user, "API", LANGUAGE_NAMES)
+    return _send_back(jsonify({
+        "dry_run": dry_run, "counts": plan.counts, "taken": taken,
+        "items": [{"row": x.line, "place": x.where, "outcome": x.outcome, "to_check": x.stale, "text": x.text,
+                   **({"reason": x.reason} if x.reason else {}), **({"hints": x.hints} if x.hints else {})}
+                  for x in plan.lines if x.outcome != "same"]}))
 
 
 @bp.post("/surveys/<sid:survey_id>/interviews/<int:rid>/transcript")

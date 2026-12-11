@@ -68,6 +68,51 @@ def test_translations_of_a_draft(app, client, survey):
     assert _call(api, "put", "/surveys/2/translations/en", token, json={"items": []}).status_code == 409
 
 
+def test_translations_as_a_file_and_back(app, client, survey):
+    """The file of "Exportieren" through the interface (concept uebersetzung-extern-konzept.md, E13): GET with
+    format=xlsx/xliff, PUT of the file with dry_run first; writing only into drafts, dry_run also in the field."""
+    from app import xliff
+    from app.api import drafts_page
+
+    client.post("/surveys/new", data={"title": "Zweisprachig", "languages": ["de", "en"], "default_language": "de"})
+    _, token = _create(client, scopes=("surveys:read", "drafts:write"))
+    api = app.test_client()
+    excel = _call(api, "get", "/surveys/2/translations/en?format=xlsx", token)
+    assert excel.status_code == 200 and excel.mimetype == drafts_page.XLSX and excel.data[:2] == b"PK"
+    r = _call(api, "get", "/surveys/2/translations/en?format=xliff&scope=all", token)
+    assert r.status_code == 200 and b"askurious-translation 2 en" in r.data
+    info, units = xliff.read(r.data, 1000)
+    title = next(u for u in units if u.id.startswith("title/title#"))
+    body = r.data.replace(f'id="{title.id}" xml:space="preserve">'.encode(), f'id="{title.id}" xml:space="preserve">'
+                          f'<target state="translated">Bilingual</target>'.encode())
+    tried = _call(api, "put", "/surveys/2/translations/en?dry_run=1", token, data=body, content_type=drafts_page.XLIFF)
+    got = tried.get_json()
+    assert tried.status_code == 200 and got["dry_run"] and got["taken"] == 0 and got["counts"]["new"] == 1
+    assert got["items"][0]["outcome"] == "new" and got["items"][0]["text"] == "Bilingual"
+    with app.app_context():
+        assert not (db.session.get(Survey, 2).title_translations or {}).get("en")
+    done = _call(api, "put", "/surveys/2/translations/en", token, data=body, content_type=drafts_page.XLIFF)
+    assert done.status_code == 200 and done.get_json()["taken"] == 1
+    with app.app_context():
+        assert db.session.get(Survey, 2).title_translations["en"] == "Bilingual"
+        db.session.get(Survey, 2).status = Survey.RUNNING
+        db.session.commit()
+    assert _call(api, "put", "/surveys/2/translations/en", token, data=body, content_type=drafts_page.XLIFF).status_code == 409
+    assert _call(api, "put", "/surveys/2/translations/en?dry_run=1", token, data=body,
+                 content_type=drafts_page.XLIFF).status_code == 200
+    r = _call(api, "put", "/surveys/2/translations/en?dry_run=1", token, data=b"no file", content_type=drafts_page.XLSX)
+    assert r.status_code == 422
+
+
+def test_a_viewer_gets_no_translation_file(app, client, survey):
+    _join(app, "viewer")
+    _login_other(app, client)
+    _, token = _create(client, scopes=("surveys:read",))
+    api = app.test_client()
+    assert _call(api, "get", "/surveys/1/translations/en", token).status_code == 200
+    assert _call(api, "get", "/surveys/1/translations/en?format=xlsx", token).status_code == 403
+
+
 def test_a_viewer_writes_nothing(app, client, survey):
     _join(app, "viewer")
     _login_other(app, client)
