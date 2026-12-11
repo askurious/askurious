@@ -12,7 +12,8 @@ before and after and stores the parts that differ as one EditStep, each with its
     settings:<section>   a section of the settings page (project, image style, theme, links, end texts), and
                  "settings:quality": the data pool, speeder threshold and marking of the page "Qualitätssicherung";
                  "settings:weighting": the weighting of the results (page "Quoten"); "settings:titles": the title in
-                 the other languages (tab "Übersetzung")
+                 the other languages (tab "Übersetzung"); "settings:contact": the separate contact section with its
+                 texts per language (only admins change it)
     board:<id>   a dashboard: its name, tiles and settings (not its links)
     plan:layout  where the variables stand in the drawing of the model (study plan; moved on the results page)
     linked:<key> a linked element the questions use (app/linked.py): its Fassung, template and name. A step that
@@ -169,6 +170,8 @@ def _state(survey):
     parts["settings:weighting"] = {"weighting": survey.weighting}  # page "Quoten", section "Gewichtung" (app/weights.py)
     # the title in the other languages (tab "Übersetzung"): a file read back takes it back with the rest
     parts["settings:titles"] = {"title_translations": survey.title_translations or {}}
+    # the separate contact section (its texts per language come from the tab "Übersetzung" or a survey file)
+    parts["settings:contact"] = {"contact": survey.contact}
     # the arrangement of the drawing of the model (study plan, results page): only where the variables stand
     parts["plan:layout"] = ((survey.study_plan or {}).get("layout") if isinstance(survey.study_plan, dict) else None) or {}
     for b in survey.boards:
@@ -472,7 +475,9 @@ def _what(survey, key, parts):
                        "panel": ("die Teilnahmelinks", "the participation links"),
                        "end_texts": ("die Texte der Endseiten", "the end page texts"),
                        "quality": ("die Qualitätssicherung", "the quality assurance"),
-                       "weighting": ("die Gewichtung", "the weighting")}.get(ident, ("die Einstellungen", "the settings")))
+                       "weighting": ("die Gewichtung", "the weighting"),
+                       "titles": ("der übersetzte Titel", "the translated title"),
+                       "contact": ("der Kontaktabschnitt", "the contact section")}.get(ident, ("die Einstellungen", "the settings")))
     if kind in ("access", "blocked"):
         from app.models import InterviewerAccess
 
