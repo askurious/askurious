@@ -59,6 +59,7 @@ from app.agent_tools import (
     answer,
     editor_call,
     tool,
+    with_controls,
 )
 from app.agent_tools import _editable as editable
 from app.agent_tools import _survey as survey_of
@@ -676,4 +677,4 @@ OUTPUTS = {
     "delete_dashboard": answer({"dashboard_id": INT, "deleted": BOOL}),
 }
 for _name, _schema in OUTPUTS.items():
-    TOOLS[_name].output = _schema
+    TOOLS[_name].output = with_controls(TOOLS[_name], _schema)

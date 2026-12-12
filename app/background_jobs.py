@@ -28,7 +28,7 @@ from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
-from flask import current_app
+from flask import current_app, g
 from sqlalchemy.exc import IntegrityError
 
 from app import queue_origin
@@ -76,6 +76,8 @@ def enqueue(kind, survey_id=None, user_id=None, ref="", payload=None, single=Fal
     queue it is left out, and the round that catches up does it."""
     if kind not in KINDS:
         raise KeyError(kind)
+    if g.get("dry_run"):  # a dry run of a tool starts nothing (agent_tools.dry_running, API concept E6)
+        return False
     if not queued():
         if not inline:
             return False

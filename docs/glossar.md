@@ -40,6 +40,7 @@ Begriffe, die die Oberfläche für Forschende einheitlich verwendet. Entstanden 
 | **Antworten und Interviews an KI weitergeben** | der eigene Haken eines Programmzugangs (texts:ai), mit dem ein KI-Agent Angaben über Teilnehmende und Interviewte bekommt: Datensatz, offene Antworten, Transkripte, Kodierungen geschwärzt, Tonaufnahmen (mit „Tonaufnahmen lesen“) ungeschwärzt; nur wo die Teilnehmenden informiert sind | Antworttexte zum Kodieren weitergeben (bis 2026-12) |
 | **Webhook** | eine Adresse eines Programms, der Askurious ein Ereignis einer Befragung (Teilnahme abgeschlossen, Datenerhebung beendet, Transkript fertig, Teilquote voll, neuer Kommentar in der Vorschau, Ergebnisbericht fertig) als signierte Meldung schickt, nie Antworten; angelegt unter „Export › Webhooks“ mit „Webhook anlegen“ | |
 | **KI-Agent**, **KI-Agenten-Schnittstelle** | ein KI-Programm außerhalb von Askurious, das über die KI-Agenten-Schnittstelle (MCP, Adresse `/mcp`) mit einem Programmzugang Befragungen liest und Entwürfe bearbeitet (app/mcp.py, app/agent_tools.py); seine Schritte stehen im Verlauf als „KI-Agent (Token „…“)“ | |
+| **Probelauf** | ein schreibender Aufruf eines Programms oder KI-Agenten mit `dry_run`: dieselbe Funktion mit denselben Prüfungen, danach zurückgerollt, ohne Rückgängig-Schritt; im Protokoll „Probelauf“ (app/agent_tools.py) | |
 | **Programme mit Anmeldung (OAuth)** | Programme, die Personen zur Anmeldung zu Askurious schicken und so einen Programmzugang in deren Namen bekommen; registriert oder per Domain zugelassen von den Admins der Plattform unter Administration › Server | |
 | **Kontonummer** | die laufende Nummer der ersten zwölf Konten auf der Seite „Konto“ (UI/UX-Audit 16.10.2026, 22) | Karteikartennummer |
 | **Testdurchlauf** | ein Durchgang in der Vorschau (oder über einen Pretest-Link); gespeichert mit `source = test` | Testlauf, Testläufe, Testdaten, Testphase |
@@ -217,6 +218,7 @@ Die Oberfläche für Forschende und Admins gibt es auch auf Englisch (Konto › 
 | Antworten und Interviews an KI weitergeben | pass answers and interviews to AI | pass on answer texts for coding (until 2026-12) |
 | Webhook, Webhook anlegen | webhook, create webhook | |
 | KI-Agent, KI-Agenten-Schnittstelle | AI agent, AI agent interface | |
+| Probelauf | dry run | |
 | Programme mit Anmeldung (OAuth) | programs with sign-in (OAuth) | |
 | Testdurchlauf | test run | test data |
 | Durchgang | run | |
