@@ -387,6 +387,9 @@ def with_version(found, agent, args, result):
     """Add the new version of what the call names (or made: the number in its answer) to its answer."""
     if "if_version" not in found.schema["properties"] or not isinstance(result, dict):
         return
+    # write what the tool changed but did not flush yet (webhooks.remove sets survey.webhooks_on after its flush):
+    # expire_all would throw it away (2026-12-12)
+    db.session.flush()
     db.session.expire_all()  # read again what the views changed
     try:
         survey = _survey(agent, args.get("survey_id") or result.get("survey_id"), "viewer")

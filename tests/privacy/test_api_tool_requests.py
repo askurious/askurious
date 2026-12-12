@@ -23,7 +23,10 @@ def test_the_description_names_body_and_tool(app):
     op = spec["paths"]["/surveys/{survey_id}/blocks/{block_id}/items"]["post"]
     assert op["x-mcp-tool"] == "add_item" and op["x-scope"] == "surveys:write" and "201" in op["responses"]
     body = op["requestBody"]["content"]["application/json"]["schema"]
-    assert set(body["properties"]) == {"type", "position"} and body["required"] == ["type"]
+    # the tool's own fields; the fields every writing tool has (dry_run #747, if_version #748, idempotency_key #750)
+    # come beside them
+    assert set(body["properties"]) - {"dry_run", "if_version", "idempotency_key"} == {"type", "position"}
+    assert body["required"] == ["type"]
     assert spec["paths"]["/drafts"]["post"]["x-scope"] == "surveys:create"
     assert "200" in spec["paths"]["/surveys/{survey_id}/undo"]["post"]["responses"]
 
