@@ -8,6 +8,7 @@ from flask import g
 from app.extensions import db
 from app import dummy  # noqa: F401  its kind of background work, dummy_run (agents, MCP round 2, E5): both sides
 from app import api_queries  # noqa: F401  its kind of background work, results_summary (MCP round 2, E6): both sides
+from app import agent_tools  # noqa: F401  its kind of background work, agent_data (large data sets for MCP): both sides
 
 
 # the stand-ins of the researchers' paths in a container of the participants (E8), written by

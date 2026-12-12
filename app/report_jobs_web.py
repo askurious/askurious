@@ -59,7 +59,7 @@ def background(view=None, *, count=None, ready=None):
 
 def api_response(survey, token_id):
     """Machine clients keep their existing 200/download contract while the computation runs separately."""
-    if g.get("_report_worker"):
+    if g.get("_report_worker") or g.get("agent_job"):  # the job itself (here, or agent_tools.start_data_job)
         return None
     count = db.session.scalar(db.select(db.func.count(Response.id)).filter_by(survey_id=survey.id))
     if not request.args.get("_report_job") and not report_jobs.offload(survey, count):

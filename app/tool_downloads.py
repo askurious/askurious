@@ -8,7 +8,9 @@ an AI agent (never the unmasked file of /api/v1).
 - fetched once, with the same token in the header "Authorization: Bearer …" (GET /mcp/files/<key>, app/mcp.py): a
   link alone, another token, a revoked or expired token gets nothing; after the first fetch the file is gone;
 - at most PER_TOKEN files waiting per token (the oldest goes first);
-- removed when its time is over: by the next keep or take, and by the housekeeping round (sweep).
+- removed when its time is over: by the next keep or take, and by the housekeeping round (sweep);
+- the file of a data set computed as a job (app/agent_tools.py, start_data_job) waits READY_WAIT under the call that started it
+  (keep_ready) until the agent calls again, which turns it into such a link (issue).
 """
 import contextlib
 import hashlib
@@ -21,6 +23,7 @@ from app import storage
 
 LIFETIME = 15 * 60  # seconds a link holds
 PER_TOKEN = 3       # files waiting per token
+READY_WAIT = 3600   # seconds the file of a job waits for the agent's next call
 
 
 def _folder():
@@ -75,19 +78,49 @@ def sweep(now=None):
                     storage.remove(os.path.join(folder, name))
 
 
-def keep(token_id, body, name, mime):
-    """Keeps `body` for the token `token_id`: (key, seconds since the epoch when the link ends)."""
+def _store(base, token_id, body, name, mime, seconds):
     sweep()
-    mine = [base for base, meta in _waiting() if meta and meta.get("token") == token_id]
-    for base in mine[:max(0, len(mine) - PER_TOKEN + 1)]:
-        _drop(base)
-    key = secrets.token_urlsafe(32)
-    base, now = _base(key), time.time()
+    mine = [b for b, meta in _waiting() if meta and meta.get("token") == token_id]
+    for old in mine[:max(0, len(mine) - PER_TOKEN + 1)]:
+        _drop(old)
+    now = time.time()
     with storage.open_private(base + ".body", "wb") as f:
         f.write(body)
-    meta = {"token": token_id, "name": name, "mime": mime, "bytes": len(body), "kept": now, "expires": now + LIFETIME}
+    meta = {"token": token_id, "name": name, "mime": mime, "bytes": len(body), "kept": now, "expires": now + seconds}
     with storage.open_private(base + ".json", "w", encoding="utf-8") as f:
         json.dump(meta, f)
+    return meta["expires"]
+
+
+def keep(token_id, body, name, mime):
+    """Keeps `body` for the token `token_id`: (key, seconds since the epoch when the link ends)."""
+    key = secrets.token_urlsafe(32)
+    return key, _store(_base(key), token_id, body, name, mime, LIFETIME)
+
+
+def keep_ready(token_id, ref, body, name, mime):
+    """The file of a job (app/agent_tools.py, start_data_job) for the token `token_id`, waiting READY_WAIT for the call that asks
+    for it again (issue)."""
+    _store(_base("ready:" + ref), token_id, body, name, mime, READY_WAIT)
+
+
+def issue(ref, token_id):
+    """The file a job kept for `ref`, now as a link of its own: (key, end) for the token `token_id`, else None."""
+    ready = _base("ready:" + ref)
+    meta = _meta(ready + ".json")
+    if meta is None or meta.get("token") != token_id or meta.get("expires", 0) <= time.time():
+        return None
+    key = secrets.token_urlsafe(32)
+    base = _base(key)
+    try:  # one call gets it: the first rename wins
+        storage.rename(ready + ".body", base + ".body")
+    except FileNotFoundError:
+        return None
+    meta = {**meta, "kept": time.time(), "expires": time.time() + LIFETIME}
+    with storage.open_private(base + ".json", "w", encoding="utf-8") as f:
+        json.dump(meta, f)
+    with contextlib.suppress(FileNotFoundError):
+        storage.remove(ready + ".json")
     return key, meta["expires"]
 
 

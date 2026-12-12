@@ -35,17 +35,32 @@ reads what only the editor knows and needs surveys:read as well. A token's scope
 api_tokens.expand): one set of scopes for /api/v1 and MCP (concept "Bereiche der Programmzugänge vereinheitlichen",
 2026-12-12): surveys:write and surveys:create to change and make drafts, images to generate pictures, texts:ai for the
 coding help; the names of before (agent:read, agent:edit, ...) count as these, so tokens made before keep their tools."""
+import hashlib
+import json
 import re
 import secrets
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from html.parser import HTMLParser
 
 from flask import abort, current_app, g, has_request_context, request, session, url_for
 from werkzeug.datastructures import MultiDict
 from werkzeug.exceptions import HTTPException
 
-from app import api_queries, dummy, kind_access, limits, storage, surveys, undo, wizard
+from app import (
+    api_queries,
+    api_tokens,
+    background_jobs,
+    dummy,
+    kind_access,
+    limits,
+    storage,
+    surveys,
+    tool_downloads,
+    undo,
+    wizard,
+)
 from app.api_queries import UNTRUSTED_NOTE  # noqa: F401  (app/mcp.py names it here)
 from app.diary import base as diary_base
 from app.digits import is_whole
@@ -54,6 +69,7 @@ from app.interview import base as interview
 from app.lang import current as current_lang
 from app.lang import de_en
 from app.live import base as live_base
+from app.models import ApiToken, BackgroundJob, utcnow
 
 FEATURE = "agent"  # app/experimental.py: only the coding help (scope texts:ai) stays behind it (MCP concept E14)
 # scope of an agent token (askat_): reading; and changing drafts; and new drafts
@@ -2262,3 +2278,116 @@ OUTPUTS = {
 }
 for _name, _schema in OUTPUTS.items():
     TOOLS[_name].output = _schema
+
+
+# --- a large data set as a job ---------------------------------------------------------------------------------
+# A data set too large to compute while an MCP tool answers (report_jobs.offload: from REPORT_JOB_THRESHOLD
+# participations or a high estimated cost) runs as a job, as it does for /api/v1 (Ralf 2026-12-12: "Es sollte keinen
+# Unterschied in den Fähigkeiten zwischen REST und MCP geben").
+#
+# - The tool (app/api/tools_page.py) leaves the work in the table background_job, kind DATA_JOB: the survey, the token's
+#   person, in `ref` the token's row and the call (tool and a hash of its arguments), in `payload` the tool's name and
+#   arguments; never the token itself.
+# - The container "jobs" runs the same tool for that token (_run_data_job): the same checks as the call (the token still
+#   valid, the tick texts:ai, the confirmation that the participants were told, the token's surveys and role) and the
+#   same masking (export.AI_MASK, only real participations, placeholders, the texts masked), in the jobs process
+#   itself. The file is kept for the token (tool_downloads.keep_ready).
+# - The agent calls the tool again with the same arguments, as a script asks the same address of /api/v1 again: while
+#   the job runs it gets {"job": "running"}, then a link that holds once for 15 minutes (tool_downloads), never the
+#   file of another token or another call.
+
+DATA_JOB = "agent_data"
+DATA_JOB_WAIT = 10  # seconds the agent is asked to wait before it calls again
+
+
+def data_job_ref(token_id, name, args):
+    """The part of the survey a job is about: the token's row, the tool and its arguments (hashed)."""
+    digest = hashlib.sha256(json.dumps(args, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:24]
+    return f"p{token_id}:{name}:{digest}"
+
+
+def _last_data_job(survey_id, ref):
+    return db.session.scalar(db.select(BackgroundJob).where(BackgroundJob.kind == DATA_JOB,
+                                                            BackgroundJob.survey_id == survey_id,
+                                                            BackgroundJob.ref == ref)
+                             .order_by(BackgroundJob.id.desc()).limit(1))
+
+
+def _data_link(key, expires):
+    return {"download": {
+        "url": url_for("mcp.file", key=key, _external=True), "method": "GET",
+        "expires": datetime.fromtimestamp(expires, timezone.utc).isoformat(timespec="seconds"),
+        "note": "Computed as a job. Fetch it once, within 15 minutes, with GET and the same header "
+                "“Authorization: Bearer …” as for /mcp. After the first fetch the link is gone."}}
+
+
+def _data_running():
+    return {"job": "running", "retry_after": DATA_JOB_WAIT,
+            "note": "Computed as a job, as for /api/v1; call the tool again with the same arguments in a while."}
+
+
+def start_data_job(agent, token_id, name, args, survey):
+    """The answer of a call whose data set runs as a job: the link once the file is there, else the job (started
+    once per token and call)."""
+    ref = data_job_ref(token_id, name, args)
+    issued = tool_downloads.issue(ref, token_id)
+    if issued is not None:
+        return _data_link(*issued)
+    last = _last_data_job(survey.id, ref)
+    if last is not None and last.state in (BackgroundJob.WAITING, BackgroundJob.RUNNING):
+        return _data_running()
+    if last is not None and last.state == BackgroundJob.FAILED and last.finished_at is not None \
+            and (utcnow() - last.finished_at).total_seconds() < 60:
+        raise ToolError(de_en("Der Auftrag für diesen Datensatz ist fehlgeschlagen; in einer Minute lässt "
+                                          "er sich erneut starten.", "The job for this data set failed; it can be "
+                                          "started again in a minute."))
+    background_jobs.enqueue(DATA_JOB, survey_id=survey.id, user_id=agent.user.id, ref=ref,
+                            payload={"tool": name, "args": args})
+    issued = tool_downloads.issue(ref, token_id)  # without the queue (a development server) it ran just now
+    if issued is not None:
+        return _data_link(*issued)
+    if not background_jobs.queued():
+        raise ToolError(de_en("Der Datensatz ließ sich nicht berechnen.", "The data set could not be "
+                                          "computed."))
+    return _data_running()
+
+
+def _agent_of_token(row):
+    """The agent of the token's row, as app/mcp.py builds it; None for a token that no longer holds."""
+    owner = api_tokens.owner_of(row)
+    if owner is None or row.expires_at < utcnow() or api_tokens.owner_refusal(owner) or not api_tokens.for_mcp(row):
+        return None
+    return Agent(owner, f"{api_tokens.AGENT_KEY}{row.id}", row.name, surveys=row.surveys,
+                             images=api_tokens.has(row.scopes, "images"), scopes=tuple(row.scopes or ()))
+
+
+def _run_data_job(job):
+    """In the container "jobs": the tool for the token of the job, masked, its file kept for that token."""
+    token_id = int(job.ref.split(":", 1)[0][1:])
+    row = db.session.get(ApiToken, token_id)
+    agent = _agent_of_token(row) if row is not None else None
+    if agent is None:
+        raise RuntimeError("token no longer valid")
+    name, args = job.payload.get("tool"), job.payload.get("args") or {}
+    base = current_app.config.get("PUBLIC_BASE_URL") or None
+    kept = {"agent_job": g.get("agent_job")}
+    with current_app.test_request_context("/mcp", base_url=base):
+        # the tool computes here and gives its file as it is (tools_page), the view computes here, not in a further
+        # job (report_jobs_web.api_response)
+        g.agent_job = True
+        try:
+            result = call(agent, name, args)
+        finally:
+            for k, v in kept.items():
+                if v is None:
+                    g.pop(k, None)
+                else:
+                    setattr(g, k, v)
+    raw = result.pop("_raw", None)
+    if raw is None:  # an answer of JSON (the rows of the data set)
+        raw = (json.dumps(result, ensure_ascii=False).encode("utf-8"), "application/json", "data.json")
+    body, mime, file_name = raw
+    tool_downloads.keep_ready(token_id, job.ref, body, file_name, mime)
+
+
+background_jobs.register(DATA_JOB, _run_data_job, attempts=1, stale=3600)

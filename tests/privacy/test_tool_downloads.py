@@ -66,3 +66,72 @@ def test_kept_files_go_when_their_time_is_over(app, monkeypatch):
             assert f.read() == b"x" and name == "f" and mime == "text/plain"
         tool_downloads.done(path)
         assert tool_downloads.take(keys[-1], 7) is None
+
+
+def _large_data_set(app, client, monkeypatch):
+    """A survey with the data set confirmed for AI agents, every data set counted as one that runs as a job."""
+    key = _survey(app, client)
+    experiments_on(client, "coding", "agent")
+    _answers(app)
+    client.post(f"/surveys/1/categorise/{key}/ai/informed", data={"informed": "1", "to": "agent_data"})
+    monkeypatch.setitem(app.config, "REPORT_JOB_THRESHOLD", 1)
+    return _token(client, ["data:read", "texts:ai"]), _token(client, ["data:read", "texts:ai"])
+
+
+def _masked_csv(body):
+    rows = list(csv.DictReader(io.StringIO(body.lstrip("﻿"))))
+    assert rows and all(row["resp_id"].startswith("P") for row in rows)
+    assert "anna@example.org" not in body and "Test-Text" not in body
+
+
+def test_a_large_data_set_runs_as_a_masked_job(app, client, survey, monkeypatch):
+    """With the container "jobs": the first call starts the job, the job masks in its own run, the same call again
+    gives a link for this token only."""
+    from app import agent_tools, background_jobs
+    from app.models import BackgroundJob
+
+    token, other = _large_data_set(app, client, monkeypatch)
+    monkeypatch.setitem(app.config, "BACKGROUND_QUEUE", True)
+    api = app.test_client()
+    first = _result(_tool(api, token, "get_data_csv", survey_id=1))["structuredContent"]
+    assert first["job"] == "running" and first["retry_after"]
+    assert _result(_tool(api, token, "get_data_csv", survey_id=1))["structuredContent"]["job"] == "running"  # once
+    with app.app_context():
+        rows = db.session.scalars(db.select(BackgroundJob).filter_by(kind=agent_tools.DATA_JOB)).all()
+        assert len(rows) == 1 and "askpt_" not in str(rows[0].payload) and "askpt_" not in rows[0].ref
+        job_id = rows[0].id
+        assert background_jobs.run_waiting() == 1
+        assert db.session.get(BackgroundJob, job_id).state == BackgroundJob.DONE
+    assert _result(_tool(api, other, "get_data_csv", survey_id=1))["structuredContent"]["job"] == "running"
+    link = _result(_tool(api, token, "get_data_csv", survey_id=1))["structuredContent"]["download"]
+    r = _fetch(api, link["url"], token)
+    assert r.status_code == 200
+    _masked_csv(r.get_data(as_text=True))
+    assert _fetch(api, link["url"], token).status_code == 404
+
+
+def test_without_the_queue_the_job_runs_at_once(app, client, survey, monkeypatch):
+    token, _other = _large_data_set(app, client, monkeypatch)
+    api = app.test_client()
+    found = _result(_tool(api, token, "get_data_csv", survey_id=1))["structuredContent"]
+    _masked_csv(_fetch(api, found["download"]["url"], token).get_data(as_text=True))
+    rows = _result(_tool(api, token, "get_data_rows", survey_id=1))["structuredContent"]["download"]
+    body = _fetch(api, rows["url"], token).get_data(as_text=True)
+    assert '"P1"' in body and "anna@example.org" not in body
+
+
+def test_a_revoked_token_gets_no_job_done(app, client, survey, monkeypatch):
+    from app import background_jobs
+    from app.models import ApiToken, BackgroundJob
+
+    token, _other = _large_data_set(app, client, monkeypatch)
+    monkeypatch.setitem(app.config, "BACKGROUND_QUEUE", True)
+    api = app.test_client()
+    assert _result(_tool(api, token, "get_data_csv", survey_id=1))["structuredContent"]["job"] == "running"
+    with app.app_context():
+        for row in db.session.scalars(db.select(ApiToken)).all():
+            db.session.delete(row)
+        db.session.commit()
+        background_jobs.run_waiting()
+        assert db.session.scalar(db.select(BackgroundJob)).state == BackgroundJob.FAILED
+        assert not [n for n in tool_downloads.storage.listdir(tool_downloads._folder()) if n.endswith(".body")]
