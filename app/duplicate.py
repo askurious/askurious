@@ -17,7 +17,8 @@ translations are not taken.
 Not copied: participations of any kind (real, test, dummy) and their count of declined consents, contact
 data, saved states, HB results, comments from test runs, the trash, the link label, the Zenodo record, field
 time and status history, pins and edit marks, links that show the quota state or a dashboard, and no secret:
-neither the key that signs completion links (panel.sign.key) nor the keys of external sections that check the
+neither the key that signs completion links (panel.sign.key), nor the completion code a participant pool checks
+(panel.completion_code), nor the keys of external sections that check the
 returned values (external.py, "sign"). Whoever may edit a survey becomes admin of the copy; with the key of the
 original they could make signed links the panel takes for those of the original's admins. The copy says how links
 were signed; its admin enters the panel's key again, or turns signing of returned values on for a new key.
@@ -338,6 +339,11 @@ def _unsigned(new, source, notes):
         new.panel = {k: v for k, v in new.panel.items() if k != "value_labels"}
     if (new.panel or {}).get("value_groups"):  # the groups go along as "Gruppe 1", "Gruppe 2", ... (link_groups)
         new.panel = {**new.panel, "value_groups": panel.neutral_groups(panel.value_groups(new))}
+    if (new.panel or {}).get("completion_code"):  # a secret between the survey and its pool, like the key
+        new.panel = {k: v for k, v in new.panel.items() if k != "completion_code"}
+        notes.append(de_en("Der Abschlusscode für die Teilnahmebörse wurde nicht übernommen; bitte unter „Datenerhebung > Teilnahmelink“ "
+                           "neu eintragen.", "The completion code for the participant pool was not taken over; please "
+                           "enter it again under “Data collection > Participation link”."))
     if (new.panel or {}).get("sign"):
         new.panel = {**new.panel, "sign": {**new.panel["sign"], "key": ""}}
         if panel.signs(source):

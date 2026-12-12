@@ -209,3 +209,27 @@ def test_a_notification_goes_out_through_the_real_call_with_its_signed_bytes(app
     method, path, body, headers = sent[0]
     assert (method, path) == ("POST", "/hook") and isinstance(body, bytes)
     assert json.loads(body)["event"] == "response.completed" and headers["Askurious-Signature"].startswith("t=")
+
+
+def test_a_code_is_redeemed_by_one_request_only(app, client, survey):
+    """The code is deleted in the same statement that reads it (DELETE ... RETURNING): of two requests with the same
+    code only the one whose statement deleted the row gets a token (2026-12-12)."""
+    from app import oauth
+
+    _register(client)
+    with app.app_context():
+        program = db.session.scalar(db.select(OAuthClient))
+    verifier, challenge = _pkce()
+    code = _code(client, program, challenge)
+    with app.app_context():
+        first = oauth.redeem(code)
+        second = oauth.redeem(code)                     # the other request, after the first statement
+        assert first is not None and first.challenge == challenge and second is None
+        db.session.rollback()                           # as if the first request failed: the code is there again
+    api = app.test_client()
+    form = {"grant_type": "authorization_code", "client_id": program.client_id, "code": code,
+            "redirect_uri": "http://127.0.0.1:8765/callback", "code_verifier": verifier}
+    assert api.post("/oauth/token", data=form).status_code == 200
+    assert api.post("/oauth/token", data=form).get_json()["error"] == "invalid_grant"
+    with app.app_context():
+        assert db.session.scalar(db.select(db.func.count()).select_from(ApiToken)) == 1
