@@ -19,8 +19,21 @@ def _state(app):
                 db.session.scalar(db.select(db.func.count(EditStep.id))), db.session.get(Survey, 1).title)
 
 
-def test_every_writing_tool_but_those_that_start_work_offers_it():
+def requests_as_tools():
+    """The tools app/api/tools_page.install makes from requests of /api/v1 (reading a file in, uploads): they keep the
+    transaction of their request and offer neither a dry run nor a version."""
+    from app.api import tools_page  # once the app is built: imported first, it would install before the other routes
+    every = {**tools_page.NAMES, **tools_page.DATA, **tools_page.TRANSCRIPTS, **tools_page.CODINGS}
+    return {name for name, _de, _en in every.values()}
+
+
+def test_every_writing_tool_but_those_that_start_work_offers_it(app):
+    made = requests_as_tools()
+    assert "import_survey_file" in made and "import_survey_file" in agent_tools.TOOLS  # installed with the app
     for found in agent_tools.TOOLS.values():
+        if found.name in made:
+            assert "dry_run" not in found.schema["properties"], found.name
+            continue
         offered = "dry_run" in found.schema["properties"]
         assert offered == (not found.read_only and found.name not in agent_tools.NO_DRY_RUN), found.name
         if offered and found.output:

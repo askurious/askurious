@@ -226,7 +226,8 @@ class ToolError(Exception):
 # same checks, its commits become flushes (dry_running), and everything is rolled back at the end. No undo step stays,
 # the access log names it a dry run, and nothing is started outside the transaction (background_jobs.enqueue and the
 # shared counters of app/limits.py do nothing while g.dry_run). The tools here start such work themselves (a job, a
-# call of an AI provider, pictures, copied files) and have no dry run.
+# call of an AI provider, pictures, copied files) and have no dry run; nor have the tools made from a request of /api/v1
+# (app/api/tools_page.install: reading a file in, uploads), which keep the transaction of their request.
 NO_DRY_RUN = frozenset({"generate_dummies", "generate_image", "suggest_codings", "suggest_passages", "duplicate_survey"})
 DRY_RUN = {"type": "boolean", "description": "true: only try the change. The same checks and the same function run, "
            "then everything is rolled back: nothing is kept, no undo step, nothing started. The answer is what the "
