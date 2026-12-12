@@ -155,6 +155,7 @@ NOT_GRANTED = {
     "account_supervisor": "supervisors of researchers' accounts",
     "account_type": "user types of accounts",
     "api_token": "tokens of the program access (/api/v1, app/api_tokens.py)",
+    "idempotency_key": "first answers of writing program calls with an Idempotency-Key (app/api_tokens.py)",
     "oauth_client": "programs registered for OAuth 2.1 (app/oauth.py)",
     "oauth_code": "codes of OAuth 2.1 (app/oauth.py)",
     "oauth_domain": "domains whose programs may sign in through a metadata document, kept by site admins "

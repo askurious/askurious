@@ -1,7 +1,7 @@
 """The pages of app/oauth.py (the blueprint "oauth"): the consent of a person for a registered program, the token
 endpoint of OAuth 2.1 and the description of the server (RFC 8414); the registration of programs by the platform's
 admins is a block of Administration > Server (app/admin/oauth_page.py)."""
-from flask import Blueprint, jsonify, redirect, render_template, request
+from flask import Blueprint, g, jsonify, redirect, render_template, request
 from flask_login import current_user, login_required
 
 from app import api_tokens, audit, oauth
@@ -58,6 +58,9 @@ def authorize():
     if api_tokens.org_off(current_user):
         return redirect(oauth.back(uri, error="access_denied", state=state))
     db.session.commit()  # a program named by its metadata document is kept as a row (oauth_clients.client_for)
+    # the answer of this page's form redirects to the program (claude.ai, a local port): the browser follows that
+    # redirect only to a place the page's form-action names, else "Zulassen" does nothing (Ralf, 2026-12-12)
+    g.form_to = uri
     asked = [s for s in scopes if s in api_tokens.offered(current_user, oauth=True)]
     # the same table as the dialog (E9), with a tick only where the program asked; answer texts unticked
     return render_template("oauth/consent.html", client=found, scopes=asked,
