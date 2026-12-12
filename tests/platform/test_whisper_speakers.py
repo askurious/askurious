@@ -61,3 +61,43 @@ def test_a_long_recording_is_assigned_quickly():
     began = time.process_time()
     speakers.assign(turns, {"segments": [{"start": 0, "end": 10800, "words": words}]})
     assert time.process_time() - began < 2 and all("speaker" in w for w in words)
+
+
+def test_diarize_takes_segmentation_windows_in_batches(monkeypatch, tmp_path):
+    """pyannote's segmentation takes SEGMENTATION_BATCH windows at once (E9, 2026-12-12: 32 was 9 % faster than 1 on
+    the server, same turns); the embedding keeps the batch of config-runtime.yaml."""
+    import types
+
+    import numpy as np
+
+    seen = {}
+
+    class Annotation:
+        def itertracks(self, yield_label):
+            return iter([(types.SimpleNamespace(start=0.0, end=1.5), None, "SPEAKER_00")])
+
+    class FakePipeline:
+        segmentation_batch_size = 1
+
+        @classmethod
+        def from_pretrained(cls, path):
+            seen["config"] = path
+            return cls()
+
+        def to(self, device):
+            return self
+
+        def __call__(self, audio):
+            seen["batch"] = self.segmentation_batch_size
+            return types.SimpleNamespace(speaker_diarization=Annotation())
+
+    torch = types.SimpleNamespace(set_num_threads=lambda n: seen.setdefault("threads", n), device=lambda name: name,
+                                  from_numpy=lambda a: types.SimpleNamespace(unsqueeze=lambda i: a))
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "pyannote", types.ModuleType("pyannote"))
+    monkeypatch.setitem(sys.modules, "pyannote.audio", types.SimpleNamespace(Pipeline=FakePipeline))
+    turns = pipeline.diarize(tmp_path, np.zeros(16000, dtype=np.float32), 6)
+    assert pipeline.SEGMENTATION_BATCH == 32
+    assert seen["batch"] == 32 and seen["threads"] == 6
+    assert seen["config"].endswith("config-runtime.yaml")
+    assert turns == [{"start": 0.0, "end": 1.5, "speaker": "SPEAKER_00"}]

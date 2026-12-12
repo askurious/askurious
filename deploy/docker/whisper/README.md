@@ -69,8 +69,29 @@ Spitzenwerte für die Grenzen: ein Platz braucht höchstens den Speicher des gr�
 Schritte, denn CrispASR läuft als eigenes Programm und ist beendet, bevor die Sprecher bestimmt
 werden: gemessen 4,62 GiB mit „Genau“ (einschließlich Dateicache des Modells), dazu später der
 Rechenprozess mit pyannote (frühere Messung bis rund 2 GiB für lange Aufnahmen). Drei Plätze
-kommen damit auf höchstens rund 14 GiB; die Grenze von 18 GiB bleibt. Die Sprecherzuordnung
-mit Community-1 ist vor dem Einschalten auf dem Server zu messen.
+kommen damit auf höchstens rund 14 GiB; die Grenze von 18 GiB bleibt.
+
+Messung auf dem RWTH-Server am 2026-12-12 (eigene Testcontainer neben dem laufenden Dienst,
+`--network=none`, 6 CPUs, `nice 15`; ein korrigiertes Interview mit zwei Stimmen, 17 min,
+2.031 Wörter; die Korrektur entstand aus dem Entwurf von large-v3-turbo und begünstigt ihn):
+
+| | bisher (large-v3-turbo, WhisperX) | „Genau“ (2B) |
+|---|---:|---:|
+| WER gegen die Korrektur | 10,49 % | 12,41 % (verbatim), 11,08 % (clean) |
+| WER ohne Füllwörter und Wortdopplungen | 10,52 % | 11,12 % (verbatim), 11,07 % (clean) |
+| Transkription | 1.185 s | 493 s |
+| Alignment | 687 s | entfällt (Wortzeitmarken von CrispASR) |
+| Sprecherzuordnung (Segmentierung Batch 1) | 863 s | 1.149 s |
+| Gesamt | 2.766 s (2,66 × Echtzeit) | 1.649 s (1,59 × Echtzeit) |
+| Speicherspitze der cgroup | 2,91 GiB | 3,72 GiB |
+| Sprecher gefunden, Wörter mit richtigem Sprecher | 2 von 2, 97,6 % | 2 von 2, 96,6 % |
+
+Die Sprecherzuordnung allein (12-min-Hörbuch, je zwei Läufe) braucht mit pyannote 4.0.7 und
+torch 2.8 714 und 740 s, mit 4.2.0 und torch 2.15 726 und 767 s: rund 3 % mehr bei 4–6 %
+Streuung zwischen gleichen Läufen. Der größere Abstand im Interview kam vermutlich aus der Last des
+Servers zu der Zeit, nicht aus den Versionen. Die Segmentierung nimmt seitdem 32 Fenster auf einmal
+(`pipeline.SEGMENTATION_BATCH`): 679 s statt 747 s, dieselben Abschnitte. Beim Embedding bringt
+eine größere Batchgröße nichts (je Fenster rund doppelt so lange), es bleibt bei 1.
 
 ## Grenzen und Verhalten
 
@@ -212,7 +233,6 @@ nicht erreichbar; Administration > Server zeigt CPU und RAM gegen die Grenzen vo
 
 ## Prüfung des Images
 
-Der lokale Test steht oben unter „Messwerte“. Vor dem Einschalten auf dem Server: das Image
-neben dem laufenden bauen, Modelle in einen neuen Ordner vorbereiten und an einem korrigierten
-Interview mit mehreren Sprechern WER, Rechenzeit, Speicherspitze und Sprecherzuordnung mit dem
-bisherigen Dienst vergleichen.
+Der lokale Test und der Vergleich auf dem Server stehen oben unter „Messwerte“. Auf dem Server
+lag das Image neben dem laufenden, die Modelle in einem eigenen Ordner; die GGUF-Dateien kamen
+bytegleich vom Rechner der Messung (SHA-256 wie oben), Community-1 aus den vorhandenen Dateien.

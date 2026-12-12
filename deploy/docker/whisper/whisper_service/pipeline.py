@@ -27,6 +27,9 @@ PAUSE = 1.0
 SENTENCE_END = re.compile(r"[.!?…。！？]['\"”’»)]*\Z")
 # languages written without spaces between words
 NO_SPACES = {"ja", "zh"}
+# windows of 10 s the speaker segmentation takes at once: 32 made it 9 % faster than 1 on the server (6 cores, 12-min
+# recording, same turns); the embedding stays at 1 (config-runtime.yaml), larger batches did not help there
+SEGMENTATION_BATCH = 32
 THREADS_READY = False
 
 
@@ -159,6 +162,7 @@ def diarize(root, audio, threads):
     torch.set_num_threads(threads)
     pipeline = Pipeline.from_pretrained(str(root / "pyannote" / "config-runtime.yaml"))
     pipeline.to(torch.device("cpu"))
+    pipeline.segmentation_batch_size = SEGMENTATION_BATCH
     annotation = pipeline({"waveform": torch.from_numpy(audio).unsqueeze(0), "sample_rate": 16000}).speaker_diarization
     turns = [{"start": segment.start, "end": segment.end, "speaker": speaker}
              for segment, _, speaker in annotation.itertracks(yield_label=True)]
