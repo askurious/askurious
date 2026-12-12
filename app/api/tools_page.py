@@ -65,6 +65,7 @@ PATH_NAMES = {  # the parts of a path besides the survey
     "comment_id": ("Nummer des Kommentars", "number of the comment"),
     "quota_id": ("Nummer der Quote", "number of the quota"),
     "webhook_id": ("Nummer des Webhooks", "number of the webhook"),
+    "dashboard_id": ("Nummer des Dashboards", "number of the dashboard"),
 }
 
 

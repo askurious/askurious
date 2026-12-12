@@ -125,6 +125,12 @@ VERSIONS = {
         ("get", "/surveys/{survey_id}/webhooks"): ("list_webhooks", ("survey_id",)),
         ("post", "/surveys/{survey_id}/webhooks"): ("add_webhook", ("survey_id",)),
     },
+    (1, 12): {  # dashboards (Ralf 2026-12-12, "wie empfohlen")
+        ("delete", "/surveys/{survey_id}/dashboards/{dashboard_id}"): ("delete_dashboard", ("survey_id", "dashboard_id")),
+        ("get", "/surveys/{survey_id}/dashboards"): ("list_dashboards", ("survey_id",)),
+        ("patch", "/surveys/{survey_id}/dashboards/{dashboard_id}"): ("update_dashboard", ("survey_id", "dashboard_id")),
+        ("post", "/surveys/{survey_id}/dashboards"): ("add_dashboard", ("survey_id",)),
+    },
 }
 
 
