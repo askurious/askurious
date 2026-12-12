@@ -138,7 +138,7 @@ What the fields are called (`mcpServers`, `type`) depends on the client; the add
 | Group | Tools |
 |---|---|
 | `read` (also `lesen`) | surveys, questionnaire, codebook, state of fieldwork, check, reading translations, results, model results, participation link and QR code, metadata (DDI, CDIF), details of the token, description of the interface, monitoring (admins) |
-| `design` (also `entwerfen`) | editing questionnaire and flow in a draft, element types and constructs, writing translations, image style and images, `apply_changes`, `undo`, `redo`, new draft, reading in a survey file |
+| `design` (also `entwerfen`) | editing questionnaire and flow in a draft, element types and constructs, writing translations, image style and images, `apply_changes`, `undo`, `redo`, new draft, reading in a survey file, duplicating a survey, reading and handling the comments of the preview, reading quotas and adding, changing, deleting them in a draft |
 | `guide` (also `leitfaden`) | reading an interview guide and editing it as a draft |
 | `test` (also `testen`) | generating dummy participations and seeing their progress |
 | `data` (also `daten`) | coding help: open answers and transcripts; the data set in every format and results tables, masked (own scope, experimental) |
