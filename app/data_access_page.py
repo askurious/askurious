@@ -42,6 +42,9 @@ def _authorised(survey_id):
     if origin and _origin_of(origin) != _origin_of(request.host_url):  # as the rest of /api/v1 (app/api/base.py)
         return _refuse(403, de_en("Abrufe von Seiten anderer Adressen sind nicht erlaubt.",
                                   "Requests from pages of other addresses are not allowed."))
+    tool = g.get("tool_token")  # an MCP tool runs this request for its agent's token (app/api/tools_page.py)
+    if tool is not None:
+        return _token_checks(survey_id, tool, api_tokens.owner_of(tool))
     scheme, _, value = request.headers.get("Authorization", "").partition(" ")
     return _programme_access(survey_id, value.strip() if scheme.lower() == "bearer" else "")
 
@@ -74,8 +77,13 @@ def _programme_access(survey_id, value):
         return _refuse(401, de_en("Das Token ist abgelaufen; unter „Konto › Verbindungen“ lässt sich ein neues anlegen.",
                                   "The token has expired; a new one can be created under “Account › Connections”."))
     if oauth.bound_elsewhere(row, brand.public_base(), "/api/v1"):
-        # a token a program asked for /mcp only (RFC 8707): an AI agent gets aggregates there, never the data set
+        # a token a program asked for /mcp only (RFC 8707): there its tools give the data set masked (tools_page)
         return _refuse(401, de_en("Dieses Token gilt nicht für /api/v1.", "This token does not hold for /api/v1."))
+    return _token_checks(survey_id, row, owner)
+
+
+def _token_checks(survey_id, row, owner):
+    """What a token of the program access must have for a download of this survey, by either way."""
     refused = api_tokens.owner_refusal(owner)
     if refused:
         return _refuse(403, refused)

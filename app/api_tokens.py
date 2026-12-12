@@ -136,7 +136,7 @@ def scope_label(scope):
         "audio:read": de_en("Tonaufnahmen lesen", "read audio recordings"),
         "audio:write": de_en("Tonaufnahmen hochladen", "upload audio recordings"),
         "images": de_en("Bilder erzeugen", "generate images"),
-        "texts:ai": de_en("Antworttexte zum Kodieren weitergeben", "pass on answer texts for coding"),
+        "texts:ai": de_en("Antworten und Interviews an KI weitergeben", "pass answers and interviews to AI"),
         "monitoring:read": de_en("Monitoring lesen", "read monitoring"),
     }.get(scope, scope)
 
@@ -146,10 +146,14 @@ def scope_hint(scope):
     return {
         "images": de_en("Prompt geht an das Bildmodell der Plattform; nur mit „bearbeiten“ oder „anlegen“",
                         "the prompt goes to the platform’s image model; only with “edit” or “create”"),
-        "texts:ai": de_en("offene Antworten und geprüfte Transkripte gehen geschwärzt an den KI-Anbieter des Programms, "
-                          "oft außerhalb der EU; nur wo die Teilnehmenden darüber informiert sind",
-                          "open answers and checked transcripts go, masked, to the program’s AI provider, often outside "
-                          "the EU; only where the participants were told"),
+        "texts:ai": de_en("Datensatz, offene Antworten, geprüfte Transkripte und Kodierungen gehen geschwärzt und ohne "
+                          "Teilnahmenummern an den KI-Anbieter des Programms, oft außerhalb der EU, mit „Tonaufnahmen "
+                          "lesen“ auch Tonaufnahmen, die sich nicht schwärzen lassen; nur echte Teilnahmen und nur wo "
+                          "die Teilnehmenden darüber informiert sind",
+                          "data set, open answers, checked transcripts and codings go, masked and without participation "
+                          "numbers, to the program’s AI provider, often outside the EU, with “read audio recordings” "
+                          "also recordings, which cannot be masked; only real participations and only where the "
+                          "participants were told"),
         "monitoring:read": de_en("Nutzung als Zählungen und Zustand der Dienste, etwa für ein Tischdisplay: der ganzen "
                                  "Plattform für ihre Admins, einer Organisation für deren Admins", "use as counts and "
                                  "the state of the services, for instance for a desk display: of the whole platform "
@@ -287,9 +291,9 @@ def make(user, name, scopes, surveys=None, days=DEFAULT_DAYS, data_understood=Fa
     if not scopes:
         raise Refused(de_en("Bitte mindestens einen Bereich wählen.", "Please choose at least one scope."))
     if DATA_SCOPE in scopes and not data_understood:
-        raise Refused(de_en("Für „Antworttexte zum Kodieren weitergeben“ bitte bestätigen, dass Antworttexte an den "
-                            "KI-Anbieter des Programms gehen.", "For “pass on answer texts for coding” please confirm "
-                            "that answer texts go to the program’s AI provider."))
+        raise Refused(de_en("Für „Antworten und Interviews an KI weitergeben“ bitte bestätigen, dass Antworten und "
+                            "Interviews an den KI-Anbieter des Programms gehen.", "For “pass answers and interviews to "
+                            "AI” please confirm that answers and interviews go to the program’s AI provider."))
     if not isinstance(days, int) or not 1 <= days <= MAX_DAYS:
         raise Refused(de_en("Ein Token gilt 1 bis {n} Tage.", "A token is valid for 1 to {n} days.", n=MAX_DAYS))
     if org_off(user):

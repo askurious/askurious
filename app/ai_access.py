@@ -170,6 +170,9 @@ def recipient(user=None):
 
 PLATFORM = "openai"
 AGENT = "agent"  # an AI agent of the researchers through MCP (scope texts:ai, MCP concept E9): its own AI provider
+# the same agent with the whole data set (masked; app/api/tools_page.py, Ralf 2026-12-12): more than the answer texts
+# participants were told of for AGENT, so a confirmation of its own
+AGENT_DATA = "agent_data"
 
 def recipient_key(user=None):
     """The recipient of the AI text functions of `user` (by default the one signed in) as a key that stays the same
@@ -236,6 +239,11 @@ def team_recipients(survey):
         out[AGENT] = {"key": AGENT, "name": de_en("KI-Agent über MCP (dessen eigener KI-Anbieter, auch außerhalb der EU)",
                                                   "AI agent through MCP (its own AI provider, also outside the EU)"),
                       "own": True, "mine": False, "agent": True}
+        out[AGENT_DATA] = {"key": AGENT_DATA, "name": de_en("KI-Agent über MCP mit dem Datensatz (geschwärzt; dessen "
+                                                            "eigener KI-Anbieter, auch außerhalb der EU)",
+                                                            "AI agent through MCP with the data set (masked; its own "
+                                                            "AI provider, also outside the EU)"),
+                           "own": True, "mine": False, "agent": "data"}
     if current_app.config.get("OPENAI_API_KEY") and PLATFORM not in out:
         out[PLATFORM] = {"key": PLATFORM, "name": "OpenAI", "own": False, "mine": False}
     if ids:

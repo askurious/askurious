@@ -197,10 +197,10 @@
   <p class="muted small">{{ de_en("Ausgeschaltet funktionieren die Tokens dieser Konten nicht mehr, und es lassen sich keine neuen anlegen.", "Switched off, the tokens of these accounts stop working and no new ones can be created.") }}</p>
   <form method="post" action="{{ url_for('org.agent_data_choice', org_id=org.id) }}" class="stack" data-autosave-form>
     {{ csrf() }}
-    <label class="check"><input type="checkbox" name="off" value="1"{{ " checked" if org.agent_data_off }}> {{ de_en("Bereich „Antworttexte zum Kodieren weitergeben“ für diese Konten abschalten", "Switch the scope “pass on answer texts for coding” off for these accounts") }}</label>
+    <label class="check"><input type="checkbox" name="off" value="1"{{ " checked" if org.agent_data_off }}> {{ de_en("Bereich „Antworten und Interviews an KI weitergeben“ für diese Konten abschalten", "Switch the scope “pass answers and interviews to AI” off for these accounts") }}</label>
     {{ autosave_bar(small=true) }}
   </form>
-  <p class="muted small">{{ de_en("Eingeschaltet gilt der Bereich „Antworttexte zum Kodieren weitergeben“ für diese Konten nicht; alle anderen Bereiche bleiben.", "Switched on, the scope “pass on answer texts for coding” does not hold for these accounts; all other scopes stay.") }}</p>
+  <p class="muted small">{{ de_en("Eingeschaltet gilt der Bereich „Antworten und Interviews an KI weitergeben“ für diese Konten nicht; alle anderen Bereiche bleiben.", "Switched on, the scope “pass answers and interviews to AI” does not hold for these accounts; all other scopes stay.") }}</p>
 </section>
 <section class="panel" id="von-aussen">
   <h2>{{ de_en("Personen von außen", "People from outside") }}</h2>

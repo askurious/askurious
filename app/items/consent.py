@@ -397,6 +397,9 @@ EARLY_CODE = ("Schon während der Befragung zeigt der Link „Meine Angaben lös
 # an AI agent of the researchers (MCP, scope texts:ai; MCP concept E9): confirmed as the recipient ai_access.AGENT
 AI_CODING_AGENT = ('Antworten auf offene Fragen (Freitexte) können für die Auswertung auch an einen KI-Agenten übermittelt werden, den die Forschenden gewählt haben, und von dort an dessen KI-Anbieter, der seinen Sitz auch außerhalb der EU, etwa in den USA, haben kann; die Texte werden dann dorthin übermittelt. Er macht Vorschläge für Kategorien; die Entscheidung treffen die Forschenden. Übermittelt werden nur die Antworttexte, ohne weitere Angaben zu Ihrer Teilnahme und mit unkenntlich gemachten E-Mail-Adressen, Telefonnummern und Webadressen; es gelten die Bedingungen dieses Anbieters.',
                    'Answers to open questions (free text) may also be sent, for the analysis, to an AI agent the researchers chose, and from there to its AI provider, which may be based outside the EU, for instance in the USA; the texts are then transferred there. It suggests categories; the researchers decide. Only the answer texts are sent, without any other details of your participation and with e-mail addresses, phone numbers and web addresses made unrecognisable; the terms of this provider apply.')
+# the same agent with the whole data set, masked (ai_access.AGENT_DATA; app/api/tools_page.py, Ralf 2026-12-12)
+AI_DATA_AGENT = ('Ihre Antworten (der Datensatz, auch Freitexte) können für die Auswertung auch an einen KI-Agenten übermittelt werden, den die Forschenden gewählt haben, und von dort an dessen KI-Anbieter, der seinen Sitz auch außerhalb der EU, etwa in den USA, haben kann; die Daten werden dann dorthin übermittelt. Übermittelt werden sie ohne Teilnahmenummer, Zeitpunkte, technische Angaben, Standort, Postleitzahl, persönlichen Code und Sprachaufnahmen und mit unkenntlich gemachten E-Mail-Adressen, Telefonnummern und Webadressen; es gelten die Bedingungen dieses Anbieters.',
+                 'Your answers (the data set, free text included) may also be sent, for the analysis, to an AI agent the researchers chose, and from there to its AI provider, which may be based outside the EU, for instance in the USA; the data are then transferred there. They are sent without your participation number, times, technical details, location, postcode, personal code and voice recordings, and with e-mail addresses, phone numbers and web addresses made unrecognisable; the terms of this provider apply.')
 THIRD_COUNTRY = ("Sitzt dieser Anbieter außerhalb der EU, etwa in den USA, werden die Texte dorthin übermittelt.",
                  "If this provider is based outside the EU, for instance in the USA, the texts are transferred there.")
 
@@ -436,12 +439,17 @@ def ai_coding_sentence(lang, survey):
 
     names, platform = coding.ai_recipients(survey)
     agent = coding.ai_informed(survey, ai_access.AGENT)
-    if platform or (not names and not agent):
+    data = coding.ai_informed(survey, ai_access.AGENT_DATA)
+    if data:  # the data set holds the answer texts: one sentence says both
+        agent = False
+    if platform or (not names and not agent and not data):
         text = tr(lang, *AI_CODING)
     elif names:
         text = tr(lang, *AI_CODING_OWN, to=", ".join(names)) + " " + tr(lang, *THIRD_COUNTRY)
     else:
         text = ""
+    if data:
+        text = (text + " " + tr(lang, *AI_DATA_AGENT)).strip()
     return (text + " " + tr(lang, *AI_CODING_AGENT)).strip() if agent else text
 
 

@@ -54,12 +54,13 @@ FEATURES = [  # (key, label, text): in this order on Administration > Experiment
      "({{ws1_temp}}) und im Export. Nur https, nur öffentliche Server, höchstens 5 Sekunden. Erscheint im Reiter "
      "„Ablauf“ unter „Hinzufügen“."),
     # since 2026-12-02 the agent interface itself is open to everyone (MCP concept E14); the key stays for the coding help
-    ("agent", "KI-Agent: Antworttexte und Transkripte kodieren",
-     "Der Bereich „Antworttexte zum Kodieren weitergeben“ für Programmzugänge auf der Seite „Konto › "
+    ("agent", "KI-Agent: Antworten und Interviews",
+     "Der Bereich „Antworten und Interviews an KI weitergeben“ für Programmzugänge auf der Seite „Konto › "
      "Verbindungen“: Ein eigener KI-Agent liest "
-     "offene Antworten und geprüfte Transkripte, geschwärzt und ohne Teilnahmenummern, und schlägt Kategorien und "
-     "kodierte Stellen vor, die Sie übernehmen. Nur bei Befragungen, deren Teilnehmende über die Übermittlung an einen "
-     "KI-Agenten informiert sind; die Texte gehen an den KI-Anbieter des Agenten, oft außerhalb der EU."),
+     "den Datensatz, offene Antworten, geprüfte Transkripte und Kodierungen, geschwärzt und ohne Teilnahmenummern, mit "
+     "„Tonaufnahmen lesen“ auch Tonaufnahmen (ungeschwärzt), und schlägt Kategorien und kodierte Stellen vor, die Sie "
+     "übernehmen. Nur echte Teilnahmen und nur bei Befragungen, deren Teilnehmende über die Übermittlung an einen "
+     "KI-Agenten informiert sind; die Daten gehen an den KI-Anbieter des Agenten, oft außerhalb der EU."),
     ("aca", "Adaptive Conjoint (ACA)",
      "Ein Element „Adaptive Conjoint (ACA)“ unter „Wahlexperimente“: Teilnehmende bewerten die Stufen und die Wichtigkeit "
      "der Merkmale, dann Paare aus Teilprodukten, die sich nach jeder Antwort anpassen (Johnson, 1987), optional eine "
@@ -102,12 +103,13 @@ FEATURES_EN = {  # key: (label, text), FEATURES in English; features() picks the
                    "placeholders for earlier answers; fields of the answer are stored as values, appear in later texts "
                    "({{ws1_temp}}) and in the export. https only, public servers only, at most 5 seconds. Appears in the "
                    "tab “Flow” under “Add”."),
-    "agent": ("AI agent: code answer texts and transcripts",
-              "The scope “pass on answer texts for coding” for program access on the page “Account › "
+    "agent": ("AI agent: answers and interviews",
+              "The scope “pass answers and interviews to AI” for program access on the page “Account › "
               "Connections”: your own AI agent reads "
-              "open answers and checked transcripts, masked and without participation numbers, and suggests categories "
-              "and coded passages you take over. Only for surveys whose participants were told about the transfer to an "
-              "AI agent; the texts go to the agent’s AI provider, often outside the EU."),
+              "the data set, open answers, checked transcripts and codings, masked and without participation numbers, "
+              "with “read audio recordings” also recordings (unmasked), and suggests categories and coded passages you "
+              "take over. Only real participations and only for surveys whose participants were told about the "
+              "transfer to an AI agent; the data go to the agent’s AI provider, often outside the EU."),
     "aca": ("Adaptive conjoint (ACA)",
             "An element “Adaptive conjoint (ACA)” under “Choice experiments”: participants rate the levels and the "
             "importance of the attributes, then pairs of partial offers that adapt after every answer (Johnson, 1987), "
@@ -131,9 +133,9 @@ FEATURES_EN = {  # key: (label, text), FEATURES in English; features() picks the
 # the texts that differ on the page "Profil und Anmeldung" (UI/UX audit 2026-10-09, X76; since Konto-Seiten B2 they
 # name the page "Verbindungen", where the tokens are): key: (German, English)
 ON_ACCOUNT = {
-    "agent": ("Der Bereich „Antworttexte zum Kodieren weitergeben“ erscheint unter „Konto › Verbindungen“ "
+    "agent": ("Der Bereich „Antworten und Interviews an KI weitergeben“ erscheint unter „Konto › Verbindungen“ "
               "beim Anlegen eines Programmzugangs.",
-              "The scope “pass on answer texts for coding” appears under “Account › Connections” when you "
+              "The scope “pass answers and interviews to AI” appears under “Account › Connections” when you "
               "create a program access."),
 }
 

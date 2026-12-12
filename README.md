@@ -125,8 +125,8 @@ A REST interface under `/api/v1` for scripts and programs (`app/api/`, tokens in
 a personal token `askpt_…` on “Account” › “Connections” › “Program access”. One set of scopes holds for `/api/v1` and
 `/mcp` alike, chosen in a table of content and activity: `surveys:read`, `surveys:write`, `surveys:create`,
 `data:read`, `interviews:read`, `interviews:write`, `audio:read`, `audio:write`, and two ticks of their own, `images`
-(the prompt goes to the platform's image model) and `texts:ai` (answer texts for coding go to the program's AI
-provider); the names of before (`agent:read`, `agent:edit`, `agent:create`, `agent:images`, `agent:data`,
+(the prompt goes to the platform's image model) and `texts:ai` (“pass answers and interviews to AI”: data about
+participants go, masked, to the program's AI provider; recordings unmasked); the names of before (`agent:read`, `agent:edit`, `agent:create`, `agent:images`, `agent:data`,
 `drafts:write`) are still taken and count as the new ones they stand for (`api_tokens.ALIASES`); `monitoring:read` only for
 site and organisation admins, in a token of their own, for `GET /api/v1/monitoring`: the use of the platform or of
 one's organisation as counts and the state of the services, e.g. for a desk display; optionally limited to some
@@ -168,9 +168,11 @@ Set-up in Claude Code: create a token on the page “Account” › “Connectio
 (the tools that answer the same questions as `/api/v1`: `list_surveys`, `get_survey`, `get_codebook`, `get_field`,
 `check_survey`, `get_translation`, and the editor's reading tools; with “read data” `get_results`, the results per
 question in numbers; `get_guide` for interview guides), “edit surveys” to change drafts (also `set_translation`),
-“create surveys” for new drafts (a token limited to some surveys cannot create), optionally “generate images”; “pass on
-answer texts for coding” (`texts:ai`, a tick of its own, off per organisation) gives the coding help with masked open
-answers and checked transcripts, only where the participants were told, back only as suggestions; the token is shown
+“create surveys” for new drafts (a token limited to some surveys cannot create), optionally “generate images”; “pass
+answers and interviews to AI” (`texts:ai`, a tick of its own, off per organisation) gives the coding help with masked open
+answers and checked transcripts and, with the reading scopes, the data set, codings and recordings (masked, recordings
+as they are), only where the participants were told, back only as suggestions; every request of `/api/v1` is a tool and
+every tool a request (`app/api/tools_page.py`); the token is shown
 once. Then add the server:
 
 ```

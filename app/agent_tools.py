@@ -154,7 +154,7 @@ GROUPS = {
              ("list_surveys", "get_survey", "get_codebook", "get_field", "check_survey", "get_results",
               "get_model_estimates", "get_translation", "get_token_info", "get_survey_details",
               "get_participation_link", "get_qr_code", "get_ddi_lifecycle", "get_ddi_codebook", "get_cdif",
-              "get_api_description", "get_monitoring")),
+              "get_api_description", "get_monitoring", "get_codebook_csv")),
     "design": (("Entwerfen", "Design"), "entwerfen",
                ("set_translation", "get_item", "list_element_types", "list_constructs", "construct_access",
                 "add_block", "update_block", "add_item", "insert_construct", "update_item", "move_item",
@@ -167,10 +167,12 @@ GROUPS = {
     "test": (("Testen", "Test"), "testen", ("generate_dummies", "dummy_progress")),
     "data": (("Daten (Kodierhilfe)", "Data (coding help)"), "daten",
              ("list_coding_columns", "get_coding_scheme", "get_open_answers", "suggest_codings", "list_transcripts",
-              "get_transcript_section", "suggest_passages")),
+              "get_transcript_section", "suggest_passages", "get_data_rows", "get_data_csv", "get_data_rds",
+              "get_data_spss", "get_results_tables")),
     "interviews": (("Interviews", "Interviews"), "gespraeche",
                    ("list_interviews", "list_audio_parts", "list_codings", "upload_transcript",
-                    "upload_audio_piece")),
+                    "upload_audio_piece", "get_transcript", "get_transcript_text", "get_transcript_docx",
+                    "get_audio_part", "get_coding", "get_coding_qdpx", "get_category_system_qdc")),
 }
 
 
@@ -1973,7 +1975,7 @@ def _answers_ready(agent, survey, key):
     if found is None:
         raise ToolError(de_en("Keine Spalte mit offenen Antworten mit diesem Schlüssel.",
                               "No column of open answers with this key."))
-    if not coding.ai_informed(survey, ai_access.AGENT):
+    if not (coding.ai_informed(survey, ai_access.AGENT) or coding.ai_informed(survey, ai_access.AGENT_DATA)):
         raise ToolError(de_en("Erst bestätigen, wem die Befragung gehört, oder ein Admin der Befragung, dass die "
                               "Teilnehmenden über die Übermittlung an einen KI-Agenten informiert wurden: unter "
                               "„Auswerten › Kategorisieren“ beim KI-Agenten.",
