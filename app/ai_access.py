@@ -48,6 +48,7 @@ from flask_login import current_user
 from app import secrets_box
 from app.extensions import db
 from app.lang import de_en
+from app.whisper_jobs import default_model, model_name
 
 OFF = ("Generative KI ist in Ihren Einstellungen ausgeschaltet.", "Generative AI is switched off in your settings.")
 
@@ -770,7 +771,8 @@ def platform_models():
         out.append((de_en("Texte", "Texts"), cfg.get("OPENAI_TEXT_MODEL"), openai_where))
         out.append((de_en("Bilder", "Images"), cfg.get("OPENAI_IMAGE_MODEL"), openai_where))
     if cfg.get("WHISPER_URL"):
-        out.append((de_en("Transkription von Interviews", "Transcription of interviews"), "Whisper",
+        out.append((de_en("Transkription von Interviews", "Transcription of interviews"),
+                    f"{model_name(default_model(cfg))}, pyannote Community-1",
                     de_en("Transkriptionsserver, den der Betreiber selbst betreibt oder in seinem Auftrag betreiben "
                           "lässt; nicht an OpenAI", "a transcription server the operator runs or has run on its "
                           "behalf; not to OpenAI")))

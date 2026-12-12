@@ -42,6 +42,7 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
 from app.items.base import plain
+from app.whisper_jobs import model_name
 
 KEYS = ("kuerzel", "datum", "dauer", "interviewer", "befragte", "am", "von")
 LABELS = {"kuerzel": "Kürzel", "datum": "Datum und Ort der Aufnahme", "dauer": "Dauer der Aufnahme",
@@ -115,9 +116,10 @@ def automatic(survey: Any, row: Any, lang: str) -> dict[str, Any]:
     """The head's values as the interview gives them."""
     iv = row.interview or {}
     tr = iv.get("transcript") or {}
-    # "Philipp, mit Whisper (large-v3)": who checked it, and the machine that drafted it (none for an upload)
+    # "Philipp, mit Cohere Transcribe 2": who checked it, and the machine that drafted it (none for an upload); a
+    # draft of before 2026-12 keeps "Whisper (large-v3)"
     name = tr.get("checked_by") if tr.get("checked") else ""
-    machine = f"Whisper ({tr['model']})" if tr.get("model") and tr.get("source") != "upload" else ""
+    machine = model_name(tr["model"]) if tr.get("model") and tr.get("source") != "upload" else ""
     by = f"{name}, {_t(lang, 'mit', 'with')} {machine}" if name and machine else name or machine
     return {"kuerzel": iv.get("label", ""), "datum": _day(iv.get("date"), lang), "dauer": length(tr.get("text")),
             "interviewer": iv.get("by_name", ""), "befragte": interviewee(survey, row, lang),

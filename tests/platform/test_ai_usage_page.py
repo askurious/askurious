@@ -69,6 +69,8 @@ def test_the_platform_models_come_from_the_configuration(app, client):
     page = client.get("/account/ai/").data.decode()
     assert "gpt-6-luna" in page and "gpt-image-x" in page and "Transkription von Interviews" in page
     assert "Data controls in the OpenAI platform" in page
+    # the transcription row names the models the service uses, not the former Whisper
+    assert "Cohere Transcribe 2, pyannote Community-1" in page and "Whisper" not in page
 
 
 def test_switched_off_nothing_of_ai_shows_and_nothing_is_sent(app, client, survey, monkeypatch):

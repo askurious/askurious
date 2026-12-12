@@ -130,6 +130,10 @@ def test_transcribed_by_names_the_checker_and_the_machine(monkeypatch):
     assert by(checked="2026-10-18", checked_by="Philipp", model="large-v3") == "Philipp, mit Whisper (large-v3)"
     assert by(checked="2026-10-18", checked_by="Philipp", source="upload", model="") == "Philipp"
     assert by(model="large-v3") == "Whisper (large-v3)"
+    # the service's own models since 2026-12 by their model card, an old key still as Whisper
+    assert by(checked="2026-12-12", checked_by="Philipp", model="cohere-2b") == "Philipp, mit Cohere Transcribe 2"
+    assert by(model="cohere-nano") == "Cohere Transcribe 2 Nano"
+    assert by(model="large-v3-turbo") == "Whisper (large-v3-turbo)"
 
 
 def test_a_viewer_gets_no_transcript(app, client):

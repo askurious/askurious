@@ -48,6 +48,16 @@ COHERE_REFERENCES = {
 }
 
 
+# what a model is called where its product counts (export head, data protection), as its model card names it
+MODEL_NAMES = {"cohere-2b": "Cohere Transcribe 2", "cohere-nano": "Cohere Transcribe 2 Nano"}
+
+
+def model_name(model):
+    """The product name of the model a draft was made with: the service's own models by their model card, an old key
+    (small, large-v3-turbo, large-v3) or an outside server's model as Whisper made it."""
+    return MODEL_NAMES.get(model) or f"Whisper ({model})"
+
+
 def draft_source(model):
     """(what the draft's model is called on the transcript page, (heading, [reference])) for the model a draft was
     made with. A draft of an old key (small, large-v3-turbo) or of an outside server was made by Whisper and keeps

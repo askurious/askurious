@@ -217,11 +217,11 @@ def _activities() -> list[dict[str, Any]]:
          "recipients": de_en("Beteiligte mit Bearbeiten oder Verwalten; die Interviewenden des jeweiligen Interviews "
                              "(Interviewlink) bis zur Übergabe; Interviewlinks mit dem Recht „sieht: alle Interviews“ "
                              "zum Lesen (ohne Tonaufnahmen); die Mitglieder einer Auswertung („Interviews kodieren“) "
-                             "die Transkripte, die sie dort sehen; Transkriptionsserver (Whisper), wenn eingeschaltet.",
+                             "die Transkripte, die sie dort sehen; Transkriptionsserver des Betreibers, wenn eingeschaltet.",
                              "Members with Edit or Manage; the interviewers of the respective interview (interviewer link) "
                              "until it is handed over; interviewer links with the right “sees: all interviews” "
                              "to read (without audio recordings); the members of an analysis (“Coding interviews”) the transcripts "
-                             "they see there; transcription server (Whisper) when switched on."),
+                             "they see there; the operator's transcription server when switched on."),
          "deletion": de_en("Ab Ende des Interviews: Tonaufnahme nach eigener Frist (Voreinstellung: bis das Transkript "
                            "geprüft ist), übrige Angaben nach der Frist des Leitfadens (Voreinstellung 10 Jahre). Auf dem "
                            "Interviewgerät: Was den Server noch nicht erreicht hat (Tonstücke, Notizen, Antworten), bleibt im "
