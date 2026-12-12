@@ -377,7 +377,7 @@ def roles():
 ACTIVITY_META = (
     ("accounts", "2026-09-26", "2026-10-20"), ("participation", "2026-09-26", "2026-10-20"),
     ("pool", "2026-10-04", "2026-10-15"), ("live", "2026-10-03", "2026-10-19"),
-    ("interviews", "2026-10-04", "2026-11-05"), ("interviewer_links", "2026-10-15", "2026-11-05"),
+    ("interviews", "2026-10-04", "2026-12-12"), ("interviewer_links", "2026-10-15", "2026-11-05"),
     ("transcript_coding", "2026-10-27", "2026-11-18"),
     ("participant_screen", "2026-10-20", "2026-10-20"), ("diary", "2026-10-11", "2026-10-27"),
     ("invitations", "2026-09-26", "2026-10-20"), ("value_links", "2026-12-07", "2026-12-07"),
@@ -643,7 +643,7 @@ def _services():
     mail_on = mail.enabled()
     ws_on, ws_text = _feature_state("webservice")
     rows += [
-        {"name": de_en("Transkription (Transkriptionsserver)", "Transcription (transcription server)"), "words": ("Whisper", "Transkription"),
+        {"name": de_en("Transkription (Transkriptionsserver)", "Transcription (transcription server)"), "words": ("Transkription", "Cohere", "Whisper"),
          "data": de_en("Tonaufnahmen von Interviews, Titel des Leitfadens und Namen der Blöcke.",
                        "Audio recordings of interviews, title of the guide and names of the blocks."),
          "who": de_en("Forschende", "Researchers"), "switch": "WHISPER_URL",
