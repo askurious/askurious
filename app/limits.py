@@ -33,7 +33,7 @@ from collections import Counter, deque
 from contextlib import nullcontext
 from datetime import timedelta
 
-from flask import current_app, request
+from flask import current_app, g, has_app_context, request
 
 from app import brand, storage
 from app.extensions import db
@@ -158,6 +158,8 @@ def _take_shared(kind, key, limit, window, count=True):
     the budget meanwhile. Counting is serialised across workers; database failures refuse the attempt."""
     from app.models import RateHit
 
+    if count and has_app_context() and g.get("dry_run"):
+        count = False  # a dry run of a tool is not counted (agent_tools.dry_running, API concept E6)
     if count:
         _asked.pop((kind, key), None)
     else:

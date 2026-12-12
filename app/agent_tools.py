@@ -51,6 +51,7 @@ from werkzeug.exceptions import HTTPException
 from app import (
     api_queries,
     api_tokens,
+    audit,
     background_jobs,
     dummy,
     kind_access,
@@ -221,13 +222,28 @@ class ToolError(Exception):
     """A call the tool refuses or cannot do; the message goes back to the agent (isError), in the person's language."""
 
 
+# Trying a change without keeping it (API concept E6): every writing tool takes "dry_run"; the same function runs with the
+# same checks, its commits become flushes (dry_running), and everything is rolled back at the end. No undo step stays,
+# the access log names it a dry run, and nothing is started outside the transaction (background_jobs.enqueue and the
+# shared counters of app/limits.py do nothing while g.dry_run). The tools here start such work themselves (a job, a
+# call of an AI provider, pictures, copied files) and have no dry run; nor have the tools made from a request of /api/v1
+# (app/api/tools_page.install: reading a file in, uploads), which keep the transaction of their request.
+NO_DRY_RUN = frozenset({"generate_dummies", "generate_image", "suggest_codings", "suggest_passages", "duplicate_survey"})
+DRY_RUN = {"type": "boolean", "description": "true: only try the change. The same checks and the same function run, "
+           "then everything is rolled back: nothing is kept, no undo step, nothing started. The answer is what the "
+           "change would give, with dry_run true and, for a survey, \"changes\": the paths of the questionnaire (as "
+           "get_survey reads it) that would change."}
+DIFF_MAX = 200  # paths of a dry run's "changes"
+
+
 def tool(name, description, properties=None, required=(), role="viewer", read_only=True, consequential=False,
          untrusted=False, title=(), scope=None, images=False, api=None, editor=False, rest=None):
     """Register a tool. `scope`: the scope of the program access it needs (default surveys:read to read,
     surveys:write to change); a tool of a request (`api`) needs the scope of that request. `rest`: (method, path) of
     the request of /api/v1 that runs a writing tool (Tool.rest)."""
     def register(run):
-        schema = {"type": "object", "properties": properties or {}, "additionalProperties": False}
+        props = {**(properties or {}), **({} if read_only or name in NO_DRY_RUN else {"dry_run": DRY_RUN})}
+        schema = {"type": "object", "properties": props, "additionalProperties": False}
         if required:
             schema["required"] = list(required)
         TOOLS[name] = Tool(name, description, schema, role, read_only, run, consequential, untrusted, title,
@@ -278,6 +294,8 @@ def call(agent, name, arguments):
                                   "The coding help with answer texts is not switched on for this account."))
         args = dict(arguments or {})
         _check_args(found, args)
+        if args.pop("dry_run", False):
+            return dry_run(agent, found, args)
         target = args.get("survey_id") if not found.read_only else None
         if target is not None and not limits.allow_agent_write(target, count=False):
             raise ToolError(de_en("Zu viele Änderungen an dieser Befragung in der letzten Stunde (höchstens {n}); bitte "
@@ -290,6 +308,73 @@ def call(agent, name, arguments):
         if not found.read_only and changed is not None:
             mark_present(agent, changed)
         return result
+
+
+@contextmanager
+def dry_running():
+    """A dry run (API concept E6): the call runs in a savepoint, every commit of it only flushes, and at the end the
+    savepoint is rolled back; what the request did before (its counters) stays for its own commit. The views the tools
+    run commit themselves (editor_call); here they write into the savepoint. A view that rolls back ends the whole
+    transaction, which then is rolled back as well. Files are removed only after a commit (media.delete_after_commit),
+    so none goes."""
+    nested = db.session.begin_nested()
+    session = db.session()
+    session.commit = session.flush
+    g.dry_run = True
+    try:
+        yield
+    finally:
+        session.__dict__.pop("commit", None)
+        g.pop("dry_run", None)
+        if nested.is_active:
+            nested.rollback()
+        else:
+            db.session.rollback()
+
+
+def _questionnaire_or_none(agent, survey_id):
+    """The questionnaire as get_survey reads it, for the paths a dry run would change; None without a survey."""
+    if survey_id is None:
+        return None
+    try:
+        survey = _survey(agent, survey_id, "viewer")
+    except ToolError:
+        return None
+    db.session.expire_all()  # read again what the views changed (some write with bulk statements)
+    return api_queries.questionnaire(survey, for_ai=True)
+
+
+def changed_paths(before, after, path="", out=None):
+    """The paths in which two JSON values differ: [{"path", "before", "after"}], at most DIFF_MAX."""
+    out = [] if out is None else out
+    if len(out) >= DIFF_MAX or before == after:
+        return out
+    if isinstance(before, dict) and isinstance(after, dict):
+        for key in list(before) + [k for k in after if k not in before]:
+            changed_paths(before.get(key), after.get(key), f"{path}/{key}", out)
+    elif isinstance(before, list) and isinstance(after, list) and len(before) == len(after):
+        for n, (b, a) in enumerate(zip(before, after, strict=True)):
+            changed_paths(b, a, f"{path}/{n}", out)
+    else:
+        out.append({"path": path or "/", "before": before, "after": after})
+    return out
+
+
+def dry_run(agent, found, args):
+    """Run a writing tool as a dry run: its result with dry_run true and the questionnaire paths it would change."""
+    if found.name in NO_DRY_RUN:  # not offered in its schema; a batch's changes cannot ask for it either
+        raise ToolError(de_en("Dieses Werkzeug hat keinen Probelauf.", "This tool has no dry run."))
+    audit.note("Probelauf")
+    survey_id = args.get("survey_id")
+    before = _questionnaire_or_none(agent, survey_id)
+    with dry_running():
+        result = found.run(agent, args)
+        survey_id = survey_id or result.get("survey_id")
+        after = _questionnaire_or_none(agent, survey_id) if before is not None else None
+    answer = {**result, **({"step": None} if "step" in result else {}), "dry_run": True}
+    if before is not None and after is not None:
+        answer["changes"] = changed_paths(before, after)
+    return answer
 
 
 def _check_args(found, args):
@@ -1244,6 +1329,9 @@ def _one_change(agent, survey, change, results):
         raise ToolError(de_en("Alle Änderungen gelten der Befragung des Aufrufs.",
                               "All changes apply to the survey of the call."))
     found = TOOLS[change["tool"]]
+    if "dry_run" in args:
+        raise ToolError(de_en("„dry_run“ gilt für den ganzen Aufruf von apply_changes, nicht für eine Änderung.",
+                              "“dry_run” applies to the whole call of apply_changes, not to one change."))
     args = {**args, "survey_id": survey.id}
     _check_args(found, args)
     if not limits.allow_agent_write(survey.id):
@@ -2282,8 +2370,20 @@ OUTPUTS = {
                                       "categories": ARR}),
     "suggest_passages": answer({"survey_id": INT, "project_id": INT, "suggested": INT}),
 }
+CONTROL_OUTPUTS = {"dry_run": {"dry_run": BOOL, "changes": ARR}}  # what the answer of a writing tool may add (E6)
+
+
+def with_controls(found, schema):
+    """The outputSchema of a tool with the keys its controls may add to an answer (a dry run, E6)."""
+    extra = {}
+    for control, keys in CONTROL_OUTPUTS.items():
+        if control in found.schema["properties"]:
+            extra.update(keys)
+    return {**schema, "properties": {**schema["properties"], **extra}} if extra else schema
+
+
 for _name, _schema in OUTPUTS.items():
-    TOOLS[_name].output = _schema
+    TOOLS[_name].output = with_controls(TOOLS[_name], _schema)
 
 
 # --- a large data set as a job ---------------------------------------------------------------------------------

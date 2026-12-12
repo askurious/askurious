@@ -69,6 +69,14 @@ PATH_NAMES = {  # the parts of a path besides the survey
 }
 
 
+DRY_RUN = Param("dry_run", "query", "boolean", "true: die Änderung nur probieren – dieselben Prüfungen und dieselbe "
+                "Funktion, danach wird alles zurückgerollt (kein Rückgängig-Schritt, nichts gestartet); die Antwort "
+                "zeigt, was die Änderung ergäbe, und unter „changes“ die geänderten Stellen des Fragebogens",
+                "true: only try the change – the same checks and the same function, then everything is rolled back (no "
+                "undo step, nothing started); the answer shows what the change would give and, under “changes”, the "
+                "places of the questionnaire that would change")
+
+
 def _query_params(found, names):
     """The arguments of a reading tool besides those of the path, as parameters of the query."""
     out = []
@@ -98,6 +106,8 @@ def _tool_doc(found, endpoint):
     body = {"type": "object", "properties": props, "additionalProperties": False,
             **({"required": [k for k in found.schema.get("required", []) if k in props]} if props else {})}
     made = method == "POST" and (found.name.startswith("add_") or found.name in ("insert_construct", "create_survey"))
+    if "dry_run" in found.schema["properties"]:  # API concept E6: also as ?dry_run=true (a DELETE has no body)
+        params += (DRY_RUN,)
     return Doc(endpoint, tag, found.scope, de, en, params, survey="survey_id" in names, methods=(method,),
                body="application/json" if props else None, extra={"description": found.description},
                mcp=Mcp(found.name, de, en), body_schema=body if props else None, status="201" if made else "200")
@@ -141,6 +151,8 @@ def _arguments(found, path):
     body = request.get_json(silent=True) if request.get_data(cache=True) else {}
     if not isinstance(body, dict):
         raise api.Problem(400, de_en("Der Rumpf muss ein JSON-Objekt sein.", "The body must be a JSON object."))
+    if "dry_run" in request.args and "dry_run" in found.schema["properties"]:
+        body = {**body, "dry_run": request.args["dry_run"] in ("1", "true")}
     return body
 
 
@@ -172,7 +184,8 @@ def _answer(result, endpoint):
     picture = result.get("_picture")  # get_image: the picture itself, as the tool shows it to a model
     if picture is not None:
         return current_app.response_class(base64.b64decode(picture["data"]), mimetype=picture["mimeType"])
-    return jsonify({k: v for k, v in result.items() if not k.startswith("_")}), 201 if DOCS[endpoint].status == "201" else 200
+    made = DOCS[endpoint].status == "201" and not result.get("dry_run")  # a dry run made nothing (E6)
+    return jsonify({k: v for k, v in result.items() if not k.startswith("_")}), 201 if made else 200
 
 
 def _tool_route(found, endpoint):
