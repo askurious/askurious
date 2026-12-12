@@ -19,6 +19,9 @@ function, the same checks, through either door.
 - Webhooks (app/webhooks.py): listed, made and removed by the admins of a survey with surveys:write, with the checks
   of webhooks.make (address, events, at most MAX_PER_SURVEY); the key of the signature only in the answer that makes
   it. The page asks for a fresh sign-in first; a token is its own proof of the person.
+- Dashboards (app/boards/): listed with what can go onto them (role view); made, changed and deleted through the
+  views of the designer (boards.new, boards.designer, boards.delete) with their rights and undo step. Public links
+  stay on the page: they make figures visible without signing in, a step for a person.
 """
 import json
 import math
@@ -59,6 +62,9 @@ from app.agent_tools import (
 )
 from app.agent_tools import _editable as editable
 from app.agent_tools import _survey as survey_of
+from app.boards import base as board_base
+from app.boards import render as board_render
+from app.boards import tiles as board_tiles
 from app.extensions import db
 from app.lang import de_en
 from app.models import PreviewComment, Webhook
@@ -518,6 +524,129 @@ def delete_webhook(agent, args):
     return {"webhook_id": args["webhook_id"], "deleted": True}
 
 
+# --- dashboards ------------------------------------------------------------------------------------------------------
+
+TILE_FIELDS = ("view", "w", "x", "pct", "n", "by", "title")
+
+
+def _board_of(survey, board_id):
+    board = next((b for b in survey.boards if b.id == board_id), None) if isinstance(board_id, int) else None
+    if board is None:
+        raise ToolError(de_en("Kein Dashboard mit dieser Nummer in dieser Befragung.",
+                              "No dashboard with this number in this survey."))
+    return board
+
+
+def _board(board):
+    return {"dashboard_id": board.id, "name": board.name, "tiles": board_tiles.tiles_of(board),
+            "min_tile": board_base.min_tile_of(board), "live_links": len(board_render.live_shares(board))}
+
+
+def _label(agent, survey, row):
+    """The label of a candidate; the wording of a licensed instrument goes to an AI model only by its code."""
+    key = row["key"]
+    if agent.door == "mcp" and key.startswith("item:"):
+        item_id = key[5:].split("@", 1)[0]
+        item = next((i for b in survey.blocks for i in b.items if str(i.id) == item_id), None)
+        if item is not None and api_queries.withheld_key(item):
+            return item.code
+    return row["label"]
+
+
+@tool("list_dashboards", "The dashboards of a survey: name, tiles (key, view, width w in twelfths, start column x, "
+      "pct, n, split by, title; text tiles with kind and text), from how many answers a tile shows numbers, and how "
+      "many valid public links show it (the links themselves stay on the page). candidates: everything that can go "
+      "onto a dashboard, grouped, with its key and the views it offers. Needs the role view.",
+      {"survey_id": SURVEY_ID}, ["survey_id"], untrusted=True, editor=True,
+      title=("Dashboards auflisten", "List dashboards"), rest=("GET", "/surveys/<sid:survey_id>/dashboards"))
+def list_dashboards(agent, args):
+    survey = survey_of(agent, args["survey_id"], "viewer")
+    groups = [{"title": g["title"], "rows": [{"key": r["key"], "label": _label(agent, survey, r),
+                                               "views": [v for v, _ in r["views"]]} for r in g["rows"]]}
+              for g in board_tiles.candidates(survey)]
+    return {"survey_id": survey.id, "dashboards": [_board(b) for b in survey.boards], "candidates": groups,
+            "templates": list(board_base.TEMPLATES), "widths": [w for w, _ in board_base.WIDTHS],
+            "min_tiles": list(board_base.TILE_MINS), "most": board_base.MAX_BOARDS}
+
+
+@tool("add_dashboard", "A new dashboard of the survey, as the button on the page \"Dashboards\": template field (key "
+      "figures and quotas), results (every question) or empty; name optional. Needs the role edit. Returns its number; "
+      "update_dashboard sets its tiles.",
+      {"survey_id": SURVEY_ID, "template": {"type": "string", "enum": ["field", "results", "empty"]},
+       "name": {"type": "string"}}, ["survey_id"], role="editor", read_only=False,
+      title=("Dashboard anlegen", "Create dashboard"), rest=("POST", "/surveys/<sid:survey_id>/dashboards"))
+def add_dashboard(agent, args):
+    survey = survey_of(agent, args["survey_id"], "editor")
+    before = {b.id for b in survey.boards}
+    editor_call("boards.new", survey, form={"template": args.get("template") or "empty", "name": args.get("name") or ""})
+    db.session.expire(survey, ["boards"])
+    made = [b for b in survey.boards if b.id not in before]
+    if not made:
+        raise ToolError(de_en("Das Dashboard ließ sich nicht anlegen.", "The dashboard could not be created."))
+    return _board(made[0])
+
+
+def _board_form(board, args):
+    """The designer's form for the tiles of `args` (all of them, in their order), else for the tiles as they are."""
+    tiles = args["tiles"] if args.get("tiles") is not None else board_tiles.tiles_of(board)
+    if not isinstance(tiles, list) or not all(isinstance(t, dict) and isinstance(t.get("key"), str) for t in tiles):
+        raise ToolError(de_en("„tiles“: eine Liste von Kacheln mit „key“.", "“tiles”: a list of tiles with “key”."))
+    form = MultiDict([("name", args.get("name") or board.name), ("order", ",".join(t["key"] for t in tiles))])
+    if args.get("min_tile") is not None:
+        form["min_tile"] = str(args["min_tile"])
+    for t in tiles:
+        key = t["key"]
+        form.add("pick", key)
+        if board_tiles.is_text(key):
+            form.add(f"kind-{key}", t.get("kind") or "text")
+            form.add(f"text-{key}", str(t.get("text") or ""))
+            for name in ("w", "x"):
+                if t.get(name) is not None:
+                    form.add(f"{name}-{key}", str(t[name]))
+            continue
+        form.add(f"view-{key}", str(t.get("view") or ""))
+        form.add(f"w-{key}", str(t.get("w") or 6))
+        form.add(f"x-{key}", str(t.get("x") or 0))
+        for name in ("pct", "n"):
+            if t.get(name, True) is not False:
+                form.add(f"{name}-{key}", "1")
+        form.add(f"by-{key}", str(t.get("by") or ""))
+        form.add(f"title-{key}", str(t.get("title") or ""))
+    return form
+
+
+@tool("update_dashboard", "Change a dashboard as the designer does: name, min_tile (from how many answers a tile "
+      "shows numbers: " + ", ".join(str(n) for n in (1, 5, 10, 25, 50)) + ") and tiles, the whole list in its order "
+      "(keys from list_dashboards' candidates; per tile view, w, x, pct, n, by, title; a text tile has a key "
+      "\"text:<4 to 16 small letters or digits>\" with kind heading|text and text). Left out: stays. A key the survey does not offer is dropped. "
+      "Needs the role edit, the role admin while a valid public link shows the dashboard; undo takes it back.",
+      {"survey_id": SURVEY_ID, "dashboard_id": {"type": "integer"}, "name": {"type": "string"},
+       "min_tile": {"type": "integer"}, "tiles": {"type": "array", "items": {"type": "object"}}},
+      ["survey_id", "dashboard_id"], role="editor", read_only=False,
+      title=("Dashboard ändern", "Change dashboard"),
+      rest=("PATCH", "/surveys/<sid:survey_id>/dashboards/<int:dashboard_id>"))
+def update_dashboard(agent, args):
+    survey = survey_of(agent, args["survey_id"], "editor")
+    board = _board_of(survey, args["dashboard_id"])
+    result = editor_call("boards.designer", survey, form=_board_form(board, args), board_id=board.id)
+    db.session.refresh(board)
+    return {**_board(board), **({"messages": result.notes()} if result.notes() else {})}
+
+
+@tool("delete_dashboard", "Delete a dashboard; its public links show nothing any more. Needs the role edit, the role "
+      "admin while a valid public link shows it.", {"survey_id": SURVEY_ID, "dashboard_id": {"type": "integer"}},
+      ["survey_id", "dashboard_id"], role="editor", read_only=False, consequential=True,
+      title=("Dashboard löschen", "Delete dashboard"),
+      rest=("DELETE", "/surveys/<sid:survey_id>/dashboards/<int:dashboard_id>"))
+def delete_dashboard(agent, args):
+    survey = survey_of(agent, args["survey_id"], "editor")
+    board = _board_of(survey, args["dashboard_id"])
+    board_id = board.id
+    editor_call("boards.delete", survey, board_id=board_id)
+    db.session.expire(survey, ["boards"])
+    return {"dashboard_id": board_id, "deleted": all(b.id != board_id for b in survey.boards)}
+
+
 NUM_OR_NONE = _kinds("number", "null")
 OUTPUTS = {
     "list_comments": answer({"survey_id": INT, "open": INT, "comments": ARR}),
@@ -539,6 +668,12 @@ OUTPUTS = {
     "add_webhook": answer({"webhook_id": INT, "url": STR, "events": ARR, "active": BOOL, "created": STR,
                            "secret": STR, "note": STR}),
     "delete_webhook": answer({"webhook_id": INT, "deleted": BOOL}),
+    "list_dashboards": answer({"survey_id": INT, "dashboards": ARR, "candidates": ARR, "templates": ARR,
+                               "widths": ARR, "min_tiles": ARR, "most": INT}),
+    "add_dashboard": answer({"dashboard_id": INT, "name": STR, "tiles": ARR, "min_tile": INT, "live_links": INT}),
+    "update_dashboard": answer({"dashboard_id": INT, "name": STR, "tiles": ARR, "min_tile": INT, "live_links": INT},
+                               MESSAGES),
+    "delete_dashboard": answer({"dashboard_id": INT, "deleted": BOOL}),
 }
 for _name, _schema in OUTPUTS.items():
     TOOLS[_name].output = _schema
