@@ -303,7 +303,7 @@ def test_memory_limits_with_whisperx_stay_below_the_host():
 
 
 def test_whisperx_image_pinned_hashed_and_checked_every_week():
-    """Abgleich 2026-10-15, T08-N-3: the WhisperX image installed its packages without hashes on an unpinned base, and
+    """Abgleich 2026-10-15, T08-N-3: the transcription image (then WhisperX) installed its packages without hashes on an unpinned base, and
     neither the weekly rebuild nor the weekly check for known vulnerabilities looked at it."""
     import sys
 
@@ -321,10 +321,10 @@ def test_whisperx_image_pinned_hashed_and_checked_every_week():
         import check_vulnerabilities
     finally:
         sys.path.pop(0)
-    accepted = os.path.join(DOCKER, "whisper", "osv-accepted.txt")
-    known = check_vulnerabilities.accepted(accepted, datetime.date(2026, 10, 24))
-    assert ("torch", "PYSEC-2026-2286") in known and ("transformers", "GHSA-29pf-2h5f-8g72") in known
-    assert dict(check_vulnerabilities.pins(os.path.join(DOCKER, "whisper", "requirements-cpu.txt")))["torch"] == "2.8.0+cpu"
+    assert os.path.isfile(os.path.join(DOCKER, "whisper", "osv-accepted.txt"))
+    # Cohere Transcribe 2 (2026-12-12): torch raised from 2.8 to 2.15, which fixes the ids accepted until then
+    torch = dict(check_vulnerabilities.pins(os.path.join(DOCKER, "whisper", "requirements-cpu.txt")))["torch"]
+    assert torch.endswith("+cpu") and tuple(int(p) for p in torch.split("+")[0].split(".")[:2]) >= (2, 15)
 
 
 def test_whisperx_fixable_vulnerabilities_are_fixed_and_the_rest_has_owner_and_date():
@@ -341,7 +341,8 @@ def test_whisperx_fixable_vulnerabilities_are_fixed_and_the_rest_has_owner_and_d
         sys.path.pop(0)
     pinned = dict(check_vulnerabilities.pins(os.path.join(DOCKER, "whisper", "requirements.txt")))
     version = lambda text: tuple(int(part) for part in text.split("+")[0].split("."))  # noqa: E731
-    assert version(pinned["nltk"]) >= (3, 10, 4) and version(pinned["setuptools"]) >= (84, 1, 0)
+    assert "nltk" not in pinned and "transformers" not in pinned   # gone with WhisperX (2026-12-12)
+    assert version(pinned["setuptools"]) >= (84, 1, 0)
     assert version(pinned["filelock"]) >= (4, 3, 0)   # GHSA-v4x8-3wr5-3wq8 (2026-10-24), 30 lock-file advisories (2026-12-06)
     path = os.path.join(DOCKER, "whisper", "osv-accepted.txt")
     lines = [line for line in _read("deploy", "docker", "whisper", "osv-accepted.txt").splitlines()
@@ -349,7 +350,7 @@ def test_whisperx_fixable_vulnerabilities_are_fixed_and_the_rest_has_owner_and_d
     for line in lines:
         rule, reason = line.split("#", 1)
         package, _id, owner, until = rule.split()
-        assert package in ("torch", "transformers") and owner and reason.strip() and datetime.date.fromisoformat(until)
+        assert package in pinned and owner and reason.strip() and datetime.date.fromisoformat(until)
     assert len(check_vulnerabilities.accepted(path, datetime.date(2026, 10, 24))) == len(lines)
 
 

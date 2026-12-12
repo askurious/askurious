@@ -1,10 +1,19 @@
-"""Explicit online preparation, never invoked by the runtime service."""
+"""Explicit online preparation, never invoked by the runtime service.
+
+Writes the model volume: the two transcription models as GGUF files made here from Cohere's official weights (no GGUF
+of others), and the diarization model pyannote Community-1 from files its user downloaded with their own account.
+Every source file is checked against its SHA-256 before it is used; manifest.json lists the hash of every file of
+the volume, which the service checks at each start (integrity.py)."""
 import argparse
 import hashlib
 import json
 import os
 import shutil
+import subprocess
+import sys
 from pathlib import Path
+
+from .settings import LANGUAGES
 
 COMMUNITY_REVISION = "3533c8cf8e369892e6b79ff1bf80f7b0286a54ee"
 COMMUNITY_SHA256 = {
@@ -15,27 +24,112 @@ COMMUNITY_SHA256 = {
     "segmentation/pytorch_model.bin": "7ad24338d844fb95985486eb1a464e32d229f6d7a03c9abe60f978bacf3f816e",
 }
 
+# Cohere Transcribe 2 and its Nano sibling (Apache 2.0, ungated) at fixed revisions, with the files the converter of
+# CrispASR reads (generation_config.json for the longest output; no code of the repository runs: no trust_remote_code, the converter only reads the weights).
+MODELS = {
+    "cohere-2b": {
+        "repo": "CohereLabs/cohere-transcribe-2.0", "revision": "e317dfd3fbb332e2478a9d8f6672a5a73731ce6b",
+        "sha256": {"config.json": "ef82fbeab78cb16d616784ca68a0b718c1fefde75bb22de1703fb7a9fa006a68",
+                   "processor_config.json": "c6b8badb39b4621af0348edf9c2fca088ff178d8b6e664933c5023ced493b773",
+                   "generation_config.json": "66f1c7bee7c16a0ec29b660a9c178693aa3aebc527b5b49491eae5485f947bf4",
+                   "tokenizer.json": "e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5",
+                   "model.safetensors": "fa297096a0ca09110b7d21c89a8987ed5e8bfbd377809221dd45f0da11319e30"}},
+    "cohere-nano": {
+        "repo": "CohereLabs/cohere-transcribe-2.0-nano", "revision": "bb5db01cc62986c11ea68c7e141ca95a262cc35b",
+        "sha256": {"config.json": "257e3681520efc671c34dc065cb04efdb93cb0688ace7654ea2662e5ee506d95",
+                   "processor_config.json": "c6b8badb39b4621af0348edf9c2fca088ff178d8b6e664933c5023ced493b773",
+                   "generation_config.json": "66f1c7bee7c16a0ec29b660a9c178693aa3aebc527b5b49491eae5485f947bf4",
+                   "tokenizer.json": "e1d0e811976d86979b8d4320d26b52c626b45588b1d9bb39846613bdb054fee5",
+                   "model.safetensors": "4b59b6cec716eb988ac7e2e519293d42c5ddd6c615f58914849508f6d2bedc14"}},
+}
+# measured 2026-12-12: Q8_0 gives the same words as the full model (FLEURS de 2.52 %), at 4.4 GB instead of 9-14 GB
+QUANTIZATION = "q8_0"
+LICENCES = {"cohere-2b": "Apache-2.0 (Cohere)", "cohere-nano": "Apache-2.0 (Cohere)",
+            "pyannote": "CC-BY-4.0 (pyannoteAI)"}
+CRISPASR = Path(os.environ.get("CRISPASR_BIN", "/opt/crispasr/bin")).parent
 
-# Models under a free licence only (copyright audit 2026-10-16, U2/U20): WhisperX's own default for German,
-# VOXPOPULI_ASR_BASE_10K_DE, is CC BY-NC 4.0, so German aligns with this Apache 2.0 model at a fixed revision;
-# English keeps WhisperX's default WAV2VEC2_ASR_BASE_960H (MIT). Silero VAD at its release v6.2.3 (MIT).
-ALIGN_MODELS = {"de": ("jonatasgrosman/wav2vec2-large-xlsr-53-german", "4b8a02957378d0f2da2ef74091156b032c485a89")}
-ALIGN_FILES = ["config.json", "preprocessor_config.json", "pytorch_model.bin", "special_tokens_map.json", "vocab.json",
-               "README.md"]
-SILERO_REVISION = "5cd7945676eb32225748052e2e6a0580e4686a08"
-LICENCES = {"small": "MIT", "large-v3-turbo": "MIT", "alignment/de": "Apache-2.0", "alignment/en": "MIT",
-            "vad": "MIT", "pyannote": "CC-BY-4.0 (pyannoteAI)",
-            # Punkt sentence models by Jan Strunk (Kiss & Strunk, 2006); the package names no licence of its own, the
-            # nltk_data repository it comes from is under Apache 2.0 (checked 2026-10-22)
-            "nltk/punkt_tab": "Apache-2.0 (nltk_data repository)"}
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as source:
+        while chunk := source.read(1024 * 1024):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify(folder, expected, what):
+    for name, want in expected.items():
+        if sha256(folder / name) != want:
+            raise ValueError(f"Unexpected file of {what}: {name}")
 
 
 def verify_community(folder):
-    for name, expected in COMMUNITY_SHA256.items():
-        with (folder / name).open("rb") as source:
-            actual = hashlib.file_digest(source, "sha256").hexdigest()
-        if actual != expected:
-            raise ValueError(f"Unexpected Community-1 asset: {name}; expected revision {COMMUNITY_REVISION}")
+    try:
+        verify(folder, COMMUNITY_SHA256, "Community-1")
+    except ValueError as error:
+        raise ValueError(f"{error}; expected revision {COMMUNITY_REVISION}") from None
+
+
+def flat_config(config):
+    """The model's config.json in the keys the converter of CrispASR v0.8.57 reads: since its release in transformers
+    the alignment heads sit in a nested alignment_head_config under other names. Only keys are added; the weights stay
+    as they are (measured 2026-12-12: the same words and timestamps as the model in transformers)."""
+    head = config.get("alignment_head_config")
+    if not head:
+        return config
+    return {**config, "word_timestamp_layer": head["word_timestamp_layer"],
+            "word_timestamp_vocab_size": head["vocab_size"], "word_boundary_layer": head["word_boundary_layer"],
+            "word_boundary_hidden_size": head["hidden_size"], "word_boundary_kernel_size": head["kernel_size"],
+            "word_boundary_dilations": head["word_boundary_dilations"]}
+
+
+def convert(name, spec, root, work):
+    """One model: download its files at the fixed revision, check them, convert to GGUF (F16) and quantize. Returns
+    the file name of the GGUF in root."""
+    from huggingface_hub import snapshot_download
+
+    source = work / name / "source"
+    snapshot_download(spec["repo"], revision=spec["revision"], local_dir=str(source), allow_patterns=list(spec["sha256"]))
+    verify(source, spec["sha256"], spec["repo"])
+    flat = work / name / "flat"
+    flat.mkdir(parents=True, exist_ok=True)
+    for file in spec["sha256"]:
+        if file != "config.json":
+            shutil.move(str(source / file), flat / file)
+    config = json.loads((source / "config.json").read_text(encoding="utf-8"))
+    (flat / "config.json").write_text(json.dumps(flat_config(config), indent=1), encoding="utf-8")
+    f16 = work / name / "f16.gguf"
+    subprocess.run([sys.executable, str(CRISPASR / "convert-cohere-asr-v2-to-gguf.py"), "--model-dir", str(flat),
+                    "--output", str(f16)], check=True)
+    shutil.rmtree(flat)
+    target = f"{name}-{QUANTIZATION}.gguf"
+    subprocess.run([str(CRISPASR / "bin" / "crispasr-quantize"), str(f16), str(root / target), QUANTIZATION],
+                   check=True, stdout=subprocess.DEVNULL)
+    f16.unlink()
+    return target
+
+
+def copy_community(source, root):
+    for name in COMMUNITY_SHA256:
+        path = source / name
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing authorised Community-1 file: {name}")
+        destination = root / "pyannote" / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, destination)
+    import yaml
+
+    config = yaml.safe_load((root / "pyannote" / "config.yaml").read_text())
+    if config["pipeline"]["name"] != "pyannote.audio.pipelines.SpeakerDiarization":
+        raise ValueError("Expected the Community-1 diarization pipeline")
+    config["pipeline"]["params"].update(segmentation_batch_size=1, embedding_batch_size=1)
+    (root / "pyannote" / "config-runtime.yaml").write_text(yaml.safe_dump(config))
+
+
+def hashes(root):
+    """SHA-256 of every file of the volume, so the prepared models can be reviewed before they are switched on."""
+    return {str(path.relative_to(root)).replace("\\", "/"): sha256(path) for path in sorted(root.rglob("*"))
+            if path.is_file() and path.name not in ("manifest.json", "manifest.tmp") and ".cache" not in path.parts}
 
 
 def main():
@@ -46,70 +140,24 @@ def main():
     verify_community(args.pyannote_dir)
     root = args.destination.resolve()
     root.mkdir(parents=True, exist_ok=True)
-    for name in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE"):
-        os.environ[name] = "0"
-    os.environ.update(HF_HUB_DISABLE_XET="1", HF_HUB_DISABLE_TELEMETRY="1", PYANNOTE_METRICS_ENABLED="0",
-                      TORCH_HOME=str(root / "torch"), NLTK_DATA=str(root / "nltk"))
-    import nltk
-    import torch
-    import whisperx
-    import yaml
-    from faster_whisper.utils import download_model
-    from huggingface_hub import snapshot_download
-
-    torch.set_num_threads(4)
-    models = {}
-    revisions = {"small": "536b0662742c02347bc0e980a01041f333bce120",
-                 "large-v3-turbo": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf"}
-    for name, revision in revisions.items():
-        download_model(name, output_dir=str(root / name), revision=revision)
-        models[name] = name
-    if not nltk.download("punkt_tab", download_dir=str(root / "nltk"), quiet=True, raise_on_error=True):
-        raise RuntimeError("Sentence data download failed")
-    revision = SILERO_REVISION
-    torch.hub.load(f"snakers4/silero-vad:{revision}", "silero_vad", trust_repo=True, skip_validation=True, onnx=False)
-    vad = f"torch/hub/snakers4_silero-vad_{revision}"
-    alignment = {}
-    for language in ("de", "en"):
-        name = None
-        if language in ALIGN_MODELS:
-            repo, align_revision = ALIGN_MODELS[language]
-            folder = root / "alignment" / language
-            snapshot_download(repo, revision=align_revision, local_dir=str(folder), allow_patterns=ALIGN_FILES)
-            name = alignment[language] = str(folder.relative_to(root))
-        model, _ = whisperx.load_align_model(language, "cpu", model_name=str(root / name) if name else None,
-                                             model_dir=str(root / "alignment"))
-        del model
-    for name in ("config.yaml", "embedding/pytorch_model.bin", "segmentation/pytorch_model.bin",
-                 "plda/plda.npz", "plda/xvec_transform.npz"):
-        source = args.pyannote_dir / name
-        if not source.is_file():
-            raise FileNotFoundError(f"Missing authorised Community-1 file: {name}")
-        destination = root / "pyannote" / name
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, destination)
-    config = yaml.safe_load((root / "pyannote" / "config.yaml").read_text())
-    if config["pipeline"]["name"] != "pyannote.audio.pipelines.SpeakerDiarization":
-        raise ValueError("Expected the Community-1 diarization pipeline")
-    config["pipeline"]["params"].update(segmentation_batch_size=1, embedding_batch_size=1)
-    (root / "pyannote" / "config-runtime.yaml").write_text(yaml.safe_dump(config))
-    # Hash material to make the downloaded assets independently reviewable before activation.
-    hashes = {}
-    for path in sorted(root.rglob("*")):
-        if path.is_file() and path.name != "manifest.json" and ".cache" not in path.parts:
-            digest = hashlib.sha256()
-            with path.open("rb") as source:
-                while chunk := source.read(1024 * 1024):
-                    digest.update(chunk)
-            hashes[str(path.relative_to(root))] = digest.hexdigest()
-    manifest = {"models": models, "revisions": revisions, "vad": vad, "vad_revision": revision,
-                "languages": ["de", "en"], "sha256": hashes, "community_revision": COMMUNITY_REVISION,
-                "alignment": alignment, "alignment_revisions": {k: v[1] for k, v in ALIGN_MODELS.items()},
-                "licences": LICENCES}
+    if any(path.name != ".cache" for path in root.iterdir()):
+        raise SystemExit(f"{root} is not empty: prepare into a new folder (the service refuses files of other models)")
+    os.environ.update(HF_HUB_OFFLINE="0", HF_HUB_DISABLE_XET="1", HF_HUB_DISABLE_TELEMETRY="1")
+    work = root / ".cache" / "prepare"  # left out of the hashes and the check at start; removed at the end
+    models = {name: convert(name, spec, root, work) for name, spec in MODELS.items()}
+    copy_community(args.pyannote_dir, root)
+    shutil.rmtree(root / ".cache", ignore_errors=True)
+    manifest = {"models": models, "quantization": QUANTIZATION,
+                "revisions": {name: spec["revision"] for name, spec in MODELS.items()},
+                "repositories": {name: spec["repo"] for name, spec in MODELS.items()},
+                "source_sha256": {name: spec["sha256"] for name, spec in MODELS.items()},
+                "crispasr": (CRISPASR / "VERSION").read_text().strip(),
+                "languages": list(LANGUAGES),
+                "sha256": hashes(root), "community_revision": COMMUNITY_REVISION, "licences": LICENCES}
     temporary = root / "manifest.tmp"
     temporary.write_text(json.dumps(manifest, indent=2))
     temporary.replace(root / "manifest.json")
-    print("Prepared local models for German and English; no Hugging Face token stored.")
+    print("Prepared the local models; no Hugging Face token stored.")
 
 
 if __name__ == "__main__":

@@ -29,7 +29,7 @@ import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# the WhisperX image is pinned too, but built and validated by hand with its models (whisper/README.md):
+# the transcription image is pinned too, but built and validated by hand with its models (whisper/README.md):
 # maintenance.sh reminds of its base after 60 days, this tool leaves it alone
 FILES = ("deploy/docker/Dockerfile", "deploy/docker/nginx-image/Dockerfile", "deploy/docker/compose.yaml")
 # an image of Docker Hub with tag and digest, in a FROM line or an image: line
@@ -40,7 +40,7 @@ DB_IMAGE = re.compile(r"(?P<name>[a-z0-9][a-z0-9._/-]*):(?P<tag>[A-Za-z0-9._-]+)
 # a tag that names a release of a branch: 17.12, 17.12-trixie
 RELEASE = re.compile(r"(?P<major>\d+)\.(?P<minor>\d+)(?P<rest>-[A-Za-z0-9._-]+)?")
 # images built here, never fetched (compose.yaml: pull_policy never)
-LOCAL = ("askurious", "askurious-nginx", "askurious-whisperx")
+LOCAL = ("askurious", "askurious-nginx", "askurious-transcribe", "askurious-whisperx")  # whisperx: before 2026-12
 TIMEOUT = 20
 
 

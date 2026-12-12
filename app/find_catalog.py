@@ -330,9 +330,9 @@ MORE = {
                         "Einrichtung Anträge",
                         "origin organisation names shares founding links places limits switches requests"),
     "page:admin_background": ("Hintergrundaufträge Prozess Rechenknecht Schätzungen Bootstrap Berichte Transkription "
-                              "WhisperX",
+                              "Sprechertrennung",
                               "background jobs process compute node estimations bootstrap reports transcription "
-                              "WhisperX"),
+                              "speaker diarisation"),
     "page:admin_privacy": ("Kontrollarten Schwellwertanalyse Verhältnismäßigkeit Datenschutz-Folgenabschätzung DSFA "
                            "Risiken Maßnahmen Verarbeitungsverzeichnis",
                            "types of control threshold analysis proportionality data protection impact assessment "

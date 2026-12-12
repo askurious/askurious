@@ -58,9 +58,9 @@ def test_model_is_saved_per_job_and_changed_model_keeps_corrected_text(app, clie
     monkeypatch.setattr(interview_transcribe, "work", lambda *args: None)
     with app.app_context():
         survey, row = db.session.get(Survey, sid), db.session.get(Response, rid)
-        interview_transcribe.start(survey, row, background=False, model="large-v3-turbo")
+        interview_transcribe.start(survey, row, background=False, model="cohere-2b")
         saved = interview_transcribe.state(db.session.get(Response, rid))
-        assert saved["requested_model"] == "large-v3-turbo" and saved["parts"] == {} and saved["jobs"] == {}
+        assert saved["requested_model"] == "cohere-2b" and saved["parts"] == {} and saved["jobs"] == {}
         assert saved["text"] == "corrected text" and saved["edited"]
     assert cancelled and cancelled[0]["1"]["id"] == "a" * 32
     assert app.config["WHISPER_MODEL"] == "small"
@@ -76,10 +76,10 @@ def test_start_form_accepts_only_available_models(app, client, monkeypatch):
     url = f"/guide/{code}/interviews/{rid}/transcribe"
     assert client.post(url, data={"model": "../private-model"}).status_code == 302
     assert calls == []
-    assert client.post(url, data={"model": "large-v3-turbo"}).status_code == 302
-    assert calls[0]["model"] == "large-v3-turbo"
+    assert client.post(url, data={"model": "large-v3-turbo"}).status_code == 302   # an old key of a stale page
+    assert calls[0]["model"] == "cohere-2b"
     page = client.get(f"/guide/{code}/interviews").get_data(as_text=True)
-    assert '<select name="model"' in page and 'value="large-v3-turbo"' in page
+    assert '<select name="model"' in page and 'value="cohere-2b"' in page and 'value="cohere-nano"' in page and 'large-v3-turbo' not in page
 
 
 def test_estimate_is_a_range_unknown_and_overdue_are_explicit(app, monkeypatch):
@@ -93,7 +93,7 @@ def test_estimate_is_a_range_unknown_and_overdue_are_explicit(app, monkeypatch):
         assert '2–25 Minuten' in interview_transcribe.estimate_info({**value, 'eta_low_until': 1000120, 'eta_high_until': 1001500}, True)
         assert 'länger als geschätzt' in interview_transcribe.estimate_info({**value, 'eta_overdue': True}, True)
         assert interview_transcribe.estimate_info(value, False) == ''
-        assert 'small' in interview_transcribe.error_info({'error_code': 'memory_limit', 'error': 'old text'})
+        assert 'Schnell' in interview_transcribe.error_info({'error_code': 'memory_limit', 'error': 'old text'})
 
 
 def test_failed_progress_shows_memory_advice_in_the_current_language(app, client):
@@ -105,7 +105,7 @@ def test_failed_progress_shows_memory_advice_in_the_current_language(app, client
         db.session.commit()
     url = f'/guide/{code}/interviews/{rid}/transcribe/progress'
     german = client.get(url).json
-    assert not german['active'] and 'Speicherlimit' in german['text'] and 'small' in german['text']
+    assert not german['active'] and 'Speicherlimit' in german['text'] and 'Schnell' in german['text']
     assert german['eta_text'] == '' and 'older background' not in german['text']
     client.post('/account/language', data={'lang': 'en'})
     english = client.get(url).json

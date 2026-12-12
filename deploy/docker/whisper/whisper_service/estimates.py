@@ -43,6 +43,11 @@ def duration(path, limit=10800):
         return None
 
 
+def fast(options):
+    """Whether a job takes the fast model; an old key of a job queued before the change counts as its successor."""
+    return options.get('model') in ('cohere-nano', 'small')
+
+
 def key(options, threads):
     return json.dumps([options.get(name) for name in ('model', 'language', 'align', 'diarize')] + [threads])
 
@@ -57,7 +62,7 @@ def seconds(row, timings, threads, now, phase_timings=None):
         return phase_seconds(row, options, phases, phase_timings or {}, threads, now)
     timing = timings.get(key(options, threads))
     # Cold short-audio measurements are deliberately only a coarse starting point.
-    rate = timing['rate'] if timing else (4.0 if options['model'] == 'small' else 5.3)
+    rate = timing['rate'] if timing else (3.1 if fast(options) else 3.6)
     expected = 20 + row['duration'] * rate
     elapsed = max(0, now - row['started']) if row['state'] == 'running' and row.get('started') else 0
     return {'seconds': max(60, expected - elapsed), 'sampled': bool(timing and timing['samples'] >= 3),
@@ -66,8 +71,9 @@ def seconds(row, timings, threads, now, phase_timings=None):
 
 
 def phase_seconds(row, options, progress, timings, threads, now):
-    # Coarse split of the existing synthetic 10/30-minute CPU benchmarks, with headroom.
-    defaults = (.5, .5, 3.0) if options['model'] == 'small' else (1.6, .4, 3.3)
+    # Transcription: the measurement of 2026-12-12 (6 threads, RTF 0.044 and 0.15) with headroom for a slower server
+    # CPU; the word timestamps come with it (no time of their own); diarization as measured with WhisperX before.
+    defaults = (.1, 0, 3.0) if fast(options) else (.25, 0, 3.3)
     enabled = [stage for stage, flag in zip(STAGES, (True, options['align'], options['diarize'])) if flag]
     completed = progress.get('completed', {})
     stage = progress.get('stage', 'loading')

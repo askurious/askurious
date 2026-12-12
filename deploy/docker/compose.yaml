@@ -249,9 +249,9 @@ x-participant-secrets: &participant-secrets
   SLACK_WEBHOOK_URL:
 
 # the interviewers' containers (interviewer-a, interviewer-b; Ralf 2026-10-28, E5): sessions, what a participant
-# screen needs (PARTICIPANT_TOKEN_KEY), WhisperX, and the address of the operators' channel, without which a page there
+# screen needs (PARTICIPANT_TOKEN_KEY), the transcription service, and the address of the operators' channel, without which a page there
 # would report nothing. Not TOKEN_KEY, which opens every stored secret: no page there opens one (AI suggestions when
-# coding run only on the main address, app/transcript_coding/ai.py; transcription jobs go to WhisperX with
+# coding run only on the main address, app/transcript_coding/ai.py; transcription jobs go to the transcription service with
 # WHISPER_TOKEN). Not the researchers' session key (RESEARCHER_SESSION_KEY: nobody signs in there, app/cookies.py), no
 # ORCID, Zenodo, platform AI key, mail password, Slack signing secret, cron key, Rechenknecht secret or diary key
 x-interviewer-secrets: &interviewer-secrets
@@ -333,7 +333,7 @@ x-app: &app
   # memory and processes (SV-3/DP-5): a runaway request or estimation ends in its own container (the kernel stops a
   # process there), never takes PostgreSQL along. Measured: a participants' container 1.4 GB, at 1,000 people at once
   # 2.8 GB for both together (load test 2026-10-08). The researcher overrides this for two reports up to 0.8 GB each.
-  # All limits together stay below the host's memory also with WhisperX (56 GiB since 2026-11-24, before 19 GB;
+  # All limits together stay below the host's memory also with the transcription service (56 GiB since 2026-11-24, before 19 GB;
   # T08-N-4; BETRIEB.md): 2.5 GB leave a container of this kind its measured 1.4 GB, the /tmp of 512 MB and room to
   # spare. The two participants' containers take 4 GB since 2026-11-24 (they used 1.6 GB each right after a start).
   mem_limit: 2560m
@@ -478,7 +478,7 @@ services:
   # one after the other like the participants' (restart.sh), so a running interview sees no gap in a deploy. Each
   # answers only the pages a link may open and loads only those blueprints (SIDE=interviewer, app/hosts.py,
   # app/factory/pages.py): about 160 MB per process at its start (2026-12-01), two processes of 8 threads each. No
-  # compute network (no estimations there); WhisperX for "Transkribieren".
+  # compute network (no estimations there); the transcription service for "Transkribieren".
   interviewer-a: &interviewer
     <<: *app
     profiles: ["interviewer"]
@@ -533,7 +533,7 @@ services:
   whisper:
     <<: *hardened
     profiles: [whisper]
-    image: askurious-whisperx:3.8.6-phase1
+    image: askurious-transcribe:cohere2-1
     pull_policy: never  # build and validate separately with explicit CPU/RAM limits (whisper/README.md)
     restart: unless-stopped
     logging: *logging
@@ -541,7 +541,8 @@ services:
     # each, 3 x 6 = 18 cores; nice 15 and the lowest share keep it behind the app
     cpus: 18
     cpu_shares: 64
-    # per slot about 4-5 GB with large-v3-turbo kept loaded through alignment and diarization (WHISPER_KEEP_WEIGHTS)
+    # per slot at most some 4.5 GB: the accurate model (Cohere Transcribe 2, 2B, Q8_0) in its own program while it
+    # transcribes, then the speakers' model; 3 slots peak near 14 GB (measured, whisper/README.md)
     mem_limit: 18g
     memswap_limit: 18g
     oom_score_adj: 500
@@ -550,11 +551,10 @@ services:
     networks: {whisper-net: {}}
     environment:
       WHISPER_TOKEN: ${WHISPER_TOKEN:-}
-      # any free slot takes the next queued job; every slot has its own process and its own model
+      # any free slot takes the next queued job; every slot has its own process and runs the models per job
       WHISPER_WORKERS: "3"
       WHISPER_MAX_PENDING: "16"     # open jobs (computing and waiting) before the app waits for a free place
-      WHISPER_KEEP_WEIGHTS: "1"     # the memory limit holds turbo and alignment/diarization side by side
-      WHISPER_CACHE_MB: "6144"      # a slot's resident process stays up to this size (3072 was below turbo plus alignment)
+      WHISPER_CACHE_MB: "4096"      # a slot's resident process (speaker model) stays up to this size
       WHISPER_THREADS: "6"
       # the libraries' own thread pools follow WHISPER_THREADS; they override the image's values without a rebuild
       OMP_NUM_THREADS: "6"

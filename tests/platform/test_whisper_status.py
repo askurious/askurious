@@ -88,7 +88,8 @@ def test_page_and_availability(tmp_path, monkeypatch, state, q, r, de, en, down)
     client = status_node.create().test_client()
     for lang, label in [("de", de), ("en", en)]:
         page = client.get("/", headers={"Accept-Language": lang}).get_data(as_text=True)
-        assert f">{label}</span>" in page and "WhisperX" in page
+        assert f">{label}</span>" in page and {"de": "Transkription", "en": "Transcription"}[lang] in page
+        assert "WhisperX" not in page
         assert "Betriebsbereit" not in page and "Ready" not in page
         assert "whisper:" not in page
         # Abgleich 2026-10-15, T02-NEU-3/NB-11: the public page showed the transcription's queue

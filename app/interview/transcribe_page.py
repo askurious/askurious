@@ -16,7 +16,7 @@ from flask import (
     url_for,
 )
 
-from app import autosave, interviewer
+from app import autosave, interviewer, whisper_jobs
 from app.extensions import csrf, db
 from app.interview import transcribe as interview_transcribe
 from app.interviewer import interviewer_or_signed_in
@@ -96,14 +96,14 @@ def begin(code, rid):
         flash(de_en("Die Transkription läuft bereits.", "The transcription is already running."), "warning")
         return back
     if interview_transcribe.busy(row.id):
-        flash(de_en("Die abgebrochene Anfrage an Whisper läuft noch. Bitte später erneut starten, sonst würde derselbe Teil doppelt transkribiert.",
-                    "The cancelled request to Whisper is still running. Please start again later; otherwise the same part would be transcribed twice."), "warning")
+        flash(de_en("Die abgebrochene Anfrage an den Transkriptionsserver läuft noch. Bitte später erneut starten, sonst würde derselbe Teil doppelt transkribiert.",
+                    "The cancelled request to the transcription server is still running. Please start again later; otherwise the same part would be transcribed twice."), "warning")
         return back
     model = None
     if current_app.config.get("WHISPER_JOBS"):
-        model = request.form.get("model") or interview_transcribe.state(row).get("requested_model") or interview_transcribe._default_model(current_app.config)
-        from app import whisper_jobs
-
+        # an interview of before names an old key (small, large-v3-turbo): its successor (whisper_jobs.LEGACY_MODELS)
+        model = whisper_jobs.model_key(request.form.get("model") or interview_transcribe.state(row).get("requested_model")
+                                       or interview_transcribe._default_model(current_app.config))
         if model not in whisper_jobs.MODELS:
             flash(de_en("Bitte ein verfügbares Transkriptionsmodell auswählen.", "Please select an available transcription model."), "error")
             return back
@@ -215,11 +215,16 @@ def edit(code, rid):
         return redirect(url_for("interview_transcribe.edit", code=survey.code, rid=row.id))
     from app.interview import tasks as interview_tasks
 
-    return render_template("interview/transcript.html", survey=survey, row=row, st=interview_transcribe.state(row),
+    st = interview_transcribe.state(row)
+    draft_model, draft_source = whisper_jobs.draft_source(st.get("model"))
+    sources = [(de_en("Transkriptionsregeln", "Transcription rules"), [DRESING_PEHL])]
+    if st.get("model") and st.get("source") != "upload":
+        sources.append(draft_source)  # a draft by a model: its source in the same fold (audit 2026-10-05)
+    return render_template("interview/transcript.html", survey=survey, row=row, st=st, draft_model=draft_model,
                            has_tasks=bool(interview_tasks.tasks(survey)), base=interview_transcribe.text_base(row),
                            head=transcript_export.head(survey, row, transcript_export.lang_of(survey)),
                            keep=interview.state(survey)["audio_keep"], grace=interview_audio.GRACE_DAYS, day=interview.day_text,
-                           sources=[(de_en("Transkriptionsregeln", "Transcription rules"), [DRESING_PEHL])])
+                           sources=sources)
 
 
 @bp.route("/<code>/interviews/<int:rid>/transcript/draft", methods=["POST"])

@@ -183,7 +183,7 @@ def test_e1_draft_shown_and_taken_over(app, client, monkeypatch):
     code, rid = _draft_interview(app, client, monkeypatch)
     assert "Hamburg" in _transcript(app, rid)["draft"]
     page = client.get(f"/guide/{code}/interviews/{rid}/transcript").data.decode()
-    assert "Neuer Entwurf von Whisper" in page and "Hamburg" in page and "transcript/draft" in page
+    assert "Neuer automatischer Entwurf" in page and "Hamburg" in page and "transcript/draft" in page
     client.post(f"/guide/{code}/interviews/{rid}/transcript/draft", data={"action": "take"})
     tr = _transcript(app, rid)
     assert "Hamburg" in tr["text"] and "draft" not in tr and not tr.get("checked")

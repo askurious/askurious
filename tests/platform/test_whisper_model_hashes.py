@@ -1,6 +1,6 @@
-"""The Whisper service starts only on a model volume that matches the hashes of its manifest.json (whisper_service
-.integrity, called from __main__): the accepted torch and transformers advisories (osv-accepted.txt) rest on "only the
-hashed, read-only models are loaded" (operations audit 2026-11-11, Q6)."""
+"""The transcription service starts only on a model volume that matches the hashes of its manifest.json
+(whisper_service.integrity, called from __main__): only the hashed, read-only models are loaded, the GGUF files of
+CrispASR as well as the files of pyannote (operations audit 2026-11-11, Q6)."""
 import hashlib
 import json
 import sys
@@ -11,8 +11,7 @@ from whisper_service.integrity import problems  # noqa: E402
 
 
 def _volume(tmp_path):
-    (tmp_path / "small").mkdir()
-    (tmp_path / "small" / "model.bin").write_bytes(b"weights")
+    (tmp_path / "cohere-nano-q8_0.gguf").write_bytes(b"weights")
     (tmp_path / "pyannote").mkdir()
     (tmp_path / "pyannote" / "config-runtime.yaml").write_text("pipeline: x\n")
     hashes = {p.relative_to(tmp_path).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -28,11 +27,11 @@ def test_a_matching_volume_passes(tmp_path):
 
 def test_a_changed_extra_or_missing_file_stops_the_start(tmp_path):
     manifest = _volume(tmp_path)
-    (tmp_path / "small" / "model.bin").write_bytes(b"other weights")
-    (tmp_path / "small" / "extra.bin").write_bytes(b"x")
+    (tmp_path / "cohere-nano-q8_0.gguf").write_bytes(b"other weights")
+    (tmp_path / "extra.gguf").write_bytes(b"x")
     (tmp_path / "pyannote" / "config-runtime.yaml").unlink()
     found = problems(tmp_path, manifest)
-    assert "hash differs: small/model.bin" in found and "not in the manifest: small/extra.bin" in found
+    assert "hash differs: cohere-nano-q8_0.gguf" in found and "not in the manifest: extra.gguf" in found
     assert "missing: pyannote/config-runtime.yaml" in found
 
 

@@ -7,7 +7,7 @@ paragraph "I:" or "B:", a tab and the words, in Courier New 11, single spacing, 
 line numbered (Word's own line numbering, continuous, 0.5 cm from the text). Page A4, margins 2.5/2.0/2.5/2.5 cm,
 the page header "<prefix>_<Kürzel>" in Tahoma 10, the page number bottom right.
 
-The rules are those of the simple transcription after Dresing & Pehl (2018), which is what the Whisper draft and the
+The rules are those of the simple transcription after Dresing & Pehl (2018), which is what the automatic draft and the
 checking on the transcript page give (paragraphs per speaker, punctuation, time marks #hh:mm:ss-0#); the head names
 them. GAT 2 (Selting et al., 2009) is not claimed: even its minimal transcript wants one line per intonation phrase,
 measured pauses and overlaps, which an automatic draft does not hold. Time marks are left out unless asked for (the

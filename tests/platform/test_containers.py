@@ -61,7 +61,8 @@ def test_whisper_container_uses_its_own_cpu_and_memory_limits(app, client, tmp_p
     row = next(row for row in containers.overview(path)["rows"] if row["service"] == "whisper")
     assert row["cores"] == 2.5 and row["limit"] == 4 and row["mem"] == 2 * 1024 ** 3
     app.config["CONTAINER_STATS"] = path
-    assert "WhisperX (Transkription)" in client.get("/admin/database").get_data(as_text=True)
+    page = client.get("/admin/database").get_data(as_text=True)
+    assert "Transkription" in page and "WhisperX" not in page   # no product name since the change of models (2026-12)
 
 
 def test_server_tab_shows_the_section(app, client, tmp_path):

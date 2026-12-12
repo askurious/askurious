@@ -35,8 +35,8 @@ HEAD = """Third-party software of Askurious
 
 The Python packages the lock files of the repository install, with version and licence as PyPI states them
 (written by tools/third_party_licences.py; do not edit by hand). Most wheels bring their licence texts;
-ctranslate2 4.8.3, flatbuffers 25.12.19, tokenizers 0.22.2 and primepy 1.3 ship no licence file; the texts of their
-repositories are in deploy/docker/whisper/licenses/ and in the image of the transcription service.
+primepy 1.3 ships no licence file; the text of its repository is in deploy/docker/whisper/licenses/ and in the image
+of the transcription service.
 Askurious runs them as a web service and passes none of them on; whoever passes on an image or a copy of the
 installed packages adds their licence texts and NOTICE files.
 
@@ -61,18 +61,15 @@ ORCID and the iD logo are trademarks of ORCID, Inc.
 Data (maps, postcodes, federal states, IP ranges, population figures, handwritten digits, the password block
 list): source and licence of each file in app/data/README.md and on /sources.
 
-Transcription service, if set up (deploy/docker/whisper): models loaded once by prepare.py, each under its own
-licence: Whisper weights (Systran/faster-whisper-small, mobiuslabsgmbh/faster-whisper-large-v3-turbo) MIT;
-pyannote/speaker-diarization-community-1 CC BY 4.0 (pyannoteAI); alignment models wav2vec2 WAV2VEC2_ASR_BASE_960H
-(English) MIT and jonatasgrosman/wav2vec2-large-xlsr-53-german (German) Apache 2.0; Silero VAD MIT; the NLTK sentence
-data punkt_tab (Jan Strunk) Apache 2.0, the licence of the nltk_data repository (the package names none of its
-own). ffmpeg from Debian (GPL build) runs as a separate program.
-Inside the wheels of the transcription service: av 19.0.1 bundles FFmpeg built with libx264 and libx265
-(GPL-2.0-or-later); ctranslate2 4.8.3 (CTranslate2 itself MIT) links Intel oneMKL (Intel Simplified Software
-License) and oneDNN (Apache-2.0) statically and ships no licence file for them; triton 3.8.0 contains NVIDIA tools
-(ptxas, cuobjdump, nvdisasm, CUPTI) under NVIDIA's licence terms.
-Works inside other wheels, each under its own licence, not only that of the package: setuptools 84.1.0
-vendors autocommand 2.2.2 (LGPL-3.0) and parts under MPL-2.0; pyannote-audio 4.0.7 contains code from WeSpeaker
+Transcription service, if set up (deploy/docker/whisper): CrispASR (MIT) with its ggml (MIT),
+built from source at a pinned commit in the image; its LICENSE, THIRD_PARTY_NOTICES.txt (llamafile/sgemm and the
+other parts it contains) and the LICENSE of its ggml are in the image under /opt/crispasr/licenses. Models converted
+once by prepare.py from the pinned published weights, each under its own licence: Cohere Transcribe 2
+(CohereLabs/cohere-transcribe-2.0 and cohere-transcribe-2.0-nano) Apache 2.0, converted and quantised to GGUF (a
+modified form; the server keeps the licence and names the change in its manifest.json); pyannote/speaker-diarization-
+community-1 CC BY 4.0 (pyannoteAI). ffmpeg from Debian (GPL build) runs as a separate program.
+Works inside other wheels, each under its own licence, not only that of the package: setuptools 84.2.1
+vendors autocommand 2.2.2 (LGPL-3.0) and parts under MPL-2.0; pyannote-audio 4.2.0 contains code from WeSpeaker
 (Apache-2.0).
 """
 

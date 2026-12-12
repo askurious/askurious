@@ -126,9 +126,9 @@
         {% elif not busy and not (audio and may_edit and whisper) %}<span class="muted">–</span>{% endif %}
         {% if audio and may_edit and whisper and not busy %}<form method="post" action="{{ url_for('interview_transcribe.begin', code=survey.code, rid=r.id) }}" class="inline">{{ csrf() }}{{ keep() }}
           {% if config.WHISPER_JOBS %}<select name="model" aria-label="{{ de_en('Modell', 'Model') }}" title="{{ de_en('Bei einem Modellwechsel werden die Aufnahmeteile neu transkribiert; korrigierter Text bleibt erhalten.', 'Changing the model transcribes the recording parts again; corrected text is kept.') }}">
-            {% for model in whisper_models %}<option value="{{ model }}"{% if model == (tr.requested_model or whisper_default) %} selected{% endif %}>{{ model }}</option>{% endfor %}
+            {% for model, label in whisper_models %}<option value="{{ model }}"{% if model == (whisper_requested(tr.requested_model) or whisper_default) %} selected{% endif %}>{{ label }}</option>{% endfor %}
           </select>{% endif %}
-          <button class="button button-small button-secondary" title="{{ de_en('Die Aufnahme geht an den Whisper-Server Ihrer Einrichtung, nicht an Dritte', 'The recording goes to the Whisper server of your institution, not to third parties') }}">{{ de_en("Weiter transkribieren", "Continue transcribing") if done_parts else (de_en("Neu transkribieren", "Transcribe again") if tr.text else de_en("Transkribieren", "Transcribe")) }}</button></form>{% endif %}
+          <button class="button button-small button-secondary" title="{{ de_en('Die Aufnahme geht an den Transkriptionsserver Ihrer Einrichtung, nicht an Dritte', 'The recording goes to the transcription server of your institution, not to third parties') }}">{{ de_en("Weiter transkribieren", "Continue transcribing") if done_parts else (de_en("Neu transkribieren", "Transcribe again") if tr.text else de_en("Transkribieren", "Transcribe")) }}</button></form>{% endif %}
       </td>
       <td>{% set d = due(survey, r) %}{{ d|localdt(false) if d else ("–" if r.status != "completed" else de_en("keine Frist", "no period")) }}</td>
       <td class="row-actions">

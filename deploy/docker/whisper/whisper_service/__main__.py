@@ -7,8 +7,20 @@ from waitress import serve
 
 from .api import create_app
 from .queue import Queue
-from .settings import Settings
+from .settings import MODELS, Settings
 from .worker import run
+
+
+def cpu_features_missing(cpuinfo="/proc/cpuinfo"):
+    """The CPU features of the build (x86-64-v3) that this machine lacks: [] when all are there or it cannot tell."""
+    try:
+        with open(cpuinfo) as source:
+            flags = next((line.split(":", 1)[1].split() for line in source if line.startswith("flags")), None)
+    except OSError:
+        return []
+    if flags is None:
+        return []
+    return [name for name in ("avx2", "fma", "f16c") if name not in flags]
 
 
 def main():
@@ -24,12 +36,16 @@ def main():
     if not manifest.is_file():
         raise SystemExit("Prepare the local model volume before starting the service.")
     data = json.loads(manifest.read_text())
-    if not all((settings.models / data["models"][name] / "model.bin").is_file() for name in ("small", "large-v3-turbo")):
-        raise SystemExit("The local model volume is incomplete.")
+    if not all((settings.models / data.get("models", {}).get(name, "-")).is_file() for name in MODELS):
+        raise SystemExit("The local model volume is incomplete: prepare it again (python -m whisper_service.prepare).")
     required = ("pyannote/config-runtime.yaml", "pyannote/segmentation/pytorch_model.bin",
                 "pyannote/embedding/pytorch_model.bin", "pyannote/plda/plda.npz", "pyannote/plda/xvec_transform.npz")
-    if not all((settings.models / name).is_file() for name in required) or not (settings.models / data["vad"]).is_dir():
-        raise SystemExit("The local diarization or VAD assets are incomplete.")
+    if not all((settings.models / name).is_file() for name in required):
+        raise SystemExit("The local diarization assets are incomplete.")
+    missing = cpu_features_missing()
+    if missing:
+        raise SystemExit("This CPU lacks " + ", ".join(missing) + ", which the transcription program was built for "
+                         "(whisper/Dockerfile, GGML_FLAGS).")
     from .integrity import problems
 
     wrong = problems(settings.models, data)  # only the hashed models may load (osv-accepted.txt)

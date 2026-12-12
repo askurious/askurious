@@ -226,7 +226,7 @@ def test_the_move_in_its_order(server):
              "restart.sh --no-build maintenance=1 skip=1 lock=free", "wartung.sh aus alle"]
     places = [log.index(step) for step in order]
     assert places == sorted(places), log
-    # nginx (the maintenance page), the status page, the database itself, WhisperX and the Rechenknecht are not stopped
+    # nginx (the maintenance page), the status page, the database itself, the transcription service and the Rechenknecht are not stopped
     stopped = re.search(r"^compose stop (.*)$", log, re.M).group(1).split()
     assert stopped == ["researcher", "participant-a", "participant-b", "jobs", "housekeeping"]
     # the new cluster: one mount at /var/lib/postgresql, the old server's encoding and locale, the volume as

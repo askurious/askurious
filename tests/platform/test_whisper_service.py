@@ -11,9 +11,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "deploy/docker/whisper"))
 from whisper_service import estimates, worker
 from whisper_service.api import create_app
-from whisper_service.pipeline import ModelCache, split_speakers, with_prompt
+from whisper_service.pipeline import split_speakers
 from whisper_service.queue import Queue, QueueFull
-from whisper_service.settings import Settings, options
+from whisper_service.settings import LEGACY_MODELS, MODELS, Settings, model_key, options
 
 
 @pytest.fixture
@@ -179,43 +179,34 @@ def test_queue_position_tracks_cancellation_and_running_stage(queue):
     assert not path.exists()
 
 
-def test_cache_reuses_one_model_and_replaces_changed_language_or_model():
-    cache, loaded = ModelCache(), []
-    def load():
-        model = object()
-        loaded.append(model)
-        return model
-    one, hit = cache.get(("small", "de"), load)
-    assert not hit
-    assert cache.get(("small", "de"), load) == (one, True)
-    two, hit = cache.get(("small", "en"), load)
-    assert not hit and two is not one and len(loaded) == 2
-    cache.clear()
-    assert cache.model is None and cache.key is None
+def test_models_are_cohere_and_the_old_keys_map_onto_them():
+    """Cohere Transcribe 2 replaced WhisperX (2026-12-12): the old keys of stored settings, the app's .env and queued
+    jobs keep working, small for the quick model and large-v3-turbo for the accurate one."""
+    assert MODELS == ("cohere-nano", "cohere-2b")
+    assert LEGACY_MODELS["small"] == "cohere-nano" and LEGACY_MODELS["large-v3-turbo"] == "cohere-2b"
+    for old, new in LEGACY_MODELS.items():
+        assert model_key(old) == new and options({"model": old})["model"] == new
+    assert model_key("cohere-2b") == "cohere-2b" and model_key("medium") is None
+    assert options({})["model"] == "cohere-nano"
+    with pytest.raises(ValueError, match="unsupported_model"):
+        options({"model": "large-v2"})
 
 
-def test_prompts_do_not_modify_cached_baseline_options():
-    from collections import namedtuple
-    Options = namedtuple("Options", "initial_prompt beam_size")
-    baseline = Options(None, 5)
-    assert with_prompt(baseline, "first private prompt").initial_prompt == "first private prompt"
-    assert with_prompt(baseline, "other private prompt").initial_prompt == "other private prompt"
-    assert baseline.initial_prompt is None
+def test_the_fourteen_languages_of_the_model_and_no_other():
+    for language in ("ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"):
+        assert options({"language": language})["language"] == language
+    for language in ("ru", "tr", "", "DE"):
+        with pytest.raises(ValueError, match="unsupported_language"):
+            options({"language": language})
 
 
-def test_large_weights_can_be_released_without_losing_reusable_context():
-    from types import SimpleNamespace
-    calls = []
-    engine = SimpleNamespace(unload_model=lambda **kwargs: calls.append(("unload", kwargs)),
-                             load_model=lambda: calls.append(("load", {})))
-    cache = ModelCache()
-    model = SimpleNamespace(model=SimpleNamespace(model=engine))
-    cache.get("turbo", lambda: model)
-    cache.unload_weights()
-    assert cache.unloaded and cache.get("turbo", lambda: None) == (model, True)
-    cache.load_weights()
-    cache.load_weights()
-    assert not cache.unloaded and calls == [("unload", {"to_cpu": False}), ("load", {})]
+def test_the_prompt_stays_in_the_options_though_the_model_takes_none():
+    """The job's identity (checkpoint) keeps the guide's prompt as before; it is not passed on to CrispASR."""
+    import inspect
+
+    import whisper_service.pipeline as pipeline
+    assert options({"prompt": "Titel " * 200})["prompt"] == ("Titel " * 200)[:600]
+    assert "prompt" not in inspect.getsource(pipeline.transcribe)
 
 
 def test_resident_completion_reuses_process_and_erases_job_files(queue, monkeypatch):
@@ -345,14 +336,15 @@ def test_estimate_includes_running_and_earlier_queued_jobs_but_not_later_jobs(qu
         db.execute('UPDATE jobs SET duration=60,started=?', (now - 20,))
         db.execute('UPDATE jobs SET duration=NULL WHERE id=?', (later,))
     estimate = queue.estimate(target)
-    assert 480 <= estimate['seconds'] <= 500
-    assert 290 <= estimate['low_seconds'] <= 292 and 914 <= estimate['high_seconds'] <= 916
+    # the quick model's coarse rate before any measurement: 20 s + 3.1 s per audio second (estimates.py, 2026-12-12)
+    assert 391 <= estimate['seconds'] <= 393
+    assert 227 <= estimate['low_seconds'] <= 229 and 721 <= estimate['high_seconds'] <= 723
     assert not estimate['sampled'] and not estimate['overdue']
     with queue.connect() as db:
         db.execute('UPDATE jobs SET duration=NULL WHERE id=?', (first,))
     assert queue.estimate(target) is None
     queue.cancel(first)
-    assert 259 <= queue.estimate(target)['seconds'] <= 260
+    assert 205 <= queue.estimate(target)['seconds'] <= 206
 
 
 def test_timing_history_is_aggregated_without_content_and_expires(queue, monkeypatch):
@@ -381,7 +373,7 @@ def test_decoded_duration_enables_estimate_for_webm_without_metadata(queue):
     assert queue.estimate(job) is None
     (queue.files / f'{job}.progress').write_text(json.dumps({'stage': 'transcribing', 'duration': 600}))
     queue.observe_duration(job)
-    assert queue.estimate(job)['seconds'] > 2300
+    assert queue.estimate(job)['seconds'] > 1850   # 20 s + 600 s x 3.1 for the quick model
 
 
 def test_existing_spool_is_upgraded_without_losing_queued_audio(tmp_path):
@@ -428,7 +420,7 @@ def test_elapsed_time_is_subtracted_from_the_range_not_used_to_shrink_uncertaint
     row = {'id': 'synthetic', 'state': 'running', 'duration': 60, 'started': 100,
            'options': json.dumps(options({}))}
     value = estimates.estimate([row], 'synthetic', {}, 4, 300)
-    assert value['seconds'] == 60 and value['low_seconds'] == 60 and value['high_seconds'] == 268
+    assert value['seconds'] == 60 and value['low_seconds'] == 60 and value['high_seconds'] == 171
     assert not value['overdue']
     assert not estimates.estimate([row], 'synthetic', {}, 4, 400)['overdue']
     assert estimates.estimate([row], 'synthetic', {}, 4, 600)['overdue']
@@ -509,7 +501,9 @@ def test_every_copy_of_the_image_passes_its_dockerignore():
     whisper = Path(__file__).resolve().parents[2] / "deploy/docker/whisper"
     allowed = {line[1:].rstrip("/") for line in (whisper / ".dockerignore").read_text(encoding="utf-8").splitlines()
                if line.startswith("!")}
-    for sources in re.findall(r"^COPY\s+(.+?)\s+\S+$", (whisper / "Dockerfile").read_text(encoding="utf-8"), re.M):
+    # COPY --from takes from the build stage (CrispASR, 2026-12-12), not from the folder
+    for sources in re.findall(r"^COPY\s+(?!--from=)(.+?)\s+\S+$", (whisper / "Dockerfile").read_text(encoding="utf-8"),
+                              re.M):
         for source in sources.split():
             assert source.rstrip("/") in allowed, source
             assert (whisper / source).exists(), source
@@ -557,8 +551,8 @@ def test_several_slots_claim_each_job_once(queue, monkeypatch):
 
 
 def test_slots_and_open_places_come_from_the_environment_and_pass_the_start_check(monkeypatch):
-    """2026-11-24 (VM with 27 vCPU, 56 GiB): slots, open places, the resident size and keeping the turbo weights are
-    settings; compose.yaml sets values the start accepts and the threads of all slots fit the container's cores."""
+    """2026-11-24 (VM with 27 vCPU, 56 GiB): slots, open places and the resident size are settings (keeping the
+    weights only for an older .env, 2026-12-12); compose.yaml sets values the start accepts and the threads of all slots fit the container's cores."""
     import re
     for name in ("WHISPER_WORKERS", "WHISPER_MAX_PENDING", "WHISPER_CACHE_MB", "WHISPER_KEEP_WEIGHTS"):
         monkeypatch.delenv(name, raising=False)
@@ -591,16 +585,16 @@ def test_slots_and_open_places_come_from_the_environment_and_pass_the_start_chec
     assert value["WHISPER_MAX_PENDING"] <= whisper_jobs.MAX_OPEN == status_node.MAX_OPEN
 
 
-def test_kept_weights_skip_the_unload_before_alignment():
-    """2026-11-24: with WHISPER_KEEP_WEIGHTS the turbo weights stay loaded through alignment and diarization, so the
-    next job of the slot needs no reload; without it they are unloaded as before (small cgroup)."""
+def test_the_transcription_runs_as_a_program_of_its_own_with_nothing_kept_loaded():
+    """Since 2026-12-12 CrispASR transcribes in a process of its own, so its memory is free before the speakers are
+    found; WHISPER_KEEP_WEIGHTS of an older .env is read but changes nothing and is no longer passed to a job."""
     import inspect
 
     import whisper_service.pipeline as pipeline
     import whisper_service.worker as worker_module
-    source = inspect.getsource(pipeline.process)
-    assert 'and not job.get("keep_weights")' in source and "CACHE.unload_weights()" in source
-    assert '"keep_weights": queue.settings.keep_weights' in inspect.getsource(worker_module.execute)
+    assert "subprocess.run" in inspect.getsource(pipeline.transcribe)
+    assert "keep_weights" not in inspect.getsource(worker_module.execute)
+    assert "keep_weights" not in inspect.getsource(pipeline.process)
 
 
 def test_callers_waiting_for_a_transcript_hold_no_upload_slot(queue):

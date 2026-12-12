@@ -12,6 +12,9 @@ from contextlib import contextmanager
 from . import estimates, formats
 from .checkpoints import MAX_BYTES
 
+# the transcription's own intermediate files (pipeline.transcribe): the decoded recording and the program's reply
+WORK = ("wav", "asr.json")
+
 
 class QueueFull(Exception):
     pass
@@ -71,7 +74,7 @@ class Queue:
 
     def discard_files(self, job_id):
         for suffix in ("audio", "input", "result", "result.tmp", "progress", "progress.tmp", "complete", "complete.tmp",
-                       "checkpoint", "checkpoint.tmp"):
+                       "checkpoint", "checkpoint.tmp", *WORK):
             (self.files / f"{job_id}.{suffix}").unlink(missing_ok=True)
 
     def submit(self, stream, parameters):
@@ -213,7 +216,7 @@ class Queue:
         if not changed:
             self.discard_files(job_id)  # Cancellation/expiry won while the child was being stopped.
             return
-        for suffix in ("input", "result", "result.tmp", "progress", "progress.tmp", "complete", "complete.tmp"):
+        for suffix in ("input", "result", "result.tmp", "progress", "progress.tmp", "complete", "complete.tmp", *WORK):
             (self.files / f"{job_id}.{suffix}").unlink(missing_ok=True)
 
     def retry(self, job_id):

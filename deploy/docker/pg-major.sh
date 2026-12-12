@@ -241,8 +241,8 @@ set_env() {  # set_env KEY value ...: the lines in the .env, written into the fi
   rm -f "$tmp"
 }
 clients() {  # the services that hold connections to the database: all but the database, nginx (the maintenance
-  # page), the status page, certbot, and those that only ever talk to the app: the Rechenknechte and WhisperX (its
-  # models take long to load, and restart.sh gives it 120 s). Should one be missing here, the count of open
+  # page), the status page, certbot, and those that only ever talk to the app: the Rechenknechte and the transcription
+  # service (restart.sh gives it 120 s). Should one be missing here, the count of open
   # connections after the stop refuses the move
   $C ps --services --status running 2>/dev/null | tr -d '\r' \
     | grep -v -x -E 'db|nginx|status|certbot|whisper|compute|brand-compute' || true

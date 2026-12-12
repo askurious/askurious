@@ -37,7 +37,7 @@ It is created with the same assistant as a questionnaire, in four steps: **What 
 - **Develop with AI** (optional): the SPSS method of Helfferich: collect, check, sort, subsume.
 - **Interviews**: start an interview with an identifier, date, mode and consent; audio recording if allowed.
 - **Interview view**: the guide for the tablet or laptop during the conversation, with a clock, ticks per aspect and jumps between topics; without a stored interview it is a "trial without saving".
-- **Transcription** on the institute's own Whisper server, never at a third party; speakers are set by hand, and the recording is deleted after the transcript has been checked.
+- **Transcription** on the institute's own transcription server, never at a third party; speakers are set by hand, and the recording is deleted after the transcript has been checked.
 - **Export**: Word, and REFI-QDA (.qdpx) for MAXQDA, ATLAS.ti and NVivo.
 
 ![Develop the guide with AI: step 1, collect](img/guide-ai.jpg)
