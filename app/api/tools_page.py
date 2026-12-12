@@ -85,6 +85,14 @@ IF_MATCH = Param("If-Match", "header", "string", "die Version, auf der die Ände
                  "current version")
 
 
+IDEMPOTENCY_KEY = Param("Idempotency-Key", "header", "string", "ein selbst gewählter Schlüssel für genau diese Änderung "
+                        "(etwa eine UUID): derselbe Schlüssel mit denselben Angaben innerhalb von 24 Stunden gibt die "
+                        "erste Antwort noch einmal („replayed“: true), ohne erneut zu ändern; mit anderen Angaben 422",
+                        "a key of your choice for this one change (e.g. a UUID): the same key with the same arguments "
+                        "within 24 hours gives the first answer again (“replayed”: true) without changing anything "
+                        "again; with other arguments 422")
+
+
 def _query_params(found, names):
     """The arguments of a reading tool besides those of the path, as parameters of the query."""
     out = []
@@ -118,6 +126,8 @@ def _tool_doc(found, endpoint):
         params += (DRY_RUN,)
     if "if_version" in found.schema["properties"]:  # API concept E3: the version as the header If-Match
         params += (IF_MATCH,)
+    if "idempotency_key" in found.schema["properties"]:  # API concept E4: a repeated call answers once
+        params += (IDEMPOTENCY_KEY,)
     return Doc(endpoint, tag, found.scope, de, en, params, survey="survey_id" in names, methods=(method,),
                body="application/json" if props else None, extra={"description": found.description},
                mcp=Mcp(found.name, de, en), body_schema=body if props else None, status="201" if made else "200")
@@ -163,6 +173,9 @@ def _arguments(found, path):
         raise api.Problem(400, de_en("Der Rumpf muss ein JSON-Objekt sein.", "The body must be a JSON object."))
     if "dry_run" in request.args and "dry_run" in found.schema["properties"]:
         body = {**body, "dry_run": request.args["dry_run"] in ("1", "true")}
+    key = request.headers.get("Idempotency-Key")
+    if key is not None and "idempotency_key" in found.schema["properties"]:  # API concept E4
+        body = {**body, "idempotency_key": key}
     wanted = request.headers.get("If-Match", "").strip()
     if wanted and wanted != "*" and "if_version" in found.schema["properties"]:  # API concept E3
         body = {**body, "if_version": edit_guard.version_plain(wanted)}

@@ -571,13 +571,16 @@ def _activities() -> list[dict[str, Any]]:
                        "Zähler der Abrufe je Token und Person und Stunde (ohne Inhalte); Protokolleintrag je Abruf mit "
                        "Token-Name, Bereich und Befragung; registrierte Programme und solche mit Metadaten-Dokument von "
                        "zugelassenen Domains (OAuth), Codes für Minuten, die Schnittstelle, für die ein Token gilt; Webhooks "
-                       "je Befragung (Adresse, Ereignisse, Schlüssel verschlüsselt, letzter Stand); abgerufen werden die Daten der Befragungen im Rahmen der "
+                       "je Befragung (Adresse, Ereignisse, Schlüssel verschlüsselt, letzter Stand); bei schreibenden Aufrufen mit "
+                       "Idempotency-Key die erste Antwort mit Nummer des Tokens und Prüfsummen (ohne Daten Teilnehmender, ohne "
+                       "einmal gezeigte Schlüssel); abgerufen werden die Daten der Befragungen im Rahmen der "
                        "Rolle der Person, nie Kontaktdaten Teilnehmender, IP-Adressen, Schlüssel oder Löschcodes.",
                        "Token per person as a hash only, name, scopes, chosen surveys, expiry, last use; counters of the "
                        "requests per token, person and hour (no content); a log entry per request with the token's "
                        "name, scope and survey; registered programs and those with a metadata document from allowed domains "
                        "(OAuth), codes for minutes, the interface a token holds for; webhooks per survey "
-                       "(address, events, key encrypted, last state); what is fetched is the data of the surveys within the person's role, "
+                       "(address, events, key encrypted, last state); for writing calls with an Idempotency-Key the first "
+                       "answer with the token's number and digests (no data of participants, no keys shown once); what is fetched is the data of the surveys within the person's role, "
                        "never contact data of participants, IP addresses, keys or deletion codes."),
          "recipients": de_en("Das Programm der Person, auf ihre Veranlassung und in ihrer Verantwortung; ein von den "
                              "Admins registriertes oder über eine zugelassene Domain angemeldetes Programm (OAuth, auch ein "
@@ -588,10 +591,11 @@ def _activities() -> list[dict[str, Any]]:
                              "its AI provider) after the person agreed; for webhooks the address the "
                              "survey's admins entered, which receives only the event."),
          "deletion": de_en("Token mit Widerruf, 30 Tage nach Ablauf (Standard 90, höchstens 365 Tage), bei "
-                           "Passwortwechsel, „Überall abmelden“ oder mit dem Konto; Zähler nach einer Stunde; Protokoll "
-                           "nach 365 Tagen.", "Token when revoked, 30 days after expiry (90 by default, at most 365 "
-                           "days), on a password change, “sign out everywhere” or with the account; counters after an "
-                           "hour; log after 365 days."),
+                           "Passwortwechsel, „Überall abmelden“ oder mit dem Konto; Zähler nach einer Stunde; erste Antworten "
+                           "mit Idempotency-Key nach einem Tag; Protokoll nach 365 Tagen.", "Token when revoked, 30 days "
+                           "after expiry (90 by default, at most 365 days), on a password change, “sign out everywhere” or "
+                           "with the account; counters after an hour; first answers with an Idempotency-Key after a day; "
+                           "log after 365 days."),
          "controller": de_en("Forschende für die abgerufenen Daten der Befragung; Betreiber für Token und Protokoll",
                              "Researchers for the fetched data of the survey; provider of the platform for token and log"),
          "basis": de_en("Art. 6 Abs. 1 lit. b DSGVO (Nutzungsbedingungen); für die Daten der Befragung die Grundlage der "
