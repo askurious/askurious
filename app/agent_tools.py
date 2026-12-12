@@ -59,6 +59,7 @@ from app import (
     surveys,
     tool_downloads,
     undo,
+    webhooks,
     wizard,
 )
 from app.api_queries import UNTRUSTED_NOTE  # noqa: F401  (app/mcp.py names it here)
@@ -2393,6 +2394,8 @@ def _run_data_job(job):
         raw = (json.dumps(result, ensure_ascii=False).encode("utf-8"), "application/json", "data.json")
     body, mime, file_name = raw
     tool_downloads.keep_ready(token_id, job.ref, body, file_name, mime)
+    if name == "get_results_report":  # programs that asked for it are told (app/webhooks.py, API concept E5)
+        webhooks.fire_by_id(job.survey_id, "report.ready")
 
 
 background_jobs.register(DATA_JOB, _run_data_job, attempts=1, stale=3600)

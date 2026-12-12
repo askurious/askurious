@@ -1,7 +1,7 @@
 """The request's side of comments: a comment of the person at this browser, added, listed and taken back."""
 from flask import session
 
-from app import comments
+from app import comments, webhooks
 from app.extensions import db
 from app.ids import db_id
 from app.models import Block, Item, PreviewComment
@@ -47,6 +47,7 @@ def add(survey, form, author, via, page=None, author_id=None, files=None):
                              shot=shot, shot_w=width, shot_h=height, env=comment_shots.env(form))
     db.session.add(comment)
     db.session.commit()
+    webhooks.fire(survey, "comment.new")  # programs that asked for it are told, without the comment (app/webhooks.py)
     session[comments._key(survey)] = mine(survey) + [comment.id]
     return comment, None
 

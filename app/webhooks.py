@@ -33,10 +33,18 @@ def events():
     return {"response.completed": de_en("Teilnahme abgeschlossen", "participation completed"),
             "survey.closed": de_en("Datenerhebung beendet (auch: Stichprobe oder Quoten erfüllt)",
                                    "fieldwork ended (also: sample or quotas reached)"),
-            "transcript.done": de_en("Transkript fertig", "transcript ready")}
+            "transcript.done": de_en("Transkript fertig", "transcript ready"),
+            "quota.full": de_en("Teilquote voll (eine Zelle einer Quote hat ihr Soll erreicht)",
+                                "sub-quota full (a cell of a quota has reached its target)"),
+            "comment.new": de_en("Neuer Kommentar in der Vorschau", "new comment in the preview"),
+            "report.ready": de_en("Ergebnisbericht fertig (als Auftrag berechnet)",
+                                  "results report ready (computed as a job)")}
 
 
-EVENTS = ("response.completed", "survey.closed", "transcript.done")
+# an event added later is only appended: the webhooks made before keep the names they chose (API concept E5)
+EVENTS = ("response.completed", "survey.closed", "transcript.done", "quota.full", "comment.new", "report.ready")
+# the requests whose job makes the results report (report_jobs.run tells "report.ready" when one is done)
+REPORT_ENDPOINTS = ("data_access.api_report", "surveys.export_results_pdf")
 
 
 class Refused(Exception):
@@ -89,6 +97,13 @@ def fire(survey, event):
     if not getattr(survey, "webhooks_on", False) or event not in EVENTS:
         return
     background_jobs.enqueue(KIND, survey_id=survey.id, ref=event, inline=False)
+
+
+def fire_by_id(survey_id, event):
+    """fire() for a survey named by its number (a job that holds no row of it)."""
+    survey = db.session.get(Survey, survey_id) if survey_id is not None else None
+    if survey is not None:
+        fire(survey, event)
 
 
 def sign(key, body, stamp=None):

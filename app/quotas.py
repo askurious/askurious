@@ -60,7 +60,7 @@ import re
 
 from sqlalchemy.orm.util import identity_key
 
-from app import text_tools
+from app import text_tools, webhooks
 from app.conditions import ByLanguage
 from app.digits import is_whole
 from app.extensions import db
@@ -547,13 +547,27 @@ def _take(quota, cell):
     check counts the participation at once instead (done), for good."""
     room = [QuotaCell.closed.is_(False)]
     if quota.count_at == "check":
-        return _bump(cell.id, *room, QuotaCell.done < QuotaCell.target, done=1)
+        taken = _bump(cell.id, *room, QuotaCell.done < QuotaCell.target, done=1)
+        if taken:
+            _tell_full(quota.survey, cell.id)
+        return taken
     if quota.mode == Quota.SOFT:
         room += [QuotaCell.done < QuotaCell.target,
                  QuotaCell.done + QuotaCell.running < QuotaCell.target + tolerance_of(quota, cell)]
     else:
         room.append(QuotaCell.done + QuotaCell.running < QuotaCell.target)
     return _bump(cell.id, *room, running=1)
+
+
+def _tell_full(survey, cell_id):
+    """A completion was just counted in this cell: if that filled it to its target, programs that asked for it are
+    told ("quota.full", app/webhooks.py; API concept E5), once, as the count reaches the target exactly. Only read
+    for a survey with webhooks."""
+    if survey is None or not getattr(survey, "webhooks_on", False):
+        return
+    row = db.session.execute(db.select(QuotaCell.done, QuotaCell.target).where(QuotaCell.id == cell_id)).first()
+    if row is not None and row.target and row.done == row.target:
+        webhooks.fire(survey, "quota.full")
 
 
 def counted(response):
@@ -818,8 +832,10 @@ def settle(response, completed, survey=None):
             if real:
                 if not completed:
                     _bump(entry["cell"], QuotaCell.running > 0, running=-1)
-                elif not _bump(entry["cell"], QuotaCell.running > 0, running=-1, done=1):
-                    _bump(entry["cell"], done=1)
+                else:
+                    if not _bump(entry["cell"], QuotaCell.running > 0, running=-1, done=1):
+                        _bump(entry["cell"], done=1)
+                    _tell_full(survey or getattr(response, "survey", None), entry["cell"])
             entry["held"] = False
             entry.pop("t", None)  # the stamp of the reservation goes with it
             entry["done"] = bool(completed)
