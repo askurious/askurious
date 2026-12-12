@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from flask_login import UserMixin
-from sqlalchemy import JSON, String
+from sqlalchemy import JSON, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.extensions import db
@@ -186,6 +186,25 @@ class ApiToken(db.Model):
     client_id: Mapped[int | None] = mapped_column(index=True)
     # the address the token was asked for (RFC 8707: .../mcp or .../api/v1); None: not bound, good for both
     resource: Mapped[str | None] = mapped_column(String(500))
+
+
+class IdempotencyKey(db.Model):
+    """The first answer of a writing call of /api/v1 or MCP that named an Idempotency-Key (app/api_tokens.py; API
+    concept E4): the same key from the same token within a day gives this answer again instead of repeating the
+    change. Only the token's id (not the token), a digest of the key and of the call, the status and the answer, which
+    holds what the change made (numbers, codes, texts of the questionnaire), never data of participants; a key shown
+    once (a webhook's) is left out. Rows go after a day (api_tokens.sweep_answers, in the housekeeping round)."""
+
+    __tablename__ = "idempotency_key"
+    __table_args__ = (UniqueConstraint("token", "key_hash", name="uq_idempotency_key_token_key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token: Mapped[str] = mapped_column(String(40))  # the id of the token as the agent names it ("p12")
+    key_hash: Mapped[str] = mapped_column(String(64))
+    request_hash: Mapped[str] = mapped_column(String(64))
+    status: Mapped[int] = mapped_column(default=200)
+    answer: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
 
 
 class OAuthClient(db.Model):

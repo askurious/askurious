@@ -238,6 +238,12 @@ DIFF_MAX = 200  # paths of a dry run's "changes"
 # Concurrent editing (API concept E3, app/edit_guard.py): a writing tool that names a survey takes "if_version", the
 # version of what it names as read before; if that changed in between, nothing is changed (VersionConflict). Its answer
 # gives the new version of what it names ("version").
+# Repeating a call safely (API concept E4, app/api_tokens.py): every writing tool takes "idempotency_key"; the same key
+# from the same token within a day gives the first answer again ("replayed": true) instead of changing anything twice.
+IDEMPOTENCY_KEY = {"type": "string", "maxLength": api_tokens.IDEMPOTENCY_KEY_MOST, "description": "A key of your choice (e.g. a "
+                   "UUID) for this one change. Sent again with the same key and the same arguments within 24 hours, the "
+                   "call gives the first answer again (\"replayed\": true) and changes nothing a second time; the same "
+                   "key with other arguments is refused. Not stored for a dry run or a refused call."}
 IF_VERSION = {"type": "string", "description": "The version of what this call changes, as a read gave it (\"version\" "
               "of get_survey, get_guide, get_item, list_dashboards, get_quotas or of the answer of the last change): the "
               "dashboard, quota or element the call names, else the survey. If it changed in the meantime, nothing is "
@@ -254,6 +260,8 @@ def tool(name, description, properties=None, required=(), role="viewer", read_on
         props = {**(properties or {}), **({} if read_only or name in NO_DRY_RUN else {"dry_run": DRY_RUN})}
         if not read_only and "survey_id" in props:
             props["if_version"] = IF_VERSION
+        if not read_only:
+            props["idempotency_key"] = IDEMPOTENCY_KEY
         schema = {"type": "object", "properties": props, "additionalProperties": False}
         if required:
             schema["required"] = list(required)
@@ -305,24 +313,50 @@ def call(agent, name, arguments):
                                   "The coding help with answer texts is not switched on for this account."))
         args = dict(arguments or {})
         _check_args(found, args)
-        expected = args.pop("if_version", None)
-        if expected is not None:
-            check_version(agent, args, expected)
-        if args.pop("dry_run", False):
-            return dry_run(agent, found, args)
-        target = args.get("survey_id") if not found.read_only else None
-        if target is not None and not limits.allow_agent_write(target, count=False):
-            raise ToolError(de_en("Zu viele Änderungen an dieser Befragung in der letzten Stunde (höchstens {n}); bitte "
-                                  "später erneut versuchen.", "Too many changes of this survey in the last hour (at most "
-                                  "{n}); please try again later.", n=current_app.config.get("AGENT_WRITE_LIMIT", 300)))
-        result = found.run(agent, args)
-        with_version(found, agent, args, result)
-        if target is not None:
-            limits.allow_agent_write(target)
-        changed = args.get("survey_id") or result.get("survey_id")
-        if not found.read_only and changed is not None:
-            mark_present(agent, changed)
-        return result
+        key = args.pop("idempotency_key", None)
+        if key is not None and not args.get("dry_run"):
+            return _once(agent, found, args, key)
+        return _run_checked(agent, found, args)
+
+
+def _once(agent, found, args, key):
+    """A call with an Idempotency-Key (API concept E4): the stored first answer, or the call run and its answer stored
+    (only if it was made: a refusal raises before)."""
+    if agent.token_id is None:  # no token (the tests of the layer): nothing to tie the key to
+        return _run_checked(agent, found, args)
+    try:
+        key = api_tokens.check_idempotency_key(key)
+        digest = api_tokens.call_digest(found.name, args)
+        first = api_tokens.stored_answer(agent.token_id, key, digest)
+    except api_tokens.IdempotencyRefused as e:
+        raise ToolError(str(e)) from None
+    if first is not None:
+        return first
+    result = _run_checked(agent, found, args)
+    api_tokens.keep_answer(agent.token_id, key, digest, result)
+    return result
+
+
+def _run_checked(agent, found, args):
+    """The call after its arguments were checked: the version it builds on, a dry run or the tool itself."""
+    expected = args.pop("if_version", None)
+    if expected is not None:
+        check_version(agent, args, expected)
+    if args.pop("dry_run", False):
+        return dry_run(agent, found, args)
+    target = args.get("survey_id") if not found.read_only else None
+    if target is not None and not limits.allow_agent_write(target, count=False):
+        raise ToolError(de_en("Zu viele Änderungen an dieser Befragung in der letzten Stunde (höchstens {n}); bitte "
+                              "später erneut versuchen.", "Too many changes of this survey in the last hour (at most "
+                              "{n}); please try again later.", n=current_app.config.get("AGENT_WRITE_LIMIT", 300)))
+    result = found.run(agent, args)
+    with_version(found, agent, args, result)
+    if target is not None:
+        limits.allow_agent_write(target)
+    changed = args.get("survey_id") or result.get("survey_id")
+    if not found.read_only and changed is not None:
+        mark_present(agent, changed)
+    return result
 
 
 class VersionConflict(ToolError):
@@ -2425,7 +2459,8 @@ OUTPUTS = {
                                       "categories": ARR}),
     "suggest_passages": answer({"survey_id": INT, "project_id": INT, "suggested": INT}),
 }
-CONTROL_OUTPUTS = {"dry_run": {"dry_run": BOOL, "changes": ARR}, "if_version": {"version": STR}}  # what the answer of a writing tool may add (E6)
+CONTROL_OUTPUTS = {"dry_run": {"dry_run": BOOL, "changes": ARR}, "if_version": {"version": STR},
+                   "idempotency_key": {"replayed": BOOL}}  # what the answer of a writing tool may add (E6)
 
 
 def with_controls(found, schema):

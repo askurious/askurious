@@ -19,16 +19,19 @@ the password, "Überall abmelden" (app/account_access.py) and deleting the accou
 Making one needs a recent sign-in (accounts_web.need_fresh) and the tick that data leave the platform through it and
 the person is responsible for the program that uses it. Making, revoking and every request are in the access log
 ("Programmzugang"), with the token's name, the scope and the survey."""
+import hashlib
+import json
 import secrets
 from datetime import timedelta
 
 from flask import current_app
+from sqlalchemy.exc import IntegrityError
 
 from app import orgs
 from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
-from app.models import ApiToken, EditMark, OAuthClient, Survey, SurveyMember, User, once_hash, utcnow
+from app.models import ApiToken, EditMark, IdempotencyKey, OAuthClient, Survey, SurveyMember, User, once_hash, utcnow
 
 PREFIX = "askpt_"       # tells a token apart in a script, a configuration or a secret scanner
 DEFAULT_DAYS = 90
@@ -439,3 +442,81 @@ def setup_command(token):
 def used(row):
     """When a token was last used. The caller commits."""
     row.last_used_at = utcnow()
+
+
+# --- repeating a writing call safely (API concept E4) ----------------------------------------------------------------
+# Repeating a writing call safely (API concept E4): a program or AI agent that is not sure its call arrived (a lost
+# answer, a timeout) sends it again with the same key, the header Idempotency-Key of /api/v1 or the MCP argument
+# "idempotency_key". The first answer is stored for a day (table idempotency_key); the same key from the same token
+# within that day gives it again, without making the change a second time. The same key with another call (another
+# tool or other arguments) is refused (422), so a key cannot be reused by mistake. Without a key a call works as before.
+# 
+# Stored are only the token's id, a digest of the key and of the call, the status and the answer of the change. Such an
+# answer names what the change made (numbers, codes, texts of the questionnaire), never data of participants; what is
+# shown only once (the key of a new webhook, SHOWN_ONCE) is left out of it. A refused call or a dry run stores nothing:
+# sent again, it runs again.
+
+IDEMPOTENCY_WINDOW = timedelta(hours=24)
+IDEMPOTENCY_KEY_MOST = 255  # characters of a key
+SHOWN_ONCE = ("secret",)  # keys of an answer that is given only the first time (add_webhook)
+
+
+class IdempotencyRefused(Exception):
+    """The key cannot be taken (another call under the same key, or a key that is too long); the text says why."""
+
+
+def _idempotency_digest(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def call_digest(tool, arguments):
+    """The digest of a call: the tool and its arguments (controls such as if_version included)."""
+    return _idempotency_digest(json.dumps({"tool": tool, "arguments": arguments}, sort_keys=True, ensure_ascii=False, default=str))
+
+
+def check_idempotency_key(key):
+    if not isinstance(key, str) or not key.strip() or len(key) > IDEMPOTENCY_KEY_MOST:
+        raise IdempotencyRefused(de_en("Der Idempotency-Key muss ein Text von 1 bis {n} Zeichen sein.",
+                            "The Idempotency-Key must be a text of 1 to {n} characters.", n=IDEMPOTENCY_KEY_MOST))
+    return key.strip()
+
+
+def stored_answer(token, key, digest):
+    """The stored_answer first answer of this token's key within the window (a dict, marked "replayed"), or None. Raises
+    IdempotencyRefused if the key was used for another call."""
+    row = db.session.scalar(db.select(IdempotencyKey).where(
+        IdempotencyKey.token == str(token), IdempotencyKey.key_hash == _idempotency_digest(key),
+        IdempotencyKey.created_at > utcnow() - IDEMPOTENCY_WINDOW))
+    if row is None:
+        return None
+    if row.request_hash != digest:
+        raise IdempotencyRefused(de_en("Dieser Idempotency-Key gehört zu einem anderen Aufruf (anderes Werkzeug oder andere "
+                            "Angaben); bitte für einen neuen Aufruf einen neuen Schlüssel nehmen.",
+                            "This Idempotency-Key belongs to another call (another tool or other arguments); please "
+                            "take a new key for a new call."))
+    return {**json.loads(row.answer or "{}"), "replayed": True}
+
+
+def keep_answer(token, key, digest, answer, status=200):
+    """Store the first answer of the call (part of the caller's transaction). A row of the same key that another
+    request wrote at the same moment stays; this one is dropped (savepoint)."""
+    kept = {k: ("" if k in SHOWN_ONCE else v) for k, v in answer.items() if not k.startswith("_")}
+    now = utcnow()
+    db.session.execute(db.delete(IdempotencyKey).where(  # an old row of the same key, past the window
+        IdempotencyKey.token == str(token), IdempotencyKey.key_hash == _idempotency_digest(key),
+        IdempotencyKey.created_at <= now - IDEMPOTENCY_WINDOW))
+    try:
+        with db.session.begin_nested():
+            db.session.add(IdempotencyKey(token=str(token), key_hash=_idempotency_digest(key), request_hash=digest,
+                                          status=status, answer=json.dumps(kept, ensure_ascii=False, default=str),
+                                          created_at=now))
+    except IntegrityError:
+        pass  # the other request's answer counts
+
+
+def sweep_answers(now=None):
+    """Remove the rows past the window (the housekeeping round, once a minute). Returns how many went."""
+    gone = db.session.execute(db.delete(IdempotencyKey).where(
+        IdempotencyKey.created_at <= (now or utcnow()) - IDEMPOTENCY_WINDOW)).rowcount
+    db.session.commit()  # commit: job
+    return gone

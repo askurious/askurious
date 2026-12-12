@@ -259,6 +259,7 @@ HOUSEKEEPING = {
     "whisper_jobs.drain_cancels": "hands cancelled transcriptions on to whisper",
     "participant_cleanup.drain": "carries out the clean-up steps noted for participations",
     "tool_downloads.sweep": "removes files of MCP links whose time is over",
+    "api_tokens.sweep_answers": "removes the stored first answers of repeated API calls after a day",
 }
 
 ARIA_BACKGROUND = (
