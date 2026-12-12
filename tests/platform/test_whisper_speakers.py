@@ -101,3 +101,25 @@ def test_diarize_takes_segmentation_windows_in_batches(monkeypatch, tmp_path):
     assert seen["batch"] == 32 and seen["threads"] == 6
     assert seen["config"].endswith("config-runtime.yaml")
     assert turns == [{"start": 0.0, "end": 1.5, "speaker": "SPEAKER_00"}]
+
+
+def test_transcription_asks_crispasr_for_a_clean_draft(monkeypatch, tmp_path):
+    """CrispASR runs with --transcript-mode clean (Ralf 2026-12-12): fillers and stutters stay out of the draft."""
+    import json
+    import types
+
+    seen = {}
+
+    def run(args, **kwargs):
+        seen["args"] = args
+        out = args[args.index("-of") + 1]
+        Path(out + ".json").write_text(json.dumps({"transcription": [{"text": "Hallo.", "words": [
+            _word("Hallo.", 0, 500)]}]}), encoding="utf-8")
+        return types.SimpleNamespace(returncode=0, stderr=b"")
+
+    monkeypatch.setattr(pipeline.subprocess, "run", run)
+    result = pipeline.transcribe(tmp_path / "m.gguf", b"\0\0" * 1600, "de", 6, tmp_path / "job")
+    args = seen["args"]
+    assert pipeline.TRANSCRIPT_MODE == "clean"
+    assert args[args.index("--transcript-mode") + 1] == "clean"
+    assert [s["text"] for s in result["segments"]] == ["Hallo."]

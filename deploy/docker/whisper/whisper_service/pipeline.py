@@ -30,6 +30,9 @@ NO_SPACES = {"ja", "zh"}
 # windows of 10 s the speaker segmentation takes at once: 32 made it 9 % faster than 1 on the server (6 cores, 12-min
 # recording, same turns); the embedding stays at 1 (config-runtime.yaml), larger batches did not help there
 SEGMENTATION_BATCH = 32
+# CrispASR writes a cleaned draft without fillers ("äh", "ähm") and stutters, as corrections usually are
+# (Ralf 2026-12-12; on the server 11.08 % against 12.41 % verbatim on a corrected interview, README)
+TRANSCRIPT_MODE = "clean"
 THREADS_READY = False
 
 
@@ -138,7 +141,8 @@ def transcribe(model, pcm, language, threads, base):
             target.setframerate(16000)
             target.writeframes(pcm)
         reply = subprocess.run([str(CRISPASR_BIN / "crispasr"), "-m", str(model), "-l", language, "-t", str(threads),
-                                "--transcript-mode", "verbatim", "-ojf", "-of", str(out), "-np", "-nt", "-f", str(wav)],
+                                "--transcript-mode", TRANSCRIPT_MODE, "-ojf", "-of", str(out), "-np", "-nt",
+                                "-f", str(wav)],
                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                                env={"PATH": "/usr/bin:/bin", "HOME": str(base.parent), "TMPDIR": str(base.parent)},
                                check=False)

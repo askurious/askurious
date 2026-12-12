@@ -24,7 +24,9 @@ die API ist dieselbe wie beim früheren WhisperX-Dienst (bis 2026-12).
 
 Die Arbeitsdateien des Auftrags (`<id>.wav`, `<id>.asr.json`) liegen im privaten Spool neben dem
 Audio und werden nach der Transkription, bei Abschluss, Fehler, Abbruch und Ablauf gelöscht.
-Füllwörter („äh“, „ähm“) bleiben im Entwurf (`--transcript-mode verbatim`). Ein Prompt wird
+Der Entwurf ist geglättet: Füllwörter („äh“, „ähm“) und Stotterer lässt CrispASR weg
+(`--transcript-mode clean`, `pipeline.TRANSCRIPT_MODE`; auf dem Server 11,08 % statt 12,41 % WER
+mit `verbatim`, siehe unten). Ein Prompt wird
 angenommen, aber nicht verwendet: das Modell kennt keinen.
 
 Sprachen: die 14 des Modells, `ar de el en es fr it ja ko nl pl pt vi zh`. Eine andere Sprache
