@@ -13,19 +13,40 @@ Unterschied in den Fähigkeiten zwischen REST und MCP geben"). Both ways run the
 
 tests/platform/test_mcp_registry.py refuses a request without its tool and a tool without its request."""
 import base64
+import csv
+import io
 import re
+import zipfile
 from io import BytesIO
 
 from flask import current_app, g, has_request_context, jsonify, request, url_for
 from werkzeug.exceptions import HTTPException
 
-from app import agent_tools, api_tokens
+from app import (
+    agent_tools,
+    ai_access,
+    ai_privacy,
+    api_queries,
+    api_tokens,
+    coding,
+    experimental,
+    export,
+    external,
+    geoip,
+    paradata,
+    report_jobs,
+    seal,
+    webservice,
+)
 from app.api import base as api
 from app.api.base import bp
 from app.api.registry import DOCS, SURVEY_ID, Doc, Mcp, Param
 from app.extensions import db
+from app.interview import data as interview_data
 from app.lang import de_en
-from app.models import ApiToken
+from app.models import ApiToken, Response, Survey
+from app.transcript_coding import ai as coding_ai_t
+from app.transcript_coding import base as transcript_coding
 
 # --- a tool as a request -----------------------------------------------------------------------------------------------
 
@@ -175,12 +196,44 @@ NAMES = {
     "api.audio_upload": ("upload_audio_piece", "Stück einer Tonaufnahme hochladen", "Upload a piece of a recording"),
 }
 
-# the requests with data about persons: their tools follow with the rules for an AI agent (masked, only with
-# texts:ai and where participants were told); until then they are requests only (tests/platform/test_mcp_registry.py)
-PERSONAL = frozenset({"api.data", "api.data_sav", "data_access.api_csv", "data_access.api_rds",
-                      "data_access.api_results", "data_access.api_codebook", "api.transcript", "api.transcript_txt",
-                      "api.transcript_docx", "api.audio_part", "api.coding", "api.coding_qdpx",
-                      "api.coding_qdc"})  # the category system holds anchor examples: quotes of interviews
+NAMES["data_access.api_codebook"] = ("get_codebook_csv", "Codebuch als CSV lesen", "Read the codebook as CSV")
+
+# the requests with data about persons (Ralf 2026-12-12, "Ja, mit Haken Weitergabe"): their tools give the same files,
+# but only with the tick texts:ai, only where the participants were told about the transfer to an AI agent (surveys:
+# coding.ai_informed; interviews: an analysis that allows AI suggestions, a checked transcript), only real
+# participations, without the numbers of a participation and with the texts masked. A recording cannot be masked: it
+# goes as it is, under the same conditions (said in the tick, licence.md and the privacy texts).
+DATA = {
+    "api.data": ("get_data_rows", "Datensatz lesen (geschwärzt)", "Read the data set (masked)"),
+    "data_access.api_csv": ("get_data_csv", "Datensatz als CSV lesen (geschwärzt)", "Read the data set as CSV (masked)"),
+    "data_access.api_rds": ("get_data_rds", "Datensatz als R-Datei lesen (geschwärzt)",
+                            "Read the data set as R file (masked)"),
+    "api.data_sav": ("get_data_spss", "Datensatz als SPSS-Datei lesen (geschwärzt)",
+                     "Read the data set as SPSS file (masked)"),
+    "data_access.api_results": ("get_results_tables", "Ergebnistabellen lesen (geschwärzt)",
+                                "Read the results tables (masked)"),
+}
+TRANSCRIPTS = {
+    "api.transcript": ("get_transcript", "Transkript lesen (geschwärzt)", "Read a transcript (masked)"),
+    "api.transcript_txt": ("get_transcript_text", "Transkript als Text lesen (geschwärzt)",
+                           "Read a transcript as text (masked)"),
+    "api.transcript_docx": ("get_transcript_docx", "Transkript als Word-Datei lesen (geschwärzt)",
+                            "Read a transcript as Word file (masked)"),
+    "api.audio_part": ("get_audio_part", "Teil einer Tonaufnahme lesen (nicht geschwärzt)",
+                       "Read a part of a recording (not masked)"),
+}
+CODINGS = {
+    "api.coding": ("get_coding", "Auswertung lesen (geschwärzt)", "Read an analysis (masked)"),
+    "api.coding_qdpx": ("get_coding_qdpx", "Auswertung als REFI-QDA-Projekt lesen (geschwärzt)",
+                        "Read an analysis as REFI-QDA project (masked)"),
+    "api.coding_qdc": ("get_category_system_qdc", "Kategoriensystem als REFI-QDA-Codebuch lesen (geschwärzt)",
+                       "Read the category system as REFI-QDA codebook (masked)"),
+}
+PERSONAL = frozenset({*DATA, *TRANSCRIPTS, *CODINGS})
+# what in a row of the data set points to a person: left empty for an AI agent (besides the columns of the element
+# types of PERSONAL_TYPES, the URL parameters and those of paradata, IP, seals, external sections and web services)
+HIDDEN = {"pid", "assignment_network_starts", "started", "finished", "last_active", "hauptteilnahme", "person"}
+PERSONAL_TYPES = {"geolocation", "map_marker", "personal_code", "postal_code", "voice"}
 
 # a request with a body: the arguments that carry it (the file as base64; its kind)
 BODIES = {
@@ -267,7 +320,11 @@ def _result(response, entry):
     if response.is_json:
         found = response.get_json()
         return found if isinstance(found, dict) else {"items": found}
-    body = response.get_data()
+    response.direct_passthrough = False  # a file sent from disk or a stream: read here, in this request
+    try:
+        body = response.get_data()
+    finally:
+        response.close()
     if len(body) > MOST_BYTES:
         raise agent_tools.ToolError(de_en("Die Datei ist für eine Antwort über MCP zu groß; bitte über /api/v1 laden.",
                                           "The file is too large for an answer through MCP; please fetch it through "
@@ -288,13 +345,15 @@ def _request_tool(entry):
     def run(agent, args):
         row = _token_of(agent)
         address, method, data, kind = _inner_request(entry, args)
-        kept = {k: g.get(k) for k in ("api_token", "api_scope", "coding_user")}
+        kept = {k: g.get(k) for k in ("api_token", "api_scope", "coding_user", "tool_token")}
         with current_app.test_request_context(address, method=method, data=data, content_type=kind,
                                               base_url=request.host_url if has_request_context() else None):
             g.api_token, g.api_scope, g.coding_user = row, entry.scope, agent.user
+            g.tool_token = row  # the downloads of app/data_access_page.py check this token instead of a header
             try:
                 view = current_app.view_functions[request.endpoint]
                 response = current_app.make_response(view(**request.view_args))
+                return _result(response, entry)  # read while the request (and a mask of the data set) holds
             except api.Problem as e:
                 db.session.rollback()
                 raise agent_tools.ToolError(e.detail or de_en("Nicht gefunden.", "Not found.")) from None
@@ -307,7 +366,170 @@ def _request_tool(entry):
                         g.pop(k, None)
                     else:
                         setattr(g, k, v)
-        return _result(response, entry)
+
+    return run
+
+
+def _hidden(survey):
+    """(names, prefixes) of the columns of the data set an AI agent does not get."""
+    names = set(HIDDEN) | {c for c, _ in paradata.COLUMNS + paradata.FOCUS_COLUMNS + paradata.INPUT_COLUMNS
+                           + geoip.COLUMNS + seal.COLUMNS + external.columns(survey) + webservice.columns(survey)}
+    prefixes = ["url_"]
+    for block in survey.blocks:
+        for item in block.items:
+            if item.type in PERSONAL_TYPES:
+                for column, _label in item.kind.export_columns(item):
+                    names.add(column)
+                    prefixes.append(column + "_")
+    return names, tuple(prefixes)
+
+
+def _masked_table(terms):
+    """export.AI_MASK: the rows of the data set as an AI agent gets them."""
+    def apply(survey, table):
+        names, prefixes = _hidden(survey)
+        out = []
+        for n, row in enumerate(table, start=1):
+            kept = {k: (None if k in names or k.startswith(prefixes) else ai_privacy.mask_cell(v, terms))
+                    for k, v in row.items()}
+            out.append({**kept, "resp_id": f"P{n}"})  # a placeholder of this answer only, never the number
+        return export.Table(out)
+
+    return apply
+
+
+def _refuse(de, en, **values):
+    raise agent_tools.ToolError(de_en(de, en, **values))
+
+
+def _ai_ready(agent, survey, entry):
+    """The tick texts:ai, the feature, the organisation and the token's reach (else ToolError)."""
+    if survey is None or api_tokens.reaches(_token_of(agent), agent.user, survey, entry.scope, None):
+        _refuse("Keine Befragung mit dieser Nummer, die dieses Token erreicht.",
+                "No survey with this number that this token reaches.")
+    if "texts:ai" not in agent.granted():
+        _refuse("Angaben über Personen gibt die Schnittstelle einem KI-Agenten nur mit dem Haken „Antworten und "
+                "Interviews an KI weitergeben“ (Bereich texts:ai).", "The interface gives an AI agent data about "
+                "persons only with the tick “Pass answers and interviews to AI” (scope texts:ai).")
+    if not experimental.enabled(agent_tools.FEATURE, user=agent.user):
+        _refuse("Die Weitergabe von Antworten und Interviews an KI ist für dieses Konto nicht freigeschaltet.",
+                "Passing answers and interviews to AI is not switched on for this account.")
+    if api_tokens.org_data_off(agent.user):
+        _refuse("Ihre Organisation gibt KI-Agenten keine Antworten und Interviews.",
+                "Your organisation gives AI agents no answers and interviews.")
+
+
+def _data_ready(survey):
+    if not coding.ai_informed(survey, ai_access.AGENT_DATA):
+        _refuse("Erst bestätigen, wem die Befragung gehört, oder ein Admin der Befragung, dass die Teilnehmenden über "
+                "die Übermittlung des Datensatzes an einen KI-Agenten informiert wurden: unter „Auswerten › "
+                "Kategorisieren“ beim KI-Agenten mit dem Datensatz.", "First the owner or an admin of the survey "
+                "confirms that the participants were told about the transfer of the data set to an AI agent: under "
+                "“Analysis › Categorise”, at the AI agent with the data set.")
+    count = db.session.scalar(db.select(db.func.count(Response.id)).filter_by(survey_id=survey.id, source="real"))
+    if report_jobs.offload(survey, count):
+        _refuse("Dieser Datensatz ist für eine Antwort über MCP zu groß.", "This data set is too large for an answer "
+                "through MCP.")
+    return ()
+
+
+def _interview_ready(survey, args):
+    row = api_queries.interview(survey, args.get("rid"))
+    if row is None or row.source != "real" or not coding_ai_t.checked(row):
+        _refuse("Nur geprüfte Transkripte echter Interviews gehen an einen KI-Agenten.",
+                "Only checked transcripts of real interviews go to an AI agent.")
+    allowed = [p for p in transcript_coding.projects(survey) if p.ai_allowed]
+    if not allowed:
+        _refuse("Erst in einer Auswertung „Interviews kodieren“ KI-Vorschläge erlauben.",
+                "First allow AI suggestions in an analysis “Coding interviews”.")
+    return tuple({t for p in allowed for t in coding_ai_t.mask_terms(p)} | coding_ai_t.head_names(row))
+
+
+def _coding_ready(survey, args):
+    project = api_queries.coding_project(survey, args.get("pid"))
+    if project is None or not project.ai_allowed:
+        _refuse("Erst in dieser Auswertung KI-Vorschläge erlauben.", "First allow AI suggestions in this analysis.")
+    names = set(coding_ai_t.mask_terms(project))
+    for row in interview_data.interviews(survey, source="real"):
+        names |= coding_ai_t.head_names(row)
+    return tuple(names)
+
+
+def _masked_zip(body, terms, entry):
+    """A ZIP (REFI-QDA project, results tables) with its texts masked; the places of coded passages stay right."""
+    source, out = zipfile.ZipFile(BytesIO(body)), BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as target:
+        for info in source.infolist():
+            data = source.read(info.filename)
+            name = info.filename.lower()
+            if name.endswith(".txt"):
+                data = ai_privacy.mask_text(data.decode("utf-8", "replace"), terms, keep_length=True).encode("utf-8")
+            elif name.endswith((".qde", ".xml", ".qdc")):
+                data = ai_privacy.mask_xml(data, terms)
+            elif name.endswith(".csv"):
+                rows = list(csv.reader(io.StringIO(data.decode("utf-8-sig"))))
+                text = io.StringIO()
+                csv.writer(text).writerows([[ai_privacy.mask_cell(c, terms) for c in r] for r in rows])
+                data = text.getvalue().encode("utf-8")
+            target.writestr(info, data)
+    return out.getvalue()
+
+
+def _masked_docx(body, terms):
+    """A Word file with the texts of its runs masked."""
+    source, out = zipfile.ZipFile(BytesIO(body)), BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as target:
+        for info in source.infolist():
+            data = source.read(info.filename)
+            if info.filename.startswith("word/") and info.filename.endswith(".xml"):
+                text = data.decode("utf-8")
+                data = re.sub(r"(<w:t(?: [^>]*)?>)([^<]*)(</w:t>)",
+                              lambda m: m.group(1) + ai_privacy.mask_text(m.group(2), terms) + m.group(3),
+                              text).encode("utf-8")
+            target.writestr(info, data)
+    return out.getvalue()
+
+
+def _masked(result, terms, entry):
+    """The answer of a request about persons, its texts masked (a recording as it is)."""
+    if "_resource" not in result:
+        return ai_privacy.mask_values(result, terms) if entry.endpoint not in DATA else result
+    resource = result["_resource"]
+    if "text" in resource and entry.endpoint not in DATA:
+        resource["text"] = ai_privacy.mask_xml(resource["text"].encode("utf-8"), terms).decode("utf-8") \
+            if resource["mimeType"].endswith("xml") else ai_privacy.mask_text(resource["text"], terms)
+    elif "blob" in resource and entry.endpoint in ("api.coding_qdpx", "data_access.api_results",
+                                                    "api.transcript_docx"):
+        body = base64.b64decode(resource["blob"])
+        body = _masked_docx(body, terms) if entry.endpoint == "api.transcript_docx" else _masked_zip(body, terms, entry)
+        resource["blob"] = base64.b64encode(body).decode("ascii")
+        result["file"]["bytes"] = len(body)
+    return result
+
+
+def _personal_tool(entry):
+    """The function of the tool of a request about persons: the conditions, then the request's view with the rows of
+    the data set masked (export.AI_MASK), then its answer masked."""
+    plain = _request_tool(entry)
+
+    def run(agent, args):
+        survey = db.session.get(Survey, args.get("survey_id"))
+        _ai_ready(agent, survey, entry)
+        if entry.endpoint in DATA:
+            terms = _data_ready(survey)
+            args = {**args, "source": ["real"]}  # only real participations
+        elif entry.endpoint in TRANSCRIPTS:
+            terms = _interview_ready(survey, args)
+        else:
+            terms = _coding_ready(survey, args)
+        mark = export.AI_MASK.set(_masked_table(terms))
+        try:
+            result = plain(agent, args)
+        finally:
+            export.AI_MASK.reset(mark)
+        g.agent_note = "Angaben über Personen übertragen" + (" (Tonaufnahme, nicht geschwärzt)"
+                                                             if entry.endpoint == "api.audio_part" else "")
+        return _masked(result, terms, entry)
 
     return run
 
@@ -317,10 +539,11 @@ def install(app):
     the interface are loaded (as the blueprint is registered); again for a second app of the same process, without
     change."""
     rules = {r.endpoint: r.rule for r in app.url_map.iter_rules()}
+    every = {**NAMES, **DATA, **TRANSCRIPTS, **CODINGS}
     for endpoint, entry in list(DOCS.items()):
-        if endpoint in PERSONAL or endpoint not in NAMES:
+        if endpoint not in every:
             continue
-        name, de, en = NAMES[endpoint]
+        name, de, en = every[endpoint]
         entry.mcp = Mcp(name, de, en)
         if name in agent_tools.TOOLS:
             continue
@@ -329,7 +552,8 @@ def install(app):
         agent_tools.TOOLS[name] = agent_tools.Tool(
             name, entry.en + ". The same as the request " + entry.methods[0] + " /api/v1"
             + re.sub(r"<(?:\w+:)?(\w+)>", r"{\1}", rules[endpoint].removeprefix("/api/v1")) + ".", _schema(entry),
-            api_tokens.SCOPES.get(entry.scope) or "viewer", reading, _request_tool(entry),
+            api_tokens.SCOPES.get(entry.scope) or "viewer", reading,
+            _personal_tool(entry) if endpoint in PERSONAL else _request_tool(entry),
             untrusted=reading and entry.survey, title=(de, en), scope=scope, api=endpoint, output=_output(entry))
 
 

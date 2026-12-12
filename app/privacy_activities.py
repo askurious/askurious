@@ -597,40 +597,49 @@ def _activities() -> list[dict[str, Any]]:
          "purpose": de_en("Forschende lassen einen selbst gewählten KI-Agenten (etwa einen Programmier-Assistenten) ihre "
                           "Fragebögen, Codebücher, Feldstände und mit „Daten lesen“ die Ergebnisse je Frage in Zahlen lesen, "
                           "Entwürfe und ihre Übersetzungen bearbeiten (MCP, app/mcp.py); mit dem eigenen Bereich "
-                          "„Antworttexte zum Kodieren weitergeben“ (texts:ai) auch offene Antworten und "
-                          "geprüfte Transkripte geschwärzt lesen und Kodier-Vorschläge machen, die ein Mensch übernimmt.",
+                          "„Antworten und Interviews an KI weitergeben“ (texts:ai) auch den Datensatz, offene Antworten, "
+                          "geprüfte Transkripte und Kodierungen geschwärzt lesen, mit „Tonaufnahmen lesen“ auch "
+                          "Tonaufnahmen (ungeschwärzt), und Kodier-Vorschläge machen, die ein Mensch übernimmt.",
                           "Researchers let an AI agent of their choice (such as a programming assistant) read their "
                           "questionnaires, codebooks, fieldwork counts and, with “read data”, the results per question in numbers and "
-                          "edit drafts and their translations (MCP, app/mcp.py); with the separate scope “pass on answer "
-                          "texts for coding” (texts:ai) also read open answers and checked transcripts, masked, "
-                          "and make coding suggestions a person takes over."),
-         "subjects": de_en("Forschende; mit texts:ai Teilnehmende und Interviewte (ihre Antworttexte und Transkripte)",
-                           "Researchers; with texts:ai participants and interviewees (their answer texts and transcripts)"),
+                          "edit drafts and their translations (MCP, app/mcp.py); with the separate scope “pass answers "
+                          "and interviews to AI” (texts:ai) also read the data set, open answers, checked transcripts "
+                          "and codings, masked, with “read audio recordings” also recordings (unmasked), and make "
+                          "coding suggestions a person takes over."),
+         "subjects": de_en("Forschende; mit texts:ai Teilnehmende und Interviewte (ihre Antworten, Transkripte und "
+                           "Tonaufnahmen)",
+                           "Researchers; with texts:ai participants and interviewees (their answers, transcripts and "
+                           "recordings)"),
          "data": de_en("Token je Person nur als Hash, Name, Umfang (Befragungen lesen, Entwürfe bearbeiten oder anlegen), ob Bilder erzeugt werden dürfen, gewählte "
                        "Befragungen, Ablauf, letzte Nutzung; Konto-ID; Fragebogentexte, die der Agent abruft oder "
                        "ändert; Bearbeitungsspuren (Verlauf, Anwesenheit im Editor); Protokolleintrag je Aufruf. Keine "
                        "Antworten einzelner Teilnehmender, nur Zahlen (Zählungen und zusammengefasste Ergebnisse, Zahlen "
-                       "von Teilnahmen unter 5 als „< 5“); nur mit texts:ai offene Antworten (nur echte Teilnahmen, "
-                       "E-Mail-Adressen, Telefonnummern und Webadressen unkenntlich, statt Teilnahmenummern Verweise je "
-                       "Aufruf) und Abschnitte geprüfter Transkripte (zusätzlich die Namensliste des Teams ersetzt); nie "
-                       "Kontaktdaten, Paradaten, IP-Adressen oder Tonaufnahmen; Kodier-Vorschläge bei den Antworten bzw. "
+                       "von Teilnahmen unter 5 als „< 5“); nur mit texts:ai der Datensatz und offene Antworten (nur echte "
+                       "Teilnahmen, E-Mail-Adressen, Telefonnummern und Webadressen unkenntlich, statt Teilnahmenummern "
+                       "Platzhalter je Aufruf; Paradaten, IP-Angaben, Zeitpunkte, URL-Parameter, Standort, Postleitzahl, "
+                       "persönlicher Code und Sprachaufnahmen leer), geprüfte Transkripte und Kodierungen (zusätzlich "
+                       "die Namensliste des Teams ersetzt) und, mit „Tonaufnahmen lesen“, Tonaufnahmen von Interviews "
+                       "ungeschwärzt, da sich eine Aufnahme nicht schwärzen lässt; nie Kontaktdaten; Kodier-Vorschläge bei den Antworten bzw. "
                        "Interviews; Zahl der übertragenen Texte im Protokoll; Zahl der Aufrufe je Tag und Werkzeug (aufgerufen, abgelehnt, "
                        "Fehler) ohne Person, Token oder Inhalt für die Seite „KI-Nutzung aller Konten“.",
                        "Token per person as a hash only, name, scope (read surveys, edit or create drafts), whether images may be generated, chosen surveys, expiry, last "
                        "use; account id; questionnaire texts the agent fetches or changes; editing traces (history, "
                        "presence in the editor); a log entry per call. No answers of single participants, only numbers (counts and summarised results, numbers of participations "
-                       "under 5 as “< 5”); only with texts:ai open answers (real participations only, e-mail "
-                       "addresses, phone numbers and web addresses made unrecognisable, references per call instead of "
-                       "participation numbers) and sections of checked transcripts (with the team's list of names replaced "
-                       "as well); never contact data, paradata, IP addresses or audio recordings; coding suggestions with "
+                       "under 5 as “< 5”); only with texts:ai the data set and open answers (real participations "
+                       "only, e-mail addresses, phone numbers and web addresses made unrecognisable, placeholders per "
+                       "call instead of participation numbers; paradata, IP details, times, URL parameters, location, "
+                       "postcode, personal code and voice answers empty), checked transcripts and codings (with the "
+                       "team's list of names replaced as well) and, with “read audio recordings”, recordings of "
+                       "interviews unmasked, as a recording cannot be masked; never contact data; coding suggestions with "
                        "the answers or interviews; the number of texts sent in the log; the number of calls per day and tool (called, "
                        "refused, failed) without person, token or content for the page “AI usage of all accounts”."),
          "recipients": de_en("Der Agent der Person und der KI-Anbieter, den sie für ihn wählt, auf ihre Veranlassung, "
-                             "mit texts:ai auch mit Antworttexten und Transkripten, oft außerhalb der EU; "
+                             "mit texts:ai auch mit Datensatz, Antworten, Transkripten, Kodierungen und Tonaufnahmen, oft "
+                             "außerhalb der EU; "
                              "auf Seiten der Plattform nur beim Erzeugen eines Bildes, wenn das Token es erlaubt, der Bilddienst, wie beim Knopf im "
                              "Editor; sonst schickt die Plattform nichts an ein Modell.",
                              "The person's agent and the AI provider they choose for it, at their request, with "
-                             "texts:ai also with answer texts and transcripts, often outside the EU; on the "
+                             "texts:ai also with the data set, answers, transcripts, codings and recordings, often outside the EU; on the "
                              "platform's side only the image service when an image is generated with a token that allows it, as with the button "
                              "in the editor; otherwise the platform sends nothing to a model."),
          "deletion": de_en("Token mit Widerruf, 30 Tage nach Ablauf (90 Tage), bei Passwortwechsel oder mit dem Konto; "

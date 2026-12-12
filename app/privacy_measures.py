@@ -171,7 +171,7 @@ def measures():
                    "verschlüsselt und einmal gezeigt; OAuth nur für registrierte Programme oder solche mit Metadaten-Dokument "
                    "auf einer von den Admins zugelassenen Domain (abgerufen mit derselben Prüfung gegen das eigene Netz), "
                    "nur PKCE S256, exakt registrierte Rücksprungadressen, Zustimmung je Person nach frischer Anmeldung, "
-                   "Bereiche dabei einzeln abwählbar (Antworttexte zum Kodieren nicht vorgewählt), "
+                   "Bereiche dabei einzeln abwählbar („Antworten und Interviews an KI weitergeben“ nicht vorgewählt), "
                    "Code für Minuten und einmal, Token an die genannte Schnittstelle gebunden, keine Refresh-Tokens, "
                    "kein Token ohne Person",
                    "Webhooks and programs with sign-in: webhooks only by admins of the survey, only https to public "
@@ -179,7 +179,7 @@ def measures():
                    "key encrypted and shown once; OAuth only for registered programs or those with a metadata document on "
                    "a domain the admins allowed (fetched with the same check against the own network), PKCE S256 only, "
                    "exactly registered redirect addresses, consent per person after a recent sign-in, scopes there each "
-                   "to be unticked (answer texts for coding not preselected), code for minutes "
+                   "to be unticked (“pass answers and interviews to AI” not preselected), code for minutes "
                    "and once, token bound to the interface named, no refresh tokens, no token without a person"),
              "app/webhooks.py, app/oauth.py, app/oauth_clients.py"),
             (de_en("Agenten-Schnittstelle: Token nur als Hash, nur im Header (in der Adresse abgelehnt), 90 Tage "

@@ -63,15 +63,11 @@ def test_the_scopes_mcp_names_are_those_of_its_tools(app):
 
 def test_no_difference_between_rest_and_mcp(app):
     """Ralf 2026-12-12: "Es sollte keinen Unterschied in den Fähigkeiten zwischen REST und MCP geben". Every request
-    of /api/v1 has its tool and every tool its request (app/api/tools_page.py); the requests with data about persons
-    get theirs with the rules for an AI agent (tools_page.PERSONAL)."""
+    of /api/v1 has its tool and every tool its request (app/api/tools_page.py); the tools of the requests with data about persons
+    keep the rules for an AI agent (tools_page.PERSONAL, tests/privacy/test_api_personal_tools.py)."""
     from app import api_spec
-    from app.api import tools_page
 
     for _path, _method, entry in api_spec.operations(app):
-        if entry.endpoint in tools_page.PERSONAL:
-            assert entry.mcp is None, entry.endpoint
-            continue
         assert entry.mcp is not None and entry.mcp.name in agent_tools.TOOLS, f"{entry.endpoint}: its tool is missing"
     for t in agent_tools.TOOLS.values():
         assert t.endpoint() in DOCS, f"{t.name}: its request of /api/v1 is missing (rest= or api=)"
