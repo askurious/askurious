@@ -5,7 +5,7 @@ from flask_login import current_user, login_required
 from app import wizard
 from app.extensions import db
 from app.lang import de_en, english
-from app.live.base import TYPES, _day, _qr, _survey, blocks, bp, join_url, new_vote, state, types
+from app.live.base import TYPES, _day, _qr, _survey, blocks, bp, create_vote, join_url, state, types
 from app.models import utcnow
 
 # --- list and editing -------------------------------------------------------------------------------------------
@@ -126,7 +126,7 @@ FIRST = (("single_choice", "Eine Antwort", "Auswahl aus mehreren Antworten"),
 @login_required
 def new():
     """Step 1, before the live vote exists: title, course (Projektzugehörigkeit), language of the participants."""
-    from app import flow, kind_access_web, surveys
+    from app import kind_access_web, surveys
 
     refused = kind_access_web.creation_refused(current_user, "live")  # says why
     if refused:
@@ -136,10 +136,7 @@ def new():
         lang = lang if lang in surveys.LANGUAGE_NAMES else "de-du"
         title = (" ".join(request.form.get("title", "").split())[:300]
                  or de_en("Live-Abstimmung {d}", "Live poll {d}", d=_day(utcnow())))
-        survey = new_vote(current_user, title, lang)
-        surveys._add_member(survey, current_user, current_user.name)
-        db.session.flush()
-        flow.normalize(survey)
+        survey = create_vote(current_user, title, lang)
         chosen = request.form.get("template", "")
         if chosen in templates():  # the card "Aus einer Vorlage": the questions at once, then "Fertig"
             _apply_template(survey, chosen)

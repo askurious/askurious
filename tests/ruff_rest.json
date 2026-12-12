@@ -51,8 +51,7 @@
   "SIM905": 1
  },
  "app/ainstein.py": {
-  "B905": 3,
-  "SLF001": 1
+  "B905": 3
  },
  "app/ainstein_page.py": {
   "SIM105": 1,
@@ -296,7 +295,7 @@
   "SLF001": 1
  },
  "app/diary/pages.py": {
-  "SLF001": 7
+  "SLF001": 5
  },
  "app/diary/scales.py": {
   "SLF001": 1
@@ -469,7 +468,7 @@
   "SLF001": 14
  },
  "app/interview/pages.py": {
-  "SLF001": 30
+  "SLF001": 29
  },
  "app/interview/results.py": {
   "B007": 1,
@@ -671,9 +670,6 @@
  },
  "app/live/screen_page.py": {
   "B905": 3,
-  "SLF001": 1
- },
- "app/live/setup.py": {
   "SLF001": 1
  },
  "app/live_ai.py": {
@@ -1138,7 +1134,7 @@
   "B905": 11
  },
  "app/wizard.py": {
-  "SLF001": 3
+  "SLF001": 2
  },
  "app/wizard_page.py": {
   "B905": 1,

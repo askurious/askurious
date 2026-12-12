@@ -30,10 +30,8 @@ def _survey(survey_id, need="viewer"):
 @login_required
 def new():
     """A new diary study: the consent and the demographics as entry part, one module "Moment" with one question."""
-    from app import flow, kind_access_web, surveys
-    from app.items.consent import ensure_consent_block
+    from app import kind_access_web, surveys
     from app.lang import current
-    from app.wizard import add_demographics
 
     refused = kind_access_web.creation_refused(current_user, "diary")
     if refused:
@@ -44,24 +42,8 @@ def new():
         title = " ".join(request.form.get("title", "").split())[:300] or de_en("Tagebuchstudie", "Diary survey")
         chosen = request.form.get("template", "")
         chosen = chosen if chosen in diary.DIARY_TEMPLATES else None  # the card "Aus einer Vorlage"
-        from app import study_plan
-
         # on into the setup wizard (app/wizard.py, Ralf 2026-10-27); the country from the language (DDI)
-        survey = diary.new_study(current_user, title, lang,
-                                 diary.from_template(chosen, lang) if chosen else diary.defaults(lang),
-                                 study_plan.start_plan(request.form, lang), request.form)
-        surveys._add_member(survey, current_user, current_user.name)
-        ensure_consent_block(survey, current_user)
-        # two ticks on the page, both on (Ralf, 2026-10-11): age and gender once in the entry survey, and an exit
-        # survey with one open question; the short survey "Moment" asks only how the person feels
-        if request.form.get("demographics") or chosen:
-            add_demographics(survey)
-        diary.add_mood_part(survey, lang)
-        if request.form.get("exit") or chosen:
-            diary.add_exit_part(survey, lang)
-        db.session.flush()
-        flow.normalize(survey)
-        codes = diary.make_invites(survey, diary._int(request.form.get("persons"), 20, 1, 500)) if diary.invite_only(survey) else []
+        survey, codes = diary.create_study(current_user, title, lang, request.form, chosen)
         db.session.commit()
         if codes:
             flash(de_en("{n} persönliche Codes angelegt; Sie finden sie mit ihren QR-Codes im Reiter „Datenerhebung“.",

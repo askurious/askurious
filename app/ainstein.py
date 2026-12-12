@@ -1431,7 +1431,7 @@ def build_survey(project, plan, langs, agreed, choices, demographics=None):
                     study_plan=study_plan.clean({"goal": plan["goal"], "design": plan["design"], "hypotheses": hyps,
                                                  "sample": plan["sample"]}))
     db.session.add(survey)
-    surveys._add_member(survey, current_user, current_user.name)
+    surveys.add_person(survey, current_user, current_user.name)
     ensure_consent_block(survey, current_user)
     if survey.consent_item is not None:  # as in the setup wizard: ethics vote ticked
         survey.consent_item.config = {**survey.consent_item.config, "ethics": True}

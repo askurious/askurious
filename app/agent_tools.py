@@ -45,11 +45,15 @@ from flask import abort, current_app, g, has_request_context, request, session, 
 from werkzeug.datastructures import MultiDict
 from werkzeug.exceptions import HTTPException
 
-from app import api_queries, dummy, kind_access, limits, storage, undo
+from app import api_queries, dummy, kind_access, limits, storage, surveys, undo, wizard
 from app.api_queries import UNTRUSTED_NOTE  # noqa: F401  (app/mcp.py names it here)
+from app.diary import base as diary_base
 from app.digits import is_whole
 from app.extensions import db
+from app.interview import base as interview
+from app.lang import current as current_lang
 from app.lang import de_en
+from app.live import base as live_base
 
 FEATURE = "agent"  # app/experimental.py: only the coding help (scope texts:ai) stays behind it (MCP concept E14)
 # scope of an agent token (askat_): reading; and changing drafts; and new drafts
@@ -224,7 +228,7 @@ def acting(agent):
 def call(agent, name, arguments):
     """Run tool `name` for `agent`; returns its result (a dict). Raises ToolError for a refusal; KeyError for an
     unknown tool (or one the token's scope does not offer)."""
-    from app import experimental, limits
+    from app import experimental
 
     found = TOOLS.get(name)
     if found is None or found not in available(agent):
@@ -311,15 +315,25 @@ def _survey(agent, survey_id, need):
     return survey
 
 
-def _draft(survey):
-    """Write tools work on the questionnaire of a draft, not on a live vote (its own page)."""
+def _draft(survey, live=False):
+    """Write tools work on the questionnaire of a draft. A live vote (Ralf 2026-12-12: "Ja, wenn gerade nicht live")
+    takes the tools of its questions and slides (`live`: add, change, move, delete, undo, a batch of these), the same
+    views its own page calls, but nothing while a run is on (live.base.live_now): participants must not see a question
+    change under their fingers; reading stays open."""
     from app.editor.base import not_draft_message
 
     if not survey.is_editable:
         raise ToolError(not_draft_message())
-    if survey.live is not None:
-        raise ToolError(de_en("Live-Abstimmungen lassen sich über die Agenten-Schnittstelle nicht bearbeiten.",
-                              "Live polls cannot be edited through the agent interface."))
+    if survey.live is not None and not live:
+        raise ToolError(de_en("Bei Live-Abstimmungen gehen über die Schnittstelle nur Fragen und Folien: add_item, "
+                              "update_item, move_item, delete_item, apply_changes mit diesen, undo und redo.",
+                              "Of a live poll the interface changes only questions and slides: add_item, update_item, "
+                              "move_item, delete_item, apply_changes with these, undo and redo."))
+    if survey.live is not None and live_base.live_now(survey):
+        raise ToolError(de_en("Die Live-Abstimmung läuft gerade (eine Frage ist auf dem Bildschirm oder ein Block läuft). "
+                              "Ändern lässt sie sich über die Schnittstelle erst, wenn die Runde beendet ist; lesen geht "
+                              "weiter.", "The live poll is running (a question is on the screen or a block is running). "
+                              "The interface changes it only once the run has ended; reading still works."))
     if survey.interview is not None:
         # a guide has its own page; the editor's views would put blocks behind its short questionnaire and
         # postscript (code review 2026-10-15, H2)
@@ -812,13 +826,17 @@ def get_item(agent, args):
 
 
 @tool("list_element_types", "List the element types that can be added (key, name, description, group). Give a "
-      "survey to leave out types it cannot take.", {"survey_id": SURVEY_ID},
+      "survey to leave out types it cannot take; of a live poll its question and slide types.", {"survey_id": SURVEY_ID},
       title=("Elementtypen auflisten", "List element types"), editor=True)
 def list_element_types(agent, args):
     from app import experimental, items
     from app.editor.base import PRESETS
 
     survey = _survey(agent, args["survey_id"], "viewer") if args.get("survey_id") is not None else None
+    if survey is not None and survey.live is not None:  # what "+ Frage" of the live vote offers
+        return {"element_types": [{"type": k, "name": str(label), "description": "", "group": "live",
+                                   "collects_answer": k not in (*live_base.CONTENT, "page_break")}
+                                  for k, label in live_base.addable(survey).items()]}
     used = {i.type for b in survey.blocks for i in b.items} if survey is not None else set()
     out = []
     for t in items.all_types():
@@ -879,9 +897,10 @@ def _done(result, **values):
     return {**values, **({"messages": notes} if notes else {})}
 
 
-def _editable(agent, args):
+def _editable(agent, args, live=False):
+    """The draft a write tool changes (role "Bearbeiten"); `live`: a tool of the questions and slides of a live vote."""
     survey = _survey(agent, args["survey_id"], "editor")
-    _draft(survey)
+    _draft(survey, live=live)
     return survey
 
 
@@ -930,8 +949,8 @@ def update_block(agent, args):
 POSITION = {"type": "integer", "description": "Place in the block, 0 = first; default: at the end."}
 
 
-def _add(agent, args, kind):
-    survey = _editable(agent, args)
+def _add(agent, args, kind, live=False):
+    survey = _editable(agent, args, live=live)
     block = _block(survey, args["block_id"])
     form = {"type": kind}
     if args.get("position") is not None:
@@ -950,7 +969,8 @@ def _add(agent, args, kind):
 
 
 @tool("add_item", "Add an element of a type (from list_element_types) to a block of a draft. Returns its number; "
-      "then get_item shows its fields and update_item fills them.",
+      "then get_item shows its fields and update_item fills them. Of a live poll: a question or slide of the types "
+      "list_element_types names for it, while no run is on.",
       {"survey_id": SURVEY_ID, "block_id": {"type": "integer"}, "type": {"type": "string"}, "position": POSITION},
       ["survey_id", "block_id", "type"], role="editor", read_only=False, title=("Element hinzufügen", "Add element"))
 def add_item(agent, args):
@@ -962,7 +982,7 @@ def add_item(agent, args):
     if kind not in {t["type"] for t in list_element_types(agent, {"survey_id": args["survey_id"]})["element_types"]}:
         raise ToolError(de_en("Unbekannter Elementtyp „{kind}“; die Typen nennt list_element_types.",
                               "Unknown element type “{kind}”; list_element_types names the types.", kind=kind))
-    return _add(agent, args, kind)
+    return _add(agent, args, kind, live=True)
 
 
 @tool("insert_construct", "Insert a construct of the toolbox (key from list_constructs) into a block of a draft, with "
@@ -992,7 +1012,7 @@ def insert_construct(agent, args):
        "base": {"type": "string"}, "lang": LANG},
       ["survey_id", "item_id", "fields"], role="editor", read_only=False, title=("Element ändern", "Change element"))
 def update_item(agent, args):
-    survey = _editable(agent, args)
+    survey = _editable(agent, args, live=True)
     item = _item(survey, args["item_id"])
     _not_consent(survey, item)
     if _withheld(item):
@@ -1034,7 +1054,7 @@ def update_item(agent, args):
        "direction": {"type": "string", "enum": ["up", "down", "prev_block", "next_block"]}},
       ["survey_id", "item_id"], role="editor", read_only=False, title=("Element verschieben", "Move element"))
 def move_item(agent, args):
-    survey = _editable(agent, args)
+    survey = _editable(agent, args, live=True)
     item = _item(survey, args["item_id"])
     if args.get("block_id") is not None:
         block = _block(survey, args["block_id"])
@@ -1061,7 +1081,7 @@ def move_item(agent, args):
 def delete_item(agent, args):
     from app import answer_lock
 
-    survey = _editable(agent, args)
+    survey = _editable(agent, args, live=True)
     item = _item(survey, args["item_id"])
     _not_consent(survey, item)
     confirmed = args.get("answers_confirmed") is True
@@ -1076,10 +1096,11 @@ def delete_item(agent, args):
 
 def _undoable(agent, args):
     """The survey whose last step the agent takes back: a draft questionnaire as _editable, or a draft interview guide
-    (its tools write steps of the agent too, _guide_draft); a running guide or a live poll stays closed."""
+    (its tools write steps of the agent too, _guide_draft) or a live poll while no run is on (_draft); a running
+    guide stays closed."""
     survey = _survey(agent, args["survey_id"], "editor")
     if survey.interview is None or survey.live is not None:
-        _draft(survey)
+        _draft(survey, live=True)
     elif not survey.is_editable:
         from app.editor.base import not_draft_message
 
@@ -1089,7 +1110,6 @@ def _undoable(agent, args):
 
 def _own_step(agent, args, again):
     """Take back (again: redo) the newest step of the person's history, if this token made it."""
-    from app import undo
     from app.models import EditStep
 
     survey = _undoable(agent, args)
@@ -1210,7 +1230,7 @@ def _back(agent, survey, key):
            "required": ["tool"], "additionalProperties": False}}},
       ["survey_id", "changes"], role="editor", read_only=False, title=("Mehrere Änderungen", "Several changes"))
 def apply_changes(agent, args):
-    survey = _editable(agent, args)
+    survey = _editable(agent, args, live=True)
     changes = args["changes"]
     if not changes or len(changes) > BATCH_MAX:
         raise ToolError(de_en("Eine Liste von 1 bis {n} Änderungen, bitte.", "A list of 1 to {n} changes, please.",
@@ -1275,40 +1295,67 @@ def dummy_progress(agent, args):
 
 def _language_names():
     """The languages a survey can have (create_survey, add_language)."""
-    from app.surveys import LANGUAGE_NAMES
-
-    return LANGUAGE_NAMES
+    return surveys.LANGUAGE_NAMES
 
 
-@tool("create_survey", "Create a new, empty draft questionnaire under your account: the consent block, the standard "
-      "demographics and one empty block, as the button \"New survey\" makes them. Returns its number. Needs a token with "
-      "the scope \"create\" that is not limited to a list of surveys, and the right to create surveys.",
-      {"title": {"type": "string"}, "description": {"type": "string"}, "research_question": {"type": "string"},
+# the kinds create_survey makes (Ralf 2026-12-12, E6) and the type of each in kind_access
+KINDS = {"survey": "survey", "diary": "diary", "interview_guide": "interview", "live_poll": "live"}
+
+
+def _new_of_kind(agent, kind, args, lang):
+    """A new diary study, interview guide or live poll as its own form "Neu" makes it (diary.create_study,
+    interview.create_guide, live.create_vote), in `lang` or the person's language."""
+    title = " ".join((args.get("title") or "").split())[:300]
+    if not title:
+        raise ToolError(de_en("Bitte einen Titel angeben.", "Please give a title."))
+    first = "en" if current_lang() == "en" else "de"
+    form = MultiDict({k: args[k] for k in ("description", "research_question") if args.get(k)})
+    if kind == "live_poll":
+        return live_base.create_vote(agent.user, title, lang or ("en" if first == "en" else "de-du"))
+    if kind == "interview_guide":
+        return interview.create_guide(agent.user, title, lang or first, form)
+    form.update({"demographics": "1", "exit": "1"})  # both ticks of the page are on (Ralf, 2026-10-11)
+    return diary_base.create_study(agent.user, title, lang or first, form)[0]
+
+
+@tool("create_survey", "Create a new draft under your account. kind survey (default): a questionnaire with the consent "
+      "block, the standard demographics and one empty block, as the button \"New survey\" makes it; diary: a diary "
+      "study with entry survey, the short survey \"Moment\" and exit survey; interview_guide: an empty interview guide "
+      "(get_guide, add_guide_topic); live_poll: a live poll with one empty block (add_item with the types "
+      "list_element_types names for it). Returns its number. Needs a token with the scope surveys:create that is not "
+      "limited to a list of surveys, and the right to create that kind.",
+      {"title": {"type": "string"}, "kind": {"type": "string", "enum": list(KINDS)},
+       "description": {"type": "string"}, "research_question": {"type": "string"},
        "language": {"type": "string", "description": "Language of the survey, e.g. de or en; default: yours."}},
       ["title"], read_only=False, scope="surveys:create", title=("Befragung anlegen", "Create survey"))
 def create_survey(agent, args):
-    from app import kind_access, limits, wizard
-
-    if not kind_access.may_create(agent.user, "survey"):
-        raise ToolError(de_en("Dieses Konto darf keine eigenen Befragungen anlegen.",
-                              "This account may not create surveys of its own."))
+    kind = args.get("kind") or "survey"
+    if kind not in KINDS:
+        raise ToolError(de_en("Unbekannte Art „{kind}“; möglich: {names}.", "Unknown kind “{kind}”; possible: {names}.",
+                              kind=kind, names=", ".join(KINDS)))
+    if not kind_access.may_create(agent.user, KINDS[kind]):
+        raise ToolError(de_en("Dieses Konto darf solche Befragungen nicht anlegen.",
+                              "This account may not create surveys of this kind."))
     lang = args.get("language")
-    if lang is not None and lang not in _language_names():
+    if lang is not None and lang not in surveys.LANGUAGE_NAMES:
         raise ToolError(de_en("Die Sprache „{lang}“ gibt es nicht.", "There is no language “{lang}”.", lang=lang))
     if not limits.allow_agent_cost("survey", agent.user.id, count=False):
         raise ToolError(de_en("Über die Agenten-Schnittstelle sind heute keine weiteren Befragungen möglich.",
                               "No more surveys can be created through the agent interface today."))
-    form = MultiDict({k: args[k] for k in ("title", "description", "research_question") if args.get(k)})
-    if lang is not None:
-        form.setlist("languages", [lang])
-        form["default_language"] = lang
-    survey, error = wizard.make_survey(form)
-    if error:
-        raise ToolError(_plain(error))
+    if kind == "survey":
+        form = MultiDict({k: args[k] for k in ("title", "description", "research_question") if args.get(k)})
+        if lang is not None:
+            form.setlist("languages", [lang])
+            form["default_language"] = lang
+        survey, error = wizard.make_survey(form)
+        if error:
+            raise ToolError(_plain(error))
+    else:
+        survey = _new_of_kind(agent, kind, args, lang)
     limits.allow_agent_cost("survey", agent.user.id)  # counted once it exists
     db.session.commit()
     g.audit_survey = survey
-    return {"survey_id": survey.id, "title": survey.title, "languages": list(survey.languages),
+    return {"survey_id": survey.id, "kind": kind, "title": survey.title, "languages": list(survey.languages),
             "blocks": [{"block_id": b.id, "titles": b.titles} for b in survey.blocks]}
 
 
@@ -1577,8 +1624,6 @@ def _update_image(survey, item, fields, query):
       ["survey_id", "item_id"], role="editor", read_only=False, consequential=True, images=True, scope="images",
       title=("Bild erzeugen", "Generate image"))
 def generate_image(agent, args):
-    from app import limits
-
     survey = _editable(agent, args)
     item = _item(survey, args["item_id"])
     config = item.config or {}
@@ -1685,8 +1730,6 @@ def get_guide(agent, args):
 
 def _guide_draft(agent, args):
     """The guide of a write tool: a draft, with the role "Bearbeiten"; one undo step per call (undo.begin)."""
-    from app import undo
-
     survey = get_guide_survey(agent, args["survey_id"], "editor")
     if not survey.is_editable:
         from app.editor.base import not_draft_message
@@ -1696,7 +1739,6 @@ def _guide_draft(agent, args):
 
 
 def _topic(survey, block_id):
-    from app.interview import base as interview
 
     block = _block(survey, block_id)
     if interview.part(block) != "guide":
@@ -1705,7 +1747,6 @@ def _topic(survey, block_id):
 
 
 def _guide_question(survey, item_id):
-    from app.interview import base as interview
 
     item = _item(survey, item_id)
     if item.type != "guide_question" or interview.part(item.block) != "guide":
@@ -1737,9 +1778,6 @@ def _rows(args, key):
       {"survey_id": SURVEY_ID, "title": GUIDE_TEXT}, ["survey_id"], role="editor", read_only=False, editor=True,
       scope="surveys:write")
 def add_guide_topic(agent, args):
-    from app import undo
-    from app.interview import base as interview
-
     survey, step = _guide_draft(agent, args)
     new, n = interview.add_guide_block(survey)
     title = _text(args.get("title"), "title", 200)
@@ -1754,9 +1792,6 @@ def add_guide_topic(agent, args):
       {"survey_id": SURVEY_ID, "block_id": {"type": "integer"}, "title": GUIDE_TEXT},
       ["survey_id", "block_id", "title"], role="editor", read_only=False, editor=True, scope="surveys:write")
 def rename_guide_topic(agent, args):
-    from app import undo
-    from app.interview import base as interview
-
     survey, step = _guide_draft(agent, args)
     block = _topic(survey, args["block_id"])
     title = _text(args["title"], "title", 200)
@@ -1774,9 +1809,6 @@ def rename_guide_topic(agent, args):
        "aspects": TEXT_ROWS, "keep": TEXT_ROWS, "probes": TEXT_ROWS},
       ["survey_id", "block_id", "question"], role="editor", read_only=False, editor=True, scope="surveys:write")
 def add_guide_question(agent, args):
-    from app import undo
-    from app.interview import base as interview
-
     survey, step = _guide_draft(agent, args)
     block = _topic(survey, args["block_id"])
     new = interview.add_question(survey, block, _text(args["question"], "question"), _text(args.get("hint"), "hint"),
@@ -1790,9 +1822,6 @@ def add_guide_question(agent, args):
       {"survey_id": SURVEY_ID, "item_id": {"type": "integer"}, "question": GUIDE_TEXT, "when": GUIDE_TEXT},
       ["survey_id", "item_id", "question"], role="editor", read_only=False, editor=True, scope="surveys:write")
 def add_guide_subquestion(agent, args):
-    from app import undo
-    from app.interview import base as interview
-
     survey, step = _guide_draft(agent, args)
     item = _guide_question(survey, args["item_id"])
     main = dict(interview.outline(item.block))[item] or item
@@ -1809,9 +1838,6 @@ def add_guide_subquestion(agent, args):
        "when": GUIDE_TEXT, "core": {"type": "boolean"}, "minutes": {"type": "integer"}},
       ["survey_id", "item_id"], role="editor", read_only=False, editor=True, scope="surveys:write")
 def update_guide_question(agent, args):
-    from app import undo
-    from app.interview import base as interview
-
     survey, step = _guide_draft(agent, args)
     item = _guide_question(survey, args["item_id"])
     minutes = args.get("minutes")
@@ -1828,9 +1854,6 @@ def update_guide_question(agent, args):
       {"survey_id": SURVEY_ID, "item_id": {"type": "integer"}}, ["survey_id", "item_id"], role="editor",
       read_only=False, consequential=True, editor=True, scope="surveys:write")
 def delete_guide_question(agent, args):
-    from app import undo
-    from app.interview import base as interview
-
     survey, step = _guide_draft(agent, args)
     item = _item(survey, args["item_id"])
     if interview.part(item.block) != "guide":
@@ -2158,7 +2181,7 @@ OUTPUTS = {
     "redo": answer({"redone": STR}),
     "generate_dummies": answer({"survey_id": INT, "requested": INT, **{"state": TEXT_OR_NONE, "failed_with": TEXT_OR_NONE, "dummy_participations": INT, "most": INT_OR_NONE}}),
     "dummy_progress": answer({"survey_id": INT, **{"state": TEXT_OR_NONE, "failed_with": TEXT_OR_NONE, "dummy_participations": INT, "most": INT_OR_NONE}}),
-    "create_survey": answer({"survey_id": INT, "title": STR, "languages": ARR, "blocks": ARR}),
+    "create_survey": answer({"survey_id": INT, "kind": STR, "title": STR, "languages": ARR, "blocks": ARR}),
     "update_survey": answer({"survey_id": INT, "title": STR}, MESSAGES),
     "add_language": answer({"survey_id": INT, "languages": ARR}, MESSAGES),
     "set_image_style": answer({"survey_id": INT, "style": STR}, MESSAGES),
