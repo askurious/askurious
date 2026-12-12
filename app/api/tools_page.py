@@ -449,11 +449,15 @@ def _data_ready(survey):
                 "Kategorisieren“ beim KI-Agenten mit dem Datensatz.", "First the owner or an admin of the survey "
                 "confirms that the participants were told about the transfer of the data set to an AI agent: under "
                 "“Analysis › Categorise”, at the AI agent with the data set.")
-    count = db.session.scalar(db.select(db.func.count(Response.id)).filter_by(survey_id=survey.id, source="real"))
-    if report_jobs.offload(survey, count):
-        _refuse("Dieser Datensatz ist für eine Antwort über MCP zu groß.", "This data set is too large for an answer "
-                "through MCP.")
     return ()
+
+
+def _as_job(survey):
+    """Whether the data set runs as a job (as for /api/v1): not while the job itself runs it (agent_tools.start_data_job)."""
+    if g.get("agent_job"):
+        return False
+    count = db.session.scalar(db.select(db.func.count(Response.id)).filter_by(survey_id=survey.id))
+    return report_jobs.offload(survey, count)
 
 
 def _interview_ready(survey, args):
@@ -540,6 +544,11 @@ def _personal_tool(entry):
         _ai_ready(agent, survey, entry)
         if entry.endpoint in DATA:
             terms = _data_ready(survey)
+            if _as_job(survey):  # computed by the container "jobs" with the same checks and masks, then a link
+                found = agent_tools.start_data_job(agent, _token_of(agent).id, entry.mcp.name, args, survey)
+                if "download" in found:
+                    g.agent_note = "Angaben über Personen übertragen (Auftrag)"
+                return found
             args = {**args, "source": ["real"]}  # only real participations
         elif entry.endpoint in TRANSCRIPTS:
             terms = _interview_ready(survey, args)
@@ -552,7 +561,10 @@ def _personal_tool(entry):
             export.AI_MASK.reset(mark)
         g.agent_note = "Angaben über Personen übertragen" + (" (Tonaufnahme, nicht geschwärzt)"
                                                              if entry.endpoint == "api.audio_part" else "")
-        return _deliver(agent, _masked(result, terms, entry))  # masked first, then inline or as a link
+        result = _masked(result, terms, entry)
+        if g.get("agent_job"):  # in the job: the file as it is, kept for the token there (agent_tools.start_data_job)
+            return result
+        return _deliver(agent, result)  # masked first, then inline or as a link
 
     return run
 

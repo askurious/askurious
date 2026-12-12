@@ -623,7 +623,10 @@ def _activities() -> list[dict[str, Any]]:
                        "Interviews; Zahl der übertragenen Texte im Protokoll; Zahl der Aufrufe je Tag und Werkzeug (aufgerufen, abgelehnt, "
                        "Fehler) ohne Person, Token oder Inhalt für die Seite „KI-Nutzung aller Konten“; eine Datei, die für "
                        "eine Antwort zu groß ist (über 8 MB), bis zu 15 Minuten auf der Plattform, so wie der Agent sie "
-                       "bekäme (also ebenso geschwärzt), zum einmaligen Abholen mit demselben Token.",
+                       "bekäme (also ebenso geschwärzt), zum einmaligen Abholen mit demselben Token; ein großer "
+                       "Datensatz, der als Auftrag läuft, geschwärzt im Auftrag berechnet und bis zu einer Stunde "
+                       "bereitgehalten, bis der Agent erneut fragt (der Auftrag nennt Befragung, Konto, Token-Nummer und "
+                       "Aufruf, nie das Token).",
                        "Token per person as a hash only, name, scope (read surveys, edit or create drafts), whether images may be generated, chosen surveys, expiry, last "
                        "use; account id; questionnaire texts the agent fetches or changes; editing traces (history, "
                        "presence in the editor); a log entry per call. No answers of single participants, only numbers (counts and summarised results, numbers of participations "
@@ -636,7 +639,9 @@ def _activities() -> list[dict[str, Any]]:
                        "the answers or interviews; the number of texts sent in the log; the number of calls per day and tool (called, "
                        "refused, failed) without person, token or content for the page “AI usage of all accounts”; a file "
                        "too large for an answer (over 8 MB) for up to 15 minutes on the platform, as the agent would get "
-                       "it (so masked in the same way), to be fetched once with the same token."),
+                       "it (so masked in the same way), to be fetched once with the same token; a large data set that "
+                       "runs as a job computed masked in the job and kept for up to an hour until the agent asks again "
+                       "(the job names the survey, the account, the token's number and the call, never the token)."),
          "recipients": de_en("Der Agent der Person und der KI-Anbieter, den sie für ihn wählt, auf ihre Veranlassung, "
                              "mit texts:ai auch mit Datensatz, Antworten, Transkripten, Kodierungen und Tonaufnahmen, oft "
                              "außerhalb der EU; "
@@ -648,10 +653,12 @@ def _activities() -> list[dict[str, Any]]:
                              "in the editor; otherwise the platform sends nothing to a model."),
          "deletion": de_en("Token mit Widerruf, 30 Tage nach Ablauf (90 Tage), bei Passwortwechsel oder mit dem Konto; "
                            "Protokoll nach 365 Tagen; Verlauf nach 7 Tagen; Zahl der Aufrufe je Werkzeug nach 400 Tagen; "
-                           "eine zu große Datei mit dem Abholen, spätestens nach 15 Minuten.",
+                           "eine zu große Datei mit dem Abholen, spätestens nach 15 Minuten; die Datei eines Auftrags "
+                           "spätestens eine Stunde nach seinem Ende, die Zeile des Auftrags nach 30 Tagen.",
                            "Token when revoked, 30 days after expiry (90 days), on a password change or with the account; "
                            "log after 365 days; history after 7 days; number of calls per tool after 400 days; a file too "
-                           "large for an answer when fetched, at the latest after 15 minutes."),
+                           "large for an answer when fetched, at the latest after 15 minutes; the file of a job at the "
+                           "latest an hour after it ended, the row of the job after 30 days."),
          "controller": owner,
          "basis": de_en("Art. 6 Abs. 1 lit. b DSGVO (Nutzungsbedingungen Abschnitt 6)",
                         "Art. 6 (1) (b) GDPR (terms of use section 6)")},
