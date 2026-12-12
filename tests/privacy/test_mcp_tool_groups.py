@@ -34,13 +34,13 @@ def test_without_a_choice_all_tools_as_before(app, client, survey):
     api = app.test_client()
     everything = _names(_rpc(api, token, "tools/list"))
     assert {"list_surveys", "add_item", "get_guide", "generate_dummies"} <= everything
-    assert _names(_rpc(api, token, "tools/list", path="/mcp?tools=read,design,guide,test,data")) == everything
+    assert _names(_rpc(api, token, "tools/list", path="/mcp?tools=read,design,guide,test,data,interviews")) == everything
 
 
 def test_the_choice_narrows_the_list_in_both_versions(app, client, survey):
     token = _all_scopes(client)
     api = app.test_client()
-    read = set(agent_tools.GROUPS["read"][2])
+    read = set(agent_tools.GROUPS["read"][2]) - {"get_monitoring"}  # only a token of an admin with monitoring:read
     assert _names(_rpc(api, token, "tools/list", path="/mcp?tools=read")) == read
     assert _names(_modern(api, token, "tools/list", path="/mcp?tools=read")) == read
     both = _names(_rpc(api, token, "tools/list", path="/mcp?tools=lesen,%20Entwerfen"))   # German names, spaces, case

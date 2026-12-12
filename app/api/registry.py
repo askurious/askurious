@@ -13,7 +13,7 @@ the handbook names the tool beside the request. tests/platform/test_mcp_registry
 neither such an entry nor an editor tool, and an entry whose tool is missing."""
 from dataclasses import dataclass, field
 
-VERSION = "1.7.0"  # of the interface; a request added raises the minor version (in v1 only adding, E11)
+VERSION = "1.8.0"  # of the interface; a request added raises the minor version (in v1 only adding, E11)
 
 
 @dataclass(frozen=True)

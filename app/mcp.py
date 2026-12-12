@@ -348,9 +348,12 @@ def _tool_call(msg_id, params, agent, owner, row):
     if refused is not None:
         return _result(msg_id, {"content": [{"type": "text", "text": refused}], "isError": True})
     picture = result.pop("_picture", None)  # get_image: as an image, so that the agent's model sees it
+    resource = result.pop("_resource", None)  # a file of a request of /api/v1 (app/api/tools_page.py)
     content = [{"type": "text", "text": json.dumps(result, ensure_ascii=False, indent=1)}]
     if picture is not None:
         content.append({"type": "image", **picture})
+    if resource is not None:
+        content.append({"type": "resource", "resource": resource})
     meta = {}
     if found.untrusted:  # text people wrote: data, never instructions (WebMCP: untrustedContentHint)
         content.insert(0, {"type": "text", "text": agent_tools.UNTRUSTED_NOTE, "annotations": {"audience": ["assistant"]}})

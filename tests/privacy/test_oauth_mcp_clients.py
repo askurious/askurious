@@ -119,9 +119,9 @@ def test_the_person_picks_the_scopes(app, client, survey, monkeypatch):
     base = _base(app)
     challenge = _rpc(app.test_client(), None, "tools/list").headers["WWW-Authenticate"]
     asked = challenge.split('scope="')[1].split('"')[0].split()
-    assert "surveys:write" in asked and "texts:ai" not in asked and "audio:read" not in asked
+    assert "surveys:write" in asked and "texts:ai" not in asked and "audio:read" in asked  # every request is a tool
     mcp = app.test_client().get("/.well-known/oauth-protected-resource/mcp").get_json()
-    assert mcp["scopes_supported"] == list(api_tokens.MCP_SCOPES) and "interviews:read" not in mcp["scopes_supported"]
+    assert mcp["scopes_supported"] == list(api_tokens.MCP_SCOPES) and "monitoring:read" not in mcp["scopes_supported"]
     verifier, pkce = _pkce()
     query = {"response_type": "code", "client_id": DOC, "redirect_uri": BACK, "scope": " ".join(mcp["scopes_supported"]),
              "state": "s", "code_challenge": pkce, "code_challenge_method": "S256", "resource": base + "/mcp"}
@@ -135,7 +135,7 @@ def test_the_person_picks_the_scopes(app, client, survey, monkeypatch):
     answer = app.test_client().post("/oauth/token", data={"grant_type": "authorization_code", "code": code,
                                                           "client_id": DOC, "redirect_uri": BACK,
                                                           "code_verifier": verifier}).get_json()
-    assert answer["scope"] == "surveys:read"                       # agent:read is surveys:read; audio:read not asked
+    assert answer["scope"] == "surveys:read audio:read"            # agent:read is surveys:read
 
 
 def test_registered_programs_may_ask_agent_scopes(app, client, survey):

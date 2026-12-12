@@ -17,7 +17,8 @@ def test_every_reading_tool_is_a_request_or_an_editor_tool(app):
             continue
         entry = DOCS.get(t.api)
         assert entry is not None and entry.mcp is not None and entry.mcp.name == t.name, t.name
-        assert t.scope == entry.scope and t.role == api_tokens.SCOPES[entry.scope], t.name
+        assert t.scope == (entry.scope or "any"), t.name  # the description of the interface: any token
+        assert t.role == (api_tokens.SCOPES.get(entry.scope) or "viewer"), t.name
         assert t.titles() == (entry.mcp.de, entry.mcp.en)
 
 
@@ -37,7 +38,7 @@ def test_scopes_of_tokens_on_mcp(app):
     assert api_tokens.expand(["surveys:read"]) == {"surveys:read"}
     reading = agent_tools.Agent(None, 1, "x", scopes=("surveys:read",))
     assert {t.name for t in agent_tools.available(reading)} == {
-        t.name for t in agent_tools.TOOLS.values() if t.scope == "surveys:read"}
+        t.name for t in agent_tools.TOOLS.values() if t.scope in ("surveys:read", "any")}
     before = agent_tools.Agent(None, 1, "x", agent_tools.READ)  # a token with agent:read
     assert {t.name for t in agent_tools.available(before)} == {t.name for t in agent_tools.available(reading)}
     assert all(t.read_only for t in agent_tools.available(reading))
@@ -56,8 +57,24 @@ def test_the_handbook_names_the_tool(app, lang):
 def test_the_scopes_mcp_names_are_those_of_its_tools(app):
     """/mcp describes the scopes of its tools (RFC 9728), and a 401 suggests them without texts:ai: an MCP client
     asks for what they name (probe 2026-12-03). "images" is the scope of generate_image."""
-    assert set(api_tokens.MCP_SCOPES) == {t.scope for t in agent_tools.TOOLS.values()}
+    assert set(api_tokens.MCP_SCOPES) == {t.scope for t in agent_tools.TOOLS.values()} - {"any", *api_tokens.OWN_ONLY}
     assert set(api_tokens.MCP_ASKED) == set(api_tokens.MCP_SCOPES) - {api_tokens.DATA_SCOPE}
+
+
+def test_no_difference_between_rest_and_mcp(app):
+    """Ralf 2026-12-12: "Es sollte keinen Unterschied in den Fähigkeiten zwischen REST und MCP geben". Every request
+    of /api/v1 has its tool and every tool its request (app/api/tools_page.py); the requests with data about persons
+    get theirs with the rules for an AI agent (tools_page.PERSONAL)."""
+    from app import api_spec
+    from app.api import tools_page
+
+    for _path, _method, entry in api_spec.operations(app):
+        if entry.endpoint in tools_page.PERSONAL:
+            assert entry.mcp is None, entry.endpoint
+            continue
+        assert entry.mcp is not None and entry.mcp.name in agent_tools.TOOLS, f"{entry.endpoint}: its tool is missing"
+    for t in agent_tools.TOOLS.values():
+        assert t.endpoint() in DOCS, f"{t.name}: its request of /api/v1 is missing (rest= or api=)"
 
 
 def test_every_tool_says_what_it_answers(app):
