@@ -73,7 +73,7 @@ def _query_params(found, names):
     for name, spec in found.schema["properties"].items():
         if name in names:
             continue
-        kind = spec.get("type") if spec.get("type") in ("integer", "boolean") else "string"
+        kind = spec.get("type") if spec.get("type") in ("integer", "boolean", "number") else "string"
         text = spec.get("description", name)
         out.append(Param(name, "query", kind, text, text, required=name in found.schema.get("required", []),
                          enum=tuple(spec.get("enum", ())), many=spec.get("type") == "array"))
@@ -112,11 +112,20 @@ def _from_query(found, names):
         kind, value = spec.get("type"), request.args.get(name)
         if kind == "array":
             out[name] = request.args.getlist(name)
+            if (spec.get("items") or {}).get("type") == "integer":
+                if not all(re.fullmatch(r"-?\d{1,15}", v) for v in out[name]):
+                    raise api.Problem(400, de_en("„{name}“ muss ganze Zahlen nennen.", "“{name}” must name whole "
+                                                 "numbers.", name=name))
+                out[name] = [int(v) for v in out[name]]
         elif kind == "integer":
             if not re.fullmatch(r"-?\d{1,15}", value or ""):
                 raise api.Problem(400, de_en("„{name}“ muss eine ganze Zahl sein.", "“{name}” must be a whole number.",
                                              name=name))
             out[name] = int(value)
+        elif kind == "number":
+            if not re.fullmatch(r"-?\d{1,15}(\.\d{1,15})?", value or ""):
+                raise api.Problem(400, de_en("„{name}“ muss eine Zahl sein.", "“{name}” must be a number.", name=name))
+            out[name] = float(value)
         elif kind == "boolean":
             out[name] = value in ("1", "true")
         else:

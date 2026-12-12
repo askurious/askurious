@@ -1012,9 +1012,6 @@
  "app/surveys/data.py": {
   "SLF001": 1
  },
- "app/surveys/estimates.py": {
-  "SLF001": 1
- },
  "app/surveys/exports.py": {
   "SLF001": 1
  },

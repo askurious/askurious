@@ -11,21 +11,33 @@ function, the same checks, through either door.
 - Quotas (app/quotas.py): the state of every cell with surveys:read; creating, changing and deleting a quota of a
   draft with surveys:write, through the views of the page "Quoten" (flow_page.quota_add, quota_save, quota_delete),
   with their undo step. Steering a running survey stays on the page (it needs the role admin and goes into the log).
+- Planning (app/power.py): the number of participations a test needs, the smallest effect it finds or its power,
+  with a design effect and a subgroup share as in the sample size calculator; no survey, no data.
+- Market simulator (app/simulator.py): the shares of given products (CBC, ACBC, CVA) or statements (MaxDiff) from
+  the kept results of the survey's data pool (api_queries.kept_summary, as get_results), with data:read; nothing is
+  stored, and under MIN_PERSONS persons it answers no shares (the rule of small numbers of get_results).
 """
 import json
+import math
 
 from flask import g
+from werkzeug.datastructures import MultiDict
 
-from app import comments, conditions, constructs, duplicate, kind_access, limits, quotas
+from app import api_queries, comments, conditions, constructs, duplicate, kind_access, limits, power, quotas, simulator
 from app.agent_tools import (
+    ANY,
     ARR,
     BOOL,
     INT,
+    INT_OR_NONE,
     MESSAGES,
+    NUM,
+    OBJ,
     STR,
     SURVEY_ID,
     TOOLS,
     ToolError,
+    _kinds,
     answer,
     editor_call,
     tool,
@@ -289,6 +301,156 @@ def delete_quota(agent, args):
             **({"messages": result.notes()} if result.notes() else {})}
 
 
+# --- planning: sample size and power --------------------------------------------------------------------------------
+
+ANALYSES = ("t", "u", "anova", "kw", "chi2", "r", "rho")
+SOURCES = ["Cohen, J. (1988). Statistical power analysis for the behavioral sciences (2nd ed.). Lawrence Erlbaum "
+           "Associates.", power.LEHMANN, power.BONETT_WRIGHT]
+
+
+def _plan_inputs(args):
+    analysis = args.get("analysis")
+    if analysis not in ANALYSES:
+        raise ToolError(de_en("Unbekannte Analyse; möglich: {names}.", "Unknown analysis; possible: {names}.",
+                              names=", ".join(ANALYSES)))
+    wanted, alpha = float(args.get("power") or 0.8), float(args.get("alpha") or 0.05)
+    deff, share = float(args.get("design_effect") or 1), float(args.get("subgroup_share") or 1)
+    if not (0.5 <= wanted < 1 and 0 < alpha <= 0.2 and 1 <= deff <= 20 and 0 < share <= 1):
+        raise ToolError(de_en("power 0,5 bis 0,99, alpha bis 0,2, design_effect 1 bis 20, subgroup_share über 0 bis 1.",
+                              "power 0.5 to 0.99, alpha up to 0.2, design_effect 1 to 20, subgroup_share above 0 to 1."))
+    return analysis, wanted, alpha, deff, share
+
+
+def _sizes(args):
+    sizes = args.get("sizes") or []
+    if not sizes or len(sizes) > 20 or not all(isinstance(n, int) and 0 < n <= power.MAX_N for n in sizes):
+        raise ToolError(de_en("sizes: die Fallzahlen (eine Zahl, bei t, U, ANOVA und Kruskal-Wallis je Gruppe).",
+                              "sizes: the case numbers (one number; for t, U, ANOVA and Kruskal-Wallis per group)."))
+    return sizes if len(sizes) > 1 else sizes[0]
+
+
+@tool("plan_sample_size", "Sample size and power of a planned test, as the sample size calculator and the study plan "
+      "compute them (exact power over the noncentral t, F or chi-square distribution; rank tests by their asymptotic "
+      "relative efficiency). analysis: t (two groups), u (Mann-Whitney), anova, kw (Kruskal-Wallis), chi2, r "
+      "(Pearson), rho (Spearman). solve: n (default; completed participations for the effect, then times "
+      "design_effect and divided by subgroup_share), effect (the smallest effect sizes can detect) or power (at the "
+      "effect for sizes). Effects as Cohen's d (t, u), f (anova, kw), w (chi2), r (r, rho). Two-sided tests.",
+      {"analysis": {"type": "string", "enum": list(ANALYSES)}, "solve": {"type": "string", "enum": ["n", "effect", "power"]},
+       "effect": {"type": "number"}, "power": {"type": "number"}, "alpha": {"type": "number"},
+       "groups": {"type": "integer"}, "df": {"type": "integer"},
+       "sizes": {"type": "array", "items": {"type": "integer"}, "description": "Case numbers, per group for t, u, "
+                 "anova and kw."},
+       "design_effect": {"type": "number"}, "subgroup_share": {"type": "number"}},
+      ["analysis"], title=("Stichprobe planen", "Plan sample size"), editor=True,
+      rest=("GET", "/planning/sample-size"))
+def plan_sample_size(agent, args):
+    analysis, wanted, alpha, deff, share = _plan_inputs(args)
+    m = power.measure(analysis)
+    solve, effect = args.get("solve") or "n", args.get("effect")
+    out = {"analysis": analysis, "measure": m, "solve": solve, "alpha": alpha, "power": wanted,
+           "cohen": dict(zip(("small", "medium", "large"), power.COHEN[m], strict=True)), "sources": SOURCES}
+    if solve in ("n", "power") and not power.valid_effect(analysis, effect):
+        lo, hi = power.LIMITS[m]
+        raise ToolError(de_en("effect ({m}) zwischen {lo} und {hi} angeben.", "Give effect ({m}) between {lo} and {hi}.",
+                              m=m, lo=lo, hi=hi))
+    if solve == "n":
+        n = power.needed(analysis, float(effect), wanted, alpha, args.get("groups") or 2, args.get("df") or 1)
+        total = None if n is None else math.ceil(n * deff / share - 1e-9)
+        return {**out, "effect": effect, "n": n, "design_effect": deff, "subgroup_share": share, "total_n": total}
+    sizes = _sizes(args)
+    if solve == "effect":
+        return {**out, "sizes": args["sizes"], "effect": power.detectable(analysis, sizes, wanted, alpha, args.get("df") or 1)}
+    return {**out, "sizes": args["sizes"], "effect": effect,
+            "power": power.power_at(analysis, float(effect), sizes, alpha, args.get("df") or 1)}
+
+
+# --- market simulator ------------------------------------------------------------------------------------------------
+
+MIN_PERSONS = 5  # as the results for programs and agents: under 5 persons no values ("< 5")
+
+
+def _scenario(item, args):
+    """The scenario as the page sends it (simulator: sim, sim_n, sim_<j>_<a>, sim_<j>_price, sim_none, sim_s)."""
+    form = MultiDict({"sim": str(item.id)})
+    products = args.get("products") or []
+    if item.type == "maxdiff":
+        for index in args.get("statements") or []:
+            form.add("sim_s", str(index))
+        return form
+    if not simulator.MIN_PRODUCTS <= len(products) <= simulator.MAX_PRODUCTS:
+        raise ToolError(de_en("products: {lo} bis {hi} Produkte.", "products: {lo} to {hi} products.",
+                              lo=simulator.MIN_PRODUCTS, hi=simulator.MAX_PRODUCTS))
+    form["sim_n"] = str(len(products))
+    for j, product in enumerate(products):
+        for a, level in enumerate(product.get("levels") or []):
+            if level is not None:
+                form[f"sim_{j}_{a}"] = str(level)
+        if product.get("price") is not None:
+            form[f"sim_{j}_price"] = str(product["price"])
+    if args.get("none"):
+        form["sim_none"] = "1"
+    if args.get("exponent") is not None:
+        form["sim_exp"] = str(args["exponent"])
+    return form
+
+
+def _persons(part, s):
+    """The persons the shares rest on: those of the HB result, or, under the pooled logit (one model for all), those
+    who answered the tasks (counts of the results)."""
+    if s.get("basis") == "pooled":
+        return int(((part.get("counts") or {}) if isinstance(part, dict) else {}).get("persons") or 0)
+    return int(s.get("persons") or 0)
+
+
+@tool("simulate_market_shares", "The market simulator of the results page for a CBC, ACBC, ratings-based conjoint or "
+      "MaxDiff question: shares of preference (and first choice over the HB draws) with 95 % intervals for the products "
+      "or statements given, from the kept results of the survey's data pool (hierarchical Bayes, else the pooled "
+      "logit). products: per product levels (one level index per attribute, in the order of attributes; null for the "
+      "price attribute) and price (a number within the study's prices); none: add “none of these” if the study had "
+      "it; MaxDiff: statements (2 to 10 indices). Without products the answer names attributes and levels. Nothing is "
+      "stored. Under 5 persons no shares.",
+      {"survey_id": SURVEY_ID, "item_id": {"type": "integer"},
+       "products": {"type": "array", "items": {"type": "object", "properties": {
+           "levels": {"type": "array", "items": {"type": ["integer", "null"]}}, "price": {"type": "number"}},
+           "additionalProperties": False}},
+       "none": {"type": "boolean"}, "statements": {"type": "array", "items": {"type": "integer"}},
+       "exponent": {"type": "number"}},
+      ["survey_id", "item_id"], role="editor", scope="data:read", untrusted=True,
+      title=("Marktanteile simulieren", "Simulate market shares"), editor=True,
+      rest=("POST", "/surveys/<sid:survey_id>/simulator/<int:item_id>"))
+def simulate_market_shares(agent, args):
+    survey = survey_of(agent, args["survey_id"], "editor")
+    kept, state = api_queries.kept_summary(survey)
+    if kept is None:
+        return {"survey_id": survey.id, "item_id": args["item_id"], "computed": False, "job": state,
+                "retry_after": api_queries.SUMMARY_POLL_SECONDS if state != "failed" else None}
+    entry = next((e for e in kept[0].get("items") or []
+                  if e.get("item") is not None and e["item"].id == args["item_id"]), None)
+    part = simulator.part_of(entry) if entry else None
+    if part is None or entry["item"].type not in simulator.TYPES:
+        raise ToolError(de_en("Diese Frage hat keinen Marktsimulator (CBC, ACBC, CVA oder MaxDiff mit Ergebnis).",
+                              "This question has no market simulator (CBC, ACBC, CVA or MaxDiff with a result)."))
+    item = entry["item"]
+    wanted = bool(args.get("products") or args.get("statements"))
+    s = simulator.view(item, part, _scenario(item, args) if wanted else MultiDict(), survey.default_language, None, True)
+    if s is None:
+        raise ToolError(de_en("Für diese Frage gibt es noch kein Modell.", "There is no model for this question yet."))
+    out = {"survey_id": survey.id, "item_id": item.id, "computed": True, "kind": item.type, "basis": s["basis"],
+           "persons": _persons(part, s), "error": s.get("error"), "notes": s.get("notes") or [],
+           "attributes": s.get("attributes") or [], "statements": s.get("statements") or [],
+           "price": s.get("price"), "none_offered": bool(s.get("none_offered")), "shares": []}
+    if wanted and s.get("rows") and out["persons"] >= MIN_PERSONS:
+        out["shares"] = [{"name": r["label"]["name"], "detail": r["label"].get("detail", ""), "none": r["none"],
+                          "share": round(r["share"], 4), "interval": [r["sop_lo"], r["sop_hi"]],
+                          "first_choice": r["fc"], "first_choice_interval": [r["fc_lo"], r["fc_hi"]]}
+                         for r in s["rows"]]
+    elif wanted and s.get("rows"):
+        out["error"] = de_en("Weniger als {n} Personen: keine Anteile.", "Fewer than {n} persons: no shares.",
+                             n=MIN_PERSONS)
+    return out
+
+
+NUM_OR_NONE = _kinds("number", "null")
 OUTPUTS = {
     "list_comments": answer({"survey_id": INT, "open": INT, "comments": ARR}),
     "handle_comment": answer({"comment_id": INT, "status": STR}, MESSAGES),
@@ -297,6 +459,14 @@ OUTPUTS = {
     "add_quota": answer({"quota_id": INT, "code": STR, "cells": INT}, MESSAGES),
     "update_quota": answer({"quota_id": INT, "code": STR, "cells": INT}, MESSAGES),
     "delete_quota": answer({"quota_id": INT, "deleted": BOOL}, MESSAGES),
+    "plan_sample_size": answer({"analysis": STR, "measure": STR, "solve": STR, "alpha": NUM, "power": NUM_OR_NONE,
+                                "cohen": OBJ, "sources": ARR, "effect": NUM_OR_NONE},
+                               {"n": INT_OR_NONE, "total_n": INT_OR_NONE, "design_effect": NUM, "subgroup_share": NUM,
+                                "sizes": ARR}),
+    "simulate_market_shares": answer({"survey_id": INT, "item_id": INT, "computed": BOOL},
+                                     {"job": STR, "retry_after": INT_OR_NONE, "kind": STR, "basis": ANY,
+                                      "persons": INT, "error": ANY, "notes": ARR, "attributes": ARR,
+                                      "statements": ARR, "price": ANY, "none_offered": BOOL, "shares": ARR}),
 }
 for _name, _schema in OUTPUTS.items():
     TOOLS[_name].output = _schema

@@ -117,6 +117,7 @@
 ["/api/v1/me", "api.me", ["GET"], {}, true, null],
 ["/api/v1/monitoring", "api.monitoring", ["GET"], {}, true, null],
 ["/api/v1/openapi.json", "api.openapi", ["GET"], {}, true, null],
+["/api/v1/planning/sample-size", "api.plan_sample_size", ["GET"], {}, true, null],
 ["/api/v1/surveys", "api.create_survey", ["POST"], {}, true, null],
 ["/api/v1/surveys", "api.surveys", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>", "api.survey", ["GET"], {}, true, null],
@@ -188,6 +189,7 @@
 ["/api/v1/surveys/<sid:survey_id>/redo", "api.redo", ["POST"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/results/models", "api.model_results", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/results/summary", "api.results_summary", ["GET"], {}, true, null],
+["/api/v1/surveys/<sid:survey_id>/simulator/<int:item_id>", "api.simulate_market_shares", ["POST"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/translations/<lang>", "api.translations", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/translations/<lang>", "api.translations_write", ["PUT"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/undo", "api.undo", ["POST"], {}, true, null]
