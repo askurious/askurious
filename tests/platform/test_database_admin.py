@@ -44,6 +44,20 @@ def test_page_shows_the_database_and_only_to_admins(app, client):
     assert other.get("/admin/database").status_code == 403
 
 
+def test_server_tab_always_links_the_programs(client, monkeypatch):
+    """The link to "Programme mit Anmeldung" stood only in "Sicherheit des Betriebs", which shows while a finding is
+    open (Ralf, 2026-12-12): now a block of its own with the counts, also without any finding."""
+    from app.admin import base
+
+    monkeypatch.setattr(base, "_operation_security", lambda app: {"admin_totp": True, "keys": [], "skipped": []})
+    page = client.get("/admin/database").get_data(as_text=True)
+    assert 'id="sicherheit"' not in page
+    assert 'id="programme"' in page and 'href="/admin/programs"' in page
+    assert "Registrierte Programme: 0 · zugelassene Domains: 0" in page
+    client.post("/admin/programs/domains", data={"domain": "claude.ai"})
+    assert "zugelassene Domains: 1" in client.get("/admin/database").get_data(as_text=True)
+
+
 @pytest.mark.skipif(bool(PG_URL), reason="the page offers the move only while the app runs on SQLite")
 def test_check_names_what_is_missing_and_never_echoes_the_password_in_errors(client):
     page = client.post("/admin/database", data={"action": "check", "host": "", "name": "x", "user": "u"}).get_data(as_text=True)

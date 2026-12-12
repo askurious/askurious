@@ -554,8 +554,17 @@ def database():
                            ip=_ip_part(),
                            mail_status=_mail_status(),
                            security=admin._operation_security(app),
+                           programs=_programs_count(),
                            update=updates.overview(app.config.get("CONTAINER_STATS"), _deployed_at()),
                            update_actions=updates.actions(app.config, current_user))
+
+
+def _programs_count():
+    """How many programs are registered and how many domains allowed, for the block "Programme mit Anmeldung"."""
+    from app.models import OAuthClient, OAuthDomain
+
+    return {"clients": db.session.scalar(db.select(db.func.count(OAuthClient.id))) or 0,
+            "domains": db.session.scalar(db.select(db.func.count(OAuthDomain.id))) or 0}
 
 
 @bp.route("/database/update/check", methods=["POST"])
