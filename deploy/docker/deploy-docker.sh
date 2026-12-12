@@ -42,6 +42,8 @@
 # A deploy whose code brings a migration the server lacks runs the tests once more against PostgreSQL in a container
 # of the server's database image (tools/pg_suite.py; Docker on this machine, on Windows in WSL; PG_SUITE_IMAGE names
 # another image).
+# Before anything restarts, restart.sh checks that the transcription image is built from this code and starts with it
+# (transcribe/check-image.sh) and stops otherwise; TRANSCRIBE_BUILD=1 builds it there first (transcribe/build.sh).
 # A deploy whose code brings migrations dumps the database first (restart.sh, backup.sh before-deploy); a failed
 # container start says so in Slack (alarm.sh).
 set -euo pipefail
@@ -412,7 +414,7 @@ SQL
     echo \"    restored: \$(wc -l < ~/rename-counts-after.txt) tables, every count equal\""
 fi
 "${SSH[@]}" "set -e; if docker image inspect askurious:latest >/dev/null 2>&1; then docker tag askurious:latest askurious:previous; fi
-  FORCE_ROLLING='${FORCE_ROLLING:-}' ALL_AT_ONCE='${ALL_AT_ONCE:-}' bash ~/$DIR/deploy/docker/restart.sh && docker image prune -f >/dev/null"
+  FORCE_ROLLING='${FORCE_ROLLING:-}' ALL_AT_ONCE='${ALL_AT_ONCE:-}' TRANSCRIBE_BUILD='${TRANSCRIBE_BUILD:-}' bash ~/$DIR/deploy/docker/restart.sh && docker image prune -f >/dev/null"
 
 echo "==> Crontab: database dump and uploads every four hours from 02:30 (backup.sh), maintenance window Sunday 04:30 (maintenance.sh),"
 echo "    the containers' load every minute (container-stats.sh; when it stops, Administration > Server says so),"

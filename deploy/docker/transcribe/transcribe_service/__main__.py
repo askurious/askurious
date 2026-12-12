@@ -23,8 +23,10 @@ def cpu_features_missing(cpuinfo="/proc/cpuinfo"):
     return [name for name in ("avx2", "fma", "f16c") if name not in flags]
 
 
-def main():
-    os.umask(0o077)
+def preflight():
+    """The settings, models and CPU the service needs, checked without starting it: SystemExit with the reason.
+    deploy/docker/transcribe/check-image.sh runs it in a container of its own before a deploy replaces the running
+    service (deploy 2026-12-12). Returns the settings and the models' manifest."""
     settings = Settings.environment()
     if (len(settings.token) < 32 or not 1 <= settings.threads <= 8 or not 60 <= settings.max_seconds <= 21600
             or not 1 <= settings.workers <= 4 or not 1 <= settings.max_pending <= 32
@@ -46,6 +48,12 @@ def main():
     if missing:
         raise SystemExit("This CPU lacks " + ", ".join(missing) + ", which the transcription program was built for "
                          "(transcribe/Dockerfile, GGML_FLAGS).")
+    return settings, data
+
+
+def main():
+    os.umask(0o077)
+    settings, data = preflight()
     from .integrity import problems
 
     wrong = problems(settings.models, data)  # only the hashed models may load (osv-accepted.txt)
