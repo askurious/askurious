@@ -185,6 +185,15 @@ def _pkce(verifier):
     return base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
 
 
+def redeem(code):
+    """The row of the code (its columns), deleted in one statement: DELETE ... RETURNING, so of two requests with the
+    same code at once only the one whose statement deleted the row gets it (PostgreSQL makes the second wait and then
+    finds nothing; SQLite writes one after the other). None for an unknown or used code."""
+    return db.session.execute(
+        db.delete(OAuthCode).where(OAuthCode.code_hash == once_hash(code))
+        .returning(*OAuthCode.__table__.columns).execution_options(synchronize_session=False)).first()
+
+
 def exchange(form):
     """The token for a code (grant_type=authorization_code): (ApiToken row, token). The code is used up either way.
     Part of the caller's transaction. Raises Refused."""
@@ -193,10 +202,9 @@ def exchange(form):
 
     if form.get("grant_type") != "authorization_code":
         raise Refused("unsupported_grant_type", "grant_type=authorization_code")
-    row = db.session.scalar(db.select(OAuthCode).filter_by(code_hash=once_hash(form.get("code") or "")))
+    row = redeem(form.get("code") or "")
     if row is None:
         raise Refused("invalid_grant", "unknown or used code")
-    db.session.delete(row)
     found = db.session.get(OAuthClient, row.client_id)
     verifier = form.get("code_verifier") or ""
     if (found is None or not found.active or form.get("client_id") not in (found.client_id, found.metadata_url)

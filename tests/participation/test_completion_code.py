@@ -111,14 +111,23 @@ def test_check_warns_when_the_link_skips_the_end_page(app, client, survey):
         assert not panel.code_check(db.session.get(Survey, 1))
 
 
-def test_file_export_import_and_duplicate_keep_the_code(app, client, survey):
+def test_file_export_import_and_duplicate_leave_the_code_out(app, client, survey):
+    """The code is a secret between the survey and its pool, like the signature key (2026-12-12): a survey file and a
+    copy do not carry it, reading one in or copying says to enter it again, and an older file with a code is not
+    taken."""
     save(client, CODE)
+    body = client.get("/surveys/1/export/survey.json").data.decode()
+    assert CODE not in body and '"completion_code_set": true' in body
     with app.app_context():
-        cfg, _ = transfer._panel({"completion_code": f" {CODE}\n"}, [])
-        assert cfg["completion_code"] == CODE
-        assert transfer._panel({"completion_code": "x" * 200}, [])[0] is None              # too long: left out
+        notes = []
+        cfg, _ = transfer._panel({"completion_code": f" {CODE}\n", "redirects": {"completed": ""}}, notes)
+        assert cfg is None and any("Abschlusscode" in n for n in notes)             # an older file: not taken
+        notes = []
+        transfer._panel({"completion_code_set": True}, notes)
+        assert any("neu eintragen" in n for n in notes)
     r = client.post("/surveys/1/duplicate", data={"title": "Kopie"}, follow_redirects=True)
-    assert r.status_code == 200
+    assert r.status_code == 200 and "Abschlusscode" in r.data.decode()
     with app.app_context():
         copies = db.session.scalars(db.select(Survey).where(Survey.id != 1)).all()
-        assert copies and all(panel.config(s)["completion_code"] == CODE for s in copies)
+        assert copies and all(panel.config(s)["completion_code"] == "" for s in copies)
+        assert panel.config(db.session.get(Survey, 1))["completion_code"] == CODE
