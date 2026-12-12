@@ -31,6 +31,7 @@ MAX_FILE = 10 * 1024 * 1024       # bytes of the upload
 MAX_UNPACKED = 50 * 1024 * 1024   # bytes of all parts read from it together
 MAX_ROWS = 20_000                 # rows of the sheet
 TOKEN_AGE = 6 * 3600              # seconds the preview may stay open before "übernehmen"
+CARRY_VERSION = 2                 # the form of the signed field (2: the source only for rows changed since the export)
 SHOWN = 500                       # rows of the preview listed one by one (the counts hold all)
 
 OPEN = ("missing", "changed", "ai")
@@ -356,7 +357,9 @@ def _line(plan, survey, user, u, f, row, places):
     if old == text and not stale:
         return Line(row.line, where, "same", text)
     plan.take.append((u.key, f["path"], text))
-    plan.carry.append([u.key, f["path"], row.fp, row.source, row.text])
+    # the signed field carries key, path, fingerprint and translation; the source of the export only where it
+    # changed since (based_on needs it), so the field stays small and holds no texts that are not needed
+    plan.carry.append([u.key, f["path"], row.fp, row.text, *([row.source] if stale else [])])
     if stale:
         # the source of the export, if the file still has it as exported; else nothing to compare with
         plan.based_on[(u.key, f["path"])] = row.source if fingerprint(row.source) == row.fp else ""
@@ -402,20 +405,37 @@ def _serializer():
 def sign(survey, lang, user, filename, carried):
     """The rows to take as a signed text for the form of the preview: bound to the survey, the language and the
     person, valid for TOKEN_AGE seconds."""
-    return _serializer().dumps({"s": survey.id, "l": lang, "u": user.id, "n": filename[:200], "r": carried})
+    return _serializer().dumps({"v": CARRY_VERSION, "s": survey.id, "l": lang, "u": user.id, "n": filename[:200],
+                                "r": carried})
+
+
+def _expired():
+    return Refused(de_en("Die Vorschau ist abgelaufen oder ungültig; bitte die Datei erneut einlesen.",
+                         "The preview has expired or is invalid; please read in the file again."))
+
+
+def _carried_row(n, entry):
+    """A Row of an entry of the signed field: [unit, path, fingerprint, translation] and, for a source changed since
+    the export, that source as a fifth entry."""
+    if not isinstance(entry, list) or len(entry) not in (4, 5) or not all(isinstance(x, str) for x in entry):
+        raise _expired()
+    unit, path, fp, text, *source = entry
+    return Row(n, unit, path, fp, source[0] if source else "", text)
 
 
 def unsign(token, survey, lang, user):
-    """(file name, [Row]) of a signed field of `sign`; Refused if it is broken, too old or someone else's."""
+    """(file name, [Row]) of a signed field of `sign`; Refused if it is broken, too old, of an earlier form (a field
+    signed before CARRY_VERSION) or someone else's."""
     try:
         data = _serializer().loads(token or "", max_age=TOKEN_AGE)
     except BadSignature as e:  # SignatureExpired is one too
-        raise Refused(de_en("Die Vorschau ist abgelaufen oder ungültig; bitte die Datei erneut einlesen.",
-                            "The preview has expired or is invalid; please read in the file again.")) from e
+        raise _expired() from e
+    if not isinstance(data, dict) or data.get("v") != CARRY_VERSION or not isinstance(data.get("r"), list):
+        raise _expired()
     if data.get("s") != survey.id or data.get("l") != lang or data.get("u") != user.id:
         raise Refused(de_en("Die Vorschau gehört zu einer anderen Befragung oder Sprache.",
                             "The preview belongs to another survey or language."))
-    rows = [Row(n, unit, path, fp, source, text) for n, (unit, path, fp, source, text) in enumerate(data["r"], start=2)]
+    rows = [_carried_row(n, entry) for n, entry in enumerate(data["r"], start=2)]
     return data.get("n") or "", rows
 
 
