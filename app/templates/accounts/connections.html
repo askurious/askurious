@@ -2,8 +2,9 @@
 {% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/accounts.css') }}">{% endblock %}
 {% from "_macros.html" import autosave_bar, csrf %}
 {% from "_icons.html" import icon %}
+{% from "_scopes.html" import scope_table, scope_extras, scope_note %}
 {# The page "Verbindungen" (accounts.connections_page): everything with a stored key or token. Needs: api_tokens,
-   new_api_token, api_scopes, api_surveys, api_mod, api_off, zenodo, coscine, coscine_check,
+   new_api_token, api_matrix, api_extras, api_surveys, api_mod, api_off, zenodo, coscine, coscine_check,
    coscine_days, coscine_docs, coscine_tokens, ai_access, ai_access_days, ai_mod, agent_on, agent_url. #}
 {% block title %}{{ de_en("Verbindungen", "Connections") }} · {{ de_en("Konto", "Account") }}{% endblock %}
 {% block content %}
@@ -14,7 +15,7 @@
 {# the program access (app/api_tokens.py, api-konzept.md E14): one kind of token with scopes for scripts, programs and
    AI agents; made in a dialog, shown once. The read and agent tokens made before stay listed until they expire. #}
 <section class="panel" id="programmzugaenge">
-  <h2>{{ de_en("Programmzugänge", "Program access") }} <span class="hint">{{ de_en("Befragungen, Daten und Interviews per Skript oder Programm abrufen", "fetch surveys, data and interviews by script or program") }}</span></h2>
+  <h2>{{ de_en("Programmzugänge", "Program access") }} <span class="hint">{{ de_en("Befragungen, Daten und Interviews per Skript, Programm oder KI-Agent abrufen und Entwürfe bearbeiten", "fetch surveys, data and interviews and edit drafts by script, program or AI agent") }}</span></h2>
   {% if new_api_token %}
   <div class="flash flash-warning" role="status"><div>
     <strong>{{ de_en("Ihr neues Token „{name}“, gültig bis {d}:", "Your new token “{name}”, valid until {d}:", name=new_api_token.name, d=new_api_token.expires_at|localdate) }}</strong>
@@ -61,11 +62,16 @@
       <label>{{ de_en("Gültig (Tage)", "Valid (days)") }} <span class="hint">{{ de_en("höchstens {n}", "at most {n}", n=api_mod.MAX_DAYS) }}</span>
         <input type="number" name="days" min="1" max="{{ api_mod.MAX_DAYS }}" value="{{ api_mod.DEFAULT_DAYS }}" required></label>
     </div>
-    <fieldset>
+    {# one table of content and activity, the same for /api/v1 and MCP (concept "Bereiche der Programmzugänge
+       vereinheitlichen", E1 to E3, E8, E10): only "read surveys" ticked at the start #}
+    <fieldset class="scope-fieldset">
       <legend>{{ de_en("Bereiche", "Scopes") }}</legend>
-      {% for key, label, hint in api_scopes %}
-      <label class="check"><input type="checkbox" name="scope" value="{{ key }}"{{ " checked" if key == "surveys:read" }}> {{ label }} <span class="hint">{{ hint }}</span></label>
-      {% endfor %}
+      {{ scope_table(api_matrix) }}
+      {{ scope_note() }}
+      {% call scope_extras(api_extras) %}
+      <label class="check scope-confirm"><input type="checkbox" name="data_understood" value="1">
+        <span>{{ de_en("Bestätigung dazu: Offene Antworten und Transkripte gehen, geschwärzt, an den KI-Anbieter des Programms, oft außerhalb der EU. Ich nutze das nur, wo die Teilnehmenden darüber informiert sind.", "Confirmation for it: open answers and transcripts go, masked, to the AI provider of the program, often outside the EU. I use it only where the participants were told.") }}</span></label>
+      {% endcall %}
     </fieldset>
     <fieldset>
       <legend>{{ de_en("Befragungen", "Surveys") }}</legend>
@@ -75,10 +81,6 @@
       <label class="check"><input type="checkbox" name="survey" value="{{ s.id }}"> {{ s.title }}</label>
       {% endfor %}
     </fieldset>
-    {% if api_scopes|selectattr(0, "equalto", "agent:data")|list %}
-    <label class="check"><input type="checkbox" name="data_understood" value="1">
-      {{ de_en("Nur bei „KI-Agent: Antworttexte und Transkripte kodieren“: Offene Antworten und Transkripte gehen, geschwärzt, an den KI-Anbieter meines Agenten, oft außerhalb der EU. Ich nutze das nur, wo die Teilnehmenden darüber informiert sind.", "Only with “AI agent: code answer texts and transcripts”: open answers and transcripts go, masked, to the AI provider of my agent, often outside the EU. I use it only where the participants were told.") }}</label>
-    {% endif %}
     <label class="check"><input type="checkbox" name="understood" value="1" required>
       {{ de_en("Daten verlassen über dieses Token die Plattform; für das Programm, das es nutzt, sind Sie verantwortlich.", "Data leave the platform through this token; you are responsible for the program that uses it.") }}</label>
     <div class="form-actions"><button class="button">{{ de_en("Token anlegen", "Create token") }}</button></div>
@@ -154,8 +156,8 @@
   <h2>{{ de_en("KI-Agenten-Schnittstelle (MCP)", "AI agent interface (MCP)") }} <span class="hint">{{ de_en("Fragebögen mit einem eigenen KI-Agenten lesen und Entwürfe bearbeiten", "read questionnaires and edit drafts with your own AI agent") }}</span></h2>
   <p class="small">{{ de_en("Ein KI-Agent, etwa Claude Code oder Claude Desktop, verbindet sich mit einem persönlichen Token über das Model Context Protocol mit Askurious. Er liest Ihre Fragebögen (Aufbau und Texte, nie Antworten oder Daten) und kann in Entwürfen Blöcke und Elemente anlegen, ändern, verschieben, in den Papierkorb legen, Konstrukte einfügen, den Ablauf mit Randomisierungen und Bedingungen bauen, mit Ihrer Erlaubnis KI-Bilder erzeugen und eigene Schritte zurücknehmen. Erzeugte Bilder geben Sie selbst im Editor frei. Feldphase starten, Befragungen löschen, Daten, Teilnahmelinks, Beteiligte und die Einwilligung bleiben außen vor.",
     "An AI agent such as Claude Code or Claude Desktop connects with Askurious through the Model Context Protocol using a personal token. It reads your questionnaires (structure and texts, never answers or data) and, in drafts, can add, change and move blocks and elements, put them in the bin, insert constructs, build the flow with randomisations and conditions, generate AI images if you allow it, and take back its own steps. You approve generated images yourself in the editor. Starting fieldwork, deleting surveys, data, participation links, people involved and the consent stay out.") }}</p>
-  <p class="muted small">{{ de_en("Das Token legen Sie unter „Programmzugänge“ mit einem Bereich „KI-Agent“ an. Inhalte Ihrer Fragebögen gehen dann an den KI-Dienst, den Ihr Agent nutzt; Askurious schickt von sich aus nichts an ein KI-Modell. Nur mit dem Bereich „Bilder erzeugen“ geht ein Bild-Prompt wie beim Knopf im Editor an das Bildmodell der Plattform. Schreiben Sie keine personenbezogenen Daten in Fragebogentexte und geben Sie lizenzierte Wortlaute nicht weiter (Nutzungsbedingungen, Abschnitt 6). Jede Änderung des Agenten ist ein Schritt im Verlauf unter „Rückgängig“, mit dem Namen des Tokens, und jeder Aufruf steht im Protokoll. Adresse der Schnittstelle: {url}",
-    "You create the token under “Program access” with a scope “AI agent”. The contents of your questionnaires then go to the AI service your agent uses; Askurious sends nothing to an AI model on its own. Only with the scope “generate images” does an image prompt go to the platform’s image model, as with the button in the editor. Do not write personal data into questionnaire texts and do not pass on licensed wordings (terms of use, section 6). Every change by the agent is a step in the history under “Undo”, with the token’s name, and every call is in the access log. Address of the interface: {url}", url=agent_url) }}</p>
+  <p class="muted small">{{ de_en("Das Token legen Sie unter „Programmzugänge“ an: mit „Befragungen lesen“ zum Lesen, mit „Befragungen bearbeiten“ oder „anlegen“ zum Ändern; dieselben Bereiche gelten für Skripte über /api/v1. Inhalte Ihrer Fragebögen gehen dann an den KI-Dienst, den Ihr Agent nutzt; Askurious schickt von sich aus nichts an ein KI-Modell. Nur mit dem Bereich „Bilder erzeugen“ geht ein Bild-Prompt wie beim Knopf im Editor an das Bildmodell der Plattform. Schreiben Sie keine personenbezogenen Daten in Fragebogentexte und geben Sie lizenzierte Wortlaute nicht weiter (Nutzungsbedingungen, Abschnitt 6). Jede Änderung des Agenten ist ein Schritt im Verlauf unter „Rückgängig“, mit dem Namen des Tokens, und jeder Aufruf steht im Protokoll. Adresse der Schnittstelle: {url}",
+    "You create the token under “Program access”: with “read surveys” to read, with “edit surveys” or “create” to change; the same scopes hold for scripts through /api/v1. The contents of your questionnaires then go to the AI service your agent uses; Askurious sends nothing to an AI model on its own. Only with the scope “generate images” does an image prompt go to the platform’s image model, as with the button in the editor. Do not write personal data into questionnaire texts and do not pass on licensed wordings (terms of use, section 6). Every change by the agent is a step in the history under “Undo”, with the token’s name, and every call is in the access log. Address of the interface: {url}", url=agent_url) }}</p>
 </section>
 {% endif %}
 {% endblock %}

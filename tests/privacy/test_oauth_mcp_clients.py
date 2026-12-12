@@ -5,6 +5,7 @@ asked for (RFC 8707) binds it, so a token for /mcp does not open /api/v1; still 
 import base64
 import hashlib
 import json
+import re
 from urllib.parse import parse_qs, urlsplit
 
 from app.extensions import db
@@ -48,12 +49,13 @@ def test_the_resources_describe_themselves(app, client, survey):
     base = _base(app)
     mcp = api.get("/.well-known/oauth-protected-resource/mcp").get_json()
     assert mcp["resource"] == base + "/mcp" and mcp["authorization_servers"] == [base]
-    assert "agent:read" in mcp["scopes_supported"]
+    assert "surveys:write" in mcp["scopes_supported"] and "agent:read" not in mcp["scopes_supported"]
     assert api.get("/.well-known/oauth-protected-resource").get_json() == mcp
     rest = api.get("/.well-known/oauth-protected-resource/api/v1").get_json()
-    assert rest["resource"] == base + "/api/v1" and "agent:read" not in rest["scopes_supported"]
+    assert rest["resource"] == base + "/api/v1" and "surveys:create" in rest["scopes_supported"] \
+        and "agent:read" not in rest["scopes_supported"]
     server = api.get("/.well-known/oauth-authorization-server").get_json()
-    assert server["client_id_metadata_document_supported"] is True and "agent:edit" in server["scopes_supported"]
+    assert server["client_id_metadata_document_supported"] is True and "surveys:write" in server["scopes_supported"]
     assert "refresh_token" not in server["grant_types_supported"]
     r = _rpc(api, None, "tools/list")
     assert r.status_code == 401 and 'resource_metadata="' + base + '/.well-known/oauth-protected-resource/mcp"' in \
@@ -84,7 +86,7 @@ def test_a_client_named_by_its_document_only_from_a_listed_domain(app, client, s
                                             "redirect_uri": BACK, "code_verifier": verifier,
                                             "resource": base + "/mcp"}).get_json()
     token = answer["access_token"]
-    assert answer["scope"] == "agent:read" and "refresh_token" not in answer
+    assert answer["scope"] == "surveys:read" and "refresh_token" not in answer           # asked with its old name
     with app.app_context():
         row = db.session.scalar(db.select(ApiToken))
         assert row.resource == base + "/mcp"
@@ -117,14 +119,14 @@ def test_the_person_picks_the_scopes(app, client, survey, monkeypatch):
     base = _base(app)
     challenge = _rpc(app.test_client(), None, "tools/list").headers["WWW-Authenticate"]
     asked = challenge.split('scope="')[1].split('"')[0].split()
-    assert "agent:edit" in asked and "agent:data" not in asked and "audio:read" not in asked
+    assert "surveys:write" in asked and "texts:ai" not in asked and "audio:read" not in asked
     mcp = app.test_client().get("/.well-known/oauth-protected-resource/mcp").get_json()
     assert mcp["scopes_supported"] == list(api_tokens.MCP_SCOPES) and "interviews:read" not in mcp["scopes_supported"]
     verifier, pkce = _pkce()
     query = {"response_type": "code", "client_id": DOC, "redirect_uri": BACK, "scope": " ".join(mcp["scopes_supported"]),
              "state": "s", "code_challenge": pkce, "code_challenge_method": "S256", "resource": base + "/mcp"}
     page = client.get("/oauth/authorize", query_string=query).get_data(as_text=True)
-    assert 'value="agent:edit" checked' in page and 'value="agent:data">' in page
+    assert re.search(r'value="surveys:write"[^>]*checked', page) and not re.search(r'value="texts:ai"[^>]*checked', page)
     url = "/oauth/authorize?" + "&".join(f"{k}={v}" for k, v in query.items())
     nothing = client.post(url, data={"answer": "allow"})
     assert "error=access_denied" in nothing.headers["Location"]                       # nothing ticked: nothing given
@@ -133,13 +135,13 @@ def test_the_person_picks_the_scopes(app, client, survey, monkeypatch):
     answer = app.test_client().post("/oauth/token", data={"grant_type": "authorization_code", "code": code,
                                                           "client_id": DOC, "redirect_uri": BACK,
                                                           "code_verifier": verifier}).get_json()
-    assert answer["scope"] == "surveys:read agent:read"                                # audio:read was not asked
+    assert answer["scope"] == "surveys:read"                       # agent:read is surveys:read; audio:read not asked
 
 
 def test_registered_programs_may_ask_agent_scopes(app, client, survey):
     client.post("/admin/programs/new", data={"name": "Agent", "redirect_uris": BACK, "scope": ["agent:read"]})
     with app.app_context():
-        assert db.session.scalar(db.select(OAuthClient)).scopes == ["agent:read"]
+        assert db.session.scalar(db.select(OAuthClient)).scopes == ["surveys:read"]   # stored in today's name
 
 
 def test_a_document_address_longer_than_its_column_is_refused(app, client, survey, monkeypatch):

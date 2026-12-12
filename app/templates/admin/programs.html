@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
 {% from "_macros.html" import csrf %}
+{% from "_scopes.html" import scope_table, scope_extras %}
 {# Administration > Server › Programme (admin/oauth_page.py): programs registered for OAuth 2.1 (app/oauth.py).
-   Needs: clients, domains, scopes. #}
+   Needs: clients, domains, matrix, extras (to tick), shown (per program: its table and ticks of its own). #}
 {% block title %}{{ de_en("Programme mit Anmeldung", "Programs with sign-in") }} · Administration{% endblock %}
 {% block container_class %}container admin-page{% endblock %}
 {% block content %}
@@ -13,7 +14,9 @@
   {% if clients %}
   <ul class="export-list">
     {% for c in clients %}
-    <li><div><strong>{{ c.name }}</strong><span class="desc">{% if c.metadata_url %}{{ de_en("über Metadaten-Dokument", "through metadata document") }} <code>{{ c.metadata_url }}</code>{% else %}<code>{{ c.client_id }}</code>{% endif %} · {{ c.scopes|join(", ") }} · {{ c.redirect_uris|join(", ") }}{% if not c.active %} · <strong>{{ de_en("ausgeschaltet", "switched off") }}</strong>{% endif %}</span></div>
+    <li><div><strong>{{ c.name }}</strong><span class="desc">{% if c.metadata_url %}{{ de_en("über Metadaten-Dokument", "through metadata document") }} <code>{{ c.metadata_url }}</code>{% else %}<code>{{ c.client_id }}</code>{% endif %} · {{ c.redirect_uris|join(", ") }}{% if not c.active %} · <strong>{{ de_en("ausgeschaltet", "switched off") }}</strong>{% endif %}</span>
+      <details class="scope-shown"><summary>{{ de_en("Bereiche, die es erfragen darf", "Scopes it may ask for") }}</summary>
+        {% if shown[c.id][0] %}{{ scope_table(shown[c.id][0], show=True) }}{% endif %}{{ scope_extras(shown[c.id][1], show=True) }}</details></div>
       <form method="post" action="{{ url_for('admin.program_active', client_id=c.id) }}">{{ csrf() }}<input type="hidden" name="active" value="{{ '0' if c.active else '1' }}">
         <button class="button button-secondary">{{ de_en("Ausschalten", "Switch off") if c.active else de_en("Einschalten", "Switch on") }}</button></form></li>
     {% endfor %}
@@ -24,8 +27,9 @@
     <label>{{ de_en("Name", "Name") }} <input type="text" name="name" maxlength="80" required></label>
     <label>{{ de_en("Rücksprungadressen", "Redirect addresses") }} <span class="hint">{{ de_en("eine je Zeile; https, oder http auf 127.0.0.1", "one per line; https, or http on 127.0.0.1") }}</span>
       <textarea name="redirect_uris" rows="3" required spellcheck="false"></textarea></label>
-    <fieldset><legend>{{ de_en("Bereiche, die es erfragen darf", "Scopes it may ask for") }}</legend>
-      {% for key, label in scopes %}<label class="check"><input type="checkbox" name="scope" value="{{ key }}"> {{ label }} <span class="hint">{{ key }}</span></label>{% endfor %}
+    <fieldset class="scope-fieldset"><legend>{{ de_en("Bereiche, die es erfragen darf", "Scopes it may ask for") }}</legend>
+      {{ scope_table(matrix) }}
+      {{ scope_extras(extras) }}
     </fieldset>
     <div class="form-actions"><button class="button">{{ de_en("Programm registrieren", "Register program") }}</button></div>
   </form>

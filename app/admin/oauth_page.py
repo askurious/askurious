@@ -14,9 +14,13 @@ from app.models import OAuthClient, OAuthDomain
 def programs():
     from app import api_tokens
 
+    may = [s for s in api_tokens.SCOPES if s not in api_tokens.OWN_ONLY]
+    # the table of the dialog (E9): to tick what a new program may ask, and per program what it may ask (a
+    # registration of before with the names of before shown in today's)
+    shown = {c.id: (api_tokens.matrix(may, only=api_tokens.expand(c.scopes)),
+                    api_tokens.extras(may, only=api_tokens.expand(c.scopes))) for c in oauth.clients()}
     return render_template("admin/programs.html", clients=oauth.clients(), domains=oauth_clients.domains(),
-                           scopes=[(s, api_tokens.scope_label(s)) for s in api_tokens.SCOPES
-                                                                   if s not in api_tokens.OWN_ONLY])
+                           matrix=api_tokens.matrix(may), extras=api_tokens.extras(may), shown=shown)
 
 
 @bp.route("/programs/new", methods=["POST"])

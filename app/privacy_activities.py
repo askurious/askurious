@@ -553,10 +553,14 @@ def _activities() -> list[dict[str, Any]]:
         {"name": de_en("Programmzugänge (Schnittstelle /api/v1)", "Program access (interface /api/v1)"),
          "purpose": de_en("Forschende laden mit einem persönlichen Token per Skript oder Programm, was sie auch von Hand "
                           "herunterladen dürften: Befragungen, Fragebögen, Datensätze, Ergebnisse, Metadaten, Interviews, "
-                          "Transkripte, Kodierungen und Tonaufnahmen (app/api/, app/api_tokens.py).",
+                          "Transkripte, Kodierungen und Tonaufnahmen, und mit den schreibenden Bereichen, was sie auch "
+                          "von Hand dürften: Entwürfe anlegen und bearbeiten, Transkripte und Tonaufnahmen hochladen "
+                          "(app/api/, app/api_tokens.py). Dieselben Bereiche gelten für die Agenten-Schnittstelle.",
                           "Researchers load with a personal token by script or program what they could also download by "
                           "hand: surveys, questionnaires, data sets, results, metadata, interviews, transcripts, codings "
-                          "and audio recordings (app/api/, app/api_tokens.py)."),
+                          "and audio recordings, and with the writing scopes what they could also do by hand: create and "
+                          "edit drafts, upload transcripts and audio recordings (app/api/, app/api_tokens.py). The same "
+                          "scopes hold for the agent interface."),
          "subjects": de_en("Forschende; Teilnehmende und Interviewte (deren Antworten, Transkripte und Aufnahmen)",
                            "Researchers; participants and interviewees (their answers, transcripts and recordings)"),
          "data": de_en("Token je Person nur als Hash, Name, Bereiche, gewählte Befragungen, Ablauf, letzte Nutzung; "
@@ -593,20 +597,20 @@ def _activities() -> list[dict[str, Any]]:
          "purpose": de_en("Forschende lassen einen selbst gewählten KI-Agenten (etwa einen Programmier-Assistenten) ihre "
                           "Fragebögen, Codebücher, Feldstände und mit „Daten lesen“ die Ergebnisse je Frage in Zahlen lesen, "
                           "Entwürfe und ihre Übersetzungen bearbeiten (MCP, app/mcp.py); mit dem eigenen Bereich "
-                          "„KI-Agent: Antworttexte und Transkripte kodieren“ (agent:data) auch offene Antworten und "
+                          "„Antworttexte zum Kodieren weitergeben“ (texts:ai) auch offene Antworten und "
                           "geprüfte Transkripte geschwärzt lesen und Kodier-Vorschläge machen, die ein Mensch übernimmt.",
                           "Researchers let an AI agent of their choice (such as a programming assistant) read their "
                           "questionnaires, codebooks, fieldwork counts and, with “read data”, the results per question in numbers and "
-                          "edit drafts and their translations (MCP, app/mcp.py); with the separate scope “AI agent: code "
-                          "answer texts and transcripts” (agent:data) also read open answers and checked transcripts, masked, "
+                          "edit drafts and their translations (MCP, app/mcp.py); with the separate scope “pass on answer "
+                          "texts for coding” (texts:ai) also read open answers and checked transcripts, masked, "
                           "and make coding suggestions a person takes over."),
-         "subjects": de_en("Forschende; mit agent:data Teilnehmende und Interviewte (ihre Antworttexte und Transkripte)",
-                           "Researchers; with agent:data participants and interviewees (their answer texts and transcripts)"),
+         "subjects": de_en("Forschende; mit texts:ai Teilnehmende und Interviewte (ihre Antworttexte und Transkripte)",
+                           "Researchers; with texts:ai participants and interviewees (their answer texts and transcripts)"),
          "data": de_en("Token je Person nur als Hash, Name, Umfang (Befragungen lesen, Entwürfe bearbeiten oder anlegen), ob Bilder erzeugt werden dürfen, gewählte "
                        "Befragungen, Ablauf, letzte Nutzung; Konto-ID; Fragebogentexte, die der Agent abruft oder "
                        "ändert; Bearbeitungsspuren (Verlauf, Anwesenheit im Editor); Protokolleintrag je Aufruf. Keine "
                        "Antworten einzelner Teilnehmender, nur Zahlen (Zählungen und zusammengefasste Ergebnisse, Zahlen "
-                       "von Teilnahmen unter 5 als „< 5“); nur mit agent:data offene Antworten (nur echte Teilnahmen, "
+                       "von Teilnahmen unter 5 als „< 5“); nur mit texts:ai offene Antworten (nur echte Teilnahmen, "
                        "E-Mail-Adressen, Telefonnummern und Webadressen unkenntlich, statt Teilnahmenummern Verweise je "
                        "Aufruf) und Abschnitte geprüfter Transkripte (zusätzlich die Namensliste des Teams ersetzt); nie "
                        "Kontaktdaten, Paradaten, IP-Adressen oder Tonaufnahmen; Kodier-Vorschläge bei den Antworten bzw. "
@@ -615,18 +619,18 @@ def _activities() -> list[dict[str, Any]]:
                        "Token per person as a hash only, name, scope (read surveys, edit or create drafts), whether images may be generated, chosen surveys, expiry, last "
                        "use; account id; questionnaire texts the agent fetches or changes; editing traces (history, "
                        "presence in the editor); a log entry per call. No answers of single participants, only numbers (counts and summarised results, numbers of participations "
-                       "under 5 as “< 5”); only with agent:data open answers (real participations only, e-mail "
+                       "under 5 as “< 5”); only with texts:ai open answers (real participations only, e-mail "
                        "addresses, phone numbers and web addresses made unrecognisable, references per call instead of "
                        "participation numbers) and sections of checked transcripts (with the team's list of names replaced "
                        "as well); never contact data, paradata, IP addresses or audio recordings; coding suggestions with "
                        "the answers or interviews; the number of texts sent in the log; the number of calls per day and tool (called, "
                        "refused, failed) without person, token or content for the page “AI usage of all accounts”."),
          "recipients": de_en("Der Agent der Person und der KI-Anbieter, den sie für ihn wählt, auf ihre Veranlassung, "
-                             "mit agent:data auch mit Antworttexten und Transkripten, oft außerhalb der EU; "
+                             "mit texts:ai auch mit Antworttexten und Transkripten, oft außerhalb der EU; "
                              "auf Seiten der Plattform nur beim Erzeugen eines Bildes, wenn das Token es erlaubt, der Bilddienst, wie beim Knopf im "
                              "Editor; sonst schickt die Plattform nichts an ein Modell.",
                              "The person's agent and the AI provider they choose for it, at their request, with "
-                             "agent:data also with answer texts and transcripts, often outside the EU; on the "
+                             "texts:ai also with answer texts and transcripts, often outside the EU; on the "
                              "platform's side only the image service when an image is generated with a token that allows it, as with the button "
                              "in the editor; otherwise the platform sends nothing to a model."),
          "deletion": de_en("Token mit Widerruf, 30 Tage nach Ablauf (90 Tage), bei Passwortwechsel oder mit dem Konto; "

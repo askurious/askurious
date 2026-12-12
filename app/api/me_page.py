@@ -1,6 +1,7 @@
 """/api/v1/me: the person of the token and the token itself (scopes, list of surveys, end)."""
 from flask import g, jsonify
 
+from app import api_tokens
 from app.api.base import bp
 from app.api.registry import doc
 from app.extensions import db
@@ -24,5 +25,5 @@ def me():
     user, row = g._login_user, g.api_token
     return _send_back(jsonify({"id": user.id, "name": user.display_name, "orcid": user.orcid if is_orcid(user.orcid) else None,
                     "language": of(user),
-                    "token": {"name": row.name, "scopes": list(row.scopes or []), "surveys": row.surveys,
+                    "token": {"name": row.name, "scopes": api_tokens.normalised(row.scopes), "surveys": row.surveys,
                               "created_at": when(row.created_at), "expires_at": when(row.expires_at)}}))

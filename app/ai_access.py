@@ -169,7 +169,7 @@ def recipient(user=None):
 # that recipient. A confirmation from before 2026-10-11 ({"by", "at"} without "to") counts for the platform's access.
 
 PLATFORM = "openai"
-AGENT = "agent"  # an AI agent of the researchers through MCP (scope agent:data, MCP concept E9): its own AI provider
+AGENT = "agent"  # an AI agent of the researchers through MCP (scope texts:ai, MCP concept E9): its own AI provider
 
 def recipient_key(user=None):
     """The recipient of the AI text functions of `user` (by default the one signed in) as a key that stays the same

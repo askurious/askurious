@@ -87,7 +87,7 @@ class Organisation(db.Model):
     # the organisation's admins switched the program access off for the accounts at home here (app/api_tokens.py,
     # api-konzept.md E13): their tokens stop at once and no new ones are made
     api_off: Mapped[bool] = mapped_column(default=False, server_default="0")
-    # the organisation's admins switched the scope agent:data off (MCP concept E9): no AI agent of these accounts gets
+    # the organisation's admins switched the scope texts:ai off (MCP concept E9): no AI agent of these accounts gets
     # answer texts or transcripts for coding, whatever the token says
     agent_data_off: Mapped[bool] = mapped_column(default=False, server_default="0")
     # The organisation design, light and dark (app/org_designs.py, konzept-org-designs-2026-10-19.md, Ralf 2026-10-19):

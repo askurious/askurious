@@ -7,7 +7,8 @@ their table goes in the next deploy) and the agent tokens "askat_…" (gone as w
 are made only here (page "Konto › Verbindungen", block "Programmzugänge").
 
 A token belongs to one person and reads what that person may read, never more: each scope needs a role in the survey
-(SCOPES; "data:read" and "audio:read" from "Bearbeiten" on, like the download buttons), checked at every request, so
+(SCOPES; reading data, interviews and audio and every writing from "Bearbeiten" on, like the download buttons),
+checked at every request, so
 losing a role stops the token for that survey at once. It may be limited to a list of surveys. The token goes in the
 header "Authorization: Bearer …", never in the address (a request that carries one there is refused); only its hash
 is stored (models.once_hash) and it is shown once. It works for DEFAULT_DAYS days (at most MAX_DAYS), while its person
@@ -37,80 +38,116 @@ KEEP_EXPIRED_DAYS = 30  # an expired token stays listed (as expired) this long, 
 QUERY_NAMES = ("token", "access_token", "api_key", "key", "bearer", "auth")  # never accepted in the address
 AGENT_KEY = "p"         # the agent's id of such a token in the editor's marks and undo steps ("p12"; app/edit_guard.py)
 
-# scope: the role it needs in a survey (None: no survey), and its name on the page
+# scope: the role it needs in a survey (None: no survey). One set of scopes for /api/v1 and the MCP endpoint alike
+# (concept "Bereiche der Programmzugänge vereinheitlichen", E1, Ralf 2026-12-12): a scope says what a token may, not
+# through which door. Content times activity (MATRIX) plus two ticks of their own for what leaves the platform or
+# costs (EXTRAS) and the monitoring of admins.
 SCOPES = {
     "surveys:read": "viewer",
+    "surveys:write": "editor",
+    "surveys:create": "editor",
     "data:read": "editor",
     "interviews:read": "editor",
+    "interviews:write": "editor",
     "audio:read": "editor",
-    "drafts:write": "editor",
-    "agent:read": "viewer",
-    "agent:edit": "editor",
-    "agent:create": "editor",
-    "agent:images": "editor",
-    "agent:data": "editor",
+    "audio:write": "editor",
+    "images": "editor",
+    "texts:ai": "editor",
     "monitoring:read": None,
 }
-AGENT_SCOPES = ("agent:read", "agent:edit", "agent:create", "agent:images", "agent:data")
+# the names of before (E4): accepted for ever wherever a scope is checked, never stored again. Each stands for exactly
+# what it allowed: agent:create included agent:edit and agent:read, drafts:write was reading in survey files,
+# translations of drafts, transcripts and recordings.
+ALIASES = {
+    "agent:read": ("surveys:read",),
+    "agent:edit": ("surveys:write", "surveys:read"),
+    "agent:create": ("surveys:create", "surveys:write", "surveys:read"),
+    "drafts:write": ("surveys:create", "surveys:write", "interviews:write", "audio:write"),
+    "agent:images": ("images",),
+    "agent:data": ("texts:ai",),
+}
+READ, WRITE, CREATE = "surveys:read", "surveys:write", "surveys:create"
+IMAGES_SCOPE = "images"
+# the rows of the table in the dialog (E2): key, title, what belongs to it, and the scope of each column (read, edit,
+# create; None: not offered)
+MATRIX = (
+    ("surveys", ("Befragungen", "Surveys"), ("Fragebogen, Leitfaden, Codebuch, Feldstand, Übersetzungen",
+                                              "questionnaire, interview guide, codebook, fieldwork counts, translations"),
+     (READ, WRITE, CREATE)),
+    ("data", ("Daten", "Data"), ("Datensatz, Ergebnisse", "data set, results"), ("data:read", None, None)),
+    ("interviews", ("Interviews", "Interviews"), ("Transkripte, Kodierungen", "transcripts, codings"),
+     ("interviews:read", "interviews:write", None)),
+    ("audio", ("Tonaufnahmen", "Audio recordings"), ("", ""), ("audio:read", "audio:write", None)),
+)
 # the use of the platform or of one organisation as counts (/api/v1/monitoring, app/monitoring_feed.py), for a desk
 # display or a script: only site admins (the whole platform) and admins of an organisation (their organisation) may
 # choose it, only in a token of their own (never through OAuth, OWN_ONLY), and a request with it is answered only while
 # the person still is such an admin (Ralf, 2026-12-05)
 MONITORING_SCOPE = "monitoring:read"
 OWN_ONLY = (MONITORING_SCOPE,)
-DATA_SCOPE = "agent:data"  # answer texts and transcripts for coding (MCP concept E9): a tick of its own, off per organisation
+DATA_SCOPE = "texts:ai"  # answer texts and transcripts for coding (MCP concept E9): a tick of its own, off per organisation
+# what leaves the platform or costs (E3): a tick of its own each, below the table
+EXTRAS = (IMAGES_SCOPE, DATA_SCOPE)
 # the scopes some tool of the MCP endpoint needs (tests/platform/test_mcp_registry.py keeps it equal to agent_tools):
 # what /mcp describes as its scopes (RFC 9728); an MCP client asks for them when nothing else says which (probe
-# 2026-12-03: it asked for every scope, interviews and audio included)
-MCP_SCOPES = ("surveys:read", "data:read", "drafts:write", *AGENT_SCOPES)
+# 2026-12-03: it asked for every scope, interviews and audio included). The names of before are still taken (E5).
+MCP_SCOPES = (READ, WRITE, CREATE, "data:read", IMAGES_SCOPE, DATA_SCOPE)
 # what a 401 of /mcp suggests to ask for (WWW-Authenticate scope, which MCP clients take first): every tool except the
 # answer texts for coding, which a program asks for by name
 MCP_ASKED = tuple(s for s in MCP_SCOPES if s != DATA_SCOPE)
 
 
+def expand(scopes):
+    """The scopes a token holds, in today's names: a name of before stands for those it allowed (ALIASES), a name not
+    known is left out. Every check of a scope goes through it (has)."""
+    have = set()
+    for s in scopes or ():
+        if s in ALIASES:
+            have.update(ALIASES[s])
+        elif s in SCOPES:
+            have.add(s)
+    return frozenset(have)
+
+
+def has(scopes, scope):
+    """Whether a token with these stored scopes (new names or those of before) holds `scope`."""
+    return scope in expand(scopes)
+
+
+def normalised(scopes):
+    """The stored scopes in today's names, in the order of SCOPES (for lists, /api/v1/me and the token answer)."""
+    have = expand(scopes)
+    return [s for s in SCOPES if s in have]
+
+
 def scope_label(scope):
+    """The name of a scope for people; a name of before is named by those it stands for."""
+    if scope in ALIASES:
+        return ", ".join(scope_label(s) for s in normalised([scope]))
     return {
         "surveys:read": de_en("Befragungen lesen", "read surveys"),
+        "surveys:write": de_en("Befragungen bearbeiten", "edit surveys"),
+        "surveys:create": de_en("Befragungen anlegen", "create surveys"),
         "data:read": de_en("Daten lesen", "read data"),
         "interviews:read": de_en("Interviews lesen", "read interviews"),
+        "interviews:write": de_en("Interviews bearbeiten", "edit interviews"),
         "audio:read": de_en("Tonaufnahmen lesen", "read audio recordings"),
-        "drafts:write": de_en("Entwürfe schreiben", "write drafts"),
-        "agent:read": de_en("KI-Agent: lesen", "AI agent: read"),
-        "agent:edit": de_en("KI-Agent: Entwürfe bearbeiten", "AI agent: edit drafts"),
-        "agent:create": de_en("KI-Agent: Entwürfe anlegen", "AI agent: create drafts"),
-        "agent:images": de_en("KI-Agent: Bilder erzeugen", "AI agent: generate images"),
-        "agent:data": de_en("KI-Agent: Antworttexte und Transkripte kodieren", "AI agent: code answer texts and "
-                            "transcripts"),
+        "audio:write": de_en("Tonaufnahmen hochladen", "upload audio recordings"),
+        "images": de_en("Bilder erzeugen", "generate images"),
+        "texts:ai": de_en("Antworttexte zum Kodieren weitergeben", "pass on answer texts for coding"),
         "monitoring:read": de_en("Monitoring lesen", "read monitoring"),
     }.get(scope, scope)
 
 
 def scope_hint(scope):
+    """The line under a tick of its own (EXTRAS, monitoring); the rows of the table carry theirs in MATRIX."""
     return {
-        "surveys:read": de_en("Liste, Fragebogen, Codebuch, Feldstand, Teilnahmelink; mit der Agenten-Schnittstelle auch "
-                              "über MCP", "list, questionnaire, codebook, fieldwork counts, participation link; with the "
-                              "agent interface also through MCP"),
-        "data:read": de_en("Datensatz und Ergebnisse; ab Rolle „Bearbeiten“", "data set and results; from the role "
-                           "“Edit” on"),
-        "interviews:read": de_en("Interviews, Transkripte, Kodierungen; ab Rolle „Bearbeiten“", "interviews, transcripts, "
-                                 "codings; from the role “Edit” on"),
-        "audio:read": de_en("Tonaufnahmen von Interviews; ab Rolle „Bearbeiten“", "audio recordings of interviews; from "
-                            "the role “Edit” on"),
-        "drafts:write": de_en("Befragungsdateien einlesen, Übersetzungen von Entwürfen, Transkripte und Aufnahmen hochladen; "
-                              "ab Rolle „Bearbeiten“", "read in survey files, translations of drafts, upload transcripts "
-                              "and recordings; from the role “Edit” on"),
-        "agent:read": de_en("Fragebögen und Angaben des Editors über MCP lesen", "read questionnaires and what the "
-                            "editor shows through MCP"),
-        "agent:edit": de_en("Entwürfe über MCP ändern", "change drafts through MCP"),
-        "agent:create": de_en("neue Entwürfe über MCP; nur ohne Beschränkung auf Befragungen", "new drafts through MCP; "
-                              "only without a limit to surveys"),
-        "agent:images": de_en("der Bild-Prompt geht an das Bildmodell der Plattform", "the image prompt goes to the "
-                              "platform’s image model"),
-        "agent:data": de_en("offene Antworten und geprüfte Transkripte, geschwärzt, gehen an den KI-Anbieter des Agenten, "
-                            "oft außerhalb der EU; nur wo die Teilnehmenden darüber informiert sind; ab Rolle "
-                            "„Bearbeiten“", "open answers and checked transcripts, masked, go to the agent’s AI "
-                            "provider, often outside the EU; only where the participants were told; from the role "
-                            "“Edit” on"),
+        "images": de_en("Prompt geht an das Bildmodell der Plattform; nur mit „bearbeiten“ oder „anlegen“",
+                        "the prompt goes to the platform’s image model; only with “edit” or “create”"),
+        "texts:ai": de_en("offene Antworten und geprüfte Transkripte gehen geschwärzt an den KI-Anbieter des Programms, "
+                          "oft außerhalb der EU; nur wo die Teilnehmenden darüber informiert sind",
+                          "open answers and checked transcripts go, masked, to the program’s AI provider, often outside "
+                          "the EU; only where the participants were told"),
         "monitoring:read": de_en("Nutzung als Zählungen und Zustand der Dienste, etwa für ein Tischdisplay: der ganzen "
                                  "Plattform für ihre Admins, einer Organisation für deren Admins", "use as counts and "
                                  "the state of the services, for instance for a desk display: of the whole platform "
@@ -118,20 +155,41 @@ def scope_hint(scope):
     }.get(scope, "")
 
 
+def matrix(offered_scopes, ticked=(), only=None):
+    """The table of the dialog, the consent page and Administration › Programme: rows of (title, what, cells), each
+    cell None ("–") or (scope, label, ticked). `only`: show a cell only for these scopes (the consent page: what the
+    program asked for). Rows without a cell left out."""
+    offered_scopes, ticked = set(offered_scopes), set(ticked)
+    rows = []
+    for _key, (title_de, title_en), (what_de, what_en), columns in MATRIX:
+        cells = [(s, scope_label(s), s in ticked) if s and s in offered_scopes and (only is None or s in only) else None
+                 for s in columns]
+        if any(cells):
+            rows.append((de_en(title_de, title_en), de_en(what_de, what_en) if what_de else "", cells))
+    return rows
+
+
+def extras(offered_scopes, only=None):
+    """The ticks of their own below the table, (scope, label, hint), as far as offered (and asked: `only`)."""
+    offered_scopes = set(offered_scopes)
+    return [(s, scope_label(s), scope_hint(s)) for s in (*EXTRAS, MONITORING_SCOPE)
+            if s in offered_scopes and (only is None or s in only)]
+
+
 def hashed(token):
     return once_hash(token or "")
 
 
 def data_feature(user):
-    """The coding help with answer texts and transcripts (agent:data, MCP concept E9) stays behind the experimental
-    feature "agent"; the agent interface itself is open to everyone since 2026-12-02 (E14)."""
+    """The coding help with answer texts and transcripts (texts:ai, formerly agent:data, MCP concept E9) stays behind
+    the experimental feature "agent"; the agent interface itself is open to everyone since 2026-12-02 (E14)."""
     from app import experimental
 
     return experimental.enabled("agent", user=user)
 
 
 def offered(user, oauth=False):
-    """The scopes this person may give a new token: agent:data only with the feature "agent" and while the person's
+    """The scopes this person may give a new token: texts:ai only with the feature "agent" and while the person's
     organisation has not switched it off; monitoring:read only to admins of the platform or of an organisation, and
     never to a program through OAuth."""
     return [s for s in SCOPES if (s != DATA_SCOPE or (data_feature(user) and not org_data_off(user)))
@@ -144,7 +202,7 @@ def monitors(user):
 
 
 def org_data_off(user):
-    """The admins of the person's home organisation switched agent:data off."""
+    """The admins of the person's home organisation switched texts:ai (formerly agent:data) off."""
     from app import orgs
     from app.models import Organisation
 
@@ -209,21 +267,27 @@ class Refused(Exception):
 
 
 def make(user, name, scopes, surveys=None, days=DEFAULT_DAYS, data_understood=False, oauth=False):
-    """A new token for `user`: (row, token). Part of the caller's transaction. Raises Refused. agent:data needs its own
-    tick (`data_understood`): answer texts go to the agent's AI provider. oauth: made for a program (app/oauth.py),
+    """A new token for `user`: (row, token). Part of the caller's transaction. Raises Refused. texts:ai needs its own
+    tick (`data_understood`): answer texts go to the program's AI provider. Names of before are taken as today's
+    (expand); "create" brings "edit" and "edit" brings "read" of the surveys. oauth: made for a program (app/oauth.py),
     which never gets the scopes of OWN_ONLY."""
     name = " ".join((name or "").split())[:80]
     if not name:
         raise Refused(de_en("Bitte dem Token einen Namen geben, z. B. „Auswertung Laptop“.",
                             "Please give the token a name, e.g. “analysis laptop”."))
     allowed = offered(user, oauth=oauth)
-    scopes = [s for s in SCOPES if s in set(scopes or ()) and s in allowed]
+    asked = set(expand(scopes))  # a name of before (a program that asks for it) counts as today's names
+    if CREATE in asked:
+        asked.add(WRITE)  # creating includes editing and reading, as agent:create did
+    if WRITE in asked:
+        asked.add(READ)
+    scopes = [s for s in SCOPES if s in asked and s in allowed]
     if not scopes:
         raise Refused(de_en("Bitte mindestens einen Bereich wählen.", "Please choose at least one scope."))
     if DATA_SCOPE in scopes and not data_understood:
-        raise Refused(de_en("Für „KI-Agent: Antworttexte und Transkripte kodieren“ bitte bestätigen, dass Antworttexte "
-                            "an den KI-Anbieter des Agenten gehen.", "For “AI agent: code answer texts and transcripts” "
-                            "please confirm that answer texts go to the agent’s AI provider."))
+        raise Refused(de_en("Für „Antworttexte zum Kodieren weitergeben“ bitte bestätigen, dass Antworttexte an den "
+                            "KI-Anbieter des Programms gehen.", "For “pass on answer texts for coding” please confirm "
+                            "that answer texts go to the program’s AI provider."))
     if not isinstance(days, int) or not 1 <= days <= MAX_DAYS:
         raise Refused(de_en("Ein Token gilt 1 bis {n} Tage.", "A token is valid for 1 to {n} days.", n=MAX_DAYS))
     if org_off(user):
@@ -235,10 +299,10 @@ def make(user, name, scopes, surveys=None, days=DEFAULT_DAYS, data_understood=Fa
         if not surveys:
             raise Refused(de_en("Bitte mindestens eine Befragung wählen oder „alle meine Befragungen“.",
                                 "Please choose at least one survey or “all my surveys”."))
-        if "agent:create" in scopes:
-            scopes.remove("agent:create")  # a new draft could not be reached by a token limited to a list
-    if "agent:images" in scopes and not {"agent:edit", "agent:create"} & set(scopes):
-        scopes.remove("agent:images")  # generating needs an edit scope
+        if CREATE in scopes:
+            scopes.remove(CREATE)  # a new draft could not be reached by a token limited to a list
+    if IMAGES_SCOPE in scopes and WRITE not in scopes:
+        scopes.remove(IMAGES_SCOPE)  # generating needs "edit" (or "create", which includes it)
     now = utcnow()
     mine = db.session.scalar(db.select(db.func.count(ApiToken.id)).where(
         ApiToken.user_id == user.id, ApiToken.expires_at >= now))
@@ -272,26 +336,12 @@ def reaches(row, owner, survey, scope, need=None):
     return None
 
 
-def mcp_scopes(scopes):
-    """The scopes a token has on the MCP endpoint (MCP concept E2): its own, where an agent scope stands for the
-    ones below it (agent:create > agent:edit > agent:read), agent:read counts as surveys:read and agent:edit as
-    drafts:write, so that tokens made before keep the tools that now need the scope of their logic."""
-    have = set(scopes or ())
-    if "agent:create" in have:
-        have.add("agent:edit")
-    if "agent:edit" in have:
-        have |= {"agent:read", "drafts:write"}
-    if "agent:read" in have:
-        have.add("surveys:read")
-    return frozenset(have)
-
-
 def for_mcp(row):
     """The token has a scope some MCP tool needs (agent_tools.TOOLS): it may use the endpoint (open to everyone since
-    2026-12-02; the tools of agent:data ask the feature "agent", data_feature)."""
+    2026-12-02; the tools of texts:ai ask the feature "agent", data_feature)."""
     from app import agent_tools
 
-    return bool(mcp_scopes(row.scopes) & {t.scope for t in agent_tools.TOOLS.values()})
+    return bool(expand(row.scopes) & {t.scope for t in agent_tools.TOOLS.values()})
 
 
 def sweep():
@@ -333,7 +383,7 @@ def listing(user):
     titles = {i: t for i, t in db.session.execute(db.select(Survey.id, Survey.title).where(Survey.id.in_(ids)))}
     now = utcnow()
     return [{"row": r, "state": "expired" if r.expires_at < now else "active",
-             "scopes": [scope_label(s) for s in r.scopes or ()],
+             "scopes": [scope_label(s) for s in normalised(r.scopes)],
              "surveys": None if r.surveys is None else [titles.get(i, f"#{i}") for i in r.surveys],
              "calls": [(c, call_text(c, r.name)) for c in recent_calls(user, r)]} for r in rows]
 
@@ -356,7 +406,7 @@ def names(ids):
 
 
 def set_org_data_off(org, off):
-    """The organisation's admins switch agent:data off or on for its accounts. Part of the caller's transaction."""
+    """The organisation's admins switch texts:ai off or on for its accounts. Part of the caller's transaction."""
     org.agent_data_off = bool(off)
 
 

@@ -157,7 +157,7 @@ def test_a_transcript_and_a_recording_for_an_interview(app, client, survey):
 
 def test_the_writing_requests_are_in_the_description(app):
     spec = app.test_client().get(API + "/openapi.json").get_json()
-    assert spec["paths"]["/surveys"]["post"]["x-scope"] == "drafts:write"
+    assert spec["paths"]["/surveys"]["post"]["x-scope"] == "surveys:create"
     assert "application/zip" in spec["paths"]["/surveys"]["post"]["requestBody"]["content"]
     assert spec["paths"]["/surveys/{survey_id}/translations/{lang}"]["put"]["requestBody"]
     assert json.dumps(spec)

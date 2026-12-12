@@ -55,7 +55,7 @@ FEATURES = [  # (key, label, text): in this order on Administration > Experiment
      "„Ablauf“ unter „Hinzufügen“."),
     # since 2026-12-02 the agent interface itself is open to everyone (MCP concept E14); the key stays for the coding help
     ("agent", "KI-Agent: Antworttexte und Transkripte kodieren",
-     "Der Bereich „KI-Agent: Antworttexte und Transkripte kodieren“ für Programmzugänge auf der Seite „Konto › "
+     "Der Bereich „Antworttexte zum Kodieren weitergeben“ für Programmzugänge auf der Seite „Konto › "
      "Verbindungen“: Ein eigener KI-Agent liest "
      "offene Antworten und geprüfte Transkripte, geschwärzt und ohne Teilnahmenummern, und schlägt Kategorien und "
      "kodierte Stellen vor, die Sie übernehmen. Nur bei Befragungen, deren Teilnehmende über die Übermittlung an einen "
@@ -103,7 +103,7 @@ FEATURES_EN = {  # key: (label, text), FEATURES in English; features() picks the
                    "({{ws1_temp}}) and in the export. https only, public servers only, at most 5 seconds. Appears in the "
                    "tab “Flow” under “Add”."),
     "agent": ("AI agent: code answer texts and transcripts",
-              "The scope “AI agent: code answer texts and transcripts” for program access on the page “Account › "
+              "The scope “pass on answer texts for coding” for program access on the page “Account › "
               "Connections”: your own AI agent reads "
               "open answers and checked transcripts, masked and without participation numbers, and suggests categories "
               "and coded passages you take over. Only for surveys whose participants were told about the transfer to an "
@@ -131,9 +131,9 @@ FEATURES_EN = {  # key: (label, text), FEATURES in English; features() picks the
 # the texts that differ on the page "Profil und Anmeldung" (UI/UX audit 2026-10-09, X76; since Konto-Seiten B2 they
 # name the page "Verbindungen", where the tokens are): key: (German, English)
 ON_ACCOUNT = {
-    "agent": ("Der Bereich „KI-Agent: Antworttexte und Transkripte kodieren“ erscheint unter „Konto › Verbindungen“ "
+    "agent": ("Der Bereich „Antworttexte zum Kodieren weitergeben“ erscheint unter „Konto › Verbindungen“ "
               "beim Anlegen eines Programmzugangs.",
-              "The scope “AI agent: code answer texts and transcripts” appears under “Account › Connections” when you "
+              "The scope “pass on answer texts for coding” appears under “Account › Connections” when you "
               "create a program access."),
 }
 

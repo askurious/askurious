@@ -51,7 +51,8 @@ def test_the_choice_narrows_the_list_in_both_versions(app, client, survey):
 def test_the_groups_never_widen_the_scopes(app, client, survey):
     token = _token(client, ["surveys:read"])
     api = app.test_client()
-    assert _names(_rpc(api, token, "tools/list", path="/mcp?tools=design")) == set()
+    design = _names(_rpc(api, token, "tools/list", path="/mcp?tools=design"))
+    assert design and all(agent_tools.TOOLS[n].read_only for n in design)   # its reading tools, nothing that writes
     assert _names(_rpc(api, token, "tools/list", path="/mcp?tools=read")) <= _names(_rpc(api, token, "tools/list"))
 
 

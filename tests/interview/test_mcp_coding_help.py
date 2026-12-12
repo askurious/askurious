@@ -101,8 +101,9 @@ def test_oauth_gives_agent_data_only_when_asked(app, monkeypatch):
         base = "http://localhost"
         args = {"client_id": "x", "redirect_uri": "http://127.0.0.1:1/cb", "response_type": "code",
                 "code_challenge": "c" * 43, "code_challenge_method": "S256"}
-        assert "agent:data" not in oauth.check_request(args, base)[2]
-        assert "agent:data" in oauth.check_request({**args, "scope": "agent:data"}, base)[2]
+        assert "texts:ai" not in oauth.check_request(args, base)[2]
+        assert "texts:ai" in oauth.check_request({**args, "scope": "texts:ai"}, base)[2]
+        assert oauth.check_request({**args, "scope": "agent:data"}, base)[2] == ["texts:ai"]   # the name of before
 
 
 def test_transcripts_only_where_the_analysis_allows_ai(app, client):
@@ -133,7 +134,7 @@ def test_transcripts_only_where_the_analysis_allows_ai(app, client):
 
 
 def test_the_coding_help_stays_experimental(app, client, survey):
-    """MCP concept E14: the interface is open to everyone, agent:data only with the feature "agent"."""
+    """MCP concept E14: the interface is open to everyone, texts:ai (agent:data before) only with the feature "agent"."""
     _survey(app, client)
     experiments_on(client, "coding", "agent")
     token = _data_token(client)
@@ -144,4 +145,4 @@ def test_the_coding_help_stays_experimental(app, client, survey):
 
     with app.app_context():
         user = db.session.scalar(db.select(User).filter_by(orcid="0000-0000-0000-001X"))
-        assert "agent:data" not in api_tokens.offered(user)
+        assert "texts:ai" not in api_tokens.offered(user)

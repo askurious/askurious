@@ -90,8 +90,11 @@ def openapi(base):
     return {
         "openapi": "3.1.0",
         "info": {"title": f"{brand.name()} API", "version": VERSION,
-                 "description": "Read and, with the scope drafts:write, add drafts in the name of the person of a "
-                                "personal token. Version 1 only adds; a request that goes away is announced with the "
+                 "description": "Read and, with the writing scopes, add and edit drafts in the name of the person of "
+                                "a personal token. A scope says what a token may (surveys:read, surveys:write, "
+                                "surveys:create, data:read, interviews:read, interviews:write, audio:read, "
+                                "audio:write, images, texts:ai); the names of before (agent:read, agent:edit, "
+                                "agent:create, agent:images, agent:data, drafts:write) still hold. Version 1 only adds; a request that goes away is announced with the "
                                 "headers Deprecation and Sunset at least six months before."},
         "servers": [{"url": base.rstrip("/") + "/api/v1"}],
         "security": [{"bearer": []}],
