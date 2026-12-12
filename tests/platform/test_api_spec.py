@@ -91,6 +91,22 @@ VERSIONS = {
         ("patch", "/surveys/{survey_id}/guide/questions/{item_id}"): ("update_guide_question", ('survey_id', 'item_id')),
         ("delete", "/surveys/{survey_id}/guide/questions/{item_id}"): ("delete_guide_question", ('survey_id', 'item_id')),
     },
+    (1, 8): {  # the reading tools of the editor and the coding help as requests (Ralf 2026-12-12: "Es sollte keinen
+        # Unterschied in den Fähigkeiten zwischen REST und MCP geben")
+        ("get", "/surveys/{survey_id}/items/{item_id}"): ("get_item", ('survey_id', 'item_id', 'lang')),
+        ("get", "/surveys/{survey_id}/element-types"): ("list_element_types", ('survey_id',)),
+        ("get", "/constructs"): ("list_constructs", ('query', 'limit')),
+        ("get", "/surveys/{survey_id}/dummies"): ("dummy_progress", ('survey_id',)),
+        ("get", "/surveys/{survey_id}/images/{asset_id}"): ("get_image", ('survey_id', 'asset_id')),
+        ("get", "/constructs/{construct_key}/access"): ("construct_access", ('construct_key', 'survey_id')),
+        ("get", "/surveys/{survey_id}/coding/columns"): ("list_coding_columns", ('survey_id',)),
+        ("get", "/surveys/{survey_id}/coding/columns/{key}/scheme"): ("get_coding_scheme", ('survey_id', 'key')),
+        ("get", "/surveys/{survey_id}/coding/columns/{key}/answers"): ("get_open_answers", ('survey_id', 'key', 'limit')),
+        ("post", "/surveys/{survey_id}/coding/columns/{key}/suggestions"): ("suggest_codings", ('survey_id', 'key')),
+        ("get", "/surveys/{survey_id}/coding/transcripts"): ("list_transcripts", ('survey_id',)),
+        ("get", "/surveys/{survey_id}/codings/{project_id}/section"): ("get_transcript_section", ('survey_id', 'project_id', 'transcript', 'section')),
+        ("post", "/surveys/{survey_id}/codings/{project_id}/suggestions"): ("suggest_passages", ('survey_id', 'project_id')),
+    },
 }
 
 

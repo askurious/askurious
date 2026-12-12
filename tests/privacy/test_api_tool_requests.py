@@ -15,7 +15,7 @@ NOT_YET = {"set_translation", "suggest_codings", "suggest_passages"}
 
 def test_every_writing_tool_is_a_request(app):
     for t in agent_tools.TOOLS.values():
-        if t.read_only or t.name in NOT_YET:
+        if t.read_only or t.name in NOT_YET or t.api:  # a tool of a request of its own (app/api/tools_page.py)
             continue
         assert t.rest, f"{t.name}: rest=(method, path) is missing"
         entry = DOCS[t.endpoint()]

@@ -91,7 +91,9 @@ EXTRAS = (IMAGES_SCOPE, DATA_SCOPE)
 # the scopes some tool of the MCP endpoint needs (tests/platform/test_mcp_registry.py keeps it equal to agent_tools):
 # what /mcp describes as its scopes (RFC 9728); an MCP client asks for them when nothing else says which (probe
 # 2026-12-03: it asked for every scope, interviews and audio included). The names of before are still taken (E5).
-MCP_SCOPES = (READ, WRITE, CREATE, "data:read", IMAGES_SCOPE, DATA_SCOPE)
+# Since every request of /api/v1 is a tool as well (app/api/tools_page.py), that is every scope but the monitoring,
+# which only a token of one's own holds (OWN_ONLY).
+MCP_SCOPES = tuple(s for s in SCOPES if s not in OWN_ONLY)
 # what a 401 of /mcp suggests to ask for (WWW-Authenticate scope, which MCP clients take first): every tool except the
 # answer texts for coding, which a program asks for by name
 MCP_ASKED = tuple(s for s in MCP_SCOPES if s != DATA_SCOPE)

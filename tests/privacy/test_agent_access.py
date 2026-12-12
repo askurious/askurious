@@ -293,10 +293,14 @@ def test_a_token_with_read_surveys_reads_through_mcp(app, client, survey):
     assert _rpc(api, token, "tools/list").status_code == 200
 
 
-def test_a_token_without_a_scope_of_a_tool_is_refused(app, client, survey):
+def test_a_token_gets_the_tools_of_its_scopes_only(app, client, survey):
+    """Every scope has its tools since every request of /api/v1 is one (app/api/tools_page.py)."""
     experiments_on(client, "agent")
     token = _programme_token(client, ["interviews:read"])
-    assert _rpc(app.test_client(), token, "tools/list").status_code == 403
+    r = _rpc(app.test_client(), token, "tools/list")
+    names = {t["name"] for t in r.get_json()["result"]["tools"]}
+    assert "list_interviews" in names and "list_surveys" not in names
+    assert {agent_tools.TOOLS[n].scope for n in names} <= {"interviews:read", "any"}
 
 
 def test_agent_read_still_counts_as_read_surveys(app, client, survey):
