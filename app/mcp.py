@@ -348,7 +348,7 @@ def _tool_call(msg_id, params, agent, owner, row):
     if not isinstance(name, str) or (arguments is not None and not isinstance(arguments, dict)):
         return _rpc_error(INVALID_PARAMS, "Invalid params: name and arguments", msg_id)
     found = agent_tools.TOOLS.get(name)
-    refused, outcome = None, "calls"
+    refused, outcome, conflict = None, "calls", None
     try:
         result = agent_tools.call(agent, name, arguments)
     except KeyError:
@@ -360,6 +360,7 @@ def _tool_call(msg_id, params, agent, owner, row):
     except agent_tools.ToolError as e:
         db.session.rollback()
         refused, outcome = str(e), "refused"
+        conflict = getattr(e, "current", None)  # agent_tools.VersionConflict: the version now (API concept E3)
     except Exception:
         db.session.rollback()
         current_app.logger.exception("MCP tool %s failed", name)
@@ -373,7 +374,8 @@ def _tool_call(msg_id, params, agent, owner, row):
     note = f", {g.pop('agent_note')}" if "agent_note" in g else ""
     audit.done(user=owner, detail=f"Token „{row.name}“, {name}" + (", abgelehnt" if refused else note))
     if refused is not None:
-        return _result(msg_id, {"content": [{"type": "text", "text": refused}], "isError": True})
+        meta = {"_meta": {"de.askurious/version": conflict}} if conflict else {}
+        return _result(msg_id, {"content": [{"type": "text", "text": refused}], "isError": True, **meta})
     picture = result.pop("_picture", None)  # get_image: as an image, so that the agent's model sees it
     resource = result.pop("_resource", None)  # a file of a request of /api/v1 (app/api/tools_page.py)
     content = [{"type": "text", "text": json.dumps(result, ensure_ascii=False, indent=1)}]

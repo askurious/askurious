@@ -54,6 +54,7 @@ from app import (
     audit,
     background_jobs,
     dummy,
+    edit_guard,
     kind_access,
     limits,
     storage,
@@ -234,6 +235,14 @@ DRY_RUN = {"type": "boolean", "description": "true: only try the change. The sam
            "change would give, with dry_run true and, for a survey, \"changes\": the paths of the questionnaire (as "
            "get_survey reads it) that would change."}
 DIFF_MAX = 200  # paths of a dry run's "changes"
+# Concurrent editing (API concept E3, app/edit_guard.py): a writing tool that names a survey takes "if_version", the
+# version of what it names as read before; if that changed in between, nothing is changed (VersionConflict). Its answer
+# gives the new version of what it names ("version").
+IF_VERSION = {"type": "string", "description": "The version of what this call changes, as a read gave it (\"version\" "
+              "of get_survey, get_guide, get_item, list_dashboards, get_quotas or of the answer of the last change): the "
+              "dashboard, quota or element the call names, else the survey. If it changed in the meantime, nothing is "
+              "changed and the error names the current version: read again and decide. Without it the change is made as "
+              "before."}
 
 
 def tool(name, description, properties=None, required=(), role="viewer", read_only=True, consequential=False,
@@ -243,6 +252,8 @@ def tool(name, description, properties=None, required=(), role="viewer", read_on
     the request of /api/v1 that runs a writing tool (Tool.rest)."""
     def register(run):
         props = {**(properties or {}), **({} if read_only or name in NO_DRY_RUN else {"dry_run": DRY_RUN})}
+        if not read_only and "survey_id" in props:
+            props["if_version"] = IF_VERSION
         schema = {"type": "object", "properties": props, "additionalProperties": False}
         if required:
             schema["required"] = list(required)
@@ -294,6 +305,9 @@ def call(agent, name, arguments):
                                   "The coding help with answer texts is not switched on for this account."))
         args = dict(arguments or {})
         _check_args(found, args)
+        expected = args.pop("if_version", None)
+        if expected is not None:
+            check_version(agent, args, expected)
         if args.pop("dry_run", False):
             return dry_run(agent, found, args)
         target = args.get("survey_id") if not found.read_only else None
@@ -302,12 +316,51 @@ def call(agent, name, arguments):
                                   "später erneut versuchen.", "Too many changes of this survey in the last hour (at most "
                                   "{n}); please try again later.", n=current_app.config.get("AGENT_WRITE_LIMIT", 300)))
         result = found.run(agent, args)
+        with_version(found, agent, args, result)
         if target is not None:
             limits.allow_agent_write(target)
         changed = args.get("survey_id") or result.get("survey_id")
         if not found.read_only and changed is not None:
             mark_present(agent, changed)
         return result
+
+
+class VersionConflict(ToolError):
+    """What a call names changed since the version it builds on (API concept E3); `current` is the version now."""
+
+    def __init__(self, current):
+        super().__init__(de_en("Der Stand hat sich inzwischen geändert (aktuelle Version {v}); nichts wurde geändert. "
+                               "Bitte neu lesen und dann entscheiden.", "It has changed in the meantime (current version "
+                               "{v}); nothing was changed. Please read it again, then decide.", v=current))
+        self.current = current
+
+
+def check_version(agent, args, expected):
+    """Refuse the call (VersionConflict) unless what it names is still at version `expected`. Its row is held until
+    the call's commit, so a save of the editor at the same moment waits for it (edit_guard.lock)."""
+    survey = _survey(agent, args.get("survey_id"), "viewer")
+    try:
+        kind, row = edit_guard.version_part(survey, args)
+    except edit_guard.VersionGone:
+        raise ToolError(de_en("Das gibt es in dieser Befragung nicht (mehr). Bitte die Befragung neu lesen.",
+                              "That does not exist (any more) in this survey. Please read the survey again.")) from None
+    now = edit_guard.version_of(kind, edit_guard.lock(row))
+    if edit_guard.version_plain(expected) != now:
+        raise VersionConflict(now)
+
+
+def with_version(found, agent, args, result):
+    """Add the new version of what the call names (or made: the number in its answer) to its answer."""
+    if "if_version" not in found.schema["properties"] or not isinstance(result, dict):
+        return
+    db.session.expire_all()  # read again what the views changed
+    try:
+        survey = _survey(agent, args.get("survey_id") or result.get("survey_id"), "viewer")
+        values = {k: args.get(k) if args.get(k) is not None else result.get(k)
+                  for k in ("dashboard_id", "quota_id", "item_id")}
+        result["version"] = edit_guard.version_of(*edit_guard.version_part(survey, values))
+    except (ToolError, edit_guard.VersionGone):
+        return  # deleted, or the survey is out of reach now
 
 
 @contextmanager
@@ -369,6 +422,7 @@ def dry_run(agent, found, args):
     before = _questionnaire_or_none(agent, survey_id)
     with dry_running():
         result = found.run(agent, args)
+        with_version(found, agent, args, result)
         survey_id = survey_id or result.get("survey_id")
         after = _questionnaire_or_none(agent, survey_id) if before is not None else None
     answer = {**result, **({"step": None} if "step" in result else {}), "dry_run": True}
@@ -937,7 +991,8 @@ def set_translation(agent, args):
 def get_item(agent, args):
     survey = _survey(agent, args["survey_id"], "viewer")
     item = _item(survey, args["item_id"])
-    out = {"item": _item_out(survey, item), "design_check": _findings(survey, item.id)}
+    out = {"item": _item_out(survey, item), "design_check": _findings(survey, item.id),
+           "version": edit_guard.version_of_item(item)}
     if _withheld(item) or item.type == "consent" or not survey.can(agent.user, "editor"):
         return out  # nothing to edit here for an agent: no form (and no wording of a licensed instrument)
     page = editor_call("editor.edit_item", survey, method="GET", query=_lang_query(survey, args), item_id=item.id)
@@ -2311,7 +2366,7 @@ MESSAGES = {"messages": ARR}
 NEXT = {"next": TEXT_OR_NONE}
 OUTPUTS = {
     "list_surveys": answer({"surveys": ARR, **NEXT}),
-    "get_survey": answer({"survey": OBJ, "blocks": ARR, "flow": ANY, "design_check": ARR}),
+    "get_survey": answer({"survey": OBJ, "blocks": ARR, "flow": ANY, "design_check": ARR}, {"version": STR}),
     "get_codebook": answer({"survey_id": INT, "columns": ARR, **NEXT}),
     "get_field": answer({"survey_id": INT, "status": STR, "opened_at": TEXT_OR_NONE, "closed_at": TEXT_OR_NONE,
                          "close_reason": TEXT_OR_NONE, "field_end": TEXT_OR_NONE, "max_responses": INT_OR_NONE,
@@ -2324,7 +2379,7 @@ OUTPUTS = {
     "get_translation": answer({"survey_id": INT, "language": STR, "items": ARR, **NEXT}),
     "set_translation": answer({"survey_id": INT, "items": ARR}),
     "get_item": answer({"item": OBJ, "design_check": ARR},
-                       {"fields": OBJ, "controls": OBJ, "base": TEXT_OR_NONE, "images": OBJ}),
+                       {"version": STR, "fields": OBJ, "controls": OBJ, "base": TEXT_OR_NONE, "images": OBJ}),
     "list_element_types": answer({"element_types": ARR}),
     "list_constructs": answer({"constructs": ARR}),
     "add_block": answer({"block_id": INT}, MESSAGES),
@@ -2354,7 +2409,7 @@ OUTPUTS = {
     "get_image": answer({"asset_id": INT, "item_id": INT, "status": STR, "prompt": TEXT_OR_NONE}),
     "construct_access": answer({"construct_key": STR, "allowed": BOOL, "permission_required": BOOL,
                                 "wording_shared": BOOL}, {"reason": STR}),
-    "get_guide": answer({"survey_id": INT, "title": STR, "editable": BOOL, "parts": ARR}),
+    "get_guide": answer({"survey_id": INT, "title": STR, "editable": BOOL, "parts": ARR}, {"version": STR}),
     "add_guide_topic": answer({"survey_id": INT, "block_id": INT, "title": STR}),
     "rename_guide_topic": answer({"survey_id": INT, "block_id": INT, "title": STR}),
     "add_guide_question": answer({"survey_id": INT, "item_id": INT, "code": STR}),
@@ -2370,7 +2425,7 @@ OUTPUTS = {
                                       "categories": ARR}),
     "suggest_passages": answer({"survey_id": INT, "project_id": INT, "suggested": INT}),
 }
-CONTROL_OUTPUTS = {"dry_run": {"dry_run": BOOL, "changes": ARR}}  # what the answer of a writing tool may add (E6)
+CONTROL_OUTPUTS = {"dry_run": {"dry_run": BOOL, "changes": ARR}, "if_version": {"version": STR}}  # what the answer of a writing tool may add (E6)
 
 
 def with_controls(found, schema):

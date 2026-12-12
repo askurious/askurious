@@ -35,6 +35,7 @@ from app import (
     conditions,
     constructs,
     duplicate,
+    edit_guard,
     kind_access,
     limits,
     power,
@@ -181,7 +182,8 @@ def get_quotas(agent, args):
                     "pick": quota.pick, "hold_minutes": quota.hold_minutes, "count_at": quota.count_at,
                     "in_flow": entry["node"] is not None, "ends_when_full": entry["ends"],
                     "cells": [_cell(row, cells[row["id"]]) for row in entry["cells"]],
-                    "sum": {k: entry["sum"][k] for k in ("target", "done", "running", "open", "refused", "over")}})
+                    "sum": {k: entry["sum"][k] for k in ("target", "done", "running", "open", "refused", "over")},
+                    "version": edit_guard.version_of_quota(quota)})  # for if_version (API concept E3)
     return {"survey_id": survey.id, "status": survey.status, "editable": survey.is_editable, "quotas": out,
             "condition_targets": _targets(survey) if survey.is_editable else []}
 
@@ -540,7 +542,8 @@ def _board_of(survey, board_id):
 
 def _board(board):
     return {"dashboard_id": board.id, "name": board.name, "tiles": board_tiles.tiles_of(board),
-            "min_tile": board_base.min_tile_of(board), "live_links": len(board_render.live_shares(board))}
+            "min_tile": board_base.min_tile_of(board), "live_links": len(board_render.live_shares(board)),
+            "version": edit_guard.version_of_board(board)}  # for if_version (API concept E3)
 
 
 def _label(agent, survey, row):
