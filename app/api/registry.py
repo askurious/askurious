@@ -13,7 +13,7 @@ the handbook names the tool beside the request. tests/platform/test_mcp_registry
 neither such an entry nor an editor tool, and an entry whose tool is missing."""
 from dataclasses import dataclass, field
 
-VERSION = "1.6.0"  # of the interface; a request added raises the minor version (in v1 only adding, E11)
+VERSION = "1.7.0"  # of the interface; a request added raises the minor version (in v1 only adding, E11)
 
 
 @dataclass(frozen=True)
@@ -51,6 +51,8 @@ class Doc:
     body: str | tuple | None = None  # media type(s) of the request body (writing requests)
     extra: dict = field(default_factory=dict)
     mcp: Mcp | None = None  # the MCP tool that answers the same question
+    body_schema: dict | None = None  # JSON schema of a JSON body (the requests of the writing tools)
+    status: str | None = None  # the status of a good answer, where not 200 (or 201 with a body)
 
 
 DOCS = {}

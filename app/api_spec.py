@@ -62,7 +62,9 @@ def openapi(base):
         if spec.large:
             responses["202"] = {"description": "Accepted: computed as a job; ask the Location again "
                                                "(with “Prefer: respond-async”)"}
-        if spec.body:
+        if spec.status == "200" and spec.body:
+            responses["200"]["content"] = {"application/json": {}}
+        elif spec.body:
             responses = {"201": {"description": "Created", "content": {"application/json": {}}}, **responses}
             responses.pop("200", None)
         for code, (_de, en) in STANDARD_ERRORS.items():
@@ -75,9 +77,14 @@ def openapi(base):
                               "description": p.en, "schema": _schema(p),
                               **({"explode": True} if p.many else {})} for p in spec.params],
               "responses": responses}
-        if spec.body:
+        if spec.body_schema is not None:  # the arguments of the writing tool, without those of the path
+            op["requestBody"] = {"required": bool(spec.body_schema.get("required")),
+                                 "content": {"application/json": {"schema": spec.body_schema}}}
+        elif spec.body:
             kinds = spec.body if isinstance(spec.body, tuple) else (spec.body,)
             op["requestBody"] = {"required": True, "content": {m: {} for m in kinds}}
+        if spec.extra.get("description"):
+            op["description"] = spec.extra["description"]
         if spec.scope is None:
             op["security"] = []
         else:

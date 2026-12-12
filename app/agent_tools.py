@@ -80,6 +80,7 @@ class Agent:
     images: bool = False  # the token's tick "generate images" (generate_image)
     scopes: tuple | None = None  # the scopes of a token of the program access (app/api_tokens.py)
     groups: tuple | None = None  # the tool groups the client chose (/mcp?tools=…, GROUPS); None = all
+    door: str = "mcp"  # "rest": a request of /api/v1 runs the tool (Tool.rest); the wording rule is MCP's only
 
     def chosen(self):
         """The names of the tools in the groups the client chose (group_tools); None without a choice."""
@@ -110,6 +111,15 @@ class Tool:
     api: str | None = None  # the request of /api/v1 whose logic it shares (endpoint in app/api/registry.py)
     editor: bool = False  # a reading tool of the editor (no request of /api/v1 answers it)
     output: dict | None = None  # JSON schema of what it answers (structuredContent; OUTPUTS at the end of the module)
+    # the request of /api/v1 that runs this writing tool (method, path below /api/v1 as a Flask rule; Ralf 2026-12-12:
+    # "Direkt einheitlich MCP und REST"): app/api/drafts_page.py makes the route and its registry entry from it
+    rest: tuple | None = None
+
+    def endpoint(self):
+        """The endpoint of its request of /api/v1: that of the reading request it shares (api) or of its own (rest)."""
+        if self.api:
+            return self.api
+        return f"api.{REST_NAMES.get(self.name, self.name)}" if self.rest else None
 
     def titles(self):
         """(German, English)."""
@@ -184,15 +194,16 @@ class ToolError(Exception):
 
 
 def tool(name, description, properties=None, required=(), role="viewer", read_only=True, consequential=False,
-         untrusted=False, title=(), scope=None, images=False, api=None, editor=False):
+         untrusted=False, title=(), scope=None, images=False, api=None, editor=False, rest=None):
     """Register a tool. `scope`: the scope of the program access it needs (default surveys:read to read,
-    surveys:write to change); a tool of a request (`api`) needs the scope of that request."""
+    surveys:write to change); a tool of a request (`api`) needs the scope of that request. `rest`: (method, path) of
+    the request of /api/v1 that runs a writing tool (Tool.rest)."""
     def register(run):
         schema = {"type": "object", "properties": properties or {}, "additionalProperties": False}
         if required:
             schema["required"] = list(required)
         TOOLS[name] = Tool(name, description, schema, role, read_only, run, consequential, untrusted, title,
-                           scope or ("surveys:read" if read_only else "surveys:write"), images, api, editor)
+                           scope or ("surveys:read" if read_only else "surveys:write"), images, api, editor, rest=rest)
         return run
 
     return register
@@ -906,7 +917,7 @@ def _editable(agent, args, live=False):
 
 @tool("add_block", "Add an empty block (page group) at the end of the questionnaire of a draft; optionally name it.",
       {"survey_id": SURVEY_ID, "title": {"type": "string"}, "lang": LANG}, ["survey_id"], role="editor", read_only=False,
-      title=("Block anlegen", "Add block"))
+      title=("Block anlegen", "Add block"), rest=("POST", "/surveys/<sid:survey_id>/blocks"))
 def add_block(agent, args):
     survey = _editable(agent, args)
     query = _lang_query(survey, args)
@@ -925,7 +936,8 @@ def add_block(agent, args):
       "elements. Only what is given changes.",
       {"survey_id": SURVEY_ID, "block_id": {"type": "integer"}, "title": {"type": "string"},
        "show_title": {"type": "boolean"}, "randomize_items": {"type": "boolean"}, "lang": LANG},
-      ["survey_id", "block_id"], role="editor", read_only=False, title=("Block ändern", "Change block"))
+      ["survey_id", "block_id"], role="editor", read_only=False, title=("Block ändern", "Change block"),
+      rest=("PATCH", "/surveys/<sid:survey_id>/blocks/<int:block_id>"))
 def update_block(agent, args):
     survey = _editable(agent, args)
     block = _block(survey, args["block_id"])
@@ -972,7 +984,8 @@ def _add(agent, args, kind, live=False):
       "then get_item shows its fields and update_item fills them. Of a live poll: a question or slide of the types "
       "list_element_types names for it, while no run is on.",
       {"survey_id": SURVEY_ID, "block_id": {"type": "integer"}, "type": {"type": "string"}, "position": POSITION},
-      ["survey_id", "block_id", "type"], role="editor", read_only=False, title=("Element hinzufügen", "Add element"))
+      ["survey_id", "block_id", "type"], role="editor", read_only=False, title=("Element hinzufügen", "Add element"),
+      rest=("POST", "/surveys/<sid:survey_id>/blocks/<int:block_id>/items"))
 def add_item(agent, args):
     kind = args["type"]
     if kind == "consent" or kind.startswith("construct:"):
@@ -990,7 +1003,8 @@ def add_item(agent, args):
       {"survey_id": SURVEY_ID, "block_id": {"type": "integer"}, "construct_key": {"type": "string"},
        "position": POSITION},
       ["survey_id", "block_id", "construct_key"], role="editor", read_only=False,
-      title=("Konstrukt einfügen", "Insert construct"))
+      title=("Konstrukt einfügen", "Insert construct"),
+      rest=("POST", "/surveys/<sid:survey_id>/blocks/<int:block_id>/constructs"))
 def insert_construct(agent, args):
     from app import constructs
 
@@ -1010,12 +1024,13 @@ def insert_construct(agent, args):
        "fields": {"type": "object", "description": "Field name -> new value: a text, a number, a list of texts, "
                                                     "true/false for a single tick box, or null to clear."},
        "base": {"type": "string"}, "lang": LANG},
-      ["survey_id", "item_id", "fields"], role="editor", read_only=False, title=("Element ändern", "Change element"))
+      ["survey_id", "item_id", "fields"], role="editor", read_only=False, title=("Element ändern", "Change element"),
+      rest=("PATCH", "/surveys/<sid:survey_id>/items/<int:item_id>"))
 def update_item(agent, args):
     survey = _editable(agent, args, live=True)
     item = _item(survey, args["item_id"])
     _not_consent(survey, item)
-    if _withheld(item):
+    if _withheld(item) and agent.door == "mcp":  # the wording goes to an AI model only through MCP
         raise ToolError(de_en("Den Wortlaut dieses Instruments darf die Schnittstelle nicht weitergeben; ändern lässt es "
                               "sich nur im Editor.", "The interface may not pass on the wording of this instrument; it "
                               "can only be changed in the editor."))
@@ -1052,7 +1067,8 @@ def update_item(agent, args):
       "(direction up/down, or prev_block/next_block).",
       {"survey_id": SURVEY_ID, "item_id": {"type": "integer"}, "block_id": {"type": "integer"}, "position": POSITION,
        "direction": {"type": "string", "enum": ["up", "down", "prev_block", "next_block"]}},
-      ["survey_id", "item_id"], role="editor", read_only=False, title=("Element verschieben", "Move element"))
+      ["survey_id", "item_id"], role="editor", read_only=False, title=("Element verschieben", "Move element"),
+      rest=("POST", "/surveys/<sid:survey_id>/items/<int:item_id>/move"))
 def move_item(agent, args):
     survey = _editable(agent, args, live=True)
     item = _item(survey, args["item_id"])
@@ -1077,7 +1093,8 @@ def move_item(agent, args):
       "leave the data set, the results and the exports; it then stays in the trash until deleted there for good.",
       {"survey_id": SURVEY_ID, "item_id": {"type": "integer"}, "answers_confirmed": {"type": "boolean"}},
       ["survey_id", "item_id"], role="editor",
-      read_only=False, consequential=True, title=("Element löschen (Papierkorb)", "Delete element (trash)"))
+      read_only=False, consequential=True, title=("Element löschen (Papierkorb)", "Delete element (trash)"),
+      rest=("DELETE", "/surveys/<sid:survey_id>/items/<int:item_id>"))
 def delete_item(agent, args):
     from app import answer_lock
 
@@ -1139,7 +1156,8 @@ def _own_step(agent, args, again):
 @tool("undo", "Take back this agent's last change of a draft questionnaire or draft interview guide. Works only while "
       "the newest step in your undo history is one this token made; changes made by people are taken back in the "
       "editor or on the guide page. Not for live polls or running guides.",
-      {"survey_id": SURVEY_ID}, ["survey_id"], role="editor", read_only=False, title=("Rückgängig", "Undo"))
+      {"survey_id": SURVEY_ID}, ["survey_id"], role="editor", read_only=False, title=("Rückgängig", "Undo"),
+      rest=("POST", "/surveys/<sid:survey_id>/undo"))
 def undo_last(agent, args):
     return {"undone": _own_step(agent, args, again=False)}
 
@@ -1147,7 +1165,8 @@ def undo_last(agent, args):
 @tool("redo", "Make again the change this agent took back last with undo (draft questionnaire or draft interview "
       "guide). Works only while the next step to redo in your history is one this token made and nothing was "
       "changed since: a new change ends what can be redone.",
-      {"survey_id": SURVEY_ID}, ["survey_id"], role="editor", read_only=False, title=("Wiederholen", "Redo"))
+      {"survey_id": SURVEY_ID}, ["survey_id"], role="editor", read_only=False, title=("Wiederholen", "Redo"),
+      rest=("POST", "/surveys/<sid:survey_id>/redo"))
 def redo_last(agent, args):
     return {"redone": _own_step(agent, args, again=True)}
 
@@ -1228,7 +1247,8 @@ def _back(agent, survey, key):
            "type": "object", "properties": {"tool": {"type": "string", "enum": list(BATCH_TOOLS)},
                                             "arguments": {"type": "object"}},
            "required": ["tool"], "additionalProperties": False}}},
-      ["survey_id", "changes"], role="editor", read_only=False, title=("Mehrere Änderungen", "Several changes"))
+      ["survey_id", "changes"], role="editor", read_only=False, title=("Mehrere Änderungen", "Several changes"),
+      rest=("POST", "/surveys/<sid:survey_id>/changes"))
 def apply_changes(agent, args):
     survey = _editable(agent, args, live=True)
     changes = args["changes"]
@@ -1271,7 +1291,8 @@ def apply_changes(agent, args):
       "(check_survey). n: how many (1 to 500; a survey has at most the server's limit of dummies in all). One run per "
       "survey at a time; ask dummy_progress how far it is, then read get_results.",
       {"survey_id": SURVEY_ID, "n": {"type": "integer", "minimum": 1, "maximum": 500}}, ["survey_id", "n"],
-      role="editor", read_only=False, title=("Dummy-Daten erzeugen", "Create dummy data"))
+      role="editor", read_only=False, title=("Dummy-Daten erzeugen", "Create dummy data"),
+      rest=("POST", "/surveys/<sid:survey_id>/dummies"))
 def generate_dummies(agent, args):
     survey = _editable(agent, args)
     try:
@@ -1297,6 +1318,9 @@ def _language_names():
     """The languages a survey can have (create_survey, add_language)."""
     return surveys.LANGUAGE_NAMES
 
+
+# the endpoint of a tool's request where its name is taken by another request of /api/v1 (Tool.endpoint)
+REST_NAMES = {"create_survey": "create_draft"}
 
 # the kinds create_survey makes (Ralf 2026-12-12, E6) and the type of each in kind_access
 KINDS = {"survey": "survey", "diary": "diary", "interview_guide": "interview", "live_poll": "live"}
@@ -1327,7 +1351,8 @@ def _new_of_kind(agent, kind, args, lang):
       {"title": {"type": "string"}, "kind": {"type": "string", "enum": list(KINDS)},
        "description": {"type": "string"}, "research_question": {"type": "string"},
        "language": {"type": "string", "description": "Language of the survey, e.g. de or en; default: yours."}},
-      ["title"], read_only=False, scope="surveys:create", title=("Befragung anlegen", "Create survey"))
+      ["title"], read_only=False, scope="surveys:create", title=("Befragung anlegen", "Create survey"),
+      rest=("POST", "/drafts"))
 def create_survey(agent, args):
     kind = args.get("kind") or "survey"
     if kind not in KINDS:
@@ -1363,7 +1388,8 @@ def create_survey(agent, args):
       "all settings of a survey this needs the role admin in it. Consent, members and languages are not changed here.",
       {"survey_id": SURVEY_ID, "title": {"type": "string"}, "description": {"type": "string"},
        "research_question": {"type": "string"}},
-      ["survey_id"], role="admin", read_only=False, title=("Befragung ändern", "Change survey"))
+      ["survey_id"], role="admin", read_only=False, title=("Befragung ändern", "Change survey"),
+      rest=("PATCH", "/surveys/<sid:survey_id>"))
 def update_survey(agent, args):
     survey = _survey(agent, args["survey_id"], "admin")
     _draft(survey)
@@ -1384,7 +1410,8 @@ def update_survey(agent, args):
       "source text until then). Needs the role admin, like all settings. One undo step.",
       {"survey_id": SURVEY_ID, "language": {"type": "string", "description": "A language key as list_surveys and "
                                                                               "create_survey give them, e.g. en, pl."}},
-      ["survey_id", "language"], role="admin", read_only=False, title=("Sprache hinzufügen", "Add language"))
+      ["survey_id", "language"], role="admin", read_only=False, title=("Sprache hinzufügen", "Add language"),
+      rest=("POST", "/surveys/<sid:survey_id>/languages"))
 def add_language(agent, args):
     survey = _survey(agent, args["survey_id"], "admin")
     _draft(survey)
@@ -1407,7 +1434,8 @@ def add_language(agent, args):
       "conditions differ only in what their prompts say. Needs the role admin, like all settings.",
       {"survey_id": SURVEY_ID, "style": {"type": "string", "description": "A style key, or custom with `custom`."},
        "custom": {"type": "string", "description": "Description of an own style."}},
-      ["survey_id", "style"], role="admin", read_only=False, title=("Bildstil wählen", "Choose image style"))
+      ["survey_id", "style"], role="admin", read_only=False, title=("Bildstil wählen", "Choose image style"),
+      rest=("PUT", "/surveys/<sid:survey_id>/image-style"))
 def set_image_style(agent, args):
     from app import image_styles
 
@@ -1465,7 +1493,8 @@ def _target(survey, args):
       "or loop around a block (target_block_id), which then lies inside it. move_block puts further blocks in.",
       {"survey_id": SURVEY_ID, "kind": {"type": "string", "enum": list(FLOW_KINDS)}, **TARGET,
        "mode": {"type": "string", "enum": ["before", "after", "into", "wrap"]}},
-      ["survey_id", "kind"], role="editor", read_only=False, title=("Ablaufelement anlegen", "Add flow element"))
+      ["survey_id", "kind"], role="editor", read_only=False, title=("Ablaufelement anlegen", "Add flow element"),
+      rest=("POST", "/surveys/<sid:survey_id>/flow"))
 def add_flow_node(agent, args):
     survey = _editable(agent, args)
     target, mode = _target(survey, args), args.get("mode") or ""
@@ -1519,7 +1548,8 @@ def _branch_fields(survey, node, condition):
       {"survey_id": SURVEY_ID, "node_id": NODE_ID, "name": {"type": "string"}, "code": {"type": "string"},
        "k": {"type": "integer"}, "balanced": {"type": "boolean"}, "shuffle": {"type": "boolean"},
        "levels": {"type": "array", "items": {"type": "object"}}, "condition": {"type": "object"}},
-      ["survey_id", "node_id"], role="editor", read_only=False, title=("Ablaufelement ändern", "Change flow element"))
+      ["survey_id", "node_id"], role="editor", read_only=False, title=("Ablaufelement ändern", "Change flow element"),
+      rest=("PATCH", "/surveys/<sid:survey_id>/flow/<node_id>"))
 def update_flow_node(agent, args):
     survey = _editable(agent, args)
     nid = args["node_id"]
@@ -1544,7 +1574,8 @@ def update_flow_node(agent, args):
       "inside a rand is one of its conditions. Replaces dragging in the tab Flow.",
       {"survey_id": SURVEY_ID, "block_id": {"type": "integer"}, "node_id": NODE_ID, **TARGET,
        "mode": {"type": "string", "enum": ["before", "after", "into"]}},
-      ["survey_id", "mode"], role="editor", read_only=False, title=("Block verschieben", "Move block"))
+      ["survey_id", "mode"], role="editor", read_only=False, title=("Block verschieben", "Move block"),
+      rest=("POST", "/surveys/<sid:survey_id>/flow/move"))
 def move_block(agent, args):
     survey = _editable(agent, args)
     if (args.get("block_id") is None) == (not args.get("node_id")):
@@ -1563,7 +1594,8 @@ def move_block(agent, args):
 @tool("remove_flow_node", "Remove a flow element of a draft: what lies inside it goes to its place, no block is deleted. "
       "The undo tool brings it back with its settings.",
       {"survey_id": SURVEY_ID, "node_id": NODE_ID}, ["survey_id", "node_id"], role="editor", read_only=False,
-      title=("Ablaufelement entfernen", "Remove flow element"))
+      title=("Ablaufelement entfernen", "Remove flow element"),
+      rest=("DELETE", "/surveys/<sid:survey_id>/flow/<node_id>"))
 def remove_flow_node(agent, args):
     survey = _editable(agent, args)
     node = _flow_node(survey, args["node_id"])
@@ -1622,7 +1654,7 @@ def _update_image(survey, item, fields, query):
       "prompt has loop placeholders, give `key` (from `needed` in get_item) for the picture of that combination.",
       {"survey_id": SURVEY_ID, "item_id": {"type": "integer"}, "key": {"type": "string"}},
       ["survey_id", "item_id"], role="editor", read_only=False, consequential=True, images=True, scope="images",
-      title=("Bild erzeugen", "Generate image"))
+      title=("Bild erzeugen", "Generate image"), rest=("POST", "/surveys/<sid:survey_id>/items/<int:item_id>/image"))
 def generate_image(agent, args):
     survey = _editable(agent, args)
     item = _item(survey, args["item_id"])
@@ -1776,7 +1808,7 @@ def _rows(args, key):
 
 @tool("add_guide_topic", "Add a topic block at the end of a draft interview guide; optionally name it.",
       {"survey_id": SURVEY_ID, "title": GUIDE_TEXT}, ["survey_id"], role="editor", read_only=False, editor=True,
-      scope="surveys:write")
+      scope="surveys:write", rest=("POST", "/surveys/<sid:survey_id>/guide/topics"))
 def add_guide_topic(agent, args):
     survey, step = _guide_draft(agent, args)
     new, n = interview.add_guide_block(survey)
@@ -1790,7 +1822,8 @@ def add_guide_topic(agent, args):
 
 @tool("rename_guide_topic", "Rename a topic block of a draft interview guide.",
       {"survey_id": SURVEY_ID, "block_id": {"type": "integer"}, "title": GUIDE_TEXT},
-      ["survey_id", "block_id", "title"], role="editor", read_only=False, editor=True, scope="surveys:write")
+      ["survey_id", "block_id", "title"], role="editor", read_only=False, editor=True, scope="surveys:write",
+      rest=("PATCH", "/surveys/<sid:survey_id>/guide/topics/<int:block_id>"))
 def rename_guide_topic(agent, args):
     survey, step = _guide_draft(agent, args)
     block = _topic(survey, args["block_id"])
@@ -1807,7 +1840,8 @@ def rename_guide_topic(agent, args):
       "questions and concrete questions.",
       {"survey_id": SURVEY_ID, "block_id": {"type": "integer"}, "question": GUIDE_TEXT, "hint": GUIDE_TEXT,
        "aspects": TEXT_ROWS, "keep": TEXT_ROWS, "probes": TEXT_ROWS},
-      ["survey_id", "block_id", "question"], role="editor", read_only=False, editor=True, scope="surveys:write")
+      ["survey_id", "block_id", "question"], role="editor", read_only=False, editor=True, scope="surveys:write",
+      rest=("POST", "/surveys/<sid:survey_id>/guide/topics/<int:block_id>/questions"))
 def add_guide_question(agent, args):
     survey, step = _guide_draft(agent, args)
     block = _topic(survey, args["block_id"])
@@ -1820,7 +1854,8 @@ def add_guide_question(agent, args):
 @tool("add_guide_subquestion", "Add a sub-question (a follow-up) to a guiding question of a draft interview guide, after "
       "its other sub-questions; optionally when to ask it (\"if applicable\").",
       {"survey_id": SURVEY_ID, "item_id": {"type": "integer"}, "question": GUIDE_TEXT, "when": GUIDE_TEXT},
-      ["survey_id", "item_id", "question"], role="editor", read_only=False, editor=True, scope="surveys:write")
+      ["survey_id", "item_id", "question"], role="editor", read_only=False, editor=True, scope="surveys:write",
+      rest=("POST", "/surveys/<sid:survey_id>/guide/questions/<int:item_id>/subquestions"))
 def add_guide_subquestion(agent, args):
     survey, step = _guide_draft(agent, args)
     item = _guide_question(survey, args["item_id"])
@@ -1836,7 +1871,8 @@ def add_guide_subquestion(agent, args):
       "Only what is given changes.",
       {"survey_id": SURVEY_ID, "item_id": {"type": "integer"}, "question": GUIDE_TEXT, "hint": GUIDE_TEXT,
        "when": GUIDE_TEXT, "core": {"type": "boolean"}, "minutes": {"type": "integer"}},
-      ["survey_id", "item_id"], role="editor", read_only=False, editor=True, scope="surveys:write")
+      ["survey_id", "item_id"], role="editor", read_only=False, editor=True, scope="surveys:write",
+      rest=("PATCH", "/surveys/<sid:survey_id>/guide/questions/<int:item_id>"))
 def update_guide_question(agent, args):
     survey, step = _guide_draft(agent, args)
     item = _guide_question(survey, args["item_id"])
@@ -1852,7 +1888,8 @@ def update_guide_question(agent, args):
 @tool("delete_guide_question", "Delete an element of a topic block of a draft interview guide. Its sub-questions become "
       "guiding questions of their own; it goes to the trash, where it can be restored (also with undo).",
       {"survey_id": SURVEY_ID, "item_id": {"type": "integer"}}, ["survey_id", "item_id"], role="editor",
-      read_only=False, consequential=True, editor=True, scope="surveys:write")
+      read_only=False, consequential=True, editor=True, scope="surveys:write",
+      rest=("DELETE", "/surveys/<sid:survey_id>/guide/questions/<int:item_id>"))
 def delete_guide_question(agent, args):
     survey, step = _guide_draft(agent, args)
     item = _item(survey, args["item_id"])
