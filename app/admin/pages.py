@@ -10,6 +10,7 @@ from app.admin import base as admin
 from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
+from app.models import OAuthClient, OAuthDomain
 from app.tables import ROW_SIZES
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -561,8 +562,6 @@ def database():
 
 def _programs_count():
     """How many programs are registered and how many domains allowed, for the block "Programme mit Anmeldung"."""
-    from app.models import OAuthClient, OAuthDomain
-
     return {"clients": db.session.scalar(db.select(db.func.count(OAuthClient.id))) or 0,
             "domains": db.session.scalar(db.select(db.func.count(OAuthDomain.id))) or 0}
 
