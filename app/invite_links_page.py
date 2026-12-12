@@ -8,6 +8,7 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from flask_login import current_user, login_required
 
 from app import invite_links, invite_links_web
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 from app.models import MemberInvite, SurveyMember, utcnow
@@ -44,7 +45,7 @@ def create(survey_id):
         return again
     people, problems = invite_links.people_of(request.form)
     end_day, wrong = invite_links.parse_end(request.form.get("access_until"))
-    days = int(request.form.get("days") or 0) if (request.form.get("days") or "").isdigit() else 0
+    days = int(request.form.get("days") or 0) if is_whole(request.form.get("days") or "") else 0
     role = request.form.get("role", "editor")
     if problems or wrong:
         for said in problems + ([wrong] if wrong else []):

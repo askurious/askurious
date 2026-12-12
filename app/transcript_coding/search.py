@@ -18,6 +18,7 @@ import re
 
 from flask import flash, redirect, render_template, request, url_for
 
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 from app.models import CodingCategory
@@ -223,7 +224,7 @@ def undo_hits(code, pid):
     n = 0
     for key in request.form.getlist("made")[:MAX_CODE]:
         rid, _sep, cid = str(key).partition(":")
-        row = rows.get(int(rid)) if rid.isdigit() else None
+        row = rows.get(int(rid)) if is_whole(rid) else None
         if row is None:
             continue
         found = next((c for c in codings(row, project.id) if c.get("id") == cid), None)

@@ -4,6 +4,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 from flask_login import current_user, login_required, logout_user
 
 from app import accounts, accounts_web, audit, autosave
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 from app.models import SurveyMember, User
@@ -158,7 +159,7 @@ def expiry_seen():
     from app.links import local_path
 
     step = request.form.get("step", "")
-    if step.isdigit():
+    if is_whole(step):
         session["expiry_seen"] = int(step)
     return redirect(local_path(request.form.get("next", "")) or url_for("dashboard.index"))
 

@@ -21,6 +21,7 @@ block: they read the loop node that contains the block.
 """
 import re
 
+from app.digits import is_whole
 from app.items.base import CODE_RE, form_id, form_ids
 from app.items.base import new_id as _nid
 from app.lang import de_en
@@ -370,7 +371,7 @@ def update_from_form(survey, node, form, lang):
     loop.update(
         columns=columns, rows=rows, name=form.get("name", "").strip()[:100] or loop["name"] or loop["code"],
         code=code if CODE_RE.match(code) else loop["code"],
-        mode=form.get("mode") if form.get("mode") in ("k", "level", "plan") else "all", k=max(1, int(k)) if k.isdigit() else 1,
+        mode=form.get("mode") if form.get("mode") in ("k", "level", "plan") else "all", k=max(1, int(k)) if is_whole(k) else 1,
         order="fixed" if form.get("order") == "fixed" else "random", balanced=bool(form.get("balanced")),
     )
     save_node(survey, node["id"], loop)

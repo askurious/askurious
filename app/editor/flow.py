@@ -3,6 +3,7 @@ from flask import Blueprint, abort, current_app, flash, g, redirect, render_temp
 from flask_login import current_user, login_required
 
 from app import ai, autosave, design, edit_guard, trash, undo
+from app.digits import is_whole
 from app.editor.base import _CANNOT_PLACE, _back, _lang, _malformed, _require_draft, bp, new_id, store_flow
 from app.extensions import db
 from app.lang import de_en
@@ -382,7 +383,7 @@ def _vignettes_page_html(survey, node, lang, ai_found=None):
     blocks = loops.blocks_in(survey, node)
     f = vignettes.factors(survey, node)
     preview = request.args.get("v", "1")
-    preview = int(preview) if preview.isdigit() else 1
+    preview = int(preview) if is_whole(preview) else 1
     sources = [(de_en("Faustregeln für Faktoren, Vignetten je Person und D-Effizienz",
                       "Rules of thumb for factors, vignettes per person and D-efficiency"), [doe.AUSPURG_HINZ, doe.GUTFLEISCH]),
                (de_en("Aufteilung in Decks", "Split into decks"), [doe.ATZMUELLER_STEINER, doe.SAUER]),

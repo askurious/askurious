@@ -1,5 +1,6 @@
 """The request's side of account_types: what the form of a type asked for."""
 from app import account_types
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 from app.models import AccountType, Organisation
@@ -34,7 +35,7 @@ def form_action(form, org_id, by):
         if not name_de:
             return [(de_en("Bitte einen Namen angeben.", "Please give a name."), "error")]
         if mode in ("m", "w"):
-            if n and not (n.isdigit() and 1 <= int(n) <= (account_types.MAX_MONTHS if mode == "m" else account_types.MAX_WEEKS)):
+            if n and not (is_whole(n) and 1 <= int(n) <= (account_types.MAX_MONTHS if mode == "m" else account_types.MAX_WEEKS)):
                 return [(de_en("Bitte eine Laufzeit von 1 bis {n} angeben oder das Feld leer lassen.",
                                "Please give a period from 1 to {n} or leave the field empty.",
                                n=account_types.MAX_MONTHS if mode == "m" else account_types.MAX_WEEKS), "error")]
@@ -44,7 +45,7 @@ def form_action(form, org_id, by):
         else:
             duration = ""
         months = (form.get("delete_months") or "").strip()
-        if months and not (months.isdigit() and 1 <= int(months) <= 120):
+        if months and not (is_whole(months) and 1 <= int(months) <= 120):
             return [(de_en("Löschen nach: 1 bis 120 Monate, oder leer für nie.",
                            "Delete after: 1 to 120 months, or empty for never."), "error")]
         if t is None:

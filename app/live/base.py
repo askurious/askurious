@@ -3,6 +3,7 @@ import time
 
 from flask import Blueprint, abort, url_for
 
+from app.digits import is_whole
 from app.extensions import db, json_given
 from app.lang import de_en, english
 from app.models import Block, Response, Survey, utcnow
@@ -146,7 +147,7 @@ def copied_state(source, items):
             **{k: raw[k] for k in OPTIONS if k in raw}, "contact_email": raw.get("contact_email", ""),
             **({"emojis": raw["emojis"]} if "emojis" in raw else {}), **({"flow": raw["flow"]} if "flow" in raw else {}),
             **({"teams": list(raw["teams"])} if isinstance(raw.get("teams"), list) else {}),
-            "quiz": {str(items[int(k)]): v for k, v in (raw.get("quiz") or {}).items() if k.isdigit() and int(k) in items},
+            "quiz": {str(items[int(k)]): v for k, v in (raw.get("quiz") or {}).items() if is_whole(k) and int(k) in items},
             "wall": [items[i] for i in raw.get("wall", []) if i in items],
             "corner_off": [items[i] for i in raw.get("corner_off", []) if i in items]}
 

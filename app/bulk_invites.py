@@ -24,6 +24,7 @@ import re
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 from app.models import LOCAL_PREFIX, User, UserLogin, WorkGroup, WorkGroupMember
@@ -151,7 +152,7 @@ def invite_list(group_id):
 
     group = _course(group_id)
     text = request.form.get("addresses", "")[:60000]
-    days = int(request.form.get("days") or DAYS[0]) if (request.form.get("days") or "").isdigit() else DAYS[0]
+    days = int(request.form.get("days") or DAYS[0]) if is_whole(request.form.get("days") or "") else DAYS[0]
     days = days if days in DAYS else DAYS[0]
     sorted_ = sort_list(text, group) if request.method == "POST" else None
     if request.method == "POST" and request.form.get("step") == "send":

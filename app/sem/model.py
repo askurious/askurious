@@ -1368,7 +1368,7 @@ def finish(out: Result, found: Mapping[str, Any]) -> Result:
 
 
 def _group_key(k: Any) -> Any:
-    return int(k) if isinstance(k, str) and k.lstrip("-").isdigit() else k
+    return int(k) if isinstance(k, str) and k.isascii() and k.lstrip("-").isdigit() else k
 
 
 GROUP_MIN = 50  # complete cases each group of a moderation by two groups needs (Festlegung von Askurious: half of MIN_N)

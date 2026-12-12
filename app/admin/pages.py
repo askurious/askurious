@@ -7,6 +7,7 @@ from flask_login import current_user, login_required
 from app import autosave, brand, kind_access
 from app import groups as groups_mod
 from app.admin import base as admin
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 from app.tables import ROW_SIZES
@@ -1692,7 +1693,7 @@ def experiments_change():
                    if action == "on" else de_en("„{label}“ gilt nicht mehr für alle.", "“{label}” no longer applies to everyone.",
                                                 label=label))
     elif kind == "g" and action in ("on", "off"):
-        group = db.session.get(WorkGroup, int(ident) if ident.isdigit() else 0)
+        group = db.session.get(WorkGroup, int(ident) if is_whole(ident) else 0)
         if group is None:
             abort(404)
         experimental.set_group(group, feature, action == "on", current_user)
@@ -1701,7 +1702,7 @@ def experiments_change():
                    else de_en("„{label}“ gilt nicht mehr für die Gruppe „{name}“.",
                               "“{label}” no longer applies to the group “{name}”.", label=label, name=group.name))
     elif kind == "o" and action in ("on", "off"):
-        org = db.session.get(Organisation, int(ident) if ident.isdigit() else 0)
+        org = db.session.get(Organisation, int(ident) if is_whole(ident) else 0)
         if org is None or org.id == orgs.guest_id():
             abort(404)
         experimental.set_org(org, feature, action == "on", current_user)
@@ -1711,7 +1712,7 @@ def experiments_change():
                                                 "“{label}” no longer applies to the organisation “{name}”.", label=label,
                                                 name=org.name))
     elif kind == "u" and action in ("on", "off", "blocked"):
-        user = db.session.get(User, int(ident) if ident.isdigit() else 0)
+        user = db.session.get(User, int(ident) if is_whole(ident) else 0)
         if user is None:
             abort(404)
         experimental.set_person(user, feature, action, current_user)

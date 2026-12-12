@@ -17,6 +17,7 @@ survey's language, its reasons in the language of the researcher's page (E12).""
 
 
 from app import ai
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en, english
 
@@ -136,7 +137,7 @@ def _int(value, default, low, high):
 
 def _time(value, default):
     value = str(value or "").strip()
-    if len(value) == 5 and value[2] == ":" and value[:2].isdigit() and value[3:].isdigit():
+    if len(value) == 5 and value[2] == ":" and is_whole(value[:2]) and is_whole(value[3:]):
         if int(value[:2]) < 24 and int(value[3:]) < 60:
             return value
     return default

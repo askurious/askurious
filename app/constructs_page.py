@@ -6,6 +6,7 @@ from flask import Blueprint, Response, abort, flash, jsonify, redirect, render_t
 from flask_login import current_user, login_required
 
 from app import autosave, citations, constructs, linked
+from app.digits import is_whole
 from app.extensions import db
 from app.ids import db_id
 from app.lang import de_en, english
@@ -132,7 +133,7 @@ def shortlist_change(keep):
     admins). action add (also from the full box, then JSON), remove, up or down."""
     from app import security_log, shortlist
 
-    org_id = None if keep == "platform" else (int(keep) if keep.isdigit() else -1)
+    org_id = None if keep == "platform" else (int(keep) if is_whole(keep) else -1)
     if org_id == -1 or not shortlist.keeper_of(current_user, org_id):
         abort(404)
     action, key = request.form.get("action"), request.form.get("key", "")

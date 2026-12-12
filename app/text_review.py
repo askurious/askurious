@@ -14,6 +14,7 @@ import json
 from typing import Any
 
 from app import ai
+from app.digits import is_whole
 
 RULES = """Check the wording against the rules of questionnaire design (e.g. Porst; Dillman, Smyth & Christian;
 Tourangeau, Rips & Rasinski), for the participants of a social science online survey:
@@ -229,7 +230,7 @@ def apply(item: Any, changes: dict[str, str]) -> None:
         elif head == "pairs" and rest.count("/") == 1:
             p, side = rest.split("/")
             t.setdefault("pairs", {}).setdefault(p, {})[side] = text
-        elif head == "labels" and rest.isdigit():
+        elif head == "labels" and is_whole(rest):
             labels = list(t.get("labels") or item.lang_texts(lang).get("labels") or [])
             if int(rest) < len(labels):
                 labels[int(rest)] = text

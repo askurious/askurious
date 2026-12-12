@@ -81,6 +81,7 @@ import statistics
 import threading
 
 from app.cva_design import GREEN_SRINIVASAN  # the fit per person of a ratings-based conjoint
+from app.digits import is_whole
 from app.paired_analysis import KENDALL  # circular triads of a paired comparison
 from app.tempo import CONRAD as TEMPO_SOURCE  # the pages sent too fast are counted by the tempo hint
 
@@ -193,7 +194,7 @@ def near_index(responses, ctx):
     for n, r in enumerate(responses):
         for key, answer in (r.answers or {}).items():
             base = key.split("#")[0]
-            if base.isdigit() and int(base) in ctx["open"] and isinstance(answer, str) and long_text(normal(answer)):
+            if is_whole(base) and int(base) in ctx["open"] and isinstance(answer, str) and long_text(normal(answer)):
                 text = normal(answer)
                 runs = shingles(text)
                 if runs:
@@ -225,7 +226,7 @@ def index_texts(ctx, responses):
     digest = hashlib.sha1()
     for r in responses:
         mine = sorted((key, answer) for key, answer in (r.answers or {}).items()
-                      if isinstance(answer, str) and key.split("#")[0].isdigit()
+                      if isinstance(answer, str) and is_whole(key.split("#")[0])
                       and int(key.split("#")[0]) in ctx["open"])
         digest.update(f"{r.id}:{mine!r},".encode())
     ctx["pool"] = digest.hexdigest()
@@ -243,7 +244,7 @@ def text_index(responses, ctx):
         mine = set()
         for key, answer in (r.answers or {}).items():
             base = key.split("#")[0]
-            if base.isdigit() and int(base) in ctx["open"] and isinstance(answer, str) and long_text(normal(answer)):
+            if is_whole(base) and int(base) in ctx["open"] and isinstance(answer, str) and long_text(normal(answer)):
                 mine.add((int(base), normal(answer)))
         for entry in mine:
             found[entry] = found.get(entry, 0) + 1
@@ -607,7 +608,7 @@ def attention_view(checks, stored, pages=None):
                 where.setdefault(runtime.answer_key(item_id, spec.get("row")), n)
     placed = []
     for key, answer in (stored or {}).items():
-        rows = checks.get(int(key.split("#")[0])) if key.split("#")[0].isdigit() else None
+        rows = checks.get(int(key.split("#")[0])) if is_whole(key.split("#")[0]) else None
         if rows:
             wrong = attention(rows, answer)[0]
             seen += len(rows)
@@ -953,7 +954,7 @@ def stimulus_values(answers, ids):
     per pass, "id#row"); {} where none has a log."""
     from app.items.stimulus import figures
 
-    found = [figures(a) for key, a in answers.items() if key.split("#")[0].isdigit() and int(key.split("#")[0]) in ids]
+    found = [figures(a) for key, a in answers.items() if is_whole(key.split("#")[0]) and int(key.split("#")[0]) in ids]
     found = [f for f in found if f is not None]
     out = {}
     seen = [f["seen"] for f in found if f["seen"] is not None]
@@ -1057,7 +1058,7 @@ def _pool_part(response, ctx):
     part = []
     for key, answer in (response.answers or {}).items():
         base = key.split("#")[0]
-        if base.isdigit() and int(base) in ctx["open"] and isinstance(answer, str):
+        if is_whole(base) and int(base) in ctx["open"] and isinstance(answer, str):
             entry = (int(base), normal(answer))
             part.append((key, texts.get(entry, 0), entry in near))
     return tuple(sorted(part))

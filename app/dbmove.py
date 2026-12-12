@@ -18,6 +18,7 @@ import time
 from sqlalchemy import JSON, Integer, String, Text, bindparam, cast, create_engine, func, inspect, select, text
 from sqlalchemy.engine import make_url
 
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 
@@ -131,7 +132,7 @@ def env_line(host="", port="", name="", user="", password="", **_):
         return ""
     # every character but letters, digits and -._~ as %XX: no blank or # that the .env reader would cut off
     login = quote(user, safe="") + (":" + quote(password, safe="") if password else "")
-    url = f"postgresql://{login}@{host}:{int(port) if str(port).isdigit() else 5432}/{quote(name, safe='')}"
+    url = f"postgresql://{login}@{host}:{int(port) if is_whole(str(port)) else 5432}/{quote(name, safe='')}"
     return "DATABASE_URL=" + url
 
 

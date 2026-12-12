@@ -3,6 +3,7 @@ from flask import Blueprint, abort, flash, jsonify, redirect, request, url_for
 from flask_login import current_user
 
 from app import access, autosave, experimental, items
+from app.digits import is_whole
 from app.extensions import db
 from app.items.base import FormRefused
 from app.lang import de_en
@@ -168,7 +169,7 @@ def _embed():
 def _back(survey, lang, anchor=""):
     if survey.interview is not None:  # an interview guide: its own page (app/interview/base.py), the element opened again
         item = anchor[len("#item-"):] if anchor.startswith("#item-") else ""
-        return redirect(url_for("interview.guide", code=survey.code, item=int(item) if item.isdigit() else None) + anchor)
+        return redirect(url_for("interview.guide", code=survey.code, item=int(item) if is_whole(item) else None) + anchor)
     if survey.live is not None:  # a live vote: its questions are managed on its own page (app/live/)
         return redirect(url_for("live.manage", code=survey.code) + (anchor if anchor.startswith("#item-") else ""))
     return redirect(url_for("editor.index", survey_id=survey.id, lang=lang) + anchor)

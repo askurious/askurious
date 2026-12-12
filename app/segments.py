@@ -29,6 +29,7 @@ import numpy as np
 
 from app import latent_class as lc
 from app import maxdiff_hb, storage
+from app.digits import is_whole
 from app.lang import de_en
 from app.units import fixed, number, page_lang
 
@@ -69,7 +70,7 @@ def clean(raw):
     out = {"k": k if isinstance(k, int) and 1 <= k <= lc.K_MAX else None}
     names = raw.get("names") if isinstance(raw.get("names"), dict) else {}
     out["names"] = {str(K): [_name(x) for x in v[:int(K)]] for K, v in names.items()
-                    if str(K).isdigit() and 1 <= int(K) <= lc.K_MAX and isinstance(v, list)}
+                    if is_whole(str(K)) and 1 <= int(K) <= lc.K_MAX and isinstance(v, list)}
     # the questions that describe the segments are ids of this survey: a file gives other ids, so they are left out
     return out
 
@@ -105,11 +106,11 @@ def choose(item, form, kmax):
         names[str(shown)] = given
     new = {"k": k, "names": names}
     if form.get("lc_prof_sent"):
-        new["profile"] = [int(x) for x in form.getlist("lc_prof") if str(x).isdigit()][:PROFILE_MAX]
+        new["profile"] = [int(x) for x in form.getlist("lc_prof") if is_whole(str(x))][:PROFILE_MAX]
     elif old.get("profile") is not None:
         new["profile"] = list(old["profile"])
     if form.get("lc_cov_sent"):
-        chosen = [int(x) for x in form.getlist("lc_cov") if str(x).isdigit()][:COVARIATES_MAX]
+        chosen = [int(x) for x in form.getlist("lc_cov") if is_whole(str(x))][:COVARIATES_MAX]
         if chosen:
             new["covariates"] = chosen
     elif old.get("covariates"):

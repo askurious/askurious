@@ -25,6 +25,7 @@ Quota calculations, web services, external sections, ends and branches stand bet
 inside one: they are reached when the block is sent at its end, exactly as before.
 """
 from app import feedback_lock
+from app.digits import is_whole
 from app.lang import de_en
 
 # item types whose page logic needs the server page by page (see the module text), with why
@@ -82,7 +83,7 @@ def _refs(item, sources, items):
     def walk(value):  # every condition, also several joined ({"conds": [...]}) and those of rows
         if isinstance(value, dict):
             ref = value.get("item")
-            source = int(ref) if isinstance(ref, str) and ref.isdigit() else flow.source_id(ref)
+            source = int(ref) if isinstance(ref, str) and is_whole(ref) else flow.source_id(ref)
             if source is not None:
                 found.add(source)
             for v in value.values():
@@ -262,7 +263,7 @@ def resume_at(response, positions):
     st = state(response)
     if st.get("start") != positions[0]:
         return positions[0]
-    done = [int(p) for p in (st.get("done") or {}) if str(p).isdigit() and int(p) in positions]
+    done = [int(p) for p in (st.get("done") or {}) if is_whole(str(p)) and int(p) in positions]
     if not done:
         return positions[0]
     later = [p for p in positions if p > max(done)]

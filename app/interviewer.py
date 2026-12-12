@@ -27,6 +27,7 @@ from functools import wraps
 from flask import abort, current_app, flash, redirect, request, session, url_for
 from flask_login import current_user
 
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 from app.models import CodingKey, InterviewerAccess, Response, Survey, utcnow
@@ -439,7 +440,7 @@ def _names(survey, form):
             return [], [], de_en("Bitte einen Namen je Zeile oder eine Anzahl angeben.", "Please enter one name per line or a number.")
         if count > MAX_BATCH:
             return [], [], de_en("Höchstens {n} auf einmal.", "At most {n} at once.", n=MAX_BATCH)
-        numbers = [int(n[7:]) for n in taken if n.startswith("person ") and n[7:].isdigit()]
+        numbers = [int(n[7:]) for n in taken if n.startswith("person ") and is_whole(n[7:])]
         first = max(numbers, default=0) + 1
         return [f"Person {first + i}" for i in range(count)], [], None
     if len(names) > MAX_BATCH:

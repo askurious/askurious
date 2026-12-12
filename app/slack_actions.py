@@ -14,6 +14,7 @@ from urllib.parse import urlparse
 from flask import Blueprint, abort, current_app, request
 
 from app import feedback, lifecycle
+from app.digits import is_whole
 from app.extensions import csrf, db
 
 bp = Blueprint("slack", __name__, url_prefix="/slack")
@@ -69,7 +70,7 @@ def action():
         _answer(reply, {"response_type": "ephemeral", "replace_original": False,
                         "text": "Nicht berechtigt: Diese Knöpfe sind den Betreibern von Askurious vorbehalten."})
         return ""
-    item = db.session.get(Feedback, int(act["value"])) if str(act.get("value", "")).isdigit() else None
+    item = db.session.get(Feedback, int(act["value"])) if is_whole(str(act.get("value", ""))) else None
     if item is None:
         _answer(reply, {"response_type": "ephemeral", "replace_original": False, "text": "Diese Meldung gibt es nicht mehr."})
         return ""

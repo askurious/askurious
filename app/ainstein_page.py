@@ -7,6 +7,7 @@ from flask_login import current_user, login_required
 from markupsafe import Markup, escape
 
 from app import ai, ainstein, experimental_web, people_keys
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 from app.models import ResearchProject, User
@@ -435,7 +436,7 @@ def share(code):
     project = _get(code, "owner")
     shares, f = list(project.shares or []), request.form
     role = f.get("role") if f.get("role") in ainstein.ROLES_SHARED else "view"
-    if f.get("remove", "").isdigit() and int(f["remove"]) < len(shares):
+    if is_whole(f.get("remove", "")) and int(f["remove"]) < len(shares):
         gone = shares.pop(int(f["remove"]))
         flash(de_en("„{name}“ hat keinen Zugriff mehr.", "“{name}” no longer has access.", name=gone.get("name")), "success")
     elif f.get("orcid"):
@@ -458,7 +459,7 @@ def share(code):
             shares.append({"kind": "person", **people_keys.entry_for(person), "name": shown, "role": role})
             flash(de_en("Geteilt mit {name} ({role}).", "Shared with {name} ({role}).", name=shares[-1]["name"],
                         role=ainstein.shared_roles()[role]), "success")
-    elif f.get("group_id", "").isdigit():
+    elif is_whole(f.get("group_id", "")):
         group = db.session.get(WorkGroup, int(f["group_id"]))
         from app import groups as work_groups
 

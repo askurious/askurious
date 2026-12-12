@@ -122,3 +122,21 @@ def test_first_page_of_an_earlier_version_is_shown_again(app, client, survey):
     with app.app_context():
         r = db.session.scalar(db.select(Response).filter_by(is_preview=False))
         assert r is not None and r.qversion == 2
+
+
+def test_version_field_with_other_digits_is_no_error(app, client, survey):
+    """"²".isdigit() is true and int("²") raised: an error 500 on the participants' page, without sign-in. The field
+    now counts as missing, as on a page without it (2026-12-12)."""
+    _setup(client)
+    client.post("/surveys/1/start", data=START)
+    url = _url(app)
+    p = app.test_client()
+    p.get(url)
+    p.post(url, data=CONSENT_OK)
+    html = p.get(url).get_data(as_text=True)
+    for qv in ("²", "١", "9" * 40):
+        r = p.post(url, data=MultiDict([("nav", "next"), ("pos", _field(html, "pos")), ("qv", qv), ("i3", "a")]))
+        assert r.status_code in (200, 302), qv
+    with app.app_context():
+        r = db.session.scalar(db.select(Response).filter_by(is_preview=False))
+        assert r.answers.get("3") == ["a"]

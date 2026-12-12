@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 from app import external, flow, geoip, loops, pagetime, paradata, piping, quality, tempo, webservice
 from app import quotas as quota_mod
+from app.digits import is_whole
 from app.items.base import AnswerError
 from app.ui_i18n import tr
 
@@ -132,7 +133,7 @@ def answer_key(item_id, row=None):
 
 def load_answers(response):
     """Stored answers: int item id for normal items, "id#row" strings inside loops."""
-    return {(int(k) if k.isdigit() else k): v for k, v in (response.answers or {}).items()}
+    return {(int(k) if is_whole(k) else k): v for k, v in (response.answers or {}).items()}
 
 
 def store_answers(response, answers, row=None):
@@ -198,7 +199,7 @@ def row_view(answers, row=None):
         return answers
     tail = f"#{row}"
     own = {int(k[:-len(tail)]): v for k, v in answers.items()
-           if isinstance(k, str) and k.endswith(tail) and k[:-len(tail)].isdigit()}
+           if isinstance(k, str) and k.endswith(tail) and is_whole(k[:-len(tail)])}
     return {**answers, **own} if own else answers
 
 
@@ -673,7 +674,7 @@ def drop_skipped_answers(survey, response, extra=None, keep_ahead=False):
                 own[answer_key(i, spec.get("row"))] = (item, spec.get("row"))
     stored = dict(response.answers or {})
     while True:  # a removed answer can switch off further pages
-        answers = {**{(int(k) if k.isdigit() else k): v for k, v in stored.items()}, **(extra or {})}
+        answers = {**{(int(k) if is_whole(k) else k): v for k, v in stored.items()}, **(extra or {})}
         kept = set()
         for n, keys in keyed:
             if (n <= last or keep_ahead) and all(flow.cond_holds(conds, c, quality.at(tempo.at(answers, n), n), survey) for c in pages[n].get("cond", [])):
@@ -1189,7 +1190,7 @@ class _Turn:
         is now (items/consent.py, stale_wording)."""
         form, survey = self.form, self.survey
         sent_qv = str(form.get("qv") or "")
-        self.shown_qv = int(sent_qv) if sent_qv.isdigit() else (survey.qversion or 1)  # a page without the field: as before
+        self.shown_qv = int(sent_qv) if is_whole(sent_qv) else (survey.qversion or 1)  # a page without the field: as before
         self.consent_item = next((i for i in self.page_items if i.type == "consent"), None) if not self.paper else None
         return (form.get("pos") not in (None, page_token(self.response, position))
                 or (not self.hold and str(self.shown_qv) != str(survey.qversion or 1))

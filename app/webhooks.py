@@ -18,6 +18,7 @@ import json
 import secrets
 import time
 
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 from app.models import Survey, Webhook, utcnow
@@ -116,7 +117,7 @@ def _send(job):
     from app import secrets_box, webservice
 
     hook_id, _, event = job.ref.partition(":")
-    row = db.session.get(Webhook, int(hook_id)) if hook_id.isdigit() else None
+    row = db.session.get(Webhook, int(hook_id)) if is_whole(hook_id) else None
     if row is None or not row.active or row.survey_id != job.survey_id or db.session.get(Survey, row.survey_id) is None:
         return
     if event not in EVENTS or event not in (row.events or []):  # only an event the address asked for

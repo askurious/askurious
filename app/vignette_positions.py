@@ -13,6 +13,8 @@ import re
 from collections.abc import Collection, Iterable
 from typing import Any
 
+from app.digits import is_whole
+
 # per vignette loop: (node, deck size, {vignette: profile}, its question codes, {vignette: deck}, other codes)
 Plan = tuple[dict[str, Any], int, dict[int, list[int]], list[str], dict[int, int], list[str]]
 Column = tuple[str, str]
@@ -104,7 +106,7 @@ def rows(survey: Any, data: list[dict[str, Any]]) -> list[dict[str, Any]]:
         code = node["code"]
         attrs = node.get("attributes") or []
         for row in data:
-            shown = [int(x) for x in str(row.get(f"{code}_order") or "").split("|") if x.isdigit()]
+            shown = [int(x) for x in str(row.get(f"{code}_order") or "").split("|") if is_whole(x)]
             row[f"{code}_deck"] = deck_of.get(shown[0]) if shown else None
             bases: dict[str, dict[int | None, Any]] = {}
             for col in list(row):

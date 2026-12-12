@@ -6,6 +6,7 @@ from flask_login import current_user, login_required
 
 from app import ai, coding, coding_ai, experimental_web, heavy
 from app.coding_page import bp
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 
@@ -79,7 +80,7 @@ def ai_informed(survey_id, key):
 def ai_take_proposal(survey_id, key):
     survey, _ = _open(survey_id, key)
     which = request.form.get("n", "")
-    problem = coding_ai.take_proposal(survey, key, None if which == "all" else int(which) if which.isdigit() else -1)
+    problem = coding_ai.take_proposal(survey, key, None if which == "all" else int(which) if is_whole(which) else -1)
     if problem:
         flash(problem, "error")
     else:

@@ -35,6 +35,7 @@ import secrets
 from flask import current_app
 
 from app import item_condition, item_jump, item_texts, storage
+from app.digits import is_whole
 from app.extensions import db
 from app.interview import gate as interview_gate
 from app.items.base import TEXT_MAX, too_long_text
@@ -634,7 +635,7 @@ def _rules(raw, cfg, quotas, names, notes, items=None):
             continue
         kind, _, key = ref.partition(":") if isinstance(ref, str) else ("", "", "")
         if kind in ("q", "qc"):
-            key = _twin(quotas, int(key)) if key.isdigit() and len(key) < 12 else None
+            key = _twin(quotas, int(key)) if is_whole(key) and len(key) < 12 else None
         elif kind != "p" or key not in declared:
             key = None
         url = _str(rule.get("url"), 1000).strip()
@@ -891,7 +892,7 @@ def _cond(raw, items, quotas):
         item = ref if found and len(ref) < 100 and NODE_ID.match(found[0]) and external.NAME_RE.match(found[1]) else None
     elif isinstance(ref, str) and ref.startswith(("q:", "qc:")):
         kind, _, qid = ref.partition(":")
-        twin = _twin(quotas, int(qid)) if qid.isdigit() and len(qid) < 12 else None
+        twin = _twin(quotas, int(qid)) if is_whole(qid) and len(qid) < 12 else None
         item = f"{kind}:{twin}" if twin else None
     elif isinstance(ref, str) and ref.startswith(flow.STATE_REF):  # the federal state of a postal code question
         twin = _twin(items, flow.source_id(ref)) if len(ref) < 16 else None
@@ -960,7 +961,7 @@ def _live(raw, items):
     raw = _dict(raw)
     quiz = {}
     for key, entry in _dict(raw.get("quiz")).items():
-        old = int(key) if isinstance(key, str) and key.isdigit() else None
+        old = int(key) if isinstance(key, str) and is_whole(key) else None
         entry = _dict(entry)
         if old not in items:
             continue
@@ -1297,7 +1298,7 @@ class _FlowReader:
 
         links = {}
         for old, entry in _dict(node.get("links")).items():
-            twin = _twin(self.quotas, int(old)) if isinstance(old, str) and old.isdigit() and len(old) < 12 else None
+            twin = _twin(self.quotas, int(old)) if isinstance(old, str) and is_whole(old) and len(old) < 12 else None
             if not twin or twin not in named or not isinstance(entry, dict):
                 continue
             own = self.link({"link": entry.get("link"), "link_mode": entry.get("mode")},
@@ -1592,7 +1593,7 @@ def _marks(data, new, blocks, items, nodes, own_title):
             continue
         path = _CONTROL.sub("", path)  # before the look for doubles: two paths may differ in such a character only
         kind, _, ref = unit.partition(":")
-        if kind in ("item", "block") and ref.isdigit() and len(ref) < 12:
+        if kind in ("item", "block") and is_whole(ref) and len(ref) < 12:
             twin = _twin(items if kind == "item" else blocks, int(ref))
             unit = f"{kind}:{twin}" if twin else None
         elif kind in ("flow", "loop"):

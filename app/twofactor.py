@@ -89,7 +89,7 @@ def code_at(secret, step):
 
 def matching_step(secret, code, now=None, last=None):
     """The time step the code belongs to (now and one either side), or None; never one at or before `last`."""
-    code = "".join(ch for ch in str(code or "") if ch.isdigit())
+    code = "".join(ch for ch in str(code or "") if ch.isascii() and ch.isdigit())
     if len(code) != DIGITS or not secret:  # an empty key would give codes anyone can compute
         return None
     current = int((now if now is not None else time.time()) // STEP)

@@ -6,6 +6,7 @@ from flask import Blueprint, abort, flash, jsonify, redirect, render_template, r
 from flask_login import current_user, login_required
 
 from app import autosave, coding, coding_ai, coding_check, coding_web, experimental_web
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 
@@ -154,7 +155,7 @@ def order(survey_id, key):
     new version of the schemes (`base`) for the page's forms."""
     survey, _, _ = _open(survey_id, key)
     coding.check_base(survey, request.form)
-    ids = [int(v) for v in request.form.getlist("ids") if str(v).isdigit()]
+    ids = [int(v) for v in request.form.getlist("ids") if is_whole(str(v))]
     problem = coding.reorder_categories(survey, key, ids)
     if problem:
         db.session.rollback()

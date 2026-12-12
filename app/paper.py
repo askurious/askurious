@@ -34,6 +34,7 @@ from datetime import datetime, timedelta
 from flask import current_app
 
 from app import paper_digits, paper_pdf, paper_scan, storage
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 from app.models import (
@@ -784,7 +785,7 @@ def evaluate(survey, sheet, values=None):
         forms[pos][field] = [code for _, code, _ in order]
         forms[pos][f"{field}_touched"] = "1"
     for form in forms.values():  # a constant sum written in counts as confirmed
-        for field in [k for k in form if k.startswith("i") and "_" in k and k.split("_")[0][1:].isdigit()]:
+        for field in [k for k in form if k.startswith("i") and "_" in k and is_whole(k.split("_")[0][1:])]:
             item_field = field.split("_")[0]
             item = db.session.get(Item, int(item_field[1:]))
             if item is not None and item.type == "constant_sum":

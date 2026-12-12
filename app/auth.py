@@ -10,6 +10,7 @@ from flask_login import login_user
 from sqlalchemy.exc import IntegrityError
 
 from app import brand, lang
+from app.digits import is_whole
 from app.extensions import db, login_manager
 from app.lang import de_en
 from app.models import (
@@ -37,7 +38,7 @@ def load_user(user_id):
         return None  # nobody is signed in on the interviewers' address (app/hosts.py)
     parts = str(user_id).split(".") + ["", "", ""]
     uid, version, sid = parts[:3]
-    if not uid.isdigit() or not (version or "0").isdigit() or not sid:
+    if not is_whole(uid) or not is_whole(version or "0") or not sid:
         return None  # a cookie from before the session list (H6): signing in once more makes a session
     user = db.session.get(User, int(uid))
     if user is None or sessions.open_row(user.id, sid) is None:

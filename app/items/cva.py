@@ -31,6 +31,7 @@ import json
 import secrets
 
 from app import holdouts
+from app.digits import is_whole
 from app.items import register
 from app.items.attributes import ATTRIBUTE_RULES, MAX_ATTRIBUTES, AttributeLevels, display_from_form
 from app.items.base import (  # rules for survey files
@@ -540,7 +541,7 @@ class Cva(AttributeLevels, ItemType):
     def display_value(self, item, form, meta=None):
         meta = meta or {}
         if meta.get("rank"):
-            codes = [c for c in form.getlist(f"i{item.id}") if c.isdigit()]
+            codes = [c for c in form.getlist(f"i{item.id}") if is_whole(c)]
             return {f"t{int(c)}": rank for rank, c in enumerate(dict.fromkeys(codes), start=1)} \
                 if form.get(f"i{item.id}_touched") else {}
         key = holdouts.page_key(meta)
