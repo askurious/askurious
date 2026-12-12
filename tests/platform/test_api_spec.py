@@ -115,6 +115,9 @@ VERSIONS = {
         ("patch", "/surveys/{survey_id}/quotas/{quota_id}"): ("update_quota", ("survey_id", "quota_id")),
         ("post", "/surveys/{survey_id}/duplicate"): ("duplicate_survey", ("survey_id",)),
         ("post", "/surveys/{survey_id}/quotas"): ("add_quota", ("survey_id",)),
+    },    (1, 10): {  # sample size planning and the market simulator (Ralf 2026-12-12, "wie empfohlen")
+        ("get", "/planning/sample-size"): ("plan_sample_size", ("analysis", "solve", "effect", "power", "alpha", "groups", "df", "sizes", "design_effect", "subgroup_share")),
+        ("post", "/surveys/{survey_id}/simulator/{item_id}"): ("simulate_market_shares", ("survey_id", "item_id")),
     },
 }
 

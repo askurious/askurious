@@ -1164,7 +1164,7 @@ def view(item: Any, entry: dict[str, Any] | None, args: Any, lang: str | None, w
 TYPES = ("conjoint", "acbc", "maxdiff", "cva", "aca")
 
 
-def _part(entry: Any) -> dict[str, Any] | None:
+def part_of(entry: Any) -> dict[str, Any] | None:
     """The part of a results entry the simulator rests on (results.compute: "cbc", "acbc", "cva" or "maxdiff")."""
     return entry.get({"cbc": "cbc", "acbc": "acbc", "cva": "cva", "aca": "aca"}.get(entry.get("kind"), "maxdiff"))
 
@@ -1180,7 +1180,7 @@ def page(data: dict[str, Any], args: Any, weighted: bool = False, editor: bool =
     out = {}
     for entry in data.get("items") or []:
         item = entry.get("item")
-        part = _part(entry)
+        part = part_of(entry)
         if item is None or part is None or item.type not in TYPES:
             continue
         lang = item.survey.default_language
@@ -1387,7 +1387,7 @@ def _word_tables(data: dict[str, Any]) -> list[WordTable]:
     out = []
     for entry in data.get("items") or []:
         item = entry.get("item")
-        part = _part(entry)
+        part = part_of(entry)
         if item is None or part is None or item.type not in TYPES:
             continue
         lc_found = _segments_of(item, part)
