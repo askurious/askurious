@@ -8,14 +8,10 @@ from app.models import Item, Survey
 from tests.privacy.test_api import API, _create
 from tests.privacy.test_api_writes import _call
 
-# the writing tools without a request of their own: the translations have PUT …/translations/{lang} (the file and the
-# JSON of the button), the coding help with answer texts comes with the reading of the codings
-NOT_YET = {"set_translation", "suggest_codings", "suggest_passages"}
-
 
 def test_every_writing_tool_is_a_request(app):
     for t in agent_tools.TOOLS.values():
-        if t.read_only or t.name in NOT_YET or t.api:  # a tool of a request of its own (app/api/tools_page.py)
+        if t.read_only or t.api:  # a tool of a request of its own (app/api/tools_page.py)
             continue
         assert t.rest, f"{t.name}: rest=(method, path) is missing"
         entry = DOCS[t.endpoint()]

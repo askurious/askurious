@@ -192,7 +192,9 @@ def measures():
                    "Bereich texts:ai (eigener Haken, von der Organisation abschaltbar, bei OAuth nur ausdrücklich "
                    "erfragt), ab Rolle „Bearbeiten“, nur bei bestätigter Information der Teilnehmenden über einen "
                    "KI-Agenten bzw. erlaubten KI-Vorschlägen der Auswertung, geschwärzt, ohne Teilnahmenummern, nur "
-                   "als Vorschlag zurück, Zahl der Texte im Protokoll",
+                   "als Vorschlag zurück, Zahl der Texte im Protokoll; eine für die Antwort zu große Datei nur als Link, "
+                   "der einmal, 15 Minuten lang und nur mit demselben Token im Header gilt, mit demselben Inhalt wie "
+                   "über MCP (geschwärzt), danach gelöscht, das Abholen im Protokoll",
                    "Agent interface: token as a hash only, only in the header (refused in the address), valid 90 days, "
                    "revocable; the same scopes as /api/v1 (read, edit, create), optionally limited to surveys; role in the survey checked at "
                    "every call; changes drafts only, through the same checks as the editor, nothing of fieldwork, data, "
@@ -202,8 +204,10 @@ def measures():
                    "texts:ai (its own tick, can be switched off by the organisation, asked by name in OAuth), from the "
                    "role “Edit” on, only where the information of the participants about an AI agent was confirmed or the "
                    "analysis allows AI suggestions, masked, without participation numbers, back only as a suggestion, "
-                   "number of texts in the log"),
-             "app/mcp.py, app/agent_tools.py, app/api_queries.py, app/small_cells.py"),
+                   "number of texts in the log; a file too large for the answer only as a link that holds once, for 15 "
+                   "minutes and only with the same token in the header, with the same content as through MCP (masked), "
+                   "deleted afterwards, the fetch in the log"),
+             "app/mcp.py, app/agent_tools.py, app/api_queries.py, app/small_cells.py, app/tool_downloads.py"),
             (de_en("Interviewlinks nur als Hash gespeichert, Schlüssel nach „#“ (nicht in Protokollen); je Zugang nur "
                    "eigene Interviews bis zur Übergabe, sonst 404; befristet, Gerätezahl begrenzt, Sperren, neuer Link und "
                    "Geräte abmelden beenden alle Sitzungen sofort; keine Forschenden-Oberfläche ohne Konto",

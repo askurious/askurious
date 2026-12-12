@@ -625,7 +625,8 @@
 ["/presenter/new", "live.new", ["GET", "POST"], {}, true, null]
 ],
 "mcp": [
-["/mcp", "mcp.endpoint", ["DELETE", "GET", "POST"], {}, true, null]
+["/mcp", "mcp.endpoint", ["DELETE", "GET", "POST"], {}, true, null],
+["/mcp/files/<key>", "mcp.file", ["GET"], {}, true, null]
 ],
 "monitoring_feed": [
 ["/api/monitoring/<given>", "monitoring_feed.feed", ["GET"], {}, true, null],
