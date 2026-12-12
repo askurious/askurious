@@ -151,7 +151,7 @@ def _draft_interview(app, client, monkeypatch):
     rid = start(app, client, code)
     url = f"/guide/{code}/interviews/{rid}/audio"
     client.post(f"{url}?part=1&seq=0&start=0", data=WEBM + b"RIFF", content_type="audio/webm")
-    app.config.update(WHISPER_URL="http://whisper.intern:8000")
+    app.config.update(TRANSCRIBE_URL="http://whisper.intern:8000")
     said = {"text": " Ich bin Erika Mustermann aus Kleinstadt."}
 
     class R:

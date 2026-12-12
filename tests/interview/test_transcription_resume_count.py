@@ -3,7 +3,7 @@ transcription's thread ends with its worker while WhisperX computes on. Such a b
 RESUME_TRIES, and the list says "wird fortgesetzt" and keeps asking instead of "beendet oder unterbrochen"."""
 from datetime import timedelta
 
-from app import whisper_jobs
+from app import transcribe_jobs
 from app.extensions import db
 from app.interview import transcribe as interview_transcribe
 from app.models import Response, utcnow
@@ -31,9 +31,9 @@ def _stale(app, client, minutes=3, **values):
 
 
 def test_a_break_while_the_service_computes_is_not_counted(app, client, monkeypatch):
-    app.config.update(WHISPER_JOBS=True, WHISPER_URL="http://whisper:8091", WHISPER_TOKEN="t")
+    app.config.update(TRANSCRIBE_JOBS=True, TRANSCRIBE_URL="http://whisper:8091", TRANSCRIBE_TOKEN="t")
     with app.app_context():
-        record = {"id": "a" * 32, "service": whisper_jobs.namespace()}
+        record = {"id": "a" * 32, "service": transcribe_jobs.namespace()}
     code, rid = _stale(app, client, resumed=interview_transcribe.RESUME_TRIES, jobs={"1": record})
     started = []
     monkeypatch.setattr(interview_transcribe, "start", lambda survey, row, **kw: started.append(kw["resumed"]))
@@ -62,9 +62,9 @@ def test_the_list_shows_a_break_as_being_resumed(app, client):
 
 def test_the_bar_moves_within_a_part(app, client, monkeypatch):
     """Ralf 2026-11-05: "0 von 2 Teilen fertig" stood still for an hour while the first part was being diarised."""
-    from tests.interview.test_interview_robust import _whisper
+    from tests.interview.test_interview_robust import _transcribe
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, parts=2)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, parts=2)
     now = utcnow().isoformat(timespec="seconds")
     with app.app_context():
         row = db.session.get(Response, rid)
@@ -78,9 +78,9 @@ def test_the_bar_moves_evenly_by_the_estimate(app, client, monkeypatch):
     """Ralf 2026-11-05: not only in the steps; from the part's start to the estimated end, never full before done."""
     import time
 
-    from tests.interview.test_interview_robust import _whisper
+    from tests.interview.test_interview_robust import _transcribe
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, parts=2)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, parts=2)
     now = int(time.time())
 
     def info(since, until, stage="transcribing"):

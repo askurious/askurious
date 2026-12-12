@@ -46,15 +46,15 @@ def test_progress_cannot_read_an_interview_of_another_guide(app, client):
 def test_model_is_saved_per_job_and_changed_model_keeps_corrected_text(app, client, monkeypatch):
     code, sid = make(app, client)
     rid = start(app, client, code)
-    app.config.update(WHISPER_JOBS=True, WHISPER_URL="http://whisper:8091", WHISPER_MODEL="small")
+    app.config.update(TRANSCRIBE_JOBS=True, TRANSCRIBE_URL="http://whisper:8091", TRANSCRIBE_MODEL="small")
     with app.app_context():
         row = db.session.get(Response, rid)
         interview_transcribe._set(row, state="error", requested_model="small", edited=True, text="corrected text",
                                   parts={"1": {"bytes": 10, "text": "old draft"}}, jobs={"1": {"id": "a" * 32}})
         db.session.commit()
-    from app import whisper_jobs
+    from app import transcribe_jobs
     cancelled = []
-    monkeypatch.setattr(whisper_jobs, "cancel_records", lambda records: cancelled.append(records))
+    monkeypatch.setattr(transcribe_jobs, "cancel_records", lambda records: cancelled.append(records))
     monkeypatch.setattr(interview_transcribe, "work", lambda *args: None)
     with app.app_context():
         survey, row = db.session.get(Survey, sid), db.session.get(Response, rid)
@@ -63,13 +63,13 @@ def test_model_is_saved_per_job_and_changed_model_keeps_corrected_text(app, clie
         assert saved["requested_model"] == "cohere-2b" and saved["parts"] == {} and saved["jobs"] == {}
         assert saved["text"] == "corrected text" and saved["edited"]
     assert cancelled and cancelled[0]["1"]["id"] == "a" * 32
-    assert app.config["WHISPER_MODEL"] == "small"
+    assert app.config["TRANSCRIBE_MODEL"] == "small"
 
 
 def test_start_form_accepts_only_available_models(app, client, monkeypatch):
     code, sid = make(app, client)
     rid = start(app, client, code)
-    app.config.update(WHISPER_JOBS=True, WHISPER_URL="http://whisper:8091", WHISPER_MODEL="small")
+    app.config.update(TRANSCRIBE_JOBS=True, TRANSCRIBE_URL="http://whisper:8091", TRANSCRIBE_MODEL="small")
     client.post(f"/guide/{code}/interviews/{rid}/audio?part=1&seq=0&start=0", data=WEBM + b"audio", content_type="audio/webm")
     calls = []
     monkeypatch.setattr(interview_transcribe, "start", lambda *args, **kwargs: calls.append(kwargs))

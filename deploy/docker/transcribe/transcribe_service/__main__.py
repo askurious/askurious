@@ -29,15 +29,15 @@ def main():
     if (len(settings.token) < 32 or not 1 <= settings.threads <= 8 or not 60 <= settings.max_seconds <= 21600
             or not 1 <= settings.workers <= 4 or not 1 <= settings.max_pending <= 32
             or not 1024 <= settings.cache_memory_mb <= 16384):
-        raise SystemExit("WHISPER_TOKEN must have at least 32 characters; WHISPER_THREADS must be 1..8; "
-                         "WHISPER_MAX_SECONDS must be 60..21600; WHISPER_WORKERS must be 1..4; "
-                         "WHISPER_MAX_PENDING must be 1..32; WHISPER_CACHE_MB must be 1024..16384.")
+        raise SystemExit("TRANSCRIBE_TOKEN must have at least 32 characters; TRANSCRIBE_THREADS must be 1..8; "
+                         "TRANSCRIBE_MAX_SECONDS must be 60..21600; TRANSCRIBE_WORKERS must be 1..4; "
+                         "TRANSCRIBE_MAX_PENDING must be 1..32; TRANSCRIBE_CACHE_MB must be 1024..16384.")
     manifest = settings.models / "manifest.json"
     if not manifest.is_file():
         raise SystemExit("Prepare the local model volume before starting the service.")
     data = json.loads(manifest.read_text())
     if not all((settings.models / data.get("models", {}).get(name, "-")).is_file() for name in MODELS):
-        raise SystemExit("The local model volume is incomplete: prepare it again (python -m whisper_service.prepare).")
+        raise SystemExit("The local model volume is incomplete: prepare it again (python -m transcribe_service.prepare).")
     required = ("pyannote/config-runtime.yaml", "pyannote/segmentation/pytorch_model.bin",
                 "pyannote/embedding/pytorch_model.bin", "pyannote/plda/plda.npz", "pyannote/plda/xvec_transform.npz")
     if not all((settings.models / name).is_file() for name in required):
@@ -45,7 +45,7 @@ def main():
     missing = cpu_features_missing()
     if missing:
         raise SystemExit("This CPU lacks " + ", ".join(missing) + ", which the transcription program was built for "
-                         "(whisper/Dockerfile, GGML_FLAGS).")
+                         "(transcribe/Dockerfile, GGML_FLAGS).")
     from .integrity import problems
 
     wrong = problems(settings.models, data)  # only the hashed models may load (osv-accepted.txt)

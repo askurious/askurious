@@ -16,7 +16,7 @@ from flask import (
     url_for,
 )
 
-from app import autosave, interviewer, whisper_jobs
+from app import autosave, interviewer, transcribe_jobs
 from app.extensions import csrf, db
 from app.interview import transcribe as interview_transcribe
 from app.interviewer import interviewer_or_signed_in
@@ -25,17 +25,26 @@ from app.lang import de_en
 bp = Blueprint("interview_transcribe", __name__, url_prefix="/guide")
 
 
+def _relay_key_matches(secret):
+    """Whether the request carries the relay key: X-Transcribe-Cancel, or X-Whisper-Cancel as the header was called
+    until 2026-12 (a container of the earlier version during a rolling deploy)."""
+    given = request.headers.get("X-Transcribe-Cancel") or request.headers.get("X-Whisper-Cancel") or ""
+    return bool(secret) and hmac.compare_digest(secret.encode(), given.encode())
+
+
+# the relay paths named "whisper" until 2026-12 stay: TRANSCRIBE_CANCEL_URL of an older .env leads there
+@bp.route("/internal/transcribe/cancel", methods=["POST"])
 @bp.route("/internal/whisper/cancel", methods=["POST"])
 @csrf.exempt
 def cancel_remote_jobs():
     """Erasure relay for participants and housekeeping; never reads audio or transcripts. Only for the app's own
-    containers: its key comes from SECRET_KEY (whisper_jobs.relay_key), and nginx answers 404 from outside."""
-    from app.whisper_jobs import relay_key
+    containers: its key comes from SECRET_KEY (transcribe_jobs.relay_key), and nginx answers 404 from outside."""
+    from app.transcribe_jobs import relay_key
 
     secret = relay_key()
-    if not secret or not hmac.compare_digest(secret.encode(), request.headers.get("X-Whisper-Cancel", "").encode()):
+    if not _relay_key_matches(secret):
         abort(403)
-    if not current_app.config.get("WHISPER_JOBS") or not current_app.config.get("WHISPER_TOKEN"):
+    if not current_app.config.get("TRANSCRIBE_JOBS") or not current_app.config.get("TRANSCRIBE_TOKEN"):
         abort(503)
     if request.content_length is None or request.content_length > 16384:
         abort(413)
@@ -43,21 +52,22 @@ def cancel_remote_jobs():
     records = payload.get("jobs") if isinstance(payload, dict) else None
     if not isinstance(records, dict) or len(records) > 32:
         abort(400)
-    from app.whisper_jobs import cancel_records
+    from app.transcribe_jobs import cancel_records
     if not cancel_records(records, allow_relay=False):
         abort(503)
     return {"ok": True}
 
 
+@bp.route("/internal/transcribe/resume", methods=["POST"])
 @bp.route("/internal/whisper/resume", methods=["POST"])
 @csrf.exempt
 def resume_remote_jobs():
     """Resume relay for housekeeping (resume_stale): the transcriptions broken off by a restart are taken up here,
-    in the researchers' container, which alone reaches the Whisper service. Same key as the cancel relay."""
-    from app.whisper_jobs import here, relay_key
+    in the researchers' container, which alone reaches the transcription service. Same key as the cancel relay."""
+    from app.transcribe_jobs import here, relay_key
 
     secret = relay_key()
-    if not secret or not hmac.compare_digest(secret.encode(), request.headers.get("X-Whisper-Cancel", "").encode()):
+    if not _relay_key_matches(secret):
         abort(403)
     if not here():
         abort(503)
@@ -82,7 +92,7 @@ def begin(code, rid):
     if not interview_transcribe.configured():
         abort(404)
     who = interviewer.actor(survey)  # an interviewer: the switch of the researcher who made the access
-    if not (interviewer.whisper_on(who) if who else ai_access.ai_on()):  # "Generative KI nutzen" off: the recording
+    if not (interviewer.transcribe_on(who) if who else ai_access.ai_on()):  # "Generative KI nutzen" off: the recording
         flash(de_en(*ai_access.OFF), "error")                              # goes to no AI service (K7/R4, decision 3a)
         return back
     if who and any(interview_transcribe.running(r) for r in interviewer.own_interviews(survey, who) if r.id != row.id):
@@ -100,11 +110,11 @@ def begin(code, rid):
                     "The cancelled request to the transcription server is still running. Please start again later; otherwise the same part would be transcribed twice."), "warning")
         return back
     model = None
-    if current_app.config.get("WHISPER_JOBS"):
-        # an interview of before names an old key (small, large-v3-turbo): its successor (whisper_jobs.LEGACY_MODELS)
-        model = whisper_jobs.model_key(request.form.get("model") or interview_transcribe.state(row).get("requested_model")
+    if current_app.config.get("TRANSCRIBE_JOBS"):
+        # an interview of before names an old key (small, large-v3-turbo): its successor (transcribe_jobs.LEGACY_MODELS)
+        model = transcribe_jobs.model_key(request.form.get("model") or interview_transcribe.state(row).get("requested_model")
                                        or interview_transcribe._default_model(current_app.config))
-        if model not in whisper_jobs.MODELS:
+        if model not in transcribe_jobs.MODELS:
             flash(de_en("Bitte ein verfügbares Transkriptionsmodell auswählen.", "Please select an available transcription model."), "error")
             return back
     interview_transcribe.start(survey, row, background=not current_app.config.get("TESTING"), model=model)
@@ -125,7 +135,7 @@ def cancel(code, rid):
         plan = interview_transcribe._plan(survey, row)
         interview_audio.retried(lambda: interview_transcribe._set(row, **interview_transcribe._partial(interview_transcribe.state(row), plan), state="error", error="Abgebrochen.", run="",
                                              progress={}))
-        from app.whisper_jobs import cancel_records
+        from app.transcribe_jobs import cancel_records
         cancel_records(interview_transcribe.state(row).get("jobs"))
         flash(de_en("Transkription abgebrochen. Schon fertige Teile bleiben für den nächsten Versuch.",
                     "Transcription cancelled. Parts already done are kept for the next attempt."), "success")
@@ -216,7 +226,7 @@ def edit(code, rid):
     from app.interview import tasks as interview_tasks
 
     st = interview_transcribe.state(row)
-    draft_model, draft_source = whisper_jobs.draft_source(st.get("model"))
+    draft_model, draft_source = transcribe_jobs.draft_source(st.get("model"))
     sources = [(de_en("Transkriptionsregeln", "Transcription rules"), [DRESING_PEHL])]
     if st.get("model") and st.get("source") != "upload":
         sources.append(draft_source)  # a draft by a model: its source in the same fold (audit 2026-10-05)
@@ -230,7 +240,7 @@ def edit(code, rid):
 @bp.route("/<code>/interviews/<int:rid>/transcript/draft", methods=["POST"])
 @interviewer_or_signed_in
 def take_draft(code, rid):
-    """Whisper's new draft beside a corrected transcript ("Neu transkribieren" after a correction): "übernehmen"
+    """The machine's new draft beside a corrected transcript ("Neu transkribieren" after a correction): "übernehmen"
     makes it the transcript (the corrections and the tick go, it holds the recording as it is now), "verwerfen"
     deletes it (audit 2026-10-10, E-1)."""
     from app.interview import audio as interview_audio
@@ -269,7 +279,7 @@ def take_draft(code, rid):
 @bp.route("/<code>/interviews/<int:rid>/transcript/upload", methods=["POST"])
 @interviewer_or_signed_in
 def upload(code, rid):
-    """A transcript made elsewhere replaces the text; it is checked and exported like Whisper's draft. It counts as
+    """A transcript made elsewhere replaces the text; it is checked and exported like the machine draft. It counts as
     the transcript of the recording as it is now."""
     survey, row = interview_transcribe._row(code, rid)
     back = redirect(url_for("interview_transcribe.edit", code=survey.code, rid=row.id))

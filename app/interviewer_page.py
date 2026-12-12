@@ -336,7 +336,7 @@ def home(code):
                            visible=interviewer.visible, label=interviewer.next_label(survey, access), st=interview.state(survey),
                            modes=interview.modes(), forms=interview_data.consent_forms(), day=interview.day_text,
                            today=f"{utcnow():%Y-%m-%d}", parts=interview_audio.parts,
-                           whisper=interview_transcribe.configured() and interviewer.whisper_on(access),
+                           transcribe=interview_transcribe.configured() and interviewer.transcribe_on(access),
                            transcribing=interview_transcribe.shown_running, transcription_progress=interview_transcribe.progress_info,
                            transcription_error=interview_transcribe.error_info, offline=interview_offline.panel(survey, access))
 

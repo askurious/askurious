@@ -13,7 +13,7 @@
 #   secrets; never overwritten
 # - ~/askurious-env/.env.brand-researcher with what only the researchers' side may hold: its own TOKEN_KEY and
 #   RESEARCHER_SESSION_KEY and the ORCID client secret of the .env. The brand's participants' container does not read
-#   it; further secrets of the researchers' side (mail, AI, Whisper, Zenodo, Slack) belong there too
+#   it; further secrets of the researchers' side (mail, AI, transcription, Zenodo, Slack) belong there too
 # - BRAND_COMPUTE_SECRET in the .env (the brand's own Rechenknecht)
 # The containers create the tables themselves at their first start (app/migrations.py).
 set -euo pipefail

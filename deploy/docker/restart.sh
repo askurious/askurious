@@ -565,8 +565,13 @@ healthy researcher || { ./alarm.sh "Deploy stopped: researcher did not start (mi
 wartung_aus forschende
 # Every active service must run before isolation/transition.py finalize verifies its networks.
 # The transcription service uses a separately prepared image and needs the healthy app for its pressure gate.
-if has_service whisper; then
-  $C up -d --no-deps --no-build --wait --wait-timeout 120 whisper
+if has_service transcribe; then
+  # the service was called "whisper" until 2026-12: its container would answer under the same name on the same
+  # network beside the new one (and compute beside it); it goes first, the queue in its volume stays
+  old_transcribe=$(docker ps -aq --filter "label=com.docker.compose.project=$(sed -n 's/^name: *//p' compose.yaml | head -n 1)" \
+    --filter label=com.docker.compose.service=whisper)
+  [ -z "$old_transcribe" ] || docker rm -f $old_transcribe >/dev/null
+  $C up -d --no-deps --no-build --wait --wait-timeout 120 transcribe
 fi
 if has_service housekeeping; then
   $C up -d --no-deps housekeeping

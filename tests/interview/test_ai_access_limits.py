@@ -378,7 +378,7 @@ def test_k7_ai_off_stops_whisper(app, client, monkeypatch):
     code, _ = make(app, client)
     rid = start(app, client, code)
     client.post(f"/guide/{code}/interviews/{rid}/audio?part=1&seq=0&start=0", data=WEBM + b"RIFF", content_type="audio/webm")
-    app.config.update(WHISPER_URL="http://whisper.intern:8000")
+    app.config.update(TRANSCRIBE_URL="http://whisper.intern:8000")
     calls = []
     monkeypatch.setattr(interview_transcribe.requests, "post", lambda *a, **k: calls.append(1))
     with app.app_context():

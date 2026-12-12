@@ -245,7 +245,7 @@ clients() {  # the services that hold connections to the database: all but the d
   # service (restart.sh gives it 120 s). Should one be missing here, the count of open
   # connections after the stop refuses the move
   $C ps --services --status running 2>/dev/null | tr -d '\r' \
-    | grep -v -x -E 'db|nginx|status|certbot|whisper|compute|brand-compute' || true
+    | grep -v -x -E 'db|nginx|status|certbot|transcribe|compute|brand-compute' || true
 }
 lock() {
   mkdir -p "$HOME/askurious-env"

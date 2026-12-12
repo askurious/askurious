@@ -8,10 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'deploy/docker/whisper'))
-from whisper_service import estimates, pipeline, worker
-from whisper_service.queue import Queue
-from whisper_service.settings import Settings, options
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'deploy/docker/transcribe'))
+from transcribe_service import estimates, pipeline, worker
+from transcribe_service.queue import Queue
+from transcribe_service.settings import Settings, options
 
 
 @pytest.fixture

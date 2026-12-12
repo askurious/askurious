@@ -208,14 +208,15 @@ x-app-settings: &app-settings
   VOICE_MAX_MB:
   VOICE_SENDER_SHARE:
   WEBSERVICE_BLOCKED_NETS:
-  WHISPER_MODEL:
-  WHISPER_JOBS:
-  WHISPER_ALIGN:
-  WHISPER_DIARIZE:
-  WHISPER_CANCEL_URL:
-  WHISPER_PATH:
-  WHISPER_TIMEOUT:
-  WHISPER_URL:
+  # the transcription settings, until 2026-12 named WHISPER_* (an .env with the old names keeps working)
+  TRANSCRIBE_MODEL: ${TRANSCRIBE_MODEL:-${WHISPER_MODEL:-}}
+  TRANSCRIBE_JOBS: ${TRANSCRIBE_JOBS:-${WHISPER_JOBS:-}}
+  TRANSCRIBE_ALIGN: ${TRANSCRIBE_ALIGN:-${WHISPER_ALIGN:-}}
+  TRANSCRIBE_DIARIZE: ${TRANSCRIBE_DIARIZE:-${WHISPER_DIARIZE:-}}
+  TRANSCRIBE_CANCEL_URL: ${TRANSCRIBE_CANCEL_URL:-${WHISPER_CANCEL_URL:-}}
+  TRANSCRIBE_PATH: ${TRANSCRIBE_PATH:-${WHISPER_PATH:-}}
+  TRANSCRIBE_TIMEOUT: ${TRANSCRIBE_TIMEOUT:-${WHISPER_TIMEOUT:-}}
+  TRANSCRIBE_URL: ${TRANSCRIBE_URL:-${WHISPER_URL:-}}
   WW_PARALLEL:
   ZENODO_CLIENT_ID:
   ZENODO_SANDBOX_CLIENT_ID:
@@ -252,7 +253,7 @@ x-participant-secrets: &participant-secrets
 # screen needs (PARTICIPANT_TOKEN_KEY), the transcription service, and the address of the operators' channel, without which a page there
 # would report nothing. Not TOKEN_KEY, which opens every stored secret: no page there opens one (AI suggestions when
 # coding run only on the main address, app/transcript_coding/ai.py; transcription jobs go to the transcription service with
-# WHISPER_TOKEN). Not the researchers' session key (RESEARCHER_SESSION_KEY: nobody signs in there, app/cookies.py), no
+# TRANSCRIBE_TOKEN). Not the researchers' session key (RESEARCHER_SESSION_KEY: nobody signs in there, app/cookies.py), no
 # ORCID, Zenodo, platform AI key, mail password, Slack signing secret, cron key, Rechenknecht secret or diary key
 x-interviewer-secrets: &interviewer-secrets
   SECRET_KEY:
@@ -260,7 +261,7 @@ x-interviewer-secrets: &interviewer-secrets
   PARTICIPANT_TOKEN_KEY:
   PARTICIPANT_TOKEN_KEY_FALLBACKS:
   POOL_KEY:
-  WHISPER_TOKEN:
+  TRANSCRIBE_TOKEN: ${TRANSCRIBE_TOKEN:-${WHISPER_TOKEN:-}}
   SLACK_WEBHOOK_URL:
 
 # the mail server's password: only where mail is sent (the researchers' container and the housekeeping, which sends
@@ -290,14 +291,14 @@ x-app-fixed: &app-fixed
   # in the .env their links lead there; without it this stays empty and they work on the main address, as before
   INTERVIEWER_BASE_URL: ${INTERVIEWER_HOST:+https://}${INTERVIEWER_HOST:-}
 
-# only the researchers' container: sign-in (ORCID), Zenodo, AI, Whisper, the buttons of the Slack messages and /cron.
+# only the researchers' container: sign-in (ORCID), Zenodo, AI, transcription, the buttons of the Slack messages and /cron.
 # The participants' containers answer none of these paths (app/hosts.py) and never call these services.
 x-researcher-secrets: &researcher-secrets
   ORCID_CLIENT_SECRET:
   ZENODO_CLIENT_SECRET:
   ZENODO_SANDBOX_CLIENT_SECRET:
   OPENAI_API_KEY:
-  WHISPER_TOKEN:
+  TRANSCRIBE_TOKEN: ${TRANSCRIBE_TOKEN:-${WHISPER_TOKEN:-}}
   SLACK_SIGNING_SECRET:
   CRON_KEY:
   # the key of the researchers' sessions (app/cookies.py, CFG-04): a break-in on the participants' side cannot sign
@@ -482,7 +483,7 @@ services:
   interviewer-a: &interviewer
     <<: *app
     profiles: ["interviewer"]
-    networks: {default: {}, whisper-net: {}}
+    networks: {default: {}, transcribe-net: {}}
     mem_limit: 1g
     pids_limit: 256
     cpu_shares: 512                          # as the researchers' container
@@ -508,7 +509,7 @@ services:
 
   researcher:
     <<: *app
-    networks: {default: {}, whisper-net: {}}
+    networks: {default: {}, transcribe-net: {}}
     mem_limit: 6g                           # web workers (~1 GB), reports up to ~0.8 GB each and the 1 GB /tmp (PF-2, T08-N-4)
     cpu_shares: 512                          # a quarter of the participants' share (Philipp, 2026-10-08)
     # exports, imports (40 MB as text) and results computed anew; /tmp takes ZIP exports past 16 MB
@@ -529,46 +530,49 @@ services:
               "--timeout", "300", "--graceful-timeout", "30", "--keep-alive", "75", "--max-requests", "1000",
               "--max-requests-jitter", "100", "wsgi:application"]
 
-  # Local CPU transcription: opt-in, prepared models, private queue, no public port or runtime downloads.
-  whisper:
+  # Local CPU transcription: opt-in, prepared models, private queue, no public port or runtime downloads. Called
+  # "whisper" until 2026-12: the profile of that name still starts it (COMPOSE_PROFILES of an older .env), and the
+  # name stays its address on its networks (TRANSCRIBE_URL=http://whisper:8091 of an older .env); restart.sh takes
+  # the old container away before this one starts
+  transcribe:
     <<: *hardened
-    profiles: [whisper]
+    profiles: [transcribe, whisper]
     image: askurious-transcribe:cohere2-1
-    pull_policy: never  # build and validate separately with explicit CPU/RAM limits (whisper/README.md)
+    pull_policy: never  # build and validate separately with explicit CPU/RAM limits (transcribe/README.md)
     restart: unless-stopped
     logging: *logging
-    # three jobs at once since 2026-11-24 (27 vCPU with AVX2/FMA, 56 GiB): WHISPER_WORKERS slots of WHISPER_THREADS
+    # three jobs at once since 2026-11-24 (27 vCPU with AVX2/FMA, 56 GiB): TRANSCRIBE_WORKERS slots of TRANSCRIBE_THREADS
     # each, 3 x 6 = 18 cores; nice 15 and the lowest share keep it behind the app
     cpus: 18
     cpu_shares: 64
     # per slot at most some 4.5 GB: the accurate model (Cohere Transcribe 2, 2B, Q8_0) in its own program while it
-    # transcribes, then the speakers' model; 3 slots peak near 14 GB (measured, whisper/README.md)
+    # transcribes, then the speakers' model; 3 slots peak near 14 GB (measured, transcribe/README.md)
     mem_limit: 18g
     memswap_limit: 18g
     oom_score_adj: 500
     pids_limit: 256
     tmpfs: ["/tmp:size=64m,mode=1777"]
-    networks: {whisper-net: {}}
+    networks: {transcribe-net: {aliases: [whisper]}}
     environment:
-      WHISPER_TOKEN: ${WHISPER_TOKEN:-}
+      TRANSCRIBE_TOKEN: ${TRANSCRIBE_TOKEN:-${WHISPER_TOKEN:-}}
       # any free slot takes the next queued job; every slot has its own process and runs the models per job
-      WHISPER_WORKERS: "3"
-      WHISPER_MAX_PENDING: "16"     # open jobs (computing and waiting) before the app waits for a free place
-      WHISPER_CACHE_MB: "4096"      # a slot's resident process (speaker model) stays up to this size
-      WHISPER_THREADS: "6"
-      # the libraries' own thread pools follow WHISPER_THREADS; they override the image's values without a rebuild
+      TRANSCRIBE_WORKERS: "3"
+      TRANSCRIBE_MAX_PENDING: "16"     # open jobs (computing and waiting) before the app waits for a free place
+      TRANSCRIBE_CACHE_MB: "4096"      # a slot's resident process (speaker model) stays up to this size
+      TRANSCRIBE_THREADS: "6"
+      # the libraries' own thread pools follow TRANSCRIBE_THREADS; they override the image's values without a rebuild
       OMP_NUM_THREADS: "6"
       MKL_NUM_THREADS: "6"
       OPENBLAS_NUM_THREADS: "6"
       NUMEXPR_NUM_THREADS: "6"
-      WHISPER_MAX_SECONDS: "10800"  # longest recording part: 3 hours (60 minutes until 2026-11-05)
+      TRANSCRIBE_MAX_SECONDS: "10800"  # longest recording part: 3 hours (60 minutes until 2026-11-05)
       # no new job above this host load; the 18 threads of the slots count themselves, so 30 leaves the same 12 for
       # the rest as 20 did for one slot of 8 (12 was meant for 4 threads on fewer cores)
-      WHISPER_MAX_LOAD: "30"
-      WHISPER_APP_HEALTH: http://researcher:8000/healthz
+      TRANSCRIBE_MAX_LOAD: "30"
+      TRANSCRIBE_APP_HEALTH: http://researcher:8000/healthz
     volumes:
-      - ${WHISPER_MODELS_DIR:-${HOME}/askurious-whisper-models}:/models:ro
-      - whisper-jobs:/state
+      - ${TRANSCRIBE_MODELS_DIR:-${WHISPER_MODELS_DIR:-${HOME}/askurious-transcribe-models}}:/models:ro
+      - transcribe-jobs:/state
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8091/healthz', timeout=3)"]
       interval: 30s
@@ -652,7 +656,7 @@ services:
         db=tcp:db:5432,
         compute=http:http://researcher:8000/healthz/compute,
         jobs=http:http://researcher:8000/healthz/jobs,
-        whisper=whisper:http://researcher:8000/healthz/whisper,
+        transcribe=transcribe:http://researcher:8000/healthz/transcribe,
         web=https:https://${PARTICIPANT_HOST:-ask.askurious.de}/healthz,
         cert=tls:${PARTICIPANT_HOST:-ask.askurious.de}:443,
         backup=age:/stamps/backup-ok:9,
@@ -788,7 +792,8 @@ services:
       ZENODO_CLIENT_SECRET: ""
       ZENODO_SANDBOX_CLIENT_SECRET: ""
       OPENAI_API_KEY: ""
-      WHISPER_TOKEN: ""
+      TRANSCRIBE_TOKEN: ""
+      WHISPER_TOKEN: ""           # its name until 2026-12, perhaps still in .env.brand-participant
       SLACK_SIGNING_SECRET: ""
       CRON_KEY: ""
       STATUS_JSON_TOKEN: ""
@@ -804,7 +809,7 @@ services:
     env_file:
       - path: .env.brand
         required: false
-      # the secrets only the researchers' side needs (sign-in, AI, Whisper, mail, TOKEN_KEY ...; brand-db.sh): the
+      # the secrets only the researchers' side needs (sign-in, AI, transcription, mail, TOKEN_KEY ...; brand-db.sh): the
       # brand's participants' container does not read this file
       - path: .env.brand-researcher
         required: false
@@ -907,7 +912,8 @@ services:
     entrypoint: ["/bin/sh", "-c", "while :; do certbot renew --webroot -w /var/www/acme --quiet; sleep 12h; done"]
 
 volumes:
-  whisper-jobs:
+  transcribe-jobs:                         # the queue of the transcription service, under its name until 2026-12
+    name: askurious_whisper-jobs
   pgdata:
   pgdata18:                                # the database from PostgreSQL 18 on (pg-major.sh, DB_VOLUME)
   instance:
@@ -917,4 +923,4 @@ volumes:
   instance-brand:                          # uploads of the brand with its own database (profile "brand")
 
 networks:
-  whisper-net: {internal: true}
+  transcribe-net: {internal: true}

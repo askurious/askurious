@@ -65,7 +65,7 @@ def test_the_page_and_the_menu(app, client):
 
 def test_the_platform_models_come_from_the_configuration(app, client):
     app.config.update(OPENAI_API_KEY="sk-x", OPENAI_TEXT_MODEL="gpt-6-luna", OPENAI_IMAGE_MODEL="gpt-image-x",
-                      WHISPER_URL="https://whisper.example.org")
+                      TRANSCRIBE_URL="https://whisper.example.org")
     page = client.get("/account/ai/").data.decode()
     assert "gpt-6-luna" in page and "gpt-image-x" in page and "Transkription von Interviews" in page
     assert "Data controls in the OpenAI platform" in page

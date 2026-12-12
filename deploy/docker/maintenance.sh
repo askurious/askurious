@@ -25,15 +25,15 @@ if [ -n "$nginx_image" ]; then
   age=$(( ( $(date +%s) - $(date -d "${created:-now}" +%s 2>/dev/null || date +%s) ) / 86400 ))
   [ "$age" -le 45 ] || ./alarm.sh "$nginx_image was built $age days ago: is there a newer release? (BETRIEB.md, Images anheben)"
 fi
-# the transcription image (whisper/Dockerfile) is built by hand and validated with its models (whisper/README.md), never
+# the transcription image (transcribe/Dockerfile) is built by hand and validated with its models (transcribe/README.md), never
 # here; its base is pinned by digest, so it gets no fixes until the digest is raised: say so after 60 days
 # (Abgleich 2026-10-15, T08-N-3)
-whisper_base=$(sed -n 's/^FROM \([^ ]*@sha256:[0-9a-f]*\).*/\1/p' whisper/Dockerfile | head -n 1 || true)
-if [ -n "$whisper_base" ]; then
-  docker pull --quiet "$whisper_base" >/dev/null || true
-  created=$(docker image inspect --format '{{.Created}}' "$whisper_base" 2>/dev/null || true)
+transcribe_base=$(sed -n 's/^FROM \([^ ]*@sha256:[0-9a-f]*\).*/\1/p' transcribe/Dockerfile | head -n 1 || true)
+if [ -n "$transcribe_base" ]; then
+  docker pull --quiet "$transcribe_base" >/dev/null || true
+  created=$(docker image inspect --format '{{.Created}}' "$transcribe_base" 2>/dev/null || true)
   age=$(( ( $(date +%s) - $(date -d "${created:-now}" +%s 2>/dev/null || date +%s) ) / 86400 ))
-  [ "$age" -le 60 ] || ./alarm.sh "The base of the transcription image was built $age days ago: raise its digest in whisper/Dockerfile and rebuild (whisper/README.md)"
+  [ "$age" -le 60 ] || ./alarm.sh "The base of the transcription image was built $age days ago: raise its digest in transcribe/Dockerfile and rebuild (transcribe/README.md)"
 fi
 docker compose build --pull --quiet
 SKIP_BACKUP=1 ISOLATION_MAINTENANCE=1 ./restart.sh --no-build # DB image changes only in this backed-up window
@@ -41,7 +41,7 @@ docker image prune -f >/dev/null
 docker compose ps --format '{{.Service}} {{.Status}}'
 # which base images run from now on, by digest (audit 2026-10-13, DP-11): their tags move with each security fix,
 # the digests in this log say what ran when
-for image in $(docker compose config --images 2>/dev/null | sort -u) $(sed -n 's/^FROM \([^ ]*\).*/\1/p' Dockerfile nginx-image/Dockerfile whisper/Dockerfile); do
+for image in $(docker compose config --images 2>/dev/null | sort -u) $(sed -n 's/^FROM \([^ ]*\).*/\1/p' Dockerfile nginx-image/Dockerfile transcribe/Dockerfile); do
   echo "image $image $(docker image inspect --format '{{join .RepoDigests " "}}' "$image" 2>/dev/null || echo '(local)')"
 done
 # a newer state of a pinned base image (CFG-05): asked at the registry (Docker Hub's public API, nothing pulled) by
@@ -75,13 +75,13 @@ if [ -f ../../tools/check_vulnerabilities.py ]; then
     echo "$out" | tail -n 1
   fi
   # the transcription image's packages (also while it is off: the image stays on the server); the ids judged in
-  # whisper/README.md are listed in whisper/osv-accepted.txt and alarm no one, a new one does (T08-N-3)
+  # transcribe/README.md are listed in transcribe/osv-accepted.txt and alarm no one, a new one does (T08-N-3)
   if ! out=$(docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges:true \
       -v "$(cd ../.. && pwd)":/src:ro --entrypoint python askurious:latest /src/tools/check_vulnerabilities.py \
-      /src/deploy/docker/whisper/requirements.txt /src/deploy/docker/whisper/requirements-cpu.txt \
-      --accepted /src/deploy/docker/whisper/osv-accepted.txt 2>&1); then
+      /src/deploy/docker/transcribe/requirements.txt /src/deploy/docker/transcribe/requirements-cpu.txt \
+      --accepted /src/deploy/docker/transcribe/osv-accepted.txt 2>&1); then
     echo "$out"
-    ./alarm.sh "Check for known vulnerabilities of the transcription image (maintenance.sh) found new ones or failed: $(echo "$out" | tail -n 1). See ~/askurious-maintenance.log and whisper/README.md" || true
+    ./alarm.sh "Check for known vulnerabilities of the transcription image (maintenance.sh) found new ones or failed: $(echo "$out" | tail -n 1). See ~/askurious-maintenance.log and transcribe/README.md" || true
   else
     echo "$out" | tail -n 1
   fi

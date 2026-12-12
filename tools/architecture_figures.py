@@ -122,7 +122,7 @@ SERVICES = {
     "jobs": (30, 366, 165, 74, "box", ["work left in the", "queue, alerts"]),
     "housekeeping": (205, 366, 165, 74, "box", ["by the clock:", "deadlines, deletion"]),
     "compute": (380, 366, 165, 74, "box", ["estimations,", "without the database"]),
-    "whisper": (555, 366, 165, 74, "box", ["transcription, optional,", "reached only inside"]),
+    "transcribe": (555, 366, 165, 74, "box", ["transcription, optional,", "reached only inside"]),
     "certbot": (730, 366, 200, 74, "box", ["renews the certificates"]),
     "db": (30, 490, 440, 78, "box", ["the data and the locks between containers; separate roles",
                                      "for migrations, the app, participants and interviewers"]),
@@ -135,7 +135,7 @@ OUTSIDE = ["Sign-in service (ORCID)", "AI service", "Mail server", "Timestamp se
 ARIA_OPERATIONS = (
     "How a server runs: researchers, participants, interviewers and the status page each reach nginx under an "
     "address of their own. Behind it run one container for researchers, two for participants and optionally two for "
-    "interviewers, the status service, the containers jobs, housekeeping, compute, whisper and certbot, the "
+    "interviewers, the status service, the containers jobs, housekeeping, compute, transcribe and certbot, the "
     "PostgreSQL database and the volume with the uploaded files. Scripts on the host make backups, maintain and "
     "update the server.")
 
@@ -154,7 +154,7 @@ def operations():
             parts.append(arrow(f"M{x + w / 2:g} 206V239"))
     parts.append(text(520, 336, "each pair restarts one after the other; a container loads only the pages of its "
                                 "side", anchor="middle"))
-    parts.append(text(480, 466, "the containers of the app read and write; compute and whisper have no database",
+    parts.append(text(480, 466, "the containers of the app read and write; compute and transcribe have no database",
                       anchor="middle"))
     parts += [arrow("M250 472V489"), arrow("M710 472V489")]
     parts.append(box(490, 490, 440, 78, "volume instance",
@@ -246,7 +246,7 @@ WAYS = [
     ("marker files *.run.json", "estimations and large reports, with a heartbeat",
      "compute, report process", "estimations in compute; large reports in a process of their own"),
     ("row of the interview", "the state of its transcription",
-     "container whisper", "a queue of its own, without the database"),
+     "container transcribe", "a queue of its own, without the database"),
 ]
 
 # what each step of the housekeeping round does (the names come from app/housekeeping.py)
@@ -256,7 +256,7 @@ HOUSEKEEPING = {
     "storage_usage.reconcile": "recounts the storage of each survey",
     "interview_transcribe.resume_stale": "takes up transcriptions that got stuck",
     "security_log.sweep": "shortens the security log",
-    "whisper_jobs.drain_cancels": "hands cancelled transcriptions on to whisper",
+    "transcribe_jobs.drain_cancels": "hands cancelled transcriptions on to transcribe",
     "participant_cleanup.drain": "carries out the clean-up steps noted for participations",
     "tool_downloads.sweep": "removes files of MCP links whose time is over",
     "api_tokens.sweep_answers": "removes the stored first answers of repeated API calls after a day",
@@ -264,7 +264,7 @@ HOUSEKEEPING = {
 
 ARIA_BACKGROUND = (
     "Work in the background: a page answers at once and leaves work in a table, a marker file or the row of an "
-    "interview. The containers jobs, compute and whisper and the mail sender pick it up. The container "
+    "interview. The containers jobs, compute and transcribe and the mail sender pick it up. The container "
     "housekeeping runs a round of steps every minute. Administration, Background work reads all of these in one "
     "place.")
 

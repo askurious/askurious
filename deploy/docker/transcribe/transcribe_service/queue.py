@@ -124,7 +124,7 @@ class Queue:
             rows = db.execute("SELECT state,COUNT(*) FROM jobs WHERE state IN ('queued','running') GROUP BY state").fetchall()
         values = dict(rows)
         queued, running = values.get("queued", 0), values.get("running", 0)
-        # free places, so that the app sends a recording only when the service takes it (app/whisper_jobs.py)
+        # free places, so that the app sends a recording only when the service takes it (app/transcribe_jobs.py)
         return {"queued": queued, "running": running, "free": max(0, self.settings.max_pending - queued - running)}
 
     def progress(self, row):

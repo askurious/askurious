@@ -43,6 +43,6 @@ from app.models.platform import (  # noqa: F401
     Feedback, IdFloor, ParticipantHandover, PreviewComment, RateCount, RateHit, ResearchProject, ResearcherActivity, ToolUse,
     SurveyHide, SurveyLabel, SurveyPin, TranslationMark, TrashedItem, UpdateRequest, UpdateRun, Webhook)
 from app.models.events import (  # noqa: F401
-    BrowserReceipt, ParticipantCleanup, ResponsePoolRevision, ResponseRevision, WhisperCancel,
+    BrowserReceipt, ParticipantCleanup, ResponsePoolRevision, ResponseRevision, TranscribeCancel,
     keep_floor_before_bulk_delete, once_hash, _FLOOR_ON_SQLITE_ONLY, _created_host, _detach_invites, _free_survey_codes,
     _keep_ids_apart, _keep_once_values, _once_rows, _raise_floor, _remember_host, _remember_hosts, _revision_triggers)

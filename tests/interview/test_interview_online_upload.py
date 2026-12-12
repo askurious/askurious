@@ -108,7 +108,7 @@ def test_one_voice_parts_are_labelled_and_interleaved_by_time(app, client, monke
     _up(client, code, rid, M4A, "audio/mp4", part=1, speaker="I")
     _up(client, code, rid, MP3, "audio/mpeg", part=2, speaker="B")
     _up(client, code, rid, WAV, "audio/wav", part=3)
-    app.config.update(WHISPER_URL="http://whisper.intern:8000")
+    app.config.update(TRANSCRIBE_URL="http://whisper.intern:8000")
     said = {"teil-1": [(0, 3, " Wie geht es Ihnen?"), (10, 12, " Und dann?")],
             "teil-2": [(4, 8, " Gut, danke."), (13, 18, " Dann ging ich.")],
             "teil-3": [(0, 2, " Nachtrag.")]}

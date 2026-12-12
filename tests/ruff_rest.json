@@ -1153,13 +1153,13 @@
  "deploy/docker/update_service.py": {
   "SIM105": 3
  },
- "deploy/docker/whisper/whisper_service/estimates.py": {
+ "deploy/docker/transcribe/transcribe_service/estimates.py": {
   "B905": 1
  },
- "deploy/docker/whisper/whisper_service/pipeline.py": {
+ "deploy/docker/transcribe/transcribe_service/pipeline.py": {
   "BLE001": 1
  },
- "deploy/docker/whisper/whisper_service/worker.py": {
+ "deploy/docker/transcribe/transcribe_service/worker.py": {
   "BLE001": 1
  },
  "tests/accounts/test_accounts_small_fixes.py": {

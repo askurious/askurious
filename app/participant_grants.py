@@ -77,7 +77,7 @@ GRANTS = {
                              "cookie's fingerprint rows (app/hosts.py)"),
     "once_value": (RW, "link parameters that may take part only once, and their release"),
     "whisper_cancel": (("SELECT", "INSERT"), "a deletion that takes an interview recording along queues the cancel of "
-                       "its transcription; the housekeeping hands it on (app/whisper_jobs.py, audit 2026-10-22, E-01)"),
+                       "its transcription; the housekeeping hands it on (app/transcribe_jobs.py, audit 2026-10-22, E-01)"),
     "browser_receipt": (RW, "short-lived receipts of live devices, declines, random assignments and diary devices"),
     "rate_hit": (("SELECT", "INSERT", "DELETE"), "the shared rate limits for deletion codes, live joins and tokens "
                  "(SQLite takes its write lock with an empty DELETE)"),

@@ -59,7 +59,7 @@ def repo(tmp_path):
                  "tools/fetch_pdf_fonts.py", "tools/storage_backup_lock.py", "tools/image_digests.py",
                  "tests/platform/test_x.py"):
         _write(str(r / path), "# stand-in\n")
-    _write(str(r / "deploy" / "docker" / "whisper" / "Dockerfile"), "FROM x\n")
+    _write(str(r / "deploy" / "docker" / "transcribe" / "Dockerfile"), "FROM x\n")
     _write(str(r / "app" / "plugins.py"), "API = (1, 0)\n")
     _write(str(r / "licence.md"), "# Terms\n\nVersion: 2026-11-18\n")
     _write(str(r / "config.py"), "# config\n")
@@ -85,7 +85,7 @@ def test_the_manifest_names_what_a_server_needs_and_the_package_it_checks(repo):
     assert manifest["migrations"] == [{"revision": "0002", "rolling": True, "drops_unused_since": None},
                                       {"revision": "0003", "rolling": False, "drops_unused_since": None}]
     assert manifest["plugin_api"] == "1.0" and manifest["terms_version"] == "2026-12-01"
-    assert manifest["whisper_image_changed"] is False and manifest["postgres"] == [17, 18]
+    assert manifest["transcribe_image_changed"] is False and manifest["whisper_image_changed"] is False and manifest["postgres"] == [17, 18]
     assert manifest["package"] == "askurious-2026.12.0.tar.gz"
     assert manifest["notes_url"] == "https://github.com/askurious/askurious/releases/tag/2026.12.0"
     # the same bytes for the same commit: a package built again has the signed sum
@@ -131,7 +131,7 @@ def test_a_signed_manifest_holds_against_the_signers_file_and_nothing_else(repo,
 def _release(version, commit, **extra):
     entry = {"version": version, "published": "2026-12-01T10:00:00Z", "commit": commit, "verified": True,
              "problem": None, "migrations": 1, "not_rolling": [], "terms_version": "2026-11-18",
-             "whisper_image_changed": False, "postgres": [17, 18], "plugin_api": "1.0",
+             "transcribe_image_changed": False, "postgres": [17, 18], "plugin_api": "1.0",
              "notes_url": f"https://github.com/askurious/askurious/releases/tag/{version}"}
     entry.update(extra)
     return entry

@@ -29,7 +29,7 @@ import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# the transcription image is pinned too, but built and validated by hand with its models (whisper/README.md):
+# the transcription image is pinned too, but built and validated by hand with its models (transcribe/README.md):
 # maintenance.sh reminds of its base after 60 days, this tool leaves it alone
 FILES = ("deploy/docker/Dockerfile", "deploy/docker/nginx-image/Dockerfile", "deploy/docker/compose.yaml")
 # an image of Docker Hub with tag and digest, in a FROM line or an image: line

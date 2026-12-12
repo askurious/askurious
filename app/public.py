@@ -192,12 +192,13 @@ def jobs_healthz():
     return {"status": "ok" if ok else "degraded"}, 200 if ok else 503, {"Cache-Control": "no-store"}
 
 
-@bp.get("/healthz/whisper")
-def whisper_healthz():
-    """Internal aggregate relay. nginx blocks public access; status has no Whisper credential."""
-    from app import whisper_jobs
+@bp.get("/healthz/transcribe")
+@bp.get("/healthz/whisper")  # its name until 2026-12, for the STATUS_CHECKS of an older compose.yaml
+def transcribe_healthz():
+    """Internal aggregate relay. nginx blocks public access; status has no transcription credential."""
+    from app import transcribe_jobs
 
-    payload, code = whisper_jobs.status()
+    payload, code = transcribe_jobs.status()
     return payload, code, {"Cache-Control": "no-store"}
 
 

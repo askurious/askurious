@@ -39,13 +39,13 @@ def test_sources_page_serves_the_licence_notice_and_links_the_source_code(client
     assert 'href="https://example.org/fork"' in client.get("/sources").data.decode()
     dockerfile = (ROOT / "deploy/docker/Dockerfile").read_text(encoding="utf-8")
     assert re.search(r"^COPY .*LICENSE LICENSE\.de\.txt NOTICE", dockerfile, re.M)
-    whisper = (ROOT / "deploy/docker/whisper/Dockerfile").read_text(encoding="utf-8")
+    whisper = (ROOT / "deploy/docker/transcribe/Dockerfile").read_text(encoding="utf-8")
     assert "COPY licenses ./licenses" in whisper
     # the wheels without a licence file of their own (CTranslate2, flatbuffers and tokenizers left with WhisperX,
-    # 2026-12-12); CrispASR brings its texts into the image itself (whisper/Dockerfile)
+    # 2026-12-12); CrispASR brings its texts into the image itself (transcribe/Dockerfile)
     assert "/opt/crispasr/licenses" in whisper
     for name in ("primepy-1.3",):
-        assert (ROOT / f"deploy/docker/whisper/licenses/{name}.LICENSE.txt").is_file(), name
+        assert (ROOT / f"deploy/docker/transcribe/licenses/{name}.LICENSE.txt").is_file(), name
 
 
 def test_lgpl_test_schemas_come_with_the_gnu_texts():
@@ -70,8 +70,8 @@ def test_third_party_list_has_every_locked_package():
     """tools/third_party_licences.py writes the list; a package added to a lock file has to be in it."""
     listed = (ROOT / "app/data/THIRD_PARTY_LICENSES.txt").read_text(encoding="utf-8")
     pin = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==([^\s;\\]+)", re.M)
-    for lock in ("requirements.lock", "deploy/docker/requirements-docker.lock", "deploy/docker/whisper/requirements.txt",
-                 "deploy/docker/whisper/requirements-cpu.txt", "deploy/docker/requirements-static.lock"):
+    for lock in ("requirements.lock", "deploy/docker/requirements-docker.lock", "deploy/docker/transcribe/requirements.txt",
+                 "deploy/docker/transcribe/requirements-cpu.txt", "deploy/docker/requirements-static.lock"):
         for name, version in pin.findall((ROOT / lock).read_text(encoding="utf-8")):
             assert f"{name.lower().replace('_', '-')}=={version}  " in listed, (lock, name, version)
 

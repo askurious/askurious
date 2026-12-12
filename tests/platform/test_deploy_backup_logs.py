@@ -430,7 +430,7 @@ def test_b2_gunicorn_without_access_log_and_every_log_limited():
     assert re.search(r'x-logging: &logging\n  driver: json-file\n  options:\n    max-size: "20m"\n    max-file: "3"', compose)
     services = compose[compose.index("services:"):compose.index("\nvolumes:")]
     names = re.findall(r"^  ([\w-]+):(?: &brand-researcher)?$", services, re.M)
-    assert set(names) == {"db", "researcher", "compute", "status", "nginx", "certbot", "whisper",
+    assert set(names) == {"db", "researcher", "compute", "status", "nginx", "certbot", "transcribe",
                           "brand-participant", "brand-researcher", "brand-compute", "housekeeping", "brand-housekeeping", "jobs", "brand-jobs"}  # the brand-: profile "brand"
     # the two participants' containers (one template, the second a copy of the first): logging from x-app
     assert "\n  participant-a: &participant\n    <<: *app\n" in services

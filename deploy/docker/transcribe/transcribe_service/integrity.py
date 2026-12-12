@@ -12,7 +12,7 @@ def problems(root, manifest):
     root = Path(root)
     expected = manifest.get("sha256") or {}
     if not expected:
-        return ["manifest.json lists no hashes: prepare the model volume again (python -m whisper_service.prepare)"]
+        return ["manifest.json lists no hashes: prepare the model volume again (python -m transcribe_service.prepare)"]
     found = []
     seen = set()
     for path in sorted(root.rglob("*")):

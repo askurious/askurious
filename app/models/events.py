@@ -272,12 +272,14 @@ def _revision_triggers(metadata, connection, **kwargs):
         queue_origin.install(connection)  # who wrote a row of a queue (migration 0141)
 
 
-class WhisperCancel(db.Model):
+class TranscribeCancel(db.Model):
     """A transcription job to cancel, written by the participants' side when a deletion takes answers with an
-    interview recording along (app/whisper_jobs.py, cancel_records). The participants' containers reach neither the
-    Whisper service nor the researchers' container any more (audit 2026-10-22, E-01, stage 2b); the housekeeping hands
+    interview recording along (app/transcribe_jobs.py, cancel_records). The participants' containers reach neither the
+    transcription service nor the researchers' container any more (audit 2026-10-22, E-01, stage 2b); the housekeeping hands
     the rows on (drain_cancels) and deletes them. Only the job's number and the service it runs on, nothing about the
     person; a random key, so the table needs no sequence."""
+
+    __tablename__ = "whisper_cancel"  # the name of the table from before the rename (2026-12), no migration
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_random_id)
     job_id: Mapped[str] = mapped_column(String(32))

@@ -14,9 +14,9 @@ its own (STATUS_DB). Settings from the environment:
                     many hours, with its age in hours as detail: backup.sh's mark of the last good dump), or
                     absent (a folder without a switch "*.an" in it: the maintenance page off, deploy/docker/
                     wartung.sh; on, its sides as detail), or
-                    whisper (the app's internal relay: disabled, ready or unavailable; busy counts as ready and the
-                    queue counts stay inside, so the public page shows no use of the transcription; Abgleich
-                    2026-10-15, T02-NEU-3/NB-11)
+                    transcribe (the app's internal relay: disabled, ready or unavailable; busy counts as ready and
+                    the queue counts stay inside, so the public page shows no use of the transcription; Abgleich
+                    2026-10-15, T02-NEU-3/NB-11; "whisper", its name until 2026-12, still counts)
     STATUS_REDUNDANT services of which one answering is enough, "a|b" separated by commas (the two participants'
                     containers, restarted one by one by a deploy): one of them down shows as such, but the page
                     calls the whole disrupted only when all of a group are down
@@ -72,16 +72,22 @@ SLOT = 24 * 3600 // SLOTS
 TIMEOUT = 5
 # A check whose connection was refused or reset is asked once more after this pause before it counts: gunicorn renews
 # a worker of the researchers' container after about 1000 requests (--max-requests), and a request that meets the
-# worker just leaving is cut off. That gave a red minute for Whisper without any disruption (2026-12-05, 09:32).
+# worker just leaving is cut off. That gave a red minute for the transcription without any disruption (2026-12-05, 09:32).
 # A timeout is not asked again: it already waited TIMEOUT seconds.
 RETRY_PAUSE = 1.0
-RETRY_KINDS = ("http", "https", "tcp", "whisper")
+# the check of the transcription service and its kind, key and detail until 2026-12 ("whisper:ready:0:0"): an older
+# STATUS_CHECKS still works and the rows of the last day stay on the page
+TRANSCRIBE_KINDS = ("transcribe", "whisper")
+LEGACY_KEYS = {"transcribe": "whisper"}
+DISABLED = ("transcribe:disabled:0:0", "whisper:disabled:0:0")
+RETRY_KINDS = ("http", "https", "tcp", *TRANSCRIBE_KINDS)
 BERLIN = ZoneInfo("Europe/Berlin")
 
 # what each key is called on the page; unknown keys show as they are. One pattern (Ralf, 2026-12-01): what it is
 # for, then in brackets its address or what it does. {ask} and {main}: the participants' and the researchers' name
 # of the brand of the page (M2), "web@polltergeist.de" is called as "web"; {iv}: the interviewers' name
 NAMES = {
+    "transcribe": ("Transkription", "Transcription"),
     "whisper": ("Transkription", "Transcription"),
     "participant": ("Teilnahme ({ask})", "Participation ({ask})"),
     "participant-a": ("Teilnahme ({ask}), Container A", "Participation ({ask}), container A"),
@@ -112,7 +118,7 @@ NAMES = {
 # maintenance page). A brand's own containers ("brand-…") and its copies ("web@…") stand where their check stands;
 # a key not named here follows at the end, in the order of STATUS_CHECKS
 ORDER = ("researcher", "participant", "participant-a", "participant-b", "interviewer-a", "interviewer-b",
-         "jobs", "compute", "whisper", "db", "web", "interviewer-web", "cert", "backup", "wartung")
+         "jobs", "compute", "transcribe", "whisper", "db", "web", "interviewer-web", "cert", "backup", "wartung")
 
 STACK_PREFIX = "brand-"
 MAIN_ONLY_PREFIX = "interviewer-"  # the interviewers' name: a further brand has none
@@ -121,7 +127,7 @@ STATUS_PREFIX = "status."  # the status name of a domain, as nginx (server_name 
 
 
 
-# whisper counters as app/whisper_jobs.py accepts them (WHISPER_WORKERS up to 4, WHISPER_MAX_PENDING up to 32)
+# the transcription service's counters as app/transcribe_jobs.py accepts them (TRANSCRIBE_WORKERS up to 4, TRANSCRIBE_MAX_PENDING up to 32)
 MAX_RUNNING, MAX_OPEN = 4, 32
 
 
@@ -131,7 +137,7 @@ def parse_checks(text):
     for part in (text or "").split(","):
         key, _, rest = part.strip().partition("=")
         kind, _, target = rest.partition(":")
-        if key and kind in ("http", "https", "tcp", "tls", "age", "absent", "whisper") and target:
+        if key and kind in ("http", "https", "tcp", "tls", "age", "absent", *TRANSCRIBE_KINDS) and target:
             out.append((key.strip(), kind, target.strip()))
     return out
 
@@ -172,17 +178,17 @@ def _check_once(kind, target):
     start = time.monotonic()
     cut = False
     try:
-        if kind == "whisper":
+        if kind in TRANSCRIBE_KINDS:
             response = requests.get(target, timeout=TIMEOUT, allow_redirects=False)
             data = response.json() if response.status_code == 200 else None
             if not isinstance(data, dict) or data.get("state") not in ("disabled", "ready", "busy"):
-                ok, detail = False, "whisper:unavailable:0:0"
+                ok, detail = False, "transcribe:unavailable:0:0"
             else:
                 queued, running = data.get("queued"), data.get("running")
                 if type(queued) is not int or type(running) is not int or queued < 0 or not 0 <= running <= MAX_RUNNING or queued + running > MAX_OPEN or (data["state"] == "disabled" and queued + running):
-                    ok, detail = False, "whisper:unavailable:0:0"
+                    ok, detail = False, "transcribe:unavailable:0:0"
                 else:
-                    ok, detail = True, "whisper:disabled:0:0" if data["state"] == "disabled" else "whisper:ready:0:0"
+                    ok, detail = True, "transcribe:disabled:0:0" if data["state"] == "disabled" else "transcribe:ready:0:0"
         elif kind == "http":
             r = requests.get(target, timeout=TIMEOUT, allow_redirects=False)
             ok, detail = r.status_code == 200, "" if r.status_code == 200 else f"HTTP {r.status_code}"
@@ -221,7 +227,7 @@ def _check_once(kind, target):
             word = {True: "self-signed", "self-signed": "self-signed", "untrusted": "untrusted"}.get(untrusted, "")
             detail = f"{days}" + (f" {word}" if word else "") + (f" {host}" if len(names) > 1 else "")
     except Exception as e:
-        ok, detail, cut = False, "whisper:unavailable:0:0" if kind == "whisper" else _failure(e), _cut_off(e)
+        ok, detail, cut = False, "transcribe:unavailable:0:0" if kind in TRANSCRIBE_KINDS else _failure(e), _cut_off(e)
     return ok, round((time.monotonic() - start) * 1000), detail, cut
 
 
@@ -372,9 +378,11 @@ def summary(store, key, now=None):
     now = int(now or time.time())
     first = (now // SLOT + 1 - SLOTS) * SLOT
     rows = store.since(key, first)
+    if LEGACY_KEYS.get(key):
+        rows = sorted(store.since(LEGACY_KEYS[key], first) + list(rows))
     minutes = {}
     for r in rows:  # one pass: each row into its minute, failed when one round of that minute failed
-        if r[3] == "whisper:disabled:0:0":
+        if r[3] in DISABLED:
             continue
         minute = r[0] // 60
         minutes[minute] = minutes.get(minute, True) and bool(r[1])
@@ -391,17 +399,17 @@ def summary(store, key, now=None):
         start = first + i * SLOT
         bars.append({"state": state, "level": bar_level(n, bad), "at": datetime.fromtimestamp(start, BERLIN).strftime("%H:%M"),
                      "to": datetime.fromtimestamp(start + SLOT, BERLIN).strftime("%H:%M"), "n": n, "bad": bad})
-    measured = [r for r in rows if r[3] != "whisper:disabled:0:0"]
+    measured = [r for r in rows if r[3] not in DISABLED]
     ok = [r for r in measured if r[1]]
     times = sorted(r[2] for r in ok)
     last = rows[-1] if rows else None
-    whisper = None
-    if last and key.split(BRAND_SEP, 1)[0] == "whisper" and last[3].startswith("whisper:"):
+    transcribe = None
+    if last and key.split(BRAND_SEP, 1)[0] in TRANSCRIBE_KINDS and last[3].startswith(("transcribe:", "whisper:")):
         parts = last[3].split(":")
         if len(parts) == 4 and parts[1] in ("disabled", "ready", "busy", "unavailable") and parts[2].isdigit() and parts[3].isdigit():
             # rows of before 2026-10-15 may still say busy with counts: shown as ready, without them
-            whisper = {"state": "ready" if parts[1] == "busy" else parts[1]}
-    return {"key": key, "bars": bars, "checks": len(measured), "whisper": whisper,
+            transcribe = {"state": "ready" if parts[1] == "busy" else parts[1]}
+    return {"key": key, "bars": bars, "checks": len(measured), "transcribe": transcribe,
             "share": round(100 * len(ok) / len(measured), 2) if measured else None,
             "median": times[len(times) // 2] if times else None,
             "last": None if not last else {"ok": bool(last[1]), "ms": last[2], "detail": last[3],

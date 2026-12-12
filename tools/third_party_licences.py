@@ -3,7 +3,7 @@
     python tools/third_party_licences.py
 
 Reads the lock files (requirements.lock, deploy/docker/requirements-docker.lock, for building the images
-deploy/docker/requirements-static.lock and, for the transcription service, deploy/docker/whisper/requirements*.txt)
+deploy/docker/requirements-static.lock and, for the transcription service, deploy/docker/transcribe/requirements*.txt)
 and asks PyPI for the licence of each locked version (its
 license_expression, else its license field, else its classifiers). Needs the network; run it again after changing a
 lock file (tests/platform/test_sources_page.py, test_third_party_list_has_every_locked_package, fails while a locked
@@ -22,7 +22,7 @@ OUT = os.path.join(ROOT, "app", "data", "THIRD_PARTY_LICENSES.txt")
 GROUPS = (
     ("Web-App / web app", ("requirements.lock", "deploy/docker/requirements-docker.lock")),
     ("Transkriptionsdienst, falls eingerichtet / transcription service, if set up",
-     ("deploy/docker/whisper/requirements.txt", "deploy/docker/whisper/requirements-cpu.txt")),
+     ("deploy/docker/transcribe/requirements.txt", "deploy/docker/transcribe/requirements-cpu.txt")),
     ("Nur beim Bauen der Images / only when building the images", ("deploy/docker/requirements-static.lock",)),
 )
 # packages whose PyPI metadata names no licence: the licence file of their repository (checked 2026-10-16)
@@ -35,7 +35,7 @@ HEAD = """Third-party software of Askurious
 
 The Python packages the lock files of the repository install, with version and licence as PyPI states them
 (written by tools/third_party_licences.py; do not edit by hand). Most wheels bring their licence texts;
-primepy 1.3 ships no licence file; the text of its repository is in deploy/docker/whisper/licenses/ and in the image
+primepy 1.3 ships no licence file; the text of its repository is in deploy/docker/transcribe/licenses/ and in the image
 of the transcription service.
 Askurious runs them as a web service and passes none of them on; whoever passes on an image or a copy of the
 installed packages adds their licence texts and NOTICE files.
@@ -61,7 +61,7 @@ ORCID and the iD logo are trademarks of ORCID, Inc.
 Data (maps, postcodes, federal states, IP ranges, population figures, handwritten digits, the password block
 list): source and licence of each file in app/data/README.md and on /sources.
 
-Transcription service, if set up (deploy/docker/whisper): CrispASR (MIT) with its ggml (MIT),
+Transcription service, if set up (deploy/docker/transcribe): CrispASR (MIT) with its ggml (MIT),
 built from source at a pinned commit in the image; its LICENSE, THIRD_PARTY_NOTICES.txt (llamafile/sgemm and the
 other parts it contains) and the LICENSE of its ggml are in the image under /opt/crispasr/licenses. Models converted
 once by prepare.py from the pinned published weights, each under its own licence: Cohere Transcribe 2

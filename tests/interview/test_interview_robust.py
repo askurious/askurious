@@ -339,7 +339,7 @@ class _R:
         return self._d
 
 
-def _whisper(app, client, monkeypatch, answer=None, parts=1):
+def _transcribe(app, client, monkeypatch, answer=None, parts=1):
     """An interview with recorded parts and a fake Whisper: answer(file name, data) gives the response."""
     from app.interview import transcribe as interview_transcribe
 
@@ -347,7 +347,7 @@ def _whisper(app, client, monkeypatch, answer=None, parts=1):
     rid = start(app, client, code)
     for n in range(1, parts + 1):
         _send(client, code, rid, n, 0, WEBM + b"RIFF%d" % n, rec=f"r{n}", extra=f"&start={(n - 1) * 600}")
-    app.config.update(WHISPER_URL="http://whisper.intern:8000")
+    app.config.update(TRANSCRIBE_URL="http://whisper.intern:8000")
     calls = []
 
     def fake_post(url, headers=None, timeout=None, files=None, data=None):
@@ -372,7 +372,7 @@ def test_a_write_during_transcription_keeps_both(app, client, monkeypatch):
             client.post(f"/guide/{code}/interviews/{rid}/summary", data={"key": "case", "text": "Während Whisper lief"})
         return _R({"segments": [{"start": 0.0, "end": 4.0, "text": " Whisper-Entwurf."}]})
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, answer)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, answer)
     client.post(f"/guide/{code}/interviews/{rid}/transcribe")
     tr = _tr(app, rid)
     assert tr["state"] == "done" and tr["text"] == "Whisper-Entwurf. #00:00:04-0#" and "draft" not in tr   # L-14
@@ -388,7 +388,7 @@ def test_a_write_during_transcription_keeps_a_corrected_text(app, client, monkey
             client.post(f"/guide/{code}/interviews/{rid}/transcript", data={"text": "I: Von Hand. #00:00:04-0#"})
         return _R({"segments": [{"start": 0.0, "end": 4.0, "text": " Whisper-Entwurf."}]})
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, answer)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, answer)
     client.post(f"/guide/{code}/interviews/{rid}/transcribe")
     tr = _tr(app, rid)
     assert tr["state"] == "done" and tr["text"] == "I: Von Hand. #00:00:04-0#" and tr["draft"] == "Whisper-Entwurf. #00:00:04-0#"
@@ -401,7 +401,7 @@ def test_broken_off_transcription_may_start_again_and_be_cancelled(app, client, 
     "Abbrechen" ends the waiting."""
     from app.interview import transcribe as interview_transcribe
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch)
     with app.app_context():
         row = db.session.get(Response, rid)
         old = (utcnow() - timedelta(minutes=20)).isoformat(timespec="seconds")  # past RESUME_SHOWN too
@@ -445,7 +445,7 @@ def test_sign_of_life_while_waiting_and_cancel_drops_the_result(app, client, mon
         time.sleep(0.3)
         return _R({"segments": [{"start": 0.0, "end": 4.0, "text": " Zu spät."}]})
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, answer)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, answer)
     client.post(f"/guide/{code}/interviews/{rid}/transcribe")
     assert seen["beat"] > "2000-01-01T00:00:00"
     tr = _tr(app, rid)
@@ -471,7 +471,7 @@ def test_job_cancelled_by_abbrechen_is_no_failure_in_the_log(app, client, monkey
             db.session.commit()
         raise RuntimeError("Der Transkriptionsauftrag wurde abgebrochen oder konnte nicht verarbeitet werden.")
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, answer)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, answer)
     with caplog.at_level("INFO"):
         client.post(f"/guide/{code}/interviews/{rid}/transcribe")
     tr = _tr(app, rid)
@@ -502,7 +502,7 @@ def test_parts_are_kept_one_by_one_and_only_missing_ones_sent_again(app, client,
             return _R({}, status=500)
         return _R({"segments": [{"start": 0.0, "end": 3.0, "text": f" Aus {name.split('-')[1]}."}]})
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, answer, parts=3)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, answer, parts=3)
     client.post(f"/guide/{code}/interviews/{rid}/transcribe")
     tr = _tr(app, rid)
     # part 3 is still sent after part 2 failed (tester 2026-11-05); the error names part 2
@@ -529,8 +529,8 @@ def test_prompt_model_and_duration(app, client, monkeypatch):
             return _R({"detail": "unknown field"}, status=422)
         return _R({"segments": [{"start": 0.0, "end": 2.0, "text": " Ja."}]})
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, answer)
-    app.config["WHISPER_MODEL"] = "large-v3"
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, answer)
+    app.config["TRANSCRIBE_MODEL"] = "large-v3"
     client.post(f"/guide/{code}/interviews/{rid}/transcribe")
     assert calls[0][1]["prompt"].startswith("Pflegende Angehörige") and "prompt" not in calls[1][1]
     tr = _tr(app, rid)

@@ -12,14 +12,14 @@ DOCKER = Path(__file__).resolve().parents[2] / "deploy" / "docker"
 def _keys(text):
     block = text[text.index("STATUS_CHECKS: >-"):]
     block = block[:block.index("${BRAND_STATUS_CHECKS")]
-    return re.findall(r"([a-z][a-z-]*)=(?:http|https|tcp|tls|whisper|age|absent):", block)
+    return re.findall(r"([a-z][a-z-]*)=(?:http|https|tcp|tls|transcribe|whisper|age|absent):", block)
 
 
 def test_the_servers_checks_come_out_by_what_they_are_for():
     keys = _keys((DOCKER / "compose.yaml").read_text("utf-8"))
     assert {"researcher", "interviewer-a", "interviewer-web", "wartung"} <= set(keys)
     assert ordered(keys) == ["researcher", "participant-a", "participant-b", "interviewer-a", "interviewer-b",
-                             "jobs", "compute", "whisper", "db", "web", "interviewer-web", "cert", "backup", "wartung"]
+                             "jobs", "compute", "transcribe", "db", "web", "interviewer-web", "cert", "backup", "wartung"]
     # the same with separate networks, which leave out the database and the maintenance switch
     separate = _keys((DOCKER / "isolation" / "networks.yaml").read_text("utf-8"))
     assert ordered(separate) == [k for k in ordered(keys) if k in separate]

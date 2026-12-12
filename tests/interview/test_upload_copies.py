@@ -7,7 +7,7 @@ from app.interview import transcribe as interview_transcribe
 from tests.interview.test_interview import make
 from tests.interview.test_interview_data import start
 from tests.interview.test_interview_online_upload import M4A, _audio
-from tests.interview.test_interview_robust import _R, _tr, _whisper
+from tests.interview.test_interview_robust import _R, _tr, _transcribe
 
 PIECE = 16
 FILE = (M4A + b"x" * 48)[:48]  # three pieces
@@ -20,8 +20,8 @@ def _send(client, code, rid, part, seq, rec, size=len(FILE), data=None):
                        f"&origin=zoom&speaker=&all=1{size_arg}", data=body, content_type="audio/mp4")
 
 
-def _fake_whisper(app, monkeypatch, calls):
-    app.config.update(WHISPER_URL="http://whisper.intern:8000", WHISPER_RETRY_WAITS=())
+def _fake_transcribe(app, monkeypatch, calls):
+    app.config.update(TRANSCRIBE_URL="http://whisper.intern:8000", TRANSCRIBE_RETRY_WAITS=())
 
     def fake_post(url, headers=None, timeout=None, files=None, data=None):
         calls.append(files["file"][0])
@@ -59,7 +59,7 @@ def test_a_broken_off_copy_is_left_out_of_the_transcription(app, client, monkeyp
     for seq in (0, 1, 2):
         assert _send(client, code, rid, 2, seq, "b", size=None).status_code == 200
     calls = []
-    _fake_whisper(app, monkeypatch, calls)
+    _fake_transcribe(app, monkeypatch, calls)
     client.post(f"/guide/{code}/interviews/{rid}/transcribe")
     tr = _tr(app, rid)
     assert calls == [_audio(app, rid)["audio"][1]["file"]]
@@ -81,8 +81,8 @@ def test_a_failing_part_does_not_stop_the_others(app, client, monkeypatch):
             return _R({}, status=413)
         return _R({"segments": [{"start": 0.0, "end": 4.0, "text": " Zweiter Teil."}]})
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, answer, parts=2)
-    app.config.update(WHISPER_RETRY_WAITS=())
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, answer, parts=2)
+    app.config.update(TRANSCRIBE_RETRY_WAITS=())
     client.post(f"/guide/{code}/interviews/{rid}/transcribe")
     tr = _tr(app, rid)
     assert [c[0][:6] for c in calls] == ["teil-1", "teil-2"]
@@ -129,9 +129,9 @@ def test_a_job_sent_for_a_copy_is_cancelled(app, client, monkeypatch):
     for seq in (0, 1, 2):
         assert _send(client, code, rid, 2, seq, "b", size=None).status_code == 200
     calls, cancelled = [], []
-    _fake_whisper(app, monkeypatch, calls)
-    from app import whisper_jobs
-    monkeypatch.setattr(whisper_jobs, "cancel_records", lambda records, *a, **k: cancelled.append(dict(records)) or True)
+    _fake_transcribe(app, monkeypatch, calls)
+    from app import transcribe_jobs
+    monkeypatch.setattr(transcribe_jobs, "cancel_records", lambda records, *a, **k: cancelled.append(dict(records)) or True)
     record = {"id": "b" * 32, "service": "x", "bytes": 32}
     with app.app_context():
         from app.extensions import db
