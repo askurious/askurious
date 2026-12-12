@@ -62,6 +62,11 @@ def version():
 # entries since then above the text, each with links to its sections (#abschnitt-N, the headings of licence.md and
 # terms_en.html). A new "Version:" line in licence.md needs its entry here (tests/ui/test_frame_account_admin.py).
 CHANGES = (
+    ("2026-12-12.3", "Dienste Dritter (Abschnitt 6): Mit dem Haken „Antworten und Interviews an KI weitergeben“ gibt "
+                     "die Plattform einem KI-Agenten auch den Ergebnisbericht als PDF, nicht bei Befragungen mit "
+                     "lizenzierten Instrumenten.",
+     "Third-party services (section 6): with the tick “pass answers and interviews to AI” the platform also gives an AI "
+     "agent the results report as PDF, not for surveys with licensed instruments.", (6,)),
     ("2026-12-12.2", "Dienste Dritter (Abschnitt 6): Mit dem Haken „Antworten und Interviews an KI weitergeben“ gibt "
                      "die Plattform einem KI-Agenten auch den Datensatz, Transkripte und Kodierungen, geschwärzt und "
                      "ohne Teilnahmenummern, und mit „Tonaufnahmen lesen“ Tonaufnahmen, die sich nicht schwärzen lassen; "

@@ -429,7 +429,7 @@ def _persons(part, s):
       "logit). products: per product levels (one level index per attribute, in the order of attributes; null for the "
       "price attribute) and price (a number within the study's prices); none: add “none of these” if the study had "
       "it; MaxDiff: statements (2 to 10 indices). Without products the answer names attributes and levels. Nothing is "
-      "stored. Under 5 persons no shares.",
+      "stored. Under 5 people no shares.",
       {"survey_id": SURVEY_ID, "item_id": {"type": "integer"},
        "products": {"type": "array", "items": {"type": "object", "properties": {
            "levels": {"type": "array", "items": {"type": ["integer", "null"]}}, "price": {"type": "number"}},
@@ -466,7 +466,7 @@ def simulate_market_shares(agent, args):
                           "first_choice": r["fc"], "first_choice_interval": [r["fc_lo"], r["fc_hi"]]}
                          for r in s["rows"]]
     elif wanted and s.get("rows"):
-        out["error"] = de_en("Weniger als {n} Personen: keine Anteile.", "Fewer than {n} persons: no shares.",
+        out["error"] = de_en("Weniger als {n} Personen: keine Anteile.", "Fewer than {n} people: no shares.",
                              n=MIN_PERSONS)
     return out
 
