@@ -107,6 +107,15 @@ VERSIONS = {
         ("get", "/surveys/{survey_id}/codings/{project_id}/section"): ("get_transcript_section", ('survey_id', 'project_id', 'transcript', 'section')),
         ("post", "/surveys/{survey_id}/codings/{project_id}/suggestions"): ("suggest_passages", ('survey_id', 'project_id')),
     },
+    (1, 9): {  # comments of test runs, duplicating, quotas (Ralf 2026-12-12, "wie empfohlen")
+        ("delete", "/surveys/{survey_id}/quotas/{quota_id}"): ("delete_quota", ("survey_id", "quota_id")),
+        ("get", "/surveys/{survey_id}/comments"): ("list_comments", ("survey_id", "status")),
+        ("get", "/surveys/{survey_id}/quotas"): ("get_quotas", ("survey_id",)),
+        ("patch", "/surveys/{survey_id}/comments/{comment_id}"): ("handle_comment", ("survey_id", "comment_id")),
+        ("patch", "/surveys/{survey_id}/quotas/{quota_id}"): ("update_quota", ("survey_id", "quota_id")),
+        ("post", "/surveys/{survey_id}/duplicate"): ("duplicate_survey", ("survey_id",)),
+        ("post", "/surveys/{survey_id}/quotas"): ("add_quota", ("survey_id",)),
+    },
 }
 
 

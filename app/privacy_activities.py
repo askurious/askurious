@@ -484,7 +484,11 @@ def _activities() -> list[dict[str, Any]]:
          "data": de_en("Kommentartext, Name falls angegeben, Bildschirmfoto (Metadaten entfernt), grobe Angaben zur "
                        "Umgebung.", "Comment text, name if given, screenshot (metadata removed), coarse environment "
                        "information."),
-         "recipients": de_en("Beteiligte der Befragung.", "Members of the survey."),
+         "recipients": de_en("Beteiligte der Befragung; über einen Programmzugang mit „Befragungen lesen“ Text, Stelle "
+                             "und Stand ohne Namen und Bild an das Programm der Person (bei einem KI-Agenten auch an "
+                             "dessen KI-Anbieter).", "Members of the survey; through a program access with “read "
+                             "surveys” text, place and state without names or image to the person's program (for an AI "
+                             "agent also to its AI provider)."),
          "deletion": de_en("Mit der Befragung oder durch die Forschenden.", "With the survey or by the researchers."),
          "controller": researchers,
          "basis": de_en("Berechtigtes Interesse oder Einwilligung der Testenden, festzulegen von den Forschenden",

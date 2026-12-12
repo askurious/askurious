@@ -138,7 +138,7 @@ Wie die Felder heißen (`mcpServers`, `type`), hängt vom Client ab; Adresse und
 | Gruppe | Werkzeuge |
 |---|---|
 | `read` (auch `lesen`) | Befragungen, Fragebogen, Codebuch, Stand der Datenerhebung, Prüfung, Übersetzung lesen, Ergebnisse, Modellergebnisse, Teilnahmelink und QR-Code, Metadaten (DDI, CDIF), Angaben zum Token, Beschreibung der Schnittstelle, Monitoring (Admins) |
-| `design` (auch `entwerfen`) | Fragebogen und Ablauf im Entwurf bearbeiten, Bausteine und Konstrukte, Übersetzung schreiben, Bildstil und Bilder, `apply_changes`, `undo`, `redo`, neuer Entwurf, Befragungsdatei einlesen |
+| `design` (auch `entwerfen`) | Fragebogen und Ablauf im Entwurf bearbeiten, Bausteine und Konstrukte, Übersetzung schreiben, Bildstil und Bilder, `apply_changes`, `undo`, `redo`, neuer Entwurf, Befragungsdatei einlesen, Befragung duplizieren, Kommentare der Vorschau lesen und erledigen, Quoten lesen und im Entwurf anlegen, ändern, löschen |
 | `guide` (auch `leitfaden`) | Interviewleitfaden lesen und im Entwurf bearbeiten |
 | `test` (auch `testen`) | Dummy-Teilnahmen erzeugen und ihren Fortschritt sehen |
 | `data` (auch `daten`) | Kodierhilfe: offene Antworten und Transkripte; Datensatz in jedem Format und Ergebnistabellen, geschwärzt (eigener Bereich, experimentell) |

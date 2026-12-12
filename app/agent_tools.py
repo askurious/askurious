@@ -176,7 +176,8 @@ GROUPS = {
                 "add_block", "update_block", "add_item", "insert_construct", "update_item", "move_item",
                 "delete_item", "undo", "redo", "apply_changes", "create_survey", "update_survey", "add_language",
                 "set_image_style", "add_flow_node", "update_flow_node", "move_block", "remove_flow_node",
-                "generate_image", "get_image", "import_survey_file")),
+                "generate_image", "get_image", "import_survey_file", "list_comments", "handle_comment",
+                "duplicate_survey", "get_quotas", "add_quota", "update_quota", "delete_quota")),
     "guide": (("Leitfaden", "Interview guide"), "leitfaden",
               ("get_guide", "add_guide_topic", "rename_guide_topic", "add_guide_question", "add_guide_subquestion",
                "update_guide_question", "delete_guide_question")),
@@ -435,7 +436,8 @@ EDITOR_CALL_ENDPOINTS = frozenset({
     "editor.add_block", "editor.update_block", "editor.add_item", "editor.edit_item", "editor.place_item",
     "editor.move_item", "editor.delete_item", "editor.undo", "editor.redo", "editor.flow_add", "editor.flow_node",
     "editor.image_settings", "editor.generate", "editor.item_images_generate", "surveys.update_meta",
-    "surveys.update_image_style",
+    "surveys.update_image_style", "editor.handle_comment", "flow_page.quota_add", "flow_page.quota_save",
+    "flow_page.quota_delete",
 })
 
 
