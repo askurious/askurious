@@ -15,6 +15,7 @@ import io
 import math
 import re
 import zipfile
+import zlib
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -297,8 +298,17 @@ def _value(c: Any, shared: list[str]) -> str:
     v = c.find(_MAIN + "v")
     raw = (v.text or "") if v is not None else ""
     if kind == "s":
-        return shared[int(raw)] if raw.isdigit() and int(raw) < len(shared) else ""
+        index = _number(raw) if raw else None
+        return shared[index] if index is not None and index < len(shared) else ""
     return raw
+
+
+def _number(raw: str) -> int:
+    """A row number or an index into the shared strings: ASCII digits only ("²".isdigit() is true, int("²")
+    fails), else ReadError."""
+    if not (raw.isascii() and raw.isdigit() and len(raw) <= 9):
+        raise ReadError("xml")
+    return int(raw)
 
 
 def read_sheet(data: bytes, max_unpacked: int, max_rows: int) -> Sheet:
@@ -316,7 +326,7 @@ def read_sheet(data: bytes, max_unpacked: int, max_rows: int) -> Sheet:
             sheet_path, shared_path = _first_sheet(parts)
             shared_raw = parts.read(shared_path) if shared_path else None
             raw = parts.read(sheet_path)
-        except (zipfile.BadZipFile, OSError, EOFError, NotImplementedError) as e:  # broken or encrypted entries
+        except (zipfile.BadZipFile, OSError, EOFError, NotImplementedError, zlib.error) as e:  # broken or encrypted
             raise ReadError("zip") from e
     if raw is None:
         raise ReadError("sheet")
@@ -326,7 +336,9 @@ def read_sheet(data: bytes, max_unpacked: int, max_rows: int) -> Sheet:
     for n, row in enumerate(data_el if data_el is not None else []):
         if row.tag != _MAIN + "row":
             continue
-        r = int(row.get("r")) - 1 if (row.get("r") or "").isdigit() else n
+        r = _number(row.get("r")) - 1 if row.get("r") is not None else n
+        if r < 0:  # row 0 does not exist: it would land on the last row read
+            raise ReadError("xml")
         if r >= max_rows:
             raise ReadError("rows")
         while len(out.rows) <= r:

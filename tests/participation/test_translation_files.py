@@ -406,3 +406,129 @@ def test_contact_section_texts_go_back_with_undo(app, client, survey):
     client.post("/surveys/1/editor/redo")
     with app.app_context():
         assert db.session.get(Survey, 1).contact["texts"]["en"]
+
+
+# ---- files read back unchanged and broken files (2026-12-12) -----------------------------------------------------
+
+
+MARK_ONLY = ["**{{name}}**", "{{a}}{{b}}", "[{{name}}](https://example.org)", "*{{a}}* {{b}}", "<b>{{x}}</b>",
+             "`{{a}}`~{{b}}~^{{c}}^"]
+
+
+def test_xliff_of_marks_alone_reads_back_unchanged():
+    """A text of marks alone keeps no line breaks or indentation between its inline codes, and a control character
+    XML 1.0 does not allow is left out instead of breaking the file."""
+    import random
+
+    from app import xliff
+
+    rng = random.Random(1212)
+    pieces = ["{{a}}", "{{b}}", "**", "*", "`", "~", "^", "[", "](https://x.org)", "<u>", "</u>", " ", "x"]
+    texts = MARK_ONLY + ["".join(rng.choice(pieces) for _ in range(rng.randint(1, 8))) for _ in range(300)]
+    units = [xliff.Unit(f"u{n}/p#000000000000", t, t, "translated") for n, t in enumerate(texts)]
+    data = xliff.write("askurious-translation 1 en", "de", "en", "note", units)
+    _, back = xliff.read(data, 1000)
+    assert [(u.source, u.target) for u in back] == [(t, t) for t in texts]
+    _, bad = xliff.read(xliff.write("o", "de", "en", "n\x01", [xliff.Unit("u/p#0", "a\x00b\x0bc", "", "")]), 10)
+    assert bad[0].source == "abc"
+
+
+def test_xliff_round_trip_through_the_page_counts_nothing_new_or_changed(app, client, survey):
+    for n, text in enumerate(MARK_ONLY[:4], start=2):
+        add(client, "text")
+        client.post(f"/surveys/1/editor/items/{n}", data={"code": f"q{n}", "question": text})
+    data = export_xliff(client, scope="all")
+    # the same texts as translation: what a translation program leaves for texts that need no words
+    done = translate_xliff(data, {(k[0], k[1]): f["source"] for k, f in fields(app).items()
+                                  if f["source"] in MARK_ONLY})
+    unchanged = read_in(client, done, "a.xlf").data.decode()
+    took = take(client, unchanged)
+    assert took.status_code == 302
+    again = read_in(client, export_xliff(client, scope="all"), "b.xlf").data.decode()
+    assert ">neu <b>0</b>" in again and ">geändert <b>0</b>" in again
+
+
+def _broken_sheet(row="1", ref="0"):
+    return _book(f'<worksheet {NS}><sheetData><row r="{row}"><c r="A1" t="s"><v>{ref}</v></c></row></sheetData>'
+                 "</worksheet>")
+
+
+def test_reader_refuses_row_zero_and_other_digits():
+    for book in (_broken_sheet(row="0"), _broken_sheet(row="²"), _broken_sheet(ref="²"), _broken_sheet(row="١")):
+        try:
+            xlsx.read_sheet(book, 10**6, 100)
+        except xlsx.ReadError as e:
+            assert e.code == "xml"
+        else:
+            raise AssertionError("read a sheet with a broken number")
+    assert xlsx.read_sheet(_broken_sheet(), 10**6, 100).rows == [["eins"]]
+
+
+def _damaged(data):
+    """The workbook with the compressed bytes of its sheet damaged (zlib.error when unpacked)."""
+    out = bytearray(data)
+    start = data.index(b"xl/worksheets/sheet1.xml") + len("xl/worksheets/sheet1.xml")
+    for n in range(start + 4, start + 40):
+        out[n] ^= 0xFF
+    return bytes(out)
+
+
+def test_reader_refuses_damaged_content():
+    data = _broken_sheet()
+    try:
+        xlsx.read_sheet(_damaged(data), 10**6, 100)
+    except xlsx.ReadError as e:
+        assert e.code in ("zip", "xml")
+    else:
+        raise AssertionError("read damaged content")
+
+
+def test_broken_files_answer_with_a_message_not_an_error(app, client, survey):
+    choice(client)
+    for book in (_broken_sheet(row="0"), _broken_sheet(ref="²"), _damaged(_broken_sheet())):
+        r = read_in(client, book)
+        assert r.status_code == 200 and "nicht als Excel-Tabelle" in r.data.decode()
+
+
+def test_broken_files_through_the_interface_are_422(app, client, survey):
+    from app.api import drafts_page
+    from tests.privacy.test_api import API, _create
+
+    client.post("/surveys/new", data={"title": "Zweisprachig", "languages": ["de", "en"], "default_language": "de"})
+    _, token = _create(client, scopes=("surveys:read", "drafts:write"))
+    api = app.test_client()
+    for book in (_broken_sheet(row="0"), _broken_sheet(row="²"), _damaged(_broken_sheet())):
+        r = api.put(API + "/surveys/2/translations/en?dry_run=1", data=book, content_type=drafts_page.XLSX,
+                    headers={"Authorization": f"Bearer {token}"})
+        assert r.status_code == 422
+
+
+def test_signed_field_carries_the_source_only_where_it_changed(app, client, survey):
+    from itsdangerous import URLSafeTimedSerializer
+
+    from app import subkeys
+
+    choice(client)
+    data = rewrite(export(client), lambda rows: fill(rows, {("item:2", "question"): "How often, {{name}}?",
+                                                            ("title", "title"): "Test"}))
+    client.post("/surveys/1/editor/items/2", data=MultiDict([("code", "q1"), ("question", "Wie häufig, {{name}}?"),
+        ("option_id", ""), ("option_id", ""), ("option_label", "nie"), ("option_label", "oft"),
+        ("option_code", "1"), ("option_code", "2")]))
+    html = read_in(client, data).data.decode()
+    with app.app_context():
+        payload = URLSafeTimedSerializer(subkeys.subkey("translation-file"), salt="translation-file").loads(
+            token_of(html))
+    rows = {tuple(r[:2]): r for r in payload["r"]}
+    assert len(rows[("title", "title")]) == 4                      # unchanged source: not carried
+    stale = rows[("item:2", "question")]
+    assert len(stale) == 5 and stale[3] == "How often, {{name}}?" and "KI" in stale[4]
+    assert take(client, html).status_code == 302
+    assert fields(app)[("item:2", "question")]["status"] == "changed"   # still "zu prüfen" with the old source
+
+
+def test_signed_field_of_the_earlier_form_has_expired(app, client, survey):
+    with app.app_context():
+        old = translation_files._serializer().dumps({"s": 1, "l": "en", "u": 1, "n": "a.xlsx",
+                                                     "r": [["title", "title", "0" * 12, "Quelle", "Test"]]})
+    r = client.post("/surveys/1/translation/import/apply?lang=en", data={"token": old})
+    assert "abgelaufen oder ungültig" in r.data.decode()

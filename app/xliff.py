@@ -87,23 +87,37 @@ def inline(parent: Any, text: str) -> None:
         el.tag = _X + "ph"
 
 
+# not allowed in XML 1.0 (as xlsx._BAD): lxml refuses such a text, a translation program a file with it
+_BAD = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+
+
+def clean(text: str) -> str:
+    """`text` without the characters XML 1.0 does not allow."""
+    return _BAD.sub("", text or "")
+
+
 def write(original: str, source_language: str, target_language: str, header_note: str, units: list[Unit]) -> bytes:
-    """The bytes of an XLIFF 1.2 file with one <file> named `original`."""
+    """The bytes of an XLIFF 1.2 file with one <file> named `original`. Line breaks stand only between the elements
+    around the units, never inside a unit: a text of marks alone ("**{{name}}**") would otherwise get breaks and
+    indentation between its inline codes, which reading gives back as a changed translation."""
     root = etree.Element(_X + "xliff", nsmap={None: NS}, version="1.2")
-    f = _sub(root, "file", original=original, datatype="plaintext", **{"source-language": source_language,
-                                                                       "target-language": target_language})
-    _sub(_sub(f, "header"), "note", header_note)
+    f = _sub(root, "file", original=clean(original), datatype="plaintext",
+             **{"source-language": source_language, "target-language": target_language})
+    header = _sub(f, "header")
+    _sub(header, "note", clean(header_note))
     body = _sub(f, "body")
     for u in units:
-        tu = _sub(body, "trans-unit", id=u.id)
+        tu = _sub(body, "trans-unit", id=clean(u.id))
         tu.set(XML_SPACE, "preserve")
-        inline(_sub(tu, "source"), u.source)
+        inline(_sub(tu, "source"), clean(u.source))
         if u.target:
-            inline(_sub(tu, "target", state=u.state), u.target)
+            inline(_sub(tu, "target", state=u.state), clean(u.target))
         for who, note in u.notes:
-            if note:
-                _sub(tu, "note", note, **{"from": who})
-    return etree.tostring(root, xml_declaration=True, encoding="UTF-8", pretty_print=True)
+            if clean(note):
+                _sub(tu, "note", clean(note), **{"from": clean(who)})
+        tu.tail = "\n"
+    root.text = f.tail = f.text = header.tail = body.text = "\n"
+    return etree.tostring(root, xml_declaration=True, encoding="UTF-8") + b"\n"
 
 
 def _parse(data: bytes) -> Any:
