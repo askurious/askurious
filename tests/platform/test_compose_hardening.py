@@ -39,8 +39,9 @@ def _block(text, head):
 
 
 def _keys(block):
-    """The names of a mapping of names without values ("  NAME:")."""
-    return re.findall(r"^\s+([A-Z][A-Z0-9_]*):\s*(?:#.*)?$", block, re.M)
+    """The names of a mapping of names without values ("  NAME:"); a transcription setting takes its name until 2026-12
+    when the new one is missing ("  TRANSCRIBE_URL: ${TRANSCRIBE_URL:-${WHISPER_URL:-}}", config._transcribe)."""
+    return re.findall(r"^\s+([A-Z][A-Z0-9_]*):\s*(?:\$\{\1:-\$\{WHISPER_[A-Z_]+:-\}\})?\s*(?:#.*)?$", block, re.M)
 
 
 SETTINGS = _keys(_block(COMPOSE, "x-app-settings: &app-settings"))
@@ -61,7 +62,7 @@ NOT_PASSED = {"DEV_LOGIN", "DEV_TRUST_BRIDGE", "BACKUP_DAYS"}  # local developme
 
 
 def _config_names():
-    names = set(re.findall(r'(?:environ\.get|environ\[|getenv|_bool|_list)\(\s*"([A-Z][A-Z0-9_]+)"', _read("config.py")))
+    names = set(re.findall(r'(?:environ\.get|environ\[|getenv|_bool|_list|_transcribe)\(\s*"([A-Z][A-Z0-9_]+)"', _read("config.py")))
     return names | {"DB_POOL_SIZE", "DB_MAX_OVERFLOW"}  # read in a loop (config.engine_options)
 
 
@@ -93,7 +94,7 @@ def test_no_app_container_reads_the_whole_env_and_participants_get_no_researcher
     assert set(re.findall(r"^\s+- path: (\S+)", COMPOSE, re.M)) == {".env.brand", ".env.brand-participant",
                                                                     ".env.brand-researcher"}
     assert set(RESEARCHER_SECRETS) == {"ORCID_CLIENT_SECRET", "ZENODO_CLIENT_SECRET", "ZENODO_SANDBOX_CLIENT_SECRET",
-                                       "OPENAI_API_KEY", "WHISPER_TOKEN", "SLACK_SIGNING_SECRET", "CRON_KEY",
+                                       "OPENAI_API_KEY", "TRANSCRIBE_TOKEN", "SLACK_SIGNING_SECRET", "CRON_KEY",
                                        "RESEARCHER_SESSION_KEY", "RESEARCHER_SESSION_KEY_FALLBACKS",
                                        "STATUS_JSON_TOKEN"}
     for name in ("POSTGRES_PASSWORD", "DB_APP_PASSWORD", "DB_APP_USER", "BRAND_COMPUTE_SECRET"):
@@ -120,7 +121,7 @@ def test_participant_side_needs_none_of_the_researcher_secrets():
     and no participant template looks at them."""
     from app import hosts
 
-    readers = {"ORCID_CLIENT_SECRET": "auth", "ZENODO_CLIENT_SECRET": "zenodo_auth", "WHISPER_TOKEN": "interview_transcribe",
+    readers = {"ORCID_CLIENT_SECRET": "auth", "ZENODO_CLIENT_SECRET": "zenodo_auth", "TRANSCRIBE_TOKEN": "interview_transcribe",
                "SLACK_SIGNING_SECRET": "slack", "CRON_KEY": "cron"}
     for name, blueprint in readers.items():
         assert hosts.BLUEPRINT_SIDES[blueprint] == hosts.RESEARCHER, name
@@ -284,10 +285,10 @@ def test_memory_limits_with_whisperx_stay_below_the_host():
     # the RWTH server has 56.5 GiB usable since 2026-11-24 (27 vCPU; 22.9 GiB until then) plus 4 GiB swap: the limits
     # (52.25 GiB with the container "jobs" of 768 MB, 2026-11-30, and the interviewers' two of 1 GiB each, 2026-12-01,
     # which run only with the profile "interviewer") leave some 4 GiB to the host system and its file
-    # cache; WhisperX has 18 GiB for three slots with
+    # cache; the transcription service (WhisperX until 2026-12) has 18 GiB for three slots with
     # large-v3-turbo kept loaded (one slot peaked at 3.27 GiB with German alignment on 2026-10-24, plus diarization)
-    assert "whisper" in limits and total <= 52.25 * 1024 ** 3, limits
-    assert total - _bytes(limits["whisper"]) <= 34.25 * 1024 ** 3
+    assert "transcribe" in limits and total <= 52.25 * 1024 ** 3, limits
+    assert total - _bytes(limits["transcribe"]) <= 34.25 * 1024 ** 3
     assert limits["interviewer-a"] == "1g"
     # the table in BETRIEB.md names what compose.yaml sets
     betrieb = internal_text("deploy", "docker", "BETRIEB.md")
@@ -297,37 +298,37 @@ def test_memory_limits_with_whisperx_stay_below_the_host():
     table = table[:table.index("\n\n")]
     shown = {"2560m": "2,5 GB", "3g": "3 GB", "4g": "4 GB", "5g": "5 GB", "6g": "6 GB", "8g": "8 GB", "18g": "18 GB",
              "2g": "2 GB", "768m": "768 MB", "256m": "256 MB"}
-    for name in ("participant-a", "researcher", "compute", "housekeeping", "status", "db", "nginx", "certbot", "whisper"):
+    for name in ("participant-a", "researcher", "compute", "housekeeping", "status", "db", "nginx", "certbot", "transcribe"):
         row = next(line for line in table.splitlines() if f"`{name}" in line)
         assert shown[limits[name]] in row, (name, row)
 
 
-def test_whisperx_image_pinned_hashed_and_checked_every_week():
+def test_transcribe_image_image_pinned_hashed_and_checked_every_week():
     """Abgleich 2026-10-15, T08-N-3: the transcription image (then WhisperX) installed its packages without hashes on an unpinned base, and
     neither the weekly rebuild nor the weekly check for known vulnerabilities looked at it."""
     import sys
 
-    dockerfile = _read("deploy", "docker", "whisper", "Dockerfile")
+    dockerfile = _read("deploy", "docker", "transcribe", "Dockerfile")
     assert re.search(r"^FROM python:3\.12-slim@sha256:[0-9a-f]{64}$", dockerfile, re.M)
     assert dockerfile.count("--require-hashes --no-deps") == 2
     for name in ("requirements.txt", "requirements-cpu.txt"):
-        text = _read("deploy", "docker", "whisper", name)
+        text = _read("deploy", "docker", "transcribe", name)
         pins = re.findall(r"^(\S+==\S+) \\\n((?:    --hash=sha256:[0-9a-f]{64}(?: \\)?\n)+)", text, re.M)
         assert pins and len(pins) == len(re.findall(r"^\S+==", text, re.M)), name
     maintenance = _read("deploy", "docker", "maintenance.sh")
-    assert "whisper/Dockerfile" in maintenance and "--accepted /src/deploy/docker/whisper/osv-accepted.txt" in maintenance
+    assert "transcribe/Dockerfile" in maintenance and "--accepted /src/deploy/docker/transcribe/osv-accepted.txt" in maintenance
     sys.path.insert(0, os.path.join(HERE, "tools"))
     try:
         import check_vulnerabilities
     finally:
         sys.path.pop(0)
-    assert os.path.isfile(os.path.join(DOCKER, "whisper", "osv-accepted.txt"))
+    assert os.path.isfile(os.path.join(DOCKER, "transcribe", "osv-accepted.txt"))
     # Cohere Transcribe 2 (2026-12-12): torch raised from 2.8 to 2.15, which fixes the ids accepted until then
-    torch = dict(check_vulnerabilities.pins(os.path.join(DOCKER, "whisper", "requirements-cpu.txt")))["torch"]
+    torch = dict(check_vulnerabilities.pins(os.path.join(DOCKER, "transcribe", "requirements-cpu.txt")))["torch"]
     assert torch.endswith("+cpu") and tuple(int(p) for p in torch.split("+")[0].split(".")[:2]) >= (2, 15)
 
 
-def test_whisperx_fixable_vulnerabilities_are_fixed_and_the_rest_has_owner_and_date():
+def test_transcribe_image_fixable_vulnerabilities_are_fixed_and_the_rest_has_owner_and_date():
     """Audit 2026-10-23, V-DEP-01: nltk 3.10.3 and setuptools 78.1.0 had fixed releases that WhisperX 3.8.6 allows, and
     the accepted ids named neither who judged them nor until when. nltk and setuptools are raised (setuptools stays,
     torch 2.8 requires it on Python 3.12 and pip check runs in the Dockerfile); every other line has owner, date and
@@ -339,13 +340,13 @@ def test_whisperx_fixable_vulnerabilities_are_fixed_and_the_rest_has_owner_and_d
         import check_vulnerabilities
     finally:
         sys.path.pop(0)
-    pinned = dict(check_vulnerabilities.pins(os.path.join(DOCKER, "whisper", "requirements.txt")))
+    pinned = dict(check_vulnerabilities.pins(os.path.join(DOCKER, "transcribe", "requirements.txt")))
     version = lambda text: tuple(int(part) for part in text.split("+")[0].split("."))  # noqa: E731
     assert "nltk" not in pinned and "transformers" not in pinned   # gone with WhisperX (2026-12-12)
     assert version(pinned["setuptools"]) >= (84, 1, 0)
     assert version(pinned["filelock"]) >= (4, 3, 0)   # GHSA-v4x8-3wr5-3wq8 (2026-10-24), 30 lock-file advisories (2026-12-06)
-    path = os.path.join(DOCKER, "whisper", "osv-accepted.txt")
-    lines = [line for line in _read("deploy", "docker", "whisper", "osv-accepted.txt").splitlines()
+    path = os.path.join(DOCKER, "transcribe", "osv-accepted.txt")
+    lines = [line for line in _read("deploy", "docker", "transcribe", "osv-accepted.txt").splitlines()
              if line.split("#", 1)[0].strip()]
     for line in lines:
         rule, reason = line.split("#", 1)
@@ -355,7 +356,7 @@ def test_whisperx_fixable_vulnerabilities_are_fixed_and_the_rest_has_owner_and_d
 
 
 def test_accepted_vulnerabilities_do_not_fail_the_check_but_new_ones_do(tmp_path, monkeypatch, capsys):
-    """T08-N-3: an id judged in whisper/README.md is listed without an alarm; another id of the same package alarms."""
+    """T08-N-3: an id judged in transcribe/README.md is listed without an alarm; another id of the same package alarms."""
     import sys
 
     sys.path.insert(0, os.path.join(HERE, "tools"))

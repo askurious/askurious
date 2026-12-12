@@ -187,7 +187,7 @@ def item_text(item):
     if key == "terms":
         return de_en("Neue Nutzungsbedingungen ({v}): Forschende stimmen neu zu", "New terms of use ({v}): researchers "
                      "accept again", v=d.get("version"))
-    if key == "whisper":
+    if key in ("transcribe", "whisper"):  # "whisper": its key until 2026-12 (an older update service)
         return de_en("Image der Transkription geändert: danach von Hand neu bauen", "Transcription image changed: "
                      "rebuild by hand afterwards")
     if key == "from_web":
@@ -249,7 +249,7 @@ def overview(stats_path, deployed, now=None):
     out = {"listed": raw is not None, "off": bool(raw) and raw.get("check") is False, "release": deployed.get("release"),
            "commit": deployed.get("id") or "", "at": deployed.get("at"), "after": None, "exact": False, "known": True,
            "current": True, "time": None, "stale": False, "error": "", "signers": True, "offers": [], "newest": None,
-           "path": [], "migrations": 0, "not_rolling": [], "terms": False, "whisper": False, "postgres": [],
+           "path": [], "migrations": 0, "not_rolling": [], "terms": False, "transcribe": False, "postgres": [],
            "held": [], "state": state}
     if not raw or out["off"]:
         return out
@@ -278,7 +278,8 @@ def overview(stats_path, deployed, now=None):
         from app import terms
 
         out["terms"] = any(r.get("terms_version") and r.get("terms_version") != terms.version() for r in offers)
-        out["whisper"] = any(r.get("whisper_image_changed") for r in offers)
+        # "whisper_image_changed": the key of the manifests until 2026-12
+        out["transcribe"] = any(r.get("transcribe_image_changed") or r.get("whisper_image_changed") for r in offers)
         out["postgres"] = newest.get("postgres") or []
     return out
 

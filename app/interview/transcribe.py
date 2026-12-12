@@ -1,18 +1,18 @@
-"""Transcription of an interview's recording by the institute's own Whisper server ("Interviews erheben",
-part 4; Ralf 2026-10-04, decision B: a local Whisper server, so the voice never leaves the institute's servers and goes
+"""Transcription of an interview's recording by the institute's own transcription server ("Interviews erheben",
+part 4; Ralf 2026-10-04, decision B: a local transcription server, so the voice never leaves the institute's servers and goes
 to no third party).
 
-The server is named in the .env: WHISPER_URL (base address), optionally WHISPER_TOKEN (sent as Bearer), WHISPER_MODEL
-and WHISPER_PATH (default /v1/audio/transcriptions, the OpenAI-compatible interface of faster-whisper-server,
-speaches or whisper.cpp with --convert). Without WHISPER_URL the button does not appear. The title of the guide and
+The server is named in the .env: TRANSCRIBE_URL (base address), optionally TRANSCRIBE_TOKEN (sent as Bearer), TRANSCRIBE_MODEL
+and TRANSCRIBE_PATH (default /v1/audio/transcriptions, the OpenAI-compatible interface of faster-whisper-server,
+speaches or whisper.cpp with --convert). Without TRANSCRIBE_URL the button does not appear. The title of the guide and
 the names of its Themenblöcke go along as "prompt" (names and terms spelled as in the guide); a server that refuses
 the field gets the request again without it.
-With WHISPER_JOBS=1 the local service (deploy/docker/whisper: Cohere Transcribe 2 through CrispASR, pyannote for
+With TRANSCRIBE_JOBS=1 the local service (deploy/docker/transcribe: Cohere Transcribe 2 through CrispASR, pyannote for
 speakers) uses a durable queue instead:
 job IDs are retained per recording part for resume and committed audio/interview erasure.
 
 A transcription runs in a thread of its own (a recording of an hour takes minutes); the list of interviews shows its
-state. The thread holds no database connection while Whisper works (data audit L-6, I-25): it stores what it has
+state. The thread holds no database connection while the transcription service works (data audit L-6, I-25): it stores what it has
 after each part, each time on the interview loaded afresh and only under the key "transcript", so a case summary, a
 note or a piece of the recording stored meanwhile is kept, and a conflict is tried again. While it waits it leaves a
 sign of life ("beat") every BEAT seconds; a transcription without one for STALE_BEAT seconds counts as broken off (a
@@ -33,7 +33,7 @@ the parts of the recording it holds go a week later (app/interview/audio.py).
   Response.interview["transcript"] = {"state": "running" | "done" | "error", "started", "beat", "run", "finished",
                                        "error", "model", "seconds", "text", "covers": {part: bytes},
                                        "parts": {part: {"bytes", "text"}} while unfinished,
-                                       "draft": Whisper's text only while it differs from "text" (a run after a
+                                       "draft": the machine's text only while it differs from "text" (a run after a
                                                 correction; the transcript page offers to take it over or discard
                                                 it, and it goes with the period of the recording),
                                        "draft_covers": the "covers" of the draft,
@@ -52,44 +52,44 @@ from flask import current_app
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm.exc import StaleDataError
 
-from app import interviewer, whisper_jobs
+from app import interviewer, transcribe_jobs
 from app.extensions import db, json_given
 from app.lang import de_en
 from app.models import Response, utcnow
-from app.whisper_jobs import TransientError
+from app.transcribe_jobs import TransientError
 
 PARAGRAPH_GAP = 2.0      # seconds of silence between two segments that start a new paragraph
 PARAGRAPH_CHARS = 700    # a paragraph longer than this ends at the next segment
 MAX_TEXT = 400_000
-MAX_PROMPT = 600         # characters of the prompt (Whisper reads some 220 tokens of it)
+MAX_PROMPT = 600         # characters of the prompt (the service reads only its beginning)
 BEAT = 30                # seconds between two signs of life of a running transcription
 STALE_BEAT = 120         # a "running" without a sign of life for this long counts as broken off
 RETRY_WAITS = (60, 180, 600, 1200)  # seconds before a part is tried again after a failure of the moment (some 34
                                     # minutes in all, enough for a restart of the service); then it fails as before
 VOICES = ("I", "B")      # the speaker of a part that holds one voice only (app/interview/audio.SPEAKERS)
-_IN_FLIGHT = {}          # interview id -> requests to Whisper under way in this process (see busy(), I11)
+_IN_FLIGHT = {}          # interview id -> requests to the transcription service under way in this process (see busy(), I11)
 _FLIGHT_LOCK = threading.Lock()
 
 
 def _default_model(config):
     """The model a transcription takes when nobody chose one: with the local queue the accurate model unless the .env
-    names the fast one (whisper_jobs.default_model; Ralf, 2026-10-18), else the .env's model for the outside server."""
-    if config.get("WHISPER_JOBS"):
-        return whisper_jobs.default_model(config)
-    return config.get("WHISPER_MODEL") or "whisper-1"
+    names the fast one (transcribe_jobs.default_model; Ralf, 2026-10-18), else the .env's model for the outside server."""
+    if config.get("TRANSCRIBE_JOBS"):
+        return transcribe_jobs.default_model(config)
+    return config.get("TRANSCRIBE_MODEL") or "whisper-1"
 
 
 def _requested(model, config):
     """The model a run takes: the one chosen, else the default. With the local queue an old key of an interview of
-    before (small, large-v3-turbo) is its successor (whisper_jobs.LEGACY_MODELS): the same choice, so the parts that
+    before (small, large-v3-turbo) is its successor (transcribe_jobs.LEGACY_MODELS): the same choice, so the parts that
     are done stay done instead of being sent again."""
-    if config.get("WHISPER_JOBS"):
-        return whisper_jobs.model_key(model) or _default_model(config)
+    if config.get("TRANSCRIBE_JOBS"):
+        return transcribe_jobs.model_key(model) or _default_model(config)
     return model or _default_model(config)
 
 
 def configured():
-    return bool(current_app.config.get("WHISPER_URL"))
+    return bool(current_app.config.get("TRANSCRIBE_URL"))
 
 
 def state(row):
@@ -106,7 +106,7 @@ def _now():
 
 RESUME_SHOWN = 600       # a "running" without a sign of life is shown as being taken up again for this long: the
                          # researchers' container renews its workers (--max-requests) and the thread ends with its
-                         # worker, while Whisper computes on; housekeeping takes it up within a minute or two
+                         # worker, while the transcription service computes on; housekeeping takes it up within a minute or two
                          # (tester 2026-11-05: the list said "beendet oder unterbrochen" and stopped asking)
 
 
@@ -168,7 +168,7 @@ def _language(survey):
 
 
 def _prompt(survey):
-    """The guide's title and the names of its Themenblöcke, for Whisper's prompt."""
+    """The guide's title and the names of its Themenblöcke, for the transcription service's prompt."""
     from app.interview import base as interview
 
     words = [survey.title or ""] + [b.title() for b in interview.guide_blocks(survey) if not b.default_named()]
@@ -199,7 +199,7 @@ def _sendable(path, mime):
 
 
 def transcribe_file(path, mime, language, prompt="", previous=None, created=None, progress=None, model=None):
-    """Whisper's segments [(start, end, text)] of one file (raises RuntimeError with a readable reason)."""
+    """The transcription service's segments [(start, end, text)] of one file (raises RuntimeError with a readable reason)."""
     with _sendable(path, mime) as sent:
         return _transcribe_file(sent, mime, language, prompt, previous, created, progress, model)
 
@@ -208,7 +208,7 @@ SILENT_SECONDS = 60  # a part this long that gives no text at all is reported, n
 
 
 def _no_text(segments, full, mime):
-    """The reason when Whisper found no text in a part of at least SILENT_SECONDS, else ""."""
+    """The reason when the transcription service found no text in a part of at least SILENT_SECONDS, else ""."""
     if any((t or "").strip() for _s, _e, t in segments):
         return ""
     from app import audio_length
@@ -223,20 +223,20 @@ def _no_text(segments, full, mime):
 
 def _transcribe_file(path, mime, language, prompt="", previous=None, created=None, progress=None, model=None):
     config = current_app.config
-    if config.get("WHISPER_JOBS"):
+    if config.get("TRANSCRIBE_JOBS"):
         try:
-            data = whisper_jobs.transcribe(path, language, prompt, previous, created, progress, model)
+            data = transcribe_jobs.transcribe(path, language, prompt, previous, created, progress, model)
         except requests.RequestException as error:
             raise TransientError(de_en("Der Transkriptionsdienst ist nicht erreichbar ({e}).",
                                      "The transcription service cannot be reached ({e}).", e=error.__class__.__name__)) from error
         return _segments(data)
-    url = config["WHISPER_URL"].rstrip("/") + (config.get("WHISPER_PATH") or "/v1/audio/transcriptions")
-    headers = {"Authorization": f"Bearer {config['WHISPER_TOKEN']}"} if config.get("WHISPER_TOKEN") else {}
-    fields = {"model": config.get("WHISPER_MODEL") or "whisper-1", "language": language, "response_format": "verbose_json"}
+    url = config["TRANSCRIBE_URL"].rstrip("/") + (config.get("TRANSCRIBE_PATH") or "/v1/audio/transcriptions")
+    headers = {"Authorization": f"Bearer {config['TRANSCRIBE_TOKEN']}"} if config.get("TRANSCRIBE_TOKEN") else {}
+    fields = {"model": config.get("TRANSCRIBE_MODEL") or "whisper-1", "language": language, "response_format": "verbose_json"}
 
     def ask(data):
         with open(path, "rb") as f:  # storage: local (a temporary copy)
-            return requests.post(url, headers=headers, timeout=int(config.get("WHISPER_TIMEOUT") or 3600),
+            return requests.post(url, headers=headers, timeout=int(config.get("TRANSCRIBE_TIMEOUT") or 3600),
                                  files={"file": (os.path.basename(path), f, mime)}, data=data)
 
     try:
@@ -310,7 +310,7 @@ def _store(rid, change, tries=5):
     """Merge a change into the stored transcript: the interview loaded afresh, change(transcript) gives the new one
     (None: nothing to store), only the key "transcript" is written; another request that stored the interview in
     between makes it try again. Returns the stored transcript or None. The session is closed afterwards, so no
-    connection is held while Whisper works."""
+    connection is held while the transcription service works."""
     try:
         for attempt in range(tries):
             row = db.session.get(Response, rid, populate_existing=True)
@@ -387,7 +387,7 @@ def _shutting_down():
 
 
 def _waiting(app, rid, mine, job):
-    """job() (the request to Whisper) in a thread of its own, meanwhile a sign of life every BEAT seconds. The thread
+    """job() (the request to the transcription service) in a thread of its own, meanwhile a sign of life every BEAT seconds. The thread
     is a daemon, so a process that ends does not wait for the request (with the job queue the job is picked up again
     by its ID); _ShuttingDown when the process ends."""
     box, finished = {}, threading.Event()
@@ -410,7 +410,7 @@ def _waiting(app, rid, mine, job):
     if _shutting_down():
         raise _ShuttingDown()
     try:
-        threading.Thread(target=inner, daemon=True, name=f"whisper-{rid}-request").start()
+        threading.Thread(target=inner, daemon=True, name=f"transcribe-{rid}-request").start()
     except RuntimeError as error:  # "can't create new thread at interpreter shutdown"
         raise _ShuttingDown() from error
     while not finished.wait(BEAT):
@@ -497,14 +497,14 @@ def work(app, survey_id, rid, run=None):
             remote = dict(state(row).get("jobs") or {})
             db.session.close()
             from app.interview import audio as interview_audio
-            from app.whisper_jobs import MemoryLimitError
+            from app.transcribe_jobs import MemoryLimitError
             failed = []  # (part, reason) of the parts that failed; the others are still transcribed (tester 2026-11-05)
             for key, full, found in plan:
                 if full is None or interview_audio.skipped(found) or (done.get(key) or {}).get("bytes") == found.get("bytes"):
                     continue  # missing (noted in the draft), a broken-off copy, or done in an earlier run
                 offset = float(found.get("start") or 0)
                 def request_part(full=full, found=found, key=key):
-                    if not app.config.get("WHISPER_JOBS"):
+                    if not app.config.get("TRANSCRIBE_JOBS"):
                         return transcribe_file(full, found["mime"], language, prompt)
 
                     def created(record):
@@ -528,7 +528,7 @@ def work(app, survey_id, rid, run=None):
                     return transcribe_file(full, found["mime"], language, prompt, previous=previous, created=created,
                                            progress=progressed, model=requested_model)
 
-                waits = list(app.config.get("WHISPER_RETRY_WAITS", RETRY_WAITS) or ())
+                waits = list(app.config.get("TRANSCRIBE_RETRY_WAITS", RETRY_WAITS) or ())
                 try:
                     while True:  # a failure of the moment is tried again by itself (TransientError, Ralf 2026-10-30)
                         try:
@@ -578,7 +578,7 @@ def work(app, survey_id, rid, run=None):
                 text, covers = _assemble(tr, plan)
                 out = {k: v for k, v in tr.items() if k not in ("parts", "draft", "draft_covers", "run", "progress",
                                                                  "partial", "resumed")}
-                out.update(state="done", finished=_now(), error="", error_code="", model=requested_model if app.config.get("WHISPER_JOBS") else app.config.get("WHISPER_MODEL") or "whisper-1",
+                out.update(state="done", finished=_now(), error="", error_code="", model=requested_model if app.config.get("TRANSCRIBE_JOBS") else app.config.get("TRANSCRIBE_MODEL") or "whisper-1",
                            seconds=int(time.monotonic() - began))
                 if tr.get("edited") and tr.get("text"):  # the checked or corrected text stays; the draft beside it
                     if text != tr["text"]:  # shown on the transcript page to take over or discard (audit 2026-10-10, E-1)
@@ -603,13 +603,13 @@ def work(app, survey_id, rid, run=None):
             if _shutting_down():
                 return  # as _ShuttingDown above
             if not _still_mine(rid, mine):
-                # cancelled ("Abbrechen") or started anew meanwhile: Whisper then reports the job as cancelled, which is
+                # cancelled ("Abbrechen") or started anew meanwhile: the service then reports the job as cancelled, which is
                 # no failure; the interview already shows its state (log check after the deploy 2026-10-29)
                 app.logger.info("transcription of interview %s ended: cancelled or started anew", rid)
                 return
             app.logger.exception("transcription of interview %s failed", rid)
             reason = str(e) if isinstance(e, RuntimeError) else "Die Transkription ist fehlgeschlagen."
-            from app.whisper_jobs import MemoryLimitError
+            from app.transcribe_jobs import MemoryLimitError
             error_code = 'memory_limit' if isinstance(e, MemoryLimitError) else ''
             try:
                 _store(rid, lambda tr: {**tr, **_partial(tr, plan), "state": "error", "error": reason, "error_code": error_code,
@@ -621,8 +621,8 @@ def work(app, survey_id, rid, run=None):
 
 
 def busy(rid):
-    """Whether a request to Whisper of an earlier run still works for this interview: a cancel does not stop it (it
-    runs out by itself, up to WHISPER_TIMEOUT). A new start waits for it, so the Whisper server does not get the
+    """Whether a request to the transcription service of an earlier run still works for this interview: a cancel does not stop it (it
+    runs out by itself, up to TRANSCRIBE_TIMEOUT). A new start waits for it, so the transcription server does not get the
     same part twice at once (I11). Only this process's requests: with several workers the next start may land in
     another one, as before."""
     with _FLIGHT_LOCK:
@@ -635,7 +635,7 @@ def start(survey, row, background=True, model=None, resumed=0):
     run = secrets.token_hex(8)
     previous = state(row)
     requested = _requested(model, current_app.config)
-    changed = current_app.config.get("WHISPER_JOBS") and requested != _requested(
+    changed = current_app.config.get("TRANSCRIBE_JOBS") and requested != _requested(
         previous.get("requested_model") or previous.get("model"), current_app.config)
     def reset():
         values = {"state": "running", "started": _now(), "beat": _now(), "error": "", "error_code": "", "run": run,
@@ -658,11 +658,11 @@ def start(survey, row, background=True, model=None, resumed=0):
             _set(row, jobs={k: v for k, v in jobs.items() if k not in dropped})
     interview_audio.retried(reset_and_mark)
     if changed or dropped:
-        from app.whisper_jobs import cancel_records
+        from app.transcribe_jobs import cancel_records
         cancel_records(previous.get("jobs") if changed else dropped)
     app = current_app._get_current_object()
     if background:
-        threading.Thread(target=work, args=(app, survey.id, row.id, run), daemon=True, name=f"whisper-{row.id}").start()
+        threading.Thread(target=work, args=(app, survey.id, row.id, run), daemon=True, name=f"transcribe-{row.id}").start()
     else:
         work(app, survey.id, row.id, run)
 
@@ -673,16 +673,16 @@ RESUME_TRIES = 3  # a transcription broken off this often is not taken up again 
 def _service_computes(st):
     """Whether the job service still holds a job of this transcription that is queued, computing or done: then the
     break was only the app's thread (a worker renewed, a restart) and is not counted against RESUME_TRIES."""
-    if not current_app.config.get("WHISPER_JOBS"):
+    if not current_app.config.get("TRANSCRIBE_JOBS"):
         return False
     for record in (st.get("jobs") or {}).values():
-        if not isinstance(record, dict) or record.get("service") != whisper_jobs.namespace():
+        if not isinstance(record, dict) or record.get("service") != transcribe_jobs.namespace():
             continue
         job_id = str(record.get("id", ""))
-        if not whisper_jobs.JOB_ID.fullmatch(job_id):
+        if not transcribe_jobs.JOB_ID.fullmatch(job_id):
             continue
-        try:  # asked once and briefly (whisper_jobs._job would wait up to POLL_GRACE)
-            response = requests.get(whisper_jobs._url(job_id), headers=whisper_jobs._headers(), timeout=(2, 5))
+        try:  # asked once and briefly (transcribe_jobs._job would wait up to POLL_GRACE)
+            response = requests.get(transcribe_jobs._url(job_id), headers=transcribe_jobs._headers(), timeout=(2, 5))
             data = response.json() if response.status_code == 200 else {}
         except (requests.RequestException, ValueError):
             return False  # the service cannot be asked: counted as before
@@ -694,16 +694,16 @@ def _service_computes(st):
 def resume_stale():
     """Housekeeping (app/housekeeping.py): a transcription marked "running" without a sign of life for STALE_BEAT
     seconds (the web process that held it ended, e.g. a restart) is taken up again here, in the housekeeping
-    process, from the parts already done; with WHISPER_JOBS in the researchers' container instead (resume relay; only
-    it reaches the service), and the queued job of the Whisper service is picked up by its ID instead of sent again. After RESUME_TRIES it is marked as failed, with the parts done so far readable
+    process, from the parts already done; with TRANSCRIBE_JOBS in the researchers' container instead (resume relay; only
+    it reaches the service), and the queued job of the transcription service is picked up by its ID instead of sent again. After RESUME_TRIES it is marked as failed, with the parts done so far readable
     (pre-test 2026-10-16: an interview stood on "läuft" for hours, its link hidden). Returns how many it took up."""
     from app.models import Survey
 
-    if not current_app.config.get("WHISPER_URL"):
+    if not current_app.config.get("TRANSCRIBE_URL"):
         return 0
     # housekeeping: the researchers' container takes them up (deploy 2026-10-18)
-    if current_app.config.get("WHISPER_JOBS") and not whisper_jobs.here():
-        return whisper_jobs.resume_relay()
+    if current_app.config.get("TRANSCRIBE_JOBS") and not transcribe_jobs.here():
+        return transcribe_jobs.resume_relay()
     rows = db.session.scalars(db.select(Response).join(Survey, Survey.id == Response.survey_id)
                               .where(json_given(Survey.interview), Response.interview.isnot(None))).all()
     taken = 0
@@ -728,7 +728,7 @@ def resume_stale():
             continue
         current_app.logger.info("transcription of interview %s resumed (%s)", row.id, tries + 1)
         start(survey, row, background=not current_app.config.get("TESTING"),
-              model=st.get("requested_model") if current_app.config.get("WHISPER_JOBS") else None, resumed=tries + 1)
+              model=st.get("requested_model") if current_app.config.get("TRANSCRIBE_JOBS") else None, resumed=tries + 1)
         taken += 1
     return taken
 
@@ -778,7 +778,7 @@ def _cues(text):
 
 
 def _turns(segments):
-    """Paragraphs of subtitles: like Whisper's segments, and a new one at every change of speaker (a speaker mark at
+    """Paragraphs of subtitles: like the service's segments, and a new one at every change of speaker (a speaker mark at
     the start of a cue), so each turn has its own paragraph and time mark (Dresing & Pehl; data audit I-8)."""
     import re
 
@@ -1043,7 +1043,7 @@ def text_base(row):
     """The fingerprint of the transcript's text as it is stored: the transcript page carries it (`base`), and a save
     from a page that still shows an older text (a second tab, "back" after an upload) is refused instead of writing
     that older text over the new one (user report 2026-11-17: a corrected transcript uploaded as a Word file was
-    replaced by Whisper's draft again)."""
+    replaced by the machine draft again)."""
     from app import edit_guard
 
     return edit_guard.fingerprint(state(row).get("text") or "")
@@ -1075,7 +1075,7 @@ def _row(code, rid):
 
 def error_info(tr):
     if tr.get('error_code') == 'memory_limit':
-        from app.whisper_jobs import memory_limit_message
+        from app.transcribe_jobs import memory_limit_message
         return memory_limit_message()
     if tr.get('error_code') == 'interrupted':
         return de_en("Die Transkription wurde mehrmals unterbrochen (z. B. durch Neustarts des Servers). Bitte erneut starten.",
@@ -1174,7 +1174,7 @@ def _checker(survey):
 
 def take_upload(survey, row, filename, text):
     """A transcript made elsewhere replaces the text (the upload on the transcript page, the interface /api/v1): it is
-    checked and exported like Whisper's draft and counts as the transcript of the recording as it is now; coded
+    checked and exported like the machine draft and counts as the transcript of the recording as it is now; coded
     passages and marks move with the text. Stored (interview_audio.retried commits). Returns how many coded passages
     could not be placed again (correction.lost_after)."""
     from app.interview import audio as interview_audio

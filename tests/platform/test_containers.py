@@ -51,14 +51,14 @@ def test_old_values_are_stale_and_no_file_means_this_machine(tmp_path):
         assert not o["containers"] and o["rows"] == [] and o["host"]["cpus"]
 
 
-def test_whisper_container_uses_its_own_cpu_and_memory_limits(app, client, tmp_path):
+def test_transcribe_container_uses_its_own_cpu_and_memory_limits(app, client, tmp_path):
     path = _write(tmp_path, when=datetime.now(timezone.utc))
     data = json.loads(open(path).read())
-    data["stats"].append({"name": "askurious-whisper-1", "cpu": "250%", "mem": "2GiB / 4GiB", "pids": "8"})
-    data["info"].append({"name": "/askurious-whisper-1", "nano_cpus": 4000000000,
+    data["stats"].append({"name": "askurious-transcribe-1", "cpu": "250%", "mem": "2GiB / 4GiB", "pids": "8"})
+    data["info"].append({"name": "/askurious-transcribe-1", "nano_cpus": 4000000000,
                          "mem_limit": 4 * 1024 ** 3, "state": {"Status": "running"}})
     open(path, "w").write(json.dumps(data))
-    row = next(row for row in containers.overview(path)["rows"] if row["service"] == "whisper")
+    row = next(row for row in containers.overview(path)["rows"] if row["service"] == "transcribe")
     assert row["cores"] == 2.5 and row["limit"] == 4 and row["mem"] == 2 * 1024 ** 3
     app.config["CONTAINER_STATS"] = path
     page = client.get("/admin/database").get_data(as_text=True)

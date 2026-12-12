@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from app.extensions import db
 from app.models import Response, utcnow
-from tests.interview.test_interview_robust import _R, _tr, _whisper
+from tests.interview.test_interview_robust import _R, _tr, _transcribe
 
 
 def test_parts_done_before_an_error_can_be_read(app, client, monkeypatch):
@@ -14,7 +14,7 @@ def test_parts_done_before_an_error_can_be_read(app, client, monkeypatch):
             return _R({}, status=500)
         return _R({"segments": [{"start": 0.0, "end": 3.0, "text": " Aus eins."}]})
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, answer, parts=2)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, answer, parts=2)
     client.post(f"/guide/{code}/interviews/{rid}/transcribe")
     tr = _tr(app, rid)
     assert tr["state"] == "error" and tr["partial"] is True
@@ -23,11 +23,11 @@ def test_parts_done_before_an_error_can_be_read(app, client, monkeypatch):
     row = page.split("</details>", 1)[1]                       # after the recording box, not folded inside it
     assert "Transkript prüfen" in row and "unvollständig" in row and "Weiter transkribieren" in row
     calls.clear()
-    _whisper_ok = {"segments": [{"start": 0.0, "end": 3.0, "text": " Aus zwei."}]}
+    _transcribe_ok = {"segments": [{"start": 0.0, "end": 3.0, "text": " Aus zwei."}]}
     from app.interview import transcribe as interview_transcribe
 
     monkeypatch.setattr(interview_transcribe.requests, "post",
-                        lambda url, **kw: calls.append(kw["files"]["file"][0]) or _R(_whisper_ok))
+                        lambda url, **kw: calls.append(kw["files"]["file"][0]) or _R(_transcribe_ok))
     client.post(f"/guide/{code}/interviews/{rid}/transcribe")
     tr = _tr(app, rid)
     assert calls == ["teil-2-r2.webm"] and tr["state"] == "done" and "partial" not in tr
@@ -37,7 +37,7 @@ def test_parts_done_before_an_error_can_be_read(app, client, monkeypatch):
 def test_a_corrected_text_stays_when_a_later_part_fails(app, client, monkeypatch):
     from app.interview import transcribe as interview_transcribe
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, lambda name, data: _R({}, status=500))
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, lambda name, data: _R({}, status=500))
     with app.app_context():
         row = db.session.get(Response, rid)
         interview_transcribe._set(row, text="I: Von Hand.", edited=True, parts={"1": {"bytes": 9, "text": "x"}})
@@ -50,7 +50,7 @@ def test_a_corrected_text_stays_when_a_later_part_fails(app, client, monkeypatch
 def test_housekeeping_takes_up_a_broken_off_transcription(app, client, monkeypatch):
     from app.interview import transcribe as interview_transcribe
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch)
     old = (utcnow() - timedelta(minutes=10)).isoformat(timespec="seconds")
     with app.app_context():
         row = db.session.get(Response, rid)
@@ -71,7 +71,7 @@ def test_housekeeping_takes_up_a_broken_off_transcription(app, client, monkeypat
 def test_housekeeping_gives_up_after_three_tries(app, client, monkeypatch):
     from app.interview import transcribe as interview_transcribe
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch)
     old = (utcnow() - timedelta(minutes=10)).isoformat(timespec="seconds")
     with app.app_context():
         row = db.session.get(Response, rid)

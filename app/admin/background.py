@@ -10,7 +10,7 @@ from app.lang import de_en
 @bp.route("/background", methods=["GET", "POST"])
 def background():
     from app import background as work
-    from app import compute, estimate, whisper_jobs
+    from app import compute, estimate, transcribe_jobs
     from app.interview import transcribe
 
     app = current_app._get_current_object()
@@ -22,8 +22,8 @@ def background():
                 flash(de_en("Der Prüfprozess ließ sich nicht starten: {e}", "The test process could not be started: {e}",
                             e=failed), "error")
         return redirect(url_for("admin.background") + "#prozess")
-    whisper = app.config.get("WHISPER_JOBS") and app.config.get("WHISPER_URL")
+    jobs_on = app.config.get("TRANSCRIBE_JOBS") and app.config.get("TRANSCRIBE_URL")
     return render_template("admin/background.html", bg=work.overview(transcribe), compute_status=compute.status(app),
                            probe=estimate.probe_state(app), estimate_on=bool(app.config.get("ESTIMATE_PROCESS")),
-                           whisper_status=whisper_jobs.status()[0] if whisper else None,
-                           whisper_model=whisper_jobs.model_label(whisper_jobs.default_model(app.config)))
+                           transcribe_status=transcribe_jobs.status()[0] if jobs_on else None,
+                           transcribe_model=transcribe_jobs.model_label(transcribe_jobs.default_model(app.config)))

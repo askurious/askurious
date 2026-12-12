@@ -200,7 +200,7 @@ def overview(transcribe):
 
     app = current_app
     parts = {"estimations": _titles(estimations()), "reports": _titles(reports()),
-             "transcriptions": _titles(transcriptions(transcribe)) if app.config.get("WHISPER_URL") else []}
+             "transcriptions": _titles(transcriptions(transcribe)) if app.config.get("TRANSCRIBE_URL") else []}
     out = {key: {"rows": rows, "running": len(rows), "stuck": sum(1 for r in rows if r["stuck"])}
            for key, rows in parts.items()}
     out["mails"], out["account_requests"] = mails(), account_requests()

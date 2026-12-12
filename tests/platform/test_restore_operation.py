@@ -414,7 +414,7 @@ def test_a_service_is_found_although_others_follow_it_in_the_list(tmp_path):
            "C=slow\n" + _has_service() +
            "has_service housekeeping && echo found-first\n"
            "has_service jobs && echo found-last\n"
-           "has_service whisper || echo not-there\n"
+           "has_service transcribe || echo not-there\n"
            "if $C config --services | grep -qx housekeeping; then echo pipe-found; else echo pipe-missed; fi\n")
     out = bounded_run.run([BASH, str(script).replace(os.sep, "/")], timeout=60 * BASH_SLOW, text=True)
     assert out.returncode == 0, out.stderr

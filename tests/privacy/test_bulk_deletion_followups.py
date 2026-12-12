@@ -3,7 +3,7 @@ single participation reaches: transcriptions still under way for interview recor
 voice messages and comment screenshots go with the commit, and reports being written in the background stop."""
 import os
 
-from app import lifecycle, report_jobs, retention, whisper_jobs
+from app import lifecycle, report_jobs, retention, transcribe_jobs
 from app.extensions import db
 from app.interview import audio as interview_audio
 from app.models import Response, Survey
@@ -21,7 +21,7 @@ def _with_running_transcription(app):
 
 def _cancelled(monkeypatch):
     seen = []
-    monkeypatch.setattr(whisper_jobs, "cancel_records", lambda records, **kw: seen.append(records) or True)
+    monkeypatch.setattr(transcribe_jobs, "cancel_records", lambda records, **kw: seen.append(records) or True)
     return seen
 
 

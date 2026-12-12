@@ -29,7 +29,8 @@ SERVICES = {
     "housekeeping": ("Haushaltung", "Housekeeping"),
     "jobs": ("Hintergrundaufträge", "Background jobs"),
     "compute": ("Rechenknecht", "Compute node"),
-    "whisper": ("Transkription", "Transcription"),
+    "transcribe": ("Transkription", "Transcription"),
+    "whisper": ("Transkription", "Transcription"),  # its name until 2026-12
     "db": ("Datenbank (PostgreSQL)", "Database (PostgreSQL)"),
     "nginx": ("nginx (vorne)", "nginx (in front)"),
     "status": ("Statusseite", "Status page"),

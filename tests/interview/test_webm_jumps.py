@@ -8,7 +8,7 @@ import struct
 from app import audio_length, webm_duration
 from app.interview import transcribe as interview_transcribe
 from tests.interview.test_interview_audio_duration import UNKNOWN, el, recorder_webm, write
-from tests.interview.test_interview_robust import _R, _send, _tr, _whisper
+from tests.interview.test_interview_robust import _R, _send, _tr, _transcribe
 
 JUMP = 38595119  # ms: where the second Cluster of M-04 stood
 
@@ -84,7 +84,7 @@ def test_the_part_is_sent_with_the_jump_closed(app, client, monkeypatch, tmp_pat
     def answer(name, form):
         return _R({"segments": [{"start": 0.0, "end": 4.0, "text": " Gesagt."}]})
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, answer, parts=0)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, answer, parts=0)
     _send(client, code, rid, 1, 0, data, rec="r1")
     real = interview_transcribe._transcribe_file
 
@@ -107,7 +107,7 @@ def test_a_long_part_without_text_is_an_error_not_done(app, client, monkeypatch)
     def answer(name, form):
         return _R({"segments": [], "text": ""})
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, answer, parts=0)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, answer, parts=0)
     _send(client, code, rid, 1, 0, data, rec="r1")
     client.post(f"/guide/{code}/interviews/{rid}/transcribe")
     tr = _tr(app, rid)
@@ -119,6 +119,6 @@ def test_a_short_silent_part_is_still_done(app, client, monkeypatch):
     def answer(name, form):
         return _R({"segments": [], "text": ""})
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, answer)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, answer)
     client.post(f"/guide/{code}/interviews/{rid}/transcribe")
     assert _tr(app, rid)["state"] == "done"

@@ -7,7 +7,7 @@ from datetime import timedelta
 from app.extensions import db
 from app.interview import transcribe as interview_transcribe
 from app.models import Response, utcnow
-from tests.interview.test_interview_robust import _R, _tr, _whisper
+from tests.interview.test_interview_robust import _R, _tr, _transcribe
 
 
 def test_a_shutdown_leaves_the_run_running_for_resume(app, client, monkeypatch):
@@ -17,7 +17,7 @@ def test_a_shutdown_leaves_the_run_running_for_resume(app, client, monkeypatch):
             monkeypatch.setattr(interview_transcribe, "_shutting_down", lambda: True)
         return _R({"segments": [{"start": 0.0, "end": 4.0, "text": " Teil fertig."}]})
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, answer, parts=3)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, answer, parts=3)
     client.post(f"/guide/{code}/interviews/{rid}/transcribe")
     tr = _tr(app, rid)
     assert tr["state"] == "running" and not tr.get("error")
@@ -31,14 +31,14 @@ def test_a_shutdown_error_of_a_part_is_no_failure(app, client, monkeypatch):
         monkeypatch.setattr(interview_transcribe, "_shutting_down", lambda: True)
         raise RuntimeError("cannot schedule new futures after interpreter shutdown")
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, answer, parts=2)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, answer, parts=2)
     client.post(f"/guide/{code}/interviews/{rid}/transcribe")
     tr = _tr(app, rid)
     assert tr["state"] == "running" and not tr.get("error") and len(calls) == 1
 
 
 def test_an_old_shutdown_error_is_taken_up_once(app, client, monkeypatch):
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, parts=2)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, parts=2)
     old = (utcnow() - timedelta(hours=12)).isoformat(timespec="seconds")
     with app.app_context():
         row = db.session.get(Response, rid)
@@ -55,7 +55,7 @@ def test_an_old_shutdown_error_is_taken_up_once(app, client, monkeypatch):
 
 
 def test_other_errors_are_not_taken_up(app, client, monkeypatch):
-    code, sid, rid, calls = _whisper(app, client, monkeypatch, parts=1)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch, parts=1)
     with app.app_context():
         row = db.session.get(Response, rid)
         interview_transcribe._set(row, state="error", run="", error="Der Transkriptionsserver antwortet mit 400.")

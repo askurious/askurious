@@ -14,7 +14,7 @@ def main():
         started = time.monotonic()
         try:
             with app.app_context():
-                from app import export_tables, participant_cleanup, security_log, storage_usage, whisper_jobs
+                from app import export_tables, participant_cleanup, security_log, storage_usage, transcribe_jobs
                 from app.interview import transcribe as interview_transcribe
 
                 # each on its own: one that fails does not keep the others from running (code review 2026-10-15,
@@ -24,7 +24,7 @@ def main():
                                    ("storage_usage.reconcile", storage_usage.reconcile),
                                    ("interview_transcribe.resume_stale", interview_transcribe.resume_stale),
                                    ("security_log.sweep", security_log.sweep),
-                                   ("whisper_jobs.drain_cancels", whisper_jobs.drain_cancels),
+                                   ("transcribe_jobs.drain_cancels", transcribe_jobs.drain_cancels),
                                    ("participant_cleanup.drain", participant_cleanup.drain),
                                    ("tool_downloads.sweep", tool_downloads.sweep),
                                    ("api_tokens.sweep_answers", api_tokens.sweep_answers)):

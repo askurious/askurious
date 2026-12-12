@@ -16,6 +16,20 @@ def _bool(name, default=False):
     return os.environ.get(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
 
 
+# the transcription settings were called WHISPER_* until 2026-12: an old .env keeps working, the new name wins; an
+# empty value counts as unset (compose passes "${TRANSCRIBE_X:-${WHISPER_X:-}}")
+def _transcribe(name, default=""):
+    for key in (name, name.replace("TRANSCRIBE_", "WHISPER_", 1)):
+        value = os.environ.get(key, "").strip()
+        if value:
+            return value
+    return default
+
+
+def _transcribe_bool(name, default):
+    return _transcribe(name, str(default)).lower() in ("1", "true", "yes", "on")
+
+
 DEV_SECRET_KEY = "dev-change-me"
 # the files of one installation over the public code (instance_overlay/README.md)
 INSTANCE_OVERLAY = os.environ.get("INSTANCE_OVERLAY", os.path.join(BASE_DIR, "instance_overlay"))
@@ -359,22 +373,23 @@ class Config:
     DEV_TRUST_BRIDGE = _bool("DEV_TRUST_BRIDGE", False)
 
     # ORCID sign-in (Public API client from https://orcid.org/developer-tools)
-    # the institute's own Whisper server for transcribing interviews (experimental, app/interview/transcribe.py):
-    # base address, optional token (Bearer), model name, path of the OpenAI-compatible interface, seconds to wait
-    WHISPER_URL = os.environ.get("WHISPER_URL", "").strip()
-    WHISPER_TOKEN = os.environ.get("WHISPER_TOKEN", "").strip()
-    WHISPER_MODEL = os.environ.get("WHISPER_MODEL", "whisper-1").strip()
-    WHISPER_PATH = os.environ.get("WHISPER_PATH", "/v1/audio/transcriptions").strip()
-    WHISPER_TIMEOUT = int(os.environ.get("WHISPER_TIMEOUT", "3600"))
+    # the institute's own transcription server for interviews (experimental, app/interview/transcribe.py): base
+    # address, optional token (Bearer), model name, path of the OpenAI-compatible interface, seconds to wait; each
+    # also under its old name WHISPER_* (_transcribe)
+    TRANSCRIBE_URL = _transcribe("TRANSCRIBE_URL")
+    TRANSCRIBE_TOKEN = _transcribe("TRANSCRIBE_TOKEN")
+    TRANSCRIBE_MODEL = _transcribe("TRANSCRIBE_MODEL", "whisper-1")
+    TRANSCRIBE_PATH = _transcribe("TRANSCRIBE_PATH", "/v1/audio/transcriptions")
+    TRANSCRIBE_TIMEOUT = int(_transcribe("TRANSCRIBE_TIMEOUT", "3600"))
     # the token of the status page's JSON (/status/<token>.json, app/status_node.py), at least 24 characters, else that
     # address does not exist; the administration shows the link (app/monitoring_feed.py). The token of the monitoring
     # feed itself is made under Administration > Server, not here.
     STATUS_JSON_TOKEN = os.environ.get("STATUS_JSON_TOKEN", "").strip()
-    # Opt-in durable job protocol of deploy/docker/whisper; existing Whisper servers keep their interface.
-    WHISPER_JOBS = _bool("WHISPER_JOBS", False)
-    WHISPER_ALIGN = _bool("WHISPER_ALIGN", True)
-    WHISPER_DIARIZE = _bool("WHISPER_DIARIZE", True)
-    WHISPER_CANCEL_URL = os.environ.get("WHISPER_CANCEL_URL", "").strip()
+    # Opt-in durable job protocol of deploy/docker/transcribe; other (OpenAI-compatible) servers keep their interface.
+    TRANSCRIBE_JOBS = _transcribe_bool("TRANSCRIBE_JOBS", False)
+    TRANSCRIBE_ALIGN = _transcribe_bool("TRANSCRIBE_ALIGN", True)
+    TRANSCRIBE_DIARIZE = _transcribe_bool("TRANSCRIBE_DIARIZE", True)
+    TRANSCRIBE_CANCEL_URL = _transcribe("TRANSCRIBE_CANCEL_URL")
     ORCID_CLIENT_ID = os.environ.get("ORCID_CLIENT_ID", "")
     ORCID_CLIENT_SECRET = os.environ.get("ORCID_CLIENT_SECRET", "")
     ORCID_BASE_URL = os.environ.get("ORCID_BASE_URL", "https://orcid.org").rstrip("/")

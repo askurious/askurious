@@ -12,17 +12,18 @@ services:
   # the interviewers' containers (profile "interviewer"): as the participants', no network with the researchers'
   # container and none with the Rechenknecht; nginx and the status page reach them on "frontend", which is also their
   # way out (the own AI access of whoever asks for suggestions when coding). The transcription service on a network of their own: on
-  # whisper-net they would reach researcher:8000 past nginx. Networks of their own, apart from the participants'
-  # containers too (security review 2026-12-06): those hold neither the Whisper token nor the recordings, and a break-in
+  # transcribe-net they would reach researcher:8000 past nginx. Networks of their own, apart from the participants'
+  # containers too (security review 2026-12-06): those hold neither the transcription token nor the recordings, and a break-in
   # there must not reach interviewer-a:8000 past nginx; nginx and the status page reach them on interviewer-front
   interviewer-a:
-    networks: !override {interviewer-front: {}, interviewer-back: {}, interviewer-whisper: {}}
+    networks: !override {interviewer-front: {}, interviewer-back: {}, interviewer-transcribe: {}}
   interviewer-b:
-    networks: !override {interviewer-front: {}, interviewer-back: {}, interviewer-whisper: {}}
-  whisper:
-    networks: !override {whisper-net: {}, interviewer-whisper: {}}
+    networks: !override {interviewer-front: {}, interviewer-back: {}, interviewer-transcribe: {}}
+  # "whisper" (its name until 2026-12) stays its address for an older TRANSCRIBE_URL
+  transcribe:
+    networks: !override {transcribe-net: {aliases: [whisper]}, interviewer-transcribe: {aliases: [whisper]}}
   researcher:
-    networks: !override {researcher-front: {}, researcher-back: {}, compute-net: {}, whisper-net: {}}
+    networks: !override {researcher-front: {}, researcher-back: {}, compute-net: {}, transcribe-net: {}}
   housekeeping:
     networks: !override {researcher-back: {}, compute-net: {}, outbound: {}}
   # the database and the way out (Slack, Coscine, the timestamp service); nothing reaches it from outside
@@ -53,7 +54,7 @@ services:
         researcher=http:http://researcher:8000/healthz,
         compute=http:http://researcher:8000/healthz/compute,
         jobs=http:http://researcher:8000/healthz/jobs,
-        whisper=whisper:http://researcher:8000/healthz/whisper,
+        transcribe=transcribe:http://researcher:8000/healthz/transcribe,
         web=https:https://${PARTICIPANT_HOST:-ask.askurious.de}/healthz,
         cert=tls:${PARTICIPANT_HOST:-ask.askurious.de}:443,
         backup=age:/stamps/backup-ok:9,
@@ -89,6 +90,6 @@ networks:
   outbound: {}
   brand-outbound: {}
   certificate-outbound: {}
-  interviewer-whisper: {internal: true}
+  interviewer-transcribe: {internal: true}
   interviewer-front: {}
   interviewer-back: {internal: true}

@@ -8984,3 +8984,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - prepare.py wandelt die offiziellen Gewichte (feste Revisionen, SHA-256 der Quelldateien) mit dem Konverter von CrispASR in GGUF und quantisiert auf Q8_0; lokal im Image nachgebaut: bytegleich mit der Messung. Neuer Modellordner nötig (die Integritätsprüfung lehnt fremde Dateien ab).
 - Pakete: torch 2.15 CPU, pyannote.audio 4.2.0, huggingface-hub 2.7, kein transformers; OSV ohne Befund, osv-accepted.txt leer. Image `askurious-transcribe:cohere2-1`. Lizenzliste neu erzeugt, Lizenztexte von CTranslate2, flatbuffers und tokenizers entfallen.
 - Nicht deployt, Server unverändert; Vergleich auf dem Server (E6) folgt getrennt.
+
+## 2026-12-12: Transkriptionsdienst heißt transcribe statt whisper
+
+- Ralf („ganz umbenennen“): Ordner deploy/docker/transcribe mit Paket transcribe_service, app/transcribe_jobs.py, Dienst und Container `transcribe`, Netze transcribe-net und interviewer-transcribe, Einstellungen TRANSCRIBE_*, Statusprüfung `transcribe`, Relais /guide/internal/transcribe/cancel|resume mit Kopf X-Transcribe-Cancel, Manifest-Schlüssel transcribe_image_changed, Modell TranscribeCancel.
+- Alte Namen gelten weiter: WHISPER_*-Zeilen der .env (config._transcribe, compose, settings.py), Profil `whisper`, Netzalias `whisper`, Volume askurious_whisper-jobs, alte Relais-Pfade und Kopf, Statusart und -zeilen des letzten Tages, whisper_image_changed; Tabelle whisper_cancel unverändert, keine Migration.
+- restart.sh entfernt beim ersten Deploy den Container askurious-whisper-1, bevor transcribe startet; die Warteschlange bleibt im Volume.

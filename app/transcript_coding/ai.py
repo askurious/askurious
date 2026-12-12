@@ -190,7 +190,7 @@ def anchor_for_ai(project, cat):
 
 
 class NotChecked(ai.AIError):
-    """The transcript is not checked yet: a draft (Whisper's above all) may still carry names and places."""
+    """The transcript is not checked yet: a draft (the machine's above all) may still carry names and places."""
 
 
 def checked(row):

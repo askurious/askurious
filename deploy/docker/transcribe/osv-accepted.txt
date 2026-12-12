@@ -1,5 +1,5 @@
 # Known vulnerabilities of the transcription image's packages that were judged as not reachable in this isolated service
-# (whisper/README.md, "Sicherheitsprüfung"). The weekly check (maintenance.sh, tools/check_vulnerabilities.py
+# (transcribe/README.md, "Sicherheitsprüfung"). The weekly check (maintenance.sh, tools/check_vulnerabilities.py
 # --accepted) lists them but does not alarm; any other id does, and then the README's judgement has to be renewed
 # before the id is added here.
 # Lines: <package> <id> <owner> <until YYYY-MM-DD>  # why it is not reachable. A line without owner or date, or whose

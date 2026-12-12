@@ -522,8 +522,8 @@ def next_label(survey, access):
     return f"{prefix}-{n:02d}"
 
 
-def whisper_on(access):
-    """The Whisper button follows the switch "Generative KI nutzen" of the researcher who made the access."""
+def transcribe_on(access):
+    """The transcription button follows the switch "Generative KI nutzen" of the researcher who made the access."""
     from app import ai_access
     from app.models import User
 

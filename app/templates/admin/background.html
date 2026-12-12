@@ -5,7 +5,7 @@
    background right now, in one place and only to read. Each kind of work keeps its own state and its own rescue
    (app/background.py reads them); nothing is started or stopped here. The blocks "Schätzungen und Bootstraps" and
    "Transkription" came from the tab "Server".
-   Needs: bg (background.overview), compute_status, probe, estimate_on, whisper_status, whisper_model. #}
+   Needs: bg (background.overview), compute_status, probe, estimate_on, transcribe_status, transcribe_model. #}
 {% block title %}{{ de_en("Hintergrundarbeiten", "Background work") }} · Administration{% endblock %}
 {% block container_class %}container admin-page{% endblock %}
 {# a time span in words: seconds under a minute, minutes under an hour, else hours and minutes #}
@@ -59,7 +59,7 @@
     <dd>{{ de_en("{r} läuft, {q} warten", "{r} running, {q} waiting", r=bg.jobs.running, q=bg.jobs.waiting) if bg.jobs.running == 1 else de_en("{r} laufen, {q} warten", "{r} running, {q} waiting", r=bg.jobs.running, q=bg.jobs.waiting) }}{% if bg.jobs.stuck %}, <strong>{{ de_en("{n} ohne Lebenszeichen", "{n} without a sign of life", n=bg.jobs.stuck) }}</strong>{% endif %}{% if bg.jobs.failed %}, <strong>{{ de_en("{n} fehlgeschlagen", "{n} failed", n=bg.jobs.failed) }}</strong>{% endif %}
         {%- if bg.jobs.queued and bg.containers %}{% if bg.jobs_container is none %}; <strong>{{ de_en("kein Container gefunden", "no container found") }}</strong>
         {%- elif not (bg.jobs_container.status == "running" and bg.jobs_container.health in (none, "healthy")) %}; <strong>{{ de_en("Container: {s}", "container: {s}", s=bg.jobs_container.health or bg.jobs_container.status or de_en("unbekannt", "unknown")) }}</strong>{% endif %}{% endif %}</dd>
-    {% if whisper_status or bg.transcriptions.rows %}
+    {% if transcribe_status or bg.transcriptions.rows %}
     <dt>{{ de_en("Transkriptionen", "Transcriptions") }}</dt>
     <dd>{{ de_en("{r} läuft", "{r} running", r=1) if bg.transcriptions.running == 1 else de_en("{r} laufen", "{r} running", r=bg.transcriptions.running) }}{% if bg.transcriptions.stuck %}, <strong>{{ de_en("{n} ohne Lebenszeichen", "{n} without a sign of life", n=bg.transcriptions.stuck) }}</strong>{% endif %}</dd>
     {% endif %}
@@ -169,7 +169,7 @@
 
 {# whether the transcription service is computing and how many jobs wait: only here for admins, the public status page leaves it out
    (Abgleich 2026-10-15, T02-NEU-3/NB-11; Ralf, 2026-10-18) #}
-{% if whisper_status %}{% set ws = whisper_status %}
+{% if transcribe_status %}{% set ws = transcribe_status %}
 <section class="panel" id="transkription">
   <h2>{{ de_en("Transkription (lokaler Dienst)", "Transcription (local service)") }}</h2>
   <dl class="account-facts">
@@ -180,13 +180,13 @@
     <dd>{{ de_en("{r} läuft, {q} warten", "{r} running, {q} waiting", r=ws.running, q=ws.queued) if ws.running == 1 else de_en("{r} laufen, {q} warten", "{r} running, {q} waiting", r=ws.running, q=ws.queued) }}</dd>
     {% endif %}
     <dt>{{ de_en("Standardmodell", "Default model") }}</dt>
-    <dd>{{ whisper_model }}</dd>
+    <dd>{{ transcribe_model }}</dd>
   </dl>
   <p class="muted small">{{ de_en("Es rechnen so viele Aufträge gleichzeitig, wie der Dienst Plätze hat; die anderen warten. Den Fortschritt eines Interviews zeigt die Interviewliste des Leitfadens.", "As many jobs compute at once as the service has slots; the others wait. The progress of an interview shows in the guide's list of interviews.") }}</p>
   {{ work_rows(bg.transcriptions, de_en("Keine Transkription läuft.", "No transcription is running.")) }}
 </section>
 {% endif %}
-{% if not whisper_status and bg.transcriptions.rows %}
+{% if not transcribe_status and bg.transcriptions.rows %}
 <section class="panel" id="transkription">
   <h2>{{ de_en("Transkription", "Transcription") }}</h2>
   {{ work_rows(bg.transcriptions, de_en("Keine Transkription läuft.", "No transcription is running.")) }}

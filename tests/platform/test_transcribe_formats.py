@@ -1,12 +1,12 @@
-"""The transcription service names the container to ffmpeg instead of letting it probe (whisper_service/formats.py)."""
+"""The transcription service names the container to ffmpeg instead of letting it probe (transcribe_service/formats.py)."""
 import io
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "deploy/docker/whisper"))
-from whisper_service import formats  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "deploy/docker/transcribe"))
+from transcribe_service import formats  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[2] / "deploy/docker/whisper/whisper_service"
+ROOT = Path(__file__).resolve().parents[2] / "deploy/docker/transcribe/transcribe_service"
 
 
 def test_known_containers_get_their_demuxer_and_others_none():
@@ -28,8 +28,8 @@ def test_ffmpeg_and_ffprobe_are_told_the_container():
 
 
 def test_an_upload_of_no_known_container_is_refused(tmp_path):
-    from whisper_service.queue import Queue
-    from whisper_service.settings import Settings, options
+    from transcribe_service.queue import Queue
+    from transcribe_service.settings import Settings, options
 
     queue = Queue(Settings(tmp_path / "state", tmp_path / "models", "x" * 48, min_free_mb=0, max_bytes=100))
     for head in (b"#EXTM3U\nfile.ts", b"plain bytes"):

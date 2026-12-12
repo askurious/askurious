@@ -4,7 +4,7 @@ review 2026-11-29, E5)."""
 from flask import Blueprint, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import whisper_jobs
+from app import transcribe_jobs
 from app.extensions import db
 from app.interview import data as interview_data
 from app.interview import data_web as interview_data_web
@@ -52,11 +52,11 @@ def index(code):
                            max_devices=interviewer.MAX_DEVICES, max_batch=interviewer.MAX_BATCH,
                            modes=interview.modes(), forms=interview_data.consent_forms(), label=interview_data.next_label(survey), due=interview_data.due, left_open=interview_data.left_open,
                            day=interview.day_text,
-                           whisper_models=[(m, whisper_jobs.model_label(m)) for m in whisper_jobs.MODELS],
-                           whisper_requested=whisper_jobs.model_key, whisper_default=whisper_jobs.default_model(current_app.config),
+                           transcribe_models=[(m, transcribe_jobs.model_label(m)) for m in transcribe_jobs.MODELS],
+                           transcribe_requested=transcribe_jobs.model_key, transcribe_default=transcribe_jobs.default_model(current_app.config),
                            today=f"{utcnow():%Y-%m-%d}", may_edit=survey.can(current_user, "editor"),
                            may_delete=survey.can(current_user, "admin"), erasures=erasure.summary(survey),
-                           whisper=interview_transcribe.configured() and ai_access.ai_on(), transcribing=interview_transcribe.shown_running,
+                           transcribe=interview_transcribe.configured() and ai_access.ai_on(), transcribing=interview_transcribe.shown_running,
                            transcription_progress=interview_transcribe.progress_info,
                            transcription_error=interview_transcribe.error_info, offline=interview_offline.panel(survey))
 

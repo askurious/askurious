@@ -228,7 +228,7 @@ def test_transcription_by_the_own_whisper_server(app, client, monkeypatch):
     client.post(f"{url}?part=1&seq=0&start=0", data=WEBM + b"RIFF", content_type="audio/webm")
     client.post(f"{url}?part=2&seq=0&start=600", data=WEBM + b"RIFF", content_type="audio/webm")
     assert "Transkribieren" not in client.get(f"/guide/{code}/interviews").data.decode()       # no server named
-    app.config.update(WHISPER_URL="http://whisper.intern:8000", WHISPER_TOKEN="geheim")
+    app.config.update(TRANSCRIBE_URL="http://whisper.intern:8000", TRANSCRIBE_TOKEN="geheim")
     calls = []
 
     class R:

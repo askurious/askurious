@@ -141,7 +141,7 @@ def upload_page(code, rid):
     return render_template("interview/audio_upload.html", survey=survey, row=row, origins=interview_audio.ORIGINS, speakers=interview_audio.SPEAKERS,
                            label=interview_audio.label, piece=interview_audio.MAX_PIECE, left=max(0, interview_audio.MAX_TOTAL - used), parts_left=interview_audio.MAX_PARTS - len(interview_audio.parts(row)),
                            next_part=interview_audio.next_part(row), back=interviewer.list_url(survey, row.id),
-                           whisper_jobs=bool(current_app.config.get("WHISPER_JOBS")))
+                           transcribe_jobs=bool(current_app.config.get("TRANSCRIBE_JOBS")))
 
 
 @bp.route("/<code>/interviews/<int:rid>/audio/<int:part>")

@@ -1,12 +1,12 @@
 # Stage 1 builds CrispASR (MIT) from its source at a fixed tag and commit, with its submodules at the commits that tag
 # names: nothing prebuilt from others goes into the image. Only the two programs the service needs are built: crispasr
 # (transcription with word timestamps) and crispasr-quantize (used once by prepare.py). No libcurl, no ffmpeg libraries,
-# no OpenMP, no server: the programs only read the files they are given (whisper/README.md, "CrispASR").
-# The base by digest, the same as the runtime stage below; raise both together (whisper/README.md, "Basis anheben").
+# no OpenMP, no server: the programs only read the files they are given (transcribe/README.md, "CrispASR").
+# The base by digest, the same as the runtime stage below; raise both together (transcribe/README.md, "Basis anheben").
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS crispasr
 ARG CRISPASR_VERSION=v0.8.57
 ARG CRISPASR_COMMIT=328e046a018610c4ac0354b1cc0d6fe2a9694f8e
-# the CPU features the build may use: x86-64-v3 (AVX2, FMA, F16C), which the server has (compose.yaml, whisper); not
+# the CPU features the build may use: x86-64-v3 (AVX2, FMA, F16C), which the server has (compose.yaml, transcribe); not
 # -march=native, so an image built on one machine runs on another of the same level. __main__.py checks them at start.
 ARG GGML_FLAGS="-DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON"
 ARG BUILD_JOBS=4
@@ -31,7 +31,7 @@ RUN cd crispasr && cmake -G Ninja -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SH
     && echo "$CRISPASR_VERSION $CRISPASR_COMMIT" > /opt/crispasr/VERSION
 
 # Stage 2: the service. Pinned 2026-10-15, raised 2026-11-15 and 2026-11-29: the same base in every build.
-# maintenance.sh says in Slack when it is older than 60 days; then raise it (whisper/README.md, "Basis anheben").
+# maintenance.sh says in Slack when it is older than 60 days; then raise it (transcribe/README.md, "Basis anheben").
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 OMP_NUM_THREADS=6 MKL_NUM_THREADS=6 \
@@ -48,11 +48,11 @@ COPY requirements-cpu.txt requirements.txt ./
 # build; torch's dependencies are in requirements.txt, so the first step needs none of its own (pip check proves it)
 RUN pip install --require-hashes --no-deps --index-url https://download.pytorch.org/whl/cpu -r requirements-cpu.txt \
     && pip install --require-hashes --no-deps -r requirements.txt && pip check
-COPY whisper_service ./whisper_service
+COPY transcribe_service ./transcribe_service
 # licence texts of the wheels that ship none (licenses/README.txt); CrispASR's are in /opt/crispasr/licenses
 COPY licenses ./licenses
-RUN useradd --system --uid 1000 --home /tmp whisper \
-    && mkdir -p /state/tmp /models && chown -R whisper:whisper /state
-USER whisper
+RUN useradd --system --uid 1000 --home /tmp transcribe \
+    && mkdir -p /state/tmp /models && chown -R transcribe:transcribe /state
+USER transcribe
 EXPOSE 8091
-CMD ["nice", "-n", "15", "python", "-m", "whisper_service"]
+CMD ["nice", "-n", "15", "python", "-m", "transcribe_service"]

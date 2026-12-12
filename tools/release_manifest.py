@@ -144,10 +144,10 @@ def build(version, commit=None, previous=None, postgres=TESTED_POSTGRES, repo=HE
     newest = head(found)
     older = head(migrations(previous_commit, repo)) if previous_commit else None
     data = package(full, repo)
-    whisper = True
-    if previous_commit:
-        whisper = subprocess.run(["git", "-C", repo, "diff", "--quiet", previous_commit, full, "--",
-                                  "deploy/docker/whisper"]).returncode != 0
+    transcribe = True
+    if previous_commit:  # the folder was deploy/docker/whisper until 2026-12
+        transcribe = subprocess.run(["git", "-C", repo, "diff", "--quiet", previous_commit, full, "--",
+                                     "deploy/docker/transcribe", "deploy/docker/whisper"]).returncode != 0
     manifest = {
         "format": 1,
         "version": version,
@@ -162,7 +162,8 @@ def build(version, commit=None, previous=None, postgres=TESTED_POSTGRES, repo=HE
         "plugin_api": plugin_api(full, repo),
         "postgres": sorted(int(p) for p in postgres),
         "terms_version": terms_version(full, repo),
-        "whisper_image_changed": whisper,
+        "transcribe_image_changed": transcribe,
+        "whisper_image_changed": transcribe,  # its key until 2026-12, for the update service of an older server
         "notes_url": f"https://github.com/{REPO}/releases/tag/{version}",
     }
     return manifest, data

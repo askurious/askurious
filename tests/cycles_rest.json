@@ -488,7 +488,7 @@
   "app.webhooks_page": 4,
   "app.webservice": 35,
   "app.weights": 18,
-  "app.whisper_jobs": 6,
+  "app.transcribe_jobs": 6,
   "app.wizard": 21,
   "app.wizard_page": 13,
   "app.zenodo": 24,

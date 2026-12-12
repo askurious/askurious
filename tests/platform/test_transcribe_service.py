@@ -8,12 +8,12 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "deploy/docker/whisper"))
-from whisper_service import estimates, worker
-from whisper_service.api import create_app
-from whisper_service.pipeline import split_speakers
-from whisper_service.queue import Queue, QueueFull
-from whisper_service.settings import LEGACY_MODELS, MODELS, Settings, model_key, options
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "deploy/docker/transcribe"))
+from transcribe_service import estimates, worker
+from transcribe_service.api import create_app
+from transcribe_service.pipeline import split_speakers
+from transcribe_service.queue import Queue, QueueFull
+from transcribe_service.settings import LEGACY_MODELS, MODELS, Settings, model_key, options
 
 
 @pytest.fixture
@@ -23,7 +23,7 @@ def queue(tmp_path, monkeypatch):
 
 
 def submit(queue, audio=b"audio"):
-    # an Ogg head: the service takes only a container it knows (whisper_service/formats.py)
+    # an Ogg head: the service takes only a container it knows (transcribe_service/formats.py)
     return queue.submit(io.BytesIO(b"OggS" + audio), options({}))
 
 
@@ -73,7 +73,7 @@ def test_admission_and_upload_bounds_leave_no_orphans(queue):
 def test_admission_keeps_room_for_one_more_recording_on_disk(queue, monkeypatch):
     from types import SimpleNamespace
     queue.settings = replace(queue.settings, min_free_mb=1, max_bytes=1024 * 1024)
-    monkeypatch.setattr("whisper_service.queue.shutil.disk_usage", lambda _: SimpleNamespace(free=2 * 1024 * 1024 - 1))
+    monkeypatch.setattr("transcribe_service.queue.shutil.disk_usage", lambda _: SimpleNamespace(free=2 * 1024 * 1024 - 1))
     with pytest.raises(QueueFull):
         submit(queue)
 
@@ -204,7 +204,7 @@ def test_the_prompt_stays_in_the_options_though_the_model_takes_none():
     """The job's identity (checkpoint) keeps the guide's prompt as before; it is not passed on to CrispASR."""
     import inspect
 
-    import whisper_service.pipeline as pipeline
+    import transcribe_service.pipeline as pipeline
     assert options({"prompt": "Titel " * 200})["prompt"] == ("Titel " * 200)[:600]
     assert "prompt" not in inspect.getsource(pipeline.transcribe)
 
@@ -412,7 +412,7 @@ def test_duration_probe_skips_unknown_metadata_and_has_a_deadline(monkeypatch, t
 @pytest.mark.parametrize('error,expected', [(MemoryError(), True), (RuntimeError("can't allocate memory"), True),
                                            (RuntimeError('invalid input'), False)])
 def test_allocator_failure_is_distinct_from_other_pipeline_errors(error, expected):
-    from whisper_service.pipeline import memory_failure
+    from transcribe_service.pipeline import memory_failure
     assert memory_failure(error) is expected
 
 
@@ -432,7 +432,7 @@ def test_decoding_reads_only_a_local_file():
     import ast
     import inspect
 
-    import whisper_service.pipeline as pipeline
+    import transcribe_service.pipeline as pipeline
 
     calls = [n for n in ast.walk(ast.parse(inspect.getsource(pipeline)))
              if isinstance(n, ast.List) and n.elts and isinstance(n.elts[0], ast.Constant) and n.elts[0].value == "ffmpeg"]
@@ -444,11 +444,11 @@ def test_decoding_reads_only_a_local_file():
 
 def test_threads_and_load_threshold_come_from_the_environment(monkeypatch):
     """2026-10-17: 8 threads on 24 vCPU, so the fixed load threshold of 12 would hold back the next job."""
-    monkeypatch.setenv("WHISPER_THREADS", "8")
-    monkeypatch.setenv("WHISPER_MAX_LOAD", "20")
+    monkeypatch.setenv("TRANSCRIBE_THREADS", "8")
+    monkeypatch.setenv("TRANSCRIBE_MAX_LOAD", "20")
     settings = Settings.environment()
     assert settings.threads == 8 and settings.max_host_load == 20.0
-    monkeypatch.delenv("WHISPER_MAX_LOAD")
+    monkeypatch.delenv("TRANSCRIBE_MAX_LOAD")
     assert Settings.environment().max_host_load == 12.0
 
 
@@ -457,19 +457,19 @@ def test_the_threads_compose_sets_pass_the_start_check():
     import re
     root = Path(__file__).resolve().parents[2]
     compose = (root / "deploy/docker/compose.yaml").read_text(encoding="utf-8")
-    threads = int(re.search(r'WHISPER_THREADS: "(\d+)"', compose).group(1))
-    main = (root / "deploy/docker/whisper/whisper_service/__main__.py").read_text(encoding="utf-8")
+    threads = int(re.search(r'TRANSCRIBE_THREADS: "(\d+)"', compose).group(1))
+    main = (root / "deploy/docker/transcribe/transcribe_service/__main__.py").read_text(encoding="utf-8")
     low, high = map(int, re.search(r"not (\d+) <= settings.threads <= (\d+)", main).groups())
     assert low <= threads <= high
 
 
-def test_the_library_thread_pools_follow_whisper_threads():
-    """2026-10-17: the image kept OMP/MKL/OpenBLAS/NumExpr at 4 after WHISPER_THREADS went to 8."""
+def test_the_library_thread_pools_follow_transcribe_threads():
+    """2026-10-17: the image kept OMP/MKL/OpenBLAS/NumExpr at 4 after TRANSCRIBE_THREADS went to 8."""
     import re
     root = Path(__file__).resolve().parents[2]
     compose = (root / "deploy/docker/compose.yaml").read_text(encoding="utf-8")
-    dockerfile = (root / "deploy/docker/whisper/Dockerfile").read_text(encoding="utf-8")
-    threads = re.search(r'WHISPER_THREADS: "(\d+)"', compose).group(1)
+    dockerfile = (root / "deploy/docker/transcribe/Dockerfile").read_text(encoding="utf-8")
+    threads = re.search(r'TRANSCRIBE_THREADS: "(\d+)"', compose).group(1)
     for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
         assert f'{name}: "{threads}"' in compose, name
         assert f"{name}={threads}" in dockerfile, name
@@ -479,15 +479,15 @@ def test_longest_part_comes_from_the_environment_and_passes_the_start_check(monk
     """2026-11-05: interview D-01 had one part of 102 minutes; the service took only 60, fixed in its code."""
     import re
     from types import SimpleNamespace
-    monkeypatch.delenv("WHISPER_MAX_SECONDS", raising=False)
+    monkeypatch.delenv("TRANSCRIBE_MAX_SECONDS", raising=False)
     assert Settings.environment().max_seconds == 10800
-    monkeypatch.setenv("WHISPER_MAX_SECONDS", "7200")
+    monkeypatch.setenv("TRANSCRIBE_MAX_SECONDS", "7200")
     assert Settings.environment().max_seconds == 7200
     root = Path(__file__).resolve().parents[2]
     compose = (root / "deploy/docker/compose.yaml").read_text(encoding="utf-8")
-    main = (root / "deploy/docker/whisper/whisper_service/__main__.py").read_text(encoding="utf-8")
+    main = (root / "deploy/docker/transcribe/transcribe_service/__main__.py").read_text(encoding="utf-8")
     low, high = map(int, re.search(r"not (\d+) <= settings.max_seconds <= (\d+)", main).groups())
-    assert low <= int(re.search(r'WHISPER_MAX_SECONDS: "(\d+)"', compose).group(1)) <= high
+    assert low <= int(re.search(r'TRANSCRIBE_MAX_SECONDS: "(\d+)"', compose).group(1)) <= high
     # the probe for the estimate follows the limit: 102 minutes are known, beyond the limit not
     monkeypatch.setattr(estimates.formats, 'of', lambda path: 'ogg')
     monkeypatch.setattr(estimates.subprocess, 'run', lambda *a, **k: SimpleNamespace(stdout=b'{"format":{"duration":"6120"}}'))
@@ -498,19 +498,19 @@ def test_every_copy_of_the_image_passes_its_dockerignore():
     """2026-11-05: the rebuild for 3-hour parts stopped at "COPY licenses" because .dockerignore (everything out
     but a list) did not let the licence folder of 186f60a in; the image had not been built since."""
     import re
-    whisper = Path(__file__).resolve().parents[2] / "deploy/docker/whisper"
-    allowed = {line[1:].rstrip("/") for line in (whisper / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    service = Path(__file__).resolve().parents[2] / "deploy/docker/transcribe"
+    allowed = {line[1:].rstrip("/") for line in (service / ".dockerignore").read_text(encoding="utf-8").splitlines()
                if line.startswith("!")}
     # COPY --from takes from the build stage (CrispASR, 2026-12-12), not from the folder
-    for sources in re.findall(r"^COPY\s+(?!--from=)(.+?)\s+\S+$", (whisper / "Dockerfile").read_text(encoding="utf-8"),
+    for sources in re.findall(r"^COPY\s+(?!--from=)(.+?)\s+\S+$", (service / "Dockerfile").read_text(encoding="utf-8"),
                               re.M):
         for source in sources.split():
             assert source.rstrip("/") in allowed, source
-            assert (whisper / source).exists(), source
+            assert (service / source).exists(), source
 
 
 def test_estimate_with_several_slots_starts_each_job_in_the_first_free_slot():
-    """2026-11-24: with WHISPER_WORKERS slots a waiting job starts when the first slot is free, not after the sum of
+    """2026-11-24: with TRANSCRIBE_WORKERS slots a waiting job starts when the first slot is free, not after the sum of
     all earlier jobs; one slot still gives the plain sum."""
     rows = [{'id': name, 'state': 'queued', 'duration': 100, 'options': json.dumps(options({})), 'phases': '{}'}
             for name in ('a', 'b', 'c', 'd')]
@@ -554,44 +554,44 @@ def test_slots_and_open_places_come_from_the_environment_and_pass_the_start_chec
     """2026-11-24 (VM with 27 vCPU, 56 GiB): slots, open places and the resident size are settings (keeping the
     weights only for an older .env, 2026-12-12); compose.yaml sets values the start accepts and the threads of all slots fit the container's cores."""
     import re
-    for name in ("WHISPER_WORKERS", "WHISPER_MAX_PENDING", "WHISPER_CACHE_MB", "WHISPER_KEEP_WEIGHTS"):
+    for name in ("TRANSCRIBE_WORKERS", "TRANSCRIBE_MAX_PENDING", "TRANSCRIBE_CACHE_MB", "TRANSCRIBE_KEEP_WEIGHTS"):
         monkeypatch.delenv(name, raising=False)
     default = Settings.environment()
     assert (default.workers, default.max_pending, default.cache_memory_mb, default.keep_weights) == (1, 8, 3072, False)
-    monkeypatch.setenv("WHISPER_WORKERS", "3")
-    monkeypatch.setenv("WHISPER_MAX_PENDING", "16")
-    monkeypatch.setenv("WHISPER_CACHE_MB", "6144")
-    monkeypatch.setenv("WHISPER_KEEP_WEIGHTS", "1")
+    monkeypatch.setenv("TRANSCRIBE_WORKERS", "3")
+    monkeypatch.setenv("TRANSCRIBE_MAX_PENDING", "16")
+    monkeypatch.setenv("TRANSCRIBE_CACHE_MB", "6144")
+    monkeypatch.setenv("TRANSCRIBE_KEEP_WEIGHTS", "1")
     settings = Settings.environment()
     assert (settings.workers, settings.max_pending, settings.cache_memory_mb, settings.keep_weights) == (3, 16, 6144, True)
     root = Path(__file__).resolve().parents[2]
     compose = (root / "deploy/docker/compose.yaml").read_text(encoding="utf-8")
-    main = (root / "deploy/docker/whisper/whisper_service/__main__.py").read_text(encoding="utf-8")
-    block = compose[compose.index("\n  whisper:\n"):]
+    main = (root / "deploy/docker/transcribe/transcribe_service/__main__.py").read_text(encoding="utf-8")
+    block = compose[compose.index("\n  transcribe:\n"):]
     block = block[:block.index("\n\n")]
     value = {name: int(re.search(rf'{name}: "(\d+)"', block).group(1))
-             for name in ("WHISPER_WORKERS", "WHISPER_MAX_PENDING", "WHISPER_CACHE_MB", "WHISPER_THREADS")}
-    for name, field in (("WHISPER_WORKERS", "workers"), ("WHISPER_MAX_PENDING", "max_pending"),
-                        ("WHISPER_CACHE_MB", "cache_memory_mb")):
+             for name in ("TRANSCRIBE_WORKERS", "TRANSCRIBE_MAX_PENDING", "TRANSCRIBE_CACHE_MB", "TRANSCRIBE_THREADS")}
+    for name, field in (("TRANSCRIBE_WORKERS", "workers"), ("TRANSCRIBE_MAX_PENDING", "max_pending"),
+                        ("TRANSCRIBE_CACHE_MB", "cache_memory_mb")):
         low, high = map(int, re.search(rf"not (\d+) <= settings.{field} <= (\d+)", main).groups())
         assert low <= value[name] <= high, name
     cpus = int(re.search(r"^    cpus: (\d+)", block, re.M).group(1))
     memory = int(re.search(r"^    mem_limit: (\d+)g", block, re.M).group(1))
-    assert value["WHISPER_WORKERS"] * value["WHISPER_THREADS"] <= cpus
-    assert value["WHISPER_WORKERS"] * value["WHISPER_CACHE_MB"] <= memory * 1024
+    assert value["TRANSCRIBE_WORKERS"] * value["TRANSCRIBE_THREADS"] <= cpus
+    assert value["TRANSCRIBE_WORKERS"] * value["TRANSCRIBE_CACHE_MB"] <= memory * 1024
     # the app and the status page take the service's counters for plausible up to these bounds
-    from app import status_node, whisper_jobs
-    assert value["WHISPER_WORKERS"] <= whisper_jobs.MAX_RUNNING == status_node.MAX_RUNNING
-    assert value["WHISPER_MAX_PENDING"] <= whisper_jobs.MAX_OPEN == status_node.MAX_OPEN
+    from app import status_node, transcribe_jobs
+    assert value["TRANSCRIBE_WORKERS"] <= transcribe_jobs.MAX_RUNNING == status_node.MAX_RUNNING
+    assert value["TRANSCRIBE_MAX_PENDING"] <= transcribe_jobs.MAX_OPEN == status_node.MAX_OPEN
 
 
 def test_the_transcription_runs_as_a_program_of_its_own_with_nothing_kept_loaded():
     """Since 2026-12-12 CrispASR transcribes in a process of its own, so its memory is free before the speakers are
-    found; WHISPER_KEEP_WEIGHTS of an older .env is read but changes nothing and is no longer passed to a job."""
+    found; TRANSCRIBE_KEEP_WEIGHTS of an older .env is read but changes nothing and is no longer passed to a job."""
     import inspect
 
-    import whisper_service.pipeline as pipeline
-    import whisper_service.worker as worker_module
+    import transcribe_service.pipeline as pipeline
+    import transcribe_service.worker as worker_module
     assert "subprocess.run" in inspect.getsource(pipeline.transcribe)
     assert "keep_weights" not in inspect.getsource(worker_module.execute)
     assert "keep_weights" not in inspect.getsource(pipeline.process)

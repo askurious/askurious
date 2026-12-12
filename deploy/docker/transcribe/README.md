@@ -6,8 +6,28 @@ Image gebaut), dazu **pyannote.audio 4.2.0 / Community-1** für die Sprecherzuor
 PyTorch 2.15 CPU. Keine GPU erforderlich. Zur Laufzeit werden keine Modelle heruntergeladen;
 das interne Docker-Netz hat keinen Internetzugang. Nur der Forschenden-Container erreicht den
 Dienst. Kein öffentlicher Port, keine Datenbankzugänge oder sonstigen App-Schlüssel im
-Transkriptionscontainer. Dienst- und Containername bleiben `whisper` (compose.yaml, `.env`),
-die API ist dieselbe wie beim früheren WhisperX-Dienst (bis 2026-12).
+Transkriptionscontainer. Die API ist dieselbe wie beim früheren WhisperX-Dienst (bis 2026-12).
+
+### Namen bis 2026-12
+
+Dienst, Ordner und Einstellungen hießen bis 2026-12 `whisper`. Dienst, Container
+(`askurious-transcribe-1`), Netze und Einstellungen heißen jetzt `transcribe`. Was ältere
+Installationen noch nennen, gilt weiter:
+
+- jede `WHISPER_*`-Zeile der `.env`, wenn die gleichnamige `TRANSCRIBE_*` fehlt (config.py,
+  compose.yaml, `transcribe_service/settings.py`);
+- das Profil `whisper` in `COMPOSE_PROFILES` startet den Dienst wie `transcribe`;
+- `whisper` bleibt seine Adresse in seinen Netzen (`TRANSCRIBE_URL=http://whisper:8091`);
+- das Volume heißt weiter `askurious_whisper-jobs`, die Warteschlange bleibt;
+- die internen Relais `…/internal/whisper/cancel|resume`, der Kopf `X-Whisper-Cancel`, die
+  Statusprüfung `whisper=whisper:…/healthz/whisper` und der Schlüssel `whisper_image_changed`
+  der Release-Manifeste;
+- die Tabelle `whisper_cancel` behält ihren Namen.
+
+`restart.sh` entfernt beim ersten Deploy den alten Container `askurious-whisper-1`, bevor
+`transcribe` startet; der neue übernimmt die Warteschlange. Die `.env` kann danach auf die
+neuen Namen umgestellt werden, `TRANSCRIBE_URL` aber nur, wenn kein Auftrag läuft oder wartet:
+Laufende Aufträge sind der bisherigen Adresse zugeordnet (`transcribe_jobs.namespace`).
 
 ## Ablauf eines Auftrags
 
@@ -18,7 +38,7 @@ die API ist dieselbe wie beim früheren WhisperX-Dienst (bis 2026-12).
    eigenen Forced Aligner überein. Die Phase „aligning“ bleibt mit 0 s erhalten, damit Aufträge,
    Zwischenstände und Restzeitschätzung ihre Form behalten.
 3. pyannote Community-1 bestimmt die Sprecherabschnitte; jedes Wort bekommt den Sprecher mit der
-   größten zeitlichen Überschneidung, sonst den nächstgelegenen (`whisper_service/speakers.py`,
+   größten zeitlichen Überschneidung, sonst den nächstgelegenen (`transcribe_service/speakers.py`,
    dieselbe Regel wie WhisperX' `assign_word_speakers` mit `fill_nearest`). Segmente werden an
    Sprecherwechseln geteilt.
 
@@ -30,12 +50,12 @@ mit `verbatim`, siehe unten). Ein Prompt wird
 angenommen, aber nicht verwendet: das Modell kennt keinen.
 
 Sprachen: die 14 des Modells, `ar de el en es fr it ja ko nl pl pt vi zh`. Eine andere Sprache
-lehnt die App vor dem Hochladen ab (`whisper_jobs.language_message`), der Dienst ebenso.
+lehnt die App vor dem Hochladen ab (`transcribe_jobs.language_message`), der Dienst ebenso.
 
 Modellschlüssel: `cohere-2b` („Genau“, Standard der App) und `cohere-nano` („Schnell“). Die
 Schlüssel des früheren Dienstes gelten weiter und werden zugeordnet: `large-v3-turbo` →
 `cohere-2b`, `small` (und `whisper-1`) → `cohere-nano`. Gespeicherte Einstellungen,
-`WHISPER_MODEL` einer älteren `.env` und vor dem Wechsel eingereihte Aufträge laufen deshalb ohne
+`TRANSCRIBE_MODEL` einer älteren `.env` und vor dem Wechsel eingereihte Aufträge laufen deshalb ohne
 Migration weiter; fertige Aufnahmeteile werden nicht neu geschickt.
 
 ## Messwerte
@@ -99,18 +119,18 @@ eine größere Batchgröße nichts (je Fenster rund doppelt so lange), es bleibt
 
 | Einstellung | Wert |
 |---|---|
-| CPU | auf dem RWTH-Server höchstens 18 CPUs: 3 Plätze (`WHISPER_WORKERS`) mit je 6 Rechenthreads (`WHISPER_THREADS`, auch für CrispASR `-t`); `nice 15`, CPU-Shares 64 |
+| CPU | auf dem RWTH-Server höchstens 18 CPUs: 3 Plätze (`TRANSCRIBE_WORKERS`) mit je 6 Rechenthreads (`TRANSCRIBE_THREADS`, auch für CrispASR `-t`); `nice 15`, CPU-Shares 64 |
 | CPU-Befehlssatz | x86-64 mit AVX2, FMA und F16C (das Image ist dafür gebaut, `GGML_NATIVE=OFF`); fehlt einer, startet der Dienst nicht und nennt den Grund |
 | Speicher | 18 GiB einschließlich Dateicache für drei Plätze, kein zusätzlicher Swap |
 | Host-Speicherdruck | `oom_score_adj=500`: der Kernel bevorzugt den Transkriptionsprozess gegenüber den App-Prozessen |
 | Prozesse | höchstens 256 einschließlich Threads |
-| Parallelität | `WHISPER_WORKERS` Aufträge gleichzeitig (Standard 1, compose.yaml 3); höchstens `WHISPER_MAX_PENDING` offene Aufträge (Standard 8, compose.yaml 16), weitere warten in der App |
-| Rechenprozess | je Platz ein eigener Prozess; er lädt die Modelle je Auftrag (CrispASR als Unterprozess, pyannote im Prozess) und wird nach 5 Minuten Leerlauf, 8 Aufträgen, Hostdruck, Fehler, Abbruch oder mehr RSS als `WHISPER_CACHE_MB` (Standard 3072, compose.yaml 4096) beendet |
-| Dateien | höchstens 400 MiB und 3 Stunden pro Aufnahmeteil (`WHISPER_MAX_SECONDS`, Standard 10800) |
-| Hostschutz | kein neuer Auftrag bei weniger als 4 GiB verfügbarem Host-RAM, weniger als 2 GiB plus 400 MiB freiem Plattenplatz oder Load über `WHISPER_MAX_LOAD` (compose.yaml 30) |
+| Parallelität | `TRANSCRIBE_WORKERS` Aufträge gleichzeitig (Standard 1, compose.yaml 3); höchstens `TRANSCRIBE_MAX_PENDING` offene Aufträge (Standard 8, compose.yaml 16), weitere warten in der App |
+| Rechenprozess | je Platz ein eigener Prozess; er lädt die Modelle je Auftrag (CrispASR als Unterprozess, pyannote im Prozess) und wird nach 5 Minuten Leerlauf, 8 Aufträgen, Hostdruck, Fehler, Abbruch oder mehr RSS als `TRANSCRIBE_CACHE_MB` (Standard 3072, compose.yaml 4096) beendet |
+| Dateien | höchstens 400 MiB und 3 Stunden pro Aufnahmeteil (`TRANSCRIBE_MAX_SECONDS`, Standard 10800) |
+| Hostschutz | kein neuer Auftrag bei weniger als 4 GiB verfügbarem Host-RAM, weniger als 2 GiB plus 400 MiB freiem Plattenplatz oder Load über `TRANSCRIBE_MAX_LOAD` (compose.yaml 30) |
 | Temporäre Daten | Audio und Arbeitsdateien nach Abschluss/Fehler/Abbruch entfernt; offene Aufträge nach 24 h, Ergebnisse nach 1 h |
 
-`WHISPER_KEEP_WEIGHTS` wird noch gelesen, bewirkt aber nichts mehr: es gibt keine im Prozess
+`TRANSCRIBE_KEEP_WEIGHTS` wird noch gelesen, bewirkt aber nichts mehr: es gibt keine im Prozess
 gehaltenen Transkriptionsgewichte.
 
 Bei Hostdruck wird der Rechenprozess beendet und der Auftrag wieder eingereiht. Abgeschlossene
@@ -123,7 +143,7 @@ mit Code 137/-9 oder ein OOM-Ereignis der cgroup) meldet die App mit dem Hinweis
 oder kürzere Aufnahmeteile.
 
 Modelle sind schreibgeschützt; Audio, Warteschlange und Spool liegen im privaten Volume
-`whisper-jobs`. Dieses Volume enthält Forschungsdaten und gehört nicht in Modellarchive oder
+`transcribe-jobs` (Docker-Name `askurious_whisper-jobs`). Dieses Volume enthält Forschungsdaten und gehört nicht in Modellarchive oder
 langfristige Backups.
 
 Die Interviewliste zeigt Warteplatz, Phase und fertige Teile und aktualisiert sich alle fünf
@@ -162,7 +182,7 @@ Grenzen. Der erste Schritt kompiliert CrispASR (einige Minuten).
 ```sh
 DOCKER_BUILDKIT=0 docker build --cpu-quota=600000 --cpu-period=100000 \
   --cpu-shares=64 --memory=8g --memory-swap=8g --force-rm --build-arg BUILD_JOBS=6 \
-  -t askurious-transcribe:cohere2-1 ./whisper
+  -t askurious-transcribe:cohere2-1 ./transcribe
 ```
 
 Die Community-1-Dateien müssen zuvor im eigenen Hugging-Face-Konto rechtmäßig heruntergeladen
@@ -183,7 +203,7 @@ docker run --rm --cpus=6 --cpu-shares=64 --memory=14g --memory-swap=14g \
   --pids-limit=256 --user "$(id -u):$(id -g)" \
   -v "$models:/models" -v "$AUTHORISED_PYANNOTE_DIR:/authorised:ro" \
   -e TMPDIR=/models/.cache --entrypoint nice askurious-transcribe:cohere2-1 \
-  -n 15 python -m whisper_service.prepare --pyannote-dir /authorised
+  -n 15 python -m transcribe_service.prepare --pyannote-dir /authorised
 ```
 
 `prepare.py` lädt beide Cohere-Modelle in festen Revisionen
@@ -194,32 +214,32 @@ nennt Dateien, Hashes, Revisionen, Quell-Hashes, CrispASR-Version, Sprachen und 
 Anschließend in der geschützten Server-`.env`:
 
 ```dotenv
-COMPOSE_PROFILES=whisper            # vorhandene Profile beibehalten
-WHISPER_URL=http://whisper:8091
-WHISPER_TOKEN=<zufälliger Schlüssel mit mindestens 32 Zeichen>
-WHISPER_JOBS=1
-WHISPER_MODEL=cohere-2b             # large-v3-turbo wirkt gleich
-WHISPER_MODELS_DIR=/home/<nutzer>/askurious-transcribe-models
-WHISPER_ALIGN=1
-WHISPER_DIARIZE=1
-WHISPER_CANCEL_URL=http://researcher:8000/guide/internal/whisper/cancel
-WHISPER_TIMEOUT=21600
+COMPOSE_PROFILES=transcribe         # vorhandene Profile beibehalten
+TRANSCRIBE_URL=http://transcribe:8091
+TRANSCRIBE_TOKEN=<zufälliger Schlüssel mit mindestens 32 Zeichen>
+TRANSCRIBE_JOBS=1
+TRANSCRIBE_MODEL=cohere-2b             # large-v3-turbo wirkt gleich
+TRANSCRIBE_MODELS_DIR=/home/<nutzer>/askurious-transcribe-models
+TRANSCRIBE_ALIGN=1
+TRANSCRIBE_DIARIZE=1
+TRANSCRIBE_CANCEL_URL=http://researcher:8000/guide/internal/transcribe/cancel
+TRANSCRIBE_TIMEOUT=21600
 ```
 
-Fehlt `WHISPER_MODEL`, gilt „Genau“. Zum Abschalten `WHISPER_JOBS=0`, `whisper` aus
-`COMPOSE_PROFILES` entfernen und den Dienst stoppen. Der frühere Modellordner und das frühere
-Image bleiben bis zur Entscheidung liegen; zurück geht es mit dem alten Image-Namen in
-compose.yaml und dem alten `WHISPER_MODELS_DIR`.
+Fehlt `TRANSCRIBE_MODEL`, gilt „Genau“. Zum Abschalten `TRANSCRIBE_JOBS=0`, `transcribe` (oder
+`whisper`) aus `COMPOSE_PROFILES` entfernen und den Dienst stoppen. Auf dem RWTH-Server sind der
+frühere Modellordner und die WhisperX-Images seit 2026-12-12 gelöscht; ein Rückweg bräuchte
+einen Neubau aus einem älteren Commit und neu vorbereitete Modelle.
 
-Nur der Researcher-Container ist im Whisper-Netz und hat `WHISPER_TOKEN`. Housekeeping und
-Teilnahme-Container erreichen den Dienst über die internen Relais `…/whisper/cancel` und
-`…/whisper/resume` des Forschenden-Containers; nginx sperrt sie nach außen. Vor dem regulären
+Nur der Researcher-Container ist im Netz `transcribe-net` und hat `TRANSCRIBE_TOKEN`. Housekeeping und
+Teilnahme-Container erreichen den Dienst über die internen Relais `…/transcribe/cancel` und
+`…/transcribe/resume` des Forschenden-Containers; nginx sperrt sie nach außen. Vor dem regulären
 Restart Compose mit den aktiven Isolation-Overlays prüfen, den Dienst separat starten,
 Healthcheck abwarten und eine Testdatei durch die vollständige Pipeline schicken.
 
 ## API
 
-Alle Daten-Endpunkte erfordern `Authorization: Bearer <WHISPER_TOKEN>`. `GET /healthz` prüft den
+Alle Daten-Endpunkte erfordern `Authorization: Bearer <TRANSCRIBE_TOKEN>`. `GET /healthz` prüft den
 Queue-Worker. `GET /v1/status` liefert Betriebszustand und Queue-Zähler. `POST /v1/jobs` nimmt
 Multipart-Felder `file`, `model`, `language`, `prompt`, `align`, `diarize` an und liefert
 `202 {id}`; `GET /v1/jobs/{id}` liefert Status, Phase, Restzeitschätzung und bei `done` das

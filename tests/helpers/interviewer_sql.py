@@ -2,7 +2,7 @@
 
 The interviewers' containers (SIDE=interviewer, app/hosts.py) may run under a role of their own with only the rights
 in app/interviewer_grants.py. This recorder sees every statement sent while a request to one of their pages
-(hosts.link_endpoint) is answered, and in the thread of a transcription such a page started (whisper-…), and turns it
+(hosts.link_endpoint) is answered, and in the thread of a transcription such a page started (transcribe-…), and turns it
 into (table, privilege) pairs as tests/helpers/participant_sql.py does for the participants' side.
 
 Most tests open these pages signed in as a researcher, which the interviewers' side never sees (it takes no sign-in,
@@ -36,7 +36,7 @@ def _where():
 
     if not has_request_context():
         name = threading.current_thread().name
-        return (name.split("-")[0], False) if name.startswith("whisper") else None
+        return (name.split("-")[0], False) if name.startswith("transcribe") else None
     from app import hosts
 
     endpoint = request.endpoint

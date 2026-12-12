@@ -63,7 +63,7 @@ class Resident:
     def send(self, path):
         if self.process is None or self.process.poll() is not None:
             self.close()
-            self.process = subprocess.Popen([sys.executable, "-m", "whisper_service.pipeline", "--resident"],
+            self.process = subprocess.Popen([sys.executable, "-m", "transcribe_service.pipeline", "--resident"],
                                             stdin=subprocess.PIPE, text=True, stdout=subprocess.DEVNULL,
                                             stderr=subprocess.DEVNULL, start_new_session=True)
         self.process.stdin.write(str(path) + "\n")
@@ -96,7 +96,7 @@ def execute(queue, job, allowed=room, resident=None):
                                     "complete": str(queue.files / f"{job_id}.complete")}))
     completion = queue.files / f"{job_id}.complete"
     before_oom = oom_kills()
-    process = resident.send(input_file) if resident else subprocess.Popen([sys.executable, "-m", "whisper_service.pipeline", str(input_file)],
+    process = resident.send(input_file) if resident else subprocess.Popen([sys.executable, "-m", "transcribe_service.pipeline", str(input_file)],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     began = time.monotonic()
     swept = began

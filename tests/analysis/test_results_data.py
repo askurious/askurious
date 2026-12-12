@@ -236,7 +236,7 @@ def test_live_feedback_names_its_source(app):
     assert '<p class="p-source">Quelle: Crocker, L., &amp; Algina, J. (1986)' in html
 
 
-def test_whisper_is_cited_under_its_draft(app, client):
+def test_transcribe_is_cited_under_its_draft(app, client):
     from tests.interview.test_interview_data import make, start, switch_on
 
     code, sid = make(app, client)

@@ -1,13 +1,13 @@
 """The transcription service starts only on a model volume that matches the hashes of its manifest.json
-(whisper_service.integrity, called from __main__): only the hashed, read-only models are loaded, the GGUF files of
+(transcribe_service.integrity, called from __main__): only the hashed, read-only models are loaded, the GGUF files of
 CrispASR as well as the files of pyannote (operations audit 2026-11-11, Q6)."""
 import hashlib
 import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "deploy/docker/whisper"))
-from whisper_service.integrity import problems  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "deploy/docker/transcribe"))
+from transcribe_service.integrity import problems  # noqa: E402
 
 
 def _volume(tmp_path):
@@ -40,5 +40,5 @@ def test_a_manifest_without_hashes_stops_it(tmp_path):
 
 
 def test_the_service_checks_before_it_serves():
-    main = (Path(__file__).resolve().parents[2] / "deploy/docker/whisper/whisper_service/__main__.py").read_text()
+    main = (Path(__file__).resolve().parents[2] / "deploy/docker/transcribe/transcribe_service/__main__.py").read_text()
     assert main.index("problems(settings.models, data)") < main.index("serve(")

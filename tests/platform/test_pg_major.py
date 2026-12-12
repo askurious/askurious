@@ -83,7 +83,7 @@ case "$*" in
   "compose version --short") echo 2.40.0 ;;
   "compose ps -q db") echo dbid ;;
   "compose ps --services --status running") 
-    printf 'db\nnginx\nresearcher\nparticipant-a\nparticipant-b\nstatus\nwhisper\ncompute\njobs\nhousekeeping\n' ;;
+    printf 'db\nnginx\nresearcher\nparticipant-a\nparticipant-b\nstatus\ntranscribe\ncompute\njobs\nhousekeeping\n' ;;
   "compose stop "*|"compose start "*) ;;
   "compose up -d --no-deps --wait db")
     [ -z "${FAKE_UP_FAILS:-}" ] || ! grep -q '^DB_IMAGE=postgres:18' .env || exit 1

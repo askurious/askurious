@@ -576,6 +576,8 @@
 ["/guide/<code>/interviews/<int:rid>/transcript/draft", "interview_transcribe.take_draft", ["POST"], {}, true, null],
 ["/guide/<code>/interviews/<int:rid>/transcript/export", "interview_transcribe.export", ["GET"], {}, true, null],
 ["/guide/<code>/interviews/<int:rid>/transcript/upload", "interview_transcribe.upload", ["POST"], {}, true, null],
+["/guide/internal/transcribe/cancel", "interview_transcribe.cancel_remote_jobs", ["POST"], {}, true, null],
+["/guide/internal/transcribe/resume", "interview_transcribe.resume_remote_jobs", ["POST"], {}, true, null],
 ["/guide/internal/whisper/cancel", "interview_transcribe.cancel_remote_jobs", ["POST"], {}, true, null],
 ["/guide/internal/whisper/resume", "interview_transcribe.resume_remote_jobs", ["POST"], {}, true, null]
 ],

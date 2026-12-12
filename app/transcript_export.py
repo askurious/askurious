@@ -16,7 +16,7 @@ brackets, italic and without a speaker, "[Aufgabe „Wichtigkeit“: 1 Preis, 2 
 E5); the head names these insertions; they can be left out like the time marks (`tasks`).
 
 The head fills itself from the interview (identifier, date, length = the last time mark, who created it, when it was
-checked, Whisper's model and who checked it) and from the Kurzfragebogen questions picked in the guide's settings
+checked, the machine's model and who checked it) and from the Kurzfragebogen questions picked in the guide's settings
 (occupation, age, gender); every value can be changed on the transcript page and is kept per interview:
 
   Response.interview["transcript_head"] = {key: text}   only the values that differ from the automatic ones
@@ -42,7 +42,7 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
 from app.items.base import plain
-from app.whisper_jobs import model_name
+from app.transcribe_jobs import model_name
 
 KEYS = ("kuerzel", "datum", "dauer", "interviewer", "befragte", "am", "von")
 LABELS = {"kuerzel": "Kürzel", "datum": "Datum und Ort der Aufnahme", "dauer": "Dauer der Aufnahme",

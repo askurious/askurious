@@ -267,7 +267,7 @@ def read_release(rel):
         "previous": manifest.get("previous"), "plugin_api": manifest.get("plugin_api"),
         "postgres": [int(p) for p in manifest.get("postgres") or [] if str(p).isdigit()],
         "terms_version": manifest.get("terms_version"),
-        "whisper_image_changed": bool(manifest.get("whisper_image_changed")),
+        "transcribe_image_changed": bool(manifest.get("transcribe_image_changed") or manifest.get("whisper_image_changed")),
         "notes_url": manifest.get("notes_url") if str(manifest.get("notes_url") or "").startswith(
             f"https://github.com/{repo()}/") else entry["notes_url"],
     })
@@ -659,8 +659,9 @@ def preflight(version):
     terms = final.get("terms_version")
     if terms and terms != running_terms():
         item("terms", None, version=terms)
-    if any(m.get("whisper_image_changed") for m, _ in manifests):
-        item("whisper", None)
+    # "whisper_image_changed": the key of the manifests until 2026-12
+    if any(m.get("transcribe_image_changed") or m.get("whisper_image_changed") for m, _ in manifests):
+        item("transcribe", None)
     ok = all(i["ok"] is not False for i in items)
     return ok, items, manifests
 

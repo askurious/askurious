@@ -12,7 +12,7 @@ Each kind of visitor has an address of its own, and nginx lets through only the 
 of the participants (and, where the installation has them, the two of the interviewers) restart one after the other, so
 a deploy shows nobody an error page; for that moment the container not yet restarted runs the old code against the new
 schema, which is why every migration says whether it may roll. The services are those of
-[deploy/docker/compose.yaml](../deploy/docker/compose.yaml); `whisper` and the interviewers' containers are optional
+[deploy/docker/compose.yaml](../deploy/docker/compose.yaml); `transcribe` and the interviewers' containers are optional
 (profiles), and a second brand on the same server brings services of its own that the figure leaves out.
 
 ## The layers of the app

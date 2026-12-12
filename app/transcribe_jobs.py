@@ -1,4 +1,4 @@
-"""Optional durable job protocol of the institution's local transcription service (deploy/docker/whisper)."""
+"""Optional durable job protocol of the institution's local transcription service (deploy/docker/transcribe)."""
 import hashlib
 import hmac
 import json
@@ -69,10 +69,10 @@ def draft_source(model):
 
 
 def default_model(config):
-    """The model of a job nobody chose one for: WHISPER_MODEL when it names a model of the local service (an old key
-    counts as its successor), else cohere-2b (an unset WHISPER_MODEL reads "whisper-1", the name of the
+    """The model of a job nobody chose one for: TRANSCRIBE_MODEL when it names a model of the local service (an old key
+    counts as its successor), else cohere-2b (an unset TRANSCRIBE_MODEL reads "whisper-1", the name of the
     OpenAI-compatible route)."""
-    return model_key(config.get("WHISPER_MODEL")) or DEFAULT_MODEL
+    return model_key(config.get("TRANSCRIBE_MODEL")) or DEFAULT_MODEL
 
 
 class MemoryLimitError(RuntimeError):
@@ -97,31 +97,31 @@ def language_message(language):
 
 
 def namespace():
-    return hashlib.sha256(current_app.config.get("WHISPER_URL", "").rstrip("/").encode()).hexdigest()
+    return hashlib.sha256(current_app.config.get("TRANSCRIBE_URL", "").rstrip("/").encode()).hexdigest()
 
 
 def _headers():
-    token = current_app.config.get("WHISPER_TOKEN", "")
+    token = current_app.config.get("TRANSCRIBE_TOKEN", "")
     return {"Authorization": f"Bearer {token}"} if token else {}
 
 
 def _url(job_id=""):
-    return current_app.config["WHISPER_URL"].rstrip("/") + "/v1/jobs" + (f"/{job_id}" if job_id else "")
+    return current_app.config["TRANSCRIBE_URL"].rstrip("/") + "/v1/jobs" + (f"/{job_id}" if job_id else "")
 
 
-# Plausible counters of the service: up to 4 jobs computed at once (WHISPER_WORKERS) and up to 32 open jobs
-# (WHISPER_MAX_PENDING); compose sets 3 and 16 since 2026-11-24. Anything above is treated as a broken reply.
+# Plausible counters of the service: up to 4 jobs computed at once (TRANSCRIBE_WORKERS) and up to 32 open jobs
+# (TRANSCRIBE_MAX_PENDING); compose sets 3 and 16 since 2026-11-24. Anything above is treated as a broken reply.
 MAX_RUNNING, MAX_OPEN = 4, 32
 
 
 def status():
     """Only aggregate operational counters, never job ids or transcription content."""
     config = current_app.config
-    if not config.get("WHISPER_JOBS") or not config.get("WHISPER_URL"):
+    if not config.get("TRANSCRIBE_JOBS") or not config.get("TRANSCRIBE_URL"):
         return {"state": "disabled", "queued": 0, "running": 0}, 200
-    if config.get("WHISPER_TOKEN"):
+    if config.get("TRANSCRIBE_TOKEN"):
         try:
-            response = requests.get(config["WHISPER_URL"].rstrip("/") + "/v1/status", headers=_headers(),
+            response = requests.get(config["TRANSCRIBE_URL"].rstrip("/") + "/v1/status", headers=_headers(),
                                     timeout=(1, 2), allow_redirects=False)
             data = response.json() if response.status_code == 200 else None
             if isinstance(data, dict) and data.get("state") in ("ready", "busy"):
@@ -135,7 +135,7 @@ def status():
 
 
 def relay_key():
-    """The key of the internal cancel relay (/guide/internal/whisper/cancel), "" when none can be had. Derived from
+    """The key of the internal cancel relay (/guide/internal/transcribe/cancel), "" when none can be had. Derived from
     TOKEN_KEY where the server has one: the researchers' container and the housekeeping hold it, the participants'
     containers and the Rechenknecht do not (they queue their cancels in the database, _queue). Without TOKEN_KEY from
     SECRET_KEY as before (before that it was COMPUTE_SECRET, and with it the compute container could cancel
@@ -145,25 +145,27 @@ def relay_key():
     key = current_app.config.get("TOKEN_KEY") or current_app.config.get("SECRET_KEY") or ""
     if not isinstance(key, str) or len(key) < 32 or key == DEV_SECRET_KEY:
         return ""
+    # the words of the derivation stay as they were before the service was renamed (2026-12): containers of both
+    # versions side by side during a deploy derive the same key
     return hmac.new(key.encode(), b"askurious whisper cancel relay", hashlib.sha256).hexdigest()
 
 
 def relay_url(action):
     """The internal relay of the researchers' container for action ("cancel" or "resume"), "" when none is set. Only
-    that container is in the Whisper network and has WHISPER_TOKEN; housekeeping and participants reach it by
-    WHISPER_CANCEL_URL, whose last path step names the action."""
-    url = current_app.config.get("WHISPER_CANCEL_URL") or ""
+    that container is in the transcription network and has TRANSCRIBE_TOKEN; housekeeping and participants reach it by
+    TRANSCRIBE_CANCEL_URL, whose last path step names the action."""
+    url = current_app.config.get("TRANSCRIBE_CANCEL_URL") or ""
     if not url.rstrip("/").endswith("/cancel"):
         return url if action == "cancel" else ""
     return url.rstrip("/")[:-len("cancel")] + action
 
 
 def here():
-    """Whether this process can talk to the job service itself (the researchers' container): with WHISPER_TOKEN.
-    Housekeeping has neither the key nor the Whisper network; a job it polled failed as "nicht erreichbar
+    """Whether this process can talk to the job service itself (the researchers' container): with TRANSCRIBE_TOKEN.
+    Housekeeping has neither the key nor the transcription network; a job it polled failed as "nicht erreichbar
     (ConnectionError)" while WhisperX still computed it (deploy 2026-10-18)."""
     config = current_app.config
-    return bool(config.get("WHISPER_JOBS") and config.get("WHISPER_URL") and config.get("WHISPER_TOKEN"))
+    return bool(config.get("TRANSCRIBE_JOBS") and config.get("TRANSCRIBE_URL") and config.get("TRANSCRIBE_TOKEN"))
 
 
 def resume_relay():
@@ -173,7 +175,7 @@ def resume_relay():
     if not url or not secret:
         return 0
     try:
-        response = requests.post(url, json={}, headers={"X-Whisper-Cancel": secret}, timeout=(2, 30))
+        response = requests.post(url, json={}, headers={"X-Transcribe-Cancel": secret}, timeout=(2, 30))
         taken = response.json().get("taken") if response.status_code == 200 else None
     except (requests.RequestException, ValueError, AttributeError):
         taken = None
@@ -185,7 +187,7 @@ def resume_relay():
 
 def cancel_records(records, parts=None, allow_relay=True):
     """Cancel retained jobs on the current service, without sending a credential to an old host."""
-    if not current_app.config.get("WHISPER_JOBS") or not current_app.config.get("WHISPER_URL"):
+    if not current_app.config.get("TRANSCRIBE_JOBS") or not current_app.config.get("TRANSCRIBE_URL"):
         return False
     if records is not None and not isinstance(records, dict):
         return False
@@ -198,7 +200,7 @@ def cancel_records(records, parts=None, allow_relay=True):
         selected[str(key)] = {"id": record["id"], "service": record["service"]}
     if not selected:
         return True
-    if not current_app.config.get("WHISPER_TOKEN"):
+    if not current_app.config.get("TRANSCRIBE_TOKEN"):
         if current_app.config.get("SIDE") == "participant":
             return _queue(selected)
         relay = relay_url("cancel")
@@ -207,7 +209,7 @@ def cancel_records(records, parts=None, allow_relay=True):
             try:
                 for offset in range(0, len(selected), 32):
                     batch = dict(list(selected.items())[offset:offset + 32])
-                    response = requests.post(relay, json={"jobs": batch}, headers={"X-Whisper-Cancel": secret}, timeout=(2, 5))
+                    response = requests.post(relay, json={"jobs": batch}, headers={"X-Transcribe-Cancel": secret}, timeout=(2, 5))
                     if response.status_code != 200:
                         current_app.logger.warning("Local transcription cleanup relay unavailable")
                         return False
@@ -231,15 +233,15 @@ def cancel_records(records, parts=None, allow_relay=True):
 def _queue(selected):
     """The participants' side: the jobs go to the table whisper_cancel, in a transaction of their own (this runs after
     the deletion's commit), and the housekeeping hands them on (drain_cancels). Their containers reach neither the
-    Whisper service nor the researchers' container (audit 2026-10-22, E-01, stage 2b)."""
+    transcription service nor the researchers' container (audit 2026-10-22, E-01, stage 2b)."""
     from app.extensions import db
-    from app.models import WhisperCancel, _random_id
+    from app.models import TranscribeCancel, _random_id
 
     rows = [{"id": _random_id(), "job_id": record["id"], "service": record["service"], "created_at": _utcnow()}
             for record in selected.values()]
     try:
         with db.engine.begin() as con:
-            con.execute(WhisperCancel.__table__.insert(), rows)
+            con.execute(TranscribeCancel.__table__.insert(), rows)
     except Exception:  # noqa: BLE001 - the deletion itself stands; the job runs out on the service
         current_app.logger.warning("Transcription cancel could not be queued")
         return False
@@ -260,9 +262,9 @@ def drain_cancels():
     researchers' container) and delete the rows that went through. Returns how many. Rows of another service than the
     current one are dropped: cancel_records would not send them anyway."""
     from app.extensions import db
-    from app.models import WhisperCancel
+    from app.models import TranscribeCancel
 
-    rows = list(db.session.scalars(db.select(WhisperCancel).order_by(WhisperCancel.created_at).limit(DRAIN_BATCH)))
+    rows = list(db.session.scalars(db.select(TranscribeCancel).order_by(TranscribeCancel.created_at).limit(DRAIN_BATCH)))
     if not rows:
         return 0
     records = {row.id: {"id": row.job_id, "service": row.service} for row in rows}
@@ -336,7 +338,7 @@ WAIT_FOR_PLACE = (20, 40)  # seconds between two looks for a free place in the s
 def _free():
     """Free places in the service, None when it does not say (an older service, or not reachable): then just send."""
     try:
-        response = requests.get(current_app.config["WHISPER_URL"].rstrip("/") + "/v1/status", headers=_headers(),
+        response = requests.get(current_app.config["TRANSCRIBE_URL"].rstrip("/") + "/v1/status", headers=_headers(),
                                 timeout=(2, 5), allow_redirects=False)
         free = response.json().get("free") if response.status_code == 200 else None
     except (requests.RequestException, ValueError, AttributeError):
@@ -388,8 +390,8 @@ def transcribe(path, language, prompt, previous=None, created=None, progress=Non
     if language not in LANGUAGES:
         raise RuntimeError(language_message(language))
     fields = {"model": model_key(model) or default_model(config), "language": language, "prompt": prompt,
-              "align": str(bool(config.get("WHISPER_ALIGN", True))).lower(),
-              "diarize": str(bool(config.get("WHISPER_DIARIZE", True))).lower()}
+              "align": str(bool(config.get("TRANSCRIBE_ALIGN", True))).lower(),
+              "diarize": str(bool(config.get("TRANSCRIBE_DIARIZE", True))).lower()}
     signature, job_id = _resumable(previous, fields)
     if job_id is None:
         response = _submit(path, fields, progress)
@@ -406,7 +408,7 @@ def transcribe(path, language, prompt, previous=None, created=None, progress=Non
         except BaseException:
             cancel_records({"job": record})
             raise
-    limit = int(config.get("WHISPER_TIMEOUT") or 21600)
+    limit = int(config.get("TRANSCRIBE_TIMEOUT") or 21600)
     deadline = time.monotonic() + limit
     while time.monotonic() < deadline:
         code, data = _job(job_id)

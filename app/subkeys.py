@@ -33,7 +33,7 @@ LEGACY = {
     "app/limits.py": "pseudonyms of senders in the shared counters",
     "app/security_log.py": "the daily key of the address pseudonyms in the security log",
     "app/results_store.py": "the signature of results kept on disk",
-    "app/whisper_jobs.py": "job tokens of transcriptions under way",
+    "app/transcribe_jobs.py": "job tokens of transcriptions under way",
     "app/diary/base.py": "join codes of test persons handed out, the prompt times of running diary studies (else DIARY_KEY)",
     "app/constructs.py": "the pseudonyms of the pooled construct data (POOL_KEY, else SECRET_KEY)",
     "app/editor/preview.py": "preview links already handed out (itsdangerous with its own salt)",

@@ -3,6 +3,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+def _env(name, default=""):
+    """TRANSCRIBE_<name>, else its name until 2026-12 (WHISPER_<name>), else the default; empty counts as unset."""
+    for key in ("TRANSCRIBE_" + name, "WHISPER_" + name):
+        value = os.environ.get(key, "").strip()
+        if value:
+            return value
+    return default
+
+
 @dataclass(frozen=True)
 class Settings:
     state: Path
@@ -25,24 +34,24 @@ class Settings:
     # parallel jobs (2026-11-24, VM with 27 vCPU and 56 GiB): every slot is its own thread with its own resident
     # process and model; any free slot takes the next queued job, so no slot waits for a kind of recording
     workers: int = 1
-    # kept for an older .env (WHISPER_KEEP_WEIGHTS): the transcription runs as a program of its own (CrispASR), whose
+    # kept for an older .env (TRANSCRIBE_KEEP_WEIGHTS): the transcription runs as a program of its own (CrispASR), whose
     # memory is free again before the speakers are assigned, so there is nothing to keep loaded
     keep_weights: bool = False
 
     @classmethod
     def environment(cls):
         return cls(
-            Path(os.environ.get("WHISPER_STATE", "/state")),
-            Path(os.environ.get("WHISPER_MODELS_DIR", "/models")),
-            os.environ.get("WHISPER_TOKEN", ""),
-            threads=int(os.environ.get("WHISPER_THREADS", "4")),
-            max_seconds=int(os.environ.get("WHISPER_MAX_SECONDS", "10800")),
-            max_host_load=float(os.environ.get("WHISPER_MAX_LOAD", "12")),
-            app_health=os.environ.get("WHISPER_APP_HEALTH", ""),
-            max_pending=int(os.environ.get("WHISPER_MAX_PENDING", "8")),
-            cache_memory_mb=int(os.environ.get("WHISPER_CACHE_MB", "3072")),
-            workers=int(os.environ.get("WHISPER_WORKERS", "1")),
-            keep_weights=os.environ.get("WHISPER_KEEP_WEIGHTS", "").lower() in {"1", "true"},
+            Path(_env("STATE", "/state")),
+            Path(_env("MODELS_DIR", "/models")),
+            _env("TOKEN"),
+            threads=int(_env("THREADS", "4")),
+            max_seconds=int(_env("MAX_SECONDS", "10800")),
+            max_host_load=float(_env("MAX_LOAD", "12")),
+            app_health=_env("APP_HEALTH"),
+            max_pending=int(_env("MAX_PENDING", "8")),
+            cache_memory_mb=int(_env("CACHE_MB", "3072")),
+            workers=int(_env("WORKERS", "1")),
+            keep_weights=_env("KEEP_WEIGHTS").lower() in {"1", "true"},
         )
 
 
@@ -69,7 +78,7 @@ def options(fields):
     if language not in LANGUAGES:
         raise ValueError("unsupported_language")
     # the prompt of the app (the guide's title and themes) is kept in the options, so a job's identity stays as
-    # before, but the model takes no prompt (whisper/README.md, "Pipeline")
+    # before, but the model takes no prompt (transcribe/README.md, "Pipeline")
     out = {"model": model, "language": language, "prompt": str(fields.get("prompt", ""))[:600]}
     for key in ("align", "diarize"):
         value = str(fields.get(key, "true")).lower()

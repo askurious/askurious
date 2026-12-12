@@ -1,12 +1,12 @@
 """The transcription service after the change to Cohere Transcribe 2 (2026-12-12): CrispASR's words become segments
-(pipeline.segments_from) and each word and segment gets the speaker of pyannote's turns (whisper_service/speakers.py,
+(pipeline.segments_from) and each word and segment gets the speaker of pyannote's turns (transcribe_service/speakers.py,
 the rule WhisperX's assign_word_speakers with fill_nearest followed until then)."""
 import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "deploy/docker/whisper"))
-from whisper_service import pipeline, speakers  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "deploy/docker/transcribe"))
+from transcribe_service import pipeline, speakers  # noqa: E402
 
 
 def _word(text, start, end):

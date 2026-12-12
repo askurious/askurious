@@ -49,7 +49,7 @@ def test_they_get_no_secret_of_the_researchers_side():
     assert "*interviewer-secrets" in block and "*researcher-secrets" not in block and "*app-secrets" not in block
     secrets = COMPOSE[COMPOSE.index("x-interviewer-secrets:"):]
     secrets = secrets[:secrets.index("\n\n")]
-    assert "WHISPER_TOKEN:" in secrets and "SECRET_KEY:" in secrets
+    assert "TRANSCRIBE_TOKEN:" in secrets and "SECRET_KEY:" in secrets
     for name in ("ORCID", "MAIL_PASSWORD", "ZENODO", "OPENAI", "RESEARCHER_SESSION_KEY", "COMPUTE_SECRET", "CRON_KEY",
                  "SLACK_SIGNING_SECRET", "\n  TOKEN_KEY:", "\n  TOKEN_KEY_FALLBACKS:"):
         assert name not in secrets, name
@@ -57,10 +57,11 @@ def test_they_get_no_secret_of_the_researchers_side():
 
 def test_isolated_they_share_no_network_with_the_researchers_container():
     text = _read("deploy", "docker", "isolation", "networks.yaml")
-    assert "  interviewer-a:\n    networks: !override {interviewer-front: {}, interviewer-back: {}, interviewer-whisper: {}}" in text
-    assert "  interviewer-b:\n    networks: !override {interviewer-front: {}, interviewer-back: {}, interviewer-whisper: {}}" in text
-    assert "  interviewer-whisper: {internal: true}" in text
-    assert "  whisper:\n    networks: !override {whisper-net: {}, interviewer-whisper: {}}" in text
+    assert "  interviewer-a:\n    networks: !override {interviewer-front: {}, interviewer-back: {}, interviewer-transcribe: {}}" in text
+    assert "  interviewer-b:\n    networks: !override {interviewer-front: {}, interviewer-back: {}, interviewer-transcribe: {}}" in text
+    assert "  interviewer-transcribe: {internal: true}" in text
+    assert ("  transcribe:\n    networks: !override {transcribe-net: {aliases: [whisper]}, "
+            "interviewer-transcribe: {aliases: [whisper]}}") in text
     roles = _read("deploy", "docker", "isolation", "roles.yaml")
     assert re.search(r"  interviewer-a:\n    environment: \*interviewer-runtime\n  interviewer-b:\n"
                      r"    environment: \*interviewer-runtime", roles)
@@ -86,7 +87,7 @@ def test_the_name_lets_through_only_the_pages_a_link_opens(tmp_path):
     assert "researcher_pool" not in block and "participant_pool" not in block
     rest = block[block.index("location / {"):]
     assert "return 302 https://$researchers_host$request_uri;" in rest and "return 404;" in rest
-    for path in ("/healthz/compute", "/healthz/jobs", "/healthz/whisper"):
+    for path in ("/healthz/compute", "/healthz/jobs", "/healthz/transcribe", "/healthz/whisper"):
         assert f"location = {path} {{ return 404; }}" in block
     # a maintenance switch of its own: a deploy that restarts the researchers' container does not close this name
     assert "set $wartung_seite interviews;" in block and 'set $wartung_name "Askurious";' in block

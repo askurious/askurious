@@ -379,7 +379,7 @@
 1.7 tests/interview/test_transcription_visible.py
 5 tests/interview/test_voice.py
 1.2 tests/interview/test_voice_durability.py
-4.4 tests/interview/test_whisper_jobs.py
+4.4 tests/interview/test_transcribe_jobs.py
 0.2 tests/items/test_aca_pages.py
 6.6 tests/items/test_elements_in_field.py
 5 tests/items/test_card_sort_matrix_qsort.py
@@ -576,9 +576,9 @@
 0.3 tests/platform/test_test_slots.py
 3 tests/platform/test_topic_feedback.py
 0.4 tests/platform/test_url_names.py
-70.3 tests/platform/test_whisper_phases.py
-6.7 tests/platform/test_whisper_service.py
-0.8 tests/platform/test_whisper_status.py
+70.3 tests/platform/test_transcribe_phases.py
+6.7 tests/platform/test_transcribe_service.py
+0.8 tests/platform/test_transcribe_status.py
 1.3 tests/privacy/test_access_log.py
 3 tests/privacy/test_agent_access.py
 4.2 tests/privacy/test_aggregate_access.py

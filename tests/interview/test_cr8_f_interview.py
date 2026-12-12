@@ -211,9 +211,9 @@ def test_i4_an_ai_error_in_check_keeps_the_questions(app, client, monkeypatch):
 
 def test_i11_no_restart_while_the_earlier_whisper_request_lives(app, client, monkeypatch):
     from app.interview import transcribe as interview_transcribe
-    from tests.interview.test_interview_robust import _whisper
+    from tests.interview.test_interview_robust import _transcribe
 
-    code, sid, rid, calls = _whisper(app, client, monkeypatch)
+    code, sid, rid, calls = _transcribe(app, client, monkeypatch)
     release, inside = threading.Event(), threading.Event()
 
     def slow():

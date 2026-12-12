@@ -101,7 +101,7 @@
   </form>
   {% endif %}
 </section>
-{# a draft by a model: its source in the same fold (audit 2026-10-05), added by the route (whisper_jobs.draft_source) #}
+{# a draft by a model: its source in the same fold (audit 2026-10-05), added by the route (transcribe_jobs.draft_source) #}
 <section class="panel">{{ grouped(sources, de_en("Literatur", "References")) }}</section>
 {# the script of this page (architecture review 2026-11-29, E9); after app.js, whose helpers it uses #}
 <script src="{{ url_for('static', filename='transcript_upload.js') }}" defer></script>

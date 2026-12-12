@@ -27,14 +27,14 @@ def test_page_only_for_admins_and_names_every_section(app, client):
 
 
 def test_services_show_what_is_switched_on_here(app, client):
-    app.config.update(OPENAI_API_KEY="", SLACK_WEBHOOK_URL="", WHISPER_URL="https://whisper.example.org/v1")
+    app.config.update(OPENAI_API_KEY="", SLACK_WEBHOOK_URL="", TRANSCRIBE_URL="https://whisper.example.org/v1")
     with app.test_request_context():
         from app import privacy_concept
 
         rows = {r["switch"]: r for r in privacy_concept.services()}
         assert rows["OPENAI_API_KEY"]["state"][0] is False
         assert rows["SLACK_WEBHOOK_URL"]["state"][0] is False
-        assert rows["WHISPER_URL"]["state"] == (True, "an (whisper.example.org)")
+        assert rows["TRANSCRIBE_URL"]["state"] == (True, "an (whisper.example.org)")
         own = [r for r in privacy_concept.services() if r["name"].startswith("Eigener KI-Zugang")]
         assert own and own[0]["state"] == (False, "für alle; 0 Personen mit eigenem Schlüssel")  # for everyone since 2026-10-10
     app.config.update(SLACK_WEBHOOK_URL="https://hooks.slack.com/x")

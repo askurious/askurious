@@ -314,7 +314,7 @@ def _doomed(mapper, connection, target):
 
 @event.listens_for(Session, "after_commit")
 def _remove_doomed(session):
-    from app.whisper_jobs import cancel_records
+    from app.transcribe_jobs import cancel_records
 
     pending = session.info.pop("whisper_cancel", [])
     if pending:
@@ -362,7 +362,7 @@ def _cancel_jobs(row, numbers=None):
 
 
 def covered(row):
-    """{part (str): bytes} of the recording the transcript's text was made from: the parts Whisper transcribed or
+    """{part (str): bytes} of the recording the transcript's text was made from: the parts the service transcribed or
     that were there when a transcript was uploaded (transcript["covers"]), as long as they are unchanged. A
     transcript typed by hand has no such note: then the recording as it is now."""
     tr = (row.interview or {}).get("transcript") or {}
@@ -417,7 +417,7 @@ def due(survey, row):
 
 
 def _drop_draft(row):
-    """Whisper's draft beside a corrected transcript (app/interview/transcribe.py) holds the raw text of the
+    """The machine draft beside a corrected transcript (app/interview/transcribe.py) holds the raw text of the
     recording, real names included: it goes with the recording's period (audit 2026-10-10, E-1). True if one went."""
     tr = (row.interview or {}).get("transcript") or {}
     if "draft" not in tr and "draft_covers" not in tr:
