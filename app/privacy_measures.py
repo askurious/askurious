@@ -336,7 +336,7 @@ def measures():
                    "Forschenden (den Abbruch einer Transkription nach einer Löschung reichen sie als Auftragsnummer über "
                    "die Datenbank an die Haushaltung weiter). Die Statusseite prüft den Rechenknecht indirekt über die App; "
                    "sie erhält nur den Gesundheitszustand, keine Auftragsdaten oder Rechenknecht-Zugangsdaten. "
-                   "Für WhisperX speichert und zeigt sie nur, ob der Dienst läuft, gestört oder abgeschaltet ist, "
+                   "Für den lokalen Transkriptionsdienst speichert und zeigt sie nur, ob der Dienst läuft, gestört oder abgeschaltet ist, "
                    "keine Auftragszahlen, Kennungen, Audioinhalte, Transkripte oder Zugangsdaten. Diese Betriebsmessungen werden sieben "
                    "Tage gespeichert; die öffentliche Statusseite zeigt 24 Stunden",
                    "Enabled in Docker production: a restricted database role for runtime, separate migration jobs "
@@ -345,8 +345,8 @@ def measures():
                    "cancel of a transcription after a deletion on as a job number through the database to the "
                    "housekeeping). "
                    "The status page checks compute indirectly through the app; it receives only health status, "
-                   "no job data or compute credentials. For WhisperX it stores and shows only whether the service runs, "
-                   "is disrupted or is switched off, no job counts, identifiers, audio, transcripts or credentials. These operational "
+                   "no job data or compute credentials. For the local transcription service it stores and shows only whether "
+                   "the service runs, is disrupted or is switched off, no job counts, identifiers, audio, transcripts or credentials. These operational "
                    "measurements are retained for seven days; the public status page shows 24 hours"),
              "deploy/docker/isolation/README.md"),
             (de_en("Vorbereitet, aber aus: eine eigene Datenbankrolle für die Teilnahme-Container, die nur die "

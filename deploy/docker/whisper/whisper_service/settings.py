@@ -25,7 +25,8 @@ class Settings:
     # parallel jobs (2026-11-24, VM with 27 vCPU and 56 GiB): every slot is its own thread with its own resident
     # process and model; any free slot takes the next queued job, so no slot waits for a kind of recording
     workers: int = 1
-    # keep the large-v3-turbo weights loaded through alignment and diarization when the memory limit allows it
+    # kept for an older .env (WHISPER_KEEP_WEIGHTS): the transcription runs as a program of its own (CrispASR), whose
+    # memory is free again before the speakers are assigned, so there is nothing to keep loaded
     keep_weights: bool = False
 
     @classmethod
@@ -45,15 +46,30 @@ class Settings:
         )
 
 
+# the models of the service (prepare.py writes one GGUF file of each): the fast one and the accurate one
+MODELS = ("cohere-nano", "cohere-2b")
+# keys of the earlier WhisperX service, still in stored settings, the app's .env and jobs queued before the change:
+# each names the model of the new service that takes its place (the quick choice, the accurate default)
+LEGACY_MODELS = {"small": "cohere-nano", "large-v3-turbo": "cohere-2b", "whisper-1": "cohere-nano"}
+# the languages both models were trained on (model card of Cohere Transcribe 2); they decode with the language set
+LANGUAGES = ("ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh")
+
+
+def model_key(value):
+    """The model a request names, an old key mapped onto its successor; None for an unknown one."""
+    value = LEGACY_MODELS.get(value, value)
+    return value if value in MODELS else None
+
+
 def options(fields):
-    model = fields.get("model", "small")
-    if model == "whisper-1":
-        model = "small"
-    if model not in {"small", "large-v3-turbo"}:
+    model = model_key(fields.get("model", "cohere-nano"))
+    if model is None:
         raise ValueError("unsupported_model")
     language = fields.get("language", "de")
-    if language not in {"de", "en"}:
+    if language not in LANGUAGES:
         raise ValueError("unsupported_language")
+    # the prompt of the app (the guide's title and themes) is kept in the options, so a job's identity stays as
+    # before, but the model takes no prompt (whisper/README.md, "Pipeline")
     out = {"model": model, "language": language, "prompt": str(fields.get("prompt", ""))[:600]}
     for key in ("align", "diarize"):
         value = str(fields.get(key, "true")).lower()

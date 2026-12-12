@@ -3,7 +3,6 @@ import io
 import json
 import sys
 import time
-from collections import namedtuple
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -23,78 +22,56 @@ def queue(tmp_path, monkeypatch):
 
 @pytest.fixture
 def ml(tmp_path, monkeypatch):
-    calls = {'asr': 0, 'align': 0, 'diarize': 0}
+    """The two programs of a job replaced: CrispASR (pipeline.transcribe) and pyannote (pipeline.diarize)."""
+    calls = {'asr': 0, 'diarize': 0}
     failure = {'stage': None}
-    def transcribe(*args, **kwargs):
+    def transcribe(model, pcm, language, threads, base):
         calls['asr'] += 1
-        return {'segments': [{'start': 0, 'end': 1, 'text': 'Grüße'}]}
-    def align(segments, *args, **kwargs):
-        calls['align'] += 1
-        if failure['stage'] == 'align':
-            raise RuntimeError('synthetic alignment failure')
-        return {'segments': [dict(segments[0], words=[{'word': 'Grüße', 'start': 0, 'end': 1}])]}
-    def diarize(*args, **kwargs):
+        if failure['stage'] == 'asr':
+            raise RuntimeError('synthetic transcription failure')
+        return {'segments': [{'start': 0, 'end': 1, 'text': 'Grüße',
+                              'words': [{'word': 'Grüße', 'start': 0, 'end': 1}]}]}
+    def diarize(root, audio, threads):
         calls['diarize'] += 1
         if failure['stage'] == 'diarize':
             raise RuntimeError('synthetic diarization failure')
-        return SimpleNamespace(speaker_diarization=SimpleNamespace(itertracks=lambda **kw: [
-            (SimpleNamespace(start=0, end=1), None, 'SPEAKER_00')]))
-    def assign(frame, result, **kwargs):
-        result['segments'][0]['words'][0]['speaker'] = 'SPEAKER_00'
-        return result
-    model = SimpleNamespace(options=namedtuple('Options', 'initial_prompt')(None), transcribe=transcribe,
-                            vad_model=SimpleNamespace(vad_pipeline=None))
-    whisper = SimpleNamespace(load_model=lambda *a, **kw: model,
-                              load_align_model=lambda *a, **kw: (None, None), align=align)
-    torch = SimpleNamespace(set_num_threads=lambda n: None, set_num_interop_threads=lambda n: None,
-                            hub=SimpleNamespace(load=lambda *a, **kw: (None, [None])), device=lambda v: v,
-                            from_numpy=lambda v: SimpleNamespace(unsqueeze=lambda n: None))
-    pyannote = SimpleNamespace(Pipeline=SimpleNamespace(from_pretrained=lambda path: SimpleNamespace(
-        to=lambda device: None, __call__=diarize)))
-    class Diarizer:
-        def to(self, device):
-            return self
-        __call__ = staticmethod(diarize)
-    pyannote.Pipeline.from_pretrained = lambda path: Diarizer()
-    class Vad:
-        def __init__(self, *args):
-            pass
-    for name, module in {
-        'torch': torch, 'whisperx': whisper, 'pyannote.audio': pyannote,
-        'whisperx.diarize': SimpleNamespace(assign_word_speakers=assign),
-        'whisperx.vads.silero': SimpleNamespace(Silero=Vad),
-        'whisperx.vads.vad': SimpleNamespace(Vad=Vad),
-    }.items():
-        monkeypatch.setitem(sys.modules, name, module)
-    monkeypatch.setattr(pipeline.importlib.metadata, 'version', lambda name: 'test-version')
+        return [{'start': 0, 'end': 1, 'speaker': 'SPEAKER_00'}]
+    torch = SimpleNamespace(set_num_threads=lambda n: None, set_num_interop_threads=lambda n: None)
+    monkeypatch.setitem(sys.modules, 'torch', torch)
+    monkeypatch.setattr(pipeline, 'transcribe', transcribe)
+    monkeypatch.setattr(pipeline, 'diarize', diarize)
+    monkeypatch.setattr(pipeline, 'versions', lambda: {'crispasr': 'test', 'pyannote.audio': 'test', 'torch': 'test'})
     monkeypatch.setattr(pipeline.subprocess, 'run', lambda *a, **kw: SimpleNamespace(stdout=b'\0\0' * 16000 * 60))
     monkeypatch.setattr(pipeline.formats, 'of', lambda path: 'ogg')  # no file behind 'unused'
     monkeypatch.setattr(pipeline, 'trim_memory', lambda: None)
     monkeypatch.setattr(pipeline.logging, 'disable', lambda level: None)
-    monkeypatch.setattr(pipeline, 'CACHE', pipeline.ModelCache())
     monkeypatch.setattr(pipeline, 'THREADS_READY', False)
     root = tmp_path / 'models'
     root.mkdir()
-    (root / 'manifest.json').write_text(json.dumps({'models': {'small': 'small'}, 'alignment': {'de': 'alignment/de'}, 'vad': 'vad'}))
+    (root / 'manifest.json').write_text(json.dumps({'models': {'cohere-nano': 'cohere-nano-q8_0.gguf',
+                                                               'cohere-2b': 'cohere-2b-q8_0.gguf'}}))
     job = {'audio': 'unused', 'models': str(root), 'options': options({}), 'threads': 4, 'max_seconds': 3600,
            'fingerprint': 'one-recording-and-options', 'checkpoint': str(tmp_path / 'job.checkpoint'),
            'progress': str(tmp_path / 'job.progress')}
     return job, calls, failure
 
 
-@pytest.mark.parametrize('failed,expected', [('align', {'asr': 1, 'align': 2, 'diarize': 1}),
-                                           ('diarize', {'asr': 1, 'align': 1, 'diarize': 2})])
+@pytest.mark.parametrize('failed,expected', [('diarize', {'asr': 1, 'diarize': 2}),
+                                             ('asr', {'asr': 2, 'diarize': 1})])
 def test_failed_phase_resumes_without_repeating_completed_ml(ml, failed, expected):
     job, calls, failure = ml
     failure['stage'] = failed
     with pytest.raises(RuntimeError):
         pipeline.process(job)
-    assert Path(job['checkpoint']).exists()
+    assert Path(job['checkpoint']).exists() == (failed == 'diarize')
     failure['stage'] = None
     result = pipeline.process(dict(job))
     assert calls == expected and result['text'] == 'Grüße'
     assert result['segments'][0]['speaker'] == 'SPEAKER_00'
-    assert set(json.loads(Path(job['progress']).read_text())['completed']) == set(estimates.STAGES)
+    assert result['segments'][0]['words'][0]['speaker'] == 'SPEAKER_00'
+    # the alignment phase is kept (0 s: the word timestamps come with the transcription)
+    completed = json.loads(Path(job['progress']).read_text())['completed']
+    assert set(completed) == set(estimates.STAGES) and completed['aligning'] == 0
     # Recovered after the final atomic checkpoint but before publishing the result.
     assert pipeline.process(dict(job))['text'] == 'Grüße'
     assert calls == expected
@@ -110,7 +87,7 @@ def test_incompatible_or_corrupt_checkpoint_is_recomputed(ml, change):
         job['options']['prompt'] = 'another prompt'
     elif change == 'manifest':
         path = Path(job['models']) / 'manifest.json'
-        path.write_text(path.read_text().replace('"vad"}', '"other-vad"}'))
+        path.write_text(path.read_text().replace('cohere-nano-q8_0', 'cohere-nano-q4_k'))
     elif change == 'other-job':
         copied = Path(job['checkpoint']).with_name('different-job.checkpoint')
         copied.write_bytes(Path(job['checkpoint']).read_bytes())
@@ -118,18 +95,28 @@ def test_incompatible_or_corrupt_checkpoint_is_recomputed(ml, change):
     else:
         Path(job['checkpoint']).write_text('{partial')
     pipeline.process(job)
-    assert calls == {'asr': 2, 'align': 2, 'diarize': 2}
+    assert calls == {'asr': 2, 'diarize': 2}
 
 
-def test_german_alignment_never_falls_back_to_the_nc_default(ml):
-    """Licence audit 2026-10-23, O6: models prepared before 2026-10-16 have no German alignment entry; WhisperX's
-    default for German (VOXPOPULI_ASR_BASE_10K_DE) is CC BY-NC 4.0, so the job stops instead of loading it."""
+@pytest.mark.parametrize('stored,used', [('small', 'cohere-nano-q8_0.gguf'), ('large-v3-turbo', 'cohere-2b-q8_0.gguf'),
+                                         ('cohere-2b', 'cohere-2b-q8_0.gguf')])
+def test_a_job_queued_with_an_old_key_runs_on_its_successor(ml, monkeypatch, stored, used):
+    """Jobs queued before the change of models (2026-12-12) name small or large-v3-turbo: they run on the model that
+    replaces it (settings.LEGACY_MODELS) and report the new key."""
     job, calls, failure = ml
-    path = Path(job['models']) / 'manifest.json'
-    path.write_text(json.dumps({'models': {'small': 'small'}, 'vad': 'vad'}))
-    with pytest.raises(RuntimeError, match='prepare.py'):
+    seen = []
+    monkeypatch.setattr(pipeline, 'transcribe', lambda model, *a: seen.append(Path(model).name) or {'segments': []})
+    job['options'] = dict(job['options'], model=stored)
+    result = pipeline.process(job)
+    assert seen == [used] and result['model'] == used.removesuffix('-q8_0.gguf')
+
+
+def test_an_unknown_model_key_stops_the_job(ml):
+    job, calls, failure = ml
+    job['options'] = dict(job['options'], model='medium')
+    with pytest.raises(ValueError, match='unsupported_model'):
         pipeline.process(job)
-    assert calls['align'] == 0
+    assert calls == {'asr': 0, 'diarize': 0}
 
 
 def submit(queue):
@@ -179,7 +166,7 @@ def test_worker_retry_finishes_actual_pipeline_without_repeating_completed_phase
     failure['stage'] = None
     worker.execute(queue, queue.claim())
     assert queue.get(job)['state'] == 'done'
-    assert calls == {'asr': 1, 'align': 1, 'diarize': 2}
+    assert calls == {'asr': 1, 'diarize': 2}
     assert list(queue.files.iterdir()) == []
 
 
@@ -254,7 +241,8 @@ def test_phase_eta_still_includes_predecessors_and_unknown_duration(queue):
     queue.claim()
     progress(queue, first)
     value = queue.estimate(second)
-    assert 429 <= value['seconds'] <= 430
+    # 170 s left of the first, the second whole by the defaults of the quick model (estimates.py, 2026-12-12)
+    assert 375 <= value['seconds'] <= 376
     with queue.connect() as db:
         db.execute('UPDATE jobs SET duration=NULL WHERE id=?', (first,))
     assert queue.estimate(second) is None
@@ -279,21 +267,3 @@ def test_phase_eta_subtracts_current_phase_only_and_reports_overdue():
 def test_invalid_phase_metadata_is_not_stored_or_trained(bad):
     assert estimates.metadata({'stage': 'aligning', 'stage_started': time.time(),
                                'completed': {'transcribing': bad}}) == {}
-
-
-@pytest.mark.parametrize('stored,expected', [({'de': 'alignment/de'}, 'alignment/de')])
-def test_german_alignment_uses_the_model_prepare_stored(ml, stored, expected):
-    """German aligns with the free model prepare.py stored in the manifest, not WhisperX's CC BY-NC default
-    (copyright audit 2026-10-16, U2); a manifest without it stops (test_german_alignment_never_falls_back_...)."""
-    job, calls, failure = ml
-    root = Path(job['models'])
-    manifest = {'models': {'small': 'small'}, 'vad': 'vad'}
-    if stored:
-        manifest['alignment'] = stored
-    (root / 'manifest.json').write_text(json.dumps(manifest))
-    job['options'] = dict(job['options'], language='de')
-    seen = []
-    sys.modules['whisperx'].load_align_model = lambda language, device, model_name=None, **kw: (
-        seen.append((language, model_name)) or (None, None))
-    pipeline.process(job)
-    assert seen == [('de', str(root / expected) if expected else None)]

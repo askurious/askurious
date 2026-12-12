@@ -1,7 +1,7 @@
 """The prepared models checked against their hashes (manifest.json, written by prepare.py) before the service starts.
 
-The accepted vulnerabilities of torch and transformers (osv-accepted.txt, until 2027-01-31) rest on "only the hashed,
-read-only models are loaded"; this makes it hold: a file of the model volume that is missing, changed or not in the
+Only the hashed, read-only models are loaded (the GGUF files CrispASR reads and pyannote's files); this makes it
+hold: a file of the model volume that is missing, changed or not in the
 manifest stops the start (operations audit 2026-11-11, Q6)."""
 import hashlib
 from pathlib import Path

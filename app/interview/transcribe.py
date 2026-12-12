@@ -7,7 +7,8 @@ and WHISPER_PATH (default /v1/audio/transcriptions, the OpenAI-compatible interf
 speaches or whisper.cpp with --convert). Without WHISPER_URL the button does not appear. The title of the guide and
 the names of its Themenblöcke go along as "prompt" (names and terms spelled as in the guide); a server that refuses
 the field gets the request again without it.
-With WHISPER_JOBS=1 the local WhisperX service uses a durable queue instead:
+With WHISPER_JOBS=1 the local service (deploy/docker/whisper: Cohere Transcribe 2 through CrispASR, pyannote for
+speakers) uses a durable queue instead:
 job IDs are retained per recording part for resume and committed audio/interview erasure.
 
 A transcription runs in a thread of its own (a recording of an hour takes minutes); the list of interviews shows its
@@ -22,7 +23,7 @@ pauses of RETRY_WAITS, while the list shows "Transkription läuft" (Ralf 2026-10
 
 The result is a draft after the rules of Dresing & Pehl (2018): paragraphs with a time mark #hh:mm:ss-0# at the end,
 in the time of the interview clock (the part's start plus the time within it); a part whose file is missing is
-noted as "[Teil n fehlt]". Optional WhisperX speaker labels are local to a recording part;
+noted as "[Teil n fehlt]". Optional speaker labels of the local service are local to a recording part;
 "I:" and "B:" are set by the researchers when they check the transcript, except for a part uploaded as one voice
 ("speaker" in app/interview/audio.py, Zoom's file per person): its paragraphs carry that label, and all such parts
 are interleaved by time where the first of them stands (concept konzept-online-interviews-2026-10-15.md, 2a).
@@ -51,7 +52,7 @@ from flask import current_app
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm.exc import StaleDataError
 
-from app import interviewer
+from app import interviewer, whisper_jobs
 from app.extensions import db, json_given
 from app.lang import de_en
 from app.models import Response, utcnow
@@ -71,12 +72,20 @@ _FLIGHT_LOCK = threading.Lock()
 
 
 def _default_model(config):
-    """The model a transcription takes when nobody chose one: with the local WhisperX queue large-v3-turbo unless the
-    .env names small (whisper_jobs.default_model; Ralf, 2026-10-18), else the .env's model for the outside server."""
+    """The model a transcription takes when nobody chose one: with the local queue the accurate model unless the .env
+    names the fast one (whisper_jobs.default_model; Ralf, 2026-10-18), else the .env's model for the outside server."""
     if config.get("WHISPER_JOBS"):
-        from app import whisper_jobs
         return whisper_jobs.default_model(config)
     return config.get("WHISPER_MODEL") or "whisper-1"
+
+
+def _requested(model, config):
+    """The model a run takes: the one chosen, else the default. With the local queue an old key of an interview of
+    before (small, large-v3-turbo) is its successor (whisper_jobs.LEGACY_MODELS): the same choice, so the parts that
+    are done stay done instead of being sent again."""
+    if config.get("WHISPER_JOBS"):
+        return whisper_jobs.model_key(model) or _default_model(config)
+    return model or _default_model(config)
 
 
 def configured():
@@ -125,9 +134,9 @@ def running(row):
 
 
 def paragraphs(segments, voices=False):
-    """[(end in seconds, text)] from Whisper's segments [(start, end, text)] (already in the interview's time).
+    """[(end in seconds, text)] from the transcription's segments [(start, end, text)] (already in the interview's time).
     voices: the segments come from parts of one voice each, labelled "I:" and "B:" (a change of label starts a
-    paragraph, as one of WhisperX's labels does)."""
+    paragraph, as one of the local service's speaker labels does)."""
     out, text, last_end, speaker = [], "", None, None
     for start, end, piece in segments:
         piece = " ".join(str(piece or "").split())
@@ -215,8 +224,6 @@ def _no_text(segments, full, mime):
 def _transcribe_file(path, mime, language, prompt="", previous=None, created=None, progress=None, model=None):
     config = current_app.config
     if config.get("WHISPER_JOBS"):
-        from app import whisper_jobs
-
         try:
             data = whisper_jobs.transcribe(path, language, prompt, previous, created, progress, model)
         except requests.RequestException as error:
@@ -237,10 +244,10 @@ def _transcribe_file(path, mime, language, prompt="", previous=None, created=Non
         if prompt and r.status_code in (400, 422):  # a server that does not take the prompt
             r = ask(fields)
     except requests.RequestException as e:
-        raise TransientError(de_en("Der Whisper-Server ist nicht erreichbar ({e}).", "The Whisper server cannot be reached ({e}).",
+        raise TransientError(de_en("Der Transkriptionsserver ist nicht erreichbar ({e}).", "The transcription server cannot be reached ({e}).",
                                  e=e.__class__.__name__)) from e
     if r.status_code >= 400:
-        raise (TransientError if r.status_code >= 500 or r.status_code == 429 else RuntimeError)(de_en("Der Whisper-Server antwortet mit {s}.", "The Whisper server answers with {s}.",
+        raise (TransientError if r.status_code >= 500 or r.status_code == 429 else RuntimeError)(de_en("Der Transkriptionsserver antwortet mit {s}.", "The transcription server answers with {s}.",
                                  s=r.status_code))
     try:
         data = r.json()
@@ -484,7 +491,7 @@ def work(app, survey_id, rid, run=None):
             if survey is None or row is None:
                 return
             language, prompt, began = _language(survey), _prompt(survey), time.monotonic()
-            requested_model = state(row).get("requested_model") or _default_model(app.config)
+            requested_model = _requested(state(row).get("requested_model"), app.config)
             plan[:] = _plan(survey, row)
             done = dict(state(row).get("parts") or {})
             remote = dict(state(row).get("jobs") or {})
@@ -627,8 +634,9 @@ def start(survey, row, background=True, model=None, resumed=0):
 
     run = secrets.token_hex(8)
     previous = state(row)
-    requested = model or _default_model(current_app.config)
-    changed = current_app.config.get("WHISPER_JOBS") and requested != (previous.get("requested_model") or previous.get("model") or _default_model(current_app.config))
+    requested = _requested(model, current_app.config)
+    changed = current_app.config.get("WHISPER_JOBS") and requested != _requested(
+        previous.get("requested_model") or previous.get("model"), current_app.config)
     def reset():
         values = {"state": "running", "started": _now(), "beat": _now(), "error": "", "error_code": "", "run": run,
                   "progress": {}, "requested_model": requested, "resumed": resumed}
@@ -667,8 +675,6 @@ def _service_computes(st):
     break was only the app's thread (a worker renewed, a restart) and is not counted against RESUME_TRIES."""
     if not current_app.config.get("WHISPER_JOBS"):
         return False
-    from app import whisper_jobs
-
     for record in (st.get("jobs") or {}).values():
         if not isinstance(record, dict) or record.get("service") != whisper_jobs.namespace():
             continue
@@ -695,11 +701,9 @@ def resume_stale():
 
     if not current_app.config.get("WHISPER_URL"):
         return 0
-    if current_app.config.get("WHISPER_JOBS"):
-        from app import whisper_jobs
-
-        if not whisper_jobs.here():  # housekeeping: the researchers' container takes them up (deploy 2026-10-18)
-            return whisper_jobs.resume_relay()
+    # housekeeping: the researchers' container takes them up (deploy 2026-10-18)
+    if current_app.config.get("WHISPER_JOBS") and not whisper_jobs.here():
+        return whisper_jobs.resume_relay()
     rows = db.session.scalars(db.select(Response).join(Survey, Survey.id == Response.survey_id)
                               .where(json_given(Survey.interview), Response.interview.isnot(None))).all()
     taken = 0

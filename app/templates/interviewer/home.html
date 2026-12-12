@@ -62,7 +62,7 @@
           {% elif tr.state == "error" %}<span class="danger-text">{{ de_en("Transkription fehlgeschlagen:", "Transcription failed:") }} {{ transcription_error(tr) }}</span>{% endif %}
           <a href="{{ url_for('interview_transcribe.edit', code=survey.code, rid=r.id) }}">{{ de_en("Transkript prüfen", "Check transcript") if tr.text else de_en("Transkript schreiben oder hochladen", "Write or upload transcript") }}</a>{% if tr.partial %} <span class="muted">{{ de_en("(unvollständig: Fehlende Teile sind markiert)", "(incomplete: missing parts are marked)") }}</span>{% endif %}
           {% if whisper and audio and not busy %}<form method="post" action="{{ url_for('interview_transcribe.begin', code=survey.code, rid=r.id) }}" class="inline">{{ csrf() }}
-            <button class="button button-small button-secondary" title="{{ de_en('Die Aufnahme geht an den Whisper-Server der Einrichtung, nicht an Dritte', 'The recording goes to the Whisper server of the institution, not to third parties') }}">{{ de_en("Neu transkribieren", "Transcribe again") if tr.text else de_en("Transkribieren", "Transcribe") }}</button></form>{% endif %}
+            <button class="button button-small button-secondary" title="{{ de_en('Die Aufnahme geht an den Transkriptionsserver der Einrichtung, nicht an Dritte', 'The recording goes to the transcription server of the institution, not to third parties') }}">{{ de_en("Neu transkribieren", "Transcribe again") if tr.text else de_en("Transkribieren", "Transcribe") }}</button></form>{% endif %}
         </div>
         {% endif %}
         {% endif %}</td>

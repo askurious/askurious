@@ -12,7 +12,7 @@ writes into --out (default: dist/):
                                          migration since the previous release with ROLLING and DROPS_UNUSED_SINCE, the
                                          previous release, the interface of add-on modules (app/plugins.py API), the
                                          tested PostgreSQL majors, the version of the terms of use (licence.md),
-                                         whether the WhisperX image changed, the address of the notes
+                                         whether the transcription image changed, the address of the notes
   askurious-<version>.manifest.json.sig  with --key: `ssh-keygen -Y sign -n askurious-release` of the manifest
 
 The three files go to the GitHub release as its assets (docs/releases.md). A server takes a release only when the

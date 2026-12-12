@@ -58,7 +58,7 @@ def test_other_errors_are_not_taken_up(app, client, monkeypatch):
     code, sid, rid, calls = _whisper(app, client, monkeypatch, parts=1)
     with app.app_context():
         row = db.session.get(Response, rid)
-        interview_transcribe._set(row, state="error", run="", error="Der Whisper-Server antwortet mit 400.")
+        interview_transcribe._set(row, state="error", run="", error="Der Transkriptionsserver antwortet mit 400.")
         db.session.commit()
         assert interview_transcribe.resume_stale() == 0
 

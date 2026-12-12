@@ -160,7 +160,7 @@ def test_memory_failure_recommends_smaller_model_or_shorter_audio(app, tmp_path,
     monkeypatch.setattr(whisper_jobs.requests, 'get', lambda *a, **kw: Reply())
     with app.app_context(), pytest.raises(whisper_jobs.MemoryLimitError) as error:
         whisper_jobs.transcribe(path, 'de', '')
-    assert 'small' in str(error.value) and 'Speicherlimit' in str(error.value) and 'fertige Teile' in str(error.value)
+    assert 'Schnell' in str(error.value) and 'Speicherlimit' in str(error.value) and 'fertige Teile' in str(error.value)
     assert 'demselben Modell' in str(error.value)
 
 
@@ -222,32 +222,35 @@ def test_a_full_service_makes_the_request_wait_in_the_app(app, tmp_path, monkeyp
     assert [v['stage'] for v in values[:3]] == ['waiting'] * 3 and values[3]['stage'] == 'queued'
 
 
-def test_default_model_is_turbo_unless_the_env_names_small(app):
-    """Ralf, 2026-10-18: large-v3-turbo is the default; WHISPER_MODEL=small keeps small, anything else (also the
-    unset "whisper-1") gives turbo."""
-    assert whisper_jobs.default_model({"WHISPER_MODEL": "small"}) == "small"
-    assert whisper_jobs.default_model({"WHISPER_MODEL": "large-v3-turbo"}) == "large-v3-turbo"
-    assert whisper_jobs.default_model({"WHISPER_MODEL": "whisper-1"}) == "large-v3-turbo"
-    assert whisper_jobs.default_model({}) == "large-v3-turbo"
+def test_default_model_is_the_accurate_one_unless_the_env_names_the_quick_one(app):
+    """Ralf, 2026-10-18: the accurate model is the default (large-v3-turbo until 2026-12-12, now cohere-2b);
+    WHISPER_MODEL names the quick one with its new key or the old one (small), anything else (also the unset
+    "whisper-1") gives the accurate one."""
+    assert whisper_jobs.default_model({"WHISPER_MODEL": "small"}) == "cohere-nano"
+    assert whisper_jobs.default_model({"WHISPER_MODEL": "cohere-nano"}) == "cohere-nano"
+    assert whisper_jobs.default_model({"WHISPER_MODEL": "large-v3-turbo"}) == "cohere-2b"
+    assert whisper_jobs.default_model({"WHISPER_MODEL": "whisper-1"}) == "cohere-2b"
+    assert whisper_jobs.default_model({}) == "cohere-2b"
     app.config.update(WHISPER_JOBS=False, WHISPER_MODEL="whisper-1")
     assert interview_transcribe._default_model(app.config) == "whisper-1"  # the outside server keeps its name
     app.config.update(WHISPER_JOBS=True)
-    assert interview_transcribe._default_model(app.config) == "large-v3-turbo"
+    assert interview_transcribe._default_model(app.config) == "cohere-2b"
 
 
 @pytest.mark.parametrize("state, running, queued, shown", [("busy", 1, 2, "1 läuft, 2 warten"),
                                                            ("ready", 0, 0, "bereit, nichts zu tun")])
 def test_admin_server_page_shows_whisper_load(app, client, monkeypatch, state, running, queued, shown):
-    """Ralf, 2026-10-18: admins see whether WhisperX computes; the public status page still does not."""
+    """Ralf, 2026-10-18: admins see whether the local transcription service computes; the public status page still
+    does not. No product name since the change of models (2026-12-12): the default model by its label."""
     app.config.update(WHISPER_JOBS=True, WHISPER_URL="http://whisper:8091", WHISPER_MODEL="whisper-1")
     monkeypatch.setattr(whisper_jobs, "status", lambda: ({"state": state, "queued": queued, "running": running}, 200))
     page = client.get("/admin/background").get_data(as_text=True)
-    assert "Transkription (WhisperX)" in page and shown in page and "<code>large-v3-turbo</code>" in page
+    assert "Transkription (lokaler Dienst)" in page and shown in page and "Genau" in page and "WhisperX" not in page
 
 
 def test_admin_server_page_without_whisper_has_no_section(app, client):
     app.config.update(WHISPER_JOBS=False, WHISPER_URL="")
-    assert "Transkription (WhisperX)" not in client.get("/admin/background").get_data(as_text=True)
+    assert "Transkription (lokaler Dienst)" not in client.get("/admin/background").get_data(as_text=True)
 
 
 def _done_after(failures):
@@ -386,3 +389,33 @@ def test_the_relay_key_comes_from_the_key_the_participants_side_does_not_hold(ap
         assert shared and own and own != shared
         app.config["TOKEN_KEY"] = "short"                        # no key to derive from
         assert whisper_jobs.relay_key() == ""
+
+
+@pytest.mark.parametrize("old, configured", [("small", "cohere-nano"), ("large-v3-turbo", "cohere-2b")])
+def test_a_job_sent_with_an_old_key_is_picked_up_not_sent_again(app, tmp_path, monkeypatch, old, configured):
+    """Change of models 2026-12-12: a part sent before it names small or large-v3-turbo in its options; the service
+    runs it on the model that replaces the key, so the app resumes it instead of uploading the part again."""
+    app.config.update(WHISPER_JOBS=True, WHISPER_URL="http://whisper:8091", WHISPER_MODEL=old)
+    path = tmp_path / "audio"
+    path.write_bytes(b"audio")
+    calls = []
+    class Reply:
+        status_code = 200
+        def json(self):
+            return {"state": "done", "result": {"text": "fertig"}}
+    monkeypatch.setattr(whisper_jobs.requests, "get", lambda *a, **kw: Reply())
+    monkeypatch.setattr(whisper_jobs.requests, "post", lambda *a, **kw: calls.append("upload"))
+    import hashlib
+    with app.app_context():
+        fields = {"model": old, "language": "de", "prompt": "", "align": "true", "diarize": "true"}
+        previous = {"id": "b" * 32, "service": whisper_jobs.namespace(),
+                    "options": hashlib.sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()}
+        assert whisper_jobs.transcribe(path, "de", "", previous, model=configured)["text"] == "fertig"
+    assert calls == []
+
+
+def test_model_keys_labels_and_languages_of_the_app():
+    assert whisper_jobs.MODELS == ("cohere-nano", "cohere-2b") and whisper_jobs.DEFAULT_MODEL == "cohere-2b"
+    assert whisper_jobs.model_key("small") == "cohere-nano" and whisper_jobs.model_key("large-v3-turbo") == "cohere-2b"
+    assert whisper_jobs.model_key("medium") is None and whisper_jobs.model_key(None) is None
+    assert len(whisper_jobs.LANGUAGES) == 14 and "de" in whisper_jobs.LANGUAGES and "ru" not in whisper_jobs.LANGUAGES

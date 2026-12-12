@@ -188,8 +188,8 @@ def item_text(item):
         return de_en("Neue Nutzungsbedingungen ({v}): Forschende stimmen neu zu", "New terms of use ({v}): researchers "
                      "accept again", v=d.get("version"))
     if key == "whisper":
-        return de_en("WhisperX-Image geändert: danach von Hand neu bauen", "WhisperX image changed: rebuild by hand "
-                     "afterwards")
+        return de_en("Image der Transkription geändert: danach von Hand neu bauen", "Transcription image changed: "
+                     "rebuild by hand afterwards")
     if key == "from_web":
         return de_en("Abgelehnt: UPDATE_FROM_WEB=1 fehlt in der .env des Servers", "Refused: UPDATE_FROM_WEB=1 is "
                      "missing in the server's .env")

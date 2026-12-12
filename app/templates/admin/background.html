@@ -167,11 +167,11 @@
   {% endif %}
 </section>
 
-{# whether WhisperX is computing and how many jobs wait: only here for admins, the public status page leaves it out
+{# whether the transcription service is computing and how many jobs wait: only here for admins, the public status page leaves it out
    (Abgleich 2026-10-15, T02-NEU-3/NB-11; Ralf, 2026-10-18) #}
 {% if whisper_status %}{% set ws = whisper_status %}
 <section class="panel" id="transkription">
-  <h2>{{ de_en("Transkription (WhisperX)", "Transcription (WhisperX)") }}</h2>
+  <h2>{{ de_en("Transkription (lokaler Dienst)", "Transcription (local service)") }}</h2>
   <dl class="account-facts">
     <dt>{{ de_en("Zustand", "State") }}</dt>
     <dd>{% if ws.state == "busy" %}<strong>{{ de_en("rechnet", "computing") }}</strong>{% elif ws.state == "ready" %}{{ de_en("bereit, nichts zu tun", "ready, nothing to do") }}{% else %}<strong>{{ de_en("nicht erreichbar", "unreachable") }}</strong>{% endif %}</dd>
@@ -180,9 +180,9 @@
     <dd>{{ de_en("{r} läuft, {q} warten", "{r} running, {q} waiting", r=ws.running, q=ws.queued) if ws.running == 1 else de_en("{r} laufen, {q} warten", "{r} running, {q} waiting", r=ws.running, q=ws.queued) }}</dd>
     {% endif %}
     <dt>{{ de_en("Standardmodell", "Default model") }}</dt>
-    <dd><code>{{ whisper_model }}</code></dd>
+    <dd>{{ whisper_model }}</dd>
   </dl>
-  <p class="muted small">{{ de_en("Es rechnet immer nur ein Auftrag, die anderen warten. Den Fortschritt eines Interviews zeigt die Interviewliste des Leitfadens.", "Only one job computes at a time, the others wait. The progress of an interview shows in the guide's list of interviews.") }}</p>
+  <p class="muted small">{{ de_en("Es rechnen so viele Aufträge gleichzeitig, wie der Dienst Plätze hat; die anderen warten. Den Fortschritt eines Interviews zeigt die Interviewliste des Leitfadens.", "As many jobs compute at once as the service has slots; the others wait. The progress of an interview shows in the guide's list of interviews.") }}</p>
   {{ work_rows(bg.transcriptions, de_en("Keine Transkription läuft.", "No transcription is running.")) }}
 </section>
 {% endif %}

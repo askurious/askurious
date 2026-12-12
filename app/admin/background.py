@@ -26,4 +26,4 @@ def background():
     return render_template("admin/background.html", bg=work.overview(transcribe), compute_status=compute.status(app),
                            probe=estimate.probe_state(app), estimate_on=bool(app.config.get("ESTIMATE_PROCESS")),
                            whisper_status=whisper_jobs.status()[0] if whisper else None,
-                           whisper_model=whisper_jobs.default_model(app.config))
+                           whisper_model=whisper_jobs.model_label(whisper_jobs.default_model(app.config)))
