@@ -26,7 +26,7 @@ def test_every_entry_with_a_tool_has_it(app):
         if entry.mcp is None:
             continue
         found = agent_tools.TOOLS.get(entry.mcp.name)
-        assert found is not None and found.api == name, f"{name}: the tool {entry.mcp.name} is missing"
+        assert found is not None and found.endpoint() == name, f"{name}: the tool {entry.mcp.name} is missing"
 
 
 def test_scopes_of_tokens_on_mcp(app):
