@@ -117,7 +117,7 @@ def install(app):
         zenodo = [zenodo_auth.BASES[t] for t in zenodo_auth.BASES if zenodo_auth.available(t)]
         forms = [o for o in dict.fromkeys((_origin(app.config.get("ORCID_BASE_URL")), _origin(brand.public_base()),
                                            _origin(brand.participant_base_url()), _origin(hosts.interviewer_base()),
-                                           *zenodo)) if o]
+                                           *zenodo, _origin(g.get("form_to")))) if o]
         return researcher_policy.format(images="".join(" " + o for o in images), forms="".join(" " + o for o in forms))
 
     from app import audit

@@ -152,3 +152,30 @@ def test_a_document_address_longer_than_its_column_is_refused(app, client, surve
     query = {"response_type": "code", "client_id": long_doc, "redirect_uri": BACK, "code_challenge": challenge,
              "code_challenge_method": "S256"}
     assert client.get("/oauth/authorize", query_string=query).status_code == 400
+
+
+def test_the_consent_page_may_send_its_form_on_to_the_program(app, client, survey, monkeypatch):
+    """The answer of the consent page redirects to the program's redirect_uri; without its origin in form-action the
+    browser stops that redirect and "Zulassen" (and "Ablehnen") do nothing (Ralf, 2026-12-12, claude.ai). Only that
+    page names the origin, and only the one validated redirect_uri, loopback addresses of local programs included."""
+    _document(monkeypatch, {"client_id": DOC, "client_name": "Ein Agent",
+                            "redirect_uris": [BACK, "https://claude.example.org/api/mcp/auth_callback"]})
+    experiments_on(client, "agent")
+    client.post("/admin/programs/domains", data={"domain": "example.org"})
+    _, challenge = _pkce()
+    query = {"response_type": "code", "client_id": DOC, "redirect_uri": BACK, "scope": "agent:read", "state": "s",
+             "code_challenge": challenge, "code_challenge_method": "S256", "resource": _base(app) + "/mcp"}
+
+    def form_action(response):
+        policy = response.headers["Content-Security-Policy"]
+        return next(p for p in policy.split(";") if p.strip().startswith("form-action")).split()[1:]
+
+    page = client.get("/oauth/authorize", query_string=query)
+    assert page.status_code == 200 and "http://127.0.0.1:8765" in form_action(page)
+    page = client.get("/oauth/authorize", query_string={**query, "redirect_uri": "https://claude.example.org/api/mcp/auth_callback"})
+    assert page.status_code == 200 and "https://claude.example.org" in form_action(page)
+    assert "http://127.0.0.1:8765" not in form_action(page) and "https:" not in form_action(page)
+    other = form_action(client.get("/admin/database"))
+    assert "https://claude.example.org" not in other and "http://127.0.0.1:8765" not in other
+    refused = client.get("/oauth/authorize", query_string={**query, "redirect_uri": "https://evil.example/cb"})
+    assert refused.status_code == 400 and "https://evil.example" not in form_action(refused)
