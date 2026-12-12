@@ -564,7 +564,7 @@ $C up -d --no-deps researcher compute status certbot
 healthy researcher || { ./alarm.sh "Deploy stopped: researcher did not start (migration?)" || true; exit 1; }
 wartung_aus forschende
 # Every active service must run before isolation/transition.py finalize verifies its networks.
-# WhisperX uses a separately prepared image and needs the healthy app for its pressure gate.
+# The transcription service uses a separately prepared image and needs the healthy app for its pressure gate.
 if has_service whisper; then
   $C up -d --no-deps --no-build --wait --wait-timeout 120 whisper
 fi

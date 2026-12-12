@@ -7,7 +7,7 @@ every week as well, so a vulnerability found between deploys is noticed (audit 2
     python tools/check_vulnerabilities.py [requirements.lock ...] [tools/vendor_versions.txt] [--accepted FILE]
 
 --accepted FILE: lines "<package> <vulnerability id> <owner> <until YYYY-MM-DD>  # reason" that were judged and
-documented (the WhisperX image, deploy/docker/whisper/osv-accepted.txt and whisper/README.md): they are listed but do
+documented (the transcription image, deploy/docker/whisper/osv-accepted.txt and whisper/README.md): they are listed but do
 not fail the check; any other id does, also a new one for the same package (Abgleich 2026-10-15, T08-N-3). A line
 without owner and date, or whose date has passed, accepts nothing, so an acceptance cannot outlive its review
 (audit 2026-10-23, V-DEP-01).

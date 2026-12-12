@@ -1,4 +1,4 @@
-"""Optional durable job protocol of the institution's local WhisperX service."""
+"""Optional durable job protocol of the institution's local transcription service (deploy/docker/whisper)."""
 import hashlib
 import hmac
 import json
@@ -14,15 +14,55 @@ from app import storage
 from app.lang import de_en
 
 JOB_ID = re.compile(r"[0-9a-f]{32}\Z")
-MODELS = ("small", "large-v3-turbo")
-DEFAULT_MODEL = "large-v3-turbo"  # Ralf, 2026-10-18; small stays selectable per job
+# the models of the local service since 2026-12 (Cohere Transcribe 2 through CrispASR): the fast one and the accurate
+# one, which is chosen when nobody chose (Ralf, 2026-10-18, for its predecessor; E5 2026-12-12: Nano for small)
+MODELS = ("cohere-nano", "cohere-2b")
+DEFAULT_MODEL = "cohere-2b"
+# the keys of the WhisperX service before, in stored transcriptions and a server's .env: each its successor, so a
+# setting or an interview of before keeps its choice and a finished part is not sent again (additive, nothing deleted)
+LEGACY_MODELS = {"small": "cohere-nano", "large-v3-turbo": "cohere-2b"}
+# the languages the models were trained on (model card); a guide in another language is refused with a reason
+LANGUAGES = ("ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh")
+
+
+def model_key(value):
+    """The model value names, an old key mapped onto its successor; None for one the service does not have."""
+    value = LEGACY_MODELS.get(value, value)
+    return value if value in MODELS else None
+
+
+def model_label(value):
+    """The name a model has on the pages: what it is good for, no product name (Ralf: no brand names in the UI)."""
+    return {"cohere-nano": de_en("Schnell", "Fast"),
+            "cohere-2b": de_en("Genau", "Accurate")}.get(model_key(value), value)
+
+
+WHISPER_REFERENCE = ("Radford, A., Kim, J. W., Xu, T., Brockman, G., McLeavey, C., & Sutskever, I. (2023). Robust speech "
+                     "recognition via large-scale weak supervision. Proceedings of the 40th International Conference on "
+                     "Machine Learning, PMLR 202, 28492–28518.")
+COHERE_REFERENCES = {
+    "cohere-2b": "Cohere Labs. (2026). Cohere Transcribe 2 [Speech recognition model]. Hugging Face. "
+                 "https://huggingface.co/CohereLabs/cohere-transcribe-2.0",
+    "cohere-nano": "Cohere Labs. (2026). Cohere Transcribe 2 Nano [Speech recognition model]. Hugging Face. "
+                   "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano",
+}
+
+
+def draft_source(model):
+    """(what the draft's model is called on the transcript page, (heading, [reference])) for the model a draft was
+    made with. A draft of an old key (small, large-v3-turbo) or of an outside server was made by Whisper and keeps
+    that source; the service's own models have the source of their model card."""
+    if model in COHERE_REFERENCES:
+        return model_label(model), (de_en("Automatische Transkription", "Automatic transcription"),
+                                    [COHERE_REFERENCES[model]])
+    return model, (de_en("Automatische Transkription: Whisper", "Automatic transcription: Whisper"), [WHISPER_REFERENCE])
 
 
 def default_model(config):
-    """The model of a job nobody chose one for: WHISPER_MODEL when it names a model of the local service, else
-    large-v3-turbo (an unset WHISPER_MODEL reads "whisper-1", the name of the OpenAI-compatible route)."""
-    model = config.get("WHISPER_MODEL")
-    return model if model in MODELS else DEFAULT_MODEL
+    """The model of a job nobody chose one for: WHISPER_MODEL when it names a model of the local service (an old key
+    counts as its successor), else cohere-2b (an unset WHISPER_MODEL reads "whisper-1", the name of the
+    OpenAI-compatible route)."""
+    return model_key(config.get("WHISPER_MODEL")) or DEFAULT_MODEL
 
 
 class MemoryLimitError(RuntimeError):
@@ -36,8 +76,14 @@ class TransientError(RuntimeError):
 
 
 def memory_limit_message():
-    return de_en("Der Transkriptionsauftrag hat sein Speicherlimit erreicht. Bitte bei large-v3-turbo das kleinere Modell small wählen oder die Aufnahme in kürzere Teile aufteilen. Bei einem erneuten Versuch mit demselben Modell bleiben fertige Teile erhalten.",
-                 "The transcription job reached its memory limit. If using large-v3-turbo, please choose the smaller small model or split the recording into shorter parts. When retrying with the same model, completed parts are retained.")
+    return de_en("Der Transkriptionsauftrag hat sein Speicherlimit erreicht. Bitte das Modell „Schnell“ wählen oder die Aufnahme in kürzere Teile aufteilen. Bei einem erneuten Versuch mit demselben Modell bleiben fertige Teile erhalten.",
+                 "The transcription job reached its memory limit. Please choose the model “Fast” or split the recording into shorter parts. When retrying with the same model, completed parts are retained.")
+
+
+def language_message(language):
+    return de_en("Der Transkriptionsdienst kennt die Sprache „{lang}“ des Leitfadens nicht. Er transkribiert Arabisch, Chinesisch, Deutsch, Englisch, Französisch, Griechisch, Italienisch, Japanisch, Koreanisch, Niederländisch, Polnisch, Portugiesisch, Spanisch und Vietnamesisch.",
+                 "The transcription service does not know the guide's language “{lang}”. It transcribes Arabic, Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish and Vietnamese.",
+                 lang=language)
 
 
 def namespace():
@@ -305,19 +351,36 @@ def _submit(path, fields, progress):
         time.sleep(random.uniform(*WAIT_FOR_PLACE))
 
 
+def _signature(fields):
+    return hashlib.sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()
+
+
+def _resumable(previous, fields):
+    """(signature, id of the earlier job to wait for or None): the job sent before for the same part and options, if
+    the service still has it. A job sent before the change of models (2026-12-12) names an old key in its options;
+    the service runs it on the same model, so it is picked up instead of sent again."""
+    signature = _signature(fields)
+    accepted = {signature} | {_signature({**fields, "model": old}) for old, new in LEGACY_MODELS.items()
+                              if new == fields["model"]}
+    if not (isinstance(previous, dict) and previous.get("service") == namespace()
+            and previous.get("options") in accepted):
+        return signature, None
+    candidate = str(previous.get("id", ""))
+    if JOB_ID.fullmatch(candidate):
+        code, data = _job(candidate)
+        if code == 200 and data.get("state") not in ("failed", "cancelled"):
+            return previous["options"], candidate
+    return signature, None
+
+
 def transcribe(path, language, prompt, previous=None, created=None, progress=None, model=None):
     config = current_app.config
-    fields = {"model": model or default_model(config), "language": language, "prompt": prompt,
+    if language not in LANGUAGES:
+        raise RuntimeError(language_message(language))
+    fields = {"model": model_key(model) or default_model(config), "language": language, "prompt": prompt,
               "align": str(bool(config.get("WHISPER_ALIGN", True))).lower(),
               "diarize": str(bool(config.get("WHISPER_DIARIZE", True))).lower()}
-    signature = hashlib.sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()
-    job_id = None
-    if isinstance(previous, dict) and previous.get("service") == namespace() and previous.get("options") == signature:
-        candidate = str(previous.get("id", ""))
-        if JOB_ID.fullmatch(candidate):
-            code, data = _job(candidate)
-            if code == 200 and data.get("state") not in ("failed", "cancelled"):
-                job_id = candidate
+    signature, job_id = _resumable(previous, fields)
     if job_id is None:
         response = _submit(path, fields, progress)
         if response.status_code != 202:

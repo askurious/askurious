@@ -1,61 +1,40 @@
-"""Bounded resident ASR cache. Audio, prompts, alignment and diarization are per job."""
+"""One job: decode, transcribe with word timestamps (CrispASR with a Cohere Transcribe 2 model), assign speakers
+(pyannote Community-1). Audio, intermediate files and the diarization model are per job; nothing of a recording is
+kept for the next one."""
 import gc
 import importlib.metadata
 import json
 import logging
 import math
 import os
+import re
 import subprocess
 import sys
+import tempfile
 import time
-from dataclasses import is_dataclass, replace
+import wave
 from pathlib import Path
 
-from . import formats
+from . import formats, speakers
 from .checkpoints import Checkpoint
+from .settings import model_key
 
-
-class ModelCache:
-    def __init__(self):
-        self.key, self.model, self.unloaded = None, None, False
-
-    def get(self, key, load):
-        hit = self.model is not None and self.key == key
-        if not hit:
-            self.clear()
-            self.model, self.key = load(), key
-        return self.model, hit
-
-    def clear(self):
-        self.model, self.key, self.unloaded = None, None, False
-        gc.collect()
-        trim_memory()
-
-    def load_weights(self):
-        if self.unloaded:
-            self.model.model.model.load_model()
-            self.unloaded = False
-
-    def unload_weights(self):
-        self.model.model.model.unload_model(to_cpu=False)
-        self.unloaded = True
-        gc.collect()
-        trim_memory()
-
-
-def trim_memory():
-    """Return free CPU allocator arenas after a stage, preserving only live model objects."""
-    if sys.platform.startswith("linux"):
-        import ctypes
-        ctypes.CDLL(None).malloc_trim(0)
-
-
-CACHE = ModelCache()
+# the programs of the image's first stage (Dockerfile), and the version it built them from
+CRISPASR_BIN = Path(os.environ.get("CRISPASR_BIN", "/opt/crispasr/bin"))
+# a new segment after a sentence ends or after a pause of this many seconds between two words: segments of about the
+# length Whisper gave, so the app's paragraphs (app/interview/transcribe.py, paragraphs) keep their shape
+PAUSE = 1.0
+SENTENCE_END = re.compile(r"[.!?…。！？]['\"”’»)]*\Z")
+# languages written without spaces between words
+NO_SPACES = {"ja", "zh"}
 THREADS_READY = False
 
 
-def with_prompt(options, prompt):
-    return replace(options, initial_prompt=prompt or None) if is_dataclass(options) else options._replace(initial_prompt=prompt or None)
+def trim_memory():
+    """Return free CPU allocator arenas after a stage, preserving only live objects."""
+    if sys.platform.startswith("linux"):
+        import ctypes
+        ctypes.CDLL(None).malloc_trim(0)
 
 
 def progress(job, stage):
@@ -68,7 +47,7 @@ def progress(job, stage):
 
 
 def split_speakers(segments):
-    """Preserve speaker changes within an aligned sentence, not just its majority speaker."""
+    """Preserve speaker changes within a sentence, not just its majority speaker."""
     out = []
     for segment in segments:
         words = segment.get("words") or []
@@ -104,35 +83,93 @@ def safe_json(value):
     return value
 
 
-def process(job, reuse=False):
-    global THREADS_READY
-    progress(job, "loading")
-    import numpy as np
-    import pandas as pd
-    import torch
-    import whisperx
-    from pyannote.audio import Pipeline
-    from whisperx.diarize import assign_word_speakers
-    from whisperx.vads.silero import Silero
-    from whisperx.vads.vad import Vad
+def versions():
+    """The software a checkpoint depends on: a result of other versions is computed again."""
+    try:
+        built = (CRISPASR_BIN.parent / "VERSION").read_text().strip()
+    except OSError:
+        built = "unknown"
+    return {"crispasr": built, **{name: importlib.metadata.version(name) for name in ("pyannote.audio", "torch")}}
 
-    root = Path(job["models"])
-    parameters = job["options"]
-    threads = job["threads"]
-    manifest = json.loads((root / "manifest.json").read_text())
-    versions = {name: importlib.metadata.version(name) for name in ('whisperx', 'pyannote.audio', 'torch')}
-    checkpoint = Checkpoint(job, manifest, versions)
-    resumed = bool(checkpoint.completed)
-    job['completed'] = dict(checkpoint.completed)
-    logging.disable(logging.CRITICAL)
+
+def segments_from(data, language):
+    """CrispASR's JSON (-ojf: chunks of up to 35 s with their words in milliseconds) as segments [{start, end, text,
+    words: [{word, start, end}]}], cut after each sentence and at each pause of PAUSE seconds."""
+    words = []
+    for chunk in data.get("transcription") or []:
+        for item in chunk.get("words") or []:
+            text = str(item.get("text", "")).strip()
+            offsets = item.get("offsets") or {}
+            if not text or type(offsets.get("from")) is not int or type(offsets.get("to")) is not int:
+                continue
+            words.append({"word": text, "start": offsets["from"] / 1000, "end": max(offsets["from"], offsets["to"]) / 1000})
+    joiner = "" if language in NO_SPACES else " "
+    segments, current = [], []
+    for word in words:
+        if current and word["start"] - current[-1]["end"] >= PAUSE:
+            segments.append(current)
+            current = []
+        current.append(word)
+        if SENTENCE_END.search(word["word"]):
+            segments.append(current)
+            current = []
+    if current:
+        segments.append(current)
+    return [{"start": part[0]["start"], "end": part[-1]["end"], "text": joiner.join(w["word"] for w in part),
+             "words": part} for part in segments]
+
+
+def transcribe(model, pcm, language, threads, base):
+    """CrispASR on the decoded recording (16 kHz mono s16le bytes): {"segments": [...]}. The program reads one WAV
+    file of this job (base.wav) and writes one JSON file beside it (base.asr.json); both are removed before this
+    returns, and queue.discard_files removes them after a crash. It gets the model by its path, so it never looks for
+    one online (and the container has no way out)."""
+    wav = base.with_name(base.name + ".wav")
+    out = base.with_name(base.name + ".asr")
+    written = base.with_name(base.name + ".asr.json")
+    try:
+        with wave.open(str(wav), "wb") as target:
+            os.chmod(wav, 0o600)
+            target.setnchannels(1)
+            target.setsampwidth(2)
+            target.setframerate(16000)
+            target.writeframes(pcm)
+        reply = subprocess.run([str(CRISPASR_BIN / "crispasr"), "-m", str(model), "-l", language, "-t", str(threads),
+                                "--transcript-mode", "verbatim", "-ojf", "-of", str(out), "-np", "-nt", "-f", str(wav)],
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                               env={"PATH": "/usr/bin:/bin", "HOME": str(base.parent), "TMPDIR": str(base.parent)},
+                               check=False)
+        if reply.returncode != 0:
+            message = reply.stderr.decode("utf-8", "replace")[-500:]
+            if memory_failure(RuntimeError(message)) or reply.returncode in (-9, 137):
+                raise MemoryError("transcription ran out of memory")
+            raise RuntimeError(f"transcription failed ({reply.returncode})")
+        data = json.loads(written.read_text(encoding="utf-8"))
+    finally:
+        for path in (wav, written):
+            path.unlink(missing_ok=True)
+    return {"segments": segments_from(data, language)}
+
+
+def diarize(root, audio, threads):
+    """pyannote Community-1 on the recording (float32 samples at 16 kHz): its turns [{start, end, speaker}]."""
+    import torch
+    from pyannote.audio import Pipeline
+
     torch.set_num_threads(threads)
-    if not THREADS_READY:
-        torch.set_num_interop_threads(1)
-        THREADS_READY = True
-    progress(job, "decoding")
-    # Bound decompression before loading the model, including recordings without duration metadata. The input only
-    # from a local file: no playlist or demuxer may reach another protocol (Abgleich 2026-10-15, NB-9/NB-10).
-    # The container is named (formats.py), never probed: no playlist or list demuxer for a file that starts like one.
+    pipeline = Pipeline.from_pretrained(str(root / "pyannote" / "config-runtime.yaml"))
+    pipeline.to(torch.device("cpu"))
+    annotation = pipeline({"waveform": torch.from_numpy(audio).unsqueeze(0), "sample_rate": 16000}).speaker_diarization
+    turns = [{"start": segment.start, "end": segment.end, "speaker": speaker}
+             for segment, _, speaker in annotation.itertracks(yield_label=True)]
+    del pipeline, annotation
+    return turns
+
+
+def decode(job):
+    """The recording as 16 kHz mono s16le bytes. Bound decompression before anything else, including recordings
+    without duration metadata. The input only from a local file: no playlist or demuxer may reach another protocol
+    (Abgleich 2026-10-15, NB-9/NB-10). The container is named (formats.py), never probed."""
     container = formats.of(job["audio"])
     if container is None:
         raise ValueError("unsupported_audio")
@@ -140,99 +177,80 @@ def process(job, reuse=False):
                               "-f", container, "-i", job["audio"],
                               "-t", str(job["max_seconds"] + 1), "-f", "s16le", "-ac", "1", "-ar", "16000", "pipe:1"],
                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True)
-    audio = np.frombuffer(decoded.stdout, dtype="<i2").astype(np.float32) / 32768.0
-    del decoded
-    duration = len(audio) / 16000
+    return decoded.stdout
+
+
+def work_base(job):
+    """Where the job's intermediate files go: beside its other files in the private spool (<id>.wav, <id>.asr.json),
+    else in a new private folder."""
+    if job.get("progress"):
+        return Path(job["progress"]).with_suffix("")
+    return Path(tempfile.mkdtemp(prefix="transcription-")) / "job"
+
+
+def process(job, reuse=False):
+    global THREADS_READY
+    progress(job, "loading")
+    import numpy as np
+
+    root = Path(job["models"])
+    parameters = dict(job["options"])
+    # a job queued before the change of models still names an old key (settings.LEGACY_MODELS)
+    parameters["model"] = model_key(parameters["model"])
+    if parameters["model"] is None:
+        raise ValueError("unsupported_model")
+    threads = job["threads"]
+    manifest = json.loads((root / "manifest.json").read_text())
+    software = versions()
+    checkpoint = Checkpoint(job, manifest, software)
+    job['completed'] = dict(checkpoint.completed)
+    logging.disable(logging.CRITICAL)
+    progress(job, "decoding")
+    pcm = decode(job)
+    duration = len(pcm) / 2 / 16000
     job['duration'] = duration
     if duration > job["max_seconds"]:
         raise SystemExit(3)
-    if not len(audio):
+    if not pcm:
         raise ValueError("empty_audio")
-
-    class LocalSilero(Silero):
-        def __init__(self):
-            Vad.__init__(self, 0.5)
-            self.vad_onset, self.chunk_size = 0.5, 30
-            self.vad_pipeline, utilities = torch.hub.load(str(root / manifest["vad"]), "silero_vad",
-                                                        source="local", onnx=False)
-            self.get_speech_timestamps = utilities[0]
-
     result = checkpoint.result
-    def load():
-        return whisperx.load_model(str(root / manifest["models"][parameters["model"]]), "cpu", compute_type="int8",
-                               language=parameters["language"], threads=threads, local_files_only=True,
-                               vad_model=LocalSilero(), vad_method="silero",
-                               asr_options={"initial_prompt": None})
-    hit = False
     if 'transcribing' not in checkpoint.completed:
-        progress(job, "loading")
-        model, hit = CACHE.get((str(root), parameters["model"], parameters["language"], threads), load)
-        CACHE.load_weights()
-        # Silero changes the global thread count on import. Restore it for expensive stages.
-        torch.set_num_threads(threads)
         progress(job, "transcribing")
         began = time.monotonic()
-        baseline = model.options
-        reset_vad = getattr(model.vad_model.vad_pipeline, "reset_states", lambda: None)
-        try:
-            reset_vad()
-            model.options = with_prompt(baseline, parameters["prompt"])
-            result = model.transcribe(audio, batch_size=1, language=parameters["language"])
-        finally:
-            model.options = baseline
-            reset_vad()
-        del model
+        result = transcribe(root / manifest["models"][parameters["model"]], pcm, parameters["language"], threads,
+                            work_base(job))
         checkpoint.save('transcribing', safe_json(result), time.monotonic() - began)
         job['completed'] = dict(checkpoint.completed)
-    if not reuse or resumed:
-        CACHE.clear()
-    elif parameters["model"] == "large-v3-turbo" and (parameters["align"] or parameters["diarize"]) and not job.get("keep_weights"):
-        # Large ASR weights must not overlap alignment/diarization under a small cgroup (4-5 GiB for one slot);
-        # with WHISPER_KEEP_WEIGHTS the limit leaves room for both, so the next job needs no reload.
-        CACHE.unload_weights()
-    gc.collect()
     if parameters["align"] and 'aligning' not in checkpoint.completed:
-        progress(job, "aligning")
-        began = time.monotonic()
-        if result['segments']:
-            # the model prepare.py stored for the language (German: a free model, not WhisperX's CC BY-NC default
-            # VOXPOPULI_ASR_BASE_10K_DE); only English may use WhisperX's own default (MIT). Models prepared before
-            # 2026-10-16 have no German entry: stop instead of falling back to the NC model (licence audit 2026-10-23, O6)
-            local = (manifest.get("alignment") or {}).get(parameters["language"])
-            if not local and parameters["language"] != "en":
-                raise RuntimeError("No alignment model prepared for this language; run prepare.py again")
-            align_model, metadata = whisperx.load_align_model(parameters["language"], "cpu",
-                                                              model_name=str(root / local) if local else None,
-                                                              model_dir=str(root / "alignment"))
-            torch.set_num_threads(threads)
-            result = whisperx.align(result["segments"], align_model, metadata, audio, "cpu", return_char_alignments=False)
-            del align_model
-        checkpoint.save('aligning', safe_json(result), time.monotonic() - began)
+        # the word timestamps come from the transcription's own encoder pass (two small heads of the model), so
+        # there is no second model to run; the phase stays, so jobs, checkpoints and estimates keep their shape
+        checkpoint.save('aligning', safe_json(result), 0.0)
         job['completed'] = dict(checkpoint.completed)
-        gc.collect()
-        trim_memory()
     if parameters["diarize"] and 'diarizing' not in checkpoint.completed:
         progress(job, "diarizing")
         began = time.monotonic()
         if result['segments']:
-            diarization = Pipeline.from_pretrained(str(root / "pyannote" / "config-runtime.yaml"))
-            diarization.to(torch.device("cpu"))
-            torch.set_num_threads(threads)
-            annotation = diarization({"waveform": torch.from_numpy(audio).unsqueeze(0), "sample_rate": 16000}).speaker_diarization
-            segments = [{"start": segment.start, "end": segment.end, "speaker": speaker}
-                        for segment, _, speaker in annotation.itertracks(yield_label=True)]
-            if segments:
-                result = assign_word_speakers(pd.DataFrame(segments), result, fill_nearest=True)
+            audio = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
+            if not THREADS_READY:
+                import torch
+                torch.set_num_interop_threads(1)
+                THREADS_READY = True
+            turns = diarize(root, audio, threads)
+            del audio
+            if turns:
+                result = speakers.assign(turns, result)
                 result["segments"] = split_speakers(result["segments"])
-            del diarization, annotation
         checkpoint.save('diarizing', safe_json(result), time.monotonic() - began)
         job['completed'] = dict(checkpoint.completed)
         gc.collect()
         trim_memory()
-    result.update(duration=duration, language=parameters["language"], model=parameters["model"],
-                  cache_hit=hit,
+    del pcm
+    if not parameters["align"]:
+        for segment in result["segments"]:
+            segment.pop("words", None)
+    result.update(duration=duration, language=parameters["language"], model=parameters["model"], cache_hit=False,
                   text=" ".join(segment.get("text", "").strip() for segment in result["segments"]),
-                  versions=versions)
+                  versions=software)
     progress(job, "diarizing" if parameters['diarize'] else 'aligning' if parameters['align'] else 'transcribing')
     return safe_json(result)
 
@@ -264,8 +282,6 @@ def main():
             code = 3 if error.code == 3 else 1
         except Exception as error:
             code = 4 if memory_failure(error) else 1
-        if code:
-            CACHE.clear()
         path = Path(job["complete"])
         temporary = path.with_suffix(".complete.tmp")
         temporary.write_text(json.dumps({"code": code}))
@@ -277,7 +293,8 @@ def main():
 
 def memory_failure(error):
     return isinstance(error, MemoryError) or any(text in str(error).lower() for text in
-                                                ('out of memory', 'cannot allocate memory', "can't allocate memory"))
+                                                ('out of memory', 'cannot allocate memory', "can't allocate memory",
+                                                 'failed to allocate'))
 
 
 if __name__ == "__main__":

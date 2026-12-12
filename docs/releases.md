@@ -57,7 +57,7 @@ gh release upload 2026.12.1 dist/askurious-2026.12.1.tar.gz dist/askurious-2026.
 The manifest names the commit, the sha256 of the package (`git archive` of the commit with the files of
 deploy-docker.sh's archive), the newest migration and each migration since the previous release (rolling or not), the
 previous release, the interface of add-on modules, the tested PostgreSQL majors, the version of the terms of use,
-whether the WhisperX image changed and the address of the notes. `ssh-keygen -Y sign -n askurious-release` signs it
+whether the transcription image changed and the address of the notes. `ssh-keygen -Y sign -n askurious-release` signs it
 with the release key, which stays with the people who publish releases (never on a server, never in this repository).
 A server trusts the public half of that key in `~/askurious-env/release-signers`, one line:
 

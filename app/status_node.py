@@ -82,7 +82,7 @@ BERLIN = ZoneInfo("Europe/Berlin")
 # for, then in brackets its address or what it does. {ask} and {main}: the participants' and the researchers' name
 # of the brand of the page (M2), "web@polltergeist.de" is called as "web"; {iv}: the interviewers' name
 NAMES = {
-    "whisper": ("WhisperX (Transkription)", "WhisperX (transcription)"),
+    "whisper": ("Transkription", "Transcription"),
     "participant": ("Teilnahme ({ask})", "Participation ({ask})"),
     "participant-a": ("Teilnahme ({ask}), Container A", "Participation ({ask}), container A"),
     "participant-b": ("Teilnahme ({ask}), Container B", "Participation ({ask}), container B"),

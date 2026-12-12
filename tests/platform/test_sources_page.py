@@ -41,7 +41,10 @@ def test_sources_page_serves_the_licence_notice_and_links_the_source_code(client
     assert re.search(r"^COPY .*LICENSE LICENSE\.de\.txt NOTICE", dockerfile, re.M)
     whisper = (ROOT / "deploy/docker/whisper/Dockerfile").read_text(encoding="utf-8")
     assert "COPY licenses ./licenses" in whisper
-    for name in ("ctranslate2-4.8.3", "flatbuffers-25.12.19", "tokenizers-0.22.2", "primepy-1.3"):
+    # the wheels without a licence file of their own (CTranslate2, flatbuffers and tokenizers left with WhisperX,
+    # 2026-12-12); CrispASR brings its texts into the image itself (whisper/Dockerfile)
+    assert "/opt/crispasr/licenses" in whisper
+    for name in ("primepy-1.3",):
         assert (ROOT / f"deploy/docker/whisper/licenses/{name}.LICENSE.txt").is_file(), name
 
 

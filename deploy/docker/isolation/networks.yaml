@@ -11,7 +11,7 @@ services:
     networks: !override {frontend: {}, backend: {}}
   # the interviewers' containers (profile "interviewer"): as the participants', no network with the researchers'
   # container and none with the Rechenknecht; nginx and the status page reach them on "frontend", which is also their
-  # way out (the own AI access of whoever asks for suggestions when coding). WhisperX on a network of their own: on
+  # way out (the own AI access of whoever asks for suggestions when coding). The transcription service on a network of their own: on
   # whisper-net they would reach researcher:8000 past nginx. Networks of their own, apart from the participants'
   # containers too (security review 2026-12-06): those hold neither the Whisper token nor the recordings, and a break-in
   # there must not reach interviewer-a:8000 past nginx; nginx and the status page reach them on interviewer-front
