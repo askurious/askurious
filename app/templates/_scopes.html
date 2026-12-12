@@ -1,0 +1,41 @@
+{# The scopes of a program access as one table, content times activity (api_tokens.matrix; concept "Bereiche der
+   Programmzugänge vereinheitlichen", E2 and E9): on "Konto › Verbindungen" and the consent page of a program to tick,
+   on Administration › Programme also to tick (what a program may ask) and to show what a program may ask. A cell
+   not offered shows "–". #}
+{% from "_icons.html" import icon %}
+{% macro scope_table(rows, show=False) %}
+<table class="scope-matrix">
+  <thead><tr><th scope="col"><span class="visually-hidden">{{ de_en("Inhalt", "Content") }}</span></th>
+    <th scope="col">{{ de_en("lesen", "read") }}</th><th scope="col">{{ de_en("bearbeiten", "edit") }}</th><th scope="col">{{ de_en("anlegen", "create") }}</th></tr></thead>
+  <tbody>
+  {% for title, what, cells in rows %}
+  <tr><th scope="row">{{ title }}{% if what %}<small>{{ what }}</small>{% endif %}</th>
+    {% for cell in cells %}<td>{% if cell is none %}<span aria-hidden="true">–</span><span class="visually-hidden">{{ de_en("nicht angeboten", "not offered") }}</span>{% elif show %}{{ icon("check", 16) }}<span class="visually-hidden">{{ cell[1] }}</span>{% else %}<input type="checkbox" name="scope" value="{{ cell[0] }}" aria-label="{{ cell[1] }}"{{ " checked" if cell[2] }}>{% endif %}</td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{# the ticks of their own below the table: what leaves the platform or costs (images, texts:ai), and the monitoring
+   of admins on its own line (api_tokens.extras); `checked` names those ticked at the start. Called with a block
+   ({% call %}), the block stands right under the tick of the answer texts (its confirmation). #}
+{% macro scope_extras(extras, checked=(), show=False) %}
+{% set leaving = extras|rejectattr(0, "equalto", "monitoring:read")|list %}
+{% if leaving %}
+<p class="scope-group">{{ de_en("Verlässt die Plattform oder kostet", "Leaves the platform or costs") }}</p>
+{% for key, label, hint in leaving %}
+{% if show %}<p class="scope-extra">{{ icon("check", 16) }} {{ label }} <span class="hint">{{ hint }}</span></p>
+{% else %}<label class="check"><input type="checkbox" name="scope" value="{{ key }}"{{ " checked" if key in checked }}> <span>{{ label }}<small class="scope-hint">{{ hint }}</small></span></label>
+{% if key == "texts:ai" and caller is defined %}{{ caller() }}{% endif %}{% endif %}
+{% endfor %}
+{% endif %}
+{% for key, label, hint in extras if key == "monitoring:read" %}
+{% if show %}<p class="scope-extra">{{ icon("check", 16) }} {{ label }}</p>
+{% else %}<label class="check scope-own"><input type="checkbox" name="scope" value="{{ key }}"{{ " checked" if key in checked }}> <span>{{ label }}<small class="scope-hint">{{ hint }}</small></span></label>{% endif %}
+{% endfor %}
+{% endmacro %}
+
+{# the one line under the table (E8) #}
+{% macro scope_note() %}
+<p class="muted small">{{ de_en("Befragungen bearbeiten und anlegen nur bei Entwürfen; alles außer „Befragungen lesen“ ab der Rolle „Bearbeiten“. „Anlegen“ schließt „bearbeiten“ und „lesen“ ein.", "Surveys are edited and created as drafts only; everything except “read surveys” from the role “Edit” on. “Create” includes “edit” and “read”.") }}</p>
+{% endmacro %}

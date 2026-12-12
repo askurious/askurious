@@ -183,23 +183,23 @@ def measures():
                    "and once, token bound to the interface named, no refresh tokens, no token without a person"),
              "app/webhooks.py, app/oauth.py, app/oauth_clients.py"),
             (de_en("Agenten-Schnittstelle: Token nur als Hash, nur im Header (in der Adresse abgelehnt), 90 Tage "
-                   "gültig, widerrufbar; Umfang lesen oder Entwürfe bearbeiten, wahlweise auf Befragungen begrenzt; Rolle "
+                   "gültig, widerrufbar; dieselben Bereiche wie /api/v1 (lesen, bearbeiten, anlegen), wahlweise auf Befragungen begrenzt; Rolle "
                    "in der Befragung bei jedem Aufruf geprüft; ändert nur Entwürfe über dieselben Prüfungen wie der "
                    "Editor, nichts an Feldphase, Daten, Links, Beteiligten und Einwilligung; keine Antworten, keine "
                    "lizenzpflichtigen Wortlaute; Zahlen von Teilnahmen in Aufschlüsselungen unter 5 als „< 5“; "
                    "Ratenbegrenzung je Token und Änderungen je Befragung und Stunde; jeder Aufruf im Protokoll, die "
                    "letzten 20 je Token für seine Person sichtbar; Antworttexte und Transkripte nur mit dem eigenen "
-                   "Bereich agent:data (eigener Haken, von der Organisation abschaltbar, bei OAuth nur ausdrücklich "
+                   "Bereich texts:ai (eigener Haken, von der Organisation abschaltbar, bei OAuth nur ausdrücklich "
                    "erfragt), ab Rolle „Bearbeiten“, nur bei bestätigter Information der Teilnehmenden über einen "
                    "KI-Agenten bzw. erlaubten KI-Vorschlägen der Auswertung, geschwärzt, ohne Teilnahmenummern, nur "
                    "als Vorschlag zurück, Zahl der Texte im Protokoll",
                    "Agent interface: token as a hash only, only in the header (refused in the address), valid 90 days, "
-                   "revocable; scope read or edit drafts, optionally limited to surveys; role in the survey checked at "
+                   "revocable; the same scopes as /api/v1 (read, edit, create), optionally limited to surveys; role in the survey checked at "
                    "every call; changes drafts only, through the same checks as the editor, nothing of fieldwork, data, "
                    "links, people involved and consent; no answers, no licensed wordings; numbers of participations in "
                    "breakdowns under 5 as “< 5”; rate limit per token and changes per survey and hour; every call in "
                    "the log, the last 20 per token visible to its person; answer texts and transcripts only with the separate scope "
-                   "agent:data (its own tick, can be switched off by the organisation, asked by name in OAuth), from the "
+                   "texts:ai (its own tick, can be switched off by the organisation, asked by name in OAuth), from the "
                    "role “Edit” on, only where the information of the participants about an AI agent was confirmed or the "
                    "analysis allows AI suggestions, masked, without participation numbers, back only as a suggestion, "
                    "number of texts in the log"),

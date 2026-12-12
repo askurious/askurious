@@ -79,7 +79,7 @@ def _programme_access(survey_id, value):
     refused = api_tokens.owner_refusal(owner)
     if refused:
         return _refuse(403, refused)
-    if "data:read" not in (row.scopes or ()):
+    if not api_tokens.has(row.scopes, "data:read"):
         return _refuse(403, de_en("Diesem Token fehlt der Bereich „data:read“.", "This token lacks the scope “data:read”."))
     survey = db.session.get(Survey, survey_id)
     if survey is None or survey.live is not None:  # a live vote has an export of its own

@@ -9,7 +9,7 @@ from datetime import timedelta
 
 import pytest
 
-from app import limits
+from app import agent_tools, limits
 from app.extensions import db
 from app.models import AccessLog, ApiToken, EditStep, once_hash, utcnow
 from tests.conftest import experiments_on
@@ -55,14 +55,16 @@ def _tool(api, token, name, **arguments):
 
 
 def test_open_to_everyone_but_the_coding_help(app, client, survey):
-    """MCP concept E14: the interface and the agent scopes without the feature "agent"; only agent:data needs it."""
+    """MCP concept E14: the interface and the scopes without the feature "agent"; only texts:ai (agent:data before)
+    needs it. The dialog names the scopes as a matrix (concept "Bereiche der Programmzugänge", E3)."""
     page = client.get("/account/connections").get_data(as_text=True)
-    assert "KI-Agenten-Schnittstelle" in page and "agent:read" in page and "agent:data" not in page
+    assert "KI-Agenten-Schnittstelle" in page and 'value="surveys:read"' in page and "texts:ai" not in page
+    assert "agent:read" not in page and "Befragungen" in page
     _, token = _create(client, scope="read")
     assert token is not None and _tool(app.test_client(), token, "list_surveys").get_json()["result"]["isError"] is False
     assert client.post("/account/agent-tokens/new", data={"name": "x", "understood": "1"}).status_code in (404, 405)
     experiments_on(client, "agent")
-    assert "agent:data" in client.get("/account/connections").get_data(as_text=True)
+    assert 'value="texts:ai"' in client.get("/account/connections").get_data(as_text=True)
 
 
 def test_a_token_of_before_is_refused_with_the_way_to_a_new_one(app, client, survey):
@@ -87,7 +89,7 @@ def test_token_needs_the_tick_is_shown_once_and_only_its_hash_is_stored(app, cli
     assert token and "claude mcp add --transport http askurious" in html and f"Bearer {token}" in html
     with app.app_context():
         row = db.session.scalar(db.select(ApiToken))
-        assert row.token_hash == once_hash(token) and row.scopes == ["agent:edit"] and row.surveys is None
+        assert row.token_hash == once_hash(token) and row.scopes == ["surveys:read", "surveys:write"] and row.surveys is None
         assert (row.expires_at - row.created_at).days == 90
     again = client.get("/account/connections").get_data(as_text=True)
     assert token not in again and "Laptop" in again and "noch nie benutzt" in again
@@ -265,14 +267,16 @@ def _programme_token(client, scopes, **extra):
 
 
 def test_a_token_with_read_surveys_reads_through_mcp(app, client, survey):
-    """MCP concept E2: a tool needs the scope of its logic. "surveys:read" opens the tools that answer what /api/v1
-    answers (list_surveys, get_survey, get_codebook, get_field), not the editor's; the feature is still asked."""
+    """MCP concept E2: a tool needs the scope of its logic. "surveys:read" opens every reading tool, those that
+    answer what /api/v1 answers and the editor's reading ones, since agent:read and surveys:read are one scope
+    (concept "Bereiche der Programmzugänge", E1); none that writes."""
     experiments_on(client, "agent")
     token = _programme_token(client, ["surveys:read"])
     api = app.test_client()
     names = {t["name"] for t in _rpc(api, token, "tools/list").get_json()["result"]["tools"]}
-    assert names == {"list_surveys", "get_survey", "get_codebook", "get_field", "check_survey", "get_translation",
-                     "get_guide"}
+    assert {"list_surveys", "get_survey", "get_codebook", "get_field", "check_survey", "get_translation",
+            "get_guide", "get_item", "list_constructs"} <= names
+    assert all(agent_tools.TOOLS[n].read_only for n in names)
     assert _tool(api, token, "list_surveys").get_json()["result"]["structuredContent"]["surveys"][0]["survey_id"] == 1
     got = _tool(api, token, "get_survey", survey_id=1).get_json()["result"]
     assert got["isError"] is False and got["structuredContent"]["survey"]["survey_id"] == 1
@@ -281,10 +285,10 @@ def test_a_token_with_read_surveys_reads_through_mcp(app, client, survey):
     assert any(c["name"] == "resp_id" for c in got["structuredContent"]["columns"])
     field = _tool(api, token, "get_field", survey_id=1).get_json()["result"]["structuredContent"]
     assert field["status"] == "draft" and "counts" in field
-    assert _tool(api, token, "get_item", survey_id=1, item_id=1).get_json()["error"]["code"] == -32602
     with app.app_context():
         row = db.session.scalar(db.select(AccessLog).order_by(AccessLog.id.desc()))
         assert row.action == "Agenten-Zugriff" and "get_field" in row.detail
+    assert _tool(api, token, "get_item", survey_id=1, item_id=1).get_json()["result"]["isError"] is False  # E1
     experiments_on(client, )                                                          # feature off: still open (E14)
     assert _rpc(api, token, "tools/list").status_code == 200
 

@@ -1,7 +1,8 @@
-"""Writing with the scope "drafts:write" (api-konzept.md E9): a survey file or interview guide read in as a new draft,
-the translations of a draft, a transcript or a recording of an interview, each through the same functions as the
-buttons (app/api_writes.py). Never fieldwork, deleting, the consent or the people involved. Reading the translations
-needs "surveys:read"."""
+"""Writing (api-konzept.md E9): a survey file or interview guide read in as a new draft (scope "surveys:create"), the
+translations of a draft ("surveys:write"), a transcript ("interviews:write") or a recording of an interview
+("audio:write"), each through the same functions as the buttons (app/api_writes.py); a token with the name of before
+"drafts:write" holds all four (api_tokens.ALIASES). Never fieldwork, deleting, the consent or the people involved.
+Reading the translations needs "surveys:read"."""
 import io
 
 from flask import current_app, g, jsonify, request, send_file
@@ -37,7 +38,7 @@ def _send_back(response, status=200):
 
 
 @bp.post("/surveys")
-@doc("surveys", "drafts:write", "Eine Befragungsdatei (JSON) oder eine ZIP-Datei mit Befragungsdateien als neue Entwürfe "
+@doc("surveys", "surveys:create", "Eine Befragungsdatei (JSON) oder eine ZIP-Datei mit Befragungsdateien als neue Entwürfe "
      "einlesen, wie „Befragung aus Datei“; auch Interviewleitfäden. Braucht das Recht, Befragungen anzulegen, und ein "
      "Token ohne Beschränkung auf einzelne Befragungen", "Read in a survey file (JSON) or a ZIP of survey files as new "
      "drafts, as “Survey from file”; interview guides too. Needs the right to create surveys and a token not limited to "
@@ -84,7 +85,7 @@ def translations(survey_id, lang):
 
 
 @bp.put("/surveys/<sid:survey_id>/translations/<lang>")
-@doc("surveys", "drafts:write", "Übersetzungen eines Entwurfs schreiben: {\"items\": [{\"unit\", \"path\", \"text\"}]} "
+@doc("surveys", "surveys:write", "Übersetzungen eines Entwurfs schreiben: {\"items\": [{\"unit\", \"path\", \"text\"}]} "
      "(unit und path wie beim Lesen); ein leerer Text löscht die Übersetzung. Oder eine Datei aus format=xlsx/xliff "
      "zurück (Content-Type der Datei), wie „Einlesen“: eine leere Zelle ändert nichts, die Antwort nennt je Zeile, was "
      "geschieht; mit dry_run=1 nur das, auch bei laufenden Befragungen", "Write translations of a draft: "
@@ -147,7 +148,7 @@ def _translation_file_back(survey_id, lang):
 
 
 @bp.post("/surveys/<sid:survey_id>/interviews/<int:rid>/transcript")
-@doc("interviews", "drafts:write", "Ein Transkript (Text, Word oder Untertitel, als Formularfeld „file“) ersetzt den Text "
+@doc("interviews", "interviews:write", "Ein Transkript (Text, Word oder Untertitel, als Formularfeld „file“) ersetzt den Text "
      "des Interviews, wie „Transkript hochladen“", "A transcript (text, Word or subtitles, as form field “file”) replaces "
      "the text of the interview, as “Upload transcript”", (SURVEY_ID, RID), methods=("POST",), body="multipart/form-data")
 def transcript_upload(survey_id, rid):
@@ -167,7 +168,7 @@ def transcript_upload(survey_id, rid):
 
 
 @bp.post("/surveys/<sid:survey_id>/interviews/<int:rid>/audio")
-@doc("interviews", "drafts:write", "Ein Stück einer Tonaufnahme hochladen (Rumpf: die Bytes, höchstens 4 MB je Stück, "
+@doc("interviews", "audio:write", "Ein Stück einer Tonaufnahme hochladen (Rumpf: die Bytes, höchstens 4 MB je Stück, "
      "Content-Type audio/…); ein neuer Teil beginnt mit seq=0, die Antwort nennt das nächste seq. consent=all bestätigt, "
      "dass alle Sprechenden der Aufnahme und ihrer Übertragung zugestimmt haben", "Upload a piece of a recording (body: "
      "the bytes, at most 4 MB per piece, Content-Type audio/…); a new part starts with seq=0, the answer names the next "

@@ -173,7 +173,7 @@ The terms below are the ones a social scientist or a student meets first.
 | learning aids | Lernhilfen | the "Why?" folds and the glossary of statistics, for newcomers; switchable on Account › Display and language |
 | passkey | Passkey | signing in with fingerprint, face recognition, device PIN or security key, always in addition to ORCID or an email address with a password |
 | program access, token | Programmzugang, Token | a token under Account › Connections with which scripts, programs and AI agents read or write in a person's name |
-| scope | Bereich | what a token may do, e.g. "read surveys" or "AI agent: edit drafts"; chosen when it is created |
+| scope | Bereich | what a token may do, e.g. "read surveys" or "edit surveys", the same for scripts and AI agents; chosen in a table when it is created |
 | webhook | Webhook | tells a program about an event of a survey, such as a completed participation; never answers |
 | AI agent (MCP) | KI-Agent (MCP) | your own AI program that reads surveys and edits drafts through the AI agent interface with a program access |
 | programs with sign-in (OAuth) | Programme mit Anmeldung (OAuth) | programs that send people to sign in and so get a program access in their name; allowed by the platform admins |

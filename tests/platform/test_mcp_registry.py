@@ -1,7 +1,7 @@
 """One logic for /api/v1 and the MCP endpoint (MCP concept E1 and E2): every reading tool of app/agent_tools.py is
 either a request of the interface at the same time (its registry entry names it with `mcp=`, app/api/registry.py) or
 expressly a tool of the editor; a tool of a request needs that request's scope and the role that scope asks; the
-editor's tools need an agent scope. The handbook and the OpenAPI file name the tool beside its request."""
+editor's tools need one of the same scopes (concept "Bereiche der Programmzugänge", E1: one set of scopes for both). The handbook and the OpenAPI file name the tool beside its request."""
 import pytest
 
 from app import agent_tools, api_tokens
@@ -13,7 +13,7 @@ def test_every_reading_tool_is_a_request_or_an_editor_tool(app):
         if t.read_only:
             assert bool(t.api) != bool(t.editor), f"{t.name}: name its request (api=) or mark it editor=True"
         if not t.api:
-            assert t.scope.startswith("agent:"), t.name  # the editor's tools and images
+            assert t.scope in api_tokens.SCOPES and t.scope not in api_tokens.ALIASES, t.name  # editor's tools, images
             continue
         entry = DOCS.get(t.api)
         assert entry is not None and entry.mcp is not None and entry.mcp.name == t.name, t.name
@@ -30,16 +30,17 @@ def test_every_entry_with_a_tool_has_it(app):
 
 
 def test_scopes_of_tokens_on_mcp(app):
-    assert api_tokens.mcp_scopes(["agent:read"]) >= {"agent:read", "surveys:read"}
-    assert api_tokens.mcp_scopes(["agent:create"]) >= {"agent:edit", "agent:read", "surveys:read"}
-    assert api_tokens.mcp_scopes(["surveys:read"]) == {"surveys:read"}
+    """A token of before keeps exactly what it allowed (concept "Bereiche der Programmzugänge", E2), now on both doors."""
+    assert api_tokens.expand(["agent:read"]) == {"surveys:read"}
+    assert api_tokens.expand(["agent:edit"]) == {"surveys:read", "surveys:write"}
+    assert api_tokens.expand(["agent:create"]) == {"surveys:read", "surveys:write", "surveys:create"}
+    assert api_tokens.expand(["surveys:read"]) == {"surveys:read"}
     reading = agent_tools.Agent(None, 1, "x", scopes=("surveys:read",))
     assert {t.name for t in agent_tools.available(reading)} == {
-        t.name for t in agent_tools.TOOLS.values() if t.api and t.scope == "surveys:read"}
+        t.name for t in agent_tools.TOOLS.values() if t.scope == "surveys:read"}
     before = agent_tools.Agent(None, 1, "x", agent_tools.READ)  # a token with agent:read
-    assert {t.name for t in agent_tools.available(before)} == {
-        t.name for t in agent_tools.TOOLS.values() if t.read_only and t.scope not in ("data:read", "agent:data")}
-    assert api_tokens.mcp_scopes(["agent:edit"]) >= {"drafts:write", "surveys:read"}
+    assert {t.name for t in agent_tools.available(before)} == {t.name for t in agent_tools.available(reading)}
+    assert all(t.read_only for t in agent_tools.available(reading))
 
 
 @pytest.mark.parametrize("lang", ["de", "en"])
@@ -53,10 +54,9 @@ def test_the_handbook_names_the_tool(app, lang):
 
 
 def test_the_scopes_mcp_names_are_those_of_its_tools(app):
-    """/mcp describes the scopes of its tools (RFC 9728), and a 401 suggests them without agent:data: an MCP client
-    asks for what they name (probe 2026-12-03)."""
-    images = {"agent:images"} if any(t.images for t in agent_tools.TOOLS.values()) else set()  # a tick, not a scope of a tool
-    assert set(api_tokens.MCP_SCOPES) == {t.scope for t in agent_tools.TOOLS.values()} | images
+    """/mcp describes the scopes of its tools (RFC 9728), and a 401 suggests them without texts:ai: an MCP client
+    asks for what they name (probe 2026-12-03). "images" is the scope of generate_image."""
+    assert set(api_tokens.MCP_SCOPES) == {t.scope for t in agent_tools.TOOLS.values()}
     assert set(api_tokens.MCP_ASKED) == set(api_tokens.MCP_SCOPES) - {api_tokens.DATA_SCOPE}
 
 

@@ -122,8 +122,12 @@ Accounts and AI processing: a newly chosen sign-in address needs a confirmation 
 ### Program access (API)
 
 A REST interface under `/api/v1` for scripts and programs (`app/api/`, tokens in `app/api_tokens.py`): a person creates
-a personal token `askpt_…` on “Account” › “Connections” › “Program access” (scopes `surveys:read`, `data:read`,
-`interviews:read`, `audio:read`, and the agent scopes while the AI agent interface is on; `monitoring:read` only for
+a personal token `askpt_…` on “Account” › “Connections” › “Program access”. One set of scopes holds for `/api/v1` and
+`/mcp` alike, chosen in a table of content and activity: `surveys:read`, `surveys:write`, `surveys:create`,
+`data:read`, `interviews:read`, `interviews:write`, `audio:read`, `audio:write`, and two ticks of their own, `images`
+(the prompt goes to the platform's image model) and `texts:ai` (answer texts for coding go to the program's AI
+provider); the names of before (`agent:read`, `agent:edit`, `agent:create`, `agent:images`, `agent:data`,
+`drafts:write`) are still taken and count as the new ones they stand for (`api_tokens.ALIASES`); `monitoring:read` only for
 site and organisation admins, in a token of their own, for `GET /api/v1/monitoring`: the use of the platform or of
 one's organisation as counts and the state of the services, e.g. for a desk display; optionally limited to some
 surveys; 90 days by default, at most 365; shown once, stored as a hash). The token reads what its person may read: the
@@ -149,12 +153,12 @@ token through OAuth 2.1 (Authorization Code with PKCE S256, `/oauth/authorize`, 
 
 ### AI agent interface (MCP)
 
-Open to everyone; only the coding help with answer texts (`agent:data`) stays experimental (feature `agent`, switched
+Open to everyone; only the coding help with answer texts (`texts:ai`) stays experimental (feature `agent`, switched
 on per person by a site admin). An AI agent of the researcher's choice reads
-questionnaires (structure and texts), codebooks and fieldwork counts, never answers or data, and, with an edit token, changes drafts: blocks, elements,
+questionnaires (structure and texts), codebooks and fieldwork counts, never answers or data, and, with `surveys:write`, changes drafts: blocks, elements,
 constructs of the toolbox, the flow with randomisers and conditions, image prompts, undo of its own last step; in a
-draft interview guide topic blocks, guiding questions and sub-questions, through the functions of the guide page. With the
-scope "create" it also makes new drafts. With the tick “generate images” it can generate images and look at them; a person approves them in the editor.
+draft interview guide topic blocks, guiding questions and sub-questions, through the functions of the guide page. With
+`surveys:create` it also makes new drafts. With the tick “generate images” (`images`) it can generate images and look at them; a person approves them in the editor.
 Starting fieldwork, deleting surveys, data, participation links, members and the consent are not offered. Askurious sends
 nothing to a model on its own: the agent fetches the contents and passes them to the AI service the researcher chose
 (terms of use, section 6). The one exception is `generate_image`, which sends the image prompt to the platform's image
@@ -162,12 +166,12 @@ service, as the button in the editor does, and counts against the person's AI al
 
 Set-up in Claude Code: create a token on the page “Account” › “Connections” › “Program access” with “read surveys”
 (the tools that answer the same questions as `/api/v1`: `list_surveys`, `get_survey`, `get_codebook`, `get_field`,
-`check_survey`, `get_translation`; with “write drafts” also `set_translation`; with “read data” `get_results`, the
-results per question in numbers; `get_guide` for interview guides) or an agent scope; “AI agent: code answer texts and
-transcripts” (`agent:data`, a tick of its own, off per organisation) gives the coding help with masked open answers and
-checked transcripts, only where the participants were told, back only as suggestions; or an
-agent scope (“AI agent: read” for the editor's reading tools as well, “edit drafts” or also “create drafts”, optionally
-“generate images”; a token limited to some surveys cannot create; shown once) and add the server:
+`check_survey`, `get_translation`, and the editor's reading tools; with “read data” `get_results`, the results per
+question in numbers; `get_guide` for interview guides), “edit surveys” to change drafts (also `set_translation`),
+“create surveys” for new drafts (a token limited to some surveys cannot create), optionally “generate images”; “pass on
+answer texts for coding” (`texts:ai`, a tick of its own, off per organisation) gives the coding help with masked open
+answers and checked transcripts, only where the participants were told, back only as suggestions; the token is shown
+once. Then add the server:
 
 ```
 claude mcp add --transport http askurious https://<your-askurious-address>/mcp --header "Authorization: Bearer askpt_…"

@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf %}
+{% from "_scopes.html" import scope_table, scope_extras, scope_note %}
 {# The consent of a person for a program registered for OAuth 2.1 or named by its metadata document
-   (oauth_page.authorize). Needs: client, scopes, surveys, days, resource, origin. #}
+   (oauth_page.authorize). Needs: client, scopes (asked and offered), matrix, extras, surveys, days, resource,
+   origin. #}
 {% block title %}{{ de_en("Programm zulassen", "Allow program") }}{% endblock %}
 {% block content %}
 <h1>{{ de_en("„{name}“ zulassen?", "Allow “{name}”?", name=client.name) }}</h1>
@@ -9,15 +11,17 @@
   <p>{{ de_en("Das Programm „{name}“ möchte in Ihrem Namen auf Askurious zugreifen, mit diesen Bereichen:", "The program “{name}” would like to access Askurious in your name, with these scopes:", name=client.name) }}</p>
   {% if origin %}<p class="muted small">{{ de_en("Das Programm meldet sich über ein Dokument von {host} an.", "The program signs in through a document of {host}.", host=origin) }}</p>{% endif %}
   {% if resource %}<p class="muted small">{{ de_en("Der Zugang gilt nur für {r}.", "The access holds only for {r}.", r=resource) }}</p>{% endif %}
-  {% if scopes|selectattr(0, "equalto", "agent:data")|list %}<div class="flash flash-error"><strong>{{ de_en("Das Programm bittet darum, offene Antworten und Transkripte Ihrer Befragungen zu lesen (geschwärzt), um sie zu kodieren. Diese Texte gehen an den KI-Anbieter des Programms, oft außerhalb der EU. Das geht nur bei Befragungen, deren Teilnehmende darüber informiert sind.", "The program asks to read open answers and transcripts of your surveys (masked) to code them. These texts go to the program’s AI provider, often outside the EU. This works only for surveys whose participants were told.") }}</strong></div>{% endif %}
+  {% if "texts:ai" in scopes %}<div class="flash flash-error"><strong>{{ de_en("Das Programm bittet darum, offene Antworten und Transkripte Ihrer Befragungen zu lesen (geschwärzt), um sie zu kodieren. Diese Texte gehen an den KI-Anbieter des Programms, oft außerhalb der EU. Das geht nur bei Befragungen, deren Teilnehmende darüber informiert sind.", "The program asks to read open answers and transcripts of your surveys (masked) to code them. These texts go to the program’s AI provider, often outside the EU. This works only for surveys whose participants were told.") }}</strong></div>{% endif %}
   <p><strong>{{ de_en("Was das Programm abruft, geht an seinen Anbieter, bei einem KI-Agenten auch an den KI-Anbieter, den er nutzt.", "What the program fetches goes to its provider, for an AI agent also to the AI provider it uses.") }}</strong></p>
   <form method="post" class="stack" autocomplete="off">
     {{ csrf() }}
-    <fieldset>
+    <fieldset class="scope-fieldset">
       <legend>{{ de_en("Bereiche", "Scopes") }}</legend>
       <p class="muted small">{{ de_en("Nur, was angekreuzt bleibt, erhält das Programm.", "The program gets only what stays ticked.") }}</p>
-      {# answer texts for coding stay unticked until the person ticks them (probe 2026-12-03) #}
-      {% for key, label in scopes %}<label class="check"><input type="checkbox" name="scope" value="{{ key }}"{% if key != "agent:data" %} checked{% endif %}> {{ label }} <span class="hint">{{ key }}</span></label>{% endfor %}
+      {# the table of the dialog with a tick where the program asked (E9); answer texts for coding stay unticked until
+         the person ticks them (probe 2026-12-03) #}
+      {% if matrix %}{{ scope_table(matrix) }}{{ scope_note() }}{% endif %}
+      {{ scope_extras(extras, checked=scopes|reject("equalto", "texts:ai")|list) }}
     </fieldset>
     <fieldset>
       <legend>{{ de_en("Befragungen", "Surveys") }}</legend>

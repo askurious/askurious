@@ -20,7 +20,8 @@ any choice, and the description of the resource and the 401 header stay the same
 of that description for every address under it). An unknown group is refused with the list of groups.
 
 Access only with a token of the program access (app/api_tokens.py) in the header "Authorization: Bearer askpt_…",
-with a scope some tool needs ("surveys:read" or an agent scope) (never in the address;
+with a scope some tool needs ("surveys:read" and the others of api_tokens.MCP_SCOPES; the names of before count)
+(never in the address;
 no session cookie, no CSRF token: a cookie is never read for this address, so a page of another site cannot act
 with it, and an Origin header of another site is refused, as the transport demands against DNS rebinding). The
 token's person, scope, survey list and the feature are checked at every request; each tool checks the role in its
@@ -70,7 +71,7 @@ def _instructions(groups=None):
             "check before the start, the fieldwork counts) and, with the scope data:read, the results per question in "
             "numbers; never answers of single participants, contact data or participation links. Numbers of "
             "participations under 5 come as \"< 5\": report them so, never estimate them. "
-            "Changing drafts (edit token): blocks and elements (get_item shows the editor fields that update_item "
+            "Changing drafts (scope surveys:write): blocks and elements (get_item shows the editor fields that update_item "
             "takes; pass its `base` to be warned if someone saved in between), constructs of the toolbox "
             "(list_constructs, construct_access, insert_construct), the flow with random assignment, conditions, "
             "loops, ends and quota calculations, translations, the image style, image prompts and generated images "
@@ -79,9 +80,9 @@ def _instructions(groups=None):
             "guide, one step at a time, as long as no person changed something after it; redo makes this token's own "
             "step undone last again. apply_changes makes up to 50 changes of a draft questionnaire at once, all or "
             "nothing, as one step. generate_dummies fills a draft with dummy participations in the background "
-            "(dummy_progress says how far), to try the flow and the results. With a create token also new drafts "
-            "(create_survey). "
-            "Coding help (scope agent:data, where switched on): open answers of a column with a category scheme a "
+            "(dummy_progress says how far), to try the flow and the results. With the scope surveys:create also new "
+            "drafts (create_survey). "
+            "Coding help (scope texts:ai, where switched on): open answers of a column with a category scheme a "
             "person made, and sections of checked transcripts of analyses that allow AI suggestions, masked and named "
             "by references valid for an hour; what you send back (suggest_codings, suggest_passages) stays a "
             "suggestion until a person takes it over. "
@@ -156,8 +157,8 @@ def _authorised():
 
 def _programme_access(value):
     """(token row, its person, the agent) for a token of the program access with a scope some tool needs
-    (api_tokens.for_mcp: "surveys:read" for the tools of /api/v1's requests, "agent:read", "agent:edit",
-    "agent:create", "agent:images" for the editor's), or a response that refuses it. The feature "agent" is asked as
+    (api_tokens.for_mcp: the scopes of api_tokens.MCP_SCOPES, the names of before counted as today's), or a
+    response that refuses it. The feature "agent" is asked as
     for the tokens before (agent_tools.call); each tool checks the role in its survey."""
     row = api_tokens.find(value)
     if row is None:
@@ -188,17 +189,17 @@ def _programme_access(value):
     refused = api_tokens.owner_refusal(owner)
     if refused or not api_tokens.for_mcp(row):
         return _rpc_error(FORBIDDEN, refused or de_en("Dieses Token hat keinen Bereich, den ein Werkzeug braucht "
-                                                      "(„Befragungen lesen“ oder einen für KI-Agenten), oder die "
-                                                      "Agenten-Schnittstelle ist für dieses Konto nicht freigeschaltet.",
-                                                      "This token has no scope a tool needs (“read surveys” or one for "
-                                                      "AI agents), or the agent interface is not switched on for this "
-                                                      "account."), status=403)
+                                                      "(etwa „Befragungen lesen“ oder „Befragungen bearbeiten“), oder "
+                                                      "die Agenten-Schnittstelle ist für dieses Konto nicht freigeschaltet.",
+                                                      "This token has no scope a tool needs (such as “read surveys” or "
+                                                      "“edit surveys”), or the agent interface is not switched on for "
+                                                      "this account."), status=403)
     if not limits.allow_api(row.id, owner.id) or not limits.allow_agent(f"p{row.id}"):
         return _rpc_error(TOO_MANY, de_en("Zu viele Aufrufe mit diesem Token; bitte später erneut versuchen.",
                                           "Too many calls with this token; please try again later."), status=429,
                           headers={"Retry-After": str(current_app.config.get("AGENT_WINDOW", 3600))})
     return row, owner, agent_tools.Agent(owner, f"{api_tokens.AGENT_KEY}{row.id}", row.name, surveys=row.surveys,
-                                         images="agent:images" in (row.scopes or ()), scopes=tuple(row.scopes or ()))
+                                         images=api_tokens.has(row.scopes, "images"), scopes=tuple(row.scopes or ()))
 
 
 def _header_value(raw):

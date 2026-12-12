@@ -1,4 +1,4 @@
-"""Tools for AI agents (for everyone since 2026-12-02; the coding help of agent:data experimental "agent"; concept konzept-webmcp-prefetch-demografie-2026-10-15.md, part 1,
+"""Tools for AI agents (for everyone since 2026-12-02; the coding help of texts:ai experimental "agent"; concept konzept-webmcp-prefetch-demografie-2026-10-15.md, part 1,
 decisions 1b and 2b, Ralf: "alles wie empfohlen").
 
 One registry (TOOLS) describes every tool once: its name, a JSON schema of its arguments, the role it needs in the
@@ -31,9 +31,10 @@ the messages come in their language.
 Every reading tool is one of two kinds (MCP concept E1, tests/platform/test_mcp_registry.py): a request of /api/v1 at the
 same time (`api=` its endpoint; app/api/registry.py names the tool with `mcp=`), which calls the same function of
 app/api_queries.py and needs the scope of that request (surveys:read); or a tool of the editor (`editor=True`), which
-reads what only the editor knows and needs agent:read. A token's scopes decide what it is offered (E2,
-api_tokens.mcp_scopes): agent:* stays for the editor's tools and images; agent:read counts as surveys:read here, so
-tokens made before keep their tools."""
+reads what only the editor knows and needs surveys:read as well. A token's scopes decide what it is offered (E2,
+api_tokens.expand): one set of scopes for /api/v1 and MCP (concept "Bereiche der Programmzugänge vereinheitlichen",
+2026-12-12): surveys:write and surveys:create to change and make drafts, images to generate pictures, texts:ai for the
+coding help; the names of before (agent:read, agent:edit, ...) count as these, so tokens made before keep their tools."""
 import re
 import secrets
 from contextlib import contextmanager
@@ -50,12 +51,12 @@ from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 
-FEATURE = "agent"  # app/experimental.py: only the coding help (scope agent:data) stays behind it (MCP concept E14)
+FEATURE = "agent"  # app/experimental.py: only the coding help (scope texts:ai) stays behind it (MCP concept E14)
 # scope of an agent token (askat_): reading; and changing drafts; and new drafts
 READ, EDIT, CREATE = "read", "edit", "create"
 # the scopes of the program access (app/api_tokens.py) the scope of an agent token stands for
-TOKEN_SCOPES = {READ: ("agent:read",), EDIT: ("agent:read", "agent:edit"),
-                CREATE: ("agent:read", "agent:edit", "agent:create")}
+TOKEN_SCOPES = {READ: ("surveys:read",), EDIT: ("surveys:read", "surveys:write"),
+                CREATE: ("surveys:read", "surveys:write", "surveys:create")}
 MAX_FIELDS = 5000  # form fields an update may send (a large choice design has a few hundred)
 # form fields an agent never sets itself: they steer how the editor saves, not what
 CONTROL_FIELDS = {"csrf_token", "base", "autosave", "opened_running", "what", "what_done", "merge", "after", "draft",
@@ -81,12 +82,12 @@ class Agent:
         return group_tools(self.groups)
 
     def granted(self):
-        """The scopes this agent's tools are measured against (api_tokens.mcp_scopes)."""
+        """The scopes this agent's tools are measured against, in today's names (api_tokens.expand)."""
         from app import api_tokens
 
         given = self.scopes if self.scopes is not None else (
-            TOKEN_SCOPES.get(self.scope, TOKEN_SCOPES[READ]) + (("agent:images",) if self.images else ()))
-        return api_tokens.mcp_scopes(given)
+            TOKEN_SCOPES.get(self.scope, TOKEN_SCOPES[READ]) + (("images",) if self.images else ()))
+        return api_tokens.expand(given)
 
 
 @dataclass
@@ -100,7 +101,7 @@ class Tool:
     consequential: bool = False
     untrusted: bool = False  # the result holds text people wrote (survey content): data, never instructions
     title: tuple = ()  # (German, English) for people; a tool of a request takes the title of its registry entry
-    scope: str = "agent:read"  # the scope of the program access a token needs to be offered this tool
+    scope: str = "surveys:read"  # the scope of the program access a token needs to be offered this tool
     images: bool = False  # offered only to a token with the tick "generate images"
     api: str | None = None  # the request of /api/v1 whose logic it shares (endpoint in app/api/registry.py)
     editor: bool = False  # a reading tool of the editor (no request of /api/v1 answers it)
@@ -180,14 +181,14 @@ class ToolError(Exception):
 
 def tool(name, description, properties=None, required=(), role="viewer", read_only=True, consequential=False,
          untrusted=False, title=(), scope=None, images=False, api=None, editor=False):
-    """Register a tool. `scope`: the scope of the program access it needs (default agent:read to read, agent:edit to
-    change); a tool of a request (`api`) needs the scope of that request."""
+    """Register a tool. `scope`: the scope of the program access it needs (default surveys:read to read,
+    surveys:write to change); a tool of a request (`api`) needs the scope of that request."""
     def register(run):
         schema = {"type": "object", "properties": properties or {}, "additionalProperties": False}
         if required:
             schema["required"] = list(required)
         TOOLS[name] = Tool(name, description, schema, role, read_only, run, consequential, untrusted, title,
-                           scope or ("agent:read" if read_only else "agent:edit"), images, api, editor)
+                           scope or ("surveys:read" if read_only else "surveys:write"), images, api, editor)
         return run
 
     return register
@@ -196,13 +197,13 @@ def tool(name, description, properties=None, required=(), role="viewer", read_on
 def available(agent):
     """The tools this token offers: those whose scope it has (Agent.granted). A token limited to a list of surveys
     cannot make a new one: it could not reach it, and neither does an account without the right to create surveys
-    (probe 2026-12-03: the tool was offered and then refused). Generating images needs agent:images. A choice of
-    tool groups (Agent.groups) leaves only the tools of those groups."""
+    (probe 2026-12-03: the tool was offered and then refused). Generating images needs "images" and "surveys:write"
+    (images=True). A choice of tool groups (Agent.groups) leaves only the tools of those groups."""
     granted = agent.granted()
-    creates = "agent:create" in granted and agent.surveys is None and kind_access.may_create(agent.user, "survey")
+    creates = "surveys:create" in granted and agent.surveys is None and kind_access.may_create(agent.user, "survey")
     chosen = group_tools(agent.groups)
-    return [t for t in TOOLS.values() if t.scope in granted and (t.scope != "agent:create" or creates)
-            and (not t.images or "agent:images" in granted) and (chosen is None or t.name in chosen)]
+    return [t for t in TOOLS.values() if t.scope in granted and (t.scope != "surveys:create" or creates)
+            and (not t.images or {"images", "surveys:write"} <= granted) and (chosen is None or t.name in chosen)]
 
 
 @contextmanager
@@ -229,7 +230,7 @@ def call(agent, name, arguments):
     if found is None or found not in available(agent):
         raise KeyError(name)
     with acting(agent):
-        if found.scope == "agent:data" and not experimental.enabled(FEATURE, user=agent.user):
+        if found.scope == "texts:ai" and not experimental.enabled(FEATURE, user=agent.user):
             raise ToolError(de_en("Die Kodierhilfe mit Antworttexten ist für dieses Konto nicht freigeschaltet.",
                                   "The coding help with answer texts is not switched on for this account."))
         args = dict(arguments or {})
@@ -771,7 +772,7 @@ MAX_TRANSLATIONS = 2000
                                                             "text": {"type": "string"}},
                            "required": ["unit", "path", "text"]}}},
       ["survey_id", "lang", "items"], role="editor", read_only=False, api="api.translations_write",
-      scope="drafts:write")
+      scope="surveys:write")
 def set_translation(agent, args):
     from app import api_writes
 
@@ -1284,7 +1285,7 @@ def _language_names():
       "the scope \"create\" that is not limited to a list of surveys, and the right to create surveys.",
       {"title": {"type": "string"}, "description": {"type": "string"}, "research_question": {"type": "string"},
        "language": {"type": "string", "description": "Language of the survey, e.g. de or en; default: yours."}},
-      ["title"], read_only=False, scope="agent:create", title=("Befragung anlegen", "Create survey"))
+      ["title"], read_only=False, scope="surveys:create", title=("Befragung anlegen", "Create survey"))
 def create_survey(agent, args):
     from app import kind_access, limits, wizard
 
@@ -1573,7 +1574,7 @@ def _update_image(survey, item, fields, query):
       "pre-launch check says \"no approved image\". There is no seed: the same prompt gives a different picture. If the "
       "prompt has loop placeholders, give `key` (from `needed` in get_item) for the picture of that combination.",
       {"survey_id": SURVEY_ID, "item_id": {"type": "integer"}, "key": {"type": "string"}},
-      ["survey_id", "item_id"], role="editor", read_only=False, consequential=True, images=True,
+      ["survey_id", "item_id"], role="editor", read_only=False, consequential=True, images=True, scope="images",
       title=("Bild erzeugen", "Generate image"))
 def generate_image(agent, args):
     from app import limits
@@ -1734,7 +1735,7 @@ def _rows(args, key):
 
 @tool("add_guide_topic", "Add a topic block at the end of a draft interview guide; optionally name it.",
       {"survey_id": SURVEY_ID, "title": GUIDE_TEXT}, ["survey_id"], role="editor", read_only=False, editor=True,
-      scope="agent:edit")
+      scope="surveys:write")
 def add_guide_topic(agent, args):
     from app import undo
     from app.interview import base as interview
@@ -1751,7 +1752,7 @@ def add_guide_topic(agent, args):
 
 @tool("rename_guide_topic", "Rename a topic block of a draft interview guide.",
       {"survey_id": SURVEY_ID, "block_id": {"type": "integer"}, "title": GUIDE_TEXT},
-      ["survey_id", "block_id", "title"], role="editor", read_only=False, editor=True, scope="agent:edit")
+      ["survey_id", "block_id", "title"], role="editor", read_only=False, editor=True, scope="surveys:write")
 def rename_guide_topic(agent, args):
     from app import undo
     from app.interview import base as interview
@@ -1771,7 +1772,7 @@ def rename_guide_topic(agent, args):
       "questions and concrete questions.",
       {"survey_id": SURVEY_ID, "block_id": {"type": "integer"}, "question": GUIDE_TEXT, "hint": GUIDE_TEXT,
        "aspects": TEXT_ROWS, "keep": TEXT_ROWS, "probes": TEXT_ROWS},
-      ["survey_id", "block_id", "question"], role="editor", read_only=False, editor=True, scope="agent:edit")
+      ["survey_id", "block_id", "question"], role="editor", read_only=False, editor=True, scope="surveys:write")
 def add_guide_question(agent, args):
     from app import undo
     from app.interview import base as interview
@@ -1787,7 +1788,7 @@ def add_guide_question(agent, args):
 @tool("add_guide_subquestion", "Add a sub-question (a follow-up) to a guiding question of a draft interview guide, after "
       "its other sub-questions; optionally when to ask it (\"if applicable\").",
       {"survey_id": SURVEY_ID, "item_id": {"type": "integer"}, "question": GUIDE_TEXT, "when": GUIDE_TEXT},
-      ["survey_id", "item_id", "question"], role="editor", read_only=False, editor=True, scope="agent:edit")
+      ["survey_id", "item_id", "question"], role="editor", read_only=False, editor=True, scope="surveys:write")
 def add_guide_subquestion(agent, args):
     from app import undo
     from app.interview import base as interview
@@ -1806,7 +1807,7 @@ def add_guide_subquestion(agent, args):
       "Only what is given changes.",
       {"survey_id": SURVEY_ID, "item_id": {"type": "integer"}, "question": GUIDE_TEXT, "hint": GUIDE_TEXT,
        "when": GUIDE_TEXT, "core": {"type": "boolean"}, "minutes": {"type": "integer"}},
-      ["survey_id", "item_id"], role="editor", read_only=False, editor=True, scope="agent:edit")
+      ["survey_id", "item_id"], role="editor", read_only=False, editor=True, scope="surveys:write")
 def update_guide_question(agent, args):
     from app import undo
     from app.interview import base as interview
@@ -1825,7 +1826,7 @@ def update_guide_question(agent, args):
 @tool("delete_guide_question", "Delete an element of a topic block of a draft interview guide. Its sub-questions become "
       "guiding questions of their own; it goes to the trash, where it can be restored (also with undo).",
       {"survey_id": SURVEY_ID, "item_id": {"type": "integer"}}, ["survey_id", "item_id"], role="editor",
-      read_only=False, consequential=True, editor=True, scope="agent:edit")
+      read_only=False, consequential=True, editor=True, scope="surveys:write")
 def delete_guide_question(agent, args):
     from app import undo
     from app.interview import base as interview
@@ -1840,8 +1841,8 @@ def delete_guide_question(agent, args):
     return {"survey_id": survey.id, "deleted": item.id}
 
 
-# --- coding help with answer texts and transcripts (MCP concept E9; scope agent:data) ---------------------------------
-# Only where the organisation allows it, the person has the feature, the token has agent:data and the role
+# --- coding help with answer texts and transcripts (MCP concept E9; scope texts:ai) -----------------------------------
+# Only where the organisation allows it, the person has the feature, the token has texts:ai and the role
 # "Bearbeiten", and the participants were told: for open answers the confirmation of the AI coding help for the
 # recipient "AI agent" (coding.ai_informed, ai_access.AGENT), for transcripts the analysis's "KI-Vorschläge erlauben"
 # and a checked transcript (transcript_coding/ai.py). Texts go masked (ai_privacy.redact; transcripts also the team's
@@ -1883,7 +1884,7 @@ def _unref(token, **expected):
 
 
 def _data_survey(agent, survey_id):
-    """The survey of a coding tool: role "Bearbeiten", and the organisation has not switched agent:data off."""
+    """The survey of a coding tool: role "Bearbeiten", and the organisation has not switched texts:ai off."""
     from app import api_tokens
 
     survey = _survey(agent, survey_id, "editor")
@@ -1925,7 +1926,7 @@ def _texts_sent(n):
 
 @tool("list_coding_columns", "List the columns of open answers of a survey that can be categorised: key, element "
       "code, label, whether a category scheme exists. No answers.", {"survey_id": SURVEY_ID}, ["survey_id"],
-      role="editor", untrusted=True, editor=True, scope="agent:data")
+      role="editor", untrusted=True, editor=True, scope="texts:ai")
 def list_coding_columns(agent, args):
     from app import coding
 
@@ -1938,7 +1939,7 @@ def list_coding_columns(agent, args):
 @tool("get_coding_scheme", "Read the category scheme of a column of open answers: per category its id, name, definition "
       "and example (masked); whether one or several categories per answer.",
       {"survey_id": SURVEY_ID, "key": {"type": "string"}}, ["survey_id", "key"], role="editor", untrusted=True,
-      editor=True, scope="agent:data")
+      editor=True, scope="texts:ai")
 def get_coding_scheme(agent, args):
     survey = _data_survey(agent, args["survey_id"])
     _item_, _column, found = _answers_ready(agent, survey, args["key"])
@@ -1958,7 +1959,7 @@ def get_coding_scheme(agent, args):
       "category scheme (get_coding_scheme), which a person creates in Askurious.",
       {"survey_id": SURVEY_ID, "key": {"type": "string"},
        "limit": {"type": "integer", "description": f"At most this many texts (default and at most {MAX_ANSWERS})."}},
-      ["survey_id", "key"], role="editor", untrusted=True, editor=True, scope="agent:data")
+      ["survey_id", "key"], role="editor", untrusted=True, editor=True, scope="texts:ai")
 def get_open_answers(agent, args):
     import hashlib
 
@@ -1987,7 +1988,7 @@ def get_open_answers(agent, args):
        "codings": {"type": "array", "items": {"type": "object", "properties": {
            "ref": {"type": "string"}, "categories": {"type": "array", "items": {"type": "integer"}}},
            "required": ["ref", "categories"]}}},
-      ["survey_id", "key", "batch", "codings"], role="editor", read_only=False, editor=True, scope="agent:data")
+      ["survey_id", "key", "batch", "codings"], role="editor", read_only=False, editor=True, scope="texts:ai")
 def suggest_codings(agent, args):
     import hashlib
 
@@ -2029,7 +2030,7 @@ def _project(survey, project_id):
 @tool("list_transcripts", "List the analyses (\"Coding interviews\") of an interview guide that allow AI suggestions, and "
       "for each the checked transcripts as references `ref` valid for an hour with their number of sections. No names "
       "or interview numbers.", {"survey_id": SURVEY_ID}, ["survey_id"], role="editor", untrusted=True, editor=True,
-      scope="agent:data")
+      scope="texts:ai")
 def list_transcripts(agent, args):
     from app.interview import data as interview_data
     from app.transcript_coding import ai as coding_ai_t
@@ -2076,7 +2077,7 @@ TRANSCRIPT_ARGS = {"survey_id": SURVEY_ID, "project_id": {"type": "integer"},
       "addresses, phone numbers, web addresses) with the categories of the analysis (name, kind, definition, "
       "delimitation, anchor example). The text goes to your AI provider: the analysis allows AI suggestions.",
       TRANSCRIPT_ARGS, ["survey_id", "project_id", "transcript", "section"], role="editor", untrusted=True,
-      editor=True, scope="agent:data")
+      editor=True, scope="texts:ai")
 def get_transcript_section(agent, args):
     from app.transcript_coding import ai as coding_ai_t
 
@@ -2093,7 +2094,7 @@ def get_transcript_section(agent, args):
           "quote": {"type": "string"}, "category": {"type": "integer"}, "reason": {"type": "string"}},
           "required": ["quote", "category"]}}},
       ["survey_id", "project_id", "transcript", "section", "passages"], role="editor", read_only=False, editor=True,
-      scope="agent:data")
+      scope="texts:ai")
 def suggest_passages(agent, args):
     from app.transcript_coding import ai as coding_ai_t
 

@@ -61,6 +61,8 @@ VERSIONS = {
     },
     (1, 5): {  # translations as a file of "Exportieren" and back (parameters format, scope, dry_run; 2026-12-11)
     },
+    (1, 6): {  # the scopes renamed (surveys:write, surveys:create, images, texts:ai); the old names stay aliases
+    },
 }
 
 
