@@ -41,6 +41,7 @@ Begriffe, die die Oberfläche für Forschende einheitlich verwendet. Entstanden 
 | **Webhook** | eine Adresse eines Programms, der Askurious ein Ereignis einer Befragung (Teilnahme abgeschlossen, Datenerhebung beendet, Transkript fertig, Teilquote voll, neuer Kommentar in der Vorschau, Ergebnisbericht fertig) als signierte Meldung schickt, nie Antworten; angelegt unter „Export › Webhooks“ mit „Webhook anlegen“ | |
 | **KI-Agent**, **KI-Agenten-Schnittstelle** | ein KI-Programm außerhalb von Askurious, das über die KI-Agenten-Schnittstelle (MCP, Adresse `/mcp`) mit einem Programmzugang Befragungen liest und Entwürfe bearbeitet (app/mcp.py, app/agent_tools.py); seine Schritte stehen im Verlauf als „KI-Agent (Token „…“)“ | |
 | **Probelauf** | ein schreibender Aufruf eines Programms oder KI-Agenten mit `dry_run`: dieselbe Funktion mit denselben Prüfungen, danach zurückgerollt, ohne Rückgängig-Schritt; im Protokoll „Probelauf“ (app/agent_tools.py) | |
+| **Version** (Programmzugänge) | der Stand eines Entwurfs, Elements, Leitfadens, Dashboards oder einer Quote, den ein Lesen über `/api/v1` oder MCP nennt (`version`, `ETag`); eine Änderung mit `if_version` bzw. `If-Match` gilt nur, solange er noch stimmt (app/api_versions.py) | |
 | **Programme mit Anmeldung (OAuth)** | Programme, die Personen zur Anmeldung zu Askurious schicken und so einen Programmzugang in deren Namen bekommen; registriert oder per Domain zugelassen von den Admins der Plattform unter Administration › Server | |
 | **Kontonummer** | die laufende Nummer der ersten zwölf Konten auf der Seite „Konto“ (UI/UX-Audit 16.10.2026, 22) | Karteikartennummer |
 | **Testdurchlauf** | ein Durchgang in der Vorschau (oder über einen Pretest-Link); gespeichert mit `source = test` | Testlauf, Testläufe, Testdaten, Testphase |
@@ -219,6 +220,7 @@ Die Oberfläche für Forschende und Admins gibt es auch auf Englisch (Konto › 
 | Webhook, Webhook anlegen | webhook, create webhook | |
 | KI-Agent, KI-Agenten-Schnittstelle | AI agent, AI agent interface | |
 | Probelauf | dry run | |
+| Version (Programmzugänge) | version | |
 | Programme mit Anmeldung (OAuth) | programs with sign-in (OAuth) | |
 | Testdurchlauf | test run | test data |
 | Durchgang | run | |

@@ -2,7 +2,7 @@
 (DDI, CDIF), the state of fieldwork and the participation link (scope "surveys:read"; api-konzept.md E6)."""
 from flask import Response, g, jsonify, request
 
-from app import api_queries
+from app import api_queries, edit_guard
 from app.api import base as api
 from app.api.base import bp
 from app.api.registry import PAGING, SURVEY_ID, Mcp, Param, doc
@@ -10,10 +10,13 @@ from app.extensions import db
 from app.lang import de_en
 
 
-def _send_back(response):
+def _send_back(response, version=None):
     """The answer of a route of this module: the token's last use and the request counted against its limits
-    (api.base._guard) are stored with it, at the end of the request's transaction."""
+    (api.base._guard) are stored with it, at the end of the request's transaction. With a version it carries the
+    ETag a later If-Match names (API concept E3)."""
     db.session.commit()
+    if version is not None:
+        response.headers["ETag"] = edit_guard.version_etag(version)
     return response
 
 
@@ -47,7 +50,7 @@ def questionnaire(survey_id):
         body = api_queries.questionnaire(found, with_files=request.args.get("files") != "0")
     except transfer.Refused as e:
         raise api.Problem(413 if isinstance(e, transfer.ExportTooLarge) else 409, str(e))
-    return _send_back(Response(body, mimetype="application/json"))
+    return _send_back(Response(body, mimetype="application/json"), edit_guard.version_of_survey(found))
 
 
 @bp.get("/surveys/<sid:survey_id>/codebook")
@@ -84,7 +87,8 @@ def check(survey_id):
      "questions, postscript", (SURVEY_ID,), mcp=Mcp("get_guide", "Leitfaden lesen", "Read interview guide"))
 def guide(survey_id):
     try:
-        return _send_back(jsonify(api_queries.guide(api.survey(survey_id))))
+        found = api_queries.guide(api.survey(survey_id))
+        return _send_back(jsonify(found), found["version"])
     except LookupError:
         raise api.Problem(404, de_en("Diese Befragung ist kein Interviewleitfaden.",
                                      "This survey is not an interview guide.")) from None

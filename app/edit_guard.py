@@ -17,6 +17,7 @@ from datetime import timedelta
 from flask import g
 from flask_login import current_user
 
+from app import transfer
 from app.extensions import db, get_or_create
 from app.models import EditMark, utcnow
 from app.timeutil import to_local
@@ -312,3 +313,75 @@ def _last_agent(survey, after):
     ident = mark.key[len(AGENT_KEY):]
     name = _agent_names([ident]).get(ident)
     return (_agent_label(name), to_local(mark.saved_at).strftime("%H:%M")) if name else None
+
+
+# --- versions for programs and AI agents (API concept E3, concurrent editing) -----------------------------------------
+# Each read of a draft,
+# an element, an interview guide, a dashboard or a quota gives its version ("version"; /api/v1 also as ETag), and every
+# writing call takes the version it builds on (MCP "if_version", /api/v1 the header If-Match). If what it names changed in
+# between, nothing is changed: the call is refused with the current version (MCP: an error naming it; /api/v1: 412 with
+# the ETag), as the editor refuses a form whose `base` is no longer the saved one (check). Without a version
+# a call is carried out as before, so programs written before keep working.
+#
+# A version is a fingerprint of what the part's form edits, the same the editor compares: an element `item_state`, a
+# dashboard `board_state`; a survey (draft or guide) the survey file without files (transfer.dump), a quota its settings
+# and cells without the counters. The call names its part by the most specific number it gives: dashboard_id, quota_id,
+# item_id, else the survey.
+
+
+class VersionGone(LookupError):
+    """The part a call names is not (any more) in the survey."""
+
+
+def version_of_survey(survey):
+    return fingerprint(transfer.dump(survey, with_files=False))
+
+
+def version_of_item(item):
+    return item_state(item)
+
+
+def version_of_board(board):
+    return board_state(board)
+
+
+def version_of_quota(quota):
+    """The quota's settings and cells as its form edits them; the counters of the fieldwork are no change of it."""
+    return fingerprint(
+        quota.code, quota.name, quota.mode, quota.tolerance, quota.tolerance_pct, quota.no_cell, quota.hold_minutes,
+        quota.count_at, quota.pick, [(c.id, c.code, c.name, c.conds, c.target, c.closed) for c in quota.cells])
+
+
+def version_part(survey, values):
+    """What a call names: (kind, row) for the most specific of dashboard_id, quota_id, item_id in `values`, else
+    ("survey", survey). Raises Gone for a number that is not in this survey."""
+    if values.get("dashboard_id") is not None:
+        found = next((b for b in survey.boards if b.id == values["dashboard_id"]), None)
+        kind = "dashboard"
+    elif values.get("quota_id") is not None:
+        found = next((q for q in survey.quotas if q.id == values["quota_id"]), None)
+        kind = "quota"
+    elif values.get("item_id") is not None:
+        found = next((i for b in survey.blocks for i in b.items if i.id == values["item_id"]), None)
+        kind = "item"
+    else:
+        return "survey", survey
+    if found is None:
+        raise VersionGone(kind)
+    return kind, found
+
+
+def version_of(kind, row):
+    return {"survey": version_of_survey, "item": version_of_item, "dashboard": version_of_board, "quota": version_of_quota}[kind](row)
+
+
+def version_plain(given):
+    """A version as a program sends it: the ETag of If-Match ("W/" and the quotes left away), or the bare value."""
+    text = str(given or "").strip()
+    if text.startswith("W/"):
+        text = text[2:]
+    return text.strip('"')
+
+
+def version_etag(version):
+    return f'"{version}"'

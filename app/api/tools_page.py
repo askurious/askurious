@@ -32,6 +32,7 @@ from app import (
     api_queries,
     api_tokens,
     coding,
+    edit_guard,
     experimental,
     export,
     external,
@@ -77,6 +78,13 @@ DRY_RUN = Param("dry_run", "query", "boolean", "true: die Änderung nur probiere
                 "places of the questionnaire that would change")
 
 
+IF_MATCH = Param("If-Match", "header", "string", "die Version, auf der die Änderung aufbaut (ETag eines Lesens oder der "
+                 "letzten Änderung); hat sich das Genannte inzwischen geändert, ändert sich nichts und die Antwort ist "
+                 "412 mit der aktuellen Version", "the version the change builds on (ETag of a read or of the last "
+                 "change); if what it names changed in the meantime, nothing changes and the answer is 412 with the "
+                 "current version")
+
+
 def _query_params(found, names):
     """The arguments of a reading tool besides those of the path, as parameters of the query."""
     out = []
@@ -108,6 +116,8 @@ def _tool_doc(found, endpoint):
     made = method == "POST" and (found.name.startswith("add_") or found.name in ("insert_construct", "create_survey"))
     if "dry_run" in found.schema["properties"]:  # API concept E6: also as ?dry_run=true (a DELETE has no body)
         params += (DRY_RUN,)
+    if "if_version" in found.schema["properties"]:  # API concept E3: the version as the header If-Match
+        params += (IF_MATCH,)
     return Doc(endpoint, tag, found.scope, de, en, params, survey="survey_id" in names, methods=(method,),
                body="application/json" if props else None, extra={"description": found.description},
                mcp=Mcp(found.name, de, en), body_schema=body if props else None, status="201" if made else "200")
@@ -153,6 +163,9 @@ def _arguments(found, path):
         raise api.Problem(400, de_en("Der Rumpf muss ein JSON-Objekt sein.", "The body must be a JSON object."))
     if "dry_run" in request.args and "dry_run" in found.schema["properties"]:
         body = {**body, "dry_run": request.args["dry_run"] in ("1", "true")}
+    wanted = request.headers.get("If-Match", "").strip()
+    if wanted and wanted != "*" and "if_version" in found.schema["properties"]:  # API concept E3
+        body = {**body, "if_version": edit_guard.version_plain(wanted)}
     return body
 
 
@@ -173,6 +186,10 @@ def run_tool(found, path):
         raise api.Problem(403, de_en("Dieses Token darf das nicht (eine Liste von Befragungen legt keine neue an, und "
                                      "das Konto braucht das Recht dazu).", "This token may not do this (a token with "
                                      "a list of surveys creates no new one, and the account needs the right to).")) from None
+    except agent_tools.VersionConflict as e:  # changed since the version of If-Match: 412 with the current one (E3)
+        db.session.rollback()
+        raise api.Problem(412, str(e), headers={"ETag": edit_guard.version_etag(e.current)},
+                          extra={"version": e.current}) from None
     except agent_tools.ToolError as e:
         db.session.rollback()
         raise api.Problem(422, str(e)) from None
@@ -185,7 +202,10 @@ def _answer(result, endpoint):
     if picture is not None:
         return current_app.response_class(base64.b64decode(picture["data"]), mimetype=picture["mimeType"])
     made = DOCS[endpoint].status == "201" and not result.get("dry_run")  # a dry run made nothing (E6)
-    return jsonify({k: v for k, v in result.items() if not k.startswith("_")}), 201 if made else 200
+    response = jsonify({k: v for k, v in result.items() if not k.startswith("_")})
+    if isinstance(result.get("version"), str):  # the version of what was read or changed, for If-Match (E3)
+        response.headers["ETag"] = edit_guard.version_etag(result["version"])
+    return response, 201 if made else 200
 
 
 def _tool_route(found, endpoint):

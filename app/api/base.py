@@ -35,16 +35,17 @@ PROBLEM = "application/problem+json"
 class Problem(Exception):
     """An answer that refuses the request, as problem details (RFC 9457)."""
 
-    def __init__(self, status, detail, headers=None):
+    def __init__(self, status, detail, headers=None, extra=None):
         super().__init__(detail)
-        self.status, self.detail, self.headers = status, detail, headers or {}
+        self.status, self.detail, self.headers, self.extra = status, detail, headers or {}, extra or {}
 
 
-def problem(status, detail, headers=None):
+def problem(status, detail, headers=None, extra=None):
+    """extra: further members of the problem details (RFC 9457 allows them), e.g. the current "version" of a 412."""
     from werkzeug.http import HTTP_STATUS_CODES
 
     response = jsonify({"type": "about:blank", "title": HTTP_STATUS_CODES.get(status, "Error"), "status": status,
-                        "detail": detail})
+                        "detail": detail, **(extra or {})})
     response.status_code = status
     response.mimetype = PROBLEM
     response.headers["Cache-Control"] = "no-store"
@@ -55,7 +56,7 @@ def problem(status, detail, headers=None):
 
 @bp.errorhandler(Problem)
 def _problem(e):
-    return problem(e.status, e.detail, e.headers)
+    return problem(e.status, e.detail, e.headers, e.extra)
 
 
 @bp.errorhandler(HTTPException)

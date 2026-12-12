@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta
 from flask import current_app
 from markupsafe import Markup
 
-from app import background_jobs, conjoint_hb, export, maxdiff_hb, quality, results_store
+from app import background_jobs, conjoint_hb, edit_guard, export, maxdiff_hb, quality, results_store
 from app import results as res
 from app.extensions import db
 from app.models import BackgroundJob, Response, Survey, utcnow
@@ -472,7 +472,8 @@ def guide(survey):
     for which, block in interview.ordered_blocks(survey):
         parts.append({"part": which, "block_id": block.id, "title": block.title(),
                       "items": [_guide_row(survey, item, main) for item, main in interview.outline(block)]})
-    return {"survey_id": survey.id, "title": survey.title, "editable": survey.is_editable, "parts": parts}
+    return {"survey_id": survey.id, "title": survey.title, "editable": survey.is_editable, "parts": parts,
+            "version": edit_guard.version_of_survey(survey)}  # for if_version / If-Match (API concept E3)
 
 
 # --- the questionnaire ---------------------------------------------------------------------------------------------
@@ -547,7 +548,8 @@ def questionnaire(survey, for_ai=False, with_files=True):
                        "research_question": survey.research_question, "status": survey.status,
                        "editable": survey.is_editable, "kind": agent_kind(survey), "languages": list(survey.languages or []),
                        "default_language": survey.default_language},
-            "blocks": blocks, "flow": dumped["flow"], "design_check": findings(survey)}
+            "blocks": blocks, "flow": dumped["flow"], "design_check": findings(survey),
+            "version": edit_guard.version_of_survey(survey)}  # for if_version (API concept E3)
 
 
 # --- interviews ----------------------------------------------------------------------------------------------------
