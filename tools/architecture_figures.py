@@ -258,6 +258,7 @@ HOUSEKEEPING = {
     "security_log.sweep": "shortens the security log",
     "whisper_jobs.drain_cancels": "hands cancelled transcriptions on to whisper",
     "participant_cleanup.drain": "carries out the clean-up steps noted for participations",
+    "tool_downloads.sweep": "removes files of MCP links whose time is over",
 }
 
 ARIA_BACKGROUND = (

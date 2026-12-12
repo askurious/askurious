@@ -3,7 +3,7 @@ import os
 import time
 from pathlib import Path
 
-from app import create_app, lifecycle
+from app import create_app, lifecycle, tool_downloads
 
 HEARTBEAT = Path("/tmp/housekeeping-heartbeat")
 
@@ -25,7 +25,8 @@ def main():
                                    ("interview_transcribe.resume_stale", interview_transcribe.resume_stale),
                                    ("security_log.sweep", security_log.sweep),
                                    ("whisper_jobs.drain_cancels", whisper_jobs.drain_cancels),
-                                   ("participant_cleanup.drain", participant_cleanup.drain)):
+                                   ("participant_cleanup.drain", participant_cleanup.drain),
+                                   ("tool_downloads.sweep", tool_downloads.sweep)):
                     try:
                         step()
                     except Exception:

@@ -347,7 +347,7 @@ def _remember_contact(user, name):
     c.last_used_at = utcnow()
 
 
-def _add_member(survey, user, name="", affiliation="", role="admin"):
+def add_person(survey, user, name="", affiliation="", role="admin"):
     """`user` (an account, also a pending one: people_keys.account) into the survey's members, or None if it is one."""
     user = getattr(user, "_get_current_object", lambda: user)()  # current_user is a proxy
     if any(m.user_id == user.id for m in survey.members):

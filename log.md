@@ -8968,6 +8968,14 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - „Vorlage übernehmen …“: Dialog mit Vorlagen für Prolific (PROLIFIC_PID einmalig und Pflicht, STUDY_ID, SESSION_ID; Abschlusslink app.prolific.com/submissions/complete?cc= mit dem Code aus Prolific, auch für Screen-out), SurveyCircle, SurveySwap (Code oder Link) und Clickworker (Code). Daten in app/panel/pools.py, Ausfüllen in field.js; Vorhandenes nur nach Rückfrage ersetzt, danach automatisches Speichern mit Rückgängig.
 - Handbuch: Anleitung „Teilnehmende über Teilnahmebörsen gewinnen“ (guides.md de/en), field.md „Panel-Anbindung“; Glossar „Abschlusscode“, „Teilnahmebörse“.
 
+## 2026-12-12: Bereiche der Programmzugänge vereinheitlicht (PR 1–4)
+
+- PR 1 (#733): eine Bereichstabelle für /api/v1 und MCP (Inhalt × lesen/bearbeiten/anlegen, eigene Haken „Bilder erzeugen“ und KI-Weitergabe), alte Bereichsnamen als Aliase (api_tokens.ALIASES); Nutzungsbedingungen 2026-12-12.
+- PR 2 (#734): create_survey mit `kind` (Befragung, Tagebuch, Interviewleitfaden, Live-Sitzung) und Folien für Live-Sitzungen, wenn die Sitzung gerade nicht läuft.
+- PR 3 (#735): jedes schreibende MCP-Werkzeug auch als Anfrage unter /api/v1 (agent_tools rest=).
+- PR 4a (#736): jede Anfrage von /api/v1 auch als MCP-Werkzeug (app/api/tools_page.py); test_no_difference_between_rest_and_mcp hält beide Richtungen.
+- PR 4b: Angaben über Personen über MCP (Datensatz als JSON, CSV, R, SPSS, Ergebnistabellen; Transkripte, Kodierungen, REFI-QDA, Kategoriensystem; Tonaufnahmen) nur mit dem Haken „Antworten und Interviews an KI weitergeben“ (früher „Antworttexte zum Kodieren weitergeben“), nur echte Teilnahmen, Platzhalter statt Teilnahmenummern, Paradaten/Zeitpunkte/IP/URL-Parameter/Standort/PLZ/persönlicher Code/Sprachaufnahmen leer, Texte geschwärzt (ai_privacy.mask_text, mask_xml; export.AI_MASK). Datensatz nur nach eigener Bestätigung für den Empfänger „KI-Agent über MCP mit dem Datensatz“ (ai_access.AGENT_DATA, eigener Satz im Datenschutzhinweis der Teilnehmenden in allen Sprachen); Interviews nur, wenn eine Auswertung KI-Vorschläge erlaubt. Tonaufnahmen gehen ungeschwärzt; das sagen Haken-Hinweis, licence.md (Version 2026-12-12.2), Datenschutzerklärung und Datenschutzkonzept. REST behält seine Regeln.
+
 ## 2026-12-12: Transkription mit Cohere Transcribe 2
 
 - Anlass: Messung 2026-12-12 (Cohere 2B Q8_0: FLEURS de 2,52 %, Hörbuch 4,33 %, rund 9 min je Interviewstunde gegen rund 29 min mit WhisperX). Entscheidungen E4, E5, E7 von Ralf: Cohere 2B als GGUF Q8_0 über CrispASR v0.8.57 (Tag und Commit fest, im Image aus dem Quelltext gebaut) plus pyannote Community-1; Nano ersetzt „small“; Rechtstexte, Lizenzliste und Handbuch im selben PR.

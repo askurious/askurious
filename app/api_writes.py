@@ -1,4 +1,4 @@
-"""What the public interface /api/v1 writes, with the scope "drafts:write" (app/api/drafts_page.py; api-konzept.md E9):
+"""What the public interface /api/v1 writes (app/api/drafts_page.py; api-konzept.md E9; the scopes in its routes):
 a survey file or interview guide read in as a new draft, the translations of a draft, a transcript or a recording of an
 interview. Always through the same functions as the buttons of the pages (transfer.create, translations.save_texts,
 interview_transcribe.take_upload, the upload of a recording), never starting or stopping fieldwork, deleting, the

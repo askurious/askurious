@@ -30,28 +30,12 @@ def new():
     if request.method == "POST":
         lang = request.form.get("language", "de")
         lang = lang if lang in surveys.LANGUAGE_NAMES else "de"
-        key = request.form.get("template") if request.form.get("template") in interview.TEMPLATES else "leer"
         from app.timeutil import fmt
 
-        # unnamed: named in the researcher's language (UI/UX audit 2026-10-07, W116)
+        # unnamed: named in the researcher's language (UI/UX audit 2026-10-07, W116); on into the setup wizard
         title = (" ".join(request.form.get("title", "").split())[:300]
                  or de_en("Interviewleitfaden {d}", "Interview guide {d}", d=fmt(utcnow(), False, "en" if english() else "de")))
-        order = request.form.get("order") if request.form.get("order") in interview.ORDERS else "free"
-        st = {**interview.DEFAULTS, "template": key, "order": order,
-              "target": request.form.get("target") if request.form.get("target") in interview.TARGETS else "",
-              "mode": request.form.get("mode") if request.form.get("mode") in interview.MODES else "praesenz"}
-        from app import study_plan
-        from app.diary.base import _project_fields
-
-        # on into the setup wizard; the country of the study plan from the language (DDI)
-        survey = interview.new_guide(current_user, title, lang, st, request.form.get("research_question", ""),
-                                     study_plan.start_plan(request.form, lang))
-        _project_fields(survey, request.form)
-        surveys._add_member(survey, current_user, current_user.name)
-        db.session.flush()
-        short_when = interview.build_template(survey, key)
-        interview.set_state(survey, {**st, "short": short_when})
-        interview.reflow(survey)
+        survey = interview.create_guide(current_user, title, lang, request.form)
         db.session.commit()
         flash(de_en("Interviewleitfaden angelegt.", "Interview guide created."), "success")
         # on into the setup wizard; its overview offers the AI assistant (concept 7.3; Ralf 2026-10-27: no AI exit

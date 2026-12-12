@@ -231,7 +231,7 @@ def make_survey(form):
     if error:
         return None, error
     db.session.add(survey)
-    surveys._add_member(survey, current_user, current_user.name)
+    surveys.add_person(survey, current_user, current_user.name)
     from app.items.consent import ensure_consent_block
 
     if form.getlist("languages"):

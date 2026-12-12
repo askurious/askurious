@@ -2,7 +2,7 @@
 import re
 import secrets
 import string
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 EMAIL = re.compile(r"(?<![\w@])[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+", re.UNICODE)
@@ -22,6 +22,63 @@ def contact_details(text: str, replace: Callable[[str, str], str]) -> str:
 
 def redact(text: Any) -> str:
     return contact_details(text if isinstance(text, str) else "", lambda value, kind: f"[{kind}]")
+
+
+# --- data about persons for an AI agent (Ralf 2026-12-12: "MCP kann alles wie REST; Angaben über Personen nur mit dem
+# Haken, Hinweis an Teilnehmende und Schwärzung"; app/api/tools_page.py) ----------------------------------------------
+# The tool masks the texts of the data set (export.AI_MASK), transcripts, codings and their files with these. Not
+# anonymisation: a name nobody listed stays.
+
+NAME = "[NAME]"
+# a number, a date or a time of a data set: never a contact detail to mask (a phone number typed as an answer is not
+# one of these and is masked)
+NUMBER = re.compile(r"\s*(?:[-+]?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?"
+                    r"|\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?"
+                    r"|\d{1,2}[./]\d{1,2}[./]\d{2,4}(?: \d{1,2}:\d{2}(?::\d{2})?)?|\d{1,2}:\d{2}(?::\d{2})?)?\s*")
+
+
+def mask_text(text: Any, terms: Iterable[str] = (), keep_length: bool = False) -> str:
+    """`text` with e-mail and web addresses, phone numbers and IBANs replaced and the names `terms` (whole words,
+    whatever their case, the longest first) as [NAME]. keep_length: each replaced part as as many "*", so that the
+    places of coded passages in a file stay right (REFI-QDA)."""
+    text = text if isinstance(text, str) else ""
+    text = contact_details(text, (lambda value, kind: "*" * len(value)) if keep_length else
+                           (lambda value, kind: f"[{kind}]"))
+    for term in sorted({t for t in terms if t and len(t) >= 2}, key=len, reverse=True):
+        text = re.sub(r"(?<!\w)" + re.escape(term) + r"(?!\w)",
+                      (lambda m: "*" * len(m.group())) if keep_length else NAME, text, flags=re.IGNORECASE)
+    return text
+
+
+def mask_cell(value: Any, terms: Iterable[str] = ()) -> Any:
+    """A value of a data set as it goes to an AI agent: a text masked, a number or a date as it is."""
+    if not isinstance(value, str) or NUMBER.fullmatch(value):
+        return value
+    return mask_text(value, terms)
+
+
+def mask_values(found: Any, terms: Iterable[str] = ()) -> Any:
+    """Every text in a structure of JSON (dicts, lists) masked; numbers and keys stay."""
+    if isinstance(found, dict):
+        return {k: mask_values(v, terms) for k, v in found.items()}
+    if isinstance(found, list):
+        return [mask_values(v, terms) for v in found]
+    return mask_cell(found, terms)
+
+
+XML_TEXT = re.compile(r">([^<]+)<")
+XML_ATTR = re.compile(r'(\s)([\w:]+)="([^"]*)"')
+KEPT_ATTRS = re.compile(r"(?i).*(guid|position|id|date|time|version|type|color|href|xmlns.*)$")
+
+
+def mask_xml(data: bytes, terms: Iterable[str] = (), keep_length: bool = False) -> bytes:
+    """An XML file (REFI-QDA) with its texts and its readable attributes masked; ids, places and dates stay."""
+    terms = tuple(terms)
+    text = data.decode("utf-8")
+    text = XML_TEXT.sub(lambda m: ">" + mask_text(m.group(1), terms, keep_length) + "<", text)
+    text = XML_ATTR.sub(lambda m: m.group(0) if KEPT_ATTRS.fullmatch(m.group(2)) else
+                        f'{m.group(1)}{m.group(2)}="{mask_text(m.group(3), terms, keep_length)}"', text)
+    return text.encode("utf-8")
 
 
 class TranslationMask:

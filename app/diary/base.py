@@ -40,8 +40,10 @@ from zoneinfo import ZoneInfo
 from flask import current_app
 from markupsafe import Markup
 
+from app import flow, study_plan, wizard
 from app.diary import access as diary_access
 from app.extensions import db
+from app.items.consent import ensure_consent_block
 from app.lang import de_en, english
 from app.models import CODE_ALPHABET, Block, Enrolment, Response, Survey, utcnow
 from app.timeutil import fmt_local
@@ -115,8 +117,6 @@ DIARY_TEMPLATES = {
 
 def diary_templates():
     """{key: (name, note)} of DIARY_TEMPLATES in the language of the page."""
-    from app.lang import english
-
     return {k: spec[1 if english() else 0] for k, spec in DIARY_TEMPLATES.items()}
 
 
@@ -1105,10 +1105,6 @@ def move_in_part(survey, block, direction):
     """The editor's ↑/↓ in a diary study: the block moves in the flow until it has passed the next block of its own
     part, so that the arrows do something visible in its section; blocks of other parts in between do not count.
     Returns False (and leaves the flow as it was) at the edge of the part or of its flow group."""
-    import copy
-
-    from app import flow
-
     ids = blocks_of(survey, part_of(block))
     order = lambda: [b for b in flow.block_order(flow.tree(survey)) if b in ids]
     start, original = order(), copy.deepcopy(survey.flow)
@@ -1941,7 +1937,7 @@ def sweep(now=None):
     return gone
 
 
-def _project_fields(survey, form):
+def project_fields(survey, form):
     """Description, project, keywords and topic of the first step (the questionnaire's fields, surveys.apply_project),
     without its check of the title: a diary survey or guide gets a title of its own when left empty."""
     from werkzeug.datastructures import MultiDict
@@ -2196,11 +2192,34 @@ def new_study(user, title, lang, sampling, plan, form):
     survey = Survey(title=title, created_by_id=user.id, languages=[lang], default_language=lang, sampling=sampling,
                     repeat_marker=False, setup_step="studienplan")
     survey.study_plan = plan
-    _project_fields(survey, form)
+    project_fields(survey, form)
     if "join" in form:  # the question "Beitreten" of the blank form; a template joins with the shared code
         survey.sampling = {**survey.sampling, **join_settings(form, survey.sampling)}
     db.session.add(survey)
     return survey
+
+
+def create_study(user, title, lang, form, template=None):
+    """A new diary study as "Neue Tagebuchstudie" makes it (diary.new, the MCP tool create_survey with kind diary):
+    the schedule of DIARY_TEMPLATES[template] or the defaults, `user` as its admin, the consent, age and gender in
+    the entry survey and an exit survey when `form` ticks them (a template always), the short survey "Moment", and
+    personal codes when only invited people take part. (survey, the codes made); the caller commits."""
+    from app import surveys
+
+    survey = new_study(user, title, lang, from_template(template, lang) if template else defaults(lang),
+                       study_plan.start_plan(form, lang), form)
+    surveys.add_person(survey, user, user.name)
+    ensure_consent_block(survey, user)
+    # two ticks on the page, both on (Ralf, 2026-10-11): age and gender once in the entry survey, and an exit
+    # survey with one open question; the short survey "Moment" asks only how the person feels
+    if form.get("demographics") or template:
+        wizard.add_demographics(survey)
+    add_mood_part(survey, lang)
+    if form.get("exit") or template:
+        add_exit_part(survey, lang)
+    db.session.flush()
+    flow.normalize(survey)
+    return survey, make_invites(survey, _int(form.get("persons"), 20, 1, 500)) if invite_only(survey) else []
 
 
 def add_mood_part(survey, lang):

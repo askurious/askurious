@@ -62,6 +62,25 @@ def version():
 # entries since then above the text, each with links to its sections (#abschnitt-N, the headings of licence.md and
 # terms_en.html). A new "Version:" line in licence.md needs its entry here (tests/ui/test_frame_account_admin.py).
 CHANGES = (
+    ("2026-12-12.3", "Dienste Dritter (Abschnitt 6): Mit dem Haken „Antworten und Interviews an KI weitergeben“ gibt "
+                     "die Plattform einem KI-Agenten auch den Ergebnisbericht als PDF, nicht bei Befragungen mit "
+                     "lizenzierten Instrumenten.",
+     "Third-party services (section 6): with the tick “pass answers and interviews to AI” the platform also gives an AI "
+     "agent the results report as PDF, not for surveys with licensed instruments.", (6,)),
+    ("2026-12-12.2", "Dienste Dritter (Abschnitt 6): Mit dem Haken „Antworten und Interviews an KI weitergeben“ gibt "
+                     "die Plattform einem KI-Agenten auch den Datensatz, Transkripte und Kodierungen, geschwärzt und "
+                     "ohne Teilnahmenummern, und mit „Tonaufnahmen lesen“ Tonaufnahmen, die sich nicht schwärzen lassen; "
+                     "nur wo die Teilnehmenden informiert sind.",
+     "Third-party services (section 6): with the tick “pass answers and interviews to AI” the platform also gives an AI "
+     "agent the data set, transcripts and codings, masked and without participation numbers, and with “read audio "
+     "recordings” recordings, which cannot be masked; only where the participants were told.", (6,)),
+    ("2026-12-12", "Dienste Dritter (Abschnitt 6): Programmzugänge und KI-Agenten-Schnittstelle in einem Absatz: Dieselben "
+                   "Bereiche gelten für Skripte über /api/v1 und KI-Agenten über MCP (lesen, bearbeiten und anlegen je "
+                   "Inhalt; eigene Haken für „Bilder erzeugen“ und „Antworttexte zum Kodieren weitergeben“); bestehende "
+                   "Tokens behalten, was sie konnten.",
+     "Third-party services (section 6): program access and the AI agent interface in one paragraph: the same scopes "
+     "hold for scripts through /api/v1 and AI agents through MCP (read, edit and create per content; ticks of their own "
+     "for “generate images” and “pass on answer texts for coding”); existing tokens keep what they could do.", (6,)),
     ("2026-12-03", "Dienste Dritter (Abschnitt 6): Die KI-Agenten-Schnittstelle steht allen offen und liest auch Übersetzungen, Codebücher, "
                    "den Stand der Datenerhebung und, mit dem Bereich „Daten lesen“, die Ergebnisse je Frage in Zahlen "
                    "(unter 5 als „< 5“), Antworten einzelner Teilnehmender nur mit einem eigenen Bereich zum Kodieren, "

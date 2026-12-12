@@ -356,7 +356,7 @@ def _sim_part(survey, item_id, kept, run, f):
         data = res.compute(survey, f["sources"], f["all"], f["drop"], f["speeder"], f["speed_real"], only={item_id},
                            weighted=f["weighted"])
     entry = next((e for e in data.get("items") or [] if e.get("item") is not None and e["item"].id == item_id), None)
-    part = simulator._part(entry) if entry else None
+    part = simulator.part_of(entry) if entry else None
     if part is None or entry["item"].type not in simulator.TYPES:
         abort(404)
     item = entry["item"]

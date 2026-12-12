@@ -8,7 +8,7 @@ addresses keep their endpoint names, which the description of the interface name
 from flask import Blueprint, current_app, g, jsonify, request
 from flask import Response as FlaskResponse
 
-from app import api_tokens, audit, brand, heavy, limits, oauth
+from app import api_tokens, audit, brand, heavy, limits, oauth, results_pdf
 from app.api.registry import POOL, SEP, SURVEY_ID, Param, doc
 from app.extensions import db
 from app.lang import de_en
@@ -42,6 +42,9 @@ def _authorised(survey_id):
     if origin and _origin_of(origin) != _origin_of(request.host_url):  # as the rest of /api/v1 (app/api/base.py)
         return _refuse(403, de_en("Abrufe von Seiten anderer Adressen sind nicht erlaubt.",
                                   "Requests from pages of other addresses are not allowed."))
+    tool = g.get("tool_token")  # an MCP tool runs this request for its agent's token (app/api/tools_page.py)
+    if tool is not None:
+        return _token_checks(survey_id, tool, api_tokens.owner_of(tool))
     scheme, _, value = request.headers.get("Authorization", "").partition(" ")
     return _programme_access(survey_id, value.strip() if scheme.lower() == "bearer" else "")
 
@@ -74,12 +77,17 @@ def _programme_access(survey_id, value):
         return _refuse(401, de_en("Das Token ist abgelaufen; unter „Konto › Verbindungen“ lässt sich ein neues anlegen.",
                                   "The token has expired; a new one can be created under “Account › Connections”."))
     if oauth.bound_elsewhere(row, brand.public_base(), "/api/v1"):
-        # a token a program asked for /mcp only (RFC 8707): an AI agent gets aggregates there, never the data set
+        # a token a program asked for /mcp only (RFC 8707): there its tools give the data set masked (tools_page)
         return _refuse(401, de_en("Dieses Token gilt nicht für /api/v1.", "This token does not hold for /api/v1."))
+    return _token_checks(survey_id, row, owner)
+
+
+def _token_checks(survey_id, row, owner):
+    """What a token of the program access must have for a download of this survey, by either way."""
     refused = api_tokens.owner_refusal(owner)
     if refused:
         return _refuse(403, refused)
-    if "data:read" not in (row.scopes or ()):
+    if not api_tokens.has(row.scopes, "data:read"):
         return _refuse(403, de_en("Diesem Token fehlt der Bereich „data:read“.", "This token lacks the scope “data:read”."))
     survey = db.session.get(Survey, survey_id)
     if survey is None or survey.live is not None:  # a live vote has an export of its own
@@ -139,6 +147,11 @@ def _file(survey_id, kind):
         sep = "semicolon" if request.args.get("sep") == "semicolon" else "comma"
         body = results_tables.build(survey, ui="en" if request.args.get("lang") == "en" else "de", separator=sep, page=False)
         mimetype, name = "application/zip", results_tables.filename(survey)
+    elif kind == "report":
+        # the results report as PDF (app/results_pdf.py), as the button beside the tables: aggregates of the saved data
+        # pool, no free texts; without the parts read from the results page of a signed-in person (page=False)
+        body = results_pdf.build(survey, ui="en" if request.args.get("lang") == "en" else "de", page=False)
+        mimetype, name = "application/pdf", results_pdf.filename(survey)
     elif kind == "rds":
         body, mimetype, name = rds_body(survey, pool, scales, standard), "application/octet-stream", export.filename(survey, "r")[:-4] + ".rds"
     else:
@@ -194,3 +207,14 @@ def api_codebook(survey_id):
 def api_results(survey_id):
     """The results tables (app/results_tables.py): aggregates of the saved data pool, as the button beside the report."""
     return _file(survey_id, "results")
+
+
+@bp.route("/api/v1/surveys/<sid:survey_id>/results/report.pdf")
+@doc("data", "data:read", "Der Ergebnisbericht des gespeicherten Datenpools als PDF nach APA 7: Stichprobe und jede "
+     "Frage zusammengefasst, keine Freitexte; eine große Befragung wird als Auftrag berechnet",
+     "The results report of the saved data pool as PDF after APA 7: the sample and every question summarised, no free "
+     "texts; a large survey is computed as a job",
+     (SURVEY_ID, Param("lang", "query", "string", "Sprache des Berichts", "language of the report", enum=("de", "en"))),
+     media=("application/pdf",), large=True, endpoint="data_access.api_report")
+def api_report(survey_id):
+    return _file(survey_id, "report")

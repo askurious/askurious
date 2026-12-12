@@ -47,8 +47,10 @@ ACTIONS = {
     "data_access.api_rds": "Datenexport .rds (Token)",
     "data_access.api_codebook": "Codebuch (Token)",
     "data_access.api_results": "Ergebnistabellen (Token)",
+    "data_access.api_report": "Ergebnisbericht PDF (Token)",
     # the AI agent interface (app/mcp.py, app/api_tokens.py): every tool call of an agent, with tool and token
     "mcp.endpoint": "Agenten-Zugriff",
+    "mcp.file": "Agenten-Zugriff: Datei abgeholt",
     "api_tokens.create": "Programmzugang: Token angelegt",
     "api_tokens.revoke": "Programmzugang: Token widerrufen",
     "webhooks.create": "Webhook angelegt",
@@ -133,7 +135,9 @@ ACTIONS_EN = {
     "data_access.api_rds": "Data export .rds (token)",
     "data_access.api_codebook": "Codebook (token)",
     "data_access.api_results": "Results tables (token)",
+    "data_access.api_report": "Results report PDF (token)",
     "mcp.endpoint": "Agent access",
+    "mcp.file": "Agent access: file fetched",
     "api_tokens.create": "Program access: token created",
     "api_tokens.revoke": "Program access: token revoked",
     "webhooks.create": "Webhook created",
@@ -229,7 +233,8 @@ def log_who(stored):
 # (app/platform_erase.py) once it is done
 ON_SUCCESS = ("accounts.delete_own", "surveys.results_panel", "admin.account", "admin.group_action", "admin.platform_erase",
               "data_access.api_csv", "data_access.api_rds", "data_access.api_codebook", "data_access.api_results",
-              "mcp.endpoint", "api_tokens.create", "api_tokens.revoke",
+              "data_access.api_report",
+              "mcp.endpoint", "mcp.file", "api_tokens.create", "api_tokens.revoke",
               "webhooks.create", "webhooks.delete", "oauth.approve")
 # form fields that are worth a word in the detail; nothing else of the request is written down
 DETAIL_FIELDS = ("orcid", "role", "action", "kind", "target", "group", "source", "all", "fmt", "sep", "feature", "state",

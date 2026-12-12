@@ -753,10 +753,11 @@ def connections_page(new_api_token=None):
     if new_api_token and new_api_token.get("agent"):
         new_api_token["command"] = api_tokens.setup_command(new_api_token["value"])
     ai_row = ai_access.row(current_user)
+    offered = api_tokens.offered(current_user)
     return render_template("accounts/connections.html", zenodo=zenodo,
                            api_tokens=api_tokens.listing(current_user), new_api_token=new_api_token,
-                           api_scopes=[(s, api_tokens.scope_label(s), api_tokens.scope_hint(s))
-                                       for s in api_tokens.offered(current_user)],
+                           api_matrix=api_tokens.matrix(offered, ticked=(api_tokens.READ,)),
+                           api_extras=api_tokens.extras(offered),
                            api_surveys=api_tokens.choosable(current_user), api_mod=api_tokens,
                            api_off=api_tokens.org_off(current_user),
                            agent_on=agent_on, agent_url=api_tokens.endpoint_url() if agent_on else "",

@@ -3,6 +3,7 @@ import time
 
 from flask import Blueprint, abort, url_for
 
+from app import flow, surveys
 from app.digits import is_whole
 from app.extensions import db, json_given
 from app.lang import de_en, english
@@ -437,4 +438,14 @@ def new_vote(user, title, lang):
                     image_style={"key": "watercolor", "custom": ""}, show_progress=False, setup_step="frage")
     db.session.add(survey)
     survey.blocks.append(Block(position=0, titles={lang: "Block 1"}))
+    return survey
+
+
+def create_vote(user, title, lang):
+    """A new live vote as "Neue Live-Abstimmung" makes it (live.new, the MCP tool create_survey with kind live_poll):
+    `user` as its admin, one empty block, the flow in order. The caller commits."""
+    survey = new_vote(user, title, lang)
+    surveys.add_person(survey, user, user.name)
+    db.session.flush()
+    flow.normalize(survey)
     return survey

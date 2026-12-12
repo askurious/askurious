@@ -8,6 +8,7 @@ Separator "comma" writes decimal points (R, Python, SPSS); "semicolon" writes de
 import csv
 import io
 import re
+from contextvars import ContextVar
 from datetime import datetime, timezone
 
 from app import constructs, item_condition, item_jump, storage, theme, units
@@ -928,6 +929,12 @@ def _responses(survey, include_incomplete, sources):
     return list(db.session.scalars(query))
 
 
+# While an MCP tool gives the data set to an AI agent (app/api/tools_page.py), the rows of every export of this request
+# go through its function first: placeholders instead of the numbers of a participation, what points to a person left
+# out, texts masked (Ralf 2026-12-12). It runs in this process: a tool refuses a data set that would be a job.
+AI_MASK = ContextVar("ai_mask", default=None)
+
+
 class Table(list):
     """The rows of rows(): a list of dicts, which also knows the participations it was built from and keeps
     what an analysis derived from it. The results page reads the participations once; the choice models used
@@ -962,9 +969,11 @@ def rows(survey, include_incomplete=False, sources=("real",), speeder=None, spee
                "speed_real": speed_real, "speed_sources": speed_sources, "with_hb": with_hb,
                "drop_speeders": drop_speeders, "with_quality": with_quality, "scales": scales, "standard": standard}
     with export_plan():
-        return export_tables.table(survey, options, lambda: _rows(
+        table = export_tables.table(survey, options, lambda: _rows(
             survey, include_incomplete, sources, speeder, speed_real, speed_sources, with_hb, progress,
             drop_speeders, with_quality, scales, standard))
+    masked = AI_MASK.get()
+    return table if masked is None else masked(survey, table)
 
 
 def _rows(survey, include_incomplete=False, sources=("real",), speeder=None, speed_real=True,

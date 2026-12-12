@@ -442,10 +442,10 @@ THIRD = {
 # third countries the researchers choose themselves: no switch of this server
 CHOSEN_THIRD = {
     "agent": ("Möglich: der KI-Anbieter, den Forschende für ihren KI-Agenten wählen (oft in den USA); mit Antworttexten "
-              "und Transkripten nur mit dem Bereich agent:data und nur bei Befragungen, deren Teilnehmende darüber "
+              "und Transkripten nur mit dem Bereich texts:ai und nur bei Befragungen, deren Teilnehmende darüber "
               "informiert sind. Verantwortlich sind die Forschenden (Nutzungsbedingungen Abschnitt 6).",
               "Possible: the AI provider researchers choose for their AI agent (often in the USA); with answer texts "
-              "and transcripts only with the scope agent:data and only for surveys whose participants were told. The "
+              "and transcripts only with the scope texts:ai and only for surveys whose participants were told. The "
               "researchers are responsible (terms of use section 6)."),
 }
 
@@ -621,20 +621,20 @@ def _services():
                  "data": de_en("Aufbau und Texte der Fragebögen, die das Token erreicht (ohne Antworten und ohne "
                                "lizenzpflichtige Wortlaute); in Entwürfen Änderungen des Agenten. Der Agent der Person ruft "
                                "ab; die Plattform schickt von sich aus nichts an ein Modell, nur beim Erzeugen eines Bildes "
-                               "den Bild-Prompt an den Bilddienst der Plattform, wie der Knopf im Editor. Mit dem Bereich agent:data "
+                               "den Bild-Prompt an den Bilddienst der Plattform, wie der Knopf im Editor. Mit dem Bereich texts:ai "
                                "(experimentell) auch offene Antworten und geprüfte Transkripte, geschwärzt, wo die "
                                "Teilnehmenden informiert sind.",
                                "Structure and texts of the questionnaires the token reaches (without answers and without "
                                "licensed wordings); in drafts the agent's changes. The person's agent fetches; the "
                                "platform sends nothing to a model on its own, only the image prompt to the platform's "
                                "image service when an image is generated, as the button in the editor does. With the scope "
-                               "agent:data (experimental) also open answers and checked transcripts, masked, where the "
+                               "texts:ai (experimental) also open answers and checked transcripts, masked, where the "
                                "participants were told."),
                  "who": de_en("Forschende (ihr Agent)", "Researchers (their agent)"),
                  "switch": de_en("für alle, Token auf „Konto › Verbindungen“; Antworttexte nur mit experimentell „agent“ "
-                                 "und dem Bereich agent:data", "for everyone, token on “Account › Connections”; answer "
-                                 "texts only with experimental “agent” and the scope agent:data"),
-                 # the interface is on for everyone; the words name where the coding help (agent:data) is on
+                                 "und dem Bereich texts:ai", "for everyone, token on “Account › Connections”; answer "
+                                 "texts only with experimental “agent” and the scope texts:ai"),
+                 # the interface is on for everyone; the words name where the coding help (texts:ai) is on
                  "state": (True, de_en("an für alle; Kodierhilfe mit Antworttexten: {t}",
                                        "on for everyone; coding help with answer texts: {t}", t=agent_text or "-")),
                  "where": de_en("Je nach Wahl der Person; in ihrer Verantwortung (Nutzungsbedingungen Abschnitt 6)",
@@ -871,7 +871,7 @@ def risks():
          de_en("Zwei Kriterien: DSFA in Anlage 1; vor einer breiten Freigabe mit der datenschutzbeauftragten Person "
                "abstimmen.", "Two criteria: impact assessment in appendix 1; agree it with the data protection officer "
                "before the feature is granted widely.")),
-        (de_en("Kodierhilfe über einen KI-Agenten (agent:data)", "Coding help through an AI agent (agent:data)"),
+        (de_en("Kodierhilfe über einen KI-Agenten (texts:ai)", "Coding help through an AI agent (texts:ai)"),
          de_en("neue Technologie; Freitexte und Transkripte können vertraulich sein; Drittland nach Wahl der "
                "Forschenden", "new technology; free texts and transcripts may be sensitive; third country of the "
                "researchers' choice"),

@@ -26,6 +26,8 @@ State: {"template", "target", "mode", "order": "free" | "linear", "short": "afte
 """
 from flask import g, render_template
 
+from app import study_plan, surveys
+from app.diary import base as diary_base
 from app.extensions import db
 from app.lang import de_en, english
 from app.models import Block, Item, Survey
@@ -781,6 +783,25 @@ def new_guide(user, title, lang, st, research_question, plan):
                     setup_step="studienplan")
     survey.study_plan = plan
     db.session.add(survey)
+    return survey
+
+
+def create_guide(user, title, lang, form):
+    """A new interview guide as the form "Neuer Interviewleitfaden" makes it (interview.new, the MCP tool create_survey
+    with kind interview_guide): template, order, target group and mode from `form` (unknown values: the defaults),
+    the research question and the project fields, `user` as its admin, the template's topic blocks built. The caller
+    commits."""
+    key = form.get("template") if form.get("template") in TEMPLATES else "leer"
+    st = {**DEFAULTS, "template": key, "order": form.get("order") if form.get("order") in ORDERS else "free",
+          "target": form.get("target") if form.get("target") in TARGETS else "",
+          "mode": form.get("mode") if form.get("mode") in MODES else "praesenz"}
+    survey = new_guide(user, title, lang, st, form.get("research_question", ""), study_plan.start_plan(form, lang))
+    diary_base.project_fields(survey, form)
+    surveys.add_person(survey, user, user.name)
+    db.session.flush()
+    short_when = build_template(survey, key)
+    set_state(survey, {**st, "short": short_when})
+    reflow(survey)
     return survey
 
 

@@ -979,7 +979,8 @@ def ai_recipients(survey):
     from app import ai_access
 
     found = ai_access.confirmations((survey.codings or {}).get(AI_OK))
-    names = [str(v.get("name") or "").strip() for k, v in found.items() if k not in (ai_access.PLATFORM, ai_access.AGENT)]
+    names = [str(v.get("name") or "").strip() for k, v in found.items()
+             if k not in (ai_access.PLATFORM, ai_access.AGENT, ai_access.AGENT_DATA)]
     return [n for n in names if n], ai_access.PLATFORM in found
 
 
@@ -988,7 +989,28 @@ def ai_notice(lang, own=False, to=None, agent=False):
     they use the AI help: what goes where, for what, and how long it is kept (German or English). `own`: over the
     researcher's own key (app/ai_access.py): their provider is named, and what it keeps is left to its terms, since
     the OpenAI facts do not hold for it. `to`: the name of another own access (ai_access.recipient of a team member).
-    `agent`: an AI agent of the researchers through MCP (ai_access.AGENT), whose AI provider may be outside the EU."""
+    `agent`: an AI agent of the researchers through MCP (ai_access.AGENT), whose AI provider may be outside the EU;
+    "data": the same agent with the whole data set, masked (ai_access.AGENT_DATA)."""
+    if agent == "data":
+        return {
+            "de": "Auswertung mit einem KI-Agenten: Ihre Antworten (der Datensatz der Befragung, auch Freitexte) können "
+                  "für die Auswertung an einen KI-Agenten übermittelt werden, den die Forschenden gewählt haben, und "
+                  "von dort an dessen KI-Anbieter, der seinen Sitz auch außerhalb der EU, etwa in den USA, haben kann; "
+                  "die Daten werden dann dorthin übermittelt. Übermittelt werden Ihre Antworten ohne Teilnahmenummer, "
+                  "Zeitpunkte, technische Angaben (Paradaten, IP-Angaben, URL-Parameter), Standort, Postleitzahl, "
+                  "persönlichen Code und Sprachaufnahmen; E-Mail-Adressen, Telefonnummern und Webadressen in Texten "
+                  "werden vorher unkenntlich gemacht. Ob der Anbieter sie speichert oder zum Training verwendet und wie "
+                  "lange er sie aufbewahrt, regeln seine Nutzungsbedingungen. Bitte schreiben Sie in offene Antworten "
+                  "keine Namen oder andere Angaben, die Sie oder andere erkennbar machen.",
+            "en": "Analysis with an AI agent: your answers (the data set of the survey, free text included) may be sent "
+                  "for the analysis to an AI agent the researchers chose, and from there to its AI provider, which may "
+                  "be based outside the EU, for instance in the USA; the data are then transferred there. Your answers "
+                  "are sent without your participation number, times, technical details (paradata, IP details, URL "
+                  "parameters), location, postcode, personal code and voice recordings; e-mail addresses, phone "
+                  "numbers and web addresses in texts are made unrecognisable first. Whether the provider stores them "
+                  "or uses them for training, and how long it keeps them, is set by its terms of use. Please do not "
+                  "write names or other details that make you or others identifiable in open answers.",
+        }[lang]
     if agent:
         return {
             "de": "Kategorisierung offener Antworten mit einem KI-Agenten: Ihre Antworten auf offene Fragen (Freitexte) "

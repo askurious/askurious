@@ -121,7 +121,7 @@ def _guard():
     refused = api_tokens.owner_refusal(owner)
     if refused:
         return problem(403, refused)
-    if spec.scope != "any" and spec.scope not in (row.scopes or ()):
+    if spec.scope != "any" and not api_tokens.has(row.scopes, spec.scope):  # names of before count as today's
         return problem(403, de_en("Diesem Token fehlt der Bereich „{s}“.", "This token lacks the scope “{s}”.",
                                   s=spec.scope), {"WWW-Authenticate": f'Bearer realm="askurious", '
                                                                        f'error="insufficient_scope", scope="{spec.scope}"'})

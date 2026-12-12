@@ -362,7 +362,7 @@ def api_choice(org_id):
 @autosave.aware
 def agent_data_choice(org_id):
     """Whether AI agents of the accounts at home here may read answer texts and transcripts for coding (the scope
-    agent:data, MCP concept E9): switched off, no token of them gets them, whatever it says."""
+    texts:ai, MCP concept E9): switched off, no token of them gets them, whatever it says."""
     from app import api_tokens
 
     org = g.org

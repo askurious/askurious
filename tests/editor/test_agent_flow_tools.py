@@ -119,7 +119,7 @@ def test_a_read_token_gets_no_images_tick(app, client, on):
 
     _create(client, scope="read", images="1")
     with app.app_context():
-        assert db.session.scalar(db.select(ApiToken.scopes)) == ["agent:read"]   # images need an edit scope
+        assert db.session.scalar(db.select(ApiToken.scopes)) == ["surveys:read"]   # images need an edit scope
 
 
 def test_update_survey_changes_only_what_is_given(app, client, on):
@@ -357,7 +357,7 @@ def test_the_endpoint_hands_a_picture_on_and_logs_the_image(app, client, on, ima
     with app.app_context():
         from app.models import ApiToken
 
-        assert db.session.scalar(db.select(ApiToken.scopes)) == ["agent:create", "agent:images"]
+        assert db.session.scalar(db.select(ApiToken.scopes)) == ["surveys:read", "surveys:write", "surveys:create", "images"]
     api = app.test_client()
     made = _tool(api, token, "add_block", survey_id=1).get_json()["result"]["structuredContent"]
     item = _tool(api, token, "add_item", survey_id=1, block_id=made["block_id"], type="image").get_json()["result"]

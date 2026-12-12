@@ -39,6 +39,7 @@ AREAS = {
     "security-log": "daily files of the security log (security_log.py)",
     "import_pending": "uploaded imports waiting for their confirmation (transfer.py)",
     "panel_paste": "pasted lists of a panel provider (panel/entry.py)",
+    "tool-downloads": "files too large for an answer through MCP, fetched once by link (tool_downloads.py)",
 }
 
 

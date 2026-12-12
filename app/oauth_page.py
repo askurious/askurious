@@ -4,7 +4,7 @@ admins is a block of Administration > Server (app/admin/oauth_page.py)."""
 from flask import Blueprint, jsonify, redirect, render_template, request
 from flask_login import current_user, login_required
 
-from app import audit, oauth
+from app import api_tokens, audit, oauth
 from app.extensions import csrf, db
 
 bp = Blueprint("oauth", __name__)
@@ -44,7 +44,7 @@ def resource_metadata_api():
 @login_required
 def authorize():
     """The page on which the person agrees (or not) that the program reads in their name."""
-    from app import accounts_web, api_tokens, brand
+    from app import accounts_web, brand
 
     again = accounts_web.need_fresh(request.full_path)
     if again:
@@ -58,8 +58,10 @@ def authorize():
     if api_tokens.org_off(current_user):
         return redirect(oauth.back(uri, error="access_denied", state=state))
     db.session.commit()  # a program named by its metadata document is kept as a row (oauth_clients.client_for)
-    return render_template("oauth/consent.html", client=found, scopes=[(s, api_tokens.scope_label(s)) for s in scopes
-                                                                      if s in api_tokens.offered(current_user, oauth=True)],
+    asked = [s for s in scopes if s in api_tokens.offered(current_user, oauth=True)]
+    # the same table as the dialog (E9), with a tick only where the program asked; answer texts unticked
+    return render_template("oauth/consent.html", client=found, scopes=asked,
+                           matrix=api_tokens.matrix(asked, ticked=asked), extras=api_tokens.extras(asked),
                            surveys=api_tokens.choosable(current_user), days=oauth.TOKEN_DAYS, resource=resource,
                            origin=oauth.origin_of(found))
 
@@ -77,7 +79,7 @@ def approve():
         found, uri, scopes, state, challenge, resource = oauth.check_request(request.args, brand.public_base())
     except oauth.Refused as e:
         return render_template("oauth/refused.html", reason=str(e)), 400
-    scopes = oauth.chosen(scopes, request.form.getlist("scope"))
+    scopes = oauth.chosen(scopes, api_tokens.expand(request.form.getlist("scope")))
     if request.form.get("answer") != "allow" or not scopes:
         return redirect(oauth.back(uri, error="access_denied", state=state))
     surveys = request.form.getlist("survey", type=int) if request.form.get("limit") == "1" else None

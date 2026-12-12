@@ -26,7 +26,9 @@ def check(name, result):
     assert isinstance(result, dict), f"{name}: the answer is no object"
     missing = [k for k in schema["required"] if k not in result]
     assert not missing, f"{name}: outputSchema requires {missing}"
-    unknown = sorted(set(result) - set(schema["properties"]))
+    unknown = [] if schema.get("additionalProperties") is True else sorted(set(result) - set(schema["properties"]))
     assert not unknown, f"{name}: keys not in its outputSchema: {unknown}"
     for key, value in result.items():
+        if key not in schema["properties"]:  # free keys (additionalProperties): the JSON a request answers
+            continue
         assert _fits(value, schema["properties"][key]), f"{name}.{key}: {value!r} is not {schema['properties'][key]}"

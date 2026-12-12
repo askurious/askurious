@@ -21,6 +21,7 @@ import secrets
 from datetime import timedelta
 from urllib.parse import urlencode, urlsplit
 
+from app.api.registry import DOCS
 from app.extensions import db
 from app.lang import de_en
 from app.models import OAuthClient, OAuthCode, once_hash, utcnow
@@ -56,7 +57,8 @@ def register(name, uris, scopes, by):
 
     name = " ".join((name or "").split())[:80]
     uris = [u.strip() for u in uris if u.strip()][:10]
-    scopes = [s for s in api_tokens.SCOPES if s in set(scopes or ()) and s not in api_tokens.OWN_ONLY]
+    asked = api_tokens.expand(scopes)  # a name of before is stored as today's
+    scopes = [s for s in api_tokens.SCOPES if s in asked and s not in api_tokens.OWN_ONLY]
     if not name or not uris or not scopes:
         raise Refused("invalid_request", de_en("Bitte Name, mindestens eine Rücksprungadresse und einen Bereich angeben.",
                                                "Please give a name, at least one redirect address and a scope."))
@@ -126,7 +128,9 @@ def set_active(row, active):
 def check_request(args, base):
     """(client, redirect_uri, scopes, state, challenge, resource) of an authorisation request. Raises Refused; with
     error "unsafe" when the program or the address is unknown, so the person must not be sent back there. A program
-    named by its metadata document that asks no scope gets "surveys:read"."""
+    named by its metadata document that asks no scope gets "surveys:read". The scopes asked and those the program
+    may ask (a registration of before may name the old ones) count in today's names (api_tokens.expand); the answer
+    names today's."""
     from app import api_tokens, oauth_clients
 
     try:
@@ -143,10 +147,13 @@ def check_request(args, base):
     if args.get("code_challenge_method") != "S256" or not 43 <= len(challenge) <= 128:
         raise Refused("invalid_request", "PKCE with code_challenge_method=S256 is required")
     asked = (args.get("scope") or "").split() or (["surveys:read"] if found.metadata_url else [])
-    # agent:data (answer texts for coding) only when asked by name, never as part of "everything the program may"
-    scopes = [s for s in found.scopes if s in asked] if asked else [s for s in found.scopes
-                                                                      if s != api_tokens.DATA_SCOPE]
-    if not scopes or (asked and set(asked) - set(found.scopes)):
+    may = api_tokens.expand(found.scopes)
+    wanted = api_tokens.expand(asked)
+    unknown = [s for s in asked if s not in api_tokens.SCOPES and s not in api_tokens.ALIASES]
+    # texts:ai (answer texts for coding; agent:data before) only when asked by name, never as part of "everything
+    # the program may"
+    scopes = [s for s in api_tokens.SCOPES if s in may and (s in wanted if asked else s != api_tokens.DATA_SCOPE)]
+    if not scopes or unknown or (asked and wanted - may):
         raise Refused("invalid_scope", de_en("Dieser Bereich ist für das Programm nicht freigegeben.",
                                              "This scope is not allowed for the program."))
     return found, uri, scopes, (args.get("state") or "")[:500], challenge, resource_of(base, args.get("resource"))
@@ -154,7 +161,7 @@ def check_request(args, base):
 
 def chosen(scopes, ticked):
     """The scopes the person left ticked on the consent page, of those the program asked for (probe 2026-12-03: a
-    program asks for all, and the person decides)."""
+    program asks for all, and the person decides). The page expands a former name first (api_tokens.expand)."""
     ticked = set(ticked)
     return [s for s in scopes if s in ticked]
 
@@ -217,7 +224,7 @@ def exchange(form):
     if refused:
         raise Refused("invalid_grant", refused)
     try:
-        # agent:data was asked by name and shown highlighted on the consent page (check_request)
+        # texts:ai was asked by name and shown highlighted on the consent page (check_request)
         token_row, token = api_tokens.make(user, found.name, row.scopes, row.surveys, TOKEN_DAYS, data_understood=True,
                                               oauth=True)
     except api_tokens.Refused as e:
@@ -240,16 +247,18 @@ def metadata(base):
     return {"issuer": base, "authorization_endpoint": base + "/oauth/authorize", "token_endpoint": base + "/oauth/token",
             "response_types_supported": ["code"], "grant_types_supported": ["authorization_code"],
             "code_challenge_methods_supported": ["S256"], "token_endpoint_auth_methods_supported": ["none"],
-            "scopes_supported": [s for s in api_tokens.SCOPES if s not in api_tokens.OWN_ONLY], "client_id_metadata_document_supported": True}
+            "scopes_supported": [s for s in api_tokens.SCOPES if s not in api_tokens.OWN_ONLY],
+            "client_id_metadata_document_supported": True}
 
 
 def resource_metadata(base, path):
-    """The description of a protected resource (RFC 9728): /mcp or /api/v1."""
+    """The description of a protected resource (RFC 9728): /mcp or /api/v1, each with the scopes its tools or its
+    requests need (today's names; the names of before are still taken)."""
     from app import api_tokens, brand
 
-    scopes = list(api_tokens.MCP_SCOPES) if path == "/mcp" else [s for s in api_tokens.SCOPES
-                                                                  if s not in (*api_tokens.AGENT_SCOPES,
-                                                                               *api_tokens.OWN_ONLY)]
+    used = {d.scope for d in DOCS.values()}
+    scopes = list(api_tokens.MCP_SCOPES) if path == "/mcp" else [s for s in api_tokens.SCOPES if s in used
+                                                                  and s not in api_tokens.OWN_ONLY]
     return {"resource": base + path, "authorization_servers": [base], "scopes_supported": scopes,
             "bearer_methods_supported": ["header"],
             "resource_name": f"{brand.name()} " + ("MCP" if path == "/mcp" else "API")}
