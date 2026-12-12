@@ -10,9 +10,9 @@ from app.lang import de_en
 from app.models import Contact, SurveyGroup, SurveyMember, User, UserLogin, WorkGroup
 from app.surveys.base import (
     ORCID_IN_TEXT,
-    _add_member,
     _back_to,
     _remember_contact,
+    add_person,
     bp,
     get_survey,
     make_showcase,
@@ -156,7 +156,7 @@ def add_member(survey_id):
     signed_up = known if known is not None and not known.pending else None
     affiliation = orgs.affiliation_of(signed_up) if signed_up is not None else ""  # the organisation, no institution
     user = people_keys.account(orcid, name)  # a pending account for an iD that never signed in
-    added = _add_member(survey, user, name, affiliation, role=role)
+    added = add_person(survey, user, name, affiliation, role=role)
     if added:
         _remember_contact(user, name)
         db.session.commit()
