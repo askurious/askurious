@@ -26,6 +26,7 @@ from werkzeug.exceptions import HTTPException
 
 from app import (
     agent_tools,
+    agent_tools_more,  # noqa: F401  its tools, before their requests are made below
     ai_access,
     ai_privacy,
     api_queries,
@@ -61,6 +62,8 @@ PATH_NAMES = {  # the parts of a path besides the survey
     "construct_key": ("Schlüssel des Konstrukts", "key of the construct"),
     "key": ("Schlüssel der Spalte mit offenen Antworten", "key of the column of open answers"),
     "project_id": ("Nummer der Auswertung", "number of the analysis"),
+    "comment_id": ("Nummer des Kommentars", "number of the comment"),
+    "quota_id": ("Nummer der Quote", "number of the quota"),
 }
 
 
