@@ -8,7 +8,7 @@ addresses keep their endpoint names, which the description of the interface name
 from flask import Blueprint, current_app, g, jsonify, request
 from flask import Response as FlaskResponse
 
-from app import api_tokens, audit, brand, heavy, limits, oauth
+from app import api_tokens, audit, brand, heavy, limits, oauth, results_pdf
 from app.api.registry import POOL, SEP, SURVEY_ID, Param, doc
 from app.extensions import db
 from app.lang import de_en
@@ -147,6 +147,11 @@ def _file(survey_id, kind):
         sep = "semicolon" if request.args.get("sep") == "semicolon" else "comma"
         body = results_tables.build(survey, ui="en" if request.args.get("lang") == "en" else "de", separator=sep, page=False)
         mimetype, name = "application/zip", results_tables.filename(survey)
+    elif kind == "report":
+        # the results report as PDF (app/results_pdf.py), as the button beside the tables: aggregates of the saved data
+        # pool, no free texts; without the parts read from the results page of a signed-in person (page=False)
+        body = results_pdf.build(survey, ui="en" if request.args.get("lang") == "en" else "de", page=False)
+        mimetype, name = "application/pdf", results_pdf.filename(survey)
     elif kind == "rds":
         body, mimetype, name = rds_body(survey, pool, scales, standard), "application/octet-stream", export.filename(survey, "r")[:-4] + ".rds"
     else:
@@ -202,3 +207,14 @@ def api_codebook(survey_id):
 def api_results(survey_id):
     """The results tables (app/results_tables.py): aggregates of the saved data pool, as the button beside the report."""
     return _file(survey_id, "results")
+
+
+@bp.route("/api/v1/surveys/<sid:survey_id>/results/report.pdf")
+@doc("data", "data:read", "Der Ergebnisbericht des gespeicherten Datenpools als PDF nach APA 7: Stichprobe und jede "
+     "Frage zusammengefasst, keine Freitexte; eine große Befragung wird als Auftrag berechnet",
+     "The results report of the saved data pool as PDF after APA 7: the sample and every question summarised, no free "
+     "texts; a large survey is computed as a job",
+     (SURVEY_ID, Param("lang", "query", "string", "Sprache des Berichts", "language of the report", enum=("de", "en"))),
+     media=("application/pdf",), large=True, endpoint="data_access.api_report")
+def api_report(survey_id):
+    return _file(survey_id, "report")

@@ -16,6 +16,9 @@ function, the same checks, through either door.
 - Market simulator (app/simulator.py): the shares of given products (CBC, ACBC, CVA) or statements (MaxDiff) from
   the kept results of the survey's data pool (api_queries.kept_summary, as get_results), with data:read; nothing is
   stored, and under MIN_PERSONS persons it answers no shares (the rule of small numbers of get_results).
+- Webhooks (app/webhooks.py): listed, made and removed by the admins of a survey with surveys:write, with the checks
+  of webhooks.make (address, events, at most MAX_PER_SURVEY); the key of the signature only in the answer that makes
+  it. The page asks for a fresh sign-in first; a token is its own proof of the person.
 """
 import json
 import math
@@ -23,7 +26,19 @@ import math
 from flask import g
 from werkzeug.datastructures import MultiDict
 
-from app import api_queries, comments, conditions, constructs, duplicate, kind_access, limits, power, quotas, simulator
+from app import (
+    api_queries,
+    comments,
+    conditions,
+    constructs,
+    duplicate,
+    kind_access,
+    limits,
+    power,
+    quotas,
+    simulator,
+    webhooks,
+)
 from app.agent_tools import (
     ANY,
     ARR,
@@ -46,7 +61,7 @@ from app.agent_tools import _editable as editable
 from app.agent_tools import _survey as survey_of
 from app.extensions import db
 from app.lang import de_en
-from app.models import PreviewComment
+from app.models import PreviewComment, Webhook
 from app.timeutil import to_local
 
 # --- comments of test runs -------------------------------------------------------------------------------------------
@@ -450,6 +465,59 @@ def simulate_market_shares(agent, args):
     return out
 
 
+# --- webhooks --------------------------------------------------------------------------------------------------------
+
+
+def _webhook(row):
+    return {"webhook_id": row.id, "url": row.url, "events": list(row.events or []), "active": bool(row.active),
+            "created": to_local(row.created_at).isoformat(timespec="minutes")}
+
+
+@tool("list_webhooks", "The webhooks of a survey: address, events and whether active; never their keys. Needs the "
+      "role admin in the survey. The events a webhook can name: " + ", ".join(webhooks.EVENTS) + ".",
+      {"survey_id": SURVEY_ID}, ["survey_id"], role="admin", scope="surveys:write", editor=True,
+      title=("Webhooks auflisten", "List webhooks"), rest=("GET", "/surveys/<sid:survey_id>/webhooks"))
+def list_webhooks(agent, args):
+    survey = survey_of(agent, args["survey_id"], "admin")
+    return {"survey_id": survey.id, "events": list(webhooks.EVENTS), "most": webhooks.MAX_PER_SURVEY,
+            "webhooks": [_webhook(w) for w in webhooks.listing(survey)]}
+
+
+@tool("add_webhook", "A new webhook of the survey, as under Export > Webhooks: when one of the events happens, the "
+      "platform sends a POST to the address with only the event, signed with HMAC-SHA256 (header "
+      "\"Askurious-Signature: t=…,v1=…\" over \"<timestamp>.<body>\"). url: https, port 443, no address inside a private "
+      "network or of this server. events: from " + ", ".join(webhooks.EVENTS) + ". The key of the signature is in "
+      "this answer only, once. At most " + str(webhooks.MAX_PER_SURVEY) + " per survey; needs the role admin.",
+      {"survey_id": SURVEY_ID, "url": {"type": "string"},
+       "events": {"type": "array", "items": {"type": "string", "enum": list(webhooks.EVENTS)}}},
+      ["survey_id", "url", "events"], role="admin", read_only=False, consequential=True,
+      title=("Webhook anlegen", "Create webhook"), rest=("POST", "/surveys/<sid:survey_id>/webhooks"))
+def add_webhook(agent, args):
+    survey = survey_of(agent, args["survey_id"], "admin")
+    try:
+        row, key = webhooks.make(survey, agent.user, args.get("url"), args.get("events") or [])
+    except webhooks.Refused as e:
+        raise ToolError(str(e)) from None
+    db.session.flush()
+    return {**_webhook(row), "secret": key,
+            "note": "Keep the key now: it is not shown again. Check the header Askurious-Signature with it and refuse "
+                    "timestamps older than " + str(webhooks.TOLERANCE) + " seconds."}
+
+
+@tool("delete_webhook", "Remove a webhook of the survey; its address gets no further notifications. Needs the role "
+      "admin.", {"survey_id": SURVEY_ID, "webhook_id": {"type": "integer"}}, ["survey_id", "webhook_id"],
+      role="admin", read_only=False, consequential=True, title=("Webhook entfernen", "Remove webhook"),
+      rest=("DELETE", "/surveys/<sid:survey_id>/webhooks/<int:webhook_id>"))
+def delete_webhook(agent, args):
+    survey = survey_of(agent, args["survey_id"], "admin")
+    row = db.session.get(Webhook, args["webhook_id"]) if isinstance(args.get("webhook_id"), int) else None
+    if row is None or row.survey_id != survey.id:
+        raise ToolError(de_en("Kein Webhook mit dieser Nummer in dieser Befragung.",
+                              "No webhook with this number in this survey."))
+    webhooks.remove(survey, row)
+    return {"webhook_id": args["webhook_id"], "deleted": True}
+
+
 NUM_OR_NONE = _kinds("number", "null")
 OUTPUTS = {
     "list_comments": answer({"survey_id": INT, "open": INT, "comments": ARR}),
@@ -467,6 +535,10 @@ OUTPUTS = {
                                      {"job": STR, "retry_after": INT_OR_NONE, "kind": STR, "basis": ANY,
                                       "persons": INT, "error": ANY, "notes": ARR, "attributes": ARR,
                                       "statements": ARR, "price": ANY, "none_offered": BOOL, "shares": ARR}),
+    "list_webhooks": answer({"survey_id": INT, "events": ARR, "most": INT, "webhooks": ARR}),
+    "add_webhook": answer({"webhook_id": INT, "url": STR, "events": ARR, "active": BOOL, "created": STR,
+                           "secret": STR, "note": STR}),
+    "delete_webhook": answer({"webhook_id": INT, "deleted": BOOL}),
 }
 for _name, _schema in OUTPUTS.items():
     TOOLS[_name].output = _schema

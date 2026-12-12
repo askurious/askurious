@@ -119,6 +119,12 @@ VERSIONS = {
         ("get", "/planning/sample-size"): ("plan_sample_size", ("analysis", "solve", "effect", "power", "alpha", "groups", "df", "sizes", "design_effect", "subgroup_share")),
         ("post", "/surveys/{survey_id}/simulator/{item_id}"): ("simulate_market_shares", ("survey_id", "item_id")),
     },
+    (1, 11): {  # the results report as PDF and webhooks (Ralf 2026-12-12, "wie empfohlen")
+        ("delete", "/surveys/{survey_id}/webhooks/{webhook_id}"): ("delete_webhook", ("survey_id", "webhook_id")),
+        ("get", "/surveys/{survey_id}/results/report.pdf"): ("data_access_api_report", ("survey_id", "lang")),
+        ("get", "/surveys/{survey_id}/webhooks"): ("list_webhooks", ("survey_id",)),
+        ("post", "/surveys/{survey_id}/webhooks"): ("add_webhook", ("survey_id",)),
+    },
 }
 
 

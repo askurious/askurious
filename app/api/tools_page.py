@@ -64,6 +64,7 @@ PATH_NAMES = {  # the parts of a path besides the survey
     "project_id": ("Nummer der Auswertung", "number of the analysis"),
     "comment_id": ("Nummer des Kommentars", "number of the comment"),
     "quota_id": ("Nummer der Quote", "number of the quota"),
+    "webhook_id": ("Nummer des Webhooks", "number of the webhook"),
 }
 
 
@@ -227,6 +228,8 @@ DATA = {
                      "Read the data set as SPSS file (masked)"),
     "data_access.api_results": ("get_results_tables", "Ergebnistabellen lesen (geschwärzt)",
                                 "Read the results tables (masked)"),
+    "data_access.api_report": ("get_results_report", "Ergebnisbericht als PDF lesen",
+                               "Read the results report as PDF"),
 }
 TRANSCRIPTS = {
     "api.transcript": ("get_transcript", "Transkript lesen (geschwärzt)", "Read a transcript (masked)"),
@@ -556,6 +559,13 @@ def _personal_tool(entry):
         _ai_ready(agent, survey, entry)
         if entry.endpoint in DATA:
             terms = _data_ready(survey)
+            if entry.endpoint == "data_access.api_report" and export.withheld(survey):
+                # the report prints the wording of every question; that of licensed instruments goes to an AI model
+                # only by name (agent_tools: Agent.door), so the report stays with the people of the survey
+                _refuse("Diese Befragung enthält lizenzierte Instrumente, deren Wortlaut nicht an KI-Modelle geht; den "
+                        "Bericht gibt es hier nicht. Die Ergebnisse je Frage liest get_results.", "This survey has "
+                        "licensed instruments whose wording does not go to AI models; the report is not given here. "
+                        "get_results reads the results per question.")
             if _as_job(survey):  # computed by the container "jobs" with the same checks and masks, then a link
                 found = agent_tools.start_data_job(agent, _token_of(agent).id, entry.mcp.name, args, survey)
                 if "download" in found:
