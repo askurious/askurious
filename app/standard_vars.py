@@ -18,6 +18,8 @@ import re
 from datetime import date
 from typing import Any
 
+from app.digits import is_whole
+
 CITATION = ("Schneider, S. L., Palm, L., Partsch, M. V., Ortmanns, V., & Müller, S. (2026). Soziodemographische "
             "Standardvariablen zur Output-Harmonisierung von Umfragedaten: Hintergrund und Validierungsergebnisse "
             "(Version 1.1). Zenodo. https://doi.org/10.5281/zenodo.18300602")
@@ -117,7 +119,7 @@ def _shown(item: Any, answers: dict[Any, Any], survey: Any) -> bool:
         return True
     from app import runtime
 
-    return runtime.shown(item, {int(k): v for k, v in answers.items() if str(k).isdigit()})
+    return runtime.shown(item, {int(k): v for k, v in answers.items() if is_whole(str(k))})
 
 
 def _plain(answer: Any) -> tuple[str | None, dict[str, Any]]:
@@ -150,7 +152,7 @@ def _hhsize(item: Any, answers: dict[str, Any], survey: Any) -> int:
     if chosen == "1":
         return 1
     typed = str(texts.get(chosen) or "").strip()  # "Mehrere Personen, und zwar: _ _"
-    return int(typed) if typed.isdigit() and 2 <= int(typed) <= 99 else NOT_CODABLE
+    return int(typed) if is_whole(typed) and 2 <= int(typed) <= 99 else NOT_CODABLE
 
 
 def _birth(item: Any, answers: dict[str, Any], survey: Any) -> tuple[int, int] | int:
@@ -192,7 +194,7 @@ def values(survey: Any, found: dict[str, Any], response: Any) -> dict[str, int]:
             if typed in (None, ""):
                 out[name] = NO_ANSWER if _shown(item, answers, survey) else NOT_APPLICABLE
             else:
-                out[name] = int(typed) if str(typed).strip().isdigit() else NOT_CODABLE
+                out[name] = int(typed) if is_whole(str(typed).strip()) else NOT_CODABLE
         elif name == "x_hhsize":
             out[name] = _hhsize(item, answers, survey)
         elif labels is None:

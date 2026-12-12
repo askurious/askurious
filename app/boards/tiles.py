@@ -41,6 +41,7 @@ from app.boards.base import (
     tile_min,
     view_name,
 )
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en, english
 from app.models import Response
@@ -809,7 +810,7 @@ def _level_means(item, aid, table, lang):
     people = [set() for _ in attrs[j]["levels"]]
     for r in table:
         for part in str(r.get(f"{node['code']}_order") or "").split("|"):
-            if part.isdigit() and int(part) in level_of:
+            if is_whole(part) and int(part) in level_of:
                 x = results._num(r.get(f"{item.code}_{part}"))
                 if x is not None:
                     values[level_of[int(part)]].append(x)

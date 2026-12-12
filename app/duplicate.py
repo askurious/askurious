@@ -31,6 +31,7 @@ import os
 import secrets
 
 from app import answer_lock, asset_rights, storage, transfer
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en, de_en_n
 from app.media import upload_folder
@@ -273,7 +274,7 @@ def _ref(ref, items, quotas):
         return f"{flow.STATE_REF}{new}" if new else None
     if isinstance(ref, str) and ref.startswith(("q:", "qc:")):
         kind, _, qid = ref.partition(":")
-        new = (quotas or {}).get(int(qid)) if qid.isdigit() else None
+        new = (quotas or {}).get(int(qid)) if is_whole(qid) else None
         return f"{kind}:{new}" if new else None
     return ref
 
@@ -299,7 +300,7 @@ def _flow(tree, blocks, items, quotas=None, web_service=True):
             node["quotas"] = [quotas[q] for q in node.get("quotas") or [] if q in (quotas or {})]
             if node.get("links"):  # the links of single quotas at an end, by quota id (their cells by code: these stay)
                 node["links"] = {str(quotas[int(q)]): entry for q, entry in node["links"].items()
-                                 if q.isdigit() and int(q) in (quotas or {})}
+                                 if is_whole(q) and int(q) in (quotas or {})}
         for case in node.get("cases") or [] if node.get("t") == "end" else []:
             # the triggers of an end name their quotas by id too (the cells of a quota by code: these stay)
             if "quotas" in case:
@@ -434,7 +435,7 @@ def _marks(source, new, blocks, items):
     for m in db.session.scalars(db.select(TranslationMark).filter_by(survey_id=source.id)):
         kind, _, ref = m.unit.partition(":")
         if kind in ("item", "block"):
-            twin = (items if kind == "item" else blocks).get(int(ref)) if ref.isdigit() else None
+            twin = (items if kind == "item" else blocks).get(int(ref)) if is_whole(ref) else None
             if twin is None:
                 continue
             unit = f"{kind}:{twin}"

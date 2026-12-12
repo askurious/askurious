@@ -14,6 +14,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from app.digits import is_whole
 from app.lang import de_en
 
 STALE = timedelta(minutes=5)  # the cron writes every minute: older means it stopped
@@ -153,7 +154,7 @@ def overview(path: str | None, now: datetime | None = None,
         cores = _cores(s.get("cpu"))
         peak = max((v for v in (peaks.get(svc), cores) if v is not None), default=None)  # never below now
         rows.append({
-            "service": svc, "label": de_en(de, en), "cores": cores, "limit": limit, "peak": peak, "mem": _bytes(mem), "pids": int(s["pids"]) if str(s.get("pids", "")).isdigit() else None,
+            "service": svc, "label": de_en(de, en), "cores": cores, "limit": limit, "peak": peak, "mem": _bytes(mem), "pids": int(s["pids"]) if is_whole(str(s.get("pids", ""))) else None,
             "started": _when(state.get("StartedAt")), "restarts": i.get("restarts"),
             "status": state.get("Status"), "health": (state.get("Health") or {}).get("Status"),
         })

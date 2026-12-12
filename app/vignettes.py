@@ -33,6 +33,7 @@ from collections.abc import Container, Iterable, Iterator, Mapping, Sequence
 from typing import Any
 
 from app import text_tools
+from app.digits import is_whole
 from app.items.attributes import AttributeLevels
 from app.items.base import new_id as _nid
 from app.lang import de_en
@@ -812,7 +813,7 @@ def analysis(survey: Any, table: Iterable[Mapping[str, Any]]) -> list[dict[str, 
             for r in table:
                 order = str(r.get(f"{node['code']}_order") or "")
                 for part in order.split("|"):
-                    if not part.isdigit() or int(part) not in rid_of:
+                    if not is_whole(part) or int(part) not in rid_of:
                         continue
                     raw = r.get(f"{cols[0]}_{part}")
                     y = None if raw is None or _code(raw) in gone else _number(raw)

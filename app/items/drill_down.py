@@ -25,6 +25,7 @@ import re
 from typing import Any
 
 from app import text_tools
+from app.digits import is_whole
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py  # lists of places count like postal codes
     CODE_RE,
@@ -292,7 +293,7 @@ class DrillDown(ItemType):
             for p, eid in place.items():
                 if p not in found and eid not in claimed and eid in by_id:
                     found[p] = by_id[eid]
-        next_code = [max((int(e["code"]) for e in config.get("entries", []) if e["list"] == n and str(e["code"]).isdigit()),
+        next_code = [max((int(e["code"]) for e in config.get("entries", []) if e["list"] == n and is_whole(str(e["code"]))),
                          default=0) + 1 for n in range(len(lists))]
         counts = [0] * len(lists)
         entries, labels, made = [], {}, {}

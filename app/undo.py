@@ -54,6 +54,7 @@ from flask_login import current_user
 from sqlalchemy.orm import defer
 from sqlalchemy.orm.attributes import flag_modified
 
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en, english
 from app.models import Asset, Block, EditStep, Item, Quota, QuotaCell, utcnow
@@ -939,7 +940,7 @@ def _hold_rows(survey, step):
 
     parts = step.data.get("parts", {})
     for prefix, model in (("item:", Item), ("block:", Block), ("board:", Board)):
-        for ident in sorted({int(k[len(prefix):]) for k in parts if k.startswith(prefix) and k[len(prefix):].isdigit()}):
+        for ident in sorted({int(k[len(prefix):]) for k in parts if k.startswith(prefix) and is_whole(k[len(prefix):])}):
             row = db.session.get(model, ident)
             if row is not None and getattr(row, "survey_id", survey.id) == survey.id:
                 edit_guard.lock(row)

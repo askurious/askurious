@@ -19,6 +19,7 @@ import threading
 from datetime import datetime
 
 from app import storage
+from app.digits import is_whole
 
 # the kinds a person starts by a button; the omega bootstrap starts by itself with the results page and is not counted
 COUNTED_KINDS = {"maxdiff_hb", "conjoint_hb", "conjoint_ww", "cva_hb", "paired_hb", "segments", "sem", "sem_power", "panel"}
@@ -139,7 +140,7 @@ def running_files(paths):
     out = []
     for path in glob.glob(glob.escape(job) + ".*.running"):
         pid = path[len(job) + 1:-len(".running")]
-        if pid.isdigit():
+        if is_whole(pid):
             out.append((path, int(pid)))
     return out
 

@@ -30,6 +30,7 @@ import random
 
 from flask import current_app, g, has_request_context, request
 
+from app.digits import is_whole
 from app.items import register
 from app.items.base import (
     AnswerError,
@@ -576,7 +577,7 @@ class Geolocation(ItemType):
     def export_values(self, item, answer):
         code, a = item.code, answer if isinstance(answer, dict) else {}
         out = {f"{code}_way": WAYS.get(a.get("way")), f"{code}_acc": a.get("acc"),
-               f"{code}_state": int(a["state"]) if str(a.get("state") or "").isdigit() else None,
+               f"{code}_state": int(a["state"]) if is_whole(str(a.get("state") or "")) else None,
                f"{code}_state_src": SOURCES.get(a.get("src")) if a.get("state") else None}
         level = store(item)
         if level in DIGITS:  # never more decimals than the codebook names (audit 2026-10-10, N-1)

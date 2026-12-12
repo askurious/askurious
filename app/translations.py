@@ -21,6 +21,7 @@ from flask import request
 from flask_login import current_user
 from markupsafe import Markup, escape
 
+from app.digits import is_whole
 from app.extensions import db, get_or_create
 from app.lang import de_en, english
 from app.models import TranslationMark, utcnow
@@ -391,7 +392,7 @@ def role(path, unit=None):
     for n, p in enumerate(parts):
         if p in names:
             out.append(names[p])
-        elif p.isdigit() and out:
+        elif is_whole(p) and out:
             out[-1] += f" {int(p) + 1}"
     return " · ".join(out) or path
 

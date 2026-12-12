@@ -19,6 +19,7 @@ from datetime import timedelta
 from flask import current_app
 
 from app import orgs
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 from app.models import AccessLog, OrgDeletion, User, UserLogin, utcnow
@@ -120,7 +121,7 @@ def resolve(user, org, choices, plan=None):
             else:
                 decided[it["key"]] = None
             continue
-        heir = able.get(int(value)) if value.isdigit() else preset
+        heir = able.get(int(value)) if is_whole(value) else preset
         if heir is None:
             problems.append({"key": it["key"], "title": it["title"], "why": "heir"})
         else:

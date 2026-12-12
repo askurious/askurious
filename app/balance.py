@@ -17,6 +17,7 @@ from contextlib import contextmanager
 
 from flask import current_app, g
 
+from app.digits import is_whole
 from app.extensions import db
 
 
@@ -227,7 +228,7 @@ def _restored(kept):
             elif isinstance(row, dict):
                 # design versions are numbers; JSON made them strings
                 table[kind][i] = {int(c) if kind == "version" else c: n for c, n in row.items()
-                                  if isinstance(n, int) and (kind != "version" or str(c).isdigit())}
+                                  if isinstance(n, int) and (kind != "version" or is_whole(str(c)))}
     return table
 
 

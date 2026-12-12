@@ -12,6 +12,7 @@ from urllib.parse import quote
 from flask import g
 from werkzeug.routing import BaseConverter, ValidationError
 
+from app.digits import is_whole
 from app.extensions import db
 from app.models import Survey, SurveyLabel
 
@@ -128,7 +129,7 @@ class SurveyIdConverter(BaseConverter):
     def to_url(self, value):
         if isinstance(value, Survey):
             return value.code
-        if isinstance(value, int) or str(value).isdigit():
+        if isinstance(value, int) or is_whole(str(value)):
             cache = g.setdefault("_survey_codes", {})
             sid = int(value)
             if sid not in cache:

@@ -46,6 +46,7 @@ from werkzeug.exceptions import HTTPException
 
 from app import api_queries, dummy, kind_access, limits, storage, undo
 from app.api_queries import UNTRUSTED_NOTE  # noqa: F401  (app/mcp.py names it here)
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 
@@ -2002,7 +2003,7 @@ def suggest_codings(agent, args):
     wanted = {}
     for entry in args["codings"][:MAX_ANSWERS]:
         ref = entry.get("ref") if isinstance(entry, dict) else None
-        if not (isinstance(ref, str) and ref[:1] == "a" and ref[1:].isdigit() and 1 <= int(ref[1:]) <= len(hashes)):
+        if not (isinstance(ref, str) and ref[:1] == "a" and is_whole(ref[1:]) and 1 <= int(ref[1:]) <= len(hashes)):
             continue
         row = by_hash.get(hashes[int(ref[1:]) - 1])
         ids = [i for i in entry.get("categories") or [] if type(i) is int]

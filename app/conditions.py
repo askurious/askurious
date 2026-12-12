@@ -10,6 +10,7 @@ import json
 import re
 
 from app import units
+from app.digits import is_whole
 from app.lang import de_en, english
 from app.request_values import safe_loads
 
@@ -362,7 +363,7 @@ def from_form(form, prefix, described):
     if info is None:
         # a question that is not offered (any more): the stored condition stays, so the pre-launch check can name it
         return raw
-    ref = int(key) if key.isdigit() else key
+    ref = int(key) if is_whole(key) else key
     empty = raw or {"item": ref, "op": "eq", "value": ""}
     allowed = [mode for mode, _ in MODES[info["modes"]]]
     mode = form.get(name("mode"), "")

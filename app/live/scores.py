@@ -5,6 +5,7 @@ from collections import Counter
 from flask import url_for
 
 from app import units
+from app.digits import is_whole
 from app.extensions import db
 from app.live.base import (
     BAD_WORDS,
@@ -29,7 +30,7 @@ def _counts(survey, run_id):
     for r in _responses(survey, run_id):
         people += not (r.params or {}).get("live_extra")  # a further word of the same device is no other person
         for k, v in (r.answers or {}).items():
-            if v not in (None, "", []) and str(k).isdigit():
+            if v not in (None, "", []) and is_whole(str(k)):
                 out[int(k)] += 1
     return out, people
 

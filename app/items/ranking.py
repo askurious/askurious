@@ -8,6 +8,7 @@ from collections.abc import Iterable, Sequence
 from typing import Any
 
 from app import rows
+from app.digits import is_whole
 from app.items import register
 from app.items.base import (
     AnswerError,
@@ -215,7 +216,7 @@ class Ranking(_Choice):
                     v = r.get(c)
                     if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
                         v = float(v)
-                    elif isinstance(v, str) and v.isdigit() and int(v) > 0:
+                    elif isinstance(v, str) and is_whole(v) and int(v) > 0:
                         v = float(v)
                     else:
                         continue

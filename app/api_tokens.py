@@ -24,6 +24,7 @@ from datetime import timedelta
 from flask import current_app
 
 from app import orgs
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 from app.models import ApiToken, EditMark, OAuthClient, Survey, SurveyMember, User, once_hash, utcnow
@@ -347,7 +348,7 @@ def forget(row):
 
 def names(ids):
     """{"p<id>": name} for the editor's presence and banner."""
-    numbers = {int(i[len(AGENT_KEY):]) for i in ids if str(i).startswith(AGENT_KEY) and str(i)[len(AGENT_KEY):].isdigit()}
+    numbers = {int(i[len(AGENT_KEY):]) for i in ids if str(i).startswith(AGENT_KEY) and is_whole(str(i)[len(AGENT_KEY):])}
     if not numbers:
         return {}
     return {f"{AGENT_KEY}{i}": n for i, n in db.session.execute(db.select(ApiToken.id, ApiToken.name)

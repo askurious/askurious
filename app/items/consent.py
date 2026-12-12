@@ -5,6 +5,7 @@ Voluntariness and anonymity are always stated, because the tool guarantees them
 """
 import re
 
+from app.digits import is_whole
 from app.emails import MAX_LENGTH as MAX_EMAIL
 from app.emails import is_email
 from app.extensions import db
@@ -791,7 +792,7 @@ class Consent(ItemType):
         that ran: below the current one, and the current one once it has started (a record that came with a copy
         of the element counts for nothing)."""
         return {v: list(keys) for v, keys in (item.config.get("confirm_versions") or {}).items()
-                if str(v).isdigit() and int(v) <= self._last_started(item)}
+                if is_whole(str(v)) and int(v) <= self._last_started(item)}
 
     @staticmethod
     def _last_started(item):
@@ -906,7 +907,7 @@ class Consent(ItemType):
         or None for a page without the field."""
         sent = form.get(f"i{item.id}_w") or ""
         number = sent.split(".")[0]
-        return int(number) if sent and sent == self.wording_token(item) and number.isdigit() else None
+        return int(number) if sent and sent == self.wording_token(item) and is_whole(number) else None
 
     def wording_of(self, item, started_at, kept=None):
         """The number of the wording in force when a participation began (the consent is its first page), or None

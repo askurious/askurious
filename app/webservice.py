@@ -42,6 +42,7 @@ from concurrent.futures import TimeoutError as FutureTimeout
 from urllib.parse import quote, urlsplit
 
 from app.conditions import ByLanguage
+from app.digits import is_whole
 from app.lang import de_en
 
 NODE = "ws"
@@ -640,7 +641,7 @@ def parse(data):
 def pick(data, path):
     """The value at "a.b.0.c" in parsed JSON, or None."""
     for part in path.split("."):
-        if isinstance(data, list) and part.isdigit() and int(part) < len(data):
+        if isinstance(data, list) and is_whole(part) and int(part) < len(data):
             data = data[int(part)]
         elif isinstance(data, dict) and part in data:
             data = data[part]

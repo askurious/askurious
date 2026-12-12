@@ -5,6 +5,7 @@ from flask import abort, current_app, flash, g, redirect, render_template, reque
 from flask_login import current_user, login_required
 
 from app import autosave, heavy, report_jobs_web, undo
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
 from app.models import utcnow
@@ -591,7 +592,7 @@ def results_sem_version(survey_id):
     survey = get_survey(survey_id, need="editor")
     action = request.form.get("action", "")
     version = None
-    if request.form.get("version", "").isdigit():
+    if is_whole(request.form.get("version", "")):
         version = db.session.get(SemVersion, int(request.form["version"]))
         if version is None or version.survey_id != survey.id:
             abort(404)

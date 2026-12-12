@@ -26,6 +26,8 @@ from urllib3 import poolmanager
 from urllib3.connection import HTTPConnection, HTTPSConnection
 from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
 
+from app.digits import is_whole
+
 _Thread = threading.Thread  # taken at import: a stand-in a test puts into threading later does not reach the watchdog
 
 # requests' own functions, by what they send: a call through one of them goes through the guarded session below; a
@@ -209,7 +211,7 @@ def request(method: str, url: str, *, max_bytes: int, seconds: float, via: Calla
                 raise TooLarge("answer too large")
             return response
         length = str((getattr(response, "headers", None) or {}).get("Content-Length", ""))
-        if length.isdigit() and int(length) > max_bytes:
+        if is_whole(length) and int(length) > max_bytes:
             raise TooLarge("answer too large")
         data = bytearray()
         try:

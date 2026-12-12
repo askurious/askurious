@@ -10,6 +10,7 @@ Someone added by ORCID iD before their first sign-in gets an account at once, ke
 list of accounts. Their first sign-in with ORCID makes it whole (auth._sign_in). Connecting an iD that has such an
 account to an account without ORCID takes the pending account's rows over (accounts.link_orcid).
 """
+from app.digits import is_whole
 from app.extensions import db
 from app.models import (
     ConstructShare,
@@ -31,7 +32,7 @@ def account(key, name="", create=True):
     account a pending one is made (create): the person can be added before their first sign-in."""
     if not key:
         return None
-    if key.startswith(ACCOUNT_PREFIX) and key[len(ACCOUNT_PREFIX):].isdigit():
+    if key.startswith(ACCOUNT_PREFIX) and is_whole(key[len(ACCOUNT_PREFIX):]):
         return db.session.get(User, int(key[len(ACCOUNT_PREFIX):]))  # "u<id>": an account without ORCID (key_for)
     user = db.session.scalar(db.select(User).filter_by(orcid=key))
     if user is not None or not create or not is_orcid(key):

@@ -5,6 +5,7 @@ from flask import Blueprint, abort, flash, jsonify, redirect, render_template, r
 from flask_login import current_user
 
 from app import autosave
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en, de_en_n
 from app.models import CodingCategory, CodingEvent, CodingMember, CodingMemo, CodingProject
@@ -338,9 +339,9 @@ def move_category(code, pid, cid):
     raw = str(request.form.get("parent", ""))
     proposed = transcript_coding.may_propose_move(project, cat, who)
     if proposed:  # setting "only team and author": a proposal instead (Ralf 2026-10-29)
-        problem = transcript_coding.propose_move(project, cat, who, int(raw) if raw.isdigit() else None, request.form.get("reason", ""))
+        problem = transcript_coding.propose_move(project, cat, who, int(raw) if is_whole(raw) else None, request.form.get("reason", ""))
     else:
-        problem = transcript_coding.move(project, cat, who, int(raw) if raw.isdigit() else None)
+        problem = transcript_coding.move(project, cat, who, int(raw) if is_whole(raw) else None)
     if problem:
         db.session.rollback()
         flash(problem, "error")
@@ -364,7 +365,7 @@ def order_category(code, pid, cid):
         before = transcript_coding.before_for(project, cat, transcript_coding.after_value(request.form.get("after")))
     else:
         raw = str(request.form.get("before", ""))
-        before = int(raw) if raw.isdigit() else None
+        before = int(raw) if is_whole(raw) else None
     problem = transcript_coding.reorder(project, cat, who, before)
     if problem:
         db.session.rollback()

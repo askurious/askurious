@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 
 from app import item_condition, item_jump, item_source, scale_default, text_tools
+from app.digits import is_whole
 from app.lang import de_en
 from app.units import fixed
 
@@ -198,7 +199,7 @@ _SURVEY_WORDS = ("befragung", "umfrage", "teilnahme", "fragebogen", "studie", "a
 
 
 def _number(word):
-    return int(word) if word.isdigit() else NUMBER_WORDS.get(word.lower())
+    return int(word) if is_whole(word) else NUMBER_WORDS.get(word.lower())
 
 
 def stated_minutes(text):

@@ -19,6 +19,7 @@ with a personal link (app/interviewer.py) sees and continues only the interviews
 import math
 from datetime import timedelta
 
+from app.digits import is_whole
 from app.extensions import db, json_given
 from app.lang import de_en, english
 from app.models import Response, new_pid, utcnow
@@ -185,7 +186,7 @@ def form_answers(survey, row):
     from app.interview import tasks as interview_tasks
 
     ids = {i.id for i in form_items(survey)} | {i.id for i in interview_tasks.tasks(survey)}
-    return {int(k): v for k, v in (row.answers or {}).items() if k.isdigit() and int(k) in ids}
+    return {int(k): v for k, v in (row.answers or {}).items() if is_whole(k) and int(k) in ids}
 
 
 # --- retention ---------------------------------------------------------------------------------------------------
@@ -263,7 +264,7 @@ def filtered(rows, chosen):
     by, kind, mode, done, stage = (chosen.get(n, "") for n in FILTERS)
     if by == "team":
         rows = [r for r in rows if not (r.interview or {}).get("access")]
-    elif by.isdigit():
+    elif is_whole(by):
         rows = [r for r in rows if (r.interview or {}).get("access") == int(by)]
     if kind in ("real", "test"):
         rows = [r for r in rows if r.source == kind]

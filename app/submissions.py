@@ -14,6 +14,7 @@ import copy
 import re
 
 from app import brand, linked, text_tools
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en, english
 from app.models import Construct, ConstructSubmission, utcnow
@@ -153,7 +154,7 @@ def accept(s, form):
     if f.get("reverse"):
         notes += f" Umgepolt: {f['reverse']}."
     c = Construct(key=key, name=name, short=(form.get("short") or "").strip()[:300], description=f.get("description", ""),
-                  authors=(form.get("authors") or "").strip()[:300], year=int(year) if year.isdigit() and len(year) == 4 else None,
+                  authors=(form.get("authors") or "").strip()[:300], year=int(year) if is_whole(year) and len(year) == 4 else None,
                   citation=f.get("citation", ""), doi=f.get("doi", ""), scoring=f.get("scoring", ""), notes=notes,
                   spec={**copy.deepcopy(element.spec or {}), **({"licence": f["licence_key"]} if f.get("licence_key") else {})},
                   status="review", visibility="public",

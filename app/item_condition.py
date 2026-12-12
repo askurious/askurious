@@ -21,6 +21,7 @@ every other change to what people are asked.
 from collections.abc import Callable
 from typing import Any
 
+from app.digits import is_whole
 from app.lang import de_en
 
 KEY = "when"  # in Item.config
@@ -110,7 +111,7 @@ def problems(item: Any) -> list[str]:
     if isinstance(ref, str) and ref.startswith("p:"):
         return [de_en("„Nur zeigen, wenn …“ bezieht sich auf den URL-Parameter „{name}“, der nicht deklariert ist",
                       "“Show only if …” refers to the URL parameter “{name}”, which is not declared", name=ref[2:])]
-    source = int(ref) if isinstance(ref, str) and ref.isdigit() else flow.source_id(ref)
+    source = int(ref) if isinstance(ref, str) and is_whole(ref) else flow.source_id(ref)
     others = {i.id: i for b in item.survey.blocks for i in b.items}
     if source is None or source not in others:
         return [de_en("„Nur zeigen, wenn …“ bezieht sich auf eine Frage, die es nicht mehr gibt: bitte neu wählen",
@@ -161,7 +162,7 @@ def referring(survey: Any, item_id: Any) -> list[Any]:
             if cond is None or item.id == item_id:
                 continue
             ref = cond.get("item")
-            source = int(ref) if isinstance(ref, str) and ref.isdigit() else flow.source_id(ref)
+            source = int(ref) if isinstance(ref, str) and is_whole(ref) else flow.source_id(ref)
             if source == item_id:
                 out.append(item)
     return out

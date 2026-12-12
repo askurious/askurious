@@ -16,6 +16,7 @@ is left out of its page (ItemType.applies).
 from collections.abc import Callable, Iterable, Sequence
 from typing import Any
 
+from app.digits import is_whole
 from app.lang import de_en
 
 NOT_SHOWN = -77
@@ -68,7 +69,7 @@ def offered(item: Any, lang: str | None = None) -> dict[str, Any]:
         if ref.startswith("p:"):
             out[ref] = info
             continue
-        source = int(ref) if ref.isdigit() else (flow.source_id(ref) if ref.startswith(flow.STATE_REF) else None)
+        source = int(ref) if is_whole(ref) else (flow.source_id(ref) if ref.startswith(flow.STATE_REF) else None)
         if source is not None and here is not None and source in pos and pos[source] < here:
             out[ref] = info
     return out
@@ -176,7 +177,7 @@ def remap(rows: Iterable[dict[str, Any]], twin: Callable[[Any], Any]) -> list[di
         if isinstance(ref, str) and ref.startswith("p:"):
             out.append(row)
             continue
-        source = flow.source_id(ref) if not (isinstance(ref, str) and ref.isdigit()) else int(ref)
+        source = flow.source_id(ref) if not (isinstance(ref, str) and is_whole(ref)) else int(ref)
         new = twin(source) if source is not None else None
         if new is None:
             out.append({k: v for k, v in row.items() if k != "when"})

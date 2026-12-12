@@ -48,6 +48,7 @@ from flask import abort, current_app, request, url_for
 from flask_login import current_user
 
 from app import qdc
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en, de_en_n
 from app.models import CodingCategory, CodingEvent, CodingMember, CodingProject, InterviewerAccess, Survey, utcnow
@@ -409,7 +410,7 @@ def scope(who):
     for row in who.members:
         if row.kind == CodingMember.PERSON and row.user_id:
             users.add(row.user_id)
-        accesses |= {int(a) for a in (row.access_ids or []) if str(a).isdigit()}
+        accesses |= {int(a) for a in (row.access_ids or []) if is_whole(str(a))}
     users |= _group_users([r.group_id for r in who.members if r.kind == CodingMember.GROUP])
     return users, accesses
 
@@ -427,7 +428,7 @@ def sees(project, who, row):
             if project.visibility == CodingProject.ALL:
                 return True
             mine = {who.access.id} | {int(a) for a in ((member.access_ids if member is not None else None) or [])
-                                       if str(a).isdigit()}
+                                       if is_whole(str(a))}
             return meta.get("access") in mine
         return meta.get("access") == who.access.id
     if who.team or project.visibility == CodingProject.ALL:
@@ -479,7 +480,7 @@ def interviews(project, who):
         if who.access.may_code == InterviewerAccess.CODE_ALL:
             if project.visibility == CodingProject.ALL:
                 return rows
-            mine = {who.access.id} | {int(a) for a in ((row.access_ids if row is not None else None) or []) if str(a).isdigit()}
+            mine = {who.access.id} | {int(a) for a in ((row.access_ids if row is not None else None) or []) if is_whole(str(a))}
             return [r for r in rows if (r.interview or {}).get("access") in mine]
         return [r for r in rows if (r.interview or {}).get("access") == who.access.id]
     if who.team or project.visibility == CodingProject.ALL:
@@ -787,7 +788,7 @@ def sibling_lists(project):
 def after_value(raw):
     """"Einordnen nach …" as the dialogs send it: "start", the id of a sibling, or None for the end."""
     raw = str(raw if raw is not None else "").strip()
-    return "start" if raw == "start" else int(raw) if raw.isdigit() else None
+    return "start" if raw == "start" else int(raw) if is_whole(raw) else None
 
 
 def _place(project, cat, after):

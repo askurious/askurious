@@ -25,6 +25,7 @@ import json
 import os
 import re
 
+from app.digits import is_whole
 from app.lang import de_en, english
 from app.units import fixed
 
@@ -232,7 +233,7 @@ def options(form):
             "hi": hi if hi in AGE_TO else None,
             "scheme": form.get("scheme") if form.get("scheme") in SCHEMES else "decades",
             "regions": form.get("regions") if form.get("regions") in REGIONS else "states",
-            "state": state if state == "new" or state.isdigit() else "",
+            "state": state if state == "new" or is_whole(state) else "",
             "age": _pick(form.get("age")), "gender": _pick(form.get("gender")),
             "gf": (form.get("gf") or "").strip()[:40], "gm": (form.get("gm") or "").strip()[:40],
             # UI/UX audit 2026-10-07, W18: the questions there stay where they are unless the tick moves them into a

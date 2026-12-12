@@ -62,6 +62,7 @@ from sqlalchemy.orm.util import identity_key
 
 from app import text_tools
 from app.conditions import ByLanguage
+from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en, english
 from app.models import Quota, QuotaCell, Response
@@ -1380,7 +1381,7 @@ def attributes_from_form(survey, form):
         info = described.get(key)
         if info is None:
             continue
-        ref = int(key) if key.isdigit() else key
+        ref = int(key) if is_whole(key) else key
         categories = []
         if info["kind"] == "choice":
             ticked = set(form.getlist(f"m{k}_codes"))

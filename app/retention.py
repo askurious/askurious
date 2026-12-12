@@ -28,6 +28,7 @@ from datetime import datetime, timedelta
 from flask import current_app
 
 from app import storage
+from app.digits import is_whole
 from app.extensions import db, json_given
 from app.lang import de_en
 from app.models import ContactEntry, OnceValue, Response, SplitSession, Survey, keep_floor_before_bulk_delete, utcnow
@@ -108,7 +109,7 @@ def _wanted(survey, form):
     fixed = locked(survey)
     for key, choices in (("personal", PERSONAL), ("answers", ANSWERS)):
         raw = form.get(f"retention_{key}", "")
-        wanted = int(raw) if raw.isdigit() and int(raw) in {m for m, _ in choices} else None
+        wanted = int(raw) if is_whole(raw) and int(raw) in {m for m, _ in choices} else None
         longer = before[key] is not None and (wanted is None or wanted > before[key])
         if fixed and longer:
             refused.append(key)
