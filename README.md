@@ -172,7 +172,8 @@ question in numbers; `get_guide` for interview guides), “edit surveys” to ch
 answers and interviews to AI” (`texts:ai`, a tick of its own, off per organisation) gives the coding help with masked open
 answers and checked transcripts and, with the reading scopes, the data set, codings and recordings (masked, recordings
 as they are), only where the participants were told, back only as suggestions; every request of `/api/v1` is a tool and
-every tool a request (`app/api/tools_page.py`); the token is shown
+every tool a request (`app/api/tools_page.py`; a file over 8 MB comes as a link the same token fetches once within
+15 minutes, `app/tool_downloads.py`); the token is shown
 once. Then add the server:
 
 ```

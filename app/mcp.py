@@ -31,10 +31,10 @@ import base64
 import binascii
 import json
 
-from flask import Blueprint, current_app, g, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request, send_file
 from flask import Response as FlaskResponse
 
-from app import agent_resources, agent_tools, api_tokens, audit, limits, tool_usage
+from app import agent_resources, agent_tools, api_tokens, audit, limits, tool_downloads, tool_usage
 from app.extensions import csrf, db
 from app.lang import de_en
 from app.models import utcnow
@@ -314,6 +314,33 @@ def endpoint():
     if method == "prompts/get":
         return _prompt_get(msg_id, params, agent)
     return _rpc_error(METHOD_NOT_FOUND, f"Method not found: {method}", msg_id, 404 if modern else 200)
+
+
+@bp.route("/mcp/files/<key>", methods=["GET"])
+@csrf.exempt
+def file(key):
+    """A file a tool kept because it was too large for its answer (app/tool_downloads.py): once, for the token that
+    called the tool, with the same header "Authorization: Bearer …"; then it is gone."""
+    origin = request.headers.get("Origin")
+    if origin and not _same_origin(origin):
+        return _rpc_error(INVALID_REQUEST, "Origin not allowed", status=403)
+    found = _authorised()
+    if not isinstance(found, tuple):
+        return found
+    row, owner, _agent = found
+    kept = tool_downloads.take(key, row.id)
+    if kept is None:
+        return _rpc_error(RESOURCE_NOT_FOUND, de_en("Diese Datei gibt es nicht (mehr): ein Link gilt einmal, 15 Minuten "
+                                                    "lang, nur mit dem Token, das sie abgerufen hat.", "This file does "
+                                                    "not exist (any more): a link holds once, for 15 minutes, only with "
+                                                    "the token that asked for it."), status=404)
+    path, name, mime = kept
+    audit.done(user=owner, detail=f"Token „{row.name}“, Datei abgeholt")
+    response = send_file(tool_downloads.open_taken(path), mimetype=mime, as_attachment=True, download_name=name,
+                         conditional=False)
+    response.headers["Cache-Control"] = "no-store"
+    response.call_on_close(lambda: tool_downloads.done(path))
+    return response
 
 
 def _tool_call(msg_id, params, agent, owner, row):

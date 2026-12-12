@@ -58,6 +58,8 @@ text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;f
 <text class="s" x="722" y="454">hands cancelled transcriptions on to whisper</text>
 <text class="m" x="722" y="476">participant_cleanup.drain</text>
 <text class="s" x="722" y="492">carries out the clean-up steps noted for participations</text>
+<text class="m" x="722" y="514">tool_downloads.sweep</text>
+<text class="s" x="722" y="530">removes files of MCP links whose time is over</text>
 <path class="ln dash" d="M460 352V315" marker-end="url(#tip)"/>
 <text class="s" x="470" y="338">takes up what got stuck</text>
 <rect class="ext" x="280" y="564" width="860" height="56" rx="7"/><text class="t" x="292" y="586">Administration › Background work</text><text class="s" x="292" y="604">reads all of these in one place (app/background.py); it starts and repairs nothing</text>

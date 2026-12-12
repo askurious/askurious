@@ -9,7 +9,8 @@ Unterschied in den Fähigkeiten zwischen REST und MCP geben"). Both ways run the
                         app/factory/pages.py once every part of the interface is loaded): the tool runs the request's
                         own view in an inner request of this process, for the token of the agent, so that the view's
                         checks (the token's scope and list of surveys, the role) are the ones of /api/v1. A file
-                        comes back as an embedded resource of the result (MCP "resource" content).
+                        comes back as an embedded resource of the result (MCP "resource" content); one too large for a
+                        message (MOST_BYTES) as a link the token fetches once (app/tool_downloads.py).
 
 tests/platform/test_mcp_registry.py refuses a request without its tool and a tool without its request."""
 import base64
@@ -17,6 +18,7 @@ import csv
 import io
 import re
 import zipfile
+from datetime import datetime, timezone
 from io import BytesIO
 
 from flask import current_app, g, has_request_context, jsonify, request, url_for
@@ -36,6 +38,7 @@ from app import (
     paradata,
     report_jobs,
     seal,
+    tool_downloads,
     webservice,
 )
 from app.api import base as api
@@ -249,7 +252,7 @@ BODIES = {
                                           "audio/wav or audio/ogg."}},
 }
 
-MOST_BYTES = 8 * 1024 * 1024  # of a file a tool gives back (MCP sends it base64 in one message)
+MOST_BYTES = 8 * 1024 * 1024  # of a file a tool gives back in the answer (MCP sends it base64 in one message)
 TEXTS = ("text/", "application/xml", "application/ld+json", "application/json", "image/svg+xml")
 
 
@@ -276,6 +279,8 @@ def _output(entry):
         return {"type": "object", "properties": {}, "required": [], "additionalProperties": True}
     return {"type": "object", "required": [], "additionalProperties": False, "properties": {
         "file": {"type": "object", "description": "name, mime and bytes of the file in the resource content"},
+        "download": {"type": "object", "description": "a file too large for one message: url to fetch once with GET "
+                     "and the same Authorization header, until expires"},
         "job": {"type": "string"}, "retry_after": {"type": "integer"}, "note": {"type": "string"}}}
 
 
@@ -325,23 +330,40 @@ def _result(response, entry):
         body = response.get_data()
     finally:
         response.close()
-    if len(body) > MOST_BYTES:
-        raise agent_tools.ToolError(de_en("Die Datei ist für eine Antwort über MCP zu groß; bitte über /api/v1 laden.",
-                                          "The file is too large for an answer through MCP; please fetch it through "
-                                          "/api/v1."))
     mime = response.mimetype or "application/octet-stream"
     name = re.search(r'filename="([^"]+)"', response.headers.get("Content-Disposition", ""))
     name = name.group(1) if name else entry.endpoint.split(".", 1)[1]
+    # the file as it is; _deliver makes it the resource of the answer or, too large for one, a link
+    return {"file": {"name": name, "mime": mime, "bytes": len(body)}, "_raw": (body, mime, name)}
+
+
+def _deliver(agent, result):
+    """A file of a request as the embedded resource of the answer; one larger than MOST_BYTES is kept once for the
+    agent's token and answered with a link (app/tool_downloads.py), the same bytes the resource would have carried."""
+    raw = result.pop("_raw", None)
+    if raw is None:
+        return result
+    body, mime, name = raw
+    if len(body) > MOST_BYTES:
+        key, expires = tool_downloads.keep(_token_of(agent).id, body, name, mime)
+        result["download"] = {
+            "url": url_for("mcp.file", key=key, _external=True), "method": "GET",
+            "expires": datetime.fromtimestamp(expires, timezone.utc).isoformat(timespec="seconds"),
+            "note": "Too large for one MCP message: fetch it once, within 15 minutes, with GET and the same header "
+                    "“Authorization: Bearer …” as for /mcp. After the first fetch the link is gone."}
+        return result
     resource = {"uri": "askurious://files/" + name, "mimeType": mime}
     if mime.startswith(TEXTS):
         resource["text"] = body.decode("utf-8", "replace")
     else:
         resource["blob"] = base64.b64encode(body).decode("ascii")
-    return {"file": {"name": name, "mime": mime, "bytes": len(body)}, "_resource": resource}
+    result["_resource"] = resource
+    return result
 
 
-def _request_tool(entry):
-    """The function of the tool of the request `entry`: its view, run for the agent's token."""
+def _request_tool(entry, deliver=True):
+    """The function of the tool of the request `entry`: its view, run for the agent's token. deliver=False leaves a
+    file as it is (`_raw`), for the tools about persons to mask it first."""
     def run(agent, args):
         row = _token_of(agent)
         address, method, data, kind = _inner_request(entry, args)
@@ -353,7 +375,8 @@ def _request_tool(entry):
             try:
                 view = current_app.view_functions[request.endpoint]
                 response = current_app.make_response(view(**request.view_args))
-                return _result(response, entry)  # read while the request (and a mask of the data set) holds
+                found = _result(response, entry)  # read while the request (and a mask of the data set) holds
+                return _deliver(agent, found) if deliver else found
             except api.Problem as e:
                 db.session.rollback()
                 raise agent_tools.ToolError(e.detail or de_en("Nicht gefunden.", "Not found.")) from None
@@ -492,25 +515,25 @@ def _masked_docx(body, terms):
 
 def _masked(result, terms, entry):
     """The answer of a request about persons, its texts masked (a recording as it is)."""
-    if "_resource" not in result:
+    if "_raw" not in result:
         return ai_privacy.mask_values(result, terms) if entry.endpoint not in DATA else result
-    resource = result["_resource"]
-    if "text" in resource and entry.endpoint not in DATA:
-        resource["text"] = ai_privacy.mask_xml(resource["text"].encode("utf-8"), terms).decode("utf-8") \
-            if resource["mimeType"].endswith("xml") else ai_privacy.mask_text(resource["text"], terms)
-    elif "blob" in resource and entry.endpoint in ("api.coding_qdpx", "data_access.api_results",
-                                                    "api.transcript_docx"):
-        body = base64.b64decode(resource["blob"])
+    body, mime, name = result["_raw"]
+    if mime.startswith(TEXTS) and entry.endpoint not in DATA:
+        text = body.decode("utf-8", "replace")
+        body = (ai_privacy.mask_xml(text.encode("utf-8"), terms).decode("utf-8") if mime.endswith("xml")
+                else ai_privacy.mask_text(text, terms)).encode("utf-8")
+    elif not mime.startswith(TEXTS) and entry.endpoint in ("api.coding_qdpx", "data_access.api_results",
+                                                            "api.transcript_docx"):
         body = _masked_docx(body, terms) if entry.endpoint == "api.transcript_docx" else _masked_zip(body, terms, entry)
-        resource["blob"] = base64.b64encode(body).decode("ascii")
-        result["file"]["bytes"] = len(body)
+    result["_raw"] = (body, mime, name)
+    result["file"]["bytes"] = len(body)
     return result
 
 
 def _personal_tool(entry):
     """The function of the tool of a request about persons: the conditions, then the request's view with the rows of
     the data set masked (export.AI_MASK), then its answer masked."""
-    plain = _request_tool(entry)
+    plain = _request_tool(entry, deliver=False)
 
     def run(agent, args):
         survey = db.session.get(Survey, args.get("survey_id"))
@@ -529,7 +552,7 @@ def _personal_tool(entry):
             export.AI_MASK.reset(mark)
         g.agent_note = "Angaben über Personen übertragen" + (" (Tonaufnahme, nicht geschwärzt)"
                                                              if entry.endpoint == "api.audio_part" else "")
-        return _masked(result, terms, entry)
+        return _deliver(agent, _masked(result, terms, entry))  # masked first, then inline or as a link
 
     return run
 

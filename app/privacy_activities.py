@@ -621,7 +621,9 @@ def _activities() -> list[dict[str, Any]]:
                        "die Namensliste des Teams ersetzt) und, mit „Tonaufnahmen lesen“, Tonaufnahmen von Interviews "
                        "ungeschwärzt, da sich eine Aufnahme nicht schwärzen lässt; nie Kontaktdaten; Kodier-Vorschläge bei den Antworten bzw. "
                        "Interviews; Zahl der übertragenen Texte im Protokoll; Zahl der Aufrufe je Tag und Werkzeug (aufgerufen, abgelehnt, "
-                       "Fehler) ohne Person, Token oder Inhalt für die Seite „KI-Nutzung aller Konten“.",
+                       "Fehler) ohne Person, Token oder Inhalt für die Seite „KI-Nutzung aller Konten“; eine Datei, die für "
+                       "eine Antwort zu groß ist (über 8 MB), bis zu 15 Minuten auf der Plattform, so wie der Agent sie "
+                       "bekäme (also ebenso geschwärzt), zum einmaligen Abholen mit demselben Token.",
                        "Token per person as a hash only, name, scope (read surveys, edit or create drafts), whether images may be generated, chosen surveys, expiry, last "
                        "use; account id; questionnaire texts the agent fetches or changes; editing traces (history, "
                        "presence in the editor); a log entry per call. No answers of single participants, only numbers (counts and summarised results, numbers of participations "
@@ -632,7 +634,9 @@ def _activities() -> list[dict[str, Any]]:
                        "team's list of names replaced as well) and, with “read audio recordings”, recordings of "
                        "interviews unmasked, as a recording cannot be masked; never contact data; coding suggestions with "
                        "the answers or interviews; the number of texts sent in the log; the number of calls per day and tool (called, "
-                       "refused, failed) without person, token or content for the page “AI usage of all accounts”."),
+                       "refused, failed) without person, token or content for the page “AI usage of all accounts”; a file "
+                       "too large for an answer (over 8 MB) for up to 15 minutes on the platform, as the agent would get "
+                       "it (so masked in the same way), to be fetched once with the same token."),
          "recipients": de_en("Der Agent der Person und der KI-Anbieter, den sie für ihn wählt, auf ihre Veranlassung, "
                              "mit texts:ai auch mit Datensatz, Antworten, Transkripten, Kodierungen und Tonaufnahmen, oft "
                              "außerhalb der EU; "
@@ -643,9 +647,11 @@ def _activities() -> list[dict[str, Any]]:
                              "platform's side only the image service when an image is generated with a token that allows it, as with the button "
                              "in the editor; otherwise the platform sends nothing to a model."),
          "deletion": de_en("Token mit Widerruf, 30 Tage nach Ablauf (90 Tage), bei Passwortwechsel oder mit dem Konto; "
-                           "Protokoll nach 365 Tagen; Verlauf nach 7 Tagen; Zahl der Aufrufe je Werkzeug nach 400 Tagen.",
+                           "Protokoll nach 365 Tagen; Verlauf nach 7 Tagen; Zahl der Aufrufe je Werkzeug nach 400 Tagen; "
+                           "eine zu große Datei mit dem Abholen, spätestens nach 15 Minuten.",
                            "Token when revoked, 30 days after expiry (90 days), on a password change or with the account; "
-                           "log after 365 days; history after 7 days; number of calls per tool after 400 days."),
+                           "log after 365 days; history after 7 days; number of calls per tool after 400 days; a file too "
+                           "large for an answer when fetched, at the latest after 15 minutes."),
          "controller": owner,
          "basis": de_en("Art. 6 Abs. 1 lit. b DSGVO (Nutzungsbedingungen Abschnitt 6)",
                         "Art. 6 (1) (b) GDPR (terms of use section 6)")},
