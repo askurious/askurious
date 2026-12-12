@@ -146,24 +146,123 @@ def run_by_sentence(lang, people):
               people=people or tr(lang, "[Namen und Einrichtung]", "[names and institution]"))
 
 
-# one person of that sentence: a name with its institution in brackets, or a name without a full stop
-_PERSON = r"(?:[^,()\n]+? \([^()\n]*\)|[^,()\n.]+?)"
+# One person of that sentence that is not one of the known entries: a name with its institution in brackets (the
+# institution may hold a bracket of its own, "RWTH (HCIC)"), or a name without a full stop. A name with a full stop
+# ("Dr. Anna Beispiel", "Anna B. Beispiel") is only certain as a known entry or before its institution: otherwise the
+# full stop could as well end the sentence.
+_BRACKETED = re.compile(r"[^,()\n]+? \((?:[^()\n]|\([^()\n]*\))*\)")
+_PLAIN = re.compile(r"[^,()\n.]+")
 
 
-def run_by_match(lang, body):
-    """The standard sentence on who runs the study in `body`, whoever it names (re.Match or None)."""
+class RunBy:
+    """Where the standard sentence on who runs the study stands in a text (start, end, group(0) as re.Match has)."""
+
+    def __init__(self, body, start, end):
+        self._body, self._start, self._end = body, start, end
+
+    def start(self):
+        return self._start
+
+    def end(self):
+        return self._end
+
+    def group(self, _index=0):
+        return self._body[self._start:self._end]
+
+
+def _entries(inner, known, pos=0):
+    """How `inner` (what the sentence names) splits into people: a list of "known", "bracketed" and "plain", or None
+    when it is not such a list. Known entries go first; the result is the first split found."""
+    rest = inner[pos:]
+    for entry in known:
+        if rest.startswith(entry):
+            after = _after_entry(inner, known, pos + len(entry))
+            if after is not None:
+                return ["known", *after]
+    for kind, pattern in (("bracketed", _BRACKETED), ("plain", _PLAIN)):
+        found = pattern.match(inner, pos)
+        if found:
+            after = _after_entry(inner, known, found.end())
+            if after is not None:
+                return [kind, *after]
+    return None
+
+
+def _after_entry(inner, known, pos):
+    """The rest of the split after an entry that ends at `pos`: [] at the end, the next entries after ", "."""
+    if pos == len(inner):
+        return []
+    return _entries(inner, known, pos + 2) if inner.startswith(", ", pos) else None
+
+
+def _sentence_ends(lang):
+    """Starts of the standard sentences that may follow the sentence on who runs the study in its paragraph."""
+    ask = tr(lang, "Bei Fragen erreichen Sie uns unter {email}.", "If you have questions, contact us at {email}.",
+             email="\x00")
+    starts = [ask.split("\x00")[0]]
+    for sentence in (JOINT, JOINT_NO_EMAIL):
+        starts.append(tr(lang, *sentence, institutions="\x00", email="\x00").split("\x00")[0])
+    return [s for s in starts if s.strip()]
+
+
+def _at_boundary(lang, body, end):
+    """Whether the sentence ending at `end` ends its paragraph or a known standard sentence follows it."""
+    rest = body[end:].lstrip(" \t")
+    return not rest or rest.startswith("\n") or any(rest.startswith(s) for s in _sentence_ends(lang))
+
+
+def run_by_match(lang, body, known=()):
+    """The standard sentence on who runs the study in `body` (RunBy or None), only where it is certain what it names.
+    `known`: how the sentence names people of the survey ("Name (institution)" and "Name"), which may hold full stops.
+    The sentence is the shortest that names only known entries; otherwise the shortest that is a list of people
+    at all, and that only if it cannot end earlier: its last person is in brackets or known, or nothing but the end of
+    the paragraph or another standard sentence follows. A full stop in an unknown name without institution
+    ("Die Studie verantwortet Dr. Anna Beispiel.") leaves it uncertain: None, the text stays (check_warnings)."""
     head, tail = run_by_sentence(lang, "\x00").split("\x00")
-    return re.search(re.escape(head) + f"{_PERSON}(?:, {_PERSON})*" + re.escape(tail) + r"(?=\s|$)", body)
+    known = sorted({k for k in known if k}, key=len, reverse=True)
+    for begin in [m.end() for m in re.finditer(re.escape(head), body)] if head else []:
+        found = _sentence_from(lang, body, begin, tail, known)
+        if found:
+            return RunBy(body, begin - len(head), found)
+    return None
 
 
-def responsible_head(lang, body):
+def _sentence_from(lang, body, begin, tail, known):
+    """The end of the sentence whose people start at `begin`, or None (run_by_match)."""
+    line_end = body.find("\n", begin)
+    line_end = len(body) if line_end < 0 else line_end
+    ends = []
+    for m in re.finditer(re.escape(tail), body[:line_end]):
+        stop = m.end()
+        if m.start() > begin and (stop == len(body) or body[stop].isspace()):
+            ends.append((stop, _entries(body[begin:m.start()], known)))
+    parsed = [(stop, kinds) for stop, kinds in ends if kinds]
+    for stop, kinds in parsed:
+        if set(kinds) == {"known"}:
+            return stop
+    if not parsed:
+        return None
+    stop, kinds = parsed[0]
+    if kinds[-1] != "plain" or _at_boundary(lang, body, stop):
+        return stop
+    # the first full stop may belong to a name: certain only when a later end closes with a known person
+    return next((s for s, k in parsed[1:] if k[-1] == "known"), None)
+
+
+def has_run_by(lang, body):
+    """Whether `body` holds the beginning of the standard sentence on who runs the study."""
+    head = run_by_sentence(lang, "\x00").split("\x00")[0]
+    return bool(head) and head in body
+
+
+def responsible_head(lang, body, known=()):
     """The paragraph "Kontakt" that names who runs the study (a text of before 2026-12-08) becomes "Verantwortlich",
     as in the standard text, when another paragraph "Kontakt" follows or it holds nothing but that sentence (the
     address then comes as a paragraph "Kontakt" of its own, shown_body)."""
     contact = tr(lang, "**Kontakt**", "**Contact**").rstrip("*")
     parts = body.split("\n\n")
     heads = [n for n, part in enumerate(parts) if part.lstrip().startswith(contact)]
-    found = run_by_match(lang, parts[heads[0]]) if heads else None
+    found = run_by_match(lang, parts[heads[0]], known) if heads else None
     part = parts[heads[0]] if heads else ""
     alone = found and not part[found.end():].strip() and part[:found.start()].strip().rstrip("*:： ") == contact
     if found and (len(heads) > 1 or alone):
@@ -563,20 +662,35 @@ class Consent(ItemType):
         """The responsible people as the standard sentence names them, from the ticks of the settings."""
         return people_text([{"name": m.display_name, "affiliation": m.affiliation} for m in self.researchers(item)])
 
+    def known_people(self, item, lang):
+        """How the standard sentence may name people of the survey, as run_by_match knows them: every member (also
+        one who left) with and without institution, the ticked ones together and the placeholder without people."""
+        known = [self._people(item), tr(lang, "[Namen und Einrichtung]", "[names and institution]")]
+        for m in item.survey.members:
+            if m.display_name:
+                known += [m.display_name, people_text([{"name": m.display_name, "affiliation": m.affiliation}])]
+        return known
+
     def other_people(self, item, lang, body):
-        """The standard sentence on who runs the study in `body` (re.Match) when it names other people than the
+        """The standard sentence on who runs the study in `body` (RunBy) when it names other people than the
         ticks, else None (a removed person still named, Ralf 2026-12-11)."""
-        found = run_by_match(lang, body)
+        found = run_by_match(lang, body, self.known_people(item, lang))
         return found if found and found.group(0) != run_by_sentence(lang, self._people(item)) else None
+
+    def unclear_people(self, item, lang, body):
+        """True when `body` begins the standard sentence on who runs the study but it is not certain where it ends
+        (an unknown name with a full stop): the text stays as it is and the pre-launch check names it."""
+        return has_run_by(lang, body) and run_by_match(lang, body, self.known_people(item, lang)) is None
 
     def follow_people(self, item, lang, body):
         """`body` with the standard sentence on who runs the study naming the ticked people; a text with two paragraphs
-        "Kontakt" gets "Verantwortlich" for the one with that sentence. Other words stay."""
+        "Kontakt" gets "Verantwortlich" for the one with that sentence. Other words stay. Only a sentence that is
+        certain is exchanged, so saving again changes nothing (run_by_match)."""
         found = self.other_people(item, lang, body)
         if found is None:
             return body
         return responsible_head(lang, body[:found.start()] + run_by_sentence(lang, self._people(item))
-                                + body[found.end():])
+                                + body[found.end():], self.known_people(item, lang))
 
     def open_data_fixed(self, item):
         """True once a real participation agreed: open data, licence and repository stay as they were (N-2)."""
@@ -1380,7 +1494,8 @@ class Consent(ItemType):
         other = [de_en("Der Einwilligungstext nennt andere Verantwortliche als die Einstellungen. Bitte „Standardtext "
                        "einsetzen“ oder den Text anpassen.", "The consent text names other people responsible than the "
                        "settings. Please use “Insert standard text” or adapt the text.")
-                 ] if any(self.other_people(item, lang, body) for lang, body in bodies.items()) else []
+                 ] if any(self.other_people(item, lang, body) or self.unclear_people(item, lang, body)
+                          for lang, body in bodies.items()) else []
         return other + [de_en("„{name}“ steht noch im Einwilligungstext, ist aber nicht mehr an der Befragung beteiligt. Bitte "
                       "den Text prüfen.", "“{name}” still appears in the consent text but is no longer part of the "
                       "survey. Please check the text.", name=m.display_name)

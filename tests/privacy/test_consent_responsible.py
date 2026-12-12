@@ -3,6 +3,7 @@
 is no longer part of the survey is a point of the pre-launch check and is never exchanged by itself."""
 from app.extensions import db
 from app.models import Response, Survey, SurveyMember
+from app.ui_i18n import CATALOG
 from tests.conftest import fill_consent
 
 
@@ -225,3 +226,163 @@ def test_own_text_with_people_alone_under_contact(app, client, survey):
         shown = item.kind.shown_body(item, "de")
     assert shown.endswith(f"**Verantwortlich:** {run_by_sentence('de', current)}\n\n**Kontakt:** Bei Fragen "
                           "erreichen Sie uns unter studie@example.org.")
+
+
+# Names with a full stop and institutions with brackets (2026-12-12): the sentence on who runs the study is exchanged
+# only where it is certain what it names, so saving the settings again never leaves a rest of the names behind.
+ALL_LANGUAGES = sorted({"de", "en", *CATALOG["The study is run by {people}."]})
+
+
+def _name_me(app, name, affiliation=""):
+    """The signed-in author of survey 1 gets this name and institution."""
+    from app.models import User
+
+    with app.app_context():
+        user = db.session.scalar(db.select(User).filter_by(orcid="0000-0000-0000-001X"))
+        user.name = name
+        member = db.session.scalar(db.select(SurveyMember).filter_by(survey_id=1, user_id=user.id))
+        member.affiliation = affiliation
+        db.session.commit()
+
+
+def _second_author(app, name, affiliation=""):
+    """A second author of survey 1, ticked as responsible."""
+    from app.items.consent import member_ref
+
+    with app.app_context():
+        m = SurveyMember(survey_id=1, orcid="0000-0002-1825-0097", name=name, role="admin", position=2,
+                         affiliation=affiliation)
+        db.session.add(m)
+        db.session.flush()
+        item = _consent(app)
+        item.config = {**item.config, "researchers": [*item.config.get("researchers", []), member_ref(m)]}
+        db.session.commit()
+        return member_ref(m)
+
+
+def _standard_text_three_times(app, client, extra_refs=()):
+    """Save the facts three times with an untouched standard text in de and en; the bodies after the first and
+    after the third saving."""
+    data = {"min_age": "", "researchers": ["0000-0000-0000-001X", *extra_refs], "contact_email": "studie@example.org"}
+    client.post("/surveys/1/consent-facts", data=data)
+    with app.app_context():
+        item = _consent(app)
+        # English with the untouched standard text as well (German has it from the saving)
+        item.texts = {**item.texts, "en": {**item.texts.get("en", {}), "body": item.kind.template_body(item, "en")}}
+        db.session.commit()
+        first = {lang: item.texts[lang]["body"] for lang in ("de", "en")}
+    client.post("/surveys/1/consent-facts", data=data)
+    client.post("/surveys/1/consent-facts", data=data)
+    with app.app_context():
+        item = _consent(app)
+        third = {lang: item.texts[lang]["body"] for lang in ("de", "en")}
+        warnings = item.kind.check_warnings(item)
+    return first, third, warnings
+
+
+def test_title_in_the_name_saved_three_times(app, client, survey):
+    _name_me(app, "Dr. Anna Beispiel")
+    first, third, warnings = _standard_text_three_times(app, client)
+    assert first == third and warnings == []
+    assert "Die Studie verantwortet Dr. Anna Beispiel.\n" in third["de"] + "\n"
+    assert third["de"].count("Anna Beispiel") == 1 and third["en"].count("Anna Beispiel") == 1
+    assert "The study is run by Dr. Anna Beispiel." in third["en"]
+
+
+def test_initial_and_bracketed_institution_saved_three_times(app, client, survey):
+    _name_me(app, "Anna B. Beispiel")
+    ref = _second_author(app, "Bernd Muster", "RWTH (HCIC)")
+    first, third, warnings = _standard_text_three_times(app, client, [ref])
+    assert first == third and warnings == []
+    assert "Die Studie verantwortet Anna B. Beispiel, Bernd Muster (RWTH (HCIC))." in third["de"]
+    assert third["de"].count("Beispiel") == 1
+
+
+def test_institution_with_comma_and_full_stop(app, client, survey):
+    _name_me(app, "Prof. Dr. Anna Beispiel", "Lehrstuhl Beispiel, Univ. Beispiel")
+    ref = _second_author(app, "Bernd Muster")
+    first, third, warnings = _standard_text_three_times(app, client, [ref])
+    assert first == third and warnings == []
+    assert ("Die Studie verantwortet Prof. Dr. Anna Beispiel (Lehrstuhl Beispiel, Univ. Beispiel), Bernd Muster."
+            in third["de"])
+
+
+def test_every_catalog_language_follows_the_ticks_once(app, client, survey):
+    from app.items.consent import run_by_sentence
+
+    fill_consent(client)
+    _name_me(app, "Dr. Anna Beispiel", "RWTH (HCIC)")
+    with app.app_context():
+        item = _consent(app)
+        for lang in ALL_LANGUAGES:
+            before = f"Intro.\n\n{run_by_sentence(lang, 'Carola Beispiel (Uni X)')} Eigene Worte."
+            after = item.kind.follow_people(item, lang, before)
+            assert after == f"Intro.\n\n{run_by_sentence(lang, 'Dr. Anna Beispiel (RWTH (HCIC))')} Eigene Worte.", lang
+            assert item.kind.follow_people(item, lang, after) == after, lang  # again: nothing changes
+
+
+def test_unknown_name_with_full_stop_stays_and_is_named(app, client, survey):
+    """A removed person "Dr. …" without institution: where the sentence ends is not certain, so nothing is exchanged
+    and the pre-launch check names it."""
+    from app.items.consent import run_by_sentence
+
+    fill_consent(client)
+    with app.app_context():
+        item = _consent(app)
+        own = f"Intro.\n\n{run_by_sentence('de', 'Dr. Carola Beispiel')} Danke!"
+        _set(item, own)
+    _save_facts(client)
+    _save_facts(client)
+    with app.app_context():
+        item = _consent(app)
+        assert item.texts["de"]["body"] == own
+        assert OTHER_WARNING in item.kind.check_warnings(item)[0]
+
+
+def test_own_words_after_a_plain_name_stay(app, client, survey):
+    """"… verantwortet Anna Beispiel. Mehr dazu (siehe unten)." must not swallow the next sentence."""
+    from app.items.consent import run_by_sentence
+
+    fill_consent(client)
+    with app.app_context():
+        item = _consent(app)
+        own = f"{run_by_sentence('de', 'Carola Beispiel')} Mehr dazu (siehe unten)."
+        _set(item, own)
+    _save_facts(client)
+    with app.app_context():
+        item = _consent(app)
+        assert item.texts["de"]["body"] == own and OTHER_WARNING in item.kind.check_warnings(item)[0]
+
+
+def test_sentence_before_the_contact_sentence_is_exchanged(app, client, survey):
+    from app.items.consent import run_by_sentence
+
+    fill_consent(client)
+    with app.app_context():
+        item = _consent(app)
+        current = item.kind._people(item)
+        tail = " Bei Fragen erreichen Sie uns unter studie@example.org."
+        _set(item, f"**Kontakt:** {run_by_sentence('de', 'Carola Beispiel')}{tail}")
+    _save_facts(client)
+    _save_facts(client)
+    with app.app_context():
+        assert _consent(app).texts["de"]["body"] == f"**Kontakt:** {run_by_sentence('de', current)}{tail}"
+
+
+def test_text_already_carrying_a_rest_is_not_rewritten_after_participations(app, client, survey):
+    """A text that already carries the rest of the names ("… Dr. Anna Beispiel. Anna Beispiel.") is left alone once
+    real participations agreed to it; saving the settings again changes nothing."""
+    _name_me(app, "Dr. Anna Beispiel")
+    fill_consent(client)
+    with app.app_context():
+        item = _consent(app)
+        broken = item.kind.template_body(item, "de").replace(
+            "verantwortet Dr. Anna Beispiel.", "verantwortet Dr. Anna Beispiel. Anna Beispiel. Anna Beispiel.")
+        assert broken != item.kind.template_body(item, "de")
+        _set(item, broken)
+        db.session.add(Response(survey_id=1, source="real", is_preview=False))
+        db.session.commit()
+    _save_facts(client)
+    _save_facts(client)
+    with app.app_context():
+        assert _consent(app).texts["de"]["body"] == broken
