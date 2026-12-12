@@ -145,7 +145,7 @@ of one survey went on 2026-12-02, and `/mcp` refuses an agent token `askat_…` 
 one. The addresses `data.csv`, `data.rds`, `codebook.csv`, `results.zip` and `/mcp` take the new tokens.
 
 Webhooks (`app/webhooks.py`): the admins of a survey enter an https address and events (`response.completed`,
-`survey.closed`, `transcript.done`) on the export page; the container “jobs” sends a POST without content (event,
+`survey.closed`, `transcript.done`, `quota.full`, `comment.new`, `report.ready`) on the export page; the container “jobs” sends a POST without content (event,
 survey, time), signed with HMAC-SHA256 in the header `Askurious-Signature`, and tries again up to five times. Programs
 with sign-in (`app/oauth.py`): platform admins register a program under Administration › Server; it gets a person's
 token through OAuth 2.1 (Authorization Code with PKCE S256, `/oauth/authorize`, `/oauth/token`, metadata at

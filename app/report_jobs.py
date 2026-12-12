@@ -14,7 +14,7 @@ from contextlib import contextmanager, nullcontext
 
 from flask import current_app, g, has_app_context, session
 
-from app import storage
+from app import storage, webhooks
 from app.extensions import db
 
 TTL = 3600
@@ -284,9 +284,25 @@ def run(payload):
             from app import quality
 
             quality.save_kept()  # the next report of the survey starts from these (audit 2026-10-22, G-01)
+            _tell_report(app, payload["uri"])
     except Exception:
         app.logger.exception("Background report failed")
         _failed(base, job)
+
+
+def _tell_report(app, uri):
+    """A job of the results report is done: programs that asked for it are told ("report.ready", app/webhooks.py;
+    API concept E5), without the report. Other reports run as jobs too and tell nothing."""
+    from urllib.parse import urlsplit
+
+    from werkzeug.exceptions import HTTPException
+
+    try:
+        endpoint, view_args = app.url_map.bind("localhost").match(urlsplit(uri).path)
+    except HTTPException:
+        return
+    if endpoint in webhooks.REPORT_ENDPOINTS:
+        webhooks.fire_by_id(view_args.get("survey_id"), "report.ready")
 
 
 def limit_memory(megabytes):
