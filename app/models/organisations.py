@@ -136,6 +136,18 @@ class FindCount(db.Model):
     n: Mapped[int] = mapped_column(default=0, server_default="0")
 
 
+class OrgJoinUse(db.Model):
+    """An invitation to join an organisation that was taken (org_admin.join_token): only a digest of the link and the
+    time, so that the same link does not bring the account in a second time, after it was removed (security check
+    2026-12-13). Rows older than the links' lifetime go (org_admin.note_join_use)."""
+
+    __tablename__ = "org_join_use"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    used_at: Mapped[datetime] = mapped_column(default=utcnow, index=True)
+
+
 class PersonRow:
     """A row that names a person (app/people_keys.py): `account` is the account once the person has signed in, None
     while it is only kept for an iD added before (User.pending) or the account was deleted. `orcid` is the account's

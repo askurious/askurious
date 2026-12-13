@@ -499,6 +499,25 @@ def _chosen(candidates, value):
     return next((c for c in candidates if str(c.id) == str(value)), candidates[0])
 
 
+def _may_delete_self(user, p, choices):
+    """The checks before an account deletes itself (raises DeleteError): not a site admin named in the configuration,
+    no running survey of its own, and the surveys with real participations confirmed."""
+    if managed_by_config(user):
+        # a site admin named in ADMIN_ORCIDS: the next ORCID sign-in would make a new admin account without its
+        # second factor; it goes once the server's configuration no longer names it (security check 2026-12-13)
+        raise DeleteError(de_en("Dieses Konto ist in der Serverkonfiguration als Site-Admin eingetragen (ADMIN_ORCIDS) "
+                              "und kann sich nicht selbst löschen. Lassen Sie die ORCID iD dort zuerst austragen.",
+                              "This account is set as a site admin in the server's configuration (ADMIN_ORCIDS) and "
+                              "cannot delete itself. Have the ORCID iD removed there first."))
+    if p["running"]:
+        raise DeleteError(de_en("Bitte beenden Sie zuerst die laufenden Befragungen, die nur Ihnen gehören.",
+                              "Please first end the running surveys that belong to you alone."))
+    if p["data"] and choices.get("confirm_data") != "1":
+        raise DeleteError(de_en("Bitte bestätigen Sie, dass die Befragungen mit echten Teilnahmen gelöscht werden "
+                              "sollen.", "Please confirm that the surveys with real participations are to be "
+                              "deleted."))
+
+
 def delete(user, by, choices=None, admin=None, heirs=None):
     """Delete the account. by: "self" | "admin" | "org". choices (form values):
       survey_<id>   id of the co-owner who becomes admin        (successor; default: next in author order)
@@ -514,13 +533,7 @@ def delete(user, by, choices=None, admin=None, heirs=None):
     choices = choices or {}
     p = plan(user)
     if by == "self":
-        if p["running"]:
-            raise DeleteError(de_en("Bitte beenden Sie zuerst die laufenden Befragungen, die nur Ihnen gehören.",
-                                  "Please first end the running surveys that belong to you alone."))
-        if p["data"] and choices.get("confirm_data") != "1":
-            raise DeleteError(de_en("Bitte bestätigen Sie, dass die Befragungen mit echten Teilnahmen gelöscht werden "
-                                  "sollen.", "Please confirm that the surveys with real participations are to be "
-                                  "deleted."))
+        _may_delete_self(user, p, choices)
     uid = user.id
 
     # Comments from test runs keep who wrote and who handled them as a name (PreviewComment). In the surveys of

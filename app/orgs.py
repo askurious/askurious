@@ -371,13 +371,25 @@ def acts_as_site_admin(user):
     maker of a link, a job without a request) the status of the account counts."""
     if not site_admin(user):
         return False
-    from flask import has_request_context
+    return _rights_here(user, "admin_rights")
+
+
+def acts_as_org_admin(user, org_id):
+    """Whether `user` acts with the rights of an admin of the organisation `org_id` here. For the person signed in in
+    this browser that needs what the pages of the organisation ask (twofactor_web.org_gate): after a sign-in with a
+    password the code from the authenticator app, so that its rights hold outside /org/ only as they do there. For
+    someone else (the maker of a link, a job without a request) the membership counts."""
+    return is_admin_of(user, org_id) and _rights_here(user, "org_rights")
+
+
+def _rights_here(user, check):
+    """True for anyone but the person signed in in this browser; for that person what twofactor_web.`check` says."""
     from flask_login import current_user
 
     if has_request_context() and current_user.is_authenticated and current_user.id == getattr(user, "id", None):
         from app import twofactor_web
 
-        return twofactor_web.admin_rights(user)
+        return getattr(twofactor_web, check)(user)
     return True
 
 
@@ -650,7 +662,7 @@ def may_bring_in(user, org_id, person=None):
     scope = scope_of(get(org_id))
     if scope == "create":
         return True
-    return scope == "admins" and is_admin_of(user, org_id)
+    return scope == "admins" and acts_as_org_admin(user, org_id)
 
 
 def open_from_outside(org_id):

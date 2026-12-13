@@ -143,7 +143,7 @@ def people_action(org_id):
 
         from app import brand, secrets_box
 
-        link = brand.public_base() + url_for("org.join", token=org_admin._join_token(org, user, current_user))
+        link = brand.public_base() + url_for("org.join", token=org_admin.join_token(org, user, current_user))
         session["org_join_link"] = {"org": org.id, "name": user.display_name, "link": secrets_box.encrypt(link)}
         org_admin._log("organisation_invitation", account=user.id, target=f"org {org.id}")
         return back
@@ -774,7 +774,7 @@ def _delete_page(org, user, row, plan, able, choices):
 def join(token):
     """The invited person decides: join the organisation, or not. A guest's home moves here with it (A5), so its admins
     manage the account from then on, as far as orgs.manages allows."""
-    found = org_admin._join_of(token)
+    found = org_admin.join_of(token)
     if found is None:
         flash(de_en("Diese Einladung gilt nicht (mehr): Sie ist abgelaufen, für ein anderes Konto gedacht, oder wer sie "
                     "erstellt hat, ist kein Admin der Organisation mehr.",
@@ -796,6 +796,7 @@ def join(token):
         orgs.add(org, current_user, by=inviter)
         if guest:
             orgs.set_home(current_user, org)
+        org_admin.note_join_use(token)
         db.session.commit()
         orgs.forget()
         from app import security_log

@@ -3,7 +3,7 @@ can import it (architecture review 2026-11-29, E5)."""
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, logout_user
 
-from app import accounts, accounts_web, audit, autosave
+from app import accounts, accounts_web, audit, autosave, twofactor_web
 from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
@@ -232,7 +232,11 @@ def password():
     had_password = passwords.has_password(user)
     if had_password and request.form.get("forgot") == "1":
         # a forgotten password of an account with ORCID: a fresh sign-in with ORCID proves the person instead of the
-        # current password (Ralf 2026-10-18, also for site admins, who get no admin link: AU-6)
+        # current password (Ralf 2026-10-18, also for site admins, who get no admin link: AU-6); a site admin gives
+        # the second factor as well, as for the administration (security check 2026-12-13)
+        stop = twofactor_web.site_admin_proof()
+        if stop is not None:
+            return stop
         email = passwords.login_row(user).email
         if not accounts_web.orcid_fresh(user):
             flash(de_en("Bitte erst neu mit ORCID anmelden; danach können Sie hier ein neues Passwort setzen.",
@@ -294,7 +298,7 @@ def remove_password():
     back = redirect(url_for("accounts.index") + "#anmeldung")
     if not user.has_orcid or not passwords.has_password(user):
         abort(403)
-    stop = not_confirmed(user, "password_remove", back)
+    stop = twofactor_web.site_admin_proof() or not_confirmed(user, "password_remove", back)
     if stop is not None:
         return stop
     passwords.remove(user)

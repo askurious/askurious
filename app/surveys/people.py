@@ -399,7 +399,7 @@ def set_org_showcase(survey_id):
     from app import orgs
 
     survey = get_survey(survey_id, need="admin")
-    if not orgs.is_admin_of(current_user, orgs.of(survey)):
+    if not orgs.acts_as_org_admin(current_user, orgs.of(survey)):
         abort(403)
     from app import constructs
 

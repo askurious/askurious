@@ -1,6 +1,6 @@
 {
  "app.acbc_analysis:analyse": 22,
- "app.accounts:delete": 32,
+ "app.accounts:delete": 30,
  "app.ainstein:build_survey": 36,
  "app.boards.compute:_build": 34,
  "app.boards.compute:sample": 23,

@@ -175,7 +175,7 @@ def new_form(org):
     page and everyone (Ralf 2026-10-24). Admins of the organisation and site admins also choose the lead, "Anlegen"
     for who joins and a course; a lead link only site admins, since only theirs stays valid (joinlinks.paused)."""
     site = orgs.acts_as_site_admin(current_user)
-    admin = site or (org is not None and orgs.is_admin_of(current_user, org.id))
+    admin = site or (org is not None and orgs.acts_as_org_admin(current_user, org.id))
     people = [u for u, _ in orgs.members_of(org) if u.id != current_user.id] if admin and org is not None else []
     return {"org": org, "admin": admin, "lead_link": site, "people": people,
             "types": orgs.allowed_types(org) if admin else [],

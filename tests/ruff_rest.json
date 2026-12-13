@@ -739,7 +739,7 @@
   "SLF001": 2
  },
  "app/org_admin_page.py": {
-  "SLF001": 33
+  "SLF001": 31
  },
  "app/org_constructs.py": {
   "SLF001": 2
@@ -1150,9 +1150,6 @@
  "deploy/docker/reapply_erasures.py": {
   "SLF001": 8
  },
- "deploy/docker/update_service.py": {
-  "SIM105": 3
- },
  "deploy/docker/transcribe/transcribe_service/estimates.py": {
   "B905": 1
  },
@@ -1161,6 +1158,9 @@
  },
  "deploy/docker/transcribe/transcribe_service/worker.py": {
   "BLE001": 1
+ },
+ "deploy/docker/update_service.py": {
+  "SIM105": 3
  },
  "tests/accounts/test_accounts_small_fixes.py": {
   "SIM115": 1,

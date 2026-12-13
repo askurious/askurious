@@ -122,3 +122,22 @@ def admin_rights(user):
     if own and (orcid_exempt(user) or by_passkey()):
         return True
     return own and (passkey_proved() or (twofactor.enabled(user) and verified()))
+
+
+def org_rights(user):
+    """Whether `user`, signed in in this browser, acts with the rights of an organisation's admin on a page outside
+    /org/ (orgs.acts_as_org_admin): what org_gate lets through, without asking anything on the way. Without it the
+    account acts like a member (security check 2026-12-13)."""
+    if via() == twofactor.VIA_PASSWORD:
+        return False  # a password alone; with the code the sign-in counts as "password+code"
+    return (via() == twofactor.VIA_CODE or orcid_exempt(user) or by_passkey() or passkey_proved()
+            or (twofactor.enabled(user) and verified()))
+
+
+def site_admin_proof():
+    """For an action on the own account of a site admin that could take away a way in or the account itself
+    ("Passwort vergessen", removing the password): None when this browser proved the second factor as the
+    administration asks it, else the way to it (gate). Other accounts need nothing more (security check 2026-12-13)."""
+    if not current_user.is_authenticated or not twofactor.site_admin(current_user):
+        return None
+    return gate()
