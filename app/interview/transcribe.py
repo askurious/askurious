@@ -198,10 +198,12 @@ def _sendable(path, mime):
             os.unlink(closed)  # storage: local (a temporary copy)
 
 
-def transcribe_file(path, mime, language, prompt="", previous=None, created=None, progress=None, model=None):
-    """The transcription service's segments [(start, end, text)] of one file (raises RuntimeError with a readable reason)."""
+def transcribe_file(path, mime, language, prompt="", previous=None, created=None, progress=None, model=None,
+                    diarize=None):
+    """The transcription service's segments [(start, end, text)] of one file (raises RuntimeError with a readable reason).
+    diarize=False: the file holds one voice, the service assigns no speakers (transcribe_jobs.transcribe)."""
     with _sendable(path, mime) as sent:
-        return _transcribe_file(sent, mime, language, prompt, previous, created, progress, model)
+        return _transcribe_file(sent, mime, language, prompt, previous, created, progress, model, diarize)
 
 
 SILENT_SECONDS = 60  # a part this long that gives no text at all is reported, not counted as done (M-04)
@@ -221,11 +223,12 @@ def _no_text(segments, full, mime):
                  m=round(length / 60))
 
 
-def _transcribe_file(path, mime, language, prompt="", previous=None, created=None, progress=None, model=None):
+def _transcribe_file(path, mime, language, prompt="", previous=None, created=None, progress=None, model=None,
+                     diarize=None):
     config = current_app.config
     if config.get("TRANSCRIBE_JOBS"):
         try:
-            data = transcribe_jobs.transcribe(path, language, prompt, previous, created, progress, model)
+            data = transcribe_jobs.transcribe(path, language, prompt, previous, created, progress, model, diarize)
         except requests.RequestException as error:
             raise TransientError(de_en("Der Transkriptionsdienst ist nicht erreichbar ({e}).",
                                      "The transcription service cannot be reached ({e}).", e=error.__class__.__name__)) from error
@@ -525,8 +528,11 @@ def work(app, survey_id, rid, run=None):
                             if _store(rid, lambda tr: {**tr, "progress": value} if mine(tr) else None) is None:
                                 raise _Cancelled()
                             last_progress = value
+                    # a part with one voice (Zoom's file per person) gets its speaker below: no speaker assignment,
+                    # which took about a third of a job (2026-12-13)
                     return transcribe_file(full, found["mime"], language, prompt, previous=previous, created=created,
-                                           progress=progressed, model=requested_model)
+                                           progress=progressed, model=requested_model,
+                                           diarize=False if found.get("speaker") in VOICES else None)
 
                 waits = list(app.config.get("TRANSCRIBE_RETRY_WAITS", RETRY_WAITS) or ())
                 try:
