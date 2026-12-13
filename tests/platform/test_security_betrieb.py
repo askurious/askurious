@@ -73,6 +73,7 @@ def test_without_proxy_count_only_the_host_counts(app):
 
 def test_old_host_redirect_reads_the_host_header_behind_a_proxy(app):
     c = _proxied(app, SECRET_KEY=__import__("secrets").token_hex(32), DEV_LOGIN=False,  # a random key (CFG-02)
+                 TOKEN_KEY=__import__("secrets").token_hex(32),
                  REDIRECT_HOSTS=["queryous.philipp-brauner.de"],
                  PUBLIC_BASE_URL="https://queryous.de").test_client()
     r = c.get("/s/abc?x=1", headers={"Host": "queryous.philipp-brauner.de", "X-Forwarded-For": "198.51.100.4",

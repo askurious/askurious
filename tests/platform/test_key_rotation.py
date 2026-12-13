@@ -92,7 +92,8 @@ def test_a_server_starts_with_a_made_up_key_but_not_with_a_trivial_one(caplog):
     with pytest.raises(RuntimeError, match="one character over and over"):
         create_app(_live(SECRET_KEY="a" * 40))
     with caplog.at_level(logging.ERROR):
-        assert create_app(_live(SECRET_KEY="askurious-secret-key-for-production-2026")) is not None
+        assert create_app(_live(SECRET_KEY="askurious-secret-key-for-production-2026",
+                                TOKEN_KEY=__import__("secrets").token_hex(32))) is not None
     assert "SECRET_KEY is weak" in caplog.text
 
 
