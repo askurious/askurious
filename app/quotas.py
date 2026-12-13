@@ -749,6 +749,16 @@ def end_case(survey, response, node, answers, simulate_full=False, tally=None):
     return case
 
 
+def _lock_cells(ids):
+    """Lock these cells in the order of their ids before their counters change, as release_expired and the recount do:
+    two requests that need cells of several quotas never wait on each other in a circle (PostgreSQL; SQLite has one
+    writer and ignores FOR UPDATE; security check 2026-12-13)."""
+    ids = sorted(set(ids))
+    if ids:
+        db.session.execute(db.select(QuotaCell.id).where(QuotaCell.id.in_(ids)).order_by(QuotaCell.id)
+                           .with_for_update()).all()
+
+
 def _decide(response, quotas, answers, simulate_full, tally=None):
     """A "Quotenprüfung" (is_legacy): all its quotas or none."""
     options = [candidates(q, answers, tally) for q in quotas]
@@ -756,6 +766,8 @@ def _decide(response, quotas, answers, simulate_full, tally=None):
         # the participation ends here as a screen-out: nobody takes a place
         return [{"cell": cells[0].id if cells else None, "res": "other" if cells else "none"} for cells in options]
     real = counted(response)
+    if real:
+        _lock_cells(c.id for cells in options for c in cells)
     failed = None  # the position of the quota that had no room
     taken = []
     chosen = []  # per quota: the cell the person got, or would have got, or None
@@ -999,7 +1011,7 @@ def _give_back_held(response_id, stored, version):
     held = [entry for entry in (stored or {}).values() if entry.get("held")]
     cells = sorted({entry["cell"] for entry in held if entry.get("cell") is not None})
     # the cells first, as settle takes them; PostgreSQL only (SQLite has one writer and ignores FOR UPDATE)
-    db.session.execute(db.select(QuotaCell.id).where(QuotaCell.id.in_(cells)).with_for_update()).all()
+    _lock_cells(cells)
     # then the participation, unless a request of the person is at work on it right now (that one sends a page, so
     # it is not idle); only as it was read: another server process may have given the place back a moment ago, or
     # the person came back and a calculation decided anew
@@ -1078,7 +1090,7 @@ def recount(survey):
     (the UPDATE there locks only the quota rows; SQLite ignores FOR UPDATE)."""
     db.session.execute(db.update(Quota).where(Quota.survey_id == survey.id).values(position=Quota.position))
     db.session.execute(db.select(QuotaCell.id).join(Quota, QuotaCell.quota_id == Quota.id)
-                       .where(Quota.survey_id == survey.id).with_for_update(of=QuotaCell)).all()
+                       .where(Quota.survey_id == survey.id).order_by(QuotaCell.id).with_for_update(of=QuotaCell)).all()
     db.session.expire_all()
     counts, _ = _from_responses(survey)
     changed = []

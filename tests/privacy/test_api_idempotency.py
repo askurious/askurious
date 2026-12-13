@@ -78,3 +78,24 @@ def test_the_header_is_described(app, client, survey):
     spec = app.test_client().get("/api/v1/openapi.json").get_json()
     params = spec["paths"]["/surveys/{survey_id}/blocks"]["post"]["parameters"]
     assert any(p["name"] == "Idempotency-Key" and p["in"] == "header" for p in params)
+
+
+def test_a_key_another_request_holds_changes_nothing(app, client, survey):
+    """Security check 2026-12-13: the key is taken before the call runs. A second request with the same key while the
+    first still runs changes nothing and is told so; a key left by a call that broke off is free after a while."""
+    api = app.test_client()
+    token = _token(client, ["surveys:read", "surveys:write"])
+    with app.app_context():
+        row = db.session.scalar(db.select(api_tokens.ApiToken).order_by(api_tokens.ApiToken.id.desc()))
+        name = f"p{row.id}"
+        digest = api_tokens.call_digest("add_block", {"survey_id": 1, "title": "Gleich"})
+        assert api_tokens.claim(name, "same", digest) and not api_tokens.claim(name, "same", digest)
+        db.session.commit()
+    before = _blocks(app)
+    got = _result(_tool(api, token, "add_block", survey_id=1, title="Gleich", idempotency_key="same"))
+    assert got["isError"] and "läuft noch" in got["content"][0]["text"] and _blocks(app) == before
+    with app.app_context():
+        db.session.execute(db.update(IdempotencyKey).values(created_at=utcnow() - timedelta(minutes=11)))
+        db.session.commit()
+    got = _result(_tool(api, token, "add_block", survey_id=1, title="Gleich", idempotency_key="same"))
+    assert not got["isError"] and _blocks(app) == before + 1

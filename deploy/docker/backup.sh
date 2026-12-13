@@ -126,10 +126,12 @@ finish() {
     resolved=$(realpath -- "$control_dir")
     case "$resolved" in "$(realpath /tmp)"/storage-backup.????????) rm -rf -- "$resolved" ;; *) rc=1 ;; esac
   fi
-  [ "$rc" = 0 ] || ./alarm.sh "backup.sh ${1:-} failed (exit $rc): see ~/askurious-backup.log" || true
+  # the trap gets no arguments of the script: the kind of run is read from what the script set (security check 2026-12-13)
+  [ "$rc" = 0 ] || ./alarm.sh "backup.sh ${run_name:-regular} failed (exit $rc): see ~/askurious-backup.log" || true
   exit "$rc"
 }
 trap finish EXIT
+run_name=${1:-regular}
 case "${1:-}" in
   "") kind=""; keep=84; max_days=14 ;;       # every four hours: 6 a day for 14 days
   before-deploy) kind=-before-deploy; keep=5; max_days=30 ;;

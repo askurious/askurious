@@ -105,7 +105,7 @@ class SessionInterface(SecureCookieSessionInterface):
         name = self.get_cookie_name(app)
         value = request.cookies.get(name)
         # the interfaces for programs read no cookie (app/api/, app/mcp.py): the token of the request names the person
-        if not value or request.path.startswith("/api/v1/") or request.path == "/mcp":
+        if not value or request.path.startswith(("/api/v1/", "/mcp/")) or request.path == "/mcp":
             return self.session_class()
         data = self._read(app, value)
         renewed = False
