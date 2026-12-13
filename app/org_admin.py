@@ -22,7 +22,7 @@ from flask_login import current_user
 
 from app import account_types, kind_access, orgs
 from app.extensions import db
-from app.models import User, UserLogin, utcnow
+from app.models import OrgJoinUse, User, UserLogin, utcnow
 
 JOIN_DAYS = 14        # an invitation link to join (people_action, join) is valid this long
 JOIN_SALT = "org-join"
@@ -78,29 +78,36 @@ def _account_context(org, user):
 # --- joining by one's own consent (audit 2026-10-18, AUTHZ-01, AUTHZ-02) --------------------------------------------
 
 def _join_serializers():
-    """The signer that makes the links first, then those that still read links handed out before: the researchers'
-    session key where the server has one (the participants' side never holds it, app/cookies.py), else SECRET_KEY,
-    which signed them until 2026-11 and reads those links until they run out."""
+    """The signer of the links: the researchers' session key where the server has one (the participants' and the
+    interviewers' sides never hold it, app/cookies.py), else SECRET_KEY. The links SECRET_KEY signed until 2026-11 have
+    run out (JOIN_DAYS), so a server with the researchers' key no longer reads any signed with SECRET_KEY, which the
+    other sides hold as well (security check 2026-12-13)."""
     from flask import current_app
     from itsdangerous import URLSafeTimedSerializer
 
     from app import cookies
 
-    keys = [k for k in (cookies.researcher_key(), current_app.secret_key) if k]
-    return [URLSafeTimedSerializer(key, salt=JOIN_SALT) for key in dict.fromkeys(keys)]
+    return [URLSafeTimedSerializer(cookies.researcher_key() or current_app.secret_key, salt=JOIN_SALT)]
 
 
-def _join_token(org, user, by):
-    """A signed invitation for one account to join `org`, valid JOIN_DAYS; nothing is stored. It names the sign-in
+def join_token(org, user, by):
+    """A signed invitation for one account to join `org`, valid JOIN_DAYS and once (note_join_use). It names the sign-in
     version of its maker: once that account signs out everywhere or gets a new password, its links end with it."""
     from app import auth
 
     return _join_serializers()[0].dumps({"o": org.id, "u": user.id, "b": by.id, "sv": auth._sign_in_version(by.id)})
 
 
-def _join_of(token):
-    """(org, inviter) of a valid invitation for the signed-in account, or None: the inviter must still be an admin of
-    the organisation (or a site admin)."""
+def _join_digest(token):
+    import hashlib
+
+    return hashlib.sha256(("org-join:" + token).encode()).hexdigest()
+
+
+def join_of(token):
+    """(org, inviter) of a valid invitation for the signed-in account, or None: not taken before, the inviter still an
+    admin of the organisation (or a site admin) with the sign-in version the link names, and still allowed to bring
+    this account in (orgs.may_bring_in)."""
     from itsdangerous import BadSignature
 
     data = None
@@ -110,21 +117,32 @@ def _join_of(token):
             break
         except (BadSignature, ValueError, TypeError):
             continue
-    if not isinstance(data, dict) or data.get("u") != current_user.id:
+    if not isinstance(data, dict) or data.get("u") != current_user.id or "sv" not in data:
         return None
+    if db.session.scalar(db.select(OrgJoinUse.id).where(OrgJoinUse.token_hash == _join_digest(token))) is not None:
+        return None  # taken already (security check 2026-12-13): a removed member does not come back with it
     org = orgs.get(data.get("o"))
     inviter = db.session.get(User, data.get("b") or 0)
     if org is None or org.key == orgs.GUEST or inviter is None:
         return None
     from app import accounts, auth
 
-    if accounts.is_blocked(inviter):
-        return None
-    if "sv" in data and data["sv"] != auth._sign_in_version(inviter.id):  # links from before carry none: until they run out
+    if accounts.is_blocked(inviter) or data["sv"] != auth._sign_in_version(inviter.id):
         return None
     if not (orgs.is_admin_of(inviter, org.id) or orgs.site_admin(inviter)):
         return None
+    if not orgs.may_bring_in(inviter, org.id, current_user):
+        return None
     return org, inviter
+
+
+def note_join_use(token):
+    """The invitation `token` was taken: it holds no more. Rows past the links' lifetime go on the way. The caller
+    commits."""
+    from datetime import timedelta
+
+    db.session.execute(db.delete(OrgJoinUse).where(OrgJoinUse.used_at < utcnow() - timedelta(days=JOIN_DAYS + 1)))
+    db.session.add(OrgJoinUse(token_hash=_join_digest(token), used_at=utcnow()))
 
 
 def _no_store(page):

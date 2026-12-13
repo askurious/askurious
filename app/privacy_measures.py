@@ -22,6 +22,16 @@ def measures():
                         "Code verlangt wird, kann ein Konto mit Passkey stattdessen mit ihm bestätigen.",
                         "A sign-in with a passkey counts like password and code and needs no further code; where the "
                         "code is asked for, an account with a passkey can confirm with it instead.")
+    totp += " " + de_en("Site-Admins aus der Serverkonfiguration löschen ihr Konto nicht selbst und setzen ein vergessenes "
+                        "Passwort oder entfernen das Passwort nur mit dem zweiten Faktor; Rechte als Admin einer "
+                        "Organisation gelten auch außerhalb ihrer Verwaltung nur so, wie deren Seiten sie verlangen. "
+                        "Ein Beitrittslink zu einer Organisation gilt einmal (gespeichert wird nur ein Hashwert des "
+                        "Links mit Zeitpunkt, höchstens 15 Tage).",
+                        "Site admins named in the server's configuration do not delete their own account, and set a "
+                        "forgotten password or remove the password only with the second factor; the rights of an "
+                        "organisation's admin hold outside its management only as its pages require them. A link to "
+                        "join an organisation holds once (only a hash of the link with the time is kept, at most 15 "
+                        "days).")
     totp += " " + de_en("Für andere Konten ist 2FA freiwillig; ein eingerichteter Faktor wird bei Passwortanmeldung und Passwort-Reset abgefragt. Passwortwechsel, Kontosperre und Überall abmelden widerrufen Datenzugänge und offene Einladungs-/Beitrittslinks und trennen Zenodo, Coscine und den eigenen KI-Zugang; ein erstes Passwort widerruft nichts. Die Sperre nach 100 Fehlversuchen in Folge hält einen Browser nicht auf, in dem sich das Konto mit seinem aktuellen Passwort schon angemeldet hat (signiertes Cookie, 90 Tage).",
                          "For other accounts, 2FA is optional; an enabled factor is required at password sign-in and password reset. Password changes, account blocks and signing out everywhere revoke data access tokens and pending invitations/join links and disconnect Zenodo, Coscine and the own AI access; a first password revokes nothing. The lock after 100 wrong attempts in a row does not hold a browser in which the account signed in with its current password before (signed cookie, 90 days).")
     return [

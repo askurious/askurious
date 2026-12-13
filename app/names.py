@@ -120,7 +120,7 @@ def hidden_org(person, viewer=None):
     key = ("free", viewer.id, person.id)
     if cache is not None and key in cache:
         return None if cache[key] else orgs.get(home)
-    free = orgs.is_admin_of(viewer, home) or _leads(viewer, person, home)
+    free = orgs.acts_as_org_admin(viewer, home) or _leads(viewer, person, home)
     if cache is not None:
         cache[key] = free
     return None if free else orgs.get(home)

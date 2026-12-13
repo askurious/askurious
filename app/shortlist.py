@@ -100,4 +100,4 @@ def keeper_of(user, org_id):
         return False
     if org_id is None:
         return orgs.acts_as_site_admin(user)
-    return orgs.acts_as_site_admin(user) or orgs.is_admin_of(user, org_id)
+    return orgs.acts_as_site_admin(user) or orgs.acts_as_org_admin(user, org_id)
