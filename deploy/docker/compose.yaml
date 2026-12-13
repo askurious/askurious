@@ -559,6 +559,9 @@ services:
       TRANSCRIBE_WORKERS: "3"
       TRANSCRIBE_MAX_PENDING: "16"     # open jobs (computing and waiting) before the app waits for a free place
       TRANSCRIBE_CACHE_MB: "4096"      # a slot's resident process (speaker model) stays up to this size
+      # text and speakers of a job at once (transcribe/README.md): off, as a slot then holds both models (about 6.6 GiB,
+      # three slots above mem_limit); with 2 slots of 9 threads it fits (to be measured, 2026-12-13)
+      TRANSCRIBE_PARALLEL: ${TRANSCRIBE_PARALLEL:-0}
       TRANSCRIBE_THREADS: "6"
       # the libraries' own thread pools follow TRANSCRIBE_THREADS; they override the image's values without a rebuild
       OMP_NUM_THREADS: "6"

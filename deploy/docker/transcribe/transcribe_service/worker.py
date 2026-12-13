@@ -89,7 +89,8 @@ def execute(queue, job, allowed=room, resident=None):
         (queue.files / f"{job_id}.{suffix}").unlink(missing_ok=True)
     input_file = queue.files / f"{job_id}.input"
     input_file.write_text(json.dumps({"audio": str(queue.audio(job_id)), "models": str(queue.settings.models),
-                                    "threads": queue.settings.threads, "max_seconds": queue.settings.max_seconds,
+                                    "threads": queue.settings.threads, "parallel": queue.settings.parallel,
+                                    "max_seconds": queue.settings.max_seconds,
                                     "options": json.loads(job["options"]), "output": str(queue.result_file(job_id)),
                                     "progress": str(queue.files / f"{job_id}.progress"),
                                     "checkpoint": str(queue.files / f"{job_id}.checkpoint"), "fingerprint": job['fingerprint'],

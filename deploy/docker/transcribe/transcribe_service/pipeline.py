@@ -1,6 +1,7 @@
 """One job: decode, transcribe with word timestamps (CrispASR with a Cohere Transcribe 2 model), assign speakers
 (pyannote Community-1). Audio, intermediate files and the diarization model are per job; nothing of a recording is
 kept for the next one."""
+import concurrent.futures
 import gc
 import importlib.metadata
 import json
@@ -34,6 +35,8 @@ SEGMENTATION_BATCH = 32
 # (Ralf 2026-12-12; on the server 11.08 % against 12.41 % verbatim on a corrected interview, README)
 TRANSCRIPT_MODE = "clean"
 THREADS_READY = False
+# CrispASR's share of a job's threads while pyannote runs beside it (2026-12-13; to be measured on the server, E4)
+ASR_SHARE = 2 / 3
 
 
 def trim_memory():
@@ -174,6 +177,29 @@ def diarize(root, audio, threads):
     return turns
 
 
+def split_threads(threads):
+    """(threads for CrispASR, threads for pyannote) while both run at once: the text takes the larger share
+    (ASR_SHARE), each at least one."""
+    asr = min(max(1, round(threads * ASR_SHARE)), max(1, threads - 1))
+    return asr, max(1, threads - asr)
+
+
+def find_speakers(root, pcm, threads):
+    """pyannote's turns for the decoded recording (16 kHz mono s16le bytes)."""
+    global THREADS_READY
+    import numpy as np
+
+    audio = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
+    if not THREADS_READY:
+        import torch
+        torch.set_num_interop_threads(1)
+        THREADS_READY = True
+    try:
+        return diarize(root, audio, threads)
+    finally:
+        del audio
+
+
 def decode(job):
     """The recording as 16 kHz mono s16le bytes. Bound decompression before anything else, including recordings
     without duration metadata. The input only from a local file: no playlist or demuxer may reach another protocol
@@ -197,10 +223,7 @@ def work_base(job):
 
 
 def process(job, reuse=False):
-    global THREADS_READY
     progress(job, "loading")
-    import numpy as np
-
     root = Path(job["models"])
     parameters = dict(job["options"])
     # a job queued before the change of models still names an old key (settings.LEGACY_MODELS)
@@ -222,29 +245,44 @@ def process(job, reuse=False):
     if not pcm:
         raise ValueError("empty_audio")
     result = checkpoint.result
+    diarizing = parameters["diarize"] and 'diarizing' not in checkpoint.completed
+    turns = None
     if 'transcribing' not in checkpoint.completed:
         progress(job, "transcribing")
         began = time.monotonic()
-        result = transcribe(root / manifest["models"][parameters["model"]], pcm, parameters["language"], threads,
-                            work_base(job))
-        checkpoint.save('transcribing', safe_json(result), time.monotonic() - began)
-        job['completed'] = dict(checkpoint.completed)
+        model = root / manifest["models"][parameters["model"]]
+        if diarizing and job.get("parallel"):
+            # CrispASR is a program of its own: while it writes the text, pyannote finds the speakers in this process
+            # (2026-12-13; one after the other they took 27 min for a 17-min interview, about 8 of them for the
+            # speakers). The job's threads are shared; the speakers wait for the text before they are assigned.
+            asr_threads, speaker_threads = split_threads(threads)
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="crispasr") as pool:
+                text = pool.submit(transcribe, model, pcm, parameters["language"], asr_threads, work_base(job))
+                speaker_error = None
+                try:
+                    turns = find_speakers(root, pcm, speaker_threads)
+                except Exception as error:  # noqa: BLE001 - the text goes on and is kept; the error comes after
+                    speaker_error = error
+                result = text.result()  # an error of the transcription first: it is the one to resume from
+            checkpoint.save('transcribing', safe_json(result), time.monotonic() - began)
+            job['completed'] = dict(checkpoint.completed)
+            if speaker_error is not None:
+                raise speaker_error
+        else:
+            result = transcribe(model, pcm, parameters["language"], threads, work_base(job))
+            checkpoint.save('transcribing', safe_json(result), time.monotonic() - began)
+            job['completed'] = dict(checkpoint.completed)
     if parameters["align"] and 'aligning' not in checkpoint.completed:
         # the word timestamps come from the transcription's own encoder pass (two small heads of the model), so
         # there is no second model to run; the phase stays, so jobs, checkpoints and estimates keep their shape
         checkpoint.save('aligning', safe_json(result), 0.0)
         job['completed'] = dict(checkpoint.completed)
-    if parameters["diarize"] and 'diarizing' not in checkpoint.completed:
+    if diarizing:
         progress(job, "diarizing")
         began = time.monotonic()
         if result['segments']:
-            audio = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
-            if not THREADS_READY:
-                import torch
-                torch.set_num_interop_threads(1)
-                THREADS_READY = True
-            turns = diarize(root, audio, threads)
-            del audio
+            if turns is None:  # the text came from a checkpoint: the speakers alone, with all threads
+                turns = find_speakers(root, pcm, threads)
             if turns:
                 result = speakers.assign(turns, result)
                 result["segments"] = split_speakers(result["segments"])
