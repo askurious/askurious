@@ -1,5 +1,7 @@
 """Recordings made elsewhere (Zoom, Teams, Webex, BBB) added to an interview: concept
 konzept-online-interviews-2026-10-15.md, decisions of Ralf 2026-10-15 (1c, 2a optional, 3a, 4a)."""
+import pytest
+
 from app.extensions import db
 from app.models import Response
 from tests.interview.test_interview import make
@@ -139,10 +141,8 @@ def test_a_part_with_one_voice_goes_without_speaker_assignment(app, client, monk
     monkeypatch.setattr(transcribe_jobs, "_submit", lambda path, fields, progress: sent.append(fields) or _NoJob())
     with app.test_request_context():
         for diarize in (False, None):
-            try:
+            with pytest.raises(RuntimeError):  # the stand-in service refuses the job; only its fields count
                 transcribe_jobs.transcribe(__file__, "de", "", diarize=diarize)
-            except RuntimeError:
-                pass
     assert [f["diarize"] for f in sent] == ["false", "true"]
     asked = []
 
