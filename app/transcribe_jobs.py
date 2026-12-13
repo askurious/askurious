@@ -385,13 +385,15 @@ def _resumable(previous, fields):
     return signature, None
 
 
-def transcribe(path, language, prompt, previous=None, created=None, progress=None, model=None):
+def transcribe(path, language, prompt, previous=None, created=None, progress=None, model=None, diarize=None):
+    """One job of the service for the recording at path. diarize=None follows TRANSCRIBE_DIARIZE; False sends a part
+    that holds one voice without speaker assignment (Zoom's file per person: the app sets its speaker itself)."""
     config = current_app.config
     if language not in LANGUAGES:
         raise RuntimeError(language_message(language))
     fields = {"model": model_key(model) or default_model(config), "language": language, "prompt": prompt,
               "align": str(bool(config.get("TRANSCRIBE_ALIGN", True))).lower(),
-              "diarize": str(bool(config.get("TRANSCRIBE_DIARIZE", True))).lower()}
+              "diarize": str(bool(config.get("TRANSCRIBE_DIARIZE", True)) and diarize is not False).lower()}
     signature, job_id = _resumable(previous, fields)
     if job_id is None:
         response = _submit(path, fields, progress)

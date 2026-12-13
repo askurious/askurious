@@ -1,5 +1,7 @@
 """Recordings made elsewhere (Zoom, Teams, Webex, BBB) added to an interview: concept
 konzept-online-interviews-2026-10-15.md, decisions of Ralf 2026-10-15 (1c, 2a optional, 3a, 4a)."""
+import pytest
+
 from app.extensions import db
 from app.models import Response
 from tests.interview.test_interview import make
@@ -122,3 +124,36 @@ def test_one_voice_parts_are_labelled_and_interleaved_by_time(app, client, monke
     text = _audio(app, rid)["transcript"]["text"]
     assert text == ("I: Wie geht es Ihnen? #00:00:03-0#\n\nB: Gut, danke. #00:00:08-0#\n\nI: Und dann? #00:00:12-0#\n\n"
                     "B: Dann ging ich. #00:00:18-0#\n\nNachtrag. #00:00:02-0#")
+
+
+def test_a_part_with_one_voice_goes_without_speaker_assignment(app, client, monkeypatch):
+    """A file with one voice (Zoom's file per person) gets its speaker from the app: the service skips the speaker
+    assignment for it (diarize=false), which took about a third of a job; a part with several voices keeps it."""
+    from app import transcribe_jobs
+    from app.interview import transcribe as interview_transcribe
+
+    code, sid = make(app, client)
+    rid = start(app, client, code)
+    _up(client, code, rid, M4A, "audio/mp4", part=1, speaker="I")
+    _up(client, code, rid, WAV, "audio/wav", part=2)
+    app.config.update(TRANSCRIBE_URL="http://transcribe:8091", TRANSCRIBE_JOBS=True)
+    sent = []
+    monkeypatch.setattr(transcribe_jobs, "_submit", lambda path, fields, progress: sent.append(fields) or _NoJob())
+    with app.test_request_context():
+        for diarize in (False, None):
+            with pytest.raises(RuntimeError):  # the stand-in service refuses the job; only its fields count
+                transcribe_jobs.transcribe(__file__, "de", "", diarize=diarize)
+    assert [f["diarize"] for f in sent] == ["false", "true"]
+    asked = []
+
+    def fake(path, language, prompt, previous=None, created=None, progress=None, model=None, diarize=None):
+        asked.append(diarize)
+        return {"segments": [{"start": 0, "end": 2, "text": " Gesagt."}]}
+
+    monkeypatch.setattr(interview_transcribe.transcribe_jobs, "transcribe", fake)
+    client.post(f"/guide/{code}/interviews/{rid}/transcribe")
+    assert sorted(asked, key=str) == [False, None]
+
+
+class _NoJob:
+    status_code = 400
