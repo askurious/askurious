@@ -8999,3 +8999,5 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - #758 (F4): Der WSL-Teil der Suite nimmt ein eigenes --basetemp und löscht es; Reste toter Läufe älter als 3 h räumt der nächste Start weg.
 - #759 (E2): Ein Teil mit einer Stimme (Sprecher I/B) geht mit diarize=false, ohne Sprechertrennung.
 - E1: Text und Sprecher eines Auftrags gleichzeitig (TRANSCRIBE_PARALLEL, Threads 2:1). Aus, solange drei Plätze laufen (Speicher je Platz ~6,6 GiB statt 4,6); gehört zu zwei Plätzen, Messung E4 steht aus.
+- Messung E4 am Server (Testcontainer, freies Audio FLEURS, 6 Aufträge à ~3 min): 3×6 Threads 594 s, 2×8 697 s, 4×4 614 s; 3×6 bleibt. Mehr als 8 Threads je Platz lässt der Dienst nicht zu.
+- Messung #760: gleichzeitig ist langsamer, ein 17-min-Auftrag 1862 statt 1296 s, volle Warteschlange 3×6 692 statt 621 s. Text und Sprecher werden mit ihrem Anteil der Threads überproportional langsamer. TRANSCRIBE_PARALLEL samt Code wieder entfernt (Revert von #760).
