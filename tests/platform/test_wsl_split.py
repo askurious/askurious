@@ -54,6 +54,16 @@ def test_the_wsl_command_runs_the_deploy_tests_and_its_part_with_the_same_worker
     assert "TEST_SLOTS=0" in line and line.rstrip().endswith("exit $status")
 
 
+def test_the_wsl_part_keeps_its_temporary_files_apart_and_removes_them():
+    """pytest kept its last three runs in /tmp/pytest-of-<user>, about 5 GB each, and filled the tmpfs of WSL."""
+    line = wsl_deploy.command("/tmp/askurious-wsl-7", "/mnt/c/t.tar", 4)
+    assert "--basetemp=/tmp/askurious-wsl-7-tmp " in line
+    end = line[line.index("status=$?"):]
+    assert "rm -rf /tmp/askurious-wsl-7 /tmp/askurious-wsl-7-tmp" in end
+    start = line[:line.index("tar -xf")]
+    assert f"-name 'askurious-wsl-*' -mmin +{wsl_deploy.STALE_MINUTES} -exec rm -rf {{}} +" in start
+
+
 def test_the_output_of_the_wsl_part_is_read_back():
     text = ("....s.. [100%]\nWSL-SKIPPED tests/a/test_x.py::test_y[1]\nWSL-SKIPPED tests/b/test_z.py::test_q\n"
             "1200 passed, 2 skipped in 300.00s (0:05:00)\n")
