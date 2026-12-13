@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app import feedback, participate, participate_web, runtime
 from app.extensions import csrf, db
+from app.items.base import AnswerError
 from app.models import Response, Survey, new_pid, utcnow
 
 bp = Blueprint("participate", __name__, url_prefix="/s")
@@ -940,9 +941,15 @@ def _store_first_page(survey, uid, lang, pending):
     if _marked(survey):  # took part in another tab since this page was opened
         session.pop(participate._pending_key(survey), None)
         return _used_page(survey, lang, "repeat")
-    response = participate._new_response(survey, pending.get("lang") or lang, pending, stored=True)
+    unsure = _without_consent(survey, lang, pending)
+    if unsure is not None:
+        # a first page with the consent sent without agreeing or declining: nothing is stored, not even the URL
+        # parameters or the paradata, and a once-only ID is not taken; the page is shown again with its note
+        # (security check 2026-12-13)
+        return _take_step(survey, unsure, uid)
+    response = participate.new_response(survey, pending.get("lang") or lang, pending, stored=True)
     # the page that was shown: not the first entry of the layout if that one did not apply to this person
-    participate.store_first(response, participate._shown_position(response, pending))
+    participate.store_first(response, participate.shown_position(response, pending))
     try:
         db.session.flush()
     except IntegrityError:
@@ -988,6 +995,28 @@ def _store_first_page(survey, uid, lang, pending):
     if ended is not None:
         return ended
     return _take_step(survey, response, uid)
+
+
+def _without_consent(survey, lang, pending):
+    """Part of _store_first_page: the unsaved participation at the first page when that page holds the consent and
+    the form neither agrees (with every confirmation) nor declines; else None."""
+    if survey.consent_item is None:
+        return None
+    response = participate.new_response(survey, pending.get("lang") or lang, pending)
+    position = participate.shown_position(response, pending)
+    pages = response.layout.get("pages") or []
+    if position >= len(pages) or runtime.is_marker(pages[position]):
+        return None
+    _, items = runtime.page_at(survey, response, position)
+    for item in items:
+        if item.type != "consent":
+            continue
+        try:
+            item.kind.parse_answer(item, request.form, lang)
+        except AnswerError:
+            participate.set_position(response, position)
+            return response
+    return None
 
 
 def _open_link(survey, uid, lang, pending):
@@ -1080,7 +1109,7 @@ def _open_link(survey, uid, lang, pending):
         # faster than they were (audit 2026-10-12, T-1)
         pending = {**pending, "at": pending.get("at") or now, "shown": pending.get("shown") or now}
     pending = {**pending, "lang": lang}  # the language picked now (browser, ?lang=) also for the stored one
-    response = participate._new_response(survey, lang, pending)  # notes the counts it was drawn from in `pending`
+    response = participate.new_response(survey, lang, pending)  # notes the counts it was drawn from in `pending`
     session.permanent = True
     session[participate._pending_key(survey)] = pending
     _prune_waiting(survey)

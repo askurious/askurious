@@ -2586,7 +2586,7 @@ def _run_data_job(job):
     if raw is None:  # an answer of JSON (the rows of the data set)
         raw = (json.dumps(result, ensure_ascii=False).encode("utf-8"), "application/json", "data.json")
     body, mime, file_name = raw
-    tool_downloads.keep_ready(token_id, job.ref, body, file_name, mime)
+    tool_downloads.keep_ready(token_id, job.ref, body, file_name, mime, job.survey_id)
     if name == "get_results_report":  # programs that asked for it are told (app/webhooks.py, API concept E5)
         webhooks.fire_by_id(job.survey_id, "report.ready")
 

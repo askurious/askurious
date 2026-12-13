@@ -12,7 +12,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
-from app import storage, tool_usage
+from app import storage, tool_downloads, tool_usage
 from app.extensions import db
 from app.lang import de_en
 from app.models import Response, Survey, utcnow
@@ -635,6 +635,7 @@ def delete(survey, force=False, seal_reason=None, hide_title=False):
 
     cleanup.note(survey.uid, period=cleanup.DELETED)
     db.session.info.setdefault(_DOOMED, []).append((survey.uid, folders))
+    tool_downloads.forget(survey.id)  # files waiting for a program (security check 2026-12-13)
 
 
 def survey_folders(uid):
