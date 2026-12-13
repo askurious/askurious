@@ -156,11 +156,19 @@ def _wsl_path(path):
     return "/mnt/" + drive[0].lower() + rest.replace(ntpath.sep, "/")
 
 
+STALE_MINUTES = 180  # copies and temp folders of WSL parts older than this were left by a run that died
+
+
 def command(folder, tar, workers):
-    """The bash line that unpacks the copy and runs its part: the deploy tests and the files in wsl_part.txt."""
-    return (f"rm -rf {folder} && mkdir -p {folder} && tar -xf '{tar}' -C {folder} && cd {folder} "
+    """The bash line that unpacks the copy and runs its part: the deploy tests and the files in wsl_part.txt.
+    pytest's temporary files go to a folder of this run beside the copy (--basetemp), not to /tmp/pytest-of-<user>,
+    where pytest keeps the last three runs: about 5 GB each filled the 16 GB tmpfs of WSL, and the fourth run failed in
+    many files (2026-11-05, 2026-12-12). Both go at the end; what a killed run left goes at the start of a later one."""
+    base = f"{folder}-tmp"
+    return (f"find /tmp -maxdepth 1 -name 'askurious-wsl-*' -mmin +{STALE_MINUTES} -exec rm -rf {{}} + 2>/dev/null; "
+            f"rm -rf {folder} {base} && mkdir -p {folder} && tar -xf '{tar}' -C {folder} && cd {folder} "
             f"&& ASKURIOUS_WSL_PART={PART_FILE} TEST_SLOTS=0 {PYTHON} -m pytest -q -p no:warnings -p no:cacheprovider "
-            f"--full -n {workers} tests; status=$?; cd /; rm -rf {folder}; exit $status")
+            f"--basetemp={base} --full -n {workers} tests; status=$?; cd /; rm -rf {folder} {base}; exit $status")
 
 
 class Run:
