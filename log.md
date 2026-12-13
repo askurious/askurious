@@ -8990,3 +8990,12 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Ralf („ganz umbenennen“): Ordner deploy/docker/transcribe mit Paket transcribe_service, app/transcribe_jobs.py, Dienst und Container `transcribe`, Netze transcribe-net und interviewer-transcribe, Einstellungen TRANSCRIBE_*, Statusprüfung `transcribe`, Relais /guide/internal/transcribe/cancel|resume mit Kopf X-Transcribe-Cancel, Manifest-Schlüssel transcribe_image_changed, Modell TranscribeCancel.
 - Alte Namen gelten weiter: WHISPER_*-Zeilen der .env (config._transcribe, compose, settings.py), Profil `whisper`, Netzalias `whisper`, Volume askurious_whisper-jobs, alte Relais-Pfade und Kopf, Statusart und -zeilen des letzten Tages, whisper_image_changed; Tabelle whisper_cancel unverändert, keine Migration.
 - restart.sh entfernt beim ersten Deploy den Container askurious-whisper-1, bevor transcribe startet; die Warteschlange bleibt im Volume.
+
+## 2026-12-13: Deploy der Umbenennung, Optimierungen von Transkription und Betrieb
+
+- Deploy von 56d3d380 (#755) am 2026-12-13 00:26 MEZ. Der erste Versuch brach an transcribe ab: Das Image cohere2-1 war vor der Umbenennung gebaut und las nur WHISPER_*. Die Transkription war 20 min aus, bis es neu gebaut war (d359ec5e). Das alte Image ist auf Ralfs Wort gelöscht.
+- #757 (F1+F2): restart.sh fragt vor allem anderen transcribe/check-image.sh, ob das Image zum Code gehört (Label askurious.transcribe.source von transcribe/build.sh gegen transcribe/source-hash.sh) und mit dieser compose.yaml startet (preflight() in eigenem Container). Sonst bricht der Deploy ab, bevor etwas neu startet; TRANSCRIBE_BUILD=1 baut neu. Der erste Deploy danach verlangt einen Neubau mit build.sh.
+- #756 (F3): tools/transcribe_probe.py, die Prüfung nach dem Deploy als ein Befehl (Container, Status, Probeauftrag bei leerer Warteschlange, Logs, healthz).
+- #758 (F4): Der WSL-Teil der Suite nimmt ein eigenes --basetemp und löscht es; Reste toter Läufe älter als 3 h räumt der nächste Start weg.
+- #759 (E2): Ein Teil mit einer Stimme (Sprecher I/B) geht mit diarize=false, ohne Sprechertrennung.
+- E1: Text und Sprecher eines Auftrags gleichzeitig (TRANSCRIBE_PARALLEL, Threads 2:1). Aus, solange drei Plätze laufen (Speicher je Platz ~6,6 GiB statt 4,6); gehört zu zwei Plätzen, Messung E4 steht aus.
