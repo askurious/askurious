@@ -150,6 +150,7 @@ def test_calls_name_the_person_and_lose_it_with_the_account(app, client, monkeyp
         assert ai.generate_text("x", "y", purpose="translation") == "Hallo"
     with app.app_context():
         assert db.session.scalar(db.select(AiCall.user_id).where(AiCall.purpose == "translation")) == uid
+        app.config["ADMIN_ORCIDS"] = []  # a site admin named in the configuration may not delete itself
         with app.test_request_context():
             delete(db.session.get(User, uid), by="self")
         assert db.session.scalar(db.select(AiCall.user_id).where(AiCall.purpose == "translation")) is None

@@ -135,7 +135,7 @@ def test_bt6_alarm_goes_to_slack_without_showing_the_address(tmp_path):
     assert url not in out.stdout + out.stderr
     log = w.text("curl.log")
     args = [line for line in log.splitlines() if line.startswith("ARGS")]
-    assert len(args) == 1 and url not in args[0] and "backup.sh  failed (exit 1)" in args[0]
+    assert len(args) == 1 and url not in args[0] and "backup.sh regular failed (exit 1)" in args[0]
     assert f'url = "{url}"' in log                                               # through stdin (-K -)
     # without an address: only stderr, never an error
     _write(str(folder / ".env"), "SECRET_KEY=x\n")
