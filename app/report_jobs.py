@@ -147,7 +147,13 @@ def _spawn(payload):
         place = g.get("_heavy_place")
         if place is not None:
             payload["slot_fd"] = place.file.fileno()
-            options["pass_fds"] = (place.file.fileno(),)
+            fds = [place.file.fileno()]
+            if place.account is not None:
+                # the account's own place goes along too: it holds while the report is written, so one account does
+                # not start one job after the other (security check 2026-12-13)
+                payload["account_fd"] = place.account.fileno()
+                fds.append(place.account.fileno())
+            options["pass_fds"] = tuple(fds)
     child = subprocess.Popen([sys.executable, "-m", "app.report_jobs"], **options)
     try:
         child.stdin.write(json.dumps(payload).encode("utf-8"))
@@ -257,7 +263,9 @@ def run(payload):
             g._report_worker = True
             if payload.get("slot_fd") is not None:
                 # the place of this computer's CPU taken by the page that started the job (app/heavy.py)
-                g._heavy_place = heavy._Place(None, os.fdopen(payload["slot_fd"], "a+b"))  # storage: local
+                account = payload.get("account_fd")
+                g._heavy_place = heavy._Place(None, os.fdopen(payload["slot_fd"], "a+b"),  # storage: local
+                                              os.fdopen(account, "a+b") if account is not None else None)  # storage: local
             elif not heavy.hold():
                 raise RuntimeError("Report capacity exhausted")
             response = app.full_dispatch_request()

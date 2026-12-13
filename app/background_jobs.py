@@ -31,7 +31,7 @@ from types import SimpleNamespace
 from flask import current_app, g
 from sqlalchemy.exc import IntegrityError
 
-from app import queue_origin
+from app import locks, queue_origin
 from app.extensions import db
 from app.models import BackgroundJob, utcnow
 
@@ -90,6 +90,16 @@ def enqueue(kind, survey_id=None, user_id=None, ref="", payload=None, single=Fal
             if KINDS[kind].failed is not None:
                 KINDS[kind].failed(job)
         return True
+    if not single:
+        return _insert(kind, survey_id, user_id, ref, payload, single)
+    # a round over everything: the look for an open one and the insert under one lock, so that two processes at the
+    # same moment do not both queue it (the unique index holds only jobs of a survey; security check 2026-12-13)
+    with locks.hold(f"background-single-{kind}", wait=10) as held:
+        return held and _insert(kind, survey_id, user_id, ref, payload, single)
+
+
+def _insert(kind, survey_id, user_id, ref, payload, single):
+    """The row of a job, unless one of the same kind is open (single) or the unique index refuses it."""
     try:
         with db.engine.begin() as connection:
             if single and connection.execute(db.select(BackgroundJob.id).where(

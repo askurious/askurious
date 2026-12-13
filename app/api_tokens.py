@@ -457,6 +457,9 @@ def used(row):
 # sent again, it runs again.
 
 IDEMPOTENCY_WINDOW = timedelta(hours=24)
+# a key taken by a call that is still running (status PENDING) holds the others off this long: a call that broke off
+# without its answer does not block the key for the whole window (security check 2026-12-13)
+PENDING, PENDING_FOR = 0, timedelta(minutes=10)
 IDEMPOTENCY_KEY_MOST = 255  # characters of a key
 SHOWN_ONCE = ("secret",)  # keys of an answer that is given only the first time (add_webhook)
 
@@ -489,6 +492,14 @@ def stored_answer(token, key, digest):
         IdempotencyKey.created_at > utcnow() - IDEMPOTENCY_WINDOW))
     if row is None:
         return None
+    if row.status == PENDING and row.request_hash == digest:
+        if row.created_at > utcnow() - PENDING_FOR:
+            raise IdempotencyRefused(de_en("Ein Aufruf mit diesem Idempotency-Key läuft noch; bitte gleich noch einmal "
+                                           "fragen.", "A call with this Idempotency-Key is still running; please ask "
+                                           "again shortly."))
+        db.session.delete(row)  # broken off long ago: the key is free again
+        db.session.flush()
+        return None
     if row.request_hash != digest:
         raise IdempotencyRefused(de_en("Dieser Idempotency-Key gehört zu einem anderen Aufruf (anderes Werkzeug oder andere "
                             "Angaben); bitte für einen neuen Aufruf einen neuen Schlüssel nehmen.",
@@ -497,10 +508,10 @@ def stored_answer(token, key, digest):
     return {**json.loads(row.answer or "{}"), "replayed": True}
 
 
-def keep_answer(token, key, digest, answer, status=200):
-    """Store the first answer of the call (part of the caller's transaction). A row of the same key that another
-    request wrote at the same moment stays; this one is dropped (savepoint)."""
-    kept = {k: ("" if k in SHOWN_ONCE else v) for k, v in answer.items() if not k.startswith("_")}
+def claim(token, key, digest):
+    """Take the key for this call before it runs (part of the caller's transaction): True when it is this call's,
+    False when another request took it at the same moment (its answer counts; stored_answer then gives it or says it
+    still runs). Two calls with the same key never both carry out their change."""
     now = utcnow()
     db.session.execute(db.delete(IdempotencyKey).where(  # an old row of the same key, past the window
         IdempotencyKey.token == str(token), IdempotencyKey.key_hash == _idempotency_digest(key),
@@ -508,10 +519,30 @@ def keep_answer(token, key, digest, answer, status=200):
     try:
         with db.session.begin_nested():
             db.session.add(IdempotencyKey(token=str(token), key_hash=_idempotency_digest(key), request_hash=digest,
-                                          status=status, answer=json.dumps(kept, ensure_ascii=False, default=str),
-                                          created_at=now))
+                                          status=PENDING, answer="", created_at=now))
     except IntegrityError:
-        pass  # the other request's answer counts
+        return False
+    return True
+
+
+def release(token, key):
+    """The call of a claimed key failed: the key is free again (with the caller's transaction)."""
+    db.session.execute(db.delete(IdempotencyKey).where(
+        IdempotencyKey.token == str(token), IdempotencyKey.key_hash == _idempotency_digest(key),
+        IdempotencyKey.status == PENDING))
+
+
+def keep_answer(token, key, digest, answer, status=200):
+    """Store the first answer of the call on the key it claimed (part of the caller's transaction)."""
+    kept = {k: ("" if k in SHOWN_ONCE else v) for k, v in answer.items() if not k.startswith("_")}
+    text = json.dumps(kept, ensure_ascii=False, default=str)
+    done = db.session.execute(db.update(IdempotencyKey).where(
+        IdempotencyKey.token == str(token), IdempotencyKey.key_hash == _idempotency_digest(key),
+        IdempotencyKey.status == PENDING).values(status=status, answer=text)).rowcount
+    if not done and claim(token, key, digest):  # the claim went with a commit that failed: stored now
+        db.session.execute(db.update(IdempotencyKey).where(
+            IdempotencyKey.token == str(token), IdempotencyKey.key_hash == _idempotency_digest(key),
+            IdempotencyKey.status == PENDING).values(status=status, answer=text))
 
 
 def sweep_answers(now=None):

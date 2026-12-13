@@ -39,12 +39,13 @@ import hashlib
 import json
 import re
 import secrets
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 
 from flask import abort, current_app, g, has_request_context, request, session, url_for
+from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.datastructures import MultiDict
 from werkzeug.exceptions import HTTPException
 
@@ -332,7 +333,22 @@ def _once(agent, found, args, key):
         raise ToolError(str(e)) from None
     if first is not None:
         return first
-    result = _run_checked(agent, found, args)
+    if not api_tokens.claim(agent.token_id, key, digest):
+        # another request with the same key at the same moment: its answer counts, this call changes nothing
+        try:
+            first = api_tokens.stored_answer(agent.token_id, key, digest)
+        except api_tokens.IdempotencyRefused as e:
+            raise ToolError(str(e)) from None
+        if first is not None:
+            return first
+        raise ToolError(de_en("Ein Aufruf mit diesem Idempotency-Key läuft noch; bitte gleich noch einmal fragen.",
+                              "A call with this Idempotency-Key is still running; please ask again shortly."))
+    try:
+        result = _run_checked(agent, found, args)
+    except Exception:
+        with suppress(SQLAlchemyError):  # a session that failed is rolled back by the caller anyway
+            api_tokens.release(agent.token_id, key)
+        raise
     api_tokens.keep_answer(agent.token_id, key, digest, result)
     return result
 
