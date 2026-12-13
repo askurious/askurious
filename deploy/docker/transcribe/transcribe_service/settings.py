@@ -37,6 +37,9 @@ class Settings:
     # kept for an older .env (TRANSCRIBE_KEEP_WEIGHTS): the transcription runs as a program of its own (CrispASR), whose
     # memory is free again before the speakers are assigned, so there is nothing to keep loaded
     keep_weights: bool = False
+    # text (CrispASR) and speakers (pyannote) of a job at once, its threads shared (2026-12-13): faster, but a slot then
+    # holds both models, about 6.6 instead of 4.6 GiB; with 3 slots more than the 18 GiB of compose.yaml (README)
+    parallel: bool = False
 
     @classmethod
     def environment(cls):
@@ -52,6 +55,7 @@ class Settings:
             cache_memory_mb=int(_env("CACHE_MB", "3072")),
             workers=int(_env("WORKERS", "1")),
             keep_weights=_env("KEEP_WEIGHTS").lower() in {"1", "true"},
+            parallel=_env("PARALLEL").lower() in {"1", "true"},
         )
 
 
