@@ -182,7 +182,8 @@ def test_refuses_to_start_with_development_settings_unless_the_address_is_local(
         with pytest.raises(RuntimeError, match="DEV_LOGIN"):
             create_app(_settings(app, PUBLIC_BASE_URL=base, SECRET_KEY="x" * 32, DEV_LOGIN=True))
         # a random key (one character over and over is refused since the audit of 2026-10-18, CFG-02)
-        create_app(_settings(app, PUBLIC_BASE_URL=base, SECRET_KEY=__import__("secrets").token_hex(32), DEV_LOGIN=False))
+        create_app(_settings(app, PUBLIC_BASE_URL=base, SECRET_KEY=__import__("secrets").token_hex(32), DEV_LOGIN=False,
+                             TOKEN_KEY=__import__("secrets").token_hex(32)))
     # the preview servers of the developer and the tests: plain http on the own computer, with both
     for base in ("http://localhost:5092", "http://127.0.0.1:5060", "http://[::1]:5060", "http://queryous.test"):
         create_app(_settings(app, PUBLIC_BASE_URL=base, SECRET_KEY=DEV_SECRET_KEY, DEV_LOGIN=True))

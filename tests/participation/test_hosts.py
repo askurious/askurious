@@ -56,5 +56,6 @@ def test_refuses_to_start_behind_https_with_the_development_secret_key(app):
         with pytest.raises(RuntimeError, match="SECRET_KEY"):
             create_app(cfg)
     create_app(type("C", (), {**settings, "PUBLIC_BASE_URL": "https://queryous.de",  # a random key (CFG-02)
-                              "SECRET_KEY": __import__("secrets").token_hex(32)}))
+                              "SECRET_KEY": __import__("secrets").token_hex(32),
+                              "TOKEN_KEY": __import__("secrets").token_hex(32)}))
     create_app(type("C", (), {**settings, "SECRET_KEY": DEV_SECRET_KEY}))   # local http development still works

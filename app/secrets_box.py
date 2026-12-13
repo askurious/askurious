@@ -1,6 +1,7 @@
 """Symmetric encryption for secrets at rest (OAuth tokens, signing keys), with Fernet (AES + HMAC).
 
-The key comes from TOKEN_KEY or, if unset, is derived from SECRET_KEY. Changing either without keeping the old one
+The key comes from TOKEN_KEY, which a server of the researchers must have (app/factory/checks.py, security check
+2026-12-13); only on the developer's own computer is it derived from SECRET_KEY when unset. Changing either without keeping the old one
 in TOKEN_KEY_FALLBACKS (or SECRET_KEY_FALLBACKS) makes stored tokens unreadable; people then simply connect again. Setting TOKEN_KEY on a server that ran without
 it loses nothing: what was locked with the key from SECRET_KEY still opens with it, as long as SECRET_KEY stays
 (security audit 2026-10-09, BT16); new and changed secrets are locked with TOKEN_KEY, which then survives a new

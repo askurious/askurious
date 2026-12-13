@@ -15,6 +15,20 @@ def _storage_backend(app):
                            + ", ".join(sorted(storage.BACKENDS)))
 
 
+def _token_key(app, local):
+    """A server of the researchers keeps its stored secrets (second factors, OAuth tokens, own AI keys) under a key of
+    their own, TOKEN_KEY: without it they were locked with a key derived from SECRET_KEY, which every container signs
+    sessions with (security check 2026-12-13). The participants' and interviewers' containers have no TOKEN_KEY on
+    purpose (compose.yaml) and lock only in the box PARTICIPANT. Secrets locked before TOKEN_KEY was set still open with
+    SECRET_KEY (app/secrets_box.py) until `python -m app.key_rotation` has locked them anew."""
+    if local or app.config.get("SIDE") in ("participant", "interviewer"):
+        return
+    if not app.config.get("TOKEN_KEY"):
+        raise RuntimeError(f"TOKEN_KEY is missing and PUBLIC_BASE_URL ({app.config['PUBLIC_BASE_URL'] or 'empty'}) is "
+                           "not a local address; set a random TOKEN_KEY in .env, e.g. python -c \"import secrets; "
+                           "print(secrets.token_urlsafe(48))\", then run python -m app.key_rotation")
+
+
 def install(app, server):
     from app.request_values import CleanRequest
 
@@ -46,6 +60,7 @@ def install(app, server):
     from app import key_strength
 
     key_strength.check(app, local)  # a key too short or weak stops the start (KR-5, CFG-02)
+    _token_key(app, local)
     from app import mail
 
     if mail.problem(app):  # MAIL_SECURITY=none with a login: refused at every mail, said once here (CFG-09)
