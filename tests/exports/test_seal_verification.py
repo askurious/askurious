@@ -242,6 +242,7 @@ def test_s7_a_survey_deleted_with_its_account_keeps_its_chain_without_its_title(
         s.status = Survey.CLOSED
         db.session.commit()
         user = db.session.scalar(db.select(User).filter_by(orcid="0000-0000-0000-001X"))
+        app.config["ADMIN_ORCIDS"] = []  # a site admin named in the configuration may not delete itself
         accounts.delete(user, "self", {"confirm_data": "1"})
         assert db.session.get(Survey, 1) is None
         assert seal_verify.check_chain(seal.chain(type("S", (), {"uid": uid, "title": ""})()))["problems"] == []
