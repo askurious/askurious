@@ -33,6 +33,7 @@ import json
 
 from flask import Blueprint, current_app, g, jsonify, request, send_file
 from flask import Response as FlaskResponse
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from app import agent_resources, agent_tools, api_tokens, audit, limits, tool_downloads, tool_usage
 from app.extensions import csrf, db
@@ -245,6 +246,17 @@ def _id_or_groups_problem(msg_id, agent):
     return None
 
 
+def _message():
+    """The JSON-RPC message of the request, or the answer to a body too large (also one sent without Content-Length)
+    or not JSON."""
+    try:
+        return json.loads(request.get_data(cache=False, as_text=True) or "null")
+    except RequestEntityTooLarge:
+        return _rpc_error(INVALID_REQUEST, "Message too large", status=413)
+    except ValueError:
+        return _rpc_error(PARSE_ERROR, "Parse error", status=400)
+
+
 @bp.route("/mcp", methods=["GET", "POST", "DELETE"])
 @csrf.exempt
 def endpoint():
@@ -255,16 +267,17 @@ def endpoint():
     origin = request.headers.get("Origin")
     if origin and not _same_origin(origin):
         return _rpc_error(INVALID_REQUEST, "Origin not allowed", status=403)
+    # also a body without Content-Length (chunked) is read no further than MAX_BODY (security check 2026-12-13)
+    request.max_content_length = MAX_BODY
     if (request.content_length or 0) > MAX_BODY:
         return _rpc_error(INVALID_REQUEST, "Message too large", status=413)
     found = _authorised()
     if not isinstance(found, tuple):
         return found
     row, owner, agent = found
-    try:
-        msg = json.loads(request.get_data(cache=False, as_text=True) or "null")
-    except ValueError:
-        return _rpc_error(PARSE_ERROR, "Parse error", status=400)
+    msg = _message()
+    if isinstance(msg, FlaskResponse):
+        return msg
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
         return _rpc_error(INVALID_REQUEST, "Invalid request: one JSON-RPC message per POST", status=400)
     method, msg_id = msg["method"], msg.get("id")

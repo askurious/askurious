@@ -1442,13 +1442,30 @@ def data_table(survey, include_incomplete=False, sources=("real",), speeder=None
     cols = vignette_positions.columns(survey, columns(survey, scales=scales, sources=sources, standard=standard))
     if not with_rows:
         return cols, []
-    data = vignette_positions.rows(survey, rows(survey, include_incomplete, sources, speeder, speed_real, speed_sources,
-                                                drop_speeders=drop_speeders, scales=scales, standard=standard))
-    if survey.sampling is not None:  # a diary study: the prompts nobody answered, as rows without answers
+    data = _with_missed(survey, sources, lambda: rows(
+        survey, include_incomplete, sources, speeder, speed_real, speed_sources, drop_speeders=drop_speeders,
+        scales=scales, standard=standard))
+    return cols, data
+
+
+def _with_missed(survey, sources, build):
+    """The rows of `build` with the values per position (vignette_positions) and, in a diary study, the prompts nobody
+    answered as rows without answers. AI_MASK goes over all of them at the end: the rows of the missed prompts name the
+    person as well, and which prompts count as answered is read from the rows before they are masked (security check
+    2026-12-13)."""
+    from app import vignette_positions
+
+    masked = AI_MASK.get()
+    plain = AI_MASK.set(None)
+    try:
+        data = vignette_positions.rows(survey, build())
+    finally:
+        AI_MASK.reset(plain)
+    if survey.sampling is not None:
         from app.diary import base as diary
 
         data = list(data) + diary.missed_rows(survey, data, sources)
-    return cols, data
+    return data if masked is None else masked(survey, Table(data))
 
 
 def csv_chunks(survey, include_incomplete=False, separator="comma", sources=("real",), speeder=None,
@@ -1465,12 +1482,9 @@ def csv_chunks(survey, include_incomplete=False, separator="comma", sources=("re
                                                                   standard=standard))
             if not public or (is_public_column(c[0]) and c[0] not in hidden)]
     writer.writerow([c for c, _ in cols])
-    data = vignette_positions.rows(survey, rows(survey, include_incomplete, sources, speeder, speed_real, speed_sources,
-                                                drop_speeders=drop_speeders, scales=scales, standard=standard))
-    if survey.sampling is not None:  # a diary study: the prompts nobody answered, as rows without answers
-        from app.diary import base as diary
-
-        data = list(data) + diary.missed_rows(survey, data, sources)
+    data = _with_missed(survey, sources, lambda: rows(
+        survey, include_incomplete, sources, speeder, speed_real, speed_sources, drop_speeders=drop_speeders,
+        scales=scales, standard=standard))
     persons = public_persons(data) if public and survey.sampling is not None else {}
     def write_chunks():
         for row in data:

@@ -30,11 +30,13 @@ https://www.qdasoftware.org."""
 import io
 import uuid
 import zipfile
+from contextvars import ContextVar
 from xml.etree import ElementTree as ET
 
 from app import brand
 from app.extensions import db
 from app.lang import de_en
+from app.transcript_coding import ai as coding_ai
 from app.transcript_coding.base import chain, coder_names_hidden, live, numbers, tree
 from app.transcript_coding.view import (
     Paragraphs,
@@ -50,6 +52,16 @@ from app.transcript_coding.view import (
 PROJECT_NS = "urn:QDA-XML:project:1.0"
 CODEBOOK_NS = "urn:QDA-XML:codebook:1.0"
 COLOURS = ("#8A4B14", "#2957A4", "#1F6B2A", "#7A3FD1", "#B3261E", "#0B6E86", "#7A5B00")
+# set while an export goes to an AI agent (app/api/tools_page.py): only the interviews whose transcript was handed over
+# as checked, and anchor examples only as coding_ai.anchor_for_ai gives them (security check 2026-12-13)
+FOR_AI = ContextVar("coding_export_for_ai", default=False)
+
+
+def _anchor(project, cat):
+    """The quote of the anchor example of `cat` as this export may hold it ("" for none)."""
+    if FOR_AI.get():
+        return coding_ai.anchor_for_ai(project, cat)
+    return (cat.anchor or {}).get("quote") or ""
 
 
 def _guid(survey, project, *parts):
@@ -101,16 +113,18 @@ def _el(parent, ns, tag, attrs=None, text=None):
     return e
 
 
-def description(cat, where=""):
+def description(cat, where="", anchor=None):
     """The text of a category for a QDA program; `where`: the place of its anchor example (anchor_spots), "" when the
-    reader of the file does not see its interview: then the quote alone."""
+    reader of the file does not see its interview: then the quote alone. `anchor`: the quote as the export may hold
+    it (_anchor), else the stored one."""
     lines = []
     if cat.definition:
         lines.append(cat.definition)
     if cat.delimitation:
         lines.append(de_en("Abgrenzung: ", "Delimitation: ") + cat.delimitation)
-    if (cat.anchor or {}).get("quote"):
-        lines.append(de_en("Ankerbeispiel: ", "Anchor example: ") + f"„{clean_quote(cat.anchor['quote'])}“" + (f" ({where})" if where else ""))
+    quote = (cat.anchor or {}).get("quote") if anchor is None else anchor
+    if quote:
+        lines.append(de_en("Ankerbeispiel: ", "Anchor example: ") + f"„{clean_quote(quote)}“" + (f" ({where})" if where else ""))
     if cat.former_names:
         lines.append(de_en("Früher auch: ", "Formerly also: ") + ", ".join(cat.former_names))
     return "\n\n".join(lines)
@@ -128,7 +142,7 @@ def codes(project, parent, ns, notes=None, who=None):
     def code(where, cat, colour):
         attrs = {"guid": cat.guid.upper(), "name": cat.name, "isCodable": "true", "color": cat.colour or colour}
         e = _el(where, ns, "Code", attrs)
-        text = description(cat, spots.get(cat.id, ""))
+        text = description(cat, spots.get(cat.id, ""), _anchor(project, cat))
         if text:
             _el(e, ns, "Description", text=text)
         for note in (notes or {}).get(cat.id, []):  # before the codes below it, as the schema wants
@@ -302,10 +316,12 @@ def _rows(survey, project=None, who=None):
     if _limited(who):
         from app.transcript_coding.base import interviews
 
-        return [r for r in interviews(project, who) if has_transcript(r)]
-    from app.interview import data as interview_data
+        rows = [r for r in interviews(project, who) if has_transcript(r)]
+    else:
+        from app.interview import data as interview_data
 
-    return [r for r in interview_data.interviews(survey, source="real") if has_transcript(r)]
+        rows = [r for r in interview_data.interviews(survey, source="real") if has_transcript(r)]
+    return [r for r in rows if coding_ai.checked(r)] if FOR_AI.get() else rows
 
 
 def _codebook(project, survey, who=None, name=None):
@@ -338,7 +354,7 @@ def _codebook(project, survey, who=None, name=None):
     more = example_spots(project, pairs)
 
     def line(cat, num, level):
-        anchor = (cat.anchor or {}).get("quote") or ""
+        anchor = _anchor(project, cat)
         examples = "\n".join(f"„{q}“ ({w})" for q, w in more.get(cat.id, []))
         return [num, level, cat.name, cat.definition or "", clean_quote(anchor), spots.get(cat.id, "") if anchor else "",
                 examples, cat.delimitation or "", own.get(cat.id, 0), total.get(cat.id, 0), ", ".join(cat.former_names or [])]

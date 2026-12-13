@@ -1,9 +1,11 @@
 """Minimise recognisable contact details before AI calls; this is not complete anonymisation."""
+import html
 import re
 import secrets
 import string
 from collections.abc import Callable, Iterable
 from typing import Any
+from xml.sax.saxutils import escape
 
 EMAIL = re.compile(r"(?<![\w@])[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+", re.UNICODE)
 URL = re.compile(r"(?:https?://|www\.)[^\s<>\"']+", re.IGNORECASE)
@@ -71,13 +73,24 @@ XML_ATTR = re.compile(r'(\s)([\w:]+)="([^"]*)"')
 KEPT_ATTRS = re.compile(r"(?i).*(guid|position|id|date|time|version|type|color|href|xmlns.*)$")
 
 
+def mask_xml_text(raw: str, terms: Iterable[str] = (), keep_length: bool = False, attribute: bool = False) -> str:
+    """A piece of XML text (between tags, or the value of an attribute) masked as the text it stands for: entities
+    (&amp; for "&", &#39; ...) read first, so that "Müller & Söhne" is found as written (security check 2026-12-13),
+    then written as XML again. Left as it was when nothing in it is masked."""
+    plain = html.unescape(raw)
+    masked = mask_text(plain, terms, keep_length)
+    if masked == plain:
+        return raw
+    return escape(masked, {'"': "&quot;"} if attribute else {})
+
+
 def mask_xml(data: bytes, terms: Iterable[str] = (), keep_length: bool = False) -> bytes:
     """An XML file (REFI-QDA) with its texts and its readable attributes masked; ids, places and dates stay."""
     terms = tuple(terms)
     text = data.decode("utf-8")
-    text = XML_TEXT.sub(lambda m: ">" + mask_text(m.group(1), terms, keep_length) + "<", text)
+    text = XML_TEXT.sub(lambda m: ">" + mask_xml_text(m.group(1), terms, keep_length) + "<", text)
     text = XML_ATTR.sub(lambda m: m.group(0) if KEPT_ATTRS.fullmatch(m.group(2)) else
-                        f'{m.group(1)}{m.group(2)}="{mask_text(m.group(3), terms, keep_length)}"', text)
+                        f'{m.group(1)}{m.group(2)}="{mask_xml_text(m.group(3), terms, keep_length, True)}"', text)
     return text.encode("utf-8")
 
 

@@ -3,6 +3,7 @@ a survey file or interview guide read in as a new draft, the translations of a d
 interview. Always through the same functions as the buttons of the pages (transfer.create, translations.save_texts,
 interview_transcribe.take_upload, the upload of a recording), never starting or stopping fieldwork, deleting, the
 consent or the people involved. No request here: the routes hand in what was sent."""
+from app import limits
 from app.lang import de_en
 
 
@@ -15,6 +16,12 @@ def read_in(raw, user, title=""):
     if not transfer.may(user):
         raise transfer.Refused(de_en("Ihr Konto darf keine Befragungen anlegen.", "Your account may not create surveys."))
     parts = survey_files.read(raw)
+    if len(parts) > limits.agent_cost_left("survey", user.id):
+        # the same daily number of new surveys as create_survey and duplicate_survey (AGENT_SURVEY_LIMIT, per
+        # person; security check 2026-12-13): a ZIP counts each survey in it
+        raise transfer.Refused(de_en("Über die Schnittstelle sind heute nicht mehr so viele neue Befragungen möglich "
+                                     "(noch {n}).", "Not that many new surveys are possible through the interface "
+                                     "today ({n} left).", n=limits.agent_cost_left("survey", user.id)))
     if title and len(parts) > 1:
         raise transfer.Refused(de_en("Ein eigener Titel geht nur bei einer Datei mit einer Befragung.",
                                      "A title of your own works only for a file with one survey."))
@@ -27,6 +34,7 @@ def read_in(raw, user, title=""):
                                          "angeben.", "One of your surveys is already called “{t}”; please give another "
                                          "title with ?title=.", t=wanted))
         made.append(transfer.create(data, user, title, fetch=part.fetch, budget=budget))
+        limits.allow_agent_cost("survey", user.id)  # counted once it exists
     return made
 
 

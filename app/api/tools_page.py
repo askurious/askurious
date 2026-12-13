@@ -52,6 +52,7 @@ from app.lang import de_en
 from app.models import ApiToken, Response, Survey
 from app.transcript_coding import ai as coding_ai_t
 from app.transcript_coding import base as transcript_coding
+from app.transcript_coding import export as coding_export
 
 # --- a tool as a request -----------------------------------------------------------------------------------------------
 
@@ -423,10 +424,30 @@ def _deliver(agent, result):
     return result
 
 
+# the requests whose files print the wording of the questions (labels, codebook, metadata, the report): the wording of
+# licensed instruments goes to an AI model only by name (agent_tools: Agent.door), so these stay with the people of
+# such a survey (security check 2026-12-13; the report since 2026-12-12)
+WORDING = frozenset({"data_access.api_codebook", "api.ddi_lifecycle", "api.ddi_codebook", "api.cdif",
+                     "data_access.api_rds", "api.data_sav", "data_access.api_report"})
+
+
+def _wording_free(entry, args):
+    """Refuse a request of WORDING about a survey with licensed instruments (export.withheld)."""
+    if entry.endpoint not in WORDING:
+        return
+    survey = db.session.get(Survey, args.get("survey_id"))
+    if survey is not None and export.withheld(survey):
+        _refuse("Diese Befragung enthält lizenzierte Instrumente, deren Wortlaut nicht an KI-Modelle geht; diese Datei "
+                "gibt es hier nicht. Die Ergebnisse je Frage liest get_results.", "This survey has licensed instruments "
+                "whose wording does not go to AI models; this file is not given here. get_results reads the results "
+                "per question.")
+
+
 def _request_tool(entry, deliver=True):
     """The function of the tool of the request `entry`: its view, run for the agent's token. deliver=False leaves a
     file as it is (`_raw`), for the tools about persons to mask it first."""
     def run(agent, args):
+        _wording_free(entry, args)
         row = _token_of(agent)
         address, method, data, kind = _inner_request(entry, args)
         kept = {k: g.get(k) for k in ("api_token", "api_scope", "coding_user", "tool_token")}
@@ -573,7 +594,7 @@ def _masked_docx(body, terms):
             if info.filename.startswith("word/") and info.filename.endswith(".xml"):
                 text = data.decode("utf-8")
                 data = re.sub(r"(<w:t(?: [^>]*)?>)([^<]*)(</w:t>)",
-                              lambda m: m.group(1) + ai_privacy.mask_text(m.group(2), terms) + m.group(3),
+                              lambda m: m.group(1) + ai_privacy.mask_xml_text(m.group(2), terms) + m.group(3),
                               text).encode("utf-8")
             target.writestr(info, data)
     return out.getvalue()
@@ -606,13 +627,6 @@ def _personal_tool(entry):
         _ai_ready(agent, survey, entry)
         if entry.endpoint in DATA:
             terms = _data_ready(survey)
-            if entry.endpoint == "data_access.api_report" and export.withheld(survey):
-                # the report prints the wording of every question; that of licensed instruments goes to an AI model
-                # only by name (agent_tools: Agent.door), so the report stays with the people of the survey
-                _refuse("Diese Befragung enthält lizenzierte Instrumente, deren Wortlaut nicht an KI-Modelle geht; den "
-                        "Bericht gibt es hier nicht. Die Ergebnisse je Frage liest get_results.", "This survey has "
-                        "licensed instruments whose wording does not go to AI models; the report is not given here. "
-                        "get_results reads the results per question.")
             if _as_job(survey):  # computed by the container "jobs" with the same checks and masks, then a link
                 found = agent_tools.start_data_job(agent, _token_of(agent).id, entry.mcp.name, args, survey)
                 if "download" in found:
@@ -624,9 +638,11 @@ def _personal_tool(entry):
         else:
             terms = _coding_ready(survey, args)
         mark = export.AI_MASK.set(_masked_table(terms))
+        checked_only = coding_export.FOR_AI.set(True)  # only checked transcripts in the files of an analysis
         try:
             result = plain(agent, args)
         finally:
+            coding_export.FOR_AI.reset(checked_only)
             export.AI_MASK.reset(mark)
         g.agent_note = "Angaben über Personen übertragen" + (" (Tonaufnahme, nicht geschwärzt)"
                                                              if entry.endpoint == "api.audio_part" else "")
