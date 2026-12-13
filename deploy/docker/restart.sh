@@ -443,6 +443,11 @@ if [ -z "$current" ] && [ "$fresh" != 1 ]; then
   echo "Deploy refused: running participants but no database version to compare. Nothing restarted." >&2; exit 1
 fi
 check_migrations "$current"
+# the transcription service before anything restarts: its image built from this code (or built now with
+# TRANSCRIBE_BUILD=1) and starting with this compose.yaml, checked beside the running one (transcribe/check-image.sh)
+if has_service transcribe; then
+  bash transcribe/check-image.sh "$C" || { ./alarm.sh "Deploy stopped: transcription image not ready; nothing restarted" || true; exit 1; }
+fi
 # A new server (deploy-docker.sh NEW_ENV=1) is isolated from its first start: DB_ISOLATION=1, but no database, roles or
 # isolation state yet. Its database starts as on a server from before the isolation (compose.yaml alone), so that
 # isolation/transition.py adopts it the way it adopted askurious.de's; on the still empty database it gets its

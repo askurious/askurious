@@ -180,10 +180,17 @@ Im Verzeichnis `deploy/docker` zunächst das Image bauen, getrennt vom laufenden
 Grenzen. Der erste Schritt kompiliert CrispASR (einige Minuten).
 
 ```sh
-DOCKER_BUILDKIT=0 docker build --cpu-quota=600000 --cpu-period=100000 \
-  --cpu-shares=64 --memory=8g --memory-swap=8g --force-rm --build-arg BUILD_JOBS=6 \
-  -t askurious-transcribe:cohere2-1 ./transcribe
+bash transcribe/build.sh
 ```
+
+`build.sh` baut mit `DOCKER_BUILDKIT=0 docker build --cpu-quota=600000 --cpu-period=100000
+--cpu-shares=64 --memory=8g --memory-swap=8g --force-rm --build-arg BUILD_JOBS=6` unter dem Namen,
+den `compose.yaml` nennt, und versieht das Image mit dem Fingerabdruck seiner Quellen
+(`source-hash.sh`, Label `askurious.transcribe.source`). Vor jedem Neustart prüft `restart.sh` mit
+`check-image.sh`, ob das Image zu diesem Code gehört und mit dieser `compose.yaml` startet (in einem
+eigenen Container neben dem laufenden Dienst, `preflight()` in `__main__.py`), und bricht sonst ab,
+bevor etwas neu startet; `TRANSCRIBE_BUILD=1` baut ein veraltetes Image beim Deploy selbst neu.
+Nach jeder Änderung an den Dateien des Images also neu bauen (Deploy 2026-12-12).
 
 Die Community-1-Dateien müssen zuvor im eigenen Hugging-Face-Konto rechtmäßig heruntergeladen
 worden sein: `config.yaml`, `embedding/pytorch_model.bin`, `segmentation/pytorch_model.bin`,
