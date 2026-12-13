@@ -93,15 +93,6 @@ werden: gemessen 4,62 GiB mit „Genau“ (einschließlich Dateicache des Modell
 Rechenprozess mit pyannote (frühere Messung bis rund 2 GiB für lange Aufnahmen). Drei Plätze
 kommen damit auf höchstens rund 14 GiB; die Grenze von 18 GiB bleibt.
 
-**Text und Sprecher gleichzeitig** (`TRANSCRIBE_PARALLEL=1`, 2026-12-13): CrispASR schreibt den
-Text als eigenes Programm, während pyannote im Rechenprozess die Sprecher findet; die Threads des
-Platzes teilen sich 2:1 (`split_threads`, bei 6 Threads 4 und 2). Nacheinander dauerte ein
-17-Minuten-Interview 27 Minuten, davon rund 8 für die Sprecher; gleichzeitig erwartet rund
-19–20 Minuten (noch zu messen). Ein Platz hält dann beide Modelle zugleich, rund 4,6 + 2 GiB:
-drei Plätze kämen über die 18 GiB, deshalb ist es aus und gehört zu zwei Plätzen (z. B. 2 × 9
-Threads). Schlägt der Text fehl, sind die Sprecher schon einmal gerechnet; der Zwischenstand
-hält nur den Text.
-
 Messung auf dem RWTH-Server am 2026-12-12 (eigene Testcontainer neben dem laufenden Dienst,
 `--network=none`, 6 CPUs, `nice 15`; ein korrigiertes Interview mit zwei Stimmen, 17 min,
 2.031 Wörter; die Korrektur entstand aus dem Entwurf von large-v3-turbo und begünstigt ihn):

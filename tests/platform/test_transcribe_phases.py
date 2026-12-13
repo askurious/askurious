@@ -56,15 +56,10 @@ def ml(tmp_path, monkeypatch):
     return job, calls, failure
 
 
-# with the phases at once (TRANSCRIBE_PARALLEL, 2026-12-13) a failed transcription has run the speakers once already
-@pytest.mark.parametrize('parallel', [False, True])
 @pytest.mark.parametrize('failed,expected', [('diarize', {'asr': 1, 'diarize': 2}),
                                              ('asr', {'asr': 2, 'diarize': 1})])
-def test_failed_phase_resumes_without_repeating_completed_ml(ml, failed, expected, parallel):
+def test_failed_phase_resumes_without_repeating_completed_ml(ml, failed, expected):
     job, calls, failure = ml
-    job['parallel'] = parallel
-    if parallel and failed == 'asr':
-        expected = {'asr': 2, 'diarize': 2}
     failure['stage'] = failed
     with pytest.raises(RuntimeError):
         pipeline.process(job)
@@ -272,66 +267,3 @@ def test_phase_eta_subtracts_current_phase_only_and_reports_overdue():
 def test_invalid_phase_metadata_is_not_stored_or_trained(bad):
     assert estimates.metadata({'stage': 'aligning', 'stage_started': time.time(),
                                'completed': {'transcribing': bad}}) == {}
-
-
-def test_text_and_speakers_run_at_once_with_the_threads_shared(ml, monkeypatch):
-    """CrispASR (a program of its own) writes the text while pyannote finds the speakers (2026-12-13): both start
-    before either ends, with the job's threads split; the speakers are assigned once the text is there."""
-    import threading
-
-    job, calls, failure = ml
-    job['threads'], job['parallel'] = 6, True
-    both = threading.Barrier(2, timeout=10)
-    seen = {}
-
-    def transcribe(model, pcm, language, threads, base):
-        seen['asr'] = threads
-        both.wait()  # returns only when the speakers have started too
-        return {'segments': [{'start': 0, 'end': 1, 'text': 'Grüße', 'words': [{'word': 'Grüße', 'start': 0, 'end': 1}]}]}
-
-    def diarize(root, audio, threads):
-        seen['speakers'] = threads
-        both.wait()
-        return [{'start': 0, 'end': 1, 'speaker': 'SPEAKER_01'}]
-
-    monkeypatch.setattr(pipeline, 'transcribe', transcribe)
-    monkeypatch.setattr(pipeline, 'diarize', diarize)
-    result = pipeline.process(job)
-    assert seen == {'asr': 4, 'speakers': 2} and result['segments'][0]['speaker'] == 'SPEAKER_01'
-
-
-def test_speakers_after_a_saved_text_take_all_threads_and_no_speakers_means_no_second_task(ml, monkeypatch):
-    job, calls, failure = ml
-    job['parallel'] = True
-    failure['stage'] = 'diarize'
-    with pytest.raises(RuntimeError):
-        pipeline.process(job)
-    failure['stage'] = None
-    threads = []
-    real = pipeline.diarize
-    monkeypatch.setattr(pipeline, 'diarize', lambda root, audio, n: threads.append(n) or real(root, audio, n))
-    pipeline.process(dict(job))
-    assert threads == [job['threads']]
-    job = dict(job, options=dict(job['options'], diarize=False), checkpoint=str(Path(job['checkpoint']).with_name('b')))
-    before = dict(calls)
-    pipeline.process(job)
-    assert calls == {'asr': before['asr'] + 1, 'diarize': before['diarize']}
-
-
-@pytest.mark.parametrize('threads,split', [(1, (1, 1)), (2, (1, 1)), (4, (3, 1)), (6, (4, 2)), (8, (5, 3))])
-def test_the_threads_are_split_with_at_least_one_each(threads, split):
-    assert pipeline.split_threads(threads) == split
-
-
-def test_the_phases_run_one_after_the_other_unless_switched_on(ml, monkeypatch):
-    """TRANSCRIBE_PARALLEL is off by default: a slot then holds one model at a time (README, memory of 3 slots)."""
-    job, calls, failure = ml
-    order = []
-    monkeypatch.setattr(pipeline, 'transcribe', lambda model, pcm, language, threads, base: order.append(('asr', threads))
-                        or {'segments': [{'start': 0, 'end': 1, 'text': 'x', 'words': [{'word': 'x', 'start': 0, 'end': 1}]}]})
-    monkeypatch.setattr(pipeline, 'diarize', lambda root, audio, threads: order.append(('speakers', threads)) or [])
-    pipeline.process(job)
-    assert order == [('asr', 4), ('speakers', 4)]
-    assert Settings.environment().parallel is False
-    monkeypatch.setenv('TRANSCRIBE_PARALLEL', '1')
-    assert Settings.environment().parallel is True
