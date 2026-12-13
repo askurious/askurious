@@ -102,15 +102,23 @@ def test_internal_callbacks_closed_from_outside_and_tokens_kept_out_of_the_log()
     fmt = re.search(r"log_format noaddress '([^']*)';", template).group(1)
     assert "$logged_uri" in fmt and "$uri" not in fmt.replace("$logged_uri", "")
     block = re.search(r"map \$uri \$logged_uri \{(.*?)\}", template, re.S).group(1)
-    pattern, value = re.search(r'"~(.+?)" "(.+?)";', block).groups()
-    pattern = pattern.replace("(?<", "(?P<")
+    rules = [(p.replace("(?<", "(?P<"), v) for p, v in re.findall(r'"~(.+?)" "(.+?)";', block)]
+
+    def logged(path):
+        for pattern, value in rules:
+            m = re.search(pattern, path)
+            if m:
+                return value.replace("$fixed", m.group("fixed"))
+        return path
+
     for path in ("/auth/password/abc", "/invite/abc", "/join/abc", "/account/confirm-email/abc", "/privacy/delete/12-x",
                  # audit 2026-11-20: registration, founding and organisation links, the monitoring feed, the status JSON
-                 "/signup/abc", "/joinorg/abc", "/org/join/abc", "/api/monitoring/abc", "/status/abc.json"):
-        m = re.search(pattern, path)
-        assert m and "abc" not in value.replace("$fixed", m.group("fixed")) and "12-x" not in value
-    for path in ("/surveys/1/editor", "/org/3/people", "/joinery", "/statusseite"):
-        assert not re.search(pattern, path), path
+                 "/signup/abc", "/joinorg/abc", "/org/join/abc", "/api/monitoring/abc", "/status/abc.json",
+                 # security check 2026-12-13: interviewer links, diary join links and entries, downloads for programs
+                 "/i/abc/interviews", "/j/abc", "/mcp/files/abc", "/s/x7/e/abc"):
+        assert "abc" not in logged(path) and "12-x" not in logged(path), path
+    for path in ("/surveys/1/editor", "/org/3/people", "/joinery", "/statusseite", "/interviews", "/s/x7/2"):
+        assert logged(path) == path, path
 
 
 def test_every_token_in_a_path_is_kept_out_of_the_log(app):

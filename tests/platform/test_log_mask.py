@@ -10,9 +10,10 @@ TOKEN = "Abc123_-xyzXYZ0987654321abcdEFGH"
 def test_tokens_of_link_paths_are_masked():
     for path in (f"/d/{TOKEN}", f"/d/{TOKEN}/state", f"/p/{TOKEN}.sig", f"/q/{TOKEN}", f"/invite/{TOKEN}",
                  f"/join/{TOKEN}", f"/auth/password/{TOKEN}", f"/account/confirm-email/{TOKEN}", f"/s/abc123/e/{TOKEN}", f"/s/abc123/no-mail/{TOKEN}",
+                 f"/i/{TOKEN}/interviews", f"/j/{TOKEN}", f"/mcp/files/{TOKEN}",
                  f"https://askurious.de/d/{TOKEN}?x=1"):
         assert TOKEN not in log_mask.mask(path) and "***" in log_mask.mask(path), path
-    for path in ("/surveys/12/results", "/d/short", "/s/abc123", "/s/abc123/2"):
+    for path in ("/surveys/12/results", "/d/short", "/s/abc123", "/s/abc123/2", "/guide/7/interviews/coding/3/i/12"):
         assert log_mask.mask(path) == path
 
 
