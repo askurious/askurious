@@ -45,9 +45,11 @@ error_log /var/log/nginx/error.log crit;      # the image links both files to th
 # a failed request to an address with a bearer token in its path (a password, invitation, join, registration or
 # founding link, a mailbox proof, a deletion code, the monitoring feed, the status as JSON) is logged without the
 # token: only the path's fixed part (Abgleich 2026-10-15, KR-9; audit 2026-11-20: signup, joinorg, org/join,
-# api/monitoring and status were missing)
+# api/monitoring and status were missing; 2026-12-13: an interviewer link /i/, the join link of a diary study /j/, a
+# download for a program /mcp/files/ and an entry of a diary study /s/<code>/e/ while the main address carries those)
 map $uri $logged_uri {
-    "~^(?<fixed>/(auth/password|invite|join|joinorg|org/join|signup|verify|privacy/delete|account/confirm-email|api/monitoring|status))/" "$fixed/-";
+    "~^(?<fixed>/(auth/password|invite|join|joinorg|org/join|signup|verify|privacy/delete|account/confirm-email|api/monitoring|status|i|j|mcp/files))/" "$fixed/-";
+    "~^(?<fixed>/s/[^/]+/(e|no-mail))/" "$fixed/-";
     default $uri;
 }
 log_format noaddress '$time_iso8601 $host "$request_method $logged_uri $server_protocol" $status $body_bytes_sent $request_time';

@@ -4,13 +4,15 @@ A 500 on a valid link wrote the whole path into the log ("Exception on /d/<token
 still works: a dashboard, a preview link, a quota link, an invitation or a join link, the link to set a password, a
 diary entry or the link without mail. The path stays readable, the token becomes "***". Only parts of at least 16
 characters count as a token, so ids and short codes stay as they are. Since the audit of 2026-10-22 (E-07) also the
-monitoring feed (/api/monitoring/<token>) and the status of a brand (/status/<token>.json).
+monitoring feed (/api/monitoring/<token>) and the status of a brand (/status/<token>.json); since 2026-12-13 the
+interviewer links (/i/<code>), long join codes of diary studies (/j/<code>) and the downloads for programs
+(/mcp/files/<key>).
 """
 import logging
 import re
 from typing import Any
 
-TOKEN_PATH = re.compile(r"(/(?:auth/password|account/confirm-email|invite/confirm|invite|join|signup/confirm|signup|joinorg|org/join|d|p|q|api/monitoring|status)/|/s/[^/\s]+/(?:e|no-mail)/)([A-Za-z0-9_.~%-]{16,})")
+TOKEN_PATH = re.compile(r"(/(?:auth/password|account/confirm-email|invite/confirm|invite|join|signup/confirm|signup|joinorg|org/join|d|p|q|i|j|mcp/files|api/monitoring|status)/|/s/[^/\s]+/(?:e|no-mail)/)([A-Za-z0-9_.~%-]{16,})")
 # a key behind /cron/ in an address: the route takes it in the header X-Cron-Key only (surveys/cron.py), but a call
 # that still sends ?key= must not leave it in the log
 CRON_KEY = re.compile(r"(/cron/[^\s?]*\?(?:[^\s#]*?&)?key=)([^&\s#\"']+)")
