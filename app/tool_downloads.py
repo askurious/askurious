@@ -9,6 +9,8 @@ an AI agent (never the unmasked file of /api/v1).
   link alone, another token, a revoked or expired token gets nothing; after the first fetch the file is gone;
 - at most PER_TOKEN files waiting per token (the oldest goes first);
 - removed when its time is over: by the next keep or take, and by the housekeeping round (sweep);
+- removed at once when participations of its survey are erased, deleted by the retention period or the survey is
+  deleted (forget; security check 2026-12-13): a waiting link never hands out what is no longer there;
 - the file of a data set computed as a job (app/agent_tools.py, start_data_job) waits READY_WAIT under the call that started it
   (keep_ready) until the agent calls again, which turns it into such a link (issue).
 """
@@ -78,7 +80,7 @@ def sweep(now=None):
                     storage.remove(os.path.join(folder, name))
 
 
-def _store(base, token_id, body, name, mime, seconds):
+def _store(base, token_id, body, name, mime, seconds, survey_id=None):
     sweep()
     mine = [b for b, meta in _waiting() if meta and meta.get("token") == token_id]
     for old in mine[:max(0, len(mine) - PER_TOKEN + 1)]:
@@ -86,22 +88,34 @@ def _store(base, token_id, body, name, mime, seconds):
     now = time.time()
     with storage.open_private(base + ".body", "wb") as f:
         f.write(body)
-    meta = {"token": token_id, "name": name, "mime": mime, "bytes": len(body), "kept": now, "expires": now + seconds}
+    meta = {"token": token_id, "name": name, "mime": mime, "bytes": len(body), "kept": now, "expires": now + seconds,
+            "survey": survey_id}
     with storage.open_private(base + ".json", "w", encoding="utf-8") as f:
         json.dump(meta, f)
     return meta["expires"]
 
 
-def keep(token_id, body, name, mime):
-    """Keeps `body` for the token `token_id`: (key, seconds since the epoch when the link ends)."""
+def keep(token_id, body, name, mime, survey_id=None):
+    """Keeps `body` for the token `token_id`: (key, seconds since the epoch when the link ends). survey_id: the survey
+    the file comes from (forget)."""
     key = secrets.token_urlsafe(32)
-    return key, _store(_base(key), token_id, body, name, mime, LIFETIME)
+    return key, _store(_base(key), token_id, body, name, mime, LIFETIME, survey_id)
 
 
-def keep_ready(token_id, ref, body, name, mime):
+def keep_ready(token_id, ref, body, name, mime, survey_id=None):
     """The file of a job (app/agent_tools.py, start_data_job) for the token `token_id`, waiting READY_WAIT for the call that asks
     for it again (issue)."""
-    _store(_base("ready:" + ref), token_id, body, name, mime, READY_WAIT)
+    _store(_base("ready:" + ref), token_id, body, name, mime, READY_WAIT, survey_id)
+
+
+def forget(survey_id):
+    """Removes every file still waiting that came from the survey `survey_id` (participations erased or deleted, the
+    survey deleted). A file already being sent is not held back."""
+    if survey_id is None:
+        return
+    for base, meta in _waiting():
+        if meta and meta.get("survey") == survey_id:
+            _drop(base)
 
 
 def issue(ref, token_id):

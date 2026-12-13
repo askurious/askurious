@@ -655,6 +655,8 @@ def delete(user, by, choices=None, admin=None, heirs=None):
     db.session.execute(db.delete(CodingMember).where(CodingMember.kind == CodingMember.PERSON, CodingMember.user_id == uid))
     db.session.execute(db.update(CodingCategory).where(CodingCategory.author_key == f"u:{uid}").values(author_key=""))
     db.session.execute(db.update(CodingEvent).where(CodingEvent.actor_key == f"u:{uid}").values(actor_key=""))
+    # the name shown beside an analysis goes with the account (security check 2026-12-13)
+    db.session.execute(db.update(CodingProject).where(CodingProject.created_by_id == uid).values(created_by_name=""))
     from app.models import CodingMemo
 
     # memos are the person's own free text: they go with the account (app/transcript_coding/memos.py)

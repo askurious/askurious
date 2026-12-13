@@ -322,7 +322,7 @@ def _relayout_note(lang):
               "previous answers are already filled in where the questions are still there.")
 
 
-def _new_response(survey, lang, pending, stored=False):
+def new_response(survey, lang, pending, stored=False):
     """A participation built from the pending values in the session; the same seed and the same counts of
     balanced assignment give the same layout on the first page (GET, not stored) and when it is stored on the
     first submit (POST). The counts of the first draw are added to `pending` ("bal"): others who start in between
@@ -364,7 +364,7 @@ def _restart_due(pending):
     return (utcnow() - first).total_seconds() > RESTART_SECONDS
 
 
-def _shown_position(response, pending):
+def shown_position(response, pending):
     """The position of the page the unsaved participation showed (kept in the session), if the layout has it."""
     position = pending.get("pos")
     pages = (response.layout or {}).get("pages") or []

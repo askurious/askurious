@@ -399,7 +399,7 @@ def _result(response, entry):
     return {"file": {"name": name, "mime": mime, "bytes": len(body)}, "_raw": (body, mime, name)}
 
 
-def _deliver(agent, result):
+def _deliver(agent, result, survey_id=None):
     """A file of a request as the embedded resource of the answer; one larger than MOST_BYTES is kept once for the
     agent's token and answered with a link (app/tool_downloads.py), the same bytes the resource would have carried."""
     raw = result.pop("_raw", None)
@@ -407,7 +407,7 @@ def _deliver(agent, result):
         return result
     body, mime, name = raw
     if len(body) > MOST_BYTES:
-        key, expires = tool_downloads.keep(_token_of(agent).id, body, name, mime)
+        key, expires = tool_downloads.keep(_token_of(agent).id, body, name, mime, survey_id)
         result["download"] = {
             "url": url_for("mcp.file", key=key, _external=True), "method": "GET",
             "expires": datetime.fromtimestamp(expires, timezone.utc).isoformat(timespec="seconds"),
@@ -438,7 +438,7 @@ def _request_tool(entry, deliver=True):
                 view = current_app.view_functions[request.endpoint]
                 response = current_app.make_response(view(**request.view_args))
                 found = _result(response, entry)  # read while the request (and a mask of the data set) holds
-                return _deliver(agent, found) if deliver else found
+                return _deliver(agent, found, args.get("survey_id")) if deliver else found
             except api.Problem as e:
                 db.session.rollback()
                 raise agent_tools.ToolError(e.detail or de_en("Nicht gefunden.", "Not found.")) from None
@@ -633,7 +633,7 @@ def _personal_tool(entry):
         result = _masked(result, terms, entry)
         if g.get("agent_job"):  # in the job: the file as it is, kept for the token there (agent_tools.start_data_job)
             return result
-        return _deliver(agent, result)  # masked first, then inline or as a link
+        return _deliver(agent, result, survey.id)  # masked first, then inline or as a link
 
     return run
 

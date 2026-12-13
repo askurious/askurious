@@ -787,7 +787,7 @@
   "SLF001": 1
  },
  "app/participate_page.py": {
-  "SLF001": 121
+  "SLF001": 118
  },
  "app/participate_web.py": {
   "B905": 1,
@@ -1150,9 +1150,6 @@
  "deploy/docker/reapply_erasures.py": {
   "SLF001": 8
  },
- "deploy/docker/update_service.py": {
-  "SIM105": 3
- },
  "deploy/docker/transcribe/transcribe_service/estimates.py": {
   "B905": 1
  },
@@ -1161,6 +1158,9 @@
  },
  "deploy/docker/transcribe/transcribe_service/worker.py": {
   "BLE001": 1
+ },
+ "deploy/docker/update_service.py": {
+  "SIM105": 3
  },
  "tests/accounts/test_accounts_small_fixes.py": {
   "SIM115": 1,

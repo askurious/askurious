@@ -101,8 +101,8 @@ def test_first_page_keeps_the_draw_with_tied_decks(app, client, survey):
         for seed in range(40):
             pending = {"seed": seed, "pid": f"p{seed}", "at": "2026-10-05T10:00:00", "shown": "2026-10-05T10:00:00",
                        "q": s.qversion}
-            first = participate._new_response(s, "de", pending)   # the link opened: all counts
-            again = participate._new_response(s, "de", pending)   # the first "Next": the counts kept in the session
+            first = participate.new_response(s, "de", pending)   # the link opened: all counts
+            again = participate.new_response(s, "de", pending)   # the first "Next": the counts kept in the session
             assert first.layout["loops"] == again.layout["loops"]
             assert first.layout["stmt"] == again.layout["stmt"]
             assert first.layout["loops"][node["id"]][0] not in decks[0]  # never the deck shown before

@@ -194,7 +194,9 @@ def measures():
                    "KI-Agenten bzw. erlaubten KI-Vorschlägen der Auswertung, geschwärzt, ohne Teilnahmenummern, nur "
                    "als Vorschlag zurück, Zahl der Texte im Protokoll; eine für die Antwort zu große Datei nur als Link, "
                    "der einmal, 15 Minuten lang und nur mit demselben Token im Header gilt, mit demselben Inhalt wie "
-                   "über MCP (geschwärzt), danach gelöscht, das Abholen im Protokoll; ein großer Datensatz als Auftrag, "
+                   "über MCP (geschwärzt), danach gelöscht, das Abholen im Protokoll; noch wartende Dateien gehen sofort, "
+                   "wenn Teilnahmen ihrer Befragung gelöscht werden, die Aufbewahrungsfrist greift oder die Befragung "
+                   "gelöscht wird; ein großer Datensatz als Auftrag, "
                    "der dieselben Prüfungen und dieselbe Schwärzung im Auftrag selbst anwendet und das Token beim "
                    "Start erneut prüft",
                    "Agent interface: token as a hash only, only in the header (refused in the address), valid 90 days, "
@@ -208,7 +210,8 @@ def measures():
                    "analysis allows AI suggestions, masked, without participation numbers, back only as a suggestion, "
                    "number of texts in the log; a file too large for the answer only as a link that holds once, for 15 "
                    "minutes and only with the same token in the header, with the same content as through MCP (masked), "
-                   "deleted afterwards, the fetch in the log; a large data set as a job that applies the same checks and "
+                   "deleted afterwards, the fetch in the log; files still waiting go at once when participations of their "
+                   "survey are erased, the retention period applies or the survey is deleted; a large data set as a job that applies the same checks and "
                    "the same masking in the job itself and checks the token again when it starts"),
              "app/mcp.py, app/agent_tools.py, app/api_queries.py, app/small_cells.py, app/tool_downloads.py"),
             (de_en("Interviewlinks nur als Hash gespeichert, Schlüssel nach „#“ (nicht in Protokollen); je Zugang nur "

@@ -27,9 +27,10 @@ from datetime import datetime, timedelta
 
 from flask import current_app
 
-from app import storage
+from app import jobs, storage, tool_downloads
 from app.digits import is_whole
 from app.extensions import db, json_given
+from app.items import voice
 from app.lang import de_en
 from app.models import ContactEntry, OnceValue, Response, SplitSession, Survey, keep_floor_before_bulk_delete, utcnow
 from app.panel import entry as panel
@@ -370,6 +371,7 @@ def anonymise(survey):
         _files(survey, blank_ids=True)
     # whom the links per person were made for and the names of their groups (E12 of anwerbe-links-gruppensoll-konzept.md)
     names = panel.forget_names(survey)
+    tool_downloads.forget(survey.id)  # files waiting for a program still hold the identifiers (app/tool_downloads.py)
     return len(ids) + entries + positions + names
 
 
@@ -416,8 +418,12 @@ def purge(survey):
     _log(survey, real, entries)
     if rows:
         balance.forget(survey.id)
-        _files(survey, blank_ids=False)
-    return rows + entries + live
+    # the files with answers go also when no participation is left in the database (voice messages, recordings,
+    # saved states), and with them the names of the links per person (security check 2026-12-13)
+    _files(survey, blank_ids=False)
+    names = panel.forget_names(survey)
+    tool_downloads.forget(survey.id)  # files waiting for a program (app/tool_downloads.py)
+    return rows + entries + live + names
 
 
 def _drop_live(survey):
@@ -453,15 +459,12 @@ def _clean_files(uid, blank_ids):
 
     report_jobs.forget_uid(uid)  # cached files also contain the personal columns being anonymised
     if not blank_ids:
-        from app.items import voice
-
         voice.remove_survey(uid)  # the voice messages are answers
         # recordings of interviews (app/interview/audio.py; guides have no such period yet, but a folder is answers)
 
         storage.rmtree(storage.area("interview-audio", uid), ignore_errors=True)
     results_store.forget_files(uid)  # the kept results, weighted ones and group comparisons (audit L-1)
     hb = storage.results(uid)
-    from app import jobs
     from app.interview import search as interview_search
 
     if not blank_ids:
@@ -527,10 +530,15 @@ def commit_files():
 
 def _files_left(uid):
     """True if files with answers are still there although the survey holds none: data files and long formats of
-    the saved states, kept results, states of the dashboards, HB estimates (audit 2026-10-05, L-8)."""
+    the saved states, kept results, states of the dashboards, HB estimates (audit 2026-10-05, L-8), the files of
+    estimations and bootstraps, voice messages and recordings of interviews (security check 2026-12-13)."""
     hb = storage.results(uid)
-    if storage.isdir(hb) and any(n.endswith(".bin") or n.startswith(("board-", "item_")) for n in storage.listdir(hb)):
+    if storage.isdir(hb) and any(n.endswith(".bin") or n.startswith(("board-",) + jobs.ANSWER_FILES)
+                                 for n in storage.listdir(hb)):
         return True
+    for folder in (os.path.join(voice.root(), uid), storage.area("interview-audio", uid)):
+        if storage.isdir(folder) and storage.listdir(folder):
+            return True
     from app import snapshots
 
     snaps = storage.uploads("snapshots", uid)
@@ -605,8 +613,9 @@ def _run_one(survey, now):
     if dates["answers"] is not None and dates["answers"] <= now:
         if _answers_done(survey, now):  # all gone at this end of the fieldwork, checked today already (E5)
             return 0, False
-        if _left(survey):  # not once a minute for ever once all is gone (audit 2026-10-10, L-5)
-            gone = purge(survey)
+        # not once a minute for ever once all is gone (audit 2026-10-10, L-5); the names of the links per person go
+        # with the answers too (security check 2026-12-13)
+        gone = purge(survey) if _left(survey) else panel.forget_names(survey)
         if not gone and _files_left(survey.uid):  # nothing in the database, but the saved states still hold it all
             _files(survey, blank_ids=False)
         elif not gone:

@@ -21,10 +21,11 @@ import hashlib
 import hmac
 import io
 import os
+import secrets
 
 from flask import current_app
 
-from app import storage
+from app import locks, storage, tool_downloads
 from app.extensions import db
 from app.models import ContactEntry, Erasure, Response, SplitSession
 
@@ -309,6 +310,7 @@ def _remove(survey, responses, entries, reason):
         from app import cleanup
 
         cleanup.note(survey.uid, pids=pids)  # before the commit: the files follow even after a failure (L-8)
+        tool_downloads.forget(survey.id)  # a file waiting for a program may hold them (security check 2026-12-13)
     return pids, in_results
 
 
@@ -397,15 +399,24 @@ def _forget_in_files(survey, pids, results=True):
                     known = pids  # unreadable: better estimated anew than kept with someone in it
                 if known & pids:
                     storage.remove(path)
-    for name, _, _ in snapshots.listing(survey):
-        folder = os.path.join(snapshots.folder(survey), name)
-        numbers = _drop_rows(os.path.join(folder, "data.csv"), "pid", pids)
-        # a diary study: the rows of prompts nobody answered carry only the person id (audit 2026-10-12, D-3)
-        _drop_rows(os.path.join(folder, "data.csv"), "person", pids)
-        if numbers:  # the long formats know a participation by its number in the data file
-            for fname in storage.listdir(folder):
-                if fname != "data.csv" and snapshots.is_data_file(fname):
-                    _drop_rows(os.path.join(folder, fname), "resp_id", numbers)
+    # two erasures at the same moment rewrite the same files one after the other, each on what the other left
+    # (security check 2026-12-13)
+    with locks.hold(f"erasure-files:{survey.uid}", wait=120) as held:
+        if not held:
+            raise OSError("saved states of the survey are being rewritten by another erasure")
+        for name, _, _ in snapshots.listing(survey):
+            _drop_from_snapshot(os.path.join(snapshots.folder(survey), name), pids, snapshots.is_data_file)
+
+
+def _drop_from_snapshot(folder, pids, is_data_file):
+    """The rows of these participations out of one saved state: data file and long formats."""
+    numbers = _drop_rows(os.path.join(folder, "data.csv"), "pid", pids)
+    # a diary study: the rows of prompts nobody answered carry only the person id (audit 2026-10-12, D-3)
+    numbers |= _drop_rows(os.path.join(folder, "data.csv"), "person", pids)
+    if numbers:  # the long formats know a participation by its number in the data file
+        for fname in storage.listdir(folder):
+            if fname != "data.csv" and is_data_file(fname):
+                _drop_rows(os.path.join(folder, fname), "resp_id", numbers)
 
 
 def _drop_rows(path, column, values):
@@ -427,7 +438,7 @@ def _drop_rows(path, column, values):
     buf.write("﻿")
     writer = csv.writer(buf, lineterminator="\r\n")
     writer.writerows([rows[0]] + [r for r in rows[1:] if not (len(r) > at and r[at] in values)])
-    tmp = f"{path}.{os.getpid()}.tmp"
+    tmp = f"{path}.{os.getpid()}.{secrets.token_hex(4)}.tmp"  # a name of its own also for two threads of one process
     with storage.open(tmp, "w", encoding="utf-8", newline="") as f:
         f.write(buf.getvalue())
     storage.replace(tmp, path)  # readers never see half a file
