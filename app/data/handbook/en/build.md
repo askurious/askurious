@@ -69,7 +69,7 @@ All pages of one questionnaire share one header:
 
 - the title and the **status** (Draft, Running, Paused, Closed);
 - **Preview ↗**, which opens the survey as participants see it, in a new window;
-- the **save state** ("Changes are saved automatically.") and undo / redo;
+- the **save state** (everything saves by itself; after a change it says "Saved" or names an error) and undo / redo;
 - a row of **tabs**, in three groups separated by thin lines; one more line sets the settings apart:
 
 | Group | Tabs |

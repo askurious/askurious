@@ -131,7 +131,8 @@ def test_one_head_with_status_and_arrows_on_every_page(app, client, survey):
 
 def test_the_head_claims_nothing_before_a_save(app, client, survey):
     head = _head(client.get("/surveys/1").data.decode())
-    assert "Änderungen werden automatisch gespeichert." in head and "Alles gespeichert" not in head
+    # no standing note "Änderungen werden automatisch gespeichert." (Ralf 2026-12-14): the line is empty
+    assert 'data-neutral=""' in head and "automatisch gespeichert" not in head and "Alles gespeichert" not in head
     add(client, "text_input")                                              # a step of this person: its time
     head = _head(client.get("/surveys/1").data.decode())
     assert re.search(r'data-neutral="Ihre letzte Änderung: \d\d:\d\d"', head)
@@ -145,7 +146,7 @@ def test_the_head_in_english(app, client, survey):
         user.display = {**(user.display or {}), "lang": "en"}
         db.session.commit()
     head = _head(client.get("/surveys/1").data.decode())
-    assert "Changes are saved automatically." in head and 'aria-label="show"' in head
+    assert "saved automatically" not in head and 'aria-label="show"' in head
     add(client, "text_input")
     assert "Your last change: " in _head(client.get("/surveys/1").data.decode())
 
