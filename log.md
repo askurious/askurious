@@ -9004,3 +9004,6 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 ## 2026-12-14: OAuth-Rücksprung lokaler Programme mit beliebigem Port
 - OAuth: Programme auf dem eigenen Rechner (http auf 127.0.0.1, localhost, ::1) dürfen mit jedem Port zurückspringen (RFC 8252 7.3), Pfad und Query müssen stimmen; für Codex CLI, das den Port erst bei der Anmeldung öffnet. Zugelassene Domains auf dem Server: claude.ai, vscode.dev, chatgpt.com, antigravity.google.
+
+## 2026-12-14: Kein Dauerhinweis „Änderungen werden automatisch gespeichert.“
+- Der Hinweis stand nach fast jedem Formular (autosave_bar, Seitenzeilen, Umfragekopf, Live-Quiz, Elementeditor). Ralf: selbstverständlich, weglassen. Die Zeile bleibt jetzt leer, nimmt keinen Platz ein (app.css) und sagt erst nach einer Änderung „✓ Gespeichert …“ oder einen Fehler; ohne JavaScript bleibt „Speichern“. Handbuch (de/en) angepasst.

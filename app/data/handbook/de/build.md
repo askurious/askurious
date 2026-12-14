@@ -69,7 +69,7 @@ Alle Seiten eines Fragebogens teilen einen Kopf:
 
 - den Titel und den **Status** (Entwurf, Läuft, Pausiert, Geschlossen);
 - **Vorschau ↗**, die die Befragung so öffnet, wie Teilnehmende sie sehen, in einem neuen Fenster;
-- den **Speicherstand** („Änderungen werden automatisch gespeichert.“) und Rückgängig / Wiederholen;
+- den **Speicherstand** (alles speichert sich von selbst; hier steht nach einer Änderung „Gespeichert“ oder ein Fehler) und Rückgängig / Wiederholen;
 - eine Reihe von **Reitern** in drei Gruppen, getrennt durch dünne Linien; eine weitere Linie setzt die Einstellungen ab:
 
 | Gruppe | Reiter |

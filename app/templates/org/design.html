@@ -9,7 +9,7 @@
 {% block container_class %}container admin-page{% endblock %}
 {% block content %}
 {% include "org/_tabs.html" %}
-<p class="muted small"><span class="autosave-status autosave-page" data-autosave-page role="status" hidden>{{ de_en("Änderungen werden automatisch gespeichert.", "Changes are saved automatically.") }}</span></p>
+<p class="muted small"><span class="autosave-status autosave-page" data-autosave-page role="status" hidden></span></p>
 <section class="panel">
   <h2>{{ de_en("Namen", "Names") }}</h2>
   <form method="post" action="{{ url_for('org.design_action', org_id=org.id) }}" class="stack" data-autosave-form>

@@ -10,7 +10,7 @@
 {% block content %}
 <p class="page-group">{{ de_en("Konto", "Account") }}</p>
 <h1>{{ de_en("KI-Nutzung", "AI usage") }}</h1>
-<p class="muted small"><span class="autosave-status autosave-page" data-autosave-page role="status" hidden>{{ de_en("Änderungen werden automatisch gespeichert.", "Changes are saved automatically.") }}</span></p>
+<p class="muted small"><span class="autosave-status autosave-page" data-autosave-page role="status" hidden></span></p>
 
 <section class="panel" id="schalter">
   <form method="post" action="{{ url_for('ai_access.switch') }}" class="stack" data-autosave-form>

@@ -246,7 +246,7 @@
   {% if autosave %}
   <div class="form-actions autosave-bar" data-autosave-bar>
     <a class="button" data-autosave-done href="{{ url_for('editor.index', survey_id=survey.id, lang=lang) }}#item-{{ item.id }}">{{ de_en("Fertig", "Done") }}</a>
-    <span class="autosave-status" data-autosave-status>{{ de_en("Änderungen werden automatisch gespeichert.", "Changes are saved automatically.") }}</span>
+    <span class="autosave-status" data-autosave-status></span>
     <button type="button" class="button button-small button-secondary" data-autosave-retry hidden>{{ de_en("Erneut versuchen", "Try again") }}</button>
     <button type="button" class="button button-small button-secondary" data-autosave-theirs hidden>{{ de_en("Änderung der anderen Person laden", "Load the other person’s version") }}</button>
     <button type="button" class="button button-small button-secondary" data-autosave-mine hidden>{{ de_en("Meine Änderung behalten", "Keep my version") }}</button>

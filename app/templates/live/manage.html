@@ -88,7 +88,7 @@
       <form method="post" action="{{ url_for('live.control', code=survey.code) }}" class="stack" data-live-quiz>
         {{ csrf() }}<input type="hidden" name="action" value="notes_set"><input type="hidden" name="item" value="{{ selected.id }}">
         <textarea name="notes" rows="3" maxlength="3000" aria-label="{{ de_en('Notizen zu dieser Folie', 'Notes on this slide') }}" placeholder="{{ de_en('z. B. Was ich zu den Ergebnissen sagen will', 'e.g. what I want to say about the results') }}">{{ note }}</textarea>
-        <p class="muted small flush" data-live-quiz-status role="status">{{ de_en("Änderungen werden automatisch gespeichert.", "Changes are saved automatically.") }}</p>
+        <p class="muted small flush" data-live-quiz-status role="status"></p>
         <noscript><button class="button button-small">{{ de_en("Speichern", "Save") }}</button></noscript>
       </form>
     </details>
@@ -115,7 +115,7 @@
         {% endif %}
         <label>{{ de_en("Countdown", "Countdown") }} <span class="hint">{{ de_en("Sekunden; leer: ohne. Mit Countdown gibt es für Schnelle mehr Punkte (500 bis 1000).", "seconds; empty: none. With a countdown, quick answers get more points (500 to 1000).") }}{% if in_blocks %} {{ de_en("In Blöcken läuft er ab dem Start des Blocks, auch für Fragen auf späteren Seiten.", "In blocks it runs from the start of the block, also for questions on later pages.") }}{% endif %}</span>
           <input type="number" name="seconds" min="5" max="600" step="1" value="{{ quiz.seconds or '' }}"></label>
-        <p class="muted small flush" data-live-quiz-status role="status">{{ de_en("Änderungen werden automatisch gespeichert.", "Changes are saved automatically.") }}</p>
+        <p class="muted small flush" data-live-quiz-status role="status"></p>
         <noscript><button class="button button-small">{{ de_en("Speichern", "Save") }}</button></noscript>
       </form>
     </details>
