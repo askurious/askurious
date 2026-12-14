@@ -143,6 +143,7 @@
 ["/api/v1/surveys/<sid:survey_id>/codings/<int:project_id>/suggestions", "api.suggest_passages", ["POST"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/comments", "api.list_comments", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/comments/<int:comment_id>", "api.handle_comment", ["PATCH"], {}, true, null],
+["/api/v1/surveys/<sid:survey_id>/consent", "api.update_consent", ["PATCH"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/dashboards", "api.add_dashboard", ["POST"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/dashboards", "api.list_dashboards", ["GET"], {}, true, null],
 ["/api/v1/surveys/<sid:survey_id>/dashboards/<int:dashboard_id>", "api.delete_dashboard", ["DELETE"], {}, true, null],
