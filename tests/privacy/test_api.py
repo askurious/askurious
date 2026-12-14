@@ -70,6 +70,12 @@ def test_making_a_token_needs_the_tick_and_shows_it_once(app, client, survey):
     assert token and r.status_code == 200 and shown.count(f'value="{token}"') == 1
     assert "ASKURIOUS_TOKEN" in shown and f"ASKURIOUS_TOKEN={token}" not in shown and "<pre" not in shown.split(token)[1][:300]
     assert 'data-copy="#new-api-token"' in shown
+    # what a program needs besides the token (Ralf, 2026-12-14): both addresses, the header only shortened, the
+    # templates with the token only to copy
+    assert 'value="http://localhost:5060/mcp"' in shown and 'value="http://localhost:5060/api/v1"' in shown
+    assert f'value="Authorization: Bearer {token[:12]}…"' in shown
+    assert f'Authorization: Bearer {token}</textarea>' in shown and '&#34;mcpServers&#34;' in shown
+    assert f'{API}/surveys</textarea>' in shown
     with app.app_context():
         row = db.session.scalar(db.select(ApiToken))
         assert row.token_hash == once_hash(token) and row.scopes == ["surveys:read", "data:read"] and row.surveys is None

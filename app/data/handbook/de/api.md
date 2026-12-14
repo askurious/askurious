@@ -8,7 +8,7 @@ Unter Konto › Verbindungen › **Programmzugänge** öffnet „Token anlegen�
 
 Unter jedem Token klappt **Letzte Aufrufe** die letzten 20 Abrufe und Werkzeugaufrufe aus dem Zugriffsprotokoll auf: Zeit, Art, Befragung und Bereich oder Werkzeug.
 
-Das Token (es beginnt mit `askpt_`) wird genau einmal angezeigt; Askurious speichert nur einen Prüfwert. Legen Sie es als Umgebungsvariable ab, etwa `ASKURIOUS_TOKEN` in der Datei `.Renviron`, nicht im Skript.
+Das Token (es beginnt mit `askpt_`) wird genau einmal angezeigt; Askurious speichert nur einen Prüfwert. Legen Sie es als Umgebungsvariable ab, etwa `ASKURIOUS_TOKEN` in der Datei `.Renviron`, nicht im Skript. Neben dem Token stehen dort, was ein Programm sonst braucht: die Adresse für KI-Agenten (`…/mcp`), die Adresse für Skripte (`…/api/v1`) und die Kopfzeile `Authorization: Bearer <Token>`, dazu zum Kopieren eine MCP-Konfiguration als JSON, der Befehl für Claude Code und ein Abruf mit curl, jeweils mit dem Token darin.
 
 Ein Token steht für Ihre Person: Es liest, was Sie lesen dürfen, und nie mehr. Die Rolle in jeder Befragung wird bei jedem Abruf geprüft. Das Token endet mit seinem Ablauf, beim Widerrufen, beim Ändern des Passworts, mit „Überall abmelden“, mit der Sperre oder dem Ende des Kontos, mit dem Löschen des Kontos und wenn die Admins Ihrer Organisation Programmzugänge ausschalten.
 

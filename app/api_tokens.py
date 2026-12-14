@@ -439,6 +439,31 @@ def setup_command(token):
     return f'claude mcp add --transport http askurious {endpoint_url()} --header "Authorization: Bearer {token}"'
 
 
+def api_url():
+    """The base address of the interface for scripts and programs (app/api/base.py)."""
+    from app import brand
+
+    return brand.public_base() + "/api/v1"
+
+
+def setup(token, mcp):
+    """What a program needs besides the token, for the notice of a token just made (Ralf, 2026-12-14: "nicht nur den
+    token, sondern auch die url"): the addresses, the header and copyable templates with the token in them. The
+    token itself shows only in its field; header and templates only shortened or only to copy. mcp: the token has a
+    scope of the MCP tools (for_mcp); without one the MCP rows are left out."""
+    import json
+
+    header = f"Authorization: Bearer {token}"
+    out = {"api": api_url(), "header": header, "header_shown": f"Authorization: Bearer {token[:12]}…",
+           "curl": f'curl -H "{header}" {api_url()}/surveys'}
+    if mcp:
+        out["mcp"] = endpoint_url()
+        out["mcp_json"] = json.dumps({"mcpServers": {"askurious": {
+            "type": "http", "url": endpoint_url(), "headers": {"Authorization": f"Bearer {token}"}}}}, indent=2)
+        out["command"] = setup_command(token)
+    return out
+
+
 def used(row):
     """When a token was last used. The caller commits."""
     row.last_used_at = utcnow()

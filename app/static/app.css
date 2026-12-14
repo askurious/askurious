@@ -883,6 +883,11 @@ body.drag-active, body.drag-active * { cursor: grabbing !important; -webkit-user
 .flash > div:has(> .copy-row) { flex: 1; min-width: 0; }
 .flash .copy-row { margin: 8px 0; }  /* a key shown once in a notice gets the whole width */
 .copy-row input { flex: 1; min-width: 240px; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+/* the notice of a new token: label left, field and "Kopieren" right (Konto > Verbindungen, Ralf 2026-12-14) */
+.token-setup { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 12px; align-items: center; margin: 8px 0; }
+.token-setup dt { font-weight: 600; } .token-setup dd { margin: 0; } .flash .token-setup .copy-row { margin: 0; }
+@media (max-width: 600px) { .token-setup { grid-template-columns: 1fr; } }
+.flash > div:has(> .token-setup) { flex: 1; min-width: 0; }
 /* export page: groups of exports, each export a row (name, one line of explanation, a control of the same width) */
 .export-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); }
 .export-list li { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 16px; align-items: center; padding: 10px 14px; }
