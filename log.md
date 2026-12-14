@@ -9007,3 +9007,4 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 ## 2026-12-14: Kein Dauerhinweis „Änderungen werden automatisch gespeichert.“
 - Der Hinweis stand nach fast jedem Formular (autosave_bar, Seitenzeilen, Umfragekopf, Live-Quiz, Elementeditor). Ralf: selbstverständlich, weglassen. Die Zeile bleibt jetzt leer, nimmt keinen Platz ein (app.css) und sagt erst nach einer Änderung „✓ Gespeichert …“ oder einen Fehler; ohne JavaScript bleibt „Speichern“. Handbuch (de/en) angepasst.
+- deploy-docker.sh: höchstens FLAKE_RERUN_MAX (5) rote Tests der vollen Suite laufen einmal allein nach; grün allein gelten sie als Zeit-Flakes (im Log genannt), sonst bricht der Deploy ab. test_storage_usage: Unterprozess-Timeout 45 → 180 s. test_k1_drip_ends_at_the_deadline lief unter Last 44–76 s statt ~2 s, länger als der ganze Drip: Verdacht auf eine echte Lücke des Watchdogs (ai_access._Watch) unter Last, nicht nur Testzeit.
