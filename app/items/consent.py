@@ -275,23 +275,6 @@ def responsible_head(lang, body, known=()):
     return "\n\n".join(parts)
 
 
-def known_contacts(survey):
-    """The contact addresses an AI agent may set (MCP update_consent, concept "Einwilligung über MCP", E2): the
-    sign-in addresses of the survey's members and the contact addresses of the consents of their other surveys, in
-    lower case. An address nobody of the study has used before cannot reach the consent through an agent."""
-    from app.models import Block, Item, SurveyMember, UserLogin
-
-    users = {m.user_id for m in survey.members if m.user_id}
-    if not users:
-        return set()
-    found = set(db.session.scalars(db.select(UserLogin.email).where(UserLogin.user_id.in_(users))))
-    others = db.select(SurveyMember.survey_id).where(SurveyMember.user_id.in_(users))
-    for config in db.session.scalars(db.select(Item.config).join(Block, Block.id == Item.block_id)
-                                     .where(Item.type == "consent", Block.survey_id.in_(others))):
-        found.add((config or {}).get("contact_email") or "")
-    return {a.strip().casefold() for a in found if a and a.strip()}
-
-
 def sender(survey):
     """Who runs the survey, for its first page (UI/UX audit 2026-10-05, V34): the institutions of the researchers its
     consent names, each once; "" without a consent or without affiliations."""

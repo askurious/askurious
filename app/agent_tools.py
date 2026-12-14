@@ -76,7 +76,7 @@ from app.interview import base as interview
 from app.lang import current as current_lang
 from app.lang import de_en
 from app.live import base as live_base
-from app.models import ApiToken, BackgroundJob, utcnow
+from app.models import ApiToken, BackgroundJob, Block, Item, SurveyMember, UserLogin, utcnow
 
 FEATURE = "agent"  # app/experimental.py: only the coding help (scope texts:ai) stays behind it (MCP concept E14)
 # scope of an agent token (askat_): reading; and changing drafts; and new drafts
@@ -1690,15 +1690,28 @@ def update_consent(agent, args):
             "contact_email_set": bool(item.config.get("contact_email")), "unchecked_texts": kind.unreviewed(item)}
 
 
-def _consent_contact(survey, email):
-    """The contact e-mail an agent may set (E2): an address of the study's people (consent.known_contacts), or
-    None for none given. The answer says no more than yes or no, never whose address it is or which there are."""
-    from app.items.consent import known_contacts
+def _known_contacts(survey):
+    """The contact addresses an AI agent may set (MCP update_consent, concept "Einwilligung über MCP", E2): the
+    sign-in addresses of the survey's members and the contact addresses of the consents of their other surveys, in
+    lower case. An address nobody of the study has used before cannot reach the consent through an agent."""
+    users = {m.user_id for m in survey.members if m.user_id}
+    if not users:
+        return set()
+    found = set(db.session.scalars(db.select(UserLogin.email).where(UserLogin.user_id.in_(users))))
+    others = db.select(SurveyMember.survey_id).where(SurveyMember.user_id.in_(users))
+    for config in db.session.scalars(db.select(Item.config).join(Block, Block.id == Item.block_id)
+                                     .where(Item.type == "consent", Block.survey_id.in_(others))):
+        found.add((config or {}).get("contact_email") or "")
+    return {a.strip().casefold() for a in found if a and a.strip()}
 
+
+def _consent_contact(survey, email):
+    """The contact e-mail an agent may set (E2): an address of the study's people (_known_contacts), or
+    None for none given. The answer says no more than yes or no, never whose address it is or which there are."""
     if email is None:
         return None
     email = email.strip()
-    if not email or email.casefold() not in known_contacts(survey):
+    if not email or email.casefold() not in _known_contacts(survey):
         raise ToolError(de_en("„contact_email“: Hier geht nur eine Adresse, die ein Mitglied der Befragung schon nutzt: "
                               "seine Anmeldeadresse oder die Kontakt-E-Mail einer seiner anderen Befragungen. Eine neue "
                               "Adresse trägt ein Mensch unter Einstellungen › Einwilligung ein.",
