@@ -395,11 +395,21 @@ def paths_differ(survey):
         for block in survey.blocks for item in block.items for field in ("statements", "pairs", "options"))
 
 
+UNMEASURED_N = 5  # this many completions or more, all with the very same duration: not measured (E5)
+
+
+def measured(times):
+    """Whether completion times were measured: False when at least UNMEASURED_N of them are all the very same
+    second, as data written in with a fixed duration are (calibration 2026-12-14: 11 surveys with 600 s each, all
+    started in one minute); a median of those says nothing about the time taken."""
+    return not (len(times) >= UNMEASURED_N and min(times) == max(times))
+
+
 def median_seconds(survey, real_only=True, sources=None, part=None):
     import statistics
 
     times = completion_seconds(survey, real_only, sources, part)
-    return statistics.median(times) if times else None
+    return statistics.median(times) if times and measured(times) else None
 
 
 # Relative speed index (Leiner, 2019, p. 236): per page the median time of the sample divided by the person's own

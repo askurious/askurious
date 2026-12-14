@@ -84,7 +84,8 @@ def test_estimate_short_one_way_of_writing():
 
 def test_an_end_inside_a_branch_splits_the_rest(monkeypatch):
     """Mathe-Audit Q-12: block 1 (60 s); a branch without ELSE with [block 2 (30 s), end]; block 3 (300 s). Either the
-    branch applies and the survey ends after 90 s, or it does not and block 3 follows (360 s); 390 s is no way."""
+    branch applies and the survey ends after 90 s, or it does not and block 3 follows (360 s); 390 s is no way.
+    Typical is the way of those who complete (calibration 2026-12-14, E3): a screen-out ends before the completion."""
     from types import SimpleNamespace
 
     from app import duration
@@ -94,14 +95,17 @@ def test_an_end_inside_a_branch_splits_the_rest(monkeypatch):
     nodes = [{"t": "block", "block": 1},
              {"t": "branch", "id": "b", "children": [{"t": "block", "block": 2}, {"t": "end"}]},
              {"t": "block", "block": 3}]
-    assert duration._sequence(nodes, blocks, "de", {}) == (90.0, 225.0, 360.0, False)
+    assert duration._sequence(nodes, blocks, "de", {}) == (90.0, 360.0, 360.0, False)
     # IF with ELSE, the IF ends the survey: 60 + 30, or 60 + 10 (ELSE) + 300
     blocks[4] = SimpleNamespace(id=4, s=10)
     nodes = [{"t": "block", "block": 1},
              {"t": "branch", "id": "b", "children": [{"t": "block", "block": 2}, {"t": "end"}]},
              {"t": "else", "of": "b", "children": [{"t": "block", "block": 4}]},
              {"t": "block", "block": 3}]
-    assert duration._sequence(nodes, blocks, "de", {}) == (90.0, 230.0, 370.0, False)
+    assert duration._sequence(nodes, blocks, "de", {}) == (90.0, 370.0, 370.0, False)
+    # IF with ELSE, both go on: typical their mean, as before
+    nodes[1] = {"t": "branch", "id": "b", "children": [{"t": "block", "block": 2}]}
+    assert duration._sequence(nodes, blocks, "de", {}) == (370.0, 380.0, 390.0, False)
     # without any end: as before (low without the branch, typical and high with it)
     nodes = [{"t": "block", "block": 1}, {"t": "branch", "id": "b", "children": [{"t": "block", "block": 2}]}]
     assert duration._sequence(nodes, blocks, "de", {}) == (60.0, 90.0, 90.0, False)
@@ -141,3 +145,19 @@ def test_a_number_from_memory_takes_twelve_seconds(app, client, survey):
         item.config = {**item.config, "validation": "none"}
         assert abs(as_number - duration.item_seconds(item, "de") - (12 - 6)) < 1e-6
         assert duration.on_phone("m1") and not duration.on_phone("entry") and not duration.on_phone("exit")
+
+
+def test_consent_is_skimmed():
+    """Calibration 2026-12-14, E2: consent texts at 600 words a minute, short surveys were done before the consent
+    alone was estimated to be read at 300."""
+    from app import duration
+
+    assert duration.CONSENT_WPM == 600
+
+
+def test_a_fixed_duration_is_not_measured():
+    """Calibration 2026-12-14, E5: data written in with the very same duration each give no median."""
+    from app import export
+
+    assert not export.measured([600] * 5)
+    assert export.measured([600] * 4) and export.measured([600] * 9 + [601]) and export.measured([])
