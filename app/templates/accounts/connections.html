@@ -19,11 +19,34 @@
   {% if new_api_token %}
   <div class="flash flash-warning" role="status"><div>
     <strong>{{ de_en("Ihr neues Token „{name}“, gültig bis {d}:", "Your new token “{name}”, valid until {d}:", name=new_api_token.name, d=new_api_token.expires_at|localdate) }}</strong>
-    {# the token once, in the field; the line for Claude Code (with the token in it) only to copy, not shown again #}
-    <div class="copy-row"><input type="text" id="new-api-token" readonly value="{{ new_api_token.value }}" aria-label="{{ de_en('Token', 'Token') }}" spellcheck="false">
-      <button type="button" class="button button-secondary" data-copy="#new-api-token">{{ icon("copy", 16) }} {{ de_en("Kopieren", "Copy") }}</button>
-      {% if new_api_token.command %}<textarea id="new-api-command" class="visually-hidden" readonly tabindex="-1" aria-hidden="true">{{ new_api_token.command }}</textarea>
-      <button type="button" class="button button-secondary" data-copy="#new-api-command">{{ icon("copy", 16) }} {{ de_en("Befehl für Claude Code kopieren", "Copy command for Claude Code") }}</button>{% endif %}</div>
+    {# what a program needs (Ralf, 2026-12-14): the token once, in its field; the addresses; the header only shortened;
+       the templates with the token in them only to copy, not shown (Ralf, 2026-12-05) #}
+    {% set su = new_api_token.setup %}
+    <dl class="token-setup">
+      <dt><label for="new-api-token">{{ de_en("Token", "Token") }}</label></dt>
+      <dd class="copy-row"><input type="text" id="new-api-token" readonly value="{{ new_api_token.value }}" spellcheck="false">
+        <button type="button" class="button button-secondary" data-copy="#new-api-token">{{ icon("copy", 16) }} {{ de_en("Kopieren", "Copy") }}</button></dd>
+      {% if su.mcp %}
+      <dt><label for="new-api-mcp">{{ de_en("Adresse für KI-Agenten (MCP)", "Address for AI agents (MCP)") }}</label></dt>
+      <dd class="copy-row"><input type="text" id="new-api-mcp" readonly value="{{ su.mcp }}" spellcheck="false">
+        <button type="button" class="button button-secondary" data-copy="#new-api-mcp">{{ icon("copy", 16) }} {{ de_en("Kopieren", "Copy") }}</button></dd>
+      {% endif %}
+      <dt><label for="new-api-url">{{ de_en("Adresse für Skripte (REST)", "Address for scripts (REST)") }}</label></dt>
+      <dd class="copy-row"><input type="text" id="new-api-url" readonly value="{{ su.api }}" spellcheck="false">
+        <button type="button" class="button button-secondary" data-copy="#new-api-url">{{ icon("copy", 16) }} {{ de_en("Kopieren", "Copy") }}</button></dd>
+      <dt><label for="new-api-header-shown">{{ de_en("Kopfzeile jeder Anfrage", "Header of every request") }}</label></dt>
+      <dd class="copy-row"><input type="text" id="new-api-header-shown" readonly value="{{ su.header_shown }}" spellcheck="false">
+        <textarea id="new-api-header" class="visually-hidden" readonly tabindex="-1" aria-hidden="true">{{ su.header }}</textarea>
+        <button type="button" class="button button-secondary" data-copy="#new-api-header">{{ icon("copy", 16) }} {{ de_en("Kopieren", "Copy") }}</button></dd>
+      <dt>{{ de_en("Vorlagen mit Token", "Templates with the token") }}</dt>
+      <dd class="copy-row">
+        {% if su.mcp %}<textarea id="new-api-json" class="visually-hidden" readonly tabindex="-1" aria-hidden="true">{{ su.mcp_json }}</textarea>
+        <button type="button" class="button button-secondary" data-copy="#new-api-json">{{ icon("copy", 16) }} {{ de_en("MCP-Konfiguration (JSON)", "MCP configuration (JSON)") }}</button>
+        <textarea id="new-api-command" class="visually-hidden" readonly tabindex="-1" aria-hidden="true">{{ su.command }}</textarea>
+        <button type="button" class="button button-secondary" data-copy="#new-api-command">{{ icon("copy", 16) }} {{ de_en("Befehl für Claude Code", "Command for Claude Code") }}</button>{% endif %}
+        <textarea id="new-api-curl" class="visually-hidden" readonly tabindex="-1" aria-hidden="true">{{ su.curl }}</textarea>
+        <button type="button" class="button button-secondary" data-copy="#new-api-curl">{{ icon("copy", 16) }} {{ de_en("Abruf mit curl", "Request with curl") }}</button></dd>
+    </dl>
     <p class="small">{{ de_en("Nur jetzt sichtbar. Als Umgebungsvariable ASKURIOUS_TOKEN ablegen, nicht im Skript.", "Visible only now. Keep it as the environment variable ASKURIOUS_TOKEN, not in the script.") }}</p>
   </div></div>
   {% endif %}

@@ -8,7 +8,7 @@ Under Account › Connections › **Program access**, “Create token” opens a
 
 Under each token, **Recent calls** unfolds the last 20 requests and tool calls from the access log: time, kind, survey and scope or tool.
 
-The token (it starts with `askpt_`) is shown exactly once; Askurious stores only a checksum. Keep it as an environment variable, for example `ASKURIOUS_TOKEN` in the file `.Renviron`, not in the script.
+The token (it starts with `askpt_`) is shown exactly once; Askurious stores only a checksum. Keep it as an environment variable, for example `ASKURIOUS_TOKEN` in the file `.Renviron`, not in the script. Next to the token the notice gives what a program needs besides it: the address for AI agents (`…/mcp`), the address for scripts (`…/api/v1`) and the header `Authorization: Bearer <token>`, and to copy an MCP configuration as JSON, the command for Claude Code and a request with curl, each with the token in it.
 
 A token stands for you: it reads what you may read, and never more. Your role in each survey is checked at every request. The token ends when it expires, when it is revoked, when you change your password, with “Sign out everywhere”, when the account is blocked or its period ends, when the account is deleted and when the admins of your organisation switch program access off.
 

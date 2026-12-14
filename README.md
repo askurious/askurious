@@ -174,7 +174,8 @@ answers and checked transcripts and, with the reading scopes, the data set, codi
 as they are), only where the participants were told, back only as suggestions; every request of `/api/v1` is a tool and
 every tool a request (`app/api/tools_page.py`; a file over 8 MB comes as a link the same token fetches once within
 15 minutes, `app/tool_downloads.py`; a large data set runs as a masked job, `app/agent_tools.py, start_data_job`); the token is shown
-once. Then add the server:
+once, together with what a program needs besides it: the addresses of `/mcp` and `/api/v1`, the header and, to copy, an MCP
+configuration as JSON, the line below and a request with curl (`api_tokens.setup`). Then add the server:
 
 ```
 claude mcp add --transport http askurious https://<your-askurious-address>/mcp --header "Authorization: Bearer askpt_…"
