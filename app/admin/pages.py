@@ -542,9 +542,9 @@ def database():
     from app.table_notes import note
 
     on_pg = db.engine.dialect.name == "postgresql"
-    from app import notify
+    from app import duration_count, notify
 
-    return render_template("admin/database.html", slack_full=notify.full(),
+    return render_template("admin/database.html", slack_full=notify.full(), duration_counts=duration_count.table(),
                            slack_on=bool(current_app.config.get("SLACK_WEBHOOK_URL")), deployed=_deployed_at(), table_note=note, s=dbmove.status(fresh=request.method == "POST"), form=form, checked=checked, copied=copied,
                            error=error, env_line=dbmove.env_line(**form), leftovers=leftovers,
                            backups=backups.overview(app.config.get("CONTAINER_STATS"), db.engine.url.database if on_pg else None),

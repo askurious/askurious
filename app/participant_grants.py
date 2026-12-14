@@ -69,6 +69,8 @@ GRANTS = {
     # no DELETE: a participation goes only through participant_erase_response, which checks the proof (FUNCTIONS,
     # app/participant_erase.py)
     "response": (("SELECT", "INSERT", "UPDATE"), "the participation itself: started, answered page by page, ended"),
+    "duration_count": (("SELECT", "INSERT", "UPDATE"), "the first \"Next\" of a page adds one to its class of page time "
+                       "against the estimate, without the participation (app/duration_count.py)"),
     "response_revision": (("SELECT", "INSERT", "UPDATE"), "the cache trigger on response counts every change here "
                           "(app/data_revision.py, runs with the caller's rights)"),
     "split_session": (RW, "the separated part of a participation (contact details apart from the answers)"),
