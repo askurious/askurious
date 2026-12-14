@@ -1155,6 +1155,13 @@ class ItemType:
         (runtime.build_layout, layout["stmt"]); the export then writes <code>_order. None otherwise."""
         return None
 
+    # the export label of <code>_order (what the codes in it name)
+    order_label = "Gezeigte Reihenfolge (Variablennamen)"
+
+    def fixed_order_ids(self, item):
+        """Ids of the elements that keep their place when the others are shuffled (runtime.build_layout)."""
+        return set()
+
     # the export label of <code>_unchanged for a type whose starting state is itself a complete answer (ranking: the
     # start order, constant sum: the even split), else None (UI/UX audit 2026-10-16, 105)
     kept_start_label: str | None = None
