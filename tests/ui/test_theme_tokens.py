@@ -51,6 +51,8 @@ def test_every_token_in_use_is_defined():
     local |= {"--face-bg", "--face-on", "--face-edge", "--face-ink"}
     # the second pixel of edge of a chosen answer, only where areas cannot differ (RWTH dunkel; UI/UX audit 2026-10-16, 73)
     local |= {"--chosen-edge"}
+    # the height of the preview bar, set on body.participant (36 px, with a touch screen 46 px)
+    local |= {"--p-preview-h"}
     used = set(re.findall(r"var\((--[a-z0-9-]+)", css))
     assert used - defined - local == set()
 
