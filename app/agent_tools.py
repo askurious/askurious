@@ -1682,7 +1682,7 @@ def update_consent(agent, args):
     if duration is not None or email is not None:
         kind.change_facts(item, survey.default_language, duration=duration, contact_email=email)
     if text is not None or standard:
-        kind.write_text(item, lang, kind.template_body(item, lang) if standard
+        kind.set_text(item, lang, kind.template_body(item, lang) if standard
                         else kind.unmask(text, kind.masked_facts(item, lang)[1]))
     step.need = "admin"  # the key facts of the consent: only admins take the step back (editor.base._admin_step)
     step.done(undo.both("Einwilligung geändert", "Consent changed"), page="item", item=item.id)

@@ -697,7 +697,7 @@ class Consent(ItemType):
         texts[lang] = {**texts.get(lang, {}), "body": body}
         item.texts = texts
 
-    def write_text(self, item, lang, body):
+    def set_text(self, item, lang, body):
         """A new consent text in `lang` as a whole (MCP update_consent): marked as unreviewed when an agent wrote it."""
         self._set_body(item, lang, body)
         self.note_text(item, lang)
