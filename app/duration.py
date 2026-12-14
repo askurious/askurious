@@ -5,11 +5,12 @@ labels) at READ_WPM, plus a typical answering time per type; per page a short ov
 Along the flow tree: a randomizer shows k of n children (range from the k shortest to the k
 longest, typical k × mean); loops repeat their block; a branch without ELSE may or may not apply
 (minimum without it, typical and maximum with it), and so may a question with "Nur zeigen, wenn …"; a branch with ELSE runs exactly one of the two
-(minimum the shorter, maximum the longer, typical their mean); an end node stops its sequence if one of its
+(minimum the shorter, maximum the longer, typical their mean, or the one that goes on where the other ends the survey); an end node stops its sequence if one of its
 triggers always holds (a screen-out or exclusion); an end that ends only some (a full quota) counts like a branch
 that may apply: minimum with the end, typical and maximum without it (those who go on, for whom the time is
 said). A branch whose path ends the survey splits the rest in two: where it applies, nothing after it is shown;
-where not, the rest runs (minimum and maximum over both, typical their mean).
+where not, the rest runs (minimum and maximum over both, typical the rest: a screen-out ends a participation before
+its completion, and the typical figure is said for those who complete; calibration 2026-12-14, E3).
 
 The figures are heuristics for planning (consent text, panel pay), not a promise; the Export
 page compares them with the observed median once data exist."""
@@ -25,7 +26,9 @@ Way = tuple[float, float, float, bool]  # the same and whether every way through
 Nodes = Sequence[Mapping[str, Any]]  # nodes of the flow tree
 
 READ_WPM = 200           # survey reading speed (words per minute)
-CONSENT_WPM = 300        # consent texts are skimmed
+# consent texts are skimmed: 600 instead of 300 since the calibration against real completion times (2026-12-14, E2),
+# short surveys were done before the consent alone was estimated to be read
+CONSENT_WPM = 600
 PAGE_SECONDS = 2         # clicking "Weiter", page load
 ANSWER_SECONDS = {       # typical answering time per unit (after reading)
     "single_choice": 2, "multiple_choice": 4, "likert": 2, "semantic": 2.5, "rating": 3,
@@ -133,13 +136,17 @@ def _sequence(nodes: Nodes, blocks: Mapping[Any, Any], lang: str, per_block: dic
         # IF with ELSE: exactly one of the two runs, then the rest unless that one ended the survey
         rest = _sequence(nodes, blocks, lang, per_block, start + 2)
         ways = [_then(_sequence(child.get("children", []), blocks, lang, per_block), rest) for child in (node, nxt)]
-        return (min(w[0] for w in ways), sum(w[1] for w in ways) / 2, max(w[2] for w in ways), all(w[3] for w in ways))
+        going_on = [w for w in ways if not w[3]] or ways  # typical: of those who complete (E3)
+        return (min(w[0] for w in ways), sum(w[1] for w in going_on) / len(going_on), max(w[2] for w in ways),
+                all(w[3] for w in ways))
     rest = _sequence(nodes, blocks, lang, per_block, start + 1)
     if node["t"] in ("branch", "else"):
         inner = _sequence(node.get("children", []), blocks, lang, per_block)
         if inner[3]:
-            # the branch ends the survey where it applies: either its own path, or the rest without it
-            return (min(inner[0], rest[0]), (inner[1] + rest[1]) / 2, max(inner[2], rest[2]), rest[3])
+            # the branch ends the survey where it applies (a screen-out): either its own path, or the rest without it;
+            # typical is the rest, the way of those who complete (calibration 2026-12-14, E3: a survey with two
+            # screen-outs read a quarter of its real median)
+            return min(inner[0], rest[0]), rest[1], max(inner[2], rest[2]), rest[3]
         return rest[0], inner[1] + rest[1], inner[2] + rest[2], rest[3]  # may or may not apply
     return _then(_node(node, blocks, lang, per_block) + (False,), rest)
 

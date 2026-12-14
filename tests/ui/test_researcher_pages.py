@@ -75,7 +75,8 @@ def test_survey_pages_do_not_load_the_answers_of_all_participations(app, client,
         s = db.session.get(Survey, 1)
         assert [(r["name"], r["value"], r["started"], r["completed"]) for r in panel.group_counts(s, usable=False)] == [
             ("gruppe", "a", 3, 3), ("gruppe", "b", 3, 3), ("gruppe", None, 1, 0)]
-        assert export.completion_seconds(s) == [300] * 6 and export.median_seconds(s) == 300
+        assert export.completion_seconds(s) == [300] * 6
+        assert export.median_seconds(s) is None  # six times the very same second: not measured (calibration E5)
         assert timeline.build(s)["completed"] == 6
 
 

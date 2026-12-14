@@ -9022,3 +9022,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 ## 2026-12-14: Statusseite mit einer Zeile je Dienst
 - status.askurious.de: statt eines Kastens je Dienst (164 px) eine Zeile je Dienst in einem Kasten: Zweck fett, darunter klein Adresse oder Detail, die 96 Viertelstunden-Balken, rechts Zustand, Erreichbarkeit und Median. Zeitachse (vor 24 Std., 06:00, 12:00, 18:00, jetzt) und Zeitpunkt der letzten Prüfung stehen einmal; eine Zeile nennt ihre Prüfung nur, wenn sie mehr als 2 Minuten älter ist. Seite 1100 statt 880 px breit, Balken 22 statt 32 px hoch, ein Strich zwischen den drei Gruppen, auf dem Handy die Balken unter dem Namen. Mit 13 Diensten etwa 1250 statt 2732 px hoch; kein Dienst und keine Viertelstunde fällt weg (Ralf, E1-E10).
 - Datensicherung: „letzte vor 1 Stunde“ statt „1 Stunden“.
+
+## 2026-12-14: Geschätzte Dauer kalibriert
+- Abgleich mit den Abschlusszeiten echter Teilnahmen auf dem RWTH-Server (nur lesend, nur Aggregate): auf Befragungen mit Feldarbeit im Mittel richtig (×1,06), keine globale Änderung der Konstanten (E1).
+- Einwilligung mit 600 statt 300 Wörtern/Min. (E2): kurze Befragungen waren schneller fertig, als die Einwilligung allein geschätzt war.
+- Verzweigung, deren Weg die Befragung beendet (Screen-out), auch mit SONST: „typisch“ ist der Weg derer, die abschließen, nicht das Mittel (E3); eine Befragung mit zwei Screen-outs las ein Viertel ihres Medians.
+- Mindestens 5 Abschlüsse mit genau derselben Dauer gelten als nicht gemessen (eingespielte Daten mit 600 s): kein Median, kein Speeder-Bezug (E5, export.measured).
