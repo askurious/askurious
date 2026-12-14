@@ -119,6 +119,12 @@ NAMES = {
 # a key not named here follows at the end, in the order of STATUS_CHECKS
 ORDER = ("researcher", "participant", "participant-a", "participant-b", "interviewer-a", "interviewer-b",
          "jobs", "compute", "transcribe", "whisper", "db", "web", "interviewer-web", "cert", "backup", "wartung")
+# the page's three groups in that order, parted by a line and no heading (Ralf, 2026-12-14): the sides people work on,
+# what works behind them, the way in and the operation; each group starts with its first key of ORDER
+GROUP_STARTS = ("jobs", "web")
+# a service checked this long before the latest check of the page names its own time; the others share the time in
+# the line above the list (Ralf, 2026-12-14: "Letzte Prüfung" stood thirteen times with the same minute)
+STALE = 120
 
 STACK_PREFIX = "brand-"
 MAIN_ONLY_PREFIX = "interviewer-"  # the interviewers' name: a further brand has none
@@ -412,9 +418,50 @@ def summary(store, key, now=None):
     return {"key": key, "bars": bars, "checks": len(measured), "transcribe": transcribe,
             "share": round(100 * len(ok) / len(measured), 2) if measured else None,
             "median": times[len(times) // 2] if times else None,
-            "last": None if not last else {"ok": bool(last[1]), "ms": last[2], "detail": last[3],
+            "last": None if not last else {"ok": bool(last[1]), "ms": last[2], "detail": last[3], "ts": last[0],
                                            "at": fmt_local(datetime.fromtimestamp(last[0], BERLIN).replace(tzinfo=None),
                                                             lang=current())}}
+
+
+def split_name(text):
+    """"Teilnahme (ask.askurious.de), Container A" -> ("Teilnahme, Container A", "ask.askurious.de"): the page shows
+    what a service is for in bold and the part in brackets in small type below (Ralf, 2026-12-14), so a row stays one
+    line wide. A name without brackets keeps all, with an empty second part."""
+    match = re.fullmatch(r"(.*?) \((.*?)\)(.*)", text)
+    return (match.group(1) + match.group(3), match.group(2)) if match else (text, "")
+
+
+def grouped(services):
+    """Marks with "group_start" each service that opens a further group (GROUP_STARTS), for the line between the
+    groups. A key not in ORDER stays in the group before it."""
+    group = None
+    for i, s in enumerate(services):
+        base = s["key"].split(BRAND_SEP, 1)[0]
+        base = base[len(STACK_PREFIX):] if base.startswith(STACK_PREFIX) else base
+        mine = sum(ORDER.index(base) >= ORDER.index(start) for start in GROUP_STARTS) if base in ORDER else group
+        s["group_start"] = i > 0 and mine is not None and group is not None and mine > group
+        group = mine if mine is not None else group
+    return services
+
+
+def axis(services):
+    """The labels of the one time axis above the bars (Ralf, 2026-12-14: once for all services, not under each):
+    one cell per bar, "vor 24 Std." in the first, "jetzt" in the last, the clock in the bars of 06:00, 12:00 and
+    18:00. Cells and not positions: the page's CSP refuses style attributes."""
+    if not services:
+        return []
+    bars = services[0]["bars"]
+    out = []
+    for i, b in enumerate(bars):
+        if i == 0:
+            out.append({"label": de_en("vor 24 Std.", "24 h ago"), "kind": "start"})
+        elif i == len(bars) - 1:
+            out.append({"label": de_en("jetzt", "now"), "kind": "end"})
+        elif b["at"] in ("06:00", "12:00", "18:00"):
+            out.append({"label": b["at"], "kind": "tick"})
+        else:
+            out.append({"label": "", "kind": ""})
+    return out
 
 
 def parse_redundant(text):
@@ -548,7 +595,7 @@ def create():
     def helpers():
         from app import brand
 
-        return {"de_en": de_en, "name": name, "home": brand.public_base(), "site": brand.site(), "default_mode": brand.default_mode(),
+        return {"de_en": de_en, "name": name, "name_parts": lambda key: split_name(name(key)), "home": brand.public_base(), "site": brand.site(), "default_mode": brand.default_mode(),
                 "base_key": lambda key: key.split(BRAND_SEP, 1)[0]}
 
     def state():
@@ -566,8 +613,12 @@ def create():
     def index():
         services, overall, down = state()
         start = datetime.now(BERLIN) - timedelta(hours=24)
-        return render_template("status/index.html", services=services, overall=overall, down=down, every=every,
-                               start=fmt_local(start.replace(tzinfo=None), lang=current()), deployed=deployed())
+        latest = max((s["last"]["ts"] for s in services if s["last"]), default=None)
+        return render_template("status/index.html", services=grouped(services), overall=overall, down=down, every=every,
+                               start=fmt_local(start.replace(tzinfo=None), lang=current()), deployed=deployed(),
+                               axis=axis(services), stale=STALE,
+                               latest=latest and fmt_local(datetime.fromtimestamp(latest, BERLIN).replace(tzinfo=None),
+                                                           lang=current()), latest_ts=latest)
 
     def deployed():
         """When the running code was deployed (app/deployed_at.txt, same image as the app); it stood in the admins'

@@ -90,7 +90,7 @@ def test_status_page_names_the_last_deploy(app, client, tmp_path, monkeypatch):
     html = status.get("/", headers={"Accept-Language": "de"}).data.decode()
     # public, without sign-in: date and time only, the commit stands under Administration > Server (audit 2026-10-11,
     # BT3, decision 5a)
-    assert "Stand der Software: deployt am 02.10.2026 11:23</p>" in html and "0bdef88f" not in html
+    assert "Stand der Software: deployt am 02.10.2026 11:23</span>" in html and "0bdef88f" not in html
     html = status.get("/", headers={"Accept-Language": "en"}).data.decode()
     assert "Software version: deployed on" in html and "0bdef88f" not in html
     server = client.get("/admin/database").data.decode()

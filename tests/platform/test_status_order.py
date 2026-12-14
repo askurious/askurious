@@ -47,7 +47,8 @@ def test_the_page_uses_the_order(tmp_path, monkeypatch):
     monkeypatch.setenv("STATUS_DB", str(tmp_path / "status.db"))
     monkeypatch.setattr(status_node.threading, "Thread", lambda *a, **k: type("T", (), {"start": lambda self: None})())
     page = status_node.create().test_client().get("/", headers={"Accept-Language": "de"}).get_data(as_text=True)
-    at = [page.index(text) for text in ("Forschende (", "Datenbank", "Webserver für die Teilnahme (", "Datensicherung")]
+    at = [page.index(text) for text in ("<h2>Forschende</h2>", "<h2>Datenbank</h2>", "<h2>Webserver für die Teilnahme</h2>",
+                                        "<h2>Datensicherung</h2>")]
     assert at == sorted(at)
 
 
@@ -62,13 +63,45 @@ def test_names_follow_one_pattern(tmp_path, monkeypatch):
     monkeypatch.setattr(status_node.threading, "Thread", lambda *a, **k: type("T", (), {"start": lambda self: None})())
     client = status_node.create().test_client()
     page = client.get("/", headers={"Accept-Language": "de"}).get_data(as_text=True)
-    for text in ("Interviewende (interview.askurious.de), Container A", "Webserver für die Teilnahme (ask.askurious.de)",
-                 "Webserver für Interviewende (interview.askurious.de)", "Zertifikate (HTTPS, alle Adressen)"):
-        assert text in page, text
+    # the part in brackets stands in small type under the name (Ralf, 2026-12-14: one row per service)
+    for name, sub in (("Interviewende, Container A", "interview.askurious.de"), ("Webserver für die Teilnahme", "ask.askurious.de"),
+                      ("Webserver für Interviewende", "interview.askurious.de"), ("Zertifikate", "HTTPS, alle Adressen")):
+        assert f"<h2>{name}</h2>" in page and f'<span class="muted small">{sub}' in page, name
     assert "nginx" not in page
     page = client.get("/", headers={"Accept-Language": "en"}).get_data(as_text=True)
-    for text in ("Interviewers (interview.askurious.de), container A", "Web server for participation (ask.askurious.de)",
-                 "Web server for interviewers (interview.askurious.de)", "Certificates (HTTPS, all addresses)"):
-        assert text in page, text
+    for name, sub in (("Interviewers, container A", "interview.askurious.de"), ("Web server for participation", "ask.askurious.de"),
+                      ("Web server for interviewers", "interview.askurious.de"), ("Certificates", "HTTPS, all addresses")):
+        assert f"<h2>{name}</h2>" in page and f'<span class="muted small">{sub}' in page, name
     for de, en in status_node.NAMES.values():   # every name with a detail carries it in brackets at its end or before ", Container"
         assert ("(" in de) == ("(" in en)
+
+
+def test_split_name():
+    assert status_node.split_name("Teilnahme (ask.askurious.de), Container A") == ("Teilnahme, Container A", "ask.askurious.de")
+    assert status_node.split_name("Wartungsseite (an während eines Deploys)") == ("Wartungsseite", "an während eines Deploys")
+    assert status_node.split_name("Transkription") == ("Transkription", "")
+
+
+def test_groups_are_parted_by_a_line():
+    keys = ["researcher", "participant-a", "jobs", "db", "web", "cert", "new-thing"]
+    marks = [s["group_start"] for s in status_node.grouped([{"key": k} for k in keys])]
+    assert marks == [False, False, True, False, True, False, False]
+    # a page without the people's sides starts without a line
+    assert [s["group_start"] for s in status_node.grouped([{"key": "db"}, {"key": "cert@polltergeist.de"}])] == [False, True]
+
+
+def test_one_row_per_service_with_one_axis_and_one_time(tmp_path, monkeypatch):
+    """The time axis and the time of the last check stand once for the page (Ralf, 2026-12-14); a backup of one hour
+    ago reads "1 Stunde"."""
+    monkeypatch.setattr(status_node, "check", lambda kind, target: (True, 3, "1" if kind == "age" else ""))
+    monkeypatch.setenv("STATUS_CHECKS", "researcher=http:http://127.0.0.1:9/healthz,backup=age:/nowhere:9")
+    monkeypatch.setenv("STATUS_DB", str(tmp_path / "status.db"))
+    monkeypatch.setattr(status_node.threading, "Thread", lambda *a, **k: type("T", (), {"start": lambda self: None})())
+    app = status_node.create()
+    status_node.run_checks(status_node.Store(str(tmp_path / "status.db")), status_node.parse_checks(
+        status_node.os.environ["STATUS_CHECKS"]))
+    page = app.test_client().get("/", headers={"Accept-Language": "de"}).get_data(as_text=True)
+    assert page.count("vor 24 Std.") == 1 and page.count("jetzt") == 1
+    assert "zuletzt " in page and "Letzte Prüfung" not in page
+    assert "letzte vor 1 Stunde<" in page and "1 Stunden" not in page
+    assert page.count('class="status-tick-tick"') >= 2 and page.count('<ol class="status-bars"') == 2
