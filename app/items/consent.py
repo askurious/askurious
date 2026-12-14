@@ -11,6 +11,7 @@ from app.emails import is_email
 from app.extensions import db
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
+    _LEGAL,
     AnswerError,
     FactSheet,  # what the type can do and is for (app/element_types.py)
     ItemType,
@@ -547,6 +548,25 @@ FORMER_TEXTS = {
 ERASE_WORDS = ("löschcode", "lösch-code", "code zum löschen", "deletion code", "code to delete")
 
 
+FOLD = "fold_sections"  # config: the participant page folds the supplementary sections (Ralf 2026-12-14)
+FOLDED_HEADS = (("**Gleiche Fragen in mehreren Befragungen**", "**The same questions in several surveys**"),
+                ("**Ethische Prüfung**", "**Ethics review**"), ("**Vergütung**", "**Compensation**"),
+                ("**Getrennte Angaben**", "**Separate details**"))
+PRIVACY_HEADS = (("**Anonymität und Datenschutz**", "**Anonymity and data protection**"),
+                 ("**Pseudonymität und Datenschutz**", "**Pseudonymity and data protection**"))
+RECORDED_HEAD = ("Was zusätzlich erfasst wird", "What else we record")
+_HEAD = re.compile(r"\*\*(.+?)\*\*[ \t]*\n?")
+
+
+def _label(head):
+    """A heading of the standard text without its bold marks and closing colon ("**Vergütung:**" → "Vergütung")."""
+    return head.replace("**", "").strip().rstrip(":：").strip()
+
+
+def _fold(summary, text):
+    return f"<details>\n<summary>{summary}</summary>\n\n{text.strip()}\n\n</details>"
+
+
 def _has_media(survey):
     """True if the survey shows a video or audio stimulus (items/stimulus.py): its playback is logged."""
     return any(i.type == "media" for b in survey.blocks for i in b.items)
@@ -568,7 +588,7 @@ class Consent(ItemType):
     import_rules = {"duration": r_int(0, 10000, none=True), "min_age": r_int(0, 150, none=True), "open_data": r_flag,
                     "ethics": r_flag, "repository": r_text(200), "ethics_ref": r_text(200), "license": r_text(100), "special_categories": r_flag,
                     "researchers": r_list(50, r_text(40)), "contact_email": r_text(200), "funding": r_text(200),
-                    "controller": r_text(300), "dpo": r_text(300),
+                    "controller": r_text(300), "dpo": r_text(300), FOLD: r_flag,
                     "confirm": r_dict(**{k: r_maybe(r_flag) for k in CONFIRMATIONS})}
     result_kind = None  # everyone who took part agreed: nothing to summarise
     kept_on_undo = ("confirm_versions", "wordings")  # what each version asked, every wording agreed to
@@ -604,6 +624,7 @@ class Consent(ItemType):
             "dpo": "",         # contact of the data protection officer; empty: the installation's (participant/_dpo.html)
             "special_categories": False,  # asks for special categories (Art. 9 GDPR): explicit consent, DPIA hint
             "confirm": {k: True for k in CONFIRMATIONS},
+            FOLD: True,  # new consents fold the supplementary sections; earlier ones keep showing all (folded_body)
         }
 
     def default_texts(self, lang):
@@ -638,6 +659,7 @@ class Consent(ItemType):
             item.config = {
                 **item.config,
                 "duration": whole(duration),
+                FOLD: bool(form.get(FOLD)),
                 "confirm": {k: bool(form.get(f"confirm_{k}")) for k in CONFIRMATIONS} if structural
                 else item.config.get("confirm", {}),
             }
@@ -1276,6 +1298,7 @@ class Consent(ItemType):
                            "15 minutes after taking part. After that they can no longer be linked to you and therefore cannot "
                            "be deleted individually.")]
         survey = item.survey
+        rec = self.recorded(survey, lang, f)
         privacy += [
             tr(lang, "Sie können Ihre Antworten nachträglich selbst löschen: Am Ende der Befragung erhalten Sie dafür "
                "einen Löschcode, der nur Ihnen angezeigt wird; eingelöst wird er auf der Datenschutzseite dieser "
@@ -1291,48 +1314,20 @@ class Consent(ItemType):
             tr(lang, "Ihr persönlicher Code verbindet Ihre Antworten aus mehreren Befragungen und wird zusammen mit Ihren "
                "Antworten gelöscht.", "Your personal code links your answers from several surveys and is deleted "
                "together with your answers.") if f.get("personal_code") else "",
-            tr(lang, "Zusätzlich erfassen wir grobe technische Angaben (Gerätetyp, Betriebssystem und Browser ohne "
-               "Versionsnummern, Fensterbreite in Klassen, Ausrichtung, Touchscreen).", "We also record coarse technical "
-               "information (device type, operating system and browser without version numbers, window width class, "
-               "orientation, touch screen).") if f["technical_information"] else "",
-            tr(lang, "Außerdem speichern wir, wie lange Sie auf jeder Seite waren.",
-               "We also record how long you spent on each page.") if f.get("page_times") else "",
-            # blocks loaded at once (app/blockload.py): the answers of the block wait in the tab until they are sent
-            tr(lang, "Damit Ihre Antworten bei einem kurzen Verbindungsabbruch nicht verloren gehen, hält Ihr Browser die Antworten des gerade bearbeiteten Blocks kurz im Sitzungsspeicher dieses Tabs (sessionStorage), bis sie gesendet sind; dieser Speicher wird beim Schließen des Tabs gelöscht.",
-               "So that your answers are not lost if the connection drops for a moment, your browser keeps the answers of the block you are working on briefly in the session storage of this tab (sessionStorage) until they are sent; this storage is cleared when the tab is closed.") if getattr(survey, "block_load", False) else "",
+            rec["technical"],
+            rec["page_times"],
+            rec["block_load"],
             tr(lang, "Bei einer Sprachnachricht wird Ihre Stimme aufgenommen und auf dem Server der Plattform gespeichert, nicht bei anderen Diensten; die Aufnahme wird mit Ihren Antworten gelöscht.",
                "For a voice message your voice is recorded and stored on the platform's server, not with any other service; the recording is deleted with your answers.") if f.get("voice_recordings") else "",
             _ai_chat_sentence(survey, lang) if f.get("ai_chat") else "",
-            tr(lang, "Beim Video oder der Tonaufnahme speichern wir, wie Sie sie abgespielt haben: Start, Pause, Sprünge, welche Teile liefen, ob der Ton aus war und ob das Fenster dabei im Hintergrund war.",
-               "For the video or audio recording we record how you played it: start, pause, jumps, which parts played, whether the sound was off and whether the window was in the background.") if f.get("media_playback") else "",
-            tr(lang, "Wir zählen außerdem, wie oft Sie während der Befragung das Fenster oder den Tab wechseln und wie oft "
-               "Sie Text in ein Textfeld einfügen; nicht, was Sie einfügen oder wohin Sie wechseln.", "We also count how "
-               "often you switch to another window or tab during the survey and how often you paste text into a text "
-               "field; not what you paste or where you switch to.") if f.get("focus_paste") else "",
-            tr(lang, "Bei Textfeldern zählen wir zudem, wie viele Zeichen eingefügt wurden und wie viele Eingaben "
-               "(Tastendrücke, Wörter der Bildschirmtastatur oder des Diktats) sie erhielten, nicht deren Inhalt.",
-               "For text fields we also count how many characters were pasted and how many input steps (key presses, "
-               "words of the phone keyboard or of dictation) they received, not their content.")
-            if f.get("focus_paste") and getattr(survey, "focus_inputs", False) else "",
-            tr(lang, "Um automatisch ausgefüllte Antworten zu erkennen, enthält jede Seite ein Feld und einen Hinweis an "
-               "KI-Systeme, die Menschen weder sehen noch vorgelesen bekommen; gespeichert wird nur, ob sie ausgefüllt "
-               "zurückkamen.", "To recognise answers filled in automatically, every page contains a field and a note to "
-               "AI systems that people neither see nor hear read out; we only store whether they came back filled in.")
-            if f.get("automation_check") else "",
-            tr(lang, "Damit niemand mehrfach teilnimmt, merkt sich Ihr Browser nach dem Ende Ihrer Teilnahme für {days} "
-               "Tage in einem Cookie, dass an dieser Befragung teilgenommen wurde; das Cookie enthält keine Kennung und "
-               "keine Ihrer Antworten.", "So that nobody takes part twice, your browser remembers in a cookie for {days} "
-               "days after your participation has ended that this survey was taken; the cookie holds no identifier and "
-               "none of your answers.", days=_marker_days()) if f.get("repeat_marker") else "",
-            tr(lang, "Aus Ihrer IP-Adresse schätzen wir einmalig, aus welchem Land und (in Deutschland) aus welchem "
-               "Bundesland Sie teilnehmen. Das geschieht auf unserem eigenen Server; gespeichert wird nur dieses "
-               "Ergebnis, nicht die IP-Adresse.", "From your IP address we estimate once which country and (within "
-               "Germany) which federal state you take part from. This happens on our own server; only this result is "
-               "stored, not the IP address.") if f.get("ip_region") else "",
+            rec["media_playback"],
+            rec["focus_paste"],
+            rec["focus_inputs"],
+            rec["automation_check"],
+            rec["repeat_marker"],
+            rec["ip_region"],
             _location(survey, lang) if f.get("location") else "",
-            tr(lang, "Die Befragung erscheint hell oder dunkel, je nach Einstellung Ihres Geräts; wir speichern, welche "
-               "der beiden Darstellungen Sie gesehen haben.", "The survey appears light or dark, following the setting "
-               "of your device; we record which of the two you saw.") if f.get("display_mode") else "",
+            rec["display_mode"],
             tr(lang, "Ein Teil der Befragung findet auf einer anderen Website statt ({hosts}). Dorthin übermitteln wir "
                "eine zufällige Teilnahme-Kennung, aber keine Ihrer Antworten; über diese Kennung verbinden wir die dort "
                "erhobenen Daten mit Ihren Antworten. Wir speichern außerdem, wie lange Sie dort waren.", "Part of the "
@@ -1410,6 +1405,81 @@ class Consent(ItemType):
             if ask:  # without an address there is nothing to say yet; shown_body adds one set later
                 parts.append(para(tr(lang, "**Kontakt**", "**Contact**"), ask))
         return "\n\n".join(parts)
+
+    def folded_body(self, item, lang):
+        """shown_body as the participant page shows it: with the tick FOLD the supplementary paragraphs of the standard
+        text (FOLDED_HEADS) become sections to unfold, and the sentences on what is recorded beyond the answers
+        (recorded) leave the paragraph on anonymity for a section of their own after it. Who runs the study, what the
+        data are for, anonymity, deleting, the rights and the contact stay in view (Art. 12 GDPR; Ralf 2026-12-14). Only
+        the page folds: the stored text, the wording agreed to, printing and every export stay as they are. A text with
+        sections of its own (<details>) is left as written."""
+        body = self.shown_body(item, lang)
+        if not (item.config or {}).get(FOLD) or not body.strip() or _LEGAL.search(body):
+            return body
+        folded = {_label(tr(lang, *h)) for h in FOLDED_HEADS}
+        privacy = {_label(tr(lang, *h)) for h in PRIVACY_HEADS}
+        recorded = [s for s in self.recorded(item.survey, lang, self.facts(item, lang)).values() if s]
+        out = []
+        for part in body.split("\n\n"):
+            m = _HEAD.match(part.lstrip())
+            label = _label(m.group(1)) if m else ""
+            rest = part.lstrip()[m.end():] if m else ""
+            if label in folded and rest.strip():
+                out.append(_fold(label, rest))
+                continue
+            moved = [s for s in recorded if s in part] if label in privacy else []
+            for s in moved:
+                part = part.replace(" " + s, "").replace(s, "")
+            out.append(part)
+            if moved:
+                out.append(_fold(tr(lang, *RECORDED_HEAD), " ".join(moved)))
+        return "\n\n".join(out)
+
+    def recorded(self, survey, lang, facts):
+        """The sentences of the paragraph "Anonymität und Datenschutz" on what is recorded beyond the answers, by
+        their key: with the tick "Ergänzende Abschnitte zum Aufklappen" the participant page shows them in a section
+        of their own to unfold (folded_body; Ralf 2026-12-14). Empty where the survey does not record it."""
+        f = facts
+        return {
+            "technical": tr(lang, "Zusätzlich erfassen wir grobe technische Angaben (Gerätetyp, Betriebssystem und Browser ohne "
+               "Versionsnummern, Fensterbreite in Klassen, Ausrichtung, Touchscreen).", "We also record coarse technical "
+               "information (device type, operating system and browser without version numbers, window width class, "
+               "orientation, touch screen).") if f["technical_information"] else "",
+            "page_times": tr(lang, "Außerdem speichern wir, wie lange Sie auf jeder Seite waren.",
+               "We also record how long you spent on each page.") if f.get("page_times") else "",
+            # blocks loaded at once (app/blockload.py): the answers of the block wait in the tab until they are sent
+            "block_load": tr(lang, "Damit Ihre Antworten bei einem kurzen Verbindungsabbruch nicht verloren gehen, hält Ihr Browser die Antworten des gerade bearbeiteten Blocks kurz im Sitzungsspeicher dieses Tabs (sessionStorage), bis sie gesendet sind; dieser Speicher wird beim Schließen des Tabs gelöscht.",
+               "So that your answers are not lost if the connection drops for a moment, your browser keeps the answers of the block you are working on briefly in the session storage of this tab (sessionStorage) until they are sent; this storage is cleared when the tab is closed.") if getattr(survey, "block_load", False) else "",
+            "media_playback": tr(lang, "Beim Video oder der Tonaufnahme speichern wir, wie Sie sie abgespielt haben: Start, Pause, Sprünge, welche Teile liefen, ob der Ton aus war und ob das Fenster dabei im Hintergrund war.",
+               "For the video or audio recording we record how you played it: start, pause, jumps, which parts played, whether the sound was off and whether the window was in the background.") if f.get("media_playback") else "",
+            "focus_paste": tr(lang, "Wir zählen außerdem, wie oft Sie während der Befragung das Fenster oder den Tab wechseln und wie oft "
+               "Sie Text in ein Textfeld einfügen; nicht, was Sie einfügen oder wohin Sie wechseln.", "We also count how "
+               "often you switch to another window or tab during the survey and how often you paste text into a text "
+               "field; not what you paste or where you switch to.") if f.get("focus_paste") else "",
+            "focus_inputs": tr(lang, "Bei Textfeldern zählen wir zudem, wie viele Zeichen eingefügt wurden und wie viele Eingaben "
+               "(Tastendrücke, Wörter der Bildschirmtastatur oder des Diktats) sie erhielten, nicht deren Inhalt.",
+               "For text fields we also count how many characters were pasted and how many input steps (key presses, "
+               "words of the phone keyboard or of dictation) they received, not their content.")
+            if f.get("focus_paste") and getattr(survey, "focus_inputs", False) else "",
+            "automation_check": tr(lang, "Um automatisch ausgefüllte Antworten zu erkennen, enthält jede Seite ein Feld und einen Hinweis an "
+               "KI-Systeme, die Menschen weder sehen noch vorgelesen bekommen; gespeichert wird nur, ob sie ausgefüllt "
+               "zurückkamen.", "To recognise answers filled in automatically, every page contains a field and a note to "
+               "AI systems that people neither see nor hear read out; we only store whether they came back filled in.")
+            if f.get("automation_check") else "",
+            "repeat_marker": tr(lang, "Damit niemand mehrfach teilnimmt, merkt sich Ihr Browser nach dem Ende Ihrer Teilnahme für {days} "
+               "Tage in einem Cookie, dass an dieser Befragung teilgenommen wurde; das Cookie enthält keine Kennung und "
+               "keine Ihrer Antworten.", "So that nobody takes part twice, your browser remembers in a cookie for {days} "
+               "days after your participation has ended that this survey was taken; the cookie holds no identifier and "
+               "none of your answers.", days=_marker_days()) if f.get("repeat_marker") else "",
+            "ip_region": tr(lang, "Aus Ihrer IP-Adresse schätzen wir einmalig, aus welchem Land und (in Deutschland) aus welchem "
+               "Bundesland Sie teilnehmen. Das geschieht auf unserem eigenen Server; gespeichert wird nur dieses "
+               "Ergebnis, nicht die IP-Adresse.", "From your IP address we estimate once which country and (within "
+               "Germany) which federal state you take part from. This happens on our own server; only this result is "
+               "stored, not the IP address.") if f.get("ip_region") else "",
+            "display_mode": tr(lang, "Die Befragung erscheint hell oder dunkel, je nach Einstellung Ihres Geräts; wir speichern, welche "
+               "der beiden Darstellungen Sie gesehen haben.", "The survey appears light or dark, following the setting "
+               "of your device; we record which of the two you saw.") if f.get("display_mode") else "",
+        }
 
     def rights_paragraph(self, item, lang, facts=None):
         """The paragraph of the standard text with what Art. 13 GDPR asks beyond the facts of the survey (comparison

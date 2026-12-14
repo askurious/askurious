@@ -18869,5 +18869,17 @@
   "nl": "Voer deze code in op de plek waar u voor deze enquête bent uitgenodigd, zodat uw deelname wordt meegeteld.",
   "pt": "Introduza este código onde foi convidado para este inquérito, para que a sua participação seja reconhecida.",
   "ar": "يرجى إدخال هذا الرمز في المكان الذي دُعيت منه إلى هذا الاستبيان، حتى تُحتسب مشاركتك."
+ },
+ "What else we record": {
+  "es": "Qué más registramos",
+  "fr": "Ce que nous enregistrons en plus",
+  "it": "Cos'altro registriamo",
+  "pl": "Co jeszcze rejestrujemy",
+  "ru": "Что ещё мы фиксируем",
+  "tr": "Ayrıca neleri kaydediyoruz",
+  "zh-Hans": "我们还记录哪些信息",
+  "nl": "Wat we verder vastleggen",
+  "pt": "O que mais registamos",
+  "ar": "ما الذي نسجّله أيضًا"
  }
 }

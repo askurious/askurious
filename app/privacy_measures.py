@@ -639,6 +639,17 @@ def measures():
                    "names the controller, the data protection officer (as entered by the researchers or set by the "
                    "installation), the rights under Art. 15 to 21 and the supervisory authority"),
              "app/items/consent.py, app/templates/participant/privacy.html, instance_overlay/README.md"),
+            (de_en("Gestufte Darstellung der Einwilligung (Art. 12 Abs. 1 DSGVO): Mit dem Häkchen „Ergänzende Abschnitte "
+                   "zum Aufklappen“ (für neue Befragungen an) zeigt die Teilnahmeseite Zweck, Ablauf, Freiwilligkeit, "
+                   "Anonymität und Löschen, Verwendung, Rechte und Widerruf, Verantwortliche und Kontakt offen; Ethik, "
+                   "Vergütung, gleiche Fragen, getrennte Angaben und die technisch zusätzlich erfassten Angaben lassen sich "
+                   "aufklappen. Der gespeicherte Wortlaut, dem zugestimmt wird, Druck und Exporte bleiben vollständig",
+                   "Layered display of the consent (Art. 12 (1) GDPR): with the tick \"Supplementary sections to unfold\" "
+                   "(on for new surveys) the participant page shows purpose, procedure, voluntariness, anonymity and "
+                   "deletion, use, rights and withdrawal, the people responsible and the contact in view; ethics, "
+                   "compensation, the same questions, separate details and what is also recorded technically can be "
+                   "unfolded. The stored wording agreed to, printing and the exports stay complete"),
+             "app/items/consent.py, app/templates/items/consent/participant.html"),
             (de_en("Besondere Kategorien (Art. 9 DSGVO): Schalter je Befragung; der Standardtext nennt Art. 9 Abs. 2 lit. a, "
                    "Teilnehmende willigen mit einem eigenen Häkchen ausdrücklich ein; Einstellungen und Startprüfung "
                    "weisen auf eine Datenschutz-Folgenabschätzung durch die Forschenden hin. Tonaufnahmen "
