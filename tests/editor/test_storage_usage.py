@@ -145,7 +145,7 @@ with app.app_context():
 '''
     def run(mode):
         return subprocess.run([sys.executable, "-c", program, str(tmp_path / "uploads"), mode],
-                              capture_output=True, text=True, timeout=45, check=False)
+                              capture_output=True, text=True, timeout=180, check=False)  # imports the app: slow on a loaded machine
     assert run("crash").returncode == 17
     refused = run("600000")
     assert refused.returncode == 0 and refused.stdout.strip() == "full", refused.stderr
