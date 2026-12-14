@@ -179,3 +179,47 @@ def test_the_consent_page_may_send_its_form_on_to_the_program(app, client, surve
     assert "https://claude.example.org" not in other and "http://127.0.0.1:8765" not in other
     refused = client.get("/oauth/authorize", query_string={**query, "redirect_uri": "https://evil.example/cb"})
     assert refused.status_code == 400 and "https://evil.example" not in form_action(refused)
+
+
+def test_a_local_program_may_come_back_on_any_port(app, client, survey, monkeypatch):
+    """Programs on the person's computer (Codex CLI and others) open a free port only at sign-in, so their metadata
+    document names the loopback address without it or with another one; RFC 8252 7.3: any port counts there, but
+    scheme, host, path and query must match, and only on loopback (Ralf, 2026-12-14)."""
+    _document(monkeypatch, {"client_id": DOC, "client_name": "Ein Agent",
+                            "redirect_uris": ["http://127.0.0.1/callback", "http://localhost:3000/cb",
+                                              "https://agent.example.org/cb"]})
+    experiments_on(client, "agent")
+    client.post("/admin/programs/domains", data={"domain": "example.org"})
+    base = _base(app)
+    verifier, challenge = _pkce()
+    query = {"response_type": "code", "client_id": DOC, "scope": "agent:read", "state": "s",
+             "code_challenge": challenge, "code_challenge_method": "S256", "resource": base + "/mcp"}
+
+    def status(uri):
+        return client.get("/oauth/authorize", query_string={**query, "redirect_uri": uri}).status_code
+
+    assert status("http://127.0.0.1:54321/callback") == 200
+    assert status("http://127.0.0.1/callback") == 200
+    assert status("http://localhost:4100/cb") == 200
+    assert status("http://127.0.0.1:54321/other") == 400                               # other path
+    assert status("http://127.0.0.1:54321/callback?x=1") == 400                        # other query
+    assert status("http://localhost:54321/callback") == 400                            # other loopback host
+    assert status("http://127.0.0.1.evil.example:54321/callback") == 400
+    assert status("https://agent.example.org:8443/cb") == 400                          # https keeps its port
+    assert status("http://127.0.0.1:notaport/callback") == 400
+    uri = "http://127.0.0.1:54321/callback"
+
+    def code():
+        r = client.post("/oauth/authorize?" + "&".join(f"{k}={v}" for k, v in {**query, "redirect_uri": uri}.items()),
+                        data={"answer": "allow", "scope": ["agent:read"]})
+        assert r.headers["Location"].startswith(uri + "?")
+        return parse_qs(urlsplit(r.headers["Location"]).query)["code"][0]
+
+    def exchange(back):
+        return app.test_client().post("/oauth/token", data={
+            "grant_type": "authorization_code", "code": code(), "client_id": DOC, "redirect_uri": back,
+            "code_verifier": verifier, "resource": base + "/mcp"})
+
+    assert exchange("http://127.0.0.1:1/callback").status_code == 400                 # the code keeps its port
+    answer = exchange(uri)
+    assert answer.status_code == 200 and answer.get_json()["access_token"]

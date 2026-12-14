@@ -9001,3 +9001,6 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - E1: Text und Sprecher eines Auftrags gleichzeitig (TRANSCRIBE_PARALLEL, Threads 2:1). Aus, solange drei Plätze laufen (Speicher je Platz ~6,6 GiB statt 4,6); gehört zu zwei Plätzen, Messung E4 steht aus.
 - Messung E4 am Server (Testcontainer, freies Audio FLEURS, 6 Aufträge à ~3 min): 3×6 Threads 594 s, 2×8 697 s, 4×4 614 s; 3×6 bleibt. Mehr als 8 Threads je Platz lässt der Dienst nicht zu.
 - Messung #760: gleichzeitig ist langsamer, ein 17-min-Auftrag 1862 statt 1296 s, volle Warteschlange 3×6 692 statt 621 s. Text und Sprecher werden mit ihrem Anteil der Threads überproportional langsamer. TRANSCRIBE_PARALLEL samt Code wieder entfernt (Revert von #760).
+
+## 2026-12-14: OAuth-Rücksprung lokaler Programme mit beliebigem Port
+- OAuth: Programme auf dem eigenen Rechner (http auf 127.0.0.1, localhost, ::1) dürfen mit jedem Port zurückspringen (RFC 8252 7.3), Pfad und Query müssen stimmen; für Codex CLI, das den Port erst bei der Anmeldung öffnet. Zugelassene Domains auf dem Server: claude.ai, vscode.dev, chatgpt.com, antigravity.google.

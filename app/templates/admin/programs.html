@@ -25,7 +25,7 @@
   <form method="post" action="{{ url_for('admin.program_new') }}" class="stack" autocomplete="off">
     {{ csrf() }}
     <label>{{ de_en("Name", "Name") }} <input type="text" name="name" maxlength="80" required></label>
-    <label>{{ de_en("Rücksprungadressen", "Redirect addresses") }} <span class="hint">{{ de_en("eine je Zeile; https, oder http auf 127.0.0.1", "one per line; https, or http on 127.0.0.1") }}</span>
+    <label>{{ de_en("Rücksprungadressen", "Redirect addresses") }} <span class="hint">{{ de_en("eine je Zeile; https, oder http auf 127.0.0.1 (dort gilt jeder Port)", "one per line; https, or http on 127.0.0.1 (any port there)") }}</span>
       <textarea name="redirect_uris" rows="3" required spellcheck="false"></textarea></label>
     <fieldset class="scope-fieldset"><legend>{{ de_en("Bereiche, die es erfragen darf", "Scopes it may ask for") }}</legend>
       {{ scope_table(matrix) }}
