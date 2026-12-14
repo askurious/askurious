@@ -478,6 +478,25 @@ def _check_consent_count(c):
     return findings
 
 
+def _check_consent_agent(c):
+    """A consent text an AI agent wrote that no person has confirmed (items/consent.py, AGENT_TEXT): the people
+    running the study are responsible for it, so the start waits for one of them (concept "Einwilligung über MCP",
+    E3, Ralf 2026-12-14)."""
+    consent = c.consent
+    if consent is None or consent.type != "consent":
+        return []
+    langs = consent.kind.unreviewed(consent)
+    if not langs:
+        return []
+    names = ", ".join(_lang_name(lang) for lang in langs)
+    return [Finding(ERROR, de_en("Einwilligung: Den Text ({languages}) hat ein KI-Agent geschrieben. Bitte lesen und in "
+                                 "der Einwilligung mit „Text geprüft“ bestätigen; erst dann lässt sich die Befragung "
+                                 "starten.",
+                                 "Consent: an AI agent wrote the text ({languages}). Please read it and confirm it with "
+                                 "“Text checked” in the consent; only then can the survey be started.", languages=names),
+                    item_id=consent.id, block_id=consent.block_id)]
+
+
 def _check_consent_contact(c):
     """The way participants reach the study: person, e-mail, institution."""
     start, consent = c.start, c.consent
@@ -945,7 +964,7 @@ def _check_study_plan(c):
 
 # the steps of check(), in the order their findings are listed
 _CHECKS = (_check_contents, _check_diary, _check_blocks, _check_ai_texts, _check_translations, _check_consent_count,
-           _check_consent_contact, _check_special_categories, _check_before_consent, _check_linked_consent,
+           _check_consent_agent, _check_consent_contact, _check_special_categories, _check_before_consent, _check_linked_consent,
            _check_birth, _check_system_placeholder, _check_old_answers, _check_images, _check_parts,
            _check_placeholders, _check_stated_duration, _check_consent_length, _check_duration_and_titles,
            _check_consent_records, _check_erase_and_geo, _check_flow_links_theme, _check_columns, _check_export_names,

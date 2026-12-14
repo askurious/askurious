@@ -93,7 +93,7 @@ def test_no_save_button_and_in_the_field_saved_when_a_field_is_left(app, client,
     add(client, "text_input")
     client.post(f"{E}/items/2", data={"code": "Q1", "question": "Frage"})
     page = client.get(f"{E}/items/2").data.decode()
-    assert "data-autosave" in page and ">Fertig</a>" in page and "Änderungen werden automatisch gespeichert." in page
+    assert "data-autosave" in page and ">Fertig</a>" in page and "automatisch gespeichert" not in page
     assert "Speichern und schließen" not in page
     assert '<noscript><button class="button" name="after" value="back">Speichern</button></noscript>' in page
     client.post("/surveys/1/start", data={})

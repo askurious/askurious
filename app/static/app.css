@@ -515,6 +515,8 @@ fieldset.sbs-when-src > legend { padding: 0; margin-bottom: 4px; font-size: 0.85
 /* a form that saves by itself: "Fertig" and what happened to the last change, in place of "Speichern" */
 .autosave-bar { align-items: center; gap: 12px; }
 .autosave-bar.is-quiet:not(:has(.autosave-status:is(.is-error, .is-conflict, .is-invalid, .is-warn), [data-autosave-done])) { display: none; }
+/* no standing note (Ralf 2026-12-14): a bar with nothing to say yet takes no room */
+.autosave-bar:not(:has(.autosave-status:not(:empty), button:not([hidden]), a, [data-autosave-done])) { display: none; }
 /* the element editor's bar keeps "Fertig"; only its line waits for trouble (S2) */
 .autosave-bar.is-quiet .autosave-status:not(.is-error, .is-conflict, .is-invalid, .is-warn) { display: none; }
 .autosave-page { margin-right: 8px; white-space: normal; }

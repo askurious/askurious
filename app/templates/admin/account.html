@@ -9,7 +9,7 @@
 {# a page below the tab "Forschende": the heading and the tabs of the administration stay (UI audit 2026-10-07, W101) #}
 {% set active = "researchers" %}{% include "admin/_tabs.html" %}
 <a class="back-link" href="{{ url_for('admin.researchers') }}">{{ icon("back", 16) }} {{ de_en("Forschende", "Researchers") }}</a>
-<p class="muted small"><span class="autosave-status autosave-page" data-autosave-page role="status" hidden>{{ de_en("Änderungen werden automatisch gespeichert.", "Changes are saved automatically.") }}</span></p>
+<p class="muted small"><span class="autosave-status autosave-page" data-autosave-page role="status" hidden></span></p>
 <section class="panel">
   <h2>{{ user.display_name }}{% if login and login.status == "blocked" %} <span class="badge badge-error">{{ de_en("gesperrt", "blocked") }}</span>{% endif %}</h2>
   {# one kind of account with two ways to sign in (konto-einrichtung-konzept.md, 1 A): which of them are set up #}

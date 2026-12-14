@@ -131,6 +131,9 @@ VERSIONS = {
         ("patch", "/surveys/{survey_id}/dashboards/{dashboard_id}"): ("update_dashboard", ("survey_id", "dashboard_id")),
         ("post", "/surveys/{survey_id}/dashboards"): ("add_dashboard", ("survey_id",)),
     },
+    (1, 16): {  # the consent of a draft: duration, contact and text (concept "Einwilligung über MCP", Ralf 2026-12-14)
+        ("patch", "/surveys/{survey_id}/consent"): ("update_consent", ("survey_id",)),
+    },
 }
 
 

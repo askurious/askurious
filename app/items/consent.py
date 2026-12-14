@@ -32,6 +32,10 @@ from app.ui_i18n import pick, tr
 # likewise with the element "KI-Chat" (app/ai_chat.py; concept ki-assistent-tagebuch-konzept.md, E9).
 CONFIRMATIONS = ("age", "voluntary", "data", "special", "audio", "ai_chat", "commitment")
 REQUIRED = ("special", "audio", "ai_chat")
+# The languages whose consent text an AI agent wrote (MCP update_consent and set_translation, a survey file read in
+# through MCP) and no person has confirmed yet with "Text geprüft" or by changing it in the editor: the pre-launch
+# check refuses the start until then (concept "Einwilligung über MCP", E3, Ralf 2026-12-14).
+AGENT_TEXT = "agent_text"
 FORMER_CONFIRMATIONS = ("age", "voluntary", "data", "commitment")  # surveys started before 2026-10-20
 # the column <code>_text of the export (Consent.wording_column); English in export.COLUMN_LABELS_EN
 WORDING_LABEL = "Wortlaut der Einwilligung, dem zugestimmt wurde (Nummer, die Wortlaute stehen im Fragebogen)"
@@ -611,6 +615,7 @@ class Consent(ItemType):
     def update_from_form(self, item, form, lang, structural):
         texts = dict(item.texts or {})
         lt = dict(texts.get(lang, {}))
+        body_before = lt.get("body", "")
         for key in ("question", "body", "agree", "disagree", "agree_note"):
             lt[key] = form.get(key, "").strip()
         for key in CONFIRMATIONS:
@@ -618,6 +623,8 @@ class Consent(ItemType):
             lt[f"confirm_{key}"] = form.get(f"confirm_text_{key}", "").strip()[:500]
         texts[lang] = lt
         item.texts = texts
+        if lt["body"] != body_before or form.get("consent_reviewed"):
+            self.note_text(item, lang, reviewed=bool(form.get("consent_reviewed")))
         # Facts are content, not logic: they may be corrected at any time (in the default language view)
         # The other facts (minimum age, contact, ethics vote, compensation, open data, researchers) are kept in the
         # survey settings and the setup wizard (apply_facts); the element itself only has the duration.
@@ -641,8 +648,7 @@ class Consent(ItemType):
         real consent also open data, licence and repository (audit 2026-10-10, N-2): the export and the codebook
         report the consent text with open data as agreed by everyone, so switching it later would rewrite what
         earlier participants agreed to. Whoever wants to publish later duplicates the survey."""
-        before = (self.template_body(item, lang), self.template_body(item, lang, former=True))
-        body = ((item.texts or {}).get(lang) or {}).get("body", "")
+        before = self._standard_before(item, lang)
         min_age, special = item.config.get("min_age"), bool(item.config.get("special_categories"))
         published = {k: item.config.get(k) for k in OPEN_DATA_FACTS}
         self.update_facts(item, form, lang)
@@ -651,7 +657,31 @@ class Consent(ItemType):
             item.config = {**item.config, "min_age": min_age, "special_categories": special}
         if self.open_data_fixed(item):
             item.config = {**item.config, **published}
-        if not body or body in before or self.follow_people(item, lang, body) == self.template_body(
+        self._follow_facts(item, lang, before)
+
+    def change_facts(self, item, lang, duration=None, contact_email=None):
+        """Only the duration and the contact e-mail, as an AI agent sets them in a draft (MCP update_consent; concept
+        "Einwilligung über MCP", E1 E2, Ralf 2026-12-14); an untouched standard text follows them, as in apply_facts."""
+        before = self._standard_before(item, lang)
+        new = {}
+        if duration is not None:
+            new["duration"] = duration
+        if contact_email is not None:
+            new["contact_email"] = contact_email[:MAX_EMAIL]
+        item.config = {**item.config, **new}
+        self._follow_facts(item, lang, before)
+
+    def _standard_before(self, item, lang):
+        """What _follow_facts needs from before a change of the facts: the standard text now and in its former
+        layout, and the text as it is."""
+        return (self.template_body(item, lang), self.template_body(item, lang, former=True),
+                ((item.texts or {}).get(lang) or {}).get("body", ""))
+
+    def _follow_facts(self, item, lang, before):
+        """An untouched standard text takes the facts as they are now; in every language the standard sentence on
+        who runs the study follows the ticks (apply_facts, change_facts)."""
+        standard, former, body = before
+        if not body or body in (standard, former) or self.follow_people(item, lang, body) == self.template_body(
                 item, lang, former=True):
             # untouched, also in the layout up to 2026-12-08 (then with the people of before; Ralf 2026-12-11)
             self._set_body(item, lang, self.template_body(item, lang))
@@ -666,6 +696,29 @@ class Consent(ItemType):
         texts = dict(item.texts or {})
         texts[lang] = {**texts.get(lang, {}), "body": body}
         item.texts = texts
+
+    def write_text(self, item, lang, body):
+        """A new consent text in `lang` as a whole (MCP update_consent): marked as unreviewed when an agent wrote it."""
+        self._set_body(item, lang, body)
+        self.note_text(item, lang)
+
+    @staticmethod
+    def unreviewed(item):
+        """The languages of the survey whose text an AI agent wrote and no person has confirmed yet (AGENT_TEXT)."""
+        languages = item.survey.languages or [item.survey.default_language]
+        return [lang for lang in (item.config or {}).get(AGENT_TEXT) or [] if lang in languages]
+
+    @staticmethod
+    def note_text(item, lang, reviewed=False):
+        """The text in `lang` was just written: by an AI agent (g.agent, app/agent_tools.acting) it waits for a person;
+        written or confirmed (`reviewed`, the button "Text geprüft") by a person it is theirs."""
+        from flask import g, has_app_context
+
+        marked = [m for m in (item.config or {}).get(AGENT_TEXT) or [] if m != lang]
+        if not reviewed and has_app_context() and g.get("agent") is not None:
+            marked.append(lang)
+        if marked != list((item.config or {}).get(AGENT_TEXT) or []):
+            item.config = {**item.config, AGENT_TEXT: sorted(marked)}
 
     def _people(self, item):
         """The responsible people as the standard sentence names them, from the ticks of the settings."""
