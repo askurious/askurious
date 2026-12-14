@@ -686,6 +686,10 @@ a.p-button { text-decoration: none; text-align: center; }
 .p-preview-tools a[aria-current] { background: #fff; }
 .p-preview-summary { margin-top: 32px; padding: 16px; border: 1px dashed #e0cf8f; border-radius: var(--radius); background: #fffbeb; font-size: 0.9rem; }
 .p-preview-summary ul { padding-inline-start: 1.2em; }
+/* the box starts with its text, not with the paragraph margin; the restart link is an inline <a>: as a block of its own
+   it no longer lies with its padding over the folded line above (Ralf 2026-12-14) */
+.p-preview-summary > :first-child { margin-top: 0; }
+.p-preview-summary > .p-button { display: inline-block; margin-top: 16px; }
 /* a text that still falls back to the source language, in the preview only (switch "Unübersetzte markieren", S9) */
 [data-untranslated] { outline: 2px dashed var(--nudge); outline-offset: 2px; border-radius: 2px; }
 [data-untranslated]::after { content: attr(data-untranslated); display: inline-block; margin-inline-start: 6px; padding: 0 5px;
