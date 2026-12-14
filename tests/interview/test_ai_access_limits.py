@@ -101,6 +101,10 @@ def test_k1_drip_ends_at_the_deadline(app, server):
     port, _ = server
     with app.app_context():
         client = _client(port, "drip")  # built before the clock: only the call itself counts
+        # the first .models of a process imports openai.resources, some 600 modules: in the WSL part of the suite
+        # (code on /mnt/e, under load) that took 40-70 s before the call even began, the watchdog was not the
+        # matter (Ralf, 2026-12-14)
+        assert client.models is not None
         started = time.monotonic()
         assert ai_access.model_ids(client) == []
         took = time.monotonic() - started
