@@ -17,8 +17,11 @@ without the wording: an agent's model is a third party.
 Writing works on drafts only: blocks and elements, inserting a construct, the flow (randomisers, conditions, loops, ends,
 quota calculations and what lies in them), title, description and research question, the image style, the settings of
 image elements and generating their pictures, taking back the agent's own last change; with the scope "create" also a
-new draft. Starting or stopping the fieldwork, deleting a survey, data, results, participation links, members, the
-consent and the settings of privacy are not offered, and neither is approving a generated image: that stays with a
+new draft. Of the consent only update_consent (concept "Einwilligung über MCP", Ralf 2026-12-14): the duration, a contact
+address the study already uses and the text of a draft, with the role admin; a text written so waits for a person's
+"Text geprüft" before the start (items/consent.py AGENT_TEXT). Starting or stopping the fieldwork, deleting a survey,
+data, results, participation links, members, the confirmations of the consent and the other settings of privacy are
+not offered, and neither is approving a generated image: that stays with a
 person, and until then the pre-launch check says "no approved image" (concept konzept-mcp-ablauf-werkzeuge-2026-11-04.md). Each write tool runs the editor's own view
 (editor_call): the same function as the button in the editor, with the same checks of role (surveys.get_survey and
 required_role), draft (_require_draft), consent, linked elements and real answers, the same conflict check
@@ -73,7 +76,7 @@ from app.interview import base as interview
 from app.lang import current as current_lang
 from app.lang import de_en
 from app.live import base as live_base
-from app.models import ApiToken, BackgroundJob, utcnow
+from app.models import ApiToken, BackgroundJob, Block, Item, SurveyMember, UserLogin, utcnow
 
 FEATURE = "agent"  # app/experimental.py: only the coding help (scope texts:ai) stays behind it (MCP concept E14)
 # scope of an agent token (askat_): reading; and changing drafts; and new drafts
@@ -179,8 +182,8 @@ GROUPS = {
     "design": (("Entwerfen", "Design"), "entwerfen",
                ("set_translation", "get_item", "list_element_types", "list_constructs", "construct_access",
                 "add_block", "update_block", "add_item", "insert_construct", "update_item", "move_item",
-                "delete_item", "undo", "redo", "apply_changes", "create_survey", "update_survey", "add_language",
-                "set_image_style", "add_flow_node", "update_flow_node", "move_block", "remove_flow_node",
+                "delete_item", "undo", "redo", "apply_changes", "create_survey", "update_survey", "update_consent",
+                "add_language", "set_image_style", "add_flow_node", "update_flow_node", "move_block", "remove_flow_node",
                 "generate_image", "get_image", "import_survey_file", "list_comments", "handle_comment",
                 "duplicate_survey", "get_quotas", "add_quota", "update_quota", "delete_quota", "list_webhooks",
                 "add_webhook", "delete_webhook", "list_dashboards", "add_dashboard", "update_dashboard",
@@ -1633,6 +1636,91 @@ def update_survey(agent, args):
     return _done(result, survey_id=survey.id, title=survey.title)
 
 
+CONSENT_TEXT_MAX = 20_000  # characters of a consent text (items/base.py TEXT_MAX, as in the editor)
+
+
+@tool("update_consent", "Change the consent of a draft (concept \"Einwilligung über MCP\", Ralf 2026-12-14): the "
+      "duration participants are told (`duration`, whole minutes), the contact e-mail (`contact_email`: only an "
+      "address a member of the survey already uses, their sign-in address or the contact of another of their surveys) and the consent text in one language (`text`, or `standard_text` true for "
+      "the standard text built from the settings). An untouched standard text follows a new duration or contact by "
+      "itself. In `text`, [[CONTACT_EMAIL]], [[NAME_1]] and [[AFFILIATION_1]] (2, 3, ... in the order the standard "
+      "text names the people) stand for the contact address and the people responsible and are filled in here. A text "
+      "written here counts as not yet checked: the pre-launch check refuses the start until a person confirms it in "
+      "the editor with \"Text geprüft\". The confirmations participants tick, the other key facts and the start stay "
+      "with people. Needs the role admin, like all settings of privacy and consent. One undo step per call.",
+      {"survey_id": SURVEY_ID, "duration": {"type": "integer", "minimum": 1, "maximum": 10000},
+       "contact_email": {"type": "string"}, "text": {"type": "string"}, "standard_text": {"type": "boolean"},
+       "lang": LANG},
+      ["survey_id"], role="admin", read_only=False, editor=True, scope="surveys:write",
+      title=("Einwilligung ändern", "Change consent"), rest=("PATCH", "/surveys/<sid:survey_id>/consent"))
+def update_consent(agent, args):
+    survey = _survey(agent, args["survey_id"], "admin")
+    _draft(survey)
+    item = survey.consent_item
+    if item is None or item.type != "consent":
+        raise ToolError(de_en("Diese Befragung hat keine Einwilligung.", "This survey has no consent."))
+    lang = args.get("lang") or survey.default_language
+    if lang not in (survey.languages or [survey.default_language]):
+        raise ToolError(de_en("Die Befragung hat die Sprache „{lang}“ nicht.", "The survey has no language “{lang}”.",
+                              lang=lang))
+    text, standard = args.get("text"), args.get("standard_text") is True
+    if text is not None and standard:
+        raise ToolError(de_en("Bitte entweder „text“ oder „standard_text“ angeben.",
+                              "Please give either “text” or “standard_text”."))
+    duration, email = args.get("duration"), _consent_contact(survey, args.get("contact_email"))
+    if duration is not None and not (isinstance(duration, int) and 1 <= duration <= 10000):
+        raise ToolError(de_en("„duration“: ganze Minuten von 1 bis 10000.", "“duration”: whole minutes from 1 to 10000."))
+    if text is not None:
+        text = text.strip()
+        if not text or len(text) > CONSENT_TEXT_MAX:
+            raise ToolError(de_en("„text“: ein Text mit höchstens {n} Zeichen.", "“text”: a text of at most {n} "
+                                  "characters.", n=CONSENT_TEXT_MAX))
+    if duration is None and email is None and text is None and not standard:
+        raise ToolError(de_en("Nichts zu ändern.", "Nothing to change."))
+    kind = item.kind
+    step = undo.begin(survey)
+    if duration is not None or email is not None:
+        kind.change_facts(item, survey.default_language, duration=duration, contact_email=email)
+    if text is not None or standard:
+        kind.write_text(item, lang, kind.template_body(item, lang) if standard
+                        else kind.unmask(text, kind.masked_facts(item, lang)[1]))
+    step.need = "admin"  # the key facts of the consent: only admins take the step back (editor.base._admin_step)
+    step.done(undo.both("Einwilligung geändert", "Consent changed"), page="item", item=item.id)
+    return {"survey_id": survey.id, "item_id": item.id, "duration": item.config.get("duration"),
+            "contact_email_set": bool(item.config.get("contact_email")), "unchecked_texts": kind.unreviewed(item)}
+
+
+def _known_contacts(survey):
+    """The contact addresses an AI agent may set (MCP update_consent, concept "Einwilligung über MCP", E2): the
+    sign-in addresses of the survey's members and the contact addresses of the consents of their other surveys, in
+    lower case. An address nobody of the study has used before cannot reach the consent through an agent."""
+    users = {m.user_id for m in survey.members if m.user_id}
+    if not users:
+        return set()
+    found = set(db.session.scalars(db.select(UserLogin.email).where(UserLogin.user_id.in_(users))))
+    others = db.select(SurveyMember.survey_id).where(SurveyMember.user_id.in_(users))
+    for config in db.session.scalars(db.select(Item.config).join(Block, Block.id == Item.block_id)
+                                     .where(Item.type == "consent", Block.survey_id.in_(others))):
+        found.add((config or {}).get("contact_email") or "")
+    return {a.strip().casefold() for a in found if a and a.strip()}
+
+
+def _consent_contact(survey, email):
+    """The contact e-mail an agent may set (E2): an address of the study's people (_known_contacts), or
+    None for none given. The answer says no more than yes or no, never whose address it is or which there are."""
+    if email is None:
+        return None
+    email = email.strip()
+    if not email or email.casefold() not in _known_contacts(survey):
+        raise ToolError(de_en("„contact_email“: Hier geht nur eine Adresse, die ein Mitglied der Befragung schon nutzt: "
+                              "seine Anmeldeadresse oder die Kontakt-E-Mail einer seiner anderen Befragungen. Eine neue "
+                              "Adresse trägt ein Mensch unter Einstellungen › Einwilligung ein.",
+                              "“contact_email”: only an address a member of the survey already uses can be set here: "
+                              "their sign-in address or the contact e-mail of another of their surveys. A new address "
+                              "is entered by a person under Settings › Consent."))
+    return email
+
+
 @tool("add_language", "Add a language to a draft, so that get_translation and set_translation can fill it. The source "
       "language and the texts stay as they are; the new language starts without translations (participants see the "
       "source text until then). Needs the role admin, like all settings. One undo step.",
@@ -2451,6 +2539,8 @@ OUTPUTS = {
     "dummy_progress": answer({"survey_id": INT, **{"state": TEXT_OR_NONE, "failed_with": TEXT_OR_NONE, "dummy_participations": INT, "most": INT_OR_NONE}}),
     "create_survey": answer({"survey_id": INT, "kind": STR, "title": STR, "languages": ARR, "blocks": ARR}),
     "update_survey": answer({"survey_id": INT, "title": STR}, MESSAGES),
+    "update_consent": answer({"survey_id": INT, "item_id": INT, "duration": INT_OR_NONE, "contact_email_set": BOOL,
+                              "unchecked_texts": ARR}),
     "add_language": answer({"survey_id": INT, "languages": ARR}, MESSAGES),
     "set_image_style": answer({"survey_id": INT, "style": STR}, MESSAGES),
     "add_flow_node": answer({"node_id": STR, "kind": STR, "name": ANY, "code": ANY}, MESSAGES),

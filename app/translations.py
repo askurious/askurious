@@ -752,6 +752,8 @@ def save_texts(survey, lang, entries, user, based_on=None, step_name=None):
                                              n=len(text), max=TEXT_MAX)))
             continue
         u.set(lang, set_path(u.get(lang), model, path, text))
+        if u.item is not None and u.item.type == "consent" and path == "body":
+            u.item.kind.note_text(u.item, lang)  # written by an AI agent it waits for a person (AGENT_TEXT)
         if text:
             _mark(survey, marks, u.key, lang, path, (based_on or {}).get((key, path), source), False)
         elif (u.key, path) in marks:

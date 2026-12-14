@@ -92,6 +92,13 @@
     <p class="ai-writing-text" aria-hidden="true"></p>
   </div>
   {% endif %}
+  {% if lang in kind.unreviewed(item) %}
+  {# a text an AI agent wrote waits for a person: the pre-launch check refuses the start until then (AGENT_TEXT) #}
+  <div class="flash flash-warning" id="consent-agent-text">
+    <p>{{ de_en("Diesen Text hat ein KI-Agent geschrieben. Bitte lesen und bei Bedarf anpassen: Sie sind für ihn verantwortlich. Die Befragung lässt sich erst starten, wenn er als geprüft bestätigt ist.", "An AI agent wrote this text. Please read it and adapt it where needed: you are responsible for it. The survey can only be started once it is confirmed as checked.") }}</p>
+    <button class="button button-small" name="consent_reviewed" value="1">{{ de_en("Text geprüft", "Text checked") }}</button>
+  </div>
+  {% endif %}
   <label id="consent-body-field"><span class="label-title">{{ de_en("Einwilligungstext", "Consent text") }} <span class="hint">{{ de_en("Enter = neuer Absatz, Umschalt+Enter = neue Zeile", "Enter = new paragraph, Shift+Enter = new line") }}</span></span>
     <textarea name="body" rows="16" data-rich="block">{{ t.get('body', '') }}</textarea>
   </label>

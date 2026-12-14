@@ -1579,6 +1579,9 @@ def _consent(new, row, user):
         if lang in standard and isinstance(texts.get(lang), dict):
             texts[lang] = {**texts[lang], "body": consent.kind.template_body(consent, lang)}
     consent.texts = texts
+    for lang in new.languages:  # a text of its own read in by an AI agent waits for a person (AGENT_TEXT)
+        if lang not in standard and ((texts.get(lang) or {}).get("body") if isinstance(texts.get(lang), dict) else None):
+            consent.kind.note_text(consent, lang)
     return False
 
 
