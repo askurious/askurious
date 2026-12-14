@@ -5,7 +5,8 @@ one of an organisation.
 
 Authorization Code with PKCE (S256) only, public clients without a secret, as OAuth 2.1 asks for programs that cannot
 keep one (a script on a laptop, a desktop program). The address the person is sent back to must be one the admins
-registered, exactly (https, or http on the computer itself, 127.0.0.1 or localhost, for programs on it). A code lives
+registered, exactly (https, or http on the computer itself, 127.0.0.1 or localhost, for programs on it; there with any
+port, RFC 8252 7.3, redirect_registered). A code lives
 CODE_MINUTES minutes and is taken once; only its hash is stored. The token works like one made by hand: the person's
 role in each survey is checked at every request, it is listed on "Konto › Verbindungen" with the program's name and
 ends as every token does. No refresh tokens: when the token ends, the person agrees again.
@@ -38,6 +39,9 @@ class Refused(Exception):
         self.error = error
 
 
+LOOPBACK = ("127.0.0.1", "localhost", "::1")
+
+
 def redirect_ok(uri):
     """Whether an address may be registered to send people back to."""
     try:
@@ -48,7 +52,31 @@ def redirect_ok(uri):
         return False
     if parts.scheme == "https":
         return True
-    return parts.scheme == "http" and parts.hostname in ("127.0.0.1", "localhost", "::1")
+    return parts.scheme == "http" and parts.hostname in LOOPBACK
+
+
+def redirect_registered(uri, registered):
+    """Whether `uri` is one of the program's registered redirect addresses: exactly, or for a program on the person's
+    computer (http on a loopback address) with any port, as RFC 8252 section 7.3 asks: such programs (Codex CLI and
+    others) open a free port only when the person signs in, so their metadata document cannot name it."""
+    if uri in (registered or []):
+        return True
+    try:
+        parts = urlsplit(uri)
+        port = parts.port
+    except ValueError:
+        return False
+    if parts.scheme != "http" or parts.hostname not in LOOPBACK or parts.fragment or port is None:
+        return False
+    for known in registered or []:
+        try:
+            other = urlsplit(known)
+            other.port  # noqa: B018  a port that is no number makes the address unusable
+        except ValueError:
+            continue
+        if (other.scheme, other.hostname, other.path, other.query) == ("http", parts.hostname, parts.path, parts.query):
+            return True
+    return False
 
 
 def register(name, uris, scopes, by):
@@ -138,7 +166,7 @@ def check_request(args, base):
     except oauth_clients.Refused as e:
         raise Refused("unsafe", str(e)) from None
     uri = args.get("redirect_uri") or ""
-    if found is None or uri not in (found.redirect_uris or []):
+    if found is None or not redirect_registered(uri, found.redirect_uris):
         raise Refused("unsafe", de_en("Unbekanntes Programm oder nicht registrierte Rücksprungadresse.",
                                       "Unknown program or redirect address not registered."))
     if args.get("response_type") != "code":
