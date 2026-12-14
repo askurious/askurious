@@ -49,16 +49,28 @@ body.participant { margin: 0; background: var(--bg); color: var(--fg);
 /* a word longer than the line (a German compound, an address) breaks instead of running past the clipped edge: measured
    at 320 px with 200 % text, German and Arabic (UI/UX audit 2026-10-17, W-H01); break-word keeps the widths of tables */
 .p-container { max-width: 760px; margin: 0 auto; padding: 24px 16px 32px; overflow-wrap: break-word; }
+/* the height of the preview bar, also the offset of the sticky table heads under it; with a touch screen the pager's
+   buttons are 44 px high, so the bar grows with them instead of lying on the progress bar below it */
+body.participant { --p-preview-h: 36px; }
 .p-preview-bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  height: 36px; padding: 0 12px; background: #fbf1cf; color: #5c4500; font-size: 0.8rem; border-bottom: 1px solid #f0e2b0; }
+  height: var(--p-preview-h); padding: 0 12px; background: #fbf1cf; color: #5c4500; font-size: 0.8rem; border-bottom: 1px solid #f0e2b0; }
 .p-preview-label { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p-preview-pager { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .p-preview-pager a, .p-preview-pager .off { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px;
   font-size: 1.1rem; line-height: 1; text-decoration: none; font-weight: inherit; color: inherit; background: rgba(255,255,255,0.6); }
 .p-preview-pager a:hover { background: #fff; }
 @media (any-pointer: coarse) {
+  body.participant { --p-preview-h: 46px; }
   .p-preview-pager a, .p-preview-pager .off { min-width: 44px; min-height: 44px; flex-shrink: 0; }
   .p-preview-pager { flex-wrap: wrap; white-space: normal; }
+}
+/* wider than a phone: the pager stays in one line, so its 44 px buttons do not wrap above and below the bar onto the
+   progress bar; the page label gives way with an ellipsis */
+@media (any-pointer: coarse) and (min-width: 561px) {
+  .p-preview-pager { flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
+  .p-preview-pager [data-pager-label] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .p-preview-pager .p-jump[data-pager-label] { overflow: visible; }
+  .p-jump summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .p-preview-pager .off { opacity: 0.35; }
 /* Narrow phones: the preview bar wraps instead of overflowing. Anything wider than the screen makes
@@ -699,7 +711,7 @@ a.p-button { text-decoration: none; text-align: center; }
   border-radius: 4px; background: var(--nudge-soft); color: var(--fg); font-size: 0.8rem; font-weight: 600; line-height: 1.5;
   vertical-align: middle; white-space: nowrap; unicode-bidi: isolate; }
 
-.p-preview-bar ~ .p-container .p-likert-once .p-likert-head, .p-preview-bar ~ .p-container .p-likert-full .p-likert-head { top: 36px; }
+.p-preview-bar ~ .p-container .p-likert-once .p-likert-head, .p-preview-bar ~ .p-container .p-likert-full .p-likert-head { top: var(--p-preview-h); }
 
 /* Preview: device switch and phone frame */
 .p-device { display: inline-flex; padding: 2px; background: rgba(255,255,255,0.55); border-radius: 7px; gap: 2px; }
@@ -842,7 +854,8 @@ form.auto-advancing .p-next::after { content: ""; position: absolute; left: 0; b
   background: var(--on-accent-veil); transform-origin: left; animation: p-auto 0.45s linear; }
 @keyframes p-auto { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { form.auto-advancing .p-next::after { animation: none; } }
-.p-preview-pager a.p-restart { width: auto; padding: 0 8px; font-size: 0.75rem; font-weight: 650; margin-inline-end: 4px; }
+/* the symbol and "Von vorn" side by side in one line, not stacked in the grid of the pager's buttons */
+.p-preview-pager a.p-restart { display: inline-flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; width: auto; padding: 0 8px; font-size: 0.75rem; font-weight: 650; margin-inline-end: 4px; }
 .p-separated { font-size: 0.9rem; color: var(--ok); background: var(--good-soft); border: 1px solid var(--good-line); border-radius: var(--radius); padding: 8px 12px; margin: 0 0 18px; }
 
 /* Semantic differential: left pole | scale | right pole; on phones the poles sit above the scale */
@@ -1290,7 +1303,7 @@ form.auto-advancing .p-next::after { content: ""; position: absolute; left: 0; b
 @media (max-width: 700px) {
   .p-preview-pager .p-jump[data-pager-label] { overflow: visible; min-width: 0; }
   .p-jump summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .p-jump-list { position: fixed; top: 40px; left: 50%; }
+  .p-jump-list { position: fixed; top: calc(var(--p-preview-h) + 4px); left: 50%; }
 }
 
 /* Footer: the tool's name in the logo font (no link) next to the privacy link */
@@ -1721,7 +1734,7 @@ body:has(.p-comments-toggle) main.p-container { padding-bottom: 72px; }
 .p-sbs-table .p-sbs-grid { display: grid; grid-template-columns: minmax(140px, 1fr) var(--sbs-cols); }
 .p-sbs-table :is(.p-sbs-head, .p-sbs-row) { display: contents; }
 .p-sbs-table .p-sbs-head > * { position: sticky; top: 0; z-index: 2; background: var(--bg); }
-.p-preview-bar ~ .p-container .p-sbs-table .p-sbs-head > * { top: 36px; }
+.p-preview-bar ~ .p-container .p-sbs-table .p-sbs-head > * { top: var(--p-preview-h); }
 .p-sbs-table .p-sbs-colhead { padding: 0 10px 8px; border-inline-start: 1px solid var(--border); font-size: 0.9rem; font-weight: 600; line-height: 1.3; }
 .p-sbs-pts { display: grid; grid-template-columns: repeat(var(--points), 1fr); gap: 2px; margin-top: 6px; }
 .p-sbs-pts span { min-width: 0; font-size: 0.8rem; font-weight: 400; color: var(--muted); text-align: center; line-height: 1.15; hyphens: auto; overflow-wrap: break-word; }  /* hyphenated, not cut anywhere (X50) */
