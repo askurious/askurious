@@ -49,10 +49,12 @@ def test_registry_describes_each_tool_once(app):
     # no tool that changes something starts, deletes a survey, or touches data, links, members or consent; the
     # tools that read data or results are those of the requests of /api/v1 (#736) and need the scope data:read
     # (get_results, MCP concept E5: summarised, small numbers as "< 5"; the data set only masked, with texts:ai)
+    # the consent only through update_consent, of a draft and checked by a person before the start (concept
+    # "Einwilligung über MCP", Ralf 2026-12-14)
     for t in agent_tools.TOOLS.values():
         if not t.read_only:
-            assert not any(word in t.name for word in ("start", "stop", "data", "link", "member", "consent",
-                                                       "result")), t.name
+            assert not any(word in t.name for word in ("start", "stop", "data", "link", "member", "result")), t.name
+            assert "consent" not in t.name or t.name == "update_consent", t.name
         if "data" in t.name or "result" in t.name:
             assert t.scope == "data:read", t.name
     for t in agent_tools.TOOLS.values():

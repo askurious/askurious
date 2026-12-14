@@ -60,6 +60,7 @@ def _draft_consent(item, lang, mode):
                         error=e), "warning")
     texts[lang] = lt
     item.texts = texts
+    kind.note_text(item, lang)  # a person's draft replaces a text an AI agent wrote (AGENT_TEXT)
     step.done(undo.both("Entwurf für den Einwilligungstext eingesetzt", "Draft of the consent text inserted"), page="item",
               item=item.id)
     db.session.commit()
