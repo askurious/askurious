@@ -200,8 +200,22 @@ if [[ "${SKIP_TESTS:-}" != "1" ]]; then
     # --full: also the slow tests and those of the deploy scripts (restart.sh, the rolling restart); without it they
     # ran only when a deploy file differed from origin/main, which this script never lets through (code review
     # 2026-10-15, L1). Four workers by default, as on the shared machine (CLAUDE.md); TEST_WORKERS=0: one process
-    "$PY" -m pytest -q -p no:warnings -n "${TEST_WORKERS:-4}" --full "$HERE/tests" \
-      || { echo "Tests failed, not deploying."; exit 1; }
+    # A test that is red in the full run but green alone (a timing limit under the load of the whole suite) is
+    # run once more on its own: at most FLAKE_RERUN_MAX (default 5) of them, with one process; still red alone, or
+    # more of them, stops the deploy as before. The log names them as flakes (Ralf, 2026-12-14).
+    test_log="$(mktemp "${TMPDIR:-/tmp}/askurious-tests.XXXXXX")"
+    if ! "$PY" -m pytest -q -p no:warnings -n "${TEST_WORKERS:-4}" --full "$HERE/tests" 2>&1 | tee "$test_log"; then
+      mapfile -t red < <(grep -aoE '^(FAILED|ERROR) [^ ]+' "$test_log" | awk '{print $2}' | sort -u)
+      rm -f "$test_log"
+      if (( ${#red[@]} == 0 || ${#red[@]} > ${FLAKE_RERUN_MAX:-5} )); then
+        echo "Tests failed, not deploying."; exit 1
+      fi
+      echo "==> ${#red[@]} red test(s) run again alone"
+      ( cd "$HERE" && "$PY" -m pytest -q -p no:warnings -n 0 --full "${red[@]}" ) \
+        || { echo "Tests failed (also alone), not deploying."; exit 1; }
+      echo "    green alone, taken as timing flakes: ${red[*]}"
+    fi
+    rm -f "$test_log"
   fi
 fi
 

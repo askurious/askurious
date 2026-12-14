@@ -9008,5 +9008,7 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 ## 2026-12-14: Kein Dauerhinweis „Änderungen werden automatisch gespeichert.“
 - Der Hinweis stand nach fast jedem Formular (autosave_bar, Seitenzeilen, Umfragekopf, Live-Quiz, Elementeditor). Ralf: selbstverständlich, weglassen. Die Zeile bleibt jetzt leer, nimmt keinen Platz ein (app.css) und sagt erst nach einer Änderung „✓ Gespeichert …“ oder einen Fehler; ohne JavaScript bleibt „Speichern“. Handbuch (de/en) angepasst.
 
+## 2026-12-14: Zeit-Flakes vor dem Deploy
+- deploy-docker.sh: höchstens FLAKE_RERUN_MAX (5) rote Tests der vollen Suite laufen einmal allein nach; grün allein gelten sie als Zeit-Flakes (im Log genannt), sonst bricht der Deploy ab. test_storage_usage: Unterprozess-Timeout 45 → 180 s. K1-Drip-Test: siehe #778.
 ## 2026-12-14: Drip-Test (K1) wartete nicht auf den Watchdog, sondern auf Importe
 - test_k1_drip_ends_at_the_deadline: das erste `.models` eines Prozesses importiert openai.resources (~490 Module); im WSL-Teil der Suite (Code auf /mnt/e, unter Last) dauerte das 40-70 s innerhalb der gemessenen Zeit. Der Watchdog (ai_access._Watch) greift auch unter CPU-Last nach 3-4 s. Der Test lädt die Module jetzt vor der Uhr.
