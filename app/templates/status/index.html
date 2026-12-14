@@ -25,35 +25,46 @@
     {% elif overall == "down" %}{{ de_en("Gestört: {names}", "Disrupted: {names}", names=down|map(attribute="key")|map("status_name")|join(", ")) }}
     {% else %}{{ de_en("Noch keine Messung; die erste folgt in einer Minute.", "No measurement yet; the first follows within a minute.") }}{% endif %}
   </div>
-  <p class="muted small">{{ de_en("Geprüft wird jede Minute aus dem Server selbst. Die Balken zeigen die letzten 24 Stunden (seit {start} Uhr) in Abschnitten von 15 Minuten.", "Checked every minute from the server itself. The bars show the last 24 hours (since {start}) in sections of 15 minutes.", start=start) }}</p>
-  {% if deployed %}<p class="muted small status-deployed">{{ de_en("Stand der Software: deployt am {d}", "Software version: deployed on {d}", d=deployed.at) }}</p>{% endif %}
+  {# one grey line for how and when (Ralf, 2026-12-14: the time of the last check stood under every service) #}
+  <p class="muted small status-intro">{% if latest %}{{ de_en("Jede Minute aus dem Server selbst geprüft, zuletzt {at}.", "Checked every minute from the server itself, last at {at}.", at=latest) }}{% else %}{{ de_en("Geprüft wird jede Minute aus dem Server selbst.", "Checked every minute from the server itself.") }}{% endif %}
+    {{ de_en("Die Balken zeigen die letzten 24 Stunden (seit {start} Uhr) in Abschnitten von 15 Minuten.", "The bars show the last 24 hours (since {start}) in sections of 15 minutes.", start=start) }}{% if deployed %}
+    <span class="status-deployed">{{ de_en("Stand der Software: deployt am {d}", "Software version: deployed on {d}", d=deployed.at) }}</span>{% endif %}</p>
 
+  {# one row per service in one panel (Ralf, 2026-12-14: less scrolling, every service and every quarter hour kept):
+     name and its detail, the 96 bars, state with availability and median; the time axis once above all bars #}
+  {% if services %}
+  <div class="panel status-list">
+    <div class="status-row status-row-head muted small" aria-hidden="true">
+      <span class="status-name">{{ de_en("Dienst", "Service") }}</span>
+      <ol class="status-axis">{% for c in axis %}<li{% if c.kind %} class="status-tick-{{ c.kind }}"{% endif %}>{% if c.label %}<span>{{ c.label }}</span>{% endif %}</li>{% endfor %}</ol>
+      <span class="status-facts">{{ de_en("Zustand · erreichbar · Median", "State · available · median") }}</span>
+    </div>
   {% for s in services %}
-  <section class="panel status-service">
-    <div class="status-head">
-      <h2>{{ name(s.key) }}</h2>
-      {# the same words and colours as every other service: "läuft", "gestört" (Ralf, 2026-10-19: not "Betriebsbereit") #}
-      {% if s.transcribe %}<span class="status-badge status-{{ 'none' if s.transcribe.state == 'disabled' else 'down' if s.transcribe.state == 'unavailable' else 'ok' }}">{% if s.transcribe.state == 'disabled' %}{{ de_en("deaktiviert", "disabled") }}{% elif s.transcribe.state == 'ready' %}{{ de_en("läuft", "running") }}{% else %}{{ de_en("gestört", "disrupted") }}{% endif %}</span>
-      {% elif s.last %}<span class="status-badge status-{{ 'ok' if s.last.ok else 'down' }}">{{ de_en("läuft", "running") if s.last.ok else de_en("gestört", "disrupted") }}</span>{% else %}<span class="status-badge status-none">{{ de_en("unbekannt", "unknown") }}</span>{% endif %}
+  {% set parts = name_parts(s.key) %}{% set kind = base_key(s.key) %}{% set first = (s.last.detail.split() or [""])[0] if s.last and s.last.detail else "" %}
+  <section class="status-row status-service{% if s.group_start %} status-group-start{% endif %}">
+    <div class="status-name">
+      <h2>{{ parts[0] }}</h2>
+      {# the part in brackets of the name, then what the latest check found (certificate, backup, maintenance page) #}
+      <span class="muted small">{{ parts[1] }}{% if s.last and s.last.detail and not s.transcribe %}{% if parts[1] %} · {% endif %}{% if kind == "cert" and first.lstrip("-").isdigit() %}{{ de_en("noch {d} Tage gültig", "valid for {d} more days", d=first) }}{% if "self-signed" in s.last.detail %} ({{ de_en("selbstsigniert", "self-signed") }}){% elif "untrusted" in s.last.detail %} ({{ de_en("nicht vertrauenswürdig", "not trusted") }}){% endif %}{% if "." in s.last.detail.split()[-1] %} ({{ s.last.detail.split()[-1] }}){% endif %}{% elif kind == "wartung" %}{{ de_en("an für", "on for") }} {% for side in s.last.detail.split() %}{{ de_en("Forschende", "researchers") if side == "forschende" else de_en("Teilnahme", "participation") }}{% if not loop.last %}, {% endif %}{% endfor %}{% elif kind == "backup" and s.last.detail.isdigit() %}{% if s.last.detail == "1" %}{{ de_en("letzte vor 1 Stunde", "last one 1 hour ago") }}{% else %}{{ de_en("letzte vor {h} Stunden", "last one {h} hours ago", h=s.last.detail) }}{% endif %}{% else %}{{ de_en("Zuletzt", "Last") }}: {{ s.last.detail }}{% endif %}{% endif %}{% if s.last and latest_ts and s.last.ts < latest_ts - stale %}{% if parts[1] or (s.last.detail and not s.transcribe) %} · {% endif %}{{ de_en("Letzte Prüfung: {at}", "Last check: {at}", at=s.last.at) }}{% endif %}</span>
     </div>
     <ol class="status-bars" aria-label="{{ de_en('Letzte 24 Stunden', 'Last 24 hours') }}">
       {% for b in s.bars %}<li class="status-{{ b.state }}{% if b.level %} status-l{{ b.level }}{% endif %}" title="{{ b.at }}–{{ b.to }}: {% if b.state == 'none' %}{{ de_en('keine Messung', 'no measurement') }}{% elif b.bad %}{{ de_en('in {bad} von {n} geprüften Minuten gestört', 'disrupted in {bad} of {n} minutes checked', bad=b.bad, n=b.n) }}{% else %}{{ de_en('{n} geprüfte Minuten in Ordnung', '{n} minutes checked, all fine', n=b.n) }}{% endif %}"></li>{% endfor %}
     </ol>
-    <div class="status-axis muted small"><span>{{ de_en("vor 24 Std.", "24 h ago") }}</span><span>{{ de_en("jetzt", "now") }}</span></div>
     {# the quarter hours with failures as words too: the title of a bar reaches neither keyboard nor touch (UI/UX audit
        2026-10-16, 63); "1 von 15 Min." rather than "1/15", which read as a time (Ralf, 2026-10-17). Only for screen
        readers: on the screen the title of each bar says it (Ralf, 2026-10-17: "im Text braucht es die Infos nicht") #}
     {% set failed = s.bars|selectattr("bad")|list %}
     {% if failed %}<p class="visually-hidden">{{ de_en("Viertelstunden mit Fehlern:", "Quarter hours with failures:") }} {% for b in failed %}{{ b.at }}–{{ b.to }} ({{ de_en("{bad} von {n} Min.", "{bad} of {n} min", bad=b.bad, n=b.n) }}){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
-    <p class="small status-facts">
-      {% if s.share is not none %}{{ de_en("Erreichbar: {p} %", "Available: {p}%", p=s.share|pct) }}{% endif %}
-      {% set kind = base_key(s.key) %}{% set first = (s.last.detail.split() or [""])[0] if s.last and s.last.detail else "" %}
-      {% if s.median is not none %} · {% if kind == "cert" %}{{ de_en("Antwort", "Answer") }}{% else %}{{ de_en("Antwortzeit (Median)", "Response time (median)") }}{% endif %}: {{ s.median }} ms{% endif %}
-      {% if s.last and s.last.detail and not s.transcribe %} · {% if kind == "cert" and first.lstrip("-").isdigit() %}{{ de_en("noch {d} Tage gültig", "valid for {d} more days", d=first) }}{% if "self-signed" in s.last.detail %} ({{ de_en("selbstsigniert", "self-signed") }}){% elif "untrusted" in s.last.detail %} ({{ de_en("nicht vertrauenswürdig", "not trusted") }}){% endif %}{% if "." in s.last.detail.split()[-1] %} ({{ s.last.detail.split()[-1] }}){% endif %}{% elif kind == "wartung" %}{{ de_en("an für", "on for") }} {% for side in s.last.detail.split() %}{{ de_en("Forschende", "researchers") if side == "forschende" else de_en("Teilnahme", "participation") }}{% if not loop.last %}, {% endif %}{% endfor %}{% elif kind == "backup" and s.last.detail.isdigit() %}{{ de_en("letzte vor {h} Stunden", "last one {h} hours ago", h=s.last.detail) }}{% else %}{{ de_en("Zuletzt", "Last") }}: {{ s.last.detail }}{% endif %}{% endif %}
-      {% if s.last %} · {{ de_en("Letzte Prüfung: {at}", "Last check: {at}", at=s.last.at) }}{% endif %}
-    </p>
+    <div class="status-facts">
+      {# the same words and colours as every other service: "läuft", "gestört" (Ralf, 2026-10-19: not "Betriebsbereit") #}
+      {% if s.transcribe %}<span class="status-badge status-{{ 'none' if s.transcribe.state == 'disabled' else 'down' if s.transcribe.state == 'unavailable' else 'ok' }}">{% if s.transcribe.state == 'disabled' %}{{ de_en("deaktiviert", "disabled") }}{% elif s.transcribe.state == 'ready' %}{{ de_en("läuft", "running") }}{% else %}{{ de_en("gestört", "disrupted") }}{% endif %}</span>
+      {% elif s.last %}<span class="status-badge status-{{ 'ok' if s.last.ok else 'down' }}">{{ de_en("läuft", "running") if s.last.ok else de_en("gestört", "disrupted") }}</span>{% else %}<span class="status-badge status-none">{{ de_en("unbekannt", "unknown") }}</span>{% endif %}
+      <span class="muted small">{% if s.share is not none %}<span class="visually-hidden">{{ de_en("Erreichbar:", "Available:") }} </span>{{ de_en("{p} %", "{p}%", p=s.share|pct) }}{% endif %}{% if s.median is not none %}{% if s.share is not none %} · {% endif %}<span class="visually-hidden">{% if kind == "cert" %}{{ de_en("Antwort:", "Answer:") }}{% else %}{{ de_en("Antwortzeit (Median):", "Response time (median):") }}{% endif %} </span>{{ s.median }} ms{% endif %}</span>
+    </div>
   </section>
   {% endfor %}
+  </div>
+  {% endif %}
 </main>
 <footer class="site-footer">
   <span class="footer-owner">{% from "_wordmark.html" import wordmark %}<a class="footer-brand" href="{{ home }}/">{{ wordmark(True) }}</a> <a href="https://www.philipp-brauner.de" target="_blank" rel="noopener">Dr. Philipp Brauner</a> · Dr. Ralf Philipsen<span class="footer-affiliation">, Communication Science, RWTH Aachen University, Germany</span></span>

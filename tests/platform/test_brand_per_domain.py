@@ -182,7 +182,8 @@ def test_status_page_names_the_brands_addresses(monkeypatch, tmp_path):
         [("polltergeist.de", "POLLtergeist")]))
     c = app.test_client()
     html = c.get("/", headers={"Host": "status.polltergeist.de"}).data.decode()
-    assert "Teilnahme (ask.polltergeist.de)" in html and "Webserver für die Teilnahme (ask.polltergeist.de)" in html
+    # the address in small type under the name (one row per service, Ralf 2026-12-14)
+    assert '<span class="muted small">ask.polltergeist.de</span>' in html and "<h2>Webserver für die Teilnahme</h2>" in html
     assert "askurious.de" not in html and "noch 40 Tage gültig" in html
     html = c.get("/", headers={"Host": "status.askurious.de"}).data.decode()
-    assert "Teilnahme (ask.askurious.de)" in html and "polltergeist" not in html.lower()
+    assert '<span class="muted small">ask.askurious.de</span>' in html and "polltergeist" not in html.lower()
