@@ -236,8 +236,9 @@ class FederalState(SingleChoice):
     def pipe_live(self, item, lang):
         return None if (item.config or {}).get("display") == "map" else super().pipe_live(item, lang)
 
-    def options(self, item, lang, answers=None):
-        """aside: "Ich wohne nicht in Deutschland" and "keine Angabe", shown as answers set aside (S8)."""
+    def options(self, item, lang, answers=None, order=None):
+        """aside: "Ich wohne nicht in Deutschland" and "keine Angabe", shown as answers set aside (S8). The states
+        keep their fixed order (supports_shuffle is off), so `order` stays unused."""
         stored, fixed = item.t(lang).get("options") or {}, names(lang)
         return [{**o, "label": stored.get(o["id"]) or fixed.get(o["id"], ""), "aside": o["id"] in (ABROAD["id"], NO_ANSWER["id"])}
                 for o in item.config.get("options", [])]
