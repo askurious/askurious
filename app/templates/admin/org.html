@@ -12,7 +12,7 @@
 {% block content %}
 {% set active = "orgs" %}{% include "admin/_tabs.html" %}
 <p class="muted small"><a href="{{ url_for('admin.organisations') }}">‹ {{ de_en("Alle Organisationen", "All organisations") }}</a>
-  <span class="autosave-status autosave-page" data-autosave-page role="status" hidden>{{ de_en("Änderungen werden automatisch gespeichert.", "Changes are saved automatically.") }}</span></p>
+  <span class="autosave-status autosave-page" data-autosave-page role="status" hidden></span></p>
 <section class="panel org-page" id="org-{{ o.id }}">
   <h2>{{ o.name }}{% if o.key == main_key %} <span class="badge">{{ de_en("Ausgangs-Organisation", "Starting organisation") }}</span>{% endif %}</h2>
   <p class="admin-group-facts">

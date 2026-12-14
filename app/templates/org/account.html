@@ -8,7 +8,7 @@
 {% block content %}
 {% include "org/_tabs.html" %}
 <a class="back-link" href="{{ url_for('org.people', org_id=org.id) }}">{{ icon("back", 16) }} {{ de_en("Personen", "People") }}</a>
-<p class="muted small"><span class="autosave-status autosave-page" data-autosave-page role="status" hidden>{{ de_en("Änderungen werden automatisch gespeichert.", "Changes are saved automatically.") }}</span></p>
+<p class="muted small"><span class="autosave-status autosave-page" data-autosave-page role="status" hidden></span></p>
 <section class="panel">
   <h2>{{ user.display_name }} {{ orcid_link(user.orcid, unauth=False) }}{% if deletion %} <span class="badge badge-error">{{ de_en("Löschung fällig", "deletion due") if deletion_due else de_en("Löschung vorgemerkt", "marked for deletion") }}</span>{% elif blocked %} <span class="badge badge-error">{{ de_en("gesperrt", "blocked") }}</span>{% endif %}</h2>
   {% if link %}<div class="join-link-new"><p><strong>{{ de_en("Einmal-Link", "One-time link") }}</strong> · {{ de_en("Er wird nur jetzt angezeigt.", "It is shown only now.") }}</p>

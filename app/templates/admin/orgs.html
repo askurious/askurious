@@ -13,7 +13,7 @@
 {% block container_class %}container admin-page{% endblock %}
 {% block content %}
 {% set active = "orgs" %}{% include "admin/_tabs.html" %}
-<p class="muted small"><span class="autosave-status autosave-page" data-autosave-page role="status" hidden>{{ de_en("Änderungen werden automatisch gespeichert.", "Changes are saved automatically.") }}</span></p>
+<p class="muted small"><span class="autosave-status autosave-page" data-autosave-page role="status" hidden></span></p>
 {% if seat_requests %}{# open requests for more places (app/org_seats.py), decided on the organisation's page #}
 <section class="panel" id="plaetze-antraege">
   <h2>{{ de_en("Anträge auf mehr Plätze", "Requests for more places") }} <span class="hint">{{ seat_requests|length }}</span></h2>
