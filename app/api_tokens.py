@@ -27,7 +27,7 @@ from datetime import timedelta
 from flask import current_app
 from sqlalchemy.exc import IntegrityError
 
-from app import orgs
+from app import brand, orgs
 from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
@@ -429,8 +429,6 @@ def endpoint_url():
     """The address of the MCP endpoint for AI agents (app/mcp.py)."""
     from flask import url_for
 
-    from app import brand
-
     return brand.public_base() + url_for("mcp.endpoint")
 
 
@@ -441,8 +439,6 @@ def setup_command(token):
 
 def api_url():
     """The base address of the interface for scripts and programs (app/api/base.py)."""
-    from app import brand
-
     return brand.public_base() + "/api/v1"
 
 
@@ -451,8 +447,6 @@ def setup(token, mcp):
     token, sondern auch die url"): the addresses, the header and copyable templates with the token in them. The
     token itself shows only in its field; header and templates only shortened or only to copy. mcp: the token has a
     scope of the MCP tools (for_mcp); without one the MCP rows are left out."""
-    import json
-
     header = f"Authorization: Bearer {token}"
     out = {"api": api_url(), "header": header, "header_shown": f"Authorization: Bearer {token[:12]}…",
            "curl": f'curl -H "{header}" {api_url()}/surveys'}
