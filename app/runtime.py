@@ -10,7 +10,7 @@ Input validation (numbers, ranges, regex, consent ticks) always applies to given
 from collections import ChainMap
 from dataclasses import dataclass, field
 
-from app import external, flow, geoip, loops, pagetime, paradata, piping, quality, tempo, webservice
+from app import duration_count, external, flow, geoip, loops, pagetime, paradata, piping, quality, tempo, webservice
 from app import quotas as quota_mod
 from app.digits import is_whole
 from app.items.base import AnswerError
@@ -775,6 +775,15 @@ def keep_key(response, position):
     return hashlib.sha256(f"{secret}|{who}".encode()).hexdigest()[:16] + "-" + _page_name(response, position, False)
 
 
+def _device():
+    """The coarse device of the request (paradata.collect), for duration_count; "" outside a request."""
+    from flask import has_request_context, request
+
+    if not has_request_context():
+        return ""
+    return paradata.collect(request.headers.get("User-Agent", ""), {})["device"]
+
+
 @dataclass
 class Step:
     """What to do after handling a request: redirect, or render a page with this context."""
@@ -1129,6 +1138,8 @@ class _Turn:
                                   piping.values(survey, self.answers, lang, row, skip={i.id for i in self.all_items}))
         # no page times for the separated section: nothing about it is kept but its answers (it has no paradata)
         self.timing = getattr(survey, "page_timing", False) and hasattr(response, "pid") and not self.paper
+        # page time against the estimate, counted without the participation (app/duration_count.py, E4)
+        self.counting = hasattr(response, "pid") and duration_count.active(survey, response, self.paper)
 
     def page_answers(self):
         """All answers; inside a loop, the block's items show the answers of the current pass
@@ -1185,6 +1196,9 @@ class _Turn:
         staying = self.hold or bool(form.get("set_lang")) or (form.get("nav") == "back" and not self.survey.allow_back)
         self._clear_drafts()
         self._note_page_time(leaving or staying)
+        if leaving and self.counting:  # "Back": the page counts once its first "Next" comes
+            duration_count.left(self.survey, response, position, self.page_items, self.spec, self.lang, utcnow(),
+                                forward=False)
         if leaving or staying:
             return self._back_or_stay(position, leaving)
         if pagetime.time_up(self.times, self.on_screen, form):
@@ -1313,6 +1327,11 @@ class _Turn:
         self._speed()
         if result.ok and not self.tempo_note and not self.hold_note:
             pagetime.left(self.response)
+            if self.counting:
+                from app.models import utcnow
+
+                duration_count.left(self.survey, self.response, position, self.page_items, self.spec, self.lang,
+                                    utcnow(), forward=True, device=_device())
             # answers to pages the answers so far skip (given before going back and changing a filter question)
             # must not steer the way: they could end the participation at a branch the person never took
             drop_skipped_answers(self.survey, self.response, self.param_view, keep_ahead=True)
@@ -1406,6 +1425,8 @@ class _Turn:
             remaining = remaining or ["split"]  # the separated section still follows
         if self.timing and not self.quiet:
             paradata.page_shown(response, position, utcnow())
+        if self.counting and not self.quiet:
+            duration_count.shown(response, position, utcnow())
         hold = self._timer(position)
         prev = layout["pages"][position - 1] if position > 0 else None
         block_start = (prev is None or is_marker(prev) or prev.get("block") != spec.get("block")

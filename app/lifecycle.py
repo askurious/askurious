@@ -553,6 +553,7 @@ def delete(survey, force=False, seal_reason=None, hide_title=False):
         BrowserReceipt,
         ConstructCitation,
         ContactEntry,
+        DurationCount,
         EditMark,
         EditStep,
         Feedback,
@@ -590,7 +591,7 @@ def delete(survey, force=False, seal_reason=None, hide_title=False):
 
     for model in (ResponsePoolRevision, ResponseRevision, BrowserReceipt, ContactEntry, SplitSession, PreviewComment, EditMark, EditStep, LiveFeedback, LiveInk,
                   LiveQuestion, LiveReaction,
-                  OnceValue, MemberInvite, SurveyHide, InterviewerAccess, SemVersion, BoardEraseFloor):  # not everywhere removed by the database itself
+                  OnceValue, MemberInvite, SurveyHide, InterviewerAccess, SemVersion, BoardEraseFloor, DurationCount):  # not everywhere removed by the database itself
         db.session.execute(db.delete(model).where(model.survey_id == survey.id))
     from app import paper
 

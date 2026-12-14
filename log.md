@@ -9028,3 +9028,8 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Einwilligung mit 600 statt 300 Wörtern/Min. (E2): kurze Befragungen waren schneller fertig, als die Einwilligung allein geschätzt war.
 - Verzweigung, deren Weg die Befragung beendet (Screen-out), auch mit SONST: „typisch“ ist der Weg derer, die abschließen, nicht das Mittel (E3); eine Befragung mit zwei Screen-outs las ein Viertel ihres Medians.
 - Mindestens 5 Abschlüsse mit genau derselben Dauer gelten als nicht gemessen (eingespielte Daten mit 600 s): kein Median, kein Speeder-Bezug (E5, export.measured).
+
+## 2026-12-14: Geschätzte Dauer: Seitenzeiten nur gezählt (E4)
+- Beim ersten „Weiter“ einer Seite echter Teilnahmen zählt app/duration_count.py die Klasse von Ist ÷ Schätzung (Faktor 1,25) je Befragung, Elementart mit dem größten Anteil und Gerät; keine Teilnahme, kein Zeitpunkt, Seiten über 10 Minuten zählen nicht. Die Einstellung „Seitenzeiten“ bleibt aus (Ralf).
+- Tabelle duration_count (Migration 0145, rollend), Rechte der Teilnahme-Rolle, Zeilen gehen mit der Befragung; ohne Tests, Dummy, Vorschau, Papier, Live, Interviews, Tagebuchstudien und Aufgabenseiten.
+- Administration › Datenbank: Median und Quartile gemessen ÷ geschätzt je Elementart und Gerät. Datenschutzerklärung und Datenschutzkonzept nennen die Zählung.

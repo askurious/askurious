@@ -111,6 +111,18 @@
         <tr><td><code>{{ name }}</code></td><td class="small">{{ table_note(name) }}</td><td class="num">{{ n(rows) if rows is not none else de_en("fehlt", "missing") }}</td></tr>{% endfor %}</tbody>
     {% endcall %}
   </details>
+  {# calibration of the estimated duration (app/duration_count.py, E4): counted pages only, no participation #}
+  <details class="db-tables" id="dauer">
+    <summary>{{ de_en("Geschätzte Dauer: gemessen gegen geschätzt ({n} Seiten)", "Estimated duration: measured against estimated ({n} pages)", n=n(duration_counts|sum(attribute="n"))) }}</summary>
+    <p class="muted small">{{ de_en("Beim ersten „Weiter“ einer Seite echter Teilnahmen: Zeit auf der Seite ÷ ihre Schätzung, nach der Elementart mit dem größten Anteil an der Schätzung und dem Gerät. Gezählt wird nur in Klassen (Faktor 1,25), ohne Teilnahme und ohne Zeitpunkt; Seiten über 10 Minuten zählen nicht. Über 1 heißt: länger als geschätzt. Die Sekunden der Schätzung ändern sich nur mit einer neuen Version.", "At the first “Next” of a page of real participations: time on the page ÷ its estimate, by the kind of element with the largest share of the estimate and the device. Counted in classes only (factor 1.25), without the participation and without a moment; pages over 10 minutes do not count. Over 1 means: longer than estimated. The seconds of the estimate change only with a new version.") }}</p>
+    {% if duration_counts %}
+    {% call list_table() %}
+      <thead><tr><th>{{ de_en("Elementart", "Kind of element") }}</th><th>{{ de_en("Gerät", "Device") }}</th><th class="num">{{ de_en("Seiten", "Pages") }}</th><th class="num">{{ de_en("Befragungen", "Surveys") }}</th><th class="num">{{ de_en("Median gemessen ÷ geschätzt", "Median measured ÷ estimated") }}</th><th class="num">Q1–Q3</th></tr></thead>
+      <tbody>{% for r in duration_counts %}
+        <tr><td><code>{{ r.type }}</code></td><td>{{ r.device or "–" }}</td><td class="num">{{ n(r.n) }}</td><td class="num">{{ n(r.surveys) }}</td><td class="num">{{ r.median|dec(2) }}</td><td class="num">{{ r.q1|dec(2) }}–{{ r.q3|dec(2) }}</td></tr>{% endfor %}</tbody>
+    {% endcall %}
+    {% else %}<p class="muted small">{{ de_en("Noch keine Seiten gezählt.", "No pages counted yet.") }}</p>{% endif %}
+  </details>
 </section>
 
 {# the backups (Ralf, 2026-10-18, option A: show only): on the Docker server the list backup.sh writes (app/backups.py),

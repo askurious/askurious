@@ -200,6 +200,22 @@ class SurveyPin(db.Model):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
+class DurationCount(db.Model):
+    """How long pages took against their estimate, counted without any participation (app/duration_count.py,
+    calibration of the estimated duration, E4): per survey, the kind of element that takes most of a page's estimated
+    time, the coarse device and a class of the factor actual ÷ estimated, the number of pages. Nothing says whose page
+    it was or when; the rows go with the survey (lifecycle.delete)."""
+
+    __table_args__ = (UniqueConstraint("survey_id", "item_type", "device", "bucket"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    survey_id: Mapped[int] = mapped_column(index=True)  # no foreign key, like SurveyHide: removed in code
+    item_type: Mapped[str] = mapped_column(String(40))
+    device: Mapped[str] = mapped_column(String(10))  # mobile | tablet | desktop | "" (not known)
+    bucket: Mapped[int] = mapped_column()  # round(log(actual ÷ estimated) / log(STEP)), see duration_count
+    n: Mapped[int] = mapped_column(default=0, server_default="0")
+
+
 class SurveyHide(db.Model):
     """A survey a researcher took out of their own list ("Für mich ausblenden"): it stands under "Ausgeblendet" on
     the start page. Only for that person; no right changes, and the survey's admins cannot hide their own."""

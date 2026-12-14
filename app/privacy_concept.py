@@ -1251,9 +1251,13 @@ def flow():
                        "Answers, times, language; depending on the settings paradata (device type, page times, leaving "
                        "the window), region from the IP address, location, voice recordings"),
          "measures": de_en("Keine IP-Adressen, keine Tracking-Cookies, nur ein Sitzungs-Cookie; Paradaten nur grob und "
-                           "nur eingeschaltet; Löschen im Browser bis 15 Minuten nach dem Ende oder mit Löschcode",
+                           "nur eingeschaltet; Seitenzeiten für die geschätzte Dauer nur als Anzahl je Klasse, Elementart und "
+                           "Gerätetyp ohne Teilnahme (app/duration_count.py); Löschen im Browser bis 15 Minuten nach dem "
+                           "Ende oder mit Löschcode",
                            "No IP addresses, no tracking cookies, only a session cookie; paradata coarse and only when "
-                           "switched on; deleting in the browser up to 15 minutes after the end or with a deletion code"),
+                           "switched on; page times for the estimated duration only as a count per class, kind of element and "
+                           "device type without the participation (app/duration_count.py); deleting in the browser up to "
+                           "15 minutes after the end or with a deletion code"),
          "who": de_en("Teilnehmende, Plattform", "Participants, platform"), "where": "app/participate.py"},
         {"step": de_en("Übermittlung", "Transfer"),
          "data": de_en("Alle Eingaben zwischen Browser oder App und Server", "All input between browser or app and server"),
