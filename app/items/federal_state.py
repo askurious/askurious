@@ -193,6 +193,7 @@ class FederalState(SingleChoice):
     supports_text = False
     supports_images = False
     supports_search = False  # 16 states: a list, a drop-down or the map
+    supports_shuffle = False  # the states in their fixed order
 
     supports_map = True  # the editor offers "Karte zum Anklicken" next to radio buttons and drop-down list
 

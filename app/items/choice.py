@@ -77,6 +77,7 @@ def typed(answer):
 
 OPTION_RULES = r_rows(MAX_OPTIONS, id=r_id, code=r_text(64, 1), missing=r_maybe(r_flag), text=r_maybe(r_flag),
                       exclusive=r_maybe(r_flag),  # "keine davon": unticks the other options (multiple choice)
+                      fixed=r_maybe(r_flag),  # keeps its place when the options are shown in random order
                       optional=r_maybe(r_flag),  # an option of a construct each element may leave out
                       prompt=r_maybe(r_text(1000)), src=carry.r_src)  # prompt: the English image description (images)
 IMAGE_PREFIX = "o:"  # asset key of an option's image: "o:<option id>"
@@ -107,6 +108,10 @@ class _Choice(ItemType):
     supports_missing = False  # options that count as missing (single choice only)
     supports_text = False  # options with a text field ("Anderes: ..."), exported as <code>_<answer code>_text
     supports_exclusive = False  # options that exclude the others ("keine davon", multiple choice only)
+    # "Optionen in zufälliger Reihenfolge zeigen" (config "randomize"): an order per participation, drawn once in
+    # runtime.build_layout and kept on the way back (layout["stmt"]); options with a text field, missing,
+    # excluding the others or ticked "Position fest" keep their place (fixed_order_ids)
+    supports_shuffle = False
     uses_answers = True  # carried options: which of them a person sees follows from an earlier answer (app/carry.py)
     # the answer is a code or a list of codes (single and multiple choice, Bundesland): a condition or a Teilquote can
     # compare with its options (flow.answer_codes). False where the answer is a placement, a ranking or points per
@@ -171,6 +176,7 @@ class _Choice(ItemType):
             missing = set(form.getlist("option_missing")) if self.supports_missing else set()
             with_text = set(form.getlist("option_text")) if self.supports_text else set()
             exclusive = set(form.getlist("option_exclusive")) if self.supports_exclusive else set()
+            fixed = set(form.getlist("option_fixed")) if self.supports_shuffle else set()
             for oid, code, label in zip(ids, codes, label_values):
                 if not (code.strip() or label.strip()):
                     continue
@@ -179,6 +185,7 @@ class _Choice(ItemType):
                                 **({"missing": True} if oid in missing else {}),
                                 **({"text": True} if oid in with_text else {}),
                                 **({"exclusive": True} if oid in exclusive else {}),
+                                **({"fixed": True} if oid in fixed else {}),
                                 **({"prompt": prompts[oid]} if oid in prompts else {}),
                                 **({"since": since[oid]} if oid in since else {})})
                 labels[oid] = label.strip()
@@ -187,6 +194,8 @@ class _Choice(ItemType):
                     alts[oid] = " ".join(alt.split())[:300]
             config["options"] = options
             config["layout"] = "horizontal" if presentation(form, "layout") == "horizontal" else "vertical"
+            if self.supports_shuffle:
+                config["randomize"] = bool(form.get("randomize"))
             self._update_extra_config(config, form)
             self.images_from_form(config, form)
         else:
@@ -329,13 +338,36 @@ class _Choice(ItemType):
             problems.append(de_en("mindestens zwei Antwortoptionen, die nicht als fehlend zählen", "at least two answer options that do not count as missing"))
         return problems + carry.problems(item) + self.image_problems(item)
 
-    def options(self, item, lang, answers=None):
+    def options(self, item, lang, answers=None, order=None):
         """answers: the answers so far of the person who sees the page: without the carried options that are
-        not shown to them, and with what they typed as the wording of a carried "Anderes: …" (app/carry.py)."""
+        not shown to them, and with what they typed as the wording of a carried "Anderes: …" (app/carry.py).
+        order: the option ids in the order this participation sees them (runtime.statement_orders), or None."""
         labels = item.t(lang).get("options", {})
         gone = rows.hidden(item.config.get("options", []), answers, item.survey)
-        return [{**o, "label": carry.label(o, answers, labels.get(o["id"], ""))}
-                for o in item.config.get("options", []) if o["id"] not in gone]
+        found = [{**o, "label": carry.label(o, answers, labels.get(o["id"], ""))}
+                 for o in item.config.get("options", []) if o["id"] not in gone]
+        if order:
+            rank = {oid: n for n, oid in enumerate(order)}
+            found.sort(key=lambda o: rank.get(o["id"], len(rank)))
+        return found
+
+    # --- options in random order ("randomize") ---------------------------------------------------
+
+    def shuffles(self, item):
+        return self.supports_shuffle and bool((item.config or {}).get("randomize"))
+
+    def fixed_order_ids(self, item):
+        """Options that keep their place in a random order: "Anderes, und zwar" (text field), "keine Angabe"
+        (missing), "keine davon" (excludes the others), set-aside answers and those ticked "Position fest"."""
+        return {o["id"] for o in item.config.get("options", [])
+                if o.get("fixed") or o.get("text") or o.get("missing") or o.get("exclusive") or o.get("aside")}
+
+    def order_codes(self, item):
+        if not self.shuffles(item):
+            return None
+        if self.codes_in_columns:  # multiple choice: the 0/1 column of each option
+            return {o["id"]: f"{item.code}_{o['code']}" for o in item.config.get("options", [])}
+        return {o["id"]: o["code"] for o in item.config.get("options", [])}  # single choice: the answer codes
 
     # --- options with a text field ("Anderes: ...") ---------------------------------------------
 
@@ -426,7 +458,7 @@ class _Choice(ItemType):
 class SingleChoice(_Choice):
     key = "single_choice"
     import_rules = {"options": OPTION_RULES, "layout": LAYOUT_RULE, "display": r_one("dropdown", "search"), "images": r_flag,
-                    "places": r_flag, **CARRY_RULES}
+                    "places": r_flag, "randomize": r_flag, **CARRY_RULES}
     result_kind = 'categorical'
     levels = ("nominal", "ordinal")  # ordinal for ordered answers, e.g. school leaving qualification
     label = Both("Einfachauswahl", "Single choice")
@@ -468,6 +500,8 @@ class SingleChoice(_Choice):
     supports_text = True
     supports_dropdown = True
     supports_search = True
+    supports_shuffle = True
+    order_label = "Gezeigte Reihenfolge (Antwortcodes)"
     supports_images = True
     max_options = MAX_OPTIONS
 
@@ -648,7 +682,7 @@ class SingleChoice(_Choice):
 class MultipleChoice(_Choice):
     key = "multiple_choice"
     import_rules = {"options": OPTION_RULES, "layout": LAYOUT_RULE, "min": r_int(0, 500, none=True), "max": r_int(0, 500, none=True),
-                    "images": r_flag, "multi_hint": r_flag, **CARRY_RULES}
+                    "images": r_flag, "multi_hint": r_flag, "randomize": r_flag, **CARRY_RULES}
 
     since_lists = ("options",)  # an option added later: -77 for the participations before (audit 2026-10-12, N-5)
 
@@ -668,6 +702,7 @@ class MultipleChoice(_Choice):
     supports_text = True
     supports_images = True
     supports_exclusive = True
+    supports_shuffle = True
     short = Both("Mehrere Antworten möglich", "Several answers possible")
     description = Both("Mehrere Antworten möglich (eckige Kästchen)", "Several answers possible (square tick boxes)")
     order = 20

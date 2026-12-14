@@ -155,8 +155,9 @@ def option_findings(item):
     the results then sort by frequency; the latter with a one-click fix."""
     from app.items.base import plain
 
+    shuffled = _shuffled_order_finding(item)
     if not getattr(item.kind, "supports_missing", False):
-        return []
+        return shuffled
     options = [o for o in (item.config or {}).get("options") or [] if not o.get("src")]
     texts = item.text("options", item.survey.default_language) or {}
     label = {o["id"]: plain(texts.get(o["id"], "") or "").strip() for o in options if o.get("id")}
@@ -179,7 +180,19 @@ def option_findings(item):
                            item_id=item.id, block_id=item.block_id,
                            fix=(de_en("Auf „ordinal“ stellen", "Set to “ordinal”"), "editor.set_level",
                                 {"item_id": item.id, "level": "ordinal"})))
-    return out
+    return shuffled + out
+
+
+def _shuffled_order_finding(item):
+    """Ordered answers ("nie … immer", or measured as ordinal) shown in random order (editor tick "Optionen in
+    zufälliger Reihenfolge zeigen", Ralf 2026-12-14, E7)."""
+    shuffles = getattr(item.kind, "shuffles", None)
+    if not (shuffles and shuffles(item) and (item.kind.level(item) == "ordinal" or looks_ordered(item))):
+        return []
+    return [Finding(WARNING, de_en("{named}: Die Antworten haben eine Reihenfolge, werden aber in zufälliger Reihenfolge "
+                                   "gezeigt. Geordnete Antworten besser nicht mischen.",
+                                   "{named}: the answers have an order but are shown in random order. Better not "
+                                   "shuffle ordered answers.", named=named(item)), item_id=item.id, block_id=item.block_id)]
 
 
 # a sentence that says how long taking part takes ("Die Befragung dauert etwa acht Minuten", "The survey takes about 5

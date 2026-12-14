@@ -10,7 +10,7 @@
   {% with input_type="checkbox", chosen_codes=chosen %}{% include "items/_image_options.html" %}{% endwith %}
   {% else %}
   <div class="p-options {{ item.config.layout }}">
-    {% for o in kind.options(item, lang, none if all_rows is defined and all_rows else answers) %}
+    {% for o in kind.options(item, lang, none if all_rows is defined and all_rows else answers, (stmt_orders or {}).get(item.id) if stmt_orders is defined else none) %}
     {% if o.text %}
     {# the text field beside the label, not inside it (E22) #}
     <div class="p-option p-check p-option-text">

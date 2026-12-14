@@ -367,8 +367,7 @@ def build_layout(survey, rng, separate=True, keep=None, only=None):
                 for item in items:  # a new order in every pass
                     order = _random_elements(item)
                     if order:
-                        rng.shuffle(order)
-                        layout["stmt"][answer_key(item.id, ctx["row"])] = order
+                        layout["stmt"][answer_key(item.id, ctx["row"])] = _shuffled(item, order, rng)
             continue
         for items in split_alone(block.pages()):
             expanded = items[0].kind.expand_pages(survey, items[0], rng) if len(items) == 1 else None
@@ -386,8 +385,7 @@ def build_layout(survey, rng, separate=True, keep=None, only=None):
             for item in items:
                 order = _random_elements(item)
                 if order:
-                    rng.shuffle(order)
-                    layout["stmt"][str(item.id)] = order
+                    layout["stmt"][str(item.id)] = _shuffled(item, order, rng)
     if within["cond"]:
         _name_randomizers(survey, layout, set(within["cond"]))
     if keep:
@@ -463,7 +461,19 @@ def _random_elements(item):
         return [e["id"] for e in c.get("elements", [])]
     if item.type in ("ranking", "position2d", "card_sort", "q_sort") and c.get("randomize", True):
         return [o["id"] for o in c.get("options", [])]
+    if getattr(item.kind, "supports_shuffle", False) and c.get("randomize"):  # single and multiple choice
+        return [o["id"] for o in c.get("options", [])]
     return None
+
+
+def _shuffled(item, order, rng):
+    """`order` in a random order; the elements the type keeps in place (fixed_order_ids: "Anderes, und zwar",
+    "keine Angabe", "keine davon", "Position fest") stay where they are, the others share the remaining places."""
+    fixed = item.kind.fixed_order_ids(item)
+    free = [e for e in order if e not in fixed]
+    rng.shuffle(free)
+    rest = iter(free)
+    return [e if e in fixed else next(rest) for e in order]
 
 
 def split_alone(pages):

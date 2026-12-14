@@ -876,7 +876,7 @@ def columns(survey, with_hb=True, scales=False, sources=None, standard=False):
                 cols += [(f"{c}_{n}", f"{label} [{caption}]") for c, label in coding.export_columns(coded_loops.get(item.id, []))]
                 cols += [(f"{c}_{n}", f"{label} [{caption}]") for c, label, _, _ in defs.get(item.id, [])]
                 if item.kind.order_codes(item):
-                    cols.append((f"{item.code}_order_{n}", f"Gezeigte Reihenfolge (Variablennamen) [{caption}]"))
+                    cols.append((f"{item.code}_order_{n}", f"{item.kind.order_label} [{caption}]"))
                 if item.kind.kept_start_label:
                     cols.append((f"{item.code}_unchanged_{n}", f"{item.kind.kept_start_label} [{caption}]"))
             continue
@@ -886,7 +886,7 @@ def columns(survey, with_hb=True, scales=False, sources=None, standard=False):
         for module, result in model_columns(item, with_hb, sources):
             cols += module.export_columns(item, result)
         if item.kind.order_codes(item):
-            cols.append((f"{item.code}_order", "Gezeigte Reihenfolge (Variablennamen)"))
+            cols.append((f"{item.code}_order", item.kind.order_label))
         if item.kind.kept_start_label:  # the starting state confirmed as it was (UI/UX audit 2026-10-16, 105)
             cols.append((f"{item.code}_unchanged", item.kind.kept_start_label))
     for n, block_id, _, passes in _randomized_pages(survey):

@@ -15,11 +15,11 @@
   {% with tag="label", label_for="s" ~ item.id %}{% include "items/_question.html" %}{% endwith %}
   <select id="s{{ item.id }}" name="i{{ item.id }}" autocomplete="off"{% if not item.text("question", lang) %} aria-label="{{ ui('Antwort', 'Answer') }}"{% endif %}{% if item.required %} aria-required="true"{% endif %}>
     <option value="">{{ ui("Bitte auswählen", "Please select") }}</option>
-    {% for o in kind.options(item, lang, none if all_rows is defined and all_rows else answers) %}
+    {% for o in kind.options(item, lang, none if all_rows is defined and all_rows else answers, (stmt_orders or {}).get(item.id) if stmt_orders is defined else none) %}
     <option value="{{ o.code }}" {% if chosen == o.code %}selected{% endif %}>{{ o.label|fill(variables)|striptags }}</option>
     {% endfor %}
   </select>
-  {% for o in kind.options(item, lang, none if all_rows is defined and all_rows else answers) if o.text %}
+  {% for o in kind.options(item, lang, none if all_rows is defined and all_rows else answers, (stmt_orders or {}).get(item.id) if stmt_orders is defined else none) if o.text %}
   <input type="text" class="p-other" dir="auto" name="i{{ item.id }}_t_{{ o.id }}" maxlength="500" autocomplete="off" aria-label="{{ o.label }}" data-select-text="{{ o.code }}" value="{{ typed.get(o.code, '') }}">
   {% endfor %}
 </div>
@@ -28,7 +28,7 @@
   {% with tag="legend" %}{% include "items/_question.html" %}{% endwith %}
   {# ordered answers side by side only while they fit in one line; on a phone one below the other (UI audit 2026-10-12, U37) #}
   <div class="p-options {{ item.config.layout }}{% if item.config.layout == 'horizontal' and (kind.level(item) == 'ordinal' or looks_ordered(item)) %} is-ordered{% endif %}">
-    {% for o in kind.options(item, lang, none if all_rows is defined and all_rows else answers) %}
+    {% for o in kind.options(item, lang, none if all_rows is defined and all_rows else answers, (stmt_orders or {}).get(item.id) if stmt_orders is defined else none) %}
     {% if o.missing or o.aside %}
     {# "keine Angabe", "weiß nicht", "Ich wohne nicht in Deutschland": the card of every answer set aside (S8) #}
     {% set other %}{% if o.text %}<input type="text" class="p-other" dir="auto" name="i{{ item.id }}_t_{{ o.id }}" maxlength="500" autocomplete="off" aria-label="{{ o.label }}" value="{{ typed.get(o.code, '') }}">{% endif %}{% endset %}
