@@ -206,6 +206,7 @@ Nutzungsbedingungen Version 2026-09-27: Abschnitt 6 „Keine Gewährleistung, Nu
 Befragungsliste: keine Start-/Pausieren-Knöpfe mehr; Starten, Pausieren und Wiederöffnen nur in den Einstellungen unter „Status“ (Route quick-start entfernt).
 Kennzahl „Pfade durch den Ablauf“ statt „Zustände“: Randomisierungen × Schleifenvarianten × 2^Bedingungen; Reihenfolge in Blöcken als Zusatzangabe; Reihenfolge von Aussagen innerhalb einer Skala zählt nicht mehr.
 
+
 ## Umbenennung in „Queryous“
 App heißt jetzt „Queryous“ (Kopfzeile, Seitentitel, Startseite); GitHub-Repository umbenannt in `git@github.com:braunerphilipp/queryous.git`, Remote angepasst.
 Untertitel „AI assisted survey builder“: Seitentitel „Queryous - AI assisted survey builder“, neben dem Namen in der Kopfzeile (ab 700 px Breite) und auf der Startseite.
@@ -561,6 +562,7 @@ Zwei neue Exportspalten je Karten-Element: <code>_spread_m (mittlerer Luftlinien
 ## PSM-Auswertung: Tabellenbreite
 PSM-Auswertung: auch Preispunkt-Tabelle, Kurventabelle und Texte höchstens 720 px breit, bündig mit den Diagrammen (vorher liefen die Tabellen über die ganze Seitenbreite).
 
+
 ## Fragetyp Postleitzahl
 Neuer Fragetyp „Postleitzahl“ (Palette nach „Freitext“): fünfstellige deutsche PLZ, Leerzeichen werden ignoriert; Export und SPSS als Text, damit führende Nullen bleiben („01067“).
 Ergebnisse-Seite: statt Mittelwert und SD Häufigkeiten nach Zone (erste Ziffer, mit Städten zur Orientierung), aufklappbar nach Region (erste zwei Ziffern) und die 20 häufigsten Postleitzahlen. Dummy-Daten und geschätzte Dauer kennen den Typ.
@@ -589,6 +591,7 @@ robots.txt sperrt /s/, /surveys/, /dashboard/ und /auth/ für Crawler; der Link 
 Landingpage: Text zur Live-Rückmeldung (eigene Position auf Skalen, Menschenmenge als Real-Time-Delfi); Bildunterschrift der Menschenmenge im Karussell mit „(Real-time Delfi)“.
 Live-Daten (von Hand, auf Wunsch): 40 leere Teilnahmen aus den Smoke-Tests der Deploys gelöscht (r4xv3p 21, wtc8dh 19; ohne Antworten, Seite 1, beide Befragungen innerhalb von 15 s aufgerufen); Backup app.db.bak-20261001-081729-before-smoke-cleanup. Seit a93ee92 legt der bloße Aufruf keine Teilnahme mehr an.
 README.md (englisch) mit Logo (docs/logo.png, docs/logo-dark.png für den Dunkelmodus, Iowan Old Style Bold wie die Seite) und der Funktionsliste der Landingpage.
+
 
 ## Postleitzahl: echte PLZ-Gebiete auf der Karte
 Ergebnisse-Seite: statt Kreisen die tatsächlichen Postleitzahlgebiete aus OpenStreetMap (ODbL, Export von yetzt/postleitzahlen, Stand 2026-02), eingefärbt nach der Zahl der Antworten in bis zu fünf Stufen mit Legende; Klick zeigt PLZ, Ort und Anzahl. Die Grenzen liegen je Leitregion in app/data/plz_areas (gebaut mit tools/build_plz_areas.py, auf ca. 1 m gerundet, zusammen etwa 10 MB); an die Seite gehen nur die Gebiete der PLZ im Datensatz. Antworten mit PLZ ohne eigenes Gebiet (Großkunden, unbekannte PLZ) werden unter der Karte gezählt.
@@ -793,6 +796,7 @@ Einrichtungsassistent: keine Rahmen um Feldgruppen (Überschriften bleiben, auf 
 Neue Befragungen: im Block „Demographische Angaben“ zuerst Alter, dann Geschlecht.
 Live-Daten (von Hand, auf Wunsch): Entwurf g6qpuz („test“, ohne Antworten) gelöscht; Backup app.db.bak-20261001-122232-before-delete-g6qpuz.
 
+
 ## Fragebogen: Blöcke per Ziehen und Ablegen verschieben
 Im Fragebogendesigner hat jeder Block links im Kopf einen Griff (⋮⋮), auch der Einwilligungsblock. Am Griff lässt sich der Block vor oder hinter einen anderen Block ziehen; eine Linie zeigt die Stelle. Während des Ziehens zeigen alle Blöcke nur ihren Kopf, damit auch ein langer Fragebogen auf den Bildschirm passt. Danach kommt die Seite an dem verschobenen Block zurück (kurz umrandet). Bisher ging das nur mit den Pfeilen (ein Platz je Klick) oder auf der Seite „Ablauf“.
 Gruppen: Der Block landet neben dem Zielblock, also in dessen Gruppe (Randomisierung, Bedingung, Schleife). Ändert sich dadurch die Gruppe, sagt eine Meldung, wozu der Block jetzt gehört. Ein Block, der allein in seiner Schleife steht, nimmt die Schleife mit (wie bei den Pfeilen), und neben ihm abgelegte Blöcke kommen neben die Schleife, nicht hinein. Die Einwilligung kommt neben eine Gruppe, nie hinein. Der getrennte Abschnitt wird erreicht, indem man neben einen Block darin ablegt; in den leeren Abschnitt geht es weiter über die Seite „Ablauf“.
@@ -802,6 +806,7 @@ Einrichtung, Seite Einwilligung: Häkchen vor der Vergütung; Aktenzeichen, Verg
 Neue Befragungen: „Demographische Angaben“ direkt nach der Einwilligung, danach der leere „Block 1“; neue Blöcke kommen wie überall ans Ende (die Sonderregel „vor die Demografie“ entfällt).
 Live-Daten (von Hand, auf Wunsch, ohne Backup): leerer Entwurf zdy4w3 („bingo“) gelöscht.
 Zeitverlauf (Feld-Seite): keine Striche mehr unter den Einträgen der Ereignisliste (Datum und Aktion).
+
 
 ## Dummy-Daten mit Fortschrittsanzeige
 Bisher erzeugte „Dummy-Daten erzeugen“ alle Teilnahmen in einer einzigen Anfrage; bis zu deren Ende zeigte die Seite nichts, bei vielen Teilnahmen oder langen Fragebögen sah das nach einem Hänger aus.
@@ -870,6 +875,7 @@ Methodenteil neu: Fakten oben in Spalten (Feldzeit, Personen, Zeiten; darunter D
 Eckdaten der Einwilligung (Mindestalter, Verantwortliche, Kontakt-E-Mail, Ethikvotum, Vergütung, Open Data mit Repositorium und Lizenz) jetzt in den Einstellungen (Abschnitt „Einwilligung: Eckdaten“, derselbe Baustein wie im Assistenten) statt im Einwilligungs-Element; das Element zeigt nur noch Dauer und eine Übersicht mit Link; ein unveränderter Standardtext folgt geänderten Eckdaten; nach dem Start bleibt das Mindestalter fest.
 Neuer Basis-Prompt für den Einwilligungstext: Abschnitte nur, wenn die Einstellung greift, mit transparentem Hinweis auf technische Angaben (Geräte), Zeit je Seite, Ethikvotum, Open Data, Panel-IDs, getrennten Abschnitt und Metaanalysen; Plattform Queryous.de; nichts erfinden, fehlende Pflichtangaben als Platzhalter.
 
+
 ## Forschenden-Seite: Feinschliff (UI-Audit F29 bis F33, F39, F40)
 Editor: Der Hinweis zur Palette sagt, wohin „+“ einfügt (ans Ende des zuletzt angeklickten, umrandeten Blocks, sonst des letzten). Bei der Einwilligung entfällt der Schalter „Antwort erzwingen?“; sie ist immer Pflicht.
 Feld-Seite: Im Entwurf steht der Status mit dem Start vor den Links, danach wie bisher die Links zuerst. Neben dem Sicherheitsriegel steht, was er freigibt („erst umlegen, dann starten“). Der Hinweis zum Label nennt die Regeln der Prüfung (beginnt mit einem Buchstaben; Großbuchstaben werden klein geschrieben).
@@ -884,6 +890,7 @@ Palette: „Skala entwerfen (KI)“ heißt jetzt „Skala mit KI entwerfen“ (a
 KI-entworfene Skalen im Fragebogen-Editor (Zeile, Hinweis „KI-generiert“, Hinweiskasten im Element) im KI-Lila statt Rot.
 Anregungen „Passende Konstrukte vorschlagen“: während der Suche ein lila Kasten mit wachsendem, verschwommenem Text (gemeinsame Funktion aiWriting), bis die Vorschläge da sind; Knopf sagt „Sucht passende Konstrukte …“.
 Anregungen im Editor: der KI-Knopf hat Größe und Breite von „+ Neuer Block“ (lila) und heißt kurz „✨ Vorschlagen“; der Hinweis darunter sagt, dass passende Konstrukte vorgeschlagen werden.
+
 
 ## Teilnehmenden-Seite: Feinschliff 2 (UI-Audit T26, T28, T29, T33, T36)
 Pflicht-Stern: überall dieselbe Markierung (`items/_required.html`, auch Conjoint, ACBC, MaxDiff und die Fragen je Marker); der Stern ist für Screenreader ausgeblendet, sie lesen „(Pflichtfrage)“. Jede Seite mit Stern erklärt ihn unter den Fragen („* Pflichtfrage“).
@@ -934,6 +941,7 @@ SVG: wird aus einer Erlaubnisliste von Elementen und Attributen neu geschrieben 
 Vor dem Hochladen ist zu bestätigen, dass man das Logo verwenden darf. Design-Check: Hinweis, wenn dem Logo in einer Sprache der Alternativtext fehlt. Wie das übrige Erscheinungsbild nur im Entwurf änderbar. „Auf Standard zurücksetzen“ setzt Farben und Schrift zurück, das Logo bleibt.
 Tests: tests/test_theme_logo.py.
 Palette: „Skala mit KI entwerfen“ als lila Kasten über die volle Breite wie die anderen Gruppen, das „+“ darin.
+
 
 ## Übersicht: Entwürfe löschen nur noch aus dem Archiv
 Die Karte in „Meine Befragungen“ bietet nur noch „Archivieren“; der Knopf „Löschen“ steht dort nicht mehr. Im Archiv steht neben „Wiederherstellen“ der Knopf „Endgültig löschen“, mit der bisherigen Rückfrage samt Titel. Die Meldung nach dem Archivieren nennt bei löschbaren Entwürfen auch diesen Weg.
@@ -1688,6 +1696,7 @@ Performance-Audit vom 2. Oktober 2026, Befunde P3, P4, P5 und P7. Alle Zahlen bl
 Gemessen (Testbefragung des Audits, bester von mehreren Läufen, der PC war zeitweise ausgelastet): Ergebnisse bei 1000 Teilnahmen 3,6 s statt 6,8 s, mit Dummy-Preisen 3,7 s statt 8,6 s, bei 5000 Teilnahmen 11,8 s statt 28 s. data.csv bei 5000 Teilnahmen 2,5 s statt 4,0 s. Der Rest der Ergebnisseite ist vor allem die Postleitzahl-Karte (Paket C).
 Tests: tests/test_performance.py (Kurven und Kaufbereitschaft gegen die einfache Rechnung, auch in kleinen Portionen; `separated` und `shown_levels` gegen `level_of` je Alternative, mit und ohne „Keine davon“, verschiedene Setgrößen, Merkmal mit einer Stufe; die Tabelle kennt ihre Teilnahmen und fragt nicht nach; Rückfall mit 1100 Teilnahme-IDs in Portionen; `_num`).
 
+
 ## Qualitätskontrolle: eigener Reiter, Datenpool und Speeder-Schwelle gelten für die Befragung
 Neuer Reiter „Qualitätskontrolle“ zwischen „Feld“ und „Ergebnisse“ (`surveys.quality`, `surveys/quality.html`). Dort stehen der Datenpool (Datenquellen, auch nicht beendete) und darunter der Kasten „Bearbeitungszeiten & Speeder“ mit Histogramm und Regler; beides stand bisher auf der Ergebnisseite. „Speichern“ (ab Rolle „Bearbeiten“) legt beides für die Befragung fest: `survey.data_pool` und `survey.speeder_pct` (Voreinstellung: echte, abgeschlossene Teilnahmen, Speeder nur markiert, 50 %).
 Die Ergebnisseite hat keinen Datenpool und keinen Regler mehr; sie rechnet mit dem gespeicherten Datenpool und immer ohne Speeder (bisher: Speeder enthalten, auf Wunsch ausgeschlossen), nennt beides in der Zeile „Grundlage“ und verweist auf die Qualitätskontrolle.
@@ -1721,9 +1730,11 @@ Die Spalten stehen in jedem Export hinter den Meta- und Paradaten-Spalten (ohne 
 Seite „Qualitätskontrolle“: neuer Kasten „Antwortmuster“ unter „Bearbeitungszeiten & Speeder“ mit n, Median, Maximum und der Zahl auffälliger Teilnahmen im gespeicherten Datenpool. Auffällig heißt fest: mindestens die Hälfte der Matrizen durchgehend gleich, oder mindestens die Hälfte der gezeigten Fragen offen (`quality.NOTABLE`); für die längste Folge und die Streuung gibt es keinen festen Grenzwert.
 Tests: tests/test_quality.py.
 
+
 ## Ergebnisse: „Alle aufklappen“ und „Alle zuklappen“ nur, wenn sie etwas tun
 Neben „Neu berechnen“ steht nur noch, was etwas bewirkt: Sind alle Abschnitte offen (so beginnt die Seite), fehlt „Alle aufklappen“; sind alle zu, fehlt „Alle zuklappen“; bei gemischtem Stand stehen beide da. Die Anzeige folgt auch, wenn einzelne Abschnitte von Hand auf- oder zugeklappt werden (`app.js`, `foldAllShow`); verschwindet der gerade gedrückte Knopf, geht der Fokus auf den anderen. Das Knopfpaar gibt es nur auf der Ergebnisseite.
 Tests: tests/test_results.py.
+
 
 ## Qualitätskontrolle: Aufmerksamkeitsprüfung und Selbstauskunft (Q2)
 Aufmerksamkeitsprüfung (instructed response item; Gummer, Roßmann & Silber 2021): In der Likert-Matrix hat jede Aussage die Auswahl „Prüfung“ mit den Antworten der Skala („richtig: stimme eher zu“). Gespeichert als `check` (Skalenpunkt) an der Aussage. Ohne eigenen Text setzt der Editor „Bitte wählen Sie hier „…“.“ ein, in jeder Sprache des Elements (Texte in `app/ui_catalog.json`). Eine Prüfzeile wird nie umgepolt, im Export wie beantwortet ausgegeben (Label mit „[Aufmerksamkeitsprüfung, richtig: n]“) und zählt nicht in Skalenwert, Skalenmittel und Cronbachs Alpha der Ergebnisseite (`Likert.check_codes`).
@@ -1744,6 +1755,7 @@ Gemessen (Testbefragung des Audits, bester von mehreren Läufen): Methodenteil 0
 Offen: Die Exporte tragen die Zeit der Antwortmuster weiter; in `quality.pattern` ist es vor allem die exakte Standardabweichung je Matrix (`statistics.stdev`).
 Tests: tests/test_performance.py (der Methodenteil baut eine Tabelle, rechnet kein Conjoint-Modell und keine Antwortmuster und zeigt dieselben Zahlen; `only` lässt weg und ändert nichts an dem, was bleibt; Exporte behalten `qc_…`).
 
+
 ## Qualitätskontrolle: gemeinsame Markierung, Ergebnisse ohne markierte Teilnahmen (Q3)
 Grundsatz (Ralf, 2026-10-02): Was die Qualitätskontrolle markiert, geht nicht in die Ergebnisse ein.
 Neuer Kasten „Markierung“ auf der Seite „Qualitätskontrolle“: Speeder sind immer markiert. Zusätzlich markiert ist eine Teilnahme mit mindestens n der angehakten Auffälligkeiten: Matrizen durchgeklickt (`qc_straight` ≥ 0,5), viele Antworten fehlen (`qc_missing` ≥ 0,5), Aufmerksamkeitsprüfung nicht bestanden, Selbstauskunft „nein“. Angeboten wird nur, was der Fragebogen zeigen kann. Gespeichert in `survey.quality_rules` ({"flags": [...], "min": n}); ohne Eintrag gilt: alle, mindestens zwei (mehrere Hürden statt einer, Curran 2016). Bestehende Befragungen verlieren dadurch in den Ergebnissen nur Teilnahmen mit mindestens zwei Auffälligkeiten.
@@ -1761,6 +1773,7 @@ Die Kennwerte sind dieselben: Für 7212 Teilnahmen in vier Datenständen (darunt
 Gemessen: Anteil der Antwortmuster an der Exporttabelle 0,21 s statt 0,65 s bei 1000 Teilnahmen, 1,4 s statt 3,1 s bei 5000; die Tabelle selbst 0,73 s statt 1,25 s und 3,8 s statt 5,3 s.
 Tests: tests/test_performance.py (Streuung gegen `statistics.stdev` für 3000 zufällige Personen mit bis zu sechs Matrizen, auch durchgehend gleiche und wechselnde Antworten; Rückfall für Kommazahlen; `rows` und `counted` gegen die einzelnen Funktionen); die Tests in tests/test_quality.py laufen unverändert.
 
+
 ## Qualitätskontrolle: Quellen vollständig an jedem Kriterium
 Ralf, 2026-10-02: Quellen vollständig zitieren (es gibt kein Literaturverzeichnis) und zu jedem Kriterium die wissenschaftliche Quelle nennen. Die Seite nennt zu jedem Kennwert und zu jeder Auffälligkeit die vollständige Quelle mit DOI (`quality.SOURCES`, `quality.FLAG_SOURCES`), ebenso zur Regel „mehrere Hürden“ (Curran 2016) und im Editor zur Aufmerksamkeitsprüfung (Gummer et al. 2021, Silber et al. 2022, Montgomery et al. 2018) und in den Einstellungen zum Tempo-Hinweis (Conrad et al. 2017). Die Grenzwerte „mindestens die Hälfte“ sind als eigene Festlegung von Queryous gekennzeichnet, nicht als Wert aus der Quelle. Die Dosierungs-Empfehlung „höchstens zwei bis drei“ ist entfallen, weil sie nicht an der Quelle geprüft war. Kurzverweise bleiben nur im Entwurf des Methodenteils (Fließtext eines Manuskripts).
 Tests: tests/test_quality.py.
@@ -1770,6 +1783,7 @@ Deutscher Wortlaut, Reihenfolge und Polung wie erhoben: aus den Variablenlabels 
 Cronbachs Alpha aus den öffentlichen, ungefilterten Daten (n = 1512, eigene Berechnung): affektiv .71, kognitiv .68, alle acht Paare .78; das Paper selbst nennt keine Werte für diese Skala.
 Dafür im semantischen Differential: 6 Stufen wählbar (bisher 5 oder 7), Subskalen je Paar (bleiben beim Speichern erhalten), Ergebnisseite mit Alpha und Mittelwert je Subskala wie bei Likert.
 Tests: tests/test_constructs.py.
+
 
 ## Qualitätskontrolle: Ausschluss im Ablauf (Q4)
 Dritte Art von Ende: „Ausschluss“ (`flow.END_KINDS`, Status `excluded`, `Response.EXCLUDED`), neben „Screen-out“ und „Quote voll“. Eigener Standardtext („Die Befragung endet für Sie an dieser Stelle.“, in allen Sprachen der Plattform), eigener Text je Ende wie bisher, eigener Standardtext in den Einstellungen, eigene Weiterleitung für Panels (Ausgang „Ausschluss“ in `panel.OUTCOMES`).
@@ -1819,6 +1833,7 @@ Gemessen (Testbefragung des Audits): gemerkte Ergebnisse in 0,05 s bei 200 Teiln
 Nicht im Browser geprüft: Die Vorschau ließ sich nicht starten (fünf Vorschau-Server anderer Threads liefen). Das Skript der Warteseite ist gegen eine nachgestellte Seite geprüft (Formular wird sofort gesendet, Balken und Abfrage starten).
 Tests: tests/test_results_store.py (zweiter Aufruf rechnet nicht; zwölf Änderungen, die neu rechnen lassen, darunter eine Antwort gleicher Länge und eine ersetzte Teilnahme mit derselben Nummer; vier Ereignisse, die nichts ändern; „Ansehen“ bekommt gemerkte Ergebnisse ohne Einzelantworten und umgekehrt; ohne Zugriff keine Seite; veränderte, unsignierte, fremde Datei und fremder Schlüssel werden nicht geladen; eigener Datenpool in der Adresse; Warteseite; laufende HB-Schätzung).
 
+
 ## Quellen einblendbar und vom Fließtext abgesetzt
 Ralf, 2026-10-02: Die vollständigen Quellen standen als Fließtext hinter den Erklärungen und machten die Seite „Qualitätskontrolle“ unlesbar. Jetzt stehen sie in einem zugeklappten Kasten „Quelle“ bzw. „Quellen (n)“ direkt am Kriterium (`templates/_sources.html`, Makro `sources`): ein Klick blendet sie ein, als Liste mit grauem Hintergrund und Randlinie, die DOI als Link. Verwendet auf der Seite „Qualitätskontrolle“ (Speeder-Regel, mehrere Auffälligkeiten, je Kennwert, je Haken der Markierung), im Editor bei der Aufmerksamkeitsprüfung und in den Einstellungen beim Tempo-Hinweis. Die Erläuterungen je Kennwert stehen als Liste mit Trennlinien statt als Absatz. `export.LEINER` hat jetzt die DOI.
 Neue Quellenangaben auf Seiten bitte über dieses Makro.
@@ -1845,6 +1860,7 @@ Tests: tests/test_theme_templates.py.
 ## Fußleiste: Zeitpunkt des letzten Deploys
 `deploy.sh` schreibt beim Hochladen den Zeitpunkt in `app/deployed_at.txt` (UTC); die App liest ihn beim Start und zeigt ihn in der Fußleiste der Forschungs- und öffentlichen Seiten als „(last deployed: yyyy-mm-dd hh:mm)“ in deutscher Zeit. Lokal gibt es die Datei nicht, dann steht dort nichts; sie ist in `.gitignore`.
 Tests: tests/test_feedback.py.
+
 
 ## Quellen: ein Kasten für die ganze Seite
 Ralf, 2026-10-02: nicht an jedem Kriterium ein Kasten, sondern einmal aufklappen für alles. Die Seite „Qualitätskontrolle“ hat jetzt unten genau einen zugeklappten Kasten „Quellen zu allen Kriterien dieser Seite“; aufgeklappt stehen die vollständigen Quellen nach Kriterium gruppiert (Speeder-Regel, mehrere Auffälligkeiten, jeder Kennwert, Selbstauskunft). Die Kästen an den einzelnen Kennwerten, an den Haken der Markierung und bei der Speeder-Regel sind entfallen (`templates/_sources.html`, Makro `grouped`; `quality.summary` liefert `sources`). Editor (Aufmerksamkeitsprüfung) und Einstellungen (Tempo-Hinweis) hatten schon je einen einzelnen Kasten und bleiben so.
@@ -2140,11 +2156,13 @@ Ralf, 2026-10-02: Ein Ende soll mehrere Quoten mit eigenen Links abbilden, und d
 Nicht im Browser angesehen: Die fünf Vorschau-Server dieses Ordners waren von anderen Sitzungen belegt. Geprüft über die ausgelieferten Seiten in den Tests; das Ein- und Ausblenden der Felder nutzt CSS `:has()`.
 Tests: tests/test_quotas.py, tests/test_census.py.
 
+
 ## Qualitätskontrolle: verstecktes Feld gegen Skripte (Q5)
 Jede Seite eines Fragebogens trägt ein Textfeld, das Menschen weder sehen noch mit der Tastatur erreichen (`participant/page.html`, Klasse `p-trap`, Name `more_info`: kein Name, den Browser von selbst ausfüllen). Kommt es ausgefüllt zurück, zählt `quality.note_trap` das je Teilnahme in `paradata["_bot"]`; die Seite wird trotzdem angenommen. Export: `qc_bot` (1 = ausgefüllt; 0 auch bei Teilnahmen vor Einführung), Codebuch mit Quelle (Goodrich et al. 2023). Seite „Qualitätskontrolle“: Zeile „Verstecktes Feld ausgefüllt“, Haken im Kasten „Markierung“ (Auffälligkeit `bot`), Quelle im Quellen-Kasten. Nicht im getrennten Abschnitt.
 Die Auffälligkeit zählt in der Standardregel mit und ist in jedem Fragebogen möglich: `quality.can_mark` trifft mit der Standardregel jetzt immer zu, Ergebnisse und Methodenteil berechnen die Antwortmuster also für jede Befragung.
 Mehrfachteilnahme im selben Browser: war schon gesperrt (Sitzungs-Cookie hält die beendete Teilnahme, `PERMANENT_SESSION_LIFETIME` 7 Tage; Ausnahme „Mehrere Teilnahmen je Gerät“). Kein zusätzlicher Cookie-Merker.
 Tests: tests/test_quality.py, tests/test_date_time.py.
+
 
 ## Qualitätskontrolle: Konsistenz gerade/ungerade und offene Antworten (Q6, Teil 1)
 `qc_evenodd`: Konsistenz innerhalb der Person. Jede Skala (Likert-Frage mit metrischem Messniveau, oder jede ihrer Subskalen; mindestens zwei Aussagen, ohne Aufmerksamkeitsprüfungen) wird in die Aussagen an ungerader und an gerader Stelle geteilt, umgepolte Aussagen rekodiert; die Mittelwerte der Hälften werden über die Skalen korreliert und Spearman-Brown-korrigiert (unter −1 auf −1 gesetzt). Ab drei Skalen (`quality.MIN_UNITS`); die Spalte gibt es nur, wenn der Fragebogen so viele hat. Kein Grenzwert und keine Auffälligkeit der Markierung: mit wenigen Skalen schwankt der Wert stark. Quelle: Meade & Craig (2012), Curran (2016).
@@ -2224,6 +2242,7 @@ Aus dem Abgleich des Konzepts „Automatisch speichern und Rückgängig“ mit m
 Nicht hier: die vier Funde der Code-Review zum Rückgängig (K14, K15, K16, K18), die der Review-Thread behebt; „Quote löschen“ und der Quotenassistent (Stufe 3, wenn Quoten Teil des Verlaufs sind).
 Tests: tests/test_undo.py.
 
+
 ## Element-Editor speichert automatisch (Autospeichern, Stufe 2)
 Im Entwurf gibt es im Element-Editor kein „Speichern“ und kein „Speichern und schließen“ mehr. Jede Änderung wird sofort gespeichert; an der Stelle der Knöpfe stehen „Fertig“ (zurück zum Fragebogen) und eine Zeile, die sagt, was mit der letzten Änderung geschah.
 - Wann: ein Klick, eine Auswahl, eine Zeile hinzufügen, entfernen oder verschieben sofort; ein Textfeld beim Verlassen und zusätzlich nach 1,5 Sekunden Tipp-Pause. Beim Verlassen der Seite geht ein noch nicht gesendeter Stand mit (`sendBeacon`); nur was nicht gespeichert werden konnte, fragt nach.
@@ -2237,6 +2256,7 @@ Im Entwurf gibt es im Element-Editor kein „Speichern“ und kein „Speichern 
 Nur in Chromium geprüft; Firefox, Safari und Smartphone stehen aus.
 Tests: tests/test_autosave.py, darunter für jeden Elementtyp: Das Formular der Seite, zweimal gesendet, ändert beim zweiten Mal nichts (keine neue Zeilennummer, nichts doppelt, kein Schritt).
 
+
 ## Ablauf und Schleifentabelle speichern automatisch (Autospeichern, Stufe 3, Teil 1)
 Im Entwurf haben die Einstellungen der Elemente im Ablauf (Randomisierung, Bedingung, Ende, Quotenberechnung) und die Seite der Schleife kein „Speichern“ mehr. Jede Änderung wird sofort gespeichert, die Zeile im Formular sagt, was geschah.
 - Gemeinsamer Baustein für alle weiteren Formulare: `app/autosave.py` und in `app.js` der Abschnitt „Forms that save by themselves“. Ein Formular bekommt `data-autosave-form` und statt des Knopfs das Makro `autosave_bar()`; seine Route bekommt `@autosave.aware`. Die Route arbeitet wie für „Speichern“; ihre Meldungen (`flash`) und ihre Weiterleitung werden für die Seite zu JSON: `saved` (mit Uhrzeit, neuem Fingerabdruck, Hinweisen und den Beschriftungen für ↶ ↷), `invalid` (die Fehlermeldung der Route; nichts gespeichert) oder `conflict` (jemand anderes hat gespeichert). Die Route sagt nur, was die Seite nicht wissen kann: `autosave.base(...)` und `merge=autosave.merge(...)`.
@@ -2249,6 +2269,7 @@ Noch offen in Stufe 3: der Reiter „Quoten“ (Quoten als Teil des Verlaufs).
 Nur in Chromium geprüft.
 Tests: tests/test_autosave.py.
 
+
 ## Quoten im Verlauf, Quotenformular speichert automatisch (Autospeichern, Stufe 3, Teil 2)
 - Quoten sind ein Teil des Verlaufs: `quota:<id>` hält, was eine Quote ist (Name, Code, Art, Toleranz, Haltezeit, Auswahl bei mehreren passenden Teilquoten) und ihre Teilquoten (Name, Code, Soll, Bedingungen, geschlossen, Reihenfolge), nie die Zählerstände. Eine Teilquote, die zurückkommt, zählt neu.
 - Schritte: Quote anlegen, ändern, löschen, Kreuzquote erzeugen und der Quotenassistent. Der Assistent ist ein Schritt, der Fragen, Blöcke, Ablauf-Elemente und Quoten zusammen zurücknimmt. „Quote löschen“ fragt nicht mehr nach: Die Meldung trägt „Rückgängig“, und die Quote kommt mit ihren Teilquoten und ihren Stellen im Ablauf (Quotenberechnung, Auslöser der Enden) zurück.
@@ -2259,6 +2280,7 @@ Tests: tests/test_autosave.py.
 Bekannt: Eine eben angelegte Teilquote zeigt ihren aus den Bedingungen gebildeten Namen und das Häkchen „löschen“ erst nach dem Neuladen der Seite.
 Nur in Chromium geprüft.
 Tests: tests/test_autosave.py, tests/test_undo.py (Liste der Routen ohne Schritt).
+
 
 ## Einstellungen, Erscheinungsbild und Qualitätskontrolle speichern automatisch (Autospeichern, Stufe 4)
 - Einstellungen eines Entwurfs: Projektangaben, Eckdaten der Einwilligung, Bildstil, Teilnahme-Links und Abschlusstexte haben kein „Speichern“ mehr, ebenso die Gruppen-Links und das Erscheinungsbild. Der Titel im Kopf der Seite folgt beim Tippen (`data-live`).
@@ -2323,6 +2345,7 @@ Im Design-Check steht der Knopf „Texte von der KI prüfen lassen“ ohne Unter
 
 ## Konstrukte: Hinweise gestrafft
 Die Hinweise der Medienbewertungsskala, der Kontrollüberzeugung beim Kochen und der TAM-Nutzungsabsicht nennen nur noch, was für die Nutzung wichtig ist; Vermerke zu Prüfungen gegen die Originalquelle sind entfallen (Seed-Version jeweils erhöht, damit bestehende Datenbanken sie übernehmen).
+
 
 ## Gruppen, Konto und Grundprompt speichern automatisch (Autospeichern, Stufe 5)
 Letzte Stufe des Konzepts „Automatisch speichern und Rückgängig“.
@@ -2395,6 +2418,7 @@ Konto-Löschung
 - Der KI-Entwurf der Einwilligung schickt Platzhalter statt Namen, Zugehörigkeit und Kontaktadresse (D3).
 Tests: tests/test_review_small_dashboards.py, _quotas.py, _editor.py, _results.py, _accounts.py.
 
+
 ## Dashboard-Designer speichert über den gemeinsamen Baustein
 Aufräumen nach dem Autospeichern: Der Designer hatte seinen eigenen, älteren Code zum Senden und Neuzeichnen des Formulars. Er nutzt jetzt `app/autosave.py` und den Abschnitt „Forms that save by themselves“ in `app.js` wie alle anderen Formulare.
 - Sichtbar anders: Die Zeile über dem Formular ist die der übrigen Seiten („✓ Gespeichert 22:47“, „Speichert …“, bei fehlender Verbindung „Nicht gespeichert …“ mit „Erneut versuchen“ statt „bitte die Seite neu laden“). Der Name des Dashboards wird schon in der Tipp-Pause gespeichert, nicht erst beim Verlassen des Felds; der Cursor bleibt an seiner Stelle. Hat das Dashboard gültige Links und fehlt die Rolle „Admin“, nennt die Zeile den Grund, statt die Seite neu zu laden.
@@ -2446,9 +2470,11 @@ Auf Ralfs Auftrag („Setze alles um“) sind die fünf Punkte gebaut, die das K
 - Quelle der Median-Schwelle im Volltext geprüft (Manuskript des Kapitels): Greszki, Meyer & Schoen (2014), seitenweise, strengstes Kriterium „mehr als 50 % schneller als der Median“.
 Tests: tests/test_tempo.py (12 neue).
 
+
 ## Bucket-Liste abgeglichen (2026-10-02, dritter Abgleich)
 Zwei Zeilen aus dem offenen Teil in den Erledigt-Teil: Speichern ohne „Speichern“-Knöpfe (Stufen 1 bis 5 sind gebaut) und die späteren Schritte der Qualitätskontrolle (verstecktes Feld, Konsistenz gerade/ungerade, Indikatoren für offene Antworten, Fensterwechsel und Einfügen).
 Offen bleibt die Prüfung des Autospeicherns in Firefox, Safari und auf einem echten Smartphone. Die Cookie-Markierung für offene Links war im Code nicht vorhanden; sie ist mit dem nächsten Eintrag gebaut.
+
 
 ## Qualitätskontrolle: Cookie-Markierung gegen erneute Teilnahme (Einstellung)
 Neue Einstellung „Erneute Teilnahme im selben Browser sperren (Cookie)“ bei den Optionen der Befragung (`survey.repeat_marker`, Standard aus). Bisher sperrte nur die Sitzung: Sie hält die beendete Teilnahme 7 Tage, danach konnte derselbe Browser den offenen Link neu beginnen.
@@ -2460,6 +2486,7 @@ Neue Einstellung „Erneute Teilnahme im selben Browser sperren (Cookie)“ bei 
 Grenzen, auch im Hinweis der Einstellung: kein Schutz gegen einen anderen Browser, ein privates Fenster oder gelöschte Cookies; für Panels bleibt „Jeder Wert nur einmal“.
 In Chromium geprüft: teilgenommen, Sitzung verworfen, Link erneut geöffnet (Hinweisseite); Einwilligung, Datenschutzseite und Einstellung angesehen.
 Tests: tests/test_repeat_marker.py.
+
 
 ## Export als R-Datei (.rds)
 Neue Zeile „R (.rds)“ in der Gruppe Datensatz der Seite „Daten“ (`/export/data.rds`): ein Data Frame, den R mit `readRDS()` liest. Die Datei schreibt ein eigener kleiner Schreiber (`app/rds.py`, nur Standardbibliothek) im Serialisierungsformat von R (XDR, Version 2, gzip), R selbst ist auf dem Server nicht nötig.
@@ -2488,6 +2515,7 @@ Auf Ralfs Auftrag („alles nach deinen Empfehlungen umsetzen“) nach dem Konze
 - Neue Spalten kommen über `add_missing_columns`.
 Tests: tests/test_geoip.py.
 
+
 ## Land und Bundesland aus der IP-Adresse: Stufe 2 (Bedingungen, Teilquoten, Feld-Seite)
 - Bedingungen: „IP-Region · Land“ und „IP-Region · Bundesland“ zum Ankreuzen (ist, ist nicht, ermittelt, nicht ermittelt), im Ablauf und in Teilquoten, sobald die Einstellung an ist (`geo:country`, `geo:state`; `conditions.describe`, `flow.holds` liest sie wie URL-Parameter). Der Quotenassistent „Bevölkerung Deutschland“ bietet das IP-Bundesland bewusst nicht an (G7).
 - Zum Ankreuzen stehen Deutschland, Österreich, Schweiz, die übrigen Länder von EU und EFTA, das Vereinigte Königreich, Türkei, Ukraine und USA. Alle anderen Länder erreicht „ist nicht“; im Export steht immer der Code.
@@ -2509,6 +2537,7 @@ Erste von fünf Stufen des Konzepts „Aussagen ein- und ausblenden, Konstantsum
 In Chromium geprüft: Einstellungen im Editor, Vorschau mit 2350,40 € (Summe 2.350 €, Regler in 20er-Schritten).
 Tests: tests/test_constant_sum.py (6 neue).
 
+
 ## Aussagen ein- und ausblenden (Likert-Matrix, semantisches Differential)
 Zweite Stufe des Konzepts (Entscheidungen E1 bis E9 wie empfohlen). Neues Modul `app/rows.py`.
 - Editor: unter den Aussagen bzw. Gegensatzpaaren der Teil „… nur manchen zeigen“, eine Zeile je Aussage: „immer zeigen“ oder „nur wenn“ mit einer Frage einer früheren Seite oder einem URL-Parameter, dazu die Antworten zum Ankreuzen (dasselbe Formular wie die Bedingung im Ablauf, `conditions.from_form`). „Für alle dieselbe Frage wählen“ setzt die Frage in jeder Zeile und kreuzt die Antwort an, deren Wortlaut der Zeile entspricht (Gerät nur abfragen, wenn gewählt). Eine Bedingung je Zeile, wie im Ablauf; Aufmerksamkeitsprüfungen bekommen keine.
@@ -2521,6 +2550,7 @@ Zweite Stufe des Konzepts (Entscheidungen E1 bis E9 wie empfohlen). Neues Modul 
 - Nebenbei: Codes, die als fehlend zählen, gehen bei metrischen Spalten nicht mehr in Mittelwert und Streuung ein.
 In Chromium geprüft: Bedingungen im Editor setzen (auch „für alle dieselbe Frage“), Vorschau mit „Tablet“ (nur die Tablet-Aussage und die Aussage für alle).
 Tests: tests/test_row_conditions.py (8 neue).
+
 
 ## Dashboards: Einbetten, Link auf der Endseite, Fragen in Schleifen
 Drei Ergänzungen der Dashboards (`app/boards.py`).
@@ -2547,6 +2577,7 @@ Noch nicht in dieser Stufe: die Spalten im Export und die Anzeige „gerade auß
 In Chromium geprüft: Element angelegt und eingestellt, Teilnahme bis zur Weiterleitung, Rückkehr mit Werten, weiter auf der Seite dahinter.
 Tests: tests/test_external.py.
 
+
 ## Zeit je Seite: Mindestzeit und Höchstzeit (Timer)
 Am Blockkopf im Fragebogen stehen zwei Zahlenfelder „Zeit je Seite: mindestens … s, höchstens … s“ (`Block.settings` `min_seconds`, `max_seconds`; leer = keine Vorgabe). Sie gelten für jede Seite des Blocks und speichern wie die übrigen Blockoptionen sofort.
 - Mindestzeit (1 bis 600 s): „Weiter“ ist gesperrt, bis die Seite so lange zu sehen war; daneben zählt „Weiter in … s“ herunter. „Zurück“ und der Sprachwechsel sind nie gesperrt. Kommt ein „Weiter“ trotzdem zu früh (ohne JavaScript), zeigt der Server die Seite noch einmal mit einem Hinweis; die Eingaben bleiben erhalten.
@@ -2567,6 +2598,7 @@ Tests: tests/test_pagetime.py.
 Nicht gebaut: Bedingungen im Ablauf auf Rückgabewerte (z. B. Verzweigung nach `ext1_score`) und Rückgabewerte als Platzhalter in Texten; beides wäre ein eigener Schritt.
 Tests: tests/test_external.py.
 
+
 ## R-Export: alle Fehlwert-Codes werden NA
 Die .rds-Datei setzte nur die ersten drei Codes einer Spalte, die als fehlend gelten, auf `NA`: Die Liste kam aus dem SPSS-Wörterbuch, und SPSS kennt höchstens drei einzelne Fehlwerte je Variable. Hat eine Spalte mehr (z. B. „weiß nicht“, „keine Angabe“, eine weitere Ausweichantwort und `-77` = nicht gezeigt), blieb der vierte als Zahl stehen und ging in Mittelwerte ein. Jetzt liefert `export._spss_dictionary` zusätzlich die volle Liste (`missing_all`), und der R-Export nimmt sie; .sav, .omv und die SPSS-Syntax bleiben bei den drei, die SPSS zulässt.
 Tests: tests/test_rds.py.
@@ -2576,6 +2608,7 @@ Tests: tests/test_rds.py.
 - Dummy-Daten: Land und Bundesland werden gezogen, nicht nachgeschlagen: 92 % Deutschland mit den Ländern nach Bevölkerungsanteil (`census.population`), 5 % Ausland, 3 % ohne Ergebnis. So lassen sich Bedingungen, Teilquoten und der Vergleich vor dem Feld ausprobieren.
 - Bucket-Liste: der Punkt steht bei „Done“. Bewusst nicht gebaut: eine Qualitätsangabe je Fall (G8) und das IP-Bundesland im Quotenassistenten (G7).
 Tests: tests/test_geoip.py (3 neue).
+
 
 ## Optionen aus einer früheren Frage übernehmen
 Dritte Stufe des Konzepts (Entscheidungen E15 bis E17 wie empfohlen). Neues Modul `app/carry.py`.
@@ -2597,6 +2630,7 @@ Tests: tests/test_carry.py (6 neue).
 - Zentral in app.css: Die Statuszeile hat überall die Größe von `.small` (0,875 rem). Steht die Autospeichern-Zeile in einem `.res-run`-Kasten neben einem Text, entfällt der Abstand nach oben, und der Kasten richtet an der Grundlinie aus, auch wenn der Hinweis umbricht.
 - Die anderen Seiten mit der Zeile (Einstellungen, Design, Ablauf, Quoten, Schleife, Bilder, Gruppen, Konto, Frage-Editor, Dashboards) haben sie allein in ihrer Zeile; dort gab es den Versatz nicht.
 
+
 ## Piping: Antworten derselben Seite
 Vierte Stufe des Konzepts (Entscheidung E18 wie empfohlen).
 - `{{code}}` einer Frage derselben Seite steht jetzt im Frage- oder Infotext, während die Person antwortet: Der Server setzt eine Stelle `<span data-pipe="code" …>` mit der gespeicherten Antwort oder dem Ersatztext, das Skript der Seite (`participant.js`) hält sie aktuell. Ohne Skript und bis zur Antwort steht der Ersatztext da.
@@ -2608,6 +2642,7 @@ Vierte Stufe des Konzepts (Entscheidung E18 wie empfohlen).
 In Chromium geprüft: Infotext mit Textfeld, Einfachauswahl mit „Andere:“, Mehrfachauswahl und Schieberegler derselben Seite.
 Tests: tests/test_piping.py (2 neue, 2 angepasst).
 
+
 ## Rechenwert: mit früheren Zahlen rechnen
 Fünfte Stufe des Konzepts (Entscheidung E19 wie empfohlen). Neuer Elementtyp `calc` (`app/items/calc.py`).
 - Ein Rechenwert wird zusammengeklickt, nicht getippt: erster Wert (Zahlenfeld, Schieberegler, Bewertung oder ein anderer Rechenwert davor), Rechenart (plus, minus, mal, geteilt durch, als Anteil in Prozent von), zweiter Wert (eine dieser Fragen oder eine feste Zahl), Nachkommastellen (0 bis 4) und Einheit. Längere Rechnungen: ein Rechenwert als erster Wert des nächsten.
@@ -2618,6 +2653,7 @@ Fünfte Stufe des Konzepts (Entscheidung E19 wie empfohlen). Neuer Elementtyp `c
 - `piping.sources`/`values` kennen Elemente ohne Antwort, aber mit eigenem Wert (`ItemType.computed`).
 In Chromium geprüft: Formular des Rechenwerts, Vorschau („Im Jahr sind das 36.000 €“).
 Tests: tests/test_calc.py (4 neue).
+
 
 ## Eingebaute Platzhalter: Sprache, Befragung, gezogener Zweig
 Bucket-Listen-Punkt „More built-in placeholders“ (Auftrag von Ralf, 2026-10-02).
@@ -2687,6 +2723,8 @@ Bericht: audit-ui-ux-2026-10-03.md im Projektordner (Befunde U1, U2, U3, U57).
 - „Einwilligung: Eckdaten“ in einer laufenden Befragung warnt beim Verlassen mit ungespeicherten Änderungen (wie die übrigen Abschnitte der Einstellungen).
 Tests: tests/test_erasure.py (2 neue), tests/test_quotas.py (erweitert).
 
+
+
 ## Sicherheit, Paket 4: Betrieb und Kopfzeilen (S4, H12, H2)
 
 - `X-Forwarded-Host` wird nicht mehr übernommen (`ProxyFix` mit `x_host=0`); Adresse und Schema der Teilnehmenden kommen weiter aus `X-Forwarded-For` und `X-Forwarded-Proto` (`PROXY_COUNT`). Alle absoluten Adressen entstehen ohnehin aus `PUBLIC_BASE_URL`.
@@ -2739,6 +2777,7 @@ Bericht: audit-ui-ux-2026-10-03.md im Projektordner (Befunde U19 bis U27, Vorsch
 Bewusst gelassen: Kennzahl „Verzweigungen“ neben dem Element „Bedingung“, „Auslöser“ eines Endes, Sprachnamen in der eigenen Sprache (im Glossar festgehalten).
 Tests: tests/test_glossary.py (neu); angepasst: test_editor, test_audit_small2, test_results.
 
+
 ## Sicherheitsprüfung 2026-10-03, Paket 2: Rollenregeln angleichen
 Behebt S7, S8, S9, H9 und H10 des Berichts `audit-sicherheit-2026-10-03.md`. Was „Bearbeiten“ neben „Admin“ darf, gilt jetzt auf jedem Weg gleich.
 - S7, Rückgängig: Ein Schritt, der Einstellungen enthält, die nur Admins ändern (Projektangaben mit Aufbewahrung, Löschcode, IP-Region und Paradaten; Teilnahme-Links; Abschlusstexte), oder die Eckdaten der Einwilligung, braucht zum Zurücknehmen und Wiederholen die Rolle „Admin“, auch für die Person, die ihn gemacht hat. Welche Abschnitte das sind, folgt aus den Routen (`surveys.SECTION_ENDPOINTS`, `section_role`). Die Pfeile bieten solche Schritte anderen nicht an; wer genau so einen Schritt anfragt, bekommt „Dafür fehlen die Rechte“. Neue Spalte `edit_step.need` (wird beim Start angelegt); bei Schritten von vorher wird die Rolle aus den gespeicherten Teilen gelesen.
@@ -2748,6 +2787,10 @@ Behebt S7, S8, S9, H9 und H10 des Berichts `audit-sicherheit-2026-10-03.md`. Was
 - H9, Designs: Wer keine eigenen Befragungen anlegen darf, legt auch keine Designs an, dupliziert keine und speichert das Erscheinungsbild einer Befragung nicht als Design; die Seiten erklären das wie bei neuen Befragungen. Geteilte Designs verwenden und, wo erlaubt, bearbeiten geht wie bisher.
 Entscheidungen: decisions.md, „Rollenregeln“.
 Tests: tests/test_security_roles.py (10 neue); tests/test_designs.py, tests/test_design_editor.py und tests/test_groups.py angepasst (Duplizieren nur mit dem Recht, Befragungen anzulegen).
+
+
+
+
 
 ## Sicherheit, Paket 3: Öffentliche Links
 
@@ -2960,6 +3003,7 @@ Tests: tests/test_scales.py (5 neu).
 - „Ergebnisse“ und die HB-Schätzung lassen Markiertes immer aus, auch wenn die Adresse `drop=0` oder `source=…` trägt; nur die Downloads bieten „nur markieren“ (Q-9).
 Tests: tests/test_quality.py (2 neu), test_constructs.py (1 neu), test_quota_cross.py (1 neu, 1 angepasst), test_sample_compare.py (1 neu), test_results.py (2 angepasst), test_maxdiff_hb.py (1 angepasst).
 
+
 ## Dashboard-Designer in drei Spalten
 Ralf, 03.10.2026: der Designer dreispaltig wie die anderen Seiten, Mitte höchstens 1400 px; die linke Spalte eingeteilt und auf die beiden äußeren verteilt.
 - Links „Was kommt drauf“: Zurück zu allen Dashboards und „Auswählen“ (Kennzahlen, Quoten, Fragen anhaken, auch künftige). Mitte: Vorschau (höchstens `--page-col`). Rechts „Wie steht es da und wer sieht es“: Speicherzeile, Rollenhinweis, Name, Kacheln mit Reihenfolge und Einstellungen, Überschrift/Text, Links.
@@ -3151,6 +3195,7 @@ Tests: tests/test_live.py (4 neu, 3 angepasst), tests/test_header.py (2 angepass
 ## Kopierknöpfe der Forscherseiten kopierten den Verweis statt des Inhalts
 Kopierknöpfe der Forscherseiten (`data-copy="#feld"`, etwa „Link kopieren“ der Live-Abstimmung und „Kopieren“ im Design-Editor) kopierten den Verweis `#feld` statt des Inhalts: participant.js, auf allen Seiten geladen, band jeden `[data-copy]`-Knopf; es nimmt jetzt nur seine eigenen (`.p-copy`, der Löschcode).
 
+
 ## Live-Abstimmung: Beteiligte; Gespenst animiert
 In den Einstellungen einer Live-Abstimmung lädt der Kasten „Beteiligte“ weitere Personen per ORCID iD ein, mit denselben Rollen wie bei einer Befragung (`surveys/_members.html`); Hinzufügen, Rollen und Entfernen führen dorthin zurück (zuerst auf der Bearbeitungsseite, beim Zusammenführen mit Ralfs Umbau in dessen Einstellungen verlegt).
 Beim Zeigen schrumpft das Gespenst in 0,75 s in die Ecke unten rechts, beim Verbergen wächst es von dort zurück in die Mitte (nicht bei „Bewegung reduzieren“).
@@ -3164,6 +3209,7 @@ Tests: tests/test_live.py (5 Tests neu gefasst: Handys folgen der Leinwand, mehr
 
 ## Live-Abstimmung: Einstellungen vorn
 Der Reiter „Einstellungen“ einer Live-Abstimmung steht vorn, wie bei einer Befragung.
+
 
 ## Live-Abstimmung: KI-Assistent für Fragen
 Auf der Seite „Fragen“ führt „Fragen mit KI vorschlagen“ zu einer Seite (`/live/<code>/ki`, `app/live_ai.py`): Die vortragende Person beschreibt, was sie durchführt und was sie wissen möchte; das Textmodell schlägt fünf Feedbackfragen in den Typen der Live-Abstimmung vor (Einfach- und Mehrfachauswahl, Skala mit Sternen oder Smileys, Wortwolke), in der Sprache und Anrede der Abstimmung, je mit kurzer Begründung.
@@ -3248,6 +3294,8 @@ Tests: tests/test_linked.py (9 neu).
 - „Als Datei exportieren“ schreibt bei Live-Abstimmungen die Einstellungen, Quiz und Pinnwand-Fragen mit (live_out); beim Einlesen wird daraus wieder eine Live-Abstimmung ohne Einwilligung, Quiz und Pinnwand auf die neuen Fragen umgeschrieben, ein erster Durchgang (_live). Durchgänge, Antworten und der Stand der Leinwand bleiben draußen.
 Tests: tests/test_live.py (1 neu).
 
+
+
 ## Live-Abstimmungen: Last, Balkenreihenfolge, Sprache der Leinwand, neue Frage (Ralf, 2026-10-03, Punkte 3 bis 6)
 - Last gemessen (scratchpad loadtest: Handys öffnen die Seite, antworten, fragen alle 2 s nach; ein Entwicklungsserver-Prozess auf Ralfs PC, Lastgenerator auf derselben Maschine): offene Frage, 100 Handys: Median 13 ms. Geschlossene Quizfrage, 200 Handys: vorher p95 8,3 s (jedes Handy rechnete die Rangliste über alle Teilnahmen neu), jetzt p95 0,3 s. Die Rangliste wird je Serverprozess 3 s aufbewahrt (live._cached). Ein Nachfragen kostet im Prozess etwa 1,8 ms; bei 400 Handys ist der eine Entwicklungsprozess samt Lastgenerator ausgelastet (p95 6,7 s), unter Passenger mit mehreren Prozessen verteilt sich das. Vor einer großen Vorlesung einmal auf dem Server messen.
 - Leinwand und Folien: Einfach- und Mehrfachauswahl zeigen das Häufigste zuerst; Quizfragen behalten ihre Reihenfolge (richtige Antworten markiert).
@@ -3270,6 +3318,7 @@ Auf „Präsentieren“ stehen „Präsentieren“ und „Leinwand ohne Neubegin
 
 ## Live-Abstimmung: Einrichtung beginnt mit dem KI-Assistenten
 Im zweiten Schritt der Einrichtung („Fragen“, vorher „Erste Frage“) steht zuerst der KI-Assistent: Beschreibung eintragen, fünf Vorschläge ankreuzen, anpassen und „Ausgewählte übernehmen und weiter“; „Neu vorschlagen“ fragt erneut. Darunter klappt „Ich möchte meine Fragen lieber selbst festlegen.“ die bisherigen Kacheln für die erste Frage auf. Die Vorschlagsliste teilen Einrichtung und Assistentenseite (`live/_ai_suggestions.html`).
+
 
 ## Live-Abstimmungen: Referentenansicht (Ralf, 2026-10-03, Punkt 7)
 - Präsentieren → „Referentenansicht“ (/live/<code>/referent) für den eigenen Laptop: dieselbe Steuerung und dieselbe Frage mit Ergebnis wie die Leinwand, dazu eine Uhr seit „Präsentieren“, „Folie n von m“, die nächste Frage und die Notizen zur aktuellen Frage; ohne QR-Code und ohne Reaktionen. Leinwand (Beamer) und Referentenansicht steuern dieselbe Abstimmung.
@@ -3433,6 +3482,7 @@ Tests: keine neuen (nur CSS); bei 2400 px geprüft.
 - Ralf, 03.10.2026: „Export“ einer Live-Abstimmung zeigt nur, was sie braucht: Trennzeichen, Datensatz als CSV (Spalte `durchgang`), eine Gruppe „Live-Abstimmung“ mit Fragen aus dem Publikum (CSV), Folien mit Ergebnissen (PDF) und Codebuch (CSV), „Als Datei exportieren“ und, falls eingestellt, die Aufbewahrung.
 - Weg bei Live: Datenpool, Methodenbeschreibung, .sav/.omv/.rds/SPSS-Syntax, Skalenwerte, Word-Fragebögen, Konstrukt-Literatur, Testkommentare, Präregistrierung, gesicherte Stände, Zenodo, Löschanfragen, getrennter Abschnitt, Zähler für Einwilligung und Screen-out. Ein leeres `form#export-form` hält die Knöpfe am Laufen.
 Tests: test_live (1 neu); alle Tests der Export-Seite grün.
+
 
 ## Code-Review 2026-10-03, Paket 5: Oberfläche (U-1 bis U-16, K-9)
 - Dunkles Design: Schrift auf Akzent-, Gefahr- und Warnflächen über Tokens (`--on-accent`, `--on-danger`, neu `--on-warn` hell und dunkel); etwa 40 feste helle Farben in app.css als `color-mix` aus den Tokens; `.placeholder` der Teilnehmerseiten mit eigener dunkler Schrift. Überschriebene Regeln (abgetrennter Abschnitt erst rot, dann grau; `.fl-node.fl-split` dreifach; `.item-icon` doppelt) je einmal geschrieben, mit dem Aussehen von bisher.
@@ -4555,6 +4605,7 @@ Tests: test_group_access (umgestellt).
 - Jetzt rechnet der Server in dem Fall nur diese eine Frage (`results.compute(..., only={item})`) und schickt den Simulator; 409 nur noch für einen Durchgang einer Live-Abstimmung. Die Zwischenseite nimmt die Simulator-Parameter und den Sprung `#sim-…` mit.
 Tests: test_simulator (1 erweitert).
 
+
 ## AInstein (experimentell): Denkanimation, Töne, Absätze, lesbare Antworten, Wahlexperimente mit Inhalt
 - Philipp, 05.10.2026: „AInstein denkt nach“ schimmert violett mit drei tanzenden Punkten; zwei leise Töne (Senden, Antwort), im Browser erzeugt (Web Audio, keine Datei, keine Anfrage), abschaltbar über den Lautsprecher im Kopf des Gesprächs.
 - Antworten in Absätzen: was die Antwort festlegt, was folgt, die nächste Frage für sich; vergisst das Modell den Umbruch, setzt der Server die Frage in einen eigenen Absatz (`question_apart`).
@@ -4803,6 +4854,7 @@ Tests: tests/test_iat_feedback.py (4 neu).
 ## Konstrukte: Filterkästchen mit Abstand
 - Ralf, 05.10.2026: die Zeile „Alle / Meine und geteilte“ und die Filterzeilen darunter berührten sich; jetzt 14 px darunter, 12 px zwischen den Filterzeilen und 8 px, wenn die Kästchen einer Zeile umbrechen.
 
+
 ## 2026-10-05: UI/UX-Audit, vierte Runde (Couper, Dillman, Norman, Cognitive Walkthrough, Tufte, Few, ISO 9241-112)
 - Bericht `audit-ui-ux-2026-10-05.md` (106 Befunde V1 bis V106, Pakete A bis J, zehn Fragen); Ralf: „wie empfohlen“. Gebaut als Kette #547 bis #553 und die drei PRs H, G, I.
 - A (V1–V10, #552): gleiche Einfluss- und Zielgröße ist ein Fehler; Ergebnisse je Hypothese zeigen „geprüft: iv → dv“ und bei |r| ≈ 1 „Zuordnung prüfen“; Element-Editor mit Kästchen je Hypothese statt einer Liste, die alle Rollen löschte; „automatisch: …“ statt „noch offen“; Methodenfinder im Browser; Md bei Rangtests; Stichprobenziel des Plans belegt Feldende und Quotenassistent vor, der Design-Check warnt bei Abweichungen. Neue Hypothesenzeilen behalten ihre ID.
@@ -5041,6 +5093,7 @@ Tests: tests/test_segments.py (1 neu).
 - Text am Ideenfeld ohne Zeilenumbruch, „Daraus wird Ihre Befragung angelegt. Die KI schlägt vor, aber Sie entscheiden.“ (Philipp, 06.10.2026).
 - Badge „IN ACTIVE DEVELOPMENT“ neben dem Titel der AInstein-Startseite (Philipp, 06.10.2026).
 
+
 ## Protokoll: nur was der Datenschutz braucht (#573)
 - Ralf, 06.10.2026: „Können wir das Protokoll auf die für den Datenschutz notwendigsten Informationen reduzieren?“, dann „wie empfohlen“ (Option 1a).
 - Nicht mehr im Protokoll: Anmeldung (Passwort / ORCID), Einmal-Link eingelöst, Passwort geändert/hinzugefügt, Experimentelle Funktion geändert, Konto geändert (Anlegerecht), Gruppe geändert (Administration), Live: Fragen des Publikums. Nimmt S16 für Anmeldungen, Einmal-Links und Passwörter zurück.
@@ -5224,6 +5277,7 @@ Tests: test_learning, i18n- und Glossartests.
 Ralf (Rückmeldung eines Testers: Wer die Toolbox nutzt, muss die Metaanalysen ggf. in der eigenen Datenschutzaufklärung nennen): Bei validierten Konstrukten zeigen Einstellungen › Einwilligung und Datenschutz und der Assistent einen Absatz zum Kopieren (Deutsch und Englisch) für die eigene Datenschutzinformation (Einrichtung, Ethikantrag); Einwilligungs-Editor, Konstrukt-Palette und die Liste vor dem Start (Datenerhebung) verweisen darauf, „Die Einwilligung nennt zurzeit“ führt die gemeinsame Auswertung auf, die Konstruktseite sagt „pseudonymisiert“. Rechtstexte unverändert; Entwürfe für Impressum & Datenschutz und Abschnitt 4 liegen bei Ralf und Philipp.
 Tests: test_constructs (1 neu), Wizard, Einwilligung, Einstellungen, Editor, i18n und Glossar.
 
+
 ## Lernhilfen: ein Kasten statt dunkler Hover-Texte
 
 Wo ein „?“ der Lernhilfen steht, zeigte der Browser beim Zeigen zusätzlich den alten Hover-Text des Tabellenkopfs (title, z. B. „95-%-Konfidenzintervall des Mittelwerts (t-Verteilung), erst ab n = 10“). app.js übernimmt diesen Text jetzt als eigene Zeile in den Kasten, der beim Klick aufgeht, und nimmt den Hover-Text weg; auch für später geladene Teile (HB, Segmente, Simulator). Ohne Lernhilfen bleibt der Hover-Text, weil es dann kein „?“ gibt (Ralf).
@@ -5237,10 +5291,12 @@ Tests: test_sem, test_sem_survey.
 Ralf (Optionen 5 und 6 nach der Rückmeldung eines Testers): Impressum & Datenschutz hat (Deutsch und Englisch) einen Abschnitt „Gemeinsame Auswertung validierter Konstrukte (Metaanalysen)“ mit Umfang, Pseudonymisierung, Rechtsgrundlage, Löschung, Speicherdauer und Veröffentlichung; der Betreiber wird über „Datenschutz: Verantwortlich“ benannt. licence.md §4 (und die englische Lesefassung) bittet Forschende, die Auswertung auch in eigenen Datenschutzinformationen zu nennen, mit Verweis auf den Absatz in den Einstellungen; Version 2026-10-06, alle Forschenden bestätigen neu. tests/i18n_rest.json: privacy.html 14 → 16 (Ralf: die Datei ist rein deutsch, der englische Text steht in privacy_en.html).
 Tests: Übersetzung, Glossar, Konten, Kopfzeile.
 
+
 ## Editor: Symbole für Sprachnachricht, IAT und Belohnungsaufschub
 
 In der Elementliste hatten drei Elemente kein Symbol; jetzt Mikrofon (Sprachnachricht), Wort zwischen zwei Pfeilen (IAT) und Uhr mit kleiner und großer Münze (Belohnungsaufschub). Der Beschreibungstext bricht neben dem „+“ um, statt unter ihm weiterzulaufen. Ein Test prüft, dass jede Elementart der Liste ein Symbol hat (Ralf).
 Tests: test_element_icons (1 neu).
+
 
 ## Poweranalyse (PA1 bis PA7)
 
@@ -6051,6 +6107,7 @@ Bericht audit-sicherheit-performance-2026-10-09b.md (Projektablage), ganze App a
 - Datenschutztexte an den Code angeglichen (#865, Wunsch aus dem Thread Datenschutzkonzept): Sicherungen, Zugang zur Administration, Server-Protokolle, weitere Dienste (Transkription, E-Mail, Slack, DFN, Rechenknecht, Web Services, eigener KI-Zugang), Spitzname bei Live-Quiz, andere Kartenserver, Slack auf der Beschwerdeseite. Version der Bedingungen bleibt 2026-10-10.
 - Abschluss (dieser PR): Browserprüfung auf `/verify/` mit Modus „nur Abschlüsse“ wie `seal_verify.py --completed`; Datenschutzseite der Befragung nennt bei der KI-Kodierhilfe den Anbieter allgemein (Zugang der Plattform oder eigener KI-Zugang).
 - Regel für Rechtstexte in CLAUDE.md (Ralf): bei jeder Code-Änderung README, licence.md, Datenschutzseiten, Nutzungsbedingungen und Datenschutzkonzept (Administration > Datenschutz) prüfen, Anpassung im selben PR, im PR nennen oder „Rechtstexte geprüft, keine Änderung nötig“.
+
 
 ## KI-Zugang an allen KI-Funktionen (2026-10-10)
 - Folge zu #860, Ralf: „ja“. Die Zeile „KI: eigener Zugang (Anbieter, Modell)“ bzw. „KI: Zugang der Plattform“ (Makro `ai_access_line`, nur bei aktivem `own_ai_key`) steht jetzt auch an Skalen-Ideen und KI-Skala, „Weitere Items vorschlagen“, Textprüfung (Element und ganzer Fragebogen), Einwilligungstext, Vignetten-KI, Prompt-Prüfung der Conjoint-Bilder, Interview-KI (Entwickeln, Leitfrage ergänzen, Leitfaden prüfen, Definitionen), Live-Assistent, AInstein (Start, Gespräch, Canvas, Skalen, Befragung erstellen) und Blog-KI (Administration).
@@ -7099,6 +7156,7 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Neues „Warum?“ am Transkript: gegenlesen vor der Auswertung (Dresing & Pehl, 2018).
 - docs/glossar.md: Organisationsdesign, Betreuung, Reaktion, Datenfluss.
 
+
 ## 2026-10-22: Volle Testsuite auf Windows und WSL geteilt
 - Ein `--full`-Lauf über alles auf Windows gibt neben den Deploy-Tests rund die Hälfte der übrigen Testdateien an WSL (tests/helpers/wsl_deploy.py), mit so vielen Workern wie auf Windows. Python-Tests laufen dort etwa ein Fünftel schneller (tests/accounts mit zwei Workern: 118 s auf Windows, 94 s in WSL).
 - Die Hälften richten sich nach den Sekunden je Datei in `tests/file_durations.txt`, das `tools/slow_tests.py` nun mitschreibt. Dateien, die Node oder einen Browser brauchen, bleiben auf Windows; was WSL überspringt, läuft am Ende auf Windows nach.
@@ -7678,6 +7736,7 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 - Konstrukt-Katalog (#299): Der Nachtlauf holt ein Release nur noch und legt es als eine wartende Vorschau ab (`construct_sync.sync`, `waiting`); ein Admin der Plattform übernimmt es. Slack-Hinweis einmal je Release.
 - Zweiter Faktor (#301): Admins der Plattform geben den Code auch nach einer ORCID-Anmeldung (`twofactor.orcid_exempt`, Schalter `ADMIN_CODE_AFTER_ORCID`); `python -m app.factor_reset <ORCID iD>` setzt einen verlorenen Faktor auf dem Server zurück.
 - Betrieb (#302, #296): `restart.sh` verlangt auf einem isolierten Server die eigene Datenbankrolle der Teilnahmeseite (`PARTICIPANT_ROLE_OPTIONAL=1` hält einen ohne); das Protokoll fehlgeschlagener Aufrufe in nginx maskiert auch `/signup`, `/joinorg`, `/org/join`, `/api/monitoring` und `/status`; die Rollenabfrage gibt ohne angemeldete Person „keine Rolle“ (ein Interviewer-Link auf „neue Auswertung“ bekam einen Serverfehler statt 404).
+
 
 ## 2026-11-20: Kategoriensystem-Diagramm: Balken und Linien schaltbar, Legende
 
