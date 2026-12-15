@@ -93,4 +93,8 @@
   {% else %}
   <p class="muted small">{{ de_en("Für die Kurven braucht es mindestens zwei konsistente, vollständige Antworten.", "The curves need at least two consistent, complete answers.") }}</p>
   {% endif %}
+  {% for g in e.psm_gg or [] %}
+  {# the comparison itself stands at the Gabor-Granger element (surveys/_gg_psm_results.html, concept E12.6) #}
+  <p class="muted small">{{ term("gg_psm", de_en("Neben Gabor-Granger", "Beside Gabor-Granger")) }}: {% if g.state == "ok" and g.best and g.verdict %}{{ de_en("Der umsatzstärkste Preis von {code} ({p}) liegt", "The price with the highest revenue of {code} ({p}) lies", code=g.code, p=g.fmt(g.best.price)) }} {{ {"inside": de_en("in der akzeptablen Spanne.", "in the acceptable range."), "below": de_en("unter der akzeptablen Spanne.", "below the acceptable range."), "above": de_en("über der akzeptablen Spanne.", "above the acceptable range.")}[g.verdict] }}{% else %}{{ de_en("Element {code} wird neben diesem gezeigt.", "Element {code} is shown beside this one.", code=g.code) }}{% endif %} <a href="#gg-psm-{{ g.code }}">{{ de_en("Zum Vergleich", "To the comparison") }}</a></p>
+  {% endfor %}
 </div>

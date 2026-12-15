@@ -959,6 +959,12 @@ TERMS = {
                       "Umsatz mit dem höheren Preis, zwischen −1 und 0 steigt er.",
                       "ε = −1,6 von 10 € auf 15 €: Die Nachfrage fällt stärker als der Preis steigt.",
                       (("app.items.gabor_granger", "CITATION"),)),
+    "gg_psm": ("", "Gabor-Granger neben Van Westendorp", "Beide Verfahren messen Verschiedenes: Gabor-Granger die "
+               "erklärte Kaufabsicht zu festen Preisen, daraus Nachfrage und Umsatz; Van Westendorp, wie Preise "
+               "wahrgenommen werden, daraus die akzeptable Spanne von PMC bis PME. Auf einer Achse zeigen sie, ob der "
+               "umsatzstärkste Preis in der Spanne liegt. Liegt er darüber, gilt er vielen als zu teuer.",
+               "Höchster Umsatz bei 15 €, Spanne 9 € bis 14 €: Der Preis liegt über der Spanne.",
+               (("app.items.gabor_granger", "CITATION"), ("app.items.psm", "CITATION"))),
     # the penalty-reward contrast analysis (app/prca.py)
     "prca": ("Penalty · Reward", "Penalty-Reward-Kontrastanalyse", "Aus jeder Merkmalsbewertung werden zwei "
              "Dummy-Variablen (0/1): niedrig bewertet (unterste Stufen) und hoch bewertet (oberste Stufen); die mittleren "
@@ -1245,7 +1251,8 @@ SECTIONS = (
     ("Unterschiede und Zusammenhänge", "", ("d", "g", "r", "p", "omega2", "chi2", "cramer_v", "u", "bf10", "tost")),
     ("Datenqualität", "", ("rsi", "speeder", "screen_out", "mahalanobis", "synonyms", "mcar")),
     ("Gewichtung und Versuchsplan", "", ("n_eff", "d_eff")),
-    ("Preis", "", ("psm_points", "gabor_granger", "gg_elasticity", "brand_price", "bp_threshold", "bp_switching")),
+    ("Preis", "", ("psm_points", "gabor_granger", "gg_elasticity", "gg_psm", "brand_price", "bp_threshold",
+                   "bp_switching")),
     ("Produktmerkmale (Kano)", "", ("kano", "kano_category", "kano_cs")),
     ("Penalty-Reward-Kontrastanalyse", "", ("prca", "prca_factor", "prca_limits")),
     # concept "Lernhilfen: fünfte Runde", H2: the choice models and SEM in smaller sections
@@ -1968,6 +1975,12 @@ TERMS_EN = {
                       "cent, between two prices and relative to their means. Below −1 the revenue falls with the "
                       "higher price, between −1 and 0 it rises.",
                       "ε = −1.6 from €10 to €15: the demand falls more than the price rises."),
+    "gg_psm": ("", "Gabor-Granger beside Van Westendorp", "The two methods measure different things: "
+               "Gabor-Granger the stated purchase intention at fixed prices, from which demand and revenue follow; Van "
+               "Westendorp how prices are perceived, from which the acceptable range from PMC to PME follows. On one "
+               "axis they show whether the price with the highest revenue lies in the range. If it lies above, many "
+               "find it too expensive.",
+               "Highest revenue at €15, range €9 to €14: the price lies above the range."),
     "prca": ("Penalty · Reward", "Penalty-reward contrast analysis", "Every attribute rating becomes two dummy "
              "variables (0/1): rated low (lowest steps) and rated high (highest steps); the middle steps are the "
              "reference. A regression of overall satisfaction on all dummies shows per attribute how much lower "

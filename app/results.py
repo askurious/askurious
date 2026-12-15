@@ -28,7 +28,7 @@ import re
 import statistics
 import threading
 
-from app import constructs, efa, export, intervals, listexp, psm_analysis, rrt, scales, storage, units
+from app import constructs, efa, export, intervals, listexp, price_compare, psm_analysis, rrt, scales, storage, units
 from app import rows as row_logic
 from app.items.base import DONT_KNOW_CODE, LEVEL_LABELS, MAX_NUMBER, plain
 from app.lang import de_en
@@ -730,6 +730,7 @@ def _finish(pool):
             lc_view = (entry.get(kind) or {}).get("lc")
             if lc_view and lc_view.get("result"):
                 segments.enrich(entry["item"], lc_view, out["items"], pool.table, out.get("weighting"))
+    _price_pairs(out["items"])
     out["overview"] = overview(pool.person_scores, pool.lang, persons=pool.person_ids)
     # vignettes: means per level and a regression
     out["vignettes"] = vignettes.analysis(survey, pool.table) if pool.only is None and vignettes.nodes(survey) else []
@@ -1145,6 +1146,56 @@ def _psm(pool, el, entry):
 
 def _gabor_granger(pool, el, entry):
     entry["gabor_granger"] = gabor_granger_curves(pool.table, el.item, el.passes, weights=pool.wts)
+
+
+def _same_unit(a, b):
+    """Whether two price elements ask in the same currency, or in the same own unit."""
+    ca, cb = a.config.get("currency") or "", b.config.get("currency") or ""
+    if ca != cb:
+        return False
+    return bool(ca) or (a.text("unit", "de") or "").strip() == (b.text("unit", "de") or "").strip()
+
+
+def _price_pairs(entries):
+    """Gabor-Granger beside Van Westendorp (app/price_compare.py, concept E12.6): each Gabor-Granger element gets the
+    comparison with its Van Westendorp element (entry["gg_psm"]), and that element the list of the Gabor-Granger
+    elements shown beside it (entry["psm_gg"])."""
+    psms = {e["item"].code: e for e in entries if e.get("psm") is not None}
+    for e in entries:
+        if e.get("gabor_granger") is None:
+            continue
+        code = price_compare.pick(e["item"].config.get("psm_item"), list(psms))
+        if code is None:
+            continue
+        other = psms[code]
+        found = price_compare.compare(e["gabor_granger"], other["psm"], _same_unit(e["item"], other["item"]))
+        if found["state"] == "ok":
+            _price_pair_charts(found)
+        found.update(psm_code=code, psm_question=other["question"], gg_code=e["item"].code)
+        e["gg_psm"] = found
+        other.setdefault("psm_gg", []).append({"code": e["item"].code, "question": e["question"],
+                                               "state": found["state"], "verdict": found["verdict"],
+                                               "best": found["best"], "fmt": e["gabor_granger"].get("fmt")})
+
+
+def _price_pair_charts(found):
+    """The demand and revenue charts of a comparison on its shared axis, with the range PMC to PME as a band."""
+    lo, hi = found["axis"]
+    best = found["best"]
+    xs, demand = found["demand"]
+    found["demand_chart"] = psm_analysis.chart(xs, [("demand", demand)], (lo, hi),
+                                               markers={k: found["points"][k] for k in ("OPP", "IPP")})
+    xs, revenue = found["revenue"]
+    top = max(revenue, default=0) or 1
+    found["revenue_chart"] = psm_analysis.chart(xs, [("revenue", revenue)], (lo, hi), y_max=top * 1.1,
+                                                markers={"max. Umsatz": best["price"]} if best else None)
+    band = None
+    if found["band"]:
+        inner = psm_analysis.W - psm_analysis.PAD["l"] - psm_analysis.PAD["r"]
+        x0, x1 = (psm_analysis.PAD["l"] + (v - lo) / (hi - lo or 1) * inner for v in found["band"])
+        band = {"x": x0, "w": x1 - x0}
+    for key in ("demand_chart", "revenue_chart"):
+        found[key]["band"] = band
 
 
 def _brand_price(pool, el, entry):

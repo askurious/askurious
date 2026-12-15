@@ -73,5 +73,14 @@
   <legend>{{ de_en("Auswertung", "Analysis") }}</legend>
   <label>{{ de_en("Stückkosten", "Unit costs") }} <span class="hint">{{ de_en("optional, in derselben Währung; ergibt die Gewinnkurve in den Ergebnissen; jederzeit änderbar", "optional, in the same currency; gives the profit curve in the results; can be changed at any time") }}</span>
     <input name="unit_cost" class="narrow" inputmode="decimal" value="{{ fmt_num(c.get('unit_cost')) }}" placeholder="{{ de_en('keine', 'none') }}"></label>
+  {% set psms = kind.psm_choices(item) %}
+  {% if psms %}
+  <label>{{ de_en("Neben Van Westendorp zeigen", "Show beside Van Westendorp") }} <span class="hint">{{ de_en("Nachfrage und Umsatz auf derselben Preisachse wie die akzeptable Preisspanne; jederzeit änderbar", "demand and revenue on the same price axis as the acceptable price range; can be changed at any time") }}</span>
+    <select name="psm_item">
+      <option value="" {% if not c.get('psm_item') %}selected{% endif %}>{{ de_en("automatisch: {code}", "automatic: {code}", code=psms[0][0]) }}</option>
+      {% for code, question in psms %}<option value="{{ code }}" {% if c.get('psm_item') == code %}selected{% endif %}>{{ code }}{% if question %} · {{ question }}{% endif %}</option>{% endfor %}
+      <option value="none" {% if c.get('psm_item') == 'none' %}selected{% endif %}>{{ de_en("nicht zeigen", "do not show") }}</option>
+    </select></label>
+  {% endif %}
   <p class="muted small">{{ de_en("Direkte Kauffragen überschätzen die Kaufbereitschaft: Angaben kosten nichts. Die Höhe der Kurve ist daher eine Obergrenze; aussagekräftiger ist ihr Verlauf über die Preise.", "Direct purchase questions overestimate the willingness to buy: stating costs nothing. The level of the curve is therefore an upper bound; its course over the prices says more.") }}</p>
 </fieldset>
