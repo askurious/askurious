@@ -14,6 +14,11 @@ Groups with fewer than MIN_GROUP answers take no part in the test and are named 
 two large groups stays one when further small groups have answers (I-4). Where Cochran's rule warns, the verdict and
 the sentence take the exact p (Fisher's exact test for 2 x 2, a Monte Carlo permutation test for larger tables, I-3).
 Whenever no test comes about, a note says why.
+
+Beside a t test of two groups and Pearson's r: the Bayes factor BF10 (app/evidence.py; JZS prior, Rouder et al., 2009;
+correlation after Ly, Verhagen & Wagenmakers, 2016) and, where the study plan names an effect size, the equivalence
+test against it as the smallest effect size of interest (TOST, Lakens, 2017). Rank tests, χ² and Welch's ANOVA get
+neither: there is no default Bayes factor of that form here, and none is guessed.
 """
 import statistics
 from collections.abc import Iterable, Mapping, Sequence
@@ -21,8 +26,8 @@ from typing import Any
 
 from markupsafe import Markup, escape
 
+from app import evidence, scales, study_plan, units
 from app import group_tests as gt
-from app import scales, study_plan, units
 from app.compare import MIN_GROUP
 from app.items.base import plain
 from app.lang import de_en, english
@@ -34,8 +39,9 @@ Groups = dict[str, list[Any]]  # answers per group
 Test = Result | None  # what a test of app/group_tests.py returns
 
 ALPHA = 0.05
-VERSION = 6  # of what a result holds; the results page keeps them under it (2: with "sensitivity", PA2; 3: "why", W14;
-# 4: ordinal answers in the order of their options, "median_text", audit 2026-10-12, S-2; 5: no test in a diary study, C4)
+VERSION = 7  # of what a result holds; the results page keeps them under it (2: with "sensitivity", PA2; 3: "why", W14;
+# 4: ordinal answers in the order of their options, "median_text", audit 2026-10-12, S-2; 5: no test in a diary study, C4;
+# 7: "bayes" and "tost", E3 2026-12-15)
 SMALL_GROUP = 30  # below this per group the normal approximation of a t-test is a matter of trust: the robust test too
 PERFECT = 0.9999  # |r| or ω² above this: shown as "Zuordnung prüfen", not as a result (UI/UX audit 2026-10-05, V2)
 
@@ -310,9 +316,94 @@ def evaluate_one(survey: Any, h: Hyp, table: Table, lang: str = "de") -> Result:
     """The result of one hypothesis (h of the plan) on the export rows `table`; the sentence in `lang`. With a test,
     "sensitivity" says what effect the test could find with these data (PA2, concept poweranalyse-konzept.md)."""
     out = _evaluate_one(survey, h, table, lang)
+    raw = out.pop("_raw", None)  # the data of a t test or a correlation, for the equivalence test; not kept
     if out.get("sizes") and out.get("p") is not None:
         out["sensitivity"] = sensitivity(survey, h, out, lang)
+        if raw is not None and survey is not None:
+            tost = equivalence(survey, h, raw, lang)
+            if tost:
+                out["tost"] = tost
     return out
+
+
+# --- Bayes factor and equivalence test (app/evidence.py) ------------------------------------------------------------
+
+
+def _bf_text(bf: float, lang: str) -> str:
+    """BF10 with two decimals; beyond 1000 and below 0.01 only the bound (more digits say nothing there)."""
+    if bf >= 1000:
+        return "> " + units.number(1000, 0, lang)
+    if bf < 0.01:
+        return "< " + _de_lang(0.01, 2, lang)
+    return "= " + _de_lang(bf, 2, lang)
+
+
+def bayes(bf: float | None, kind: str, lang: str) -> Result | None:
+    """{"bf10", "sentence", "text"} of a Bayes factor of a t test (kind "t") or a correlation ("r"); None without one."""
+    if bf is None or not bf > 0:
+        return None
+    en = lang == "en"
+    shown = _bf_text(bf, lang)
+    if kind == "t":
+        prior = ("JZS prior, Cauchy with r = √2/2 (Rouder et al., 2009); Student's t, equal variances" if en else
+                 "JZS-Priori, Cauchy mit r = √2/2 (Rouder et al., 2009); Student-t, gleiche Varianzen")
+        effect = ("a difference" if en else "einem Unterschied", "none" if en else "ohne")
+    else:
+        prior = ("uniform prior on ρ (Ly, Verhagen & Wagenmakers, 2016)" if en else
+                 "gleichverteilte Priori für ρ (Ly, Verhagen & Wagenmakers, 2016)")
+        effect = ("a relation" if en else "einem Zusammenhang", "none" if en else "ohne")
+    ratio = bf if bf >= 1 else 1 / bf
+    times = "> " + units.number(1000, 0, lang) if ratio >= 1000 else _de_lang(ratio, 1, lang)
+    if bf >= 1:
+        reading = (f"the data are {times} times as likely under {effect[0]} as under none." if en else
+                   f"Die Daten sind unter {effect[0]} {times}-mal so wahrscheinlich wie {effect[1]}.")
+    else:
+        reading = (f"the data are {times} times as likely under none as under {effect[0]}." if en else
+                   f"Die Daten sind {effect[1]} {times}-mal so wahrscheinlich wie unter {effect[0]}.")
+    return {"bf10": bf, "sentence": f"BF<sub>10</sub> {shown}", "text": f"{shown} ({prior}): {reading}"}
+
+
+def equivalence(survey: Any, h: Hyp, raw: tuple[Any, ...], lang: str = "de") -> Result | None:
+    """The equivalence test (TOST, Lakens, 2017) against the effect size of the study plan as the smallest effect of
+    interest: {"p", "equivalent", "bound", "sentence", "text"}; None when the plan names no effect of this measure."""
+    from app import power
+
+    kind = raw[0]
+    planned = h.get("effect")
+    if planned is None or not power.valid_effect(kind, abs(float(planned))):
+        return None
+    if power.measure(study_plan.power_of(survey, h)["analysis"]) != power.measure(kind):
+        return None
+    fmt = _Fmt(lang)
+    bound = abs(float(planned))
+    if kind == "t":
+        t = evidence.tost_two_groups(raw[1], raw[2], bound)
+        if t is None:
+            return None
+        limits = f"δ* = ±{fmt.de(bound)}"
+        stat = f"t({fmt.de(t['df'], 1)}) = {fmt.de(t['t'])}"
+    else:
+        if not 0 < bound < 1:
+            return None
+        t = evidence.tost_correlation(raw[1], raw[2], bound)
+        if t is None:
+            return None
+        limits = f"r = ±{fmt.b(bound)}"
+        stat = f"z = {fmt.de(t['z'])}"
+    p, en = t["p"], lang == "en"
+    ok = p < ALPHA
+    sentence = f"TOST ({limits}): {stat}, {fmt.p(p)}"
+    head = (f"equivalence test against the smallest effect size of interest of the research plan, {limits} "
+            f"(Lakens, 2017): {stat}, {fmt.p(p)}. " if en else
+            f"Äquivalenztest gegen die kleinste interessierende Effektgröße des Studienplans, {limits} "
+            f"(Lakens, 2017): {stat}, {fmt.p(p)}. ")
+    if ok:
+        tail = ("Equivalent: the effect is significantly smaller than this bound." if en else
+                "Äquivalent: Der Effekt ist signifikant kleiner als diese Grenze.")
+    else:
+        tail = ("Equivalence not shown: an effect of this size is compatible with the data." if en else
+                "Äquivalenz nicht gezeigt: Ein Effekt dieser Größe ist mit den Daten vereinbar.")
+    return {"p": p, "equivalent": ok, "bound": bound, "sentence": sentence, "text": head + tail}
 
 
 def sensitivity(survey: Any, h: Hyp, out: Result, lang: str = "de") -> Result:
@@ -618,6 +709,11 @@ def _correlation(survey: Any, h: Hyp, table: Table, out: Result, lang: str, xs: 
         out.update(tested=a, sizes=n)
         sym = "r" if a == "r" else "r<sub>s</sub>"
         out["sentence"] = f"{sym}({n - 2}) = {fmt.b(r)}, {fmt.p(p)}"
+        if a == "r":  # no default Bayes factor or equivalence test of the rank correlation here
+            out["bayes"] = bayes(evidence.correlation_bf10(r, n), "r", lang)
+            if out["bayes"]:
+                out["sentence"] += ", " + out["bayes"]["sentence"]
+            out["_raw"] = ("r", r, n)
     if a == "rho" and r is not None:
         out["rank_p"] = exact
         out["notes"].append(_rank_p_note(exact))
@@ -754,6 +850,11 @@ def _welch(out: Result, fmt: _Fmt, numeric: Groups, keys: Sequence[str], labels:
     out.update(n=t["n"], p=t["p"], effect=("δ*", t["d"]), verdict=_verdict(t["p"], sign, out["direction"]),
                tested="t", sizes=[len(x), len(y)])
     out["sentence"] = f"t({fmt.de(t['df'], 1)}) = {fmt.de(t['t'])}, {fmt.p(t['p'])}, δ* = {fmt.de(t['d'])}"
+    student = evidence.student_t(x, y)
+    out["bayes"] = bayes(evidence.jzs_bf10(student, len(x), len(y)) if student is not None else None, "t", fmt.lang)
+    if out["bayes"]:
+        out["sentence"] += ", " + out["bayes"]["sentence"]
+    out["_raw"] = ("t", x, y)
     out["notes"].append(de_en("Welch-Test: Verlangt keine gleichen Varianzen. „A“ ist „{a}“.",
                               "Welch's test: does not require equal variances. “A” is “{a}”.",
                               a=labels.get(keys[0], keys[0])))
@@ -828,6 +929,12 @@ def sources(hyps: Iterable[Result] | None) -> list[tuple[str, list[str]]]:
         out.append((de_en("Ergebnisse je Hypothese: Monte-Carlo-Permutationstest bei kleinen erwarteten Häufigkeiten",
                           "Results per hypothesis: Monte Carlo permutation test with small expected frequencies"),
                     [compare.HOPE, compare.AGRESTI]))
+    if any(h.get("bayes") for h in hyps or []):
+        out.append((de_en("Ergebnisse je Hypothese: Bayes-Faktor", "Results per hypothesis: Bayes factor"),
+                    [evidence.ROUDER_2009, evidence.LY_2016]))
+    if any(h.get("tost") for h in hyps or []):
+        out.append((de_en("Ergebnisse je Hypothese: Äquivalenztest", "Results per hypothesis: equivalence test"),
+                    [evidence.LAKENS_2017]))
     if any(h.get("rank_p") for h in hyps or []):
         out.append((de_en("Ergebnisse je Hypothese: p der Rangkorrelation nach Spearman ohne Bindungen",
                           "Results per hypothesis: p of Spearman's rank correlation without ties"), SPEARMAN_SOURCES))
