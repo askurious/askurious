@@ -70,6 +70,10 @@ def test_field_counts_quotas_and_small_numbers(app, client, survey):
     assert field["quotas"] == []
     api_field = app.test_client().get("/api/v1/surveys/1/field", headers={"Authorization": f"Bearer {token}"}).get_json()
     assert api_field["stopped_on_page"] == field["stopped_on_page"]                   # the same function
+    # the parts of the timeline (Ralf 2026-12-15): all eight active ones began on 2 November, no page since: abandoned
+    assert field["parts"] == {"completed": 0, "running": 0, "abandoned": 8,
+                              "ended": {"screenout": 0, "quotafull": 0, "excluded": 0, "declined": 0}}
+    assert api_field["parts"] == field["parts"]
 
 
 def test_changes_per_survey_are_limited(app, client, survey):

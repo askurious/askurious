@@ -100,3 +100,38 @@ def test_one_rule_for_abandoned():
     assert Response.abandoned(Response.ACTIVE, now - timedelta(hours=30), None, now)
     assert not Response.abandoned(Response.SCREENOUT, now - timedelta(days=3), None, now)
     assert timeline.kind_of(Response.DECLINED, now, None, now) == "ended"
+
+
+def test_field_parts_say_small_numbers_as_under_five(app, survey):
+    """get_field and /api/v1/…/field: the parts of the timeline, each number under five as "< 5"."""
+    from datetime import timedelta
+
+    from app import api_queries
+    from app.models import Response, utcnow
+
+    now = utcnow()
+    with app.app_context():
+        for status, last in [(Response.ACTIVE, now - timedelta(minutes=3))] * 6 + [(Response.SCREENOUT, None)]:
+            db.session.add(Response(survey_id=1, source="real", status=status, started_at=now - timedelta(minutes=9),
+                                    last_active_at=last))
+        db.session.commit()
+        parts = api_queries.parts(db.session.get(Survey, 1))
+    assert parts["running"] == 6 and parts["abandoned"] == 0 and parts["ended"]["screenout"] == "< 5"
+
+
+def test_admin_chart_over_time_has_the_parts_of_the_timeline(app):
+    """Administration > Befragungen: the bars over time in the four parts and looks of the timeline (Ralf 2026-12-15)."""
+    from datetime import datetime
+
+    from app.admin import stats
+
+    t = datetime(2026, 12, 15, 10, 0)
+    data = {"window": {"step": "day"}, "buckets": [
+        {"start": t, "end": t, "done": 7, "running": 6, "abandoned": 5, "ended": 2}]}
+    with app.test_request_context():
+        svg = str(stats.chart(data))
+    for cls in ("tl-bar", "tl-bar-running", "tl-bar-other", "tl-bar-ended"):
+        assert f'class="{cls}"' in svg
+    assert 'id="tl-dots"' in svg and 'id="tl-hatch"' in svg
+    assert "7 abgeschlossen, 6 läuft noch, 5 abgebrochen, &lt; 5 vom Ablauf beendet" in svg
+    assert "abgebrochen (24 Std. ohne neue Seite)" in svg

@@ -66,7 +66,10 @@ def codebook(survey_id):
 
 
 @bp.get("/surveys/<sid:survey_id>/field")
-@doc("surveys", "surveys:read", "Der Stand der Datenerhebung in Zahlen", "The state of fieldwork in numbers", (SURVEY_ID,),
+@doc("surveys", "surveys:read", "Der Stand der Datenerhebung in Zahlen, die echten Teilnahmen auch in den Teilen des "
+     "Zeitverlaufs (`parts`: abgeschlossen, läuft noch, abgebrochen, vom Ablauf beendet)", "The state of fieldwork in "
+     "numbers, the real participations also in the parts of the timeline (`parts`: completed, running, abandoned, ended "
+     "by the flow)", (SURVEY_ID,),
      mcp=Mcp("get_field", "Feldstand lesen", "Read fieldwork state"))
 def field(survey_id):
     return _send_back(jsonify(api_queries.field(api.survey(survey_id))))

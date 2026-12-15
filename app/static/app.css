@@ -1486,21 +1486,21 @@ main.tabpage { max-width: none; margin: 0; padding: 0 0 40px; }
 
 /* Export page: timeline */
 .timeline-svg { display: block; width: 100%; height: auto; margin: 10px 0 6px; overflow: visible; }
-.timeline-svg .tl-bar, .tl-key.tl-bar { fill: var(--accent); background: var(--accent); }
+:is(.timeline-svg, .aic-chart) .tl-bar, .tl-key.tl-bar { fill: var(--accent); background: var(--accent); }
 /* not completed: hatched accent, draft: a light band with a dark edge; both at least 3:1 to the surface (V76) */
-.timeline-svg .tl-bar-other { fill: url(#tl-hatch); stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+:is(.timeline-svg, .aic-chart) .tl-bar-other { fill: url(#tl-hatch); stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .tl-key.tl-bar-other { background: repeating-linear-gradient(45deg, var(--accent) 0 1.5px, var(--surface) 1.5px 4px); box-shadow: inset 0 0 0 1px var(--accent); }
 /* still running: a light accent fill with an accent edge (3:1 by the edge) */
-.timeline-svg .tl-bar-running { fill: color-mix(in srgb, var(--accent) 22%, var(--surface)); stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+:is(.timeline-svg, .aic-chart) .tl-bar-running { fill: color-mix(in srgb, var(--accent) 22%, var(--surface)); stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .tl-key.tl-bar-running { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); box-shadow: inset 0 0 0 1px var(--accent); }
 /* ended by the flow: grey-blue dots with a grey-blue edge, in the blue family of the participations and apart from
    the dark grey of the phase "geschlossen" below (Ralf 2026-12-15) */
-.timeline-svg .tl-bar-ended { fill: url(#tl-dots); stroke: color-mix(in srgb, var(--accent) 45%, var(--muted)); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.timeline-svg .tl-dots-ground { fill: var(--surface-2); }
-.timeline-svg .tl-dots-dot { fill: color-mix(in srgb, var(--accent) 45%, var(--muted)); }
+:is(.timeline-svg, .aic-chart) .tl-bar-ended { fill: url(#tl-dots); stroke: color-mix(in srgb, var(--accent) 45%, var(--muted)); stroke-width: 1; vector-effect: non-scaling-stroke; }
+:is(.timeline-svg, .aic-chart) .tl-dots-ground { fill: var(--surface-2); }
+:is(.timeline-svg, .aic-chart) .tl-dots-dot { fill: color-mix(in srgb, var(--accent) 45%, var(--muted)); }
 .tl-key.tl-bar-ended { background: radial-gradient(circle, color-mix(in srgb, var(--accent) 45%, var(--muted)) 0 1px, transparent 1.5px) 0 0 / 4px 4px, var(--surface-2); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--muted)); }
-.timeline-svg .tl-hatch-ground { fill: var(--surface); }
-.timeline-svg .tl-hatch-line { stroke: var(--accent); stroke-width: 2; }
+:is(.timeline-svg, .aic-chart) .tl-hatch-ground { fill: var(--surface); }
+:is(.timeline-svg, .aic-chart) .tl-hatch-line { stroke: var(--accent); stroke-width: 2; }
 .timeline-svg .tl-draft { fill: var(--surface-3); stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .tl-key.tl-draft { background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--muted); }
 .timeline-svg .tl-tick { stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -2676,7 +2676,6 @@ td[data-mq-kind="text"] .mq-options { display: none; }
 .adash-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
 @media (max-width: 900px) { .adash-grid { grid-template-columns: minmax(0, 1fr); } }
 .adash-done { fill: var(--accent); background: var(--accent); }
-.adash-open { fill: color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 35%, transparent); }
 .adash-other { background: color-mix(in srgb, var(--accent) 60%, transparent); }
 .adash-bars { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 6px 12px; align-items: center; }
 .adash-track { display: block; height: 14px; }
