@@ -9036,3 +9036,9 @@ Tests: tests/test_boards.py, tests/test_review_small_dashboards.py, tests/test_g
 
 ## 2026-12-15: nginx 1.30.9 (Sicherheitsupdate)
 - nginx-Image von 1.30.7 auf 1.30.9-alpine angehoben (Digest gepinnt). 1.30.8 und 1.30.9 schließen u. a. CVE-2026-141128 (Absturz bei TLS-1.3-Keepalive) und CVE-2026-137663 (Use-after-free beim Verwerfen des Request-Bodys), die unsere Konfiguration (TLS 1.3, Keepalive, frühe 4xx-Antworten) treffen; die übrigen (HTTP/3, mp4, ssl_early_data, underscores_in_headers, $document_root) nutzen wir nicht.
+
+## 2026-12-15: Einwilligung: Wesentliches offen, Einzelheiten am Ende
+- Mit dem Häkchen „Gestufte Darstellung“ (bisher „Ergänzende Abschnitte zum Aufklappen“, Schlüssel fold_sections unverändert) steht bis „Kontakt“ alles offen, was für die Entscheidung nötig ist; erst danach folgen zum Aufklappen „Was zusätzlich erfasst wird“ und „Getrennte Angaben“ (E1, E9; Leitlinien WP260 zur ersten Ebene).
+- Ethikvotum als Satz bei „Worum geht es?“, Vergütung bei „Ablauf und Dauer“, gleiche Fragen bei „Verwendung der Daten“ (E2–E4); Widerruf und die Sätze zum Löschen in einem Absatz „Widerruf und Löschen“ (E8).
+- Der Absatz zur Anonymität nennt in einer Zeile alles zusätzlich Erfasste (E5), „Verantwortlich“ den Verantwortlichen im Sinne der DSGVO aus den Einstellungen oder der Installation (E7), „Datenschutzseite dieser Befragung“ ist ein Link in neuem Tab (E6).
+- Nur die Teilnahmeseite ändert sich (Consent.page_body, folded_body); gespeicherter Text, zugestimmter Wortlaut, Druck und Exporte bleiben. Datenschutzkonzept (Maßnahmen) und Handbuch nachgezogen.

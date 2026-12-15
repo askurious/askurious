@@ -5,6 +5,8 @@ Voluntariness and anonymity are always stated, because the tool guarantees them
 """
 import re
 
+from markupsafe import Markup, escape
+
 from app.digits import is_whole
 from app.emails import MAX_LENGTH as MAX_EMAIL
 from app.emails import is_email
@@ -22,6 +24,7 @@ from app.items.base import (  # rules for survey files, see base.py
     r_list,
     r_maybe,
     r_text,
+    rich,
     whole,
 )
 from app.lang import Both, de_en, english
@@ -548,13 +551,61 @@ FORMER_TEXTS = {
 ERASE_WORDS = ("löschcode", "lösch-code", "code zum löschen", "deletion code", "code to delete")
 
 
-FOLD = "fold_sections"  # config: the participant page folds the supplementary sections (Ralf 2026-12-14)
-FOLDED_HEADS = (("**Gleiche Fragen in mehreren Befragungen**", "**The same questions in several surveys**"),
-                ("**Ethische Prüfung**", "**Ethics review**"), ("**Vergütung**", "**Compensation**"),
-                ("**Getrennte Angaben**", "**Separate details**"))
+FOLD = "fold_sections"  # config: the participant page shows the core open and folds the rest at its end (folded_body)
+# Ralf 2026-12-14/15 (layered notice, WP260 of the Art. 29 group, taken over by the EDPB): everything needed to decide
+# stays in view up to "Kontakt"; only the details of what is also recorded and the separate details fold, after it.
+# A one-sentence paragraph joins an open one instead of folding: (paragraph, the paragraphs it joins, in their order)
+JOINED = ((("**Ethische Prüfung**", "**Ethics review**"), (("**Worum geht es?**", "**What is this study about?**"),)),
+          (("**Vergütung**", "**Compensation**"), (("**Ablauf und Dauer**", "**Procedure and duration**"),)),
+          (("**Gleiche Fragen in mehreren Befragungen**", "**The same questions in several surveys**"),
+           (("**Verwendung der Daten**", "**Use of the data**"), ("**Open Data**", "**Open data**"))))
+FOLDED_HEADS = (("**Getrennte Angaben**", "**Separate details**"),)
 PRIVACY_HEADS = (("**Anonymität und Datenschutz**", "**Anonymity and data protection**"),
                  ("**Pseudonymität und Datenschutz**", "**Pseudonymity and data protection**"))
+USE_HEADS = (("**Verwendung der Daten**", "**Use of the data**"), ("**Open Data**", "**Open data**"))
+RIGHTS_HEADS = (("**Datenverarbeitung und Ihre Rechte**", "**Data processing and your rights**"),)
+RESPONSIBLE_HEADS = (("**Verantwortlich**", "**Responsible**"), ("**Kontakt**", "**Contact**"))
+WITHDRAW_HEAD = ("**Widerruf und Löschen**", "**Withdrawal and deletion**")
 RECORDED_HEAD = ("Was zusätzlich erfasst wird", "What else we record")
+# the open line in the paragraph on anonymity that names what the folded section tells in detail (E5): one phrase per
+# key of Consent.recorded, in its order
+RECORDED_LINE = ("Außer Ihren Antworten erfassen wir {items}; Einzelheiten stehen am Ende unter „{head}“.",
+                 "Besides your answers we record {items}; the details are at the end under “{head}”.")
+RECORDED_WORDS = {
+    "technical": ("Gerät und Browser in groben Klassen", "device and browser in coarse classes"),
+    "page_times": ("die Zeit je Seite", "the time per page"),
+    "block_load": ("eine kurze Zwischenspeicherung Ihrer Antworten in diesem Tab",
+                   "a brief copy of your answers in this browser tab"),
+    "media_playback": ("wie Sie Video oder Ton abspielen", "how you play the video or audio"),
+    "focus_paste": ("wie oft Sie Fenster oder Tab wechseln und Text einfügen",
+                    "how often you switch window or tab and paste text"),
+    "focus_inputs": ("die Zahl der Eingaben in Textfeldern", "the number of inputs in text fields"),
+    "automation_check": ("eine für Menschen unsichtbare Prüfung auf automatisch ausgefüllte Antworten",
+                         "a check, invisible to people, for automatically filled-in answers"),
+    "repeat_marker": ("ein Cookie gegen doppelte Teilnahme ({days} Tage)", "a cookie against taking part twice ({days} days)"),
+    "ip_region": ("Land und Bundesland aus Ihrer IP-Adresse, nicht die Adresse selbst",
+                  "country and federal state from your IP address, not the address itself"),
+    "display_mode": ("ob Sie die helle oder dunkle Darstellung sahen", "whether you saw the light or dark display"),
+}
+# the sentences of the standard text on deleting (shown_body swaps the first two): with WITHDRAWAL they make the
+# paragraph "Widerruf und Löschen" of the participant page (E8)
+DELETE_CODE = ("Sie können Ihre Antworten nachträglich selbst löschen: Am Ende der Befragung erhalten Sie dafür "
+               "einen Löschcode, der nur Ihnen angezeigt wird; eingelöst wird er auf der Datenschutzseite dieser "
+               "Befragung. Ohne diesen Code lassen sich Ihre Antworten nicht mehr Ihnen zuordnen. Was bis dahin "
+               "ausgewertet oder veröffentlicht wurde, lässt sich nicht zurückholen.", "You can delete your answers "
+               "yourself later: at the end of the survey you are given a deletion code for this, shown to you only; you "
+               "use it on the privacy page of this survey. Without this code your answers can no longer be linked to "
+               "you. What has been analysed or published by then cannot be taken back.")
+DELETE_BROWSER = ("In dem Browser, in dem Sie teilnehmen, können Sie Ihre Antworten bis 15 Minuten nach der "
+                  "Teilnahme über die Datenschutzseite dieser Befragung selbst löschen. Danach lassen sie sich "
+                  "Ihnen nicht mehr zuordnen und deshalb nicht mehr einzeln löschen.", "In the browser you take "
+                  "part with, you can delete your answers yourself on the privacy page of this survey for up to "
+                  "15 minutes after taking part. After that they can no longer be linked to you and therefore cannot "
+                  "be deleted individually.")
+DIARY_LEAVE = ("In der App können Sie die Studie jederzeit verlassen und alle Ihre Antworten löschen.",
+               "In the app you can leave the study at any time and delete all your answers.")
+# the words of the standard text that become the link to the privacy page of the survey (E6)
+PRIVACY_PAGE = ("Datenschutzseite dieser Befragung", "privacy page of this survey")
 _HEAD = re.compile(r"\*\*(.+?)\*\*[ \t]*\n?")
 
 
@@ -565,6 +616,78 @@ def _label(head):
 
 def _fold(summary, text):
     return f"<details>\n<summary>{summary}</summary>\n\n{text.strip()}\n\n</details>"
+
+
+def _labels(lang, heads):
+    return {_label(tr(lang, *h)) for h in heads}
+
+
+def _head_of(part):
+    """The heading of a paragraph and the text after it: ("Vergütung", "Für die …"), or ("", part)."""
+    m = _HEAD.match(part.lstrip())
+    return (_label(m.group(1)), part.lstrip()[m.end():]) if m else ("", part)
+
+
+def _find(parts, labels):
+    """The index of the first paragraph whose heading is one of `labels`, in the order of `labels`, or None."""
+    for label in labels:
+        at = next((n for n, p in enumerate(parts) if _head_of(p)[0] == label), None)
+        if at is not None:
+            return at
+    return None
+
+
+def _append(part, text):
+    return part.rstrip() + " " + " ".join(text.split())
+
+
+def _without(part, sentences):
+    for s in sentences:
+        part = part.replace(" " + s, "").replace(s, "")
+    return part
+
+
+def _join_short(lang, parts):
+    """E2-E4: ethics, compensation and the same questions as sentences of the open paragraph they belong to; one
+    whose paragraph is missing stays where it is, open."""
+    for head, targets in JOINED:
+        at = _find(parts, [_label(tr(lang, *head))])
+        to = _find(parts, [_label(tr(lang, *t)) for t in targets])
+        rest = _head_of(parts[at])[1].strip() if at is not None else ""
+        if at is None or to is None or not rest:
+            continue
+        parts[to] = _append(parts[to], rest)
+        del parts[at]
+    return parts
+
+
+def _fold_heads(lang, parts):
+    """The paragraphs of FOLDED_HEADS out of the text, as sections to unfold for its end."""
+    folded, kept = [], []
+    labels = _labels(lang, FOLDED_HEADS)
+    for part in parts:
+        label, rest = _head_of(part)
+        if label in labels and rest.strip():
+            folded.append(_fold(label, rest))
+        else:
+            kept.append(part)
+    return kept, folded
+
+
+def _list_words(lang, words):
+    """"a, b und c" in `lang` (Chinese 、 and 和, Arabic ، and و)."""
+    comma = "、" if lang == "zh-Hans" else "، " if lang == "ar" else ", "
+    if len(words) < 2:
+        return "".join(words)
+    last = "和" if lang == "zh-Hans" else tr(lang, " und ", " and ")
+    return comma.join(words[:-1]) + last + words[-1]
+
+
+def _like(source, head, text, lang):
+    """A paragraph `head` + `text` in the style of `source`: "**Label**" + line break, or compact "**Label:** text"."""
+    part = head + "\n" + text
+    full = re.match(r"\s*\*\*[^*]+\*\*\n", source)
+    return part if full else _compact(part, lang)
 
 
 def _has_media(survey):
@@ -1276,8 +1399,7 @@ class Consent(ItemType):
                           "researchers can analyse changes over time; they are therefore pseudonymous. For each answer we "
                           "store when you were asked, when your phone showed the question, when you answered, when your "
                           "answer reached us, and the time zone of your phone. The app needs no account and sends no device identifier. The study consent explains which personal data the questions collect. We store no IP addresses."),
-                       tr(lang, "In der App können Sie die Studie jederzeit verlassen und alle Ihre Antworten löschen.",
-                          "In the app you can leave the study at any time and delete all your answers.")]
+                       tr(lang, *DIARY_LEAVE)]
             if diary.get("invite_only"):  # personal codes (diary.join_settings): the code is linked to the person
                 privacy.insert(2, tr(
                     lang, "Sie nehmen mit einem persönlichen Code teil. Wir speichern, welcher Code zu Ihrer Teilnahme "
@@ -1290,23 +1412,11 @@ class Consent(ItemType):
         else:
             privacy = [tr(lang, "**Anonymität und Datenschutz**", "**Anonymity and data protection**"),
                        anonymous_sentence(lang),
-                       "" if f.get("deletion_code") else tr(
-                           lang, "In dem Browser, in dem Sie teilnehmen, können Sie Ihre Antworten bis 15 Minuten nach der "
-                           "Teilnahme über die Datenschutzseite dieser Befragung selbst löschen. Danach lassen sie sich "
-                           "Ihnen nicht mehr zuordnen und deshalb nicht mehr einzeln löschen.", "In the browser you take "
-                           "part with, you can delete your answers yourself on the privacy page of this survey for up to "
-                           "15 minutes after taking part. After that they can no longer be linked to you and therefore cannot "
-                           "be deleted individually.")]
+                       "" if f.get("deletion_code") else tr(lang, *DELETE_BROWSER)]
         survey = item.survey
         rec = self.recorded(survey, lang, f)
         privacy += [
-            tr(lang, "Sie können Ihre Antworten nachträglich selbst löschen: Am Ende der Befragung erhalten Sie dafür "
-               "einen Löschcode, der nur Ihnen angezeigt wird; eingelöst wird er auf der Datenschutzseite dieser "
-               "Befragung. Ohne diesen Code lassen sich Ihre Antworten nicht mehr Ihnen zuordnen. Was bis dahin "
-               "ausgewertet oder veröffentlicht wurde, lässt sich nicht zurückholen.", "You can delete your answers "
-               "yourself later: at the end of the survey you are given a deletion code for this, shown to you only; you "
-               "use it on the privacy page of this survey. Without this code your answers can no longer be linked to "
-               "you. What has been analysed or published by then cannot be taken back.") if f.get("deletion_code") else "",
+            tr(lang, *DELETE_CODE) if f.get("deletion_code") else "",
             # the link at the foot of every page from the first stored page on (Ralf 2026-11-12)
             tr(lang, *EARLY_CODE) if f.get("deletion_code") else "",
             _retention(survey, lang, f["stored_panel_ids"]) if f.get("retention") else "",
@@ -1406,34 +1516,83 @@ class Consent(ItemType):
                 parts.append(para(tr(lang, "**Kontakt**", "**Contact**"), ask))
         return "\n\n".join(parts)
 
-    def folded_body(self, item, lang):
-        """shown_body as the participant page shows it: with the tick FOLD the supplementary paragraphs of the standard
-        text (FOLDED_HEADS) become sections to unfold, and the sentences on what is recorded beyond the answers
-        (recorded) leave the paragraph on anonymity for a section of their own after it. Who runs the study, what the
-        data are for, anonymity, deleting, the rights and the contact stay in view (Art. 12 GDPR; Ralf 2026-12-14). Only
-        the page folds: the stored text, the wording agreed to, printing and every export stay as they are. A text with
-        sections of its own (<details>) is left as written."""
+    def folded_body(self, item, lang, controller=""):
+        """shown_body as the participant page shows it. With the tick FOLD a layered notice (Art. 12 GDPR; WP260 of
+        the Art. 29 group; Ralf 2026-12-14/15): everything needed to decide stays in view up to "Kontakt", and only
+        the details of what is recorded beyond the answers and the separate details follow as sections to unfold.
+        Ethics, compensation and the same questions join the open paragraph they belong to (E2-E4); the paragraph on
+        anonymity names in one line what the folded section details (E5); withdrawal and deleting stand together
+        (E8); `controller`, a sentence on the controller under the GDPR (controller_sentence), joins "Verantwortlich"
+        (E7). Only the page changes: the stored text, the wording agreed to, printing and every export stay as they
+        are. A text with sections of its own (<details>) is left as written."""
         body = self.shown_body(item, lang)
         if not (item.config or {}).get(FOLD) or not body.strip() or _LEGAL.search(body):
             return body
-        folded = {_label(tr(lang, *h)) for h in FOLDED_HEADS}
-        privacy = {_label(tr(lang, *h)) for h in PRIVACY_HEADS}
-        recorded = [s for s in self.recorded(item.survey, lang, self.facts(item, lang)).values() if s]
-        out = []
-        for part in body.split("\n\n"):
-            m = _HEAD.match(part.lstrip())
-            label = _label(m.group(1)) if m else ""
-            rest = part.lstrip()[m.end():] if m else ""
-            if label in folded and rest.strip():
-                out.append(_fold(label, rest))
-                continue
-            moved = [s for s in recorded if s in part] if label in privacy else []
-            for s in moved:
-                part = part.replace(" " + s, "").replace(s, "")
-            out.append(part)
-            if moved:
-                out.append(_fold(tr(lang, *RECORDED_HEAD), " ".join(moved)))
-        return "\n\n".join(out)
+        parts = _join_short(lang, body.split("\n\n"))
+        parts, recorded = self._fold_recorded(item, lang, parts)
+        parts = self._withdrawal_together(lang, parts)
+        parts, folded = _fold_heads(lang, parts)
+        at = _find(parts, [_label(tr(lang, *h)) for h in RESPONSIBLE_HEADS])
+        if controller and at is not None and controller not in body:
+            parts[at] = _append(parts[at], controller)
+        return "\n\n".join(parts + recorded + folded)
+
+    def _fold_recorded(self, item, lang, parts):
+        """The sentences on what is recorded beyond the answers out of the paragraph on anonymity, into a section to
+        unfold for the end; in their place one line that names them (RECORDED_LINE)."""
+        found = {k: s for k, s in self.recorded(item.survey, lang, self.facts(item, lang)).items() if s}
+        at = _find(parts, [_label(tr(lang, *h)) for h in PRIVACY_HEADS])
+        moved = {k: s for k, s in found.items() if at is not None and s in parts[at]}
+        if not moved:
+            return parts, []
+        part = parts[at]
+        start = min(part.find(s) for s in moved.values())
+        words = [tr(lang, *RECORDED_WORDS[k], **({"days": _marker_days()} if k == "repeat_marker" else {})) for k in moved]
+        line = tr(lang, *RECORDED_LINE, items=_list_words(lang, words), head=tr(lang, *RECORDED_HEAD))
+        rest = " ".join(_without(part[start:], moved.values()).split())
+        prefix = part[:start].rstrip(" ")
+        parts[at] = (prefix + ("" if prefix.endswith("\n") or not prefix else " ") + line + (" " + rest if rest else "")).rstrip()
+        return parts, [_fold(tr(lang, *RECORDED_HEAD), " ".join(moved.values()))]
+
+    @staticmethod
+    def _withdrawal_together(lang, parts):
+        """E8: the withdrawal (from "Datenverarbeitung und Ihre Rechte") and the sentences on deleting (from the
+        paragraph on anonymity) as one paragraph "Widerruf und Löschen" after the use of the data, else before the
+        rights. Without the withdrawal of the standard text nothing moves."""
+        withdrawal = tr(lang, *WITHDRAWAL)
+        source = next((n for n, p in enumerate(parts) if withdrawal in p), None)
+        if source is None:
+            return parts
+        deleting = [s for s in (tr(lang, *k) for k in (DIARY_LEAVE, DELETE_CODE, EARLY_CODE, DELETE_BROWSER))
+                    if any(s in p for p in parts)]
+        style = parts[source]
+        parts = [_without(p, [withdrawal, *deleting]) for p in parts]
+        paragraph = _like(style, tr(lang, *WITHDRAW_HEAD), " ".join([withdrawal, *deleting]), lang)
+        use = _find(parts, [_label(tr(lang, *h)) for h in USE_HEADS])
+        rights = _find(parts, [_label(tr(lang, *h)) for h in RIGHTS_HEADS])
+        at = use + 1 if use is not None else rights if rights is not None else len(parts)
+        parts.insert(at, paragraph)
+        return parts
+
+    def controller_sentence(self, item, lang, installation=""):
+        """The controller under the GDPR for the paragraph "Verantwortlich" of the participant page (E7): as the
+        researchers entered it in the settings, else `installation`, the installation's sentence
+        (participant/_controller.html, also on the privacy page of the survey)."""
+        own = " ".join(((item.config or {}).get("controller") or "").split())
+        if own:
+            return f"{tr(lang, 'Verantwortlich im Sinne der DSGVO:', 'Controller under the GDPR:')} {own.rstrip('.')}."
+        return " ".join((installation or "").split())
+
+    def page_body(self, item, lang, variables=None, privacy_url="", installation=""):
+        """The text of the consent on the participant page as HTML: folded_body with the controller, and with the
+        tick FOLD the words "Datenschutzseite dieser Befragung" as a link to that page (E6), in a new tab so the
+        survey stays open."""
+        html = str(rich(self.folded_body(item, lang, self.controller_sentence(item, lang, installation)), variables,
+                        legal=True))
+        words = str(escape(tr(lang, *PRIVACY_PAGE)))
+        if (item.config or {}).get(FOLD) and privacy_url and words:
+            html = html.replace(words, f'<a href="{escape(privacy_url)}" target="_blank" rel="noopener">{words}</a>')
+        return Markup(html)
 
     def recorded(self, survey, lang, facts):
         """The sentences of the paragraph "Anonymität und Datenschutz" on what is recorded beyond the answers, by
@@ -1549,19 +1708,7 @@ class Consent(ItemType):
         if email and email.lower() not in body.lower():
             add_to(tr(lang, "**Kontakt**", "**Contact**"), tr(lang, "Bei Fragen erreichen Sie uns unter {email}.",
                                                             "If you have questions, contact us at {email}.", email=email))
-        browser = tr(lang, "In dem Browser, in dem Sie teilnehmen, können Sie Ihre Antworten bis 15 Minuten nach der "
-                     "Teilnahme über die Datenschutzseite dieser Befragung selbst löschen. Danach lassen sie sich "
-                     "Ihnen nicht mehr zuordnen und deshalb nicht mehr einzeln löschen.", "In the browser you take "
-                     "part with, you can delete your answers yourself on the privacy page of this survey for up to "
-                     "15 minutes after taking part. After that they can no longer be linked to you and therefore cannot "
-                     "be deleted individually.")
-        code = tr(lang, "Sie können Ihre Antworten nachträglich selbst löschen: Am Ende der Befragung erhalten Sie dafür "
-                  "einen Löschcode, der nur Ihnen angezeigt wird; eingelöst wird er auf der Datenschutzseite dieser "
-                  "Befragung. Ohne diesen Code lassen sich Ihre Antworten nicht mehr Ihnen zuordnen. Was bis dahin "
-                  "ausgewertet oder veröffentlicht wurde, lässt sich nicht zurückholen.", "You can delete your answers "
-                  "yourself later: at the end of the survey you are given a deletion code for this, shown to you only; you "
-                  "use it on the privacy page of this survey. Without this code your answers can no longer be linked to "
-                  "you. What has been analysed or published by then cannot be taken back.")
+        browser, code = tr(lang, *DELETE_BROWSER), tr(lang, *DELETE_CODE)
         text = "\n\n".join(parts)
         standard_de, standard_en = list(NO_DELETION.values())[:2]
         legacy_browser = tr(lang, standard_de.replace("15 Minuten", "7 Tage"),
