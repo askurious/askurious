@@ -16,7 +16,7 @@ import math
 import numpy as np
 import numpy.typing as npt
 
-from app.group_tests import chi2_sf
+from app.careless import chi2_sf  # own closed form, outside the import cycle of app.group_tests
 
 LITTLE_1988 = ("Little, R. J. A. (1988). A test of missing completely at random for multivariate data with missing "
                "values. Journal of the American Statistical Association, 83(404), 1198–1202. "

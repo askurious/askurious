@@ -3,6 +3,7 @@ against the documented result of naniar::mcar_test(airquality) in R (statistic 3
 patterns) as an independent reference; the data are R's airquality, written out with write.csv."""
 import csv
 import math
+import random
 from pathlib import Path
 
 from werkzeug.datastructures import MultiDict
@@ -29,7 +30,7 @@ def test_little_as_naniar_mcar_test():
 def test_em_estimates_complete_data_as_plain_moments():
     rows = [[1.0, 2.0], [2.0, 1.0], [3.0, 5.0], [4.0, 3.0]]
     mu, sigma = missing_values.em_normal(__import__("numpy").array(rows))
-    assert list(mu) == [2.5, 2.75] and math.isclose(sigma[0][1], 1.375)  # divisor n
+    assert list(mu) == [2.5, 2.75] and math.isclose(sigma[0][1], 0.875)  # divisor n: 3.5 / 4
     assert missing_values.little(rows) is None  # nothing missing: no test
     assert missing_values.little([[1.0, None]]) is None
 
@@ -47,11 +48,15 @@ def test_overview_counts_only_what_was_shown(app, client, survey):
         + [pair for k in (1, 2) for pair in (("stmt_id", f"s{k}"), ("stmt_code", ""), ("stmt_text", f"A{k}"))]))
     data = _airquality()[:60]
     with app.app_context():
+        from app import runtime
+
+        layout = runtime.build_layout(db.session.get(Survey, 1), random.Random(1))  # the path: what was shown
         for row in data:
             answers = {"2": str(int(row[0])) if row[0] is not None else "",
                        "3": str(int(row[1])) if row[1] is not None else "",
                        "4": {"s1": int(row[4]) % 5 + 1, "s2": int(row[5]) % 5 + 1}}
-            db.session.add(Response(survey_id=1, status=Response.COMPLETED, source="real", answers=answers))
+            db.session.add(Response(survey_id=1, status=Response.COMPLETED, source="real", answers=answers,
+                                    layout=layout))
         db.session.commit()
     with app.test_request_context("/"):
         s = db.session.get(Survey, 1)

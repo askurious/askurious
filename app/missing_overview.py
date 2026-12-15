@@ -6,15 +6,18 @@ missing value (quality.shown, the key "_missing" of quality.values). Small group
 (app/small_cells.py): a count under 5 reads "< 5", and patterns of fewer than 5 participations are only counted. No
 imputation: the estimates of the EM algorithm serve the test only.
 """
-from app import missing_values, small_cells, units
+import math
+
+from app import missing_values, small_cells
 
 TOP_PATTERNS = 5
 MAX_VARIABLES = 40  # beyond this Little's test has too many patterns to say much; it is left out then
 
 
-def build(items, responses, per_person):
+def build(items, responses, per_person, scale_units=lambda _item: ()):
     """{"questions", "patterns", "rest", "persons", "little", "little_note", "variables"} over the participations of a
-    pool and their values (quality.request_values, same order)."""
+    pool and their values (quality.request_values, same order); scale_units: the statements of a Likert question
+    as quality.scale_units gives them (passed in, so that this module stays below app.quality)."""
     by_id = {i.id: i for i in items}
     given = [(r, v["_missing"]) for r, v in zip(responses, per_person, strict=True) if v.get("_missing") is not None]
     shown, left = {}, {}
@@ -42,9 +45,8 @@ def build(items, responses, per_person):
     patterns = [{"codes": [codes.get(k, k) for k in keys], "n": n} for keys, n in ordered
                 if n >= small_cells.MIN_CELL][:TOP_PATTERNS]
     complete = sum(1 for _r, keys in given if not any(m for _i, _k, m in keys))
-    little, note, variables = _little(items, given)
-    return {"questions": [{k: v for k, v in q.items() if k != "raw"} for q in questions], "sentence": sentence(little),
-            "sources": [missing_values.LITTLE_1988, missing_values.DEMPSTER_1977],
+    little, note, variables = _little(items, given, scale_units)
+    return {"questions": [{k: v for k, v in q.items() if k != "raw"} for q in questions], "sources": [missing_values.LITTLE_1988, missing_values.DEMPSTER_1977],
             "patterns": patterns, "rest": len(pattern_count) - len(patterns), "persons": len(given),
             "complete": small_cells.small_cell(complete), "little": little, "little_note": note,
             "variables": variables}
@@ -54,40 +56,47 @@ def _code(item, key):
     return item.code + (f" #{key.split('#', 1)[1]}" if "#" in key else "")
 
 
-def metric_columns(items):
+def metric_columns(items, scale_units):
     """[(item id, statement id or None, label)] of the metric questions: a number of its own (one value) or the
     statements of a metric Likert matrix (one value each; attention checks and carried statements left out)."""
-    from app import quality
-
     out = []
     for item in items:
         if not item.kind.collects_answer or item.kind.level(item) != "metric":
             continue
-        units = quality.scale_units(item)
-        if units:
-            out += [(item.id, sid, f"{item.code}_{sid}") for group in units for sid, _rev in group]
+        groups = scale_units(item)
+        if groups:
+            out += [(item.id, sid, f"{item.code}_{sid}") for group in groups for sid, _rev in group]
         elif item.type in ("text_input", "slider") and len(item.kind.export_columns(item)) == 1:
             out.append((item.id, None, item.code))
     return out
 
 
-def _value(answers, item_id, sid):
-    from app import results
+def _number(v):
+    """A typed number as a float (a decimal comma too); None for text, an empty answer or a value that is not finite."""
+    if v in (None, "") or isinstance(v, bool):
+        return None
+    try:
+        number = float(str(v).replace(",", ".")) if not isinstance(v, (int, float)) else float(v)
+    except ValueError:
+        return None
+    return number if math.isfinite(number) else None
 
+
+def _value(answers, item_id, sid):
     given = answers.get(str(item_id))
     if sid is not None:
         given = given.get(sid) if isinstance(given, dict) else None
         return float(given) if type(given) is int else None
-    return results.valid_number(given) if given not in (None, "") else None
+    return _number(given)
 
 
-def _little(items, given):
+def _little(items, given, scale_units):
     """(result or None, why not, number of variables) of Little's test over the metric questions every participation
     of the pool was shown (a question behind a condition would make its skipped persons missing values)."""
     if not given:
         return None, "", 0
     everyone = set.intersection(*({key for _i, key, _m in keys} for _r, keys in given))
-    columns = [c for c in metric_columns(items) if str(c[0]) in everyone] if everyone else []
+    columns = [c for c in metric_columns(items, scale_units) if str(c[0]) in everyone] if everyone else []
     if len(columns) < 2:
         return None, "few", len(columns)
     if len(columns) > MAX_VARIABLES:
@@ -97,31 +106,3 @@ def _little(items, given):
     if found is None:
         return None, "none" if all(v is not None for row in rows for v in row) else "fail", len(columns)
     return found, "", len(columns)
-
-
-def _p(p, lang):
-    sep = "," if lang == "de" else "."
-    if p < 0.001:
-        return f"p < {sep}001"
-    text = units.fixed(p, units.p_places(p))
-    return "p = " + (sep + text[2:] if text.startswith("0.") else text.replace(".", sep))
-
-
-def sentence(found):
-    """Little's test in APA style, in the language of the page, with what it means; "" without a result."""
-    from app.lang import de_en, english
-
-    if not found:
-        return ""
-    lang = "en" if english() else "de"
-    stat = (f"χ²({int(found['df'])}, N = {units.number(found['n'], 0, lang)}) = "
-            f"{units.decimal_text(found['chi2'], 2, lang=lang)}, {_p(found['p'], lang)}")
-    if found["p"] < 0.05:
-        return de_en("Littles MCAR-Test: {stat}. Die Werte fehlen nicht völlig zufällig: Wer etwas auslässt, "
-                     "unterscheidet sich in den übrigen Antworten; Auswertungen nur der vollständigen Fälle können "
-                     "verzerrt sein.", "Little’s MCAR test: {stat}. The values are not missing completely at random: "
-                     "who leaves something out differs in the other answers; analyses of the complete cases only may "
-                     "be biased.", stat=stat)
-    return de_en("Littles MCAR-Test: {stat}. Kein Hinweis darauf, dass die Werte nicht völlig zufällig fehlen; "
-                 "bewiesen ist das damit nicht.", "Little’s MCAR test: {stat}. No sign that the values are not missing "
-                 "completely at random; this does not prove it.", stat=stat)

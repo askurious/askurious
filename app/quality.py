@@ -86,7 +86,7 @@ import math
 import statistics
 import threading
 
-from app import careless, units
+from app import careless, missing_overview, units
 from app.cva_design import GREEN_SRINIVASAN  # the fit per person of a ratings-based conjoint
 from app.digits import is_whole
 from app.lang import de_en, english
@@ -1629,6 +1629,33 @@ MEDIA_RULES = {
 }
 
 
+# Little's test of the overview of missing values (app/missing_overview.py) as a sentence for the report
+def _little_p(p, lang):
+    sep = "," if lang == "de" else "."
+    if p < 0.001:
+        return f"p < {sep}001"
+    text = units.fixed(p, units.p_places(p))
+    return "p = " + (sep + text[2:] if text.startswith("0.") else text.replace(".", sep))
+
+
+def little_sentence(found):
+    """Little's test in APA style, in the language of the page, with what it means; "" without a result."""
+    if not found:
+        return ""
+    lang = "en" if english() else "de"
+    stat = (f"χ²({int(found['df'])}, N = {units.number(found['n'], 0, lang)}) = "
+            f"{units.decimal_text(found['chi2'], 2, lang=lang)}, {_little_p(found['p'], lang)}")
+    if found["p"] < 0.05:
+        return de_en("Littles MCAR-Test: {stat}. Die Werte fehlen nicht völlig zufällig: Wer etwas auslässt, "
+                     "unterscheidet sich in den übrigen Antworten; Auswertungen nur der vollständigen Fälle können "
+                     "verzerrt sein.", "Little’s MCAR test: {stat}. The values are not missing completely at random: "
+                     "who leaves something out differs in the other answers; analyses of the complete cases only may "
+                     "be biased.", stat=stat)
+    return de_en("Littles MCAR-Test: {stat}. Kein Hinweis darauf, dass die Werte nicht völlig zufällig fehlen; "
+                 "bewiesen ist das damit nicht.", "Little’s MCAR test: {stat}. No sign that the values are not missing "
+                 "completely at random; this does not prove it.", stat=stat)
+
+
 CARELESS_RULES = ("qc_mahal", "qc_synonym")
 
 
@@ -1752,9 +1779,8 @@ def summary(survey, sources=("real",), include_incomplete=False, responses=None)
                      "rule": de_en("die Person hat selbst angegeben, dass ihre Antworten nicht ausgewertet werden sollten",
                                    "the person stated that their answers should not be analysed"),
                      "sources": SOURCES["self"], "own_limit": False})
-    from app import missing_overview
-
-    missing = missing_overview.build(items, responses, per_person)
+    missing = missing_overview.build(items, responses, per_person, scale_units)
+    missing["sentence"] = little_sentence(missing["little"])
     return {"n": len(per_person), "rows": rows, "matrix": ctx["matrix"], "missing": missing, "rules": ctx["rules"], "flags": available(ctx),
             "own_limit": de_en(OWN_LIMIT, OWN_LIMIT_EN),
             # every source of the page, by what it belongs to (one fold on the page)
