@@ -16,7 +16,7 @@ from app.models import Block, Item, Survey
 NO_FREE_TEXT = {
     "aca", "acbc", "assign", "calc", "conjoint", "consent", "crosswise", "cva", "discounting", "drill_down", "guide_question", "highlight", "iat",
     "iat_feedback", "image", "image_mark", "info", "likert", "maxdiff", "media", "page_break", "paired", "psm", "rating", "sample_compare",
-    "sample_crowd", "sample_map", "scale_profile", "score_band", "semantic", "slider", "topic_map", "topic_profile",
+    "kano", "sample_crowd", "sample_map", "scale_profile", "score_band", "semantic", "slider", "topic_map", "topic_profile",
 }
 
 

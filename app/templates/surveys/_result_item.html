@@ -76,6 +76,9 @@
   {% if e.profile %}{% include "surveys/_profile_results.html" %}
   {# the frequencies of every pair, closed: the profile above is the answer to the question #}
   <details class="res-dist"><summary>{{ de_en("Verteilung je Begriffspaar", "Distribution per pair of terms") }}</summary>{% endif %}
+  {# Kano: the categories and coefficients per attribute; the frequencies of each category column closed below #}
+  {% if e.kano %}{% include "surveys/_kano_results.html" %}
+  <details class="res-dist"><summary>{{ de_en("Kategorien je Merkmal", "Categories per attribute") }}</summary>{% endif %}
   {% for c in e.columns if c.type == "freq" %}
   <div class="res-freq">
     {% if e.columns|length > 1 or e.statement %}<p class="res-freq-head"><code>{{ c.code }}</code> <span class="hint">{{ c.label|column_head(e.passes if e is defined else 0)|truncate(80) }}</span></p>{% endif %}
@@ -139,7 +142,7 @@
   {% if drawn %}<div class="res-hists">{% for c in drawn %}{{ hist(c, unit, drawn|length > 1) }}{% endfor %}</div>
   <p class="muted small res-hist-note">{{ de_en("Verteilung auf einer gemeinsamen Achse", "Distribution on a common axis") if drawn|length > 1 else de_en("Verteilung", "Distribution") }}: {{ de_en("Anzahl der Antworten je Wert", "number of answers per value") if drawn[0].hist.single else de_en("Anzahl der Antworten je Klasse (von … bis unter …)", "number of answers per class (from … to under …)") }}{% if f.weighted %}{{ de_en(", ungewichtet", ", unweighted") }}{% endif %}</p>{% endif %}
   {% endfor %}
-  {% if e.profile %}</details>{% endif %}
+  {% if e.profile or e.kano %}</details>{% endif %}
   {% for c in e.columns if c.type == "empty" %}
   <p class="muted small"><code>{{ c.code }}</code>: {{ de_en("keine Antworten", "no answers") }}</p>
   {% endfor %}

@@ -906,6 +906,23 @@ TERMS = {
                    "Preiskurven: PMC und PME begrenzen den akzeptablen Bereich, OPP (zu billig × zu teuer) und IPP "
                    "(weder billig noch teuer) liegen darin. Sie beschreiben Wahrnehmungen, keine Kaufbereitschaft.",
                    "PMC 8 €, OPP 10 €, IPP 12 €, PME 15 €: Akzeptabel sind 8 bis 15 €.", (("app.items.psm", "CITATION"),)),
+    # the Kano element (app/kano_analysis.py)
+    "kano": ("A · O · M · I", "Kano-Modell", "Je Merkmal zwei Fragen: Wie fänden Sie es, wenn es vorhanden ist, und "
+             "wenn es fehlt? Das Antwortpaar ergibt eine Kategorie: Begeisterung (A, freut, fehlt nicht auf), Leistung "
+             "(O, je mehr, desto besser), Basis (M, wird vorausgesetzt, stört nur, wenn es fehlt), gleichgültig (I), "
+             "dazu ablehnend (R) und fragwürdig (Q).",
+             "„würde mich sehr freuen“ bei vorhanden und „ist mir egal“ bei fehlend: Begeisterung (A).",
+             (("app.items.kano", "CITATION"), ("app.items.kano", "BERGER"))),
+    "kano_category": ("A, O, M, I", "Kategorie eines Merkmals", "Die häufigste Kategorie der Personen. Liegen die "
+                      "beiden häufigsten nah beieinander, prüft der Test von Fong, ob der Unterschied deutlich ist; "
+                      "sonst heißt das Merkmal „gemischt“: Die Personen sehen es verschieden.",
+                      "A 40, O 35 von 100: Abstand 5 unter der Grenze 11,3, also gemischt.",
+                      (("app.items.kano", "FONG"),)),
+    "kano_cs": ("Better · Worse", "Zufriedenheits- und Unzufriedenheitskoeffizient", "Better: wie sehr das "
+                "Vorhandensein zufrieden macht, (A + O) / (A + O + M + I). Worse: wie sehr das Fehlen unzufrieden "
+                "macht, −(O + M) / (A + O + M + I). Beide zwischen 0 und 1 (Worse negativ); R und Q zählen nicht.",
+                "Better 0,75, Worse −0,20: Das Merkmal begeistert, sein Fehlen stört kaum.",
+                (("app.items.kano", "BERGER"),)),
     # the structural equation model (the section only for whom it is on, glossary())
     "beta": ("β", "Standardisierter Pfad", "Wie stark eine Größe eine andere im Strukturgleichungsmodell vorhersagt, "
              "wenn die übrigen Pfade berücksichtigt sind, in Standardabweichungen. Meist zwischen −1 und 1; bei stark "
@@ -1166,6 +1183,7 @@ SECTIONS = (
     ("Datenqualität", "", ("rsi", "speeder", "screen_out", "mahalanobis", "synonyms", "mcar")),
     ("Gewichtung und Versuchsplan", "", ("n_eff", "d_eff")),
     ("Preis", "", ("psm_points",)),
+    ("Produktmerkmale (Kano)", "", ("kano", "kano_category", "kano_cs")),
     # concept "Lernhilfen: fünfte Runde", H2: the choice models and SEM in smaller sections
     ("Paarvergleich und Conjoint-Arten", "", ("bt_worth", "zeta", "cva", "r2_person", "aca", "self_explicated",
                                               "calibration")),
@@ -1843,6 +1861,19 @@ TERMS_EN = {
                    "curves: PMC and PME bound the acceptable range, OPP (too cheap × too expensive) and IPP (neither "
                    "cheap nor expensive) lie within. They describe perceptions, not willingness to buy.",
                    "PMC €8, OPP €10, IPP €12, PME €15: €8 to €15 is acceptable."),
+    "kano": ("A · O · M · I", "Kano model", "Two questions per attribute: how would you feel if it were present, and "
+             "if it were missing? The pair of answers gives a category: attractive (A, delights, not missed), "
+             "one-dimensional (O, the more the better), must-be (M, expected, only bothers when missing), indifferent "
+             "(I), plus reverse (R) and questionable (Q).",
+             "“I would like it very much” if present and “I don't mind” if missing: attractive (A)."),
+    "kano_category": ("A, O, M, I", "Category of an attribute", "The most frequent category among the people. When "
+                      "the two most frequent are close, Fong's test checks whether the difference is clear; otherwise "
+                      "the attribute is called “mixed”: people see it differently.",
+                      "A 40, O 35 of 100: difference 5 below the limit 11.3, so mixed."),
+    "kano_cs": ("Better · Worse", "Satisfaction and dissatisfaction coefficients", "Better: how much its presence "
+                "satisfies, (A + O) / (A + O + M + I). Worse: how much its absence dissatisfies, −(O + M) / "
+                "(A + O + M + I). Both between 0 and 1 (Worse negative); R and Q do not count.",
+                "Better 0.75, Worse −0.20: the attribute delights, its absence hardly bothers."),
     "beta": ("β", "Standardised path", "How strongly one variable predicts another in the structural equation model "
              "with the other paths taken into account, in standard deviations. Mostly between −1 and 1; with strongly "
              "correlated predictors it can lie beyond. For a 0/1 variable (e.g. a condition) β is not an effect per "
@@ -2052,6 +2083,7 @@ SECTIONS_EN = (
     ("Data quality", ""),
     ("Weighting and design", ""),
     ("Price", ""),
+    ("Product attributes (Kano)", ""),
     ("Paired comparison and kinds of conjoint", ""),
     ("Choice models", "R̂ and ESS check the computation of the HB estimation, not its result."),
     ("Segments", ""),

@@ -1,0 +1,61 @@
+{% from "_learn.html" import term %}
+{% from "_macros.html" import num %}
+{# Kano results of one element (app/kano_analysis.py through items/kano.py): stacked bars of the categories per
+   attribute, the table with the category that counts and the coefficients, the scatter plot |Worse| × Better.
+   Needs: e (entry), fn. #}
+{% set k = e.kano %}
+{% set names = {"A": de_en("Begeisterung", "attractive"), "O": de_en("Leistung", "one-dimensional"),
+                "M": de_en("Basis", "must-be"), "I": de_en("gleichgültig", "indifferent"),
+                "R": de_en("ablehnend", "reverse"), "Q": de_en("fragwürdig", "questionable"),
+                "mixed": de_en("gemischt", "mixed")} %}
+{% macro cat(c) %}{% if c == "mixed" %}{{ names[c] }}{% elif c %}{{ names[c] }} ({{ c }}){% else %}–{% endif %}{% endmacro %}
+<div class="kano-results">
+  <p class="muted small">{{ term("kano", de_en("Kano-Modell", "Kano model")) }}{{ fn("kano") }}: {{ de_en("{n} Personen mit mindestens einem vollständigen Antwortpaar; je Paar eine Kategorie nach der Auswertungstabelle. Ablehnend (R) und fragwürdig (Q) zählen in den Anteilen mit, nicht aber in den Koeffizienten.", "{n} people with at least one complete pair of answers; one category per pair by the evaluation table. Reverse (R) and questionable (Q) count in the shares, but not in the coefficients.", n=k.persons) }}</p>
+  {% if k.persons %}
+  <div class="res-stacks">
+    <ul class="plain res-stack-legend">{% for c in ("A", "O", "M", "I", "R", "Q") %}<li><i class="kano-{{ c }}"></i>{{ cat(c) }}</li>{% endfor %}</ul>
+    {% for a in k.attributes %}{% set parts = k.bars[loop.index0] %}
+    <div class="res-stack-row"><span class="res-stack-label">{{ a.label|truncate(80) }}</span>
+      <svg class="kano-stack" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="{{ a.label|truncate(80) }}: {% for p in parts %}{{ names[p.cat] }} {{ p.share|percent }}{{ ', ' if not loop.last }}{% endfor %}">
+        {%- for p in parts %}<rect class="kano-{{ p.cat }}" x="{{ p.x }}" y="0" width="{{ p.width }}" height="10"><title>{{ cat(p.cat) }}: {{ p.count }} ({{ p.share|percent }})</title></rect>{% endfor -%}
+      </svg>
+      <span class="res-stack-n">n = {{ a.n }}</span></div>
+    {% endfor %}
+    <p class="muted small">{{ de_en("Anteile der Kategorien je Merkmal; die Zahlen in der Tabelle darunter.", "Shares of the categories per attribute; the counts in the table below.") }}</p>
+  </div>
+  <div class="res-scroll"><table class="res-table kano-table">
+    <thead><tr><th>{{ de_en("Merkmal", "Attribute") }}</th>{% for c in ("A", "O", "M", "I", "R", "Q") %}<th title="{{ names[c] }}">{{ c }}</th>{% endfor %}<th>n</th>
+      <th title="{{ de_en('Häufigste Kategorie; „gemischt“, wenn sie sich nach dem Test von Fong nicht deutlich von der zweithäufigsten abhebt', 'Most frequent category; “mixed” when by Fong’s test it does not clearly stand out from the second most frequent') }}">{{ term("kano_category", de_en("Kategorie", "Category")) }}{{ fn("kano_fong") }}</th>
+      <th>{{ term("kano_cs", "Better") }}</th><th>Worse</th>{% if k.importance %}<th title="{{ de_en('Mittlere Wichtigkeit, 1 bis 9', 'Mean importance, 1 to 9') }}">{{ de_en("Wichtigkeit", "Importance") }}</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for a in k.attributes %}
+      <tr><td>{{ a.label }} <code class="hint">{{ a.code }}</code></td>
+        {% for c in ("A", "O", "M", "I", "R", "Q") %}<td>{{ a.counts[c] }}</td>{% endfor %}<td>{{ a.n }}</td>
+        <td>{% if a.category == "mixed" %}{{ names.mixed }} <span class="hint">({{ a.mode }} / {{ a.second or "–" }})</span>{% else %}<strong>{{ cat(a.category) }}</strong>{% endif %}</td>
+        <td>{{ num(a.better) }}</td><td>{{ num(a.worse) }}</td>{% if k.importance %}<td>{{ num(a.importance) }}</td>{% endif %}</tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted small">{{ de_en("Better = (A + O) / (A + O + M + I), Worse = −(O + M) / (A + O + M + I). Die Kategorie gilt, wenn |a − b| ≥ 1,65 · √((a + b)(2n − a − b) / 2n) für die beiden häufigsten (a, b) bei n Antworten.", "Better = (A + O) / (A + O + M + I), Worse = −(O + M) / (A + O + M + I). The category holds when |a − b| ≥ 1.65 · √((a + b)(2n − a − b) / 2n) for the two most frequent (a, b) out of n answers.") }}</p>
+  {% set ch = k.chart %}
+  {% if ch %}
+  <figure class="kano-chart">
+    <svg viewBox="0 0 {{ ch.w }} {{ ch.h }}" role="img" aria-label="{{ de_en('Better und Worse je Merkmal', 'Better and Worse per attribute') }}: {% for p in ch.points %}{{ p.label|truncate(40) }} {{ num(p.better) }} / {{ num(p.worse) }}{{ ', ' if not loop.last }}{% endfor %}">
+      {% for x, v in ch.x_ticks %}<line class="psm-grid" x1="{{ x }}" x2="{{ x }}" y1="{{ ch.y1 }}" y2="{{ ch.y0 }}"/>
+      <text class="psm-tick" x="{{ x }}" y="{{ ch.y0 + 16 }}" text-anchor="middle">{{ num(v) }}</text>{% endfor %}
+      {% for y, v in ch.y_ticks %}<line class="psm-grid" x1="{{ ch.x0 }}" x2="{{ ch.x1 }}" y1="{{ y }}" y2="{{ y }}"/>
+      <text class="psm-tick" x="{{ ch.x0 - 6 }}" y="{{ y + 4 }}" text-anchor="end">{{ num(v) }}</text>{% endfor %}
+      <line class="kano-mid" x1="{{ ch.mid_x }}" x2="{{ ch.mid_x }}" y1="{{ ch.y1 }}" y2="{{ ch.y0 }}"/>
+      <line class="kano-mid" x1="{{ ch.x0 }}" x2="{{ ch.x1 }}" y1="{{ ch.mid_y }}" y2="{{ ch.mid_y }}"/>
+      {% for c, x, y in ch.quadrants %}<text class="kano-quadrant" x="{{ x }}" y="{{ y }}" text-anchor="middle" dominant-baseline="central">{{ names[c] }}</text>{% endfor %}
+      <text class="psm-tick" x="{{ ch.x1 }}" y="{{ ch.h - 6 }}" text-anchor="end">|Worse|: {{ de_en("Unzufriedenheit, wenn es fehlt", "dissatisfaction if absent") }}</text>
+      <text class="psm-tick" x="{{ ch.x0 }}" y="{{ ch.y1 - 6 }}" text-anchor="start">Better: {{ de_en("Zufriedenheit, wenn es da ist", "satisfaction if present") }}</text>
+      {% for p in ch.points %}<g><title>{{ p.label }}: Better {{ num(p.better) }}, Worse {{ num(p.worse) }}, {{ cat(p.category) }}</title>
+        <circle class="kano-dot" cx="{{ p.x }}" cy="{{ p.y }}" r="5"/>
+        <text class="kano-dot-label" x="{{ p.x + 8 }}" y="{{ p.y }}" dominant-baseline="central">{{ p.number }}</text></g>{% endfor %}
+    </svg>
+    <figcaption class="muted small">{% for p in ch.points %}{{ p.number }} {{ p.label|truncate(50) }}{{ " · " if not loop.last }}{% endfor %}. {{ de_en("Quadranten geteilt bei 0,5 (übliche Darstellung, Festlegung von Askurious).", "Quadrants split at 0.5 (common practice, set by Askurious).") }}</figcaption>
+  </figure>
+  {% endif %}
+  {% endif %}
+</div>

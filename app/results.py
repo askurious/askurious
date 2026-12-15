@@ -1214,6 +1214,7 @@ _TYPE_RESULTS = {
     "file_upload": _persons_of("files"),  # only how many files of which kind, never their content
     "iat": _one_line, "discounting": _one_line, "postal_code": _postal, "federal_state": _states, "date_time": _dates,
     "crosswise": _crosswise,
+    "kano": _without_passes("kano"),  # categories, Better and Worse per attribute (app/kano_analysis.py)
 }
 
 
@@ -1554,6 +1555,7 @@ FOOTNOTES = {
     "sim_curse": ("Produkt optimieren: Anteil der besten", "Optimising a product: share of the best"),
     "price_linear": ("Preis linear oder in Stufen", "Price linear or in levels"),
     "compare_order": ("Unterschiede auf einen Blick", "Differences at a glance"),
+    "kano": ("Kano-Modell", "Kano model"), "kano_fong": ("Eindeutige Kategorie", "Clear category"),
 }
 # a group of the fold that rests on intervals or p values (its heading, German or English): then the page says that
 # they assume a random sample (audit 2026-10-05), with the AAPOR report that the weighting cites as well
@@ -1979,7 +1981,23 @@ def page_sources(data):
                        [weights.DEMING_STEPHAN, weights.KISH, weights.LUMLEY]))
         groups.append((de_en("Gewichtung und Repräsentativität nicht zufälliger Stichproben",
                              "Weighting and representativeness of non-probability samples"), [weights.AAPOR]))
-    return groups
+    return groups + own_sources(entries)
+
+
+# element types whose block on the results page brings the groups of its type (kind.source_groups), once per type
+OWN_SOURCES = ("kano",)
+
+
+def own_sources(entries):
+    """The groups of sources of the types in OWN_SOURCES that have answers on the page."""
+    out, seen = [], set()
+    for e in entries:
+        item = e.get("item")
+        kind = getattr(item, "type", None)
+        if kind in OWN_SOURCES and kind not in seen and (e.get(kind) or {}).get("persons"):
+            seen.add(kind)
+            out += item.kind.source_groups(item)
+    return out
 
 
 def overview(person_scores, lang, persons=None):

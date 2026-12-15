@@ -64,6 +64,14 @@ Die Seite hat flache Abschnitte in fester Reihenfolge, je nachdem, was das Verfa
 Datenpool und Ansicht gelten wie auf der Ergebnisseite; die Zeile unter der Überschrift nennt die Grundlage und führt zum Ändern dorthin zurück.
 Knöpfe rechnen an Ort und Stelle mit Fortschrittsbalken, die Seite lädt nicht neu. Adressen der Ergebnisseite, die früher an eine Stelle der Conjoint-Auswertung führten, leiten auf die neue Seite weiter.
 
+### Kano-Modell
+
+Das Element **Kano-Modell** (Elementgruppe „Skalen“) fragt je Merkmal eines Produkts oder Dienstes zwei Fragen nebeneinander, am Handy untereinander: wie Personen es fänden, wenn das Merkmal vorhanden ist (funktional), und wenn es fehlt (dysfunktional), jeweils auf der Fünferskala von „Das würde mich sehr freuen“ über „Das setze ich voraus“, „Das ist mir egal“ und „Das könnte ich in Kauf nehmen“ bis „Das würde mich sehr stören“ (Kano et al., 1984). Die Fragen stehen einmal mit dem Platzhalter {attribute} für den Namen des Merkmals; ein Merkmal kann eigene Fragen haben. Wahlweise kommt die Wichtigkeit je Merkmal (1 bis 9) dazu, und die Merkmale erscheinen in zufälliger Reihenfolge (Spalte `…_order`).
+
+Auf der Ergebnisseite ordnet die Auswertungstabelle von Berger et al. (1993) jedem Antwortpaar eine Kategorie zu: Begeisterung (A), Leistung (O), Basis (M), gleichgültig (I), ablehnend (R) oder fragwürdig (Q). Je Merkmal stehen die Anteile als gestapelter Balken, die Zahlen in einer Tabelle mit der häufigsten Kategorie, Better = (A + O) / (A + O + M + I) und Worse = −(O + M) / (A + O + M + I) und ein Streudiagramm |Worse| × Better mit vier Quadranten (geteilt bei 0,5). R und Q zählen in den Anteilen, nicht in den Koeffizienten. Liegen die beiden häufigsten Kategorien nach dem Test von Fong (1996) nicht deutlich auseinander, heißt das Merkmal „gemischt“: Die Personen sehen es verschieden, ein Blick „Nach Gruppen aufteilen“ zeigt, ob Gruppen es verschieden einordnen (Kreuztabelle mit χ² je Merkmal).
+
+Im Datensatz hat jedes Merkmal die Spalten `…_f` und `…_d` (1 bis 5), `…_kat` (A, O, M, I, R, Q) und mit Wichtigkeit `…_w` (1 bis 9).
+
 ### Modelle auf eigenen Seiten
 
 Auch das **Strukturgleichungsmodell** (ohne Hypothesen: das Messmodell aller Skalen), der **Längsschnitt über die Wellen** und die **Vignetten** haben je eine eigene Seite unter „Ergebnisse“ und stehen im Abschnitt **Analysen** der Ergebnisseite als Zeile mit ihrem Stand (zum Beispiel „Version 3 · aktuell“, „läuft“, „noch nicht geschätzt“) und dem Knopf „Öffnen“.
