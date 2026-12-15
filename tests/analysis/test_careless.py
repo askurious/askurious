@@ -6,7 +6,7 @@ import math
 
 from werkzeug.datastructures import MultiDict
 
-from app import careless, quality
+from app import careless, export, quality
 from app.extensions import db
 from app.models import Response, Survey
 from tests.conftest import add
@@ -104,11 +104,13 @@ def test_quality_page_and_flags(app, client, survey):
         assert rows["qc_mahal"]["notable"] == sum(d2 > crit for d2, _p in per_row) >= 1
         assert "df = 8" in rows["qc_mahal"]["rule"] and rows["qc_synonym"]["rule"]
         assert {"mahal", "synonym"} <= {key for key, *_ in found["flags"]}
-        ctx = quality.context(s, [i for i in s.items], list(s.responses))
-        third = sorted(s.responses, key=lambda r: r.id)[2]
+        items = export._items(s)
+        responses = sorted(db.session.scalars(db.select(Response).filter_by(survey_id=1)), key=lambda r: r.id)
+        ctx = quality.context(s, items, responses)
+        third = responses[2]
         values = quality.values(s, third, ctx)
         assert math.isclose(values["qc_mahal"], 27.39, abs_tol=0.005) and values["qc_flags"] >= 1
-        assert ("qc_mahal", quality.CARELESS_COLUMNS[0][1]) in quality.columns(s.items)
+        assert ("qc_mahal", quality.CARELESS_COLUMNS[0][1]) in quality.columns(items)
 
 
 def test_too_few_says_so(app, client, survey):
