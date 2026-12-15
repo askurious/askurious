@@ -750,6 +750,14 @@ def measures():
                    "its own, a single answer says nothing about the sensitive statement; only the share in the sample is "
                    "analysed, no value per person. Its columns stay empty for programs and AI agents; diary studies do "
                    "not offer the element"), "app/items/crosswise.py, app/rrt.py"),
+            (de_en("Listen-Experiment (Element „Heikle Frage (Listen-Experiment)“): gespeichert wird nur, wie viele "
+                   "Aussagen einer Liste zutreffen, nie welche; ob die Liste die heikle Aussage enthielt, wird zufällig "
+                   "gezogen; ausgewertet wird nur der Anteil in der Stichprobe, kein Wert je Person. Für Programme und "
+                   "KI-Agenten bleiben seine Spalten leer; in Tagebuchstudien wird das Element nicht angeboten",
+                   "List experiment (element “Sensitive question (list experiment)”): only how many statements of a list "
+                   "apply is stored, never which; whether the list held the sensitive statement is drawn at random; only "
+                   "the share in the sample is analysed, no value per person. Its columns stay empty for programs and AI "
+                   "agents; diary studies do not offer the element"), "app/items/list_experiment.py, app/listexp.py"),
             (de_en("KI-Kodierhilfe: nur echte Teilnahmen, gekürzte Texte, keine Speicherung beim Anbieter",
                    "AI coding help: real participations only, shortened texts, no storage at the provider"),
              "app/coding_ai.py"),

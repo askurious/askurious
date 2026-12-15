@@ -1238,6 +1238,10 @@ class Consent(ItemType):
                                     "whether both or neither of two statements apply, or exactly one, is stored, so a "
                                     "single answer says nothing about the sensitive statement")
             if any(i.type == "crosswise" for b in item.survey.blocks for i in b.items) else None,
+            "list_experiment": ("one sensitive question is asked as a list experiment: only how many statements of a "
+                                "list apply is stored, never which, so a single answer says nothing about the sensitive "
+                                "statement")
+            if any(i.type == "list_experiment" for b in item.survey.blocks for i in b.items) else None,
             "deletion_code": ("at the end every participant is shown a deletion code; with it they can delete their own "
                               "answers later on the privacy page of the survey, from any device; without the code the "
                               "answers cannot be linked to them; what has been analysed or published by then cannot be "
@@ -1440,6 +1444,12 @@ class Consent(ItemType):
                "Aussage zutrifft.", "We ask one sensitive question in such a way that your answer only says whether "
                "both or neither of two statements apply, or exactly one; your answer alone does not show whether the "
                "sensitive statement applies.") if f.get("randomized_response") else "",
+            # the list experiment (items/list_experiment.py): only where such a question is in the survey
+            tr(lang, "Eine heikle Frage stellen wir so, dass Sie nur nennen, wie viele Aussagen einer Liste auf Sie "
+               "zutreffen; aus Ihrer Antwort allein lässt sich nicht ablesen, ob die heikle Aussage zutrifft.",
+               "We ask one sensitive question in such a way that you only name how many statements of a list apply to "
+               "you; your answer alone does not show whether the sensitive statement applies.")
+            if f.get("list_experiment") else "",
             rec["technical"],
             rec["page_times"],
             rec["block_load"],

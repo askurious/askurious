@@ -1,0 +1,28 @@
+{% from "_learn.html" import why, term %}
+{# Heikle Frage (Listen-Experiment, items/list_experiment.py): the sensitive statement, 3 to 6 innocuous ones (one per
+   line) and the option of a half asked directly. Fewer or more statements are refused on saving. #}
+{% set off = "" if structural else "disabled" %}
+{% set cfg = item.config or {} %}
+{% include "items/_question_field.html" %}
+<input type="hidden" name="le_shown" value="1">
+<fieldset>
+  <legend>{{ de_en("Aussagen", "Statements") }}</legend>
+  {{ why("list_experiment") }}
+  <div class="stack">
+    <label><span class="label-title">{{ de_en("Harmlose Aussagen (3 bis 6, eine je Zeile)", "Innocuous statements (3 to 6, one per line)") }}</span>
+      <textarea name="innocuous" rows="6">{{ item.lang_texts(lang).get("innocuous", "") }}</textarea>
+      <span class="hint">{{ de_en("Alle sehen sie, in zufälliger Reihenfolge. Damit niemand alle oder keine nennt, besser Aussagen mischen, die oft und selten zutreffen, und zwei, die selten zusammen zutreffen (Glynn, 2013).", "Everyone sees them, in random order. So that nobody names all or none, better mix statements that often and rarely apply, and two that rarely apply together (Glynn, 2013).") }}</span></label>
+    <label><span class="label-title">{{ de_en("Heikle Aussage", "Sensitive statement") }}</span>
+      <textarea name="sensitive" rows="2" data-var-target>{{ item.lang_texts(lang).get("sensitive", "") }}</textarea>
+      <span class="hint">{{ de_en("sieht nur die zufällig gezogene Hälfte, unter den harmlosen Aussagen", "only the half drawn at random sees it, among the innocuous statements") }}</span></label>
+  </div>
+</fieldset>
+<fieldset>
+  <legend>{{ de_en("Optionen", "Options") }}</legend>
+  <div class="stack">
+    <label class="check"><input type="checkbox" name="direct_half" value="1" {% if cfg.get("direct_half") %}checked{% endif %} {{ off }}> {{ de_en("Zufällige Hälfte direkt fragen", "Ask a random half directly") }}
+      <span class="hint">{{ de_en("zum Vergleich mit der direkten Frage; dann sieht je ein Viertel eine der beiden Listen; Spalten _direct und _dq", "for comparison with the direct question; then a quarter each sees one of the two lists; columns _direct and _dq") }}</span></label>
+  </div>
+  <p class="muted small">{{ de_en("Teilnehmende sehen eine feste Erklärung in ihrer Sprache und nennen nur die Anzahl der zutreffenden Aussagen. Gespeichert werden die Anzahl, die Liste (_list) und die gezeigte Reihenfolge (_order). Die Ergebnisse schätzen den Anteil als Unterschied der Mittelwerte mit 95-%-Intervall, auch je Gruppe, und prüfen auf einen Designeffekt (Blair & Imai, 2012); Werte einzelner Personen gibt es nicht.", "Participants see a fixed explanation in their language and only name the number of statements that apply. Stored are the number, the list (_list) and the order shown (_order). The results estimate the share as the difference of the means with a 95% interval, also by groups, and check for a design effect (Blair & Imai, 2012); there are no values of single people.") }} {{ term("list_experiment") }}</p>
+  <p class="muted small">{{ de_en("Im Interview: Die Person liest die Liste selbst (Karte oder Bildschirm) und nennt nur die Anzahl.", "In an interview: the person reads the list themselves (card or screen) and names only the number.") }}</p>
+</fieldset>

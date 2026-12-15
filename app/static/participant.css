@@ -1892,3 +1892,7 @@ body:has(.p-comments-toggle) main.p-container { padding-bottom: 72px; }
 .p-cw-name { font-weight: 600; }
 .p-cw-statement { font-weight: 600; margin: 0 0 8px; }
 .p-cw-ask { margin: 12px 0 6px; }
+/* Heikle Frage (Listen-Experiment, items/list_experiment.py): the list as plain lines, the counts side by side */
+.p-le-list li { padding-left: 1em; text-indent: -1em; }
+.p-le-list li::before { content: "– "; }
+.p-le-counts { display: flex; flex-wrap: wrap; gap: 8px; }

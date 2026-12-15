@@ -646,6 +646,15 @@ REASONS = {
         "Antworten kann trotzdem falsch sein (falsche Treffer); eine Kontrollaussage, die auf niemanden zutrifft, "
         "macht ihn sichtbar.",
         (("app.rrt", "YU_2008"), ("app.rrt", "JANN_2012"), ("app.rrt", "HOEGLINGER_2017"))),
+    "list_experiment": (
+        "Warum zählt das Listen-Experiment nur?",
+        "Wer nur sagt, wie viele Aussagen einer Liste zutreffen, verrät nicht, welche. Die eine Hälfte sieht nur "
+        "harmlose Aussagen, die andere dieselben und die heikle dazu; der Unterschied der mittleren Anzahlen schätzt "
+        "den Anteil der heiklen Aussage, für keine einzelne Person. Das gilt nur, wenn die heikle Aussage die Antworten "
+        "auf die harmlosen nicht verändert (Test auf einen Designeffekt) und kaum jemand alle oder keine harmlosen "
+        "Aussagen nennt: Dann gäbe die Anzahl die Antwort preis. Die Schätzung ist ungenauer als eine direkte Frage, "
+        "es braucht also viele Teilnahmen.",
+        (("app.listexp", "MILLER_1984"), ("app.listexp", "BLAIR_IMAI_2012"), ("app.listexp", "GLYNN_2013"))),
 }
 
 # key: (symbol as shown, name, what it means, example, sources)
@@ -1221,6 +1230,11 @@ TERMS = {
                   "folgt der geschätzte Anteil der heiklen Aussage π̂ = (λ + p − 1) / (2p − 1).",
                   "λ = 60 %, p = 25 %: π̂ = 30 %; niemand weiß, wer dazugehört.",
                   (("app.rrt", "YU_2008"), ("app.rrt", "JANN_2012"))),
+    "list_experiment": ("π̂", "Listen-Experiment", "Eine Hälfte zählt, wie viele von J harmlosen Aussagen zutreffen, die "
+                        "andere Hälfte dasselbe mit der heiklen Aussage dazu. Der Unterschied der Mittelwerte ist der "
+                        "geschätzte Anteil der heiklen Aussage.",
+                        "Mittelwert mit 2,35, ohne 2,10: π̂ = 25 %; niemand weiß, wer dazugehört.",
+                        (("app.listexp", "MILLER_1984"), ("app.listexp", "BLAIR_IMAI_2012"))),
 }
 
 # the sections of the glossary page, in this order; within a section alphabetical (headings only, no row of jump links)
@@ -1252,7 +1266,7 @@ SECTIONS = (
     ("Offene Antworten und Sortierungen", "", ("kripp", "kappa", "similarity")),
     ("IAT und Belohnungsaufschub", "", ("iat_d", "k_discount")),
     ("Tagebuchstudie", "", ("icc", "compliance", "within_between", "random_slope", "omega_levels")),
-    ("Heikle Fragen", "", ("crosswise",)),
+    ("Heikle Fragen", "", ("crosswise", "list_experiment")),
 )
 SEM_SECTION = "Strukturgleichungsmodelle"  # for everyone since 2026-10-11 (before only with the experimental feature)
 
@@ -1693,6 +1707,14 @@ REASONS_EN = {
         "innocuous statement is known, the share of the sensitive one can be estimated for the sample, but for no "
         "single person. The price: many more participations are needed, the more so the closer the known share is to "
         "50%. Some answers can still be wrong (false hits); a control statement that applies to nobody shows them."),
+    "list_experiment": (
+        "Why does the list experiment only count?",
+        "Anyone who only says how many statements of a list apply does not reveal which. One half sees only innocuous "
+        "statements, the other the same ones and the sensitive one as well; the difference of the mean counts "
+        "estimates the share of the sensitive statement, for no single person. This works only if the sensitive "
+        "statement does not change the answers to the innocuous ones (test of a design effect) and hardly anyone names "
+        "all or none of the innocuous statements: then the count would give the answer away. The estimate is less "
+        "precise than a direct question, so many participations are needed."),
 }
 
 TERMS_EN = {
@@ -2163,6 +2185,10 @@ TERMS_EN = {
                   "known; the person only says “both or neither” or “exactly one”. From the share λ of “both or "
                   "neither” follows the estimated share of the sensitive statement π̂ = (λ + p − 1) / (2p − 1).",
                   "λ = 60%, p = 25%: π̂ = 30%; nobody knows who belongs to it."),
+    "list_experiment": ("π̂", "List experiment", "One half counts how many of J innocuous statements apply, the other "
+                        "half the same with the sensitive statement as well. The difference of the means is the "
+                        "estimated share of the sensitive statement.",
+                        "Mean with 2.35, without 2.10: π̂ = 25%; nobody knows who belongs to it."),
 }
 
 # title and note of each section of SECTIONS, in the same order
@@ -2281,4 +2307,5 @@ REASON_PLACES = {
     "sem_drop": ("Ergebnisse, Messmodell, in neuer Version weglassen", "results, measurement model, leave out in a new version"),
     "sem_versions": ("Ergebnisse, Versionen des Modells", "results, versions of the model"),
     "crosswise": ("Heikle Frage (Kreuzmodell) im Editor", "sensitive question (crosswise model) in the editor"),
+    "list_experiment": ("Heikle Frage (Listen-Experiment) im Editor", "sensitive question (list experiment) in the editor"),
 }

@@ -143,7 +143,7 @@ def _betainc(a: float, b: float, x: float) -> float:
     return 1 - front * _beta_fraction(b, a, 1 - x) / b
 
 
-def _upper(t: float, df: float) -> float:
+def t_upper(t: float, df: float) -> float:
     """P(T > t) for Student's t with df degrees of freedom."""
     if not (math.isfinite(t) and df > 0):
         return math.nan
@@ -179,7 +179,7 @@ def tost_two_groups(x: list[float], y: list[float], bound: float) -> dict[str, f
     raw = bound * math.sqrt((v1 + v2) / 2)
     diff = float(a.mean() - b.mean())
     t_low, t_up = (diff + raw) / se, (diff - raw) / se
-    p_low, p_up = _upper(t_low, df), 1 - _upper(t_up, df)
+    p_low, p_up = t_upper(t_low, df), 1 - t_upper(t_up, df)
     t, p = (t_low, p_low) if p_low >= p_up else (t_up, p_up)
     return {"t": float(t), "df": float(df), "p": float(p), "raw_bound": float(raw)}
 
