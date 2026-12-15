@@ -1234,6 +1234,10 @@ class Consent(ItemType):
                               "names, day of birth ...) links the answers of several waves; it is an answer and is "
                               "deleted together with the answers, not with the identifiers")
             if any(i.type == "personal_code" for b in item.survey.blocks for i in b.items) else None,
+            "randomized_response": ("one sensitive question is asked with a randomized response technique: only "
+                                    "whether both or neither of two statements apply, or exactly one, is stored, so a "
+                                    "single answer says nothing about the sensitive statement")
+            if any(i.type == "crosswise" for b in item.survey.blocks for i in b.items) else None,
             "deletion_code": ("at the end every participant is shown a deletion code; with it they can delete their own "
                               "answers later on the privacy page of the survey, from any device; without the code the "
                               "answers cannot be linked to them; what has been analysed or published by then cannot be "
@@ -1430,6 +1434,12 @@ class Consent(ItemType):
             tr(lang, "Ihr persönlicher Code verbindet Ihre Antworten aus mehreren Befragungen und wird zusammen mit Ihren "
                "Antworten gelöscht.", "Your personal code links your answers from several surveys and is deleted "
                "together with your answers.") if f.get("personal_code") else "",
+            # the randomized response technique (items/crosswise.py): only where such a question is in the survey
+            tr(lang, "Eine heikle Frage stellen wir so, dass Ihre Antwort nur sagt, ob beide oder keine von zwei "
+               "Aussagen zutreffen oder genau eine; aus Ihrer Antwort allein lässt sich nicht ablesen, ob die heikle "
+               "Aussage zutrifft.", "We ask one sensitive question in such a way that your answer only says whether "
+               "both or neither of two statements apply, or exactly one; your answer alone does not show whether the "
+               "sensitive statement applies.") if f.get("randomized_response") else "",
             rec["technical"],
             rec["page_times"],
             rec["block_load"],

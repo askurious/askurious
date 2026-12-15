@@ -306,7 +306,7 @@ PERSONAL = frozenset({*DATA, *TRANSCRIPTS, *CODINGS})
 # what in a row of the data set points to a person: left empty for an AI agent (besides the columns of the element
 # types of PERSONAL_TYPES, the URL parameters and those of paradata, IP, seals, external sections and web services)
 HIDDEN = {"pid", "assignment_network_starts", "started", "finished", "last_active", "hauptteilnahme", "person"}
-PERSONAL_TYPES = {"file_upload", "geolocation", "map_marker", "personal_code", "postal_code", "voice"}
+PERSONAL_TYPES = {"crosswise", "file_upload", "geolocation", "map_marker", "personal_code", "postal_code", "voice"}  # crosswise: the half asked directly
 
 # a request with a body: the arguments that carry it (the file as base64; its kind)
 BODIES = {

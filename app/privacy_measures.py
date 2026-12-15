@@ -740,6 +740,16 @@ def measures():
                    "the takeover (30 days by default); pages of other surveys are not stored; the PDFs of the print "
                    "runs (sheet numbers with deletion codes) go after the same time once all sheets are done, at the "
                    "latest with the survey's retention periods"), "app/paper.py"),
+            (de_en("Randomisierte Antworttechnik (Element „Heikle Frage (Kreuzmodell)“): gespeichert wird nur, ob beide "
+                   "oder keine von zwei Aussagen zutreffen oder genau eine; die harmlose Aussage wird nie einzeln erfragt, "
+                   "eine einzelne Antwort sagt über die heikle Aussage nichts aus; ausgewertet wird nur der Anteil in der "
+                   "Stichprobe, kein Wert je Person. Für Programme und KI-Agenten bleiben seine Spalten leer; in "
+                   "Tagebuchstudien wird das Element nicht angeboten",
+                   "Randomized response technique (element “Sensitive question (crosswise model)”): only whether both or "
+                   "neither of two statements apply, or exactly one, is stored; the innocuous statement is never asked on "
+                   "its own, a single answer says nothing about the sensitive statement; only the share in the sample is "
+                   "analysed, no value per person. Its columns stay empty for programs and AI agents; diary studies do "
+                   "not offer the element"), "app/items/crosswise.py, app/rrt.py"),
             (de_en("KI-Kodierhilfe: nur echte Teilnahmen, gekürzte Texte, keine Speicherung beim Anbieter",
                    "AI coding help: real participations only, shortened texts, no storage at the provider"),
              "app/coding_ai.py"),

@@ -407,6 +407,8 @@ def item_blocks(entry: Mapping[str, Any], table: Any, member: Member, shown: Seq
     passes = [n for n, _ in loop_rows]
     if entry.get("multi"):
         blocks += multi(item, table, member, shown, passes, weights, least)
+    if entry.get("crosswise"):  # a sensitive question: its estimate per group (items/crosswise.py, app/rrt.py)
+        blocks.append(item.kind.group_block(item, table, member, shown, weights, least))
     bases: dict[str, tuple[str, int | None]] = {}
     for c, _ in item.kind.export_columns(item):
         for col, n in ([(f"{c}_{n}", n) for n in passes] or [(c, None)]):

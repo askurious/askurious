@@ -152,6 +152,16 @@ FILES = {
         "Saved scenarios of the reach (TURF) of MaxDiff: art = eigene_auswahl, beste_auswahl, naechstbeste or leiter "
         "(best selection per size); reach as the share of people reached (0 to 1) with a 95% bootstrap interval, "
         "frequency = mean number of statements reached per person."),
+    "heikle_fragen.csv": (
+        ("frage", "verfahren", "n", "n_eff", "p", "lambda", "anteil", "se", "ci_low", "ci_high", "roh"),
+        "Heikle Fragen: verfahren = kreuzmodell (geschätzter Anteil der heiklen Aussage), direkt (zufällige Hälfte "
+        "direkt gefragt) oder kontrolle (Anteil falscher Treffer); Anteile 0 bis 1, p = bekannter Anteil der harmlosen "
+        "Aussage, lambda = Anteil „beide oder keine“, roh = Schätzung vor der Begrenzung auf 0 bis 1; unter 5 "
+        "Antworten keine Zeile.",
+        "Sensitive questions: verfahren = kreuzmodell (estimated share of the sensitive statement), direkt (random "
+        "half asked directly) or kontrolle (share of false hits); shares 0 to 1, p = known share of the innocuous "
+        "statement, lambda = share of “both or neither”, roh = estimate before the limit to 0 to 1; no row under 5 "
+        "answers."),
 }
 
 
@@ -473,7 +483,20 @@ def core(data: dict[str, Any]) -> Tables:
             _segments(t, code, (e.get(kind) or {}).get("lc"))
         if e.get("maxdiff"):  # the saved scenarios of the reach (TURF)
             _reach(t, code, e)
+        if e.get("crosswise"):
+            _sensitive(t, code, e["crosswise"])
     return t
+
+
+def _sensitive(t: Tables, code: str, cw: dict[str, Any]) -> None:
+    """The estimates of a sensitive question (items/crosswise.py results()); none under five answers."""
+    if cw.get("small"):
+        return
+    for name, est in (("kreuzmodell", cw.get("estimate")), ("direkt", cw.get("direct")), ("kontrolle", cw.get("control"))):
+        if est:
+            t.add("heikle_fragen.csv", frage=code, verfahren=name, n=est.get("n"), n_eff=est.get("n_eff"),
+                  p=cw.get("p") if name != "direkt" else None, **{"lambda": est.get("lam")}, anteil=est.get("pi"),
+                  se=est.get("se"), ci_low=est.get("low"), ci_high=est.get("high"), roh=est.get("raw"))
 
 
 def _reach(t: Tables, code: str, e: dict[str, Any]) -> None:

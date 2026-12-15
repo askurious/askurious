@@ -70,4 +70,5 @@ def test_editor_overview_of_66_elements_stays_small(app, client):
     assert all(r.count("<form") == 1 and r.count('name="csrf_token"') == 1 and r.count("formaction=") >= 4 for r in rows)
     # 532 KB before (66 plain text questions in six blocks), 386 KB after; the panel template of the audit went from
     # 577 KB to 424 KB
-    assert len(page.encode()) < 410_000, len(page.encode())
+    # +2 KB on 2026-12-15 for the element "Heikle Frage (Kreuzmodell)" in the list of elements (its symbol and card)
+    assert len(page.encode()) < 412_000, len(page.encode())

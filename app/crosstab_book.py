@@ -212,6 +212,8 @@ def _tables(items: Sequence[Mapping[str, Any]], total: Mapping[int, Sequence[Blo
                    for v in variables]
         blocks = []
         for master in masters:
+            if master["kind"] not in KINDS:  # a sensitive question (kind "rrt"): an estimate per group, no cross table
+                continue
             key = _key(master)
             cells = [_locate(col, _by_key([master]) if col.var is None else per_var[col.var][0],
                              {} if col.var is None else per_var[col.var][1], key,

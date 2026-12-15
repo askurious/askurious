@@ -16,6 +16,7 @@ Begriffe, die die Oberfläche für Forschende einheitlich verwendet. Entstanden 
 | **Aussage** | eine Zeile einer Likert-Matrix, eines Schiebereglers oder von MaxDiff | Item (für eine Zeile) |
 | **Antwortmodus**: **Pflicht**, **Nachfragen**, **Freiwillig** | wie eine Frage auf eine fehlende Antwort reagiert: Pflicht lässt nicht weiter; Nachfragen markiert die Frage einmal, ein zweiter Klick auf „Weiter“ geht ohne Antwort weiter; Freiwillig lässt sofort weiter. Das Etikett im Editor heißt wie der Modus | Hinweis (als Antwortmodus) |
 | **Side-by-Side-Matrix**, **Zeile**, **Spalte** | ein Element mit mehreren Fragen nebeneinander: die Zeilen sind, was bewertet wird (z. B. Verkehrsmittel), jede Spalte ist eine Frage zu allen Zeilen mit eigener Antwortart | Side-by-Side-Frage, Mehrspaltige Matrix |
+| **Heikle Frage (Kreuzmodell)**, **heikle Aussage**, **harmlose Aussage**, **bekannter Anteil** | der Elementtyp für Fragen, die direkt ungern ehrlich beantwortet werden: eine heikle Aussage mit einer harmlosen, deren Anteil bekannt ist; Teilnehmende sagen nur „beide oder keine“ oder „genau eine“, ausgewertet wird der geschätzte Anteil | Randomized-Response-Frage, Sensible Frage |
 | **Subskala** | eine Dimension einer mehrdimensionalen Skala (z. B. Extraversion der Big Five); ihre Aussagen oder Gegensatzpaare ergeben einen eigenen Skalenwert; in der Matrix mit „Unterdimensionen zuordnen“ | |
 | **Siegelkette** | die Hash-Kette einer Befragung: jede echte Teilnahme, die zu Ende kam (abgeschlossen, Screen-out, Quote voll oder ausgeschlossen), ist ein **Fall** mit **Fallnummer**, jede Löschung hinterlässt einen **Löschvermerk**; gestempelt vom Zeitstempeldienst des DFN | Blockchain, Grabstein |
 | **Stempelrunde** | ein Zeitstempel des DFN für die neuen Enden aller Siegelketten zugleich; ein Merkle-Baum verbindet sie, jede Kette bekommt ihren Pfad zum gestempelten Wert (app/seal.py) | Blockchain, Sammelsiegel |
@@ -179,6 +180,7 @@ Die Oberfläche für Forschende und Admins gibt es auch auf Englisch (Konto › 
 | Reichweite (TURF), Häufigkeit, Leiter | reach (TURF), frequency, ladder | |
 | Antwortmodus Pflicht, Nachfragen, Freiwillig | answer mode required, request, optional | nudge |
 | Side-by-Side-Matrix, Zeile, Spalte | side-by-side matrix, row, column | |
+| Heikle Frage (Kreuzmodell), heikle Aussage, harmlose Aussage, bekannter Anteil | sensitive question (crosswise model), sensitive statement, innocuous statement, known share | delicate question |
 | Subskala | subscale | |
 | Paarvergleich, Paar, Wert, zirkuläre Triade | paired comparison, pair, value, circular triad | pairwise duel |
 | Adaptive Conjoint (ACA), Selbstauskunft, Kalibrierung, Paaraufgabe | adaptive conjoint (ACA), self-explication, calibration, pair task | |
