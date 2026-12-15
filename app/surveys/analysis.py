@@ -9,6 +9,10 @@ only where they are shown changed.
 Reach (TURF) on the results: the section of a MaxDiff analysis (fetched by static/turf.js as `turf_part` of the
 analysis page), the dialog of a multiple choice question on the results page, the CSV of a computed selection and the
 saved scenarios (app/turf_view.py and simulator.turf_section, the computation in app/turf.py).
+
+The penalty-reward contrast analysis: the page that lists the saved analyses and starts a new one, the page of one
+analysis (settings, coefficients, figure, groups), saving, deleting and undoing its settings (editors, in every state
+of the survey: no change of the questionnaire) and its CSV (app/prca_view.py, the computation in app/prca.py).
 """
 from urllib.parse import parse_qsl
 
@@ -26,7 +30,7 @@ from flask import (
 )
 from flask_login import current_user, login_required
 
-from app import compare, heavy, results_store, simulator, turf_view, units, weights
+from app import compare, heavy, prca_view, results_store, results_tables, simulator, turf_view, units, weights
 from app import results as res
 from app.extensions import db
 from app.items.base import plain
@@ -215,6 +219,20 @@ def model_rows(survey, data, sem=None, sem_job=None, longitudinal=None):
                     "badges": [(de_en("1 Frage ausgewertet", "1 question analysed") if n == 1
                                 else de_en("{n} Fragen ausgewertet", "{n} questions analysed", n=n), "")],
                     "url": url_for("surveys.results_vignettes", survey_id=survey.id, **args)})
+    return out + _prca_rows(survey, args)
+
+
+def _prca_rows(survey, args):
+    """The saved penalty-reward contrast analyses (app/prca_view.py) and, for editors of a survey with rating scales,
+    the line that starts a new one."""
+    out = [{**row, "url": url_for("surveys.results_prca", survey_id=survey.id, item_id=row["item_id"], **args)}
+           for row in prca_view.rows(survey)]
+    if survey.can(current_user, "editor") and sum(1 for c in compare.rating_columns(survey) if c["driver"]) >= 2:
+        out.append({"key": "prca", "method": de_en("Penalty-Reward-Kontrastanalyse", "Penalty-reward contrast analysis"),
+                    "question": "", "hint": de_en("Basis-, Leistungs- und Begeisterungsfaktoren aus Bewertungen",
+                                                  "basic, performance and excitement factors from ratings"),
+                    "badges": [(de_en("neu anlegen", "create new"), "")],
+                    "url": url_for("surveys.results_prca_list", survey_id=survey.id, **args)})
     return out
 
 
@@ -492,3 +510,108 @@ def results_turf_undo(survey_id, item_id):
         db.session.commit()
     return _turf_back(survey, item, de_en("Letzte Änderung der Szenarien zurückgenommen.", "Last change of the scenarios undone.")
                  if done else None)
+
+
+# --- penalty-reward contrast analysis (app/prca.py, app/prca_view.py) --------------------------------------------
+
+def _prca_holder(survey, item_id):
+    item = db.session.get(Item, item_id)
+    if item is None or item.block.survey_id != survey.id or item.type not in prca_view.TARGET_TYPES:
+        abort(404)
+    return item
+
+
+@bp.route("/<sid:survey_id>/results/prca")
+@login_required
+def results_prca_list(survey_id):
+    """The saved analyses and, for editors, the choice of a target for a new one (?ziel=<column> goes to its page)."""
+    survey = get_survey(survey_id)
+    cols = compare.rating_columns(survey)
+    target = next((c for c in cols if c["code"] == request.args.get("ziel")), None)
+    if target is not None:
+        return redirect(url_for("surveys.results_prca", survey_id=survey.id, item_id=target["item"].id,
+                                ziel=target["code"], **pool_args()))
+    return render_template("surveys/prca.html", survey=survey, p=None, cols=cols, saved=prca_view.rows(survey),
+                           editor=survey.can(current_user, "editor"), back_args=pool_args(), f=_turf_pool(survey),
+                           cited=[], title=de_en("Penalty-Reward-Kontrastanalyse", "Penalty-reward contrast analysis"))
+
+
+@bp.route("/<sid:survey_id>/results/prca/<int:item_id>")
+@login_required
+def results_prca(survey_id, item_id):
+    """One analysis: its settings, the coefficients with their intervals, the figure and the groups."""
+    survey = get_survey(survey_id)
+    item = _prca_holder(survey, item_id)
+    f = _turf_pool(survey)
+    by = compare.chosen(survey, request.args.get("gruppen"))
+    p = prca_view.view(item, compare.rating_columns(survey), lambda: compare.rows_and_weights(survey, f), by,
+                       request.args.get("ziel"), survey.can(current_user, "editor"), bool(f["weighted"]))
+    if not p["targets"]:
+        abort(404)
+    cited = [(de_en("Penalty-Reward-Kontrastanalyse", "Penalty-reward contrast analysis"), list(prca_view.SOURCES))]
+    return render_template("surveys/prca.html", survey=survey, p=p, cols=None, saved=None, editor=p["editor"],
+                           back_args=pool_args(), f=f, cited=cited, choices=compare.choices(survey),
+                           defaults_text=prca_view.defaults_text(),
+                           title=de_en("Penalty-Reward-Kontrastanalyse", "Penalty-reward contrast analysis"))
+
+
+@bp.route("/<sid:survey_id>/results/prca/<int:item_id>/prca.csv")
+@login_required
+def results_prca_csv(survey_id, item_id):
+    """The coefficients of the saved analysis as CSV (one row per attribute)."""
+    survey = get_survey(survey_id)
+    item = _prca_holder(survey, item_id)
+    f = _turf_pool(survey)
+    p = prca_view.view(item, compare.rating_columns(survey), lambda: compare.rows_and_weights(survey, f), None, None,
+                       False, bool(f["weighted"]))
+    result = p.get("result") or {}
+    if not result.get("attributes"):
+        abort(404)
+    body = results_tables.csv_bytes(prca_view.CSV_HEAD, prca_view.csv_rows(p["target"], result))
+    return Response(body, mimetype="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="prca_{item.code}.csv"'})
+
+
+def _prca_back(survey, item, message=None, error=False):
+    if message:
+        flash(message, "error" if error else "success")
+    keep = {k: request.form.getlist(k) for k in ("source", "all", "drop", "markierte", "gewichtet", "gruppen")
+            if request.form.get(k)}
+    return redirect(url_for("surveys.results_prca", survey_id=survey.id, item_id=item.id, **keep))
+
+
+def _prca_editable(survey_id, item_id):
+    survey = get_survey(survey_id, need="editor")
+    return survey, _prca_holder(survey, item_id)
+
+
+@bp.route("/<sid:survey_id>/results/prca/<int:item_id>/save", methods=["POST"])
+@login_required
+def results_prca_save(survey_id, item_id):
+    """Save the settings: target, attributes, low and high steps."""
+    survey, item = _prca_editable(survey_id, item_id)
+    problem = prca_view.save(item, request.form, compare.rating_columns(survey))
+    if problem:
+        return _prca_back(survey, item, problem, error=True)
+    db.session.commit()
+    return _prca_back(survey, item, de_en("Analyse gespeichert.", "Analysis saved."))
+
+
+@bp.route("/<sid:survey_id>/results/prca/<int:item_id>/delete", methods=["POST"])
+@login_required
+def results_prca_delete(survey_id, item_id):
+    survey, item = _prca_editable(survey_id, item_id)
+    done = prca_view.delete(item)
+    if done:
+        db.session.commit()
+    return _prca_back(survey, item, de_en("Analyse gelöscht.", "Analysis deleted.") if done else None)
+
+
+@bp.route("/<sid:survey_id>/results/prca/<int:item_id>/undo", methods=["POST"])
+@login_required
+def results_prca_undo(survey_id, item_id):
+    survey, item = _prca_editable(survey_id, item_id)
+    done = prca_view.undo_last(item)
+    if done:
+        db.session.commit()
+    return _prca_back(survey, item, de_en("Letzte Änderung zurückgenommen.", "Last change undone.") if done else None)

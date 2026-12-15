@@ -950,6 +950,28 @@ TERMS = {
                       "Umsatz mit dem höheren Preis, zwischen −1 und 0 steigt er.",
                       "ε = −1,6 von 10 € auf 15 €: Die Nachfrage fällt stärker als der Preis steigt.",
                       (("app.items.gabor_granger", "CITATION"),)),
+    # the penalty-reward contrast analysis (app/prca.py)
+    "prca": ("Penalty · Reward", "Penalty-Reward-Kontrastanalyse", "Aus jeder Merkmalsbewertung werden zwei "
+             "Dummy-Variablen (0/1): niedrig bewertet (unterste Stufen) und hoch bewertet (oberste Stufen); die mittleren "
+             "Stufen sind die Referenz. Eine Regression der Gesamtzufriedenheit auf alle Dummys zeigt je Merkmal, wie "
+             "viel niedriger die Zufriedenheit bei schlechter Bewertung ist (Penalty) und wie viel höher bei guter "
+             "(Reward), jeweils gegenüber der Mitte und bei gleichen übrigen Bewertungen. Wo die Grenzen liegen, "
+             "bestimmt das Ergebnis mit: Andere Schwellen können andere Einordnungen ergeben.",
+             "Penalty −0,9, Reward +0,1 auf einer Skala von 1 bis 10: Schlecht bewertet drückt das Merkmal die "
+             "Zufriedenheit, gut bewertet hebt es sie kaum.",
+             (("app.prca_view", "BRANDT"), ("app.prca_view", "MATZLER"))),
+    "prca_factor": ("Basis · Leistung · Begeisterung", "Einordnung eines Merkmals", "Basisfaktor: nur der Penalty ist "
+                    "signifikant (fehlt es, stört es; ist es gut, fällt es kaum auf). Leistungsfaktor: beide. "
+                    "Begeisterungsfaktor: nur der Reward. Sonst unklar. Die Einordnung ist eine Faustregel: Reviews "
+                    "bezweifeln, dass sie die Kano-Kategorien verlässlich trifft.",
+                    "Penalty signifikant, Reward nicht: Basisfaktor.", (("app.prca_view", "MIKULIC"),)),
+    "prca_limits": ("VIF", "Grenzen der Kontrastanalyse", "Die Dummys hängen zusammen, wenn Personen viele Merkmale "
+                    "ähnlich bewerten (Multikollinearität): Die Koeffizienten werden dann unsicher und können das "
+                    "Vorzeichen wechseln; der Varianzinflationsfaktor (VIF, Faustregel über 5) zeigt das an. Eine "
+                    "Befragung zu einem Zeitpunkt zeigt Zusammenhänge, keine Wirkungen: Ob ein besseres Merkmal die "
+                    "Zufriedenheit hebt, zeigt erst ein Experiment oder eine Längsschnittstudie.",
+                    "VIF 7 bei „Freundlichkeit“: Ihr Koeffizient ist mit Vorsicht zu lesen.",
+                    (("app.prca_view", "MIKULIC"),)),
     # the structural equation model (the section only for whom it is on, glossary())
     "beta": ("β", "Standardisierter Pfad", "Wie stark eine Größe eine andere im Strukturgleichungsmodell vorhersagt, "
              "wenn die übrigen Pfade berücksichtigt sind, in Standardabweichungen. Meist zwischen −1 und 1; bei stark "
@@ -1211,6 +1233,7 @@ SECTIONS = (
     ("Gewichtung und Versuchsplan", "", ("n_eff", "d_eff")),
     ("Preis", "", ("psm_points", "gabor_granger", "gg_elasticity", "brand_price", "bp_threshold", "bp_switching")),
     ("Produktmerkmale (Kano)", "", ("kano", "kano_category", "kano_cs")),
+    ("Penalty-Reward-Kontrastanalyse", "", ("prca", "prca_factor", "prca_limits")),
     # concept "Lernhilfen: fünfte Runde", H2: the choice models and SEM in smaller sections
     ("Paarvergleich und Conjoint-Arten", "", ("bt_worth", "zeta", "cva", "r2_person", "aca", "self_explicated",
                                               "calibration")),
@@ -1923,6 +1946,25 @@ TERMS_EN = {
                       "cent, between two prices and relative to their means. Below −1 the revenue falls with the "
                       "higher price, between −1 and 0 it rises.",
                       "ε = −1.6 from €10 to €15: the demand falls more than the price rises."),
+    "prca": ("Penalty · Reward", "Penalty-reward contrast analysis", "Every attribute rating becomes two dummy "
+             "variables (0/1): rated low (lowest steps) and rated high (highest steps); the middle steps are the "
+             "reference. A regression of overall satisfaction on all dummies shows per attribute how much lower "
+             "satisfaction is with a poor rating (penalty) and how much higher with a good one (reward), each against "
+             "the middle and with the other ratings equal. Where the thresholds lie shapes the result: other "
+             "thresholds can give other classifications.",
+             "Penalty −0.9, reward +0.1 on a scale from 1 to 10: rated poorly, the attribute lowers satisfaction; "
+             "rated well, it hardly raises it."),
+    "prca_factor": ("Basic · performance · excitement", "Classification of an attribute", "Basic factor: only the "
+                    "penalty is significant (missing, it bothers; good, it is hardly noticed). Performance factor: "
+                    "both. Excitement factor: only the reward. Otherwise unclear. The classification is a rule of "
+                    "thumb: reviews doubt that it matches the Kano categories reliably.",
+                    "Penalty significant, reward not: basic factor."),
+    "prca_limits": ("VIF", "Limits of the contrast analysis", "The dummies are related when people rate many "
+                    "attributes alike (multicollinearity): the coefficients then become uncertain and can change sign; "
+                    "the variance inflation factor (VIF, rule of thumb above 5) shows it. A survey at one point in time "
+                    "shows associations, not effects: whether a better attribute raises satisfaction only an experiment "
+                    "or a longitudinal study can show.",
+                    "VIF 7 for “friendliness”: read its coefficient with care."),
     "beta": ("β", "Standardised path", "How strongly one variable predicts another in the structural equation model "
              "with the other paths taken into account, in standard deviations. Mostly between −1 and 1; with strongly "
              "correlated predictors it can lie beyond. For a 0/1 variable (e.g. a condition) β is not an effect per "
@@ -2133,6 +2175,7 @@ SECTIONS_EN = (
     ("Weighting and design", ""),
     ("Price", ""),
     ("Product attributes (Kano)", ""),
+    ("Penalty-reward contrast analysis", ""),
     ("Paired comparison and kinds of conjoint", ""),
     ("Choice models", "R̂ and ESS check the computation of the HB estimation, not its result."),
     ("Segments", ""),

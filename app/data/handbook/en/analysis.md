@@ -72,6 +72,18 @@ On the results page the evaluation table of Berger et al. (1993) gives every pai
 
 In the dataset each attribute has the columns `…_f` and `…_d` (1 to 5), `…_kat` (A, O, M, I, R, Q) and with the importance `…_w` (1 to 9).
 
+### Penalty-reward contrast analysis
+
+The **penalty-reward contrast analysis** (Brandt, 1988; Matzler & Sauerwein, 2002) asks which attributes lower overall satisfaction when rated poorly and which raise it when rated well. It has a page of its own below "Results": in the section **Analyses** the line "Penalty-reward contrast analysis · create new" starts one (role "Edit"), and every saved analysis is listed there with the number of its attributes.
+
+- **Target**: a question on overall satisfaction, a Likert statement, a rating, a slider or a number field.
+- **Attributes**: ratings with 3 to 11 whole steps (Likert statements, rows of a matrix, semantic differentials, ratings). Questions in loops and diary surveys are not possible.
+- **Thresholds**: per attribute two dummies are formed, low (the lowest steps, penalty) and high (the highest, reward); the middle steps are the reference. Default: with 3–4 steps the lowest and highest, with 5–7 steps the two lowest and highest, from 8 steps the three lowest and highest. A number of your own applies to every attribute as long as a middle step remains.
+
+"Save and compute" keeps the settings, "Undo" takes back the last change; neither changes the questionnaire, and both work in every state of the survey. The page computes a least squares regression of the target on all dummies (with "weighted" using the weights of the results page), with robust standard errors (HC1) and 95% intervals. A bar chart shows the penalty to the left and the reward to the right, the table the coefficients, p, the classification and the variance inflation factors. Classification (set by Askurious, two-sided at 5%): basic factor when only the penalty is significant, performance factor when both are, excitement factor when only the reward is, otherwise unclear. "Split by groups" computes the model per group (from 30 people).
+
+The results depend on the thresholds, attributes are often related (a VIF above 5 is pointed out), and cross-sectional data show associations, not effects; reviews doubt that the classification matches the Kano categories reliably (Mikulić & Prebežac, 2011). Downloads: the coefficients as CSV on the page, the file `prca.csv` in the results tables and one table per analysis in the Word file of the scales.
+
 ### Models on pages of their own
 
 The **structural equation model** (without hypotheses: the measurement model of all scales), the **longitudinal analysis over the waves** and the **vignettes** each have a page of their own below “Results” too, and are lines of the section **Analyses** of the results page with their state (for example “Version 3 · current”, “running”, “not estimated yet”) and the button “Open”.

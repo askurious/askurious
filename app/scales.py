@@ -20,10 +20,12 @@ alpha it does not assume that every statement measures the scale equally well (H
 statements a one-factor model is not identified: no omega."""
 import math
 import statistics
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, cast
 
 from app import text_tools, units
+from app.distributions import betainc as _betainc  # noqa: F401 (scales._betainc: the name other code and tests use)
+from app.distributions import fraction as _fraction  # noqa: F401
 from app.lang import de_en
 from app.rows import NOT_SHOWN
 
@@ -546,57 +548,6 @@ def pearson(xs: Iterable[float | None], ys: Iterable[float | None]) -> tuple[flo
         return r, n, 0.0 if abs(r) >= 1 and df else None
     t2 = r * r * df / (1 - r * r)
     return r, n, _betainc(df / 2, 0.5, df / (df + t2))
-
-
-_TINY = 1e-300
-
-
-def _fraction(part: Callable[[int], tuple[float, float]], steps: int, tol: float) -> float:
-    """Value of the continued fraction 1 / (b(1) + a(2) / (b(2) + a(3) / (b(3) + ...))), part(n) = (a(n), b(n)), by
-    the modified Lentz method (Lentz, 1976; Thompson & Barnett, 1986), until a step changes it by less than tol.
-    The same helper as fraction() in static/samplesize.js (rights review 2026-10-09)."""
-    value, num, den = _TINY, _TINY, 0.0
-    for n in range(1, steps + 1):
-        a_n, b_n = (1.0, part(1)[1]) if n == 1 else part(n)
-        den = b_n + a_n * den
-        den = 1.0 / (_TINY if abs(den) < _TINY else den)
-        num = b_n + a_n / num
-        if abs(num) < _TINY:
-            num = _TINY
-        step = num * den
-        value *= step
-        if abs(step - 1) < tol:
-            break
-    return value
-
-
-def _betainc(a: float, b: float, x: float) -> float:
-    """Regularized incomplete beta function I_x(a, b) by its continued fraction (Abramowitz & Stegun, 1964, 26.5.8),
-    which converges fast below x = (a + 1) / (a + b + 2); above it I_x(a, b) = 1 - I_(1-x)(b, a).
-    Mathematical definitions: https://dlmf.nist.gov/8.17.E22 (fraction), .E23 (coefficients), .E4 (symmetry).
-    """
-    if x <= 0:
-        return 0.0
-    if x >= 1:
-        return 1.0
-    if x < (a + 1) / (a + b + 2):
-        return _beta_fraction(a, b, x)
-    return 1.0 - _beta_fraction(b, a, 1 - x)
-
-
-def _beta_fraction(a: float, b: float, x: float) -> float:
-    front = math.exp(math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(x) + b * math.log1p(-x))
-
-    # the partial numerators: d(2k) = k(b - k)x / ((a + 2k - 1)(a + 2k)), d(2k + 1) = -(a + k)(a + b + k)x / ((a + 2k)(a + 2k + 1))
-    def coefficient(j: int) -> float:
-        k = j // 2
-        if j == 0:  # only b(1) of the first step is used
-            return 0.0
-        if j % 2:
-            return -(a + k) * (a + b + k) * x / ((a + 2 * k) * (a + 2 * k + 1))
-        return k * (b - k) * x / ((a + 2 * k - 1) * (a + 2 * k))
-
-    return front / a * _fraction(lambda n: (coefficient(n - 1), 1.0), 6001, 1e-15)
 
 
 # --- scale scores as columns of the data export -----------------------------------------------------------------

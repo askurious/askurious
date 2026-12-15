@@ -21,9 +21,11 @@ from typing import TYPE_CHECKING, Any
 
 from app import column_letters as cl
 from app import weights as weighting
+from app.distributions import betainc as _betainc
+from app.distributions import fraction as _fraction
+from app.distributions import t_sf2  # noqa: F401 (group_tests.t_sf2: the name in use)
 from app.intervals import Z as Z975
 from app.intervals import mean_ci, t_quantile  # noqa: F401 (t_quantile: one quantile function for the page)
-from app.scales import _betainc, _fraction
 
 if TYPE_CHECKING:
     from fractions import Fraction
@@ -84,13 +86,6 @@ def ncx2_sf(x: float, df: float, lam: float) -> float:
             a += 1
         total += w * q
     return min(1.0, total)
-
-
-def t_sf2(t: float, df: float) -> float | None:
-    """Two-sided p of a t value with df (also fractional) degrees of freedom."""
-    if df <= 0 or not math.isfinite(t):
-        return None
-    return _betainc(df / 2, 0.5, df / (df + t * t))
 
 
 def f_sf(f: float, df1: float, df2: float) -> float | None:

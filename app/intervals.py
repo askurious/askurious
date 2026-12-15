@@ -14,8 +14,11 @@ No interval below MIN_N cases (bootstrap: MIN_BOOT); the page shows "–" with a
 ordinal answers (K3). The quantiles of t and F come from the regularized incomplete beta function (scales._betainc):
 scipy is not there."""
 import math
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING, Any
+
+from app.distributions import betainc, t_cdf, t_quantile  # noqa: F401 (intervals.t_cdf, .t_quantile: names in use)
+from app.distributions import bisect as _bisect
 
 if TYPE_CHECKING:
     import numpy as np
@@ -56,37 +59,8 @@ def wilson(count: float, n: float | None) -> Interval | None:
     return (0.0 if count == 0 else max(0.0, centre - half)), (1.0 if count == n else min(1.0, centre + half))
 
 
-def _bisect(cdf: Callable[[float], float], p: float, lo: float, hi: float) -> float:
-    """x with cdf(x) = p for an increasing cdf, between lo and hi (hi is widened until it is above)."""
-    while cdf(hi) < p:
-        lo, hi = hi, hi * 2
-    for _ in range(200):
-        mid = (lo + hi) / 2
-        if cdf(mid) < p:
-            lo = mid
-        else:
-            hi = mid
-        if hi - lo <= 1e-12 * max(1.0, hi):
-            break
-    return (lo + hi) / 2
-
-
-def t_cdf(t: float, df: float) -> float:
-    from app.scales import _betainc
-
-    tail = 0.5 * _betainc(df / 2, 0.5, df / (df + t * t))
-    return 1 - tail if t >= 0 else tail
-
-
-def t_quantile(p: float, df: float) -> float:
-    """Quantile of Student's t for p > 0.5."""
-    return _bisect(lambda x: t_cdf(x, df), p, 0.0, 4.0)
-
-
 def f_cdf(x: float, d1: float, d2: float) -> float:
-    from app.scales import _betainc
-
-    return 0.0 if x <= 0 else _betainc(d1 / 2, d2 / 2, d1 * x / (d1 * x + d2))
+    return 0.0 if x <= 0 else betainc(d1 / 2, d2 / 2, d1 * x / (d1 * x + d2))
 
 
 def f_quantile(p: float, d1: float, d2: float) -> float:

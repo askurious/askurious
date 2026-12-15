@@ -33,11 +33,12 @@ from collections.abc import Callable, Container, Iterable, Mapping, Sequence, Si
 from typing import Any
 
 from app import column_letters as cl
-from app import export, scales
+from app import export, flow, prca_view, scales
 from app import group_tests as gt
 from app import results as res
+from app import weights as weighting
 from app.intervals import wilson
-from app.items.base import plain
+from app.items.base import DONT_KNOW_CODE, plain
 from app.lang import de_en
 
 Group = tuple[str, str]  # (code, label) of a group
@@ -679,3 +680,74 @@ def sources(cmp: Mapping[str, Any] | None) -> list[tuple[str, list[str]]]:
         groups.append((de_en("Mittelwertvergleich, wenn eine Gruppe nicht streut: Brown-Forsythe-F*",
                              "Comparison of means when one group does not vary: Brown-Forsythe F*"), [BROWN_FORSYTHE]))
     return check + (groups if tests else [])
+
+
+# --- the columns and rows of the penalty-reward contrast analysis (app/prca_view.py) ------------------------------
+
+def _prca_scale(item: Any, col: str) -> tuple[int, int] | None:
+    """(lowest value, number of steps) of a column with whole steps, None for anything else."""
+    if item.type in ("likert", "semantic"):
+        try:
+            levels = item.kind.result_column(item, col)[2] or {}
+            found = sorted(int(v) for v in levels if int(v) != DONT_KNOW_CODE)
+        except (TypeError, ValueError):
+            return None
+        return (found[0], len(found)) if found and found == list(range(found[0], found[0] + len(found))) else None
+    if item.type == "rating":
+        lo, hi = item.kind.bounds(item)
+        step = float((item.config or {}).get("step", 1) or 1)
+        if (item.config or {}).get("style") not in ("smileys", "stars") and step != 1:
+            return None
+        if float(lo).is_integer() and float(hi).is_integer() and hi > lo:
+            return int(lo), int(hi) - int(lo) + 1
+    return None
+
+
+def _prca_columns(item: Any) -> list[dict[str, Any]]:
+    if item.type not in prca_view.TARGET_TYPES:
+        return []
+    if item.type == "text_input" and (item.config or {}).get("validation") not in ("integer", "decimal"):
+        return []
+    labels = dict(item.kind.export_columns(item))
+    out = []
+    for col in scales.scored_codes(item) if item.type == "likert" else list(labels):
+        scale = _prca_scale(item, col)
+        text = plain(labels.get(col) or "").split(" [")[0]
+        out.append({"code": col, "label": f"{col}: {text[:70]}" if text else col, "short": text[:60] or col,
+                    "item": item, "lo": scale[0] if scale else None, "k": scale[1] if scale else None,
+                    "driver": bool(scale and prca_view.MIN_K <= scale[1] <= prca_view.MAX_K)})
+    return out
+
+
+def rating_columns(survey: Any) -> list[dict[str, Any]]:
+    """Every column that can be the target of a penalty-reward contrast analysis (a Likert statement, a semantic
+    differential, a rating, a slider, a number field), each with "driver" when its scale has 3 to 11 whole steps;
+    without the questions inside a loop (one column per pass) and without a diary study (entries, not people)."""
+    if getattr(survey, "sampling", None) is not None:
+        return []
+    loops = flow.loop_blocks(survey)
+    return [c for b in survey.blocks if b.id not in loops for i in b.items for c in _prca_columns(i)]
+
+
+def rows_and_weights(survey: Any, f: Mapping[str, Any]) -> tuple[Any, list[float] | None]:
+    """The rows of the data pool f (an export.Table) and their weights (None unweighted): with weights only the
+    weighted participations, without them the marked ones left out when f says so (as the reach of a multiple
+    choice question, surveys/analysis.py)."""
+    table = table_of(survey, {**f, "drop": False})
+    found = weighting.compute(survey, table) if f.get("weighted") else None
+    if found is not None:
+        kept = table.keep(lambda r: r.get("resp_id") in found["weights"])
+        return kept, [found["weights"][r["resp_id"]] for r in kept]
+    if f.get("drop"):
+        table = table.keep(lambda r: r.get("qc_marked") != 1)
+    return table, None
+
+
+def prca_results(survey: Any, f: Mapping[str, Any]) -> list[tuple[Any, dict[str, Any], dict[str, Any]]]:
+    """Every saved penalty-reward contrast analysis on the pool f: [(question, settings, result)], the rows read once
+    and only when there is one (results tables, Word table)."""
+    found = prca_view.holders(survey)
+    if not found:
+        return []
+    data, row_weights = rows_and_weights(survey, f)
+    return prca_view.saved_results(found, rating_columns(survey), data, row_weights)

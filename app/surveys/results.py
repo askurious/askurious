@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from app import autosave, column_letters, heavy, report_jobs_web, results_tables, undo
+from app import autosave, column_letters, compare, heavy, report_jobs_web, results_tables, undo
 from app.digits import is_whole
 from app.extensions import db
 from app.lang import de_en
@@ -949,7 +949,8 @@ def results_table(survey_id):
             return redirect(url_for("surveys.results", survey_id=survey.id))
         res.apply_omega(data, found)
     lang = "en" if request.args.get("lang") == "en" else "de"
-    return FlaskResponse(manuscript_tables.build(survey, data, lang), headers={
+    prca = compare.prca_results(survey, f)  # the saved penalty-reward contrast analyses, one table each
+    return FlaskResponse(manuscript_tables.build(survey, data, lang, prca=prca), headers={
         "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "Content-Disposition": f'attachment; filename="{export.filename(survey, "skalen-" + lang)[:-4]}.docx"',
         "Cache-Control": "no-store",

@@ -132,6 +132,9 @@ TABS = {
     "sem_analysis": _e("Strukturgleichungsmodell", "Structural equation model", "SEM Pfadmodell", "SEM path model"),
     "panel_analysis": _e("Panelmodell", "Panel model", "Wellen Längsschnitt", "waves longitudinal"),
     "vignette_analysis": _e("Vignettenauswertung", "Vignette analysis", "Faktorieller Survey", "factorial survey"),
+    "prca_analysis": _e("Penalty-Reward-Kontrastanalyse", "Penalty-reward contrast analysis",
+                        "PRCA Basisfaktor Leistungsfaktor Begeisterungsfaktor Zufriedenheit",
+                        "PRCA basic factor performance factor excitement factor satisfaction"),
 }
 # a tab named differently in one kind of survey (surveys/_tabs.html)
 TAB_KIND_TITLES = {("live", "editor"): ("Folien", "Slides"), ("interview", "editor"): ("Leitfaden", "Guide")}

@@ -72,6 +72,18 @@ Auf der Ergebnisseite ordnet die Auswertungstabelle von Berger et al. (1993) jed
 
 Im Datensatz hat jedes Merkmal die Spalten `…_f` und `…_d` (1 bis 5), `…_kat` (A, O, M, I, R, Q) und mit Wichtigkeit `…_w` (1 bis 9).
 
+### Penalty-Reward-Kontrastanalyse
+
+Die **Penalty-Reward-Kontrastanalyse** (Brandt, 1988; Matzler & Sauerwein, 2002) fragt, welche Merkmale die Gesamtzufriedenheit drücken, wenn sie schlecht bewertet werden, und welche sie heben, wenn sie gut bewertet werden. Sie hat eine eigene Seite unter „Ergebnisse“: Im Abschnitt **Analysen** legt die Zeile „Penalty-Reward-Kontrastanalyse · neu anlegen“ eine an (Rolle „Bearbeiten“), jede gespeicherte Analyse steht dort mit der Zahl ihrer Merkmale.
+
+- **Zielgröße**: eine Frage zur Gesamtzufriedenheit, eine Likert-Aussage, ein Rating, ein Schieberegler oder ein Zahlenfeld.
+- **Merkmale**: Bewertungen mit 3 bis 11 ganzen Stufen (Likert-Aussagen, Zeilen einer Matrix, semantische Differentiale, Ratings). Fragen in Schleifen und Tagebuchstudien gehen nicht.
+- **Schwellen**: Je Merkmal werden zwei Dummys gebildet, niedrig (die untersten Stufen, Penalty) und hoch (die obersten, Reward); die mittleren Stufen sind die Referenz. Standard: bei 3–4 Stufen die unterste und oberste, bei 5–7 Stufen die zwei untersten und obersten, ab 8 Stufen die drei untersten und obersten. Eine eigene Zahl gilt für alle Merkmale, solange eine mittlere Stufe übrig bleibt.
+
+„Speichern und rechnen“ hält die Einstellungen fest, „Rückgängig“ nimmt die letzte Änderung zurück; beides ändert den Fragebogen nicht und geht in jedem Zustand der Befragung. Die Seite rechnet eine Kleinste-Quadrate-Regression der Zielgröße auf alle Dummys (mit „gewichtet“ mit den Gewichten der Ergebnisseite), mit robusten Standardfehlern (HC1) und 95-%-Intervallen. Ein Balkendiagramm zeigt Penalty nach links und Reward nach rechts, die Tabelle die Koeffizienten, p, die Einordnung und die Varianzinflationsfaktoren. Einordnung (Festlegung von Askurious, zweiseitig bei 5 %): Basisfaktor, wenn nur der Penalty signifikant ist, Leistungsfaktor bei beiden, Begeisterungsfaktor nur beim Reward, sonst unklar. „Nach Gruppen aufteilen“ rechnet das Modell je Gruppe (ab 30 Personen).
+
+Die Ergebnisse hängen von den Schwellen ab, die Merkmale hängen oft zusammen (ein VIF über 5 wird angezeigt), und Querschnittsdaten zeigen Zusammenhänge, keine Wirkungen; Reviews bezweifeln, dass die Einordnung die Kano-Kategorien verlässlich trifft (Mikulić & Prebežac, 2011). Herunterladen: die Koeffizienten als CSV auf der Seite, in den Ergebnistabellen die Datei `prca.csv` und in der Word-Datei der Skalen je Analyse eine Tabelle.
+
 ### Modelle auf eigenen Seiten
 
 Auch das **Strukturgleichungsmodell** (ohne Hypothesen: das Messmodell aller Skalen), der **Längsschnitt über die Wellen** und die **Vignetten** haben je eine eigene Seite unter „Ergebnisse“ und stehen im Abschnitt **Analysen** der Ergebnisseite als Zeile mit ihrem Stand (zum Beispiel „Version 3 · aktuell“, „läuft“, „noch nicht geschätzt“) und dem Knopf „Öffnen“.
