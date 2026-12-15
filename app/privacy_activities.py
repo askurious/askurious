@@ -603,13 +603,15 @@ def _activities() -> list[dict[str, Any]]:
                         "survey")},
         {"name": de_en("Agenten-Schnittstelle", "Agent interface"),
          "purpose": de_en("Forschende lassen einen selbst gewählten KI-Agenten (etwa einen Programmier-Assistenten) ihre "
-                          "Fragebögen, Codebücher, Feldstände und mit „Daten lesen“ die Ergebnisse je Frage in Zahlen lesen, "
+                          "Fragebögen, Studienpläne, Präregistrierungen, Codebücher, Feldstände und mit „Daten lesen“ die Ergebnisse je "
+                          "Frage in Zahlen lesen, "
                           "Entwürfe und ihre Übersetzungen bearbeiten (MCP, app/mcp.py); mit dem eigenen Bereich "
                           "„Antworten und Interviews an KI weitergeben“ (texts:ai) auch den Datensatz, offene Antworten, "
                           "geprüfte Transkripte und Kodierungen geschwärzt und den Ergebnisbericht als PDF lesen, mit „Tonaufnahmen lesen“ auch "
                           "Tonaufnahmen (ungeschwärzt), und Kodier-Vorschläge machen, die ein Mensch übernimmt.",
                           "Researchers let an AI agent of their choice (such as a programming assistant) read their "
-                          "questionnaires, codebooks, fieldwork counts and, with “read data”, the results per question in numbers and "
+                          "questionnaires, research plans, pre-registrations, codebooks, fieldwork counts and, with “read data”, the "
+                          "results per question in numbers and "
                           "edit drafts and their translations (MCP, app/mcp.py); with the separate scope “pass answers "
                           "and interviews to AI” (texts:ai) also read the data set, open answers, checked transcripts "
                           "and codings, masked, and the results report as PDF, with “read audio recordings” also recordings (unmasked), and make "
@@ -619,7 +621,7 @@ def _activities() -> list[dict[str, Any]]:
                            "Researchers; with texts:ai participants and interviewees (their answers, transcripts and "
                            "recordings)"),
          "data": de_en("Token je Person nur als Hash, Name, Umfang (Befragungen lesen, Entwürfe bearbeiten oder anlegen), ob Bilder erzeugt werden dürfen, gewählte "
-                       "Befragungen, Ablauf, letzte Nutzung; Konto-ID; Fragebogentexte, die der Agent abruft oder "
+                       "Befragungen, Ablauf, letzte Nutzung; Konto-ID; Fragebogen- und Studienplantexte, die der Agent abruft oder "
                        "ändert; Bearbeitungsspuren (Verlauf, Anwesenheit im Editor); Protokolleintrag je Aufruf. Keine "
                        "Antworten einzelner Teilnehmender, nur Zahlen (Zählungen und zusammengefasste Ergebnisse, Zahlen "
                        "von Teilnahmen unter 5 als „< 5“); nur mit texts:ai der Datensatz und offene Antworten (nur echte "
@@ -636,7 +638,7 @@ def _activities() -> list[dict[str, Any]]:
                        "bereitgehalten, bis der Agent erneut fragt (der Auftrag nennt Befragung, Konto, Token-Nummer und "
                        "Aufruf, nie das Token).",
                        "Token per person as a hash only, name, scope (read surveys, edit or create drafts), whether images may be generated, chosen surveys, expiry, last "
-                       "use; account id; questionnaire texts the agent fetches or changes; editing traces (history, "
+                       "use; account id; texts of questionnaires and research plans the agent fetches or changes; editing traces (history, "
                        "presence in the editor); a log entry per call. No answers of single participants, only numbers (counts and summarised results, numbers of participations "
                        "under 5 as “< 5”); only with texts:ai the data set and open answers (real participations "
                        "only, e-mail addresses, phone numbers and web addresses made unrecognisable, placeholders per "

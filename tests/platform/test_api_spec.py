@@ -137,6 +137,12 @@ VERSIONS = {
     (1, 17): {  # cross tables with significance letters, also an MCP tool (decision E4.11, 2026-12-15)
         ("get", "/surveys/{survey_id}/results/crosstabs"): ("results_crosstabs", ("survey_id", "groups", "level")),
     },
+    (1, 18): {  # the study plan, its pre-registrations and power simulations (concept "Studienplan über API und MCP")
+        ("get", "/surveys/{survey_id}/plan"): ("get_study_plan", ("survey_id",)),
+        ("get", "/surveys/{survey_id}/preregistrations"): ("list_preregistrations", ("survey_id",)),
+        ("get", "/surveys/{survey_id}/preregistrations/{snapshot}"): ("preregistration_file", ("survey_id", "snapshot")),
+        ("post", "/surveys/{survey_id}/plan/simulation"): ("start_power_simulation", ("survey_id",)),
+    },
 }
 
 

@@ -814,7 +814,7 @@ def test_an_ordinal_instrument_with_subscales_is_named_not_a_crash(app, client, 
     rng = random.Random(5)
     with app.app_context():
         s = db.session.get(Survey, 1)
-        tech = study_plan._item(s, "tech")
+        tech = study_plan.element_of(s, "tech")
         assert study_plan._level(tech) == "ordinal" and len(tech.config["statements"]) == 6
         for _ in range(200):
             s.responses.append(Response(source="real", status=Response.COMPLETED, answers={

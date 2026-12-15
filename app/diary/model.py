@@ -214,7 +214,7 @@ def _columns(survey: Any, code: str | None) -> tuple[list[str], str | None]:
     """(R lines that make the variable's value, its column name) in the export of the diary study."""
     from app import scales, study_plan
 
-    thing = study_plan._item(survey, code)
+    thing = study_plan.element_of(survey, code)
     if thing is not None and not isinstance(thing, dict) and thing.type == "likert":
         cols = scales.scored_codes(thing)
         return [f"d${code} <- rowMeans(d[, c(" + ", ".join(f'"{c}"' for c in cols) + ")])"], code

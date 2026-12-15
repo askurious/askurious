@@ -178,7 +178,7 @@ GROUPS = {
               "get_model_estimates", "get_translation", "get_token_info", "get_survey_details",
               "get_participation_link", "get_qr_code", "get_ddi_lifecycle", "get_ddi_codebook", "get_cdif",
               "get_api_description", "get_monitoring", "get_codebook_csv", "plan_sample_size",
-              "simulate_market_shares")),
+              "simulate_market_shares", "get_study_plan", "list_preregistrations", "get_preregistration_file")),
     "design": (("Entwerfen", "Design"), "entwerfen",
                ("set_translation", "get_item", "list_element_types", "list_constructs", "construct_access",
                 "add_block", "update_block", "add_item", "insert_construct", "update_item", "move_item",
@@ -187,7 +187,7 @@ GROUPS = {
                 "generate_image", "get_image", "import_survey_file", "list_comments", "handle_comment",
                 "duplicate_survey", "get_quotas", "add_quota", "update_quota", "delete_quota", "list_webhooks",
                 "add_webhook", "delete_webhook", "list_dashboards", "add_dashboard", "update_dashboard",
-                "delete_dashboard")),
+                "delete_dashboard", "start_power_simulation")),
     "guide": (("Leitfaden", "Interview guide"), "leitfaden",
               ("get_guide", "add_guide_topic", "rename_guide_topic", "add_guide_question", "add_guide_subquestion",
                "update_guide_question", "delete_guide_question")),
@@ -233,7 +233,8 @@ class ToolError(Exception):
 # shared counters of app/limits.py do nothing while g.dry_run). The tools here start such work themselves (a job, a
 # call of an AI provider, pictures, copied files) and have no dry run; nor have the tools made from a request of /api/v1
 # (app/api/tools_page.install: reading a file in, uploads), which keep the transaction of their request.
-NO_DRY_RUN = frozenset({"generate_dummies", "generate_image", "suggest_codings", "suggest_passages", "duplicate_survey"})
+NO_DRY_RUN = frozenset({"generate_dummies", "generate_image", "suggest_codings", "suggest_passages", "duplicate_survey",
+                        "start_power_simulation"})
 DRY_RUN = {"type": "boolean", "description": "true: only try the change. The same checks and the same function run, "
            "then everything is rolled back: nothing is kept, no undo step, nothing started. The answer is what the "
            "change would give, with dry_run true and, for a survey, \"changes\": the paths of the questionnaire (as "

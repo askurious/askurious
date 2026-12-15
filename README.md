@@ -185,9 +185,9 @@ claude mcp add --transport http askurious https://<your-askurious-address>/mcp -
 The endpoint `/mcp` speaks Streamable HTTP (MCP 2026-07-28 with per-request metadata, and the earlier revisions with
 `initialize` back to 2025-03-26), plain JSON answers, no sessions. The token goes only in the `Authorization` header;
 one in the address is refused. Every tool call is in the access log (“Agenten-Zugriff”), calls per token are limited
-(`AGENT_LIMIT` per `AGENT_WINDOW` seconds, default 600 per hour; `AGENT_IMAGE_LIMIT` images and `AGENT_SURVEY_LIMIT` new
-surveys per person and day, default 30 and 20; `AGENT_WRITE_LIMIT` changes per survey and `AGENT_WRITE_WINDOW` seconds,
-default 300 per hour), long lists come page by page (`cursor`, `next`), numbers of participations in breakdowns under 5
+(`AGENT_LIMIT` per `AGENT_WINDOW` seconds, default 600 per hour; `AGENT_IMAGE_LIMIT` images, `AGENT_SURVEY_LIMIT` new
+surveys and `AGENT_SIMULATION_LIMIT` power simulations of the study plan per person and day, default 30, 20 and 20;
+`AGENT_WRITE_LIMIT` changes per survey and `AGENT_WRITE_WINDOW` seconds, default 300 per hour), long lists come page by page (`cursor`, `next`), numbers of participations in breakdowns under 5
 come as “< 5”, and each change is an undo step named after the token. The page “Connections” shows the last 20 calls
 of each token.
 Besides the tools the endpoint offers resources (the handbook and the glossary in the person's language, the element

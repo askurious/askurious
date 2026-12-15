@@ -283,7 +283,7 @@ def assign(survey_id):
     if not survey.can(current_user, "editor"):
         abort(403)
     code = request.form.get("code", "")
-    if study_plan._item(survey, code) is None:
+    if study_plan.element_of(survey, code) is None:
         abort(404)
     plan = study_plan.plan_of(survey)
     # one row per hypothesis with a box for each role (UI/UX audit 2026-10-05, V3): only the roles of the rows the

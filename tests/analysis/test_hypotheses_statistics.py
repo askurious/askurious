@@ -91,8 +91,8 @@ def test_s4_randomizer_groups_in_flow_order(app, client, survey, monkeypatch):
         db.session.commit()
         rand = {"t": "rand", "code": "cond", "k": 1, "name": "Bedingung",
                 "children": [{"t": "block", "block": ids[0]}, {"t": "block", "block": ids[1]}]}
-        real = study_plan._item
-        monkeypatch.setattr(study_plan, "_item", lambda sv, code: rand if code == "cond" else real(sv, code))
+        real = study_plan.element_of
+        monkeypatch.setattr(study_plan, "element_of", lambda sv, code: rand if code == "cond" else real(sv, code))
         table = ([{"cond": "Treatment", "y": v} for v in (70, 75, 80, 85, 90, 72, 78)]
                  + [{"cond": "Kontrolle", "y": v} for v in (50, 55, 60, 52, 58, 61, 49)])
         h = {"text": "Treatment wirkt", "kind": "causal", "iv": "cond", "dv": "y", "analysis": "t",

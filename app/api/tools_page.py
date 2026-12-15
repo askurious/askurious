@@ -27,6 +27,7 @@ from werkzeug.exceptions import HTTPException
 from app import (
     agent_tools,
     agent_tools_more,  # noqa: F401  its tools, before their requests are made below
+    agent_tools_plan,  # noqa: F401  the tools of the study plan, likewise
     ai_access,
     ai_privacy,
     api_queries,
@@ -261,6 +262,11 @@ NAMES = {
 }
 
 NAMES["data_access.api_codebook"] = ("get_codebook_csv", "Codebuch als CSV lesen", "Read the codebook as CSV")
+NAMES["api.preregistration_file"] = ("get_preregistration_file", "Präregistrierung herunterladen",
+                                     "Download a pre-registration")
+# the requests whose file a tool gives only as a link fetched once, never in the message itself (concept "Studienplan
+# über API und MCP", E8: the ZIP of a pre-registration through REST only)
+LINK_ONLY = frozenset({"api.preregistration_file"})
 
 # the requests with data about persons (Ralf 2026-12-12, "Ja, mit Haken Weitergabe"): their tools give the same files,
 # but only with the tick texts:ai, only where the participants were told about the transfer to an AI agent (surveys:
@@ -402,20 +408,22 @@ def _result(response, entry):
     return {"file": {"name": name, "mime": mime, "bytes": len(body)}, "_raw": (body, mime, name)}
 
 
-def _deliver(agent, result, survey_id=None):
+def _deliver(agent, result, survey_id=None, link_only=False):
     """A file of a request as the embedded resource of the answer; one larger than MOST_BYTES is kept once for the
-    agent's token and answered with a link (app/tool_downloads.py), the same bytes the resource would have carried."""
+    agent's token and answered with a link (app/tool_downloads.py), the same bytes the resource would have carried;
+    link_only (LINK_ONLY): always the link."""
     raw = result.pop("_raw", None)
     if raw is None:
         return result
     body, mime, name = raw
-    if len(body) > MOST_BYTES:
+    if len(body) > MOST_BYTES or link_only:
         key, expires = tool_downloads.keep(_token_of(agent).id, body, name, mime, survey_id)
         result["download"] = {
             "url": url_for("mcp.file", key=key, _external=True), "method": "GET",
             "expires": datetime.fromtimestamp(expires, timezone.utc).isoformat(timespec="seconds"),
-            "note": "Too large for one MCP message: fetch it once, within 15 minutes, with GET and the same header "
-                    "“Authorization: Bearer …” as for /mcp. After the first fetch the link is gone."}
+            "note": ("Given only as a link" if link_only else "Too large for one MCP message")
+                    + ": fetch it once, within 15 minutes, with GET and the same header “Authorization: Bearer …” as "
+                    "for /mcp. After the first fetch the link is gone."}
         return result
     resource = {"uri": "askurious://files/" + name, "mimeType": mime}
     if mime.startswith(TEXTS):
@@ -430,7 +438,7 @@ def _deliver(agent, result, survey_id=None):
 # licensed instruments goes to an AI model only by name (agent_tools: Agent.door), so these stay with the people of
 # such a survey (security check 2026-12-13; the report since 2026-12-12)
 WORDING = frozenset({"data_access.api_codebook", "api.ddi_lifecycle", "api.ddi_codebook", "api.cdif",
-                     "data_access.api_rds", "api.data_sav", "data_access.api_report"})
+                     "data_access.api_rds", "api.data_sav", "data_access.api_report", "api.preregistration_file"})
 
 
 def _wording_free(entry, args):
@@ -461,7 +469,8 @@ def _request_tool(entry, deliver=True):
                 view = current_app.view_functions[request.endpoint]
                 response = current_app.make_response(view(**request.view_args))
                 found = _result(response, entry)  # read while the request (and a mask of the data set) holds
-                return _deliver(agent, found, args.get("survey_id")) if deliver else found
+                return (_deliver(agent, found, args.get("survey_id"), link_only=entry.endpoint in LINK_ONLY)
+                        if deliver else found)
             except api.Problem as e:
                 db.session.rollback()
                 raise agent_tools.ToolError(e.detail or de_en("Nicht gefunden.", "Not found.")) from None
