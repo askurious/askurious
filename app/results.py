@@ -2075,7 +2075,7 @@ def gabor_granger_sources(entries):
                    "und Gewinnkurve, Bogenelastizität, 95-%-Intervalle der Nachfrage (ja / nein: Wilson; fünfstufig: t); "
                    "Gewichte der fünfstufigen Kaufabsicht: Festlegung von Askurious",
                    "Purchase intention at fixed prices (Gabor-Granger): adaptive sequence, demand, revenue and "
-                   "profit curves, arc elasticity, 95 % intervals of the demand (yes / no: Wilson; five-point: t); "
+                   "profit curves, arc elasticity, 95% intervals of the demand (yes / no: Wilson; five-point: t); "
                    "weights of the five-point purchase intention: Askurious default"),
              [*ggs[0]["sources"], intervals.WILSON, intervals.STUDENT])] if ggs else []
 

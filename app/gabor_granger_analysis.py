@@ -31,7 +31,7 @@ import math
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from app import intervals
+from app import digits, intervals
 
 ANSWERS = ("scale", "yesno")
 SCALE_CODES = (1, 2, 3, 4, 5)
@@ -105,9 +105,10 @@ def positions(answer: Any, n: int, answer_kind: str) -> dict[int, int]:
     allowed = codes(answer_kind)
     out = {}
     for key, code in answer.items():
-        if str(key).isdigit() and 1 <= int(key) <= n and isinstance(code, int) and not isinstance(code, bool) \
+        pos = digits.whole(str(key), most=3)
+        if pos is not None and 1 <= pos <= n and isinstance(code, int) and not isinstance(code, bool) \
                 and code in allowed:
-            out[int(key) - 1] = code
+            out[pos - 1] = code
     return out
 
 

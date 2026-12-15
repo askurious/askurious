@@ -24,8 +24,8 @@ and profit on the results page: app/gabor_granger_analysis.py, results.gabor_gra
 Product images: as at the Van Westendorp element, an image element on the same page above it (Bild)."""
 from typing import Any
 
+from app import digits, units
 from app import gabor_granger_analysis as gga
-from app import units
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
     MAX_NUMBER,
@@ -255,8 +255,9 @@ class GaborGranger(ItemType):
         out = {}
         for i in range(len(self.prices(item))):
             raw = (form.get(f"i{item.id}_p{i + 1}") or "").strip()
-            if raw.lstrip("-").isdigit() and int(raw) in allowed:
-                out[i] = int(raw)
+            code = digits.whole(raw, most=2)
+            if code is not None and code in allowed:
+                out[i] = code
         return out
 
     def parse_answer(self, item: Any, form: Any, lang: str | None = "de", meta: Any = None) -> dict[str, int] | None:
