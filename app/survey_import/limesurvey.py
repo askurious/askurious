@@ -19,7 +19,7 @@ from app.survey_import.builder import Builder, Translated, Unreadable, Var
 from app.survey_import.conditions import ALWAYS, Cond, Leaf, Unsupported, parse
 from app.survey_import.elements import Labels, Option
 
-SOURCE = "LimeSurvey (.lss)"
+SOURCE = ".lss"  # the file kind as the preview and the comments name it (no program names in the interface)
 MAX_QUESTIONS = 3000
 _PIPING = re.compile(r"\{(?:INSERTANS:|TOKEN:)?[A-Za-z][A-Za-z0-9_:.]*\}")
 FIXED = {  # the answers of the question types with fixed ones, German and English (other languages: English)
@@ -77,7 +77,7 @@ class _Survey:
         codes += [(n.text or "").strip() for n in root.findall("languages/language")]
         self.lang = langs.mapping([c for c in codes if c], known, self.notes)
         if not self.lang:
-            raise Unreadable(de_en("Die LimeSurvey-Datei nennt keine Sprache.", "The LimeSurvey file names no language."))
+            raise Unreadable(de_en("Die .lss-Datei nennt keine Sprache.", "The .lss file names no language."))
         self.default = next(iter(self.lang))
         self.b = Builder(SOURCE, list(self.lang.values()), self.lang[self.default])
         self.b.adapted.extend(self.notes)
@@ -186,7 +186,7 @@ class _Survey:
     def build(self) -> Translated:
         b = self.b
         settings = {s.get("surveyls_language", ""): s for s in _rows(self.root, "surveys_languagesettings")}
-        title = richtext.plain_line(settings.get(self.default, {}).get("surveyls_title", "")) or "LimeSurvey"
+        title = richtext.plain_line(settings.get(self.default, {}).get("surveyls_title", "")) or de_en("Eingelesener Fragebogen", "Questionnaire read in")
         b.settings["title_translations"] = {self.lang[c]: richtext.plain_line(s.get("surveyls_title", ""))
                                             for c, s in settings.items() if c in self.lang and c != self.default}
         b.settings["description"] = self.labels({c: s.get("surveyls_description", "") for c, s in settings.items()}).get(b.default, "")
@@ -201,8 +201,8 @@ class _Survey:
         self._groups()
         for table, what in (("quota", de_en("Quoten", "Quotas")), ("assessments", de_en("Bewertungen", "Assessments"))):
             if _rows(self.root, table):
-                b.adapted.append(de_en("{what} der LimeSurvey-Datei wurden nicht übernommen.",
-                                       "{what} of the LimeSurvey file were not carried over.", what=what))
+                b.adapted.append(de_en("{what} der Datei wurden nicht übernommen.",
+                                       "{what} of the file were not carried over.", what=what))
         if self.survey.get("format") == "A":
             b.adapted.append(de_en("„Alles auf einer Seite“: Jede Fragengruppe steht jetzt auf einer eigenen Seite.",
                                    "“All in one”: each question group now stands on a page of its own."))
@@ -425,6 +425,6 @@ HANDLERS: dict[str, Callable[[_Survey, Question, dict[str, Any]], dict[str, Any]
 def translate(raw: bytes, known: Collection[str]) -> list[Translated]:
     root = safe_xml.parse(raw)
     if root.tag != "document" or (root.findtext("LimeSurveyDocType") or "").strip() != "Survey":
-        raise Unreadable(de_en("Die Datei ist keine Fragebogenstruktur von LimeSurvey (.lss).",
-                               "The file is not a survey structure of LimeSurvey (.lss)."))
+        raise Unreadable(de_en("Die .lss-Datei enthält keine Fragebogenstruktur.",
+                               "The .lss file holds no questionnaire structure."))
     return [_Survey(root, known).build()]

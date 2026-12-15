@@ -128,7 +128,7 @@ class Builder:
         if item is not None or block is not None:
             owner = block if block is not None else self._block_of(item)
             self.comments.append((owner["id"] if owner else None, item["id"] if item is not None else None,
-                                  de_en("Beim Einlesen ({source}): {text}", "When read in ({source}): {text}",
+                                  de_en("Beim Einlesen ({source}-Datei): {text}", "When read in ({source} file): {text}",
                                         source=self.source, text=text)))
 
     def _block_of(self, item: dict[str, Any] | None) -> dict[str, Any] | None:

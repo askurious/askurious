@@ -23,7 +23,7 @@ from app.survey_import.conditions import ALWAYS, Cond, Unsupported, combine, neg
 from app.survey_import.elements import Labels, Option
 from app.survey_import.sosci_php import Step
 
-SOURCE = "SoSci Survey (XML)"
+SOURCE = ".xml"  # the file kind as the preview and the comments name it (no program names in the interface)
 MAX_QUESTIONS = 3000
 MAX_QUESTIONNAIRES = 20
 _PLACEHOLDER = re.compile(r"%[A-Za-z_][A-Za-z0-9_]*%")
@@ -179,7 +179,7 @@ class _Survey:
     # --- building ----------------------------------------------------------------------------------------------------
 
     def build(self, many: bool = False) -> Translated:
-        b, title = self.b, self.p.project_title or "SoSci Survey"
+        b, title = self.b, self.p.project_title or de_en("Eingelesener Fragebogen", "Questionnaire read in")
         if self.q is not None:
             own = richtext.plain_line(_text(self.q, "title"))
             title = f"{title} – {own}" if many and own else title
@@ -213,8 +213,8 @@ class _Survey:
         """Pages with the same condition: one block in the flow (inside a condition, if they have one)."""
         first = pages[0]
         if first.cond_text == "never":
-            self.b.adapted.append(de_en("Seite „{page}“ wird in SoSci Survey immer übersprungen; sie steht ohne Bedingung.",
-                                        "Page “{page}” is always skipped in SoSci Survey; it stands without a condition.",
+            self.b.adapted.append(de_en("Seite „{page}“ wird laut Datei immer übersprungen; sie steht ohne Bedingung.",
+                                        "Page “{page}” is always skipped according to the file; it stands without a condition.",
                                         page=first.ident))
         target = self.b.branch(first.cond, [], first.cond_text) if first.cond != ALWAYS else self.b.flow
         if first.shuffled:
@@ -451,7 +451,7 @@ STEPS: dict[str, Callable[[_Survey, Step, dict[str, Any], list[dict[str, Any]]],
 def translate(raw: bytes, known: Collection[str]) -> list[Translated]:
     root = safe_xml.parse(raw)
     if root.tag not in ("surveyProject", "surveyContent"):
-        raise Unreadable(de_en("Die Datei ist kein Projekt von SoSci Survey (XML).", "The file is not a SoSci Survey project (XML)."))
+        raise Unreadable(de_en("Die .xml-Datei enthält kein lesbares Projekt mit Fragebogen.", "The .xml file holds no readable project with a questionnaire."))
     try:
         return _Project(root, known).translate()
     except Unsupported:

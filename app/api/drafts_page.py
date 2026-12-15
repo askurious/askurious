@@ -39,11 +39,11 @@ def _send_back(response, status=200):
 
 @bp.post("/surveys")
 @doc("surveys", "surveys:create", "Eine Befragungsdatei (JSON) oder eine ZIP-Datei mit Befragungsdateien als neue Entwürfe "
-     "einlesen, wie „Befragung aus Datei“; auch Interviewleitfäden und Fragebögen aus LimeSurvey (.lss), Qualtrics (.qsf) "
-     "und SoSci Survey (XML), die übersetzt werden (was sich nicht genau übernehmen ließ, steht in „notes“ und als "
+     "einlesen, wie „Befragung aus Datei“; auch Interviewleitfäden und Fragebögen anderer Programme als .lss, .qsf "
+     "oder .xml, die übersetzt werden (was sich nicht genau übernehmen ließ, steht in „notes“ und als "
      "Kommentar am Element). Braucht das Recht, Befragungen anzulegen, und ein Token ohne Beschränkung auf einzelne "
      "Befragungen", "Read in a survey file (JSON) or a ZIP of survey files as new drafts, as “Survey from file”; "
-     "interview guides too, and questionnaires from LimeSurvey (.lss), Qualtrics (.qsf) and SoSci Survey (XML), which "
+     "interview guides too, and questionnaires of other programs as .lss, .qsf or .xml, which "
      "are translated (what could not be taken over exactly is in “notes” and a comment on the element). Needs the right "
      "to create surveys and a token not limited to single surveys",
      (Param("title", "query", "string", "ein anderer Titel (nur bei einer Befragung)",

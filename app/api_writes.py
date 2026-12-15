@@ -9,7 +9,7 @@ from app.lang import de_en
 
 def read_in(raw, user, title=""):
     """New drafts from a survey file (JSON), a ZIP of survey files or a questionnaire of another program (.lss, .qsf,
-    SoSci Survey XML), as "Befragung aus Datei" does: [(survey, notes)].
+    .xml), as "Befragung aus Datei" does: [(survey, notes)].
     `title`: another title, for a file with one survey. Raises transfer.Refused (nothing stays of a refused survey;
     the surveys of a ZIP before it stay, as on the page)."""
     from app import survey_files, transfer

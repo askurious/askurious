@@ -19,7 +19,7 @@ from app.survey_import.builder import Builder, Translated, Unreadable, Var
 from app.survey_import.conditions import ALWAYS, Cond, Leaf, Unsupported, combine
 from app.survey_import.elements import Labels, Option
 
-SOURCE = "Qualtrics (.qsf)"
+SOURCE = ".qsf"  # the file kind as the preview and the comments name it (no program names in the interface)
 MAX_STRUCTURE = 3_000_000  # commas, brackets and braces of the file, as transfer.MAX_STRUCTURE
 MAX_QUESTIONS = 3000
 MAX_DEPTH = 12
@@ -161,7 +161,7 @@ class _Survey:
 
     def build(self) -> Translated:
         b = self.b
-        title = richtext.plain_line(_str(self.entry.get("SurveyName"))) or "Qualtrics"
+        title = richtext.plain_line(_str(self.entry.get("SurveyName"))) or de_en("Eingelesener Fragebogen", "Questionnaire read in")
         b.settings["description"] = richtext.plain_line(_str(self.entry.get("SurveyDescription")), 2000)
         b.settings["allow_back"] = _str(self.options.get("BackButton")) == "true"
         b.settings["show_progress"] = _str(self.options.get("ProgressBarDisplay")) not in ("", "None")
@@ -402,5 +402,5 @@ def translate(raw: bytes, known: Collection[str]) -> list[Translated]:
     except (ValueError, RecursionError):
         raise Unreadable(de_en("Die Datei ist keine lesbare JSON-Datei.", "The file is not a readable JSON file.")) from None
     if not isinstance(data, dict) or not isinstance(data.get("SurveyEntry"), dict) or not isinstance(data.get("SurveyElements"), list):
-        raise Unreadable(de_en("Die Datei ist keine Fragebogendatei von Qualtrics (.qsf).", "The file is not a Qualtrics survey file (.qsf)."))
+        raise Unreadable(de_en("Die .qsf-Datei enthält keinen lesbaren Fragebogen.", "The .qsf file holds no readable questionnaire."))
     return [_Survey(data, known).build()]

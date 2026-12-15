@@ -262,12 +262,12 @@ def make_survey(form):
 # the cards of the new questionnaire: key: (title, what it does)
 STARTS = {"leer": ("Leer beginnen", "Schritt für Schritt: Titel, Studienplan, Sprachen, Einwilligung"),
           "vorlage": ("Aus einer Vorlage", "typische Studien mit Studienplan, Fragebogen und Dummy-Daten"),
-          "datei": ("Aus einer Datei", "eine aus Askurious exportierte Befragungsdatei (.json oder .zip) oder einen Fragebogen aus LimeSurvey (.lss), "
-                       "Qualtrics (.qsf) oder SoSci Survey (XML) einlesen, kein Word oder PDF")}
+          "datei": ("Aus einer Datei", "eine aus Askurious exportierte Befragungsdatei (.json oder .zip) oder einen Fragebogen als .lss, .qsf "
+                       "oder .xml einlesen, kein Word oder PDF")}
 STARTS_EN = {"leer": ("Start empty", "Step by step: title, research plan, languages, consent"),
              "vorlage": ("From a template", "typical designs with research plan, questionnaire and dummy data"),
-             "datei": ("From a file", "read in a survey file exported from Askurious (.json or .zip) or a questionnaire from LimeSurvey "
-                       "(.lss), Qualtrics (.qsf) or SoSci Survey (XML), not Word or PDF")}
+             "datei": ("From a file", "read in a survey file exported from Askurious (.json or .zip) or a questionnaire as .lss, .qsf "
+                       "or .xml, not Word or PDF")}
 
 
 # the same three cards on the pages that make the other kinds (Ralf, 2026-10-12): {kind: {key: ((de), (en))}}

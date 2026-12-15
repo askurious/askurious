@@ -44,8 +44,8 @@ def test_the_languages_are_those_of_askurious():
     assert set(langs.KNOWN) == set(LANGUAGE_NAMES)
 
 
-@pytest.mark.parametrize("name, source", [("beispiel.lss", "LimeSurvey (.lss)"), ("beispiel.qsf", "Qualtrics (.qsf)"),
-                                          ("beispiel_sosci.xml", "SoSci Survey (XML)")])
+@pytest.mark.parametrize("name, source", [("beispiel.lss", ".lss"), ("beispiel.qsf", ".qsf"),
+                                          ("beispiel_sosci.xml", ".xml")])
 def test_the_format_is_told_by_the_content(name, source):
     assert formats.detect(_raw(name)) == source
     assert formats.detect(b'{"format": "askurious-survey"}') is None and formats.detect(b"PK\x03\x04") is None
@@ -77,7 +77,7 @@ def test_limesurvey_groups_questions_languages_and_conditions():
     # an upload has nothing near it here: a text with the wording, named and commented
     assert items["Foto"]["type"] == "info"
     assert any(a.startswith("Foto: ") and "angepasst" in a for a in found.adapted)
-    assert any(item == items["Foto"]["id"] and "Beim Einlesen (LimeSurvey (.lss))" in text
+    assert any(item == items["Foto"]["id"] and "Beim Einlesen (.lss-Datei)" in text
                for _, item, text in found.comments)
 
 
@@ -161,7 +161,7 @@ def test_a_broken_file_is_refused_with_a_reason():
 
 def test_preview_lists_what_was_adapted_and_reading_in_comments_it(app, client):
     page, token = _preview(client, raw=_raw("beispiel.lss"), name="mobilitaet.lss")
-    assert token and "LimeSurvey (.lss)" in page and "Angepasst: 2 Stellen" in page
+    assert token and ".lss-Datei" in page and "LimeSurvey" not in page and "Angepasst: 2 Stellen" in page
     assert "Den Typ „File upload“ gibt es hier nicht" in page
     page = _upload(client, None, raw=_raw("beispiel.lss"), name="mobilitaet.lss")
     assert "ist als Entwurf angelegt" in page and "Typ „File upload“" in page
@@ -188,7 +188,7 @@ def test_the_other_formats_are_read_in(app, client, name):
 
 def test_a_wrong_ending_names_the_formats(app, client):
     page = _upload(client, None, raw=b"egal", name="fragebogen.sav")
-    assert "LimeSurvey (.lss)" in page and "Word, PDF oder Excel" in page
+    assert ".lss, .qsf oder .xml" in page and "LimeSurvey" not in page and "Word, PDF oder Excel" in page
 
 
 def test_an_unsafe_file_is_refused_on_the_page(app, client):
@@ -206,3 +206,9 @@ def test_read_in_through_mcp(app, client):
     assert got["isError"] is False
     made = got["structuredContent"]["items"][0]
     assert made["title"] == "Lernen zu Hause" and any("mt_rand" in n for n in made["notes"])
+
+
+def test_the_interface_names_no_programs(app, client):
+    page = client.get("/surveys/new?start=datei").data.decode()
+    assert ".lss, .qsf oder .xml" in page and "fragebögen-aus-anderen-programmen-einlesen" in page
+    assert not any(name in page for name in ("LimeSurvey", "Qualtrics", "SoSci"))

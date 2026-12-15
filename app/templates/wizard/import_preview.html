@@ -18,7 +18,7 @@
     <h2>{{ row.title or de_en("Ohne Titel", "Untitled") }} <span class="hint">{{ de_en("Live-Abstimmung", "Live poll") if row.live else (de_en("Interviewleitfaden", "Interview guide") if row.interview else de_en("Befragung", "Survey")) }}{% if row.exported %}{{ de_en(", exportiert am {when}", ", exported on {when}", when=row.exported|localdt) }}{% endif %}</span></h2>
     {% if many %}<label class="check"><input type="checkbox" name="take-{{ n }}" value="1"{% if not form or form.get('take-' ~ n) %} checked{% endif %}> {{ de_en("Diese Befragung einlesen", "Read in this survey") }}</label>{% endif %}
     <dl class="file-facts">
-      {% if row.source %}<dt>{{ de_en("Herkunft", "Origin") }}</dt><dd>{{ row.source }} <span class="muted small">{{ de_en("übersetzt in eine Befragung von Askurious", "translated into a survey of Askurious") }}</span></dd>{% endif %}
+      {% if row.source %}<dt>{{ de_en("Herkunft", "Origin") }}</dt><dd>{{ de_en("{e}-Datei", "{e} file", e=row.source) }} <span class="muted small">{{ de_en("übersetzt in eine Befragung von Askurious", "translated into a survey of Askurious") }}</span></dd>{% endif %}
       {% if row.project %}<dt>{{ de_en("Projekt", "Project") }}</dt><dd>{{ row.project }}</dd>{% endif %}
       {% if row.languages %}<dt>{{ de_en("Sprachen", "Languages") }}</dt><dd>{{ row.languages|join(", ") }}</dd>{% endif %}
       <dt>{{ de_en("Fragebogen", "Questionnaire") }}</dt>

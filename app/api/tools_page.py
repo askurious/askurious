@@ -304,8 +304,8 @@ PERSONAL_TYPES = {"geolocation", "map_marker", "personal_code", "postal_code", "
 # a request with a body: the arguments that carry it (the file as base64; its kind)
 BODIES = {
     "api.create_survey": {"content_base64": {"type": "string", "description": "The survey file (JSON) or a ZIP of "
-                                             "survey files, or a questionnaire from LimeSurvey (.lss), Qualtrics "
-                                             "(.qsf, JSON) or SoSci Survey (XML), base64-encoded."},
+                                             "survey files, or a questionnaire of another program as .lss, .qsf "
+                                             "(JSON) or .xml, base64-encoded."},
                           "content_type": {"type": "string",
                                            "enum": ["application/json", "application/zip", "application/xml"]}},
     "api.transcript_upload": {"content_base64": {"type": "string", "description": "The transcript file, base64."},

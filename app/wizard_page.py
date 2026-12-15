@@ -74,7 +74,7 @@ def new():
 @login_required
 def import_file():
     """New surveys from a file written by "Als Datei exportieren" (app/transfer.py, app/survey_files.py): a JSON
-    file or a ZIP of one or several surveys; or a questionnaire of another program (.lss, .qsf, SoSci Survey XML),
+    file or a ZIP of one or several surveys; or a questionnaire of another program (.lss, .qsf, .xml),
     translated first (app/survey_import). The upload is put aside and a preview shows what it holds; its form
     names the titles (a survey that is already here needs one of its own, as duplicating) and, of several,
     which to read in. Each becomes a draft whose admin is whoever reads it in."""
@@ -106,12 +106,12 @@ def import_file():
     elif not upload.filename.lower().endswith((".json", ".zip", *survey_files.FOREIGN_ENDINGS)):
         # pre-test 2026-10-16: a questionnaire from Word could not be chosen, and nothing said why
         flash(de_en("„{name}“ ist keine Fragebogendatei, die Askurious einliest. Eingelesen werden Dateien, die Askurious "
-                    "unter „Als Datei exportieren“ schreibt (.json oder .zip), und Fragebögen aus LimeSurvey (.lss), "
-                    "Qualtrics (.qsf) und SoSci Survey (XML). Einen Fragebogen aus Word, PDF oder Excel liest Askurious "
+                    "unter „Als Datei exportieren“ schreibt (.json oder .zip), und Fragebögen als .lss, .qsf oder .xml "
+                    "(welche Programme sie schreiben, sagt das Handbuch). Einen Fragebogen aus Word, PDF oder Excel liest Askurious "
                     "nicht ein; seine Fragen lassen sich im Fragebogen anlegen.",
                     "“{name}” is not a questionnaire file Askurious reads in. Read in are files that Askurious writes "
-                    "under “Export as file” (.json or .zip) and questionnaires from LimeSurvey (.lss), Qualtrics (.qsf) "
-                    "and SoSci Survey (XML). Askurious does not read a questionnaire from Word, PDF or Excel; its "
+                    "under “Export as file” (.json or .zip) and questionnaires as .lss, .qsf or .xml (the handbook says "
+                    "which programs write them). Askurious does not read a questionnaire from Word, PDF or Excel; its "
                     "questions can be created in the questionnaire.", name=upload.filename[:80]), "error")
         return redirect(wizard_web._import_back())
     else:
