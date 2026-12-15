@@ -17,7 +17,7 @@ from datetime import timedelta
 
 from flask import current_app, url_for
 
-from app import brand
+from app import brand, mailqueue
 from app.extensions import db
 from app.lang import de_en
 from app.models import MemberInvite, Survey, SurveyMember, User, UserLogin, WorkGroup, WorkGroupMember, utcnow
@@ -141,8 +141,6 @@ def invite_refusal(user, survey=None, group=None):
 def create(email, role, by, survey=None, group=None):
     """A new invitation, mailed at once; one open per address and survey or group (a new one replaces it).
     Returns None, or why not (a message)."""
-    from app import mailqueue
-
     refused = invite_refusal(by, survey=survey, group=group)
     if refused:
         return refused
@@ -355,7 +353,9 @@ def _no_store(page):
 
 def invite_list(group, emails, days, by, handed_out):
     """New invitations of a pasted list into `group`, each replacing an older one to the same address. Returns
-    [(invite, token)]: the tokens exist only here (the platform keeps their hashes). The caller commits."""
+    [(invite, token)]: the tokens exist only here (the platform keeps their hashes). An invitation that goes out by
+    mail (not `handed_out`) counts against the account's mails of the day like a single one (mailqueue.record): the
+    caller holds the account's lock (bulk_invites._room) and commits."""
     rows = []
     for email in emails:
         db.session.execute(db.delete(MemberInvite).where(MemberInvite.group_id == group.id, MemberInvite.email == email))
@@ -363,5 +363,7 @@ def invite_list(group, emails, days, by, handed_out):
         invite = MemberInvite(group_id=group.id, role="member", email=email, token_hash=_hash(token),
                               created_by_id=by.id, expires_at=utcnow() + timedelta(days=days), handed_out=handed_out)
         db.session.add(invite)
+        if not handed_out:
+            mailqueue.record(by.id, KIND)
         rows.append((invite, token))
     return rows

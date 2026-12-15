@@ -127,3 +127,24 @@ def test_only_admins_of_a_draft_and_not_both_texts(app, client, survey):
         s.status = Survey.RUNNING
         db.session.commit()
     assert "Nur Textkorrekturen" in _refused(app, "update_consent", survey_id=1, duration=5)
+
+
+def test_no_contact_from_a_survey_the_person_cannot_open(app, client, survey):
+    """A member's other survey that the token's person cannot open gives no address (security review 2026-12-15)."""
+    client.post("/surveys/new", data={"title": "Fremde", "languages": ["de"], "default_language": "de"})
+    with app.app_context():
+        other = db.session.scalar(db.select(User).filter_by(orcid=OTHER))
+        if other is None:
+            other = User(orcid=OTHER, name="Kollegin")
+            db.session.add(other)
+            db.session.flush()
+        foreign = db.session.get(Survey, 2)
+        foreign.consent_item.config = {**foreign.consent_item.config, "contact_email": "geheim@uni.example"}
+        for m in foreign.members:
+            m.user_id = other.id                                   # only the colleague can open it
+        db.session.add(SurveyMember(survey_id=1, user_id=other.id, role="viewer"))
+        db.session.commit()
+    msg = _refused(app, "update_consent", survey_id=1, contact_email="geheim@uni.example")
+    assert "Einstellungen › Einwilligung" in msg
+    _sign_in_address(app, "kollegin@uni.example", orcid=OTHER)     # a member's sign-in address still counts
+    assert _call(app, "update_consent", survey_id=1, contact_email="kollegin@uni.example")["contact_email_set"]

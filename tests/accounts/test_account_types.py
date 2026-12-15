@@ -288,6 +288,27 @@ def _course(app, client, lead=ADMIN):
     return gid
 
 
+def test_invitations_of_a_list_count_against_the_mails_of_the_day(app, client, monkeypatch):
+    """Every invitation a list sends by mail counts for the account like a single one: a second list finds the day's
+    room taken (security review 2026-12-15)."""
+    from tests.conftest import mail_on
+
+    gid = _course(app, client)
+    mail_on(app)
+    monkeypatch.setitem(app.config, "MAIL_PER_ACCOUNT_DAY", 3)
+    first = client.post(f"/course/{gid}/list", data={"addresses": "a1@example.org, a2@example.org", "step": "send",
+                                                     "days": "30"}, follow_redirects=True).data.decode()
+    assert "2 Einladungen verschickt" in first
+    second = client.post(f"/course/{gid}/list", data={"addresses": "b1@example.org, b2@example.org", "step": "send",
+                                                      "days": "30"}, follow_redirects=True).data.decode()
+    assert "heute von Ihrem Konto nicht mehr hinaus" in second
+    from app.models import MemberInvite
+
+    with app.app_context():
+        assert db.session.scalar(db.select(db.func.count(MemberInvite.id)).where(
+            MemberInvite.email.in_(["b1@example.org", "b2@example.org"]))) == 0
+
+
 def test_address_list_without_mail_gives_links_as_a_file(app, client):
     gid = _course(app, client)
     allow(app, OTHER)
