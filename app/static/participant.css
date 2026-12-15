@@ -1477,8 +1477,8 @@ body:has(.p-comments-toggle) main.p-container { padding-bottom: 72px; }
 .p-gg-row[hidden] { display: none; }
 .p-gg-done { margin: 14px 0 0; color: var(--muted); }
 /* brand and price trade-off (items/brand_price.py): one round at a time; participant-brand-price.js redraws the offers */
-.p-bp-count { font-weight: 400; color: var(--muted); font-size: 0.9rem; margin-left: 6px; }
-.p-bp-price { font-weight: 600; margin-left: 4px; }
+.p-bp-count { font-weight: 400; color: var(--muted); font-size: 0.9rem; margin-inline-start: 6px; }
+.p-bp-price { font-weight: 600; margin-inline-start: 4px; }
 .p-bp-done { margin: 14px 0 0; color: var(--muted); }
 /* the offers are buttons (participant-brand-price.js): look like the answer options, whole width */
 .p-bp-offer { width: 100%; text-align: start; font: inherit; color: inherit; background: var(--surface); }
@@ -1889,13 +1889,13 @@ body:has(.p-comments-toggle) main.p-container { padding-bottom: 72px; }
 
 /* Heikle Frage (Kreuzmodell, items/crosswise.py): the fixed explanation, the check and the pairs of statements */
 .p-cw-explain { color: var(--muted); font-size: 0.95rem; margin: 0 0 12px; }
-.p-cw-check { border-left: 3px solid var(--line); padding-left: 12px; margin: 0 0 14px; }
-.p-cw-pair { margin: 0 0 10px; padding-left: 0; list-style: none; }
+.p-cw-check { border-inline-start: 3px solid var(--line); padding-inline-start: 12px; margin: 0 0 14px; }
+.p-cw-pair { margin: 0 0 10px; padding-inline-start: 0; list-style: none; }
 .p-cw-pair li { margin: 0 0 6px; }
 .p-cw-name { font-weight: 600; }
 .p-cw-statement { font-weight: 600; margin: 0 0 8px; }
 .p-cw-ask { margin: 12px 0 6px; }
 /* Heikle Frage (Listen-Experiment, items/list_experiment.py): the list as plain lines, the counts side by side */
-.p-le-list li { padding-left: 1em; text-indent: -1em; }
+.p-le-list li { padding-inline-start: 1em; text-indent: -1em; }
 .p-le-list li::before { content: "– "; }
 .p-le-counts { display: flex; flex-wrap: wrap; gap: 8px; }
