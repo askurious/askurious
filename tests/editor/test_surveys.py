@@ -137,7 +137,7 @@ def test_export_timeline(app, client, survey):
         assert [e for _, e in tl["events"]] == ["angelegt", "gestartet", "pausiert", "gestartet"]
         assert tl["completed"] == 1 and round(tl["median_minutes"]) == 12  # dummy excluded
         assert 'class="tl-paused"' in tl["svg"] and 'class="tl-planned"' in tl["svg"]
-        assert "1 abgeschlossen, 1 abgebrochen" in tl["svg"]
+        assert "1 abgeschlossen, 1 läuft noch, 0 abgebrochen" in tl["svg"]
     page = client.get("/surveys/1/field").data.decode()
     status = page.split('id="status"')[1]
     assert "Zeitverlauf" in status and "timeline-svg" in status and "angelegt" in status

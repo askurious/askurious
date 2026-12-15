@@ -1490,6 +1490,10 @@ main.tabpage { max-width: none; margin: 0; padding: 0 0 40px; }
 /* not completed: hatched accent, draft: a light band with a dark edge; both at least 3:1 to the surface (V76) */
 .timeline-svg .tl-bar-other { fill: url(#tl-hatch); stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .tl-key.tl-bar-other { background: repeating-linear-gradient(45deg, var(--accent) 0 1.5px, var(--surface) 1.5px 4px); box-shadow: inset 0 0 0 1px var(--accent); }
+/* still running: a light accent fill with an accent edge (3:1 by the edge); ended by the flow: grey */
+.timeline-svg .tl-bar-running { fill: color-mix(in srgb, var(--accent) 22%, var(--surface)); stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.tl-key.tl-bar-running { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); box-shadow: inset 0 0 0 1px var(--accent); }
+.timeline-svg .tl-bar-ended, .tl-key.tl-bar-ended { fill: color-mix(in srgb, var(--muted) 70%, var(--surface)); background: color-mix(in srgb, var(--muted) 70%, var(--surface)); }
 .timeline-svg .tl-hatch-ground { fill: var(--surface); }
 .timeline-svg .tl-hatch-line { stroke: var(--accent); stroke-width: 2; }
 .timeline-svg .tl-draft { fill: var(--surface-3); stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }

@@ -11,6 +11,7 @@ from datetime import date, datetime, timedelta, timezone
 from markupsafe import Markup, escape
 
 from app.lang import de_en, english
+from app.models import Response
 from app.researcher_activity import KEEP_DAYS as WORK_KEEP_DAYS  # noqa: F401 - shown in "Was zählt hier?" (stats_mod)
 from app.small_cells import MIN_CELL, small_cell  # noqa: F401  (the rule of small cells, shared)
 from app.timeutil import LOCAL_TZ, to_local
@@ -18,7 +19,7 @@ from app.timeutil import LOCAL_TZ, to_local
 CACHE_SECONDS = 60    # the page asks again every minute (app.js, data-admin-dash)
 ACTIVE_MINUTES = 5    # "gerade aktiv": a participation with a page in the last five minutes
 QUIET_DAYS = 14       # a running survey without a new participation for this long is counted as quiet
-ABANDON_HOURS = 24    # a participation without a page for this long counts as abandoned (as on "Datenerhebung")
+ABANDON_HOURS = Response.ABANDON_HOURS  # the one rule of abandoned (Response.abandoned), as in the timeline
 PERIODS = ("24h", "7", "30", "365", "since")  # also the switch of Administration > KI (app/ai_stats.py)
 DEFAULT = "30"
 WEEKDAYS = (("Mo", "Mon"), ("Di", "Tue"), ("Mi", "Wed"), ("Do", "Thu"), ("Fr", "Fri"), ("Sa", "Sat"), ("So", "Sun"))
@@ -178,12 +179,11 @@ def compute(key=DEFAULT, since=None, now=None, org_id=None):
         buckets.append({"start": b_start, "end": b_end, "done": done, "open": open_})
 
     # how the participations begun in the period ended so far
-    abandon = now - timedelta(hours=ABANDON_HOURS)
     outcome = {"completed": 0, "abandoned": 0, "active": 0, Response.SCREENOUT: 0, Response.QUOTAFULL: 0,
                Response.EXCLUDED: 0, Response.DECLINED: 0}
     for r in started:
         if r.status == Response.ACTIVE:
-            outcome["abandoned" if (r.last_active_at or r.started_at) < abandon else "active"] += 1
+            outcome["abandoned" if Response.abandoned(r.status, r.started_at, r.last_active_at, now) else "active"] += 1
         elif r.status in outcome:
             outcome[r.status] += 1
 

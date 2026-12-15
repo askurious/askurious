@@ -66,7 +66,8 @@ def phases(survey, now):
 
 
 def _real_times(survey):
-    """(status, started, completed, online) of the real participations: the times only, not the answers; online is
+    """(status, started, completed, online, last_active) of the real participations: the times only, not the answers;
+    last_active is the time of the last page sent (empty before the first); online is
     False for a paper questionnaire (channel "paper"), whose start is its takeover and so has no completion time. A
     diary study (app/diary/base.py) counts persons: the participation of each person's entry part, not their entries."""
     from app.extensions import db
@@ -74,27 +75,61 @@ def _real_times(survey):
     online = Response.channel.is_(None).label("online")
     from app.models import counted_once
 
-    query = db.select(Response.status, Response.started_at, Response.completed_at, online).filter(
+    query = db.select(Response.status, Response.started_at, Response.completed_at, online, Response.last_active_at).filter(
         Response.survey_id == survey.id, Response.source == "real", Response.is_preview.is_(False))
     if survey.sampling is not None:
         query = query.where(Response.part_expr() == "entry")
     return counted_once(("real_times", survey.id), lambda: db.session.execute(query).all())
 
 
-def _bins(survey, start, end):
-    """Bin width (days) and counts of completed and other real participations per bin."""
+# the parts of a day's bar, from the bottom: completed, still running, broken off, ended by the flow
+PARTS = ("completed", "running", "abandoned", "ended")
+ENDED_BY_FLOW = (Response.SCREENOUT, Response.QUOTAFULL, Response.EXCLUDED, Response.DECLINED)
+
+
+def kind_of(status, started_at, last_active_at, now):
+    """The part of the bar a participation counts in, with its status for the ended ones: "completed"; "running"
+    (active, a page in the last Response.ABANDON_HOURS); "abandoned" (active, no new page for that long, as in
+    Administration > Befragungen); "ended" (screen-out, quota full, excluded, consent declined)."""
+    if status == Response.COMPLETED:
+        return "completed"
+    if status == Response.ACTIVE:
+        return "abandoned" if Response.abandoned(status, started_at, last_active_at, now) else "running"
+    return "ended"
+
+
+def _bins(survey, start, end, now):
+    """Bin width (days), first day and per bin a Counter of PARTS plus the ended ones by status (screenout,
+    quotafull, excluded, declined). A completed participation counts on the day it was completed, every other one on
+    the day it began."""
     days = max((to_local(end).date() - to_local(start).date()).days + 1, 1)
     width = 1 if days <= 120 else 7
     first = to_local(start).date()
-    completed, other = Counter(), Counter()
-    for status, started_at, completed_at, _online in _real_times(survey):
+    n = (days + width - 1) // width
+    bins = [Counter() for _ in range(n)]
+    for status, started_at, completed_at, _online, last_active_at in _real_times(survey):
         at = completed_at if status == Response.COMPLETED else started_at
         if not at:
             continue
         idx = (to_local(at).date() - first).days // width
-        (completed if status == Response.COMPLETED else other)[idx] += 1
-    n = (days + width - 1) // width
-    return width, first, [(completed[i], other[i]) for i in range(n)]
+        if not 0 <= idx < n:
+            continue
+        kind = kind_of(status, started_at, last_active_at, now)
+        bins[idx][kind] += 1
+        if kind == "ended":
+            bins[idx][status] += 1
+    return width, first, bins
+
+
+def _tip(label, b):
+    """The tooltip of a day's bar: every number on its own, the ended ones by their kind."""
+    text = de_en("{label}: {c} abgeschlossen, {r} läuft noch, {a} abgebrochen",
+                 "{label}: {c} completed, {r} still running, {a} broken off",
+                 label=label, c=b["completed"], r=b["running"], a=b["abandoned"])
+    ended = [(Response.SCREENOUT, de_en("Screen-out", "screen-out")), (Response.QUOTAFULL, de_en("Quote voll", "quota full")),
+             (Response.EXCLUDED, de_en("Ausschluss", "excluded")), (Response.DECLINED, de_en("Einwilligung abgelehnt",
+                                                                                             "consent declined"))]
+    return escape(text + "".join(f", {b[k]} {name}" for k, name in ended))
 
 
 def _day_start_utc(d):
@@ -110,7 +145,7 @@ def build(survey, now=None):
     start, end = survey.created_at, max(p[1] for p in ph)
     if end - start < timedelta(days=7):
         end = start + timedelta(days=7)
-    width, first, bins = _bins(survey, start, end)
+    width, first, bins = _bins(survey, start, end, now)
     span = (end - start).total_seconds()
 
     def x(dt):
@@ -119,12 +154,13 @@ def build(survey, now=None):
     # "nicht beendet" hatched in the accent colour: a light fill alone stayed under 3:1 (UI/UX audit 2026-10-05, V76)
     parts = ['<defs><pattern id="tl-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
              '<rect class="tl-hatch-ground" width="5" height="5"/><line class="tl-hatch-line" x1="0" y1="0" x2="0" y2="5"/></pattern></defs>']
-    any_real = any(c + o for c, o in bins)
-    # histogram: one bar per day (or week), completed solid, other real participations light on top
-    top = max([c + o for c, o in bins] + [1])
+    totals = [sum(b[k] for k in PARTS) for b in bins]
+    any_real = any(totals)
+    # histogram: one bar per day (or week) in four parts (PARTS), completed solid at the bottom
+    top = max([*totals, 1])
     scale = (HIST_BOTTOM - HIST_TOP) / top
-    for i, (c, o) in enumerate(bins):
-        if not c + o:
+    for i, b in enumerate(bins):
+        if not totals[i]:
             continue
         day = first + timedelta(days=i * width)
         label = (de_en("{day} (Woche ab)", "week from {day}", day=fmt(_day_start_utc(day), False, lang)) if width == 7
@@ -133,14 +169,13 @@ def build(survey, now=None):
         x0, x1 = x(_day_start_utc(day)), x(_day_start_utc(day + timedelta(days=width)))
         bx, bw = x0 + (x1 - x0) * 0.12, max((x1 - x0) * 0.76, 1)
 
-        tip = escape(de_en("{label}: {c} abgeschlossen, {o} abgebrochen, Screen-out oder Quote voll",
-                           "{label}: {c} completed, {o} broken off, screen-out or quota full", label=label, c=c, o=o))
-        if c:
-            parts.append(f'<rect class="tl-bar" x="{bx:.1f}" y="{HIST_BOTTOM - c * scale:.1f}" width="{bw:.1f}" '
-                         f'height="{c * scale:.1f}"><title>{tip}</title></rect>')
-        if o:
-            parts.append(f'<rect class="tl-bar-other" x="{bx:.1f}" y="{HIST_BOTTOM - (c + o) * scale:.1f}" width="{bw:.1f}" '
-                         f'height="{o * scale:.1f}"><title>{tip}</title></rect>')
+        tip = _tip(label, b)
+        below = 0
+        for kind, css in zip(PARTS, ("tl-bar", "tl-bar-running", "tl-bar-other", "tl-bar-ended"), strict=True):
+            if b[kind]:
+                below += b[kind]
+                parts.append(f'<rect class="{css}" x="{bx:.1f}" y="{HIST_BOTTOM - below * scale:.1f}" width="{bw:.1f}" '
+                             f'height="{b[kind] * scale:.1f}"><title>{tip}</title></rect>')
     # y axis: 0 and max; without any participation no axis, a sentence instead
     parts.append(f'<line class="tl-axis" x1="{LEFT}" y1="{HIST_BOTTOM}" x2="{W - RIGHT}" y2="{HIST_BOTTOM}"/>')
     # labels are plain HTML over the drawing (the SVG stretches in width; text must not)
@@ -192,7 +227,7 @@ def build(survey, now=None):
                    f'{escape(text)}</span>' for lx, ly, a, text in labels_html)
     svg = f'<div class="timeline-wrap" style="height:{H}px">{svg}</div>'
 
-    done = [(started, completed, online) for status, started, completed, online in _real_times(survey)
+    done = [(started, completed, online) for status, started, completed, online, _last in _real_times(survey)
             if status == Response.COMPLETED]
     running_days = sum((b - a).total_seconds() for a, b, s in ph if s == "running") / 86400
     return {
@@ -204,6 +239,7 @@ def build(survey, now=None):
                     else reasons.get(r, closed)) for at, e, r in events(survey)],
         "field_end": survey.field_end if survey.status == Survey.RUNNING else None,
         "completed": len(done),
+        "abandon_hours": Response.ABANDON_HOURS,
         # a diary study: the entries of the persons beside them (app/diary/base.py)
         "entries": __import__("app.diary.base", fromlist=["entry_tally"]).entry_tally(survey) if survey.sampling is not None else None,
         "running_days": running_days,
