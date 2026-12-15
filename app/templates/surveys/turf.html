@@ -1,0 +1,15 @@
+{# Reach (TURF) of a multiple choice question as a page of its own: what its dialog on the results page shows, for a
+   browser without scripts (surveys.results_turf). #}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import content_lang %}
+{% extends "base.html" %}
+{% block page_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/surveys.css') }}">{% endblock %}
+{% block title %}{{ de_en("Reichweite", "Reach") }}: {{ item.code }} · {{ survey.title }}{% endblock %}
+{% block container_class %}tabpage tabpage-single{% endblock %}
+{% block content %}
+<div class="tabpage-head">{% set active_tab = "results" %}{% set sub_page = true %}{% include "surveys/_tabs.html" %}</div><!--flashes-->
+<a class="back-link" href="{{ url_for('surveys.results', survey_id=survey.id) }}#res-{{ item.code }}">{{ icon("back", 16) }} {{ de_en("Ergebnisse", "Results") }}</a>
+<h1>{{ de_en("Reichweite der Optionen", "Reach of the options") }}: <span{{ content_lang(survey.default_language) }}>{{ (item.t(survey.default_language).get("question") or "")|striptags|truncate(110) or item.code }}</span> <span class="hint">{{ item.code }}</span></h1>
+{% include "surveys/_turf.html" %}
+<script src="{{ url_for('static', filename='turf.js') }}" defer></script>
+{% endblock %}

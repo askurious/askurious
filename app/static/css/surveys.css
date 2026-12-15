@@ -216,3 +216,23 @@ p.start-check { margin: 0 0 12px; }
 .value-group-people label.check { margin: 0; }
 .value-links-preview { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin: 0; }
 .value-group-delete { margin-right: auto; }
+
+/* Reach (TURF), surveys/_turf.html: the choice of statements as a table of ticks, the ladder as stacked bars (the reach
+   of the size before dark, the gain light) */
+.turf-mode { border: 0; padding: 0; margin: 0 0 .75rem; display: flex; flex-direction: column; gap: .35rem; }
+.turf-mode legend { font-weight: 600; margin-bottom: .25rem; }
+.turf-mode select { width: auto; display: inline-block; }
+.turf-seg { display: block; margin-bottom: .75rem; }
+.turf-pick td:not(:first-child), .turf-pick th:not(:first-child) { text-align: center; width: 7rem; }
+.turf-ladder { display: flex; flex-direction: column; gap: .4rem; margin: .5rem 0; }
+.turf-ladder li { display: grid; grid-template-columns: 2rem minmax(8rem, 2fr) minmax(6rem, 3fr) 7rem auto; align-items: center; gap: .6rem; }
+.turf-step { font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; }
+.turf-bar { width: 100%; height: .9rem; display: block; }
+.turf-base { fill: var(--accent); }
+.turf-gain { fill: var(--accent); opacity: .4; }
+.turf-fold[aria-busy="true"] { opacity: .6; }
+.turf-dialog { max-width: min(60rem, 95vw); }
+@media (max-width: 40rem) {
+  .turf-ladder li { grid-template-columns: 2rem 1fr; }
+  .turf-ladder li .turf-bar, .turf-ladder li .res-bar-n, .turf-ladder li button { grid-column: 2; }
+}

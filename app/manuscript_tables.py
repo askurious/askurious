@@ -16,7 +16,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
-from app import intervals
+from app import intervals, simulator, turf_view
 
 TEXT: dict[str, dict[str, str]] = {
     "de": {"table": "Tabelle 1", "title": "Deskriptive Statistiken, Reliabilität und Interkorrelationen der Skalen",
@@ -165,10 +165,43 @@ def build(survey: Any, data: dict[str, Any], lang: str | None = None) -> bytes:
     # the saved scenarios of the market simulator (app/simulator.py), one table each
     from app import simulator
 
-    simulator.add_to_docx(doc, data, lang, following)
+    following = simulator.add_to_docx(doc, data, lang, following)
+    # the saved scenarios of the reach (app/turf_view.py), one table each
+    _turf_tables(doc, data, lang, following)
     out = io.BytesIO()
     doc.save(out)
     return out.getvalue()
+
+
+def _turf_tables(doc: Any, data: dict[str, Any], lang: str, number_from: int) -> int:
+    """One APA table per saved scenario of the reach (TURF) after the tables already in `doc`."""
+    t = turf_view.DOCX.get(lang, turf_view.DOCX["de"])
+    n = number_from
+    for entry, name, st, result in simulator.turf_scenarios(data):
+        rows = turf_view.word_rows(result, lang)
+        doc.add_paragraph().paragraph_format.space_after = Pt(0)
+        p = doc.add_paragraph()
+        p.add_run(t["table"].format(n=n)).bold = True
+        p.paragraph_format.space_after = Pt(0)
+        p = doc.add_paragraph()
+        p.add_run(t["title"].format(question=(entry.get("question") or entry["item"].code)[:80], name=name)).italic = True
+        head = [t["size"], t["selection"], t["reach"], t["gain"], t["freq"]]
+        table = doc.add_table(rows=1 + len(rows), cols=len(head))
+        for j, text in enumerate(head):
+            _write(table.rows[0].cells[j], text, right=j > 1)
+            _border(table.rows[0].cells[j], ("top", "bottom"))
+        for i, row in enumerate(rows):
+            for j, text in enumerate(row):
+                cell = table.rows[i + 1].cells[j]
+                _write(cell, text, right=j > 1)
+                if i == len(rows) - 1:
+                    _border(cell, ("bottom",))
+        p = doc.add_paragraph()
+        p.paragraph_format.space_before = Pt(6)
+        p.add_run(t["note"]).italic = True
+        p.add_run(" " + turf_view.word_note(result, st, lang))
+        n += 1
+    return n
 
 
 def _scales_table(doc: Any, data: dict[str, Any], rows: list[dict[str, Any]], corr: Any, corr_ci: Any,

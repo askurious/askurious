@@ -156,6 +156,8 @@
   "app.timeutil",
   "app.transcript_coding.overlap",
   "app.transcript_export",
+  "app.turf",
+  "app.turf_view",
   "app.ui_i18n",
   "app.variable_names",
   "app.variants",

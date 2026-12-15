@@ -730,6 +730,10 @@ TERMS = {
     "sop": ("Share of Preference", "Präferenzanteil (Share of Preference)", "Der Anteil der Wahlen, den ein Produkt im "
             "Simulator bekäme, als Wahrscheinlichkeit je Person gemittelt. Kein Marktanteil: Bekanntheit und Vertrieb "
             "fehlen.", "34 % gegen zwei andere Produkte.", (("app.simulator", "ORME"),)),
+    "turf": ("Reichweite", "Reichweite (TURF)", "Wie viele Personen eine Auswahl von Aussagen oder Optionen erreicht: "
+             "erreicht ist, wen mindestens eine anspricht. Zählt Vorlieben in der Befragung, keine Käufe.",
+             "Drei Aussagen erreichen 82 % der Personen, eine vierte nur noch 3 Prozentpunkte mehr.",
+             (("app.turf_view", "MIAOULIS"), ("app.turf_view", "KRIEGER"))),
     "first_choice": ("First Choice", "First Choice", "Wie oft das Produkt für eine Person den höchsten Nutzen hat, über "
                      "die Personen gemittelt. Reagiert stärker auf kleine Änderungen als der Präferenzanteil.",
                      "41 %: für gut vier von zehn Personen das beste Produkt.", (("app.simulator", "ORME"),)),
@@ -1128,7 +1132,7 @@ SECTIONS = (
     ("Paarvergleich und Conjoint-Arten", "", ("bt_worth", "zeta", "cva", "r2_person", "aca", "self_explicated",
                                               "calibration")),
     ("Wahlmodelle", "R̂ und ESS prüfen die Rechnung der HB-Schätzung, nicht ihr Ergebnis.",
-     ("partworth", "importance", "wtp", "score", "rho2", "rlh", "sop", "first_choice", "hit_rate", "mae", "rhat", "ess",
+     ("partworth", "importance", "wtp", "score", "rho2", "rlh", "sop", "first_choice", "turf", "hit_rate", "mae", "rhat", "ess",
       "hb", "mnl", "holdout", "warmup", "ww", "ww_gain", "ww_confirm", "ww_cell", "ww_comb", "ww_shown", "ww_wald",
       "ww_ll", "ww_suggest", "fixed_random")),
     ("Segmente", "", ("bic", "entropy", "membership", "odds_ratio")),
@@ -1653,6 +1657,9 @@ TERMS_EN = {
     "sop": ("Share of Preference", "Share of preference", "The share of choices a product would get in the simulator, "
             "averaged as a probability per person. Not a market share: awareness and distribution are missing.",
             "34 % against two other products."),
+    "turf": ("Reach", "Reach (TURF)", "How many people a selection of statements or options reaches: a person is "
+             "reached who is appealed to by at least one of them. Counts preferences in the survey, not purchases.",
+             "Three statements reach 82 % of the people, a fourth adds only 3 percentage points."),
     "first_choice": ("First Choice", "First Choice", "How often the product has the highest utility for a person, "
                      "averaged over the people. Reacts more strongly to small changes than the share of preference.",
                      "41 %: the best product for just over four in ten people."),
