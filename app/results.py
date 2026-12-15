@@ -779,6 +779,7 @@ def _item_entry(pool, item, kind, cols):
         if c not in checks:
             entry["columns"] += _columns_of(pool, el, c)
     _histograms(entry, el.hist_values)
+    entry["statement"] = _statement(item, entry["columns"])
     all_cols = [c["code"] for c in entry["columns"]]
     entry["answered"] = sum(1 for r in pool.table if any(
         r.get(c) not in (None, "") and not (c in el.unseen_cols and _key(r.get(c)) == str(row_logic.NOT_SHOWN)) for c in all_cols))
@@ -797,6 +798,17 @@ def _item_entry(pool, item, kind, cols):
         entry["codings_loop"] = [cl for n in el.passes
                                  for cl in coding.results(item, pool.coded_loops[item.id], pool.table, pool.wts, f"_{n}")]
     return entry
+
+
+def _statement(item, columns):
+    """The text of the one row of an element whose only column is not the question itself: a matrix or Likert scale
+    with a single statement, a semantic differential with one pair. With several columns every column names its row
+    anyway; with one, the heads of the results left it out, so only the matrix question was to be read (2026-12-15).
+    Both texts in the default language, as the export labels are."""
+    if len(columns) != 1:
+        return ""
+    label = (columns[0].get("label") or "").replace(" (rekodiert)", "").strip()
+    return label if label and label != plain(item.text("question")).strip() else ""
 
 
 def _columns_of(pool, el, c):

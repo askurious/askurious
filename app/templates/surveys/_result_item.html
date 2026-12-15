@@ -68,7 +68,7 @@
   <details class="res-dist"><summary>{{ de_en("Verteilung je Begriffspaar", "Distribution per pair of terms") }}</summary>{% endif %}
   {% for c in e.columns if c.type == "freq" %}
   <div class="res-freq">
-    {% if e.columns|length > 1 %}<p class="res-freq-head"><code>{{ c.code }}</code> <span class="hint">{{ c.label|column_head(e.passes if e is defined else 0)|truncate(80) }}</span></p>{% endif %}
+    {% if e.columns|length > 1 or e.statement %}<p class="res-freq-head"><code>{{ c.code }}</code> <span class="hint">{{ c.label|column_head(e.passes if e is defined else 0)|truncate(80) }}</span></p>{% endif %}
     <ul class="plain res-bars{{ ' res-bars-ci' if c.n >= 10 }}">
       {# answers without an order: the most frequent first (equal counts keep the order of the questionnaire) #}
       {% set top = bar_top(c.rows) %}
@@ -91,7 +91,7 @@
   {% endif %}
   {% for c in ords %}
   <div class="res-freq">
-    {% if e.columns|length > 1 or c.reversed %}<p class="res-freq-head"><code>{{ c.code }}</code> <span class="hint">{{ c.label|replace(" (rekodiert)", "")|column_head(e.passes if e is defined else 0)|truncate(80) }}</span>{% if c.reversed %} <span class="badge" title="{{ de_en('Die Aussage ist umgepolt: Die Zahlen sind rekodiert (1 = letzte Stufe), die Stufen stehen in derselben Reihenfolge wie bei den anderen Aussagen.', 'The statement is reversed: the numbers are recoded (1 = last level), the levels are in the same order as for the other statements.') }}">{{ de_en("umgepolt", "reversed") }}</span>{% endif %}</p>{% endif %}
+    {% if e.columns|length > 1 or c.reversed or e.statement %}<p class="res-freq-head"><code>{{ c.code }}</code> <span class="hint">{{ c.label|replace(" (rekodiert)", "")|column_head(e.passes if e is defined else 0)|truncate(80) }}</span>{% if c.reversed %} <span class="badge" title="{{ de_en('Die Aussage ist umgepolt: Die Zahlen sind rekodiert (1 = letzte Stufe), die Stufen stehen in derselben Reihenfolge wie bei den anderen Aussagen.', 'The statement is reversed: the numbers are recoded (1 = last level), the levels are in the same order as for the other statements.') }}">{{ de_en("umgepolt", "reversed") }}</span>{% endif %}</p>{% endif %}
     <ul class="plain res-bars res-bars-cum{{ ' res-bars-ci' if c.n >= 10 }}">
       {% set top = bar_top(c.rows) %}
       {% for row in (c.rows|reverse if c.reversed else c.rows) %}
