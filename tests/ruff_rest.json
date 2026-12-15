@@ -1280,9 +1280,6 @@
  "tests/analysis/test_partworth_charts.py": {
   "SIM115": 2
  },
- "tests/analysis/test_person_as_unit.py": {
-  "B905": 1
- },
  "tests/analysis/test_person_statistics.py": {
   "B905": 1
  },
