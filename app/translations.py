@@ -354,6 +354,26 @@ def get_path(obj, path):
     return obj if isinstance(obj, str) else None
 
 
+def text_at(obj, path):
+    """The text that holds `path` as app/item_texts.py counts texts: a string, or a whole list (the labels of a scale
+    are one text there; an entry is a standard wording only together with the others)."""
+    for part in path.split("."):
+        if isinstance(obj, list):
+            return obj
+        if not isinstance(obj, dict):
+            return None
+        obj = obj.get(part)
+    return obj
+
+
+def _is_standard(source, standard, path):
+    """Whether the text at `path` is still a standard wording of the element (now or of an earlier version): each
+    language then takes its own. Compared as a whole text, so "stimme eher zu" of a six-step scale is not taken for
+    the same entry of the five-step standard labels."""
+    mine = text_at(source, path)
+    return mine is not None and any(mine == text_at(s, path) for s in standard)
+
+
 def set_path(target, source, path, value):
     """Put `value` at `path` into `target`, building dicts and lists like those of `source` on the way."""
     import copy
@@ -509,7 +529,7 @@ def overview(survey, lang, write=True, fill=True):
         for path, text in flatten(source):
             mine = get_path(target, path) or ""
             m = marks.get((u.key, path))
-            if standard and not mine.strip() and text in (get_path(standard[0], path), get_path(standard[1], path)):
+            if standard and not mine.strip() and _is_standard(source, standard, path):
                 status, mine = "default", get_path(shown, path) or text
             elif u.validated:
                 status = "validated"
