@@ -44,6 +44,7 @@ ACTIONS = {
     "surveys.export_sav": "Datenexport .sav",
     "surveys.export_omv": "Datenexport .omv",
     "surveys.export_rds": "Datenexport .rds",
+    "surveys.export_dta": "Datenexport .dta",
     # the page "Datensatz ansehen" and its pages of rows: one row per person, survey and day (DAILY)
     "surveys.dataset": "Datensatz angesehen",
     "surveys.dataset_rows": "Datensatz angesehen",
@@ -135,6 +136,7 @@ ACTIONS_EN = {
     "surveys.export_sav": "Data export .sav",
     "surveys.export_omv": "Data export .omv",
     "surveys.export_rds": "Data export .rds",
+    "surveys.export_dta": "Data export .dta",
     "surveys.dataset": "Data set viewed",
     "surveys.dataset_rows": "Data set viewed",
     "data_access.api_csv": "Data export CSV (token)",

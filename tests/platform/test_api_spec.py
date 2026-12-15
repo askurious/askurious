@@ -29,6 +29,7 @@ VERSIONS = {
         ("get", "/surveys/{survey_id}/cdif.jsonld"): ("cdif", ('survey_id',)),
         ("get", "/surveys/{survey_id}/data"): ("data", ('survey_id', 'cursor', 'limit', 'source', 'all', 'drop', 'scales', 'standard')),
         ("get", "/surveys/{survey_id}/data.sav"): ("data_sav", ('survey_id', 'source', 'all', 'drop', 'scales', 'standard')),
+        ("get", "/surveys/{survey_id}/data.dta"): ("data_dta", ('survey_id', 'source', 'all', 'drop', 'scales', 'standard')),
         ("get", "/surveys/{survey_id}/interviews"): ("interviews", ('survey_id', 'cursor', 'limit')),
         ("get", "/surveys/{survey_id}/interviews/{rid}/transcript"): ("transcript", ('survey_id', 'rid')),
         ("get", "/surveys/{survey_id}/interviews/{rid}/transcript.txt"): ("transcript_txt", ('survey_id', 'rid')),

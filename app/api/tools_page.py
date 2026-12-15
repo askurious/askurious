@@ -281,6 +281,8 @@ DATA = {
                             "Read the data set as R file (masked)"),
     "api.data_sav": ("get_data_spss", "Datensatz als SPSS-Datei lesen (geschwärzt)",
                      "Read the data set as SPSS file (masked)"),
+    "api.data_dta": ("get_data_stata", "Datensatz als Stata-Datei lesen (geschwärzt)",
+                     "Read the data set as Stata file (masked)"),
     "data_access.api_results": ("get_results_tables", "Ergebnistabellen lesen (geschwärzt)",
                                 "Read the results tables (masked)"),
     "data_access.api_report": ("get_results_report", "Ergebnisbericht als PDF lesen",
@@ -439,7 +441,8 @@ def _deliver(agent, result, survey_id=None, link_only=False):
 # licensed instruments goes to an AI model only by name (agent_tools: Agent.door), so these stay with the people of
 # such a survey (security check 2026-12-13; the report since 2026-12-12)
 WORDING = frozenset({"data_access.api_codebook", "api.ddi_lifecycle", "api.ddi_codebook", "api.cdif",
-                     "data_access.api_rds", "api.data_sav", "data_access.api_report", "api.preregistration_file"})
+                     "data_access.api_rds", "api.data_sav", "api.data_dta", "data_access.api_report",
+                     "api.preregistration_file"})
 
 
 def _wording_free(entry, args, row, user):

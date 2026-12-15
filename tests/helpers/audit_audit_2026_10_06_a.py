@@ -60,7 +60,7 @@ def _insert(app, client, sid, block, key):
 # routes under /export that hand out answers: "Ansehen" is refused (the arguments make the URL; get_survey comes first)
 RAW = {
     "surveys.export_csv": {"kind": "data"},
-    "surveys.export_sav": {}, "surveys.export_omv": {}, "surveys.export_rds": {}, "surveys.export_spss": {},
+    "surveys.export_sav": {}, "surveys.export_omv": {}, "surveys.export_rds": {}, "surveys.export_dta": {}, "surveys.export_spss": {},
     "surveys.export_conjoint": {"item_id": 2}, "surveys.export_vignettes": {"nid": "x"}, "surveys.export_loop_long": {"nid": "x"},
     "surveys.export_voice": {}, "surveys.export_participant_files": {}, "surveys.export_contacts": {},
     "surveys.snapshot_file": {"name": "a", "fname": "data.csv"},

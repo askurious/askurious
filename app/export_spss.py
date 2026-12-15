@@ -1,5 +1,5 @@
-"""The data for SPSS, R and jamovi (app/export.py): a CSV with a syntax file that reads it and sets labels, a .sav,
-an .rds and an .omv file."""
+"""The data for SPSS, R, jamovi and Stata (app/export.py): a CSV with a syntax file that reads it and sets labels, a
+.sav, an .rds, an .omv and a .dta file."""
 import csv
 import io
 import math
@@ -7,7 +7,7 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from app import brand, export
+from app import brand, dta, export
 
 Columns = Sequence[tuple[str, Any]]  # (column, label) of the export
 Rows = list[dict[str, Any]]  # the rows of the export, by column
@@ -385,6 +385,54 @@ def rds_file(cols: Columns, data: Rows, meta: Meta) -> bytes:
                         r[c] = None
         variables.append(var)
     return rds.write(variables, [[r.get(c) for c, _ in cols] for r in data])
+
+
+def stata_dta(survey: Any, include_incomplete: bool = False, sources: Any = ("real",), speeder: Any = None,
+              speed_real: bool = True, speed_sources: Any = None, drop_speeders: bool = False, scales: bool = False,
+              standard: bool = False) -> bytes:
+    """The data as a Stata file (.dta, format 118, Stata 14 and later; app/dta.py) with variable labels, value labels
+    and missing values. Types and value labels are those of the SPSS export; see dta_file."""
+    cols, data, meta = _spss_dictionary(survey, include_incomplete, sources, speeder, speed_real, speed_sources,
+                                        drop_speeders, scales, standard)
+    return dta_file(cols, data, meta, survey.title)
+
+
+def dta_file(cols: Columns, data: Rows, meta: Meta, file_label: Any = "") -> bytes:
+    """The .dta file of stata_dta from columns, rows and their dictionary (_spss_dictionary). Names made valid for
+    Stata (dta.stata_names: at most 32 characters of letters, digits and "_"), the renamed ones listed in the notes
+    of the file and in the codebook; labels cut to 80 characters. Codes that count as missing become
+    the extended missing values .a, .b, … in their order, their value labels name the code ("weiß nicht [-1]");
+    dates become Stata dates (%td, %tm, %tc), texts stay whole (strL over 2045 bytes). Answer codes of letters stay
+    text: Stata labels numbers only, their meaning is in the codebook."""
+    names = dta.stata_names([c for c, _ in cols])
+    variables, coded = [], []
+    for c, label in cols:
+        m = meta[c]
+        var: dict[str, Any] = {"name": names[c], "label": label or c}
+        if m["date"]:
+            var.update(kind="num", format=dta.DATE_FORMATS[m["date"]])
+            for r in data:
+                r[c] = dta.date_value(m["date"], r.get(c))
+        elif m["kind"] == "str":
+            var["kind"] = "str"
+            if m["text_pairs"]:
+                coded.append(names[c])
+        else:
+            codes = list(dict.fromkeys(m["missing_all"]))[:len(dta.LETTERS)]
+            var.update(kind="num", value_labels={float(v): lab for v, lab in m["pairs"]},
+                       missing={code: n for n, code in enumerate(codes)})
+            if m["kind"] == "num":
+                var["format"] = f"%{min(m['num_width'], 20)}.{m['decimals']}f"
+        variables.append(var)
+    notes = [f"{brand.name()}: Fehlend-Codes stehen als .a, .b, … in ihrer Reihenfolge, die Wertelabels nennen den Code "
+             "(z. B. „weiß nicht [-1]“); Missing codes are .a, .b, … in their order, the value labels name the code."]
+    renamed = [f"{c} -> {names[c]}" for c, _ in cols if names[c] != c]
+    if renamed:
+        notes.append("Für Stata umbenannt / renamed for Stata: " + "; ".join(renamed))
+    if coded:
+        notes.append("Antwortcodes aus Buchstaben als Text, Bedeutung im Codebuch / answer codes of letters kept as "
+                     "text, their meaning in the codebook: " + ", ".join(coded))
+    return dta.write(variables, [[r.get(c) for c, _ in cols] for r in data], label=str(file_label or ""), notes=notes)
 
 
 MAX_DECIMALS = 4  # the most decimals a number column of the SPSS export is shown with (prices, computed values)
