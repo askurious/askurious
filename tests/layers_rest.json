@@ -98,6 +98,7 @@
   "app.latent_class",
   "app.lc_regression",
   "app.learning_texts",
+  "app.listexp",
   "app.log_mask",
   "app.loop_plan",
   "app.manuscript_tables",

@@ -95,6 +95,13 @@ Dieselben Texte zeigt die Seite „Elementtypen“ (`/itemtypes`), auf Deutsch u
   - Passt nicht für: Kleine Stichproben (unter einigen Hundert wird die Schätzung sehr ungenau); Werte einzelner Personen: Es gibt keine.
   - Designs: Querschnittsbefragung.
   - Beispiele: Ich habe in einer Hausarbeit schon einmal Textstellen ohne Quellenangabe übernommen.
+- **Heikle Frage (Listen-Experiment)** (`list_experiment`)
+  - Zeigt 3 bis 6 harmlose Aussagen, einer zufälligen Hälfte zusätzlich die heikle; gespeichert wird nur die Anzahl der zutreffenden Aussagen.
+  - Schätzt den Anteil als Unterschied der Mittelwerte mit 95-%-Intervall, auch je Gruppe; prüft auf einen Designeffekt und auf Boden- und Deckeneffekte.
+  - Passt für: Verhalten oder Einstellungen, die man ungern zugibt, wenn keine harmlose Aussage mit bekanntem Anteil zur Hand ist.
+  - Passt nicht für: Kleine Stichproben (die Schätzung ist ungenauer als beim Kreuzmodell); Werte einzelner Personen: Es gibt keine.
+  - Designs: Querschnittsbefragung.
+  - Beispiele: Ich habe in den letzten zwölf Monaten Schwarzarbeit in Anspruch genommen.
 - **Rechenwert** (`calc`)
   - Rechnet mit früheren Zahlen: plus, minus, mal, geteilt, „in % von“.
   - Für spätere Texte, als Summe einer Konstantsumme und als Spalte im Export.

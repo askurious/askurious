@@ -19898,5 +19898,70 @@
   "nl": "[Keuze tussen merken, het gekozen merk wordt één prijsstap duurder: {parts}]",
   "pt": "[Escolha entre marcas, a escolhida sobe um degrau de preço: {parts}]",
   "ar": "[اختيار بين العلامات التجارية، ويرتفع سعر المختارة درجة واحدة: {parts}]"
+ },
+ "Please only say how many of the following statements apply to you, not which ones. This keeps your answer to each single statement protected.": {
+  "es": "Indique solo cuántas de las siguientes afirmaciones se aplican a usted, no cuáles. Así su respuesta a cada afirmación queda protegida.",
+  "fr": "Indiquez seulement combien des affirmations suivantes s’appliquent à vous, pas lesquelles. Ainsi, votre réponse à chaque affirmation reste protégée.",
+  "it": "Indichi solo quante delle seguenti affermazioni la riguardano, non quali. Così la sua risposta a ogni singola affermazione resta protetta.",
+  "pl": "Proszę podać tylko, ile z poniższych stwierdzeń Pana/Panią dotyczy, a nie które. Dzięki temu odpowiedź na każde pojedyncze stwierdzenie pozostaje chroniona.",
+  "ru": "Укажите, пожалуйста, только сколько из следующих утверждений относится к вам, но не какие именно. Так ваш ответ на каждое отдельное утверждение остаётся защищённым.",
+  "tr": "Lütfen aşağıdaki ifadelerden hangilerinin değil, kaç tanesinin sizin için geçerli olduğunu belirtin. Böylece her bir ifadeye verdiğiniz yanıt korunmuş olur.",
+  "zh-Hans": "请只说明以下陈述中有几条适用于您，而不是哪几条。这样您对每一条陈述的回答都会受到保护。",
+  "nl": "Geef alleen aan hoeveel van de volgende uitspraken op u van toepassing zijn, niet welke. Zo blijft uw antwoord op elke afzonderlijke uitspraak beschermd.",
+  "pt": "Indique apenas quantas das seguintes afirmações se aplicam a si, não quais. Assim, a sua resposta a cada afirmação fica protegida.",
+  "ar": "يُرجى أن تذكر فقط عدد العبارات التالية التي تنطبق عليك، لا أيّها. بذلك تبقى إجابتك عن كل عبارة على حدة محمية.",
+  "de-du": "Bitte gib nur an, wie viele der folgenden Aussagen auf dich zutreffen, nicht welche. So bleibt deine Antwort zu jeder einzelnen Aussage geschützt."
+ },
+ "Number of statements that apply to you:": {
+  "es": "Número de afirmaciones que se aplican a usted:",
+  "fr": "Nombre d’affirmations qui s’appliquent à vous :",
+  "it": "Numero di affermazioni che la riguardano:",
+  "pl": "Liczba stwierdzeń, które Pana/Panią dotyczą:",
+  "ru": "Количество утверждений, которые относятся к вам:",
+  "tr": "Sizin için geçerli olan ifade sayısı:",
+  "zh-Hans": "适用于您的陈述数量：",
+  "nl": "Aantal uitspraken dat op u van toepassing is:",
+  "pt": "Número de afirmações que se aplicam a si:",
+  "ar": "عدد العبارات التي تنطبق عليك:",
+  "de-du": "Anzahl der Aussagen, die auf dich zutreffen:"
+ },
+ "How many of the following statements apply to you?": {
+  "es": "¿Cuántas de las siguientes afirmaciones se aplican a usted?",
+  "fr": "Combien des affirmations suivantes s’appliquent à vous ?",
+  "it": "Quante delle seguenti affermazioni la riguardano?",
+  "pl": "Ile z poniższych stwierdzeń Pana/Panią dotyczy?",
+  "ru": "Сколько из следующих утверждений относится к вам?",
+  "tr": "Aşağıdaki ifadelerden kaç tanesi sizin için geçerli?",
+  "zh-Hans": "以下陈述中有几条适用于您？",
+  "nl": "Hoeveel van de volgende uitspraken zijn op u van toepassing?",
+  "pt": "Quantas das seguintes afirmações se aplicam a si?",
+  "ar": "كم عدد العبارات التالية التي تنطبق عليك؟",
+  "de-du": "Wie viele der folgenden Aussagen treffen auf dich zu?"
+ },
+ "Please choose a number.": {
+  "es": "Elija un número.",
+  "fr": "Veuillez choisir un nombre.",
+  "it": "Scelga un numero.",
+  "pl": "Proszę wybrać liczbę.",
+  "ru": "Пожалуйста, выберите число.",
+  "tr": "Lütfen bir sayı seçin.",
+  "zh-Hans": "请选择一个数字。",
+  "nl": "Kies een getal.",
+  "pt": "Escolha um número.",
+  "ar": "يُرجى اختيار رقم.",
+  "de-du": "Bitte wähle eine Anzahl."
+ },
+ "We ask one sensitive question in such a way that you only name how many statements of a list apply to you; your answer alone does not show whether the sensitive statement applies.": {
+  "es": "Hacemos una pregunta delicada de forma que usted solo indica cuántas afirmaciones de una lista se aplican a usted; su respuesta por sí sola no muestra si la afirmación delicada se aplica.",
+  "fr": "Nous posons une question sensible de manière à ce que vous indiquiez seulement combien d’affirmations d’une liste s’appliquent à vous ; votre réponse seule ne montre pas si l’affirmation sensible s’applique.",
+  "it": "Poniamo una domanda delicata in modo che lei indichi solo quante affermazioni di un elenco la riguardano; la sua risposta da sola non mostra se l’affermazione delicata la riguarda.",
+  "pl": "Jedno drażliwe pytanie zadajemy tak, że podaje Pan/Pani tylko, ile stwierdzeń z listy Pana/Panią dotyczy; sama odpowiedź nie pokazuje, czy drażliwe stwierdzenie Pana/Panią dotyczy.",
+  "ru": "Один деликатный вопрос мы задаём так, что вы называете только количество утверждений из списка, которые относятся к вам; по одному вашему ответу нельзя понять, относится ли к вам деликатное утверждение.",
+  "tr": "Hassas bir soruyu, yalnızca bir listedeki ifadelerden kaç tanesinin sizin için geçerli olduğunu belirteceğiniz şekilde soruyoruz; yanıtınız tek başına hassas ifadenin geçerli olup olmadığını göstermez.",
+  "zh-Hans": "我们以特殊方式提出一个敏感问题：您只需说明列表中有几条陈述适用于您；仅凭您的回答无法看出敏感陈述是否适用于您。",
+  "nl": "We stellen één gevoelige vraag zo dat u alleen noemt hoeveel uitspraken van een lijst op u van toepassing zijn; uw antwoord alleen laat niet zien of de gevoelige uitspraak van toepassing is.",
+  "pt": "Fazemos uma pergunta sensível de forma que indica apenas quantas afirmações de uma lista se aplicam a si; a sua resposta por si só não mostra se a afirmação sensível se aplica.",
+  "ar": "نطرح سؤالاً حساساً واحداً بطريقة تذكر فيها فقط عدد العبارات من قائمة التي تنطبق عليك؛ ولا تُظهر إجابتك وحدها ما إذا كانت العبارة الحساسة تنطبق.",
+  "de-du": "Eine heikle Frage stellen wir so, dass du nur nennst, wie viele Aussagen einer Liste auf dich zutreffen; aus deiner Antwort allein lässt sich nicht ablesen, ob die heikle Aussage zutrifft."
  }
 }

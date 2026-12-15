@@ -2693,6 +2693,8 @@ def _agent_of_token(row):
     owner = api_tokens.owner_of(row)
     if owner is None or row.expires_at < utcnow() or api_tokens.owner_refusal(owner) or not api_tokens.for_mcp(row):
         return None
+    if not api_tokens.client_holds(row):  # its program switched off (Administration > Programme): as api_tokens.find
+        return None
     return Agent(owner, f"{api_tokens.AGENT_KEY}{row.id}", row.name, surveys=row.surveys,
                              images=api_tokens.has(row.scopes, "images"), scopes=tuple(row.scopes or ()))
 

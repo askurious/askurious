@@ -252,11 +252,16 @@ def find(value):
     if not value or not value.startswith(PREFIX):
         return None
     row = db.session.scalar(db.select(ApiToken).filter_by(token_hash=hashed(value)))
-    if row is not None and row.client_id is not None:
-        client = db.session.get(OAuthClient, row.client_id)
-        if client is None or not client.active:
-            return None
-    return row
+    return row if row is not None and client_holds(row) else None
+
+
+def client_holds(row):
+    """Whether the program a token came from (OAuth) is still switched on; a token without a program always holds.
+    Checked wherever a token row is used, also for work left in the background (agent_tools)."""
+    if row.client_id is None:
+        return True
+    client = db.session.get(OAuthClient, row.client_id)
+    return client is not None and bool(client.active)
 
 
 def owner_of(row):

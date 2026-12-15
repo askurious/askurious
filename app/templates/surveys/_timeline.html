@@ -6,7 +6,9 @@
   {{ tl.svg }}
   <div class="tl-legend">
     <span><i class="tl-key tl-bar"></i> {{ de_en("abgeschlossen", "completed") }}</span>
-    <span><i class="tl-key tl-bar-other"></i> {{ de_en("abgebrochen / Screen-out / Quote voll", "broken off / screen-out / quota full") }}</span>
+    <span><i class="tl-key tl-bar-running"></i> {{ de_en("läuft noch", "still running") }}</span>
+    <span><i class="tl-key tl-bar-other"></i> {{ de_en("abgebrochen ({h} Std. ohne neue Seite)", "broken off ({h} hours without a new page)", h=tl.abandon_hours) }}</span>
+    <span><i class="tl-key tl-bar-ended"></i> {{ de_en("vom Ablauf beendet (Screen-out, Quote voll, Ausschluss, Einwilligung abgelehnt)", "ended by the flow (screen-out, quota full, excluded, consent declined)") }}</span>
     <span><i class="tl-key tl-draft"></i> {{ de_en("Entwurf", "draft") }}</span>
     <span><i class="tl-key tl-running"></i> {{ de_en("läuft", "running") }}</span>
     <span><i class="tl-key tl-paused"></i> {{ de_en("pausiert", "paused") }}</span>

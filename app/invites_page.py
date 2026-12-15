@@ -72,7 +72,7 @@ def accept(token):
         if not error and invite.group_id:
             from app import orgs
 
-            if orgs.accounts_left(orgs.get(orgs.of(target))) == 0:
+            if orgs.accounts_left(orgs.get(orgs.of(target)), lock=True) == 0:
                 error = orgs.home_full_said()
         if not error and password != request.form.get("repeat", ""):
             error = de_en("Die beiden Eingaben stimmen nicht überein.", "The two entries do not match.")

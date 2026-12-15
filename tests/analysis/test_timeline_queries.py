@@ -20,9 +20,10 @@ def test_one_response_query_and_local_day_at_clock_change(app, client, survey):
                 statements.append(statement)
         event.listen(db.engine, "before_cursor_execute", note)
         try:
-            width, first, bins = timeline._bins(study, datetime(2026, 10, 24), datetime(2026, 10, 26))
+            width, first, bins = timeline._bins(study, datetime(2026, 10, 24), datetime(2026, 10, 26),
+                                                datetime(2026, 10, 26))
             timeline._real_times(study)
         finally:
             event.remove(db.engine, "before_cursor_execute", note)
         assert len(statements) == 1 and width == 1
-        assert bins[1] == (1, 0)  # 22:45 UTC on the 24th is 00:45 Berlin on the 25th
+        assert bins[1]["completed"] == 1 and sum(bins[1].values()) == 1  # 22:45 UTC on the 24th is 00:45 Berlin on the 25th

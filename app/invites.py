@@ -71,10 +71,14 @@ def authorised(invite):
                                     and maker.orcid in current_app.config["ADMIN_ORCIDS"])
 
 
-def new_token(invite):
-    """A new link for an invitation; the old one stops working. Returns the token, shown once. The caller commits."""
+def new_token(invite, by=None):
+    """A new link for an invitation; the old one stops working. Returns the token, shown once. `by`, who asked for the
+    new link, becomes its inviter: the link then carries that person's rights, not those of whoever invited first.
+    The caller commits."""
     token = secrets.token_urlsafe(32)
     invite.token_hash = _hash(token)
+    if by is not None:
+        invite.created_by_id = by.id
     return token
 
 

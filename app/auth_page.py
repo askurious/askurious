@@ -145,10 +145,10 @@ def forgot_password():
                         "arrives shortly (valid for {hours} hour). Your current password stays valid until then.",
                         hours=passwords.RESET_HOURS), "success")
             return redirect(url_for("auth.sign_in"))
-        flash(de_en("Anfrage gesendet. Gehört die Adresse zu einem Konto, sehen die Admins Ihrer Organisation und der "
-                    "Plattform Ihre Anfrage und geben Ihnen einen Link, mit dem Sie ein neues Passwort setzen. Askurious "
+        flash(de_en("Anfrage gesendet. Gehört die Adresse zu einem Konto, sehen die Admins der Plattform Ihre Anfrage "
+                    "und geben Ihnen einen Link, mit dem Sie ein neues Passwort setzen. Askurious "
                     "selbst schreibt Ihnen keine E-Mail. Ihr bisheriges Passwort gilt bis dahin weiter.",
-                    "Request sent. If the address belongs to an account, the admins of your organisation and of the "
+                    "Request sent. If the address belongs to an account, the admins of the "
                     "platform see your request and give you a link to set a new password. Askurious itself does not "
                     "email you. Your current password stays valid until then."), "success")
         return redirect(url_for("auth.sign_in"))

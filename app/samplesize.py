@@ -12,6 +12,7 @@ Opened from a survey (?survey=<id>), conjoint and MaxDiff values are taken from 
 from collections.abc import Mapping
 from typing import Any
 
+from app import listexp, rrt
 from app.conjoint_design import SOURCES as CONJOINT_SOURCES  # Orme (2010); Johnson & Orme (1996)
 from app.lang import de_en, english
 from app.maxdiff_design import SETS_SOURCES as MAXDIFF_SOURCES
@@ -89,6 +90,9 @@ SOURCES = [
     ("Paarvergleich: Information des Bradley-Terry-Modells bei Werten 0", [DE_BEKKER_GROB, BRADLEY_TERRY]),
     ("Vignetten: Decks, höchstens 10 Vignetten je Person; 5 Personen je Deck als Vorgabe ist eine Festlegung "
      "von Askurious", [ATZMUELLER, AUSPURG_HINZ, SAUER]),
+    ("Heikle Frage im Kreuzmodell: Varianz der Schätzung und Faktor gegenüber der direkten Frage",
+     [rrt.YU_2008, rrt.JANN_2012]),
+    ("Heikle Frage als Listen-Experiment: Varianz des Unterschieds der Mittelwerte", [listexp.GLYNN_2013]),
 ]
 # the headings of SOURCES in English, in the same order (sources() picks them when the page is English)
 SOURCES_EN = [
@@ -110,6 +114,8 @@ SOURCES_EN = [
     "choice experiments is set by Askurious",
     "Paired comparison: information of the Bradley-Terry model at values of 0",
     "Vignettes: decks, at most 10 vignettes per person; 5 people per deck as the default is set by Askurious",
+    "Sensitive question in the crosswise model: variance of the estimate and factor against a direct question",
+    "Sensitive question as a list experiment: variance of the difference of the means",
 ]
 
 

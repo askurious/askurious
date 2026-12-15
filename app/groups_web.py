@@ -95,7 +95,7 @@ def create(org, back_url):
             # people in, and while it has a place left
             if not orgs.may_bring_in(current_user, org.id, found[0]):
                 return refused(orgs.not_brought_in(org.id))
-            if orgs.accounts_left(org) == 0:
+            if orgs.accounts_left(org, lock=True) == 0:
                 return refused(orgs.home_full_said())
     elif myself and groups.count_for(current_user.id) >= groups.MAX_GROUPS:
         return refused(de_en("Mehr als {n} Gruppen je Person sind nicht möglich.",

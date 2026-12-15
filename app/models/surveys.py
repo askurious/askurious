@@ -2,7 +2,7 @@
 
 A part of app/models (its __init__.py names every model; other code imports from app.models)."""
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from sqlalchemy import JSON, BigInteger, ForeignKey, Index, String, Text, UniqueConstraint, text
@@ -735,6 +735,9 @@ class Response(db.Model):
     QUOTAFULL = "quotafull"  # ended at an end of the kind "Quote voll" (flow.END_KINDS)
     EXCLUDED = "excluded"  # ended at an end of the kind "Ausschluss", e.g. after failed attention checks
     ENDED_EARLY = (SCREENOUT, QUOTAFULL, EXCLUDED)  # ended by the flow before the last page
+    # a participation without a new page for this long counts as abandoned (Administration > Befragungen,
+    # the timeline on Datenerhebung); one rule for both: Response.abandoned
+    ABANDON_HOURS = 24
 
     id: Mapped[int] = mapped_column(primary_key=True)
     # no index of its own: ix_response_counts and ix_response_start_flood begin with it (migration 0088, PERF-10)
@@ -885,6 +888,13 @@ class Response(db.Model):
         2026-10-17: 94 instead of 40 in Administration > Befragungen). On the column live_extra, which ix_response_counts
         holds: the count reads no row (PERF-02)."""
         return cls.live_extra.is_(False)
+
+    @classmethod
+    def abandoned(cls, status, started_at, last_active_at, now):
+        """A participation still marked active whose last page (else its start) is ABANDON_HOURS or more ago: left
+        lying, counted as broken off; a younger one still runs. Other statuses are never abandoned."""
+        last = last_active_at or started_at
+        return status == cls.ACTIVE and last is not None and now - last >= timedelta(hours=cls.ABANDON_HOURS)
 
 
 def live_extra_in_params(dialect=None):
