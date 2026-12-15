@@ -552,9 +552,14 @@ class Likert(ItemType):
         return list(zip(numbers, emoji))
 
     def labels(self, item, lang):
+        points = read_cfg(item)["points"]
         labels = item.t(lang).get("labels") or self.default_labels(
-            lang or "de", read_cfg(item)["points"], read_cfg(item).get("anchors", "agree"))
-        labels = (labels + [""] * read_cfg(item)["points"])[: read_cfg(item)["points"]]
+            lang or "de", points, read_cfg(item).get("anchors", "agree"))
+        labels = (labels + [""] * points)[:points]
+        if lang and item.block is not None and lang != item.block.survey.default_language:
+            # a step left empty in a translation shows the label of the default language, never a gap
+            source = (item.t(item.block.survey.default_language).get("labels") or []) + [""] * points
+            labels = [label if (label or "").strip() else source[i] for i, label in enumerate(labels)]
         return shown_labels(labels, read_cfg(item).get("labeling"))
 
     def check_warnings(self, item):
