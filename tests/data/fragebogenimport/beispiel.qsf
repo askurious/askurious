@@ -1,0 +1,51 @@
+{"SurveyEntry": {"SurveyID": "SV_test", "SurveyName": "Freizeit und Sport", "SurveyLanguage": "DE", "SurveyDescription": ""},
+ "SurveyElements": [
+  {"SurveyID": "SV_test", "Element": "BL", "PrimaryAttribute": "Survey Blocks", "Payload": [
+    {"Type": "Default", "Description": "Einstieg", "ID": "BL_1", "BlockElements": [
+      {"Type": "Question", "QuestionID": "QID1"}, {"Type": "Page Break"}, {"Type": "Question", "QuestionID": "QID2"}]},
+    {"Type": "Standard", "Description": "Sportarten", "ID": "BL_2", "BlockElements": [
+      {"Type": "Question", "QuestionID": "QID3"}, {"Type": "Question", "QuestionID": "QID4"}, {"Type": "Question", "QuestionID": "QID5"}]},
+    {"Type": "Standard", "Description": "Variante A", "ID": "BL_3", "BlockElements": [{"Type": "Question", "QuestionID": "QID6"}]},
+    {"Type": "Standard", "Description": "Variante B", "ID": "BL_4", "BlockElements": [{"Type": "Question", "QuestionID": "QID7"}]}
+  ]},
+  {"SurveyID": "SV_test", "Element": "FL", "PrimaryAttribute": "Survey Flow", "Payload": {"Type": "Root", "FlowID": "FL_1", "Flow": [
+    {"Type": "Block", "ID": "BL_1", "FlowID": "FL_2"},
+    {"Type": "EmbeddedData", "FlowID": "FL_3", "EmbeddedData": [{"Field": "gruppe"}]},
+    {"Type": "Branch", "FlowID": "FL_4", "BranchLogic": {"0": {"0": {"LogicType": "Question", "QuestionID": "QID1",
+       "LeftOperand": "q://QID1/SelectableChoice/1", "Operator": "Selected", "Type": "Expression", "Description": "Sport ja"}, "Type": "If"}, "Type": "BooleanExpression"},
+     "Flow": [{"Type": "Block", "ID": "BL_2", "FlowID": "FL_5"}]},
+    {"Type": "BlockRandomizer", "FlowID": "FL_6", "SubSet": 1, "EvenPresentation": true, "Flow": [
+      {"Type": "Block", "ID": "BL_3", "FlowID": "FL_7"}, {"Type": "Block", "ID": "BL_4", "FlowID": "FL_8"}]},
+    {"Type": "EndSurvey", "FlowID": "FL_9"}
+  ]}},
+  {"SurveyID": "SV_test", "Element": "SO", "PrimaryAttribute": "Survey Options", "Payload": {"BackButton": "true", "ProgressBarDisplay": "Text"}},
+  {"SurveyID": "SV_test", "Element": "SQ", "PrimaryAttribute": "QID1", "Payload": {
+    "QuestionText": "Treiben Sie <b>regelmäßig</b> Sport?", "DataExportTag": "sport", "QuestionType": "MC", "Selector": "SAVR",
+    "Choices": {"1": {"Display": "Ja"}, "2": {"Display": "Nein"}}, "ChoiceOrder": ["1", "2"],
+    "Validation": {"Settings": {"ForceResponse": "ON"}}, "QuestionID": "QID1",
+    "Language": {"EN": {"QuestionText": "Do you do sports <b>regularly</b>?", "Choices": {"1": {"Display": "Yes"}, "2": {"Display": "No"}}}}}},
+  {"SurveyID": "SV_test", "Element": "SQ", "PrimaryAttribute": "QID2", "Payload": {
+    "QuestionText": "Wie viele Stunden pro Woche?", "DataExportTag": "stunden", "QuestionType": "TE", "Selector": "SL",
+    "Validation": {"Settings": {"ForceResponse": "OFF", "ContentType": "ValidNumber"}}, "QuestionID": "QID2",
+    "DisplayLogic": {"0": {"0": {"LogicType": "Question", "QuestionID": "QID1", "LeftOperand": "q://QID1/SelectableChoice/1",
+       "Operator": "Selected", "Type": "Expression", "Description": "Sport ja"}, "Type": "If"}, "Type": "BooleanExpression", "inPage": false}}},
+  {"SurveyID": "SV_test", "Element": "SQ", "PrimaryAttribute": "QID3", "Payload": {
+    "QuestionText": "Welche Sportarten?", "DataExportTag": "arten", "QuestionType": "MC", "Selector": "MAVR",
+    "Choices": {"1": {"Display": "Laufen"}, "2": {"Display": "Schwimmen"}, "3": {"Display": "Anderes", "TextEntry": "true"}},
+    "ChoiceOrder": [1, 2, 3], "Randomization": {"Type": "All"}, "QuestionID": "QID3"}},
+  {"SurveyID": "SV_test", "Element": "SQ", "PrimaryAttribute": "QID4", "Payload": {
+    "QuestionText": "Wie sehr stimmen Sie zu?", "DataExportTag": "zust", "QuestionType": "Matrix", "Selector": "Likert", "SubSelector": "SingleAnswer",
+    "Choices": {"1": {"Display": "Sport macht Spaß"}, "2": {"Display": "Sport ist anstrengend"}},
+    "Answers": {"1": {"Display": "gar nicht"}, "2": {"Display": "eher nicht"}, "3": {"Display": "eher"}, "4": {"Display": "voll"}},
+    "ChoiceDataExportTags": {"1": "spass", "2": "anstr"}, "QuestionID": "QID4",
+    "DisplayLogic": {"0": {"0": {"LogicType": "Question", "QuestionID": "QID3", "LeftOperand": "q://QID3/SelectableChoice/1",
+       "Operator": "Selected", "Type": "Expression"}, "1": {"LogicType": "Question", "QuestionID": "QID2",
+       "LeftOperand": "q://QID2/ChoiceTextEntryValue", "Operator": "GreaterThan", "RightOperand": "2", "Conjuction": "Or", "Type": "Expression"},
+       "Type": "If"}, "Type": "BooleanExpression"}}},
+  {"SurveyID": "SV_test", "Element": "SQ", "PrimaryAttribute": "QID5", "Payload": {
+    "QuestionText": "Bitte zeichnen Sie Ihre Route.", "DataExportTag": "route", "QuestionType": "Draw", "Selector": "Signature", "QuestionID": "QID5"}},
+  {"SurveyID": "SV_test", "Element": "SQ", "PrimaryAttribute": "QID6", "Payload": {
+    "QuestionText": "Text A", "DataExportTag": "va", "QuestionType": "DB", "Selector": "TB", "QuestionID": "QID6"}},
+  {"SurveyID": "SV_test", "Element": "SQ", "PrimaryAttribute": "QID7", "Payload": {
+    "QuestionText": "Text B mit <img src=\"https://example.org/bild.png\" alt=\"Logo\">", "DataExportTag": "vb", "QuestionType": "DB", "Selector": "TB", "QuestionID": "QID7"}}
+ ]}

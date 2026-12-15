@@ -51,6 +51,7 @@ Begriffe, die die Oberfläche für Forschende einheitlich verwendet. Entstanden 
 | **Datenfluss** | die Übersicht, welche Daten einer Befragung wohin gehen, als Word-Datei je Befragung („Datenfluss (Word)“) | Datenweg |
 | **Wortwolke** | die Folie einer Live-Abstimmung, auf der das Publikum Wörter schickt; je häufiger ein Wort, desto größer; auch auf der Ergebnisseite | Tag-Cloud, Wordcloud |
 | **Ergebnisfolien** | die Ergebnisse einer Live-Abstimmung zum Drucken oder Speichern, eine Seite je Frage | Handout, Bericht (für Live) |
+| **Einlesen**, **angepasst** | eine Befragungsdatei oder einen Fragebogen aus einem anderen Programm (LimeSurvey .lss, Qualtrics .qsf, SoSci Survey XML) als neuen Entwurf anlegen („Aus einer Datei“); „angepasst“ heißt eine Stelle, die sich nicht genau so übernehmen ließ: die Vorschau listet sie, danach steht sie als Kommentar „Beim Einlesen“ am Element | |
 | **Pretest-Link** | ein Link zum Testen der Befragung ohne Anmeldung, auch der aus der Vorschau fürs Handy; Antworten und Kommentare zählen als Testdurchlauf | Smartphone-Link |
 | **Grundlage der Auswertung** | Datenpool, Umgang mit markierten Teilnahmen und Gewichtung, oben in Qualitätssicherung und Ergebnissen | |
 | **Endseite** | was nach der letzten Seite kommt; ihr Text heißt „Text der Endseite“, die Gruppe der Einstellungen „Endseiten“ | Abschlusstext |
@@ -185,6 +186,7 @@ Die Oberfläche für Forschende und Admins gibt es auch auf Englisch (Konto › 
 | Stempelrunde | timestamp round | batch seal |
 | Sprachnachricht, Abspielprotokoll | voice message, playback log | audio answer, tracking (für das Abspielprotokoll) |
 | Ton der Videokonferenz, Aufnahme beenden | sound of the video conference, stop recording | screen recording |
+| Einlesen, angepasst, Beim Einlesen | read in, adapted, when read in | |
 | Teilnehmerbildschirm, Auf dem Teilnehmerbildschirm zeigen | participant screen, show on the participant screen | participant view |
 | Feldmappe, Feldpaket | field kit, field pack | offline package |
 | Wortwolke, Ergebnisfolien | word cloud, result slides | tag cloud, handout |
