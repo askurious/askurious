@@ -129,6 +129,27 @@ def test_cluster_robust_mean_interval_is_centred_on_m():
     assert 0.92 <= hit / reps <= 0.975
 
 
+def test_mean_rank_interval_is_a_bootstrap_over_persons():
+    """Ranks are positions in an order, not measures (Ralf 2026-12-15): the interval of a mean rank is a percentile
+    bootstrap over persons, inside [1, k], the same for the same data, from 30 persons on, about 95 % coverage."""
+    rng = np.random.default_rng(5)
+    ranks = [[float(rng.permutation(5)[0] + 1)] for _ in range(40)]
+    lo, hi = intervals.cluster_mean_boot(ranks)
+    m = float(np.mean(ranks))
+    assert 1 <= lo < m < hi <= 5
+    assert intervals.cluster_mean_boot(ranks) == (lo, hi)                # fixed seed
+    assert intervals.cluster_mean_boot(ranks[:29]) is None               # from 30 persons on
+    assert intervals.cluster_mean_boot([[1.0]] * 30) == (1.0, 1.0)       # everyone puts it first: no line past 1
+    # passes: a person counts with all of them, the interval is not narrower than over the person means alone
+    passes = [[r[0]] * 3 for r in ranks]
+    assert intervals.cluster_mean_boot(passes) == (lo, hi)
+    hit, reps = 0, 300
+    for _ in range(reps):
+        lo, hi = intervals.cluster_mean_boot([[float(rng.permutation(5)[0] + 1)] for _ in range(40)], draws=400)
+        hit += lo <= 3 <= hi
+    assert 0.9 <= hit / reps <= 0.98
+
+
 def test_omega_bootstrap_over_persons_needs_30_of_them():
     rng = np.random.default_rng(2)
     z = rng.standard_normal(20)

@@ -121,6 +121,7 @@
   </div>
   {% endfor %}
   {% if overview %}</details>{% endif %}
+  {% if e.rank_pairs %}{{ rank_pairs(e.rank_pairs) }}{% endif %}
   {% set nums = e.columns|selectattr("type", "equalto", "num")|list %}
   {% for unit, group in nums|groupby("unit") %}
   {% set d = 0 if unit in ("ms", "m") else 2 %}

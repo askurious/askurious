@@ -114,7 +114,19 @@
       <text class="res-rank-value" x="{{ W - 4 }}" y="{{ y }}" text-anchor="end" dominant-baseline="central">{{ num(r.mean) }} · {{ r.top|percent if r.top is not none else "– %" }}</text></g>
     {% endfor %}
   </svg>
-  <p class="muted small">{{ de_en("Punkt: mittlerer Rang (1 = oben), Linie: 95-%-Konfidenzintervall (t, ab n = 10); rechts mittlerer Rang und Anteil auf Platz 1. Die Verteilung der Ränge je Option darunter.", "Dot: mean rank (1 = top), line: 95% confidence interval (t, from n = 10); on the right the mean rank and the share ranked first. The distribution of the ranks per option below.") }}</p>
+  <p class="muted small">{{ de_en("Punkt: mittlerer Rang, die mittlere Position in der Reihenfolge (1 = oben), Linie: 95-%-Bootstrap-Intervall über Personen (ab 30); rechts mittlerer Rang und Anteil auf Platz 1. Die Verteilung der Ränge je Option darunter.", "Dot: mean rank, the mean position in the order (1 = top), line: 95% bootstrap interval over people (from 30); on the right the mean rank and the share ranked first. The distribution of the ranks per option below.") }}</p>
+{% endmacro %}
+{# the paired comparisons of a ranking: per row option the share that put it before the column option; only the order
+   counts, no distances between places (Ralf 2026-12-15) #}
+{% macro rank_pairs(p) %}
+  <details class="res-dist"><summary>{{ de_en("Paarvergleiche", "Paired comparisons") }}</summary>
+    <table class="res-table">
+      <thead><tr><th scope="col">{{ de_en("Zeile vor Spalte", "Row before column") }}</th>{% for l in p.labels %}<th scope="col" title="{{ l }}">{{ loop.index }}.</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in p.rows %}{% set a = p.labels[loop.index0] %}<tr><th scope="row">{{ loop.index }}. {{ a|truncate(32, true, "…") }}</th>
+        {% for c in row %}{% if c is none %}<td class="muted">–</td>{% else %}<td{% if c.share is not none and c.share > 0.5 %} class="res-top"{% endif %} title="{{ a }} {{ de_en('vor', 'before') }} {{ p.labels[loop.index0] }}: {{ c.share|percent if c.share is not none else '–' }}, n = {{ c.n }}">{{ c.share|percent if c.share is not none else "–" }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+    <p class="muted small">{{ de_en("Anteil der Antworten, die die Option der Zeile vor die der Spalte setzen, unter denen, die beide gereiht haben; fett: mehr als die Hälfte. Nutzt nur die Reihenfolge, keine Abstände zwischen den Plätzen.", "Share of the answers that put the option of the row before the one of the column, among those that ranked both; bold: more than half. Uses only the order, no distances between the places.") }}</p>
+  </details>
 {% endmacro %}
 {# a column of typed texts: listed where the type counts them ("Anderes: ..."), else only their number #}
 {% macro typed(c) %}

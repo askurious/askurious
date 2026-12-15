@@ -9,6 +9,9 @@
                           draws take persons with all their passes (cluster bootstrap)
   pooled reliability      Hartung-Knapp-Sidik-Jonkman with t(k - 1) (app/construct_pool.py)
   PSM price points        percentile bootstrap over persons (app/psm_analysis.py, Efron & Tibshirani, 1993)
+  mean rank of a ranking  percentile bootstrap over persons, RANK_DRAWS draws with a fixed seed (cluster_mean_boot):
+                          ranks are positions in an order, bounded by 1 and k and dependent within a person (each
+                          rank is given once), so no t interval; the bootstrap stays inside [1, k] by itself
 
 No interval below MIN_N cases (bootstrap: MIN_BOOT); the page shows "–" with a note then. None for the median of
 ordinal answers (K3). The quantiles of t and F come from the regularized incomplete beta function (scales._betainc):
@@ -32,6 +35,7 @@ MIN_N = 10  # an interval from this many cases on
 MIN_BOOT = 30  # a bootstrap interval from this many cases on
 OMEGA_DRAWS = 200  # K4: about 0.01 s per draw, kept in the results store
 PSM_DRAWS = 1000  # the curves on the price grid are cheap
+RANK_DRAWS = 2000  # a mean per draw: cheap, and the ends of the interval steady to the second decimal
 SEED = 20261003  # fixed: the same data give the same interval
 Z = 1.959963984540054  # standard normal quantile 0.975
 
@@ -89,6 +93,29 @@ def cluster_mean_ci(groups: Iterable[Sequence[float]]) -> Interval | None:
     se = math.sqrt(size / (size - 1) * sum((sum(g) - len(g) * mean) ** 2 for g in groups)) / n
     half = t_quantile(0.975, size - 1) * se
     return mean - half, mean + half
+
+
+def cluster_mean_boot(groups: Iterable[Sequence[float]], draws: int = RANK_DRAWS) -> Interval | None:
+    """Percentile bootstrap of the mean over all values of `groups` (per person the values of their passes): each
+    draw takes persons with replacement, with all their values, and the interval is the 2.5 % and 97.5 % point of
+    the draws' means (Efron & Tibshirani, 1993). For ranks, which are positions in an order and not measures with
+    equal distances: the interval assumes no normal distribution and never leaves the range of the values. Fixed
+    seed, so the same data give the same interval; None below MIN_BOOT persons."""
+    import numpy as np
+
+    groups = [g for g in groups if g]
+    size = len(groups)
+    if size < MIN_BOOT:
+        return None
+    sums = np.asarray([sum(g) for g in groups], dtype=float)
+    lens = np.asarray([len(g) for g in groups], dtype=float)
+    rng = np.random.default_rng(SEED)
+    means = np.empty(draws)
+    for d in range(draws):
+        counts = np.bincount(rng.integers(0, size, size), minlength=size)
+        means[d] = counts @ sums / (counts @ lens)
+    lo, hi = np.percentile(means, [2.5, 97.5])
+    return float(lo), float(hi)
 
 
 def feldt(alpha: float | None, n: int | None, k: int) -> Interval | None:

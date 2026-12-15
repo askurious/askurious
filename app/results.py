@@ -1164,6 +1164,7 @@ def _ranking(pool, el, entry):
     entry["ranks_norm"] = item.kind.results(item, pool.table, pool.lang, el.passes)
     if not entry["ranks_norm"]:
         entry["ranks_mean"] = item.kind.summary(item, pool.table, pool.lang, el.passes, persons=pool.person_ids)
+        entry["rank_pairs"] = item.kind.pairs(item, pool.table, entry["ranks_mean"], el.passes)
 
 
 def _image_mark(pool, el, entry):  # hot spot: shares per area, on the image and as bars
