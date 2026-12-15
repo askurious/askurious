@@ -1,0 +1,54 @@
+{% from "_learn.html" import why, term %}
+{# Heikle Frage (Kreuzmodell, items/crosswise.py): the sensitive statement, the innocuous one with its known share
+   (a template with its source or one of the researchers' own), the options. A share of 50 % is refused on saving,
+   one near it gets a warning in the check of the draft. #}
+{% set off = "" if structural else "disabled" %}
+{% set cfg = item.config or {} %}
+{% set own = cfg.get("template") == "free" %}
+{% include "items/_question_field.html" %}
+<input type="hidden" name="cw_shown" value="1">
+<fieldset>
+  <legend>{{ de_en("Aussagen", "Statements") }}</legend>
+  {{ why("crosswise") }}
+  <div class="stack">
+    <label><span class="label-title">{{ de_en("Heikle Aussage (A)", "Sensitive statement (A)") }}</span>
+      <textarea name="sensitive" rows="2" data-var-target>{{ item.lang_texts(lang).get("sensitive", "") }}</textarea>
+      <span class="hint">{{ de_en("als Aussage in der Ich-Form, z. B. „Ich habe schon einmal …“", "as a statement in the first person, e.g. “I have once …”") }}</span></label>
+    <label><span class="label-title">{{ de_en("Harmlose Aussage (B) mit bekanntem Anteil", "Innocuous statement (B) with a known share") }}</span>
+      <select name="template" {{ off }}>
+        {% for key, p, de, en in kind.templates %}<option value="{{ key }}" {% if cfg.get("template") == key %}selected{% endif %}>{{ de_en(de, en) }} (p = {{ p|percent0 }})</option>{% endfor %}
+        <option value="free" {% if own %}selected{% endif %}>{{ de_en("eigene Aussage mit eigenem Anteil", "own statement with its own share") }}</option>
+      </select>
+      <span class="hint">{{ de_en("Vorlagen nach Jann, Jerke & Krumpal (2012), unter der Annahme gleich über das Jahr verteilter Geburtstage; in allen Befragungssprachen übersetzt", "templates after Jann, Jerke & Krumpal (2012), assuming birthdays spread evenly over the year; translated into every survey language") }}</span></label>
+    <label><span class="label-title">{{ de_en("Eigene harmlose Aussage", "Own innocuous statement") }}</span>
+      <textarea name="innocuous" rows="2">{{ item.lang_texts(lang).get("innocuous", "") }}</textarea>
+      <span class="hint">{{ de_en("nur bei „eigene Aussage“; darf mit der heiklen nichts zu tun haben", "only with “own statement”; must have nothing to do with the sensitive one") }}</span></label>
+    <label><span class="label-title">{{ de_en("Bekannter Anteil der eigenen Aussage (%)", "Known share of the own statement (%)") }}</span>
+      <input type="text" name="p" inputmode="decimal" value="{{ ((cfg.get('p') or 0.25) * 100)|dec(1) if own else '' }}" {{ off }}>
+      <span class="hint">{{ de_en("Pflicht bei eigener Aussage; 50 % geht nicht, unter 35 % oder über 65 % ist die Schätzung deutlich genauer", "required with an own statement; 50% is not possible, below 35% or above 65% the estimate is much more precise") }}</span></label>
+    <label><span class="label-title">{{ de_en("Quelle des Anteils (APA)", "Source of the share (APA)") }}</span>
+      <input type="text" name="source" maxlength="400" value="{{ cfg.get('source') or '' }}" {{ off }}>
+      <span class="hint">{{ de_en("amtliche Statistik oder Erhebung, aus der der Anteil stammt", "official statistics or survey the share comes from") }}</span></label>
+  </div>
+</fieldset>
+<fieldset>
+  <legend>{{ de_en("Optionen", "Options") }}</legend>
+  <div class="stack">
+    <label class="check"><input type="checkbox" name="check" value="1" {% if cfg.get("check") %}checked{% endif %} {{ off }}> {{ de_en("Verständnisfrage vor dem Aussagenpaar", "Comprehension question before the pair") }}
+      <span class="hint">{{ de_en("„Angenommen, beide Aussagen träfen zu …“; Spalte _check", "“Suppose both statements applied …”; column _check") }}</span></label>
+    <label class="check"><input type="checkbox" name="control" value="1" {% if cfg.get("control") %}checked{% endif %} {{ off }}> {{ de_en("Kontrollaussage mit bekanntem Anteil 0 %", "Control statement with a known share of 0%") }}
+      <span class="hint">{{ de_en("schätzt den Anteil falscher Treffer (Höglinger & Diekmann, 2017); Spalte _ctrl", "estimates the share of false hits (Höglinger & Diekmann, 2017); column _ctrl") }}</span></label>
+    <label><span class="label-title">{{ de_en("Kontrollaussage", "Control statement") }}</span>
+      <textarea name="control_text" rows="2">{{ item.lang_texts(lang).get("control", "") }}</textarea>
+      <span class="hint">{{ de_en("eine Aussage, die auf niemanden zutrifft, z. B. „Ich habe schon einmal eine gespendete Niere erhalten.“", "a statement that applies to nobody, e.g. “I have received a donated kidney.”") }}</span></label>
+    <label><span class="label-title">{{ de_en("Harmlose Aussage im Kontrollpaar", "Innocuous statement of the control pair") }}</span>
+      <select name="control_template" {{ off }}>
+        {% for key, p, de, en in kind.templates if key != cfg.get("template") %}<option value="{{ key }}" {% if cfg.get("control_template") == key %}selected{% endif %}>{{ de_en(de, en) }}</option>{% endfor %}
+      </select>
+      <span class="hint">{{ de_en("eine andere als im ersten Paar: Mit derselben ließen sich die beiden Antworten zusammen lesen", "another one than in the first pair: with the same one the two answers could be read together") }}</span></label>
+    <label class="check"><input type="checkbox" name="direct_half" value="1" {% if cfg.get("direct_half") %}checked{% endif %} {{ off }}> {{ de_en("Zufällige Hälfte direkt fragen", "Ask a random half directly") }}
+      <span class="hint">{{ de_en("zum Vergleich mit der direkten Frage; Spalten _direct und _dq", "for comparison with the direct question; columns _direct and _dq") }}</span></label>
+  </div>
+  <p class="muted small">{{ de_en("Teilnehmende sehen eine feste Erklärung in ihrer Sprache: Niemand, auch nicht die Forschenden, kann aus einer einzelnen Antwort ablesen, ob die heikle Aussage zutrifft. Gespeichert wird nur „beide oder keine“ (1) oder „genau eine“ (2); die harmlose Aussage wird nie einzeln erfragt. Die Ergebnisse schätzen den Anteil in der Stichprobe mit 95-%-Intervall, auch nach Gruppen; Werte einzelner Personen gibt es nicht.", "Participants see a fixed explanation in their language: nobody, not even the researchers, can tell from a single answer whether the sensitive statement applies. Only “both or neither” (1) or “exactly one” (2) is stored; the innocuous statement is never asked on its own. The results estimate the share in the sample with a 95% interval, also by groups; there are no values of single people.") }} {{ term("crosswise", de_en("Kreuzmodell", "crosswise model")) }}</p>
+  <p class="muted small">{{ de_en("Im Interview: Die Person liest die Aussagen selbst (Karte oder Bildschirm) und nennt nur „beide oder keine“ oder „genau eine“; vorgelesen schützt das Verfahren nicht vor den Interviewenden.", "In an interview: the person reads the statements themselves (card or screen) and says only “both or neither” or “exactly one”; read aloud, the technique does not protect against the interviewer.") }}</p>
+</fieldset>

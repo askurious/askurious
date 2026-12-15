@@ -1,7 +1,7 @@
 {% from "_learn.html" import term, why %}
 {# The comparison of one question by the groups chosen above (app/compare.py). Needs blocks (its list in cmp), cmp,
    cmp_min. #}
-{% from "surveys/_compare_macros.html" import test_line, group_letter, sig, sig_note %}
+{% from "surveys/_compare_macros.html" import test_line, group_letter, sig, sig_note, pval %}
 {% from "_macros.html" import num %}
 {% from "surveys/_group_shares.html" import group_shares, group_key %}
 {# folded: the table "Unterschiede auf einen Blick" on top of the page leads here (UI/UX audit 2026-10-07, S6) #}
@@ -16,7 +16,17 @@
     {% elif b.kind == "scale" %}<p class="res-freq-head">{{ b.label }}</p>
     {% elif blocks|length > 1 %}<p class="res-freq-head"><code>{{ b.code }}</code> <span class="hint">{{ b.label|column_head(b.pass)|truncate(80) }}</span></p>{% endif %}
     {% if b.groups|length >= 2 %}
-    {% if b.kind == "nominal" %}
+    {% if b.kind == "rrt" %}
+    {# a sensitive question (items/crosswise.py group_block): the estimated share per group #}
+    <div class="res-scroll"><table class="res-table res-cross">
+      <thead><tr><th>{{ de_en("Gruppe", "Group") }}</th><th class="num">n</th><th class="num">{{ de_en("geschätzter Anteil", "estimated share") }}</th><th class="num">{{ de_en("95-%-KI", "95% CI") }}</th></tr></thead>
+      <tbody>
+      {% for g in b.per %}<tr><td>{{ g.label|truncate(40) }}</td><td class="num">{{ g.n if g.n >= 5 else "< 5" }}</td>{% if g.estimate %}<td class="num">{{ g.estimate.pi|percent }}</td><td class="num">[{{ g.estimate.low|percent }}; {{ g.estimate.high|percent }}]</td>{% else %}<td colspan="2" class="muted">{{ de_en("zu wenige", "too few") }}</td>{% endif %}</tr>{% endfor %}
+      </tbody>
+    </table></div>
+    {% set t = b.rrt_test %}
+    <p class="muted small">{{ term("crosswise", de_en("Kreuzmodell", "Crosswise model")) }}{% if t and t.z is defined %} · {{ de_en("Unterschied der ersten beiden Gruppen {diff} Prozentpunkte, z = {z}, {pv}", "difference of the first two groups {diff} percentage points, z = {z}, {pv}", diff=(t.diff * 100)|dec(1, true), z=t.z|dec(2), pv=pval(t.p, true)) }}{% elif t %} · {{ de_en("Wald-Test gleicher Anteile: χ²({df}) = {chi2}, {pv}", "Wald test of equal shares: χ²({df}) = {chi2}, {pv}", df=t.df|int, chi2=t.chi2|dec(2), pv=pval(t.p, true)) }}{% else %} · {{ de_en("kein Test: weniger als zwei Gruppen mit Schätzung", "no test: fewer than two groups with an estimate") }}{% endif %}{% if b.weighted %} · {{ de_en("gewichtet", "weighted") }}{% endif %}</p>
+    {% elif b.kind == "nominal" %}
     <div class="res-scroll"><table class="res-table res-cross">
       <thead><tr><th>{{ de_en("Kategorie", "Category") if b.coding else de_en("Antwort", "Answer") }}</th>{% for c, label in b.groups %}<th class="num">{{ group_key(loop.index0) }}{{ label|truncate(30) }}{{ group_letter(b, c) }}</th>{% endfor %}<th class="num">{{ de_en("gesamt", "total") }}</th></tr></thead>
       <tbody>

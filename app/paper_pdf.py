@@ -50,7 +50,7 @@ CJK_LANGUAGES = ("zh-Hans",)
 # answered on paper: boxes, writing fields or both; every other type is left out of the paper version
 ON_PAPER = ("single_choice", "multiple_choice", "federal_state", "likert", "semantic", "rating", "consent",
             "text_input", "slider", "date_time", "postal_code", "ranking", "constant_sum", "psm", "cloze",
-            "conjoint", "maxdiff", "cva")
+            "conjoint", "maxdiff", "cva", "crosswise")
 # choice experiments go on paper with the design version each sheet drew (one page per task, as online); their
 # explanation page as text; the anchoring question of a MaxDiff stays online only. The ratings-based conjoint (CVA)
 # likewise, its scale as boxes (the slider 0 to 100 as a field to write the number in)
@@ -308,6 +308,42 @@ def _choice(ctx, item, pos, row):
     options = kind.options(item, ctx.lang)
     unit.h = _options_list(ctx, item, unit, y, pos, row, options, one, f"i{item.id}",
                            text_field=lambda o: f"i{item.id}_t_{o['id']}") + 2
+    return [unit]
+
+
+def _lines(unit, y, text, size=SIZE, x=LEFT, width=WIDTH):
+    """A wrapped paragraph from y; returns the y below it."""
+    for line in wrap(text, width - (x - LEFT), size):
+        unit.text(x, y, line, size)
+        y += line_height(size)
+    return y
+
+
+def _crosswise(ctx, item, pos, row):
+    """A sensitive question in the crosswise model (items/crosswise.py): on paper always the pair, never the direct
+    half (no random draw on a printed sheet); the fixed explanation, the check, the pair and the control pair."""
+    kind, cfg = item.kind, item.config or {}
+    unit = Unit()
+    y = _head(ctx, item, unit)
+    y = _lines(unit, y, kind.explanation(ctx.lang), 9) + 1.5
+    choices = [{"code": code, "label": label} for code, label in kind.choices(ctx.lang)]
+    if cfg.get("check"):
+        y = _lines(unit, y, ctx.tr("Zur Probe: Angenommen, beide Aussagen träfen auf Sie zu. Welche Antwort wäre dann "
+                                   "richtig?", "A quick check: suppose both statements applied to you. Which answer "
+                                   "would then be right?")) + 0.5
+        y = _options_list(ctx, item, unit, y, pos, row, choices, True, f"i{item.id}_u") + 1.5
+    name_a, name_b = ctx.tr("Aussage A", "Statement A"), ctx.tr("Aussage B", "Statement B")
+    pairs = [(ctx.fill(item.t(ctx.lang).get("sensitive") or ""), kind.innocuous(item, ctx.lang), f"i{item.id}")]
+    if cfg.get("control"):
+        pairs.append((ctx.fill(item.t(ctx.lang).get("control") or ""), kind.control_innocuous(item, ctx.lang),
+                      f"i{item.id}_c"))
+    for n, (a, b, field) in enumerate(pairs):
+        if n:
+            y = _lines(unit, y + 1, ctx.tr("Und noch ein zweites Aussagenpaar:", "And a second pair of statements:"))
+        y = _lines(unit, y + 0.5, f"{name_a}: {a}")
+        y = _lines(unit, y + 0.5, f"{name_b}: {b}") + 1
+        y = _options_list(ctx, item, unit, y, pos, row, choices, True, field) + 1
+    unit.h = y + 1
     return [unit]
 
 
@@ -1060,7 +1096,7 @@ def _hotspot(ctx, item, pos, row):
 RENDER = {"single_choice": _choice, "multiple_choice": _choice, "federal_state": _choice, "likert": _likert,
           "semantic": _semantic, "rating": _rating, "consent": _consent, "text_input": _text_input, "slider": _slider,
           "date_time": _date_time, "postal_code": _postal_code, "ranking": _ranking, "constant_sum": _constant_sum,
-          "psm": _psm, "cloze": _cloze, "info": _info, "image": _image, "image_mark": _hotspot}
+          "psm": _psm, "cloze": _cloze, "crosswise": _crosswise, "info": _info, "image": _image, "image_mark": _hotspot}
 
 
 def left_out(survey):

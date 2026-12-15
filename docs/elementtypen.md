@@ -88,6 +88,13 @@ Dieselben Texte zeigt die Seite „Elementtypen“ (`/itemtypes`), auf Deutsch u
   - Passt nicht für: Kleine Gruppen, in denen sich Personen am Code erkennen ließen (dann weniger Teile); Panels mit Kennung im Link (dann die Kennung als URL-Parameter).
   - Designs: Messwiederholung, Längsschnitt.
   - Beispiele: Code aus Mutter, Geburtstag, Vater, älteren Geschwistern und Geburtsort, vor und nach dem Seminar.
+- **Heikle Frage (Kreuzmodell)** (`crosswise`)
+  - Fragt eine heikle Aussage zusammen mit einer harmlosen, deren Anteil bekannt ist; gespeichert wird nur „beide oder keine“ oder „genau eine“.
+  - Schätzt den Anteil in der Stichprobe mit 95-%-Intervall, auch je Gruppe; auf Wunsch mit Kontrollaussage und einer direkt gefragten Hälfte zum Vergleich.
+  - Passt für: Verhalten, das man ungern zugibt: Plagiat, Steuerhinterziehung, Drogen, Schwarzarbeit.
+  - Passt nicht für: Kleine Stichproben (unter einigen Hundert wird die Schätzung sehr ungenau); Werte einzelner Personen: Es gibt keine.
+  - Designs: Querschnittsbefragung.
+  - Beispiele: Ich habe in einer Hausarbeit schon einmal Textstellen ohne Quellenangabe übernommen.
 - **Rechenwert** (`calc`)
   - Rechnet mit früheren Zahlen: plus, minus, mal, geteilt, „in % von“.
   - Für spätere Texte, als Summe einer Konstantsumme und als Spalte im Export.

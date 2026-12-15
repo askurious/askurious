@@ -1,0 +1,25 @@
+{% from "surveys/_compare_macros.html" import pval %}
+{# Heikle Frage (Kreuzmodell, items/crosswise.py results(), app/rrt.py): the estimated share of the sensitive statement
+   with its 95 % interval, the control pair, the half asked directly and the comprehension question. Fewer than five
+   answers: nothing but the count ("< 5", as every small number of the page). Needs: e (entry). #}
+{% set cw = e.crosswise %}
+{% set est = cw.estimate %}
+{% if cw.small or not est %}
+<p class="muted small">{{ de_en("Antworten im Kreuzmodell: < 5; zu wenige für eine Schätzung.", "Answers in the crosswise model: < 5; too few for an estimate.") }}</p>
+{% else %}
+<div class="res-scroll"><table class="res-table">
+  <caption>{{ de_en("Geschätzter Anteil der heiklen Aussage", "Estimated share of the sensitive statement") }}</caption>
+  <thead><tr><th>{{ de_en("Verfahren", "Method") }}</th><th class="num">n</th><th class="num">{{ de_en("Anteil", "Share") }}</th><th class="num">{{ term("ci", de_en("95-%-KI", "95% CI")) }}</th><th class="num">SE</th></tr></thead>
+  <tbody>
+    <tr><td>{{ term("crosswise", de_en("Kreuzmodell", "Crosswise model")) }}{{ fn("rrt") }}</td><td class="num">{{ est.n }}</td><td class="num"><strong>{{ est.pi|percent }}</strong></td><td class="num">[{{ est.low|percent }}; {{ est.high|percent }}]</td><td class="num">{{ (est.se * 100)|dec(1) }}</td></tr>
+    {% if cw.direct %}<tr><td>{{ de_en("direkt gefragte Hälfte", "half asked directly") }}</td><td class="num">{{ cw.direct.n }}</td><td class="num">{{ cw.direct.pi|percent }}</td><td class="num">[{{ cw.direct.low|percent }}; {{ cw.direct.high|percent }}]</td><td class="num">{{ (cw.direct.se * 100)|dec(1) }}</td></tr>
+    {% elif cw.direct_n is defined %}<tr><td>{{ de_en("direkt gefragte Hälfte", "half asked directly") }}</td><td class="num">{{ cw.direct_n if cw.direct_n >= 5 else "< 5" }}</td><td colspan="3" class="muted">{{ de_en("zu wenige", "too few") }}</td></tr>{% endif %}
+    {% if cw.control %}<tr><td>{{ de_en("Kontrollpaar: falsche Treffer", "Control pair: false hits") }}</td><td class="num">{{ cw.control.n }}</td><td class="num">{{ cw.control.pi|percent }}</td><td class="num">[{{ cw.control.low|percent }}; {{ cw.control.high|percent }}]</td><td class="num">{{ (cw.control.se * 100)|dec(1) }}</td></tr>{% endif %}
+  </tbody>
+</table></div>
+<p class="muted small">{{ de_en("Bekannter Anteil der harmlosen Aussage p = {p}; λ = Anteil „beide oder keine“ = {lam}. Standardfehler in Prozentpunkten.", "Known share of the innocuous statement p = {p}; λ = share of “both or neither” = {lam}. Standard errors in percentage points.", p=cw.p|percent, lam=est.lam|percent) }}{% if cw.weighted %} {{ de_en("Gewichtet, n effektiv nach Kish: {n}.", "Weighted, effective n after Kish: {n}.", n=est.n_eff|dec(1)) }}{% endif %}
+  {% if est.outside %} <strong>{{ de_en("Die Rohschätzung liegt mit {raw} außerhalb von 0 bis 100 %; Anteil und Intervall sind auf diesen Bereich begrenzt. Das kommt bei kleinen Anteilen und kleinen Stichproben zufällig vor.", "The raw estimate of {raw} lies outside 0 to 100%; share and interval are limited to that range. This happens by chance with small shares and small samples.", raw=(est.raw * 100)|dec(1) ~ " %") }}</strong>{% endif %}
+  {% if cw.few %} <strong>{{ de_en("Schätzung sehr unsicher: weniger als 30 Antworten.", "Estimate very uncertain: fewer than 30 answers.") }}</strong>{% endif %}</p>
+{% if cw.vs_direct %}{% set d = cw.vs_direct %}<p class="muted small">{{ de_en("Kreuzmodell gegen direkte Frage: Unterschied {diff} Prozentpunkte, 95-%-KI [{low}; {high}], z = {z}, {pv}. Ein höherer Anteil im Kreuzmodell spricht dafür, dass direkt weniger zugegeben wird; er kann aber auch von falschen Treffern kommen (Kontrollpaar).", "Crosswise model against the direct question: difference {diff} percentage points, 95% CI [{low}; {high}], z = {z}, {pv}. A higher share in the crosswise model suggests that less is admitted directly; it can also come from false hits (control pair).", diff=(d.diff * 100)|dec(1, true), low=(d.low * 100)|dec(1, true), high=(d.high * 100)|dec(1, true), z=d.z|dec(2), pv=pval(d.p, true)) }}</p>{% endif %}
+{% if cw.check_n is defined %}<p class="muted small">{{ de_en("Verständnisfrage richtig beantwortet:", "Comprehension question answered right:") }} {% if cw.check_right is not none %}{{ cw.check_right|percent }} ({{ cw.check_n }}){% else %}< 5{% endif %}</p>{% endif %}
+{% endif %}

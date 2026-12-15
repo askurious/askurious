@@ -26,7 +26,7 @@ from typing import Any
 
 from markupsafe import Markup, escape
 
-from app import evidence, power, scales, study_plan, units
+from app import evidence, power, rrt, scales, study_plan, units
 from app import group_tests as gt
 from app.compare import MIN_GROUP
 from app.items.base import plain
@@ -566,6 +566,8 @@ def _evaluate_one(survey: Any, h: Hyp, table: Table, lang: str = "de") -> Result
            "verdict": "offen", "sentence": "", "notes": [], "groups": [],
            "vars": _vars(survey, h) if survey is not None else [],
            "why": study_plan.test_reason(survey, h) if survey is not None else ""}
+    if _sensitive(survey, h, table, out, lang):  # a sensitive question: its own estimate (app/rrt.py)
+        return out
     if h.get("kind") == "descriptive":  # one value, share or ranking: reported, not tested (pre-test 2026-10-20, 6)
         return _describe(survey, h, table, out, lang)
     if any(stop(survey, h, table, out, lang) for stop in _STOPS):
@@ -586,6 +588,63 @@ def _evaluate_one(survey: Any, h: Hyp, table: Table, lang: str = "de") -> Result
                                   "choice or a randomisation)."))
         return out
     return _group_comparison(survey, h, table, out, lang, ys, yl)
+
+
+RRT_TYPES = ("crosswise",)  # sensitive questions: no value per person, an estimate of the share (app/rrt.py)
+
+
+def _sensitive(survey: Any, h: Hyp, table: Table, out: Result, lang: str) -> bool:
+    """A sensitive question as the measured variable (items/crosswise.py): a descriptive assumption gets its estimated
+    share, a group difference of two groups the z test of the two estimates (app/rrt.py). False for any other
+    variable."""
+    code = h.get("dv")
+    thing = next((i for b in getattr(survey, "blocks", None) or () for i in b.items if i.code == code and i.type in RRT_TYPES), None) \
+        if survey is not None and code else None
+    if thing is None:
+        return False
+    fmt, out["analysis"], out["why"] = _Fmt(lang), "rrt", ""
+    if h.get("kind") == "descriptive" or not h.get("iv"):
+        found = thing.kind.results(thing, table)
+        est = found["estimate"]
+        out.update(verdict="beschrieben", n=found["persons"])
+        if est and not found["small"]:
+            ci = "95% CI" if lang == "en" else "95-%-KI"
+            out["sentence"] = (f"π̂ = {units.percent_text(est['pi'], lang)}, {ci} [{units.percent_text(est['low'], lang)}; "
+                               f"{units.percent_text(est['high'], lang)}], n = {est['n']}")
+        out["notes"].append(de_en("Heikle Frage im Kreuzmodell: geschätzter Anteil in der Stichprobe, kein "
+                                  "Signifikanztest.", "Sensitive question in the crosswise model: estimated share in "
+                                  "the sample, no significance test."))
+        return True
+    _sensitive_groups(survey, h, table, out, fmt, thing)
+    return True
+
+
+def _sensitive_groups(survey: Any, h: Hyp, table: Table, out: Result, fmt: _Fmt, thing: Any) -> None:
+    """The estimated share of the sensitive statement in two groups of the first variable, compared by a z test."""
+    codes = _codes(survey, h.get("iv"), table)
+    labels = _labels(survey, h.get("iv"))
+    order = [k for k in labels if k in set(codes)] + sorted({c for c in codes if c is not None} - set(labels))
+    per = {}
+    for k in order:
+        found = thing.kind.results(thing, [r for r, c in zip(table, codes, strict=True) if c == k])
+        if found["persons"] >= MIN_GROUP and found["estimate"]:
+            per[k] = found["estimate"]
+    if len(per) != 2:
+        out["notes"].append(de_en("Gruppenunterschied im Kreuzmodell: nur für genau zwei Gruppen mit mindestens {k} "
+                                  "Antworten (hier {n}).", "Group difference in the crosswise model: only for exactly two "
+                                  "groups with at least {k} answers (here {n}).", k=MIN_GROUP, n=len(per)))
+        return
+    (ka, a), (kb, b) = per.items()
+    d = rrt.difference(a, b)
+    if d is None:
+        return
+    out.update(n=int(a["n"]) + int(b["n"]), p=d["p"], verdict=_verdict(d["p"], d["diff"], out["direction"]),
+               tested="z", sizes=[int(a["n"]), int(b["n"])])
+    out["sentence"] = (f"π̂ = {units.percent_text(a['pi'], fmt.lang)} vs. {units.percent_text(b['pi'], fmt.lang)}, "
+                       f"z = {fmt.de(d['z'])}, {fmt.p(d['p'])}")
+    out["notes"].append(de_en("Kreuzmodell: z-Test des Unterschieds der beiden geschätzten Anteile. „A“ ist „{a}“, "
+                              "„B“ ist „{b}“.", "Crosswise model: z test of the difference of the two estimated shares. "
+                              "“A” is “{a}”, “B” is “{b}”.", a=labels.get(ka, ka), b=labels.get(kb, kb)))
 
 
 # --- what keeps a hypothesis from a test here: each returns True after its note ------------------------------------------

@@ -28,7 +28,7 @@ import re
 import statistics
 import threading
 
-from app import constructs, efa, export, intervals, psm_analysis, scales, storage, units
+from app import constructs, efa, export, intervals, psm_analysis, rrt, scales, storage, units
 from app import rows as row_logic
 from app.items.base import DONT_KNOW_CODE, LEVEL_LABELS, MAX_NUMBER, plain
 from app.lang import de_en
@@ -1199,6 +1199,11 @@ def _dates(pool, el, entry):
         entry["answered"] = entry["dates"]["persons"]
 
 
+def _crosswise(pool, el, entry):  # the share of the sensitive statement (app/rrt.py), weighted as the shares
+    entry["crosswise"] = el.item.kind.results(el.item, pool.table, pool.wts)
+    entry["answered"] = entry["crosswise"]["persons"]
+
+
 _TYPE_RESULTS = {
     "semantic": _semantic, "psm": _psm, "position2d": _position2d, "association": _association, "ranking": _ranking,
     "card_sort": _persons_of("cardsort"),  # cards per group, pairs sorted together, names of own groups
@@ -1208,6 +1213,7 @@ _TYPE_RESULTS = {
     "media": _persons_of("media"),  # how many started and saw it to the end, the curve "up to where"
     "file_upload": _persons_of("files"),  # only how many files of which kind, never their content
     "iat": _one_line, "discounting": _one_line, "postal_code": _postal, "federal_state": _states, "date_time": _dates,
+    "crosswise": _crosswise,
 }
 
 
@@ -1538,6 +1544,7 @@ FOOTNOTES = {
     "lc_profile": ("Segmente beschreiben", "Describing segments"),
     "lc_bch": ("Segmente: Anteile und Mittelwerte", "Segments: shares and means"),
     "lc_cov": ("Segmente: Kovariaten", "Segments: covariates"),
+    "rrt": ("Heikle Frage: Kreuzmodell", "Sensitive question: crosswise model"),
     "iat": ("IAT: D-Wert", "IAT: D score"), "dd": ("Belohnungsaufschub: Anpassungsverfahren", "Delay discounting: adjusting"),
     "dd_quick": ("Belohnungsaufschub: Kurzform", "Delay discounting: short form"),
     "jb": ("Belohnungsaufschub: nicht systematische", "Delay discounting: non-systematic"),
@@ -1579,6 +1586,18 @@ def footnotes(groups):
                                       for start in starts):
                 out[key] = list(cited)
     return out
+
+
+def _rrt_sources(entries):
+    """The fold's group of the sensitive questions (app/rrt.py), if the page has one."""
+    crosswise = [e["crosswise"] for e in entries if e.get("crosswise")]
+    if not crosswise:
+        return []
+    control = [rrt.HOEGLINGER_2017] if any("control" in c for c in crosswise) else []
+    return [(de_en("Heikle Frage: Kreuzmodell, Anteil π = (λ + p − 1) / (2p − 1) mit Standardfehler und 95-%-Intervall, "
+                   "Unterschiede als z-Test",
+                   "Sensitive question: crosswise model, share π = (λ + p − 1) / (2p − 1) with standard error and 95% "
+                   "interval, differences as z test"), [rrt.YU_2008, rrt.JANN_2012, *control])]
 
 
 def page_sources(data):
@@ -1628,6 +1647,7 @@ def page_sources(data):
         groups.append((de_en("Uhrzeiten auf der Uhr: zirkulärer Median (Bogen der Antworten, geschnitten an der größten Lücke)",
                              "Times on the clock: circular median (arc of the answers, cut at the largest gap)"),
                        [date_time.MARDIA_JUPP]))
+    groups += _rrt_sources(entries)
     if any(e.get("iat") for e in entries):
         from app.items import iat
 

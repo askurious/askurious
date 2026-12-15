@@ -1,0 +1,55 @@
+{# Heikle Frage (Kreuzmodell, items/crosswise.py): the fixed explanation, the two statements and two answers; only
+   "beide oder keine" (1) or "genau eine" (2) is sent. With the option "direkt gefragte Hälfte" the half drawn for the
+   person (kind.arm, from the seed of the page) sees the sensitive statement alone with yes and no; the hidden field
+   names the half, so the answer keeps what was shown. The comprehension question and the control pair as the editor
+   set them. #}
+{% set raw = answers.get(item.id) %}
+{% set given = raw if raw is mapping else {} %}
+{% set arm = given.get("arm") or kind.arm(item, crowd_seed if crowd_seed is defined else none) %}
+{% set cfg = item.config or {} %}
+<fieldset class="p-fieldset p-crosswise" {% if item.text("question", lang) %}aria-labelledby="q{{ item.id }}"{% endif %}>
+  {% with tag="legend" %}{% include "items/_question.html" %}{% endwith %}
+  {% if cfg.get("direct_half") %}<input type="hidden" name="i{{ item.id }}_arm" value="{{ arm }}">{% endif %}
+  {% if arm == "direct" %}
+  <p class="p-cw-statement"><span{{ text_attrs(item, "sensitive") }}>{{ item.text("sensitive", lang)|fill(variables) }}</span></p>
+  <p class="p-cw-ask">{{ ui("Trifft diese Aussage auf Sie zu?", "Does this statement apply to you?") }}</p>
+  <div class="p-options">
+    {% for code, label in [(1, ui("Ja", "Yes")), (0, ui("Nein", "No"))] %}
+    <label class="p-option p-radio"><input type="radio" name="i{{ item.id }}" value="{{ code }}" {% if given.get("d") == code %}checked{% endif %}> <span>{{ label }}</span></label>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="p-cw-explain">{{ kind.explanation(lang) }}</p>
+  {% if cfg.get("check") %}
+  <div class="p-cw-check">
+    <p>{{ ui("Zur Probe: Angenommen, beide Aussagen träfen auf Sie zu. Welche Antwort wäre dann richtig?", "A quick check: suppose both statements applied to you. Which answer would then be right?") }}</p>
+    <div class="p-options">
+      {% for code, label in kind.choices(lang) %}
+      <label class="p-option p-radio"><input type="radio" name="i{{ item.id }}_u" value="{{ code }}" {% if given.get("u") == code %}checked{% endif %}> <span>{{ label }}</span></label>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  <ol class="p-cw-pair">
+    <li><span class="p-cw-name">{{ ui("Aussage A", "Statement A") }}:</span> <span{{ text_attrs(item, "sensitive") }}>{{ item.text("sensitive", lang)|fill(variables) }}</span></li>
+    <li><span class="p-cw-name">{{ ui("Aussage B", "Statement B") }}:</span> {{ kind.innocuous(item, lang) }}</li>
+  </ol>
+  <div class="p-options">
+    {% for code, label in kind.choices(lang) %}
+    <label class="p-option p-radio"><input type="radio" name="i{{ item.id }}" value="{{ code }}" {% if given.get("a") == code %}checked{% endif %}> <span>{{ label }}</span></label>
+    {% endfor %}
+  </div>
+  {% if cfg.get("control") %}
+  <p class="p-cw-ask">{{ ui("Und noch ein zweites Aussagenpaar:", "And a second pair of statements:") }}</p>
+  <ol class="p-cw-pair">
+    <li><span class="p-cw-name">{{ ui("Aussage A", "Statement A") }}:</span> <span{{ text_attrs(item, "control") }}>{{ item.text("control", lang)|fill(variables) }}</span></li>
+    <li><span class="p-cw-name">{{ ui("Aussage B", "Statement B") }}:</span> {{ kind.control_innocuous(item, lang) }}</li>
+  </ol>
+  <div class="p-options">
+    {% for code, label in kind.choices(lang) %}
+    <label class="p-option p-radio"><input type="radio" name="i{{ item.id }}_c" value="{{ code }}" {% if given.get("c") == code %}checked{% endif %}> <span>{{ label }}</span></label>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endif %}
+</fieldset>

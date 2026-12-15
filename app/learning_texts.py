@@ -637,6 +637,15 @@ REASONS = {
         "(„nicht müde“) oder andere Bedeutungen desselben Worts. Lesen Sie deshalb jeden Treffer im Zusammenhang, bevor "
         "Sie ihn kodieren, und nutzen Sie die Suche zum Finden, nicht als Ersatz für das Lesen.",
         (("app.transcript_coding.review", "KUCKARTZ"),)),
+    "crosswise": (
+        "Warum fragt das Kreuzmodell so umständlich?",
+        "Bei heiklen Fragen geben viele direkt seltener zu, was sie getan haben. Im Kreuzmodell sagt eine Antwort nur, "
+        "ob zwei Aussagen beide oder keine zutreffen oder genau eine; weil der Anteil der harmlosen Aussage bekannt ist, "
+        "lässt sich der Anteil der heiklen in der Stichprobe schätzen, aber für keine einzelne Person. Der Preis: Man "
+        "braucht deutlich mehr Teilnahmen, umso mehr, je näher der bekannte Anteil an 50 % liegt. Ein Teil der "
+        "Antworten kann trotzdem falsch sein (falsche Treffer); eine Kontrollaussage, die auf niemanden zutrifft, "
+        "macht ihn sichtbar.",
+        (("app.rrt", "YU_2008"), ("app.rrt", "JANN_2012"), ("app.rrt", "HOEGLINGER_2017"))),
 }
 
 # key: (symbol as shown, name, what it means, example, sources)
@@ -1141,6 +1150,11 @@ TERMS = {
                    "wahrscheinlich galten. Kleineres BIC ist besser; es belohnt Erklärung und bestraft zusätzliche Pfade.",
                    "BIC-Gewicht 88,0 % für Version 3: Sie ist unter beiden sehr wahrscheinlich die bessere.",
                    (("app.sem.base", "BURNHAM"), ("app.sem.versions", "SHARMA"))),
+    "crosswise": ("π̂", "Kreuzmodell", "Eine heikle Aussage wird mit einer harmlosen gepaart, deren Anteil bekannt ist; "
+                  "die Person sagt nur „beide oder keine“ oder „genau eine“. Aus dem Anteil λ von „beide oder keine“ "
+                  "folgt der geschätzte Anteil der heiklen Aussage π̂ = (λ + p − 1) / (2p − 1).",
+                  "λ = 60 %, p = 25 %: π̂ = 30 %; niemand weiß, wer dazugehört.",
+                  (("app.rrt", "YU_2008"), ("app.rrt", "JANN_2012"))),
 }
 
 # the sections of the glossary page, in this order; within a section alphabetical (headings only, no row of jump links)
@@ -1170,6 +1184,7 @@ SECTIONS = (
     ("Offene Antworten und Sortierungen", "", ("kripp", "kappa", "similarity")),
     ("IAT und Belohnungsaufschub", "", ("iat_d", "k_discount")),
     ("Tagebuchstudie", "", ("icc", "compliance", "within_between", "random_slope", "omega_levels")),
+    ("Heikle Fragen", "", ("crosswise",)),
 )
 SEM_SECTION = "Strukturgleichungsmodelle"  # for everyone since 2026-10-11 (before only with the experimental feature)
 
@@ -1603,6 +1618,13 @@ REASONS_EN = {
         "A search for words finds words, not meanings: it misses paraphrases and hits negations (“not tired”) or other "
         "meanings of the same word. So read every hit in its context before you code it, and use the search for "
         "finding, not as a substitute for reading."),
+    "crosswise": (
+        "Why does the crosswise model ask in such a roundabout way?",
+        "With sensitive questions many admit less often what they did when asked directly. In the crosswise model an "
+        "answer only says whether two statements both apply or neither, or exactly one; since the share of the "
+        "innocuous statement is known, the share of the sensitive one can be estimated for the sample, but for no "
+        "single person. The price: many more participations are needed, the more so the closer the known share is to "
+        "50%. Some answers can still be wrong (false hits); a control statement that applies to nobody shows them."),
 }
 
 TERMS_EN = {
@@ -2015,6 +2037,10 @@ TERMS_EN = {
                    "probability that a model is the better one among those compared, when both counted as equally likely "
                    "beforehand. Smaller BIC is better; it rewards explanation and penalises extra paths.",
                    "BIC weight 88.0% for version 3: it is very likely the better of the two."),
+    "crosswise": ("π̂", "Crosswise model", "A sensitive statement is paired with an innocuous one whose share is "
+                  "known; the person only says “both or neither” or “exactly one”. From the share λ of “both or "
+                  "neither” follows the estimated share of the sensitive statement π̂ = (λ + p − 1) / (2p − 1).",
+                  "λ = 60%, p = 25%: π̂ = 30%; nobody knows who belongs to it."),
 }
 
 # title and note of each section of SECTIONS, in the same order
@@ -2037,6 +2063,7 @@ SECTIONS_EN = (
     ("Open answers and sorting", ""),
     ("IAT and delay discounting", ""),
     ("Diary survey", ""),
+    ("Sensitive questions", ""),
 )
 
 
@@ -2129,4 +2156,5 @@ REASON_PLACES = {
     "sem_two_steps": ("Ergebnisse, Strukturgleichungsmodell, Schritt 1", "results, structural equation model, step 1"),
     "sem_drop": ("Ergebnisse, Messmodell, in neuer Version weglassen", "results, measurement model, leave out in a new version"),
     "sem_versions": ("Ergebnisse, Versionen des Modells", "results, versions of the model"),
+    "crosswise": ("Heikle Frage (Kreuzmodell) im Editor", "sensitive question (crosswise model) in the editor"),
 }

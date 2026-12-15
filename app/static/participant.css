@@ -1845,3 +1845,12 @@ body:has(.p-comments-toggle) main.p-container { padding-bottom: 72px; }
 .p-files-stored { margin: 0; font-weight: 600; }
 .p-files-pick { display: grid; gap: 4px; }
 .p-files-pick input[type=file] { font: inherit; max-width: 100%; min-height: 44px; }
+
+/* Heikle Frage (Kreuzmodell, items/crosswise.py): the fixed explanation, the check and the pairs of statements */
+.p-cw-explain { color: var(--muted); font-size: 0.95rem; margin: 0 0 12px; }
+.p-cw-check { border-left: 3px solid var(--line); padding-left: 12px; margin: 0 0 14px; }
+.p-cw-pair { margin: 0 0 10px; padding-left: 0; list-style: none; }
+.p-cw-pair li { margin: 0 0 6px; }
+.p-cw-name { font-weight: 600; }
+.p-cw-statement { font-weight: 600; margin: 0 0 8px; }
+.p-cw-ask { margin: 12px 0 6px; }

@@ -474,6 +474,39 @@
   // completions needed: {base, detail, warning} before design effect and subgroup, or null. The estimates also give
   // n0 (before the finite population correction) and pop: plan() corrects for the population only after the
   // design effect and the subgroup (Kish 1965; Cochran 1977)
+  // The crosswise model (Yu et al. 2008; Jann et al. 2012): the variance of the estimate per person is
+  // λ(1 − λ) / (2p − 1)² with λ = πp + (1 − π)(1 − p); the margin of error asks n = z² · that / m², a difference of two
+  // groups n per group = (z₁₋α/₂ + z_Power)² · (V₁ + V₂) / δ². The factor says how many more than a direct question.
+  function crosswiseVar(pi, p) {
+    var lam = pi * p + (1 - pi) * (1 - p);
+    return lam * (1 - lam) / ((2 * p - 1) * (2 * p - 1));
+  }
+  function crosswisePlan(v) {
+    var pi = v.p / 100, p = v.cwp / 100;
+    if (!(within(pi, 0.001, 0.999) && within(p, 0.01, 0.99)) || Math.abs(p - 0.5) < 0.005) return null;
+    var vx = crosswiseVar(pi, p), factor = vx / (pi * (1 - pi));
+    var known = de_en("bekannter Anteil p = " + num(v.cwp) + " %, das " + fixed(factor, 1) + "-Fache einer direkten Frage (Yu et al. 2008)",
+                      "known share p = " + num(v.cwp) + "%, " + fixed(factor, 1) + " times a direct question (Yu et al. 2008)");
+    var warning = Math.abs(p - 0.5) < 0.15 ? de_en("Ein bekannter Anteil nahe 50 % macht die Schätzung sehr ungenau; besser unter 35 % oder über 65 %.",
+                                                     "A known share near 50% makes the estimate very imprecise; better below 35% or above 65%.") : "";
+    if (v.cwgoal === "diff") {
+      var pi2 = pi + v.cwdiff / 100;
+      if (!(v.cwdiff !== 0 && within(pi2, 0.001, 0.999) && v.alpha > 0 && v.alpha < 0.5 && v.power > 0 && v.power < 1)) return null;
+      var zz = qnorm(1 - v.alpha / 2) + qnorm(v.power), d = pi2 - pi;
+      var per = Math.ceil(zz * zz * (vx + crosswiseVar(pi2, p)) / (d * d) - 1e-9);
+      return { base: 2 * per, detail: de_en("zwei gleich große Gruppen je " + num(per) + ", Anteile " + num(v.p) + " % und " + num(Math.round(pi2 * 1000) / 10) + " %, z-Test · ",
+                                            "two groups of " + num(per) + " each, shares " + num(v.p) + "% and " + num(Math.round(pi2 * 1000) / 10) + "%, z test · ") + known +
+        " · α = " + alphaText(v.alpha) + de_en(", Power ", ", power ") + powerText(v.power), warning: warning };
+    }
+    var m = v.margin / 100;
+    if (!(m > 0 && m < 0.5 && v.conf > 0 && v.conf < 1)) return null;
+    var z = qnorm(1 - (1 - v.conf) / 2);
+    return { base: Math.ceil(z * z * vx / (m * m) + 1 - 1e-9),  // n − 1 in the variance, as app/rrt.crosswise_n
+      detail: de_en("Fehlerspanne ± " + num(v.margin) + " Prozentpunkte bei " + Math.round(v.conf * 100) + " % Vertrauen, erwarteter Anteil " + num(v.p) + " % · ",
+                    "margin of error ± " + num(v.margin) + " percentage points at " + Math.round(v.conf * 100) + "% confidence, expected share " + num(v.p) + "% · ") + known,
+      warning: warning };
+  }
+
   function sample(design, v) {
     var warning = "", N, z, n;
     if (TESTS.indexOf(design) >= 0) {
@@ -547,6 +580,7 @@
                       "every statement shown 1,000 times; minimum " + num(Math.ceil(500 * K / (sets * size))) + " for 500 times (Askurious default after Orme, 2010)"),
         warning: warning };
     }
+    if (design === "crosswise") return crosswisePlan(v);
     if (design === "pairedcmp") {
       // the Bradley-Terry model at values 0 (de Bekker-Grob et al., 2015): variance 2 (K - 1)^2 / (P K) per person of a
       // zero-centred value when the P pairs of a person are spread evenly over the K (K - 1) / 2 pairs
@@ -758,7 +792,7 @@
   var FIELDS = ["effect", "f", "w", "rho", "alpha", "power", "onesided", "groups", "ratio", "p1", "p2", "fa", "fb", "factor",
     "rows", "cols", "bound", "truediff", "eqdesign", "meas", "rmgroups", "rmeffect", "eps", "preds", "tested", "r2", "dr2",
     "margin", "conf", "p", "pop", "sd", "emargin", "items", "alpha0", "alpha1", "tasks", "alts", "levels", "mdk", "mdset",
-    "mdsets", "pck", "pcp", "pcdelta", "vtotal", "vper", "vdeck", "mode", "avail", "cluster", "icc", "cv", "share", "dropout", "semdf", "eps0", "eps1"];
+    "mdsets", "pck", "pcp", "pcdelta", "cwp", "cwdiff", "cwgoal", "vtotal", "vper", "vdeck", "mode", "avail", "cluster", "icc", "cv", "share", "dropout", "semdf", "eps0", "eps1"];
   function v(name) {
     var el = box.querySelector('[data-ss="' + name + '"]');
     if (!el) return NaN;
