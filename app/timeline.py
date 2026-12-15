@@ -153,7 +153,10 @@ def build(survey, now=None):
 
     # "nicht beendet" hatched in the accent colour: a light fill alone stayed under 3:1 (UI/UX audit 2026-10-05, V76)
     parts = ['<defs><pattern id="tl-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
-             '<rect class="tl-hatch-ground" width="5" height="5"/><line class="tl-hatch-line" x1="0" y1="0" x2="0" y2="5"/></pattern></defs>']
+             '<rect class="tl-hatch-ground" width="5" height="5"/><line class="tl-hatch-line" x1="0" y1="0" x2="0" y2="5"/></pattern>'
+             # "vom Ablauf beendet": dots in grey blue, apart from the grey of "geschlossen" (Ralf 2026-12-15)
+             '<pattern id="tl-dots" width="4" height="4" patternUnits="userSpaceOnUse">'
+             '<rect class="tl-dots-ground" width="4" height="4"/><circle class="tl-dots-dot" cx="2" cy="2" r="1"/></pattern></defs>']
     totals = [sum(b[k] for k in PARTS) for b in bins]
     any_real = any(totals)
     # histogram: one bar per day (or week) in four parts (PARTS), completed solid at the bottom
