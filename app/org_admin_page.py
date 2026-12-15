@@ -11,9 +11,7 @@ from app import (
     account_types_web,
     autosave,
     brand,
-    join_notices,
     kind_access,
-    mail,
     org_admin,
     org_admin_web,
     orgs,
@@ -162,7 +160,9 @@ def people_action(org_id):
     if problem:
         return _refused("allow-orcid", problem, "valid_n")
     listed = db.session.get(SignInOrcid, orcid)
-    if listed is not None and listed.org_id not in (None, org.id):
+    # an iD on the list without an organisation signs in with its home in the main organisation (orgs.default_id):
+    # another organisation does not take it over
+    if listed is not None and (listed.org_id if listed.org_id is not None else orgs.default_id()) != org.id:
         return _refused("allow-orcid", de_en("Diese iD ist schon für eine andere Organisation vorgemerkt.",
                                              "This iD is already noted for another organisation."), "orcid")
     signin.note_for_org(orcid, org.id, request.form.get("note"), current_user, t, spec,
@@ -438,7 +438,7 @@ def _fresh_add(org):
 def _new_type(org):
     """User type and period of a new person (the dialog "Person hinzufügen"): (type, spec, problem). Only the types of
     the organisation; no account left is a problem too."""
-    if orgs.accounts_left(org) == 0:
+    if orgs.accounts_left(org, lock=True) == 0:
         return None, "", de_en("Die Organisation hat ihre Höchstzahl an Konten erreicht.",
                                "The organisation has reached its maximum number of accounts.")
     chosen = request.form.get("account_type")
@@ -525,7 +525,8 @@ def account(org_id, user_id):
             return _account_block(org, user, row, action == "block")
         if action == "link" and row.email and not user.has_orcid:
             return _account_link(org, user, row)
-        if action == "request_done" and row.reset_requested_at is not None:
+        if action == "request_done" and row.reset_requested_at is not None and org_admin.answers_request(
+                current_user, user, row):
             return _account_request_done(org, user, row)
         abort(400)
     from flask import session
@@ -603,32 +604,20 @@ def _account_block(org, user, row, block):
     return _account_saved(org, user)
 
 
-def link_way(user, row=None):
-    """How an organisation's admin hands this account a one-time link (the link signs in as the person): "mail" to the
-    address on file while mail is on, never on the screen; "screen" for an account that has no password yet (a new
-    account, mail off); "request" for one with a password while mail is off, only while its own request "Passwort
-    vergessen?" waits (`row`, its UserLogin): the link is shown once, logged, and the person is told at the next page
-    after signing in (app/join_notices.py, reset_by_org; Ralf 2026-12-06). None otherwise: no link for an account
-    whose person did not ask."""
-    if mail.enabled():
-        return "mail"
-    if not passwords.has_password(user):
-        return "screen"
-    return "request" if row is not None and row.reset_requested_at is not None else None
+link_way = org_admin.link_way  # the pages and their templates ask it by this name
+
+
+def _no_link_text():
+    return de_en("Das Konto hat schon ein Passwort. Einen Einmal-Link gibt es dafür nur über die Admins der Plattform.",
+                 "The account already has a password. A one-time link for it is only available through the admins of "
+                 "the platform.")
 
 
 def _account_link(org, user, row):
     way = link_way(user, row)
     if way is None:
-        flash(de_en("Das Konto hat schon ein Passwort. Einen Einmal-Link gibt es dafür nur, solange die Person "
-                    "„Passwort vergessen?“ angefragt hat.",
-                    "The account already has a password. A one-time link for it is only offered while the person's "
-                    "request “Forgot your password?” is open."), "error")
+        flash(_no_link_text(), "error")
         return redirect(url_for("org.account", org_id=org.id, user_id=user.id))
-    if way == "request":
-        # the person hears of it at the next page after signing in, whoever uses the link
-        join_notices.reset_by_org(user, org.name, current_user.display_name)
-        security_log.event("org_password_reset_link", by=current_user.id, account=user.id, target=f"org {org.id}")
     token = passwords.new_link_token(user, current_user)
     passwords.request_done(row)
     db.session.commit()
@@ -789,7 +778,7 @@ def join(token):
             flash(de_en("Sie sind der Organisation nicht beigetreten.", "You have not joined the organisation."),
                   "success")
             return redirect(url_for("dashboard.index"))
-        if guest and orgs.accounts_left(org) == 0:
+        if guest and orgs.accounts_left(org, lock=True) == 0:
             flash(de_en("{o} hat ihre Höchstzahl an Konten erreicht.", "{o} has reached its maximum number of accounts.",
                         o=org.name), "error")
             return redirect(url_for("org.join", token=token))

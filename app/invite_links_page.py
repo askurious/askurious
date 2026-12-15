@@ -127,7 +127,11 @@ def renew(invite_id):
         flash(de_en("Diese Einladung gilt nicht mehr. Bitte neu einladen.", "This invitation no longer holds. Please "
                     "invite again."), "error")
         return redirect(url_for("surveys.detail", survey_id=survey.id) + "#members")
-    token = invites.new_token(invite)
+    refused = invites.invite_refusal(current_user, survey=survey)  # a new link invites anew: the same rule as inviting
+    if refused:
+        flash(refused, "error")
+        return redirect(url_for("surveys.detail", survey_id=survey.id) + "#members")
+    token = invites.new_token(invite, current_user)
     db.session.commit()
     security_log.event("invitation_link_renewed", by=current_user.id, target=f"survey {survey.id}")
     return _shown(survey, [(invite, token)])

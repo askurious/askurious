@@ -146,8 +146,8 @@ def join(link, user=None, orcid=None, name=""):
 
     group = db.session.get(WorkGroup, link.group_id)
     if group is None:
-        db.session.delete(link)
-        db.session.commit()
+        # nothing written here: a caller that made an account first rolls it back on the message (joinlinks_page);
+        # the link of a deleted group goes with the group's rows
         return url_for("dashboard.index"), de_en("Die Gruppe gibt es nicht mehr.", "The group no longer exists.")
     if paused(link, group):
         return url_for("public.index"), _paused_said()

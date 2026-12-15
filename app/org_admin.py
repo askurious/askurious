@@ -20,7 +20,7 @@ changes of rights. Every change goes into the security log. Admins of the organi
 
 from flask_login import current_user
 
-from app import account_types, kind_access, orgs
+from app import account_types, kind_access, mail, orgs, passwords
 from app.extensions import db
 from app.models import OrgJoinUse, User, UserLogin, utcnow
 
@@ -288,15 +288,35 @@ def people_rows(org, ids, cols, viewer):
     return rows
 
 
+def link_way(user, row=None):
+    """How an organisation's admin hands this account a one-time link (the link signs in as the person): "mail" to the
+    address on file while mail is on, never on the screen; "screen" for an account that has no password yet (a new
+    account, mail off). None otherwise: an account with a password gets no link from an admin of the organisation
+    while mail is off, also not to its own request "Passwort vergessen?"; that request is answered by the admins of
+    the platform (Administration > Personen). `row` (its UserLogin) is kept for the callers."""
+    if mail.enabled():
+        return "mail"
+    if not passwords.has_password(user):
+        return "screen"
+    return None
+
+
+def answers_request(viewer, user, row):
+    """May `viewer` answer the open request "Passwort vergessen?" of `user` on the organisation's pages (a link or
+    "Erledigt")? Site admins always; an admin of the organisation only where it may hand the account a link."""
+    return bool(getattr(viewer, "is_admin", False)) or link_way(user, row) is not None
+
+
 def reset_requests(org, viewer):
     """[(User, UserLogin)] of the requests "Passwort vergessen?" (auth.forgot_password, without e-mail) of the accounts
-    `viewer` manages in `org` (orgs.manages: at home here, no other admin, no roles beyond), oldest first. The site
-    admins see every request under Administration > Personen; an admin of the organisation answers those of its own
-    people with a one-time link or "Erledigt" (Ralf 2026-12-04)."""
+    `viewer` manages in `org` (orgs.manages: at home here, no other admin, no roles beyond), oldest first, and only
+    those `viewer` may answer here (answers_request). The site admins see every request under Administration >
+    Personen and answer those of accounts with a password."""
     pairs = db.session.execute(
         db.select(User, UserLogin).join(UserLogin, UserLogin.user_id == User.id)
         .where(UserLogin.reset_requested_at.is_not(None)).order_by(UserLogin.reset_requested_at, User.id)).all()
-    return [(user, login) for user, login in pairs if orgs.manages(viewer, user, org)]
+    return [(user, login) for user, login in pairs
+            if orgs.manages(viewer, user, org) and answers_request(viewer, user, login)]
 
 
 def reset_count(org, viewer):
