@@ -1,0 +1,58 @@
+{% from "_learn.html" import term %}
+{% from "_macros.html" import pct %}
+{# Brand and price trade-off of one element (results.brand_price_view). Needs: e (entry). #}
+{% set a = e.brand_price %}
+{% set ends = {"one": de_en("nur noch ein Angebot übrig", "only one offer left"), "limit": de_en("Rundengrenze erreicht", "round limit reached"), "none": de_en("„keines davon“ gewählt", "“none of these” chosen"), "open": de_en("nicht zu Ende", "not finished")} %}
+<div class="psm-results">
+  <p class="muted small">{{ term("brand_price", de_en("Marke und Preis im Wechsel", "Brand and price trade-off")) }}: {{ de_en("{n} Personen", "{n} people", n=a.n) }}{% if a.weighted %} · {{ de_en("gewichtet", "weighted") }}{% endif %}. {{ de_en("Die erste Wahl und der höchste gewählte Preis je Marke stehen oben als Variablen ({code}_erste, {code}_m1_preis …), auch für „Nach Gruppen aufteilen“.", "The first choice and the highest price chosen per brand are listed above as variables ({code}_erste, {code}_m1_preis …), also for “split by groups”.", code=e.item.code) }}</p>
+  {% if a.chart is defined %}
+  <p class="muted small">{{ de_en("Ende der Runden:", "End of the rounds:") }} {% for key, share in a.ends.items() if share %}{{ ends[key] }} {{ pct(share) }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  <p class="muted small">{{ de_en("Wahl je Preisstufe: Anteil der Personen, die die Marke auf dieser Stufe gesehen und dort gewählt haben", "Choice per price step: share of the people who saw the brand at this step and chose it there") }}</p>
+  {% set ch = a.chart %}
+  <figure class="psm-chart">
+    <svg viewBox="0 0 {{ ch.w }} {{ ch.h }}" role="img" aria-label="{{ de_en('Wahl je Preisstufe und Marke', 'Choice per price step and brand') }}">
+      {% for yy, v in ch.y_ticks %}
+      <line class="psm-grid" x1="{{ ch.x_lo }}" x2="{{ ch.x_hi }}" y1="{{ yy }}" y2="{{ yy }}"/>
+      <text class="psm-tick" x="{{ ch.x_lo - 6 }}" y="{{ yy + 4 }}" text-anchor="end">{{ v|percent0 }}</text>
+      {% endfor %}
+      {% for xx, k in ch.x_ticks %}
+      <text class="psm-tick" x="{{ xx }}" y="{{ ch.base_y + 18 }}" text-anchor="middle">{{ k }}</text>
+      {% endfor %}
+      <line class="psm-axis" x1="{{ ch.x_lo }}" x2="{{ ch.x_hi }}" y1="{{ ch.base_y }}" y2="{{ ch.base_y }}"/>
+      <text class="psm-tick" x="{{ ch.x_hi }}" y="{{ ch.h - 4 }}" text-anchor="end">{{ de_en("Preisstufe", "Price step") }}</text>
+      {% for ln in ch.lines %}
+      <polyline class="psm-line bp-line-{{ ln.colour }}{% if ln.dashed %} bp-dashed{% endif %}" points="{{ ln.points }}"/>
+      <text class="psm-mark-label bp-label" x="{{ ln.label_x }}" y="{{ ln.label_y }}">{{ ln.label }}</text>
+      {% endfor %}
+    </svg>
+  </figure>
+  <div class="res-scroll"><table class="res-table">
+    <thead><tr><th>{{ de_en("Marke", "Brand") }}</th>{% for k in a.steps %}<th>{{ de_en("Stufe {k}", "Step {k}", k=k) }}</th>{% endfor %}<th>{{ term("bp_threshold", de_en("Preisschwelle", "Price threshold")) }}</th></tr></thead>
+    <tbody>
+    {% for b in a.brands %}
+      <tr><th scope="row">{{ b.label }}</th>
+        {% for k in a.steps %}{% set r = b.curve[loop.index0] if loop.index0 < b.curve|length else none %}
+        <td>{% if r %}{{ a.fmt(r.price) }}<br>{% if r.share is not none %}{{ pct(r.share) }}{% if r.ci %} <span class="hint">[{{ pct(r.ci[0]) }}; {{ pct(r.ci[1]) }}]</span>{% endif %} <span class="hint">n = {{ r.n }}</span>{% else %}<span class="hint">{{ de_en("nicht erreicht", "not reached") }}</span>{% endif %}{% else %}–{% endif %}</td>
+        {% endfor %}
+        {% set th = b.threshold %}
+        <td>{% if th.beyond %}{{ de_en("über dem höchsten Preis", "above the highest price") }}{% elif th.price is not none %}{{ a.fmt(th.price) }}{% else %}–{% endif %} <span class="hint">n = {{ th.n }}{% if th.above %}, {{ de_en("{k} über der Leiter", "{k} above the ladder", k=th.above) }}{% endif %}</span></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted small">{{ de_en("Preisschwelle: gewichteter Median der Stufe, bei der die Personen, die die Marke gewählt hatten, zu einem anderen Angebot wechselten (wer sie auf der höchsten Stufe wählte, zählt als „über der Leiter“; wessen Runden direkt danach endeten, zählt nicht). 95-%-Intervalle ab {n} Personen (Wilson).", "Price threshold: weighted median of the step at which the people who had chosen the brand turned to another offer (who chose it at the top step counts as “above the ladder”; whose rounds ended right after does not count). 95% intervals from {n} people (Wilson).", n=a.ci_min) }}</p>
+  <p class="muted small">{{ term("bp_switching", de_en("Wechsel zwischen den Marken", "Switching between brands")) }}: {{ de_en("Zeile = zuletzt gewählt, Spalte = in der Runde danach gewählt; Zahl der Wechsel und Anteil an den Wechseln der Zeile", "row = chosen last, column = chosen in the next round; number of switches and share of the row's switches") }}</p>
+  <div class="res-scroll"><table class="res-table">
+    <thead><tr><th>{{ de_en("von \\ zu", "from \\ to") }}</th>{% for h in a.switches.heads %}<th>{{ h }}</th>{% endfor %}<th>{{ de_en("Wechsel", "Switches") }}</th></tr></thead>
+    <tbody>
+    {% for row in a.switches.rows %}
+      <tr><th scope="row">{{ row.label }}</th>
+        {% for cell in row.line %}<td>{% if cell is none %}–{% else %}{{ cell.count|dec(0) }}{% if cell.share is not none %} <span class="hint">({{ pct(cell.share) }})</span>{% endif %}{% endif %}</td>{% endfor %}
+        <td>{{ row.total|dec(0) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted small">{{ de_en("Das Verfahren überschätzt Preisempfindlichkeit und Wechselbereitschaft: Preise steigen nur, und die Personen lernen das Muster. Für genauere Preisreaktionen ist ein Wahlexperiment (Conjoint) mit markenspezifischem Preis meist besser geeignet.", "The method overstates price sensitivity and willingness to switch: prices only rise, and people learn the pattern. For more accurate price responses a choice experiment (conjoint) with a brand-specific price is usually better suited.") }}</p>
+  {% else %}
+  <p class="muted small">{{ de_en("Noch keine Antworten.", "No answers yet.") }}</p>
+  {% endif %}
+</div>

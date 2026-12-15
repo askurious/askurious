@@ -1147,6 +1147,10 @@ def _gabor_granger(pool, el, entry):
     entry["gabor_granger"] = gabor_granger_curves(pool.table, el.item, el.passes, weights=pool.wts)
 
 
+def _brand_price(pool, el, entry):
+    entry["brand_price"] = brand_price_view(pool.table, el.item, el.passes, weights=pool.wts)
+
+
 def _position2d(pool, el, entry):
     entry["pos2d"] = el.item.kind.map_points(el.item, pool.table, pool.lang, el.passes)
 
@@ -1211,6 +1215,7 @@ def _crosswise(pool, el, entry):  # the share of the sensitive statement (app/rr
 _TYPE_RESULTS = {
     "semantic": _semantic, "psm": _psm, "position2d": _position2d, "association": _association, "ranking": _ranking,
     "gabor_granger": _gabor_granger,  # demand, revenue and profit per price (app/gabor_granger_analysis.py)
+    "brand_price": _brand_price,  # choice per price step, thresholds, switching (app/brand_price_analysis.py)
     "card_sort": _persons_of("cardsort"),  # cards per group, pairs sorted together, names of own groups
     "q_sort": _persons_of("qsort"),  # every statement in one table, most agreed first
     "image_mark": _image_mark, "highlight": _without_passes("highlight"), "cloze": _without_passes("cloze"),
@@ -1760,6 +1765,7 @@ def page_sources(data):
                              "Purchase intention and revenue index after Newton et al. (conversion of the answers "
                              "into purchase probabilities: Askurious default)"), [psm.NMS_CITATION]))
     groups += gabor_granger_sources(entries)
+    groups += brand_price_sources(entries)
     if maxdiffs:
         groups.append((de_en("MaxDiff (Best-Worst-Skalierung): Zählwerte und sequenzielles Best-Worst-Logit",
                              "MaxDiff (best-worst scaling): counts and sequential best-worst logit"),
@@ -2078,6 +2084,53 @@ def gabor_granger_sources(entries):
                    "profit curves, arc elasticity, 95% intervals of the demand (yes / no: Wilson; five-point: t); "
                    "weights of the five-point purchase intention: Askurious default"),
              [*ggs[0]["sources"], intervals.WILSON, intervals.STUDENT])] if ggs else []
+
+
+def brand_price_view(table, item, passes=(), weights=None):
+    """Brand and price trade-off (BrandPrice.analyse, app/brand_price_analysis.py) for the results page: the names of
+    the brands, the chart of the choice per step and the switching table with names, ready to draw."""
+    kind = item.kind
+    a = kind.analyse(item, table, passes, weights)
+    lang = item.survey.default_language
+    names = {i + 1: name for i, name in enumerate(kind.brand_labels(item, lang))}
+    names[0] = kind.none_label(item, lang)
+    a["fmt"] = _Price(item, kind.places(item))
+    a["unit"] = kind.unit_label(item, "de")
+    a["sources"] = kind.references(item)
+    a["ci_min"] = intervals.MIN_N
+    if not a["n"]:
+        return a
+    for b in a["brands"]:
+        b["label"] = names[b["code"]]
+        for r in b["curve"]:
+            r["number"] = r["step"] + 1
+    a["chart"] = kind.curves_chart(item, a)
+    for n, line in enumerate(a["chart"]["lines"]):
+        line["label"], line["colour"] = names[line["code"]], n % 6 + 1
+        line["dashed"] = n >= 6
+    a["steps"] = [x[1] for x in a["chart"]["x_ticks"]]
+    sw = a["switches"]
+    sw["heads"] = [names[c] for c in sw["codes"]]
+    for row in sw["rows"]:
+        row["label"] = names[row["from"]]
+        cells = {c["to"]: c for c in row["cells"]}
+        row["line"] = [cells.get(c) for c in sw["codes"]]  # None on the diagonal (no switch to itself)
+    if not a["none_allowed"]:
+        sw["heads"] = sw["heads"][:-1]
+        for row in sw["rows"]:
+            row["line"] = row["line"][:-1]
+    return a
+
+
+def brand_price_sources(entries):
+    """The source group of the brand and price trade-off elements on the page (none without one)."""
+    found = [e["brand_price"] for e in entries if e.get("brand_price")]
+    return [(de_en("Marke und Preis im Wechsel: Wahl je Preisstufe, Preisschwelle als gewichteter Median, Wechsel "
+                   "zwischen den Marken; Verzerrungen des Verfahrens (nur steigende Preise, Lerneffekt); "
+                   "95-%-Intervalle der Anteile (Wilson)",
+                   "Brand and price trade-off: choice per price step, price threshold as a weighted median, "
+                   "switching between brands; biases of the method (rising prices only, learning); 95 % intervals "
+                   "of the shares (Wilson)"), [*found[0]["sources"], intervals.WILSON])] if found else []
 
 
 PSM_SERIES = (("too_cheap", "zu billig"), ("not_cheap", "nicht günstig"), ("not_expensive", "nicht teuer"),

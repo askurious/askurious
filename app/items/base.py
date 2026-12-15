@@ -1372,6 +1372,10 @@ READ_WORDS = {
     "text_fallback": ("„Tippen möglich“ (nur Einschalten erlaubt)", "“typing possible” (only switching on allowed)"),
     "prices": ("die Preise der Preisleiter", "the prices of the price ladder"),
     "answer": ("die Art der Antwort (fünfstufig oder ja / nein)", "the kind of answer (five-point or yes / no)"),
+    "brands": ("die Marken mit ihren Preisstufen", "the brands with their price steps"),
+    "ladder": ("gemeinsame oder eigene Preisstufen", "shared or own price steps"),
+    "rounds": ("die Rundengrenze", "the round limit"),
+    "none_option": ("die Antwort „keines davon“", "the answer “none of these”"),
 }
 # keys whose value may grow: only a smaller value (or switching off) rereads earlier answers ("store": the index of
 # the storage level, coarser is larger)

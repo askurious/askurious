@@ -1,0 +1,29 @@
+{% set shown = answers.get(item.id) %}
+{% set view = kind.round_view(item, shown, lang, variables) %}
+{% include "items/_question.html" %}
+{# one round at a time: participant-brand-price.js runs the rounds on the page; without JavaScript every round is one
+   sending of the page (BrandPrice.parse_answer) #}
+<div class="p-bp" data-bp="{{ item.id }}">
+  <script type="application/json" data-bp-config>{{ kind.client_config(item, lang)|tojson }}</script>
+  <input type="hidden" name="i{{ item.id }}_seq" value="{{ view.seq }}" data-bp-seq>
+  <fieldset class="p-fieldset p-bp-round" data-bp-round aria-labelledby="bpq{{ item.id }}" {% if view.done %}hidden{% endif %}>
+    <legend class="p-psm-q" id="bpq{{ item.id }}">{{ view.ask }} <span class="p-bp-count" data-bp-count>{{ ui("Runde {n}", "Round {n}", n=view.round) }}</span></legend>
+    <div class="p-options" data-bp-offers>
+      {% for code, name, price in view.offers %}
+      <label class="p-option p-radio">
+        <input type="radio" name="i{{ item.id }}_pick" value="{{ code }}">
+        <span><span class="p-bp-name">{{ name }}</span> <span class="p-bp-price">{{ price }}</span></span>
+      </label>
+      {% endfor %}
+      {% if view.none %}
+      <label class="p-option p-radio">
+        <input type="radio" name="i{{ item.id }}_pick" value="0">
+        <span>{{ view.none_label }}</span>
+      </label>
+      {% endif %}
+    </div>
+  </fieldset>
+  <p class="p-hint" data-bp-nojs>{{ ui("Nach jeder Wahl kommt die nächste Runde mit „Weiter“.", "After each choice, “Next” brings the next round.") }}</p>
+  <p class="p-bp-done" data-bp-done aria-live="polite" {% if not view.done %}hidden{% endif %}>{{ ui("Fertig: Alle Runden sind beantwortet.", "Done: all rounds are answered.") }}</p>
+  <button type="button" class="p-button p-button-secondary p-bp-undo" data-bp-undo hidden>{{ ui("Letzte Wahl zurücknehmen", "Undo the last choice") }}</button>
+</div>

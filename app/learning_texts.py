@@ -929,6 +929,22 @@ TERMS = {
                       "Kaufbereitschaft: Zusagen kosten nichts, die Höhe der Nachfrage ist eine Obergrenze.",
                       "Nachfrage 62 % bei 10 €, 41 % bei 15 €: Umsatzindex 6,20 gegen 6,15, beide Preise fast gleich gut.",
                       (("app.items.gabor_granger", "CITATION"),)),
+    "brand_price": ("BPTO", "Marke und Preis im Wechsel", "Personen wählen in Runden zwischen Marken; die gewählte "
+                    "Marke wird jedes Mal eine Preisstufe teurer, bis nur noch eine übrig ist. Zeigt, wie Marken bei "
+                    "steigenden Preisen Käufe aneinander abgeben. Bekannte Verzerrungen: Preise steigen nur, die "
+                    "Personen lernen das Muster, Preisempfindlichkeit und Wechselbereitschaft werden überschätzt; "
+                    "ein Wahlexperiment mit markenspezifischem Preis ist meist genauer.",
+                    "Marke A wird bis 2,99 € gewählt, danach wechseln die meisten zu Marke B.",
+                    (("app.items.brand_price", "JEDIDI"), ("app.items.brand_price", "BREIDERT"))),
+    "bp_threshold": ("", "Preisschwelle", "Die Preisstufe, bei der die Personen, die eine Marke gewählt hatten, zu "
+                     "einem anderen Angebot wechselten, als (gewichteter) Median. Wer die Marke noch auf der höchsten "
+                     "Stufe wählte, liegt „über der Leiter“.",
+                     "Preisschwelle 3,29 €: Die Hälfte wechselte spätestens dort zu einer anderen Marke.",
+                     (("app.items.brand_price", "JEDIDI"),)),
+    "bp_switching": ("", "Wechselmatrix", "Wie oft auf die Wahl einer Marke in der nächsten Runde eine andere folgte "
+                     "(von → zu). Zeigt, welche Marken einander am ehesten ersetzen.",
+                     "Von Marke A gingen 60 % der Wechsel zu Marke B: B ist der nächste Ersatz für A.",
+                     (("app.items.brand_price", "JEDIDI"),)),
     "gg_elasticity": ("ε", "Bogenelastizität", "Um wie viel Prozent sich die Nachfrage ändert, wenn der Preis um ein "
                       "Prozent steigt, zwischen zwei Preisen und bezogen auf ihre Mittelwerte. Unter −1 sinkt der "
                       "Umsatz mit dem höheren Preis, zwischen −1 und 0 steigt er.",
@@ -1193,7 +1209,7 @@ SECTIONS = (
     ("Unterschiede und Zusammenhänge", "", ("d", "g", "r", "p", "omega2", "chi2", "cramer_v", "u", "bf10", "tost")),
     ("Datenqualität", "", ("rsi", "speeder", "screen_out", "mahalanobis", "synonyms", "mcar")),
     ("Gewichtung und Versuchsplan", "", ("n_eff", "d_eff")),
-    ("Preis", "", ("psm_points", "gabor_granger", "gg_elasticity")),
+    ("Preis", "", ("psm_points", "gabor_granger", "gg_elasticity", "brand_price", "bp_threshold", "bp_switching")),
     ("Produktmerkmale (Kano)", "", ("kano", "kano_category", "kano_cs")),
     # concept "Lernhilfen: fünfte Runde", H2: the choice models and SEM in smaller sections
     ("Paarvergleich und Conjoint-Arten", "", ("bt_worth", "zeta", "cva", "r2_person", "aca", "self_explicated",
@@ -1890,6 +1906,19 @@ TERMS_EN = {
                       "revenue and profit per price. Direct purchase questions overestimate the willingness to buy: "
                       "stating costs nothing, so the level of the demand is an upper bound.",
                       "Demand 62 % at €10, 41 % at €15: revenue index 6.20 against 6.15, both prices almost equally good."),
+    "brand_price": ("BPTO", "Brand and price trade-off", "People choose between brands in rounds; the chosen brand "
+                    "gets one price step dearer each time, until only one is left. Shows how brands lose purchases to "
+                    "each other as prices rise. Known biases: prices only rise, people learn the pattern, price "
+                    "sensitivity and willingness to switch are overstated; a choice experiment with a brand-specific "
+                    "price is usually more accurate.",
+                    "Brand A is chosen up to €2.99, after that most switch to brand B."),
+    "bp_threshold": ("", "Price threshold", "The price step at which the people who had chosen a brand turned to "
+                     "another offer, as a (weighted) median. Who still chose the brand at the top step lies “above "
+                     "the ladder”.",
+                     "Price threshold €3.29: half switched to another brand there at the latest."),
+    "bp_switching": ("", "Switching matrix", "How often the choice of a brand was followed by another in the next "
+                     "round (from → to). Shows which brands replace each other most readily.",
+                     "60 % of the switches from brand A went to brand B: B is the closest substitute for A."),
     "gg_elasticity": ("ε", "Arc elasticity", "By how many per cent the demand changes when the price rises by one per "
                       "cent, between two prices and relative to their means. Below −1 the revenue falls with the "
                       "higher price, between −1 and 0 it rises.",

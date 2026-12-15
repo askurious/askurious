@@ -1,4 +1,4 @@
-{% set script = {'card_sort':'sort', 'q_sort':'sort', 'image_mark':'mark', 'sample_crowd':'crowd', 'highlight':'highlight', 'voice':'voice', 'file_upload':'files', 'iat':'tasks', 'discounting':'tasks', 'gabor_granger':'gabor'}.get(item.type) %}
+{% set script = {'card_sort':'sort', 'q_sort':'sort', 'image_mark':'mark', 'sample_crowd':'crowd', 'highlight':'highlight', 'voice':'voice', 'file_upload':'files', 'iat':'tasks', 'discounting':'tasks', 'gabor_granger':'gabor', 'brand_price':'brand-price'}.get(item.type) %}
 {% if script and script not in assets.extra_scripts %}{% set assets.extra_scripts = assets.extra_scripts + [script] %}{% endif %}
 {# Renders one item for participants. Needs: item, lang, answers, errors, variables. #}
 {% set kind = item.kind %}

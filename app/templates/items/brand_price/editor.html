@@ -1,0 +1,65 @@
+{% set t = item.lang_texts(lang) %}
+{% set c = item.cfg %}
+{% set question_label = de_en("Einleitung", "Introduction") %}
+{% set question_hint = de_en("optional, z. B. „Stellen Sie sich vor, Sie kaufen im Supermarkt Kaffee.“", "optional, e.g. “Imagine you are buying coffee in a supermarket.”") %}
+{% include "items/_question_field.html" %}
+<p class="muted small">{{ de_en("Alle Marken starten beim niedrigsten Preis. In jeder Runde wählt die Person ein Angebot; die gewählte Marke wird eine Stufe teurer, eine Marke über ihrer höchsten Stufe scheidet aus. Schluss ist, wenn nur noch eine Marke übrig ist, die Rundengrenze erreicht ist oder „keines davon“ gewählt wird. Bilder der Marken stehen als Element „Bild“ auf derselben Seite darüber.", "All brands start at their lowest price. In every round the person chooses one offer; the chosen brand gets one step dearer, a brand beyond its top step leaves. The rounds end when only one brand is left, at the round limit or when “none of these” is chosen. Images of the brands go above it on the same page as an element “Image”.") }}</p>
+{% set brands = kind.brands(item) %}
+{% set names = kind.brand_labels(item, lang) %}
+{% set ladders = kind.ladders(item) %}
+{% set own = kind.own_ladders(item) %}
+<fieldset>
+  <legend>{{ de_en("Marken und Preise", "Brands and prices") }}</legend>
+  <div class="stack">
+    <div class="row-fields">
+      <label>{{ de_en("Währung", "Currency") }}
+        <select name="currency" data-show-for {% if not structural %}disabled{% endif %}>
+          {% for code, sym in kind.currencies.items() %}<option value="{{ code }}" {% if c.currency == code %}selected{% endif %}>{{ code }} ({{ sym }})</option>{% endfor %}
+          <option value="unit" {% if c.currency not in kind.currencies %}selected{% endif %}>{{ de_en("eigene Einheit", "own unit") }}</option>
+        </select>
+      </label>
+      <label data-when="unit">{{ de_en("Einheit", "Unit") }} <span class="hint">{{ de_en("auf {l}", "in {l}", l=languages[lang]) }}</span> <input name="unit" value="{{ t.get('unit', '') }}" maxlength="30" placeholder="{{ de_en('z. B. Punkte', 'e.g. points') }}" class="narrow"></label>
+      <label>{{ de_en("Nachkommastellen", "Decimal places") }} <input type="number" name="decimals" min="0" max="4" class="narrow" value="{{ c.get('decimals', 2) }}" {% if not structural %}disabled{% endif %}></label>
+      <label>{{ de_en("Preisstufen", "Price steps") }}
+        <select name="ladder" {% if not structural %}disabled{% endif %}>
+          <option value="shared" {% if not own %}selected{% endif %}>{{ de_en("gemeinsam für alle Marken", "shared by all brands") }}</option>
+          <option value="own" {% if own %}selected{% endif %}>{{ de_en("je Marke eigene", "own per brand") }}</option>
+        </select>
+      </label>
+    </div>
+    {% set shared = kind.shared_prices(item) %}
+    <div class="row-fields">
+      {% for n in range(10) %}
+      <label>{{ de_en("Stufe {n}", "Step {n}", n=n + 1) }} <input name="price" class="narrow" inputmode="decimal" value="{{ fmt_num(shared[n]) if n < shared|length else '' }}" {% if not structural %}disabled{% endif %}></label>
+      {% endfor %}
+    </div>
+    <p class="muted small">{{ de_en("Gemeinsame Preisstufen: 3 bis 10 verschiedene Preise, aufsteigend sortiert. Mit „je Marke eigene“ gilt die Spalte „Eigene Preise“ der Tabelle; leer übernimmt die gemeinsamen.", "Shared price steps: 3 to 10 different prices, sorted in ascending order. With “own per brand” the column “Own prices” of the table applies; empty takes the shared ones.") }}</p>
+    <div class="table-scroll" role="region" tabindex="0" aria-label="{{ de_en('Bearbeitungstabelle, bei Bedarf seitlich scrollen', 'Editing table, scroll horizontally if needed') }}"><table class="list-table is-edit">
+      <thead><tr><th class="narrow-col">Code</th><th>{{ de_en("Marke oder Produkt", "Brand or product") }} <span class="hint">{{ de_en("auf {l}", "in {l}", l=languages[lang]) }}</span></th><th>{{ de_en("Eigene Preise", "Own prices") }} <span class="hint">{{ de_en("durch Semikolon getrennt", "separated by semicolons") }}</span></th></tr></thead>
+      <tbody>
+      {% set rows = 10 if structural else brands|length %}
+      {% for n in range(rows) %}
+        <tr><td>{{ n + 1 if n < brands|length else "" }}</td>
+          <td><input name="brand" aria-label="{{ de_en('Marke {n}', 'Brand {n}', n=n + 1) }}" value="{{ names[n] if n < names|length else '' }}" maxlength="120"></td>
+          <td><input name="brand_prices" aria-label="{{ de_en('Eigene Preise der Marke {n}', 'Own prices of brand {n}', n=n + 1) }}" value="{% if own and n < brands|length and brands[n].prices %}{% for p in ladders[n] %}{{ fmt_num(p) }}{% if not loop.last %}; {% endif %}{% endfor %}{% endif %}" {% if not structural %}disabled{% endif %}></td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <p class="muted small">{{ de_en("2 bis 10 Marken; leere Zeilen zählen nicht, die Codes folgen der Reihenfolge. Export: {code}_erste (erste Wahl), {code}_m1_preis … (höchster gewählter Preis je Marke), {code}_ende, {code}_runden, {code}_folge und das Langformat mit einer Zeile je Runde und Angebot.", "2 to 10 brands; empty rows do not count, the codes follow the order. Export: {code}_erste (first choice), {code}_m1_preis … (highest price chosen per brand), {code}_ende, {code}_runden, {code}_folge and the long format with one row per round and offer.", code=item.code) }}</p>
+  </div>
+</fieldset>
+<fieldset>
+  <legend>{{ de_en("Runden", "Rounds") }} <span class="hint">{{ de_en("Texte auf {l}", "texts in {l}", l=languages[lang]) }}</span></legend>
+  <div class="stack">
+    <label><span class="label-title">{{ de_en("Frage je Runde", "Question per round") }}</span>
+      <textarea name="ask" rows="2" data-var-target placeholder="{{ item.text('ask') or '' }}">{{ t.get('ask', '') }}</textarea>
+    </label>
+    <div class="row-fields">
+      <label>{{ de_en("Rundengrenze", "Round limit") }} <span class="hint">{{ de_en("0 = keine; ohne Grenze höchstens {n} Runden", "0 = none; without a limit at most {n} rounds", n=ladders|map('length')|sum) }}</span>
+        <input type="number" name="rounds" min="0" max="100" class="narrow" value="{{ c.get('rounds') or 0 }}" {% if not structural %}disabled{% endif %}></label>
+      <label class="check"><input type="checkbox" name="none_option" value="1" {% if c.get('none_option') %}checked{% endif %} {% if not structural %}disabled{% endif %}> {{ de_en("Antwort „keines davon“ anbieten (beendet die Runden)", "offer “none of these” (ends the rounds)") }}</label>
+      <label>{{ de_en("Text für „keines davon“", "Text for “none of these”") }} <input name="none_label" value="{{ t.get('none_label', '') }}" maxlength="80"></label>
+    </div>
+  </div>
+</fieldset>
+<p class="muted small">{{ de_en("Das Verfahren überschätzt Preisempfindlichkeit und Wechselbereitschaft: Preise steigen nur, und die Person lernt das Muster. Genauer ist meist ein Wahlexperiment (Conjoint) mit markenspezifischem Preis.", "The method overstates price sensitivity and willingness to switch: prices only rise, and the person learns the pattern. A choice experiment (conjoint) with a brand-specific price is usually more accurate.") }}</p>

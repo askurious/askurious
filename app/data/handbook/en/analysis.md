@@ -91,6 +91,14 @@ Participants see the middle price first; after “would buy” (on five levels: 
 
 On the results page the element shows per price the demand (share of “yes” or mean purchase probability) with its 95% interval, the revenue index (price × demand) with the price of the highest revenue and the arc elasticity to the next price. With unit costs under “Analysis” in the editor the profit curve is added. The “weighted” view weights the demand. Direct purchase questions overestimate the willingness to buy: the level of the curves is an upper bound, their course says more.
 
+### Price questions: brand and price trade-off
+
+In the element **Brand and price trade-off** participants choose in rounds between 2 to 10 brands or products (Jedidi & Jagpal, 2009). All brands start at their lowest price; the chosen brand gets one price step dearer, a brand chosen at its top step leaves. The rounds end when only one brand is left, at the round limit (setting; 0 = none) or, where offered, with “none of these”. In the editor you set the brands, shared or own price steps per brand (3 to 10 each), the currency or an own unit and the question per round. Images of the brands go above it as an element “Image”.
+
+With JavaScript the rounds run on the page without reloading, and “Undo the last choice” corrects a slip. Without JavaScript every round is one sending of the page with “Next”: the page comes back with the next round until the rounds are over. The data are the same either way. The data set holds the first choice (`_erste`), per brand the highest price chosen (`_m1_preis` …), how the rounds ended (`_ende`), the number of rounds and the codes chosen in order (`_folge`); the long format has one row per round and offer shown.
+
+On the results page the element shows the choice per price step and brand as curves and a table with 95% intervals, the price threshold per brand (median of the step at which people switched) and the switching matrix. The first choice and the highest price chosen stand above as variables and can be compared with “split by groups”; the “weighted” view weights everything. The method overstates price sensitivity and willingness to switch, because prices only rise and people learn the pattern; a choice experiment with a brand-specific price is usually more accurate.
+
 ---
 
 ## 14. Dashboards
