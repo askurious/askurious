@@ -102,6 +102,8 @@ def test_participation_rounds_without_javascript_export_and_codebook(app, client
     assert "Welches würden Sie kaufen?" in html and "Runde 1" in html and "1 €" in html
     html = p.post(f"/s/{uid}", data={"nav": "next", "i2_seq": "", "i2_pick": "1"}).data.decode()
     assert "Runde 2" in html and 'value="1"' in html and "2 €" in html          # Alpha one step dearer
+    # the next round is a note, not an error: no red question, no "Fehler" in the title (browser run 2026-12-15)
+    assert "has-nudge" in html and "has-error" not in html and "<title>Fehler" not in html and "<title>Hinweis" in html
     p.post(f"/s/{uid}", data={"nav": "next", "i2_seq": "1,1,1,2,2", "i2_pick": "2"})
     with app.app_context():
         r = db.session.scalar(db.select(Response).filter_by(is_preview=False))

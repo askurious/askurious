@@ -26,9 +26,9 @@ from app import digits, units
 from app.items import register
 from app.items.base import (  # rules for survey files, see base.py
     MAX_NUMBER,
-    AnswerError,
     FactSheet,  # what the type can do and is for (app/element_types.py)
     ItemType,
+    NextStep,
     fill,
     in_lang,
     r_flag,
@@ -277,7 +277,7 @@ class BrandPrice(ItemType):
         g = bpa.play(self.ladders(item), self._sequence(item, form), self.limit(item), self.none_allowed(item))
         if g["end"] is None and (picked or item.required):
             # without JavaScript one round per sending: the page comes back with the next round
-            raise AnswerError(tr(lang, "Nächste Runde: Bitte wählen Sie wieder eines der Angebote.",
+            raise NextStep(tr(lang, "Nächste Runde: Bitte wählen Sie wieder eines der Angebote.",
                                  "Next round: please choose one of the offers again."))
         return {"c": g["choices"]} if g["choices"] else None
 

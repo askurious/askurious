@@ -1,6 +1,6 @@
 {% extends "participant/base.html" %}
 {# a failed "Next" loads the same address again: the title says so first (tab, screen reader) #}
-{% block title %}{% if errors %}{{ ui("Fehler", "Error") }} – {% elif nudges or tempo_note %}{{ ui("Hinweis", "Note") }} – {% endif %}{{ ui("Seite", "Page") }} {{ page }} – {{ survey.title_in(lang) }}{% endblock %}
+{% block title %}{% if (errors or {}).values()|rejectattr("step", "defined")|list %}{{ ui("Fehler", "Error") }} – {% elif errors or nudges or tempo_note %}{{ ui("Hinweis", "Note") }} – {% endif %}{{ ui("Seite", "Page") }} {{ page }} – {{ survey.title_in(lang) }}{% endblock %}
 {# the preview renders this page too (editor._run_preview, `preview`): the bar (base.html), the comments (aside) and
    the page numbers for the phone view are all it adds (UI/UX audit 2026-10-07, S9, W47) #}
 {% block main_attrs %}{% if preview is defined and preview %}data-page="{{ page }}" data-page-count="{{ page_count }}" data-block="{{ block.title() or 'Block' }}"{% endif %}{% endblock %}

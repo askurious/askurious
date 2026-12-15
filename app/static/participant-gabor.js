@@ -22,7 +22,12 @@
     }
     function buys(c) { return cfg.answer === "yesno" ? c === 1 : c >= cfg.top; }
 
-    function update(moved) {
+    function focusRow(row) {
+      var input = row.querySelector("input:checked") || row.querySelector("input");
+      if (input) input.focus();
+    }
+
+    function update(moved, byKey) {
       var lo = 0, hi = cfg.n - 1, onPath = {}, complete = true, current = null;
       while (lo <= hi) {
         var mid = Math.floor((lo + hi) / 2), c = code(rows[mid]);
@@ -36,11 +41,43 @@
       });
       done.hidden = !complete;
       if (moved && current) current.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (byKey) {
+        if (current) focusRow(current);
+        else { done.tabIndex = -1; done.focus(); }
+      }
       // pages with "auto_next" go on once the search is done (the radio groups hidden off the path stay empty)
       if (moved && complete) root.dispatchEvent(new CustomEvent("item:complete", { bubbles: true }));
     }
+    // Arrow keys move the selection of a radio group and fire "change" at every step: that must not yet count as the
+    // answer, or the search jumps with each key (browser run 2026-12-15). A choice made with the keys counts on Enter
+    // or Space, or when the focus leaves the price; a click counts at once.
+    var keyed = null, spaced = false;
+    root.addEventListener("keydown", function (e) {
+      var row = e.target.closest("[data-gg-row]");
+      if (!row) return;
+      if (/^Arrow/.test(e.key)) keyed = row;
+      else if (e.key === "Enter" || e.key === " ") {
+        if (e.key === "Enter") e.preventDefault();  // Enter on a radio would send the whole page
+        if (e.key === " " && !e.target.checked) { spaced = true; return; }  // Space checks it: its "change" counts
+        keyed = null;
+        update(true, true);
+      }
+    });
+    // a pointer after arrow keys in the same row: the click counts at once (arrow keys fire "click" on radios too,
+    // so the pointer is told apart by pointerdown)
+    root.addEventListener("pointerdown", function () { keyed = null; });
     root.addEventListener("change", function (e) {
-      if (e.target.closest("[data-gg-row]")) update(true);
+      var row = e.target.closest("[data-gg-row]");
+      if (!row || keyed === row) return;
+      keyed = null;
+      update(true, spaced);
+      spaced = false;
+    });
+    root.addEventListener("focusout", function (e) {
+      if (keyed && !keyed.contains(e.relatedTarget)) {
+        keyed = null;
+        update(true);
+      }
     });
     update(false);
   });

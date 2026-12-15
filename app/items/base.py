@@ -434,6 +434,18 @@ class AnswerError(ValueError):
     pass
 
 
+class NextStep(AnswerError):
+    """Not an error: the element needs another sending of the page for its next step (a round of the brand and price
+    trade-off without JavaScript). The page comes back as after an error, but the message is shown as a note."""
+
+
+class StepNote(str):
+    """The message of a NextStep in PageResult.errors: the templates show it as a note (`step` is defined), not as an
+    error, and the page title does not say "Fehler"."""
+
+    step = True
+
+
 class FormRefused(ValueError):
     """What an element's editor form holds cannot be taken as it is (a table that cannot be read, or one that does
     not fit a fixed structure): nothing of the request is saved and the page shows the message (editor._malformed)."""

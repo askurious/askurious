@@ -1480,6 +1480,9 @@ body:has(.p-comments-toggle) main.p-container { padding-bottom: 72px; }
 .p-bp-count { font-weight: 400; color: var(--muted); font-size: 0.9rem; margin-left: 6px; }
 .p-bp-price { font-weight: 600; margin-left: 4px; }
 .p-bp-done { margin: 14px 0 0; color: var(--muted); }
+/* the offers are buttons (participant-brand-price.js): look like the answer options, whole width */
+.p-bp-offer { width: 100%; text-align: start; font: inherit; color: inherit; background: var(--surface); }
+.p-bp-hint { margin: 10px 0 0; }
 .p-bp-undo { margin-top: 12px; }
 .p-bp-undo[hidden], .p-bp-round[hidden] { display: none; }
 .p-psm-order { color: var(--on-nudge, var(--fg)); background: var(--nudge-soft); border-radius: 8px; padding: 8px 10px; font-size: 0.9rem; margin: 4px 0 0; }

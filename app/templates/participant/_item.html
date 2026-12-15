@@ -3,12 +3,15 @@
 {# Renders one item for participants. Needs: item, lang, answers, errors, variables. #}
 {% set kind = item.kind %}
 {% set nudge_msg = (nudges or {}).get(item.id) if nudges is defined else none %}
-<div class="p-item p-item-{{ item.type }}{% if errors.get(item.id) %} has-error{% elif nudge_msg %} has-nudge{% endif %}" id="i{{ item.id }}">
+{# a next step of the element (items/base.py, StepNote): the page came back, but nothing is wrong; shown as a note #}
+{% set step_msg = errors.get(item.id) if errors.get(item.id) is not none and errors.get(item.id).step is defined else none %}
+{% if step_msg %}{% set nudge_msg = step_msg %}{% endif %}
+<div class="p-item p-item-{{ item.type }}{% if errors.get(item.id) and not step_msg %} has-error{% elif nudge_msg %} has-nudge{% endif %}" id="i{{ item.id }}">
   {# participant.js scrolls to the first gap, moves the focus there after an error and links the inputs to
      this message; it stands right under the question (items/_question.html), else at the end; the consent places
      its own message next to its ticks #}
   {% set item_msg = namespace(text=none, cls="", role="", shown=item.type == "consent") %}
-  {% if errors.get(item.id) %}{% set item_msg.text = errors[item.id] %}{% set item_msg.cls = "p-error" %}{% set item_msg.role = "alert" %}
+  {% if errors.get(item.id) and not step_msg %}{% set item_msg.text = errors[item.id] %}{% set item_msg.cls = "p-error" %}{% set item_msg.role = "alert" %}
   {% elif nudge_msg %}{% set item_msg.text = nudge_msg %}{% set item_msg.cls = "p-nudge" %}{% set item_msg.role = "status" %}{% endif %}
   {# the preview only: this question is shown because its condition holds (app/item_condition.py) #}
   {% if item_conds is defined and item_conds.get(item.id) %}<p class="p-preview-note p-cond-note"{{ tool_attrs() }}>{{ tool("Bedingt: nur gezeigt, wenn {cond}", "Conditional: shown only if {cond}", cond=item_conds[item.id]) }}</p>{% endif %}

@@ -13,7 +13,6 @@
     var done = root.querySelector("[data-bp-done]");
     var undo = root.querySelector("[data-bp-undo]");
     var nojs = root.querySelector("[data-bp-nojs]");
-    var name = "i" + root.dataset.bp + "_pick";
     var countText = count ? count.textContent.replace(/\d+/, "{n}") : "";
     var seq = seqField.value ? seqField.value.split(",").map(Number) : [];
     if (nojs) nojs.hidden = true;
@@ -35,18 +34,15 @@
       return { steps: steps, active: active, kept: kept, end: end };
     }
 
+    // a button per offer, not a radio group: arrow keys change the selection of a radio group and fire "change",
+    // which counted as a choice and started the next round (browser run 2026-12-15)
     function option(value, html) {
-      var label = document.createElement("label");
-      label.className = "p-option p-radio";
-      var input = document.createElement("input");
-      input.type = "radio";
-      input.name = name;
-      input.value = String(value);
-      label.appendChild(input);
-      var span = document.createElement("span");
-      span.appendChild(html);
-      label.appendChild(span);
-      return label;
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "p-option p-bp-offer";
+      button.dataset.bpPick = String(value);
+      button.appendChild(html);
+      return button;
     }
 
     function offer(brand, price) {
@@ -78,16 +74,19 @@
         });
         if (cfg.none) offers.appendChild(option(0, document.createTextNode(cfg.noneLabel)));
         if (count) count.textContent = countText.replace("{n}", String(seq.length + 1));
-        if (moved) offers.querySelector("input").focus();
+        if (moved) offers.querySelector("button").focus();
       } else if (moved) {
+        done.tabIndex = -1;
+        done.focus();  // the offer that had the focus is gone; else it would fall back to the page
         // pages with "auto_next" go on once the rounds are done
         root.dispatchEvent(new CustomEvent("item:complete", { bubbles: true }));
       }
     }
 
-    root.addEventListener("change", function (e) {
-      if (e.target.name !== name) return;
-      seq.push(parseInt(e.target.value, 10));
+    offers.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-bp-pick]");
+      if (!b) return;
+      seq.push(parseInt(b.dataset.bpPick, 10));
       render(true);
     });
     undo.addEventListener("click", function () {

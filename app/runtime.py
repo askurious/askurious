@@ -26,7 +26,7 @@ from app import (
 )
 from app import quotas as quota_mod
 from app.digits import is_whole
-from app.items.base import AnswerError
+from app.items.base import AnswerError, NextStep, StepNote
 from app.ui_i18n import tr
 
 
@@ -86,7 +86,7 @@ def evaluate(items, form, lang, nudge_acknowledged=False, meta=None, answers=Non
         try:
             answer = kind.parse_answer(item, form, lang, meta=meta, **({"answers": answers} if kind.uses_answers else {}))
         except AnswerError as e:
-            result.errors[item.id] = str(e)
+            result.errors[item.id] = StepNote(str(e)) if isinstance(e, NextStep) else str(e)
             result.display[item.id] = _display(kind, item, form, meta)
             # A required multi-row answer can be incomplete without any of its given values being invalid.
             # Read it once more as optional: persist only what passes the type's normal value validation.
