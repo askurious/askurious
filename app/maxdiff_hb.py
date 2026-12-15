@@ -297,6 +297,20 @@ def draw_utilities(result):
     return B @ M.T
 
 
+def draw_thresholds(result):
+    """The threshold of the anchor question per kept draw and person (draws x persons), in the scale of the
+    zero-centred utilities of draw_utilities; without stored draws one "draw" of the posterior means; None without an
+    anchor question (reach, app/turf_view.py)."""
+    if not result.get("anchored"):
+        return None
+    B = hb.unpack_draws(result.get("draws"))
+    if B is None:
+        return None if result.get("thr_util") is None else np.array(result["thr_util"], dtype=float)[None]
+    m = len(result["est"])
+    _, t_vec = _matrices(m, B.shape[2], B.shape[2] - 1)
+    return B @ t_vec
+
+
 # --- storage ------------------------------------------------------------------------------------------
 
 def folder(item, app=None):

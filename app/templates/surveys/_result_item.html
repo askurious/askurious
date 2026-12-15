@@ -61,6 +61,14 @@
     </ul>
     <p class="muted small">n = {{ de_en("{n} Personen, die die Frage beantwortet haben · mehrere Antworten möglich, die Anteile ergeben zusammen nicht 100 %", "{n} people who answered the question · several answers possible, the shares do not add up to 100%", n=m.n) }}{% if m.partial %} · {{ de_en("Basis je Option: wer sie gesehen hat", "basis per option: those who saw it") }}{% endif %}{{ ci_note(10 if with_ci else 0) }}{% if with_ci and m.partial %} {{ de_en("je Option auf ihrer Basis", "per option on its basis") }}{% if with_ci|length < m.rows|length %}{{ de_en(", erst ab 10", ", from 10") }}{% endif %}{% endif %}</p>
     {% else %}<p class="muted small">{{ de_en("keine Antworten", "no answers") }}</p>{% endif %}
+    {# reach (TURF) of the options, app/turf_view.py: a dialog whose content static/turf.js fetches when it opens #}
+    {% if m.n and not m.pass and e.item.type == "multiple_choice" and m.rows|length >= 2 %}{% set turf_url = url_for('surveys.results_turf', survey_id=survey.id, item_id=e.item.id) %}
+    <p class="form-actions"><button type="button" class="button button-secondary button-small" data-dialog-open="turf-dlg-{{ e.item.id }}" data-turf-open="{{ turf_url }}">{{ de_en("Reichweite (TURF)", "Reach (TURF)") }}</button></p>
+    <dialog class="person-dialog xp-dialog turf-dialog" id="turf-dlg-{{ e.item.id }}" aria-labelledby="turf-dlg-{{ e.item.id }}-title">
+      <div class="xp-dialog-head"><h2 id="turf-dlg-{{ e.item.id }}-title">{{ de_en("Reichweite der Optionen", "Reach of the options") }}</h2>
+        <button type="button" class="xp-close" data-dialog-close aria-label="{{ de_en('Schließen', 'Close') }}">{{ icon("x", 18) }}</button></div>
+      <div data-turf-slot><p class="muted small"><a href="{{ turf_url }}">{{ de_en("Reichweite berechnen", "Compute reach") }}</a></p></div>
+    </dialog>{% endif %}
   </div>
   {% endfor %}
   {% if e.profile %}{% include "surveys/_profile_results.html" %}

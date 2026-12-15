@@ -57,7 +57,7 @@ from typing import Any, cast
 import numpy as np
 import numpy.typing as npt
 
-from app import choice_predict, storage, units
+from app import choice_predict, maxdiff_hb, storage, turf, turf_view, units
 from app.lang import de_en
 from app.units import number
 
@@ -106,9 +106,10 @@ SMITH = ("Smith, J. E., & Winkler, R. L. (2006). The optimizer's curse: Skeptici
 
 # --- storage ----------------------------------------------------------------------------------------------------
 
-RESULT_KEYS = (KEY, "lc", "hb_prior", "hb_scale")  # saved scenarios, the shown segments (app/segments.py) and the prior of the HB
-#                                         estimation (maxdiff_hb.PRIOR_KEY), the display of the HB part-worths
-#                                         (conjoint_hb.SCALE_KEY): settings of the results page
+# saved scenarios, the shown segments (app/segments.py), the prior of the HB estimation (maxdiff_hb.PRIOR_KEY), the
+# display of the HB part-worths (conjoint_hb.SCALE_KEY) and the saved scenarios of the reach (app/turf_view.py):
+# settings of the results page
+RESULT_KEYS = (KEY, "lc", "hb_prior", "hb_scale", "turf")
 
 
 def without_sim(config: dict[str, Any] | None) -> dict[str, Any]:
@@ -173,7 +174,7 @@ def clean(raw: Any) -> dict[str, Any]:
 
 # --- the model of a question -------------------------------------------------------------------------------------
 
-def _hb_result(item: Any, entry: dict[str, Any] | None) -> dict[str, Any] | None:
+def hb_result(item: Any, entry: dict[str, Any] | None) -> dict[str, Any] | None:
     """The stored HB result if the page shows it as current, else None."""
     if (((entry or {}).get("hb") or {}).get("state")) != "current":
         return None
@@ -241,7 +242,7 @@ def _cbc_model(item: Any, entry: dict[str, Any] | None) -> tuple[Any, Any, Any]:
     pa, numbers = _price(item)
     if item.type in ("cva", "aca"):
         return _cva_model(item, entry)
-    result = _hb_result(item, entry)
+    result = hb_result(item, entry)
     if result is not None:
         return result, list(result["pids"]), "hb"
     if item.type == "acbc":  # only on the individual utilities, see above
@@ -287,7 +288,7 @@ def _cva_model(item: Any, entry: dict[str, Any] | None) -> tuple[dict[str, Any],
 def _maxdiff_model(item: Any, entry: dict[str, Any] | None) -> tuple[dict[int, int], Array, list[Any], str] | None:
     """({statement index: column}, utilities draws x persons x columns, pids, "hb" | "pooled") or None; the pooled
     model is one draw of one person."""
-    result = _hb_result(item, entry)
+    result = hb_result(item, entry)
     if result is not None:
         from app import maxdiff_hb
 
@@ -300,7 +301,7 @@ def _maxdiff_model(item: Any, entry: dict[str, Any] | None) -> tuple[dict[int, i
     return None
 
 
-def _weights(pids: Iterable[Any], weighting: dict[str, Any] | None) -> list[float] | None:
+def person_weights(pids: Iterable[Any], weighting: dict[str, Any] | None) -> list[float] | None:
     """Weights per row (persons without one: 0), or None without weighting."""
     if not weighting:
         return None
@@ -617,7 +618,7 @@ def cbc_compute(item: Any, entry: dict[str, Any] | None, state: State, lang: str
     else:
         P = _per_person(choice_predict.shares, [choice_predict.task_utilities(model, profiles, prices, with_none)])
         F = None
-    weights = _weights(pids, weighting) if basis in ("hb", "persons") else None
+    weights = person_weights(pids, weighting) if basis in ("hb", "persons") else None
     if weights is not None and not sum(weights):
         return {"rows": None, "basis": basis, "persons": 0, "error": _no_weighted(basis)}
     labels = []
@@ -782,7 +783,7 @@ def cbc_optimize(item: Any, entry: dict[str, Any] | None, state: State, lang: st
         list_prices = list_prices[inside]
     # the variants computed, after the prohibitions and the list prices outside (audit 2026-10-06, L-4)
     out["count"] = len(variants)
-    weights = _weights(pids, weighting) if basis in ("hb", "persons") else None
+    weights = person_weights(pids, weighting) if basis in ("hb", "persons") else None
     if weights is not None and not sum(weights):
         out["error"] = _no_weighted(basis)
         return out
@@ -883,7 +884,7 @@ def maxdiff_compute(item: Any, entry: dict[str, Any] | None, state: State, lang:
         return {"rows": None, "basis": basis, "persons": 0,
                 "error": de_en("Bitte {lo} bis {hi} Aussagen ankreuzen.", "Please tick {lo} to {hi} statements.",
                                lo=MIN_STATEMENTS, hi=MAX_STATEMENTS)}
-    weights = _weights(pids, weighting) if basis == "hb" else None
+    weights = person_weights(pids, weighting) if basis == "hb" else None
     if weights is not None and not sum(weights):
         return {"rows": None, "basis": basis, "persons": 0,
                 "error": de_en("Keine gewichtete Person hat ein HB-Ergebnis: ohne Gewichtung ansehen.",
@@ -931,7 +932,7 @@ def _keep(args: Any) -> list[tuple[str, Any]]:
     return [(k, v) for k, v in items if not k.startswith("sim") and k != "go"]
 
 
-def _segments_of(item: Any, entry: dict[str, Any] | None) -> Segments | None:
+def segments_of(item: Any, entry: dict[str, Any] | None) -> Segments | None:
     """(stored latent class result, shown K, view of the segments) when the question has a current one with at
     least two segments (app/segments.py), else None."""
     view_ = (entry or {}).get("lc") or {}
@@ -946,7 +947,7 @@ def _segments_of(item: Any, entry: dict[str, Any] | None) -> Segments | None:
     return stored, segments.shown_k(item, stored), res
 
 
-def _segment_weighting(stored: dict[str, Any], K: int, seg: int, weighting: dict[str, Any] | None) -> dict[str, Any]:
+def segment_weighting(stored: dict[str, Any], K: int, seg: int, weighting: dict[str, Any] | None) -> dict[str, Any]:
     """A weighting (as app/weights.py gives it to the simulator: {"pids": {pid: weight}}) that counts every person
     with the probability to belong to segment seg (1..K), times the weight of the page if there is one (concept
     latente-klassen-konzept.md, LK12: the HB persons stay as they are, the segment only weights them)."""
@@ -1045,7 +1046,7 @@ def _effective(w: Any) -> float:
     return float(w.sum() ** 2 / (w ** 2).sum()) if (w ** 2).sum() > 0 else 0.0
 
 
-def _segment_size(stored: dict[str, Any], K: int, seg: int, pids: Sequence[Any],
+def segment_size(stored: dict[str, Any], K: int, seg: int, pids: Sequence[Any],
                   weighting: dict[str, Any] | None) -> dict[str, Any]:
     """The size of segment seg among the persons of the shares: the sum of their membership probabilities and the
     effective number of persons of the weights the shares use (audit 2026-10-05, M-5: nearly every person has a
@@ -1053,14 +1054,14 @@ def _segment_size(stored: dict[str, Any], K: int, seg: int, pids: Sequence[Any],
     from app import segments
 
     tau = {pid: t[seg - 1] for pid, t in zip(stored["pids"], segments.solution(stored, K)["tau"], strict=True)}
-    w = _weights(pids, weighting)
+    w = person_weights(pids, weighting)
     eff = _effective(w)
     total = sum(float(tau.get(pid, 0.0)) for pid in pids)
     counted = total if w is None else sum(float(tau.get(pid, 0.0)) for pid, x in zip(pids, w, strict=True) if x > 0)
     return {"sum": number(total, 1, _lang()), "effective": number(eff, 1, _lang()), "small": _small(counted, eff)}
 
 
-def _segment_name(found: Segments | None, segment: int | None) -> str | None:
+def segment_name(found: Segments | None, segment: int | None) -> str | None:
     """The name of a saved scenario's segment in the shown solution, None without one."""
     if not found or not segment or segment > found[1]:
         return None
@@ -1085,14 +1086,14 @@ def view(item: Any, entry: dict[str, Any] | None, args: Any, lang: str | None, w
     (app/segments.py) the list "Segment" weights the HB persons with their membership (sim_seg), and a table shows
     the shares in every segment."""
     own = str(args.get("sim") or "") == str(item.id)
-    lc_found = _segments_of(item, entry)
+    lc_found = segments_of(item, entry)
     seg = _chosen_segment(item, args, own) if lc_found else 0
     seg = seg if lc_found and 0 <= seg <= lc_found[1] else 0
     page_weighting = weighting
     if seg:
         basis = _cbc_model(item, entry)[2] if item.type != "maxdiff" else ((_maxdiff_model(item, entry) or [None] * 4)[3])
         if basis in ("hb", "persons"):  # "persons": the part-worths per person of a CVA (or its HB)
-            weighting = _segment_weighting(*cast(Segments, lc_found)[:2], seg, weighting)
+            weighting = segment_weighting(*cast(Segments, lc_found)[:2], seg, weighting)
         else:
             seg = 0  # without HB there are no persons to weight: the table below shows the segments
     if item.type in ("conjoint", "acbc", "cva", "aca"):
@@ -1149,13 +1150,13 @@ def view(item: Any, entry: dict[str, Any] | None, args: Any, lang: str | None, w
         marker = maxdiff_hb.running(item)
         out["hb_running"] = bool(marker and marker.get("state") == "running")
     if seg and out.get("_pids") is not None:
-        out["segment_size"] = _segment_size(*cast(Segments, lc_found)[:2], seg, out["_pids"], weighting)
+        out["segment_size"] = segment_size(*cast(Segments, lc_found)[:2], seg, out["_pids"], weighting)
     for key in [k for k in out if k.startswith("_")]:
         del out[key]  # the per-person arrays are not for the page
     out.update(item_id=item.id, kind=item.type, open=own,
                state_params=params(item, state) + ([("sim_seg", str(seg))] if seg else []), keep=_keep(args),
                weighted=bool(page_weighting) and out["basis"] == "hb", loaded=loaded, editor=editor,
-               scenarios=[{"index": k, "name": s["name"], "segment": _segment_name(lc_found, s.get("segment"))}
+               scenarios=[{"index": k, "name": s["name"], "segment": segment_name(lc_found, s.get("segment"))}
                           for k, s in enumerate(saved(item))],
                undo=can_undo(item), draws=choice_predict.DRAWS)
     return out
@@ -1390,19 +1391,19 @@ def _word_tables(data: dict[str, Any]) -> list[WordTable]:
         part = part_of(entry)
         if item is None or part is None or item.type not in TYPES:
             continue
-        lc_found = _segments_of(item, part)
+        lc_found = segments_of(item, part)
         for k, scenario in enumerate(saved(item)):
             seg = scenario.get("segment") or 0
             weighting, segment = None, None
             if seg:
-                name = _segment_name(lc_found, seg)
+                name = segment_name(lc_found, seg)
                 if name is None:
                     segment = {"name": str(seg), "state": "gone"}
                 else:
                     basis = (_maxdiff_model(item, part) or [None] * 4)[3] if item.type == "maxdiff" \
                         else _cbc_model(item, part)[2]
                     if basis == "hb":
-                        weighting = _segment_weighting(*cast(Segments, lc_found)[:2], seg, None)
+                        weighting = segment_weighting(*cast(Segments, lc_found)[:2], seg, None)
                         segment = {"name": name, "state": "weighted"}
                     else:
                         segment = {"name": name, "state": "no_hb"}
@@ -1415,7 +1416,7 @@ def _word_tables(data: dict[str, Any]) -> list[WordTable]:
             if found.get("rows"):
                 persons = found["persons"]
                 if weighting is not None:
-                    size = _segment_size(*cast(Segments, lc_found)[:2], seg, found["_pids"], weighting)
+                    size = segment_size(*cast(Segments, lc_found)[:2], seg, found["_pids"], weighting)
                     cast(dict[str, Any], segment).update(size=size["sum"], effective=size["effective"])
                     persons = len(found["_pids"])
                 out.append((entry.get("question") or item.code, scenario["name"], found["basis"], persons,
@@ -1476,3 +1477,110 @@ def add_to_docx(doc: Any, data: dict[str, Any], lang: str, number_from: int) -> 
         p.add_run(text + t["market"])
         n += 1
     return n
+
+
+# --- reach (TURF) of a MaxDiff question (app/turf.py, app/turf_view.py) ----------------------------------------------------------------------------------------------------
+
+def turf_model(item: Any, part: dict[str, Any] | None) -> tuple[Any, Any, list[int], list[Any]] | None:
+    """(utilities draws x persons x columns, threshold draws x persons or None, statement index per column, pids) of
+    the current HB estimate, None without one."""
+    result = hb_result(item, part)
+    if result is None:
+        return None
+    return (maxdiff_hb.draw_utilities(result), maxdiff_hb.draw_thresholds(result), [int(i) for i in result["est"]],
+            list(result["pids"]))
+
+
+def turf_section(item: Any, part: dict[str, Any] | None, args: Any, lang: str | None,
+                 weighting: dict[str, Any] | None = None, editor: bool = False,
+                 num_lang: str | None = None) -> dict[str, Any] | None:
+    """Everything the section of reach (TURF) of a MaxDiff question shows; None for another kind of question.
+    lang: the language of the labels; num_lang: how numbers are written on the page."""
+    if item.type != "maxdiff":
+        return None
+    labels_all = item.kind.labels(item, lang)
+    ids = [s["id"] for s in item.config.get("statements", [])]
+    model = turf_model(item, part)
+    own = str(args.get("turf") or "") == str(item.id)
+    scenarios = turf_view.saved(item)
+    load = turf_view.as_int(args.get("turf_load")) if own else None
+    scenario = scenarios[load] if load is not None and 0 <= load < len(scenarios) else None
+    anchored = bool(model is not None and model[1] is not None)
+    st = turf_view.state(args if own else {}, len(labels_all), anchored, scenario, ids)
+    out: dict[str, Any] = {"item_id": item.id, "kind": "maxdiff", "ready": model is not None, "anchored": anchored,
+                           "editor": editor, "state": st, "open": own, "loaded": load if scenario else None,
+                           "scenarios": [{"index": k, "name": s["name"]} for k, s in enumerate(scenarios)],
+                           "undo": turf_view.can_undo(item), "result": None, "segments": None, "weighted": bool(weighting),
+                           "max_size": turf.MAX_SIZE, "draws": turf.DRAWS}
+    usable = set(model[2]) if model else set()
+    out["statements"] = [{"index": i, "label": label, "usable": i in usable, "on": i in st["statements"],
+                          "fixed": i in st["fixed"], "excluded": i in st["excluded"]} for i, label in enumerate(labels_all)]
+    out["sizes"] = list(range(1, min(turf.MAX_SIZE, len(usable) or len(labels_all)) + 1))
+    if model is None:
+        return out
+    lc_found = segments_of(item, part)
+    seg = (turf_view.as_int(args.get("turf_seg")) or 0) if own else 0
+    seg = seg if lc_found and 0 <= seg <= lc_found[1] else 0
+    if lc_found:
+        out["segments"] = {"selected": seg, "options": [s["name"] for s in lc_found[2]["segments"]]}
+    if seg and lc_found:
+        weighting = segment_weighting(lc_found[0], lc_found[1], seg, weighting)
+    out["params"] = turf_view.params(st, item.id) + ([("turf_seg", str(seg))] if seg else [])
+    if own:
+        out["result"] = turf_maxdiff(item, model, st, weighting, lang, num_lang)
+    return out
+
+
+def turf_maxdiff(item: Any, model: tuple[Any, Any, list[int], list[Any]], st: dict[str, Any],
+                 weighting: dict[str, Any] | None, lang: str | None, num_lang: str | None = None) -> dict[str, Any]:
+    """The computation of a selection in statement numbers: the columns of the model are the shown statements."""
+    U, thr, est, pids = model
+    labels = item.kind.labels(item, lang)
+    col = {i: c for c, i in enumerate(est)}
+    in_cols = {key: [col[i] for i in st[key] if i in col] for key in ("statements", "fixed", "excluded")}
+    X = turf.reached(U, st["mode"], st["k"], thr)
+    weights = person_weights(pids, weighting)
+    if weights is not None and not sum(weights):
+        return {"error": de_en("Keine gewichtete Person hat ein HB-Ergebnis: ohne Gewichtung ansehen.",
+                               "No weighted person has an HB result: view without weighting.")}
+    found = turf_view.compute(X, [f"{i + 1}. {labels[i]}" for i in est], {**st, **in_cols}, weights, num_lang)
+
+    def back(entry: dict[str, Any]) -> dict[str, Any]:  # columns to statement indices again
+        items = [{**x, "index": est[x["index"]]} for x in entry.get("items") or []]
+        added = [{**x, "index": est[x["index"]]} for x in entry.get("added") or []]
+        take = ",".join(str(x["index"]) for x in items)
+        return {**entry, "items": items, "added": added, "take": take}
+
+    for key in ("own", "best"):
+        if found.get(key):
+            found[key] = back(found[key])
+    found["near"] = [back(x) for x in found["near"]]
+    found["ladder"] = [back(x) for x in found["ladder"]]
+    return found
+
+
+
+def turf_scenarios(data: dict[str, Any]) -> list[tuple[Any, str, dict[str, Any], dict[str, Any]]]:
+    """[(entry, scenario name, state, result)] of every saved scenario of the MaxDiff questions of the results
+    (data: results.compute), unweighted, with the segment it was saved with; the raw numbers are "value", "lo", "hi"
+    and "freq_value"."""
+    out = []
+    for entry in data.get("items") or []:
+        item = entry.get("item")
+        if getattr(item, "type", None) != "maxdiff" or not turf_view.saved(item):
+            continue
+        part = part_of(entry)
+        model = turf_model(item, part)
+        if model is None:
+            continue
+        ids = [s["id"] for s in item.config.get("statements", [])]
+        lc_found = segments_of(item, part)
+        for scenario in turf_view.saved(item):
+            st = turf_view.state({}, len(ids), model[1] is not None, scenario, ids)
+            seg = scenario.get("segment") or 0
+            weighting = (segment_weighting(lc_found[0], lc_found[1], seg, None)
+                         if seg and lc_found and seg <= lc_found[1] else None)
+            found = turf_maxdiff(item, model, st, weighting, item.survey.default_language)
+            if not found.get("error"):
+                out.append((entry, scenario["name"], st, found))
+    return out

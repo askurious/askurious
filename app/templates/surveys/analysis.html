@@ -48,6 +48,8 @@
 {# the simulator carries its own heading (it is fetched anew as a whole); nothing to show yet: no panel (app.css) #}
 <section class="panel analysis-sim" id="an-sim">
   {% with an="sim" %}{% include part_file %}{% endwith %}
+  {# reach (TURF) of a MaxDiff question, app/turf_view.py: below "Auswahl aus Aussagen" #}
+  {% if turf %}{% with t=turf %}{% include "surveys/_turf.html" %}{% endwith %}{% endif %}
 </section>
 {% endif %}
 
@@ -94,6 +96,7 @@
 {% endif %}
 </div>
 <script src="{{ url_for('static', filename='simulator.js') }}" defer></script>
+<script src="{{ url_for('static', filename='turf.js') }}" defer></script>
 <script src="{{ url_for('static', filename='segments.js') }}" defer></script>
 <script src="{{ url_for('static', filename='hb.js') }}" defer></script>
 <script src="{{ url_for('static', filename='ww.js') }}" defer></script>

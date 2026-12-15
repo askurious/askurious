@@ -26,7 +26,7 @@ import zipfile
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from app import export, text_tools
+from app import export, simulator, text_tools, turf_view
 from app.items.base import plain
 
 NAME = "ergebnistabellen.zip"
@@ -140,6 +140,15 @@ FILES = {
         "prüft, ob die Segmente gleich antworten, und steht in jeder Zeile seines Blocks.",
         "Profiles of the segments over other questions: art = anteil (per answer, 0 to 1) or mittel; the Wald test "
         "(BCH) checks whether the segments answer alike and is repeated in every row of its block."),
+    "reichweite.csv": (
+        ("frage", "szenario", "art", "groesse", "auswahl", "nummern", "reichweite", "ci_low", "ci_high", "zuwachs",
+         "haeufigkeit"),
+        "Gespeicherte Szenarien der Reichweite (TURF) von MaxDiff: art = eigene_auswahl, beste_auswahl, naechstbeste "
+        "oder leiter (beste Auswahl je Größe); Reichweite als Anteil der erreichten Personen (0 bis 1) mit "
+        "95-%-Bootstrap-Intervall, Häufigkeit = mittlere Zahl der erreichten Aussagen je Person.",
+        "Saved scenarios of the reach (TURF) of MaxDiff: art = eigene_auswahl, beste_auswahl, naechstbeste or leiter "
+        "(best selection per size); reach as the share of people reached (0 to 1) with a 95% bootstrap interval, "
+        "frequency = mean number of statements reached per person."),
 }
 
 
@@ -459,7 +468,16 @@ def core(data: dict[str, Any]) -> Tables:
             _search(t, code, (found.get("ww") or {}).get("result"))
         for kind in ("cbc", "acbc", "maxdiff", "cva"):
             _segments(t, code, (e.get(kind) or {}).get("lc"))
+        if e.get("maxdiff"):  # the saved scenarios of the reach (TURF)
+            _reach(t, code, e)
     return t
+
+
+def _reach(t: Tables, code: str, e: dict[str, Any]) -> None:
+    for _, name, _st, result in simulator.turf_scenarios({"items": [e]}):
+        for row in turf_view.csv_rows(result):
+            t.add("reichweite.csv", **dict(zip(("frage", "szenario", *turf_view.CSV_HEAD), (code, name, *row),
+                                               strict=True)))
 
 
 # --- the tables of the results page as they stand there ------------------------------------------------------------

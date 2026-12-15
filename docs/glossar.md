@@ -75,6 +75,7 @@ Begriffe, die die Oberfläche für Forschende einheitlich verwendet. Entstanden 
 | **Adaptive Conjoint (ACA)**, **Selbstauskunft**, **Kalibrierung**, **Paaraufgabe** | das experimentelle Element, in dem Personen erst Stufen und Wichtigkeit selbst einschätzen (Selbstauskunft), dann Paaraufgaben aus Teilangeboten lösen, die sich nach jeder Antwort anpassen; die Kalibrierung sind Angebote mit Kaufwahrscheinlichkeit am Ende; „Paar“ bleibt beim Paarvergleich | Self-Explicated (außer als Erklärung), Adaptive Conjoint Analysis (als Name des Elements) |
 | **Bewertungs-Conjoint (CVA)**, **Angebot**, **R² je Person** | das Element, in dem Personen Angebote aus Merkmalen und Stufen bewerten statt wählen (2026-10-17): einzeln auf einer Skala oder paarweise abgestuft; was bewertet wird, heißt „Angebot“; eine Regression je Person ergibt Teilnutzen und das „R² je Person“; das Kürzel CVA steht nur in Klammern hinter dem Namen (Markenprüfung im Konzept aca-cva-konzept.md) | Ratingbasierte Conjoint, Conjoint Value Analysis (als Name des Elements) |
 | **Segment** | eine Gruppe mit ähnlichen Vorlieben aus der Latent-Class-Analyse; „latente Klasse“ nur zur Erklärung | Cluster (für ein Segment) |
+| **Reichweite (TURF)**, **Häufigkeit**, **Leiter** | welche Auswahl von Aussagen (MaxDiff, Seite der Auswertung) oder Optionen (Mehrfachauswahl, Dialog auf der Ergebnisseite) die meisten Personen erreicht: erreicht ist, wen mindestens eine anspricht; die Häufigkeit zählt, wie viele es im Mittel sind; die Leiter zeigt die beste Auswahl je Größe mit ihrem Zuwachs (Miaoulis et al., 1990; Krieger & Green, 2000). Reichweite zählt Vorlieben, keine Käufe; TURF steht nur in Klammern hinter dem Namen | |
 | **Standort** | das Element, das die Position aus dem Browser erfragt; die Schätzung aus der IP-Adresse heißt „aus der IP-Adresse“, nicht Standort | Geolocation (als Name des Elements) |
 | **Quote**, **Teilquote** | eine Quote besteht aus Teilquoten mit Soll | Zelle (für eine Teilquote) |
 | **Weiterleitung** | wie ein Abschlusslink verlässt: sofort, Endseite mit Knopf, Endseite mit Wartezeit | Ablauf (für die Art der Weiterleitung) |
@@ -172,6 +173,7 @@ Die Oberfläche für Forschende und Admins gibt es auch auf Englisch (Konto › 
 | Eingangsbefragung, Kurzbefragung, Abschlussbefragung (Teile einer Tagebuchstudie) | entry survey, short survey, exit survey | entry part, module, exit part |
 | Element, Elementtyp | element, element type | question type, item type |
 | Option, Aussage | option, statement | |
+| Reichweite (TURF), Häufigkeit, Leiter | reach (TURF), frequency, ladder | |
 | Antwortmodus Pflicht, Nachfragen, Freiwillig | answer mode required, request, optional | nudge |
 | Side-by-Side-Matrix, Zeile, Spalte | side-by-side matrix, row, column | |
 | Subskala | subscale | |

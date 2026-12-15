@@ -20,7 +20,7 @@ import io
 import re
 from html import unescape
 
-from app import pdf_fonts
+from app import pdf_fonts, simulator, turf_view
 from app import study_material as sm
 from app.items.base import plain
 
@@ -1243,6 +1243,20 @@ HANDLED = {"single_choice", "multiple_choice", "likert", "rating", "text_input",
            "federal_state", "semantic", "matrix", "date_time"}
 
 
+def _turf(rep, e):
+    """[flowables] of the saved scenarios of the reach (TURF) of a MaxDiff question: one table each, as in the Word
+    file (app/turf_view.py); the selection on the page of the analysis is not shown, only what was saved."""
+    out = []
+    lang = "en" if rep.ui == "en" else "de"
+    t = turf_view.DOCX[lang]
+    for _, name, st, result in simulator.turf_scenarios({"items": [e]}):
+        title = rep.say("Reichweite (TURF), Szenario „{name}“", "Reach (TURF), scenario “{name}”", name=name)
+        out += rep.table(title, [t["size"], t["selection"], t["reach"], t["gain"], t["freq"]],
+                         turf_view.word_rows(result, lang), note=turf_view.word_note(result, st, lang),
+                         widths=[0.1, 0.45, 0.2, 0.12, 0.13], numeric_from=2)
+    return out
+
+
 def _item(rep, e, number, root=None):
     """[flowables] of one question: heading, then its tables and figures."""
 
@@ -1278,6 +1292,8 @@ def _item(rep, e, number, root=None):
                                        "{n} open answers; not printed in the report (data set and results page).", n=texts),
                           "muted"))
     body += _scales(rep, e, short)
+    if item.type == "maxdiff":
+        body += _turf(rep, e)
     section = root.xpath(f"//section[@id='res-{item.code}']") if root is not None else []
     if section and e.get("cbc"):
         # the segments (latent class) and the market simulator of the page, below the models

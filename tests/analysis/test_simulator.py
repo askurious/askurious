@@ -661,9 +661,9 @@ def test_small_segment_by_sum_or_effective_number(monkeypatch):
 
     pids = [f"p{n}" for n in range(200)]
     monkeypatch.setattr(segments, "solution", lambda stored, K: {"tau": [[0.1, 0.9]] * 200})
-    size = simulator._segment_size({"pids": pids}, 2, 1, pids, {"pids": {pid: 0.1 for pid in pids}})
+    size = simulator.segment_size({"pids": pids}, 2, 1, pids, {"pids": {pid: 0.1 for pid in pids}})
     assert size["sum"] == "20,0" and size["effective"] == "200,0" and size["small"]
-    size = simulator._segment_size({"pids": pids}, 2, 2, pids, {"pids": {pid: 0.9 for pid in pids}})
+    size = simulator.segment_size({"pids": pids}, 2, 2, pids, {"pids": {pid: 0.9 for pid in pids}})
     assert not size["small"]
     # 30 sure persons and 270 nearly outside: sum 33.9, effectively 42.3, not small
     assert not simulator._small(30 * 0.95 + 270 * 0.02, simulator._effective([0.95] * 30 + [0.02] * 270))

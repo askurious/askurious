@@ -28,6 +28,7 @@ PAGE_SCRIPTS = {
     "field.js": "data-label-form",
     "settings.js": "data-style-form",
     "admin.js": "data-admin-dash",
+    "turf.js": "data-turf-item",
     "glossary.js": "data-learn-search",
     "constructs.js": "data-insert-form",
     "dashboard_export.js": "data-check-all",

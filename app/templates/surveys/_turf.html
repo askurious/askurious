@@ -1,0 +1,120 @@
+{% from "_learn.html" import term %}
+{% from "_icons.html" import icon %}
+{% from "_macros.html" import abbr %}
+{# Reach (TURF), app/turf_view.py: the section of a MaxDiff analysis (below "Auswahl aus Aussagen") and the dialog of a
+   multiple choice question. Needs: t (view), survey. The selection goes by GET; static/turf.js fetches the section
+   alone (turf_part of the analysis page, the dialog's own address) and sends saving, deleting and taking back in the
+   background. Bars as small SVG figures (no style attributes, tests/ui/test_inline_styles.py). #}
+{% set results_url = part_url|default(url_for('surveys.results', survey_id=survey.id)) %}
+{% set q = t.keep|default([])|urlencode %}
+{% set multi = t.kind == "multi" %}
+{% set what = de_en("Optionen", "options") if multi else de_en("Aussagen", "statements") %}
+{% set r = t.result %}
+<section class="turf-fold sim-section" id="turf-{{ t.item_id }}" data-turf-url="{{ results_url }}" data-turf-item="{{ t.item_id }}" data-turf-kind="{{ t.kind }}">
+<h2 class="turf-title" tabindex="-1">{{ term("turf", de_en("Reichweite (TURF)", "Reach (TURF)")) }}</h2>
+<p class="turf-status" role="status" aria-live="polite"></p>
+<p class="muted small">{% if multi %}{{ de_en("Welche Auswahl von Optionen erreicht die meisten Personen? Erreicht ist, wer mindestens eine Option der Auswahl angekreuzt hat; gezählt werden die {n} Personen, die die Frage beantwortet haben.", "Which selection of options reaches the most people? A person is reached who ticked at least one option of the selection; counted are the {n} people who answered the question.", n=t.persons) }}{% else %}{{ de_en("Welche Auswahl von Aussagen erreicht die meisten Personen? Erreicht ist, wen mindestens eine Aussage der Auswahl anspricht; die Häufigkeit sagt, wie viele Aussagen der Auswahl eine Person im Mittel ansprechen.", "Which selection of statements reaches the most people? A person is reached who is appealed to by at least one statement of the selection; the frequency says how many statements of the selection appeal to a person on average.") }}{% endif %}
+  {{ de_en("Reichweite zählt Vorlieben in der Befragung, keine Käufe.", "Reach counts preferences in the survey, not purchases.") }}</p>
+{% if not multi and not t.ready %}
+<p class="flash flash-warning"><span>{{ de_en("Die Reichweite rechnet mit den individuellen Nutzen jeder Person. Dafür erst die", "Reach uses the individual utilities of every person. For it, first") }} <a href="#hb-{{ t.item_id }}">{{ de_en("individuellen Nutzen schätzen (Hierarchical Bayes)", "estimate the individual utilities (Hierarchical Bayes)") }}</a>.</span></p>
+{% else %}
+<form method="get" action="{{ results_url }}#turf-{{ t.item_id }}" class="turf-form" id="turf-form-{{ t.item_id }}">
+  <button class="visually-hidden" tabindex="-1" aria-hidden="true">{{ de_en("Berechnen", "Compute") }}</button>
+  {% for k, v in t.keep|default([]) %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <input type="hidden" name="turf" value="{{ t.item_id }}">
+  {% if not multi %}
+  <fieldset class="turf-mode"><legend>{{ de_en("Erreicht heißt", "Reached means") }}</legend>
+    {% if t.anchored %}<label><input type="radio" name="turf_mode" value="anchor"{% if t.state.mode == "anchor" %} checked{% endif %}> {{ de_en("Nutzen über der Schwelle der Ankerfrage („wirklich wichtig“)", "utility above the threshold of the anchor question (“really important”)") }}</label>{% endif %}
+    <label><input type="radio" name="turf_mode" value="top"{% if t.state.mode == "top" %} checked{% endif %}> {{ de_en("unter den", "among the") }}
+      <select name="turf_k" aria-label="{{ de_en('Anzahl der höchsten Nutzen', 'Number of highest utilities') }}">{% for k in (1, 2, 3) %}<option value="{{ k }}"{% if t.state.k == k %} selected{% endif %}>{{ k }}</option>{% endfor %}</select>
+      {{ de_en("höchsten Nutzen der Person", "highest utilities of the person") }}</label>
+    <label><input type="radio" name="turf_mode" value="prob"{% if t.state.mode == "prob" %} checked{% endif %}> {{ de_en("gewichtete Wahrscheinlichkeit (Logit-Anteil gegen die Schwelle der Ankerfrage)", "weighted probability (logit share against the threshold of the anchor question)") if t.anchored else de_en("gewichtete Wahrscheinlichkeit (Logit-Anteil gegen eine Aussage mit mittlerem Nutzen)", "weighted probability (logit share against a statement of average utility)") }}</label>
+  </fieldset>
+  {% if t.segments %}<label class="turf-seg">{{ de_en("Segment", "Segment") }}
+    <select name="turf_seg"><option value="0">{{ de_en("alle Personen", "all people") }}</option>{% for name in t.segments.options %}<option value="{{ loop.index }}"{% if t.segments.selected == loop.index %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>{% endif %}
+  {% endif %}
+  <div class="res-scroll"><table class="res-table turf-pick">
+    <thead><tr><th>{{ de_en("Option", "Option") if multi else de_en("Aussage", "Statement") }}</th><th>{{ de_en("eigene Auswahl", "own selection") }}</th><th>{{ de_en("festhalten", "hold") }}</th><th>{{ de_en("ausschließen", "exclude") }}</th></tr></thead>
+    <tbody>{% for s in (t.options if multi else t.statements) %}{% set off = not multi and not s.usable %}
+      <tr><td>{% if not multi %}{{ s.index + 1 }}. {% endif %}{{ s.label }}{% if off %} <span class="hint">{{ de_en("nicht im Modell", "not in the model") }}</span>{% endif %}</td>
+        <td><input type="checkbox" name="turf_s" value="{{ s.index }}" aria-label="{{ de_en('in die eigene Auswahl', 'into the own selection') }}"{% if s.on %} checked{% endif %}{% if off %} disabled{% endif %}></td>
+        <td><input type="checkbox" name="turf_fix" value="{{ s.index }}" aria-label="{{ de_en('in jeder besten Auswahl festhalten', 'hold in every best selection') }}"{% if s.fixed %} checked{% endif %}{% if off %} disabled{% endif %}></td>
+        <td><input type="checkbox" name="turf_ex" value="{{ s.index }}" aria-label="{{ de_en('aus der Suche ausschließen', 'exclude from the search') }}"{% if s.excluded %} checked{% endif %}{% if off %} disabled{% endif %}></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  <p class="form-actions"><label>{{ de_en("Beste Auswahl mit", "Best selection of") }}
+    <select name="turf_m">{% for m in t.sizes %}<option value="{{ m }}"{% if t.state.m == m %} selected{% endif %}>{{ m }}</option>{% endfor %}</select> {{ what }}</label>
+    <button class="button button-small" data-turf-compute>{{ de_en("Reichweite berechnen", "Compute reach") }}</button>
+    <span class="muted small">{{ de_en("Die Suche über alle Kombinationen kann einige Sekunden dauern.", "The search over all combinations can take a few seconds.") }}</span></p>
+</form>
+{% if r and r.error %}<p class="flash flash-warning">{{ r.error }}</p>{% endif %}
+{% if r and not r.error %}
+<p class="muted small">{% if multi %}{{ de_en("Grundlage: {n} Personen, die die Frage beantwortet haben", "Basis: {n} people who answered the question", n=r.persons) }}{% else %}{{ de_en("Grundlage: die individuellen {hb}-Nutzen von {n} Personen, je Person der Anteil ihrer behaltenen Ziehungen, in denen sie erreicht ist, dann über die Personen gemittelt", "Basis: the individual {hb} utilities of {n} people, per person the share of their kept draws in which they are reached, then averaged over the people", html=True, hb=abbr("hb"), n=r.persons) }}{% if t.segments and t.segments.selected %}{{ de_en("; jede Person gewichtet mit ihrer Wahrscheinlichkeit für „{seg}“", "; each person weighted by their probability for “{seg}”", seg=t.segments.options[t.segments.selected - 1]) }}{% endif %}{% endif %}{% if t.weighted %}{{ de_en(", gewichtet", ", weighted") }}{% endif %}. {{ de_en("In eckigen Klammern: 95-%-Intervall (Perzentil-Bootstrap über Personen, {d} Ziehungen; nur die Stichprobenstreuung über Personen).", "In square brackets: 95% interval (percentile bootstrap over people, {d} draws; only the sampling variation over people).", d=t.draws|default(1000)) }}</p>
+{% macro reach_text(x) %}<strong>{{ x.reach|pctsign }}</strong>{% if x.reach_lo is not none %} <span class="hint">[{{ x.reach_lo|pctsign }}; {{ x.reach_hi|pctsign }}]</span>{% endif %}{% endmacro %}
+{% macro names(items) %}{% for x in items %}{{ x.label }}{{ "; " if not loop.last }}{% endfor %}{% endmacro %}
+{% if r.own %}
+<p class="res-group-head">{{ de_en("Eigene Auswahl", "Own selection") }}</p>
+<p>{{ names(r.own["items"]) }}</p>
+<p>{{ de_en("Reichweite", "Reach") }}: {{ reach_text(r.own) }} · {{ de_en("Häufigkeit", "Frequency") }}: {{ de_en("im Mittel {f} {what} je Person, {g} unter den Erreichten", "on average {f} {what} per person, {g} among those reached", f=r.own.freq, g=r.own.freq_reached or "–", what=what) }}</p>
+{% endif %}
+{% if r.best %}
+<p class="res-group-head">{{ de_en("Beste Auswahl mit {m} {what}", "Best selection of {m} {what}", m=r.best["items"]|length, what=what) }}</p>
+<p>{{ names(r.best["items"]) }}</p>
+<p>{{ de_en("Reichweite", "Reach") }}: {{ reach_text(r.best) }} · {{ de_en("Häufigkeit", "Frequency") }}: {{ de_en("im Mittel {f} {what} je Person", "on average {f} {what} per person", f=r.best.freq, what=what) }}
+  <button class="button button-secondary button-small" form="turf-form-{{ t.item_id }}" name="turf_take" value="{{ r.best.take }}">{{ de_en("Als eigene Auswahl übernehmen", "Use as own selection") }}</button></p>
+<p class="muted small">{% if r.best.method == "all" %}{{ de_en("Alle {c} Kombinationen durchgerechnet.", "All {c} combinations computed.", c=r.best.combos) }}{% else %}{{ de_en("Schrittweise gesucht (immer die {w} mit dem größten Zuwachs), dann so lange je eine gegen eine andere getauscht, wie die Reichweite steigt: {c} Kombinationen wären zu viele, um alle durchzurechnen; das Ergebnis ist sehr gut, aber nicht sicher das beste.", "Searched step by step (always the {w} with the largest gain), then one exchanged for another as long as the reach grows: {c} combinations would be too many to compute them all; the result is very good, but not certainly the best.", w=de_en("Option", "option") if multi else de_en("Aussage", "statement"), c=r.best.combos) }}{% endif %} {{ de_en("Die beste Auswahl ist auf derselben Stichprobe gesucht und wirkt deshalb eher etwas besser, als sie ist.", "The best selection is searched on the same sample and therefore tends to look somewhat better than it is.") }}</p>
+{% endif %}
+{% if r.near %}
+<p class="res-group-head">{{ de_en("Fast gleich gut", "Almost as good") }} <span class="hint">{{ de_en("höchstens 1 Prozentpunkt weniger Reichweite", "at most 1 percentage point less reach") }}</span></p>
+<div class="res-scroll"><table class="res-table turf-near">
+  <thead><tr><th>{{ de_en("Auswahl", "Selection") }}</th><th>{{ de_en("Reichweite", "Reach") }}</th><th>{{ de_en("Häufigkeit", "Frequency") }}</th><th></th></tr></thead>
+  <tbody>{% for x in r.near %}<tr><td>{{ names(x["items"]) }}</td><td>{{ x.reach|pctsign }}</td><td>{{ x.freq }}</td>
+    <td><button class="button button-secondary button-small" form="turf-form-{{ t.item_id }}" name="turf_take" value="{{ x.take }}">{{ de_en("Übernehmen", "Apply") }}</button></td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% if r.ladder %}
+<p class="res-group-head">{{ de_en("Leiter: beste Auswahl je Größe", "Ladder: best selection per size") }} <span class="hint">{{ de_en("dunkel die Reichweite der Größe davor, hell der Zuwachs", "dark the reach of the size before, light the gain") }}</span></p>
+<ol class="plain turf-ladder">
+  {% for step in r.ladder %}
+  <li><span class="turf-step">{{ step.size }}</span>
+    <span class="turf-label">{% if step.added %}+ {{ names(step.added) }}{% else %}{{ names(step["items"]) }}{% endif %}</span>
+    <svg class="turf-bar" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="{{ de_en('Reichweite {r} %, Zuwachs {g} Prozentpunkte', 'Reach {r}%, gain {g} percentage points', r=step.reach, g=step.gain) }}"><rect class="turf-base" x="0" y="0" width="{{ step.base_width }}" height="10"></rect><rect class="turf-gain" x="{{ step.base_width }}" y="0" width="{{ step.gain_width }}" height="10"></rect></svg>
+    <span class="res-bar-n">{{ step.reach|pctsign }} <span class="hint">+{{ step.gain }}</span></span>
+    <button class="button button-secondary button-small" form="turf-form-{{ t.item_id }}" name="turf_take" value="{{ step.take }}" title="{{ names(step['items']) }}">{{ de_en("Übernehmen", "Apply") }}</button></li>
+  {% endfor %}
+</ol>
+{% if r.ladder|selectattr("method", "equalto", "steps")|list %}<p class="muted small">{{ de_en("Größen mit zu vielen Kombinationen: schrittweise gesucht, beginnend mit der besten Auswahl der Größe davor, dann getauscht.", "Sizes with too many combinations: searched step by step, starting from the best selection of the size before, then exchanged.") }}</p>{% endif %}
+{% endif %}
+<p class="form-actions"><a class="button button-secondary button-small" href="{{ url_for('surveys.results_turf_csv', survey_id=survey.id, item_id=t.item_id) }}?{{ (t.params + t.keep|default([]))|urlencode }}" download>{{ icon("download", 14) }} {{ de_en("Herunterladen (CSV)", "Download (CSV)") }}</a></p>
+{% endif %}
+{% endif %}
+{% if not multi and t.ready %}
+<p class="res-group-head">{{ de_en("Gespeicherte Szenarien", "Saved scenarios") }}</p>
+{% if t.scenarios %}
+<ul class="plain sim-scenarios">
+  {% for sc in t.scenarios %}
+  <li><a href="{{ results_url }}?{{ q }}{{ '&' if q }}turf={{ t.item_id }}&turf_load={{ sc.index }}#turf-{{ t.item_id }}" data-turf-load="{{ sc.index }}"{% if t.loaded == sc.index %} aria-current="true"{% endif %}>{{ sc.name }}</a>
+    {% if t.editor %}<form method="post" action="{{ url_for('surveys.results_turf_delete', survey_id=survey.id, item_id=t.item_id) }}" class="inline-form turf-post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ q }}">
+      <input type="hidden" name="turf_delete" value="{{ sc.index }}">
+      <button class="button button-secondary button-small" data-confirm="{{ de_en('Szenario „{name}“ löschen?', 'Delete scenario “{name}”?', name=sc.name) }}" data-confirm-ok="{{ de_en('Löschen', 'Delete') }}" data-confirm-danger>{{ icon("trash", 14) }} {{ de_en("Löschen", "Delete") }}</button></form>{% endif %}</li>
+  {% endfor %}
+</ul>
+<p class="form-actions"><a class="button button-secondary button-small" href="{{ url_for('surveys.results_table', survey_id=survey.id, lang=ui_language()) }}">{{ de_en("Szenarien als Word-Tabelle", "Scenarios as Word table") }}</a></p>
+{% else %}
+<p class="muted small">{{ de_en("Noch keine.", "None yet.") }}</p>
+{% endif %}
+{% if t.editor and r and not r.error %}
+<form method="post" action="{{ url_for('surveys.results_turf_save', survey_id=survey.id, item_id=t.item_id) }}" class="sim-save turf-post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ q }}">
+  {% for k, v in t.params %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <label>Name <input type="text" name="turf_name" maxlength="60" required{% if t.loaded is not none %} value="{{ t.scenarios[t.loaded].name }}"{% endif %}></label>
+  <button class="button button-small">{{ de_en("Szenario speichern", "Save scenario") }}</button>
+  <span class="muted small">{{ de_en("Gespeichert werden die Einstellungen und die eigene Auswahl der letzten Berechnung; derselbe Name ersetzt das Szenario.", "The settings and the own selection of the last computation are saved; the same name replaces the scenario.") }}</span>
+</form>
+{% endif %}
+{% if t.editor and t.undo %}<form method="post" action="{{ url_for('surveys.results_turf_undo', survey_id=survey.id, item_id=t.item_id) }}" class="inline-form turf-post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ q }}">
+  <button class="button button-secondary button-small">{{ de_en("Letzte Änderung der Szenarien rückgängig", "Undo last change to the scenarios") }}</button></form>{% endif %}
+{% endif %}
+</section>

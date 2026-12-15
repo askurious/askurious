@@ -42,6 +42,7 @@ from app.items.base import (  # rules for survey files, see base.py
 from app.lang import Both, de_en
 from app.segments import clean as clean_segments  # shown latent class solution and segment names
 from app.simulator import clean as clean_scenarios  # "Auswahl aus Aussagen" of the results page
+from app.turf_view import clean as clean_reach  # saved scenarios of "Reichweite (TURF)"
 from app.ui_i18n import pick
 
 DEFAULT_TEXTS = {
@@ -80,7 +81,7 @@ class MaxDiff(ItemType):
                     "versions": r_int(1, 20), "explain": r_flag, "anchor": r_flag, "design": r_any,  # see import_config
                     "holdouts": r_rows(holdouts.MAX, id=r_id, statements=r_list(6, r_id)),
                     "warmups": r_rows(holdouts.WARMUP_MAX, id=r_id, statements=r_list(6, r_id)), "sim": clean_scenarios,
-                    "lc": clean_segments}
+                    "lc": clean_segments, "turf": clean_reach}
 
     def import_config(self, config: dict[str, Any]) -> tuple[dict[str, Any], list[str], list[str]]:
         """A design of the file is kept only if it is one this item could have generated: versions x sets, each
