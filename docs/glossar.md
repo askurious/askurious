@@ -134,6 +134,7 @@ Begriffe, die die Oberfläche für Forschende einheitlich verwendet. Entstanden 
 | **Ausschlüsse** | nur Abschlüsse, die die Qualitätsregeln aus der Auswertung nehmen, als „erwartete Ausschlüsse (%)“ geplant; Abbrüche zählen nicht als Abschluss; unmögliche Stufenkombinationen heißen „verbotene Kombinationen“ | Ausfälle |
 | **Stichprobenmodell**, **Rücklaufquote** | die eine Zeile „84 verwertbar · 94 Abschlüsse · bei 10 % Ausschlüssen“ auf Studienplan, Rechner, Datenerhebung, Quotenassistent, Export und Methodenteil (app/sample_model.py, S3); für ein Online-Panel mit Rücklaufquote dazu „188 einladen bei 50 % Rücklauf“ | Responsequote, Ausschöpfung |
 | **Power** | die Wahrscheinlichkeit, einen Effekt der geplanten Größe zu finden; geschrieben „Power 80 %“, das Signifikanzniveau „α = ,05“ (ohne führende Null), der Test „χ²-Test“ | Teststärke (als Feldname), 0,80 (für die Power), Chi²-Test |
+| **Kreuztabellen**, **Signifikanzbuchstaben**, **Niveau** | die Excel-Datei „Kreuztabellen“ (bis zu drei Gruppenvariablen nebeneinander mit der Spalte „Gesamt“, app/crosstabs.py) und die Buchstaben der Gruppen in den Tabellen von „Nach Gruppen aufteilen“: Jede Gruppe hat einen Buchstaben (A, B, C …), ein Buchstabe an einem Wert nennt die Gruppe, über der er signifikant liegt; das Niveau (90, 95 oder 99 %) gilt für die Seite und die Datei | Tabellenband (im Text der Seiten), Signifikanzkennung |
 | **Fachkürzel** | HB, MNL, RLH und ähnliche Kürzel stehen bei der ersten Nennung je Seite ausgeschrieben oder mit Erklärung beim Darüberfahren (`<abbr title>`); Knöpfe sagen, was geschieht („Individuelle Nutzen schätzen (Hierarchical Bayes)“) | |
 
 Ansprache: Forschende werden gesiezt; Teilnehmende je nach Fassung („Deutsch (Sie)“ oder „Deutsch (du)“).
@@ -270,6 +271,7 @@ Die Oberfläche für Forschende und Admins gibt es auch auf Englisch (Konto › 
 | Stichprobenziel, verwertbare Teilnahmen, Ausschlüsse | sample target, usable participations, exclusions | dropouts (für Ausschlüsse) |
 | Stichprobenmodell, Rücklaufquote, einladen | sample model, response rate, invite | |
 | Power, Signifikanzniveau | power („power 80%“), significance level („α = .05“) | statistical power |
+| Kreuztabellen, Signifikanzbuchstaben, Niveau | cross tables, significance letters, level | banner tables, crosstabs (in page text) |
 
 Ansprache auf Englisch: „you“. Schreibweise: britisches Englisch (colour, analyse, randomisation), Satzanfang groß, auch bei Namen von Funktionen („Web service“), Knöpfe wie auf Deutsch kurz („Delete permanently“, nicht das umgangssprachliche „Delete for good“; „sign in“, nicht „log in“; „pre-registration“ mit Bindestrich; UI/UX-Audit 16.10.2026, 57). Zahlen und Daten folgen der Sprache (Paket C des Konzepts).
 

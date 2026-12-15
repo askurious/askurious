@@ -236,3 +236,9 @@ p.start-check { margin: 0 0 12px; }
   .turf-ladder li { grid-template-columns: 2rem 1fr; }
   .turf-ladder li .turf-bar, .turf-ladder li .res-bar-n, .turf-ladder li button { grid-column: 2; }
 }
+
+/* significance letters of the group tables (column_letters, "Kreuztabellen mit Signifikanz"): the letter of a group
+   beside its name, the letters of the groups a value lies significantly above beside the value */
+.sig-letter { color: var(--muted); font-weight: 400; }
+.sig-letters { font-size: 0.75em; font-weight: 600; letter-spacing: 0.02em; }
+.crosstabs-form { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
